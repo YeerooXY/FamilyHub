@@ -61,6 +61,7 @@ foreach (var folder in new[] { "clients/FamilyHub.App/wwwroot", "music_web/stati
     app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(folder.StartsWith("clients") && Environment.GetEnvironmentVariable("POPUP_BASELINE_ASSETS") is { } assets ? assets : Path.Combine(repo, folder)) });
 app.UseAntiforgery();
 app.MapPost("/fixture/listening-request/{show:bool}", (bool show) => FixtureApi.ListenRequest = show);
+app.MapPost("/fixture/remote-playing/{show:bool}", (bool show) => FixtureApi.RemotePlaying = show);
 app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
 {
     FixtureApi.SimilarRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -284,6 +285,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     private string wordleDate = "";
     private bool hideWordleFamily;
     public static volatile bool ListenRequest;
+    public static volatile bool RemotePlaying;
     // Home activity: the online list the test sets, and how many times the app asked for it.
     public const string DefaultOnline = """
         {"members":[{"id":"fixture","name":"Alex","kind":"listening","title":"Station Lights","subtitle":"North Atlas","cover":"Station0001"},
@@ -799,6 +801,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             "/api/listening/pokes" when ListenRequest => """{"requests":[{"id":"invite-1","sender":"june","name":"June","kind":"invite","room_id":"fixture-room"}]}""",
             "/api/listening/pokes" => """{"requests":[]}""",
             "/api/discovery/follow" => """{"artists":[]}""",
+            "/api/playback/devices" when RemotePlaying => """{"devices":[{"id":"phone","name":"June's phone","kind":"android","playing":true,"status":"playing","duration":241,"position":62,"queue_rev":3,"age":1,"active":true,"track":{"id":"00000000001","title":"First Light","channel":"North Atlas"}}]}""",
             "/api/playback/devices" => """{"devices":[{"id":"other","name":"Living room PC","kind":"windows"},{"id":"phone","name":"June’s phone","kind":"android"}]}""",
             "/api/catalogue/reports" when request.Method == HttpMethod.Get =>
                 $$"""{"reports":[{"key":"fixture:00000000001","id":"00000000001","title":"First Light","artist":"North Atlas","profile":"june","reason":"wrong_recording","replacing":{{(reportReplacing ? "true" : "false")}}}]}""",

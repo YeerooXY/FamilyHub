@@ -2247,4 +2247,7 @@
   <data name="Reset subtitle {0}" xml:space="preserve"><value>Felirat visszaállítása: {0}</value></data>
   <data name="Decrease subtitle {0}" xml:space="preserve"><value>Felirat csökkentése: {0}</value></data>
   <data name="Increase subtitle {0}" xml:space="preserve"><value>Felirat növelése: {0}</value></data>
+  <data name="Previous song on {0}" xml:space="preserve"><value>Előző dal itt: {0}</value></data>
+  <data name="Next song on {0}" xml:space="preserve"><value>Következő dal itt: {0}</value></data>
+  <data name="Play here" xml:space="preserve"><value>Lejátszás itt</value></data>
 </root>

@@ -2247,4 +2247,7 @@
   <data name="Reset subtitle {0}" xml:space="preserve"><value>Reset subtitle {0}</value></data>
   <data name="Decrease subtitle {0}" xml:space="preserve"><value>Decrease subtitle {0}</value></data>
   <data name="Increase subtitle {0}" xml:space="preserve"><value>Increase subtitle {0}</value></data>
+  <data name="Previous song on {0}" xml:space="preserve"><value>Previous song on {0}</value></data>
+  <data name="Next song on {0}" xml:space="preserve"><value>Next song on {0}</value></data>
+  <data name="Play here" xml:space="preserve"><value>Play here</value></data>
 </root>
