@@ -36,7 +36,7 @@ ${shelf('home-albums-shelf', 'Albums for you', albums.map((title,i) => `<div cla
 <button id="sheet-lyrics" class="quiet" aria-label="Lyrics">${icon}</button>
 <button id="sheet-add-playlist" class="quiet sheet-only" aria-label="Add to playlist">${icon}</button><button id="sheet-queue" class="quiet sheet-only" aria-label="Go to queue">${icon}</button>
 <button id="listen-together" class="quiet listen-together-button" aria-label="Listen Together">${icon}</button><button id="connect-device" class="quiet" aria-label="Connect to a device">${icon}</button>
-<button id="trim-test" class="quiet trim-request" aria-label="Needs trimming">${icon}</button><button id="recommend-similar" class="quiet discover-button" aria-label="Play similar songs next">${icon}</button></div></footer></div></body>`;
+<button id="trim-test" class="quiet trim-request" aria-label="Needs trimming">${icon}</button><button id="report-song" class="quiet" aria-label="Report problem">${icon}</button></div></footer></div></body>`;
 
 (async()=>{
  for(const [name,engine,profile] of [
@@ -103,25 +103,25 @@ ${shelf('home-albums-shelf', 'Albums for you', albums.map((title,i) => `<div cla
    assert(tools.every(box=>Math.abs(box.width-tools[0].width)<.5 && Math.abs(box.height-tools[0].height)<.5 && box.width>=43.5 && box.height>=43.5),name+': unequal tool targets '+JSON.stringify(tools));
    // Hover and press only exist with a mouse; touch profiles show the tools as a sheet list.
    if (!profile.hasTouch) {
-    await page.locator('#recommend-similar').hover({force:true});
-    assert.equal(await page.locator('#recommend-similar').evaluate(node=>getComputedStyle(node).backgroundColor),'rgba(0, 0, 0, 0)');
-    assert.equal(await page.locator('#recommend-similar').evaluate(node=>getComputedStyle(node).boxShadow),'none');
+    await page.locator('#report-song').hover({force:true});
+    assert.equal(await page.locator('#report-song').evaluate(node=>getComputedStyle(node).backgroundColor),'rgba(0, 0, 0, 0)');
+    assert.equal(await page.locator('#report-song').evaluate(node=>getComputedStyle(node).boxShadow),'none');
     await page.mouse.down();
-    const pressed = await page.locator('#recommend-similar').evaluate(node=>getComputedStyle(node).transform);
+    const pressed = await page.locator('#report-song').evaluate(node=>getComputedStyle(node).transform);
     const scale = pressed === 'none' ? 1 : Number(pressed.slice(7).split(',')[0]); assert(scale >= .98, name+': pressed tool moves '+pressed);
     await page.mouse.up();
    }
    await page.locator('#trim-test').evaluate(node=>node.focus({focusVisible:true}));
    assert.equal(await page.locator('#trim-test').evaluate(node=>getComputedStyle(node).outlineStyle),'solid');
    await page.keyboard.press('Tab');
-   assert.equal(await page.evaluate(()=>document.activeElement.id),'recommend-similar');
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'report-song');
    await page.keyboard.press('Shift+Tab');
    assert.equal(await page.evaluate(()=>document.activeElement.id),'trim-test');
    await page.evaluate(()=>{
-    familyhub.focusIfWithin('.player-tools .trim-request','recommend-similar');
+    familyhub.focusIfWithin('.player-tools .trim-request','report-song');
     document.getElementById('trim-test').remove();
    });
-   assert.equal(await page.evaluate(()=>document.activeElement.id),'recommend-similar',name+': removing trimming action lost focus');
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'report-song',name+': removing trimming action lost focus');
    if(profile.isMobile) {
     await page.locator('#sheet-lyrics').focus();
     await page.evaluate(()=>{

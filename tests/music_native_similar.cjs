@@ -10,6 +10,8 @@ const blockExternal = page => page.route('**/*', route => new URL(route.request(
     ? route.continue() : route.abort());
 
 async function check(browser, options, scenario, mobile) {
+    // A song tapped in search plays as a radio: same-artist library songs at once, then Deezer's related songs.
+    // A shared genre alone never brings another artist in, and there is no separate "Play similar songs" button.
     const page = await browser.newPage({...options, reducedMotion: 'reduce'});
     await blockExternal(page);
     page.setDefaultTimeout(10000);
@@ -20,98 +22,33 @@ async function check(browser, options, scenario, mobile) {
         await page.goto(origin);
         await page.getByRole('button', {name: /^Music/}).click();
         await page.waitForFunction(() => document.body.dataset.view === 'home');
-        if (mobile) {
-            await page.getByRole('button', {name: 'Playlists', exact: true}).click();
-            await page.getByRole('button', {name: 'Songs', exact: true}).click();
-        } else {
-            await page.locator('#open-library').click();
-        }
-        const button = page.locator('#recommend-similar');
-        await page.locator('.song-row').filter({hasText: 'First Light'}).locator('.song-primary').click();
+        if (mobile) await page.getByRole('button', {name: 'Search', exact: true}).first().click();
+        const search = page.locator('#q');
+        await search.fill('First Light');
+        await search.press('Enter');
+        const result = page.locator('.song-row').filter({hasText: 'First Light'}).locator('.song-primary').first();
+        await result.waitFor();
+        await result.click();
         await page.locator('#now-title').getByText('First Light').waitFor();
-        if (mobile) {
-            await page.locator('#show-queue').tap();
-            await page.locator('.player-bar.is-expanded').waitFor();
-            await page.locator('#player-more').tap();
-            await page.locator('#player-options.is-open').waitFor();
-            await button.tap();
-        } else {
-            await button.focus();
-            assert.equal(await page.evaluate(() => document.activeElement.id), 'recommend-similar');
-            await page.keyboard.press(scenario === 'preparing' ? 'Space' : 'Enter');
-        }
-        const results = page.getByRole('region', {name: 'Similar songs', exact: true});
-        await results.waitFor({state: 'attached'});
-        await page.waitForFunction(() => document.activeElement.id === 'view-title');
-        await page.locator('#similar-status').getByText(scenario === 'preparing' ? 'Checking for more similar songs…' : 'Finding similar songs…').waitFor();
-        assert.equal(await results.getAttribute('aria-busy'), 'true');
-        if (scenario === 'preparing') {
-            await results.getByRole('button', {name: 'Play Local Match'}).focus();
-            assert.equal(await results.getByRole('button', {name: 'Play Online Match'}).count(), 0);
-            await page.getByText('Similar songs added to the queue.', {exact: true}).waitFor();
-        }
-        if (scenario === 'navigate') {
-            await page.locator('#show-queue').click();
-            await page.getByRole('heading', {name: 'Queue', exact: true}).waitFor();
-        }
-        if (scenario === 'playback-changed') await page.locator('#play').click();
+        assert.equal(await page.locator('#recommend-similar').count(), 0, 'the separate similar-songs button is gone');
         assert.ok((await page.request.post(origin + '/fixture/similar-release')).ok());
-        if (scenario === 'navigate') {
-            await page.getByRole('button', {name: 'Play Online Match'}).waitFor();
-            assert.deepEqual(errors, []);
-            return;
-        }
-        if (scenario === 'playback-changed') {
-            await results.getByRole('button', {name: 'Play Online Match'}).waitFor();
-            await page.getByText('Playback changed. Try again to queue songs similar to the current song.').waitFor();
-            await page.locator('#show-queue').click();
-            await page.getByRole('heading', {name: 'Queue', exact: true}).waitFor();
-            assert.equal(await page.getByRole('button', {name: 'Play Online Match'}).count(), 0);
-            assert.deepEqual(errors, []);
-            return;
-        }
-        if (scenario === 'success' || scenario === 'preparing') {
-            await results.getByRole('button', {name: 'Play Online Match'}).waitFor();
-            assert.equal(await results.locator('.song-row').count(), scenario === 'preparing' ? 2 : 1);
-            assert.equal(await results.getByText('Unrelated Song').count(), 0);
-            assert.equal(await results.getByText('First Light', {exact: false}).count(), 0);
-            assert.equal(await results.locator('[data-recording-id="deezer:42"] .storage-state').getAttribute('aria-label'), 'Not on server');
-            if (scenario === 'preparing') {
-                assert.equal(await results.getByRole('button', {name: 'Play Local Match'})
-                    .evaluate(node => document.activeElement === node), true);
-            }
-            await page.locator('#show-queue').click();
-            if (mobile) await page.locator('#player-queue').tap();
-            await page.getByRole('heading', {name: 'Queue', exact: true}).waitFor();
-            await page.getByRole('button', {name: 'Play Online Match'}).waitFor();
-            if (scenario === 'preparing') await page.getByRole('button', {name: 'Play Local Match'}).waitFor();
+        await page.locator('#show-queue').click();
+        if (mobile) await page.locator('#player-queue').tap();
+        await page.getByRole('heading', {name: 'Queue', exact: true}).waitFor();
+        const queue = page.locator('main');
+        if (scenario === 'preparing') await queue.getByRole('button', {name: 'Play Local Match'}).waitFor();
+        if (scenario === 'error') {
+            await page.waitForTimeout(1500);
+            assert.equal(await queue.getByRole('button', {name: 'Play Online Match'}).count(), 0);
         } else {
-            const action = scenario === 'empty' ? 'Browse your library' : 'Try again';
-            const recovery = page.getByRole('button', {name: action, exact: true});
-            await recovery.waitFor();
-            assert.equal(await results.getAttribute('aria-busy'), 'false');
-            await page.keyboard.press('Tab');
-            assert.equal(await recovery.evaluate(node => document.activeElement === node), true);
-            await page.keyboard.press('Shift+Tab');
-            assert.notEqual(await page.evaluate(() => document.activeElement.tagName), 'BODY');
-            if (scenario === 'error')
-                assert.ok((await page.request.post(origin + '/fixture/startup/similar-error')).ok());
-            await recovery.focus();
-            await page.keyboard.press('Space');
-            if (scenario === 'empty') {
-                await page.waitForFunction(() => document.body.dataset.view === 'library' && document.activeElement.id === 'content');
-            } else {
-                await page.getByText('Finding similar songs…').waitFor();
-                assert.ok((await page.request.post(origin + '/fixture/similar-release')).ok());
-                await recovery.waitFor();
-                assert.equal(await page.evaluate(() => document.activeElement.id), 'view-title');
-            }
+            await queue.getByRole('button', {name: 'Play Online Match'}).waitFor();
         }
+        assert.equal(await queue.getByText('Unrelated Song').count(), 0, 'a shared genre alone does not join the queue');
+        assert.equal(await page.getByText('Similar songs are unavailable').count(), 0, 'a radio failure keeps the queue quietly');
+        assert.notEqual(await page.evaluate(() => document.activeElement.tagName), 'BODY');
         assert.deepEqual(errors, []);
     } catch (error) {
-        console.error(await page.evaluate(() => ({
-            view: document.body.dataset.view, focus: document.activeElement?.id, menu: document.querySelector('#player-options')?.className
-        })));
+        console.error(await page.evaluate(() => ({view: document.body.dataset.view, focus: document.activeElement?.id})));
         throw error;
     } finally {
         await page.close();
@@ -255,7 +192,7 @@ async function checkHome(browser, options, width, profile) {
 (async () => {
     const desktop = await chromium.launch();
     try {
-        for (const scenario of ['success', 'preparing', 'empty', 'error', 'navigate', 'playback-changed']) {
+        for (const scenario of ['success', 'preparing', 'error']) {
             await check(desktop, {viewport: {width: 1280, height: 900}}, scenario, false);
             console.log('Desktop Chromium', scenario);
         }

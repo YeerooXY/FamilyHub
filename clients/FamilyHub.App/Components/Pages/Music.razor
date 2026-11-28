@@ -620,23 +620,6 @@ else
         <div id="pick" class="search-workspace" aria-busy="@Aria(searching)"><span class="sr" role="status">@L[searchStatus]</span><div class="search-loading song-placeholders" aria-hidden="true">@for (var i = 0; i < 5; i++) { <div class="song-placeholder"><span class="placeholder-cover"></span><span class="placeholder-text"><span></span><span></span></span><span class="placeholder-action"></span></div> }</div><div id="results" class="library-list unified-song-list search-results" tabindex="0" aria-label="@L["Search results"].Value"><Virtualize Items="searchResults" Context="track" ItemSize="100" OverscanCount="3">@TrackRow(track, searchResults, false)</Virtualize>@if (nextSearchOffset is not null) { <div id="search-more-sentinel"><button id="search-more" data-notice-focus="#results" class="quiet" @onclick="() => LoadMoreSearch(searchVersion)" aria-disabled="@Aria(loadingMore)">@L[loadingMore ? "Loading more songs..." : moreSearchFailed ? "Retry loading songs" : "More songs"]</button></div> }</div></div>
 
     }
-    @if (view == "Similar songs")
-    {
-        <p class="muted">@L["Based on {0}", recommendationTitle ?? ""]</p>
-        <Notice Id="similar-status" Level="@(recommendationError is null ? "info" : recommendations is { Count: > 0 } ? "warning" : "error")"
-            Message="@(recommendationError ?? (recommendationLookup is not null ? recommendations is { Count: > 0 } ? "Checking for more similar songs…" : "Finding similar songs…" : ""))"
-            ActionLabel='@(recommendationError is not null ? "Try again" : null)' Action="Recommend" Busy="CannotRecommend" FocusTarget="#view-title" />
-        <section aria-label="@L["Similar songs"].Value" aria-busy="@Aria(recommendationLookup is not null)">
-            <span class="sr" role="status">@(recommendations is { Count: > 0 } ? $"{recommendations.Count} similar songs found." : "")</span>
-            @if (recommendationLookup is null && recommendationError is null && recommendations is { Count: 0 }) { <Notice Level="empty" Message="@L["No similar songs found."].Value" ActionLabel="@L["Browse your library"].Value" Action='() => Navigate("Library")' /> }
-            @if (recommendations is { Count: > 0 })
-            {
-                <div class="library-list unified-song-list">
-                    @foreach (var track in recommendations) { @TrackRow(track, recommendations, false) }
-                </div>
-            }
-        </section>
-    }
 </main></div>
 <RemoteNowPlaying Visible="@(!playerExpanded && !lyricsOpen && !Player.RemoteActive && !Player.PlaybackRequested && !Player.FollowingHost)" TakeOver="TakeOverFromBar" />
 <DeviceStrip />
@@ -695,7 +678,6 @@ else
             <button id="report-song" class="quiet" aria-haspopup="dialog" aria-label="@L["Report problem"].Value" title="@L["Report problem"].Value" @onclick='() => OpenReportSong((reportTrack, "report-song"))'><MusicIcon Name="alert" /><span class="toolbar-label">@L["Report problem"]</span></button>
         }
 
-        <button id="recommend-similar" class="quiet discover-button" @onclick="Recommend" aria-disabled="@Aria(CannotRecommend)" aria-label="@L["Play similar songs next"].Value" title="@L["Play similar songs next"].Value"><MusicIcon Name="sparkle" /><span class="toolbar-label">@L["Play similar songs next"]</span></button>
         <label class="sr" for="volume">@L["Volume"]</label><button id="mute-toggle" class="quiet" @onclick="ToggleMute" aria-label="@L[Player.Volume == 0 ? "Unmute" : "Mute"].Value" title="@L[Player.Volume == 0 ? "Unmute" : "Mute"].Value" aria-pressed="@Aria(Player.Volume == 0)"><MusicIcon Name="@(Player.Volume == 0 ? "volume-off" : "volume")" /></button><span class="volume-meter" style="--volume-level:@((Player.Volume * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"><span class="volume-bars" aria-hidden="true"><span></span></span><input id="volume" type="range" min="0" max="1" step="0.01" value="@Player.Volume" @oninput="VolumeChanged" @onchange="SavePlaybackPreferences" /></span>
     </div>
 </footer>
@@ -1100,7 +1082,7 @@ else
         pendingFocus = "profile-toggle";
     }
     private string view = "Hub", server = "", filter = "", query = "", genre = "", profileName = "";
-    private string selectedId = "", recommendationTitle = "";
+    private string selectedId = "";
     private string playlistFilter = "All", playlistSearch = "", playlistSort = "Recent";
     public sealed record PlaylistCollection(List<string> Pinned, List<string> Recent);
     private PlaylistCollection playlistCollection = new([], []);
@@ -1723,10 +1705,6 @@ else
     private string? EntryMessage => Session.Message == "Choose who's listening." || Session.MessageLevel == "success" ? null : Session.Message;
     private bool EntryScreen => view == "Settings" || string.IsNullOrEmpty(Session.User) || Session.NeedsProfileSelection;
     private List<MusicTrack> searchResults = [];
-    private List<MusicTrack>? recommendations;
-    private string? recommendationError;
-    private CancellationTokenSource? recommendationLookup;
-    private bool CannotRecommend => recommendationLookup is not null || Player.Current is null;
     private static string PlaylistAlbum(PlaylistTrack entry, MusicTrack? track) => PlaylistSongs.Album(entry, track);
     private MusicTrack? NextTrack => Player.QueueIndex + 1 < Player.Queue.Count ? Player.Queue[Player.QueueIndex + 1] : null;
     private string NavLabel(string tab) => L[tab == "Downloads" ? "Downloaded" : tab].Value;
@@ -1819,13 +1797,10 @@ else
     {
         var keepDeepLink = (EntryScreen || fromProfilePicker) && (ServerSettingsOpen || view == "Wordle");
         CancelSearch();
-        recommendationLookup?.Cancel();
-        recommendationLookup = null;
-        recommendationError = null;
         viewHistory.Clear(); movieRoute = null;
         CancelAlbumLookup(); fullAlbum = preparedAlbum = null; albumWaiting = null;
         view = "Hub"; profileMenu = false; addingProfile = false; selectedId = ""; selectedAlbum = null;
-        searchResults = []; recommendations = null; filter = ""; genre = ""; showPlaybackCache = false;
+        searchResults = []; filter = ""; genre = ""; showPlaybackCache = false;
         playlistFilter = "All"; playlistSearch = ""; playlistSort = "Recent";
         pendingFocus = "content";
         if (keepDeepLink) { lastRoute = null; ApplyDeepLink(); }
@@ -2058,7 +2033,7 @@ else
             Player.RemoteActive, Player.RemotePeek, Player.Queue.Count, Player.QueueIndex, NextTrack?.Id, Player.Shuffle, Player.RepeatMode, Player.Volume, Player.AudioOutputId, Together.LocallyPaused);
         if (Equals(state, playerState)) return;
         if (Session.UiActive && Player.Current is not { Saved: true })
-            await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", ".player-tools .trim-request", "recommend-similar");
+            await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", ".player-tools .trim-request", "player-more");
         if (Session.UiActive && Player.Current is null)
             await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", "#sheet-add-playlist,#sheet-queue,#sheet-lyrics", "listen-together");
         playerState = state; StateHasChanged();
@@ -2092,7 +2067,7 @@ else
         StateHasChanged();
         return true;
     }
-    public void Dispose() { musicDisposed = true; if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); recommendationLookup?.Cancel(); CancelAlbumLookup(); CancelSearch(); Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; }
+    public void Dispose() { musicDisposed = true; if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); CancelAlbumLookup(); CancelSearch(); Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; }
     private void RememberView(string tab)
     {
         if (view == tab) return;
@@ -2318,9 +2293,14 @@ else
     private Task PlayRow(MusicTrack track, List<MusicTrack> sequence, int? position) => view == "Album" && position is { } albumPosition
         ? Session.Connected || Session.LocalPath(track) is not null ? PlayAlbum(albumPosition) : Task.CompletedTask
         : view == "Search" ? PlaySearchResult(track) :
-        RunPlaybackAt(requestedAt => Player.PlayAsync(track, sequence, position, source: view == "Similar songs" ? "auto_dj" : "library", requestedAt: requestedAt));
-    private Task PlaySearchResult(MusicTrack track) =>
-        RunPlaybackAt(requestedAt => Player.PlayAsync(track, Session.AutoplayQueue(track), source: "search", requestedAt: requestedAt));
+        RunPlaybackAt(requestedAt => Player.PlayAsync(track, sequence, position, source: "library", requestedAt: requestedAt));
+    private Task PlaySearchResult(MusicTrack track)
+    {
+        // The similar-songs lookup runs while the first song loads; found songs wait until the queue holds it.
+        var play = RunPlaybackAt(requestedAt => Player.PlayAsync(track, Session.AutoplayQueue(track), source: "search", requestedAt: requestedAt));
+        _ = ExtendWithSimilar(track);
+        return play;
+    }
     private CancellationTokenSource? radioCancellation;
     private string? radioProgress;
     // The normal library refresh is every three minutes; radio needs each new recording now.
@@ -2430,70 +2410,46 @@ else
             await OpenPlaylist(radio);
         }
     });
-    private async Task Recommend()
+    // A song tapped in search plays as a radio: the song, a few more by the same artist from the library, then
+    // Deezer's related songs (matched to library recordings where they exist), added while the first ones play.
+    private async Task ExtendWithSimilar(MusicTrack seed)
     {
-        if (CannotRecommend || Player.Current is not { } seed) return;
+        if (!Session.Connected) return;
         var identity = AppearanceKey;
-        var revision = Player.UserPlaybackRevision;
-        using var lookup = new CancellationTokenSource();
-        recommendationLookup = lookup;
-        bool IsCurrent() => !lookup.IsCancellationRequested && identity == AppearanceKey;
-        bool CanQueue() => IsCurrent() && revision == Player.UserPlaybackRevision && !Player.FollowingHost && !Player.RemoteActive;
-        var matches = new List<MusicTrack>();
-        var songs = new HashSet<string> { Similarity.SongKey(seed) };
-        var queued = false;
-        void Append(IEnumerable<MusicTrack> found)
+        // The radio belongs to this queue while it starts with the tapped song; playing something else ends it.
+        // While the first song is still loading the queue can be empty, so found songs wait for it.
+        bool Ours() => identity == AppearanceKey && !Player.FollowingHost && !Player.RemoteActive;
+        bool Ready() => Player.Queue.FirstOrDefault()?.Id == seed.Id;
+        var pending = new List<MusicTrack>();
+        var started = false;
+        void Drain()
         {
-            if (!IsCurrent()) return;
-            var added = found.Where(t => songs.Add(Similarity.SongKey(t))).ToList();
-            matches.AddRange(added);
-            if (added.Count == 0 || !CanQueue()) return;
-            var changedQueue = !queued && Player.ReplaceUpcoming(seed.Id, added);
-            if (!changedQueue)
-                foreach (var track in added)
-                    if (!Player.Queue.Any(t => t.Id == track.Id || Similarity.SongKey(t) == Similarity.SongKey(track)))
-                    {
-                        Player.AddToQueue(track, manual: false);
-                        changedQueue = true;
-                    }
-            if (!changedQueue) return;
-            if (!queued) Session.SetMessage("Similar songs added to the queue.", "success");
-            queued = true;
-            _ = ContinuePreparedQueue(revision);
+            if (!Ours() || !Ready() || pending.Count == 0) return;
+            var added = false;
+            foreach (var track in pending)
+                if (!Player.Queue.Any(t => t.Id == track.Id || Similarity.SongKey(t) == Similarity.SongKey(track)))
+                {
+                    Player.AddToQueue(track, manual: false);
+                    added = true;
+                }
+            pending.Clear();
+            if (!added || started) return;
+            started = true;
+            _ = ContinuePreparedQueue(Player.UserPlaybackRevision);
         }
         try
         {
-            recommendations = matches;
-            recommendationTitle = seed.Title;
-            recommendationError = null;
-            Append(Session.KnownSimilar(seed));
-            await Navigate("Similar songs");
-            playerToolsOpen = playerExpanded = lyricsOpen = lyricsReopenSheet = false;
-            pendingFocus = "view-title";
-            await InvokeAsync(StateHasChanged);
-            await Session.SimilarAsync(seed, found =>
+            await Session.SimilarAsync(seed, found => { pending.AddRange(found); Drain(); StateHasChanged(); });
+            for (var wait = 0; pending.Count > 0 && Ours() && wait < 120; wait++)
             {
-                Append(found);
-                StateHasChanged();
-            }, lookup.Token);
-            if (IsCurrent() && matches.Count > 0 && !queued && !CanQueue())
-                recommendationError = Player.FollowingHost || Player.RemoteActive
-                    ? "Control playback on this device to update the queue."
-                    : "Playback changed. Try again to queue songs similar to the current song.";
+                await Task.Delay(500);
+                Drain();
+            }
+            StateHasChanged();
         }
-        catch (OperationCanceledException) when (!IsCurrent()) { }
-        catch (FamilyHubApiException failure) when (failure.RequiresSignIn && IsCurrent())
+        catch (Exception failure) when (failure is FamilyHubApiException or HttpRequestException or OperationCanceledException)
         {
-            await Session.ReconnectAsync();
-            if (IsCurrent()) recommendationError = Session.Connected ? "Your session was restored. Try again." : NoticeText.Error(failure);
-        }
-        catch (Exception failure)
-        {
-            if (IsCurrent()) recommendationError = NoticeText.Error(failure, "Similar songs are unavailable. Try again.");
-        }
-        finally
-        {
-            if (recommendationLookup == lookup) recommendationLookup = null;
+            // The queue keeps the song and its artist's library songs. The server logs why Deezer had no radio.
         }
     }
     private async Task PlaylistCreated(MusicPlaylist playlist)

@@ -49,7 +49,6 @@
 }
 .player-tools>.icon { display:block; width:18px; height:18px; flex-shrink:0; }
 .player-tools>input { display:block; min-width:32px; width:100%; max-width:110px; height:28px; }
-.player-tools #recommend-similar { flex-shrink:0; }
 @media(max-width:720px) {
   :root { --player-height:144px; }
   body { grid-template-rows:64px minmax(0,1fr) var(--player-height) calc(66px + env(safe-area-inset-bottom)); }
@@ -146,10 +145,10 @@
 :is(#repeat-toggle,#sheet-repeat-toggle)[aria-pressed=false] { opacity:.7; }
 @media(max-width:720px) { .now-playing-group { padding-right:156px; gap:2px; } .now-playing-group #show-queue { padding-right:0; } }
 @media(max-width:720px) { .player-bar:has(.local-pause-button) .now-playing-group { padding-right:216px; } }
-.transport-buttons button,.header-icon,.row-action,.nav-button,#mute-toggle,#recommend-similar { transition:transform .1s ease,background-color .15s ease,color .15s ease; }
-.transport-buttons button:active:not([aria-disabled=true]),.header-icon:active:not([aria-disabled=true]),.row-action:active:not([aria-disabled=true]),.nav-button:active,#mute-toggle:active,.player-tools:not(.popup-menu) #recommend-similar:active { transform:scale(.96)!important; }
+.transport-buttons button,.header-icon,.row-action,.nav-button,#mute-toggle { transition:transform .1s ease,background-color .15s ease,color .15s ease; }
+.transport-buttons button:active:not([aria-disabled=true]),.header-icon:active:not([aria-disabled=true]),.row-action:active:not([aria-disabled=true]),.nav-button:active,#mute-toggle:active { transform:scale(.96)!important; }
 @media(hover:hover) { .transport-buttons button:hover:not([aria-disabled=true]),.row-action:hover:not([aria-disabled=true]) { transform:scale(1.035); } }
-@media(prefers-reduced-motion:reduce) { .transport-buttons button,.header-icon,.row-action,.nav-button,#mute-toggle,#recommend-similar { transition:none; } .transport-buttons button:active,.header-icon:active,.row-action:active,.nav-button:active,#mute-toggle:active,.player-tools:not(.popup-menu) #recommend-similar:active { transform:none!important; } }
+@media(prefers-reduced-motion:reduce) { .transport-buttons button,.header-icon,.row-action,.nav-button,#mute-toggle { transition:none; } .transport-buttons button:active,.header-icon:active,.row-action:active,.nav-button:active,#mute-toggle:active { transform:none!important; } }
 
 .player-tools:not(.popup-menu) #connect-device { display:grid; place-items:center; width:44px; height:44px; min-width:44px; padding:10px; }
 /* Connect, measured from Spotify (desktop panel at 1x; phone sheet at 2.625x, divided down to CSS px).

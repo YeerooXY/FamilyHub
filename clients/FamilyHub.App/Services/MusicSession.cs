@@ -2178,11 +2178,13 @@ public sealed class MusicSession
     }
     public List<MusicTrack> AutoplayQueue(MusicTrack seed)
     {
-        var similar = Library.Where(t => t.Id != seed.Id && Similarity.IsSimilar(seed, t))
+        // Same artist only: the radio that follows brings related artists. A shared genre alone mixed
+        // unrelated artists and languages (Prodigy led to TheFatRat, English songs to Hungarian ones).
+        var seedKey = Similarity.SongKey(seed);
+        var sameArtist = Library.Where(t => t.Id != seed.Id && Similarity.IsRecommendation(seed, t) && Similarity.SongKey(t) != seedKey)
             .DistinctBy(Similarity.SongKey).ToArray();
-        return [seed, .. RankRecommendations(similar).Take(30)];
+        return [seed, .. RankRecommendations(sameArtist).Take(3)];
     }
-    public List<MusicTrack> KnownSimilar(MusicTrack seed) => RankRecommendations(MatchingSongs(seed, Connected ? Library : Downloads));
     private static IEnumerable<MusicTrack> MatchingSongs(MusicTrack seed, IEnumerable<MusicTrack> tracks)
     {
         var seedKey = Similarity.SongKey(seed);
