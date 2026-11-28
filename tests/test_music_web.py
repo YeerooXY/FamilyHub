@@ -526,6 +526,30 @@ class SearchTests(Base):
         for offset in (-1, 1, 32, True, "8"):
             self.assertEqual(self.post(c, tok, "/api/search", json={"query": "Artist", "offset": offset}).status_code, 400)
 
+    def test_quick_play_validates_choices_and_mixes_in_new_songs(self):
+        c, tok = self.signed_in()
+        library = [{"id": f"song{i}", "title": f"Song {i}", "channel": f"Artist {i % 3}", "genre": "Rock", "saved": True}
+                   for i in range(8)]
+        new = [{"id": "deezer:1", "title": "Fresh", "channel": "Artist 0", "saved": False},
+               {"id": "song1", "title": "Song 1", "channel": "Artist 1", "saved": True}]
+        with mock.patch("music_web.quick_play.pick", return_value=(library, 8)) as pick,                 mock.patch("music_web.similar_songs.suggestions", return_value=new):
+            reply = self.post(c, tok, "/api/quickplay", json={"genres": ["Rock"], "languages": ["en"], "era": [1990, 1999],
+                                                              "artists": [], "not_on_server": True, "seed": 4})
+            self.assertEqual(reply.status_code, 200)
+            ids = [row["id"] for row in reply.json["results"]]
+            self.assertEqual(reply.json["total"], 8)
+            options = pick.call_args.kwargs
+            self.assertEqual((options["genres"], options["languages"], options["era"], options["seed"]), (["Rock"], ["en"], (1990, 1999), 4))
+            # With an era chosen, new songs need a known year; none is known here, so none is added.
+            self.assertNotIn("deezer:1", ids)
+            reply = self.post(c, tok, "/api/quickplay", json={"genres": ["Rock"], "not_on_server": True})
+            ids = [row["id"] for row in reply.json["results"]]
+            self.assertEqual(ids[4], "deezer:1", "one new song after every four library songs")
+            self.assertEqual(ids.count("song1"), 1, "songs on the server come from the library, not the radio")
+        for bad in ({"genres": "Rock"}, {"era": [2000, 1990]}, {"era": [1990]}, {"seed": -1}, {"not_on_server": "yes"},
+                    {"languages": ["en"] * 4}, {"artists": [""]}):
+            self.assertEqual(self.post(c, tok, "/api/quickplay", json=bad).status_code, 400, bad)
+
     def test_results_are_trimmed_and_errors_brief(self):
         c, tok = self.signed_in()
         row = {"id": "abcdefghijk", "url": URL, "title": "<b>x</b>", "channel": "c", "duration": 3, "kind": "topic", "extra": "leak"}
