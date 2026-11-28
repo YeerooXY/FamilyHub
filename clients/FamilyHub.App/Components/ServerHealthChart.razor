@@ -17,7 +17,7 @@
                         @if (History.Totals.TryGetValue(line.Key, out var total))
                         { <span>@ServerHealth.Bytes(total) recorded</span> }
                     }
-                    else { <span>@ServerHealth.NotMeasured</span> }
+                    else { <span>@L[ServerHealth.NotMeasured]</span> }
                 </div>
             }
         </figcaption>
@@ -35,13 +35,13 @@
     </figure>
     <button type="button" class="quiet health-action health-table-button" aria-expanded="@(showTable ? "true" : "false")"
             aria-controls="@tableId" @onclick="() => showTable = !showTable">
-        <span aria-hidden="true">@(showTable ? "−" : "+")</span> @Title data
+        <span aria-hidden="true">@(showTable ? "−" : "+")</span> @L["{0} data", Title]
     </button>
     <div id="@tableId" hidden="@(!showTable)">
         @if (showTable)
         {
             <table class="health-table">
-                <caption>@Title readings</caption>
+                <caption>@L["{0} readings", Title]</caption>
                 <thead>
                     <tr><th scope="col">@L["Time"]</th>@foreach (var line in series) { <th scope="col">@line.Label</th> }</tr>
                 </thead>
@@ -49,7 +49,7 @@
                     @foreach (var at in tableTimes)
                     {
                         <tr>
-                            <th scope="row">@ServerHealth.Local(at).ToString("g")</th>
+                            <th scope="row">@ServerHealth.Local(at).ToString("g", Language.Culture)</th>
                             @foreach (var line in series)
                             { <td>@Format(line.ByTime.TryGetValue(at, out var value) ? value : null)</td> }
                         </tr>
@@ -96,7 +96,7 @@
         return path.ToString();
     }
 
-    private string TimeLabel(long at) => ServerHealth.Local(at).ToString(History.At - History.Since <= 3600 ? "t" : "g");
+    private string TimeLabel(long at) => ServerHealth.Local(at).ToString(History.At - History.Since <= 3600 ? "t" : "g", Language.Culture);
     private sealed record Series(string Key, string Label, double[][] Points)
     {
         public double Peak { get; } = Points.Select(point => point[1]).DefaultIfEmpty(0).Max();

@@ -31,22 +31,22 @@
 </div>
     @if (picking) { <Notice Message="@L["Reading folder…"].Value" /> }
     @if (files.Count > 0) {
-        <section class="upload-selection" aria-labelledby="@(Prefix + "-selection-title")"><div><strong id="@(Prefix + "-selection-title")">@files.Count @(files.Count == 1 ? "song" : "songs")</strong><span>@((files.Sum(f => f.Size) / 1048576d).ToString("0.0")) MB</span></div>
+        <section class="upload-selection" aria-labelledby="@(Prefix + "-selection-title")"><div><strong id="@(Prefix + "-selection-title")">@L[files.Count == 1 ? "{0} song" : "{0} songs", files.Count]</strong><span>@((files.Sum(f => f.Size) / 1048576d).ToString("0.0")) MB</span></div>
         <ul>@foreach (var song in files.Take(6)) { <li><MusicIcon Name="music" /><span>@song.Name</span>@if (completed.Contains(song)) { <MusicIcon Name="check-circle" /> }</li> }</ul>
-        @if (files.Count > 6) { <small>and @(files.Count - 6) more</small> }
+        @if (files.Count > 6) { <small>@L["and {0} more", files.Count - 6]</small> }
         </section>
     }
     @if (selectionNote is not null) { <Notice Message="@selectionNote" /> }
     @if (problems.Count > 0 || otherFiles > 0)
     {
         <section class="upload-problems" aria-labelledby="@(Prefix + "-problems-title")">
-            <strong id="@(Prefix + "-problems-title")">@(problems.Count == 1 ? "1 file wasn't added" : $"{problems.Count} files weren't added")</strong>
-            <ul>@foreach (var problem in problems.Take(40)) { <li><MusicIcon Name="music" /><span><span class="upload-problem-name">@problem.Name</span><small>@problem.Reason</small></span></li> }</ul>
-            @if (problems.Count > 40) { <small>and @(problems.Count - 40) more</small> }
-            @if (otherFiles > 0) { <small class="upload-problem-other">@(otherFiles == 1 ? "1 other file isn't audio" : $"{otherFiles} other files aren't audio") (@string.Join(", ", otherTypes)), so @(otherFiles == 1 ? "it was" : "they were") left out.</small> }
+            <strong id="@(Prefix + "-problems-title")">@L[problems.Count == 1 ? "1 file wasn't added" : "{0} files weren't added", problems.Count]</strong>
+            <ul>@foreach (var problem in problems.Take(40)) { <li><MusicIcon Name="music" /><span><span class="upload-problem-name">@problem.Name</span><small>@L[problem.Reason]</small></span></li> }</ul>
+            @if (problems.Count > 40) { <small>@L["and {0} more", problems.Count - 40]</small> }
+            @if (otherFiles > 0) { <small class="upload-problem-other">@L[otherFiles == 1 ? "1 other file isn't audio ({1}), so it was left out." : "{0} other files aren't audio ({1}), so they were left out.", otherFiles, string.Join(", ", otherTypes)]</small> }
         </section>
     }
-    @if (working || completed.Count > 0) { <div class="upload-status" role="status"><div><strong>@status</strong><span>@completed.Count / @files.Count saved</span></div>@if (currentName is not null) { <small>@currentName</small> }@if (uploading) { <progress aria-label="@L["Uploading song"].Value" max="100" value="@percent"></progress> } else if (working) { <progress aria-label="@L["Preparing song on server"].Value"></progress> }</div> }
+    @if (working || completed.Count > 0) { <div class="upload-status" role="status"><div><strong>@L[status]</strong><span>@L["{0} / {1} saved", completed.Count, files.Count]</span></div>@if (currentName is not null) { <small>@currentName</small> }@if (uploading) { <progress aria-label="@L["Uploading song"].Value" max="100" value="@percent"></progress> } else if (working) { <progress aria-label="@L["Preparing song on server"].Value"></progress> }</div> }
     <ServiceStatus Active="statusUnavailable" Detail="@L["Check the status of the accepted upload."].Value"
                    RetryLabel="@L["Retry upload status"].Value" Retry="RetryUploadStatus" Busy="Busy" FocusTarget="@("#" + SubmitId)" />
     <ServiceStatus Active="uploadConnectionFailed" Detail="@L["Check the library before resubmitting the song."].Value"
@@ -56,7 +56,7 @@
 @if (working)
 {
     <button id="@(Prefix + "-stop")" type="button" class="quiet upload-stop" @onclick="() => stopping = true"
-            aria-disabled="@Aria(stopping)">@(stopping ? "Stopping after this song..." : "Stop after this song")</button>
+            aria-disabled="@Aria(stopping)">@L[stopping ? "Stopping after this song..." : "Stop after this song"]</button>
 }
 
 @code {
@@ -148,7 +148,7 @@
     private void SelectionReady(bool limited)
     {
         selectionNote = null;
-        if (limited) selectionNote = $"The folder is large. Selected {files.Count} songs; choose a smaller folder for the rest.";
+        if (limited) selectionNote = L["The folder is large. Selected {0} songs; choose a smaller folder for the rest.", files.Count].Value;
         if (files.Count == 0) error = "No supported audio files found.";
         pendingFocus = files.Count > 0 ? SubmitId : Prefix + "-audio-file";
     }

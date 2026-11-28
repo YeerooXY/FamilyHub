@@ -389,7 +389,7 @@ body[data-effects="off"] .movie-library .movie-ui .movie-ui-transport :is(.movie
     padding: clamp(.65rem, 2vw, 1.1rem);
     border: 1px solid #aaa7c64d;
     border-radius: 1.4rem;
-    background: linear-gradient(150deg, #222531f2, #131418f5 55%);
+    background: linear-gradient(150deg, #222531, #131418 55%);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     box-shadow: 0 .8rem 3rem #000a;
@@ -496,6 +496,7 @@ body[data-effects="off"] .movie-track-spinner { animation: none; }
 }
 .movie-timing-controls output { color: #f2efff; font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .movie-sheet-style .movie-track-col + .movie-track-col { margin-top: .2rem; }
+.movie-audio-delay .movie-timing-label { padding-inline-start: 0; }
 .movie-library .movie-sheet-style .movie-info-opener {
     width: 100%;
     padding-inline: .75rem;
@@ -659,6 +660,32 @@ body[data-effects="off"] .movie-switch-track::after { transition: none; }
 @media (max-height: 460px) {
     .movie-ui > .movie-ui-bottom { padding-top: .75rem; }
     .movie-ui .movie-sheet:not(.movie-sheet-tracks) { bottom: calc(100% - .25rem); }
+}
+/* Phones: the style sheet stays short. Landscape, where films play, puts subtitle style in a second column. */
+@media (max-width: 599px), (max-height: 460px) {
+    .movie-sheet-style .movie-sheet-head { margin-bottom: .2rem; }
+    .movie-sheet-style .movie-sheet-body { gap: .4rem; }
+    .movie-sheet-style .movie-track-col h4 { margin-bottom: .2rem; }
+    .movie-sheet-style .movie-track-col > p { margin: .15rem 0 .3rem; font-size: .875rem; }
+    .movie-sheet-style .movie-timing-label { min-height: 1.6rem; }
+    .movie-sheet-style .movie-segmented { margin-bottom: .3rem; }
+    .movie-sheet-style .movie-style-preview { min-height: 3rem; margin-bottom: .2rem; padding: .35rem; }
+}
+@media (max-height: 460px) {
+    .movie-ui > .movie-sheet-style {
+        width: min(46rem, calc(100% - 2 * max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right))));
+        padding: .55rem .9rem .65rem;
+    }
+    .movie-sheet-style .movie-sheet-body { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; align-items: start; }
+    .movie-sheet-style .movie-subtitle-style { grid-column: 2; grid-row: 1 / span 2; }
+    .movie-sheet-style .movie-audio-delay { grid-row: 2 / span 2; }
+    .movie-library .movie-sheet-style .movie-info-opener { grid-column: 2; grid-row: 3; align-self: end; width: calc(100% - 1rem); margin-inline-start: 1rem; padding-inline: .65rem; }
+    .movie-sheet-tracks.movie-sheet-style .movie-subtitle-style {
+        border-top: 0;
+        padding-top: 0;
+        padding-inline-start: 1rem;
+        border-inline-start: 1px solid #ffffff15;
+    }
 }
 @media (min-width: 1600px) {
     .movie-ui.movie-hardware-volume { font-size: 1.3rem; }

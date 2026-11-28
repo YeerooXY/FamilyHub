@@ -1,6 +1,6 @@
 ﻿@inject MusicSession Session
 @inject MusicPlayer Player
-<button class="quiet trim-request" aria-label="@(sent ? "Added to trimming pool" : "Needs trimming")" title="@(sent ? "Added to trimming pool" : "Needs trimming")" aria-disabled="@(sending || !Session.Connected ? "true" : "false")" @onclick="Flag"><MusicIcon Name="@(sent ? "check" : "scissors")" />@if (ShowText) { <span>@(sent ? "Added to trimming pool" : "Needs trimming")</span> }</button>
+<button class="quiet trim-request" aria-label="@L[sent ? "Added to trimming pool" : "Needs trimming"]" title="@L[sent ? "Added to trimming pool" : "Needs trimming"]" aria-disabled="@(sending || !Session.Connected ? "true" : "false")" @onclick="Flag"><MusicIcon Name="@(sent ? "check" : "scissors")" />@if (ShowText) { <span>@L[sent ? "Added to trimming pool" : "Needs trimming"]</span> }</button>
 @if (error is not null) { <Notice Level="error" Message="@error" /> }
 @code {
     [Parameter, EditorRequired] public MusicTrack Track { get; set; } = null!;

@@ -79,8 +79,8 @@
 
     private string LinkStatus => link.Length == 0 || Source is not null ? ""
         : "This site isn't supported. Use a Spotify, YouTube, SoundCloud or Deezer playlist or album link.";
-    private string NamePlaceholder => Source is { } site ? findingName ? "Finding the name on " + MusicProviders.SiteName(site) + "..." : "Name from " + MusicProviders.SiteName(site)
-        : uploader?.FolderName is { Length: > 0 } folder ? folder : "My playlist";
+    private string NamePlaceholder => Source is { } site ? findingName ? L["Finding the name on {0}...", MusicProviders.SiteName(site)].Value : L["Name from {0}", MusicProviders.SiteName(site)].Value
+        : uploader?.FolderName is { Length: > 0 } folder ? folder : L["My playlist"].Value;
 
     // The clear button disappears with the link, so focus moves back to the link field.
     private async Task ClearLink() { link = ""; error = null; var changed = LinkEdited(); await JS.InvokeVoidAsync("familyhub.focus", "new-playlist-url"); await changed; }
@@ -136,9 +136,9 @@
     }
     private int Files => uploader?.SelectedCount ?? 0;
     private bool DeviceLocked => busy || Source is not null || uploader?.Busy == true;
-    private string SubmitLabel => busy ? "Working..." : Source is not null ? "Import playlist"
-        : Files > 0 ? uploader!.Busy ? "Uploading..." : uploader.Finished ? "Done" : $"Upload {Files} {(Files == 1 ? "song" : "songs")}"
-        : "Create empty playlist";
+    private string SubmitLabel => busy ? L["Working..."].Value : Source is not null ? L["Import playlist"].Value
+        : Files > 0 ? uploader!.Busy ? L["Uploading..."].Value : uploader.Finished ? L["Done"].Value : L[Files == 1 ? "Upload {0} song" : "Upload {0} songs", Files].Value
+        : L["Create empty playlist"].Value;
     private Task Close() => JS.InvokeVoidAsync("familyhub.closeDialog", "create-playlist-dialog", "create-playlist").AsTask();
 
     private async Task Submit()
@@ -172,7 +172,7 @@
             }
             await JS.InvokeVoidAsync("familyhub.closeDialog", "create-playlist-dialog", "content");
             await Created.InvokeAsync(playlist);
-            await JS.InvokeVoidAsync("FamilyHubNotices.toast", source is null ? "Playlist created." : "Playlist import started.");
+            await JS.InvokeVoidAsync("FamilyHubNotices.toast", L[source is null ? "Playlist created." : "Playlist import started."].Value);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

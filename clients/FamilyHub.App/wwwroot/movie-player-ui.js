@@ -829,7 +829,7 @@ export function buildPlayerUi(ctx) {
         const ms = ctx.audioSync?.value ?? 0;
         delayOutput.textContent = ms === 0 ? "0 ms" : `${ms < 0 ? "\u2212" : "+"}${Math.abs(ms)} ms`;
         delaySlider.value = String(ms);
-        delaySlider.setAttribute("aria-valuetext", ms === 0 ? t("No delay") : `${Math.abs(ms)} ms ${ms < 0 ? "earlier" : "later"}`);
+        delaySlider.setAttribute("aria-valuetext", ms === 0 ? t("No delay") : t(ms < 0 ? "{0} ms earlier" : "{0} ms later", Math.abs(ms)));
         delaySlider.style.setProperty("--pct", (ms + AUDIO_DELAY_LIMIT) / (2 * AUDIO_DELAY_LIMIT) * 100 + "%");
     }
     const delayLess = button("movie-track-icon", t("Decrease audio delay"), paths.minus, {}, () => setDelay((ctx.audioSync?.value ?? 0) - AUDIO_DELAY_STEP));
@@ -924,7 +924,7 @@ export function buildPlayerUi(ctx) {
         media.addEventListener(type, updatePlaybackInfo, {signal});
     let timingKey, shift = 0, speed = 0;
     let stopHold = () => {};
-    const shiftControl = stepper("Shift", 600, 1, "s", () => shift, value => { shift = value; });
+    const shiftControl = stepper(t("Shift"), 600, 1, "s", () => shift, value => { shift = value; });
     const speedControl = stepper(t("Speed"), 500, 2, "%", () => speed, value => { speed = value; });
     function stepper(label, limit, places, unit, read, write) {
         const group = make("div", "movie-timing-stepper");
@@ -933,8 +933,8 @@ export function buildPlayerUi(ctx) {
         const heading = make("div", "movie-timing-label");
         const controls = make("div", "movie-timing-controls");
         const output = make("output");
-        output.setAttribute("aria-label", label + " value");
-        const reset = button("movie-track-icon", t("Reset subtitle ") + label.toLowerCase(), paths.reset, {}, () => set(0));
+        output.setAttribute("aria-label", t("{0} value", label));
+        const reset = button("movie-track-icon", t("Reset subtitle {0}", label.toLowerCase()), paths.reset, {}, () => set(0));
         function set(value) {
             if (timingControls.disabled) return;
             write(Math.min(limit, Math.max(-limit, value)));
@@ -955,7 +955,7 @@ export function buildPlayerUi(ctx) {
         }
         function adjust(direction, shape, verb) {
             let repeated = false;
-            const control = button("movie-track-icon", verb + " subtitle " + label.toLowerCase(), shape, {}, event => {
+            const control = button("movie-track-icon", t(verb, label.toLowerCase()), shape, {}, event => {
                 if (!repeated || event.detail === 0) set(read() + direction * (event.shiftKey ? 10 : 1));
                 repeated = false;
             });
@@ -980,7 +980,7 @@ export function buildPlayerUi(ctx) {
                 control.addEventListener(type, () => stopHold(), { signal });
             return control;
         }
-        const decrease = adjust(-1, paths.minus, t("Decrease")), increase = adjust(1, paths.plus, t("Increase"));
+        const decrease = adjust(-1, paths.minus, "Decrease subtitle {0}"), increase = adjust(1, paths.plus, "Increase subtitle {0}");
         heading.append(make("span", "", label), reset);
         controls.append(decrease, output, increase);
         group.append(heading, controls);

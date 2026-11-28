@@ -66,15 +66,15 @@
     private static string Percent(double progress) => (Math.Clamp(progress, 0, 1) * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
     private ListenerProfile ProfileFor(OnlineMember member) => Session.Profiles.FirstOrDefault(p => p.Id == member.Id) ?? new() { Id = member.Id, Name = member.Name };
 
-    private static IEnumerable<string> Lines(OnlineMember member)
+    private IEnumerable<string> Lines(OnlineMember member)
     {
         string[] lines = member.Kind switch
         {
-            "listening" => [member.Title.Length > 0 ? "Listening to " + member.Title : "Listening to music", member.Subtitle],
-            "watching" => [member.Title.Length > 0 ? "Watching " + member.Title : "Watching a film", member.Subtitle,
-                           member.Progress is { } progress ? Math.Round(Math.Clamp(progress, 0, 1) * 100) + "% watched" : ""],
-            "wordle" => ["Playing Wordle", "Today's puzzle"],
-            _ => ["Online"]
+            "listening" => [member.Title.Length > 0 ? L["Listening to {0}", member.Title].Value : L["Listening to music"].Value, member.Subtitle],
+            "watching" => [member.Title.Length > 0 ? L["Watching {0}", member.Title].Value : L["Watching a film"].Value, member.Subtitle,
+                           member.Progress is { } progress ? L["{0}% watched", Math.Round(Math.Clamp(progress, 0, 1) * 100)].Value : ""],
+            "wordle" => [L["Playing Wordle"].Value, L["Today's puzzle"].Value],
+            _ => [L["Online"].Value]
         };
         return lines.Where(line => line.Length > 0);
     }

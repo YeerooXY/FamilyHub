@@ -38,7 +38,7 @@
             {
                 <label class="create-field"><span>@L["Playlist"]</span>
                     <select @bind="playlistKey" disabled="@Busy">
-                        <option value="">@(Session.Playlists.Any(list => list.CanEdit) ? "Choose a playlist" : "No editable playlists")</option>
+                        <option value="">@L[Session.Playlists.Any(list => list.CanEdit) ? "Choose a playlist" : "No editable playlists"]</option>
                         @foreach (var list in Session.Playlists.Where(list => list.CanEdit))
                         {
                             <option value="@Key(list)" @key="Key(list)">@list.Name</option>
@@ -56,7 +56,7 @@
         <Notice Level="error" Message="@(Session.Connected ? message : null)" />
         <div class="actions">
             <button id="add-songs-submit" type="submit" class="primary" aria-disabled="@(CanSubmit ? "false" : "true")">
-                @(posting ? "Queuing..." : uploader?.Busy == true ? "Uploading..." : addToPlaylist ? "Add songs" : "Add to library")
+                @L[posting ? "Queuing..." : uploader?.Busy == true ? "Uploading..." : addToPlaylist ? "Add songs" : "Add to library"]
             </button>
         </div>
     </form>

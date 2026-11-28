@@ -6,12 +6,12 @@
 <dialog id="@dialogId" class="popup-panel popup-menu listener-menu" aria-labelledby="@(dialogId + "-heading")">
     <div class="dialog-heading"><h2 id="@(dialogId + "-heading")">@Profile.Name</h2><button id="@(dialogId + "-close")" class="quiet" aria-label="@L["Close listener options"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
     @if (loading) { <Notice Message="@L["Loading sessions…"].Value" /> }
-    else if (Together.Room is not null) { <p>@(Together.Room.IsHost ? "You're hosting a session." : "You're already in a session.")</p> }
-    else if (rooms.Count == 0) { <p>@Profile.Name hasn't started a session.</p> }
-    @if (!loading && rooms.Count == 0 && Together.Room is null && Profile.Id != Session.User) { <button class="listener-join" @onclick="Poke" aria-disabled="@(busy || poked ? "true" : "false")"><MusicIcon Name="people" />@(poked ? "Poke sent" : "Poke to start a session")</button> }
-    @if (!loading && Profile.Id != Session.User && Together.Room is not { IsHost: false }) { <button class="listener-join" @onclick="Invite" aria-disabled="@(busy || invited ? "true" : "false")"><MusicIcon Name="people" />@(invited ? "Invitation sent" : "Invite to listen with me")</button> }
+    else if (Together.Room is not null) { <p>@L[Together.Room.IsHost ? "You're hosting a session." : "You're already in a session."]</p> }
+    else if (rooms.Count == 0) { <p>@L["{0} hasn't started a session.", Profile.Name]</p> }
+    @if (!loading && rooms.Count == 0 && Together.Room is null && Profile.Id != Session.User) { <button class="listener-join" @onclick="Poke" aria-disabled="@(busy || poked ? "true" : "false")"><MusicIcon Name="people" />@L[poked ? "Poke sent" : "Poke to start a session"]</button> }
+    @if (!loading && Profile.Id != Session.User && Together.Room is not { IsHost: false }) { <button class="listener-join" @onclick="Invite" aria-disabled="@(busy || invited ? "true" : "false")"><MusicIcon Name="people" />@L[invited ? "Invitation sent" : "Invite to listen with me"]</button> }
     @foreach (var room in rooms)
-    { <button class="listener-join" @onclick="() => room.HostUser == Session.User ? Resume() : Join(room.Id)" aria-disabled="@(busy || Together.Room is not null ? "true" : "false")"><MusicIcon Name="people" /><span><strong>@(room.HostUser == Session.User ? "Resume hosting" : "Listen in")</strong><small>@room.Title</small></span></button> }
+    { <button class="listener-join" @onclick="() => room.HostUser == Session.User ? Resume() : Join(room.Id)" aria-disabled="@(busy || Together.Room is not null ? "true" : "false")"><MusicIcon Name="people" /><span><strong>@L[room.HostUser == Session.User ? "Resume hosting" : "Listen in"]</strong><small>@room.Title</small></span></button> }
     @if (error is not null) { <Notice Level="error" Message="@error" /> }
 </dialog>
 

@@ -7,13 +7,13 @@
     <h2 id="playback-timing-title">@L["Playback diagnostics"]</h2>
     @if (Session.LastExitReason is { } reason)
     {
-        <p class="setting-help">The last Android app exit reason was @(ExitReasonLabel(reason)).</p>
+        <p class="setting-help">@L["The last Android app exit reason was {0}.", L[ExitReasonLabel(reason)].Value]</p>
     }
     <div class="setting-row">
         <span>@L["Music playback attempts in the last 30 minutes"]</span>
-        <button id="playback-diagnostics-refresh" @onclick="Read" aria-disabled="@(loading ? "true" : "false")">@(actions is null ? "Load attempts" : "Refresh attempts")</button>
+        <button id="playback-diagnostics-refresh" @onclick="Read" aria-disabled="@(loading ? "true" : "false")">@L[actions is null ? "Load attempts" : "Refresh attempts"]</button>
     </div>
-    @if (!failed) { <p class="setting-help" role="status">@status</p> }
+    @if (!failed) { <p class="setting-help" role="status">@L[status]</p> }
     <ServiceStatus Active="failed" Detail="@(DeviceStatus("Server timings did not load."))"
                    RetryLabel="@L["Retry playback diagnostics"].Value" Retry="Read" Busy="loading" AutoRetry="true" FocusTarget="#playback-diagnostics-refresh" />
     @if (actions is { Length: > 0 })
@@ -24,8 +24,8 @@
             var started = attempt?.Started;
             <details @key="action.Action">
                 <summary>
-                    <strong>@(string.IsNullOrWhiteSpace(attempt?.Title) ? "Unknown song" : attempt.Title)</strong><span>, @(started?.ToLocalTime().ToString("T") ?? "Time unavailable"): </span>
-                    @Summary(action, attempt?.Observations)
+                    <strong>@(string.IsNullOrWhiteSpace(attempt?.Title) ? L["Unknown song"].Value : attempt.Title)</strong><span>, @(started?.ToLocalTime().ToString("T", Language.Culture) ?? L["Time unavailable"].Value): </span>
+                    @L[Summary(action, attempt?.Observations)]
                 </summary>
                 @if (attempt?.Observations is { Length: > 0 } observations)
                 {
@@ -34,8 +34,8 @@
                         @foreach (var observation in observations)
                         {
                             <div class="setting-row">
-                                <dt>@ObservationLabel(observation.Stage) @ObservationReason(observation.Reason)</dt>
-                                <dd>@observation.Time.ToLocalTime().ToString("T"), song position @SongPosition(observation.Position)</dd>
+                                <dt>@L[ObservationLabel(observation.Stage)] @ObservationReason(observation.Reason)</dt>
+                                <dd>@L["{0}, song position {1}", observation.Time.ToLocalTime().ToString("T", Language.Culture), SongPosition(observation.Position)]</dd>
                             </div>
                         }
                     </dl>
@@ -47,18 +47,18 @@
                             : e.ServerMs.HasValue)
                         .OrderBy(e => device ? e.ClientMs : e.ServerMs).ToArray();
                     if (stages.Length == 0) continue;
-                    <h3>@(device ? "Device timings" : "Server timings")</h3>
+                    <h3>@L[device ? "Device timings" : "Server timings"]</h3>
                     <dl>
                     @foreach (var stage in stages)
                     {
                         var observationStage = stage.PositionMs.HasValue && stage.Stage.StartsWith("client_", StringComparison.Ordinal);
                         <div class="setting-row">
-                            <dt>@(observationStage ? ObservationLabel(stage.Stage[7..]) : Label(stage.Stage)) @ObservationReason(stage.Reason)</dt>
+                            <dt>@L[observationStage ? ObservationLabel(stage.Stage[7..]) : Label(stage.Stage)] @ObservationReason(stage.Reason)</dt>
                             <dd>
                                 @Duration((device ? stage.ClientMs : stage.ServerMs)!.Value)
                                 @if (stage.PositionMs is int position)
                                 {
-                                    <span>at song position @SongPosition(position / 1000d)</span>
+                                    <span>@L["at song position {0}", SongPosition(position / 1000d)]</span>
                                 }
                             </dd>
                         </div>
@@ -119,7 +119,7 @@
             failed = false;
             status = count == 0 ? "No playback attempts in the last 30 minutes."
                 : count == 1 ? "1 playback attempt. Open it for detailed timings."
-                : $"{count} playback attempts. Open an attempt for detailed timings.";
+                : L["{0} playback attempts. Open an attempt for detailed timings.", count].Value;
         }
         catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException or System.Text.Json.JsonException)
         {
@@ -132,9 +132,9 @@
         finally { loading = false; }
     }
 
-    private string DeviceStatus(string reason) => actions is { Length: > 0 }
-        ? $"{reason} Showing playback attempts from this device."
-        : $"{reason} This device has no playback attempts in the last 30 minutes.";
+    private string DeviceStatus(string reason) => L[reason].Value + " " + L[actions is { Length: > 0 }
+        ? "Showing playback attempts from this device."
+        : "This device has no playback attempts in the last 30 minutes."].Value;
 
     private async Task<int> UpdateActions(PlayAction[] remote)
     {
@@ -236,7 +236,7 @@
         _ => "Player state changed"
     };
 
-    private static string ObservationReason(string? code)
+    private string ObservationReason(string? code)
     {
         var reason = code switch
         {
@@ -260,7 +260,7 @@
             "invalid_data" => "the downloaded file was damaged",
             "io" => "reading or writing the audio failed",
             "player" => "the player could not open it",
-            _ when code?.StartsWith("exception:", StringComparison.Ordinal) == true => "app error " + code[10..],
+            _ when code?.StartsWith("exception:", StringComparison.Ordinal) == true => L["app error {0}", code[10..]].Value,
             "ERROR_CODE_IO_NETWORK_CONNECTION_FAILED" => "the network connection failed",
             "ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT" or "ERROR_CODE_TIMEOUT" => "the player timed out",
             "ERROR_CODE_IO_BAD_HTTP_STATUS" => "the server rejected the audio request",
@@ -274,7 +274,7 @@
                 or "ERROR_CODE_AUDIO_TRACK_OFFLOAD_INIT_FAILED" or "ERROR_CODE_AUDIO_TRACK_OFFLOAD_WRITE_FAILED" => "the phone could not send audio to the output",
             _ => code
         };
-        return string.IsNullOrWhiteSpace(reason) ? "" : $"({reason})";
+        return string.IsNullOrWhiteSpace(reason) ? "" : $"({L[reason].Value})";
     }
 
     private static string SongPosition(double seconds)
@@ -283,7 +283,7 @@
         return elapsed.TotalHours >= 1 ? elapsed.ToString(@"h\:mm\:ss") : elapsed.ToString(@"m\:ss");
     }
 
-    private static string Summary(PlayAction action, MusicSession.PlaybackObservation[]? observations)
+    private string Summary(PlayAction action, MusicSession.PlaybackObservation[]? observations)
     {
         int? Time(string name) => action.Events.FirstOrDefault(e => e.Stage == name)?.ClientMs;
         if (observations?.Any(item => item.Stage == "stream_skipped") == true || Time("client_stream_skipped").HasValue)
@@ -308,7 +308,7 @@
         }
         if (interruptionPosition is double seconds)
             return started.HasValue || seconds > 0
-                ? $"Playback interrupted at {SongPosition(seconds)}." : "Playback was interrupted before the song started.";
+                ? L["Playback interrupted at {0}.", SongPosition(seconds)].Value : "Playback was interrupted before the song started.";
         if (failed.HasValue) return started.HasValue ? "Started, then stopped unexpectedly." : "Couldn’t start playing.";
         if (Time("client_cancelled").HasValue) return started.HasValue ? "Started, then stopped." : "Cancelled before the song started.";
         if (first.HasValue && retry.HasValue && interrupted >= first && interrupted <= retry)

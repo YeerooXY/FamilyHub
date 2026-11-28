@@ -172,15 +172,15 @@
             {
                 var jobs = server.Workers.Where(worker => worker.State == "working").ToList();
                 <div class="srv-worker-summary" role="status">
-                    <span>@(jobs.Count == 1 ? "1 active worker" : $"{jobs.Count} active workers")</span>
+                    <span>@L[jobs.Count == 1 ? "1 active worker" : "{0} active workers", jobs.Count]</span>
                     @if (server.WorkerStages is { } stages)
                     {
-                        <span>@stages.Sum(stage => stage.Queued) queued</span>
-                        <span>@stages.Sum(stage => stage.BackingOff) waiting to retry</span>
+                        <span>@L["{0} queued", stages.Sum(stage => stage.Queued)]</span>
+                        <span>@L["{0} waiting to retry", stages.Sum(stage => stage.BackingOff)]</span>
                     }
                     @if (server.CataloguePaused) { <span>@L["Catalogue work paused while the server is in use."]</span> }
                 </div>
-                @if (SnapshotStale || Offline || error is not null) { <small class="catalogue-timestamp">Server updated @snapshotAt.ToLocalTime().ToString("t")</small> }
+                @if (SnapshotStale || Offline || error is not null) { <small class="catalogue-timestamp">@L["Server updated {0}", snapshotAt.ToLocalTime().ToString("t", Language.Culture)]</small> }
                 <details class="srv-worker-details">
                     <summary><MusicIcon Name="chevron-down" />@L["Workers, queues and retries"]</summary>
                     @if (jobs.Count > 0)
@@ -213,7 +213,7 @@
                         {
                             var (title, icon) = StageDisplay(stage.Stage);
                             <li class="srv-stage-card" @key="stage.Stage">
-                                <h3><MusicIcon Name="@icon" />@title</h3>
+                                <h3><MusicIcon Name="@icon" />@L[title]</h3>
                                 <dl>
                                     <div><dt>@L["Queued"]</dt><dd class="music-admin-count">@stage.Queued</dd></div>
                                     <div><dt>@L["Waiting to retry"]</dt><dd class="music-admin-count">@stage.BackingOff</dd></div>
@@ -261,7 +261,7 @@
                 @if (seedingFetching && seedingProblem is null && seeding?.Stale != true) { <Notice Message="@L["Loading seeding records…"].Value" /> }
                 @if (seeding is not null)
                 {
-                    <p class="srv-seeding-sample">@(seeding.Stale || seedingProblem is not null || seedingFetching ? "Last snapshot" : "Sampled") <time datetime="@seeding.LastSampleAt.ToString("o", Inv)">@seeding.LastSampleAt.ToLocalTime().ToString("g")</time></p>
+                    <p class="srv-seeding-sample">@L[seeding.Stale || seedingProblem is not null || seedingFetching ? "Last snapshot" : "Sampled"] <time datetime="@seeding.LastSampleAt.ToString("o", Inv)">@seeding.LastSampleAt.ToLocalTime().ToString("g")</time></p>
                     @if (seeding.Items.Count == 0)
                     {
                         <Notice Level="empty" Message="@L["No torrents in the last sample."].Value" />
@@ -276,7 +276,7 @@
                                     <div class="srv-seeding-line"><strong>@torrent.Name</strong><span>@torrent.State</span></div>
                                     <div class="srv-seeding-ratio">
                                         <progress max="@seeding.Goal.ToString("R", Inv)" value="@(Math.Min(seeding.Goal, torrent.Ratio).ToString("R", Inv))"
-                                                  aria-label="@($"Share ratio for {torrent.Name}")" aria-valuetext="@share"></progress>
+                                                  aria-label="@L["Share ratio for {0}", torrent.Name]" aria-valuetext="@share"></progress>
                                         <span aria-hidden="true">@share</span>
                                     </div>
                                     <dl class="srv-seeding-facts">
@@ -295,7 +295,7 @@
                         </ul>
                     }
                 }
-                <span class="sr" role="status">@(seeding is { Stale: false } && !seedingFetching && seedingProblem is null ? "Seeding updated." : "")</span>
+                <span class="sr" role="status">@(seeding is { Stale: false } && !seedingFetching && seedingProblem is null ? L["Seeding updated."].Value : "")</span>
             </section>
         }
         @if (data is { } details)
@@ -323,7 +323,7 @@
                                     </div>
                                     @if (working.Count == 0 && first.WaitingFor.Length > 0)
                                     {
-                                        <small class="srv-work-wait">Waiting for @(char.ToLowerInvariant(first.WaitingFor[0]) + first.WaitingFor[1..])</small>
+                                        <small class="srv-work-wait">@L["Waiting for {0}", char.ToLower(L[first.WaitingFor].Value[0], Language.Culture) + L[first.WaitingFor].Value[1..]]</small>
                                     }
                                 </li>
                             }
@@ -349,12 +349,12 @@
                         <div class="srv-figures">
                             <div class="srv-figure"><span>@L["Total saved"]</span><strong>@Huf(details.SavedHuf)<small> @L["Ft"]</small></strong></div>
                             <div class="srv-figure"><span>@L["Per month"]</span><strong>@Huf(details.MonthlySavedHuf)<small> @L["Ft"]</small></strong></div>
-                            <div class="srv-figure"><span>@L["Withheld from streamers"]</span><strong>@Usd(details.RoyaltyUsd)</strong><small>@details.TotalQualifiedPlays.ToString("N0", Inv) plays</small></div>
+                            <div class="srv-figure"><span>@L["Withheld from streamers"]</span><strong>@Usd(details.RoyaltyUsd)</strong><small>@L["{0} plays", details.TotalQualifiedPlays.ToString("N0", Language.Culture)]</small></div>
                         </div>
                     </section>
                     <section class="srv-storage glass-panel" aria-labelledby="srv-storage-title">
                         <h2 id="srv-storage-title">@L["Storage"]</h2>
-                        <div class="srv-ring" style="--used:@usedPercent.ToString("0.#", Inv)" role="img" aria-label="@($"{usedPercent:0} percent of storage used")"><span><strong>@usedPercent.ToString("0", Inv)%</strong><small>@L["used"]</small></span></div>
+                        <div class="srv-ring" style="--used:@usedPercent.ToString("0.#", Inv)" role="img" aria-label="@L["{0} percent of storage used", usedPercent.ToString("0", Language.Culture)]"><span><strong>@usedPercent.ToString("0", Inv)%</strong><small>@L["used"]</small></span></div>
                         <dl class="srv-storage-facts"><div><dt>@L["Used"]</dt><dd>@Bytes(used)</dd></div><div><dt>@L["Free"]</dt><dd>@Bytes(details.StorageFreeBytes)</dd></div><div><dt>@L["Total"]</dt><dd>@Bytes(details.StorageTotalBytes)</dd></div></dl>
                     </section>
                 </div>
@@ -374,7 +374,7 @@
                     @for (var i = 0; i < group.Rows.Count; i++)
                     { var record = group.Rows[i];
                         <tr @key="record.Id" class="@(i == 0 ? "is-first" : "")">
-                            @if (i == 0) { <th scope="rowgroup" rowspan="@group.Rows.Count">@group.Title</th> }
+                            @if (i == 0) { <th scope="rowgroup" rowspan="@group.Rows.Count">@L[group.Title]</th> }
                             <td><span class="stats-record-holder">@if (record.Owner.Length > 0) { <ProfileAvatar Profile="RecordProfile(record)" Size="28" /> } else { <span class="stats-record-family" aria-hidden="true"><MusicIcon Name="crown" /></span> }@(record.User.Length > 0 ? record.User : "Family")</span></td>
                             <td class="num"><strong>@RecordValue(record)</strong></td>
                             <td>@ExactDay(record.Day)@(record.EndDay.Length > 0 && record.EndDay != record.Day ? " to " + ExactDay(record.EndDay) : "")</td>
@@ -390,13 +390,13 @@
 
 @code {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-    private static readonly (string Label, Func<WrappedStatistics, string> Value)[] WrappedMetrics =
+    private (string Label, Func<WrappedStatistics, string> Value)[] WrappedMetrics =>
     [
-        ("Songs added", wrapped => wrapped.SongsAdded.ToString("N0", Inv)),
-        ("Listening time", wrapped => $"{wrapped.TotalMinutes.ToString("0.#", Inv)} min"),
+        ("Songs added", wrapped => wrapped.SongsAdded.ToString("N0", Language.Culture)),
+        ("Listening time", wrapped => L["{0} min", wrapped.TotalMinutes.ToString("0.#", Language.Culture)].Value),
         ("Favourite artist", wrapped => wrapped.FavouriteArtist ?? "—"),
         ("Favourite genre", wrapped => wrapped.FavouriteGenre ?? "—"),
-        ("Longest streak", wrapped => wrapped.LongestStreakDays == 1 ? "1 day" : $"{wrapped.LongestStreakDays} days"),
+        ("Longest streak", wrapped => L[wrapped.LongestStreakDays == 1 ? "{0} day" : "{0} days", wrapped.LongestStreakDays].Value),
         ("Night owl", wrapped => Percent(wrapped.NightOwlShare)),
         ("Most replayed", wrapped => ReplayValue(wrapped.MostReplayedSong)),
         ("Mainstream score", wrapped => Percent(wrapped.MainstreamScore)),
@@ -410,12 +410,12 @@
         wrappedMemberId = id;
         await JS.InvokeVoidAsync("familyhub.closeDialog", "lb-person-menu", "lb-wrapped-member");
     }
-    private static string ReplayValue(WrappedSong? replay)
+    private string ReplayValue(WrappedSong? replay)
     {
         if (replay is null) return "—";
-        var count = $"{replay.Replays.ToString("N0", Inv)} {(replay.Replays == 1 ? "replay" : "replays")}";
+        var count = L[replay.Replays == 1 ? "{0} replay" : "{0} replays", replay.Replays.ToString("N0", Language.Culture)].Value;
         var artist = string.IsNullOrEmpty(replay.Artist) ? "" : $", {replay.Artist}";
-        return $"{replay.Title ?? "Unknown song"} ({count}{artist})";
+        return $"{replay.Title ?? L["Unknown song"].Value} ({count}{artist})";
     }
     private ServerStatistics? data;
     private string period = "month";
@@ -465,15 +465,15 @@
         .OrderByDescending(profile => PeriodSeconds(profile) + PeriodWatch(profile)).ThenBy(p => p.Name);
     private ListenerProfile ProfileFor(ListenerStatistics row) => Session.Profiles.FirstOrDefault(p => p.Id == row.Id) ?? new() { Id = row.Id, Name = row.Name };
     private ListenerProfile RecordProfile(ListeningRecord row) => Session.Profiles.FirstOrDefault(p => p.Id == row.Owner) ?? new() { Id = row.Owner, Name = row.User };
-    private static string DayLabel(string day) => DateTime.TryParse(day, out var date) ? date.ToString("d MMM", Inv) : day;
-    private static string OnOff(bool enabled) => enabled ? "On" : "Off";
-    private static string ExactDay(string day) => DateTime.TryParse(day, Inv, DateTimeStyles.None, out var date) ? date.ToString("d MMM yyyy", Inv) : day;
+    private string DayLabel(string day) => DateTime.TryParse(day, Inv, DateTimeStyles.None, out var date) ? date.ToString(Language.Hungarian ? "MMM d." : "d MMM", Language.Culture) : day;
+    private string OnOff(bool enabled) => L[enabled ? "On" : "Off"].Value;
+    private string ExactDay(string day) => DateTime.TryParse(day, Inv, DateTimeStyles.None, out var date) ? date.ToString(Language.Hungarian ? "yyyy. MMM d." : "d MMM yyyy", Language.Culture) : day;
     private string ExactDuration(double seconds)
     {
         // Whole minutes read well; seconds only matter below an hour.
         var total = (long)Math.Round(Math.Max(0, seconds));
         if (total >= 3600) return L["{0} h {1} min", total / 3600, total % 3600 / 60].Value;
-        return total >= 60 ? $"{total / 60} min {total % 60} s" : $"{total} s";
+        return total >= 60 ? L["{0} min {1} s", total / 60, total % 60].Value : L["{0} s", total].Value;
     }
     private string? error;
     private bool fetching, reconnecting, needsSignIn, disposed;

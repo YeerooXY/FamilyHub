@@ -10,8 +10,8 @@
     @* One song bar: the other device's song stands in for this device's idle player (cover, title,
        artist, play/pause), with the "Playing on" line under it. *@
     var known = Session.Library.Concat(Session.Downloads).FirstOrDefault(s => s.Id == track.Id);
-    <div id="remote-now-playing" class="remote-mini" role="group" aria-label="@("Playback on " + device.Name)">
-        <button id="remote-take-over" class="remote-mini-main" @onclick="() => ConnectAsync(device)" aria-disabled="@(connectingDevice is not null ? "true" : "false")" aria-label="@($"Move {track.Title} to this device")" title="@L["Play on this device"].Value">
+    <div id="remote-now-playing" class="remote-mini" role="group" aria-label="@L["Playback on {0}", device.Name]">
+        <button id="remote-take-over" class="remote-mini-main" @onclick="() => ConnectAsync(device)" aria-disabled="@(connectingDevice is not null ? "true" : "false")" aria-label="@L["Move {0} to this device", track.Title]" title="@L["Play on this device"].Value">
             <TrackCover Track="@(known ?? new MusicTrack { Id = track.Id, Title = track.Title, Channel = track.Channel })" />
             <span class="remote-mini-copy">
                 <strong id="remote-song-title"><span class="marquee-text">@(known?.DisplayTitle ?? MusicTrack.CompactTitle(track.Title))</span></strong>
@@ -29,7 +29,7 @@
            var position = Math.Clamp(device.PositionAt(Elapsed) ?? 0, 0, Math.Max(0, duration));
            var running = device.IsPlaying && device.Position is not null && position < duration; }
         <div class="remote-mini-center">
-            <button id="remote-toggle" class="remote-mini-toggle" aria-disabled="@(connectingDevice is not null || toggling ? "true" : "false")" aria-label="@((device.IsPlaying ? "Pause on " : "Play on ") + device.Name)" @onclick="() => ToggleAsync(device)"><MusicIcon Name="@(device.IsPlaying ? "pause" : "play")" /></button>
+            <button id="remote-toggle" class="remote-mini-toggle" aria-disabled="@(connectingDevice is not null || toggling ? "true" : "false")" aria-label="@L[device.IsPlaying ? "Pause on {0}" : "Play on {0}", device.Name]" @onclick="() => ToggleAsync(device)"><MusicIcon Name="@(device.IsPlaying ? "pause" : "play")" /></button>
             @if (duration > 0 && Fresh && connectingDevice is null)
             {
                 <span class="remote-mini-seek">
@@ -40,7 +40,7 @@
                 </span>
             }
         </div>
-        <span class="remote-mini-line" role="status"><MusicIcon Name="volume" /><span>@(device.IsPlaying ? "Playing on" : "Paused on") <strong>@device.Name</strong></span></span>
+        <span class="remote-mini-line" role="status"><MusicIcon Name="volume" /><span>@L[device.IsPlaying ? "Playing on" : "Paused on"] <strong>@device.Name</strong></span></span>
     </div>
 }
 

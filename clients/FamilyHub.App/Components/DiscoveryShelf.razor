@@ -18,8 +18,8 @@
                                 <span class="discovery-cover-empty"><MusicIcon Name="music" /></span>
                                 @if (cover is not null) { <img src="@cover" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" @onerror="() => failedCovers.Add(item.Id)" /> }
                             </span>
-                            <button id="@("discovery-play-" + item.Id)" class="discovery-play" aria-disabled="@(busy ? "true" : "false")" aria-label="Play @item.Title" title="@L["Play"].Value" @onclick="() => Play(item)"><MusicIcon Name="play" /></button>
-                            <button id="@("discovery-dismiss-" + item.Id)" class="discovery-dismiss" aria-disabled="@(busy ? "true" : "false")" aria-label="Dismiss @item.Title" title="@L["Dismiss"].Value" @onclick="() => Dismiss(item)"><MusicIcon Name="close" /></button>
+                            <button id="@("discovery-play-" + item.Id)" class="discovery-play" aria-disabled="@(busy ? "true" : "false")" aria-label="@L["Play {0}", item.Title]" title="@L["Play"].Value" @onclick="() => Play(item)"><MusicIcon Name="play" /></button>
+                            <button id="@("discovery-dismiss-" + item.Id)" class="discovery-dismiss" aria-disabled="@(busy ? "true" : "false")" aria-label="@L["Dismiss {0}", item.Title]" title="@L["Dismiss"].Value" @onclick="() => Dismiss(item)"><MusicIcon Name="close" /></button>
                         </div>
                         <strong title="@item.Title">@item.Title</strong>
                         <span>@item.Artist</span>

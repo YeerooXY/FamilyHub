@@ -57,7 +57,7 @@
         <div class="feedback-list">
             <div class="feedback-toolbar">
                 <button type="button" @onclick="Edit">@L["Write feedback"]</button>
-                @if (canManage) { <button type="button" aria-disabled="@Aria(busy)" @onclick="() => LoadList(!inbox)">@(inbox ? "My feedback" : "Developer inbox")</button> }
+                @if (canManage) { <button type="button" aria-disabled="@Aria(busy)" @onclick="() => LoadList(!inbox)">@L[inbox ? "My feedback" : "Developer inbox"]</button> }
                 <button id="feedback-refresh" type="button" aria-disabled="@Aria(busy)" @onclick="() => LoadList(inbox)">@L["Refresh"]</button>
             </div>
             @if (inbox)
@@ -72,7 +72,7 @@
             <ServiceStatus Active="listUnavailable" Detail="@L["Reconnect to load feedback reports."].Value"
                            RetryLabel="@L["Retry feedback list"].Value" Retry="FetchList" Busy="busy" AutoRetry="true" FocusTarget="#feedback-refresh" />
             @if (busy && !listUnavailable) { <p role="status">@L["Loading feedback…"]</p> }
-            else if (!listUnavailable && error is null && !VisibleReports.Any()) { <p>@(inbox ? "No reports with this status." : "No feedback yet.")</p> }
+            else if (!listUnavailable && error is null && !VisibleReports.Any()) { <p>@L[inbox ? "No reports with this status." : "No feedback yet."]</p> }
             <ul class="feedback-rows">
                 @foreach (var report in VisibleReports)
                 {
@@ -90,7 +90,7 @@
             <div class="feedback-toolbar"><button type="button" aria-disabled="@Aria(busy)" @onclick="() => LoadList(inbox)">@L["Back to feedback"]</button>
                 @if (canManage && inbox)
                 {
-                    <button type="button" aria-disabled="@Aria(busy)" @onclick='() => SetStatus(current.Status == "closed" ? "new" : "closed")'>@(current.Status == "closed" ? "Reopen" : "Close report")</button>
+                    <button type="button" aria-disabled="@Aria(busy)" @onclick='() => SetStatus(current.Status == "closed" ? "new" : "closed")'>@L[current.Status == "closed" ? "Reopen" : "Close report"]</button>
                     <button type="button" @onclick="OpenIssue">@L["Open GitHub issue draft"]</button>
                 }
             </div>
@@ -191,7 +191,7 @@
             if (description.Length == 0)
             {
                 kind = "problem";
-                description = context == "import-failed" ? "Playlist import failed. " : "Playback failed. ";
+                description = L[context == "import-failed" ? "Playlist import failed." : "Playback failed."].Value + " ";
             }
         }
         StateHasChanged();
@@ -379,7 +379,7 @@
     }
 
     private static string Aria(bool value) => value ? "true" : "false";
-    private static string KindLabel(string value) => value == "feature" ? "Feature request" : "Problem report";
-    private static string StatusLabel(string value) => value == "waiting" ? "Waiting for reply" : value == "closed" ? "Closed" : "New";
+    private string KindLabel(string value) => L[value == "feature" ? "Feature request" : "Problem report"].Value;
+    private string StatusLabel(string value) => L[value == "waiting" ? "Waiting for reply" : value == "closed" ? "Closed" : "New"].Value;
     private static string FormatTime(long at) => DateTimeOffset.FromUnixTimeSeconds(at).ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
 }

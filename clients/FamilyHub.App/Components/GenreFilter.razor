@@ -3,7 +3,7 @@
 
 <button id="genre-toggle" type="button" class="quiet library-genre-toggle" aria-haspopup="dialog"
         aria-controls="genre-dialog" aria-expanded="@Aria(open)" aria-label="@ToggleLabel" @onclick="Open">
-    <span>@(Selected?.Label ?? "Genre")</span><MusicIcon Name="chevron-down" />
+    <span>@(Selected?.Label ?? L["Genre"].Value)</span><MusicIcon Name="chevron-down" />
 </button>
 <dialog id="genre-dialog" class="popup-panel popup-centered genre-dialog" aria-labelledby="genre-heading" @onclose="Reset">
     <div class="dialog-heading">
@@ -46,7 +46,7 @@
     private long historyRevision = -1;
     private IReadOnlyList<MusicTrack>? previousTracks;
     private Genre? Selected => genres.Find(option => option.Key == Value);
-    private string ToggleLabel => Selected is { } selected ? "Genre: " + selected.Label : "Genre";
+    private string ToggleLabel => Selected is { } selected ? L["Genre: {0}", selected.Label].Value : L["Genre"].Value;
     private static string Aria(bool value) => value ? "true" : "false";
     private static string OptionId(int index) => $"genre-option-{index}";
 

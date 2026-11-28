@@ -14,7 +14,7 @@
     var hint = useServer && !Transfer.Playlist.CanEdit ? "The owner or a co-author can download songs to the server." : null;
 }
 <button id="keep-playlist" class="playlist-download @(active ? "is-active" : "")" @onclick="() => Activate(disabled, useServer, downloaded)"
-        title="@(hint ?? label)" aria-label="@label" aria-disabled="@(disabled ? "true" : "false")" aria-haspopup="@(useServer ? null : "dialog")">
+        title="@L[hint ?? label]" aria-label="@L[label]" aria-disabled="@(disabled ? "true" : "false")" aria-haspopup="@(useServer ? null : "dialog")">
     @if (useServer && (active || Transfer.ServerDownloadPaused))
     {
         <DownloadActivity Percent="@(active ? Transfer.ServerDownloadPercent : Transfer.ServerDownloadPercent ?? 0)" Icon="@(active ? "pause" : "play")" />

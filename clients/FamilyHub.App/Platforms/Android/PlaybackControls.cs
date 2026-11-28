@@ -56,6 +56,8 @@ internal sealed class PlaybackControls
         Update();
     }
 
+    // Notification and lock screen button names follow the app language.
+    private static string T(string key) => (IPlatformApplication.Current?.Services.GetService(typeof(AppStrings)) as AppStrings)?[key].Value ?? key;
     internal static void Start(Context context, MusicPlayer player, MusicSession session) => Current ??= new PlaybackControls(context, player, session);
 
     private void Update()
@@ -102,7 +104,7 @@ internal sealed class PlaybackControls
         {
             using var playbackState = new PlaybackState.Builder();
             playbackState.SetActions(actions);
-            playbackState.AddCustomAction(ActionMix, player.Shuffle ? "Mix on" : "Mix off", mixIcon);
+            playbackState.AddCustomAction(ActionMix, T(player.Shuffle ? "Mix on" : "Mix off"), mixIcon);
             playbackState.SetState(state, (long)(playback.Position * 1000), playback.Playing ? 1f : 0f, SystemClock.ElapsedRealtime());
             media.SetPlaybackState(playbackState.Build());
             lastActions = actions; lastControlRevision = player.ControlRevision; lastSeekRevision = player.SeekRevision;
@@ -280,10 +282,10 @@ internal sealed class PlaybackControls
             .SetShowWhen(false)
             .SetOngoing(playing)
             .SetContentIntent(media.Controller.SessionActivity)
-            .AddAction(Action(Android.Resource.Drawable.IcMediaPrevious, "Previous", ActionPrevious))
-            .AddAction(Action(playing ? Android.Resource.Drawable.IcMediaPause : Android.Resource.Drawable.IcMediaPlay, playing ? "Pause" : "Play", playing ? ActionPause : ActionPlay))
-            .AddAction(Action(Android.Resource.Drawable.IcMediaNext, "Next", ActionNext))
-            .AddAction(Action(player.Shuffle ? Resource.Drawable.shuffle_on : Resource.Drawable.shuffle_off, "Mix", ActionMix));
+            .AddAction(Action(Android.Resource.Drawable.IcMediaPrevious, T("Previous"), ActionPrevious))
+            .AddAction(Action(playing ? Android.Resource.Drawable.IcMediaPause : Android.Resource.Drawable.IcMediaPlay, T(playing ? "Pause" : "Play"), playing ? ActionPause : ActionPlay))
+            .AddAction(Action(Android.Resource.Drawable.IcMediaNext, T("Next"), ActionNext))
+            .AddAction(Action(player.Shuffle ? Resource.Drawable.shuffle_on : Resource.Drawable.shuffle_off, T("Mix"), ActionMix));
         using var style = new Notification.MediaStyle();
         style.SetMediaSession(media.SessionToken);
         style.SetShowActionsInCompactView(0, 1, 2);

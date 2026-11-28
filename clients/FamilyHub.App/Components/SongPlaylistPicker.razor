@@ -14,7 +14,7 @@
     <div class="picker-playlists" aria-label="@L["Your playlists"].Value">
         @foreach (var playlist in Session.Playlists.Where(p => p.CanEdit && p.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)))
         {
-            <label class="picker-choice" @key="Key(playlist)"><PlaylistCover Playlist="playlist" /><span><strong>@playlist.Name</strong><small>@playlist.Tracks.Count songs</small></span><input type="checkbox" aria-label="@playlist.Name" checked="@chosen.Contains(Key(playlist))" @onchange="args => Select(Key(playlist), args)" disabled="@saving" /></label>
+            <label class="picker-choice" @key="Key(playlist)"><PlaylistCover Playlist="playlist" /><span><strong>@playlist.Name</strong><small>@L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count]</small></span><input type="checkbox" aria-label="@playlist.Name" checked="@chosen.Contains(Key(playlist))" @onchange="args => Select(Key(playlist), args)" disabled="@saving" /></label>
         }
         @if (!Session.Playlists.Any(p => p.CanEdit && p.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))) { <Notice Level="empty" Message="@(filter.Length > 0 ? "No playlists match this search." : "You have no editable playlists.")"
                ActionLabel="@(filter.Length > 0 ? "Reset playlist search" : null)" Action='() => filter = ""' FocusTarget="#playlist-picker-filter" /> }
@@ -23,7 +23,7 @@
                    RetryLabel="@L["Retry playlist connection"].Value" Retry="RetryConnection" Busy="@(saving || creatingPlaylist || reconnecting)"
                    FocusTarget="#playlist-picker-done" />
     <Notice Level="@(saving && !saveFailed ? "info" : "error")" Message="@(connectionFailed ? null : message)" />
-    <div class="actions picker-footer"><button class="quiet" @onclick="Close" aria-disabled="@(saving ? "true" : "false")">@L["Cancel"]</button><button id="playlist-picker-done" class="primary" @onclick="Save" aria-disabled="@(saving ? "true" : "false")">@(saving ? "Saving..." : "Done")</button></div>
+    <div class="actions picker-footer"><button class="quiet" @onclick="Close" aria-disabled="@(saving ? "true" : "false")">@L["Cancel"]</button><button id="playlist-picker-done" class="primary" @onclick="Save" aria-disabled="@(saving ? "true" : "false")">@L[saving ? "Saving..." : "Done"]</button></div>
 </dialog>
 
 @code {

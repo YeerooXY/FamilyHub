@@ -49,8 +49,8 @@
                     <li class="artist-mapping-row" @key="row.Name">
                         <div class="artist-mapping-main">
                             <div class="artist-mapping-copy">
-                                <div><strong>@row.Name</strong><span class="music-admin-count artist-mapping-status">@status</span></div>
-                                <small class="muted">@(row.DeezerId is > 0 ? $"Deezer artist ID {row.DeezerId}" : status == "Quarantined" ? "Several Deezer artists match this name." : "Awaiting a Deezer match.")</small>
+                                <div><strong>@row.Name</strong><span class="music-admin-count artist-mapping-status">@L[status]</span></div>
+                                <small class="muted">@(row.DeezerId is > 0 ? L["Deezer artist ID {0}", row.DeezerId].Value : L[status == "Quarantined" ? "Several Deezer artists match this name." : "Awaiting a Deezer match."].Value)</small>
                             </div>
                             @if (editing?.Name != row.Name)
                             {
@@ -95,7 +95,7 @@
         </div>
         <div class="artist-mapping-actions">
             <button class="quiet" type="button" @onclick="CancelEdit" disabled="@saving">@L["Cancel"]</button>
-            <button class="primary" type="submit" disabled="@(saving || Offline)">@(saving ? "Saving…" : "Save mapping")</button>
+            <button class="primary" type="submit" disabled="@(saving || Offline)">@L[saving ? "Saving…" : "Save mapping"]</button>
         </div>
         @if (editing?.Candidates is { Count: > 1 } candidates)
         {
@@ -249,7 +249,7 @@
                 .OrderBy(mapping => mapping.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             CancelEdit();
             focusTarget = EditFocus(saved);
-            await JS.InvokeVoidAsync("FamilyHubNotices.toast", $"Mapping saved for {saved.Name}.");
+            await JS.InvokeVoidAsync("FamilyHubNotices.toast", L["Mapping saved for {0}.", saved.Name].Value);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (FamilyHubApiException failure) when (failure.StatusCode == 409)

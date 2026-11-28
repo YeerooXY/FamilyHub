@@ -1572,4 +1572,679 @@
   <data name="“{0}” will be deleted for good. Links to it stop working." xml:space="preserve"><value>“{0}” will be deleted for good. Links to it stop working.</value></data>
   <data name="S{0} E{1}" xml:space="preserve"><value>S{0} E{1}</value></data>
   <data name="from {0}" xml:space="preserve"><value>from {0}</value></data>
+  <data name="Choose a playlist" xml:space="preserve"><value>Choose a playlist</value></data>
+  <data name="No editable playlists" xml:space="preserve"><value>No editable playlists</value></data>
+  <data name="Reconnect" xml:space="preserve"><value>Reconnect</value></data>
+  <data name="Queuing..." xml:space="preserve"><value>Queuing...</value></data>
+  <data name="Uploading..." xml:space="preserve"><value>Uploading...</value></data>
+  <data name="Add to library" xml:space="preserve"><value>Add to library</value></data>
+  <data name="Paste up to 200 YouTube video links at a time." xml:space="preserve"><value>Paste up to 200 YouTube video links at a time.</value></data>
+  <data name="The songs could not be queued. Try again." xml:space="preserve"><value>The songs could not be queued. Try again.</value></data>
+  <data name="Could not queue the songs." xml:space="preserve"><value>Could not queue the songs.</value></data>
+  <data name="Update" xml:space="preserve"><value>Update</value></data>
+  <data name="Version {0} is available." xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="Tap Update. The Shortcut handles the VPN and SideStore." xml:space="preserve"><value>Tap Update. The Shortcut handles the VPN and SideStore.</value></data>
+  <data name="In SideStore, tap Update next to FamilyHub." xml:space="preserve"><value>In SideStore, tap Update next to FamilyHub.</value></data>
+  <data name="Playback stops when the app restarts." xml:space="preserve"><value>Playback stops when the app restarts.</value></data>
+  <data name="Confirm the update in the Android installer." xml:space="preserve"><value>Confirm the update in the Android installer.</value></data>
+  <data name="Update available" xml:space="preserve"><value>Update available</value></data>
+  <data name="Update FamilyHub" xml:space="preserve"><value>Update FamilyHub</value></data>
+  <data name="Open SideStore" xml:space="preserve"><value>Open SideStore</value></data>
+  <data name="Downloading..." xml:space="preserve"><value>Downloading...</value></data>
+  <data name="Download and restart" xml:space="preserve"><value>Download and restart</value></data>
+  <data name="Download update" xml:space="preserve"><value>Download update</value></data>
+  <data name="Downloading the update." xml:space="preserve"><value>Downloading the update.</value></data>
+  <data name="Downloading update..." xml:space="preserve"><value>Downloading update...</value></data>
+  <data name="Restarting FamilyHub." xml:space="preserve"><value>Restarting FamilyHub.</value></data>
+  <data name="Download finished." xml:space="preserve"><value>Download finished.</value></data>
+  <data name="The update could not be downloaded." xml:space="preserve"><value>The update could not be downloaded.</value></data>
+  <data name="The update request timed out." xml:space="preserve"><value>The update request timed out.</value></data>
+  <data name="The update connection was lost." xml:space="preserve"><value>The update connection was lost.</value></data>
+  <data name="The update could not finish. Try again." xml:space="preserve"><value>The update could not finish. Try again.</value></data>
+  <data name="Several Deezer artists match this name." xml:space="preserve"><value>Several Deezer artists match this name.</value></data>
+  <data name="Awaiting a Deezer match." xml:space="preserve"><value>Awaiting a Deezer match.</value></data>
+  <data name="Loading artist mappings…" xml:space="preserve"><value>Loading artist mappings…</value></data>
+  <data name="Save mapping" xml:space="preserve"><value>Save mapping</value></data>
+  <data name="Switch to an administrator profile to view artist mappings." xml:space="preserve"><value>Switch to an administrator profile to view artist mappings.</value></data>
+  <data name="Verified" xml:space="preserve"><value>Verified</value></data>
+  <data name="Quarantined" xml:space="preserve"><value>Quarantined</value></data>
+  <data name="Uncertain" xml:space="preserve"><value>Uncertain</value></data>
+  <data name="Enter the artist’s name." xml:space="preserve"><value>Enter the artist’s name.</value></data>
+  <data name="Enter a positive Deezer artist ID." xml:space="preserve"><value>Enter a positive Deezer artist ID.</value></data>
+  <data name="Mapping saved for {0}." xml:space="preserve"><value>Mapping saved for {0}.</value></data>
+  <data name="This mapping changed. Refresh the list, then reopen the mapping." xml:space="preserve"><value>This mapping changed. Refresh the list, then reopen the mapping.</value></data>
+  <data name="Check the artist name and Deezer artist ID, then try again." xml:space="preserve"><value>Check the artist name and Deezer artist ID, then try again.</value></data>
+  <data name="The mapping could not be saved. Check your connection and try again." xml:space="preserve"><value>The mapping could not be saved. Check your connection and try again.</value></data>
+  <data name="Playing on {0}" xml:space="preserve"><value>Playing on {0}</value></data>
+  <data name="Connect to a device" xml:space="preserve"><value>Connect to a device</value></data>
+  <data name="This phone" xml:space="preserve"><value>This phone</value></data>
+  <data name="This computer" xml:space="preserve"><value>This computer</value></data>
+  <data name="This device's speakers could not be listed. Close Connect and open it again." xml:space="preserve"><value>This device's speakers could not be listed. Close Connect and open it again.</value></data>
+  <data name="That speaker could not be selected. Check that it is switched on, then try again." xml:space="preserve"><value>That speaker could not be selected. Check that it is switched on, then try again.</value></data>
+  <data name="The audio output menu could not be opened. Use the system volume panel instead." xml:space="preserve"><value>The audio output menu could not be opened. Use the system volume panel instead.</value></data>
+  <data name="Bluetooth settings could not be opened. Open them from the system settings." xml:space="preserve"><value>Bluetooth settings could not be opened. Open them from the system settings.</value></data>
+  <data name="Online" xml:space="preserve"><value>Online</value></data>
+  <data name="Needs your choice" xml:space="preserve"><value>Needs your choice</value></data>
+  <data name="Back to queued &amp; retrying" xml:space="preserve"><value>Back to queued &amp; retrying</value></data>
+  <data name="Open playlist" xml:space="preserve"><value>Open playlist</value></data>
+  <data name="The server could not decode part of the audio." xml:space="preserve"><value>The server could not decode part of the audio.</value></data>
+  <data name="The scan found missing high frequencies." xml:space="preserve"><value>The scan found missing high frequencies.</value></data>
+  <data name="Unofficial upload." xml:space="preserve"><value>Unofficial upload.</value></data>
+  <data name="Replacing recording…" xml:space="preserve"><value>Replacing recording…</value></data>
+  <data name="Trim requested" xml:space="preserve"><value>Trim requested</value></data>
+  <data name="Check around {0}." xml:space="preserve"><value>Check around {0}.</value></data>
+  <data name="Reported for poor audio or a live performance." xml:space="preserve"><value>Reported for poor audio or a live performance.</value></data>
+  <data name="Reported as the wrong recording." xml:space="preserve"><value>Reported as the wrong recording.</value></data>
+  <data name="Queuing replacement." xml:space="preserve"><value>Queuing replacement.</value></data>
+  <data name="Missing from playlists" xml:space="preserve"><value>Missing from playlists</value></data>
+  <data name="No missing playlist recordings." xml:space="preserve"><value>No missing playlist recordings.</value></data>
+  <data name="Damaged audio" xml:space="preserve"><value>Damaged audio</value></data>
+  <data name="No damaged audio to review." xml:space="preserve"><value>No damaged audio to review.</value></data>
+  <data name="Unofficial uploads" xml:space="preserve"><value>Unofficial uploads</value></data>
+  <data name="No unofficial uploads with an official alternative." xml:space="preserve"><value>No unofficial uploads with an official alternative.</value></data>
+  <data name="Song details" xml:space="preserve"><value>Song details</value></data>
+  <data name="No song details to review." xml:space="preserve"><value>No song details to review.</value></data>
+  <data name="Trimming" xml:space="preserve"><value>Trimming</value></data>
+  <data name="No trimming requests." xml:space="preserve"><value>No trimming requests.</value></data>
+  <data name="Song reports" xml:space="preserve"><value>Song reports</value></data>
+  <data name="No open song reports." xml:space="preserve"><value>No open song reports.</value></data>
+  <data name="Fixed recordings and details" xml:space="preserve"><value>Fixed recordings and details</value></data>
+  <data name="No recent fixes." xml:space="preserve"><value>No recent fixes.</value></data>
+  <data name="Could not load song review." xml:space="preserve"><value>Could not load song review.</value></data>
+  <data name="Recording replaced." xml:space="preserve"><value>Recording replaced.</value></data>
+  <data name="Recording choice needed" xml:space="preserve"><value>Recording choice needed</value></data>
+  <data name="Matched and waiting to download" xml:space="preserve"><value>Matched and waiting to download</value></data>
+  <data name="Download queued" xml:space="preserve"><value>Download queued</value></data>
+  <data name="Preparing recording" xml:space="preserve"><value>Preparing recording</value></data>
+  <data name="Preparing audio" xml:space="preserve"><value>Preparing audio</value></data>
+  <data name="Recording preparation failed" xml:space="preserve"><value>Recording preparation failed</value></data>
+  <data name="Waiting for a match" xml:space="preserve"><value>Waiting for a match</value></data>
+  <data name="Could not play this recording. Try listening again." xml:space="preserve"><value>Could not play this recording. Try listening again.</value></data>
+  <data name="Recording kept." xml:space="preserve"><value>Recording kept.</value></data>
+  <data name="Trimming request resolved." xml:space="preserve"><value>Trimming request resolved.</value></data>
+  <data name="Song report resolved." xml:space="preserve"><value>Song report resolved.</value></data>
+  <data name="Automatic details removed." xml:space="preserve"><value>Automatic details removed.</value></data>
+  <data name="Original recording restored." xml:space="preserve"><value>Original recording restored.</value></data>
+  <data name="Could not update song review. Refresh and try again." xml:space="preserve"><value>Could not update song review. Refresh and try again.</value></data>
+  <data name="Enter a YouTube recording link." xml:space="preserve"><value>Enter a YouTube recording link.</value></data>
+  <data name="Replacement queued." xml:space="preserve"><value>Replacement queued.</value></data>
+  <data name="Could not queue the replacement. Try again." xml:space="preserve"><value>Could not queue the replacement. Try again.</value></data>
+  <data name="Enter or change a song detail before saving." xml:space="preserve"><value>Enter or change a song detail before saving.</value></data>
+  <data name="Song details saved." xml:space="preserve"><value>Song details saved.</value></data>
+  <data name="These details changed. Close the editor, refresh song review, and open the song again." xml:space="preserve"><value>These details changed. Close the editor, refresh song review, and open the song again.</value></data>
+  <data name="Could not save song details. Try again." xml:space="preserve"><value>Could not save song details. Try again.</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="This site isn't supported. Use a Spotify, YouTube, SoundCloud or Deezer playlist or album link." xml:space="preserve"><value>This site isn't supported. Use a Spotify, YouTube, SoundCloud or Deezer playlist or album link.</value></data>
+  <data name="Finding the name on {0}..." xml:space="preserve"><value>Finding the name on {0}...</value></data>
+  <data name="Name from {0}" xml:space="preserve"><value>Name from {0}</value></data>
+  <data name="My playlist" xml:space="preserve"><value>My playlist</value></data>
+  <data name="Copy one playlist link, then paste it here." xml:space="preserve"><value>Copy one playlist link, then paste it here.</value></data>
+  <data name="Working..." xml:space="preserve"><value>Working...</value></data>
+  <data name="Import playlist" xml:space="preserve"><value>Import playlist</value></data>
+  <data name="Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Create empty playlist" xml:space="preserve"><value>Create empty playlist</value></data>
+  <data name="Playlist created." xml:space="preserve"><value>Playlist created.</value></data>
+  <data name="Playlist import started." xml:space="preserve"><value>Playlist import started.</value></data>
+  <data name="Playing on" xml:space="preserve"><value>Playing on</value></data>
+  <data name="Paused on" xml:space="preserve"><value>Paused on</value></data>
+  <data name="Play {0}" xml:space="preserve"><value>Play {0}</value></data>
+  <data name="Dismiss {0}" xml:space="preserve"><value>Dismiss {0}</value></data>
+  <data name="The release could not be dismissed. Try again." xml:space="preserve"><value>The release could not be dismissed. Try again.</value></data>
+  <data name="Finding recordings..." xml:space="preserve"><value>Finding recordings...</value></data>
+  <data name="No recordings found for this release." xml:space="preserve"><value>No recordings found for this release.</value></data>
+  <data name="Recordings could not be loaded. Try again later." xml:space="preserve"><value>Recordings could not be loaded. Try again later.</value></data>
+  <data name="Attach" xml:space="preserve"><value>Attach</value></data>
+  <data name="Review report" xml:space="preserve"><value>Review report</value></data>
+  <data name="Send feedback" xml:space="preserve"><value>Send feedback</value></data>
+  <data name="Developer inbox" xml:space="preserve"><value>Developer inbox</value></data>
+  <data name="No reports with this status." xml:space="preserve"><value>No reports with this status.</value></data>
+  <data name="No feedback yet." xml:space="preserve"><value>No feedback yet.</value></data>
+  <data name="Reopen" xml:space="preserve"><value>Reopen</value></data>
+  <data name="Close report" xml:space="preserve"><value>Close report</value></data>
+  <data name="Review feedback" xml:space="preserve"><value>Review feedback</value></data>
+  <data name="Attach up to four screenshots." xml:space="preserve"><value>Attach up to four screenshots.</value></data>
+  <data name="Choose PNG, JPEG, or WebP screenshots." xml:space="preserve"><value>Choose PNG, JPEG, or WebP screenshots.</value></data>
+  <data name="Each screenshot can be up to 3 MB." xml:space="preserve"><value>Each screenshot can be up to 3 MB.</value></data>
+  <data name="Could not open this screenshot. Try again." xml:space="preserve"><value>Could not open this screenshot. Try again.</value></data>
+  <data name="Feedback sent." xml:space="preserve"><value>Feedback sent.</value></data>
+  <data name="Could not send feedback. Your draft is ready to retry." xml:space="preserve"><value>Could not send feedback. Your draft is ready to retry.</value></data>
+  <data name="Could not load feedback. Try Refresh." xml:space="preserve"><value>Could not load feedback. Try Refresh.</value></data>
+  <data name="Could not open this report. Try again." xml:space="preserve"><value>Could not open this report. Try again.</value></data>
+  <data name="Reply sent." xml:space="preserve"><value>Reply sent.</value></data>
+  <data name="Could not send or refresh the reply. Check the thread and try again." xml:space="preserve"><value>Could not send or refresh the reply. Check the thread and try again.</value></data>
+  <data name="Could not update the report. Try again." xml:space="preserve"><value>Could not update the report. Try again.</value></data>
+  <data name="Could not open GitHub. Try again." xml:space="preserve"><value>Could not open GitHub. Try again.</value></data>
+  <data name="Feature request" xml:space="preserve"><value>Feature request</value></data>
+  <data name="Problem report" xml:space="preserve"><value>Problem report</value></data>
+  <data name="Waiting for reply" xml:space="preserve"><value>Waiting for reply</value></data>
+  <data name="Loading files…" xml:space="preserve"><value>Loading files…</value></data>
+  <data name="All genres" xml:space="preserve"><value>All genres</value></data>
+  <data name="Open {0} by {1}" xml:space="preserve"><value>Open {0} by {1}</value></data>
+  <data name="Saving {0}" xml:space="preserve"><value>Saving {0}</value></data>
+  <data name="Saved {0} as a playlist." xml:space="preserve"><value>Saved {0} as a playlist.</value></data>
+  <data name="The album could not finish saving. Try again." xml:space="preserve"><value>The album could not finish saving. Try again.</value></data>
+  <data name="Working" xml:space="preserve"><value>Working</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="You're hosting a session." xml:space="preserve"><value>You're hosting a session.</value></data>
+  <data name="You're already in a session." xml:space="preserve"><value>You're already in a session.</value></data>
+  <data name="Poke sent" xml:space="preserve"><value>Poke sent</value></data>
+  <data name="Poke to start a session" xml:space="preserve"><value>Poke to start a session</value></data>
+  <data name="Invitation sent" xml:space="preserve"><value>Invitation sent</value></data>
+  <data name="Invite to listen with me" xml:space="preserve"><value>Invite to listen with me</value></data>
+  <data name="Resume hosting" xml:space="preserve"><value>Resume hosting</value></data>
+  <data name="Listen in" xml:space="preserve"><value>Listen in</value></data>
+  <data name="Join session" xml:space="preserve"><value>Join session</value></data>
+  <data name="Start session" xml:space="preserve"><value>Start session</value></data>
+  <data name="You're hosting" xml:space="preserve"><value>You're hosting</value></data>
+  <data name="Listening with {0}" xml:space="preserve"><value>Listening with {0}</value></data>
+  <data name="The host controls songs, playback and Auto DJ. Your volume stays private." xml:space="preserve"><value>The host controls songs, playback and Auto DJ. Your volume stays private.</value></data>
+  <data name="Choose someone to invite" xml:space="preserve"><value>Choose someone to invite</value></data>
+  <data name="Invite {0}" xml:space="preserve"><value>Invite {0}</value></data>
+  <data name="End session" xml:space="preserve"><value>End session</value></data>
+  <data name="Leave session" xml:space="preserve"><value>Leave session</value></data>
+  <data name="Join" xml:space="preserve"><value>Join</value></data>
+  <data name="Invitation sent to {0}." xml:space="preserve"><value>Invitation sent to {0}.</value></data>
+  <data name="The listening session could not update. Try again." xml:space="preserve"><value>The listening session could not update. Try again.</value></data>
+  <data name="Original timing" xml:space="preserve"><value>Original timing</value></data>
+  <data name="Checking movie server…" xml:space="preserve"><value>Checking movie server…</value></data>
+  <data name="Jellyfin online" xml:space="preserve"><value>Jellyfin online</value></data>
+  <data name="Sign in again to search the web." xml:space="preserve"><value>Sign in again to search the web.</value></data>
+  <data name="Wait a minute before searching the web again." xml:space="preserve"><value>Wait a minute before searching the web again.</value></data>
+  <data name="The web search did not finish. Try again." xml:space="preserve"><value>The web search did not finish. Try again.</value></data>
+  <data name="Listening to {0}" xml:space="preserve"><value>Listening to {0}</value></data>
+  <data name="Listening to music" xml:space="preserve"><value>Listening to music</value></data>
+  <data name="Watching {0}" xml:space="preserve"><value>Watching {0}</value></data>
+  <data name="Watching a film" xml:space="preserve"><value>Watching a film</value></data>
+  <data name="Playing Wordle" xml:space="preserve"><value>Playing Wordle</value></data>
+  <data name="Today's puzzle" xml:space="preserve"><value>Today's puzzle</value></data>
+  <data name="Could not load who is online." xml:space="preserve"><value>Could not load who is online.</value></data>
+  <data name="Try again." xml:space="preserve"><value>Try again.</value></data>
+  <data name="Loading full album…" xml:space="preserve"><value>Loading full album…</value></data>
+  <data name="Play library songs" xml:space="preserve"><value>Play library songs</value></data>
+  <data name="Play album" xml:space="preserve"><value>Play album</value></data>
+  <data name="Pinned" xml:space="preserve"><value>Pinned</value></data>
+  <data name="More playlists" xml:space="preserve"><value>More playlists</value></data>
+  <data name="Playlist order" xml:space="preserve"><value>Playlist order</value></data>
+  <data name="Position" xml:space="preserve"><value>Position</value></data>
+  <data name="Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="Could not clear listening history. Try again." xml:space="preserve"><value>Could not clear listening history. Try again.</value></data>
+  <data name="Custom order" xml:space="preserve"><value>Custom order</value></data>
+  <data name="Playlist unpinned." xml:space="preserve"><value>Playlist unpinned.</value></data>
+  <data name="Playlist pinned." xml:space="preserve"><value>Playlist pinned.</value></data>
+  <data name="Reconnect to load your library." xml:space="preserve"><value>Reconnect to load your library.</value></data>
+  <data name="Reconnect to update your playlists." xml:space="preserve"><value>Reconnect to update your playlists.</value></data>
+  <data name="Reconnect to update Home and use radio." xml:space="preserve"><value>Reconnect to update Home and use radio.</value></data>
+  <data name="Could not open release history." xml:space="preserve"><value>Could not open release history.</value></data>
+  <data name="Could not refresh. Last seen: {0}" xml:space="preserve"><value>Could not refresh. Last seen: {0}</value></data>
+  <data name="The host controls the queue. Leave Listen Together to choose your own music." xml:space="preserve"><value>The host controls the queue. Leave Listen Together to choose your own music.</value></data>
+  <data name="This playlist is unavailable. Refresh the review and try again." xml:space="preserve"><value>This playlist is unavailable. Refresh the review and try again.</value></data>
+  <data name="Open Settings on your phone and select Apps, then FamilyHub." xml:space="preserve"><value>Open Settings on your phone and select Apps, then FamilyHub.</value></data>
+  <data name="Playback could not start. Try again." xml:space="preserve"><value>Playback could not start. Try again.</value></data>
+  <data name="Searching" xml:space="preserve"><value>Searching</value></data>
+  <data name="Search could not finish." xml:space="preserve"><value>Search could not finish.</value></data>
+  <data name="More songs could not load. Try again." xml:space="preserve"><value>More songs could not load. Try again.</value></data>
+  <data name="Radio could not find more songs. Try another artist." xml:space="preserve"><value>Radio could not find more songs. Try another artist.</value></data>
+  <data name="Radio could not find songs. Your queue is unchanged. Retry from the radio playlist or choose another artist." xml:space="preserve"><value>Radio could not find songs. Your queue is unchanged. Retry from the radio playlist or choose another artist.</value></data>
+  <data name="Radio preparation paused. Resume in the playlist." xml:space="preserve"><value>Radio preparation paused. Resume in the playlist.</value></data>
+  <data name="Finding radio songs..." xml:space="preserve"><value>Finding radio songs...</value></data>
+  <data name="Radio has no more songs ready. Retry from the radio playlist or choose another artist." xml:space="preserve"><value>Radio has no more songs ready. Retry from the radio playlist or choose another artist.</value></data>
+  <data name="Radio has no songs ready. Your queue is unchanged. Retry from the radio playlist or choose another artist." xml:space="preserve"><value>Radio has no songs ready. Your queue is unchanged. Retry from the radio playlist or choose another artist.</value></data>
+  <data name="Radio preparation was interrupted. Open the playlist to check its progress." xml:space="preserve"><value>Radio preparation was interrupted. Open the playlist to check its progress.</value></data>
+  <data name="Similar songs added to the queue." xml:space="preserve"><value>Similar songs added to the queue.</value></data>
+  <data name="Control playback on this device to update the queue." xml:space="preserve"><value>Control playback on this device to update the queue.</value></data>
+  <data name="Playback changed. Try again to queue songs similar to the current song." xml:space="preserve"><value>Playback changed. Try again to queue songs similar to the current song.</value></data>
+  <data name="Similar songs are unavailable. Try again." xml:space="preserve"><value>Similar songs are unavailable. Try again.</value></data>
+  <data name="No album songs could start. Retry playing the album or check its playlist for recording choices." xml:space="preserve"><value>No album songs could start. Retry playing the album or check its playlist for recording choices.</value></data>
+  <data name="Some album songs are still missing. Play the album again to retry, or open its playlist to choose recordings." xml:space="preserve"><value>Some album songs are still missing. Play the album again to retry, or open its playlist to choose recordings.</value></data>
+  <data name="Playlist progress could not load. Play the playlist again to check for more songs." xml:space="preserve"><value>Playlist progress could not load. Play the playlist again to check for more songs.</value></data>
+  <data name="Album progress could not load. Play the album again to check for more songs." xml:space="preserve"><value>Album progress could not load. Play the album again to check for more songs.</value></data>
+  <data name="The next song could not start. Choose a song from the queue." xml:space="preserve"><value>The next song could not start. Choose a song from the queue.</value></data>
+  <data name="No playable songs." xml:space="preserve"><value>No playable songs.</value></data>
+  <data name="Playable songs added to the queue." xml:space="preserve"><value>Playable songs added to the queue.</value></data>
+  <data name="Load attempts" xml:space="preserve"><value>Load attempts</value></data>
+  <data name="Refresh attempts" xml:space="preserve"><value>Refresh attempts</value></data>
+  <data name="Unknown song" xml:space="preserve"><value>Unknown song</value></data>
+  <data name="Time unavailable" xml:space="preserve"><value>Time unavailable</value></data>
+  <data name="Device timings" xml:space="preserve"><value>Device timings</value></data>
+  <data name="Server timings" xml:space="preserve"><value>Server timings</value></data>
+  <data name="Loading playback attempts…" xml:space="preserve"><value>Loading playback attempts…</value></data>
+  <data name="No playback attempts in the last 30 minutes." xml:space="preserve"><value>No playback attempts in the last 30 minutes.</value></data>
+  <data name="Player began handling playback" xml:space="preserve"><value>Player began handling playback</value></data>
+  <data name="Playback position moved" xml:space="preserve"><value>Playback position moved</value></data>
+  <data name="Playback position moved after retry" xml:space="preserve"><value>Playback position moved after retry</value></data>
+  <data name="Player loaded the track" xml:space="preserve"><value>Player loaded the track</value></data>
+  <data name="Player reported playing" xml:space="preserve"><value>Player reported playing</value></data>
+  <data name="Retry started" xml:space="preserve"><value>Retry started</value></data>
+  <data name="Player loaded the retry source" xml:space="preserve"><value>Player loaded the retry source</value></data>
+  <data name="Stream failed to start or continue" xml:space="preserve"><value>Stream failed to start or continue</value></data>
+  <data name="Track absent from device cache" xml:space="preserve"><value>Track absent from device cache</value></data>
+  <data name="Preparation request accepted" xml:space="preserve"><value>Preparation request accepted</value></data>
+  <data name="Preparation started" xml:space="preserve"><value>Preparation started</value></data>
+  <data name="Waiting for a source lookup" xml:space="preserve"><value>Waiting for a source lookup</value></data>
+  <data name="Looking up the audio source" xml:space="preserve"><value>Looking up the audio source</value></data>
+  <data name="Audio source details received" xml:space="preserve"><value>Audio source details received</value></data>
+  <data name="Waiting to start the download" xml:space="preserve"><value>Waiting to start the download</value></data>
+  <data name="Download slot available" xml:space="preserve"><value>Download slot available</value></data>
+  <data name="Encoder slot available" xml:space="preserve"><value>Encoder slot available</value></data>
+  <data name="Downloader started" xml:space="preserve"><value>Downloader started</value></data>
+  <data name="First source bytes reported" xml:space="preserve"><value>First source bytes reported</value></data>
+  <data name="First preview segment available" xml:space="preserve"><value>First preview segment available</value></data>
+  <data name="Preview ready for Windows" xml:space="preserve"><value>Preview ready for Windows</value></data>
+  <data name="Preview segment ready to send" xml:space="preserve"><value>Preview segment ready to send</value></data>
+  <data name="Stream response ready" xml:space="preserve"><value>Stream response ready</value></data>
+  <data name="Original audio available" xml:space="preserve"><value>Original audio available</value></data>
+  <data name="Playback failed" xml:space="preserve"><value>Playback failed</value></data>
+  <data name="Attempt cancelled" xml:space="preserve"><value>Attempt cancelled</value></data>
+  <data name="Returned to the app" xml:space="preserve"><value>Returned to the app</value></data>
+  <data name="App went into the background" xml:space="preserve"><value>App went into the background</value></data>
+  <data name="Screen turned off" xml:space="preserve"><value>Screen turned off</value></data>
+  <data name="Screen turned on" xml:space="preserve"><value>Screen turned on</value></data>
+  <data name="Started preparing the next song" xml:space="preserve"><value>Started preparing the next song</value></data>
+  <data name="Next song ready on this device" xml:space="preserve"><value>Next song ready on this device</value></data>
+  <data name="Could not prepare the next song" xml:space="preserve"><value>Could not prepare the next song</value></data>
+  <data name="Retrying from the last playback position" xml:space="preserve"><value>Retrying from the last playback position</value></data>
+  <data name="Skipped the song after playback retries failed" xml:space="preserve"><value>Skipped the song after playback retries failed</value></data>
+  <data name="Player position saved" xml:space="preserve"><value>Player position saved</value></data>
+  <data name="Stream ended early" xml:space="preserve"><value>Stream ended early</value></data>
+  <data name="Audio player reached the end" xml:space="preserve"><value>Audio player reached the end</value></data>
+  <data name="Waiting for audio" xml:space="preserve"><value>Waiting for audio</value></data>
+  <data name="Audio ready" xml:space="preserve"><value>Audio ready</value></data>
+  <data name="Player paused while playback was requested" xml:space="preserve"><value>Player paused while playback was requested</value></data>
+  <data name="The phone suspended audio playback" xml:space="preserve"><value>The phone suspended audio playback</value></data>
+  <data name="Audio player reported an error" xml:space="preserve"><value>Audio player reported an error</value></data>
+  <data name="Playback interrupted" xml:space="preserve"><value>Playback interrupted</value></data>
+  <data name="Requested the saved position" xml:space="preserve"><value>Requested the saved position</value></data>
+  <data name="Player reached the saved position" xml:space="preserve"><value>Player reached the saved position</value></data>
+  <data name="Player could not reach the saved position" xml:space="preserve"><value>Player could not reach the saved position</value></data>
+  <data name="Sent this song to Android media controls" xml:space="preserve"><value>Sent this song to Android media controls</value></data>
+  <data name="Android media controls could not be updated" xml:space="preserve"><value>Android media controls could not be updated</value></data>
+  <data name="Android returned this title for the session and notification" xml:space="preserve"><value>Android returned this title for the session and notification</value></data>
+  <data name="Android returned a different title or no notification" xml:space="preserve"><value>Android returned a different title or no notification</value></data>
+  <data name="Could not check the title stored by Android" xml:space="preserve"><value>Could not check the title stored by Android</value></data>
+  <data name="Player state changed" xml:space="preserve"><value>Player state changed</value></data>
+  <data name="Skipped after playback retries failed." xml:space="preserve"><value>Skipped after playback retries failed.</value></data>
+  <data name="Playback interrupted at {0}." xml:space="preserve"><value>Playback interrupted at {0}.</value></data>
+  <data name="Playback was interrupted before the song started." xml:space="preserve"><value>Playback was interrupted before the song started.</value></data>
+  <data name="Started, then stopped unexpectedly." xml:space="preserve"><value>Started, then stopped unexpectedly.</value></data>
+  <data name="Couldn’t start playing." xml:space="preserve"><value>Couldn’t start playing.</value></data>
+  <data name="Started, then stopped." xml:space="preserve"><value>Started, then stopped.</value></data>
+  <data name="Cancelled before the song started." xml:space="preserve"><value>Cancelled before the song started.</value></data>
+  <data name="Started playing again after a retry." xml:space="preserve"><value>Started playing again after a retry.</value></data>
+  <data name="Started, then the stream stopped." xml:space="preserve"><value>Started, then the stream stopped.</value></data>
+  <data name="Started playing after a retry." xml:space="preserve"><value>Started playing after a retry.</value></data>
+  <data name="Started playing." xml:space="preserve"><value>Started playing.</value></data>
+  <data name="The retry loaded. Playback start is unconfirmed." xml:space="preserve"><value>The retry loaded. Playback start is unconfirmed.</value></data>
+  <data name="The stream stopped before the song started." xml:space="preserve"><value>The stream stopped before the song started.</value></data>
+  <data name="Playback start is unconfirmed." xml:space="preserve"><value>Playback start is unconfirmed.</value></data>
+  <data name="Owner" xml:space="preserve"><value>Owner</value></data>
+  <data name="Shared by {0}" xml:space="preserve"><value>Shared by {0}</value></data>
+  <data name="By {0}" xml:space="preserve"><value>By {0}</value></data>
+  <data name="Saving..." xml:space="preserve"><value>Saving...</value></data>
+  <data name="Make private" xml:space="preserve"><value>Make private</value></data>
+  <data name="Make public" xml:space="preserve"><value>Make public</value></data>
+  <data name="Copy an image first, then paste it here." xml:space="preserve"><value>Copy an image first, then paste it here.</value></data>
+  <data name="That image couldn't be used. Try another one." xml:space="preserve"><value>That image couldn't be used. Try another one.</value></data>
+  <data name="Downloading to this device" xml:space="preserve"><value>Downloading to this device</value></data>
+  <data name="Retry device download" xml:space="preserve"><value>Retry device download</value></data>
+  <data name="Download to this device" xml:space="preserve"><value>Download to this device</value></data>
+  <data name="The owner or a co-author can download songs to the server." xml:space="preserve"><value>The owner or a co-author can download songs to the server.</value></data>
+  <data name="Resume matching" xml:space="preserve"><value>Resume matching</value></data>
+  <data name="Find recordings" xml:space="preserve"><value>Find recordings</value></data>
+  <data name="Pausing..." xml:space="preserve"><value>Pausing...</value></data>
+  <data name="Pause matching" xml:space="preserve"><value>Pause matching</value></data>
+  <data name="Retry import" xml:space="preserve"><value>Retry import</value></data>
+  <data name="Playlist import finished." xml:space="preserve"><value>Playlist import finished.</value></data>
+  <data name="Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Starting..." xml:space="preserve"><value>Starting...</value></data>
+  <data name="Could not load recording choices. Try Search again." xml:space="preserve"><value>Could not load recording choices. Try Search again.</value></data>
+  <data name="Could not find recordings. Try Search again." xml:space="preserve"><value>Could not find recordings. Try Search again.</value></data>
+  <data name="Could not save this recording choice. Try again." xml:space="preserve"><value>Could not save this recording choice. Try again.</value></data>
+  <data name="Only the playlist owner or a co-author can choose a recording." xml:space="preserve"><value>Only the playlist owner or a co-author can choose a recording.</value></data>
+  <data name="Could not open YouTube. Check your browser and try again." xml:space="preserve"><value>Could not open YouTube. Check your browser and try again.</value></data>
+  <data name="Resume download" xml:space="preserve"><value>Resume download</value></data>
+  <data name="Retry server download" xml:space="preserve"><value>Retry server download</value></data>
+  <data name="Download to server" xml:space="preserve"><value>Download to server</value></data>
+  <data name="Reading playlist" xml:space="preserve"><value>Reading playlist</value></data>
+  <data name="Finding recordings" xml:space="preserve"><value>Finding recordings</value></data>
+  <data name="Needs review" xml:space="preserve"><value>Needs review</value></data>
+  <data name="Purifying" xml:space="preserve"><value>Purifying</value></data>
+  <data name="Not checked" xml:space="preserve"><value>Not checked</value></data>
+  <data name="Pause playlist preparation before choosing a recording." xml:space="preserve"><value>Pause playlist preparation before choosing a recording.</value></data>
+  <data name="The server took too long to report download progress." xml:space="preserve"><value>The server took too long to report download progress.</value></data>
+  <data name="The app lost its connection to download progress. The server can keep working." xml:space="preserve"><value>The app lost its connection to download progress. The server can keep working.</value></data>
+  <data name="Update the FamilyHub server to use playlist import and server downloads." xml:space="preserve"><value>Update the FamilyHub server to use playlist import and server downloads.</value></data>
+  <data name="The playlist operation could not finish. Try again." xml:space="preserve"><value>The playlist operation could not finish. Try again.</value></data>
+  <data name="Profile picture saved." xml:space="preserve"><value>Profile picture saved.</value></data>
+  <data name="Added to trimming pool." xml:space="preserve"><value>Added to trimming pool.</value></data>
+  <data name="Song reported." xml:space="preserve"><value>Song reported.</value></data>
+  <data name="Need 7 days of readings" xml:space="preserve"><value>Need 7 days of readings</value></data>
+  <data name="Not measured" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Last hour" xml:space="preserve"><value>Last hour</value></data>
+  <data name="Last snapshot {0}" xml:space="preserve"><value>Last snapshot {0}</value></data>
+  <data name="Loading {0}. {1}" xml:space="preserve"><value>Loading {0}. {1}</value></data>
+  <data name="Hot" xml:space="preserve"><value>Hot</value></data>
+  <data name="Warm" xml:space="preserve"><value>Warm</value></data>
+  <data name="Upload" xml:space="preserve"><value>Upload</value></data>
+  <data name="Whole machine" xml:space="preserve"><value>Whole machine</value></data>
+  <data name="Disk space: {0}" xml:space="preserve"><value>Disk space: {0}</value></data>
+  <data name="Refreshing" xml:space="preserve"><value>Refreshing</value></data>
+  <data name="Connect to the server to load seeding." xml:space="preserve"><value>Connect to the server to load seeding.</value></data>
+  <data name="Last snapshot" xml:space="preserve"><value>Last snapshot</value></data>
+  <data name="Sampled" xml:space="preserve"><value>Sampled</value></data>
+  <data name="Seeding updated." xml:space="preserve"><value>Seeding updated.</value></data>
+  <data name="Seeding took too long to load." xml:space="preserve"><value>Seeding took too long to load.</value></data>
+  <data name="Your session expired. Retry seeding to reconnect." xml:space="preserve"><value>Your session expired. Retry seeding to reconnect.</value></data>
+  <data name="Could not load seeding records." xml:space="preserve"><value>Could not load seeding records.</value></data>
+  <data name="Your session expired. Retry to reconnect." xml:space="preserve"><value>Your session expired. Retry to reconnect.</value></data>
+  <data name="Could not load the leaderboard." xml:space="preserve"><value>Could not load the leaderboard.</value></data>
+  <data name="Could not load automatic work." xml:space="preserve"><value>Could not load automatic work.</value></data>
+  <data name="Audio analysis" xml:space="preserve"><value>Audio analysis</value></data>
+  <data name="Playback preparation" xml:space="preserve"><value>Playback preparation</value></data>
+  <data name="Library imports" xml:space="preserve"><value>Library imports</value></data>
+  <data name="Playlist matching" xml:space="preserve"><value>Playlist matching</value></data>
+  <data name="Opus encoding" xml:space="preserve"><value>Opus encoding</value></data>
+  <data name="Audio previews" xml:space="preserve"><value>Audio previews</value></data>
+  <data name="Source lookup" xml:space="preserve"><value>Source lookup</value></data>
+  <data name="Downloading song to this device" xml:space="preserve"><value>Downloading song to this device</value></data>
+  <data name="Retry song download" xml:space="preserve"><value>Retry song download</value></data>
+  <data name="Download song to this device" xml:space="preserve"><value>Download song to this device</value></data>
+  <data name="Unfollow {0}" xml:space="preserve"><value>Unfollow {0}</value></data>
+  <data name="Follow {0}" xml:space="preserve"><value>Follow {0}</value></data>
+  <data name="Artist follow could not be saved. Try again." xml:space="preserve"><value>Artist follow could not be saved. Try again.</value></data>
+  <data name="Saving playlist..." xml:space="preserve"><value>Saving playlist...</value></data>
+  <data name="Saving recording to server..." xml:space="preserve"><value>Saving recording to server...</value></data>
+  <data name="Playlist selection saved." xml:space="preserve"><value>Playlist selection saved.</value></data>
+  <data name="The playlist could not be saved. Try again." xml:space="preserve"><value>The playlist could not be saved. Try again.</value></data>
+  <data name="The server could not download this song. Retry the server download." xml:space="preserve"><value>The server could not download this song. Retry the server download.</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Retry add to library" xml:space="preserve"><value>Retry add to library</value></data>
+  <data name="Download failed" xml:space="preserve"><value>Download failed</value></data>
+  <data name="Cached" xml:space="preserve"><value>Cached</value></data>
+  <data name="Not on server" xml:space="preserve"><value>Not on server</value></data>
+  <data name="Waiting to download to this device" xml:space="preserve"><value>Waiting to download to this device</value></data>
+  <data name="Device download failed" xml:space="preserve"><value>Device download failed</value></data>
+  <data name="Cached on this device" xml:space="preserve"><value>Cached on this device</value></data>
+  <data name="Waiting to download to server" xml:space="preserve"><value>Waiting to download to server</value></data>
+  <data name="Downloading to server" xml:space="preserve"><value>Downloading to server</value></data>
+  <data name="Server download failed" xml:space="preserve"><value>Server download failed</value></data>
+  <data name="Choose a recording before downloading" xml:space="preserve"><value>Choose a recording before downloading</value></data>
+  <data name="Change" xml:space="preserve"><value>Change</value></data>
+  <data name="Added to trimming pool" xml:space="preserve"><value>Added to trimming pool</value></data>
+  <data name="Stopping after this song..." xml:space="preserve"><value>Stopping after this song...</value></data>
+  <data name="Stop after this song" xml:space="preserve"><value>Stop after this song</value></data>
+  <data name="The folder is large. Selected {0} songs; choose a smaller folder for the rest." xml:space="preserve"><value>The folder is large. Selected {0} songs; choose a smaller folder for the rest.</value></data>
+  <data name="No supported audio files found." xml:space="preserve"><value>No supported audio files found.</value></data>
+  <data name="Creating playlist..." xml:space="preserve"><value>Creating playlist...</value></data>
+  <data name="Uploading song..." xml:space="preserve"><value>Uploading song...</value></data>
+  <data name="Checking upload status..." xml:space="preserve"><value>Checking upload status...</value></data>
+  <data name="This upload status expired. Check the library before selecting this song again." xml:space="preserve"><value>This upload status expired. Check the library before selecting this song again.</value></data>
+  <data name="The song could not be uploaded. Try again." xml:space="preserve"><value>The song could not be uploaded. Try again.</value></data>
+  <data name="Could not finish the upload. Check the connection and try again." xml:space="preserve"><value>Could not finish the upload. Check the connection and try again.</value></data>
+  <data name="Upload stopped" xml:space="preserve"><value>Upload stopped</value></data>
+  <data name="Saved on server" xml:space="preserve"><value>Saved on server</value></data>
+  <data name="Upload finished" xml:space="preserve"><value>Upload finished</value></data>
+  <data name="The upload could not finish. Try again." xml:space="preserve"><value>The upload could not finish. Try again.</value></data>
+  <data name="Windows could not play this recording." xml:space="preserve"><value>Windows could not play this recording.</value></data>
+  <data name="Install FamilyHub update" xml:space="preserve"><value>Install FamilyHub update</value></data>
+  <data name="This listening session has ended." xml:space="preserve"><value>This listening session has ended.</value></data>
+  <data name="Reconnecting to the listening session..." xml:space="preserve"><value>Reconnecting to the listening session...</value></data>
+  <data name="Connection lost. Join Listen Together again when connected." xml:space="preserve"><value>Connection lost. Join Listen Together again when connected.</value></data>
+  <data name="The listening session disconnected. Open Listen Together to rejoin." xml:space="preserve"><value>The listening session disconnected. Open Listen Together to rejoin.</value></data>
+  <data name="Playback failed. Retry the song or play a downloaded copy." xml:space="preserve"><value>Playback failed. Retry the song or play a downloaded copy.</value></data>
+  <data name="Playback could not pause. Check that the other device is online and try again." xml:space="preserve"><value>Playback could not pause. Check that the other device is online and try again.</value></data>
+  <data name="Playing" xml:space="preserve"><value>Playing</value></data>
+  <data name="Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Playback stopped. Retry the song or play a downloaded copy." xml:space="preserve"><value>Playback stopped. Retry the song or play a downloaded copy.</value></data>
+  <data name="The transition could not finish. Choose a song from the queue." xml:space="preserve"><value>The transition could not finish. Choose a song from the queue.</value></data>
+  <data name="The player could not seek to that position. Try again." xml:space="preserve"><value>The player could not seek to that position. Try again.</value></data>
+  <data name="Reconnecting to the server..." xml:space="preserve"><value>Reconnecting to the server...</value></data>
+  <data name="The server will restart in a moment. Music keeps playing from downloaded or cached songs." xml:space="preserve"><value>The server will restart in a moment. Music keeps playing from downloaded or cached songs.</value></data>
+  <data name="Could not read the saved connection. Enter your server again." xml:space="preserve"><value>Could not read the saved connection. Enter your server again.</value></data>
+  <data name="Listening history cleared." xml:space="preserve"><value>Listening history cleared.</value></data>
+  <data name="Choose who's listening." xml:space="preserve"><value>Choose who's listening.</value></data>
+  <data name="Server unavailable. Downloaded songs are available offline." xml:space="preserve"><value>Server unavailable. Downloaded songs are available offline.</value></data>
+  <data name="This device could not save your sign-in. Enter your password next time you open the app." xml:space="preserve"><value>This device could not save your sign-in. Enter your password next time you open the app.</value></data>
+  <data name="Preferences saved on this device. They will sync when the server reconnects." xml:space="preserve"><value>Preferences saved on this device. They will sync when the server reconnects.</value></data>
+  <data name="Sign in again to use this profile." xml:space="preserve"><value>Sign in again to use this profile.</value></data>
+  <data name="Reconnect to your server. Downloaded songs are available offline." xml:space="preserve"><value>Reconnect to your server. Downloaded songs are available offline.</value></data>
+  <data name="Downloading {0} of {1}: {2}" xml:space="preserve"><value>Downloading {0} of {1}: {2}</value></data>
+  <data name="Song downloaded." xml:space="preserve"><value>Song downloaded.</value></data>
+  <data name="Songs downloaded." xml:space="preserve"><value>Songs downloaded.</value></data>
+  <data name="Download paused. Connect to Wi-Fi, then download again." xml:space="preserve"><value>Download paused. Connect to Wi-Fi, then download again.</value></data>
+  <data name="Download paused. Download again to resume." xml:space="preserve"><value>Download paused. Download again to resume.</value></data>
+  <data name="Sign in to the server again." xml:space="preserve"><value>Sign in to the server again.</value></data>
+  <data name="The server could not send the audio. Check the connection." xml:space="preserve"><value>The server could not send the audio. Check the connection.</value></data>
+  <data name="The download timed out." xml:space="preserve"><value>The download timed out.</value></data>
+  <data name="The audio did not pass verification." xml:space="preserve"><value>The audio did not pass verification.</value></data>
+  <data name="The audio transfer was interrupted." xml:space="preserve"><value>The audio transfer was interrupted.</value></data>
+  <data name="The device could not save the audio. Check available storage." xml:space="preserve"><value>The device could not save the audio. Check available storage.</value></data>
+  <data name="The song could not be downloaded." xml:space="preserve"><value>The song could not be downloaded.</value></data>
+  <data name="Song removed from this device." xml:space="preserve"><value>Song removed from this device.</value></data>
+  <data name="Songs removed from this device." xml:space="preserve"><value>Songs removed from this device.</value></data>
+  <data name="Opening the audio stream" xml:space="preserve"><value>Opening the audio stream</value></data>
+  <data name="Requesting audio" xml:space="preserve"><value>Requesting audio</value></data>
+  <data name="The server could not prepare this recording." xml:space="preserve"><value>The server could not prepare this recording.</value></data>
+  <data name="Waiting for the server" xml:space="preserve"><value>Waiting for the server</value></data>
+  <data name="Downloading audio" xml:space="preserve"><value>Downloading audio</value></data>
+  <data name="Opening the original audio" xml:space="preserve"><value>Opening the original audio</value></data>
+  <data name="Checking the audio file" xml:space="preserve"><value>Checking the audio file</value></data>
+  <data name="Playback could not move. Check that FamilyHub is open on both devices and try again." xml:space="preserve"><value>Playback could not move. Check that FamilyHub is open on both devices and try again.</value></data>
+  <data name="Leave Listen Together first, then choose a device." xml:space="preserve"><value>Leave Listen Together first, then choose a device.</value></data>
+  <data name="Play a song first, then choose a device." xml:space="preserve"><value>Play a song first, then choose a device.</value></data>
+  <data name="Playback moved. Check whether the previous device paused." xml:space="preserve"><value>Playback moved. Check whether the previous device paused.</value></data>
+  <data name="The server rejected the request. Check your input and try again." xml:space="preserve"><value>The server rejected the request. Check your input and try again.</value></data>
+  <data name="Sign in to the server again. Your device downloads remain available." xml:space="preserve"><value>Sign in to the server again. Your device downloads remain available.</value></data>
+  <data name="This profile cannot perform that action. Check your access or switch profiles." xml:space="preserve"><value>This profile cannot perform that action. Check your access or switch profiles.</value></data>
+  <data name="The request conflicts with the server's current state. Try again." xml:space="preserve"><value>The request conflicts with the server's current state. Try again.</value></data>
+  <data name="The requested item is unavailable. Refresh and try again." xml:space="preserve"><value>The requested item is unavailable. Refresh and try again.</value></data>
+  <data name="The server is busy. Wait a moment and try again." xml:space="preserve"><value>The server is busy. Wait a moment and try again.</value></data>
+  <data name="The request timed out. Try again." xml:space="preserve"><value>The request timed out. Try again.</value></data>
+  <data name="The file is too large. Choose a smaller file and try again." xml:space="preserve"><value>The file is too large. Choose a smaller file and try again.</value></data>
+  <data name="The server is out of storage. Free up space on the server and try again." xml:space="preserve"><value>The server is out of storage. Free up space on the server and try again.</value></data>
+  <data name="The server could not complete the request. Try again." xml:space="preserve"><value>The server could not complete the request. Try again.</value></data>
+  <data name="Unsorted" xml:space="preserve"><value>Unsorted</value></data>
+  <data name="Just now" xml:space="preserve"><value>Just now</value></data>
+  <data name="{0} ms earlier" xml:space="preserve"><value>{0} ms earlier</value></data>
+  <data name="{0} ms later" xml:space="preserve"><value>{0} ms later</value></data>
+  <data name="{0} percent downloaded" xml:space="preserve"><value>{0} percent downloaded</value></data>
+  <data name="I added the “{0}” Shortcut (one-tap updates)" xml:space="preserve"><value>I added the “{0}” Shortcut (one-tap updates)</value></data>
+  <data name="Download size is {0} MB." xml:space="preserve"><value>Download size is {0} MB.</value></data>
+  <data name="Deezer artist ID {0}" xml:space="preserve"><value>Deezer artist ID {0}</value></data>
+  <data name="Upload {0} song" xml:space="preserve"><value>Upload {0} song</value></data>
+  <data name="Upload {0} songs" xml:space="preserve"><value>Upload {0} songs</value></data>
+  <data name="Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="Playlist import failed." xml:space="preserve"><value>Playlist import failed.</value></data>
+  <data name="Playback failed." xml:space="preserve"><value>Playback failed.</value></data>
+  <data name="Genre: {0}" xml:space="preserve"><value>Genre: {0}</value></data>
+  <data name="{0} song" xml:space="preserve"><value>{0} song</value></data>
+  <data name="{0} songs" xml:space="preserve"><value>{0} songs</value></data>
+  <data name="Library songs from {0} saved as a playlist" xml:space="preserve"><value>Library songs from {0} saved as a playlist</value></data>
+  <data name="Save library songs from {0} as a playlist" xml:space="preserve"><value>Save library songs from {0} as a playlist</value></data>
+  <data name="Library songs saved as a playlist" xml:space="preserve"><value>Library songs saved as a playlist</value></data>
+  <data name="Save library songs as a playlist" xml:space="preserve"><value>Save library songs as a playlist</value></data>
+  <data name="Loading radio shortcuts…" xml:space="preserve"><value>Loading radio shortcuts…</value></data>
+  <data name="{0} hasn't started a session." xml:space="preserve"><value>{0} hasn't started a session.</value></data>
+  <data name="{0} listener" xml:space="preserve"><value>{0} listener</value></data>
+  <data name="{0} listeners" xml:space="preserve"><value>{0} listeners</value></data>
+  <data name="People on this server can join your queue. You control playback and Auto DJ." xml:space="preserve"><value>People on this server can join your queue. You control playback and Auto DJ.</value></data>
+  <data name="{0} s earlier" xml:space="preserve"><value>{0} s earlier</value></data>
+  <data name="{0} s later" xml:space="preserve"><value>{0} s later</value></data>
+  <data name="{0} of {1} in your library" xml:space="preserve"><value>{0} of {1} in your library</value></data>
+  <data name="{0} library songs" xml:space="preserve"><value>{0} library songs</value></data>
+  <data name="Sort playlists: {0}" xml:space="preserve"><value>Sort playlists: {0}</value></data>
+  <data name="{0} playlist" xml:space="preserve"><value>{0} playlist</value></data>
+  <data name="{0} playlists" xml:space="preserve"><value>{0} playlists</value></data>
+  <data name="{0} of {1} on server" xml:space="preserve"><value>{0} of {1} on server</value></data>
+  <data name="{0}, descending" xml:space="preserve"><value>{0}, descending</value></data>
+  <data name="{0}, ascending" xml:space="preserve"><value>{0}, ascending</value></data>
+  <data name="{0} search results" xml:space="preserve"><value>{0} search results</value></data>
+  <data name="{0} results. Searching for more songs" xml:space="preserve"><value>{0} results. Searching for more songs</value></data>
+  <data name="Based on {0}" xml:space="preserve"><value>Based on {0}</value></data>
+  <data name="Sort by {0}" xml:space="preserve"><value>Sort by {0}</value></data>
+  <data name="Date added" xml:space="preserve"><value>Date added</value></data>
+  <data name="BPM" xml:space="preserve"><value>BPM</value></data>
+  <data name="Key" xml:space="preserve"><value>Key</value></data>
+  <data name="{0} hr {1} min" xml:space="preserve"><value>{0} hr {1} min</value></data>
+  <data name="{0} min {1} sec" xml:space="preserve"><value>{0} min {1} sec</value></data>
+  <data name="The last Android app exit reason was {0}." xml:space="preserve"><value>The last Android app exit reason was {0}.</value></data>
+  <data name="frozen process terminated" xml:space="preserve"><value>frozen process terminated</value></data>
+  <data name="app stopped responding" xml:space="preserve"><value>app stopped responding</value></data>
+  <data name="process terminated by a signal" xml:space="preserve"><value>process terminated by a signal</value></data>
+  <data name="native crash" xml:space="preserve"><value>native crash</value></data>
+  <data name="user request" xml:space="preserve"><value>user request</value></data>
+  <data name="user profile stopped" xml:space="preserve"><value>user profile stopped</value></data>
+  <data name="required process stopped" xml:space="preserve"><value>required process stopped</value></data>
+  <data name="other or unknown" xml:space="preserve"><value>other or unknown</value></data>
+  <data name="1 playback attempt. Open it for detailed timings." xml:space="preserve"><value>1 playback attempt. Open it for detailed timings.</value></data>
+  <data name="{0} playback attempts. Open an attempt for detailed timings." xml:space="preserve"><value>{0} playback attempts. Open an attempt for detailed timings.</value></data>
+  <data name="Server timings did not load." xml:space="preserve"><value>Server timings did not load.</value></data>
+  <data name="Showing playback attempts from this device." xml:space="preserve"><value>Showing playback attempts from this device.</value></data>
+  <data name="This device has no playback attempts in the last 30 minutes." xml:space="preserve"><value>This device has no playback attempts in the last 30 minutes.</value></data>
+  <data name="{0}, song position {1}" xml:space="preserve"><value>{0}, song position {1}</value></data>
+  <data name="at song position {0}" xml:space="preserve"><value>at song position {0}</value></data>
+  <data name="app error {0}" xml:space="preserve"><value>app error {0}</value></data>
+  <data name="A retry began. Playback start is unconfirmed." xml:space="preserve"><value>A retry began. Playback start is unconfirmed.</value></data>
+  <data name="another app or the phone interrupted audio" xml:space="preserve"><value>another app or the phone interrupted audio</value></data>
+  <data name="the audio output disconnected" xml:space="preserve"><value>the audio output disconnected</value></data>
+  <data name="a connected control paused playback" xml:space="preserve"><value>a connected control paused playback</value></data>
+  <data name="received a pause request" xml:space="preserve"><value>received a pause request</value></data>
+  <data name="the player reached the end of its audio" xml:space="preserve"><value>the player reached the end of its audio</value></data>
+  <data name="audio stayed suspended" xml:space="preserve"><value>audio stayed suspended</value></data>
+  <data name="the audio output was unavailable" xml:space="preserve"><value>the audio output was unavailable</value></data>
+  <data name="cause unavailable" xml:space="preserve"><value>cause unavailable</value></data>
+  <data name="the request timed out" xml:space="preserve"><value>the request timed out</value></data>
+  <data name="it was cancelled" xml:space="preserve"><value>it was cancelled</value></data>
+  <data name="the server was busy" xml:space="preserve"><value>the server was busy</value></data>
+  <data name="the server could not find the song" xml:space="preserve"><value>the server could not find the song</value></data>
+  <data name="sign-in was rejected" xml:space="preserve"><value>sign-in was rejected</value></data>
+  <data name="the song changed on the server" xml:space="preserve"><value>the song changed on the server</value></data>
+  <data name="the server reported an error" xml:space="preserve"><value>the server reported an error</value></data>
+  <data name="the network connection failed" xml:space="preserve"><value>the network connection failed</value></data>
+  <data name="the phone denied storage access" xml:space="preserve"><value>the phone denied storage access</value></data>
+  <data name="the downloaded file was damaged" xml:space="preserve"><value>the downloaded file was damaged</value></data>
+  <data name="reading or writing the audio failed" xml:space="preserve"><value>reading or writing the audio failed</value></data>
+  <data name="the player could not open it" xml:space="preserve"><value>the player could not open it</value></data>
+  <data name="the player timed out" xml:space="preserve"><value>the player timed out</value></data>
+  <data name="the server rejected the audio request" xml:space="preserve"><value>the server rejected the audio request</value></data>
+  <data name="the audio file could not be found" xml:space="preserve"><value>the audio file could not be found</value></data>
+  <data name="the requested part of the song was unavailable" xml:space="preserve"><value>the requested part of the song was unavailable</value></data>
+  <data name="the stream moved past the requested position" xml:space="preserve"><value>the stream moved past the requested position</value></data>
+  <data name="the audio stream was damaged" xml:space="preserve"><value>the audio stream was damaged</value></data>
+  <data name="the phone could not decode the audio" xml:space="preserve"><value>the phone could not decode the audio</value></data>
+  <data name="the audio format was unsupported" xml:space="preserve"><value>the audio format was unsupported</value></data>
+  <data name="the phone could not send audio to the output" xml:space="preserve"><value>the phone could not send audio to the output</value></data>
+  <data name="Best {0} day. A day counts when someone solves the word." xml:space="preserve"><value>Best {0} day. A day counts when someone solves the word.</value></data>
+  <data name="Best {0} days. A day counts when someone solves the word." xml:space="preserve"><value>Best {0} days. A day counts when someone solves the word.</value></data>
+  <data name="{0} of {1} finished" xml:space="preserve"><value>{0} of {1} finished</value></data>
+  <data name="{0} solve so far" xml:space="preserve"><value>{0} solve so far</value></data>
+  <data name="{0} solves so far" xml:space="preserve"><value>{0} solves so far</value></data>
+  <data name="{0} win" xml:space="preserve"><value>{0} win</value></data>
+  <data name="{0} wins" xml:space="preserve"><value>{0} wins</value></data>
+  <data name="in {0} puzzles played" xml:space="preserve"><value>in {0} puzzles played</value></data>
+  <data name="{0}, {1} rounds won of {2}" xml:space="preserve"><value>{0}, {1} rounds won of {2}</value></data>
+  <data name="of {0}" xml:space="preserve"><value>of {0}</value></data>
+  <data name="{0} statistics" xml:space="preserve"><value>{0} statistics</value></data>
+  <data name="best {0}" xml:space="preserve"><value>best {0}</value></data>
+  <data name="{0} of {1}" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="The word on {0} was" xml:space="preserve"><value>The word on {0} was</value></data>
+  <data name="Find recording for {0}" xml:space="preserve"><value>Find recording for {0}</value></data>
+  <data name="Retry the song download." xml:space="preserve"><value>Retry the song download.</value></data>
+  <data name="Retry device download for {0}" xml:space="preserve"><value>Retry device download for {0}</value></data>
+  <data name="Retry server download for {0}" xml:space="preserve"><value>Retry server download for {0}</value></data>
+  <data name="{0} minute ago" xml:space="preserve"><value>{0} minute ago</value></data>
+  <data name="{0} minutes ago" xml:space="preserve"><value>{0} minutes ago</value></data>
+  <data name="{0} hour ago" xml:space="preserve"><value>{0} hour ago</value></data>
+  <data name="{0} hours ago" xml:space="preserve"><value>{0} hours ago</value></data>
+  <data name="{0} day ago" xml:space="preserve"><value>{0} day ago</value></data>
+  <data name="{0} days ago" xml:space="preserve"><value>{0} days ago</value></data>
+  <data name="{0} week ago" xml:space="preserve"><value>{0} week ago</value></data>
+  <data name="{0} weeks ago" xml:space="preserve"><value>{0} weeks ago</value></data>
+  <data name="{0} month ago" xml:space="preserve"><value>{0} month ago</value></data>
+  <data name="{0} months ago" xml:space="preserve"><value>{0} months ago</value></data>
+  <data name="{0} year ago" xml:space="preserve"><value>{0} year ago</value></data>
+  <data name="{0} years ago" xml:space="preserve"><value>{0} years ago</value></data>
+  <data name="{0} needs review" xml:space="preserve"><value>{0} needs review</value></data>
+  <data name="{0} need review" xml:space="preserve"><value>{0} need review</value></data>
+  <data name="Open {0} from {1} on YouTube" xml:space="preserve"><value>Open {0} from {1} on YouTube</value></data>
+  <data name="Use recording {0} from {1}" xml:space="preserve"><value>Use recording {0} from {1}</value></data>
+  <data name="{0} BPM" xml:space="preserve"><value>{0} BPM</value></data>
+  <data name="Key {0}" xml:space="preserve"><value>Key {0}</value></data>
+  <data name="me" xml:space="preserve"><value>me</value></data>
+  <data name="Playback on {0}" xml:space="preserve"><value>Playback on {0}</value></data>
+  <data name="Move {0} to this device" xml:space="preserve"><value>Move {0} to this device</value></data>
+  <data name="Play on {0}" xml:space="preserve"><value>Play on {0}</value></data>
+  <data name="1 file wasn't added" xml:space="preserve"><value>1 file wasn't added</value></data>
+  <data name="{0} files weren't added" xml:space="preserve"><value>{0} files weren't added</value></data>
+  <data name="and {0} more" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="1 other file isn't audio ({1}), so it was left out." xml:space="preserve"><value>1 other file isn't audio ({1}), so it was left out.</value></data>
+  <data name="{0} other files aren't audio ({1}), so they were left out." xml:space="preserve"><value>{0} other files aren't audio ({1}), so they were left out.</value></data>
+  <data name="{0} / {1} saved" xml:space="preserve"><value>{0} / {1} saved</value></data>
+  <data name="{0} replay" xml:space="preserve"><value>{0} replay</value></data>
+  <data name="{0} replays" xml:space="preserve"><value>{0} replays</value></data>
+  <data name="On" xml:space="preserve"><value>On</value></data>
+  <data name="1 active worker" xml:space="preserve"><value>1 active worker</value></data>
+  <data name="{0} active workers" xml:space="preserve"><value>{0} active workers</value></data>
+  <data name="{0} queued" xml:space="preserve"><value>{0} queued</value></data>
+  <data name="{0} waiting to retry" xml:space="preserve"><value>{0} waiting to retry</value></data>
+  <data name="Server updated {0}" xml:space="preserve"><value>Server updated {0}</value></data>
+  <data name="Share ratio for {0}" xml:space="preserve"><value>Share ratio for {0}</value></data>
+  <data name="Waiting for {0}" xml:space="preserve"><value>Waiting for {0}</value></data>
+  <data name="{0} plays" xml:space="preserve"><value>{0} plays</value></data>
+  <data name="{0} percent of storage used" xml:space="preserve"><value>{0} percent of storage used</value></data>
+  <data name="Busiest family day" xml:space="preserve"><value>Busiest family day</value></data>
+  <data name="Biggest solo day" xml:space="preserve"><value>Biggest solo day</value></data>
+  <data name="Longest family streak" xml:space="preserve"><value>Longest family streak</value></data>
+  <data name="Longest listening streak" xml:space="preserve"><value>Longest listening streak</value></data>
+  <data name="First recorded listening day" xml:space="preserve"><value>First recorded listening day</value></data>
+  <data name="Top listener this week" xml:space="preserve"><value>Top listener this week</value></data>
+  <data name="Mix on" xml:space="preserve"><value>Mix on</value></data>
+  <data name="Mix off" xml:space="preserve"><value>Mix off</value></data>
+  <data name="Mix" xml:space="preserve"><value>Mix</value></data>
+  <data name="Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Allow notifications for FamilyHub in the phone's app settings. Without them the music can stop when the screen turns off." xml:space="preserve"><value>Allow notifications for FamilyHub in the phone's app settings. Without them the music can stop when the screen turns off.</value></data>
+  <data name="A recording request" xml:space="preserve"><value>A recording request</value></data>
+  <data name="A recording to prepare" xml:space="preserve"><value>A recording to prepare</value></data>
+  <data name="A recording needing an Opus copy" xml:space="preserve"><value>A recording needing an Opus copy</value></data>
+  <data name="Review updated {0}" xml:space="preserve"><value>Review updated {0}</value></data>
+  <data name="Replace all ({0})" xml:space="preserve"><value>Replace all ({0})</value></data>
+  <data name="Review the recording of {0} in {1}" xml:space="preserve"><value>Review the recording of {0} in {1}</value></data>
+  <data name="Open {0} for {1}" xml:space="preserve"><value>Open {0} for {1}</value></data>
+  <data name="Official source: {0}" xml:space="preserve"><value>Official source: {0}</value></data>
+  <data name="Requested by {0}" xml:space="preserve"><value>Requested by {0}</value></data>
+  <data name="by {0}" xml:space="preserve"><value>by {0}</value></data>
+  <data name="Updated {0}." xml:space="preserve"><value>Updated {0}.</value></data>
+  <data name="Missing {0}" xml:space="preserve"><value>Missing {0}</value></data>
+  <data name="Verify title." xml:space="preserve"><value>Verify title.</value></data>
+  <data name="{0} more songs shown." xml:space="preserve"><value>{0} more songs shown.</value></data>
+  <data name="artist" xml:space="preserve"><value>artist</value></data>
+  <data name="album" xml:space="preserve"><value>album</value></data>
+  <data name="year" xml:space="preserve"><value>year</value></data>
+  <data name="genre" xml:space="preserve"><value>genre</value></data>
+  <data name="title" xml:space="preserve"><value>title</value></data>
+  <data name="cover" xml:space="preserve"><value>cover</value></data>
+  <data name="{0} used" xml:space="preserve"><value>{0} used</value></data>
+  <data name="Disk space used on {0}" xml:space="preserve"><value>Disk space used on {0}</value></data>
+  <data name="{0} free of {1}" xml:space="preserve"><value>{0} free of {1}</value></data>
+  <data name="Download:" xml:space="preserve"><value>Download:</value></data>
+  <data name="Upload:" xml:space="preserve"><value>Upload:</value></data>
+  <data name="24 hours" xml:space="preserve"><value>24 hours</value></data>
+  <data name="90 days" xml:space="preserve"><value>90 days</value></data>
+  <data name="Showing {0}." xml:space="preserve"><value>Showing {0}.</value></data>
+  <data name="Last snapshot {0}." xml:space="preserve"><value>Last snapshot {0}.</value></data>
+  <data name="Loading history." xml:space="preserve"><value>Loading history.</value></data>
+  <data name="Loading readings." xml:space="preserve"><value>Loading readings.</value></data>
+  <data name="Network: {0}" xml:space="preserve"><value>Network: {0}</value></data>
+  <data name="1-minute load" xml:space="preserve"><value>1-minute load</value></data>
+  <data name="CPU package" xml:space="preserve"><value>CPU package</value></data>
+  <data name="CPU package temperature" xml:space="preserve"><value>CPU package temperature</value></data>
+  <data name="{0} temperature" xml:space="preserve"><value>{0} temperature</value></data>
+  <data name="{0} data" xml:space="preserve"><value>{0} data</value></data>
+  <data name="{0} readings" xml:space="preserve"><value>{0} readings</value></data>
+  <data name="Shift" xml:space="preserve"><value>Shift</value></data>
+  <data name="{0} value" xml:space="preserve"><value>{0} value</value></data>
+  <data name="Reset subtitle {0}" xml:space="preserve"><value>Reset subtitle {0}</value></data>
+  <data name="Decrease subtitle {0}" xml:space="preserve"><value>Decrease subtitle {0}</value></data>
+  <data name="Increase subtitle {0}" xml:space="preserve"><value>Increase subtitle {0}</value></data>
 </root>
