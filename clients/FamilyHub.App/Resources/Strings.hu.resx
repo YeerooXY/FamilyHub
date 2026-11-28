@@ -2250,4 +2250,22 @@
   <data name="Previous song on {0}" xml:space="preserve"><value>Előző dal itt: {0}</value></data>
   <data name="Next song on {0}" xml:space="preserve"><value>Következő dal itt: {0}</value></data>
   <data name="Play here" xml:space="preserve"><value>Lejátszás itt</value></data>
+  <data name="Genre suggestions" xml:space="preserve"><value>Műfajjavaslatok</value></data>
+  <data name="Era" xml:space="preserve"><value>Korszak</value></data>
+  <data name="The {0}s" xml:space="preserve"><value>A(z) {0}-as évek</value></data>
+  <data name="Artists" xml:space="preserve"><value>Előadók</value></data>
+  <data name="Remove {0}" xml:space="preserve"><value>{0} eltávolítása</value></data>
+  <data name="Add an artist" xml:space="preserve"><value>Előadó hozzáadása</value></data>
+  <data name="Artist suggestions" xml:space="preserve"><value>Előadójavaslatok</value></data>
+  <data name="Artists outside my picks" xml:space="preserve"><value>Más előadók is</value></data>
+  <data name="Songs not on the server yet" xml:space="preserve"><value>A szerveren még nem lévő dalok</value></data>
+  <data name="Shuffle again" xml:space="preserve"><value>Újrakeverés</value></data>
+  <data name="Your first songs" xml:space="preserve"><value>Az első dalaid</value></data>
+  <data name="Any" xml:space="preserve"><value>Bármelyik</value></data>
+  <data name="Finding songs…" xml:space="preserve"><value>Dalok keresése…</value></data>
+  <data name="No songs match these choices. Try fewer filters." xml:space="preserve"><value>Ezekhez a beállításokhoz nincs dal. Próbálj kevesebb szűrőt.</value></data>
+  <data name="{0} song matches" xml:space="preserve"><value>{0} dal illik</value></data>
+  <data name="{0} songs match" xml:space="preserve"><value>{0} dal illik</value></data>
+  <data name="Connect to the server to use Quick play." xml:space="preserve"><value>A Gyorslejátszáshoz csatlakozz a szerverhez.</value></data>
+  <data name="Quick play could not load songs. Try again." xml:space="preserve"><value>A Gyorslejátszás nem tudott dalokat betölteni. Próbáld újra.</value></data>
 </root>

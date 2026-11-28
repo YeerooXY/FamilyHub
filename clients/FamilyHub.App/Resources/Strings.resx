@@ -2250,4 +2250,22 @@
   <data name="Previous song on {0}" xml:space="preserve"><value>Previous song on {0}</value></data>
   <data name="Next song on {0}" xml:space="preserve"><value>Next song on {0}</value></data>
   <data name="Play here" xml:space="preserve"><value>Play here</value></data>
+  <data name="Genre suggestions" xml:space="preserve"><value>Genre suggestions</value></data>
+  <data name="Era" xml:space="preserve"><value>Era</value></data>
+  <data name="The {0}s" xml:space="preserve"><value>The {0}s</value></data>
+  <data name="Artists" xml:space="preserve"><value>Artists</value></data>
+  <data name="Remove {0}" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Add an artist" xml:space="preserve"><value>Add an artist</value></data>
+  <data name="Artist suggestions" xml:space="preserve"><value>Artist suggestions</value></data>
+  <data name="Artists outside my picks" xml:space="preserve"><value>Artists outside my picks</value></data>
+  <data name="Songs not on the server yet" xml:space="preserve"><value>Songs not on the server yet</value></data>
+  <data name="Shuffle again" xml:space="preserve"><value>Shuffle again</value></data>
+  <data name="Your first songs" xml:space="preserve"><value>Your first songs</value></data>
+  <data name="Any" xml:space="preserve"><value>Any</value></data>
+  <data name="Finding songs…" xml:space="preserve"><value>Finding songs…</value></data>
+  <data name="No songs match these choices. Try fewer filters." xml:space="preserve"><value>No songs match these choices. Try fewer filters.</value></data>
+  <data name="{0} song matches" xml:space="preserve"><value>{0} song matches</value></data>
+  <data name="{0} songs match" xml:space="preserve"><value>{0} songs match</value></data>
+  <data name="Connect to the server to use Quick play." xml:space="preserve"><value>Connect to the server to use Quick play.</value></data>
+  <data name="Quick play could not load songs. Try again." xml:space="preserve"><value>Quick play could not load songs. Try again.</value></data>
 </root>

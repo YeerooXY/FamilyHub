@@ -7,7 +7,8 @@
     <h1 id="view-title" class="sr" tabindex="-1">@L["Home"]</h1>
 
     <section class="home-section home-radio" aria-labelledby="home-radio-title">
-        <h2 id="home-radio-title" tabindex="-1">@L["Radio"]</h2>
+        <div class="home-section-head"><h2 id="home-radio-title" tabindex="-1">@L["Radio"]</h2>
+            <button id="open-quick-play" type="button" class="home-quick-play" @onclick="OpenQuickPlay"><MusicIcon Name="sparkle" /><span>@L["Quick play"]</span></button></div>
         @if (radioSeeds.Count > 0)
         {
             <div class="home-shortcuts">
@@ -89,6 +90,7 @@
 </div>
 
 @code {
+    [Parameter] public EventCallback OpenQuickPlay { get; set; }
     [Parameter] public EventCallback<MusicPlaylist> OpenPlaylist { get; set; }
     [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> OpenAlbum { get; set; }
     [Parameter] public EventCallback<(IEnumerable<MusicTrack> Tracks, long RequestedAt)> PlayTracks { get; set; }
