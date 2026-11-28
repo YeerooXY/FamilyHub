@@ -3646,6 +3646,125 @@ def create_app(test_config=None):
             job_changed.notify_all()
             return response
 
+    # Folder import: an administrator writes {"root": ..., "owner": <profile id>} to .folder-import.json in the
+    # workspace on the server. Songs go through the upload pipeline (tags, duplicate check, analysis) a few at a
+    # time at background priority; .folder-import-progress.json records finished files so a restart resumes.
+    folder_import_request = os.path.join(ws, ".folder-import.json")
+    folder_import_progress = os.path.join(ws, ".folder-import-progress.json")
+    folder_import_roots = [os.path.realpath(path) for path in cfg.get("FOLDER_IMPORT_ROOTS", ["/srv/familyhub/data/archive"])]
+
+    def folder_import_fallback(relative):
+        parts = relative.split("/")
+        def clean(value, fallback):
+            value = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', " ", value).strip()[:120]
+            try:
+                app.intake.safe_name(value, "title")
+                return value
+            except app.intake.IntakeError:
+                return fallback
+        title = clean(os.path.splitext(parts[-1])[0], "Imported song")
+        return meta(dict(artist=clean(parts[0], "Unknown artist") if len(parts) > 1 else "Unknown artist",
+                         album=clean(parts[-2], "Unknown album") if len(parts) > 1 else "Unknown album", title=title))
+
+    def folder_import_worker():
+        while True:
+            time.sleep(20)
+            try:
+                with open(folder_import_request, encoding="utf-8") as file:
+                    order = json.load(file)
+                root, owner = os.path.realpath(order["root"]), order["owner"]
+                limit = max(1, min(8, int(order.get("max_active", 3))))
+            except FileNotFoundError:
+                continue
+            except (OSError, ValueError, KeyError, TypeError):
+                log.warning("folder import request is unreadable")
+                continue
+            if not any(root == allowed or root.startswith(allowed + os.sep) for allowed in folder_import_roots) or not os.path.isdir(root):
+                log.warning("folder import root is outside the allowed folders")
+                continue
+            if family_mode and not profile_store.get(owner):
+                log.warning("folder import owner is not a profile")
+                continue
+            try:
+                with open(folder_import_progress, encoding="utf-8") as file:
+                    progress = json.load(file)
+                if progress.get("root") != root:
+                    raise ValueError
+            except (OSError, ValueError):
+                progress = {"root": root, "done": [], "failed": {}, "skipped": 0}
+            finished = set(progress["done"]) | set(progress["failed"])
+            files = []
+            for folder, dirs, names in os.walk(root):
+                dirs.sort()
+                for name in sorted(names):
+                    relative = os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/")
+                    if relative in finished:
+                        continue
+                    if os.path.splitext(name)[1].lower().lstrip(".") in app.intake.EXTENSIONS:
+                        files.append(relative)
+            log.info("folder import: %d files left, %d done, %d failed", len(files), len(progress["done"]), len(progress["failed"]))
+            active = {}
+
+            def collect():
+                for job_id, relative in list(active.items()):
+                    job = jobs.get(job_id)
+                    state = job["state"] if job else "error"
+                    if state in ("queued", "running"):
+                        continue
+                    del active[job_id]
+                    if state == "done":
+                        progress["done"].append(relative)
+                    else:
+                        progress["failed"][relative] = (job or {}).get("message", "lost")[:200]
+                tmp_path = folder_import_progress + ".tmp"
+                with open(tmp_path, "w", encoding="utf-8") as file:
+                    json.dump(progress, file)
+                os.replace(tmp_path, folder_import_progress)
+
+            for index, relative in enumerate(files):
+                while True:
+                    collect()
+                    if len(active) < limit:
+                        break
+                    time.sleep(5)
+                if not os.path.exists(folder_import_request):
+                    break  # Removing the request file stops the import after the current songs.
+                source = os.path.join(root, *relative.split("/"))
+                ext = os.path.splitext(source)[1].lower().lstrip(".")
+                tmp = os.path.join(ws, f".upload-{secrets.token_hex(16)}.{ext}")
+                try:
+                    if not 0 < os.path.getsize(source) <= (2 << 30):
+                        raise OSError("size")
+                    m = folder_import_fallback(relative)
+                    job = new_job(owner, "stage", m, priority=20)
+                    job.update(playlist_import=True, requested_download=True, read_local_tags=True,
+                               local_fields={}, folder_import=True, message="Queued for server preparation")
+                    shutil.copyfile(source, tmp)
+                    with job_changed:
+                        enqueue_acquisition(job, None, tmp)
+                        job_changed.notify_all()
+                    active[job["id"]] = relative
+                except ApiError:
+                    with suppress(OSError):
+                        os.unlink(tmp)
+                    time.sleep(30)  # The preparation queue is full; this file is tried again on the next pass.
+                except OSError as error:
+                    with suppress(OSError):
+                        os.unlink(tmp)
+                    progress["failed"][relative] = type(error).__name__
+                if index % 100 == 99:
+                    log.info("folder import: %d of %d queued", index + 1, len(files))
+            while active:
+                collect()
+                time.sleep(5)
+            collect()
+            log.info("folder import pass finished: %d done, %d failed", len(progress["done"]), len(progress["failed"]))
+            if not files:
+                with suppress(OSError):
+                    os.replace(folder_import_request, folder_import_request + ".finished")
+
+    threading.Thread(target=folder_import_worker, name="folder-import", daemon=True).start()
+
     @app.get("/api/jobs")
     def list_jobs():
         with lock:
