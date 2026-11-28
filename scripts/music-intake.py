@@ -676,7 +676,16 @@ def expired_media(error):
 @contextlib.contextmanager
 def media_turn(caller, background):
     acquire = getattr(CONTROL, "transfer", None)
+    started, rounds = time.monotonic(), 0
     while True:
+        rounds += 1
+        if rounds == 2 or rounds % 50 == 0:
+            # Diagnostics for slow first plays: a media turn that has to go round again.
+            with YOUTUBE.condition:
+                cooldown = max(0, YOUTUBE.until - time.monotonic())
+            logging.getLogger(__name__).info("media turn %s round %d after %.0fs background=%s cooldown=%.0fs",
+                                             caller, rounds, time.monotonic() - started,
+                                             getattr(CONTROL, "background", background), cooldown)
         with YOUTUBE.request(caller, background, media=True):
             reserve = getattr(CONTROL, "reserve_attempt", None)
             if reserve:
@@ -773,7 +782,7 @@ def fetch_audio(args, vid, meta):
                     return progressive_fetch(args, meta, source, max_bytes=source_limit, scratch_limit=needed)
                 return download_audio(ws, base, meta, source, source_limit, needed)
             except MediaRetry:
-                pass
+                logging.getLogger(__name__).info("fetch %s retried its media turn", vid)
             except BaseException:
                 cleanup_preview = getattr(args, "cleanup_preview", None)
                 if cleanup_preview:
