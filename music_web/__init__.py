@@ -1530,13 +1530,16 @@ def create_app(test_config=None):
             job["phase"] = step
             settle(job, "running", STEP_TEXT[step])
             resource_changed()
-            job_playback_stage(job, "purification_started")
-            try:
-                prepare_record(finished_audio, listening_versions, lib, item["item"],
-                               background=lambda: analyzing_job(job))
-            finally:
-                refresh_library_item(item['item'])
-            job_playback_stage(job, "purification_finished")
+            # A bulk folder import leaves playback versions to the idle background preparation; doing them here
+            # queues every song behind the single encoder lane (about two minutes a song).
+            if not job.get("folder_import"):
+                job_playback_stage(job, "purification_started")
+                try:
+                    prepare_record(finished_audio, listening_versions, lib, item["item"],
+                                   background=lambda: analyzing_job(job))
+                finally:
+                    refresh_library_item(item['item'])
+                job_playback_stage(job, "purification_finished")
             if can_analyze and not job.get("analysis"):
                 job.update(analysis_state="pending", analysis_queued_at=time.monotonic())
         except AcquisitionDeferred:
