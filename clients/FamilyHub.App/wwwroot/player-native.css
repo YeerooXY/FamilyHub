@@ -297,7 +297,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 .device-strip .icon,.remote-mini-line .icon { width:16px; height:16px; flex-shrink:0; }
 .device-strip strong,.remote-mini-line strong { font-weight:700; }
 .remote-mini { position:relative; display:grid; min-width:0; overflow:hidden; }
-.remote-mini-main { grid-area:main; display:flex; align-items:center; gap:12px; min-width:0; min-height:0; border:0; border-radius:6px; text-align:left; color:#fff; background:transparent; }
+.remote-mini-main { grid-area:main; display:flex; align-items:center; gap:12px; min-width:0; min-height:0; text-align:left; color:#fff; }
 .remote-mini-main .cover { flex-shrink:0; }
 .remote-mini-copy { display:grid; gap:2px; min-width:0; }
 .remote-mini-copy strong,.remote-mini-copy small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -305,24 +305,33 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 .remote-mini-toggle { grid-area:toggle; display:grid; place-items:center; padding:0; border:0; border-radius:50%; color:#000; background:#fff; }
 .remote-mini-toggle:hover:not([aria-disabled=true]) { background:#fff; transform:scale(1.04); }
 .remote-mini-line { grid-area:line; }
+.remote-mini-buttons { display:flex; align-items:center; justify-content:center; gap:16px; }
+.remote-mini-step { display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:50%; color:#b3b3b3; background:transparent; }
+.remote-mini-step:hover:not([aria-disabled=true]) { color:#fff; }
+.remote-mini-step .icon { width:16px; height:16px; }
+.remote-mini-here { grid-area:here; display:flex; align-items:center; gap:8px; padding:0; border:0; color:#fff; background:transparent; font-weight:700; }
+.remote-mini-here .icon { width:18px; height:18px; flex-shrink:0; color:#1ed760; }
 .remote-mini-progress { position:absolute; inset:auto 0 0 0; height:3px; overflow:hidden; background:#ffffff26; }
 .remote-mini-progress span { display:block; height:100%; background:#fff; }
 .remote-mini-progress span.is-running { animation:remote-mini-fill var(--seconds) linear forwards; }
 @keyframes remote-mini-fill { from { width:calc(var(--from) * 1%); } to { width:100%; } }
 @media(min-width:721px) {
  .device-strip,.remote-mini-line { justify-content:flex-end; height:24px; padding:0 16px; font-size:14px; font-weight:700; line-height:24px; color:#1ed760; background:var(--frame-bg); }
- /* The strip takes its own row under the player bar; the main area gives up the 24 px. */
- .device-strip { position:relative; z-index:4; grid-column:1 / -1; grid-row:4; margin:calc(-1 * var(--panel-gap,8px)) -8px 0; }
- body:has(#device-strip) .lyrics-view { bottom:calc(var(--player-height) + 32px); }
- .remote-mini { grid-area:player; z-index:4; grid-template-columns:minmax(180px,1fr) minmax(240px,2fr) minmax(180px,1fr); grid-template-rows:minmax(0,1fr) 24px;
-   grid-template-areas:"main toggle ." "line line line"; column-gap:16px; margin:0 -8px; background:var(--frame-bg); }
- .remote-mini-main { align-self:center; justify-self:start; max-width:100%; margin-left:8px; padding:8px; }
- .remote-mini-main:hover:not([aria-disabled=true]) { background:#ffffff0f; }
- .remote-mini-main .cover { width:56px; height:56px; border-radius:4px; }
+ /* The "Playing on" strip sits on top of the player bar, in the player row, which grows by its 24 px. */
+ body:has(#device-strip) { --player-height:104px; }
+ .device-strip { position:relative; z-index:4; grid-column:1 / -1; grid-row:3; align-self:start; margin:0 -8px; }
+ body:has(#device-strip) .player-bar:not(.is-expanded) { align-self:end; height:80px; }
+ body:has(#device-strip) .lyrics-view { bottom:calc(var(--player-height) + 8px); }
+ .remote-mini { grid-area:player; z-index:4; grid-template-columns:minmax(180px,1fr) minmax(240px,2fr) minmax(180px,1fr); grid-template-rows:24px minmax(0,1fr);
+   grid-template-areas:"line line line" "main toggle here"; column-gap:16px; margin:0 -8px; background:var(--frame-bg); }
+ .remote-mini-main { align-self:center; justify-self:start; max-width:100%; margin-left:8px; padding:0 8px; }
+ .remote-mini .remote-mini-here { justify-self:end; align-self:center; margin-right:16px; padding:6px 14px; border:1px solid #ffffff4d; border-radius:999px; font-size:13px; }
+ .remote-mini .remote-mini-here:hover:not([aria-disabled=true]) { border-color:#fff; transform:scale(1.03); }
+ .remote-mini-main .cover { width:44px; height:44px; border-radius:4px; }
  .remote-mini-copy strong { font-size:14px; }
  .remote-mini-copy small { font-size:12px; }
  /* Play button, then elapsed time, seek line and total time under it, like the player bar. The stack never overlaps. */
- .remote-mini-center { grid-area:toggle; display:grid; justify-items:center; align-content:center; row-gap:6px; min-width:0; }
+ .remote-mini-center { grid-area:toggle; display:grid; justify-items:center; align-content:center; row-gap:4px; min-width:0; }
  .remote-mini-toggle { grid-area:auto; width:32px; height:32px; min-height:32px; }
  .remote-mini-toggle .icon { width:16px; height:16px; }
  .remote-mini-seek { display:grid; grid-template-columns:40px minmax(0,1fr) 40px; align-items:center; column-gap:8px; width:94%; max-width:840px; }
@@ -335,10 +344,10 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
  body:has(#device-strip) { --player-height:104px; }
  body:has(#remote-now-playing) { --player-height:100px; }
  .device-strip,.remote-mini-line { padding:0 14px; font-size:13px; color:#1ed760; }
- .device-strip { grid-area:player; align-self:end; position:relative; z-index:3; height:32px; margin:0 8px; padding-bottom:4px; border-radius:0 0 10px 10px;
+ .device-strip { grid-area:player; align-self:start; position:relative; z-index:3; height:32px; margin:0 8px; padding-top:4px; border-radius:10px 10px 0 0;
    background:var(--frame-bg); box-shadow:0 8px 24px #0008; }
- body:has(#device-strip) .player-bar:not(.is-expanded) { align-self:start; border-radius:10px 10px 0 0; box-shadow:none; }
- .remote-mini { grid-area:player; align-self:end; z-index:3; grid-template-columns:minmax(0,1fr) 56px; grid-template-rows:60px 28px; grid-template-areas:"main toggle" "line line";
+ body:has(#device-strip) .player-bar:not(.is-expanded) { align-self:end; border-radius:0 0 10px 10px; box-shadow:none; }
+ .remote-mini { grid-area:player; align-self:end; z-index:3; grid-template-columns:minmax(0,1fr) 52px 52px; grid-template-rows:28px 60px; grid-template-areas:"line line line" "main toggle here";
    margin:0 8px; padding:6px 0; border-radius:10px; background:var(--frame-bg); box-shadow:0 8px 24px #0008; }
  .remote-mini-main { padding:0 8px; }
  .remote-mini-main .cover { width:44px; height:44px; border-radius:6px; }
@@ -346,8 +355,13 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
  .remote-mini-copy small { font-size:12px; }
  .remote-mini-toggle { align-self:center; justify-self:start; width:44px; height:44px; min-height:44px; }
  .remote-mini-toggle .icon { width:22px; height:22px; }
- .remote-mini-center, .remote-mini-seek { display:contents; }
+ .remote-mini-center, .remote-mini-buttons, .remote-mini-seek { display:contents; }
+ .remote-mini-step { display:none; }
+ .remote-mini-toggle { grid-area:toggle; }
+ .remote-mini-here { justify-self:center; align-self:center; justify-content:center; width:44px; height:44px; border-radius:50%; }
+ .remote-mini-here .icon { width:22px; height:22px; }
+ .remote-mini-here>span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
  .remote-clock { display:none; }
  .remote-mini-progress { height:2px; }
 }
-@media (prefers-reduced-motion:reduce) { .remote-mini-progress span.is-running { animation:none; } .remote-mini-toggle:hover:not([aria-disabled=true]) { transform:none; } }
+@media (prefers-reduced-motion:reduce) { .remote-mini-progress span.is-running { animation:none; } :is(.remote-mini-toggle,.remote-mini-here):hover:not([aria-disabled=true]) { transform:none; } }
