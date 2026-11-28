@@ -44,7 +44,7 @@ from .lyrics import LyricsCache
 from .worker_activity import WorkerActivity, stage_summary
 from .resources import (ResourceGovernor, TransferResources, PROVIDERS, background_activity, background_request,
                         enabled, transfer_limit, waiting, runtime_capacity, background_command, audio_command, lower_background_priority)
-from . import link_playlists, similar_songs
+from . import link_playlists, similar_songs, quick_play, song_facts
 from . import home_albums, home_radio
 from . import radio
 from .http_limits import body_limit
@@ -2693,6 +2693,80 @@ def create_app(test_config=None):
         return jsonify(results=results, next_offset=offset + 8 if offset + 8 < len(found) else None,
                        seed_genre=genre, from_deezer=from_deezer, state="ready" if results else "empty",
                        message="" if results else "No similar songs found. Try another song.")
+
+    # Quick play: release years are looked up slowly in the background while nobody is listening.
+    song_facts_store = song_facts.SongFacts(ws)
+    if metadata_lookup:
+        threading.Thread(target=song_facts_store.run, name="song-facts", daemon=True,
+                         args=(library_tracks, lambda: resources.reservations()[0] in ("offline", "online-idle"))).start()
+
+    def quick_play_options(data):
+        def names(key, limit, size):
+            value = data.get(key, [])
+            if not isinstance(value, list) or len(value) > limit or any(
+                    not isinstance(item, str) or not 1 <= len(item.strip()) <= size or any(ord(c) < 32 for c in item) for item in value):
+                raise ApiError("Invalid Quick play choice.")
+            return [item.strip() for item in value]
+        era = data.get("era")
+        if era is not None and not (isinstance(era, list) and len(era) == 2 and all(type(y) is int and 1900 <= y <= 2100 for y in era)
+                                    and era[0] <= era[1]):
+            raise ApiError("Invalid Quick play era.")
+        seed = data.get("seed", 0)
+        if type(seed) is not int or not 0 <= seed < 2 ** 31:
+            raise ApiError("Invalid Quick play shuffle.")
+        flags = {key: data.get(key, default) for key, default in (("outside_artists", True), ("not_on_server", False))}
+        if any(type(value) is not bool for value in flags.values()):
+            raise ApiError("Invalid Quick play choice.")
+        return dict(genres=names("genres", 20, 80), languages=names("languages", 3, 8), artists=names("artists", 30, 120),
+                    era=tuple(era) if era else None, seed=seed, exclude=names("exclude", 1000, 128), **flags)
+
+    @app.post("/api/quickplay")
+    def quick_play_songs():
+        options = quick_play_options(body(limit=96 << 10))
+        with lock:
+            if not allow("quickplay:" + g.user, 60, 60):
+                raise ApiError("Too many Quick play requests. Wait a minute.", 429)
+        library = library_tracks()
+        languages = song_facts.artist_languages(library)
+        not_on_server = options.pop("not_on_server")
+        songs, total = quick_play.pick(library, year=song_facts_store.year, artist_languages=languages, **options)
+        extra = []
+        if not_on_server and songs:
+            # A few songs not yet on the server: Deezer's radio for artists already in this selection, kept to the
+            # chosen languages. Their genre comes from those artists, so the session stays in its genre.
+            seeds = list(dict.fromkeys(song["channel"] for song in songs))[:2]
+            for artist in seeds:
+                try:
+                    rows = similar_songs.suggestions(artist, "", library)
+                except (OSError, ValueError, PlaylistError) as error:
+                    log.info("quick play: Deezer had no songs to add (%s)", type(error).__name__)
+                    continue
+                for row in rows:
+                    if row.get("saved") is not False:
+                        continue
+                    language = languages.get(song_facts.artist_key(row.get("channel", ""))) or (
+                        "hu" if song_facts.title_language(f"{row.get('title', '')} {row.get('channel', '')}") >= 2 else "en")
+                    if options["languages"] and language not in options["languages"]:
+                        continue
+                    if options["artists"] and not options["outside_artists"] and song_facts.artist_key(row.get("channel", "")) not in {
+                            song_facts.artist_key(a) for a in options["artists"]}:
+                        continue
+                    extra.append(row)
+                if len(extra) >= 12:
+                    break
+            if options["era"]:
+                extra = [row for row in extra[:12] if (year := song_facts.release_year(row.get("channel", ""), row.get("title", "")))
+                         and options["era"][0] <= year <= options["era"][1]]
+            extra = extra[:8]
+            # One new song after every four library songs.
+            mixed = []
+            for index, song in enumerate(songs):
+                mixed.append(song)
+                if index % 4 == 3 and extra:
+                    mixed.append(extra.pop(0))
+            songs = mixed + extra
+        return jsonify(results=songs, total=total, years_known=sum(song_facts_store.year(t["id"]) is not None for t in library),
+                       library=len(library))
 
     @app.post("/api/recommendations/match")
     def match_recommendation():
