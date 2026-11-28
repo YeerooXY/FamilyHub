@@ -198,7 +198,12 @@ else
     }
     else if (view == "Home")
     {
-        <HomeView OpenPlaylist="OpenPlaylist" OpenAlbum="OpenAlbum" PlayTracks="PlayHomeTracks" StartRadio="StartHomeRadio" PlayMix="PlayHomeMix" CurrentTrack="Player.Current" RadioBusy="busy" FollowingHost="Player.FollowingHost" />
+        <HomeView OpenPlaylist="OpenPlaylist" OpenAlbum="OpenAlbum" PlayTracks="PlayHomeTracks" StartRadio="StartHomeRadio" PlayMix="PlayHomeMix" CurrentTrack="Player.Current" RadioBusy="busy" FollowingHost="Player.FollowingHost"
+                  OpenQuickPlay='() => Navigate("Quick play")' />
+    }
+    else if (view == "Quick play")
+    {
+        <QuickPlay Play="PlayQuick" />
     }
     else if (view == "Movies & TV")
     {
@@ -2294,6 +2299,8 @@ else
         ? Session.Connected || Session.LocalPath(track) is not null ? PlayAlbum(albumPosition) : Task.CompletedTask
         : view == "Search" ? PlaySearchResult(track) :
         RunPlaybackAt(requestedAt => Player.PlayAsync(track, sequence, position, source: "library", requestedAt: requestedAt));
+    private Task PlayQuick(List<MusicTrack> tracks) =>
+        RunPlaybackAt(requestedAt => Player.PlayAsync(tracks[0], tracks, source: "quick_play", requestedAt: requestedAt));
     private Task PlaySearchResult(MusicTrack track)
     {
         // The similar-songs lookup runs while the first song loads; found songs wait until the queue holds it.
