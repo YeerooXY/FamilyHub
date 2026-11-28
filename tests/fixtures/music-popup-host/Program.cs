@@ -135,6 +135,9 @@ static MusicSession MakeSession(string repo)
     })).ToList();
     if (FixtureApi.Startup.StartsWith("similar-"))
         library[0] = library[0] with { Channel = "Fixture Seed", Genre = "Fixture Genre" };
+    // Same genre, another artist: a tapped song's queue must not pick it up.
+    if (FixtureApi.Startup.StartsWith("similar-"))
+        library[2] = library[2] with { Title = "Unrelated Song", Channel = "Other Artist", Genre = "Fixture Genre" };
     if (FixtureApi.Startup == "similar-preparing")
         library[1] = library[1] with { Title = "Local Match", Channel = "Fixture Seed", Genre = "Fixture Genre" };
     if (FixtureApi.Startup == "playlist-follow")
@@ -796,6 +799,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                         {"stage":"client_native_error","client_ms":52300,"position_ms":50411,"reason":"ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT"}]}
                 ]}
                 """,
+            "/api/search" when Startup.StartsWith("similar-") => """{"results":[{"id":"00000000001","title":"First Light","channel":"Fixture Seed","genre":"Fixture Genre","duration":203,"saved":true}],"complete":true}""",
             "/api/search" => "{\"tracks\":[],\"results\":[],\"complete\":true}",
             "/api/listening/rooms" => """{"rooms":[]}""",
             "/api/listening/pokes" when ListenRequest => """{"requests":[{"id":"invite-1","sender":"june","name":"June","kind":"invite","room_id":"fixture-room"}]}""",

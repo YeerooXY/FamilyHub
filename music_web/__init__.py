@@ -2672,9 +2672,11 @@ def create_app(test_config=None):
                 found = similar_songs.suggestions(artist, title, library)
                 from_deezer = bool(found)
             except PlaylistError:
+                log.info("similar songs: Deezer has no radio for this seed; using the library")
                 found = []
                 from_deezer = False
-            except (OSError, ValueError):
+            except (OSError, ValueError) as error:
+                log.warning("similar songs: Deezer failed (%s); using the library", type(error).__name__)
                 from_deezer = False
                 found = radio.related_library(artist, genre, library)
                 if not found:

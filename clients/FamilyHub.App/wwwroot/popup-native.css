@@ -257,7 +257,7 @@
     background:var(--popup-surface);
     box-shadow:var(--popup-shadow);
   }
-  .player-bar .player-tools.popup-panel.is-open > :is(button,#recommend-similar) {
+  .player-bar .player-tools.popup-panel.is-open > :is(button) {
     display:flex;
     height:auto;
     width:100%;
