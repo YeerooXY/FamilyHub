@@ -443,6 +443,7 @@ class TransferResources:
             queue = self.waiters[lane]
             queue.append(ticket)
             condition.notify_all()
+            started, reported, why = time.monotonic(), False, "queued behind another request"
             try:
                 while True:
                     if cancelled():
@@ -459,6 +460,8 @@ class TransferResources:
                             if size + self.reserved + reserve <= available:
                                 self.reserved += size
                                 break
+                            why = (f"scratch size={size >> 20}MiB reserved={self.reserved >> 20}MiB "
+                                   f"listener_reserve={reserve >> 20}MiB available={available >> 20}MiB")
                         else:
                             capacity = self.capacity
                             admitted_background = bool(background())
@@ -474,8 +477,16 @@ class TransferResources:
                                 self.active += 1
                                 self.active_background += admitted_background
                                 break
+                            why = (f"transfer active={self.active} background={self.active_background} "
+                                   f"capacity={capacity} priority={background()}")
+                    waited = time.monotonic() - started
+                    if not reported and waited >= 3:
+                        # Diagnostics for slow first plays: say once why a request is still waiting.
+                        reported = True
+                        logging.getLogger("music_web.resources").info(
+                            "lease wait %s %.0fs: %s queue=%d priority=%s", lane, waited, why, len(queue), background())
                     with waiting(lane):
-                        condition.wait(delay)
+                        condition.wait(delay if reported else (3 - waited if delay is None else min(delay, 3 - waited)))
             finally:
                 queue.remove(ticket)
                 condition.notify_all()
