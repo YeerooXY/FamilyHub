@@ -17,7 +17,7 @@
 @inject NavigationManager Navigation
 @inject PublicAppReleases PublicReleases
 
-<span class="sr" role="status" aria-live="polite" aria-atomic="true">@Session.ServerStatusMessage</span>
+<span class="sr" role="status" aria-live="polite" aria-atomic="true">@(Session.ServerStatusMessage is { } serverStatus ? L[serverStatus].Value : null)</span>
 
 @if (splash != SplashState.Gone)
 {
@@ -177,7 +177,7 @@ else
     @if (view is not ("Playlists" or "Home" or "Album" or "Hub" or "Wordle" or "Preferences")) { <h1 id="view-title" tabindex="-1">@NavLabel(view)</h1> }
     @if (error is not null && playbackRetry is not null)
     { <button id="report-playback-problem" class="quiet" type="button" aria-haspopup="dialog" @onclick="OpenPlaybackFeedback">@L["Report this problem"]</button> }
-    @if (Session.DownloadingId is not null) { <DeviceDownloadProgress Status="@Session.DownloadStatus" /> }
+    @if (Session.DownloadingId is not null) { <DeviceDownloadProgress Status="@(Session.DownloadCount > 0 ? L["Downloading {0} of {1}: {2}", Session.DownloadIndex, Session.DownloadCount, Session.DownloadTitle].Value : Session.DownloadStatus)" /> }
     @if (LibraryViews.Contains(view) && (view != "Playlists" || Selected is null))
     {
         <div class="library-switch-row @(view == "Playlists" ? "playlist-switch-row" : "")">
@@ -225,14 +225,14 @@ else
                     <div class="playlist-heading">
                         <h1 id="view-title" tabindex="-1">@album.Name</h1>
                         <p class="playlist-summary">@album.Artist</p>
-                        <p id="album-library-count" class="playlist-summary" role="status"><span>@(entries is not null ? $"{count} of {tracks.Count} in your library" : albumLoading ? "Loading full album…" : $"{tracks.Count} library songs")</span></p>
+                        <p id="album-library-count" class="playlist-summary" role="status"><span>@(entries is not null ? L["{0} of {1} in your library", count, tracks.Count] : albumLoading ? L["Loading full album…"] : L["{0} library songs", tracks.Count])</span></p>
                     </div>
                 </div>
             </div>
             <div class="playlist-action-bar">
                 @{ var playLabel = entries is null && !albumLoading ? "Play library songs" : "Play album"; }
                 @{ var missingSongs = Session.Connected && entries is not null && count < tracks.Count; }
-                <button id="play-album" class="primary round playlist-play" @onclick="() => PlayAlbum()" aria-label="@playLabel" title="@playLabel" aria-describedby="@(missingSongs ? "album-play-detail" : null)" aria-disabled="@Aria(Player.FollowingHost || Player.RemoteActive || albumLoading || albumStarting || albumWaiting is not null)"><MusicIcon Name="play" /></button>
+                <button id="play-album" class="primary round playlist-play" @onclick="() => PlayAlbum()" aria-label="@L[playLabel]" title="@L[playLabel]" aria-describedby="@(missingSongs ? "album-play-detail" : null)" aria-disabled="@Aria(Player.FollowingHost || Player.RemoteActive || albumLoading || albumStarting || albumWaiting is not null)"><MusicIcon Name="play" /></button>
                 @if (missingSongs) { <span id="album-play-detail" class="playlist-summary">@L["Playing downloads missing songs."]</span> }
             </div>
         </section>
@@ -269,7 +269,7 @@ else
             <DeviceDownloadCounts Tracks="deviceTracks" ShowSizes="true" CacheSelected="showPlaybackCache" CacheSelectedChanged="SelectDownloadSource" />
             @if (showPlaybackCache) { <p class="note playback-cache-note">@L["The app may clear cached songs to free up space."]</p> }
         }
-        <span class="sr" role="status">@tracks.Count @(tracks.Count == 1 ? "song" : "songs")</span>
+        <span class="sr" role="status">@L[tracks.Count == 1 ? "{0} song" : "{0} songs", tracks.Count]</span>
         @if (CurrentAdditionJobs.Count > 0 && view == "Library")
         {
             <details class="library-additions glass-panel" open><summary>@L["Library additions"] <span class="music-admin-count">@CurrentAdditionJobs.Count</span></summary><LibraryAdditions Jobs="CurrentAdditionJobs" Prefix="library" /></details>
@@ -484,14 +484,14 @@ else
                     @if (playlistSearch.Length > 0)
                     { <button class="quiet collection-search-clear" type="button" aria-label="@L["Clear playlist search"].Value" @onclick="ClearPlaylistSearch"><MusicIcon Name="close" /></button> }
                 </div>
-                <button id="playlist-sort" class="quiet" aria-label="@($"Sort playlists: {playlistSort}")" title="@($"Sort playlists: {playlistSort}")" aria-haspopup="dialog" aria-controls="playlist-sort-options" @onclick="OpenPlaylistSort"><span>@playlistSort</span><MusicIcon Name="sort" /></button>
+                <button id="playlist-sort" class="quiet" aria-label="@L["Sort playlists: {0}", L[playlistSort].Value]" title="@L["Sort playlists: {0}", L[playlistSort].Value]" aria-haspopup="dialog" aria-controls="playlist-sort-options" @onclick="OpenPlaylistSort"><span>@L[playlistSort]</span><MusicIcon Name="sort" /></button>
                 <dialog id="playlist-sort-options" class="popup-panel popup-menu playlist-options playlist-sort-options" aria-labelledby="playlist-sort-options-heading">
                     <div class="dialog-heading"><h2 id="playlist-sort-options-heading">@L["Sort playlists"]</h2><button class="quiet" aria-label="@L["Close sort playlists"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
                     @foreach (var order in new[] { "Recent", "Alphabetical", "Most songs" })
                     { <button id="@(order == "Recent" ? "playlist-sort-recent" : null)" class="quiet" aria-pressed="@Aria(playlistSort == order)" @onclick="() => SortPlaylists(order)"><MusicIcon Name="@(playlistSort == order ? "check" : "sort")" /><span>@L[order]</span></button> }
                 </dialog>
             </div>
-            <span class="sr" role="status">@playlists.Count @(playlists.Count == 1 ? "playlist" : "playlists")</span>
+            <span class="sr" role="status">@L[playlists.Count == 1 ? "{0} playlist" : "{0} playlists", playlists.Count]</span>
             @PlaylistShelf(pinned, "Pinned")
             @PlaylistShelf(recent, "Recent")
             @PlaylistShelf(more, pinned.Count + recent.Count > 0 ? "More playlists" : null)
@@ -519,9 +519,9 @@ else
                     <span class="playlist-kind">@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value</span>
                     <h1 id="view-title" tabindex="-1">@selected.Name</h1>
                     @if (!string.IsNullOrWhiteSpace(selected.Description)) { <p class="playlist-description">@selected.Description</p> }
-                    <div class="playlist-summary"><ProfileAvatar Profile="PlaylistOwner(selected)" Size="28" /><strong>@PlaylistOwner(selected).Name</strong><span>@selected.Tracks.Count songs</span><span>@PlaylistLength(selected)</span>
+                    <div class="playlist-summary"><ProfileAvatar Profile="PlaylistOwner(selected)" Size="28" /><strong>@PlaylistOwner(selected).Name</strong><span>@L[selected.Tracks.Count == 1 ? "{0} song" : "{0} songs", selected.Tracks.Count]</span><span>@PlaylistLength(selected)</span>
                         @if (selected.Tracks.Count > 0)
-                        { <span class="playlist-server-count" role="status">@transfer.OnServerCount of @selected.Tracks.Count on server</span> }
+                        { <span class="playlist-server-count" role="status">@L["{0} of {1} on server", transfer.OnServerCount, selected.Tracks.Count]</span> }
                     </div>
                 </div>
                 </div>
@@ -562,7 +562,7 @@ else
                 </div>
                 <button id="playlist-mixes" class="quiet mix-filter" aria-pressed="@Aria(mixesOnly)" @onclick="ToggleMixFilter">@L["Mixes with current song"]</button>
             </div>
-            <span class="sr" role="status">@playlistPositions.Count songs. @(songSort == "Custom order" ? "Playlist order" : $"{songSort}, {(songDescending ? "descending" : "ascending")}")</span>
+            <span class="sr" role="status">@L[playlistPositions.Count == 1 ? "{0} song" : "{0} songs", playlistPositions.Count]. @(songSort == "Custom order" ? L["Playlist order"] : L[songDescending ? "{0}, descending" : "{0}, ascending", L[songSort].Value])</span>
             @if (mixesOnly && !PlaylistSongs.MixesWith(CurrentMixSong, CurrentMixSong))
             { <p class="note">@L["Play a song with BPM and key to find compatible songs."]</p> }
             else if (playlistPositions.Count == 0)
@@ -617,12 +617,12 @@ else
     else if (view == "Search")
     {
         @if (!searching && error is null && searchResults.Count == 0 && searchStatus.Length > 0) { <Notice Level="empty" Message="@L["No songs match this search."].Value" ActionLabel="@L["Edit search"].Value" Action='() => JS.InvokeVoidAsync("familyhub.focus", "q").AsTask()' FocusTarget="#view-title" /> }
-        <div id="pick" class="search-workspace" aria-busy="@Aria(searching)"><span class="sr" role="status">@searchStatus</span><div class="search-loading song-placeholders" aria-hidden="true">@for (var i = 0; i < 5; i++) { <div class="song-placeholder"><span class="placeholder-cover"></span><span class="placeholder-text"><span></span><span></span></span><span class="placeholder-action"></span></div> }</div><div id="results" class="library-list unified-song-list search-results" tabindex="0" aria-label="@L["Search results"].Value"><Virtualize Items="searchResults" Context="track" ItemSize="100" OverscanCount="3">@TrackRow(track, searchResults, false)</Virtualize>@if (nextSearchOffset is not null) { <div id="search-more-sentinel"><button id="search-more" data-notice-focus="#results" class="quiet" @onclick="() => LoadMoreSearch(searchVersion)" aria-disabled="@Aria(loadingMore)">@L[loadingMore ? "Loading more songs..." : moreSearchFailed ? "Retry loading songs" : "More songs"]</button></div> }</div></div>
+        <div id="pick" class="search-workspace" aria-busy="@Aria(searching)"><span class="sr" role="status">@L[searchStatus]</span><div class="search-loading song-placeholders" aria-hidden="true">@for (var i = 0; i < 5; i++) { <div class="song-placeholder"><span class="placeholder-cover"></span><span class="placeholder-text"><span></span><span></span></span><span class="placeholder-action"></span></div> }</div><div id="results" class="library-list unified-song-list search-results" tabindex="0" aria-label="@L["Search results"].Value"><Virtualize Items="searchResults" Context="track" ItemSize="100" OverscanCount="3">@TrackRow(track, searchResults, false)</Virtualize>@if (nextSearchOffset is not null) { <div id="search-more-sentinel"><button id="search-more" data-notice-focus="#results" class="quiet" @onclick="() => LoadMoreSearch(searchVersion)" aria-disabled="@Aria(loadingMore)">@L[loadingMore ? "Loading more songs..." : moreSearchFailed ? "Retry loading songs" : "More songs"]</button></div> }</div></div>
 
     }
     @if (view == "Similar songs")
     {
-        <p class="muted">Based on @recommendationTitle</p>
+        <p class="muted">@L["Based on {0}", recommendationTitle ?? ""]</p>
         <Notice Id="similar-status" Level="@(recommendationError is null ? "info" : recommendations is { Count: > 0 } ? "warning" : "error")"
             Message="@(recommendationError ?? (recommendationLookup is not null ? recommendations is { Count: > 0 } ? "Checking for more similar songs…" : "Finding similar songs…" : ""))"
             ActionLabel='@(recommendationError is not null ? "Try again" : null)' Action="Recommend" Busy="CannotRecommend" FocusTarget="#view-title" />
@@ -1128,10 +1128,10 @@ else
         if (view == "Playlists" && playlist == selectedId && limit == playlistLimit) playlistLimit += ListPage;
     }
     private RenderFragment SortHeader(string column, string? label = null) => @<button type="button"
-        class="playlist-column-label" data-tooltip="@column" data-sort="@column"
+        class="playlist-column-label" data-tooltip="@L[column]" data-sort="@column"
         data-direction="@(songSort == column ? songDescending ? "descending" : "ascending" : null)"
-        aria-label="@($"Sort by {column}")" @onclick="() => SortPlaylistSongs(column)">
-        @if (column == "Duration") { <MusicIcon Name="clock" /> } else { @(label ?? column) }
+        aria-label="@L["Sort by {0}", L[column].Value]" @onclick="() => SortPlaylistSongs(column)">
+        @if (column == "Duration") { <MusicIcon Name="clock" /> } else { @(label ?? L[column].Value) }
     </button>;
     private void SortPlaylistSongs(string column)
     {
@@ -1145,8 +1145,8 @@ else
     private RenderFragment PlaylistShelf(List<MusicPlaylist> playlists, string? heading) => @<text>
         @if (playlists.Count > 0)
         {
-            <section class="playlist-collection" aria-label="@(heading ?? "Playlists")">
-                @if (heading is not null) { <h2>@heading</h2> }
+            <section class="playlist-collection" aria-label="@L[heading ?? "Playlists"]">
+                @if (heading is not null) { <h2>@L[heading]</h2> }
                 <div class="playlist-grid">
                     @foreach (var playlist in playlists)
                     {
@@ -1348,7 +1348,7 @@ else
         catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException or System.IO.InvalidDataException or System.Text.Json.JsonException)
         {
             if (!updateChecksStopped && Session.Server == origin)
-                updateStatusError = serverRelease is { } last ? $"Could not refresh. Last seen: {last.Version}" : "Could not check for updates";
+                updateStatusError = serverRelease is { } last ? L["Could not refresh. Last seen: {0}", last.Version].Value : "Could not check for updates";
         }
         finally
         {
@@ -2279,7 +2279,7 @@ else
                 SearchPage.AppendNew(searchResults, results.Tracks);
                 searching = searchResults.Count == 0 && !results.Complete;
                 nextSearchOffset = results.Complete ? results.NextOffset : null;
-                searchStatus = results.Complete ? $"{searchResults.Count} search results" : $"{searchResults.Count} results. Searching for more songs";
+                searchStatus = results.Complete ? L["{0} search results", searchResults.Count].Value : L["{0} results. Searching for more songs", searchResults.Count].Value;
                 await InvokeAsync(StateHasChanged);
                 if (!results.Complete) await Task.Delay(500, cancellationToken);
             } while (!results.Complete);
@@ -2614,10 +2614,10 @@ else
         ? PlaylistOwner(playlist)
         : Session.Profiles.FirstOrDefault(p => p.Id == entry.AddedBy)
             ?? new() { Id = entry.AddedBy, Name = entry.AddedBy == playlist.OwnerId ? playlist.OwnerName : "Unknown" };
-    private static string PlaylistLength(MusicPlaylist playlist)
+    private string PlaylistLength(MusicPlaylist playlist)
     {
         var seconds = (long)Math.Max(0, playlist.Tracks.Sum(t => t.Duration));
-        return seconds >= 3600 ? $"{seconds / 3600} hr {seconds % 3600 / 60} min" : $"{seconds / 60} min {seconds % 60} sec";
+        return seconds >= 3600 ? L["{0} hr {1} min", seconds / 3600, seconds % 3600 / 60].Value : L["{0} min {1} sec", seconds / 60, seconds % 60].Value;
     }
     private PlaylistDetails? playlistDetails;
     private PlaylistCoAuthors? playlistAuthors;

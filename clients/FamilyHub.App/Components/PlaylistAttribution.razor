@@ -1,6 +1,6 @@
 @inject MusicSession Session
 
-<span class="playlist-attribution"><ProfileAvatar Profile="Owner" Size="24" ShowCrown="false" /><span>@(Playlist.Shared ? "Shared by " : "By ")@(Playlist.OwnerId == Session.User ? "me" : Owner.Name)</span></span>
+<span class="playlist-attribution"><ProfileAvatar Profile="Owner" Size="24" ShowCrown="false" /><span>@L[Playlist.Shared ? "Shared by {0}" : "By {0}", Playlist.OwnerId == Session.User ? L["me"].Value : Owner.Name]</span></span>
 
 @code {
     [Parameter, EditorRequired] public MusicPlaylist Playlist { get; set; } = null!;

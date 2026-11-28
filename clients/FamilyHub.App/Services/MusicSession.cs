@@ -60,6 +60,10 @@ public sealed class MusicSession
     public event Action? DownloadProgressChanged;
     public string? DownloadingId { get; private set; }
     public string DownloadStatus { get; private set; } = "";
+    // The parts of DownloadStatus, so the page can show it in the interface language.
+    public int DownloadIndex { get; private set; }
+    public int DownloadCount { get; private set; }
+    public string DownloadTitle { get; private set; } = "";
     public (string TrackId, string Message)? DownloadFailure { get; private set; }
     private System.Collections.Immutable.ImmutableHashSet<string> pendingDeviceDownloads = [];
     public bool WaitingForDeviceDownload(MusicTrack track) => pendingDeviceDownloads.Contains(track.Id);
@@ -1466,6 +1470,7 @@ public sealed class MusicSession
                 pendingDeviceDownloads = pendingDeviceDownloads.Remove(original.Id);
                 DownloadingId = original.Id; Progress = null;
                 DownloadStatus = $"Downloading {index + 1} of {selected.Count}: {original.Title}";
+                (DownloadIndex, DownloadCount, DownloadTitle) = (index + 1, selected.Count, original.Title);
                 Changed?.Invoke();
                 cancellation.Token.ThrowIfCancellationRequested();
                 if (DownloadsWifiOnly && !HomeConnection)
@@ -1510,7 +1515,7 @@ public sealed class MusicSession
         {
             Microsoft.Maui.Networking.Connectivity.Current.ConnectivityChanged -= NetworkChanged;
             pendingDeviceDownloads = [];
-            downloadCancellation = null; DownloadingId = null; Progress = null; DownloadStatus = ""; Changed?.Invoke();
+            downloadCancellation = null; DownloadingId = null; Progress = null; DownloadStatus = ""; DownloadCount = 0; Changed?.Invoke();
         }
     }
 

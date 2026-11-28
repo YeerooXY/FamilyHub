@@ -15,7 +15,7 @@
                 <div class="details-text"><label class="sr" for="details-name">@L["Playlist name"]</label><input id="details-name" @bind="name" maxlength="200" required /><label class="sr" for="details-description">@L["Description"]</label><textarea id="details-description" @bind="description" maxlength="2000" placeholder="@L["Add a description"].Value"></textarea></div>
             </div>
             <Notice Level="error" Message="@error" />
-            <div class="details-footer">@if (Playlist.CanManageAuthors) { <button class="quiet" type="button" @onclick="() => shared = !shared"><MusicIcon Name="@(shared ? "people" : "person")" />@(shared ? "Make private" : "Make public")</button> }<button class="primary" type="submit" aria-disabled="@(saving ? "true" : "false")">@(saving ? "Saving..." : "Save")</button></div>
+            <div class="details-footer">@if (Playlist.CanManageAuthors) { <button class="quiet" type="button" @onclick="() => shared = !shared"><MusicIcon Name="@(shared ? "people" : "person")" />@L[shared ? "Make private" : "Make public"]</button> }<button class="primary" type="submit" aria-disabled="@(saving ? "true" : "false")">@L[saving ? "Saving..." : "Save"]</button></div>
         </form>
     </dialog>
 }

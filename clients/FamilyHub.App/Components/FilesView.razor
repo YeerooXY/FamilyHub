@@ -6,7 +6,7 @@
     <div @ref="host" id="files-service-content" class="files-host"></div>
     @if (!failed && message.Length > 0)
     {
-        <p role="status">@message</p>
+        <p role="status">@L[message]</p>
     }
     <ServiceStatus Active="failed" FullSection="true" Detail="@L["Check your connection to load files."].Value"
                    RetryLabel="@L["Retry files"].Value" Retry="Load" Busy="loading" AutoRetry="true" RecoveryTarget="#files-service-content" />

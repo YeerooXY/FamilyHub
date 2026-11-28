@@ -13,7 +13,7 @@
                                 Message="@NoticeText.Detail(job.PlaylistError ?? job.Message, "The server could not save this song. Try again.")" />
                     }
                 </div>
-                <span class="music-admin-count">@Status(job)</span>
+                <span class="music-admin-count">@L[Status(job)]</span>
                 @if (Retry.HasDelegate && job.SourceId is { Length: 11 } && (job.State is "error" or "cancelled" && !job.Saved || job.PlaylistError is not null))
                 {
                     <button type="button" class="quiet" aria-label="Retry @job.Title" aria-disabled="@(Busy ? "true" : "false")" @onclick="() => RetryJob(job)">@L["Retry"]</button>

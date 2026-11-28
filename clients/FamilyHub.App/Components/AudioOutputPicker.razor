@@ -8,7 +8,7 @@
 @* Connect, after Spotify's device picker: a panel at the right of the window on computers and a bottom
    sheet on phones. The device playing now comes first in a highlighted card, then your other open
    FamilyHub apps (playback moves there and pauses here), then this device's speakers and Bluetooth. *@
-<button id="connect-device" class="quiet @(Player.RemoteDeviceName.Length > 0 ? "is-remote" : "")" aria-label="@ButtonLabel" title="@ButtonLabel" aria-haspopup="dialog" @onclick="Open"><MusicIcon Name="device" /><span class="toolbar-label">@ButtonLabel</span></button>
+<button id="connect-device" class="quiet @(Player.RemoteDeviceName.Length > 0 ? "is-remote" : "")" aria-label="@L[ButtonLabel]" title="@L[ButtonLabel]" aria-haspopup="dialog" @onclick="Open"><MusicIcon Name="device" /><span class="toolbar-label">@ButtonLabel</span></button>
 <dialog id="audio-output-dialog" class="popup-panel connect-panel" aria-labelledby="audio-output-title" @onclose="StopRefreshing">
     <div class="connect-body">
         <div class="dialog-heading"><h2 id="audio-output-title">@L["Connect"]</h2><button id="audio-output-close" class="quiet" aria-label="@L["Close Connect"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
@@ -90,9 +90,9 @@
     private bool open;
     private string lastRemote = "";
 
-    private string ButtonLabel => Player.RemoteDeviceName.Length > 0 ? "Playing on " + Player.RemoteDeviceName : "Connect to a device";
+    private string ButtonLabel => Player.RemoteDeviceName.Length > 0 ? L["Playing on {0}", Player.RemoteDeviceName].Value : L["Connect to a device"].Value;
     private static string KindIcon(string kind) => kind is "android" or "iphone" ? "phone" : "laptop";
-    private static string ThisDeviceLabel => MusicSession.DeviceKind is "android" or "iphone" ? "This phone" : "This computer";
+    private string ThisDeviceLabel => MusicSession.DeviceKind is "android" or "iphone" ? L["This phone"].Value : L["This computer"].Value;
     // Phones use their volume buttons; the app's volume is not applied there (see Music.razor).
     private static bool PhoneVolume => OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
     private static string Aria(bool value) => value ? "true" : "false";

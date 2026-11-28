@@ -23,13 +23,13 @@
                         <h3>@L["Disk"] <span class="health-device">@mount.Mount</span></h3>
                         @if (mount.Used is { } used && mount.Total is > 0)
                         {
-                            <strong class="health-value">@Bytes(used) used</strong>
-                            <meter min="0" max="@mount.Total" value="@used" aria-label="@("Disk space used on " + mount.Mount)"></meter>
-                            <p>@Bytes(mount.Free) free of @Bytes(mount.Total)</p>
+                            <strong class="health-value">@L["{0} used", Bytes(used)]</strong>
+                            <meter min="0" max="@mount.Total" value="@used" aria-label="@L["Disk space used on {0}", mount.Mount]"></meter>
+                            <p>@L["{0} free of {1}", Bytes(mount.Free), Bytes(mount.Total)]</p>
                             <p>7-day change: @(mount.Growth is { } growth ? (growth > 0 ? "+" : growth < 0 ? "−" : "") + Bytes(Math.Abs(growth)) : "Need 7 days of readings")</p>
                             @foreach (var disk in mount.Disks)
                             {
-                                <p><span class="health-device">@disk.Name</span> SMART: @(disk.Smart ?? NotMeasured)</p>
+                                <p><span class="health-device">@disk.Name</span> SMART: @L[disk.Smart ?? NotMeasured]</p>
                             }
                         }
                         else { <p>@L["Mount unavailable"]</p> }
@@ -40,17 +40,17 @@
                     <strong class="health-value">@Number(Value(snapshot, "cpu"))</strong>
                     <p>@L["1-minute load average"]</p>
                     <h3>@L["Memory"]</h3>
-                    <p>@(Value(snapshot, "memory:used") is { } memory ? Bytes(memory) + " used" : NotMeasured)</p>
+                    <p>@(Value(snapshot, "memory:used") is { } memory ? L["{0} used", Bytes(memory)].Value : L[NotMeasured].Value)</p>
                     @if (Value(snapshot, "memory:available") is { } available)
-                    { <p>@Bytes(available) available</p> }
+                    { <p>@L["{0} available", Bytes(available)]</p> }
                 </article>
                 <article class="health-tile">
                     <h3>@L["Power"]</h3>
-                    <p>@L["CPU package:"] <strong>@Number(Value(snapshot, "power:cpu"), " W")</strong></p>
-                    <p>@L["Whole machine:"] <strong>@Number(Value(snapshot, "power:machine"), " W")</strong></p>
+                    <p>@L["CPU package:"] <strong>@L[Number(Value(snapshot, "power:cpu"), " W")]</strong></p>
+                    <p>@L["Whole machine:"] <strong>@L[Number(Value(snapshot, "power:machine"), " W")]</strong></p>
                     <h3>@L["Monthly energy estimate"]</h3>
-                    <p>CPU package: @Energy(snapshot, "power:cpu")</p>
-                    <p>Whole machine: @Energy(snapshot, "power:machine")</p>
+                    <p>@L["CPU package:"] @L[Energy(snapshot, "power:cpu")]</p>
+                    <p>@L["Whole machine:"] @L[Energy(snapshot, "power:machine")]</p>
                 </article>
                 <article class="health-tile">
                     <h3>@L["Temperature"]</h3>
@@ -65,12 +65,12 @@
                     @foreach (var name in snapshot.Networks)
                     {
                         <p><strong class="health-device">@NetworkName(name)</strong></p>
-                        <p>Download: @Rate(Value(snapshot, $"network:{name}:download"))</p>
-                        <p>Upload: @Rate(Value(snapshot, $"network:{name}:upload"))</p>
+                        <p>@L["Download:"] @L[Rate(Value(snapshot, $"network:{name}:download"))]</p>
+                        <p>@L["Upload:"] @L[Rate(Value(snapshot, $"network:{name}:upload"))]</p>
                     }
-                    @if (snapshot.Networks.Count == 0) { <p>Ethernet: @NotMeasured</p> }
+                    @if (snapshot.Networks.Count == 0) { <p>Ethernet: @L[NotMeasured]</p> }
                     @if (!snapshot.Networks.Any(n => n.StartsWith(VpnPrefix, StringComparison.Ordinal)))
-                    { <p>VPN: @NotMeasured</p> }
+                    { <p>VPN: @L[NotMeasured]</p> }
                 </article>
             </div>
         }
@@ -89,7 +89,7 @@
                 <label class="health-range">
                     <input type="radio" name="server-health-range" value="@choice.Key" checked="@(range == choice.Key)"
                            @onchange="() => LoadHistory(choice.Key)" />
-                    <span>@choice.Value</span>
+                    <span>@L[choice.Value]</span>
                 </label>
             }
         </div>
@@ -98,7 +98,7 @@
                        Status="@SnapshotTime(history?.At)" FocusTarget="#health-refresh-history" />
         <p class="health-status" role="status">
             @if (!historyError) { @Status(historyLoading, history?.At, "history") }
-            @if (shownRange is not null && shownRange != range) { <span> Showing @Ranges[shownRange].</span> }
+            @if (shownRange is not null && shownRange != range) { <span> @L["Showing {0}.", L[Ranges[shownRange]].Value]</span> }
         </p>
         @if (history is { } data)
         {
@@ -189,13 +189,13 @@
 
     private static string Flag(bool value) => value ? "true" : "false";
     internal static DateTimeOffset Local(long at) => DateTimeOffset.FromUnixTimeSeconds(at).ToLocalTime();
-    private static string? SnapshotTime(long? at) => at is { } timestamp ? "Last snapshot " + Local(timestamp).ToString("g") + "." : null;
-    private static string Status(bool loading, long? at, string name)
+    private string? SnapshotTime(long? at) => at is { } timestamp ? L["Last snapshot {0}.", Local(timestamp).ToString("g", Language.Culture)].Value : null;
+    private string Status(bool loading, long? at, string name)
     {
         var old = SnapshotTime(at) ?? "";
-        if (loading) return $"Loading {name}. {old}".TrimEnd();
+        if (loading) return (L[name == "history" ? "Loading history." : "Loading readings."].Value + " " + old).TrimEnd();
         if (at is { } last && DateTimeOffset.UtcNow.ToUnixTimeSeconds() - last <= 120)
-            return "Updated " + Local(last).ToString("t") + ".";
+            return L["Updated {0}.", Local(last).ToString("t", Language.Culture)].Value;
         return old;
     }
 
@@ -217,28 +217,28 @@
     private static string Energy(ServerHealthNow snapshot, string key) =>
         snapshot.Monthly.TryGetValue(key, out var estimate) ? Number(estimate, " kWh") : NotMeasured;
 
-    private static RenderFragment Temperature(ServerHealthNow snapshot, string key, string label, int warm, int hot) => @<p>
+    private RenderFragment Temperature(ServerHealthNow snapshot, string key, string label, int warm, int hot) => @<p>
         @{ var value = Value(snapshot, "temperature:" + key); }
-        @label: <strong class="@(value >= hot ? "health-hot" : value >= warm ? "health-warm" : null)">@Number(value, " °C")</strong>
-        @if (value is not null) { <span>(@(value >= hot ? "Hot" : value >= warm ? "Warm" : "Normal"))</span> }
+        @L[label]: <strong class="@(value >= hot ? "health-hot" : value >= warm ? "health-warm" : null)">@L[Number(value, " °C")]</strong>
+        @if (value is not null) { <span>(@L[value >= hot ? "Hot" : value >= warm ? "Warm" : "Normal"])</span> }
     </p>;
 
-    private static IEnumerable<(string Title, (string Key, string Label)[] Lines, Func<double?, string> Format)> Charts(ServerHealthHistory history)
+    private IEnumerable<(string Title, (string Key, string Label)[] Lines, Func<double?, string> Format)> Charts(ServerHealthHistory history)
     {
         var keys = history.Series.Keys;
         foreach (var name in keys.Where(key => key.StartsWith("network:", StringComparison.Ordinal))
                      .Select(key => key[8..key.LastIndexOf(':')]).Distinct()
                      .OrderBy(name => name.StartsWith(VpnPrefix, StringComparison.Ordinal)).ThenBy(name => name, StringComparer.Ordinal))
-            yield return ("Network: " + NetworkName(name), [($"network:{name}:download", "Download"), ($"network:{name}:upload", "Upload")], Rate);
-        if (keys.Contains("cpu")) yield return ("CPU load", [("cpu", "1-minute load")], value => Number(value));
-        if (keys.Contains("memory:used")) yield return ("Memory", [("memory:used", "Used"), ("memory:available", "Available")], Bytes);
+            yield return (L["Network: {0}", NetworkName(name)].Value, [($"network:{name}:download", L["Download"].Value), ($"network:{name}:upload", L["Upload"].Value)], value => L[Rate(value)].Value);
+        if (keys.Contains("cpu")) yield return (L["CPU load"].Value, [("cpu", L["1-minute load"].Value)], value => L[Number(value)].Value);
+        if (keys.Contains("memory:used")) yield return (L["Memory"].Value, [("memory:used", L["Used"].Value), ("memory:available", L["Available"].Value)], value => L[Bytes(value)].Value);
         if (keys.Any(key => key.StartsWith("power:", StringComparison.Ordinal)))
-            yield return ("Power", [("power:cpu", "CPU package"), ("power:machine", "Whole machine")], value => Number(value, " W"));
+            yield return (L["Power"].Value, [("power:cpu", L["CPU package"].Value), ("power:machine", L["Whole machine"].Value)], value => L[Number(value, " W")].Value);
         foreach (var key in keys.Where(key => key.StartsWith("temperature:", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
-            yield return (key == "temperature:cpu" ? "CPU package temperature" : key[12..] + " temperature",
-                [(key, "Temperature")], value => Number(value, " °C"));
+            yield return (key == "temperature:cpu" ? L["CPU package temperature"].Value : L["{0} temperature", key[12..]].Value,
+                [(key, L["Temperature"].Value)], value => L[Number(value, " °C")].Value);
         foreach (var key in keys.Where(key => key.StartsWith("disk:", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
-            yield return ("Disk space: " + key[5..], [(key, "Used")], Bytes);
+            yield return (L["Disk space: {0}", key[5..]].Value, [(key, L["Used"].Value)], value => L[Bytes(value)].Value);
     }
 
     public void Dispose()

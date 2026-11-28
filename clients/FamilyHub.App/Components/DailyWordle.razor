@@ -143,17 +143,17 @@
                     <dl class="dw-cards">
                         @if (insights?.Family is { } familyInsight)
                         {
-                            <div class="dw-card"><dt>@L["Family streak"]</dt><dd>@familyInsight.CurrentStreak @(familyInsight.CurrentStreak == 1 ? "day" : "days")</dd>
-                                <dd class="dw-card-note">Best @familyInsight.BestStreak @(familyInsight.BestStreak == 1 ? "day" : "days"). A day counts when someone solves the word.</dd></div>
+                            <div class="dw-card"><dt>@L["Family streak"]</dt><dd>@L[familyInsight.CurrentStreak == 1 ? "{0} day" : "{0} days", familyInsight.CurrentStreak]</dd>
+                                <dd class="dw-card-note">@L[familyInsight.BestStreak == 1 ? "Best {0} day. A day counts when someone solves the word." : "Best {0} days. A day counts when someone solves the word.", familyInsight.BestStreak]</dd></div>
                         }
                         @if (data.FamilyTotals is { } totals)
                         {
                             @if (totals.Today is { } today)
                             {
-                                <div class="dw-card"><dt>@L["Today"]</dt><dd>@today.Completed of @today.Members finished</dd>
-                                    <dd class="dw-card-note">@today.Won @(today.Won == 1 ? "solve" : "solves") so far</dd></div>
+                                <div class="dw-card"><dt>@L["Today"]</dt><dd>@L["{0} of {1} finished", today.Completed, today.Members]</dd>
+                                    <dd class="dw-card-note">@L[today.Won == 1 ? "{0} solve so far" : "{0} solves so far", today.Won]</dd></div>
                             }
-                            <div class="dw-card"><dt>@L["All time"]</dt><dd>@totals.Won wins</dd><dd class="dw-card-note">in @totals.Played puzzles played</dd></div>
+                            <div class="dw-card"><dt>@L["All time"]</dt><dd>@L[totals.Won == 1 ? "{0} win" : "{0} wins", totals.Won]</dd><dd class="dw-card-note">@L["in {0} puzzles played", totals.Played]</dd></div>
                         }
                         @if (insights?.Family is { } rounds)
                         {
@@ -173,10 +173,10 @@
                             {
                                 var won = RoundsWonOf(member);
                                 var own = member.Id == Session.User;
-                                <li aria-label="@($"{member.Name}{(own ? " (you)" : "")}, {won} rounds won of {RoundsPlayedOf(member)}")">
-                                    <span class="dw-leader-name" aria-hidden="true">@member.Name@(own ? " (you)" : "")</span>
+                                <li aria-label="@L["{0}, {1} rounds won of {2}", own ? L["{0} (you)", member.Name].Value : member.Name, won, RoundsPlayedOf(member)]">
+                                    <span class="dw-leader-name" aria-hidden="true">@(own ? L["{0} (you)", member.Name].Value : member.Name)</span>
                                     <span class="dw-leader-bar" aria-hidden="true"><span style="width:@(100 * won / most)%"></span></span>
-                                    <strong aria-hidden="true">@won<small> of @RoundsPlayedOf(member)</small></strong>
+                                    <strong aria-hidden="true">@won<small> @L["of {0}", RoundsPlayedOf(member)]</small></strong>
                                 </li>
                             }
                         </ol>
@@ -190,20 +190,20 @@
                         {
                             var facts = member.Id is { } memberId && insights?.Members is { } all && all.TryGetValue(memberId, out var found) ? found : null;
                             var board = familyBoards.FirstOrDefault(candidate => candidate.Id == member.Id);
-                            <article class="dw-player" @key="member.Id ?? member.Name" aria-label="@($"{member.Name}{(member.Id == Session.User ? " (you)" : "")} statistics")">
+                            <article class="dw-player" @key="member.Id ?? member.Name" aria-label="@L["{0} statistics", member.Id == Session.User ? L["{0} (you)", member.Name].Value : member.Name]">
                                 <h4>@member.Name @if (member.Id == Session.User) { <small>@L["(you)"]</small> }</h4>
                                 <dl class="dw-facts">
                                     <div><dt>@L["Played"]</dt><dd>@member.Played</dd></div>
                                     <div><dt>@L["Win rate"]</dt><dd>@(facts?.WinPercent is { } win ? $"{win}%" : "–")</dd></div>
-                                    <div><dt>@L["Streak"]</dt><dd>@member.CurrentStreak <small>best @member.BestStreak</small></dd></div>
+                                    <div><dt>@L["Streak"]</dt><dd>@member.CurrentStreak <small>@L["best {0}", member.BestStreak]</small></dd></div>
                                     <div><dt>@L["Average guesses to solve"]</dt><dd>@(facts?.AverageGuesses is { } guesses ? guesses.ToString("0.0", Language.Culture) : "–")</dd></div>
-                                    <div><dt>@L["Hard Mode clear rate"]</dt><dd>@(facts is { HardPlayed: > 0 } ? $"{facts.HardClearPercent}%" : "–")@if (facts is { HardPlayed: > 0 }) { <small> @facts.HardWon of @facts.HardPlayed</small> }</dd></div>
+                                    <div><dt>@L["Hard Mode clear rate"]</dt><dd>@(facts is { HardPlayed: > 0 } ? $"{facts.HardClearPercent}%" : "–")@if (facts is { HardPlayed: > 0 }) { <small> @L["{0} of {1}", facts.HardWon, facts.HardPlayed]</small> }</dd></div>
                                     <div><dt>@L["Time per guess"]</dt><dd>@TimeOrDash(facts?.AverageMsPerGuess)</dd></div>
                                     <div><dt>@L["Time per game"]</dt><dd>@TimeOrDash(facts?.AverageMsPerGame)</dd></div>
                                     <div><dt>@L["Longest game"]</dt><dd>@TimeOrDash(facts?.LongestGame?.Ms)</dd></div>
                                     <div><dt>@L["Shortest solve"]</dt><dd>@TimeOrDash(facts?.ShortestGame?.Ms)</dd></div>
                                     <div><dt>@L["Slowest word"]</dt><dd>@if (facts?.SlowestWord is { } slow) { <span>@slow.Word.ToUpperInvariant() <small>@FormatActiveTime(slow.Ms)</small></span> } else { <span>–</span> }</dd></div>
-                                    <div><dt>@L["Rounds won"]</dt><dd>@(facts?.RoundsWon ?? 0) <small>of @(facts?.RoundsPlayed ?? 0)</small></dd></div>
+                                    <div><dt>@L["Rounds won"]</dt><dd>@(facts?.RoundsWon ?? 0) <small>@L["of {0}", facts?.RoundsPlayed ?? 0]</small></dd></div>
                                 </dl>
                                 @if (member.Favorites is { Length: > 0 } favorites)
                                 {
@@ -243,7 +243,7 @@
                         <ul class="dw-family">
                             @foreach (var item in data.History.Take(14))
                             {
-                                <li><span>@FormatDay(item.Date)</span><strong>@(item.Status == "won" ? $"{item.Guesses}/6" : "Unsolved")</strong></li>
+                                <li><span>@FormatDay(item.Date)</span><strong>@(item.Status == "won" ? $"{item.Guesses}/6" : L["Unsolved"].Value)</strong></li>
                             }
                         </ul>
                     </section>
@@ -314,7 +314,7 @@
             </header>
             @if (recap is { } yesterday)
             {
-                <p class="dw-recap-word">The word on @FormatDay(yesterday.Date) was <strong>@yesterday.Answer.ToUpperInvariant()</strong>.</p>
+                <p class="dw-recap-word">@L["The word on {0} was", FormatDay(yesterday.Date)] <strong>@yesterday.Answer.ToUpperInvariant()</strong>.</p>
                 <ol class="dw-recap">
                     @foreach (var row in yesterday.Results)
                     {

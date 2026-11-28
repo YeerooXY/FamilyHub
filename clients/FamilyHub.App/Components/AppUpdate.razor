@@ -5,9 +5,9 @@
 {
     <div class="app-update @(Compact ? "compact-update" : "")">
         <button @ref="buttonRef" id="@Id" type="button" class="@(morphing ? "is-morphing" : "")" role="@(morphing ? "progressbar" : null)"
-                aria-label="@(morphing ? "Updating FamilyHub" : Label)" title="@Label" @onclick="Update" aria-disabled="@(working ? "true" : "false")"
-                aria-valuemin="@(morphing ? 0 : null)" aria-valuemax="@(morphing ? 100 : null)" aria-valuenow="@(morphing ? percent : null)" aria-valuetext="@(morphing ? percent + " percent downloaded" : null)">
-            <MusicIcon Name="download" />@if (!Compact) { <span class="update-btn-label">@Label</span> }
+                aria-label="@L[morphing ? "Updating FamilyHub" : Label]" title="@L[Label]" @onclick="Update" aria-disabled="@(working ? "true" : "false")"
+                aria-valuemin="@(morphing ? 0 : null)" aria-valuemax="@(morphing ? 100 : null)" aria-valuenow="@(morphing ? percent : null)" aria-valuetext="@(morphing ? L["{0} percent downloaded", percent].Value : null)">
+            <MusicIcon Name="download" />@if (!Compact) { <span class="update-btn-label">@L[Label]</span> }
             <span class="update-line-fill" style="width:@(percent)%" aria-hidden="true"></span>
         </button>
         @if (morphing) { @Stage }
@@ -21,9 +21,9 @@
         @if (AppUpdater.UpdatesInSideStore && !Compact)
         {
             <label class="one-tap-option"><input type="checkbox" checked="@oneTap" @onchange="ToggleOneTap" />
-                <span>I added the “@AppUpdater.ShortcutName” Shortcut (one-tap updates)</span></label>
+                <span>@L["I added the “{0}” Shortcut (one-tap updates)", AppUpdater.ShortcutName]</span></label>
         }
-        @if (morphing) { <p class="update-status" role="status">@announcement</p> }
+        @if (morphing) { <p class="update-status" role="status">@(announcement is { Length: > 0 } ? L[announcement].Value : announcement)</p> }
     </div>
     @if (working && !Compact && !Inline && !AppUpdater.UpdatesInSideStore)
     {
@@ -36,11 +36,11 @@
                     <h2 @ref="titleRef" id="update-screen-title" tabindex="-1">@L["Updating FamilyHub"]</h2>
                     <p class="update-versions">@AppUpdater.CurrentVersion → @available.Version</p>
                     @Stage
-                    <div class="update-line" role="progressbar" aria-labelledby="update-screen-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@percent" aria-valuetext="@percent percent downloaded">
+                    <div class="update-line" role="progressbar" aria-labelledby="update-screen-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@percent" aria-valuetext="@L["{0} percent downloaded", percent]">
                         <span class="update-line-fill" style="width:@(percent)%"></span>
                         <span class="update-line-thumb" style="left:@(percent)%"></span>
                     </div>
-                    <p class="update-status" role="status">@announcement</p>
+                    <p class="update-status" role="status">@(announcement is { Length: > 0 } ? L[announcement].Value : announcement)</p>
                 </div>
                 @WhatsNew
             </div>
@@ -127,11 +127,11 @@
     private AppRelease? available;
     private bool updateUnavailable;
     private string message = "";
-    private string DescribeRelease(AppRelease release) => (VersionInHeading ? "" : $"Version {release.Version} is available. ")
+    private string DescribeRelease(AppRelease release) => (VersionInHeading ? "" : L["Version {0} is available.", release.Version].Value + " ")
         + (AppUpdater.UpdatesInSideStore
-            ? (AppUpdater.OneTapUpdate ? "Tap Update. The Shortcut handles the VPN and SideStore." : "In SideStore, tap Update next to FamilyHub.")
-            : $"Download size is {release.Size / (1024d * 1024):0} MB. "
-                + (AppUpdater.Platform == "windows-x64" ? "Playback stops when the app restarts." : "Confirm the update in the Android installer."));
+            ? L[AppUpdater.OneTapUpdate ? "Tap Update. The Shortcut handles the VPN and SideStore." : "In SideStore, tap Update next to FamilyHub."].Value
+            : L["Download size is {0} MB.", Math.Round(release.Size / (1024d * 1024))].Value + " "
+                + L[AppUpdater.Platform == "windows-x64" ? "Playback stops when the app restarts." : "Confirm the update in the Android installer."].Value);
     private string Label => Compact && Available.HasDelegate ? "Update available"
         : AppUpdater.UpdatesInSideStore ? (oneTap ? "Update FamilyHub" : "Open SideStore") : working ? "Downloading..." : AppUpdater.Platform == "windows-x64" ? "Download and restart" : "Download update";
 

@@ -7,14 +7,14 @@
 <button id="listen-together" class="quiet listen-together-button" aria-label="@L["Listen Together"].Value" title="@L["Listen Together"].Value" aria-pressed="@(Together.Room is not null ? "true" : "false")" @onclick="Open"><MusicIcon Name="people" /><span class="toolbar-label">@L["Listen Together"]</span></button>
 @if (Together.Following)
 {
-    <button class="quiet local-pause-button" aria-label="@(Together.LocallyPaused ? "Resume live session" : "Pause only for me")" title="@(Together.LocallyPaused ? "Resume live session" : "Pause only for me")" aria-pressed="@Together.LocallyPaused.ToString().ToLowerInvariant()" @onclick="Together.ToggleLocalPauseAsync"><MusicIcon Name="@(Together.LocallyPaused ? "play" : "pause")" /><span class="toolbar-label">@(Together.LocallyPaused ? "Resume live session" : "Pause only for me")</span></button>
+    <button class="quiet local-pause-button" aria-label="@L[Together.LocallyPaused ? "Resume live session" : "Pause only for me"]" title="@L[Together.LocallyPaused ? "Resume live session" : "Pause only for me"]" aria-pressed="@Together.LocallyPaused.ToString().ToLowerInvariant()" @onclick="Together.ToggleLocalPauseAsync"><MusicIcon Name="@(Together.LocallyPaused ? "play" : "pause")" /><span class="toolbar-label">@L[Together.LocallyPaused ? "Resume live session" : "Pause only for me"]</span></button>
 }
 <dialog id="listen-together-dialog" class="popup-panel listening-dialog" aria-labelledby="listening-heading" @onclose="Closed">
     <div class="dialog-heading"><h2 id="listening-heading">@L["Listen Together"]</h2><button id="close-listening" class="quiet" aria-label="@L["Close Listen Together"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
     @if (Together.Room is { } room)
     {
-        <div class="listening-session"><MusicIcon Name="people" /><div><strong>@(room.IsHost ? "You're hosting" : "Listening with " + room.HostName)</strong><p>@room.Listeners @(room.Listeners == 1 ? "listener" : "listeners")</p></div></div>
-        <p class="setting-help">@(room.IsHost ? "People on this server can join your queue. You control playback and Auto DJ." : "The host controls songs, playback and Auto DJ. Your volume stays private.")</p>
+        <div class="listening-session"><MusicIcon Name="people" /><div><strong>@(room.IsHost ? L["You're hosting"] : L["Listening with {0}", room.HostName])</strong><p>@L[room.Listeners == 1 ? "{0} listener" : "{0} listeners", room.Listeners]</p></div></div>
+        <p class="setting-help">@L[room.IsHost ? "People on this server can join your queue. You control playback and Auto DJ." : "The host controls songs, playback and Auto DJ. Your volume stays private."]</p>
         @if (room.Queue is { Count: 0 }) { <Notice Level="empty" Message="@(room.IsHost ? "Choose a song or playlist to start listening." : "Waiting for the host to choose a song.")" /> }
         @if (room.IsHost)
         {
@@ -38,7 +38,7 @@
                 }
             </div>
         }
-        <button id="leave-listening" class="session-action session-leave" @onclick="Leave" aria-disabled="@(busy ? "true" : "false")">@(room.IsHost ? "End session" : "Leave session")</button>
+        <button id="leave-listening" class="session-action session-leave" @onclick="Leave" aria-disabled="@(busy ? "true" : "false")">@L[room.IsHost ? "End session" : "Leave session"]</button>
     }
     else
     {
@@ -47,7 +47,7 @@
             <h3>@L["Join a session"]</h3>
             @foreach (var available in Together.Rooms)
             {
-                <button class="listening-room" @key="available.Id" @onclick="() => available.HostUser == Session.User ? Start() : Join(available.Id)" aria-disabled="@(busy ? "true" : "false")"><MusicIcon Name="people" /><span><strong>@available.HostName</strong><small>@available.Title</small></span><span>@(available.HostUser == Session.User ? "Resume hosting" : "Join")</span></button>
+                <button class="listening-room" @key="available.Id" @onclick="() => available.HostUser == Session.User ? Start() : Join(available.Id)" aria-disabled="@(busy ? "true" : "false")"><MusicIcon Name="people" /><span><strong>@available.HostName</strong><small>@available.Title</small></span><span>@L[available.HostUser == Session.User ? "Resume hosting" : "Join"]</span></button>
             }
             @if (!Session.Connected || refreshFailed)
             { <ServiceStatus Detail="@L["Reconnect to load listening sessions."].Value" RetryLabel="@L["Retry listening sessions"].Value"

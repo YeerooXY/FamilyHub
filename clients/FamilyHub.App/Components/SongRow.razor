@@ -4,7 +4,7 @@
 
 <article data-recording-id="@Track.Id" class="library-record native-song-row song-row @(!FindRecording && !Track.Saved && !PlaylistColumns && !AlbumTrack ? "has-library-add" : "") @(PlaylistColumns ? "has-playlist-columns" : "") @(Current ? "is-current" : "")">
     @if (PlaylistColumns) { <span class="playlist-track-number">@Number</span> }
-    <button id="@primaryId" class="song-primary @(Current ? "is-current" : "") @(Current && Playing ? "is-playing" : "")" @onclick="Play" aria-label="@((FindRecording ? "Find recording for " : "Play ") + Track.Title)" aria-describedby="@MissingStatusId" aria-disabled="@(PlayDisabled ? "true" : null)">
+    <button id="@primaryId" class="song-primary @(Current ? "is-current" : "") @(Current && Playing ? "is-playing" : "")" @onclick="Play" aria-label="@L[FindRecording ? "Find recording for {0}" : "Play {0}", Track.Title]" aria-describedby="@MissingStatusId" aria-disabled="@(PlayDisabled ? "true" : null)">
         <span class="song-artwork"><TrackCover Track="Track" /><span class="artwork-play" aria-hidden="true"><MusicIcon Name="@(FindRecording ? "search" : "play")" /></span></span>
         <span class="song-text"><strong title="@Track.Title">@Track.DisplayTitle</strong><small>@Track.Channel</small>@if (MissingStatusId is { } statusId) { <small id="@statusId" class="album-track-status">@L["Missing from library"]</small> }</span>
     </button>
@@ -13,7 +13,7 @@
         <span class="playlist-track-album" title="@Album">@Album</span>
         <span class="playlist-track-added">
             <span class="playlist-track-date" title="@AddedExact">@AddedAgo</span>
-            <span class="playlist-track-author" title="@AddedBy?.Name"><span class="sr">@L["Added by"] </span><ProfileAvatar Profile="AddedBy" Size="24" ShowCrown="false" /><span>@(AddedBy?.Name ?? "Unknown")</span></span>
+            <span class="playlist-track-author" title="@AddedBy?.Name"><span class="sr">@L["Added by"] </span><ProfileAvatar Profile="AddedBy" Size="24" ShowCrown="false" /><span>@(AddedBy?.Name ?? L["Unknown"].Value)</span></span>
         </span>
         <span class="playlist-track-bpm">@Track.Bpm</span>
         <span class="playlist-track-key" title="@Track.KeyName">@Track.Key</span>
@@ -23,14 +23,14 @@
         var storage = StorageState;
         var retryDevice = PlaylistColumns && storage.Style == "is-device-error";
         var retryServer = PlaylistColumns && storage.Style == "is-failed" && RetryServerDownload.HasDelegate;
-        var statusHint = retryDevice ? $"{DownloadError} Retry the song download."
-            : retryServer ? "The server could not download this song. Retry the server download." : storage.Label;
+        var statusHint = retryDevice ? L[DownloadError ?? ""].Value + " " + L["Retry the song download."].Value
+            : L[retryServer ? "The server could not download this song. Retry the server download." : storage.Label].Value;
     }
     <span class="storage-state @storage.Style @(PlaylistColumns ? "playlist-storage" : "")"
-          role="@(retryDevice || retryServer ? null : "img")" aria-label="@(retryDevice || retryServer ? null : storage.Label)" title="@statusHint">
+          role="@(retryDevice || retryServer ? null : "img")" aria-label="@(retryDevice || retryServer ? null : L[storage.Label].Value)" title="@statusHint">
         @if (retryDevice || retryServer)
         {
-            <button class="quiet storage-retry" aria-label="@(retryDevice ? $"Retry device download for {Track.Title}" : $"Retry server download for {Track.Title}")"
+            <button class="quiet storage-retry" aria-label="@L[retryDevice ? "Retry device download for {0}" : "Retry server download for {0}", Track.Title]"
                     aria-disabled="@((retryDevice ? DownloadUnavailable : ServerRetryUnavailable) ? "true" : "false")"
                     @onclick="() => RetryDownload(retryDevice)">
                 <MusicIcon Name="@storage.Icon" />
@@ -56,14 +56,14 @@
     }
     @if (!FindRecording && !Track.Saved && !PlaylistColumns && !AlbumTrack)
     {
-        <button class="row-action row-reveal" aria-disabled="@SaveDisabled" @onclick="SaveToLibrary" aria-label="@($"{SaveLabel}: {Track.Title}")" title="@SaveLabel"><MusicIcon Name="@(saveState == "Saved" ? "cloud-check" : "cloud-empty")" /><span class="sr" role="status">@saveState</span></button>
+        <button class="row-action row-reveal" aria-disabled="@SaveDisabled" @onclick="SaveToLibrary" aria-label="@($"{L[SaveLabel].Value}: {Track.Title}")" title="@L[SaveLabel]"><MusicIcon Name="@(saveState == "Saved" ? "cloud-check" : "cloud-empty")" /><span class="sr" role="status">@(saveState.Length > 0 ? L[saveState].Value : "")</span></button>
     }
     <button id="@moreId" class="row-action row-reveal row-more" @onclick="OpenMenu" aria-label="More options for @Track.Title" title="@L["More options"].Value" aria-haspopup="dialog"><MusicIcon Name="more" /></button>
     <dialog id="@menuId" class="popup-panel popup-menu song-menu" aria-labelledby="@(menuId + "-heading")">
         <div class="dialog-heading"><h2 id="@(menuId + "-heading")">@Track.Title</h2><button id="@(menuId + "-close")" class="quiet" aria-label="@L["Close song options"].Value" @onclick="CloseMenu"><MusicIcon Name="close" /></button></div>
         @if (AddToPlaylist.HasDelegate && !FindRecording) { <button id="@(menuId + "-playlist")" @onclick="MenuPlaylist"><MusicIcon Name="plus-circle" />@L["Add to playlist"]</button> }
         @if (!FindRecording) { <button @onclick="MenuQueue"><MusicIcon Name="queue" />@L["Add to queue"]</button> }
-        @if (!FindRecording && !Track.Saved && !AlbumTrack) { <button aria-disabled="@SaveDisabled" @onclick="SaveToLibrary"><MusicIcon Name="plus-circle" />@SaveLabel</button> }
+        @if (!FindRecording && !Track.Saved && !AlbumTrack) { <button aria-disabled="@SaveDisabled" @onclick="SaveToLibrary"><MusicIcon Name="plus-circle" />@L[SaveLabel]</button> }
         @if (!FindRecording || MoveEarlier.HasDelegate || MoveLater.HasDelegate)
         {
             <SongMenuActions @key="Track.Id" @ref="menuActions" Track="Track" FindRecording="FindRecording" Keep="Keep" SaveState="@saveState"
@@ -75,7 +75,7 @@
         {
             <button id="@(menuId + "-report")" aria-haspopup="dialog" @onclick='() => Report.InvokeAsync((Track, menuId + "-report"))'><MusicIcon Name="alert" /><span>@L["Report problem"]</span></button>
         }
-        @if (Remove.HasDelegate) { <button class="song-menu-remove" @onclick="MenuRemove"><MusicIcon Name="trash" />@RemoveLabel</button> }
+        @if (Remove.HasDelegate) { <button class="song-menu-remove" @onclick="MenuRemove"><MusicIcon Name="trash" />@L[RemoveLabel]</button> }
     </dialog>
     </div>
 </article>
@@ -89,7 +89,7 @@
     [Parameter] public string Album { get; set; } = "";
     [Parameter] public string? AddedAt { get; set; }
     [Parameter] public ListenerProfile? AddedBy { get; set; }
-    private string AddedAgo => RelativeDate.Describe(AddedAt, DateTimeOffset.Now);
+    private string AddedAgo => RelativeDate.Describe(AddedAt, DateTimeOffset.Now, (key, count) => L[key, count].Value);
     private string? AddedExact => RelativeDate.Exact(AddedAt);
     [Parameter, EditorRequired] public MusicTrack Track { get; set; } = null!;
     [Parameter] public EventCallback Play { get; set; }

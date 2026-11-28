@@ -3,10 +3,10 @@
 @if (Track.Bpm is > 0 || !string.IsNullOrWhiteSpace(Track.Key))
 {
     <p>
-        @if (Track.Bpm is > 0) { <span>@Track.Bpm BPM@(string.IsNullOrWhiteSpace(Track.Key) ? "" : ",")</span> }
+        @if (Track.Bpm is > 0) { <span>@L["{0} BPM", Track.Bpm]@(string.IsNullOrWhiteSpace(Track.Key) ? "" : ",")</span> }
         @if (!string.IsNullOrWhiteSpace(Track.Key))
         {
-            <span>Key @(string.IsNullOrWhiteSpace(Track.KeyName) ? Track.Key : $"{Track.KeyName} ({Track.Key})")</span>
+            <span>@L["Key {0}", string.IsNullOrWhiteSpace(Track.KeyName) ? Track.Key : $"{Track.KeyName} ({Track.Key})"]</span>
         }
     </p>
 }
@@ -14,14 +14,14 @@
 {
     <button @onclick="Download" aria-disabled="@(DownloadUnavailable ? "true" : "false")">
         <MusicIcon Name="@(Kept ? "check" : Downloading ? "clock" : Failure is not null ? "refresh" : "download")" />
-        <span>@(Kept ? "Downloaded" : Downloading ? "Downloading song to this device" : Failure is not null ? "Retry song download" : "Download song to this device")</span>
+        <span>@L[Kept ? "Downloaded" : Downloading ? "Downloading song to this device" : Failure is not null ? "Retry song download" : "Download song to this device"]</span>
     </button>
     @if (Failure is { } failure) { <Notice Level="error" Message="@failure" /> }
 }
 @if (!FindRecording)
 {
     <button aria-disabled="@(followBusy || !Session.Connected ? "true" : "false")" @onclick="FollowArtist">
-        <MusicIcon Name="@(followed ? "check-circle-outline" : "plus-circle")" /><span>@(followed ? "Unfollow " : "Follow ")@Track.Channel</span>
+        <MusicIcon Name="@(followed ? "check-circle-outline" : "plus-circle")" /><span>@L[followed ? "Unfollow {0}" : "Follow {0}", Track.Channel]</span>
     </button>
     @if (followError is not null) { <Notice Level="error" Message="@followError" /> }
 }

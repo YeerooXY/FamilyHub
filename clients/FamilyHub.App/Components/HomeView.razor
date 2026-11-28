@@ -29,7 +29,7 @@
         }
         @if (Session.Connected)
         {
-            <div role="status" class="sr">@(loadingRadio ? "Loading radio shortcuts…" : null)</div>
+            <div role="status" class="sr">@(loadingRadio ? L["Loading radio shortcuts…"].Value : null)</div>
             <Notice Id="home-radio-status" Level="error" Message="@(radioFailed ? "Radio shortcuts could not load." : null)"
                     ActionLabel="@L["Retry radio shortcuts"].Value" Action="LoadRadio" Busy="loadingRadio" FocusTarget="#home-radio-title" />
         }
@@ -60,7 +60,7 @@
             <ShelfArrows Target="home-playlists-shelf" Label="@L["your playlists"].Value"><div class="home-shelf" id="home-playlists-shelf">
                 @foreach (var playlist in Session.Playlists.Take(10))
                 {
-                    <button class="home-card" @key="playlist.OwnerId + ':' + playlist.Id" @onclick="() => OpenPlaylist.InvokeAsync(playlist)"><PlaylistCover Playlist="playlist" /><strong>@playlist.Name</strong><PlaylistAttribution Playlist="playlist" /><span>@playlist.Tracks.Count @(playlist.Tracks.Count == 1 ? "song" : "songs")</span></button>
+                    <button class="home-card" @key="playlist.OwnerId + ':' + playlist.Id" @onclick="() => OpenPlaylist.InvokeAsync(playlist)"><PlaylistCover Playlist="playlist" /><strong>@playlist.Name</strong><PlaylistAttribution Playlist="playlist" /><span>@L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count]</span></button>
                 }
             </div></ShelfArrows>
         </section>
@@ -78,7 +78,7 @@
                     <div class="home-card-holder" @key="album.Key">
                         <button id="@opener" class="home-card" @onclick="() => OpenAlbum.InvokeAsync((album.Name, album.Artist, album.Tracks, opener))" aria-label="Open @album.Name by @album.Artist"><TrackCover Track="album.Tracks[0]" /><strong>@album.Name</strong><span>@album.Artist</span></button>
                         <button class="home-card-save @(saved ? "is-saved" : "")" @onclick="() => SaveAlbum(album)" aria-disabled="@(saved || busy || saving is not null || !Session.Connected ? "true" : "false")"
-                                aria-busy="@(busy ? "true" : "false")" aria-label="@(saved ? $"Library songs from {album.Name} saved as a playlist" : $"Save library songs from {album.Name} as a playlist")" title="@(saved ? "Library songs saved as a playlist" : "Save library songs as a playlist")"><MusicIcon Name="@(saved ? "check" : "plus")" /></button>
+                                aria-busy="@(busy ? "true" : "false")" aria-label="@L[saved ? "Library songs from {0} saved as a playlist" : "Save library songs from {0} as a playlist", album.Name]" title="@L[saved ? "Library songs saved as a playlist" : "Save library songs as a playlist"]"><MusicIcon Name="@(saved ? "check" : "plus")" /></button>
                     </div>
                 }
             </div></ShelfArrows>

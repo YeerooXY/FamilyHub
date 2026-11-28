@@ -104,7 +104,7 @@ else if (loadFailed)
     // Per-song timing nudge, kept on this device: LRCLIB times follow the studio release,
     // and an upload can start slightly differently. Positive shows lines earlier.
     private double shift;
-    private string ShiftLabel => shift == 0 ? "Original timing" : Math.Abs(shift).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + (shift > 0 ? " s earlier" : " s later");
+    private string ShiftLabel => shift == 0 ? L["Original timing"].Value : L[shift > 0 ? "{0} s earlier" : "{0} s later", Math.Abs(shift).ToString("0.0", Language.Culture)].Value;
     private static string ShiftKey(string id) => "lyrics-shift:" + id;
     private void Nudge(double seconds)
     {

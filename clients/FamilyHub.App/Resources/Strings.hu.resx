@@ -1572,4 +1572,679 @@
   <data name="“{0}” will be deleted for good. Links to it stop working." xml:space="preserve"><value>A(z) „{0}” végleg törlődik. A hozzá tartozó linkek érvénytelenné válnak.</value></data>
   <data name="S{0} E{1}" xml:space="preserve"><value>{0}. évad {1}. rész</value></data>
   <data name="from {0}" xml:space="preserve"><value>innen: {0}</value></data>
+  <data name="Choose a playlist" xml:space="preserve"><value>Válassz lejátszási listát</value></data>
+  <data name="No editable playlists" xml:space="preserve"><value>Nincs szerkeszthető lejátszási lista</value></data>
+  <data name="Reconnect" xml:space="preserve"><value>Újracsatlakozás</value></data>
+  <data name="Queuing..." xml:space="preserve"><value>Sorba állítás...</value></data>
+  <data name="Uploading..." xml:space="preserve"><value>Feltöltés...</value></data>
+  <data name="Add to library" xml:space="preserve"><value>Hozzáadás a könyvtárhoz</value></data>
+  <data name="Paste up to 200 YouTube video links at a time." xml:space="preserve"><value>Egyszerre legfeljebb 200 YouTube-videólinket illessz be.</value></data>
+  <data name="The songs could not be queued. Try again." xml:space="preserve"><value>A dalokat nem sikerült sorba állítani. Próbáld újra.</value></data>
+  <data name="Could not queue the songs." xml:space="preserve"><value>A dalokat nem sikerült sorba állítani.</value></data>
+  <data name="Update" xml:space="preserve"><value>Frissítés</value></data>
+  <data name="Version {0} is available." xml:space="preserve"><value>Elérhető a(z) {0} verzió.</value></data>
+  <data name="Tap Update. The Shortcut handles the VPN and SideStore." xml:space="preserve"><value>Koppints a Frissítés gombra. A Parancs intézi a VPN-t és a SideStore-t.</value></data>
+  <data name="In SideStore, tap Update next to FamilyHub." xml:space="preserve"><value>A SideStore-ban koppints a FamilyHub melletti Frissítés gombra.</value></data>
+  <data name="Playback stops when the app restarts." xml:space="preserve"><value>Az alkalmazás újraindulásakor a lejátszás leáll.</value></data>
+  <data name="Confirm the update in the Android installer." xml:space="preserve"><value>Hagyd jóvá a frissítést az Android telepítőjében.</value></data>
+  <data name="Update available" xml:space="preserve"><value>Frissítés érhető el</value></data>
+  <data name="Update FamilyHub" xml:space="preserve"><value>FamilyHub frissítése</value></data>
+  <data name="Open SideStore" xml:space="preserve"><value>SideStore megnyitása</value></data>
+  <data name="Downloading..." xml:space="preserve"><value>Letöltés...</value></data>
+  <data name="Download and restart" xml:space="preserve"><value>Letöltés és újraindítás</value></data>
+  <data name="Download update" xml:space="preserve"><value>Frissítés letöltése</value></data>
+  <data name="Downloading the update." xml:space="preserve"><value>A frissítés letöltése folyamatban.</value></data>
+  <data name="Downloading update..." xml:space="preserve"><value>Frissítés letöltése...</value></data>
+  <data name="Restarting FamilyHub." xml:space="preserve"><value>A FamilyHub újraindul.</value></data>
+  <data name="Download finished." xml:space="preserve"><value>A letöltés befejeződött.</value></data>
+  <data name="The update could not be downloaded." xml:space="preserve"><value>A frissítést nem sikerült letölteni.</value></data>
+  <data name="The update request timed out." xml:space="preserve"><value>A frissítési kérés túllépte az időkorlátot.</value></data>
+  <data name="The update connection was lost." xml:space="preserve"><value>Megszakadt a kapcsolat a frissítés közben.</value></data>
+  <data name="The update could not finish. Try again." xml:space="preserve"><value>A frissítés nem fejeződött be. Próbáld újra.</value></data>
+  <data name="Several Deezer artists match this name." xml:space="preserve"><value>Több Deezer-előadó is egyezik ezzel a névvel.</value></data>
+  <data name="Awaiting a Deezer match." xml:space="preserve"><value>Deezer-egyezésre vár.</value></data>
+  <data name="Loading artist mappings…" xml:space="preserve"><value>Előadó-párosítások betöltése…</value></data>
+  <data name="Save mapping" xml:space="preserve"><value>Párosítás mentése</value></data>
+  <data name="Switch to an administrator profile to view artist mappings." xml:space="preserve"><value>Az előadó-párosítások megtekintéséhez válts rendszergazdai profilra.</value></data>
+  <data name="Verified" xml:space="preserve"><value>Ellenőrzött</value></data>
+  <data name="Quarantined" xml:space="preserve"><value>Karanténban</value></data>
+  <data name="Uncertain" xml:space="preserve"><value>Bizonytalan</value></data>
+  <data name="Enter the artist’s name." xml:space="preserve"><value>Add meg az előadó nevét.</value></data>
+  <data name="Enter a positive Deezer artist ID." xml:space="preserve"><value>Adj meg egy pozitív Deezer-előadóazonosítót.</value></data>
+  <data name="Mapping saved for {0}." xml:space="preserve"><value>Párosítás mentve: {0}.</value></data>
+  <data name="This mapping changed. Refresh the list, then reopen the mapping." xml:space="preserve"><value>Ez a párosítás megváltozott. Frissítsd a listát, majd nyisd meg újra a párosítást.</value></data>
+  <data name="Check the artist name and Deezer artist ID, then try again." xml:space="preserve"><value>Ellenőrizd az előadó nevét és a Deezer-azonosítót, majd próbáld újra.</value></data>
+  <data name="The mapping could not be saved. Check your connection and try again." xml:space="preserve"><value>A párosítást nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Playing on {0}" xml:space="preserve"><value>Lejátszás itt: {0}</value></data>
+  <data name="Connect to a device" xml:space="preserve"><value>Csatlakozás eszközhöz</value></data>
+  <data name="This phone" xml:space="preserve"><value>Ez a telefon</value></data>
+  <data name="This computer" xml:space="preserve"><value>Ez a számítógép</value></data>
+  <data name="This device's speakers could not be listed. Close Connect and open it again." xml:space="preserve"><value>Az eszköz hangszóróit nem sikerült listázni. Zárd be a Csatlakozást, és nyisd meg újra.</value></data>
+  <data name="That speaker could not be selected. Check that it is switched on, then try again." xml:space="preserve"><value>Ezt a hangszórót nem sikerült kiválasztani. Ellenőrizd, hogy be van-e kapcsolva, majd próbáld újra.</value></data>
+  <data name="The audio output menu could not be opened. Use the system volume panel instead." xml:space="preserve"><value>A hangkimenet menüje nem nyílt meg. Használd a rendszer hangerőpaneljét.</value></data>
+  <data name="Bluetooth settings could not be opened. Open them from the system settings." xml:space="preserve"><value>A Bluetooth-beállítások nem nyíltak meg. Nyisd meg őket a rendszerbeállításokból.</value></data>
+  <data name="Online" xml:space="preserve"><value>Online</value></data>
+  <data name="Needs your choice" xml:space="preserve"><value>Döntésedre vár</value></data>
+  <data name="Back to queued &amp; retrying" xml:space="preserve"><value>Vissza a sorban álló és újrapróbált elemekhez</value></data>
+  <data name="Open playlist" xml:space="preserve"><value>Lejátszási lista megnyitása</value></data>
+  <data name="The server could not decode part of the audio." xml:space="preserve"><value>A szerver a hang egy részét nem tudta dekódolni.</value></data>
+  <data name="The scan found missing high frequencies." xml:space="preserve"><value>Az elemzés hiányzó magas frekvenciákat talált.</value></data>
+  <data name="Unofficial upload." xml:space="preserve"><value>Nem hivatalos feltöltés.</value></data>
+  <data name="Replacing recording…" xml:space="preserve"><value>Felvétel cseréje…</value></data>
+  <data name="Trim requested" xml:space="preserve"><value>Vágás kérve</value></data>
+  <data name="Check around {0}." xml:space="preserve"><value>Nézd meg {0} környékén.</value></data>
+  <data name="Reported for poor audio or a live performance." xml:space="preserve"><value>Gyenge hangminőség vagy élő felvétel miatt jelentve.</value></data>
+  <data name="Reported as the wrong recording." xml:space="preserve"><value>Rossz felvételként jelentve.</value></data>
+  <data name="Queuing replacement." xml:space="preserve"><value>Csere sorba állítása.</value></data>
+  <data name="Missing from playlists" xml:space="preserve"><value>Hiányzik a lejátszási listákból</value></data>
+  <data name="No missing playlist recordings." xml:space="preserve"><value>Nincs hiányzó lejátszásilista-felvétel.</value></data>
+  <data name="Damaged audio" xml:space="preserve"><value>Sérült hang</value></data>
+  <data name="No damaged audio to review." xml:space="preserve"><value>Nincs ellenőrizendő sérült hang.</value></data>
+  <data name="Unofficial uploads" xml:space="preserve"><value>Nem hivatalos feltöltések</value></data>
+  <data name="No unofficial uploads with an official alternative." xml:space="preserve"><value>Nincs olyan nem hivatalos feltöltés, amelynek van hivatalos változata.</value></data>
+  <data name="Song details" xml:space="preserve"><value>Dal adatai</value></data>
+  <data name="No song details to review." xml:space="preserve"><value>Nincs ellenőrizendő dal adat.</value></data>
+  <data name="Trimming" xml:space="preserve"><value>Vágás</value></data>
+  <data name="No trimming requests." xml:space="preserve"><value>Nincs vágási kérés.</value></data>
+  <data name="Song reports" xml:space="preserve"><value>Dalbejelentések</value></data>
+  <data name="No open song reports." xml:space="preserve"><value>Nincs nyitott dalbejelentés.</value></data>
+  <data name="Fixed recordings and details" xml:space="preserve"><value>Javított felvételek és adatok</value></data>
+  <data name="No recent fixes." xml:space="preserve"><value>Nincs friss javítás.</value></data>
+  <data name="Could not load song review." xml:space="preserve"><value>A dalellenőrzés nem töltődött be.</value></data>
+  <data name="Recording replaced." xml:space="preserve"><value>Felvétel lecserélve.</value></data>
+  <data name="Recording choice needed" xml:space="preserve"><value>Felvételt kell választani</value></data>
+  <data name="Matched and waiting to download" xml:space="preserve"><value>Párosítva, letöltésre vár</value></data>
+  <data name="Download queued" xml:space="preserve"><value>Letöltés sorba állítva</value></data>
+  <data name="Preparing recording" xml:space="preserve"><value>Felvétel előkészítése</value></data>
+  <data name="Preparing audio" xml:space="preserve"><value>Hang előkészítése</value></data>
+  <data name="Recording preparation failed" xml:space="preserve"><value>A felvétel előkészítése nem sikerült</value></data>
+  <data name="Waiting for a match" xml:space="preserve"><value>Párosításra vár</value></data>
+  <data name="Could not play this recording. Try listening again." xml:space="preserve"><value>Ezt a felvételt nem sikerült lejátszani. Próbáld meghallgatni újra.</value></data>
+  <data name="Recording kept." xml:space="preserve"><value>Felvétel megtartva.</value></data>
+  <data name="Trimming request resolved." xml:space="preserve"><value>Vágási kérés lezárva.</value></data>
+  <data name="Song report resolved." xml:space="preserve"><value>Dalbejelentés lezárva.</value></data>
+  <data name="Automatic details removed." xml:space="preserve"><value>Automatikus adatok eltávolítva.</value></data>
+  <data name="Original recording restored." xml:space="preserve"><value>Eredeti felvétel visszaállítva.</value></data>
+  <data name="Could not update song review. Refresh and try again." xml:space="preserve"><value>A dalellenőrzés nem frissült. Frissíts, és próbáld újra.</value></data>
+  <data name="Enter a YouTube recording link." xml:space="preserve"><value>Adj meg egy YouTube-felvételre mutató linket.</value></data>
+  <data name="Replacement queued." xml:space="preserve"><value>Csere sorba állítva.</value></data>
+  <data name="Could not queue the replacement. Try again." xml:space="preserve"><value>A cserét nem sikerült sorba állítani. Próbáld újra.</value></data>
+  <data name="Enter or change a song detail before saving." xml:space="preserve"><value>Mentés előtt adj meg vagy módosíts egy dal adatot.</value></data>
+  <data name="Song details saved." xml:space="preserve"><value>Dal adatai mentve.</value></data>
+  <data name="These details changed. Close the editor, refresh song review, and open the song again." xml:space="preserve"><value>Ezek az adatok megváltoztak. Zárd be a szerkesztőt, frissítsd a dalellenőrzést, és nyisd meg újra a dalt.</value></data>
+  <data name="Could not save song details. Try again." xml:space="preserve"><value>A dal adatait nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="Reset" xml:space="preserve"><value>Visszaállítás</value></data>
+  <data name="This site isn't supported. Use a Spotify, YouTube, SoundCloud or Deezer playlist or album link." xml:space="preserve"><value>Ez az oldal nem támogatott. Használj Spotify-, YouTube-, SoundCloud- vagy Deezer-lejátszásilista- vagy albumlinket.</value></data>
+  <data name="Finding the name on {0}..." xml:space="preserve"><value>Név keresése itt: {0}…</value></data>
+  <data name="Name from {0}" xml:space="preserve"><value>Név innen: {0}</value></data>
+  <data name="My playlist" xml:space="preserve"><value>Saját lejátszási lista</value></data>
+  <data name="Copy one playlist link, then paste it here." xml:space="preserve"><value>Másolj ki egy lejátszásilista-linket, majd illeszd be ide.</value></data>
+  <data name="Working..." xml:space="preserve"><value>Folyamatban...</value></data>
+  <data name="Import playlist" xml:space="preserve"><value>Lejátszási lista importálása</value></data>
+  <data name="Done" xml:space="preserve"><value>Kész</value></data>
+  <data name="Create empty playlist" xml:space="preserve"><value>Üres lejátszási lista létrehozása</value></data>
+  <data name="Playlist created." xml:space="preserve"><value>Lejátszási lista létrehozva.</value></data>
+  <data name="Playlist import started." xml:space="preserve"><value>A lejátszási lista importálása elindult.</value></data>
+  <data name="Playing on" xml:space="preserve"><value>Lejátszás itt:</value></data>
+  <data name="Paused on" xml:space="preserve"><value>Szüneteltetve itt:</value></data>
+  <data name="Play {0}" xml:space="preserve"><value>{0} lejátszása</value></data>
+  <data name="Dismiss {0}" xml:space="preserve"><value>{0} elvetése</value></data>
+  <data name="The release could not be dismissed. Try again." xml:space="preserve"><value>A kiadást nem sikerült elvetni. Próbáld újra.</value></data>
+  <data name="Finding recordings..." xml:space="preserve"><value>Felvételek keresése...</value></data>
+  <data name="No recordings found for this release." xml:space="preserve"><value>Ehhez a kiadáshoz nincs felvétel.</value></data>
+  <data name="Recordings could not be loaded. Try again later." xml:space="preserve"><value>A felvételek nem töltődtek be. Próbáld újra később.</value></data>
+  <data name="Attach" xml:space="preserve"><value>Csatolás</value></data>
+  <data name="Review report" xml:space="preserve"><value>Jelentés áttekintése</value></data>
+  <data name="Send feedback" xml:space="preserve"><value>Visszajelzés küldése</value></data>
+  <data name="Developer inbox" xml:space="preserve"><value>Fejlesztői beérkezett üzenetek</value></data>
+  <data name="No reports with this status." xml:space="preserve"><value>Nincs ilyen állapotú jelentés.</value></data>
+  <data name="No feedback yet." xml:space="preserve"><value>Még nincs visszajelzés.</value></data>
+  <data name="Reopen" xml:space="preserve"><value>Újranyitás</value></data>
+  <data name="Close report" xml:space="preserve"><value>Jelentés lezárása</value></data>
+  <data name="Review feedback" xml:space="preserve"><value>Visszajelzés áttekintése</value></data>
+  <data name="Attach up to four screenshots." xml:space="preserve"><value>Legfeljebb négy képernyőképet csatolhatsz.</value></data>
+  <data name="Choose PNG, JPEG, or WebP screenshots." xml:space="preserve"><value>PNG, JPEG vagy WebP képernyőképet válassz.</value></data>
+  <data name="Each screenshot can be up to 3 MB." xml:space="preserve"><value>Egy képernyőkép legfeljebb 3 MB lehet.</value></data>
+  <data name="Could not open this screenshot. Try again." xml:space="preserve"><value>Ez a képernyőkép nem nyílt meg. Próbáld újra.</value></data>
+  <data name="Feedback sent." xml:space="preserve"><value>Visszajelzés elküldve.</value></data>
+  <data name="Could not send feedback. Your draft is ready to retry." xml:space="preserve"><value>A visszajelzés nem ment el. A piszkozat megmaradt, újrapróbálhatod.</value></data>
+  <data name="Could not load feedback. Try Refresh." xml:space="preserve"><value>A visszajelzések nem töltődtek be. Nyomd meg a Frissítés gombot.</value></data>
+  <data name="Could not open this report. Try again." xml:space="preserve"><value>Ez a jelentés nem nyílt meg. Próbáld újra.</value></data>
+  <data name="Reply sent." xml:space="preserve"><value>Válasz elküldve.</value></data>
+  <data name="Could not send or refresh the reply. Check the thread and try again." xml:space="preserve"><value>A válasz nem ment el vagy nem frissült. Nézd meg a beszélgetést, és próbáld újra.</value></data>
+  <data name="Could not update the report. Try again." xml:space="preserve"><value>A jelentés nem frissült. Próbáld újra.</value></data>
+  <data name="Could not open GitHub. Try again." xml:space="preserve"><value>A GitHub nem nyílt meg. Próbáld újra.</value></data>
+  <data name="Feature request" xml:space="preserve"><value>Funkciókérés</value></data>
+  <data name="Problem report" xml:space="preserve"><value>Hibajelentés</value></data>
+  <data name="Waiting for reply" xml:space="preserve"><value>Válaszra vár</value></data>
+  <data name="Loading files…" xml:space="preserve"><value>Fájlok betöltése…</value></data>
+  <data name="All genres" xml:space="preserve"><value>Minden műfaj</value></data>
+  <data name="Open {0} by {1}" xml:space="preserve"><value>{1}: {0} megnyitása</value></data>
+  <data name="Saving {0}" xml:space="preserve"><value>{0} mentése</value></data>
+  <data name="Saved {0} as a playlist." xml:space="preserve"><value>{0} mentve lejátszási listaként.</value></data>
+  <data name="The album could not finish saving. Try again." xml:space="preserve"><value>Az album mentése nem fejeződött be. Próbáld újra.</value></data>
+  <data name="Working" xml:space="preserve"><value>Folyamatban</value></data>
+  <data name="Saved" xml:space="preserve"><value>Mentve</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Megszakítva</value></data>
+  <data name="You're hosting a session." xml:space="preserve"><value>Te vezeted a közös hallgatást.</value></data>
+  <data name="You're already in a session." xml:space="preserve"><value>Már részt veszel egy közös hallgatásban.</value></data>
+  <data name="Poke sent" xml:space="preserve"><value>Bökés elküldve</value></data>
+  <data name="Poke to start a session" xml:space="preserve"><value>Bökd meg, hogy közös hallgatást indítsatok</value></data>
+  <data name="Invitation sent" xml:space="preserve"><value>Meghívó elküldve</value></data>
+  <data name="Invite to listen with me" xml:space="preserve"><value>Meghívás közös hallgatásra</value></data>
+  <data name="Resume hosting" xml:space="preserve"><value>Vezetés folytatása</value></data>
+  <data name="Listen in" xml:space="preserve"><value>Becsatlakozás</value></data>
+  <data name="Join session" xml:space="preserve"><value>Csatlakozás a közös hallgatáshoz</value></data>
+  <data name="Start session" xml:space="preserve"><value>Közös hallgatás indítása</value></data>
+  <data name="You're hosting" xml:space="preserve"><value>Te vezeted</value></data>
+  <data name="Listening with {0}" xml:space="preserve"><value>Közös hallgatás vele: {0}</value></data>
+  <data name="The host controls songs, playback and Auto DJ. Your volume stays private." xml:space="preserve"><value>A dalokat, a lejátszást és az Auto DJ-t a házigazda irányítja. A hangerőd csak a tiéd.</value></data>
+  <data name="Choose someone to invite" xml:space="preserve"><value>Válaszd ki, kit hívsz meg</value></data>
+  <data name="Invite {0}" xml:space="preserve"><value>{0} meghívása</value></data>
+  <data name="End session" xml:space="preserve"><value>Közös hallgatás befejezése</value></data>
+  <data name="Leave session" xml:space="preserve"><value>Kilépés a közös hallgatásból</value></data>
+  <data name="Join" xml:space="preserve"><value>Csatlakozás</value></data>
+  <data name="Invitation sent to {0}." xml:space="preserve"><value>Meghívó elküldve neki: {0}.</value></data>
+  <data name="The listening session could not update. Try again." xml:space="preserve"><value>A közös hallgatás nem frissült. Próbáld újra.</value></data>
+  <data name="Original timing" xml:space="preserve"><value>Eredeti időzítés</value></data>
+  <data name="Checking movie server…" xml:space="preserve"><value>A filmszerver ellenőrzése…</value></data>
+  <data name="Jellyfin online" xml:space="preserve"><value>A Jellyfin elérhető</value></data>
+  <data name="Sign in again to search the web." xml:space="preserve"><value>A webes kereséshez jelentkezz be újra.</value></data>
+  <data name="Wait a minute before searching the web again." xml:space="preserve"><value>Várj egy percet az újabb webes kereséssel.</value></data>
+  <data name="The web search did not finish. Try again." xml:space="preserve"><value>A webes keresés nem fejeződött be. Próbáld újra.</value></data>
+  <data name="Listening to {0}" xml:space="preserve"><value>Ezt hallgatja: {0}</value></data>
+  <data name="Listening to music" xml:space="preserve"><value>Zenét hallgat</value></data>
+  <data name="Watching {0}" xml:space="preserve"><value>Ezt nézi: {0}</value></data>
+  <data name="Watching a film" xml:space="preserve"><value>Filmet néz</value></data>
+  <data name="Playing Wordle" xml:space="preserve"><value>Wordle-t játszik</value></data>
+  <data name="Today's puzzle" xml:space="preserve"><value>A mai feladvány</value></data>
+  <data name="Could not load who is online." xml:space="preserve"><value>Nem sikerült betölteni, ki van online.</value></data>
+  <data name="Try again." xml:space="preserve"><value>Próbáld újra.</value></data>
+  <data name="Loading full album…" xml:space="preserve"><value>A teljes album betöltése…</value></data>
+  <data name="Play library songs" xml:space="preserve"><value>Könyvtárban lévő dalok lejátszása</value></data>
+  <data name="Play album" xml:space="preserve"><value>Album lejátszása</value></data>
+  <data name="Pinned" xml:space="preserve"><value>Kitűzve</value></data>
+  <data name="More playlists" xml:space="preserve"><value>További lejátszási listák</value></data>
+  <data name="Playlist order" xml:space="preserve"><value>Lejátszási lista sorrendje</value></data>
+  <data name="Position" xml:space="preserve"><value>Sorszám</value></data>
+  <data name="Duration" xml:space="preserve"><value>Hossz</value></data>
+  <data name="Could not clear listening history. Try again." xml:space="preserve"><value>A zenehallgatási előzményeket nem sikerült törölni. Próbáld újra.</value></data>
+  <data name="Custom order" xml:space="preserve"><value>Egyéni sorrend</value></data>
+  <data name="Playlist unpinned." xml:space="preserve"><value>Lejátszási lista levéve.</value></data>
+  <data name="Playlist pinned." xml:space="preserve"><value>Lejátszási lista kitűzve.</value></data>
+  <data name="Reconnect to load your library." xml:space="preserve"><value>A könyvtár betöltéséhez csatlakozz újra.</value></data>
+  <data name="Reconnect to update your playlists." xml:space="preserve"><value>A lejátszási listák frissítéséhez csatlakozz újra.</value></data>
+  <data name="Reconnect to update Home and use radio." xml:space="preserve"><value>A Kezdőlap frissítéséhez és a rádióhoz csatlakozz újra.</value></data>
+  <data name="Could not open release history." xml:space="preserve"><value>A kiadási előzmények nem nyíltak meg.</value></data>
+  <data name="Could not refresh. Last seen: {0}" xml:space="preserve"><value>Nem sikerült frissíteni. Utoljára látott verzió: {0}</value></data>
+  <data name="The host controls the queue. Leave Listen Together to choose your own music." xml:space="preserve"><value>A lejátszási sort a házigazda irányítja. Saját zenéhez lépj ki a közös hallgatásból.</value></data>
+  <data name="This playlist is unavailable. Refresh the review and try again." xml:space="preserve"><value>Ez a lejátszási lista nem érhető el. Frissítsd az áttekintést, és próbáld újra.</value></data>
+  <data name="Open Settings on your phone and select Apps, then FamilyHub." xml:space="preserve"><value>Nyisd meg a telefon Beállításait, válaszd az Alkalmazásokat, majd a FamilyHubot.</value></data>
+  <data name="Playback could not start. Try again." xml:space="preserve"><value>A lejátszás nem indult el. Próbáld újra.</value></data>
+  <data name="Searching" xml:space="preserve"><value>Keresés</value></data>
+  <data name="Search could not finish." xml:space="preserve"><value>A keresés nem fejeződött be.</value></data>
+  <data name="More songs could not load. Try again." xml:space="preserve"><value>Több dal nem töltődött be. Próbáld újra.</value></data>
+  <data name="Radio could not find more songs. Try another artist." xml:space="preserve"><value>A rádió nem talált több dalt. Próbálj másik előadót.</value></data>
+  <data name="Radio could not find songs. Your queue is unchanged. Retry from the radio playlist or choose another artist." xml:space="preserve"><value>A rádió nem talált dalokat. A lejátszási sorod nem változott. Próbáld újra a rádió lejátszási listájából, vagy válassz másik előadót.</value></data>
+  <data name="Radio preparation paused. Resume in the playlist." xml:space="preserve"><value>A rádió előkészítése szünetel. Folytasd a lejátszási listában.</value></data>
+  <data name="Finding radio songs..." xml:space="preserve"><value>Dalok keresése a rádióhoz...</value></data>
+  <data name="Radio has no more songs ready. Retry from the radio playlist or choose another artist." xml:space="preserve"><value>A rádiónak nincs több kész dala. Próbáld újra a rádió lejátszási listájából, vagy válassz másik előadót.</value></data>
+  <data name="Radio has no songs ready. Your queue is unchanged. Retry from the radio playlist or choose another artist." xml:space="preserve"><value>A rádiónak nincs kész dala. A lejátszási sorod nem változott. Próbáld újra a rádió lejátszási listájából, vagy válassz másik előadót.</value></data>
+  <data name="Radio preparation was interrupted. Open the playlist to check its progress." xml:space="preserve"><value>A rádió előkészítése megszakadt. Az állapotát a lejátszási listában nézheted meg.</value></data>
+  <data name="Similar songs added to the queue." xml:space="preserve"><value>Hasonló dalok a lejátszási sorhoz adva.</value></data>
+  <data name="Control playback on this device to update the queue." xml:space="preserve"><value>A lejátszási sor módosításához erről az eszközről irányítsd a lejátszást.</value></data>
+  <data name="Playback changed. Try again to queue songs similar to the current song." xml:space="preserve"><value>A lejátszás megváltozott. Próbáld újra, hogy az aktuális dalhoz hasonlókat állíts sorba.</value></data>
+  <data name="Similar songs are unavailable. Try again." xml:space="preserve"><value>Hasonló dalok nem érhetők el. Próbáld újra.</value></data>
+  <data name="No album songs could start. Retry playing the album or check its playlist for recording choices." xml:space="preserve"><value>Az album egyik dala sem indult el. Játszd le újra az albumot, vagy nézd meg a lejátszási listájában a felvételválasztást.</value></data>
+  <data name="Some album songs are still missing. Play the album again to retry, or open its playlist to choose recordings." xml:space="preserve"><value>Az album néhány dala még hiányzik. Játszd le újra az albumot, vagy a lejátszási listájában válassz felvételeket.</value></data>
+  <data name="Playlist progress could not load. Play the playlist again to check for more songs." xml:space="preserve"><value>A lejátszási lista állapota nem töltődött be. További dalokért játszd le újra a listát.</value></data>
+  <data name="Album progress could not load. Play the album again to check for more songs." xml:space="preserve"><value>Az album állapota nem töltődött be. További dalokért játszd le újra az albumot.</value></data>
+  <data name="The next song could not start. Choose a song from the queue." xml:space="preserve"><value>A következő dal nem indult el. Válassz dalt a lejátszási sorból.</value></data>
+  <data name="No playable songs." xml:space="preserve"><value>Nincs lejátszható dal.</value></data>
+  <data name="Playable songs added to the queue." xml:space="preserve"><value>A lejátszható dalok a lejátszási sorhoz adva.</value></data>
+  <data name="Load attempts" xml:space="preserve"><value>Betöltési kísérletek</value></data>
+  <data name="Refresh attempts" xml:space="preserve"><value>Kísérletek frissítése</value></data>
+  <data name="Unknown song" xml:space="preserve"><value>Ismeretlen dal</value></data>
+  <data name="Time unavailable" xml:space="preserve"><value>Idő nem érhető el</value></data>
+  <data name="Device timings" xml:space="preserve"><value>Eszközoldali időzítések</value></data>
+  <data name="Server timings" xml:space="preserve"><value>Szerveroldali időzítések</value></data>
+  <data name="Loading playback attempts…" xml:space="preserve"><value>Lejátszási kísérletek betöltése…</value></data>
+  <data name="No playback attempts in the last 30 minutes." xml:space="preserve"><value>Az elmúlt 30 percben nem volt lejátszási kísérlet.</value></data>
+  <data name="Player began handling playback" xml:space="preserve"><value>A lejátszó átvette a lejátszást</value></data>
+  <data name="Playback position moved" xml:space="preserve"><value>A lejátszási pozíció elmozdult</value></data>
+  <data name="Playback position moved after retry" xml:space="preserve"><value>A lejátszási pozíció újrapróbálás után elmozdult</value></data>
+  <data name="Player loaded the track" xml:space="preserve"><value>A lejátszó betöltötte a számot</value></data>
+  <data name="Player reported playing" xml:space="preserve"><value>A lejátszó lejátszást jelzett</value></data>
+  <data name="Retry started" xml:space="preserve"><value>Újrapróbálás elindult</value></data>
+  <data name="Player loaded the retry source" xml:space="preserve"><value>A lejátszó betöltötte az újrapróbált forrást</value></data>
+  <data name="Stream failed to start or continue" xml:space="preserve"><value>A stream nem indult el vagy nem folytatódott</value></data>
+  <data name="Track absent from device cache" xml:space="preserve"><value>A szám nincs az eszköz gyorsítótárában</value></data>
+  <data name="Preparation request accepted" xml:space="preserve"><value>Előkészítési kérés elfogadva</value></data>
+  <data name="Preparation started" xml:space="preserve"><value>Előkészítés elindult</value></data>
+  <data name="Waiting for a source lookup" xml:space="preserve"><value>Forráskeresésre vár</value></data>
+  <data name="Looking up the audio source" xml:space="preserve"><value>Hangforrás keresése</value></data>
+  <data name="Audio source details received" xml:space="preserve"><value>Hangforrás adatai megérkeztek</value></data>
+  <data name="Waiting to start the download" xml:space="preserve"><value>A letöltés indítására vár</value></data>
+  <data name="Download slot available" xml:space="preserve"><value>Szabad letöltési hely</value></data>
+  <data name="Encoder slot available" xml:space="preserve"><value>Szabad kódolási hely</value></data>
+  <data name="Downloader started" xml:space="preserve"><value>A letöltő elindult</value></data>
+  <data name="First source bytes reported" xml:space="preserve"><value>Megérkeztek az első forrásbájtok</value></data>
+  <data name="First preview segment available" xml:space="preserve"><value>Elérhető az első előnézeti szegmens</value></data>
+  <data name="Preview ready for Windows" xml:space="preserve"><value>Az előnézet kész Windowsra</value></data>
+  <data name="Preview segment ready to send" xml:space="preserve"><value>Előnézeti szegmens küldésre kész</value></data>
+  <data name="Stream response ready" xml:space="preserve"><value>Stream-válasz kész</value></data>
+  <data name="Original audio available" xml:space="preserve"><value>Eredeti hang elérhető</value></data>
+  <data name="Playback failed" xml:space="preserve"><value>A lejátszás nem sikerült</value></data>
+  <data name="Attempt cancelled" xml:space="preserve"><value>Kísérlet megszakítva</value></data>
+  <data name="Returned to the app" xml:space="preserve"><value>Visszatérés az alkalmazásba</value></data>
+  <data name="App went into the background" xml:space="preserve"><value>Az alkalmazás a háttérbe került</value></data>
+  <data name="Screen turned off" xml:space="preserve"><value>A képernyő kikapcsolt</value></data>
+  <data name="Screen turned on" xml:space="preserve"><value>A képernyő bekapcsolt</value></data>
+  <data name="Started preparing the next song" xml:space="preserve"><value>A következő dal előkészítése elindult</value></data>
+  <data name="Next song ready on this device" xml:space="preserve"><value>A következő dal kész ezen az eszközön</value></data>
+  <data name="Could not prepare the next song" xml:space="preserve"><value>A következő dalt nem sikerült előkészíteni</value></data>
+  <data name="Retrying from the last playback position" xml:space="preserve"><value>Újrapróbálás az utolsó lejátszási pozíciótól</value></data>
+  <data name="Skipped the song after playback retries failed" xml:space="preserve"><value>A dal kihagyva, mert az újrapróbálások nem sikerültek</value></data>
+  <data name="Player position saved" xml:space="preserve"><value>Lejátszási pozíció mentve</value></data>
+  <data name="Stream ended early" xml:space="preserve"><value>A stream idő előtt véget ért</value></data>
+  <data name="Audio player reached the end" xml:space="preserve"><value>A lejátszó a végére ért</value></data>
+  <data name="Waiting for audio" xml:space="preserve"><value>Hangra vár</value></data>
+  <data name="Audio ready" xml:space="preserve"><value>Hang kész</value></data>
+  <data name="Player paused while playback was requested" xml:space="preserve"><value>A lejátszó szüneteltetett, pedig lejátszást kértek</value></data>
+  <data name="The phone suspended audio playback" xml:space="preserve"><value>A telefon felfüggesztette a lejátszást</value></data>
+  <data name="Audio player reported an error" xml:space="preserve"><value>A lejátszó hibát jelzett</value></data>
+  <data name="Playback interrupted" xml:space="preserve"><value>A lejátszás megszakadt</value></data>
+  <data name="Requested the saved position" xml:space="preserve"><value>A mentett pozíció kérve</value></data>
+  <data name="Player reached the saved position" xml:space="preserve"><value>A lejátszó elérte a mentett pozíciót</value></data>
+  <data name="Player could not reach the saved position" xml:space="preserve"><value>A lejátszó nem érte el a mentett pozíciót</value></data>
+  <data name="Sent this song to Android media controls" xml:space="preserve"><value>A dal elküldve az Android médiavezérlőinek</value></data>
+  <data name="Android media controls could not be updated" xml:space="preserve"><value>Az Android médiavezérlői nem frissültek</value></data>
+  <data name="Android returned this title for the session and notification" xml:space="preserve"><value>Az Android ezt a címet adta vissza a munkamenethez és az értesítéshez</value></data>
+  <data name="Android returned a different title or no notification" xml:space="preserve"><value>Az Android más címet adott vissza, vagy nincs értesítés</value></data>
+  <data name="Could not check the title stored by Android" xml:space="preserve"><value>Az Android által tárolt címet nem sikerült ellenőrizni</value></data>
+  <data name="Player state changed" xml:space="preserve"><value>A lejátszó állapota megváltozott</value></data>
+  <data name="Skipped after playback retries failed." xml:space="preserve"><value>Kihagyva, mert az újrapróbálások nem sikerültek.</value></data>
+  <data name="Playback interrupted at {0}." xml:space="preserve"><value>A lejátszás megszakadt itt: {0}.</value></data>
+  <data name="Playback was interrupted before the song started." xml:space="preserve"><value>A lejátszás megszakadt, mielőtt a dal elindult.</value></data>
+  <data name="Started, then stopped unexpectedly." xml:space="preserve"><value>Elindult, majd váratlanul leállt.</value></data>
+  <data name="Couldn’t start playing." xml:space="preserve"><value>Nem indult el a lejátszás.</value></data>
+  <data name="Started, then stopped." xml:space="preserve"><value>Elindult, majd leállt.</value></data>
+  <data name="Cancelled before the song started." xml:space="preserve"><value>Megszakítva, mielőtt a dal elindult.</value></data>
+  <data name="Started playing again after a retry." xml:space="preserve"><value>Újrapróbálás után ismét elindult.</value></data>
+  <data name="Started, then the stream stopped." xml:space="preserve"><value>Elindult, majd a stream leállt.</value></data>
+  <data name="Started playing after a retry." xml:space="preserve"><value>Újrapróbálás után elindult.</value></data>
+  <data name="Started playing." xml:space="preserve"><value>Elindult.</value></data>
+  <data name="The retry loaded. Playback start is unconfirmed." xml:space="preserve"><value>Az újrapróbálás betöltődött. A lejátszás indulása nincs megerősítve.</value></data>
+  <data name="The stream stopped before the song started." xml:space="preserve"><value>A stream leállt, mielőtt a dal elindult.</value></data>
+  <data name="Playback start is unconfirmed." xml:space="preserve"><value>A lejátszás indulása nincs megerősítve.</value></data>
+  <data name="Owner" xml:space="preserve"><value>Tulajdonos</value></data>
+  <data name="Shared by {0}" xml:space="preserve"><value>Megosztotta: {0}</value></data>
+  <data name="By {0}" xml:space="preserve"><value>Készítette: {0}</value></data>
+  <data name="Saving..." xml:space="preserve"><value>Mentés...</value></data>
+  <data name="Make private" xml:space="preserve"><value>Priváttá tétel</value></data>
+  <data name="Make public" xml:space="preserve"><value>Nyilvánossá tétel</value></data>
+  <data name="Copy an image first, then paste it here." xml:space="preserve"><value>Előbb másolj ki egy képet, majd illeszd be ide.</value></data>
+  <data name="That image couldn't be used. Try another one." xml:space="preserve"><value>Ezt a képet nem lehet használni. Próbálj másikat.</value></data>
+  <data name="Downloading to this device" xml:space="preserve"><value>Letöltés erre az eszközre</value></data>
+  <data name="Retry device download" xml:space="preserve"><value>Eszközre töltés újrapróbálása</value></data>
+  <data name="Download to this device" xml:space="preserve"><value>Letöltés erre az eszközre</value></data>
+  <data name="The owner or a co-author can download songs to the server." xml:space="preserve"><value>A szerverre a tulajdonos vagy egy társszerző tölthet le dalokat.</value></data>
+  <data name="Resume matching" xml:space="preserve"><value>Párosítás folytatása</value></data>
+  <data name="Find recordings" xml:space="preserve"><value>Felvételek keresése</value></data>
+  <data name="Pausing..." xml:space="preserve"><value>Szüneteltetés...</value></data>
+  <data name="Pause matching" xml:space="preserve"><value>Párosítás szüneteltetése</value></data>
+  <data name="Retry import" xml:space="preserve"><value>Importálás újrapróbálása</value></data>
+  <data name="Playlist import finished." xml:space="preserve"><value>A lejátszási lista importálása befejeződött.</value></data>
+  <data name="Import" xml:space="preserve"><value>Importálás</value></data>
+  <data name="Starting..." xml:space="preserve"><value>Indítás...</value></data>
+  <data name="Could not load recording choices. Try Search again." xml:space="preserve"><value>A felvételválasztás nem töltődött be. Próbáld újra a Keresést.</value></data>
+  <data name="Could not find recordings. Try Search again." xml:space="preserve"><value>Nem találtunk felvételeket. Próbáld újra a Keresést.</value></data>
+  <data name="Could not save this recording choice. Try again." xml:space="preserve"><value>Ezt a felvételválasztást nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="Only the playlist owner or a co-author can choose a recording." xml:space="preserve"><value>Felvételt csak a lejátszási lista tulajdonosa vagy társszerzője választhat.</value></data>
+  <data name="Could not open YouTube. Check your browser and try again." xml:space="preserve"><value>A YouTube nem nyílt meg. Ellenőrizd a böngészőt, és próbáld újra.</value></data>
+  <data name="Resume download" xml:space="preserve"><value>Letöltés folytatása</value></data>
+  <data name="Retry server download" xml:space="preserve"><value>Szerverre töltés újrapróbálása</value></data>
+  <data name="Download to server" xml:space="preserve"><value>Letöltés a szerverre</value></data>
+  <data name="Reading playlist" xml:space="preserve"><value>Lejátszási lista beolvasása</value></data>
+  <data name="Finding recordings" xml:space="preserve"><value>Felvételek keresése</value></data>
+  <data name="Needs review" xml:space="preserve"><value>Ellenőrzésre vár</value></data>
+  <data name="Purifying" xml:space="preserve"><value>Tisztítás</value></data>
+  <data name="Not checked" xml:space="preserve"><value>Nincs ellenőrizve</value></data>
+  <data name="Pause playlist preparation before choosing a recording." xml:space="preserve"><value>Felvételválasztás előtt szüneteltesd a lejátszási lista előkészítését.</value></data>
+  <data name="The server took too long to report download progress." xml:space="preserve"><value>A szerver túl sokáig nem jelezte a letöltés állapotát.</value></data>
+  <data name="The app lost its connection to download progress. The server can keep working." xml:space="preserve"><value>Az alkalmazás elvesztette a kapcsolatot a letöltés állapotával. A szerver tovább dolgozhat.</value></data>
+  <data name="Update the FamilyHub server to use playlist import and server downloads." xml:space="preserve"><value>A lejátszási lista importálásához és a szerveres letöltéshez frissítsd a FamilyHub szervert.</value></data>
+  <data name="The playlist operation could not finish. Try again." xml:space="preserve"><value>A lejátszásilista-művelet nem fejeződött be. Próbáld újra.</value></data>
+  <data name="Profile picture saved." xml:space="preserve"><value>Profilkép mentve.</value></data>
+  <data name="Added to trimming pool." xml:space="preserve"><value>Hozzáadva a vágandók közé.</value></data>
+  <data name="Song reported." xml:space="preserve"><value>Dal bejelentve.</value></data>
+  <data name="Need 7 days of readings" xml:space="preserve"><value>7 napnyi mérés kell hozzá</value></data>
+  <data name="Not measured" xml:space="preserve"><value>Nincs mérve</value></data>
+  <data name="Last hour" xml:space="preserve"><value>Elmúlt óra</value></data>
+  <data name="Last snapshot {0}" xml:space="preserve"><value>Utolsó pillanatkép: {0}</value></data>
+  <data name="Loading {0}. {1}" xml:space="preserve"><value>{0} betöltése. {1}</value></data>
+  <data name="Hot" xml:space="preserve"><value>Forró</value></data>
+  <data name="Warm" xml:space="preserve"><value>Meleg</value></data>
+  <data name="Upload" xml:space="preserve"><value>Feltöltés</value></data>
+  <data name="Whole machine" xml:space="preserve"><value>Teljes gép</value></data>
+  <data name="Disk space: {0}" xml:space="preserve"><value>Lemezterület: {0}</value></data>
+  <data name="Refreshing" xml:space="preserve"><value>Frissítés</value></data>
+  <data name="Connect to the server to load seeding." xml:space="preserve"><value>A seedelés betöltéséhez csatlakozz a szerverhez.</value></data>
+  <data name="Last snapshot" xml:space="preserve"><value>Utolsó pillanatkép</value></data>
+  <data name="Sampled" xml:space="preserve"><value>Mérve</value></data>
+  <data name="Seeding updated." xml:space="preserve"><value>Seedelés frissítve.</value></data>
+  <data name="Seeding took too long to load." xml:space="preserve"><value>A seedelés betöltése túl sokáig tartott.</value></data>
+  <data name="Your session expired. Retry seeding to reconnect." xml:space="preserve"><value>A munkameneted lejárt. Az újracsatlakozáshoz próbáld újra a seedelést.</value></data>
+  <data name="Could not load seeding records." xml:space="preserve"><value>A seedelési adatok nem töltődtek be.</value></data>
+  <data name="Your session expired. Retry to reconnect." xml:space="preserve"><value>A munkameneted lejárt. Próbáld újra az újracsatlakozáshoz.</value></data>
+  <data name="Could not load the leaderboard." xml:space="preserve"><value>A ranglista nem töltődött be.</value></data>
+  <data name="Could not load automatic work." xml:space="preserve"><value>Az automatikus munkák nem töltődtek be.</value></data>
+  <data name="Audio analysis" xml:space="preserve"><value>Hangelemzés</value></data>
+  <data name="Playback preparation" xml:space="preserve"><value>Lejátszás előkészítése</value></data>
+  <data name="Library imports" xml:space="preserve"><value>Könyvtári importálások</value></data>
+  <data name="Playlist matching" xml:space="preserve"><value>Lejátszási lista párosítása</value></data>
+  <data name="Opus encoding" xml:space="preserve"><value>Opus-kódolás</value></data>
+  <data name="Audio previews" xml:space="preserve"><value>Hangelőnézetek</value></data>
+  <data name="Source lookup" xml:space="preserve"><value>Forráskeresés</value></data>
+  <data name="Downloading song to this device" xml:space="preserve"><value>A dal letöltése erre az eszközre</value></data>
+  <data name="Retry song download" xml:space="preserve"><value>Dal letöltésének újrapróbálása</value></data>
+  <data name="Download song to this device" xml:space="preserve"><value>Dal letöltése erre az eszközre</value></data>
+  <data name="Unfollow {0}" xml:space="preserve"><value>{0} követésének leállítása</value></data>
+  <data name="Follow {0}" xml:space="preserve"><value>{0} követése</value></data>
+  <data name="Artist follow could not be saved. Try again." xml:space="preserve"><value>Az előadó követését nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="Saving playlist..." xml:space="preserve"><value>Lejátszási lista mentése...</value></data>
+  <data name="Saving recording to server..." xml:space="preserve"><value>Felvétel mentése a szerverre...</value></data>
+  <data name="Playlist selection saved." xml:space="preserve"><value>Lejátszásilista-választás mentve.</value></data>
+  <data name="The playlist could not be saved. Try again." xml:space="preserve"><value>A lejátszási listát nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="The server could not download this song. Retry the server download." xml:space="preserve"><value>A szerver nem tudta letölteni ezt a dalt. Próbáld újra a szerverre töltést.</value></data>
+  <data name="Remove" xml:space="preserve"><value>Eltávolítás</value></data>
+  <data name="Retry add to library" xml:space="preserve"><value>Könyvtárhoz adás újrapróbálása</value></data>
+  <data name="Download failed" xml:space="preserve"><value>A letöltés nem sikerült</value></data>
+  <data name="Cached" xml:space="preserve"><value>Gyorsítótárban</value></data>
+  <data name="Not on server" xml:space="preserve"><value>Nincs a szerveren</value></data>
+  <data name="Waiting to download to this device" xml:space="preserve"><value>Erre az eszközre töltésre vár</value></data>
+  <data name="Device download failed" xml:space="preserve"><value>Az eszközre töltés nem sikerült</value></data>
+  <data name="Cached on this device" xml:space="preserve"><value>Gyorsítótárban ezen az eszközön</value></data>
+  <data name="Waiting to download to server" xml:space="preserve"><value>Szerverre töltésre vár</value></data>
+  <data name="Downloading to server" xml:space="preserve"><value>Letöltés a szerverre</value></data>
+  <data name="Server download failed" xml:space="preserve"><value>A szerverre töltés nem sikerült</value></data>
+  <data name="Choose a recording before downloading" xml:space="preserve"><value>Letöltés előtt válassz felvételt</value></data>
+  <data name="Change" xml:space="preserve"><value>Módosítás</value></data>
+  <data name="Added to trimming pool" xml:space="preserve"><value>Hozzáadva a vágandók közé</value></data>
+  <data name="Stopping after this song..." xml:space="preserve"><value>Leállítás a dal után...</value></data>
+  <data name="Stop after this song" xml:space="preserve"><value>Leállítás a dal után</value></data>
+  <data name="The folder is large. Selected {0} songs; choose a smaller folder for the rest." xml:space="preserve"><value>A mappa nagy. {0} dal kiválasztva; a többihez válassz kisebb mappát.</value></data>
+  <data name="No supported audio files found." xml:space="preserve"><value>Nincs támogatott hangfájl.</value></data>
+  <data name="Creating playlist..." xml:space="preserve"><value>Lejátszási lista létrehozása...</value></data>
+  <data name="Uploading song..." xml:space="preserve"><value>Dal feltöltése...</value></data>
+  <data name="Checking upload status..." xml:space="preserve"><value>Feltöltés állapotának ellenőrzése...</value></data>
+  <data name="This upload status expired. Check the library before selecting this song again." xml:space="preserve"><value>Ez a feltöltési állapot lejárt. Mielőtt újra kiválasztod a dalt, nézd meg a könyvtárat.</value></data>
+  <data name="The song could not be uploaded. Try again." xml:space="preserve"><value>A dalt nem sikerült feltölteni. Próbáld újra.</value></data>
+  <data name="Could not finish the upload. Check the connection and try again." xml:space="preserve"><value>A feltöltés nem fejeződött be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Upload stopped" xml:space="preserve"><value>Feltöltés leállítva</value></data>
+  <data name="Saved on server" xml:space="preserve"><value>Mentve a szerveren</value></data>
+  <data name="Upload finished" xml:space="preserve"><value>Feltöltés befejezve</value></data>
+  <data name="The upload could not finish. Try again." xml:space="preserve"><value>A feltöltés nem fejeződött be. Próbáld újra.</value></data>
+  <data name="Windows could not play this recording." xml:space="preserve"><value>A Windows nem tudta lejátszani ezt a felvételt.</value></data>
+  <data name="Install FamilyHub update" xml:space="preserve"><value>FamilyHub-frissítés telepítése</value></data>
+  <data name="This listening session has ended." xml:space="preserve"><value>A közös hallgatás véget ért.</value></data>
+  <data name="Reconnecting to the listening session..." xml:space="preserve"><value>Újracsatlakozás a közös hallgatáshoz...</value></data>
+  <data name="Connection lost. Join Listen Together again when connected." xml:space="preserve"><value>Megszakadt a kapcsolat. Ha újra van kapcsolat, csatlakozz ismét a közös hallgatáshoz.</value></data>
+  <data name="The listening session disconnected. Open Listen Together to rejoin." xml:space="preserve"><value>A közös hallgatás kapcsolata megszakadt. Az újracsatlakozáshoz nyisd meg a Közös zenehallgatást.</value></data>
+  <data name="Playback failed. Retry the song or play a downloaded copy." xml:space="preserve"><value>A lejátszás nem sikerült. Próbáld újra a dalt, vagy játssz le egy letöltött példányt.</value></data>
+  <data name="Playback could not pause. Check that the other device is online and try again." xml:space="preserve"><value>A lejátszás nem állt meg. Ellenőrizd, hogy a másik eszköz online-e, és próbáld újra.</value></data>
+  <data name="Playing" xml:space="preserve"><value>Lejátszás</value></data>
+  <data name="Paused" xml:space="preserve"><value>Szüneteltetve</value></data>
+  <data name="Playback stopped. Retry the song or play a downloaded copy." xml:space="preserve"><value>A lejátszás leállt. Próbáld újra a dalt, vagy játssz le egy letöltött példányt.</value></data>
+  <data name="The transition could not finish. Choose a song from the queue." xml:space="preserve"><value>Az átmenet nem fejeződött be. Válassz dalt a lejátszási sorból.</value></data>
+  <data name="The player could not seek to that position. Try again." xml:space="preserve"><value>A lejátszó nem tudott erre a pozícióra ugrani. Próbáld újra.</value></data>
+  <data name="Reconnecting to the server..." xml:space="preserve"><value>Újracsatlakozás a szerverhez...</value></data>
+  <data name="The server will restart in a moment. Music keeps playing from downloaded or cached songs." xml:space="preserve"><value>A szerver mindjárt újraindul. A zene a letöltött vagy gyorsítótárazott dalokból szól tovább.</value></data>
+  <data name="Could not read the saved connection. Enter your server again." xml:space="preserve"><value>A mentett kapcsolat nem olvasható. Add meg újra a szervert.</value></data>
+  <data name="Listening history cleared." xml:space="preserve"><value>Zenehallgatási előzmények törölve.</value></data>
+  <data name="Choose who's listening." xml:space="preserve"><value>Válaszd ki, ki hallgat zenét.</value></data>
+  <data name="Server unavailable. Downloaded songs are available offline." xml:space="preserve"><value>A szerver nem érhető el. A letöltött dalok offline is szólnak.</value></data>
+  <data name="This device could not save your sign-in. Enter your password next time you open the app." xml:space="preserve"><value>Ez az eszköz nem tudta menteni a bejelentkezést. Az alkalmazás következő megnyitásakor add meg a jelszavad.</value></data>
+  <data name="Preferences saved on this device. They will sync when the server reconnects." xml:space="preserve"><value>A beállítások ezen az eszközön mentve. A szerverkapcsolat visszatértekor szinkronizálódnak.</value></data>
+  <data name="Sign in again to use this profile." xml:space="preserve"><value>A profil használatához jelentkezz be újra.</value></data>
+  <data name="Reconnect to your server. Downloaded songs are available offline." xml:space="preserve"><value>Csatlakozz újra a szerveredhez. A letöltött dalok offline is szólnak.</value></data>
+  <data name="Downloading {0} of {1}: {2}" xml:space="preserve"><value>Letöltés: {0}/{1}: {2}</value></data>
+  <data name="Song downloaded." xml:space="preserve"><value>Dal letöltve.</value></data>
+  <data name="Songs downloaded." xml:space="preserve"><value>Dalok letöltve.</value></data>
+  <data name="Download paused. Connect to Wi-Fi, then download again." xml:space="preserve"><value>A letöltés szünetel. Csatlakozz Wi-Fi-hez, majd töltsd le újra.</value></data>
+  <data name="Download paused. Download again to resume." xml:space="preserve"><value>A letöltés szünetel. A folytatáshoz töltsd le újra.</value></data>
+  <data name="Sign in to the server again." xml:space="preserve"><value>Jelentkezz be újra a szerverre.</value></data>
+  <data name="The server could not send the audio. Check the connection." xml:space="preserve"><value>A szerver nem tudta elküldeni a hangot. Ellenőrizd a kapcsolatot.</value></data>
+  <data name="The download timed out." xml:space="preserve"><value>A letöltés túllépte az időkorlátot.</value></data>
+  <data name="The audio did not pass verification." xml:space="preserve"><value>A hang nem ment át az ellenőrzésen.</value></data>
+  <data name="The audio transfer was interrupted." xml:space="preserve"><value>A hang átvitele megszakadt.</value></data>
+  <data name="The device could not save the audio. Check available storage." xml:space="preserve"><value>Az eszköz nem tudta menteni a hangot. Ellenőrizd a szabad tárhelyet.</value></data>
+  <data name="The song could not be downloaded." xml:space="preserve"><value>A dalt nem sikerült letölteni.</value></data>
+  <data name="Song removed from this device." xml:space="preserve"><value>Dal eltávolítva erről az eszközről.</value></data>
+  <data name="Songs removed from this device." xml:space="preserve"><value>Dalok eltávolítva erről az eszközről.</value></data>
+  <data name="Opening the audio stream" xml:space="preserve"><value>A hangfolyam megnyitása</value></data>
+  <data name="Requesting audio" xml:space="preserve"><value>Hang kérése</value></data>
+  <data name="The server could not prepare this recording." xml:space="preserve"><value>A szerver nem tudta előkészíteni ezt a felvételt.</value></data>
+  <data name="Waiting for the server" xml:space="preserve"><value>Várakozás a szerverre</value></data>
+  <data name="Downloading audio" xml:space="preserve"><value>Hang letöltése</value></data>
+  <data name="Opening the original audio" xml:space="preserve"><value>Az eredeti hang megnyitása</value></data>
+  <data name="Checking the audio file" xml:space="preserve"><value>A hangfájl ellenőrzése</value></data>
+  <data name="Playback could not move. Check that FamilyHub is open on both devices and try again." xml:space="preserve"><value>A lejátszást nem sikerült áthelyezni. Ellenőrizd, hogy a FamilyHub mindkét eszközön nyitva van-e, és próbáld újra.</value></data>
+  <data name="Leave Listen Together first, then choose a device." xml:space="preserve"><value>Előbb lépj ki a közös hallgatásból, majd válassz eszközt.</value></data>
+  <data name="Play a song first, then choose a device." xml:space="preserve"><value>Előbb játssz le egy dalt, majd válassz eszközt.</value></data>
+  <data name="Playback moved. Check whether the previous device paused." xml:space="preserve"><value>A lejátszás áthelyezve. Nézd meg, hogy az előző eszköz megállt-e.</value></data>
+  <data name="The server rejected the request. Check your input and try again." xml:space="preserve"><value>A szerver elutasította a kérést. Ellenőrizd a megadott adatokat, és próbáld újra.</value></data>
+  <data name="Sign in to the server again. Your device downloads remain available." xml:space="preserve"><value>Jelentkezz be újra a szerverre. Az eszközre letöltött dalok elérhetők maradnak.</value></data>
+  <data name="This profile cannot perform that action. Check your access or switch profiles." xml:space="preserve"><value>Ez a profil nem végezheti el ezt a műveletet. Ellenőrizd a jogosultságot, vagy válts profilt.</value></data>
+  <data name="The request conflicts with the server's current state. Try again." xml:space="preserve"><value>A kérés ütközik a szerver jelenlegi állapotával. Próbáld újra.</value></data>
+  <data name="The requested item is unavailable. Refresh and try again." xml:space="preserve"><value>A kért elem nem érhető el. Frissíts, és próbáld újra.</value></data>
+  <data name="The server is busy. Wait a moment and try again." xml:space="preserve"><value>A szerver foglalt. Várj egy kicsit, és próbáld újra.</value></data>
+  <data name="The request timed out. Try again." xml:space="preserve"><value>A kérés túllépte az időkorlátot. Próbáld újra.</value></data>
+  <data name="The file is too large. Choose a smaller file and try again." xml:space="preserve"><value>A fájl túl nagy. Válassz kisebbet, és próbáld újra.</value></data>
+  <data name="The server is out of storage. Free up space on the server and try again." xml:space="preserve"><value>A szerveren elfogyott a tárhely. Szabadíts fel helyet, és próbáld újra.</value></data>
+  <data name="The server could not complete the request. Try again." xml:space="preserve"><value>A szerver nem tudta teljesíteni a kérést. Próbáld újra.</value></data>
+  <data name="Unsorted" xml:space="preserve"><value>Besorolatlan</value></data>
+  <data name="Just now" xml:space="preserve"><value>Az imént</value></data>
+  <data name="{0} ms earlier" xml:space="preserve"><value>{0} ms-mal korábban</value></data>
+  <data name="{0} ms later" xml:space="preserve"><value>{0} ms-mal később</value></data>
+  <data name="{0} percent downloaded" xml:space="preserve"><value>{0} százalék letöltve</value></data>
+  <data name="I added the “{0}” Shortcut (one-tap updates)" xml:space="preserve"><value>Hozzáadtam a(z) „{0}” Parancsot (egyérintéses frissítés)</value></data>
+  <data name="Download size is {0} MB." xml:space="preserve"><value>A letöltés mérete {0} MB.</value></data>
+  <data name="Deezer artist ID {0}" xml:space="preserve"><value>Deezer-előadóazonosító: {0}</value></data>
+  <data name="Upload {0} song" xml:space="preserve"><value>{0} dal feltöltése</value></data>
+  <data name="Upload {0} songs" xml:space="preserve"><value>{0} dal feltöltése</value></data>
+  <data name="Closed" xml:space="preserve"><value>Lezárva</value></data>
+  <data name="Playlist import failed." xml:space="preserve"><value>A lejátszási lista importálása nem sikerült.</value></data>
+  <data name="Playback failed." xml:space="preserve"><value>A lejátszás nem sikerült.</value></data>
+  <data name="Genre: {0}" xml:space="preserve"><value>Műfaj: {0}</value></data>
+  <data name="{0} song" xml:space="preserve"><value>{0} dal</value></data>
+  <data name="{0} songs" xml:space="preserve"><value>{0} dal</value></data>
+  <data name="Library songs from {0} saved as a playlist" xml:space="preserve"><value>A(z) {0} könyvtárban lévő dalai lejátszási listaként mentve</value></data>
+  <data name="Save library songs from {0} as a playlist" xml:space="preserve"><value>A(z) {0} könyvtárban lévő dalainak mentése lejátszási listaként</value></data>
+  <data name="Library songs saved as a playlist" xml:space="preserve"><value>Könyvtárban lévő dalok mentve lejátszási listaként</value></data>
+  <data name="Save library songs as a playlist" xml:space="preserve"><value>Könyvtárban lévő dalok mentése lejátszási listaként</value></data>
+  <data name="Loading radio shortcuts…" xml:space="preserve"><value>Rádióparancsikonok betöltése…</value></data>
+  <data name="{0} hasn't started a session." xml:space="preserve"><value>{0} még nem indított közös hallgatást.</value></data>
+  <data name="{0} listener" xml:space="preserve"><value>{0} hallgató</value></data>
+  <data name="{0} listeners" xml:space="preserve"><value>{0} hallgató</value></data>
+  <data name="People on this server can join your queue. You control playback and Auto DJ." xml:space="preserve"><value>A szerver többi felhasználója csatlakozhat a lejátszási sorodhoz. A lejátszást és az Auto DJ-t te irányítod.</value></data>
+  <data name="{0} s earlier" xml:space="preserve"><value>{0} mp-cel korábban</value></data>
+  <data name="{0} s later" xml:space="preserve"><value>{0} mp-cel később</value></data>
+  <data name="{0} of {1} in your library" xml:space="preserve"><value>{0}/{1} a könyvtáradban</value></data>
+  <data name="{0} library songs" xml:space="preserve"><value>{0} dal a könyvtárban</value></data>
+  <data name="Sort playlists: {0}" xml:space="preserve"><value>Lejátszási listák rendezése: {0}</value></data>
+  <data name="{0} playlist" xml:space="preserve"><value>{0} lejátszási lista</value></data>
+  <data name="{0} playlists" xml:space="preserve"><value>{0} lejátszási lista</value></data>
+  <data name="{0} of {1} on server" xml:space="preserve"><value>{0}/{1} a szerveren</value></data>
+  <data name="{0}, descending" xml:space="preserve"><value>{0}, csökkenő</value></data>
+  <data name="{0}, ascending" xml:space="preserve"><value>{0}, növekvő</value></data>
+  <data name="{0} search results" xml:space="preserve"><value>{0} találat</value></data>
+  <data name="{0} results. Searching for more songs" xml:space="preserve"><value>{0} találat. További dalok keresése</value></data>
+  <data name="Based on {0}" xml:space="preserve"><value>Alapja: {0}</value></data>
+  <data name="Sort by {0}" xml:space="preserve"><value>Rendezés: {0}</value></data>
+  <data name="Date added" xml:space="preserve"><value>Hozzáadva</value></data>
+  <data name="BPM" xml:space="preserve"><value>BPM</value></data>
+  <data name="Key" xml:space="preserve"><value>Hangnem</value></data>
+  <data name="{0} hr {1} min" xml:space="preserve"><value>{0} óra {1} perc</value></data>
+  <data name="{0} min {1} sec" xml:space="preserve"><value>{0} perc {1} mp</value></data>
+  <data name="The last Android app exit reason was {0}." xml:space="preserve"><value>Az alkalmazás legutóbb ezért állt le Androidon: {0}.</value></data>
+  <data name="frozen process terminated" xml:space="preserve"><value>a lefagyott folyamatot leállították</value></data>
+  <data name="app stopped responding" xml:space="preserve"><value>az alkalmazás nem válaszolt</value></data>
+  <data name="process terminated by a signal" xml:space="preserve"><value>a folyamatot jelzés állította le</value></data>
+  <data name="native crash" xml:space="preserve"><value>natív összeomlás</value></data>
+  <data name="user request" xml:space="preserve"><value>felhasználói kérés</value></data>
+  <data name="user profile stopped" xml:space="preserve"><value>a felhasználói profil leállt</value></data>
+  <data name="required process stopped" xml:space="preserve"><value>egy szükséges folyamat leállt</value></data>
+  <data name="other or unknown" xml:space="preserve"><value>egyéb vagy ismeretlen</value></data>
+  <data name="1 playback attempt. Open it for detailed timings." xml:space="preserve"><value>1 lejátszási kísérlet. Nyisd meg a részletes időzítésekért.</value></data>
+  <data name="{0} playback attempts. Open an attempt for detailed timings." xml:space="preserve"><value>{0} lejátszási kísérlet. A részletes időzítésekért nyiss meg egyet.</value></data>
+  <data name="Server timings did not load." xml:space="preserve"><value>A szerveroldali időzítések nem töltődtek be.</value></data>
+  <data name="Showing playback attempts from this device." xml:space="preserve"><value>Az eszköz saját lejátszási kísérletei láthatók.</value></data>
+  <data name="This device has no playback attempts in the last 30 minutes." xml:space="preserve"><value>Ezen az eszközön nem volt lejátszási kísérlet az elmúlt 30 percben.</value></data>
+  <data name="{0}, song position {1}" xml:space="preserve"><value>{0}, dalpozíció: {1}</value></data>
+  <data name="at song position {0}" xml:space="preserve"><value>dalpozíció: {0}</value></data>
+  <data name="app error {0}" xml:space="preserve"><value>alkalmazáshiba: {0}</value></data>
+  <data name="A retry began. Playback start is unconfirmed." xml:space="preserve"><value>Újrapróbálás indult. A lejátszás indulása nincs megerősítve.</value></data>
+  <data name="another app or the phone interrupted audio" xml:space="preserve"><value>egy másik alkalmazás vagy a telefon megszakította a hangot</value></data>
+  <data name="the audio output disconnected" xml:space="preserve"><value>a hangkimenet lecsatlakozott</value></data>
+  <data name="a connected control paused playback" xml:space="preserve"><value>egy csatlakoztatott vezérlő szüneteltette a lejátszást</value></data>
+  <data name="received a pause request" xml:space="preserve"><value>szüneteltetési kérés érkezett</value></data>
+  <data name="the player reached the end of its audio" xml:space="preserve"><value>a lejátszó a hang végére ért</value></data>
+  <data name="audio stayed suspended" xml:space="preserve"><value>a hang felfüggesztve maradt</value></data>
+  <data name="the audio output was unavailable" xml:space="preserve"><value>a hangkimenet nem volt elérhető</value></data>
+  <data name="cause unavailable" xml:space="preserve"><value>az ok nem ismert</value></data>
+  <data name="the request timed out" xml:space="preserve"><value>a kérés túllépte az időkorlátot</value></data>
+  <data name="it was cancelled" xml:space="preserve"><value>megszakították</value></data>
+  <data name="the server was busy" xml:space="preserve"><value>a szerver foglalt volt</value></data>
+  <data name="the server could not find the song" xml:space="preserve"><value>a szerver nem találta a dalt</value></data>
+  <data name="sign-in was rejected" xml:space="preserve"><value>a bejelentkezést elutasították</value></data>
+  <data name="the song changed on the server" xml:space="preserve"><value>a dal megváltozott a szerveren</value></data>
+  <data name="the server reported an error" xml:space="preserve"><value>a szerver hibát jelzett</value></data>
+  <data name="the network connection failed" xml:space="preserve"><value>a hálózati kapcsolat megszakadt</value></data>
+  <data name="the phone denied storage access" xml:space="preserve"><value>a telefon megtagadta a tárhely-hozzáférést</value></data>
+  <data name="the downloaded file was damaged" xml:space="preserve"><value>a letöltött fájl sérült volt</value></data>
+  <data name="reading or writing the audio failed" xml:space="preserve"><value>a hang olvasása vagy írása nem sikerült</value></data>
+  <data name="the player could not open it" xml:space="preserve"><value>a lejátszó nem tudta megnyitni</value></data>
+  <data name="the player timed out" xml:space="preserve"><value>a lejátszó túllépte az időkorlátot</value></data>
+  <data name="the server rejected the audio request" xml:space="preserve"><value>a szerver elutasította a hangkérést</value></data>
+  <data name="the audio file could not be found" xml:space="preserve"><value>a hangfájl nem található</value></data>
+  <data name="the requested part of the song was unavailable" xml:space="preserve"><value>a dal kért része nem volt elérhető</value></data>
+  <data name="the stream moved past the requested position" xml:space="preserve"><value>a stream túlhaladt a kért pozíción</value></data>
+  <data name="the audio stream was damaged" xml:space="preserve"><value>a hangfolyam sérült volt</value></data>
+  <data name="the phone could not decode the audio" xml:space="preserve"><value>a telefon nem tudta dekódolni a hangot</value></data>
+  <data name="the audio format was unsupported" xml:space="preserve"><value>a hangformátum nem támogatott</value></data>
+  <data name="the phone could not send audio to the output" xml:space="preserve"><value>a telefon nem tudta a hangot a kimenetre küldeni</value></data>
+  <data name="Best {0} day. A day counts when someone solves the word." xml:space="preserve"><value>Legjobb: {0} nap. Egy nap akkor számít, ha valaki kitalálja a szót.</value></data>
+  <data name="Best {0} days. A day counts when someone solves the word." xml:space="preserve"><value>Legjobb: {0} nap. Egy nap akkor számít, ha valaki kitalálja a szót.</value></data>
+  <data name="{0} of {1} finished" xml:space="preserve"><value>{0}/{1} befejezte</value></data>
+  <data name="{0} solve so far" xml:space="preserve"><value>Eddig {0} megfejtés</value></data>
+  <data name="{0} solves so far" xml:space="preserve"><value>Eddig {0} megfejtés</value></data>
+  <data name="{0} win" xml:space="preserve"><value>{0} győzelem</value></data>
+  <data name="{0} wins" xml:space="preserve"><value>{0} győzelem</value></data>
+  <data name="in {0} puzzles played" xml:space="preserve"><value>{0} lejátszott feladványból</value></data>
+  <data name="{0}, {1} rounds won of {2}" xml:space="preserve"><value>{0}, {1} megnyert kör ennyiből: {2}</value></data>
+  <data name="of {0}" xml:space="preserve"><value>/ {0}</value></data>
+  <data name="{0} statistics" xml:space="preserve"><value>{0} statisztikái</value></data>
+  <data name="best {0}" xml:space="preserve"><value>legjobb: {0}</value></data>
+  <data name="{0} of {1}" xml:space="preserve"><value>{0}/{1}</value></data>
+  <data name="The word on {0} was" xml:space="preserve"><value>A szó ezen a napon ({0}):</value></data>
+  <data name="Find recording for {0}" xml:space="preserve"><value>Felvétel keresése: {0}</value></data>
+  <data name="Retry the song download." xml:space="preserve"><value>Próbáld újra a dal letöltését.</value></data>
+  <data name="Retry device download for {0}" xml:space="preserve"><value>{0}: eszközre töltés újrapróbálása</value></data>
+  <data name="Retry server download for {0}" xml:space="preserve"><value>{0}: szerverre töltés újrapróbálása</value></data>
+  <data name="{0} minute ago" xml:space="preserve"><value>{0} perce</value></data>
+  <data name="{0} minutes ago" xml:space="preserve"><value>{0} perce</value></data>
+  <data name="{0} hour ago" xml:space="preserve"><value>{0} órája</value></data>
+  <data name="{0} hours ago" xml:space="preserve"><value>{0} órája</value></data>
+  <data name="{0} day ago" xml:space="preserve"><value>{0} napja</value></data>
+  <data name="{0} days ago" xml:space="preserve"><value>{0} napja</value></data>
+  <data name="{0} week ago" xml:space="preserve"><value>{0} hete</value></data>
+  <data name="{0} weeks ago" xml:space="preserve"><value>{0} hete</value></data>
+  <data name="{0} month ago" xml:space="preserve"><value>{0} hónapja</value></data>
+  <data name="{0} months ago" xml:space="preserve"><value>{0} hónapja</value></data>
+  <data name="{0} year ago" xml:space="preserve"><value>{0} éve</value></data>
+  <data name="{0} years ago" xml:space="preserve"><value>{0} éve</value></data>
+  <data name="{0} needs review" xml:space="preserve"><value>{0} ellenőrzésre vár</value></data>
+  <data name="{0} need review" xml:space="preserve"><value>{0} ellenőrzésre vár</value></data>
+  <data name="Open {0} from {1} on YouTube" xml:space="preserve"><value>{0} ({1}) megnyitása a YouTube-on</value></data>
+  <data name="Use recording {0} from {1}" xml:space="preserve"><value>{0} ({1}) felvétel használata</value></data>
+  <data name="{0} BPM" xml:space="preserve"><value>{0} BPM</value></data>
+  <data name="Key {0}" xml:space="preserve"><value>Hangnem: {0}</value></data>
+  <data name="me" xml:space="preserve"><value>én</value></data>
+  <data name="Playback on {0}" xml:space="preserve"><value>Lejátszás itt: {0}</value></data>
+  <data name="Move {0} to this device" xml:space="preserve"><value>{0} áthelyezése erre az eszközre</value></data>
+  <data name="Play on {0}" xml:space="preserve"><value>Lejátszás itt: {0}</value></data>
+  <data name="1 file wasn't added" xml:space="preserve"><value>1 fájl nem került be</value></data>
+  <data name="{0} files weren't added" xml:space="preserve"><value>{0} fájl nem került be</value></data>
+  <data name="and {0} more" xml:space="preserve"><value>és még {0}</value></data>
+  <data name="1 other file isn't audio ({1}), so it was left out." xml:space="preserve"><value>1 további fájl nem hangfájl ({1}), ezért kimaradt.</value></data>
+  <data name="{0} other files aren't audio ({1}), so they were left out." xml:space="preserve"><value>{0} további fájl nem hangfájl ({1}), ezért kimaradtak.</value></data>
+  <data name="{0} / {1} saved" xml:space="preserve"><value>{0}/{1} mentve</value></data>
+  <data name="{0} replay" xml:space="preserve"><value>{0} újrajátszás</value></data>
+  <data name="{0} replays" xml:space="preserve"><value>{0} újrajátszás</value></data>
+  <data name="On" xml:space="preserve"><value>Be</value></data>
+  <data name="1 active worker" xml:space="preserve"><value>1 aktív feldolgozó</value></data>
+  <data name="{0} active workers" xml:space="preserve"><value>{0} aktív feldolgozó</value></data>
+  <data name="{0} queued" xml:space="preserve"><value>{0} sorban</value></data>
+  <data name="{0} waiting to retry" xml:space="preserve"><value>{0} újrapróbálásra vár</value></data>
+  <data name="Server updated {0}" xml:space="preserve"><value>Szerver frissítve: {0}</value></data>
+  <data name="Share ratio for {0}" xml:space="preserve"><value>Megosztási arány: {0}</value></data>
+  <data name="Waiting for {0}" xml:space="preserve"><value>Várakozás: {0}</value></data>
+  <data name="{0} plays" xml:space="preserve"><value>{0} lejátszás</value></data>
+  <data name="{0} percent of storage used" xml:space="preserve"><value>A tárhely {0} százaléka foglalt</value></data>
+  <data name="Busiest family day" xml:space="preserve"><value>A család legaktívabb napja</value></data>
+  <data name="Biggest solo day" xml:space="preserve"><value>Legnagyobb egyéni nap</value></data>
+  <data name="Longest family streak" xml:space="preserve"><value>A család leghosszabb sorozata</value></data>
+  <data name="Longest listening streak" xml:space="preserve"><value>Leghosszabb zenehallgatási sorozat</value></data>
+  <data name="First recorded listening day" xml:space="preserve"><value>Az első rögzített zenehallgatási nap</value></data>
+  <data name="Top listener this week" xml:space="preserve"><value>A hét legaktívabb hallgatója</value></data>
+  <data name="Mix on" xml:space="preserve"><value>Keverés be</value></data>
+  <data name="Mix off" xml:space="preserve"><value>Keverés ki</value></data>
+  <data name="Mix" xml:space="preserve"><value>Keverés</value></data>
+  <data name="Previous" xml:space="preserve"><value>Előző</value></data>
+  <data name="Next" xml:space="preserve"><value>Következő</value></data>
+  <data name="Allow notifications for FamilyHub in the phone's app settings. Without them the music can stop when the screen turns off." xml:space="preserve"><value>Engedélyezd a FamilyHub értesítéseit a telefon alkalmazásbeállításaiban. Nélkülük a zene leállhat, amikor kikapcsol a képernyő.</value></data>
+  <data name="A recording request" xml:space="preserve"><value>Egy felvételkérés</value></data>
+  <data name="A recording to prepare" xml:space="preserve"><value>Egy előkészítendő felvétel</value></data>
+  <data name="A recording needing an Opus copy" xml:space="preserve"><value>Egy Opus-másolatra váró felvétel</value></data>
+  <data name="Review updated {0}" xml:space="preserve"><value>Ellenőrzés frissítve: {0}</value></data>
+  <data name="Replace all ({0})" xml:space="preserve"><value>Összes cseréje ({0})</value></data>
+  <data name="Review the recording of {0} in {1}" xml:space="preserve"><value>{0} felvételének ellenőrzése itt: {1}</value></data>
+  <data name="Open {0} for {1}" xml:space="preserve"><value>{0} megnyitása ehhez: {1}</value></data>
+  <data name="Official source: {0}" xml:space="preserve"><value>Hivatalos forrás: {0}</value></data>
+  <data name="Requested by {0}" xml:space="preserve"><value>Kérte: {0}</value></data>
+  <data name="by {0}" xml:space="preserve"><value>előadó: {0}</value></data>
+  <data name="Updated {0}." xml:space="preserve"><value>Frissítve: {0}.</value></data>
+  <data name="Missing {0}" xml:space="preserve"><value>Hiányzik: {0}</value></data>
+  <data name="Verify title." xml:space="preserve"><value>Ellenőrizd a címet.</value></data>
+  <data name="{0} more songs shown." xml:space="preserve"><value>További {0} dal látható.</value></data>
+  <data name="artist" xml:space="preserve"><value>előadó</value></data>
+  <data name="album" xml:space="preserve"><value>album</value></data>
+  <data name="year" xml:space="preserve"><value>év</value></data>
+  <data name="genre" xml:space="preserve"><value>műfaj</value></data>
+  <data name="title" xml:space="preserve"><value>cím</value></data>
+  <data name="cover" xml:space="preserve"><value>borító</value></data>
+  <data name="{0} used" xml:space="preserve"><value>{0} foglalt</value></data>
+  <data name="Disk space used on {0}" xml:space="preserve"><value>Foglalt lemezterület: {0}</value></data>
+  <data name="{0} free of {1}" xml:space="preserve"><value>{0} szabad ennyiből: {1}</value></data>
+  <data name="Download:" xml:space="preserve"><value>Letöltés:</value></data>
+  <data name="Upload:" xml:space="preserve"><value>Feltöltés:</value></data>
+  <data name="24 hours" xml:space="preserve"><value>24 óra</value></data>
+  <data name="90 days" xml:space="preserve"><value>90 nap</value></data>
+  <data name="Showing {0}." xml:space="preserve"><value>Látható: {0}.</value></data>
+  <data name="Last snapshot {0}." xml:space="preserve"><value>Utolsó pillanatkép: {0}.</value></data>
+  <data name="Loading history." xml:space="preserve"><value>Előzmények betöltése.</value></data>
+  <data name="Loading readings." xml:space="preserve"><value>Mérések betöltése.</value></data>
+  <data name="Network: {0}" xml:space="preserve"><value>Hálózat: {0}</value></data>
+  <data name="1-minute load" xml:space="preserve"><value>1 perces terhelés</value></data>
+  <data name="CPU package" xml:space="preserve"><value>CPU-tok</value></data>
+  <data name="CPU package temperature" xml:space="preserve"><value>CPU-tok hőmérséklete</value></data>
+  <data name="{0} temperature" xml:space="preserve"><value>{0} hőmérséklete</value></data>
+  <data name="{0} data" xml:space="preserve"><value>{0} adatai</value></data>
+  <data name="{0} readings" xml:space="preserve"><value>{0} mérései</value></data>
+  <data name="Shift" xml:space="preserve"><value>Eltolás</value></data>
+  <data name="{0} value" xml:space="preserve"><value>{0}: érték</value></data>
+  <data name="Reset subtitle {0}" xml:space="preserve"><value>Felirat visszaállítása: {0}</value></data>
+  <data name="Decrease subtitle {0}" xml:space="preserve"><value>Felirat csökkentése: {0}</value></data>
+  <data name="Increase subtitle {0}" xml:space="preserve"><value>Felirat növelése: {0}</value></data>
 </root>
