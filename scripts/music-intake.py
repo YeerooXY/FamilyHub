@@ -13,6 +13,11 @@ WATCH = "https://www.youtube.com/watch?v="
 YT_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"}
 EXTENSIONS = {"flac", "mp3", "m4a", "opus", "ogg", "oga", "wav", "aac", "webm", "mka", "wv", "aiff", "aif"}
 MAX_SECONDS = 4 * 3600  # longer uploads are treated as archives or streams, not songs
+# Buffer thresholds are in audio seconds. The finish allowance is in wall seconds.
+PREVIEW_MIN_BUFFER_SECONDS = 12
+PREVIEW_FINISH_GRACE_SECONDS = 2
+PREVIEW_MIN_ELAPSED_SECONDS = 1  # a rate measured over less than a second is not trusted
+PREVIEW_FULL_BUFFER_SECONDS = 45
 MAX_STDOUT = 32 << 20
 SEARCH_POOL = 30  # metadata-only results ranked before the requested limit is applied
 KINDS = ["topic", "audio", "other", "video"]
@@ -1042,10 +1047,14 @@ def _pump_preview(command, spool, root, cancel, notify=lambda: None, budget=lamb
     permit = contextlib.ExitStack()
     source_error = tempfile.TemporaryFile()
     digest, size, preview_ok = hashlib.sha256(), 0, False
+    first_byte_at = None
     def read_source():
+        nonlocal first_byte_at
         try:
             while not stopped.is_set():
                 data = os.read(source.stdout.fileno(), 65536)
+                if data and first_byte_at is None:
+                    first_byte_at = time.monotonic()
                 while not stopped.is_set():
                     try:
                         chunks.put(data, timeout=.1)
@@ -1111,7 +1120,8 @@ def _pump_preview(command, spool, root, cancel, notify=lambda: None, budget=lamb
                 digest.update(data)
                 if total_bytes is not None and size > total_bytes:
                     total_bytes = None
-                progress(download_bytes=size, download_total_bytes=total_bytes)
+                progress(download_bytes=size, download_total_bytes=total_bytes,
+                         preview_first_byte_at=first_byte_at)
                 if attached:
                     try:
                         encoded.put(data, timeout=.5)
@@ -1199,6 +1209,17 @@ def scratch_guard(tmp, preview, cap, check=None):
         CONTROL.budget = old
 
 
+def progressive_preview_ready(buffered_seconds, elapsed, duration, *, complete=False):
+    if complete:
+        return True
+    if duration < 20 or elapsed < PREVIEW_MIN_ELAPSED_SECONDS or buffered_seconds < PREVIEW_MIN_BUFFER_SECONDS:
+        return False
+    rate = buffered_seconds / elapsed
+    remaining = max(0, duration - buffered_seconds)
+    return (buffered_seconds >= PREVIEW_FULL_BUFFER_SECONDS
+            or remaining / max(rate, 0.01) <= buffered_seconds + PREVIEW_FINISH_GRACE_SECONDS)
+
+
 def progressive_fetch(args, metadata, source, max_bytes=2 << 30, scratch_limit=0):
     ws = real_dir(args.workspace, "workspace")
     cancel = args.cancel
@@ -1210,11 +1231,13 @@ def progressive_fetch(args, metadata, source, max_bytes=2 << 30, scratch_limit=0
         command = [tool("yt-dlp"), "--ignore-config", "--no-playlist", "--no-progress", "--downloader", "native",
                    "--socket-timeout", "30", "--retries", "2", "--fragment-retries", "2", "-f", fmt,
                    "-o", "-"]
+        progress = getattr(args, "progress", lambda **fields: None)
+        progress(preview_duration=metadata["duration"], preview_first_byte_at=None, preview_complete=False)
         with media_info(tmp, metadata) as info_path, RESOURCE_TRACK("preview"):
             # Reuse extraction, including signed URLs, only during this acquisition.
             result = pump_preview(command + ["--load-info-json", info_path], spool,
                                   args.preview, cancel, args.notify, budget,
-                                  progress=getattr(args, "progress", lambda **fields: None),
+                                  progress=progress,
                                   max_bytes=max_bytes,
                                   total_bytes=exact_download_size(metadata),
                                   stage=getattr(args, "stage", lambda _: None))
@@ -1232,7 +1255,8 @@ def progressive_fetch(args, metadata, source, max_bytes=2 << 30, scratch_limit=0
         if rc or packet_hash(spool) != packet_hash(audio):
             raise IntakeError("original packets changed during remux")
         source["original_sha256"], source["original_bytes"] = result["sha256"], result["bytes"]
-        if not result["preview_complete"]:
+        preview_complete = result["preview_complete"]
+        if not preview_complete:
             # Complete-file fallback uses the same acquisition and selected quality.
             if any(re.fullmatch(r"seg\d{5}\.m4s", n) for n in os.listdir(args.preview)):
                 # Already published segments are immutable, including after an encoder failure.
@@ -1243,6 +1267,8 @@ def progressive_fetch(args, metadata, source, max_bytes=2 << 30, scratch_limit=0
                 rc, _, _ = run(hls_command(audio, args.preview), 900, "complete preview", cwd=args.preview)
                 if rc:
                     args.preview_failed()
+                preview_complete = rc == 0
+        progress(preview_complete=preview_complete)
         args.notify()
         budget(force=True)
         sha = sha256_file(audio)
