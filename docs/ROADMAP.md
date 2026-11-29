@@ -21,6 +21,10 @@ Open before 2.0.3:
 
 Concept images: `.local/quickplay-concept-B.png` (PC), `.local/quickplay-concept-phone.png` (phone). They are layout only; the real chips keep real text.
 
+Default first, settings second (owner review, 29 Nov 2026): people will not configure unless they want to.
+- Quick play opens on a calm default: one large Play "based on your listening" and a row of ready-made presets (top genres, one per top genre, a mix around the most played artist). One tap plays. A "Customise" button reveals the full screen (genres, artists, era, language, switches) for people who want it.
+- One generator for everything: presets, the customise screen, tapping a song and the next song in the queue all produce the same settings object (genres, artists, era, language, discovery share, left-out artists). Tapping a song sets that artist as the seed, with similar songs mixed in by the same rules.
+
 2.0.3:
 - Genre pills ordered by what the person plays most, then by library size. The search field is the first item of the same scrollable row; the right edge fades.
 - Artists row of round pictures instead of typing: the most-played artists first, then a divider and artists close to their listening (Deezer related artists, cached), each marked with a small badge. No "gems" wording.
