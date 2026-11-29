@@ -145,6 +145,9 @@
     .app-update .update-stage { animation:none; }
 }
 .popup-panel.update-dialog .dialog-heading { background:transparent; }
+/* Later is a full-width quiet text button under Download; shell.css's button.quiet has no padding, which drew a 32 px circle. */
+.popup-panel.update-dialog #update-later { display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; margin-top:8px; padding:0 16px; color:var(--muted, #b8bcc8); }
+.popup-panel.update-dialog #update-later:hover { color:#fff; background:#ffffff0f; }
 
 /* While the update downloads the popup becomes the whole screen: no Later, no close, no scrollbars from the sliding scenes. */
 .update-stage, .app-update .update-stage { overflow:clip; }

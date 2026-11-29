@@ -4,7 +4,7 @@ import signal
 
 from waitress import serve
 
-from . import logs
+from . import jam_watch, logs
 
 from . import create_app
 from .http_dispatch import RequestDispatcher
@@ -18,6 +18,7 @@ app = create_app()
 state = app.extensions["music"]
 dispatcher = RequestDispatcher(app.config["WAITRESS_THREADS"])
 state.resources.interactive_queued = dispatcher.interactive_queued
+jam_watch.start(dispatcher)
 
 
 def terminate(_signum, _frame):
