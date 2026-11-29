@@ -2701,7 +2701,8 @@ def create_app(test_config=None):
     song_facts_store = song_facts.SongFacts(ws)
     if metadata_lookup:
         threading.Thread(target=song_facts_store.run, name="song-facts", daemon=True,
-                         args=(library_tracks, lambda: resources.reservations()[0] in ("offline", "online-idle"))).start()
+                         # library_tracks is defined further down in create_app; look it up when the thread runs.
+                         args=(lambda: library_tracks(), lambda: resources.reservations()[0] in ("offline", "online-idle"))).start()
 
     def quick_play_options(data):
         def names(key, limit, size):

@@ -526,6 +526,15 @@ class SearchTests(Base):
         for offset in (-1, 1, 32, True, "8"):
             self.assertEqual(self.post(c, tok, "/api/search", json={"query": "Artist", "offset": offset}).status_code, 400)
 
+    def test_app_starts_with_background_lookups_switched_on(self):
+        # Production turns these on; a thread started before its target exists used to crash the server at startup.
+        started = []
+        with mock.patch("threading.Thread.start", lambda thread: started.append(thread.name)):
+            app = music_web.create_app({**self.settings, "METADATA_LOOKUP": True})
+        app.extensions["music"].close_state()
+        self.assertIn("song-facts", started)
+        self.assertIn("folder-import", started)
+
     def test_quick_play_validates_choices_and_mixes_in_new_songs(self):
         c, tok = self.signed_in()
         library = [{"id": f"song{i}", "title": f"Song {i}", "channel": f"Artist {i % 3}", "genre": "Rock", "saved": True}
