@@ -426,6 +426,7 @@ class YouTubeGate:
         self.last = float('-inf')
         self.spacing = 1.0
         self.until = self.backoff = 0
+        self.holders = {}
         self.counts = collections.Counter()
         self.refusals = collections.Counter()
         self.reported = time.monotonic()
@@ -434,6 +435,7 @@ class YouTubeGate:
     def request(self, caller, background=False, media=False):
         with self.condition:
             self.users += not background
+            asked, said = time.monotonic(), False
             try:
                 while True:
                     cancel = getattr(CONTROL, "cancel", None)
@@ -457,6 +459,10 @@ class YouTubeGate:
                     if (media or available) and delay <= 0:
                         break
                     reason = "YouTube cooldown" if background and self.until > now else "YouTube pacing"
+                    if not said and now - asked >= 3:
+                        said = True
+                        logging.getLogger(__name__).info("YouTube gate wait %s background=%s %.0fs: %s holders=%s delay=%.1fs",
+                                                         caller, background, now - asked, reason, sorted(self.holders.values()), max(delay, 0))
                     with RESOURCE_WAIT(reason):
                         self.condition.wait(.2)
                 if not media:
@@ -465,6 +471,7 @@ class YouTubeGate:
                     else:
                         self.active = True
                     self.last = now
+                    self.holders[id(threading.current_thread())] = f"{caller}{'-bg' if background else ''}"
                 self.counts[caller] += 1
             finally:
                 self.users -= not background
@@ -481,6 +488,7 @@ class YouTubeGate:
                     self.counts.clear()
                     self.refusals.clear()
                     self.reported = now
+                self.holders.pop(id(threading.current_thread()), None)
                 if not media:
                     if listener:
                         self.listener_active = False
