@@ -19,7 +19,8 @@ class Dispatcher:
 class JamWatchTest(unittest.TestCase):
     def watch(self, waiting, restarts):
         dispatcher = Dispatcher(waiting)
-        return dispatcher, jam_watch.JamWatch(dispatcher, limit=12, strikes=3, interval=15, restart=lambda: restarts.append(1))
+        return dispatcher, jam_watch.JamWatch(dispatcher, limit=12, strikes=3, interval=15, restart=lambda: restarts.append(1),
+                                              probe=lambda: True)
 
     def test_restarts_only_after_the_queue_stays_long(self):
         restarts = []
@@ -37,6 +38,13 @@ class JamWatchTest(unittest.TestCase):
         dispatcher.pools["ordinary"].queue.extend(range(40))
         self.assertEqual([watch.check(), watch.check()], [False, False])
         self.assertEqual(restarts, [])
+
+    def test_no_answer_counts_even_with_a_short_queue(self):
+        restarts = []
+        dispatcher = Dispatcher(0)
+        watch = jam_watch.JamWatch(dispatcher, limit=12, strikes=3, interval=15, restart=lambda: restarts.append(1), probe=lambda: False)
+        self.assertEqual([watch.check(), watch.check(), watch.check()], [False, False, True])
+        self.assertEqual(restarts, [1])
 
     def test_dump_names_every_thread(self):
         text = jam_watch.thread_dump()
