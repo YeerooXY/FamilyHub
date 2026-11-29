@@ -38,7 +38,6 @@ const native = [
     ["wordle", "Retry Wordle statistics", "outage-api", "Statistics"],
     ["wordle-settings", "Retry Wordle settings"],
     ["discovery", "Retry new releases"],
-    ["lyrics", "Retry lyrics", "outage-lyrics"],
     ["diagnostics", "Retry playback diagnostics", "outage-api", "Load attempts"],
     ["listening", "Retry listening sessions", "outage-session", "Listen Together"],
     ["add-songs", "Retry Add songs connection", "outage-session", "Open Add songs"],

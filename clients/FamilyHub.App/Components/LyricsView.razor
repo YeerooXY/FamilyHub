@@ -45,11 +45,7 @@
         </button>
     }
 }
-else if (loadFailed)
-{
-    <ServiceStatus Detail="@L["Reconnect to load lyrics for this song."].Value" RetryLabel="@L["Retry lyrics"].Value"
-                   Retry="Load" Busy="@(requestedFor is not null)" AutoRetry="true" />
-}
+@* A failed lyrics lookup stays silent: no notice over the player. The next song loads its own lyrics. *@
 
 @code {
     [Parameter] public bool Expanded { get; set; }
