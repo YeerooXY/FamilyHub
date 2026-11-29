@@ -1247,11 +1247,23 @@ def create_app(test_config=None):
         pass
 
     def budget():
+        # One thread rescans the workspace at most every two seconds; the others use the last size instead of
+        # queueing on the lock. Scanning on every check stalled every running job (subprocess reaping waited on it).
         with budget_lock:
             now = time.monotonic()
-            if now - budget_cache["at"] >= .5:
-                budget_cache.update(at=now, size=scratch_size(ws, lib, app.intake))
+            scan = now - budget_cache["at"] >= 2 and not budget_cache.get("scanning")
+            if scan:
+                budget_cache["scanning"] = True
             size = budget_cache["size"]
+        if scan:
+            try:
+                size = scratch_size(ws, lib, app.intake)
+            finally:
+                with budget_lock:
+                    budget_cache.update(scanning=False)
+            with budget_lock:
+                # Bytes downloaded while scanning are counted again on the next progress report.
+                budget_cache.update(at=time.monotonic(), size=size)
         # Reserve headroom for eight acquisitions between full workspace scans.
         if size > MAX_CACHE_BYTES - (256 << 20) or shutil.disk_usage(ws).free < MIN_FREE_BYTES:
             raise app.intake.IntakeError("scratch capacity exceeded")
