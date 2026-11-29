@@ -983,3 +983,5 @@ body::before { content:""; position:fixed; inset:0 0 auto; z-index:1000; height:
 html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .app-update .one-tap-option { display:flex; align-items:center; gap:10px; min-height:44px; margin-top:8px; font-size:.9rem; cursor:pointer; }
 .app-update .one-tap-option input { width:20px; height:20px; flex-shrink:0; margin:0; }
+/* A long search hint ends in an ellipsis instead of being cut mid-letter (phones, 28 Nov 2026). */
+#q { text-overflow:ellipsis; }
