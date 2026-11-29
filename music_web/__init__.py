@@ -1311,16 +1311,16 @@ def create_app(test_config=None):
         # Account for new spool bytes between scans; a concurrent scan may count
         # these bytes twice temporarily, which conservatively reduces admission.
         with budget_lock, job_changed:
+            now = time.monotonic()
             if fields.get("download_bytes", 0) > 0 and not job.get("download_bytes", 0):
                 job_playback_stage(job, "source_bytes_received")
             budget_cache["size"] += max(0, fields.get("download_bytes", 0) - job.get("download_bytes", 0))
             job.update(fields)
-            now = time.monotonic()
             if now - job.get("progress_at", 0) >= 1:
                 job["progress_at"] = now
                 job_changed.notify_all()
 
-    def publish_assets(job, *, completed=False):
+    def publish_assets(job, *, fresh=False, completed=False):
         if job.get("preview_failed") and not completed:
             return
         root = os.path.join(ws, ".preview-" + job["id"])
@@ -1335,16 +1335,35 @@ def create_app(test_config=None):
             if (not segments or any(not re.fullmatch(r"seg\d{5}\.m4s", name) for name in segments)
                     or any("URI=" in line and line != '#EXT-X-MAP:URI="init.mp4"' for line in lines)):
                 return
+            endlisted = "#EXT-X-ENDLIST" in lines
+            if fresh and endlisted and not job.get("preview_complete"):
+                return  # A clean encoder exit can still follow a truncated source.
+            if fresh and job["preview_state"] != "ready":
+                first_byte = job.get("preview_first_byte_at")
+                elapsed = time.monotonic() - first_byte if first_byte is not None else 0
+                try:
+                    durations = [float(line[8:].split(",", 1)[0]) for line in lines if line.startswith("#EXTINF:")]
+                except ValueError:
+                    return
+                if len(durations) != len(segments) or any(not app.intake.isnum(d) or d <= 0 for d in durations):
+                    return
+                # Segment durations measure the playable output of both download and encode.
+                buffered_seconds = sum(durations)
+                if not app.intake.progressive_preview_ready(buffered_seconds, elapsed,
+                                                            job.get("preview_duration", 0), complete=endlisted):
+                    return
             names = {"index.m3u8", "init.mp4"} | segments
             for name in names:
                 app.intake.regular_file(os.path.join(root, name), "asset")
-            with lock:
+            with job_changed:
                 job["assets"].update(names)
                 job["preview_manifest"] = text
-                if job["preview_state"] != "ready":
-                    job_playback_stage(job, "preview_ready")
+                newly_ready = job["preview_state"] != "ready"
                 job["preview_state"] = "ready"
-                windows_ready = len(segments) >= 2 or "#EXT-X-ENDLIST" in lines
+                if newly_ready:
+                    job_playback_stage(job, "preview_ready")
+                    job_changed.notify_all()
+                windows_ready = len(segments) >= 2 or endlisted
                 if windows_ready and not job.get("windows_preview_ready"):
                     job_playback_stage(job, "windows_preview_ready")
                 job["windows_preview_ready"] = windows_ready
@@ -1470,7 +1489,7 @@ def create_app(test_config=None):
                     try:
                         item = intake.cmd_fetch(SimpleNamespace(url=url, workspace=ws,
                             preview=os.path.join(ws, ".preview-" + job["id"]), cancel=job["cancel"],
-                            notify=lambda: publish_assets(job), budget=lambda: job_budget(job),
+                            notify=lambda: publish_assets(job, fresh=True), budget=lambda: job_budget(job),
                             progress=lambda **fields: download_progress(job, **fields),
                             stage=lambda stage: job_playback_stage(job, stage),
                             cleanup_preview=lambda: remove_preview(job["id"]),

@@ -27,6 +27,28 @@ class DownloadSizeTests(unittest.TestCase):
             self.assertIsNone(mi.exact_download_size(metadata))
 
 
+class PreviewReadinessTests(unittest.TestCase):
+    def test_slow_preview_waits_for_projection_or_45_seconds(self):
+        self.assertFalse(mi.progressive_preview_ready(12, 24, 60))
+        self.assertFalse(mi.progressive_preview_ready(39, 78, 60))
+        self.assertTrue(mi.progressive_preview_ready(39.5, 79, 60))
+        self.assertFalse(mi.progressive_preview_ready(44, 88, 180))
+        self.assertTrue(mi.progressive_preview_ready(45, 90, 180))
+
+    def test_fast_preview_starts_at_12_seconds_with_a_measured_rate(self):
+        self.assertFalse(mi.progressive_preview_ready(11, 1, 60))
+        self.assertFalse(mi.progressive_preview_ready(12, 0.99, 60))
+        self.assertFalse(mi.progressive_preview_ready(45, 0.99, 180))
+        self.assertTrue(mi.progressive_preview_ready(12, 1, 60))
+
+    def test_complete_preview_is_ready_without_a_rate(self):
+        self.assertTrue(mi.progressive_preview_ready(0, 0, 60, complete=True))
+
+    def test_short_preview_waits_for_completion(self):
+        self.assertFalse(mi.progressive_preview_ready(14, 2, 15))
+        self.assertTrue(mi.progressive_preview_ready(15, 2, 15, complete=True))
+
+
 @unittest.skipUnless(HAVE_FFMPEG, "FFmpeg required")
 class Progressive(Base):
     def test_saved_audio_publishes_decodable_segment_before_encoding_finishes(self):
@@ -116,6 +138,9 @@ class Progressive(Base):
         self.assertEqual(spool.read_bytes(), source.read_bytes())
         self.assertEqual(byte_progress[-1], {"download_bytes": source.stat().st_size, "download_total_bytes": source.stat().st_size})
         self.assertEqual([p["download_bytes"] for p in byte_progress], sorted(p["download_bytes"] for p in byte_progress))
+        first_byte_at = byte_progress[0]["preview_first_byte_at"]
+        self.assertGreater(first_byte_at, 0)
+        self.assertTrue(all(p["preview_first_byte_at"] == first_byte_at for p in byte_progress[:-1]))
         self.assertEqual(result["sha256"], hashlib.sha256(source.read_bytes()).hexdigest())
         self.assertTrue(result["preview_complete"])
         self.assertIn("#EXT-X-ENDLIST", (root / "index.m3u8").read_text())
@@ -154,10 +179,14 @@ class Progressive(Base):
         original_pump = mi.pump_preview
         def local_pump(command, *args, **kw):
             return original_pump([sys.executable, "-c", "import sys;sys.stdout.buffer.write(open(sys.argv[1],'rb').read())", str(source_file)], *args, **kw)
+        progress = []
         args = SimpleNamespace(workspace=str(self.ws), preview=str(self.tmp / "hls"), cancel=threading.Event(),
-                               notify=lambda: None, budget=lambda: None, preview_failed=lambda: None)
+                               notify=lambda: None, budget=lambda: None, preview_failed=lambda: None,
+                               progress=lambda **fields: progress.append(fields))
         with mock.patch.object(mi, "tool", side_effect=lambda name: sys.executable if name == "yt-dlp" else __import__('shutil').which(name)), mock.patch.object(mi, "pump_preview", local_pump):
             item = mi.progressive_fetch(args, {"format_id": "251", "duration": 40}, source)
+        self.assertEqual(progress[0]["preview_duration"], 40)
+        self.assertEqual(progress[-1], {"preview_complete": True})
         _, manifest, audio = mi.load_item(item["item"])
         self.assertEqual(manifest["source"]["original_sha256"], mi.sha256_file(str(source_file)))
         self.assertEqual(Path(item["item"], "original.spool").read_bytes(), source_file.read_bytes())
@@ -226,6 +255,47 @@ class Progressive(Base):
 
 class Coordinator(WebBase):
     extra = {'ALLOWED_USERS':['sample-a','sample-b',*[f'burst-{i}' for i in range(9)]]}
+
+    def test_fresh_preview_waits_for_buffer_or_validated_completion_before_publishing(self):
+        c, token = self.signed_in()
+        observed = []
+
+        def fetch(args):
+            root = Path(args.preview)
+            root.mkdir()
+            (root / "init.mp4").touch()
+            playlist = root / "index.m3u8"
+            text = '#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n'
+            job = self.state.jobs[root.name.removeprefix(".preview-")]
+            args.progress(preview_duration=60, preview_first_byte_at=None, preview_complete=False)
+            args.progress(download_bytes=100, download_total_bytes=None,
+                          preview_first_byte_at=time.monotonic() - 28)
+            for i in range(7):
+                name = f"seg{i:05d}.m4s"
+                (root / name).touch()
+                text += f"#EXTINF:2,\n{name}\n"
+            playlist.write_text(text)
+            args.notify()
+            observed.append((job["preview_state"], bool(job["assets"])))
+            for i in range(7, 30):
+                name = f"seg{i:05d}.m4s"
+                (root / name).touch()
+                text += f"#EXTINF:2,\n{name}\n"
+            playlist.write_text(text + "#EXT-X-ENDLIST\n")
+            args.notify()
+            observed.append((job["preview_state"], bool(job["assets"])))
+            args.progress(preview_complete=True)
+            args.notify()
+            observed.append((job["preview_state"], bool(job["assets"])))
+            return {"item": str(Path(self.ws) / "test-item")}
+
+        with self.assertLogs("music_web.playback", "INFO") as logs, \
+                mock.patch.object(self.intake, "cmd_fetch", side_effect=fetch), \
+                mock.patch.object(self.intake, "cmd_import", return_value={"imported": "test-item"}):
+            job = self.post(c, token, "/api/jobs", json={"url": URL, "play_action": "a" * 32, **META}).json["job"]
+            self.assertEqual(self.wait(c, job["id"])["preview_state"], "ready")
+        self.assertEqual(observed, [("unavailable", False), ("unavailable", False), ("ready", True)])
+        self.assertEqual(sum(" stage=preview_ready " in message for message in logs.output), 1)
 
     def test_eight_foreground_listeners_can_prepare_together_and_ninth_waits(self):
         release=threading.Event();eight=threading.Event();guard=threading.Lock();active=peak=started=0;jobs=[]
