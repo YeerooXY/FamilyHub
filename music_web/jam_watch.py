@@ -68,8 +68,9 @@ class JamWatch:
     @staticmethod
     def stop_service():
         # A clean stop first so state is saved; systemd restarts the service (Restart=on-failure) after the non-zero exit.
-        threading.Timer(15, os._exit, args=(70,)).start()
-        os.kill(os.getpid(), signal.SIGTERM)
+        # Exit non-zero at once: systemd restarts on failure only, and a clean SIGTERM exit left the service stopped (29 Nov, 20:43).
+        logging.shutdown()
+        os._exit(70)
 
     def run(self):
         while True:

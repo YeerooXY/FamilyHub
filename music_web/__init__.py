@@ -5,7 +5,7 @@ HLS and bounded beat analysis; browser decks handle playback. See docs/MOBILE_MU
 """
 import gzip, hashlib, hmac, importlib.util, io, json, logging, os, random, re, secrets, shutil, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from collections import Counter, OrderedDict, defaultdict, deque
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout
 from contextlib import nullcontext, suppress
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -3608,12 +3608,18 @@ def create_app(test_config=None):
         if leader:
             try:
                 scan.set_result(scan_library(lambda: True))
-            except Exception as error:
+            except BaseException as error:
+                # Waiting requests must always be released, even when the scan ends in something other than an Exception.
                 scan.set_exception(error)
+                if not isinstance(error, Exception):
+                    raise
             finally:
                 with scan_lock:
                     pending_scan = None
-        return [track.copy() for track in scan.result()]
+        try:
+            return [track.copy() for track in scan.result(timeout=120)]
+        except FutureTimeout:
+            raise ApiError("The library is busy. Try again in a moment.", 503)
 
     def scan_library(keep_going, *, background=False):
         rows = []
