@@ -312,7 +312,7 @@ def create_app(test_config=None):
                         " reason=" + observation["reason"] if observation and "reason" in observation else "")
         return jsonify(ok=True)
     transfers = TransferResources(transfer_limit(), lambda: min(
-        MAX_CACHE_BYTES - scratch_size(ws, lib, app.intake), shutil.disk_usage(ws).free - MIN_FREE_BYTES),
+        MAX_CACHE_BYTES - budget_cache["size"], shutil.disk_usage(ws).free - MIN_FREE_BYTES),
         resources, listener_scratch=2 * (2 << 30) + (64 << 20) + app.intake.MAX_SECONDS * 32000)
     app.extensions["music"].resources = resources
     app.intake.RESOURCES = resources
@@ -1285,27 +1285,27 @@ def create_app(test_config=None):
     class AcquisitionDeferred(Exception):
         pass
 
-    def budget():
-        # One thread rescans the workspace at most every two seconds; the others use the last size instead of
-        # queueing on the lock. Scanning on every check stalled every running job (subprocess reaping waited on it).
+    def refresh_scratch():
+        size = scratch_size(ws, lib, app.intake)
         with budget_lock:
-            now = time.monotonic()
-            scan = now - budget_cache["at"] >= 2 and not budget_cache.get("scanning")
-            if scan:
-                budget_cache["scanning"] = True
-            size = budget_cache["size"]
-        if scan:
-            try:
-                size = scratch_size(ws, lib, app.intake)
-            finally:
-                with budget_lock:
-                    budget_cache.update(scanning=False)
-            with budget_lock:
-                # Bytes downloaded while scanning are counted again on the next progress report.
-                budget_cache.update(at=time.monotonic(), size=size)
+            # Bytes downloaded while scanning are counted again on the next progress report.
+            budget_cache.update(at=time.monotonic(), size=size)
+
+    def budget():
+        # Walking the workspace opens every song folder's manifest (thousands of seeks on the hard disk, 20 s or more
+        # when it is busy). Only the first call and a background thread ever do it; a tapped song never waits for it.
+        if not budget_cache["at"]:
+            refresh_scratch()
+        size = budget_cache["size"]
         # Reserve headroom for eight acquisitions between full workspace scans.
         if size > MAX_CACHE_BYTES - (256 << 20) or shutil.disk_usage(ws).free < MIN_FREE_BYTES:
             raise app.intake.IntakeError("scratch capacity exceeded")
+
+    def scratch_scanner():
+        lower_background_priority()
+        while not index_stop.wait(cfg.get("SCRATCH_SCAN_SECONDS", 30)):
+            with suppress(OSError):
+                refresh_scratch()
 
     def download_progress(job, **fields):
         # Account for new spool bytes between scans; a concurrent scan may count
@@ -4049,6 +4049,8 @@ def create_app(test_config=None):
 
     index_stop = threading.Event()
     index_thread = None
+    if cfg.get('LIBRARY_INDEX_WORKER', cfg['PUBLIC_ORIGIN'] != 'https://music.test'):
+        threading.Thread(target=scratch_scanner, name='scratch-scan', daemon=True).start()
     if cfg.get('LIBRARY_INDEX_WORKER', cfg['PUBLIC_ORIGIN'] != 'https://music.test'):
         library_index = LibraryIndex(state_path(cfg, '.library-index.sqlite3'), ws, app.intake.ID_RE,
                                      [ws, lib, cfg['REQUIRE_FINISHED_AUDIO']], library_dependencies,
