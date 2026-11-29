@@ -428,11 +428,18 @@ class YouTubeGate:
         self.until = self.backoff = 0
         self.holders = {}
         self.counts = collections.Counter()
+        self.warm_attempts = collections.deque()
         self.refusals = collections.Counter()
         self.reported = time.monotonic()
 
+    def can_warm(self, vid, now):
+        while self.warm_attempts and self.warm_attempts[0][0] <= now - 600:
+            self.warm_attempts.popleft()
+        return (self.until <= now and not self.listener_active and len(self.warm_attempts) < 20
+                and not any(source == vid and started > now - 300 for started, source in self.warm_attempts))
+
     @contextlib.contextmanager
-    def request(self, caller, background=False, media=False):
+    def request(self, caller, background=False, media=False, warm_vid=None):
         with self.condition:
             self.users += not background
             asked, said = time.monotonic(), False
@@ -449,6 +456,8 @@ class YouTubeGate:
                         self.users += int(background) - int(current_background)
                         background = current_background
                     now = time.monotonic()
+                    if warm_vid is not None and not self.can_warm(warm_vid, now):
+                        raise YouTubeDeferred("Metadata warm-up skipped")
                     delay = max(self.last + self.spacing - now if not media else 0,
                                 self.until - now if background else 0)
                     defer = getattr(CONTROL, "defer_youtube", None)
@@ -472,7 +481,9 @@ class YouTubeGate:
                         self.active = True
                     self.last = now
                     self.holders[id(threading.current_thread())] = f"{caller}{'-bg' if background else ''}"
-                self.counts[caller] += 1
+                if warm_vid is not None:
+                    self.warm_attempts.append((now, warm_vid))
+                self.counts["warm" if warm_vid is not None else caller] += 1
             finally:
                 self.users -= not background
         try:
@@ -483,7 +494,7 @@ class YouTubeGate:
                 if now - self.reported >= 600:
                     logging.getLogger(__name__).info(
                         "youtube requests last 10 min: %s; refused %s (%s)",
-                        ", ".join(f"{key} {self.counts[key]}" for key in ("search", "matching", "quality", "fetch")),
+                        ", ".join(f"{key} {self.counts[key]}" for key in ("search", "matching", "quality", "fetch", "warm")),
                         sum(self.refusals.values()), dict(self.refusals))
                     self.counts.clear()
                     self.refusals.clear()
@@ -514,6 +525,8 @@ YOUTUBE = YouTubeGate()
 SEARCH_CACHE = collections.OrderedDict()
 SEARCH_CACHE_LOCK = threading.Lock()
 SEARCH_CACHE_TTL = 6 * 3600
+SEARCH_CACHE_LIMIT = 200
+RESOLVED_AUDIO_TTL = 300
 
 
 class YouTubeDeferred(IntakeError):
@@ -525,7 +538,8 @@ def is_background(default=False):
     return bool(priority()) if callable(priority) else bool(getattr(CONTROL, "background", default))
 
 
-def youtube_run(command, timeout, what, want_stdout=False, caller="fetch", background=None, media=False, on_start=None):
+def youtube_run(command, timeout, what, want_stdout=False, caller="fetch", background=None, media=False, on_start=None,
+                warm_vid=None):
     live_background = background is None
     if live_background:
         background = is_background()
@@ -533,7 +547,7 @@ def youtube_run(command, timeout, what, want_stdout=False, caller="fetch", backg
     while True:
         if live_background:
             background = is_background()
-        turn = media_turn(caller, background) if media else YOUTUBE.request(caller, background)
+        turn = media_turn(caller, background) if media else YOUTUBE.request(caller, background, warm_vid=warm_vid)
         with turn:
             if on_start:
                 on_start()
@@ -577,7 +591,7 @@ def search_entries(query, offset, caller, background, main_only=False):
                 cached = dict(created=now, entries=[], depth=0, extra=None, busy=threading.Lock())
                 SEARCH_CACHE[key] = cached
             SEARCH_CACHE.move_to_end(key)
-            while len(SEARCH_CACHE) > 200:
+            while len(SEARCH_CACHE) > SEARCH_CACHE_LIMIT:
                 SEARCH_CACHE.popitem(last=False)
         with RESOURCE_WAIT("same query"):
             if cached["busy"].acquire(timeout=.1):
@@ -719,19 +733,69 @@ def media_turn(caller, background):
                 raise MediaRetry()
 
 
+def fresh_audio_cache(cached):
+    return cached is not None and time.monotonic() - cached["created"] < RESOLVED_AUDIO_TTL
+
+
+def usable_audio(data, vid, *, require_expiry=False):
+    if (isinstance(data, dict) and data.get("id") == vid and data.get("vcodec") == "none"
+            and isinstance(data.get("acodec"), str) and data["acodec"] not in ("", "none")
+            and data.get("format_id")
+            and isinstance(data.get("url"), str) and data["url"].startswith("https://")):
+        try:
+            url = urllib.parse.urlsplit(data["url"])
+        except ValueError:
+            return False
+        if not url.netloc:
+            return False
+        expiry = urllib.parse.parse_qs(url.query, keep_blank_values=True).get("expire", [None])[0]
+        if expiry is None:
+            return not require_expiry
+        return expiry.isdecimal() and len(expiry) <= 12 and int(expiry) > time.time() + 30
+    return False
+
+
 def resolved_audio(url, vid):
     with SEARCH_CACHE_LOCK:
         cached = SEARCH_CACHE.get(url)
-        if not cached or time.monotonic() - cached["created"] >= 300 or not cached["entries"]:
+        if not fresh_audio_cache(cached) or not cached["entries"]:
             return None
         data = cached["entries"][0]
-    if (isinstance(data, dict) and data.get("id") == vid and data.get("vcodec") == "none"
-            and data.get("acodec") not in (None, "none") and data.get("format_id")
-            and str(data.get("url", "")).startswith("https://")):
-        expiry = urllib.parse.parse_qs(urllib.parse.urlsplit(data["url"]).query).get("expire", [""])[0]
-        if not expiry.isdecimal() or (len(expiry) <= 12 and int(expiry) > time.time() + 30):
-            return data
+    if usable_audio(data, vid):
+        return data
     return None
+
+
+def audio_command_base():
+    return [tool("yt-dlp"), "--ignore-config", "--no-playlist", "-f", "bestaudio"]
+
+
+def warm_metadata(vid):
+    if not isinstance(vid, str) or not VID_RE.fullmatch(vid):
+        return
+    url = WATCH + vid
+    try:
+        with SEARCH_CACHE_LOCK:
+            if fresh_audio_cache(SEARCH_CACHE.get(url)):
+                return
+        with YOUTUBE.condition:
+            if not YOUTUBE.can_warm(vid, time.monotonic()):
+                return
+        rc, out, _ = youtube_run(audio_command_base() + ["--dump-single-json", "--", url], 120,
+                                 "yt-dlp metadata", True, caller="search", background=True, warm_vid=vid)
+        data = json.loads(out) if rc == 0 else None
+        if not usable_audio(data, vid, require_expiry=True):
+            raise IntakeError("unusable audio metadata")
+        with SEARCH_CACHE_LOCK:
+            cached = SEARCH_CACHE.get(url)
+            if fresh_audio_cache(cached) or (cached and cached["busy"].locked()):
+                return
+            SEARCH_CACHE[url] = dict(created=time.monotonic(), entries=[data], depth=1, extra=None, busy=threading.Lock())
+            SEARCH_CACHE.move_to_end(url)
+            while len(SEARCH_CACHE) > SEARCH_CACHE_LIMIT:
+                SEARCH_CACHE.popitem(last=False)
+    except Exception as e:
+        logging.getLogger(__name__).info("YouTube metadata warm-up failed: %s", type(e).__name__)
 
 
 @contextlib.contextmanager
@@ -764,7 +828,7 @@ def fetch_audio(args, vid, meta):
     url = WATCH + vid  # canonical form drops playlist and tracking parameters
     tool("ffmpeg"), tool("ffprobe")
     # bestaudio only: without an audio-only format yt-dlp fails here; nothing substitutes a video download.
-    base = [tool("yt-dlp"), "--ignore-config", "--no-playlist", "-f", "bestaudio"]
+    base = audio_command_base()
     stage = getattr(args, "stage", lambda _: None)
     err = ""
     if meta is None:

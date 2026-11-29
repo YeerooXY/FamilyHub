@@ -2877,6 +2877,32 @@ def create_app(test_config=None):
             results = [{k: r.get(k) for k in ("id", "url", "title", "channel", "duration", "kind")} for r in found[page_offset:page_offset + 8]]
             for track in results:
                 track["title"], track["channel"] = recording_labels({**track, "kind": "youtube"})
+            if offset == 0 and results:
+                ids = [row["id"] for row in results]
+                warm_metadata = app.intake.warm_metadata
+
+                def warm():
+                    lower_background_priority()
+                    app.intake.CONTROL.background = True
+                    remaining = 2
+                    for vid in ids:
+                        if not isinstance(vid, str) or not app.intake.VID_RE.fullmatch(vid):
+                            continue
+                        try:
+                            if saved_source(vid):
+                                continue
+                        except Exception as e:
+                            log.info("Search warm-up library check failed: %s", type(e).__name__)
+                            continue
+                        warm_metadata(vid)
+                        remaining -= 1
+                        if not remaining:
+                            break
+
+                try:
+                    threading.Thread(target=warm, daemon=True, name="search-metadata-warm").start()
+                except RuntimeError as e:
+                    log.info("Search warm-up could not start: %s", type(e).__name__)
             return jsonify(results=results, next_offset=next_page, complete=complete)
         cache_key = (g.user, False, q.casefold(), block)
         with lock:
@@ -2891,17 +2917,19 @@ def create_app(test_config=None):
             else:
                 cancel = resources.begin_search(search_key)
                 g.search_presence = (search_key, cancel)
-            if cached and (same or search_cache[cache_key][2]):
-                _, found, complete = search_cache[cache_key]
-                return page(found, complete)
-            searches[search_key] = (cache_key, cancel)
-            if not allow("search:" + g.user, 40, 60):
-                raise ApiError("Too many searches. Wait a minute.", 429)
-            for job in jobs.values():
-                if not job.get("playlist_import") and not job.get("library_addition") and not block and job["owner"] == g.user and job.get("search_preview") and not job.get("current") and job["state"] in ("queued", "running"):
-                    cancel_acquisition(job)
-                    if job["state"] == "queued":
-                        job.update(state="cancelled", message="Cancelled")
+            cached_page = search_cache[cache_key] if cached and (same or search_cache[cache_key][2]) else None
+            if cached_page is None:
+                searches[search_key] = (cache_key, cancel)
+                if not allow("search:" + g.user, 40, 60):
+                    raise ApiError("Too many searches. Wait a minute.", 429)
+                for job in jobs.values():
+                    if not job.get("playlist_import") and not job.get("library_addition") and not block and job["owner"] == g.user and job.get("search_preview") and not job.get("current") and job["state"] in ("queued", "running"):
+                        cancel_acquisition(job)
+                        if job["state"] == "queued":
+                            job.update(state="cancelled", message="Cancelled")
+        if cached_page is not None:
+            _, found, complete = cached_page
+            return page(found, complete)
         app.intake.CONTROL.cancel = cancel
         try:
             for attempt in range(3):

@@ -502,6 +502,63 @@ class AuthTests(Base):
 
 
 class SearchTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.warm_metadata = self.enterContext(mock.patch.object(self.intake, "warm_metadata"))
+
+    def test_first_page_returns_while_first_two_unsaved_results_warm(self):
+        import hashlib
+
+        c, tok = self.signed_in()
+        rows = [{"id": str(i).zfill(11), "title": f"Song {i}"} for i in range(4)]
+        saved = rows[0]["id"]
+        audio = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 28
+        digest = hashlib.sha256(audio).hexdigest()
+        folder = pathlib.Path(self.ws) / f"yt-{saved}-{digest[:12]}"
+        folder.mkdir()
+        (folder / "audio.wav").write_bytes(audio)
+        relative = f"{self.intake.IMPORT_DIR}/Artist/Album/saved.wav"
+        library_file = pathlib.Path(self.lib) / relative
+        library_file.parent.mkdir(parents=True)
+        library_file.write_bytes(audio)
+        self.intake.write_manifest(str(folder), {
+            "schema": 1, "id": folder.name, "edit": None,
+            "source": {"kind": "youtube", "id": saved, "url": self.intake.WATCH + saved},
+            "audio": {"file": "audio.wav", "sha256": digest, "duration": 0.02, "sample_rate": 8000,
+                      "channels": 1, "size": len(audio), "codec": "pcm_s16le", "bit_rate": 128000},
+            "import": {"path": relative, "sha256": digest, "library_sha256": digest, **META},
+        })
+        started, release, returned = threading.Event(), threading.Event(), threading.Event()
+        warmed, responses = [], []
+
+        def warm(vid):
+            warmed.append((vid, threading.current_thread()))
+            started.set()
+            release.wait(5)
+
+        def search():
+            responses.append(self.post(c, tok, "/api/search", json={"query": "Artist"}))
+            returned.set()
+
+        self.warm_metadata.side_effect = warm
+        with mock.patch.object(self.intake, "cmd_search", return_value={"results": rows}):
+            request_thread = threading.Thread(target=search, daemon=True)
+            request_thread.start()
+            try:
+                self.assertTrue(started.wait(2))
+                self.assertTrue(returned.wait(2), "search waited for metadata warm-up")
+                self.assertEqual(responses[0].status_code, 200)
+                self.assertEqual([row["id"] for row in responses[0].json["results"]], [row["id"] for row in rows])
+                worker = warmed[0][1]
+                self.assertTrue(worker.daemon)
+                self.assertIsNot(worker, request_thread)
+            finally:
+                release.set()
+                request_thread.join(5)
+                if warmed:
+                    warmed[0][1].join(5)
+        self.assertEqual(warmed, [(rows[1]["id"], worker), (rows[2]["id"], worker)])
+
     def test_partial_then_complete_poll_uses_cache(self):
         c, tok = self.signed_in()
         started, release, finished = threading.Event(), threading.Event(), threading.Event()

@@ -372,6 +372,93 @@ def entry(n, title="Song", channel="Someone", **extra):
     return {"id": f"{n:011d}", "title": title, "channel": channel, "duration": 200, **extra}
 
 
+class MetadataWarmup(Base):
+    def test_warm_caches_metadata_for_fetch_and_preserves_fresh_entry(self):
+        vid = "abcdefghijk"
+        url = mi.WATCH + vid
+        data = {"id": vid, "vcodec": "none", "acodec": "opus", "format_id": "251",
+                "url": f"https://media.test/audio?expire={int(mi.time.time()) + 300}"}
+        with mock.patch.object(mi, "tool", return_value="yt-dlp"), \
+                mock.patch.object(mi, "youtube_run", return_value=(0, json.dumps(data), "")) as run:
+            mi.warm_metadata(vid)
+            cached = mi.SEARCH_CACHE[url]
+            mi.warm_metadata(vid)
+        self.assertEqual(mi.resolved_audio(url, vid), data)
+        self.assertIs(mi.SEARCH_CACHE[url], cached)
+        run.assert_called_once_with(["yt-dlp", "--ignore-config", "--no-playlist", "-f", "bestaudio",
+                                     "--dump-single-json", "--", url], 120, "yt-dlp metadata", True,
+                                    caller="search", background=True, warm_vid=vid)
+        args = SimpleNamespace(url=url, workspace=str(self.ws))
+        with mock.patch.object(mi, "fetch_audio") as fetch:
+            mi.cmd_fetch(args)
+        fetch.assert_called_once_with(args, vid, data)
+
+    def test_warm_requires_audio_url_with_more_than_30_seconds_remaining(self):
+        vid = "abcdefghijk"
+        with mock.patch.object(mi, "tool", return_value="yt-dlp"), \
+                mock.patch.object(mi, "youtube_run") as run, \
+                mock.patch.object(mi.time, "time", return_value=1000):
+            for query in ("", "?expire=", "?expire=unknown", "?expire=1030"):
+                with self.subTest(query=query):
+                    data = {"id": vid, "vcodec": "none", "acodec": "opus", "format_id": "251",
+                            "url": "https://media.test/audio" + query}
+                    run.return_value = 0, json.dumps(data), ""
+                    mi.warm_metadata(vid)
+                    self.assertNotIn(mi.WATCH + vid, mi.SEARCH_CACHE)
+
+    def test_warm_preserves_entry_added_during_lookup(self):
+        vid = "abcdefghijk"
+        url = mi.WATCH + vid
+        data = {"id": vid, "vcodec": "none", "acodec": "opus", "format_id": "251",
+                "url": f"https://media.test/audio?expire={int(mi.time.time()) + 300}"}
+        cached = dict(created=mi.time.monotonic(), entries=[data], depth=1, extra=None, busy=threading.Lock())
+
+        def lookup(*args, **kwargs):
+            with mi.SEARCH_CACHE_LOCK:
+                mi.SEARCH_CACHE[url] = cached
+            return 0, json.dumps(data), ""
+
+        with mock.patch.object(mi, "tool", return_value="yt-dlp"), \
+                mock.patch.object(mi, "youtube_run", side_effect=lookup):
+            mi.warm_metadata(vid)
+        self.assertIs(mi.SEARCH_CACHE[url], cached)
+
+    def test_rolling_cap_and_recent_attempt_deduplication(self):
+        with mock.patch.object(mi, "tool", return_value="yt-dlp"), \
+                mock.patch.object(mi, "run", return_value=(1, b"", "failed")) as run, \
+                mock.patch.object(mi.time, "monotonic", return_value=1000) as clock:
+            mi.YOUTUBE.reported = 1000
+            mi.warm_metadata(entry(0)["id"])
+            mi.warm_metadata(entry(0)["id"])
+            self.assertEqual(run.call_count, 1)
+            clock.return_value = 1299
+            mi.warm_metadata(entry(0)["id"])
+            self.assertEqual(run.call_count, 1)
+            clock.return_value = 1300
+            mi.warm_metadata(entry(0)["id"])
+            self.assertEqual(run.call_count, 2)
+            clock.return_value = 1301
+            for n in range(1, 20):
+                mi.warm_metadata(entry(n)["id"])
+            self.assertEqual(run.call_count, 20)
+            self.assertEqual(mi.YOUTUBE.counts, {"warm": 20})
+            clock.return_value = 1599
+            mi.warm_metadata(entry(20)["id"])
+            self.assertEqual(run.call_count, 20)
+            clock.return_value = 1600
+            mi.warm_metadata(entry(20)["id"])
+            self.assertEqual(run.call_count, 21)
+
+    def test_skips_during_cooldown_or_active_listener(self):
+        with mock.patch.object(mi, "youtube_run") as run:
+            mi.YOUTUBE.until = mi.time.monotonic() + 60
+            mi.warm_metadata("abcdefghijk")
+            mi.YOUTUBE.until = 0
+            mi.YOUTUBE.listener_active = True
+            mi.warm_metadata("abcdefghijk")
+        run.assert_not_called()
+
+
 class SearchRanking(unittest.TestCase):
     def setUp(self):
         self.enterContext(mock.patch.object(mi, "SEARCH_CACHE", collections.OrderedDict()))
