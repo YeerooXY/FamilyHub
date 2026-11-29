@@ -17,6 +17,13 @@ Open before 2.0.3:
 3. Quick play screen designs (Meshy concept per new element) and a four-device check.
 4. Check the release-year lookup progresses so the era filter works.
 
+## 2.1.0: auto player
+
+- Next-song choice formula: how likely the next song is by the same artist as the last one (owner expects "fairly high": after a Skillet song, mostly Skillet and close neighbours), then related artists. Today: the seed song, up to 3 more by the same artist from the library, then Deezer artist radio and related artists, at most 4 per artist. Needs its own planning pass.
+- Warm the next queue song (metadata lookup) so a fresh next song starts at once. Depends on the search warm-up helper.
+- Lyrics: no popup when the lookup fails (done in 2.0.3). Add a quiet lyrics button later if wanted.
+- Show "Downloading audio" in the row of the song being fetched instead of a bar across the window.
+
 ## Earlier plans (kept for reference)
 
 - [docs/design/1-6-0-plan.md](design/1-6-0-plan.md): 1.6.0 movies plan.
