@@ -1531,8 +1531,15 @@ def create_app(test_config=None):
                     job_budget(job)
                     if not job.get("local_existing"):
                         owner = None if job.get('source_replacement') else job['owner']
-                        intake.cmd_import(SimpleNamespace(item=item["item"], library=lib, added_by=owner,
-                                                          automatic_title=bool(url and job.get("automatic_meta")), **m))
+                        # Every other import waits on this lock, so its few short subprocesses run at normal CPU
+                        # and disk priority; at idle priority they starved behind staging copies on the hard disk.
+                        background_priority = intake.CONTROL.priority
+                        intake.CONTROL.priority = lambda: 0
+                        try:
+                            intake.cmd_import(SimpleNamespace(item=item["item"], library=lib, added_by=owner,
+                                                              automatic_title=bool(url and job.get("automatic_meta")), **m))
+                        finally:
+                            intake.CONTROL.priority = background_priority
                         with addition_lock:
                             addition_checked = None
             job["committed"] = True
