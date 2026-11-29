@@ -3,6 +3,7 @@
 Seen on 29 Nov 2026: all workers stopped answering, 200+ connections piled up and the app could not reach the server.
 The thread dump written here shows what they were waiting for, so the cause can be fixed instead of guessed.
 """
+import http.client
 import logging
 import os
 import signal
@@ -21,6 +22,20 @@ def queued(dispatcher):
         return len(pool.queue)
 
 
+def answers(port=8765, timeout=5):
+    """True when the server replies to a request at all (a rejection counts: the workers are free)."""
+    try:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+        try:
+            connection.request("GET", "/api/health")
+            connection.getresponse().read(1)
+            return True
+        finally:
+            connection.close()
+    except (OSError, http.client.HTTPException):
+        return False
+
+
 def thread_dump():
     names = {thread.ident: thread.name for thread in threading.enumerate()}
     lines = []
@@ -31,15 +46,18 @@ def thread_dump():
 
 
 class JamWatch:
-    def __init__(self, dispatcher, *, limit=12, strikes=4, interval=15, restart=None, clock=time.monotonic):
+    def __init__(self, dispatcher, *, limit=12, strikes=4, interval=15, restart=None, probe=answers, clock=time.monotonic):
         self.dispatcher, self.limit, self.strikes, self.interval = dispatcher, limit, strikes, interval
         self.restart = restart or self.stop_service
+        self.probe = probe
         self.count = 0
         self.clock = clock
 
     def check(self):
         """One sample. Returns True when the jam has lasted `strikes` samples in a row and a restart was started."""
-        self.count = self.count + 1 if queued(self.dispatcher) >= self.limit else 0
+        # A long queue, or no answer at all within 5 s, means the workers are stuck.
+        stuck = queued(self.dispatcher) >= self.limit or not self.probe()
+        self.count = self.count + 1 if stuck else 0
         if self.count < self.strikes:
             return False
         log.error("HTTP workers are stuck (%d requests waiting for %d s). Thread dump:\n%s",
