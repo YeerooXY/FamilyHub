@@ -54,8 +54,9 @@ class PriorityLane:
 
     @contextmanager
     def turn(self, lead=0, background=lambda: False):
+        priority = background if callable(background) else lambda: background
         deadline = time.monotonic() + lead
-        ticket = (object(), background, lead > 0, deadline)
+        ticket = (object(), priority, lead > 0, deadline)
         with self.cv:
             self.waiting.append(ticket)
             try:
@@ -90,7 +91,7 @@ class ResourceGovernor:
         self.handback = float("-inf")
         self.changed = lambda: None
         self.cpu_capacity = compute_capacity()
-        self.cpu_active = 0
+        self.cpu_active = self.cpu_active_background = 0
         self.cpu_waiters = []
         self.interactive_queued = lambda: False
 
@@ -239,20 +240,31 @@ class ResourceGovernor:
         """Reserve a child slot through reap. Scanners retry at their next idle pass."""
         priority = background if callable(background) else lambda: background
         ticket = (object(), priority)
-        granted = False
+        granted = admitted_background = False
         background_capacity = max(1, min(self.cpu_capacity - 1, (self.cpu_capacity + 1) // 2))
         with self.condition:
             if cost <= self.cpu_capacity:
                 if start_offline:
+                    admitted_background = bool(priority())
                     granted = (self.background_slots(1) and not self.cpu_waiters
                                and self.cpu_active + cost <= background_capacity)
                 elif not wait:
-                    granted = not self.cpu_waiters and self.cpu_active + cost <= self.cpu_capacity
+                    admitted_background = bool(priority())
+                    limit = background_capacity if admitted_background else self.cpu_capacity
+                    if not admitted_background and self.cpu_active == self.cpu_active_background:
+                        limit = max(limit, self.cpu_active_background + cost)
+                    granted = not self.cpu_waiters and self.cpu_active + cost <= limit
                 else:
                     self.cpu_waiters.append(ticket)
                     try:
-                        while (min(self.cpu_waiters, key=lambda row: row[1]()) != ticket
-                               or self.cpu_active + cost > (background_capacity if priority() else self.cpu_capacity)):
+                        while True:
+                            admitted_background = bool(priority())
+                            limit = background_capacity if admitted_background else self.cpu_capacity
+                            if not admitted_background and self.cpu_active == self.cpu_active_background:
+                                limit = max(limit, self.cpu_active_background + cost)
+                            if (min(self.cpu_waiters, key=lambda row: row[1]()) == ticket
+                                    and self.cpu_active + cost <= limit):
+                                break
                             with waiting("CPU capacity"):
                                 self.condition.wait()
                         granted = True
@@ -260,6 +272,8 @@ class ResourceGovernor:
                         self.cpu_waiters.remove(ticket)
                 if granted:
                     self.cpu_active += cost
+                    if admitted_background:
+                        self.cpu_active_background += cost
                 self.condition.notify_all()
         try:
             yield bool(granted)
@@ -267,6 +281,8 @@ class ResourceGovernor:
             if granted:
                 with self.condition:
                     self.cpu_active -= cost
+                    if admitted_background:
+                        self.cpu_active_background -= cost
                     self.condition.notify_all()
 
     def wake(self):
@@ -376,11 +392,11 @@ def lower_background_priority():
         logging.getLogger(__name__).debug('Could not set idle background I/O priority (errno %d)', ctypes.get_errno())
 
 
-def background_command(command, nice=10):
+def background_command(command, nice=10, *, idle_io=True):
     if os.name == "posix":
         if shutil.which("nice"):
             command = ["nice", "-n", str(nice), *command]
-        if shutil.which("ionice"):
+        if idle_io and shutil.which("ionice"):
             command = ["ionice", "-c", "3", "-t", *command]
     return command
 
@@ -437,7 +453,8 @@ class TransferResources:
     @contextmanager
     def lease(self, *, background, cancelled, error, size=0, defer=None):
         lane = "scratch" if size else "transfer"
-        ticket = (object(), background)
+        priority = background if callable(background) else lambda: background
+        ticket = (object(), priority)
         condition = self.condition if size else self.transfer_condition
         with condition:
             queue = self.waiters[lane]
@@ -448,7 +465,7 @@ class TransferResources:
                 while True:
                     if cancelled():
                         raise error("acquisition cancelled")
-                    if not size and self.governor and defer and background() and not self.governor.background_slots(1, self.background_floor()):
+                    if not size and self.governor and defer and priority() and not self.governor.background_slots(1, self.background_floor()):
                         defer()
                     delay = None
                     if min(queue, key=lambda row: row[1]()) == ticket:
@@ -456,7 +473,7 @@ class TransferResources:
                             available = self.available()
                             if size > available and not self.reserved:
                                 raise error("scratch capacity exceeded")
-                            reserve = self.listener_scratch if background() else 0
+                            reserve = self.listener_scratch if priority() else 0
                             if size + self.reserved + reserve <= available:
                                 self.reserved += size
                                 break
@@ -464,7 +481,7 @@ class TransferResources:
                                    f"listener_reserve={reserve >> 20}MiB available={available >> 20}MiB")
                         else:
                             capacity = self.capacity
-                            admitted_background = bool(background())
+                            admitted_background = bool(priority())
                             if self.governor:
                                 if admitted_background:
                                     capacity = self.governor.background_slots(self.idle_capacity, self.background_floor())
@@ -478,13 +495,13 @@ class TransferResources:
                                 self.active_background += admitted_background
                                 break
                             why = (f"transfer active={self.active} background={self.active_background} "
-                                   f"capacity={capacity} priority={background()}")
+                                   f"capacity={capacity} priority={priority()}")
                     waited = time.monotonic() - started
                     if not reported and waited >= 3:
                         # Diagnostics for slow first plays: say once why a request is still waiting.
                         reported = True
                         logging.getLogger("music_web.resources").info(
-                            "lease wait %s %.0fs: %s queue=%d priority=%s", lane, waited, why, len(queue), background())
+                            "lease wait %s %.0fs: %s queue=%d priority=%s", lane, waited, why, len(queue), priority())
                     with waiting(lane):
                         condition.wait(delay if reported else (3 - waited if delay is None else min(delay, 3 - waited)))
             finally:

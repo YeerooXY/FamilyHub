@@ -284,6 +284,89 @@ class ForegroundAdmissionTests(Base):
         self.advance(10)
         self.assertEqual(governor.reservations(), ("offline", 0, 0))
 
+    def test_buffering_checkin_keeps_listening_presence_and_promotes_prefetched_play_and_stream_info(self):
+        import hashlib
+        client, token = self.signed_in("sample-a")
+        listener, listener_token = self.signed_in("sample-b")
+        bg_started = threading.Semaphore(0)
+        promoted_admitted = threading.Event()
+        release_bg = threading.Event()
+        self.addCleanup(release_bg.set)
+
+        def fetch(args):
+            if args.url.endswith("dQw4w9WgXcQ"):
+                with self.intake.CONTROL.transfer():
+                    if not self.intake.is_background():
+                        promoted_admitted.set()
+                return {"item": os.path.join(self.ws, "yt-promoted")}
+            bg_started.release()
+            release_bg.wait(3)
+            return {"item": os.path.join(self.ws, "yt-bg")}
+
+        with mock.patch.object(self.intake, "cmd_fetch", side_effect=fetch), \
+                mock.patch.object(self.intake, "cmd_import", return_value={"item": "x", "imported": "y"}), \
+                mock.patch.object(self.intake, "cmd_preview", side_effect=self.intake.IntakeError("fixture")):
+            try:
+                self.post(client, token, "/api/library/additions",
+                          json={"urls": [f"https://youtu.be/{index:011d}" for index in range(8)]},
+                          headers={"X-FamilyHub-Activity": "background"})
+                prefetched = self.post(listener, listener_token, "/api/jobs",
+                                       json={"url": URL, "prefetch": True, **META},
+                                       headers={"X-FamilyHub-Activity": "background"})
+                self.assertEqual(prefetched.status_code, 202)
+                job_id = prefetched.json["job"]["id"]
+                self.assertEqual(prefetched.json["job"]["priority"], 10)
+                self.advance(16)
+                self.assertTrue(all(bg_started.acquire(timeout=1) for _ in range(8)))
+                self.assertEqual(self.state.resources.reservations(), ("offline", 0, 0))
+                self.assertFalse(promoted_admitted.wait(.1))
+                device = "b" * 32
+                track = {"id": "dQw4w9WgXcQ", "title": "Title", "channel": "Artist"}
+                for seq in (1, 2, 3):
+                    checkin = self.post(listener, listener_token, "/api/playback/activity",
+                                        json={"device_id": device, "playing": False, "status": "buffering",
+                                              "track": track, "device_info": {"sequence": seq}},
+                                        headers={"X-FamilyHub-Activity": "background"})
+                    self.assertEqual(checkin.status_code, 200)
+                    self.assertEqual(self.state.resources.reservations(), ("listening", 2, 2))
+                    if seq < 3:
+                        self.advance(10)
+                self.assertTrue(promoted_admitted.wait(.5))
+                self.assertEqual(self.wait(listener, job_id)["state"], "done")
+            finally:
+                release_bg.set()
+
+        # Screen-off streaming playback-info must stream the verified original immediately, never block on Opus encode.
+        saved_id = "abcdefghijk"
+        data = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 28
+        digest = hashlib.sha256(data).hexdigest()
+        item_id = f"yt-{saved_id}-{digest[:12]}"
+        item_dir = pathlib.Path(self.ws) / item_id
+        item_dir.mkdir()
+        (item_dir / "audio.wav").write_bytes(data)
+        relative = f"Local Imports/Artist/Album/{saved_id}.wav"
+        lib_file = pathlib.Path(self.lib) / relative
+        lib_file.parent.mkdir(parents=True, exist_ok=True)
+        lib_file.write_bytes(data)
+        self.intake.write_manifest(str(item_dir), {
+            "schema": 1, "id": item_id,
+            "audio": {"file": "audio.wav", "sha256": digest, "duration": 0.02,
+                      "sample_rate": 8000, "channels": 1, "size": len(data), "codec": "pcm_s16le", "bit_rate": 128000},
+            "source": {"kind": "youtube", "id": saved_id, "url": "https://www.youtube.com/watch?v=" + saved_id},
+            "edit": None,
+            "import": {"path": relative, "sha256": digest, "library_sha256": digest,
+                       "artist": "Artist", "album": "Album", "title": "Saved"},
+        })
+        self.advance(30)
+        self.assertEqual(self.state.resources.reservations(), ("offline", 0, 0))
+        with mock.patch("music_web.mobile_audio.prepare", side_effect=AssertionError("blocked on Opus encode")):
+            info = self.go(listener, "GET",
+                           f"/api/library/{saved_id}/playback-info?quality=high&lead=0&stream=1&play_action=" + "c" * 32,
+                           headers={"X-FamilyHub-Activity": "background"})
+        self.assertEqual(info.status_code, 200)
+        self.assertTrue(info.json["download_url"].startswith(f"/api/library/{saved_id}/download"))
+        self.assertEqual(self.state.resources.reservations(), ("listening", 2, 2))
+
 
 class AuthTests(Base):
     def test_artwork_requires_login_valid_id_and_jpeg(self):

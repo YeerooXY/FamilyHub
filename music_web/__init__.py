@@ -865,6 +865,29 @@ def create_app(test_config=None):
                 del jobs[k]
             return job
 
+    def promote_job(user, job):
+        with lock:
+            job["priority"] = 0
+            for other in jobs.values():
+                if other["owner"] == user:
+                    other["current"] = other is job
+                    if other is not job and (other.get('background_requested') or other.get('library_addition')):
+                        other['priority'] = max(10, other['priority'])
+                obsolete_current = other.get("priority", 0) == 0
+                needs_slot = job["preview_state"] != "ready" and not job.get("source_ready") and other["state"] == "running"
+                if (not other.get("playlist_import") and not other.get("analyzing") and other is not job
+                        and not other.get("library_addition")
+                        and not other.get("background_requested")
+                        and not other.get("committed")
+                        and other["owner"] == user and other.get("source_id") and (obsolete_current or needs_slot)):
+                    cancel_acquisition(other)
+                    if other["state"] == "queued":
+                        other.update(state="cancelled", message="Cancelled")
+            transfers.wake()
+            with app.intake.YOUTUBE.condition:
+                app.intake.YOUTUBE.condition.notify_all()
+            wake_dispatch()
+
     def public(job, *, include_media=True):
         out = {k: job[k] for k in ("id", "state", "message", "artist", "title", "phase", "preview_state")}
         out.update(source_id=job.get("source_id"), priority=job.get("priority", 0), saved=bool(job.get("committed") or job.get("already_saved")))
@@ -1051,6 +1074,22 @@ def create_app(test_config=None):
                                                           background=background, room_heartbeat=room_heartbeat)
         owner = g.user
         writes = []
+        sequence = device_info.get("sequence", 0) if isinstance(device_info, dict) else 0
+        accepted_report = not sequence or playback_devices.devices.get((g.user, device), {}).get("sequence") == sequence
+        buffering = isinstance(device_info, dict) and device_info.get("status") == "buffering"
+        if accepted_report and (data["playing"] or (buffering and track is not None)) and not (
+                (isinstance(command, dict) and command.get("action") == "pause")
+                or (isinstance(device_info, dict) and device_info.get("following_host"))):
+            if buffering and not data["playing"]:
+                resources.presence((g.user, device), "listening", playback_devices.ONLINE_SECONDS)
+            if track is not None:
+                with lock:
+                    waiting_job = next((j for j in jobs.values() if j["owner"] == g.user
+                                        and j.get("source_id") == track["id"]
+                                        and j["state"] in ("queued", "running")
+                                        and not j["cancel"].is_set()), None)
+                    if waiting_job is not None and (not waiting_job.get("current") or waiting_job.get("priority", 0) != 0):
+                        promote_job(g.user, waiting_job)
         accepted = False
         if catalogue_lock.acquire(timeout=.05):
             try:
@@ -1614,6 +1653,7 @@ def create_app(test_config=None):
         intake.CONTROL.cancel = job["cancel"]
         # Background work runs at lower CPU priority so a listener's song is served first.
         intake.CONTROL.background = analyzing_job(job)
+        intake.CONTROL.priority = lambda: work_priority(job, True)
         intake.CONTROL.budget = budget
         try:
             budget()
@@ -1643,6 +1683,7 @@ def create_app(test_config=None):
                 job.update(analysis_state="done", analyzing=False)
             intake.CONTROL.cancel = None
             intake.CONTROL.background = False
+            intake.CONTROL.priority = None
             intake.CONTROL.budget = None
 
     def analyzing_job(job):
@@ -1668,8 +1709,8 @@ def create_app(test_config=None):
         # their usual slots; only the extra idle capacity waits for everyone to leave.
         _, reserved_cpu, _ = resources.reservations()
         return max(max(1, background_workers - reserved_cpu), resources.background_slots(idle_acquisitions))
-    # Keep a dispatch lane reclaimable even when all ordinary slots are doing work.
-    acquisition_slots = [None] * (workers + 1)
+    # Keep dispatch lanes reclaimable even when all ordinary slots are doing work or finishing prepare.
+    acquisition_slots = [None] * (workers + 4)
 
     def foreground(job, analyzing=False):
         has_stream = job.get("source_ready") or job.get("preview_state") == "ready"
@@ -1699,7 +1740,7 @@ def create_app(test_config=None):
                     reason = "YouTube cooldown"
                 elif not is_foreground and background >= cap:
                     reason = "presence or background capacity"
-                elif used >= workers + is_foreground:
+                elif used >= (len(acquisition_slots) if is_foreground else workers):
                     reason = "acquisition capacity"
                 else:
                     reason = "dispatch"
@@ -1798,7 +1839,7 @@ def create_app(test_config=None):
                             wait_times.extend(j["retry_at"] - wall_now for j, a in pending
                                               if not foreground(j, a) and j.get("retry_at", 0) > wall_now)
                     pending = [(j, a) for j, a in pending
-                               if (foreground(j, a) and len(active) < workers + (extra and j.get("priority") == 0)
+                               if (foreground(j, a) and len(active) < len(acquisition_slots)
                                    or (not foreground(j, a) and len(active) < workers and background < cap
                                        and (cooldown <= 0 or a or not j.get("url"))
                                        and (a or j.get("retry_at", 0) <= wall_now)))]
@@ -2977,7 +3018,7 @@ def create_app(test_config=None):
                 generation(d, "listen")
             if not allowed:
                 raise ApiError("Enable Allow new music downloads and discovery to listen to this recording.", 403)
-            if not prefetch and not background_activity():
+            if not prefetch and (action is not None or not background_activity()):
                 resources.presence(listener_identity(), "listening")
             job = new_job(g.user, "fetch", m, vid, priority=10 if prefetch else 0, preserve_priority=prefetch)
             if action and not prefetch:
@@ -3001,21 +3042,7 @@ def create_app(test_config=None):
             if prefetch:
                 job['background_requested'] = True
                 return start(job, app.intake.WATCH + vid, None, m)
-            for other in jobs.values():
-                if other["owner"] == g.user:
-                    other["current"] = other is job
-                    if other is not job and (other.get('background_requested') or other.get('library_addition')):
-                        other['priority'] = max(10, other['priority'])
-                obsolete_current = other.get("priority", 0) == 0
-                needs_slot = job["preview_state"] != "ready" and not job.get("source_ready") and other["state"] == "running"
-                if (not other.get("playlist_import") and not other.get("analyzing") and other is not job
-                        and not other.get("library_addition")
-                        and not other.get("background_requested")
-                        and not other.get("committed")
-                        and other["owner"] == g.user and other.get("source_id") and (obsolete_current or needs_slot)):
-                    cancel_acquisition(other)
-                    if other["state"] == "queued":
-                        other.update(state="cancelled", message="Cancelled")
+            promote_job(g.user, job)
             return start(job, app.intake.WATCH + vid, None, m)
 
     def addition_playlist(user, target):
@@ -3314,7 +3341,7 @@ def create_app(test_config=None):
         original_track = dict(track, playback_source_sha256=source_hash)
         # A listener pressing play never waits for (or is refused by) a missing phone copy: the
         # verified original streams while the copy warms. Background downloads still get the copy.
-        urgent = not background_activity() and lead <= 0
+        urgent = (streaming or not background_activity()) and lead <= 0
         if needs_encode and urgent:
             if opus_warmer:
                 opus_warmer.now_playing(source_id, quality)
@@ -3333,8 +3360,8 @@ def create_app(test_config=None):
         app.intake.CONTROL.priority = lambda: 0 if urgent else 1
         try:
             if needs_encode or lead > 0:
-                path = mobile_audio.prepare(app.intake, item["item"], original, source_hash, requested=True,
-                                            quality=quality, title=track['title'], lead=lead)
+                path = mobile_audio.prepare(app.intake, item["item"], original, source_hash, urgent=urgent,
+                                            requested=True, quality=quality, title=track['title'], lead=lead)
             else:
                 app.intake.regular_file(path, "mobile audio")
             track["playback_version"] = mobile_audio.TIERS[quality][1]
@@ -3379,7 +3406,7 @@ def create_app(test_config=None):
         # Seconds until the listener needs this song: 0 when they are waiting, the time left in the current song for the next one.
         try: lead = min(3600.0, max(0.0, float(request.args.get("lead", 0))))
         except ValueError: raise ApiError("Invalid lead time.", 400)
-        if not background_activity():
+        if not background_activity() or (streaming and lead <= 0 and playback_diagnostics.valid(action)):
             resources.presence(listener_identity(), "listening")
         if quality == "max":
             item = saved_source(source_id) if re.fullmatch(r"(?:[A-Za-z0-9_-]{11}|local-[0-9a-f]{16})", source_id) else None

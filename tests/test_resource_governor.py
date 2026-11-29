@@ -227,6 +227,79 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual(command.count("-threads"), 2)
         self.assertEqual(command[-3:], ["-threads", "1", "out.opus"])
 
+    def test_offline_background_queue_yields_lease_and_compute_slot_immediately(self):
+        for capacity in (2, 1):
+            with self.subTest(cpu_capacity=capacity):
+                clock = Mock(return_value=100)
+                with patch("music_web.resources.compute_capacity", return_value=capacity):
+                    governor = ResourceGovernor(clock=clock)
+                with patch.dict(os.environ, FAMILYHUB_IDLE_TRANSFERS="1", FAMILYHUB_TRANSFERS_IDLE="6"):
+                    transfers = TransferResources(4, lambda: 100, governor)
+                self.assertEqual(governor.reservations(), ("offline", 0, 0))
+                release = threading.Event()
+                self.addCleanup(release.set)
+                bg_transfers = [threading.Event() for _ in range(6)]
+                bg_compute_active = threading.Event()
+                queued_bg_transfer = threading.Event()
+                queued_bg_compute = threading.Event()
+                first_play_ready = threading.Event()
+
+                def hold_transfer(index):
+                    with transfers.lease(background=lambda: 2, cancelled=lambda: False, error=ValueError):
+                        bg_transfers[index].set()
+                        release.wait(2)
+
+                def queue_transfer():
+                    with transfers.lease(background=lambda: 1, cancelled=lambda: False, error=ValueError):
+                        queued_bg_transfer.set()
+
+                def hold_compute():
+                    with governor.compute(lambda: 2) as granted:
+                        self.assertTrue(granted)
+                        bg_compute_active.set()
+                        release.wait(2)
+
+                def queue_compute():
+                    with governor.compute(lambda: 1) as granted:
+                        self.assertTrue(granted)
+                        queued_bg_compute.set()
+
+                for index in range(6):
+                    self.run_thread(hold_transfer, index)
+                    self.assertTrue(bg_transfers[index].wait(1))
+                self.run_thread(queue_transfer)
+                with transfers.transfer_condition:
+                    self.assertTrue(transfers.transfer_condition.wait_for(
+                        lambda: len(transfers.waiters["transfer"]) == 1, 1))
+                self.run_thread(hold_compute)
+                self.assertTrue(bg_compute_active.wait(1))
+                self.run_thread(queue_compute)
+                with governor.condition:
+                    self.assertTrue(governor.condition.wait_for(lambda: len(governor.cpu_waiters) == 1, 1))
+                # Even during background handback after going offline, an interactive play never waits.
+                governor.handback = 120
+                self.assertGreater(governor.background_delay(1), 0)
+
+                def first_play():
+                    with transfers.lease(background=lambda: 0, cancelled=lambda: False, error=ValueError):
+                        with governor.compute(lambda: 0) as granted:
+                            if granted:
+                                first_play_ready.set()
+
+                player = self.run_thread(first_play)
+                self.assertTrue(first_play_ready.wait(.25))
+                player.join(1)
+                self.assertFalse(queued_bg_transfer.is_set())
+                self.assertFalse(queued_bg_compute.is_set())
+                governor.handback = float("-inf")
+                release.set()
+                self.assertTrue(queued_bg_transfer.wait(1))
+                self.assertTrue(queued_bg_compute.wait(1))
+                self.assertEqual((governor.cpu_active, governor.cpu_active_background), (0, 0))
+        with patch("music_web.resources.os.name", "posix"), patch("music_web.resources.shutil.which", return_value=True):
+            self.assertEqual(background_command(["ffmpeg", "input"], idle_io=False),
+                             ["nice", "-n", "10", "ffmpeg", "input"])
+
     def test_playlist_capacity_and_releasing_a_callback_before_acquisition_finishes(self):
         governor = ResourceGovernor()
         operation = SimpleNamespace(stop=threading.Event())
@@ -380,3 +453,31 @@ class YouTubeTests(unittest.TestCase):
             self.assertEqual((gate.until, gate.backoff), (400, 300))
             gate.result("search", 0, "")
             self.assertEqual((gate.until, gate.backoff), (0, 0))
+
+    def test_promoted_fetch_takes_interactive_media_turn_during_cooldown(self):
+        gate = self.intake.YOUTUBE
+        gate.until = time.monotonic() + 300
+        priority = [2]
+        admitted = threading.Event()
+
+        def run():
+            self.intake.CONTROL.background = True
+            self.intake.CONTROL.priority = lambda: priority[0]
+            try:
+                with self.intake.media_turn("fetch", True):
+                    admitted.set()
+            finally:
+                self.intake.CONTROL.background = False
+                self.intake.CONTROL.priority = None
+
+        try:
+            worker = threading.Thread(target=run, daemon=True)
+            worker.start()
+            self.assertFalse(admitted.wait(.1))
+            with gate.condition:
+                priority[0] = 0
+                gate.condition.notify_all()
+            self.assertTrue(admitted.wait(1))
+            worker.join(1)
+        finally:
+            gate.until = gate.backoff = 0
