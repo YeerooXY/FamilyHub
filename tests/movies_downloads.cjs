@@ -5,10 +5,14 @@ const { jellyfin, cors, homeOutput, moviePage, verifyMovieProfiles } = require("
 async function verify(browser, profile, options) {
     const page = await browser.newPage(options);
     page.setDefaultTimeout(5000);
+    let finishHome;
+    const holdHome = new Promise(resolve => { finishHome = resolve; });
     try {
-        await page.route(jellyfin + "/**", route => route.request().method() === "OPTIONS"
-            ? route.fulfill({status: 204, headers: cors})
-            : route.fulfill({headers: cors, json: {Items: [], TotalRecordCount: 0}}));
+        await page.route(jellyfin + "/**", async route => {
+            if (route.request().method() === "OPTIONS") return route.fulfill({status: 204, headers: cors});
+            if (new URL(route.request().url()).pathname === "/Genres") await holdHome;
+            return route.fulfill({headers: cors, json: {Items: [], TotalRecordCount: 0}});
+        });
         await moviePage(page);
         await page.clock.install();
         await page.evaluate(async jellyfin => {
@@ -31,9 +35,34 @@ async function verify(browser, profile, options) {
                 }});
         }, jellyfin);
         const tray = page.getByRole("button", {name: "Downloads, 1 active"});
+        await tray.evaluate(toggle => {
+            const panel = document.getElementById(toggle.getAttribute("aria-controls"));
+            window.downloadPanelTrace = [];
+            toggle.parentElement.addEventListener("focusout", event => {
+                if (event.relatedTarget && !toggle.parentElement.contains(event.relatedTarget)) {
+                    window.downloadPanelTrace.push({focusLeftFor: event.relatedTarget.className, queueReads: window.queueReads});
+                }
+            }, {capture: true});
+            new MutationObserver(records => {
+                for (const {oldValue} of records) {
+                    window.downloadPanelTrace.push({hidden: oldValue === null, queueReads: window.queueReads});
+                }
+            }).observe(panel, {attributeOldValue: true, attributeFilter: ["hidden"]});
+        });
         await tray.press("Enter");
         const panel = page.getByRole("dialog", {name: "Downloads"});
+        const close = panel.getByRole("button", {name: "Close"});
         await panel.getByText("about 3 min left", {exact: true}).waitFor();
+        assert.equal(await page.locator(".movie-browse[hidden]").count(), 1);
+        finishHome();
+        await page.locator(".movie-browse:not([hidden])").waitFor({state: "attached"});
+        const {expanded, trace} = await tray.evaluate(toggle => ({
+            expanded: toggle.getAttribute("aria-expanded"), trace: window.downloadPanelTrace
+        }));
+        const homeTransition = `${profile}: Home loading must leave Downloads open (${JSON.stringify(trace)})`;
+        assert.equal(expanded, "true", homeTransition);
+        assert.deepEqual(trace.map(event => event.hidden), [false], homeTransition);
+        assert.equal(await close.evaluate(node => node === document.activeElement), true);
         assert.equal(await panel.getByText("The General").count(), 0);
         assert.equal(await panel.getByText(/Paused release|Failed release/).count(), 0);
         assert.equal(await panel.getByRole("progressbar").first().getAttribute("aria-valuenow"), "64");
@@ -49,7 +78,22 @@ async function verify(browser, profile, options) {
         await page.screenshot({path: path.join(process.argv[2] || homeOutput, profile + "-downloads.png")});
 
         const row = panel.getByRole("button", {name: "Trinity restored edition"});
-        await row.focus();
+        await page.keyboard.press("Tab");
+        assert.equal(await row.evaluate(node => node === document.activeElement), true);
+        await page.keyboard.press("Shift+Tab");
+        assert.equal(await close.evaluate(node => node === document.activeElement), true);
+        await page.keyboard.press("Space");
+        assert.equal(await panel.isVisible(), false);
+        assert.equal(await tray.evaluate(node => node === document.activeElement), true);
+        await tray.click();
+        assert.equal(await close.evaluate(node => node === document.activeElement), true);
+        await close.click();
+        assert.equal(await panel.isVisible(), false);
+        assert.equal(await tray.evaluate(node => node === document.activeElement), true);
+        await page.keyboard.press("Space");
+        assert.equal(await close.evaluate(node => node === document.activeElement), true);
+        await page.keyboard.press("Tab");
+        assert.equal(await row.evaluate(node => node === document.activeElement), true);
         await page.evaluate(() => {
             window.queueResponse.items[0] = {...window.queueResponse.items[0], progress: .97, state: "Almost done", eta: 18};
         });
@@ -89,6 +133,7 @@ async function verify(browser, profile, options) {
         await page.clock.fastForward(10000);
         assert.equal(await page.evaluate(() => queueReads), 5);
     } finally {
+        finishHome();
         await page.close();
     }
 }
