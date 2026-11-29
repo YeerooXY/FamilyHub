@@ -23,7 +23,7 @@ One place for what ships next. Shipped work is in the GitHub releases and git ta
 ## 2.2.0
 
 - Watch together for movies and series (synced playback) and reactions that everyone sees. Reactions work like Microsoft Teams (owner, 29 Nov 2026): a row of reaction buttons, bubbles float up with the sender's avatar. Layout still to choose between side panel (A) and full-screen overlay (B), see `.local/2.2.0-concepts/`.
-- End-of-session screen: choose what to do after a shared session. Design chosen 29 Nov 2026: concept A (avatars on top, three icon tiles: play next, home, rate). Concept: `.local/2.2.0-concepts/end-of-session-A-choice-tiles.png`.
+- End-of-session screen: choose what to do after a shared session. Design chosen 29 Nov 2026: concept A (avatars on top, large icon tiles). Actions: Watch next (for a series: the next episode; for a film: pick another), Rate the movie, Quit the session. Concept B is dropped. Concept: `.local/2.2.0-concepts/end-of-session-A-choice-tiles.png`.
 - Wordle group results as a full-screen view (rework).
 
 ## 3.0.0
