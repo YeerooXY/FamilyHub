@@ -3617,7 +3617,8 @@ def create_app(test_config=None):
                 with scan_lock:
                     pending_scan = None
         try:
-            return [track.copy() for track in scan.result(timeout=120)]
+            # Short wait: during a cold start the first scan is slow, and parked requests must not fill every worker (29 Nov 2026, 22:11).
+            return [track.copy() for track in scan.result(timeout=8)]
         except FutureTimeout:
             raise ApiError("The library is busy. Try again in a moment.", 503)
 
