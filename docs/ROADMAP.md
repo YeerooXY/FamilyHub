@@ -6,7 +6,8 @@ One place for what ships next. Shipped work is in the GitHub releases and git ta
 
 - New FamilyHub house icon and startup intro (generic app tiles fly into the house; Hungarian TV, cloud and files tiles included).
 - Home: Online now moved off the Songs tab onto the FamilyHub hub; a menu for someone watching a film says watching together is not available yet.
-- Wordle: Wordle results in the leaderboard; today's boards of other profiles stay hidden until every profile has finished, earlier days are open to everyone; yesterday's recap shows once.
+- Library: imported songs are listed at once and play from the original until their finished version exists.
+- Wordle: a day's word can be chosen by an administrator (for example Lunda on 1 Dec 2026); Wordle results in the leaderboard; today's boards of other profiles stay hidden until every profile has finished, earlier days are open to everyone; yesterday's recap shows once.
 - Movies: iPhone start waits for the stream playlist; Back returns to the series screen; changing season keeps the scroll position.
 - Quick play: a busy answer while looking up the next song no longer stops the queue.
 - Server: season search keeps packs named "Season 2 S02"; requests wait 8 s, not 120 s, on the first library scan after a restart.
@@ -15,12 +16,14 @@ One place for what ships next. Shipped work is in the GitHub releases and git ta
 
 - Quick play menu shows no tracks (investigate first: every genre or only some).
 - App switcher panel: the switches go straight to the app's main screen.
+- Wordle: a screen for administrators to choose a day's word (today the API `PUT /api/wordle/overrides` and the file `.wordle-overrides.json` do it). After the puzzle, show the word's meaning, phonetics and a picture.
+- Split the biggest files into modules before they grow more: `music_web/__init__.py` (4,264 lines), `wwwroot/movies.js` (5,994), `Pages/Music.razor` (2,653), `scripts/music-intake.py` (1,487). Behaviour must not change; split one area at a time with its tests.
 - Bugs and small visual or functional improvements that turn up before 2.2.0 go here (the last small number of the minor version; if a minor version already shipped, the next patch number).
 
 ## 2.2.0
 
-- Watch together for movies and series (synced playback) and reactions that everyone sees.
-- End-of-session screen: choose what to do after a shared session.
+- Watch together for movies and series (synced playback) and reactions that everyone sees. Reactions work like Microsoft Teams (owner, 29 Nov 2026): a row of reaction buttons, bubbles float up with the sender's avatar. Layout still to choose between side panel (A) and full-screen overlay (B), see `.local/2.2.0-concepts/`.
+- End-of-session screen: choose what to do after a shared session. Design chosen 29 Nov 2026: concept A (avatars on top, three icon tiles: play next, home, rate). Concept: `.local/2.2.0-concepts/end-of-session-A-choice-tiles.png`.
 - Wordle group results as a full-screen view (rework).
 
 ## 3.0.0
