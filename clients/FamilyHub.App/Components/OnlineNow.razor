@@ -38,7 +38,7 @@
                         <strong>@member.Name</strong>
                         @foreach (var line in Lines(member)) { <span>@line</span> }
                     </div>
-                    @if (!leaving) { <ListenerMenu Profile="new ListenerStatistics { Id = member.Id, Name = member.Name }" /> }
+                    @if (!leaving) { <ListenerMenu Profile="new ListenerStatistics { Id = member.Id, Name = member.Name }" Activity="@member.Kind" /> }
                 </li>
             }
         </ul>
@@ -73,7 +73,7 @@
             "listening" => [member.Title.Length > 0 ? L["Listening to {0}", member.Title].Value : L["Listening to music"].Value, member.Subtitle],
             "watching" => [member.Title.Length > 0 ? L["Watching {0}", member.Title].Value : L["Watching a film"].Value, member.Subtitle,
                            member.Progress is { } progress ? L["{0}% watched", Math.Round(Math.Clamp(progress, 0, 1) * 100)].Value : ""],
-            "wordle" => [L["Playing Wordle"].Value, L["Today's puzzle"].Value],
+            "wordle" => [L["Playing Wordle"].Value],
             _ => [L["Online"].Value]
         };
         return lines.Where(line => line.Length > 0);
@@ -110,7 +110,13 @@
         lastSeen = now;
         _ = InvokeAsync(async () =>
         {
-            if (switched) { rows.Clear(); loaded = false; error = null; StateHasChanged(); }
+            if (switched)
+            {
+                try { await JS.InvokeVoidAsync("familyhub.captureOnlineFocus", (object)rows.Select(row => row.Member.Id).ToArray()); }
+                catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException) { }
+                if (disposed || lastSeen.Account != now.Account) return;
+                rows.Clear(); loaded = false; error = null; StateHasChanged();
+            }
             if (now.Connected && Session.UiActive) await Refresh();
         });
     }

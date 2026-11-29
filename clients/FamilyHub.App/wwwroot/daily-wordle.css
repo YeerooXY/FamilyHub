@@ -1,4 +1,6 @@
 .daily-wordle {
+    --dw-bottom: max(8px, env(safe-area-inset-bottom));
+    --dw-board-space: 300px;
     --dw-paper: #fff;
     --dw-ink: #121213;
     --dw-muted: #54575c;
@@ -16,9 +18,8 @@
     color: var(--dw-ink);
     font: 14px Arial, Helvetica, sans-serif;
     min-width: 0;
-    flex: 1;
-    min-height: 0;
-    padding: 0 clamp(8px, 2.5vw, 20px) max(8px, env(safe-area-inset-bottom));
+    min-height: 100%;
+    padding: 0 clamp(8px, 2.5vw, 20px) var(--dw-bottom);
 }
 
 .daily-wordle[data-theme="dark"] {
@@ -50,25 +51,22 @@
     outline-offset: 2px;
 }
 .workspace[data-app-view="Wordle"] > main {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-    overflow: hidden;
+    container-type: size;
+    scroll-padding: 0;
 }
 .daily-wordle .dw-shell {
+    grid-column: 2;
     width: min(100%, 480px);
-    height: 100%;
     margin-inline: auto;
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr auto;
 }
 .daily-wordle .dw-play-area {
-    overflow-y: auto;
     align-content: safe center;
     padding-block: 4px;
-    container-type: size;
 }
+.daily-wordle .dw-release-note { color: var(--dw-muted); text-align: center; }
+.daily-wordle .dw-release-note:not(:empty) { margin-block-end: 8px; }
 
 .daily-wordle .dw-header {
     display: grid;
@@ -109,9 +107,7 @@
 .daily-wordle .dw-board {
     --dw-gap: 5px;
     --dw-board-pad: 12px;
-    /* Width and height of the play area (container units) decide the tile, so six rows always fit. */
-    --dw-tile: clamp(24px, min(calc((100cqw - 4 * var(--dw-gap)) / 5),
-        calc((100cqh - 5 * var(--dw-gap) - var(--dw-board-pad)) / 6)), 61px);
+    --dw-tile: clamp(24px, calc((100cqh - var(--dw-board-space) - 5 * var(--dw-gap) - var(--dw-board-pad)) / 6), 61px);
     display: grid;
     width: min(100%, calc(5 * var(--dw-tile) + 4 * var(--dw-gap)));
     margin-inline: auto;
@@ -341,14 +337,11 @@
 
 .daily-wordle { position: relative; }
 .daily-wordle .dw-family-rail {
-    position: absolute;
-    left: 8px;
-    top: 6px;
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: start;
+    align-self: start;
     gap: 6px;
-    max-height: calc(100% - 12px);
-    overflow: auto;
     padding: 3px;
 }
 .daily-wordle .dw-family-card {
@@ -364,16 +357,6 @@
     background: var(--dw-paper);
 }
 .daily-wordle .dw-family-card:hover { border-color: var(--dw-muted); }
-.daily-wordle .dw-playing-dot {
-    position: absolute;
-    inset-block-end: 5px;
-    inset-inline-start: 32px;
-    width: 10px;
-    height: 10px;
-    border: 2px solid var(--dw-paper);
-    border-radius: 50%;
-    background: var(--dw-green);
-}
 .daily-wordle .dw-mini {
     display: grid;
     grid-template-columns: repeat(5, 6px);
@@ -386,7 +369,7 @@
 .dw-mini .present { background: var(--dw-yellow); border-color: var(--dw-yellow); }
 .dw-mini .absent { background: var(--dw-gray); border-color: var(--dw-gray); }
 @media (max-width: 720px) {
-    .daily-wordle { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+    .daily-wordle { --dw-bottom: max(6px, env(safe-area-inset-bottom)); --dw-board-space: 320px; }
     .daily-wordle .dw-header { min-height: 44px; grid-template-columns: 96px 1fr 96px; }
     .daily-wordle .dw-header h1 { font-size: 28px; }
     .daily-wordle .dw-message { min-height: 22px; }
@@ -394,24 +377,19 @@
     .daily-wordle .dw-board { --dw-gap: 4px; --dw-board-pad: 6px; }
     .daily-wordle .dw-keyboard { gap: 5px; }
     .daily-wordle button.dw-key { height: clamp(42px, 6dvh, 52px); }
-    .daily-wordle .dw-family-rail {
-        position: static;
-        flex-direction: row;
-        max-height: none;
-        flex: none;
-        padding-block: 3px;
-    }
     .daily-wordle .dw-family-rail:empty { display: none; }
-    .daily-wordle .dw-shell { flex: 1; height: auto; min-height: 0; }
+    .daily-wordle .dw-shell { flex: 1; }
     .daily-wordle .dw-family-card { padding: 3px 5px; }
     .daily-wordle .dw-family-card .profile-avatar { width: 28px; height: 28px; }
-    .daily-wordle .dw-playing-dot { inset-block-end: 3px; inset-inline-start: 24px; }
     .daily-wordle .dw-mini { grid-template-columns: repeat(5, 4px); grid-auto-rows: 4px; }
 }
 
-/* Statistics page: sits below the puzzle on the same scrolling surface. */
-.daily-wordle { overflow-y: auto; overflow-x: hidden; }
-.daily-wordle .dw-screen { position: relative; height: 100%; min-height: 0; }
+.daily-wordle .dw-screen {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px) minmax(0, 1fr);
+    min-height: calc(100cqh - var(--dw-bottom));
+}
 .daily-wordle .dw-stats-page { border-top: 1px solid var(--dw-line); padding: 20px 0 48px; }
 .daily-wordle .dw-stats-inner { width: min(100%, 960px); margin-inline: auto; display: grid; gap: 28px; }
 .daily-wordle .dw-stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

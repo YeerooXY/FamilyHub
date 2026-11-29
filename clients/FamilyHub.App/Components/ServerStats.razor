@@ -34,6 +34,9 @@
         var total = SelectedTotal;
         var days = Days;
         var peak = Math.Max(1, days.Select(d => d.Seconds).DefaultIfEmpty(0).Max());
+        <div class="lb-standings @(stats.Wordle is null ? "" : "with-wordle")">
+        <section class="lb-board" aria-labelledby="lb-media-title">
+        <h2 id="lb-media-title">@L["Music and movies"]</h2>
         @if (ranking.Count == 0)
         {
             @* Ranking places and the chart wait for recorded time. Who is online shows in its own panel. *@
@@ -77,6 +80,47 @@
             }
         </div>
         }
+        </section>
+        @if (stats.Wordle is { } wordle)
+        {
+            <section class="lb-board" aria-labelledby="lb-wordle-title">
+                <div class="stats-section-heading"><h2 id="lb-wordle-title">@L["Wordle"]</h2><span>@L["All time"]</span></div>
+                @if (wordle.Count == 0)
+                {
+                    <p class="lb-empty">@L["No Wordle results yet."]</p>
+                }
+                else
+                {
+                    <ol class="lb-list">
+                        @for (var i = 0; i < wordle.Count; i++)
+                        {
+                            var player = wordle[i];
+                            var profile = Session.Profiles.FirstOrDefault(p => p.Id == player.Id) ?? new ListenerProfile { Id = player.Id, Name = player.Name };
+                            <li class="lb-row lb-card-@(i + 1)" @key="player.Id">
+                                <span class="lb-rank">@(i + 1)</span>
+                                <ProfileAvatar Profile="profile" Size="40" ShowCrown="false" />
+                                <div class="lb-who">
+                                    <strong>@player.Name</strong>
+                                    <span class="lb-time">@L[player.Won == 1 ? "{0} win" : "{0} wins", player.Won]</span>
+                                </div>
+                                <dl class="lb-wordle-measures">
+                                    <div><dt>@L["Streak"]</dt><dd>@L[player.CurrentStreak == 1 ? "{0} day" : "{0} days", player.CurrentStreak]</dd></div>
+                                    @if (player.AverageGuesses is { } guesses)
+                                    {
+                                        <div><dt>@L["Average guesses to solve"]</dt><dd>@guesses.ToString("0.0", Language.Culture)</dd></div>
+                                    }
+                                    @if (player.Today is "won" or "lost")
+                                    {
+                                        <div><dt>@L["Today"]</dt><dd>@L[player.Today == "won" ? "Solved" : "Unsolved"]</dd></div>
+                                    }
+                                </dl>
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+        }
+        </div>
         @if (total > 0)
         {
         <section class="stats-listening glass-panel" aria-labelledby="stats-listening-title">

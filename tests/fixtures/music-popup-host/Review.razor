@@ -3,12 +3,13 @@
 @using Microsoft.AspNetCore.Components
 @inject NavigationManager Navigation
 @using Microsoft.AspNetCore.Components.Web
+@using FamilyHub.App.Components
 @using FamilyHub.App.Components.Pages
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="@(Screen == "startup" ? "width=device-width, initial-scale=1, viewport-fit=cover" : "width=device-width, initial-scale=1")" />
     <base href="/" />
     @foreach (var css in new[] { "shell", "app-native", "startup", "profile-images", "playlist-transfer", "server-stats", "player-native", "paddock-theme", "home-mobile", "movies", "stats-pages", "quick-play", "create-playlist", "music-admin", "popup-native", "notices", "hub", "daily-wordle", "feedback", "files", "service-status" })
     { <link rel="stylesheet" href="/@(css).css" /> }
@@ -16,6 +17,7 @@
 <body>
     <div id="app">
         @if (Screen is null || Screen == "app") { <Music @rendermode="new InteractiveServerRenderMode(prerender: false)" /> }
+        else if (Screen == "startup") { <button id="app-control">App</button><StartupSplash /> }
         else if (Screen == "playback") { <PlaybackFixture @rendermode="new InteractiveServerRenderMode(prerender: false)" /> }
         else { <OutageFixture Screen="@Screen" @rendermode="new InteractiveServerRenderMode(prerender: false)" /> }
     </div>

@@ -16,14 +16,11 @@
             var own = board.Id == Session.User;
             var name = own ? L["{0} (you)", board.Name].Value : board.Name;
             var label = L["{0}, {1} of 6 guesses", name, rows.Length].Value;
-            var playing = !own && board.Playing;
-            var count = own ? draft.Length : playing ? board.DraftCount : 0;
-            if (playing) label += count == 0 ? L[", playing"].Value : L[", typing, {0} tiles filled", count].Value;
+            var count = own ? draft.Length : 0;
             var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
             <button id="@("dw-board-" + board.Id)" class="dw-family-card" @key="board.Id" type="button" title="@label"
                     aria-haspopup="dialog" aria-label="@BoardDescription(label, rows)" @onclick="() => OpenFamilyBoard(board.Id)">
                 <ProfileAvatar Profile="profile" Size="40" ShowCrown="false" />
-                @if (playing) { <span class="dw-playing-dot" aria-hidden="true"></span> }
                 <span class="dw-mini" aria-hidden="true">
                     @for (var i = 0; i < 30; i++)
                     {
@@ -33,7 +30,6 @@
             </button>
         }
     </aside>
-    <span class="dw-visually-hidden" role="status">@FamilyActivityLabel</span>
     <div class="dw-shell">
         <header class="dw-header">
             <button class="dw-icon" type="button" aria-label="@L["How to play"].Value" title="@L["How to play"].Value" @onclick="OpenHelp">
@@ -72,6 +68,12 @@
             }
         </div>
         <div class="dw-play-area">
+        <div class="dw-release-note" role="status">
+            @if (puzzle is not null && !familyRevealed)
+            {
+                @L["Results appear when everyone has finished."]
+            }
+        </div>
         <ServiceStatus Active="syncFailed" Detail="@L["Your guesses are saved on this device."].Value"
                        RetryLabel="@L["Retry guess sync"].Value" Retry="SyncGuesses" Busy="syncing" AutoRetry="true" FocusTarget=".daily-wordle" />
         <div class="dw-board" role="group" aria-label="@L["Five-letter puzzle"].Value">
@@ -138,30 +140,30 @@
             @if (stats is { } data)
             {
                 var insights = data.Insights;
-                <section class="dw-stats-group" aria-labelledby="dw-family-title">
-                    <h3 id="dw-family-title">@L["Family"]</h3>
-                    <dl class="dw-cards">
-                        @if (insights?.Family is { } familyInsight)
-                        {
-                            <div class="dw-card"><dt>@L["Family streak"]</dt><dd>@L[familyInsight.CurrentStreak == 1 ? "{0} day" : "{0} days", familyInsight.CurrentStreak]</dd>
-                                <dd class="dw-card-note">@L[familyInsight.BestStreak == 1 ? "Best {0} day. A day counts when someone solves the word." : "Best {0} days. A day counts when someone solves the word.", familyInsight.BestStreak]</dd></div>
-                        }
-                        @if (data.FamilyTotals is { } totals)
-                        {
+                @if (familyRevealed && data.FamilyTotals is { } totals)
+                {
+                    <section class="dw-stats-group" aria-labelledby="dw-family-title">
+                        <h3 id="dw-family-title">@L["Family"]</h3>
+                        <dl class="dw-cards">
+                            @if (insights?.Family is { } familyInsight)
+                            {
+                                <div class="dw-card"><dt>@L["Family streak"]</dt><dd>@L[familyInsight.CurrentStreak == 1 ? "{0} day" : "{0} days", familyInsight.CurrentStreak]</dd>
+                                    <dd class="dw-card-note">@L[familyInsight.BestStreak == 1 ? "Best {0} day. A day counts when someone solves the word." : "Best {0} days. A day counts when someone solves the word.", familyInsight.BestStreak]</dd></div>
+                            }
                             @if (totals.Today is { } today)
                             {
                                 <div class="dw-card"><dt>@L["Today"]</dt><dd>@L["{0} of {1} finished", today.Completed, today.Members]</dd>
-                                    <dd class="dw-card-note">@L[today.Won == 1 ? "{0} solve so far" : "{0} solves so far", today.Won]</dd></div>
+                                    <dd class="dw-card-note">@L[today.Won == 1 ? "{0} solve" : "{0} solves", today.Won]</dd></div>
                             }
                             <div class="dw-card"><dt>@L["All time"]</dt><dd>@L[totals.Won == 1 ? "{0} win" : "{0} wins", totals.Won]</dd><dd class="dw-card-note">@L["in {0} puzzles played", totals.Played]</dd></div>
-                        }
-                        @if (insights?.Family is { } rounds)
-                        {
-                            <div class="dw-card"><dt>@L["Rounds played"]</dt><dd>@rounds.Rounds</dd><dd class="dw-card-note">@L["Finished days with two or more players"]</dd></div>
-                        }
-                    </dl>
-                </section>
-                @if (insights is not null && data.Family.Length > 0)
+                            @if (insights?.Family is { } rounds)
+                            {
+                                <div class="dw-card"><dt>@L["Rounds played"]</dt><dd>@rounds.Rounds</dd><dd class="dw-card-note">@L["Finished days with two or more players"]</dd></div>
+                            }
+                        </dl>
+                    </section>
+                }
+                @if (familyRevealed && insights?.Family is not null && data.Family.Length > 0)
                 {
                     var leaders = data.Family.OrderByDescending(member => RoundsWonOf(member)).ThenBy(member => member.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
                     var most = Math.Max(1, leaders.Max(member => RoundsWonOf(member)));
@@ -186,7 +188,8 @@
                     <h3 id="dw-players-title">@L["Players"]</h3>
                     @if (data.Family.Length == 0) { <p>@L["No family results yet."]</p> }
                     <div class="dw-players">
-                        @foreach (var member in data.Family.OrderByDescending(member => member.Id == Session.User).ThenByDescending(member => member.Won))
+                        @foreach (var member in data.Family.Where(member => familyRevealed || member.Id == Session.User)
+                            .OrderByDescending(member => member.Id == Session.User).ThenByDescending(member => member.Won))
                         {
                             var facts = member.Id is { } memberId && insights?.Members is { } all && all.TryGetValue(memberId, out var found) ? found : null;
                             var board = familyBoards.FirstOrDefault(candidate => candidate.Id == member.Id);
@@ -203,7 +206,10 @@
                                     <div><dt>@L["Longest game"]</dt><dd>@TimeOrDash(facts?.LongestGame?.Ms)</dd></div>
                                     <div><dt>@L["Shortest solve"]</dt><dd>@TimeOrDash(facts?.ShortestGame?.Ms)</dd></div>
                                     <div><dt>@L["Slowest word"]</dt><dd>@if (facts?.SlowestWord is { } slow) { <span>@slow.Word.ToUpperInvariant() <small>@FormatActiveTime(slow.Ms)</small></span> } else { <span>–</span> }</dd></div>
-                                    <div><dt>@L["Rounds won"]</dt><dd>@(facts?.RoundsWon ?? 0) <small>@L["of {0}", facts?.RoundsPlayed ?? 0]</small></dd></div>
+                                    @if (familyRevealed)
+                                    {
+                                        <div><dt>@L["Rounds won"]</dt><dd>@(facts?.RoundsWon ?? 0) <small>@L["of {0}", facts?.RoundsPlayed ?? 0]</small></dd></div>
+                                    }
                                 </dl>
                                 @if (member.Favorites is { Length: > 0 } favorites)
                                 {
@@ -227,7 +233,7 @@
                             <h4>@L["You"]</h4>
                             @DistributionList(data.Personal.Distribution)
                         </div>
-                        @if (data.FamilyTotals?.Distribution is { Length: 6 } together)
+                        @if (familyRevealed && data.FamilyTotals?.Distribution is { Length: 6 } together)
                         {
                             <div>
                                 <h4>@L["Family"]</h4>
@@ -300,7 +306,6 @@
                     {
                         <p role="status">@L[syncFailed ? "Guess ratings will appear after your board syncs." : "Loading guess ratings…"]</p>
                     }
-                    @if (!Finished && inspected.Id != Session.User && rows.Length > 0) { <p>@L["Finish your puzzle to see the letters."]</p> }
                 }
                 else { <p>@L["This board is unavailable."]</p> }
             </div>
@@ -353,18 +358,15 @@
     private sealed record Puzzle(string Date, string Status, Guess[] Guesses, string? Answer,
         [property: JsonPropertyName("next_reset")] string? NextReset,
         [property: JsonPropertyName("local_solution")] string? LocalSolution = null, FamilyBoard[]? Family = null,
+        [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null,
+        [property: JsonPropertyName("family_revealed")] bool FamilyRevealed = false);
+    private sealed record FamilyBoard(string Id, string Name, string[][] Rows, Guess[]? Guesses,
         [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null);
-    private sealed record FamilyBoard(string Id, string Name, string[][] Rows, Guess[]? Guesses, bool Playing,
-        [property: JsonPropertyName("draft_count")] int DraftCount,
-        [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null);
-    private sealed record FamilySnapshot(string Date, FamilyBoard[] Family);
+    private sealed record FamilySnapshot(string Date, FamilyBoard[] Family,
+        [property: JsonPropertyName("family_revealed")] bool FamilyRevealed);
     private FamilyBoard[] familyBoards = [];
-    private bool fetchingFamily;
+    private bool fetchingFamily, familyRevealed;
     private string? lastFamilySnapshot;
-    private string FamilyActivityLabel => string.Join(". ", familyBoards.Where(board => board.Id != Session.User)
-        .Select(board => L["{0}, {1} of 6 guesses", board.Name, board.Rows.Length].Value + (board.Playing
-            ? board.DraftCount > 0 ? L[", typing, {0} tiles filled", board.DraftCount].Value : L[", playing"].Value
-            : "")));
     private sealed record PersonalStats(int Played, int Won,
         [property: JsonPropertyName("current_streak")] int CurrentStreak,
         [property: JsonPropertyName("best_streak")] int BestStreak, int[] Distribution);
@@ -398,11 +400,13 @@
         [property: JsonPropertyName("profile_id")] string Id, string Name, string Status, int Guesses,
         [property: JsonPropertyName("active_ms")] long? ActiveMs, bool Hard, int Rank, bool Winner);
     private sealed record Recap(string Date, string Answer, string[] Missed, RecapRow[] Results);
+    private sealed record RecapClaim(bool Show);
     private sealed record Insights(Dictionary<string, MemberInsights>? Members, FamilyInsight? Family, Recap? Recap);
     private sealed record Statistics(PersonalStats Personal, FamilyStats[] Family, History[] History,
         [property: JsonPropertyName("family_totals")] FamilyTotals? FamilyTotals, Insights? Insights = null);
     private ElementReference recapDialog, statsPage, statsHeading;
     private Recap? recap;
+    private bool openingRecap;
     private string RecapKey => $"wordle.recap:{Session.Server}:{Session.User}";
     private int RoundsWonOf(FamilyStats member) => member.Id is { } id && stats?.Insights?.Members?.GetValueOrDefault(id) is { } facts ? facts.RoundsWon : 0;
     private int RoundsPlayedOf(FamilyStats member) => member.Id is { } id && stats?.Insights?.Members?.GetValueOrDefault(id) is { } facts ? facts.RoundsPlayed : 0;
@@ -423,8 +427,9 @@
     {
         if (module is null) return;
         await module.InvokeVoidAsync("showStats", statsPage, statsHeading);
-        if (stats is null || statsError) await LoadStats();
+        if (stats is null || statsError || familyRevealed && stats.FamilyTotals is null) await LoadStats();
         else _ = RefreshFamily();
+        await ShowRecap(fromStatistics: true);
     }
 
     private async Task BackToPuzzle()
@@ -432,16 +437,26 @@
         if (module is not null) await module.InvokeVoidAsync("showBoard", surface);
     }
 
-    // Yesterday's results open once per day, after the statistics load and before the first letter is typed.
-    private async Task ShowRecap()
+    private async Task ShowRecap(bool fromStatistics = false)
     {
-        if (module is null || disposed || stats?.Insights?.Recap is not { Results.Length: > 0 } found) return;
-        if (Preferences.Default.Get(RecapKey, "") == found.Date || draft.Length > 0) return;
-        Preferences.Default.Set(RecapKey, found.Date);
-        recap = found;
-        StateHasChanged();
-        await Task.Yield();
-        await module.InvokeVoidAsync("open", recapDialog);
+        if (module is null || disposed || openingRecap || !familyRevealed ||
+            stats?.Insights?.Recap is not { Results.Length: > 0 } found ||
+            (!fromStatistics && revealRow >= 0) || string.CompareOrdinal(Preferences.Default.Get(RecapKey, ""), found.Date) >= 0)
+            return;
+        var day = puzzle?.Date;
+        openingRecap = true;
+        try
+        {
+            if (!await module.InvokeAsync<bool>("canOpenRecap", lifetime.Token, surface) || disposed) return;
+            var claim = await Request<RecapClaim>(HttpMethod.Post, "recap", new { date = found.Date });
+            if (!claim.Show || disposed || !familyRevealed || day != puzzle?.Date) return;
+            Preferences.Default.Set(RecapKey, found.Date);
+            recap = found;
+            showRecap = true;
+            StateHasChanged();
+        }
+        catch (Exception error) when (IsRequestError(error) || error is JSDisconnectedException) { }
+        finally { openingRecap = false; }
     }
     private static readonly string[] KeyboardRows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
     private static readonly string[] Marks = ["absent", "present", "correct"];
@@ -455,12 +470,12 @@
     private bool loading, loadAttempted, submitting, loadingStats, statsError, shake, focusBoard, focusResult, refreshAfterSubmit, disposed;
     private string draft = "", announcement = "";
     private string? message, scheduledReset, inspectedBoardId, memberOpenerId, familyFocus, statsRequestedKey;
-    private bool showMemberBoard;
+    private bool showMemberBoard, showRecap;
     private int? expandedGrade;
     private FamilyBoard? InspectedBoard => familyBoards.FirstOrDefault(board => board.Id == inspectedBoardId)
         ?? (inspectedBoardId == Session.User && puzzle is not null
             ? new FamilyBoard(Session.User, Session.Profiles.FirstOrDefault(profile => profile.Id == Session.User)?.Name ?? L["Your board"].Value,
-                [], null, false, 0)
+                [], null)
             : null);
     private int revealRow = -1;
     private bool Finished => puzzle?.Status is "won" or "lost";
@@ -502,6 +517,11 @@
         {
             showMemberBoard = false;
             await module!.InvokeVoidAsync("open", memberDialog, memberOpenerId);
+        }
+        if (showRecap)
+        {
+            showRecap = false;
+            await module!.InvokeVoidAsync("openRecap", surface, recapDialog);
         }
         if (module is not null && scheduledReset != puzzle?.NextReset)
         {
@@ -564,10 +584,14 @@
 
     private void LoadPuzzle(Puzzle value)
     {
-        if (puzzle?.Date != value.Date) { stats = null; statsError = false; resultRevealUntil = 0; }
-        if (value.Family is { } boards) { familyBoards = ValidBoards(boards); lastFamilySnapshot = null; }
-        else if (puzzle?.Date != value.Date) { familyBoards = []; lastFamilySnapshot = null; }
-        puzzle = value with { Family = null };
+        if (puzzle?.Date != value.Date)
+        {
+            stats = null; statsError = false; resultRevealUntil = 0;
+            recap = null; showRecap = false; familyRevealed = false;
+            familyBoards = []; lastFamilySnapshot = null;
+        }
+        if (value.Family is { } boards) ApplyFamily(boards, value.FamilyRevealed);
+        puzzle = value with { Family = null, FamilyRevealed = false };
         keyboard.Clear();
         foreach (var row in value.Guesses)
         {
@@ -691,6 +715,12 @@
             var updated = await RequestPuzzle(HttpMethod.Get, "today?local=1");
             if (before != puzzle || syncing) return false;
             if (disposed) return false;
+            if (module is not null && (puzzle?.Date != updated.Date || familyRevealed && !updated.FamilyRevealed))
+            {
+                await module.InvokeVoidAsync("protectFamilyFocus", surface, puzzle?.Date != updated.Date || inspectedBoardId != Session.User);
+                if (disposed || before != puzzle || syncing) return false;
+            }
+            var revealChanged = familyRevealed != updated.FamilyRevealed;
             if (puzzle?.Date != updated.Date)
             {
                 focusBoard = Finished || puzzle is null;
@@ -705,7 +735,7 @@
             }
             RestoreLocalProgress(updated);
             _ = SyncGuesses();
-            if (stats is not null) await LoadStats();
+            if (stats is not null || revealChanged) await LoadStats();
             return true;
         }
         catch (Exception error) when (IsRequestError(error))
@@ -715,11 +745,17 @@
         }
     }
 
-    private static FamilyBoard[] ValidBoards(FamilyBoard[] boards) => boards.Where(b =>
-        b is not null && !string.IsNullOrWhiteSpace(b.Id) && b.Rows is { Length: <= 6 } &&
-        b.Rows.All(row => row is { Length: 5 } && row.All(mark => Array.IndexOf(Marks, mark) >= 0)))
-        .Select(board => board with { Guesses = board.Guesses?.Where(ValidGuess).Take(6).ToArray(),
-            DraftCount = Math.Clamp(board.DraftCount, 0, 5) }).ToArray();
+    private void ApplyFamily(FamilyBoard[] boards, bool revealed)
+    {
+        familyRevealed = revealed;
+        if (!revealed) { recap = null; showRecap = false; }
+        lastFamilySnapshot = null;
+        familyBoards = boards.Where(b =>
+            b is not null && !string.IsNullOrWhiteSpace(b.Id) && (revealed || b.Id == Session.User) &&
+            b.Rows is { Length: <= 6 } &&
+            b.Rows.All(row => row is { Length: 5 } && row.All(mark => Array.IndexOf(Marks, mark) >= 0)))
+            .Select(board => board with { Guesses = board.Guesses?.Where(ValidGuess).Take(6).ToArray() }).ToArray();
+    }
 
     private static bool ValidGuess(Guess? guess) => guess is not null && IsPuzzleWord(guess.Word)
         && guess.Marks is { Length: 5 } marks && marks.All(mark => Array.IndexOf(Marks, mark) >= 0);
@@ -728,8 +764,6 @@
         ? puzzle.Guesses.Select(guess => guess.Marks).ToArray() : board.Rows;
 
     private static bool IsSolved(string[][] rows) => rows.LastOrDefault()?.All(mark => mark == "correct") == true;
-    private static bool IsComplete(FamilyBoard board) => board.Rows.Length == 6 || IsSolved(board.Rows);
-
     private long? BoardTime(FamilyBoard board) => board.Id == Session.User ? puzzle?.ActiveMs ?? board.ActiveMs : board.ActiveMs;
     private static string FormatActiveTime(long duration)
     {
@@ -841,7 +875,7 @@
         if (disposed) return;
         liveVisible = visible;
         PublishActivity();
-        if (visible && Session.UiActive && (Finished || familyBoards.Any(board => board.Id != Session.User))) await RefreshFamily();
+        if (visible && Session.UiActive && Finished) await RefreshFamily();
     });
 
     private async Task RefreshFamily()
@@ -853,19 +887,23 @@
             var response = await Request<JsonElement>(HttpMethod.Get, "family");
             if (disposed) return;
             var snapshot = response.GetRawText();
-            if (snapshot == lastFamilySnapshot) return;
+            if (snapshot == lastFamilySnapshot)
+            {
+                if (familyRevealed && stats?.FamilyTotals is null && !statsError) await LoadStats();
+                return;
+            }
             var data = response.Deserialize<FamilySnapshot>(JsonSerializerOptions.Web);
             if (data is { Family: { } boards } && data.Date == puzzle?.Date)
             {
-                var updated = ValidBoards(boards);
+                if (module is not null && familyRevealed && !data.FamilyRevealed)
+                    await module.InvokeVoidAsync("protectFamilyFocus", surface, inspectedBoardId != Session.User);
                 if (module is not null) familyFocus = await module.InvokeAsync<string?>("familyFocus", surface);
                 if (disposed || data.Date != puzzle?.Date) { familyFocus = null; return; }
-                var newlyFinished = Finished && updated.Any(board => board.Id != Session.User && IsComplete(board) &&
-                    !familyBoards.Any(previous => previous.Id == board.Id && IsComplete(previous)));
-                familyBoards = updated;
+                var revealChanged = familyRevealed != data.FamilyRevealed;
+                ApplyFamily(boards, data.FamilyRevealed);
                 lastFamilySnapshot = snapshot;
                 StateHasChanged();
-                if (newlyFinished) await LoadStats();
+                if (revealChanged) await LoadStats();
             }
         }
         catch (Exception error) when (IsRequestError(error)) { }
@@ -899,11 +937,10 @@
                 }).ToArray()
             };
             statsError = false;
-            loadingStats = false;
-            await ShowRecap();
         }
         catch (Exception error) when (IsRequestError(error)) { statsError = !disposed; }
         finally { loadingStats = false; if (!disposed) StateHasChanged(); }
+        if (!statsError) await ShowRecap();
     }
 
     private static bool IsRequestError(Exception error) => error is FamilyHubApiException or HttpRequestException

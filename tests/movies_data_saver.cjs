@@ -103,6 +103,9 @@ async function check(browser, name, options) {
                 return json({ Items: [item], TotalRecordCount: 1 });
             if (url.pathname === "/Items/" + item.Id)
                 return json({ UserData: { PlaybackPositionTicks: 125 * 1e7 } });
+            if (url.pathname.endsWith("/master.m3u8"))
+                return route.fulfill({ headers: cors, contentType: "application/vnd.apple.mpegurl",
+                    body: "#EXTM3U\n#EXTINF:4,\nsegment.ts\n" });
             if (url.pathname.endsWith("Stream.vtt"))
                 return route.fulfill({ headers: cors, contentType: "text/vtt", body: "WEBVTT\n\n" });
             return json({ Items: [], TotalRecordCount: 0 });

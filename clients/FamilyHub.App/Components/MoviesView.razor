@@ -92,6 +92,13 @@
         catch (JSDisconnectedException) { }
     }
 
+    public async Task<bool> StepBack()
+    {
+        if (shelf is null || closed.IsCancellationRequested) return false;
+        try { return await shelf.InvokeAsync<bool>("stepBack"); }
+        catch (JSDisconnectedException) { return false; }
+    }
+
     [JSInvokable]
     public Task MovieNavigationChanged(string? route, string action) =>
         closed.IsCancellationRequested ? Task.CompletedTask : NavigationChanged.InvokeAsync((route, action));

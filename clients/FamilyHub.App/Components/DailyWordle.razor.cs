@@ -229,7 +229,8 @@ public partial class DailyWordle
             {
                 syncFailed = false;
                 Preferences.Default.Remove(SaveKey);
-                if (stats is not null) await Task.WhenAll(RefreshFamily(), LoadStats());
+                if (Finished) await RefreshFamily();
+                else if (stats is not null) await LoadStats();
             }
         }
         catch (FamilyHubApiException error) when (error.StatusCode is 400 or 409 or 422)

@@ -1,4 +1,4 @@
-const { useMovieBridge, reviewMovieProfiles, playerOutput, movieAssetPath } = require("./movies_fixture.cjs");
+const { chromium, useMovieBridge, reviewMovieProfiles, playerOutput, movieAssetPath } = require("./movies_fixture.cjs");
 // Episodes and Next Episode exist only for a title that belongs to a series. A film shows neither.
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -33,6 +33,7 @@ async function check(browser, profile, options) {
         Element.prototype.requestFullscreen = undefined;
         Element.prototype.webkitRequestFullscreen = undefined;
     });
+    await page.route("**/*", route => [app, jellyfin].includes(new URL(route.request().url()).origin) ? route.fallback() : route.abort());
     await page.route(app + "/**", route => {
         const name = new URL(route.request().url()).pathname.slice(1);
         return name ? route.fulfill({ path: movieAssetPath(name) })
@@ -81,9 +82,18 @@ async function check(browser, profile, options) {
         const viewer = {server: jellyfin + "/", profile: "viewer"};
         window.fixturePreferences = changes => saveMoviePreferences(viewer, {...readMoviePreferences(viewer), ...changes});
         window.movies = window.openMovieFixture(openMovies, document.querySelector(".movie-library"), { url: jellyfin, user: "u", token: "t", device: "0123456789abcdef0123456789abcdef" },
-            { invokeMethodAsync: async method => method === "MovieMatches" ? JSON.stringify({
-                seasons: [{number:1, episode_count:3}, {number:2, episode_count:1}, {number:3, episode_count:8}]
-            }) : undefined }, { server: location.origin, profile: "viewer" });
+            { invokeMethodAsync: async (method, ...args) => {
+                if (method === "MovieNavigationChanged") (window.movieRoutes ??= []).push(args);
+                if (method === "MovieMatches") return JSON.stringify({series_id: 42,
+                    seasons: [{number:1, episode_count:3}, {number:2, episode_count:1}, {number:3, episode_count:16}]
+                });
+                if (method === "MovieSeasonEpisodes") {
+                    if (args[1] === window.delayedSeason)
+                        await new Promise(resolve => { window.finishSeason = resolve; });
+                    return JSON.stringify({episodes: args[1] === 3
+                        ? Array.from({length: 16}, (_, i) => ({number: i + 1, name: "Episode " + (i + 1)})) : []});
+                }
+            } }, { server: location.origin, profile: "viewer" });
     }, jellyfin);
     const shelf = page.locator(".movie-shelf").filter({ has: page.getByRole("heading", { name: "Series", exact: true }) });
     const back = page.getByRole("button", { name: "Back to movies" });
@@ -233,8 +243,8 @@ async function check(browser, profile, options) {
     const rows = page.locator(".movie-episode");
     assert.equal(await rows.count(), 3);
     assert.equal(await page.locator(".movie-episode[aria-current='true']").innerText(), "2. The Move");
-    // Android Back (familyhub.closeTopLayer) sends movie-back: it closes the sheet first, then the player.
-    await page.locator(".movie-ui").dispatchEvent("movie-back");
+    // Android Back uses the Movies view to close the sheet first.
+    assert.equal(await page.evaluate(() => window.movies.stepBack()), true);
     await page.getByRole("button", { name: "Close episodes" }).waitFor({ state: "hidden" });
     assert.equal(await back.isVisible(), true, "Back closes the sheet before the player");
     await page.mouse.move(4, 4); // Playwright clicks are mouse input even on touch profiles; park the pointer off the card.
@@ -272,16 +282,98 @@ async function check(browser, profile, options) {
     assert.equal(await nextCard.isVisible(), false);
     await page.getByRole("button", { name: "Next episode: Return to Port" }).click();
     await page.getByRole("heading", { name: "S2:E1 “Return to Port”" }).waitFor();
+    const [nextRoute, nextAction] = await page.evaluate(() => window.movieRoutes.at(-1));
+    assert.equal(nextAction, "replace", "Next episode reuses the player history entry");
+    assert.equal(JSON.parse(nextRoute).player.Id, "s2e1");
     await episodesButton.waitFor();
     assert.equal(await page.getByRole("button", { name: /^Next episode/ }).isVisible(), false, "the last episode has no Next Episode");
     await episodesButton.click();
     assert.deepEqual(await rows.allInnerTexts(), ["1. Return to Port"], "Episodes shows only the current season");
-    await page.locator(".movie-ui").dispatchEvent("movie-back");
+    assert.equal(await page.evaluate(() => window.movies.stepBack()), true);
     await page.getByRole("button", { name: "Close episodes" }).waitFor({ state: "hidden" });
-    await page.locator(".movie-ui").dispatchEvent("movie-back");
+    assert.equal(await page.evaluate(() => window.movies.stepBack()), true);
     await back.waitFor({ state: "hidden" });
     assert.equal(await page.locator(".movie-player.movie-expanded").count(), 0, "Back closes the player");
     assert.equal(await episodeOpener.evaluate(node => document.activeElement === node), true);
+
+    if (profile === "windows-chromium-1280" || profile === "android-pixel7-360") {
+        const detail = page.getByRole("region", { name: "Harbour Town", exact: true });
+        const seasonTwo = seasons.getByRole("button", {name: "Season 2", exact: true});
+        const seasonThree = seasons.getByRole("button", {name: "Season 3", exact: true});
+        const scroll = () => detail.evaluate(node => [
+            window.scrollY, node.closest("main").scrollTop, node.querySelector(".movie-show-episodes").scrollTop
+        ]);
+        await seasonThree.press("Enter");
+        await detail.locator('.movie-season[data-season="3"] li').nth(15).waitFor({state: "attached"});
+        await seasonTwo.evaluate(button => {
+            button.focus({preventScroll: true});
+            const pane = button.closest(".movie-show-episodes");
+            if (getComputedStyle(pane).overflowY === "auto") pane.scrollTop = 150;
+            else button.closest("main").scrollTop = 150;
+        });
+        const rooms = () => detail.evaluate(node => [0, node.closest("main"), node.querySelector(".movie-show-episodes")]
+            .map(box => box === 0 ? 0 : Math.max(0, box.scrollHeight - box.clientHeight)));
+        const fits = async (before) => (await rooms()).map((room, index) => index === 0 ? before[0] : Math.min(before[index], room));
+        const beforeChange = await scroll();
+        assert.ok(beforeChange.some(offset => offset > 0), "the long season must scroll");
+        await page.evaluate(() => { window.delayedSeason = 2; });
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => typeof window.finishSeason === "function");
+        await page.clock.runFor(300);
+        assert.deepEqual(await scroll(), beforeChange, "loading episodes preserves the scroll position");
+        assert.equal(await seasonTwo.evaluate(node => node === document.activeElement), true);
+        await page.evaluate(() => {
+            window.delayedSeason = undefined;
+            window.finishSeason();
+        });
+        const returning = detail.getByRole("button", {name: "1. Return to Port"});
+        await returning.waitFor();
+        // A shorter season may leave nothing to scroll in the list; the page itself must not jump.
+        assert.deepEqual(await scroll(), await fits(beforeChange), "a shorter season keeps as much of the scroll position as fits");
+        assert.equal(await seasonTwo.evaluate(node => node === document.activeElement), true);
+
+        await returning.evaluate(button => button.focus({preventScroll: true}));
+        await page.keyboard.press("Enter");
+        await back.waitFor();
+        await setMedia({currentTime: 200, duration: 1800, paused: false}, "playing");
+        await episodesButton.waitFor();
+        await episodesButton.press("Enter");
+        const closeEpisodes = page.getByRole("button", {name: "Close episodes"});
+        await closeEpisodes.waitFor();
+        await page.goBack();
+        await closeEpisodes.waitFor({state: "hidden"});
+        assert.equal(await back.isVisible(), true, "browser Back closes the episode sheet before the player");
+        assert.equal(await episodesButton.evaluate(node => node === document.activeElement), true);
+        let finishSave;
+        const save = new Promise(resolve => { finishSave = resolve; });
+        await page.route(url => url.pathname === "/Sessions/Playing/Stopped", async route => {
+            if (route.request().method() !== "POST") return route.fallback();
+            await save;
+            await route.fulfill({headers: {"Access-Control-Allow-Origin": "*"}, status: 204});
+        });
+        try {
+            const saveStarted = page.waitForRequest(request => request.method() === "POST" &&
+                new URL(request.url()).pathname === "/Sessions/Playing/Stopped");
+            await page.goBack();
+            await back.waitFor({state: "hidden"});
+            await detail.waitFor();
+            await saveStarted;
+            assert.equal(await seasonTwo.getAttribute("aria-pressed"), "true");
+            assert.deepEqual(await scroll(), await fits(beforeChange), "Back restores the series scroll position that fits");
+            assert.equal(await returning.evaluate(node => node === document.activeElement), true);
+            const [route, action] = await page.evaluate(() => window.movieRoutes.at(-1));
+            assert.equal(action, "back");
+            assert.deepEqual(JSON.parse(route).season, 2);
+            await page.goBack();
+            await shelf.waitFor();
+            assert.equal(await detail.count(), 0);
+            assert.equal(await shelf.getByRole("button", {name: "Harbour Town"}).evaluate(node => node === document.activeElement), true);
+            await page.goBack();
+            await page.waitForFunction(() => window.movieRoutes.some(([, action]) => action === "browser-back"));
+        } finally {
+            finishSave();
+        }
+    }
     await page.evaluate(() => window.movies.close());
     await page.close();
 }
@@ -289,7 +381,6 @@ async function check(browser, profile, options) {
 (async () => {
     fs.mkdirSync(process.argv[2] || playerOutput, {recursive: true});
     await reviewMovieProfiles(check);
-    const { chromium } = require(require.resolve("playwright", {paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")]}));
     const tvBrowser = await chromium.launch({headless: true});
     try {
         await check(tvBrowser, "android-tv-1920", {viewport: {width: 1920, height: 1080}, tv: true,

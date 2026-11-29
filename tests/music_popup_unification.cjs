@@ -188,7 +188,7 @@ async function audit(name, engine, options) {
         await page.waitForFunction(view => document.body.dataset.view === view,
             label === 'Server work' ? 'stats' : label.toLowerCase());
     };
-    // The Server page is the admin-only Server section of Settings; the leaderboard is on Home.
+    // The Server page is the admin-only Server section of Settings.
     const openServerSettings = async () => {
         await open(target('profile-toggle'), 'profile-menu');
         await select(target('open-settings'));
@@ -205,7 +205,7 @@ async function audit(name, engine, options) {
             const starts = {
                 // In Settings the title belongs to the Settings window; the section lines up with the Settings content edge.
                 'server-work': document.querySelector('.settings-page .server-work-page') ? ['.settings-page .server-work-page', '.settings-page .server-work-page > :first-child'] : ['#view-title', '.server-work-page'],
-                leaderboard: [document.querySelector('.home-activity') ? '.home-activity' : '#view-title', '.leaderboard-page'],
+                leaderboard: ['#view-title', '.leaderboard-page'],
                 'artist-mappings': ['.artist-mappings > .music-admin-heading > p', '#artist-mapping-results']
             }[state];
             return {viewport: [innerWidth, innerHeight], content: [box.x, box.y, box.width, box.height],
@@ -646,10 +646,9 @@ async function audit(name, engine, options) {
                 .compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Records must follow annual listening');
         }
         if (!before) {
-            // Back to Music, where Online now and the music navigation live.
             await select(target('open-hub'));
-            await select(target('app-switcher').getByRole('button', {name: 'Music', exact: true}));
-            await page.locator('.home-activity').waitFor();
+            await select(target('switcher-hub'));
+            await page.locator('.hub-apps .online-now').waitFor();
         }
         const listener = page.locator('.listener-options').first();
         if (await listener.count()) {

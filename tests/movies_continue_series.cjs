@@ -1,8 +1,6 @@
 const assert = require("node:assert/strict");
-const path = require("node:path");
 const {constants, setPriority} = require("node:os");
-const {chromium} = require(require.resolve("playwright", {paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")]}));
-const {movieHomeFixture, stubMovieHls} = require("./movies_fixture.cjs");
+const {chromium, movieHomeFixture, stubMovieHls} = require("./movies_fixture.cjs");
 
 setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
 
@@ -64,18 +62,33 @@ const episode = (series, SeriesName, IndexNumber, day, percent) => ({
         assert.ok(requests.some(url => url.pathname === "/Items" && url.searchParams.get("parentId") === "harbour" &&
             url.searchParams.get("filters") === "IsPlayed" && url.searchParams.get("sortBy") === "DatePlayed"));
         const back = page.getByRole("button", {name: "Back to movies"});
-        for (const [id, key, seconds] of [["night-3", "Enter", 1200], ["film-resume", "Space", 4354], ["harbour-4", null, 0]]) {
+        for (const [id, key, seconds, title] of [
+            ["night-3", "Enter", 1200, "Night Signal"],
+            ["film-resume", "Space", 4354, "First Orbit"],
+            ["harbour-4", null, 0, "Harbour Town"]
+        ]) {
             const card = cards.and(page.locator(`[data-item-id="${id}"]`));
             if (key) await card.press(key);
             else await card.click();
             await back.waitFor();
             assert.ok(requests.some(url => url.pathname === `/Items/${id}/PlaybackInfo`));
+            const opened = await page.evaluate(() => window.movieCalls
+                .filter(([method, , action]) => method === "MovieNavigationChanged" && action === "open")
+                .slice(-2).map(([, route]) => {
+                    const {detail, player} = JSON.parse(route);
+                    return [detail?.Name, player?.Id ?? null];
+                }));
+            assert.deepEqual(opened, [[title, null], [title, id]], "Continue watching records the title before the player");
             const time = await page.locator(".movie-player video").evaluate(video => {
                 video.dispatchEvent(new Event("loadedmetadata"));
                 return video.currentTime;
             });
             assert.equal(time, seconds, id);
             await back.press("Enter");
+            const titlePage = page.getByRole("region", {name: title, exact: true});
+            await titlePage.waitFor();
+            assert.equal(await titlePage.evaluate(node => node.contains(document.activeElement)), true);
+            await titlePage.getByRole("button", {name: "Back to titles"}).press("Enter");
             await page.waitForFunction(id => document.activeElement?.dataset.itemId === id, id);
         }
         assert.equal(requests.some(url => /night-[24]\/PlaybackInfo/.test(url.pathname)), false);

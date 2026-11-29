@@ -7,6 +7,7 @@
     <section class="hub-apps" aria-labelledby="view-title">
         <h1 id="view-title" class="hub-title">FamilyHub</h1>
         @AppGrid
+        <OnlineNow />
     </section>
 }
 else
@@ -24,7 +25,7 @@ else
         ("Wordle", "Daily Wordle", "wordle", "word", "Puzzle, family boards and stats"),
         ("Movies & TV", "Movies & TV", "film", "movies", "Browse or continue watching"),
         ("Files", "Files", "folder", "files", "Family and private folders"),
-        ("Leaderboard", "Leaderboard", "crown", "leaderboard", "Music and watch time in the family")
+        ("Leaderboard", "Leaderboard", "crown", "leaderboard", "Music, movies and Wordle")
     ];
     public static string AppIcon(string route) => Apps.FirstOrDefault(app => app.Route == route).Icon ?? "home";
     public static string AppLabel(string route) => Apps.FirstOrDefault(app => app.Route == route).Label ?? "FamilyHub";

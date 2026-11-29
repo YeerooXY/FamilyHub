@@ -1,11 +1,16 @@
 const fs = require("node:fs");
 const { constants, setPriority } = require("node:os");
 const path = require("node:path");
+const root = path.resolve(__dirname, "..");
+const gitFile = path.join(root, ".git");
+const checkout = fs.statSync(gitFile, {throwIfNoEntry: false})?.isFile()
+    ? fs.readFileSync(gitFile, "utf8").trim().match(/^gitdir: (.+)[\\/]\.git[\\/]worktrees[\\/][^\\/]+$/)?.[1]
+    : undefined;
 const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || require.resolve("playwright", {
-    paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")]
+    paths: [process.cwd(), path.resolve(root, "../agent-dock"),
+        ...(checkout ? [path.resolve(root, checkout, "../agent-dock")] : [])]
 }));
 
-const root = path.resolve(__dirname, "..");
 const homeOutput = path.join(root, ".local/movies-home-2026-11-24");
 const playerOutput = path.join(root, ".local/movie-player-2026-11-24");
 const output = path.resolve(process.argv[2] || playerOutput);
@@ -72,7 +77,7 @@ async function useMovieBridge(page) {
                     return JSON.stringify({result: body ? JSON.parse(body) : null});
                 }
             }, {...viewer, server: base});
-            return {restoreNavigation: movie.restoreNavigation, async close() {
+            return {restoreNavigation: movie.restoreNavigation, stepBack: movie.stepBack, async close() {
                 await movie.close();
                 try { await send("Sessions/Logout", "", {}); } catch {}
             }};
@@ -395,6 +400,6 @@ async function reviewMovieProfiles(verify) {
     }
 }
 
-module.exports = { app, jellyfin, cors, output, homeOutput, playerOutput, moviePage, playMovieDetails,
+module.exports = { app, jellyfin, cors, chromium, output, homeOutput, playerOutput, moviePage, playMovieDetails,
     dismissPlayerTracks, useMovieBridge, verifyMovieProfiles, reviewMovieProfiles, movieFixtureHeader, movieHomeFixture,
     movieDetailFixture, movieAssetPath, stubMovieHls };

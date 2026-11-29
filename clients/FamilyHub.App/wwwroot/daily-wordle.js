@@ -18,7 +18,7 @@ export function bind(surface, receiver) {
     const updateLiveFamily = () => receiver.invokeMethodAsync('UpdateLiveFamily', !document.hidden).catch(() => {});
     const familyTimer = setInterval(() => {
         if (!document.hidden) updateLiveFamily();
-    }, 350);
+    }, 4000);
     document.addEventListener('visibilitychange', updateLiveFamily, {signal: abort.signal});
     updateLiveFamily();
     abort.signal.addEventListener('abort', () => clearInterval(familyTimer), {once: true});
@@ -99,6 +99,16 @@ export function open(dialog, openerId) {
     dialog.querySelector('button')?.focus({preventScroll: true});
 }
 
+export function canOpenRecap(surface) {
+    const active = document.activeElement;
+    return surface.isConnected && !document.hidden && !document.querySelector('dialog[open]') &&
+        (active === document.body || active === surface.closest('main') || surface.contains(active));
+}
+
+export function openRecap(surface, dialog) {
+    if (canOpenRecap(surface)) open(dialog);
+}
+
 export async function afterReveal(surface, remaining, won) {
     const handle = handles.get(surface);
     if (!handle) return false;
@@ -117,7 +127,7 @@ export async function afterReveal(surface, remaining, won) {
         (active === document.body || surface.contains(active)) && !document.querySelector('dialog[open]');
 }
 
-const scrollMode = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+const scrollMode = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.effects === 'off' ? 'auto' : 'smooth';
 
 // The statistics sit below the puzzle on the same page. The heading takes focus so a keyboard or screen reader
 // lands on them; the Back to puzzle button returns focus to the board.
@@ -127,7 +137,7 @@ export function showStats(page, heading) {
 }
 
 export function showBoard(surface) {
-    surface.scrollTo({top: 0, behavior: scrollMode()});
+    surface.scrollIntoView({block: 'start', behavior: scrollMode()});
     surface.focus({preventScroll: true});
 }
 
@@ -148,6 +158,17 @@ export function familyFocus(surface) {
 export function restoreFamilyFocus(surface, id) {
     if (document.activeElement === document.body)
         (document.getElementById(id) ?? surface).focus({preventScroll: true});
+}
+
+export function protectFamilyFocus(surface, closeMember) {
+    const recap = surface.querySelector('.dw-recap-dialog[open]');
+    const member = closeMember && surface.querySelector('.dw-member-dialog[open]');
+    if (recap || member) (recap || member).close();
+    const active = document.activeElement;
+    if (active.closest('.dw-family-card') || ((recap || member) && active === document.body))
+        surface.focus({preventScroll: true});
+    else if (active.closest('.dw-stats-group'))
+        surface.querySelector('#dw-stats-title').focus({preventScroll: true});
 }
 
 export function isOpen(dialog) {

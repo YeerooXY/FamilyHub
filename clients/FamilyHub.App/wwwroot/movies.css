@@ -1500,6 +1500,7 @@ body:has(.workspace > main :is(.movie-film-detail, .movie-show-detail):not([hidd
     padding: 0;
     container-type: size;
 }
+.workspace > main:has(.movie-show-detail:not([hidden])), .movie-show-episodes { overflow-anchor: none; }
 .movie-load-status:empty { margin: 0; }
 .movie-load-status:has(~ div > .movie-catalogue > :is(.movie-film-detail, .movie-show-detail):not([hidden])) {
     position: absolute;

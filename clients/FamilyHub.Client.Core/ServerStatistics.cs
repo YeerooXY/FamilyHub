@@ -32,6 +32,7 @@ public sealed record ServerStatistics
     [JsonPropertyName("monthly_saved_huf")] public long MonthlySavedHuf { get; init; }
     public List<DailyListening> Daily { get; init; } = [];
     public List<ListenerStatistics> Profiles { get; init; } = [];
+    public List<WordleStanding>? Wordle { get; init; }
     public List<ServerWork> Jobs { get; init; } = [];
     public List<ServerWork> Workers { get; init; } = [];
     [JsonPropertyName("worker_stages")] public List<WorkerStage>? WorkerStages { get; init; }
@@ -43,6 +44,10 @@ public sealed record ServerStatistics
     [JsonPropertyName("storage_total_bytes")] public long StorageTotalBytes { get; init; }
     [JsonPropertyName("storage_free_bytes")] public long StorageFreeBytes { get; init; }
 }
+
+public sealed record WordleStanding(string Id, string Name, int Won,
+    [property: JsonPropertyName("current_streak")] int CurrentStreak,
+    [property: JsonPropertyName("average_guesses")] double? AverageGuesses, string? Today);
 
 public sealed record CatalogueWorkerSettings
 {

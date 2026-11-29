@@ -1,49 +1,154 @@
-// The opening screen: logo, orbiting ring, wordmark and progress line at several moments, leaving, and reduced motion.
 const assert = require("node:assert/strict");
+const { constants, setPriority } = require("node:os");
 const path = require("node:path");
-const { chromium, webkit } = require(require.resolve("playwright", { paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")] }));
-const wwwroot = path.join(__dirname, "../clients/FamilyHub.App/wwwroot");
-const out = path.join(__dirname, "../docs/verification/startup-2026-11-23");
-const markup = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/startup.css"><body style="margin:0;background:#000">
-<main class="startup-screen" role="status" aria-label="Opening FamilyHub" aria-busy="true"><div class="startup-twinkle" aria-hidden="true"></div>
-<div class="startup-stage"><div class="startup-disc"><span class="startup-orbit" aria-hidden="true"></span><img src="/familyhub-logo.svg" alt=""></div><p class="startup-word" aria-hidden="true">FamilyHub</p></div>
-<div class="startup-line" aria-hidden="true"><span></span></div></main><div class="workspace" id="app" style="padding:2rem;color:#fff">App</div>`;
+const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || require.resolve("playwright", {
+    paths: [path.join(__dirname, ".."), path.resolve(__dirname, "../../agent-dock")]
+}));
 
-async function run(engine, name, viewport, reduced) {
-    const browser = await engine.launch(), page = await browser.newPage({ viewport, reducedMotion: reduced ? "reduce" : "no-preference" });
-    await page.route("http://t.test/**", (route) => {
-        const n = new URL(route.request().url()).pathname.slice(1);
-        return n ? route.fulfill({ path: path.join(wwwroot, n) }) : route.fulfill({ contentType: "text/html", body: markup });
-    });
-    await page.goto("http://t.test/");
-    const opacity = (sel) => page.evaluate((s) => Number(getComputedStyle(document.querySelector(s)).opacity), sel);
-    const tag = `${name}${reduced ? "-reduced" : ""}`;
-    if (!reduced) {
-        await page.waitForTimeout(350);
-        await page.screenshot({ path: path.join(out, `${tag}-0.4s.png`) });
-        assert.ok(await opacity(".startup-word") < 0.9, `${tag}: the wordmark is still arriving at 0.4 s`);
-        await page.waitForTimeout(1500);
-        await page.screenshot({ path: path.join(out, `${tag}-1.9s.png`) });
-    }
-    await page.waitForTimeout(reduced ? 100 : 1700);
-    assert.equal(await opacity(".startup-word"), 1, `${tag}: wordmark fully visible`);
-    const line = await page.evaluate(() => document.querySelector(".startup-line span").getBoundingClientRect().width / document.querySelector(".startup-line").getBoundingClientRect().width);
-    assert.ok(line > 0.9, `${tag}: the progress line is full after the minimum time (${line})`);
-    const box = await page.evaluate(() => { const r = document.querySelector(".startup-disc").getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; });
-    assert.ok(Math.abs(box.cx - viewport.width / 2) < 2, `${tag}: logo is centred`);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, `${tag}: no sideways scroll`);
-    await page.screenshot({ path: path.join(out, `${tag}-3.4s.png`) });
-    await page.evaluate(() => document.querySelector(".startup-screen").classList.add("is-leaving"));
-    await page.waitForTimeout(reduced ? 400 : 700);
-    assert.equal(await opacity(".startup-screen"), 0, `${tag}: the screen is gone after leaving`);
-    await browser.close();
+const output = path.join(__dirname, "../.local/verification");
+
+async function inspectScene(page, finished = false) {
+    await page.locator(".startup-screen").evaluate((screen, finished) => {
+        const { left, right, top, bottom } = screen.getBoundingClientRect();
+        const opening = screen.querySelector(".startup-window").getBoundingClientRect();
+        const flight = screen.querySelector(".startup-flight").getBoundingClientRect();
+        const word = screen.querySelector(".startup-word").getBoundingClientRect();
+        const mark = screen.querySelector(".startup-mark").getBoundingClientRect();
+        const track = screen.querySelector(".startup-line").getBoundingClientRect();
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth)
+            throw Error("Startup allows horizontal scrolling");
+        if (Math.abs((mark.left + mark.right) / 2 - (left + right) / 2) > 1 || mark.bottom >= word.top || word.bottom >= track.top)
+            throw Error("The house, wordmark and progress line are misaligned");
+        for (const tile of screen.querySelectorAll(".startup-tile")) {
+            const opacity = Number(getComputedStyle(tile).opacity);
+            if (finished && opacity !== 1) throw Error("A landed tile is missing");
+            if (opacity === 0) continue;
+            const box = tile.getBoundingClientRect();
+            const bounds = finished ? [opening] : [flight, { left, right, top, bottom }];
+            if (bounds.some(limit => box.left < limit.left - 1 || box.right > limit.right + 1 ||
+                box.top < limit.top - 1 || box.bottom > limit.bottom + 1))
+                throw Error(`A tile is outside ${finished ? "the window" : "the visible flight area"}: ${tile.getAttribute("style")}`);
+        }
+        if (finished && screen.querySelector(".startup-line span").getBoundingClientRect().width < track.width - 1)
+            throw Error("The progress line has not finished");
+    }, finished);
 }
 
-(async () => {
-    require("node:fs").mkdirSync(out, { recursive: true });
-    await run(chromium, "pc-chromium", { width: 1280, height: 800 }, false);
-    await run(chromium, "phone-chromium", { width: 412, height: 915 }, false);
-    await run(webkit, "iphone-webkit", { width: 390, height: 844 }, false);
-    await run(chromium, "phone-chromium", { width: 412, height: 915 }, true);
-    console.log("Opening screen verified: arrives in stages, fills to full, centred, fades out; reduced motion shows it at once (emulated).");
-})().catch((e) => { console.error(e); process.exit(1); });
+async function checkProfile(origin, engine, name, { defaultBrowserType, ...options }) {
+    const browser = await engine.launch({ headless: true });
+    try {
+        const page = await browser.newPage({ ...options, reducedMotion: "no-preference" });
+        await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        await page.goto(origin + "/outage/startup");
+        const screen = page.getByRole("status", { name: "Opening FamilyHub" });
+        const tiles = screen.locator(".startup-tile");
+        const house = screen.locator(".startup-house");
+        assert.equal(await tiles.count(), 10);
+        assert.equal(await screen.locator(".startup-word").textContent(), "FamilyHub");
+        assert.equal(await screen.getAttribute("aria-busy"), "true");
+        await screen.locator(".startup-mark").evaluate(img => img.decode());
+        assert.equal(await screen.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+        await page.evaluate(() => window.familyhub.loadAppearance("startup-fixture"));
+        const motion = await screen.evaluate(node => {
+            const animations = node.getAnimations({ subtree: true });
+            return {
+                flights: animations.filter(a => a.animationName === "startup-flight" && a.playState === "running").length,
+                properties: [...new Set(animations.flatMap(a => a.effect.getKeyframes().flatMap(Object.keys)))]
+            };
+        });
+        assert.equal(motion.flights, 10);
+        assert.deepEqual(motion.properties.filter(property => ![
+            "computedOffset", "offset", "easing", "composite", "opacity", "transform"
+        ].includes(property)), []);
+
+        const seek = time => screen.evaluate((node, time) => {
+            for (const animation of node.getAnimations({ subtree: true })) {
+                animation.pause();
+                animation.currentTime = time;
+            }
+        }, time);
+        const capture = state => page.screenshot({ path: path.join(output, `startup-${name}-${state}.png`), scale: "css" });
+        const glow = () => house.evaluate(node => Number(getComputedStyle(node, "::before").opacity));
+        await seek(350);
+        const firstGlow = await glow();
+        const firstFlight = await tiles.first().evaluate(node => getComputedStyle(node).transform);
+        for (const time of [0, 350, 950, 1675, 1925, 2460, 2610, 3300]) {
+            await seek(time);
+            await inspectScene(page, time >= 2610);
+            if (time === 950) await capture("near-tiles");
+            if (time === 1675) await capture("distant-tiles");
+            if (time === 2610) await capture("landed");
+        }
+        assert.notEqual(await tiles.first().evaluate(node => getComputedStyle(node).transform), firstFlight);
+        assert.ok(await glow() > firstGlow);
+        assert.equal(await screen.evaluate(node => node.getAnimations({ subtree: true })
+            .some(a => a.animationName === "startup-glow" && a.effect.getTiming().iterations === Infinity)), true);
+
+        await seek(950);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await inspectScene(page, true);
+        assert.equal(await screen.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+        await capture("reduced-motion");
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.evaluate(() => {
+            window.familyhub.saveAppearance("startup-fixture", "classic", false, false);
+            window.familyhub.loadAppearance("startup-fixture");
+        });
+        await inspectScene(page, true);
+        assert.equal(await screen.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+        await page.evaluate(() => {
+            document.body.dataset.stars = "on";
+            document.body.dataset.effects = "off";
+        });
+        await inspectScene(page, true);
+        assert.equal(await screen.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+
+        const windowCenter = () => screen.locator(".startup-window").evaluate(node => {
+            const { x, y, width, height } = node.getBoundingClientRect();
+            return [x + width / 2, y + height / 2];
+        });
+        const [startX, startY] = await windowCenter();
+        await page.locator("#app-control").focus();
+        await screen.evaluate(node => {
+            delete document.body.dataset.effects;
+            node.classList.add("is-leaving");
+            node.setAttribute("aria-busy", "false");
+        });
+        assert.equal(await screen.getAttribute("aria-busy"), "false");
+        const scale = () => house.evaluate(node => new DOMMatrix(getComputedStyle(node).transform).a);
+        await seek(240);
+        const earlyScale = await scale();
+        await seek(600);
+        assert.ok(await scale() > Math.max(earlyScale, 3));
+        const [zoomX, zoomY] = await windowCenter();
+        // WebKit rounds the scaled window position by up to about 2 px; Chromium stays under 0.2 px.
+        assert.ok(Math.hypot(zoomX - startX, zoomY - startY) < 3, "Zoom stays centered on the house window");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "app-control");
+        await seek(800);
+        assert.equal(await screen.evaluate(node => Number(getComputedStyle(node).opacity)), 0);
+        console.log(`Startup intro passed on ${name}.`);
+    } finally {
+        await browser.close();
+    }
+}
+
+async function checkStartup(fixture) {
+    const { hostname, origin } = new URL(fixture);
+    assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(hostname), "Use the loopback fixture.");
+    for (const [engine, name, options] of [
+        [chromium, "chromium-1280", { viewport: { width: 1280, height: 850 } }],
+        [chromium, "chromium-2000", { viewport: { width: 2000, height: 1050 } }],
+        [webkit, "desktop-webkit", devices["Desktop Safari"]],
+        [chromium, "pixel7", devices["Pixel 7"]],
+        [webkit, "iphone14", devices["iPhone 14"]]
+    ]) await checkProfile(origin, engine, name, options);
+}
+
+function run() {
+    setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+    checkStartup(process.env.OUTAGE_FIXTURE_URL || "http://127.0.0.1:38870")
+        .catch(error => { console.error(error); process.exitCode = 1; });
+}
+
+if (require.main === module) run();
+module.exports = { checkStartup, run };

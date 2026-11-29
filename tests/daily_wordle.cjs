@@ -5,12 +5,12 @@ const {chromium, webkit, devices} = require(require.resolve('playwright', {paths
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
 const capture = process.env.WORDLE_CAPTURE;
 
-async function openWordle(page) {
+async function openWordle(page, finished = false) {
     await page.goto(origin);
     await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
     await page.getByRole('heading', {name: 'Wordle', exact: true}).waitFor();
     await page.getByRole('button', {name: 'Submit guess', exact: true}).waitFor();
-    await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
+    await page.waitForFunction(expected => document.querySelector('.daily-wordle')?.dataset.playing === expected, String(!finished));
     await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.theme);
     return page.locator('.daily-wordle');
 }
@@ -25,9 +25,10 @@ async function dailyPlay(name, engine, options) {
         await page.request.post(origin + '/fixture/wordle-reset/86400');
         await page.request.post(origin + '/fixture/wordle-member/-1/false');
         const panel = await openWordle(page);
-        const june = panel.getByRole('button', {name: /^June, 1 of 6 guesses/});
-        assert.equal(await june.locator('.dw-mini i').count(), 30);
-        assert.equal(await june.locator('.dw-mini .correct').count(), 1);
+        const june = panel.getByRole('button', {name: /^June,/});
+        const waiting = panel.getByText('Results appear when everyone has finished.', {exact: true});
+        await waiting.waitFor();
+        assert.equal(await june.count(), 0);
         const keyboard = panel.getByRole('group', {name: 'On-screen keyboard'});
         const theme = panel.getByRole('button', {name: 'Dark theme'});
         const statsButton = panel.getByRole('button', {name: 'Statistics', exact: true});
@@ -57,16 +58,7 @@ async function dailyPlay(name, engine, options) {
         await panel.focus();
         await page.keyboard.press('Tab');
         assert(await panel.getByRole('button', {name: /^Alex \(you\),/}).evaluate(node => node === document.activeElement));
-        await page.keyboard.press('Tab');
-        assert(await june.evaluate(node => node === document.activeElement));
-        await page.keyboard.press('Space');
         const member = panel.getByRole('dialog', {name: 'June'});
-        await member.getByText('Finish your puzzle to see the letters.').waitFor();
-        assert.equal(await member.locator('.dw-inspect li > span:nth-child(2)').first().textContent(), '');
-        assert.equal(await member.locator('.dw-inspect-count').count(), 0);
-        await page.keyboard.press('Escape');
-        await member.waitFor({state: 'hidden'});
-        await page.waitForFunction(() => document.activeElement?.id === 'dw-board-june');
         await page.keyboard.press('Tab');
         const helpButton = panel.getByRole('button', {name: 'How to play'});
         assert(await helpButton.evaluate(node => node === document.activeElement));
@@ -89,9 +81,8 @@ async function dailyPlay(name, engine, options) {
         await statsButton.press('Enter');
         await stats.getByRole('heading', {name: 'Statistics', exact: true}).waitFor();
         await page.waitForFunction(() => document.activeElement?.id === 'dw-stats-title');
-        await junePlayer.locator('.dw-favorites').waitFor();
-        assert.match(await junePlayer.locator('.dw-favorites').innerText(), /Favorite guesses\s+GRAPE/);
-        assert.equal(await junePlayer.getByText('Today’s guesses').count(), 0);
+        await stats.getByRole('article', {name: /^Alex/}).waitFor();
+        assert.equal(await junePlayer.count(), 0);
         await stats.getByRole('button', {name: 'Back to puzzle'}).press('Enter');
         await page.waitForFunction(() => document.activeElement?.classList.contains('daily-wordle'));
 
@@ -130,9 +121,12 @@ async function dailyPlay(name, engine, options) {
         await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Statistics');
         assert.equal(await panel.getByText('Solved in 3 guesses', {exact: true}).isVisible(), false);
         assert.equal(await panel.getByRole('button', {name: 'View results'}).count(), 0);
-        await stats.getByText('in 4 puzzles played').waitFor();
+        await waiting.waitFor();
+        assert.equal(await june.count(), 0);
         await page.request.post(origin + '/fixture/wordle-member/-1/true');
         await panel.getByRole('button', {name: /^June, 2 of 6 guesses/}).press('Enter');
+        await waiting.waitFor({state: 'hidden'});
+        assert.equal(await june.locator('.dw-mini i').count(), 30);
         await member.locator('.dw-inspect li[aria-label*="G, absent"]').waitFor();
         await member.getByText('(12 left)', {exact: true}).waitFor();
         await member.getByText('0:11 active time').waitFor();
@@ -175,7 +169,7 @@ async function dailyPlay(name, engine, options) {
     } finally { await browser.close(); }
 }
 
-async function preferences() {
+async function privacySettings() {
     const browser = await chromium.launch();
     try {
         const page = await fixturePage(browser);
@@ -184,16 +178,13 @@ async function preferences() {
         await page.locator('#profile-toggle').click();
         await page.locator('#open-settings').click();
         await page.locator('#settings-wordle').click();
-        const setting = page.getByRole('checkbox', {name: 'Hide family results until I finish'});
-        await setting.check();
-        await page.getByText('Wordle settings saved.', {exact: true}).waitFor();
-        assert(await setting.evaluate(node => node === document.activeElement));
+        await page.getByText('Results appear when everyone has finished.', {exact: true}).waitFor();
         await page.getByRole('button', {name: 'Close settings'}).click();
         await page.locator('#open-hub').click();
         await page.locator('#app-switcher').getByRole('button', {name: 'Daily Wordle', exact: true}).click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         assert.equal(await page.getByRole('button', {name: /^June,/}).count(), 0);
-        console.log('Wordle spoiler setting saved and hid family boards');
+        console.log('Wordle settings explain the shared reveal rule');
     } finally { await browser.close(); }
 }
 
@@ -204,7 +195,7 @@ async function recapOnce() {
         await page.request.post(origin + '/fixture/startup/wordle-recap');
         await page.request.post(origin + '/fixture/wordle-reset/86400');
         await page.request.post(origin + '/fixture/wordle-member/-1/false');
-        const panel = await openWordle(page);
+        await openWordle(page, true);
         const recap = page.getByRole('dialog', {name: 'Yesterday’s results'});
         await recap.waitFor();
         await recap.getByText('GRAPE', {exact: true}).waitFor();
@@ -219,11 +210,19 @@ async function recapOnce() {
         await page.locator('#switcher-hub').click();
         await page.locator('.hub-card.hub-word').click();
         await page.getByRole('heading', {name: 'Wordle', exact: true}).waitFor();
-        await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
-        await page.waitForTimeout(600);
+        await page.getByRole('button', {name: 'Statistics', exact: true}).press('Enter');
+        await page.getByText('2 of 2 finished').waitFor();
         assert.equal(await recap.isVisible(), false);
+        const secondPage = await fixturePage(browser, {reducedMotion: 'reduce'});
+        await openWordle(secondPage, true);
+        await secondPage.getByRole('button', {name: 'Statistics', exact: true}).press('Enter');
+        await secondPage.getByText('2 of 2 finished').waitFor();
+        assert.equal(await secondPage.getByRole('dialog', {name: 'Yesterday’s results'}).isVisible(), false);
         console.log('Yesterday’s results opened once and returned focus');
-    } finally { await browser.close(); }
+    } finally {
+        await browser.close();
+        await fetch(origin + '/fixture/startup/default', {method: 'POST', redirect: 'error'});
+    }
 }
 
 async function rollover() {
@@ -281,7 +280,7 @@ async function localScoring() {
     }
 }
 
-async function liveFamily() {
+async function privateFamilyProgress() {
     const browser = await chromium.launch();
     try {
         const page = await fixturePage(browser, {reducedMotion: 'no-preference'});
@@ -292,22 +291,9 @@ async function liveFamily() {
         const june = panel.getByRole('button', {name: /^June,/});
         const theme = panel.getByRole('button', {name: 'Dark theme'});
         await theme.focus();
-        await member(0);
-        await june.locator('.dw-playing-dot').waitFor({timeout: 1000});
-        for (const count of [1, 3, 2, 0]) {
-            await member(count);
-            await page.waitForFunction(expected =>
-                document.querySelectorAll('.dw-family-card[aria-label^="June,"] .dw-draft').length === expected,
-                count, {timeout: 1000});
-        }
-        await june.focus();
-        await member(0, true);
-        await page.waitForFunction(() => document.querySelector('.dw-family-card[aria-label^="June, 2 of 6"]'), null, {timeout: 1000});
-        assert.equal(await june.locator('.dw-mini .correct').count(), 6);
-        assert.equal(await panel.locator('.dw-family-card').first().getAttribute('id'), 'dw-board-june');
-        await page.waitForFunction(() => document.activeElement?.id === 'dw-board-june');
-        await member(-1, true);
-        await june.locator('.dw-playing-dot').waitFor({state: 'hidden', timeout: 1000});
+        await member(3, true);
+        assert.equal(await june.count(), 0);
+        assert(await theme.evaluate(node => node === document.activeElement));
 
         await panel.focus();
         const outgoing = count => page.waitForFunction(async ({ origin, count }) => {
@@ -335,9 +321,15 @@ async function liveFamily() {
         await page.keyboard.type('crate');
         await page.keyboard.press('Enter');
         await panel.locator('.dw-row').nth(2).locator('.dw-win').last().waitFor();
+        await june.waitFor();
+        assert.equal(await june.locator('.dw-mini .correct').count(), 6);
         assert.equal(await panel.locator('.dw-family-card').first().getAttribute('id'), 'dw-board-june');
+        await june.focus();
+        await member(-1);
+        await june.waitFor({state: 'detached'});
+        assert(await panel.evaluate(node => node === document.activeElement));
         await panel.locator('.dw-stats-page').getByRole('heading', {name: 'Winning guesses'}).waitFor();
-        console.log('Live family presence, draft deletion, committed tiles, focus and flip timing passed');
+        console.log('Family reveal, private drafts, focus and flip timing passed');
     } finally {
         await browser.close();
         await fetch(origin + '/fixture/wordle-member/-1/false', {method: 'POST', redirect: 'error'});
@@ -490,8 +482,8 @@ runWithFixture(async () => {
     await recapOnce();
     await rollover();
     await localScoring();
-    await liveFamily();
-    await preferences();
+    await privateFamilyProgress();
+    await privacySettings();
     await resultsPopup('wordle-lucky', 'no-preference');
     await resultsPopup('wordle-unlucky', 'reduce');
 }).catch(error => { console.error(error); process.exitCode = 1; });
