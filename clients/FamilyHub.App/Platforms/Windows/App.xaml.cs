@@ -18,6 +18,9 @@ public partial class App : MauiWinUIApplication
 		using var instance = new Mutex(false, "FamilyHub.Music.Instance", out var firstInstance);
 		if (!firstInstance)
 		{
+			// Only the process the user just started may bring a window to the front. Hand that right to the
+			// running app, or Windows only flashes its taskbar button and a second launch looks like nothing happened.
+			AllowSetForegroundWindow(AsfwAny);
 			activation.Set();
 			return;
 		}
@@ -41,6 +44,10 @@ public partial class App : MauiWinUIApplication
 			try { global::FamilyHub.App.Services.MovieNotifications.CloseWindows(); } catch (Exception) { }
 		}
 	}
+
+	private const int AsfwAny = -1;
+	[System.Runtime.InteropServices.DllImport("user32.dll")]
+	private static extern bool AllowSetForegroundWindow(int processId);
 
 	internal static void ActivateWindow()
 	{
