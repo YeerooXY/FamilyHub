@@ -137,9 +137,10 @@ def season_pack(title, wanted_words, season):
     if not wanted_words <= movie_search.words(title):
         return False
     markers = list(SEASON_MARKER.finditer(title))
-    if len(markers) != 1 or int(markers[0][1]) != season:
+    # "Season 2 S02" names the same season twice; two different seasons are a multi-season pack.
+    if not markers or {int(marker[1]) for marker in markers} != {season}:
         return False
-    suffix = title[markers[0].end():]
+    suffix = title[markers[-1].end():]
     return not re.match(r'(?:[\s._-]*(?:e(?:p(?:isode)?)?[\s._-]*\d|x\d)|\s*(?:[-–/&+,]|and\b|to\b)\s*\d)', suffix, re.I)
 
 
