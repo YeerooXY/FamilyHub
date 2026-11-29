@@ -607,3 +607,25 @@ class Network(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DecodeGlitchTest(unittest.TestCase):
+    """Folder imports accept one bad MP3 frame when 98% of the song decodes; everything else stays strict."""
+
+    def check(self, tolerate, decoded_seconds, err=b"Header missing"):
+        reply = (0, b"out_time_us=%d\nprogress=end\n" % int(decoded_seconds * 1_000_000), err.decode())
+        with mock.patch.object(mi, "run", return_value=reply), mock.patch.object(mi, "tool", return_value="ffmpeg"), \
+                mock.patch.object(mi.CONTROL, "tolerate_glitches", tolerate, create=True), \
+                mock.patch.dict(os.environ, {"FAMILYHUB_TOLERATE_DECODE_GLITCHES": ""}):
+            return mi.decode_check("song.mp3", 300.0)
+
+    def test_folder_import_accepts_one_bad_frame(self):
+        self.assertAlmostEqual(self.check(True, 299.9), 299.9)
+
+    def test_strict_by_default(self):
+        with self.assertRaisesRegex(mi.IntakeError, "does not decode cleanly"):
+            self.check(False, 299.9)
+
+    def test_tolerance_needs_most_of_the_song(self):
+        with self.assertRaisesRegex(mi.IntakeError, "does not decode cleanly"):
+            self.check(True, 250.0)

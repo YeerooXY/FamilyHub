@@ -1400,6 +1400,9 @@ def create_app(test_config=None):
         intake.CONTROL.background = analyzing_job(job)
         intake.CONTROL.priority = lambda: work_priority(job)
         intake.CONTROL.budget = lambda: job_budget(job)
+        # Old collections imported from a server folder often have one bad MP3 frame no listener hears; accept those
+        # songs when 98% of the timeline decodes. Uploads and downloads keep the strict check.
+        intake.CONTROL.tolerate_glitches = bool(job.get("folder_import"))
         intake.CONTROL.publish = job["publish"]
         intake.CONTROL.committed = lambda: job.update(committed=True)
         def defer():

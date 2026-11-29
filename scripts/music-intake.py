@@ -205,7 +205,8 @@ def probe(path, tags=False):
 def decode_check(path, glitch_tolerance_for=None):
     """Fully decode the audio. With glitch_tolerance_for (the probed duration) set, a few damaged frames are accepted
     when at least 98% of the timeline decodes; old MP3 rips often carry one bad frame that no listener hears."""
-    tolerant = glitch_tolerance_for is not None and os.environ.get("FAMILYHUB_TOLERATE_DECODE_GLITCHES") == "1"
+    tolerant = glitch_tolerance_for is not None and (os.environ.get("FAMILYHUB_TOLERATE_DECODE_GLITCHES") == "1"
+                                                     or getattr(CONTROL, "tolerate_glitches", False))
     rc, out, err = run([tool("ffmpeg"), "-nostdin", "-v", "error", *([] if tolerant else ["-xerror"]), *SAFE_INPUT, "-i", path, "-map", "0:a:0",
                         "-progress", "pipe:1", "-nostats", "-f", "null", "-"], 900, "ffmpeg decode check", True)
     if tolerant and rc == 0:
