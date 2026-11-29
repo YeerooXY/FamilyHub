@@ -2854,6 +2854,19 @@ def create_app(test_config=None):
         return jsonify(results=songs, total=total, years_known=sum(song_facts_store.year(t["id"]) is not None for t in library),
                        library=len(library))
 
+    @app.get("/api/quickplay/choices")
+    def quick_play_choices():
+        with lock:
+            if not allow("quickplay-choices:" + g.user, 30, 60):
+                raise ApiError("Too many Quick play requests. Wait a minute.", 429)
+        library = library_tracks()
+        metadata = {t["id"]: {"channel": t.get("channel", ""), "genre": t.get("genre")} for t in library}
+        history = listening_history.summary(g.user, metadata)
+        genres, artists = quick_play.rank_choices(library, history)
+        related = (name for artist in artists[:3] for name in similar_songs.related_artists(artist["name"]))
+        close_artists = quick_play.rank_close_artists(library, artists, related)
+        return jsonify(genres=genres, artists=artists, close_artists=close_artists)
+
     @app.post("/api/recommendations/match")
     def match_recommendation():
         identifier = body().get("id")

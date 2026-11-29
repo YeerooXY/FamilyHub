@@ -1,15 +1,23 @@
 """Deezer suggestions use the same recording metadata as playlist imports."""
 
 import re
+import threading
 import time
+from collections import OrderedDict
+from http.client import HTTPException
 
 from . import radio
 from .link_playlists import _deezer, _row
 from .playlists import PlaylistError, reuse_library_match
+from .song_facts import artist_key
+
+_RELATED_TTL = 7 * 86400
+_related_cache = OrderedDict()
+_related_lock = threading.Lock()
 
 
-def suggestions(artist, title, library, *, read=None):
-    deadline = time.monotonic() + 25
+def _bounded_reader(seconds):
+    deadline = time.monotonic() + seconds
 
     def bounded_read(path):
         remaining = deadline - time.monotonic()
@@ -17,7 +25,43 @@ def suggestions(artist, title, library, *, read=None):
             raise OSError("Deezer lookup timed out.")
         return _deezer(path, timeout=min(5, remaining), max_wait=min(1, remaining))
 
-    reader = read or bounded_read
+    return bounded_read
+
+
+def related_artists(name):
+    key = artist_key(name)
+    if not key:
+        return []
+    with _related_lock:
+        cached = _related_cache.get(key)
+        if cached and cached[0] > time.monotonic():
+            _related_cache.move_to_end(key)
+            return list(cached[1])
+
+    read = _bounded_reader(3)
+    try:
+        url, _ = radio.seed(name, read=read)
+        match = radio.URL.fullmatch(url)
+        if not match or match[1] != "artist":
+            return []
+        rows = read(f"artist/{match[2]}/related?limit=8").get("data")
+        if not isinstance(rows, list):
+            return []
+        names = [row["name"].strip() for row in rows[:8] if isinstance(row, dict)
+                 and isinstance(row.get("name"), str) and row["name"].strip()]
+    except (OSError, HTTPException, ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError):
+        return []
+
+    with _related_lock:
+        _related_cache[key] = (time.monotonic() + _RELATED_TTL, tuple(names))
+        _related_cache.move_to_end(key)
+        if len(_related_cache) > 1024:
+            _related_cache.popitem(last=False)
+    return names
+
+
+def suggestions(artist, title, library, *, read=None):
+    reader = read or _bounded_reader(25)
     url, name = radio.seed(artist, title, read=reader)
     playlist = radio.read_radio(url, name, read=reader)
     kind, seed_id = radio.URL.fullmatch(url).groups()

@@ -25,6 +25,36 @@ def pick(**options):
 
 
 class QuickPlayTest(unittest.TestCase):
+    def test_choices_rank_by_plays_then_songs_then_name(self):
+        library = LIBRARY + [song("j1", "Jazz Artist", "Jazz")]
+        history = {
+            "genres": {"Pop": {"plays": 4}, "Electronic": {"plays": 2}, "Rock": {"plays": 2}},
+            "artists": {"Zara Larsson": {"plays": 4}, "Pearl Jam": {"plays": 2},
+                        "Foo Fighters": {"plays": 2}, "Quimby": {"plays": 2}, "Removed": {"plays": 10}},
+        }
+        genres, artists = quick_play.rank_choices(library, history)
+        self.assertEqual([row["name"] for row in genres], ["Pop", "Rock", "Electronic", "Jazz"])
+        self.assertEqual([row["name"] for row in artists], ["Zara Larsson", "Foo Fighters", "Pearl Jam", "Quimby"])
+        genres, _ = quick_play.rank_choices(library, {"genres": {}, "artists": {}})
+        self.assertEqual([row["name"] for row in genres], ["Rock", "Electronic", "Jazz", "Pop"])
+
+    def test_choices_merge_artist_spelling_variants(self):
+        library = LIBRARY + [song("r9", "FOO-FIGHTERS", "rock")]
+        history = {"genres": {"Rock": {"plays": 5}},
+                   "artists": {"Foo Fighters": {"plays": 2}, "FOO-FIGHTERS": {"plays": 3}}}
+        genres, artists = quick_play.rank_choices(library, history)
+        self.assertEqual(genres[0], {"name": "Rock", "plays": 5, "songs": 9})
+        self.assertEqual(artists, [{"name": "Foo Fighters", "plays": 5, "songs": 5, "close": False}])
+
+    def test_close_artists_exclude_played_choices_and_rank_by_fewest_songs(self):
+        related = ["PEARL-JAM", "Quimby", "Zara Larsson", "New Artist", "New-Artist"]
+        close = quick_play.rank_close_artists(LIBRARY, [{"name": "Pearl Jam"}], related)
+        self.assertEqual(close, [
+            {"name": "New Artist", "songs_on_server": 0, "close": True},
+            {"name": "Zara Larsson", "songs_on_server": 1, "close": True},
+            {"name": "Quimby", "songs_on_server": 2, "close": True},
+        ])
+
     def test_genre_is_strict(self):
         ids, total = pick(genres=["Rock"])
         self.assertEqual(total, 8)

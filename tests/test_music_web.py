@@ -5,6 +5,10 @@ Run from the repository root: python -m unittest tests.test_music_web
 """
 import io, json, os, pathlib, re, sys, tempfile, threading, time, unittest
 import wave
+from collections import OrderedDict
+from datetime import datetime, timezone
+from hashlib import sha256
+from http.client import IncompleteRead
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -698,6 +702,77 @@ class SearchTests(Base):
         for bad in ({"genres": "Rock"}, {"era": [2000, 1990]}, {"era": [1990]}, {"seed": -1}, {"not_on_server": "yes"},
                     {"languages": ["en"] * 4}, {"artists": [""]}):
             self.assertEqual(self.post(c, tok, "/api/quickplay", json=bad).status_code, 400, bad)
+
+    def quick_play_choices_fixture(self):
+        song_id, artist = "abcdefghijk", "Seed Artist"
+        data = b"RIFF" + bytes(40)
+        digest = sha256(data).hexdigest()
+        item_id = f"yt-{song_id}-{digest[:12]}"
+        item = pathlib.Path(self.ws, item_id)
+        item.mkdir()
+        (item / "audio.wav").write_bytes(data)
+        relative = f"Local Imports/{artist}/Album/Recording.wav"
+        target = pathlib.Path(self.lib, relative)
+        target.parent.mkdir(parents=True)
+        target.write_bytes(data)
+        self.intake.write_manifest(str(item), {
+            "schema": 1, "id": item_id, "edit": None,
+            "audio": {"file": "audio.wav", "sha256": digest, "duration": 60, "sample_rate": 8000,
+                      "channels": 1, "size": len(data), "codec": "pcm_s16le", "bit_rate": 128000},
+            "source": {"kind": "youtube", "id": song_id, "url": "https://www.youtube.com/watch?v=" + song_id},
+            "import": {"path": relative, "sha256": digest, "library_sha256": digest,
+                       "artist": artist, "album": "Album", "title": "Recording"},
+        })
+        self.enterContext(mock.patch("music_web.GenreLabels.get", return_value="Rock"))
+        self.enterContext(mock.patch("music_web.similar_songs._related_cache", OrderedDict()))
+        client, token = self.signed_in()
+        history = self.post(client, token, "/api/listening/events", json={"events": [{
+            "event_id": "00000000-0000-4000-8000-000000000001", "recording_id": song_id,
+            "started_at": datetime.now(timezone.utc).isoformat(), "listened_seconds": 60,
+            "position": 60, "duration": 60, "outcome": "completed", "source": "library",
+            "device_kind": "windows",
+        }]})
+        self.assertEqual(history.status_code, 200)
+        self.assertEqual(history.json["added"], 1)
+        return client
+
+    def test_quick_play_choices_returns_ranked_rows_and_caches_related_artists(self):
+        client = self.quick_play_choices_fixture()
+        path = "/api/quickplay/choices"
+        with mock.patch("music_web.similar_songs._deezer", side_effect=[
+            {"data": [{"id": 23, "name": "Seed Artist"}]},
+            {"data": [{"name": "Seed-Artist"}, {"name": "Related Artist"}]},
+        ]) as read:
+            response = self.go(client, "GET", path)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json, {
+                "genres": [{"name": "Rock", "plays": 1, "songs": 1}],
+                "artists": [{"name": "Seed Artist", "plays": 1, "songs": 1, "close": False}],
+                "close_artists": [{"name": "Related Artist", "songs_on_server": 0, "close": True}],
+            })
+            self.assertEqual(self.go(client, "GET", path).json, response.json)
+            other, _ = self.signed_in("sample-b")
+            self.assertEqual(self.go(other, "GET", path + "?profile=sample-a").json, {
+                "genres": [{"name": "Rock", "plays": 0, "songs": 1}], "artists": [], "close_artists": [],
+            })
+            self.assertEqual([call.args[0] for call in read.call_args_list],
+                             ["search/artist?q=Seed+Artist&limit=10", "artist/23/related?limit=8"])
+
+    def test_quick_play_choices_returns_200_when_deezer_fails(self):
+        client = self.quick_play_choices_fixture()
+        seed = {"data": [{"id": 23, "name": "Seed Artist"}]}
+        for replies in (
+            [OSError("Offline")],
+            [{"data": [{"id": float("inf"), "name": "Seed Artist"}]}],
+            [seed, IncompleteRead(b"partial")],
+            [seed, music_web.PlaylistError("Deezer unavailable")],
+        ):
+            with self.subTest(replies=replies), mock.patch("music_web.similar_songs._deezer", side_effect=replies) as read:
+                response = self.go(client, "GET", "/api/quickplay/choices")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json["close_artists"], [])
+                self.assertEqual(response.json["artists"][0]["plays"], 1)
+                self.assertEqual(read.call_count, len(replies))
 
     def test_results_are_trimmed_and_errors_brief(self):
         c, tok = self.signed_in()
