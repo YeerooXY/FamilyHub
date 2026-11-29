@@ -5,6 +5,8 @@
     gap: .65rem clamp(.65rem, 2vw, 1rem);
     box-sizing: border-box;
     min-inline-size: 0;
+    /* A wide window keeps the notice a compact card with its button beside the text (29 Nov 2026). */
+    max-inline-size: 46rem;
     padding: .85rem clamp(.75rem, 2vw, 1.25rem);
     border: 1px solid var(--border, currentColor);
     border-radius: .75rem;
