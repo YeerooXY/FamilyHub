@@ -4104,6 +4104,47 @@ def create_app(test_config=None):
                         library_index.update({identifier: ()})
             return True
 
+        prepare_retry = {}
+
+        def prepare_library_audio(proceed):
+            """Purify one library song that has no finished version yet (folder imports skip this at import time).
+
+            Returns False after preparing a song, so the idle loop comes straight back for the next one, and True when
+            every song is done or only retries remain."""
+            rows = library_index.read('SELECT id, folders, dependencies FROM sources ORDER BY id')
+            if rows is None:
+                return False
+            try:
+                done = {name[:-5] for name in os.listdir(finished_audio.directory) if name.endswith('.json')}
+            except OSError:
+                done = set()
+            for identifier, folders, dependencies in rows:
+                if not background_idle() or library_index.wake.is_set() or not proceed():
+                    return False
+                if time.monotonic() < prepare_retry.get(identifier, 0):
+                    continue
+                entries = json.loads(dependencies)
+                if not entries:
+                    continue
+                edition = listening_versions.versions.get(identifier, {})
+                digest = entries[0][3]
+                selected = edition.get('sha256', digest) if edition.get('source_sha256') == digest else digest
+                if finished_audio.key(selected) in done:
+                    continue
+                result = saved_source(identifier, candidates=json.loads(folders))
+                if not result:
+                    continue
+                try:
+                    prepare_record(finished_audio, listening_versions, lib, result['item'], result['manifest'],
+                                   background=lambda: True)
+                except (OSError, ValueError, app.intake.IntakeError):
+                    prepare_retry[identifier] = time.monotonic() + 3600
+                    log.warning('Could not purify a library song; retrying in an hour')
+                    return False
+                library_index.update({identifier: ()})
+                return False
+            return True
+
         def reconcile_library():
             lower_background_priority()
             background_request.set(True)
@@ -4125,6 +4166,8 @@ def create_app(test_config=None):
                                 app.intake.CONTROL.cancel = index_stop
                                 try:
                                     complete = measure_library_loudness(proceed)
+                                    if complete and cfg.get('LIBRARY_PREPARE_WORKER', True):
+                                        complete = prepare_library_audio(proceed)
                                 finally:
                                     app.intake.CONTROL.background = False
                                     app.intake.CONTROL.cancel = None
