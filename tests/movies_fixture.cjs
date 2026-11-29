@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const { constants, setPriority } = require("node:os");
 const path = require("node:path");
-const { chromium, webkit, devices } = require(require.resolve("playwright", {
+const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || require.resolve("playwright", {
     paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")]
 }));
 

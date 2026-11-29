@@ -5456,7 +5456,9 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 browse.hidden = false;
                 query.disabled = submit.disabled = false;
                 homeStatus.textContent = "";
-                if (!document.activeElement?.matches(".header-history[aria-disabled=true]") &&
+                // Downloads can receive focus while the catalogue is still loading.
+                if (!downloadTray.contains(document.activeElement) &&
+                    !document.activeElement?.matches(".header-history[aria-disabled=true]") &&
                     (document.activeElement === entryFocus || document.activeElement === document.body || host.contains(document.activeElement)))
                     browse.focus({preventScroll: true});
                 placeBrowseCards();
