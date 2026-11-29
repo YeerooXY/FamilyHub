@@ -17,6 +17,21 @@ Open before 2.0.3:
 3. Quick play screen designs (Meshy concept per new element) and a four-device check.
 4. Check the release-year lookup progresses so the era filter works.
 
+## Quick play, second pass (concept B, 29 Nov 2026)
+
+Concept images: `.local/quickplay-concept-B.png` (PC), `.local/quickplay-concept-phone.png` (phone). They are layout only; the real chips keep real text.
+
+2.0.3:
+- Genre pills ordered by what the person plays most, then by library size. The search field is the first item of the same scrollable row; the right edge fades.
+- Artists row of round pictures instead of typing: the most-played artists first, then a divider and artists close to their listening (Deezer related artists, cached), each marked with a small badge. No "gems" wording.
+- Shuffle again becomes an icon button next to Play, with a tooltip and an accessible name.
+- Badges on song rows: "New to you" (on the server, never played by this person) and "Not on the server yet" (downloads when played). Same height, no clipped text, readable at phone width.
+
+2.1.0, with the auto player (the list is built in full when Generate is pressed):
+- A discovery setting with three buckets per slot: familiar songs, unplayed songs or artists already on the server, and artists outside the server. Defaults and odds are capped (never two discovery songs in a row; for example light 15%, medium 25%, adventurous 40%).
+- Outside the server: take an artist the person plays, ask Deezer for related artists (cached for a week), pick one that has few or no songs here, add one of its top tracks, then continue with the normal rules. Checked on 29 Nov 2026: The Prodigy lists The Chemical Brothers as its third related artist and Deezer returns their top tracks ("Go", "Galvanize", "Hey Boy Hey Girl").
+- With 10,000+ songs, work from an artist table (plays per artist, songs per artist, genre) in the library index, never from scanning songs.
+
 ## 2.1.0: auto player
 
 - Next-song choice formula: how likely the next song is by the same artist as the last one (owner expects "fairly high": after a Skillet song, mostly Skillet and close neighbours), then related artists. Today: the seed song, up to 3 more by the same artist from the library, then Deezer artist radio and related artists, at most 4 per artist. Needs its own planning pass.
