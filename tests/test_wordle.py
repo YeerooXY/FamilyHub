@@ -53,14 +53,52 @@ class DailyWordTests(Base):
         self.assertEqual(self.go(a, "GET", TODAY).json["answer"], "apple")
         self.assertNotIn("answer", self.go(b, "GET", TODAY).json)
         stats = self.go(b, "GET", STATS).json
+        # Today's result of the other profile stays out; earlier days are open to everyone.
+        self.assertEqual([row["profile_id"] for row in stats["family"]], ["sample-a", "sample-b"])
+        self.assertEqual({row["profile_id"]: row["played"] for row in stats["family"]}, {"sample-a": 0, "sample-b": 0})
+        self.assertIsNone(stats["family_totals"]["today"])
+        self.assertEqual(stats["history"], [])
+        self.assertNotIn("apple", str(stats))
+
+    def test_finished_results_unlock_only_after_all_profiles_win_or_lose(self):
+        a, token = self.selected("sample-a")
+        b, other_token = self.selected("sample-b")
+        created = self.post(a, token, "/api/profiles", json={"name": "Third Player"})
+        self.assertEqual(created.status_code, 201)
+        c, third_token = self.selected(created.json["profile"]["id"])
+        first = self.guess(a, token, "alley").json["guesses"][0]
+        last = self.guess(a, token, "apple").json["guesses"][-1]
+        self.guess(b, other_token, "apple")
+        self.guess(c, third_token, "about")
+        family = "/api/wordle/family"
+        for client, owner in ((a, "sample-a"), (b, "sample-b"), (c, created.json["profile"]["id"])):
+            with self.subTest(owner=owner):
+                snapshot = self.go(client, "GET", family).json
+                self.assertFalse(snapshot["family_revealed"])
+                self.assertEqual([row["id"] for row in snapshot["family"]], [owner])
+                self.assertEqual(self.go(client, "GET", TODAY + "?local=1").json["family"], snapshot["family"])
+                stats = self.go(client, "GET", STATS).json
+                everyone = ("sample-a", "sample-b", created.json["profile"]["id"])
+                self.assertEqual({row["profile_id"]: row["played"] for row in stats["family"]},
+                                 {person: int(person == owner and person != everyone[2]) for person in everyone})
+                self.assertIsNone(stats["family_totals"]["today"])
+                self.assertIsNone(stats["insights"]["recap"])
+        for word in ("above", "acorn", "actor", "acute", "adapt"):
+            failure = self.guess(c, third_token, word).json
+        self.assertEqual(failure["status"], "lost")
+        after = self.go(b, "GET", family).json
+        self.assertTrue(after["family_revealed"])
+        self.assertEqual(len(after["family"]), 3)
+        opponent = next(row for row in after["family"] if row["id"] == "sample-a")
+        self.assertEqual(opponent["guesses"], [first, last])
+        self.assertEqual(opponent["review"]["remaining"][-1], 0)
+        stats = self.go(b, "GET", STATS).json
         player = next(row for row in stats["family"] if row["profile_id"] == "sample-a")
         self.assertEqual(player["distribution"], [0, 1, 0, 0, 0, 0])
         self.assertEqual(stats["family_totals"], {
-            "played": 1, "won": 1, "distribution": [0, 1, 0, 0, 0, 0],
-            "today": {"completed": 1, "won": 1, "members": 2},
+            "played": 3, "won": 2, "distribution": [1, 1, 0, 0, 0, 0],
+            "today": {"completed": 3, "won": 2, "members": 3},
         })
-        self.assertEqual(stats["history"], [])
-        self.assertNotIn("apple", str(stats))
 
     def test_local_scoring_requires_profile_and_explicit_request(self):
         url = TODAY + "?local=1"
@@ -71,7 +109,7 @@ class DailyWordTests(Base):
         self.assertEqual(response.json["local_solution"], "apple")
         self.assertTrue(response.cache_control.no_store)
 
-    def test_family_board_shares_only_marks_for_current_day(self):
+    def test_family_board_does_not_share_unfinished_progress(self):
         family = "/api/wordle/family"
         self.assertEqual(self.go(self.app.test_client(), "GET", family).status_code, 401)
         a, token = self.selected("sample-a")
@@ -80,29 +118,12 @@ class DailyWordTests(Base):
         snapshot = self.go(b, "GET", family).json
         self.assertEqual(snapshot["date"], DAY.isoformat())
         boards = {p["id"]: p for p in snapshot["family"]}
-        self.assertEqual(boards["sample-a"]["rows"], [guess["marks"]])
+        self.assertEqual(set(boards), {"sample-b"})
         self.assertEqual(boards["sample-b"]["rows"], [])
+        self.assertEqual(self.go(a, "GET", family).json["family"][0]["rows"], [guess["marks"]])
         self.assertNotIn("alley", str(snapshot))
         self.assertNotIn("apple", str(snapshot))
         self.assertEqual(self.go(b, "GET", TODAY + "?local=1").json["family"], snapshot["family"])
-
-    def test_family_word_lines_require_viewer_to_finish(self):
-        family = "/api/wordle/family"
-        a, token = self.selected("sample-a")
-        b, other_token = self.selected("sample-b")
-        first = self.guess(a, token, "alley").json["guesses"][0]
-        last = self.guess(a, token, "apple").json["guesses"][-1]
-        before = self.go(b, "GET", family).json["family"]
-        opponent = next(row for row in before if row["id"] == "sample-a")
-        self.assertNotIn("guesses", opponent)
-        self.assertNotIn("review", opponent)
-        self.guess(b, other_token, "apple")
-        after = self.go(b, "GET", family).json["family"]
-        opponent = next(row for row in after if row["id"] == "sample-a")
-        self.assertEqual(opponent["guesses"], [first, last])
-        self.assertEqual(opponent["review"]["remaining"], list(wordle.review(("alley", "apple"), "apple")["remaining"]))
-        self.assertEqual(opponent["review"]["remaining"][-1], 0)
-        self.assertIsNone(opponent["active_ms"])
 
     def test_active_time_excludes_closed_views_and_stale_heartbeats(self):
         puzzles = wordle.WordPuzzles(self.ws, lambda day: "apple", ApiError)
@@ -129,7 +150,8 @@ class DailyWordTests(Base):
             self.assertEqual(result["active_ms"], 12000)
             self.assertEqual(result["review"]["guess_times_ms"], [12000])
             self.assertEqual(puzzles.play(profile, DAY, "apple", 0), result)
-            self.assertEqual(puzzles.family_boards(profile, DAY, [{"id": profile, "name": "Alex"}])[0]["active_ms"], 12000)
+            snapshot = puzzles.family_boards(profile, DAY, [{"id": profile, "name": "Alex"}])
+            self.assertEqual(snapshot["family"][0]["active_ms"], 12000)
 
     def test_remaining_words_and_luck_use_cumulative_duplicate_letter_marks(self):
         with patch.object(wordle, "accepted_guesses", return_value=frozenset({"alley", "ample", "angle", "apply"})):
@@ -191,9 +213,9 @@ class DailyWordTests(Base):
         self.assertNotIn("hard_rules", wordle.review(("steer",), "steer"))
         self.assertNotIn("hard_rules", wordle.review(("black", "steer"), "steer"))
 
-    def test_family_activity_tracks_edits_and_honors_spoiler_setting(self):
+    def test_live_activity_is_only_shared_by_online_now(self):
         a, token = self.selected("sample-a")
-        b, other_token = self.selected("sample-b")
+        b, _ = self.selected("sample-b")
         activity = "/api/wordle/activity"
         view = "a" * 32
 
@@ -201,34 +223,15 @@ class DailyWordTests(Base):
             return self.go(a, "PUT", activity, headers={"X-CSRFToken": token},
                            json={"date": DAY.isoformat(), "view": view_id, "row": row, "draft_count": count})
 
-        def remote():
-            boards = self.go(b, "GET", "/api/wordle/family").json["family"]
-            return next((board for board in boards if board["id"] == "sample-a"), None)
-
         self.assertEqual(self.go(a, "PUT", activity, json={}).status_code, 400)
         self.assertEqual(publish(True).status_code, 400)
-        with patch.object(wordle, "monotonic", return_value=10) as clock:
-            for count in (0, 1, 2, 1, 0, 5):
-                self.assertEqual(publish(count).status_code, 200)
-                self.assertEqual(remote()["rows"], [])
-                self.assertTrue(remote()["playing"])
-                self.assertEqual(remote()["draft_count"], count)
-                self.assertNotIn("guesses", remote())
-            marks = self.guess(a, token, "alley").json["guesses"][0]["marks"]
-            self.assertEqual(remote()["rows"], [marks])
-            self.assertEqual(remote()["draft_count"], 0)
-            self.assertEqual(publish(3, row=1, view_id="b" * 32).status_code, 200)
-            self.assertEqual(publish(0, row=None).status_code, 200)
-            self.assertEqual(remote()["draft_count"], 3)
-            clock.return_value = 22
-            self.assertNotIn("playing", remote())
-            self.assertEqual(publish(1, row=1).status_code, 200)
-            self.assertEqual(publish(0, row=None).status_code, 200)
-            self.assertNotIn("playing", remote())
-            self.assertEqual(publish(1, row=1).status_code, 200)
-            self.assertEqual(self.go(b, "PUT", "/api/wordle/settings", headers={"X-CSRFToken": other_token},
-                                     json={"hide_family_until_finished": True}).status_code, 200)
-            self.assertIsNone(remote())
+        self.assertEqual(publish(3).status_code, 200)
+        for client in (a, b):
+            board = self.go(client, "GET", "/api/wordle/family").json["family"][0]
+            self.assertNotIn("playing", board)
+            self.assertNotIn("draft_count", board)
+        online = self.go(b, "GET", "/api/activity/online").json["members"]
+        self.assertEqual(next(row["kind"] for row in online if row["id"] == "sample-a"), "wordle")
 
     def test_settings_profile_scope_and_favorite_guess_spoilers(self):
         settings = "/api/wordle/settings"
@@ -254,12 +257,57 @@ class DailyWordTests(Base):
         self.guess(a, token, "crane", day=self.day.return_value)
         stats = self.go(b, "GET", STATS).json
         favorite_words = lambda result: next(row for row in result["family"] if row["profile_id"] == "sample-a")["favorite_guesses"]
-        self.assertEqual(favorite_words(stats), [{"word": "alley", "count": 1}, {"word": "apple", "count": 1}])
+        self.assertEqual({row["profile_id"] for row in stats["family"]}, {"sample-a", "sample-b", *(row["profile_id"] for row in stats["family"])})
         self.guess(b, other_token, "apple", day=self.day.return_value)
+        self.guess(a, token, "apple", day=self.day.return_value)
         stats = self.go(b, "GET", STATS).json
-        self.assertEqual(favorite_words(stats), [{"word": "alley", "count": 2}, {"word": "apple", "count": 1},
+        self.assertEqual(favorite_words(stats), [{"word": "alley", "count": 2}, {"word": "apple", "count": 2},
                                                  {"word": "crane", "count": 1}])
         self.assertEqual(len(self.go(b, "GET", family).json["family"]), 2)
+
+    def test_wordle_leaderboard_keeps_todays_results_private_until_finished(self):
+        a, token = self.selected("sample-a")
+        b, other_token = self.selected("sample-b")
+        leaderboard = "/api/activity/stats"
+        self.guess(a, token, "apple")
+        self.assertEqual(self.go(b, "GET", leaderboard).json["wordle"], [])
+        self.guess(b, other_token, "alley")
+        self.guess(b, other_token, "apple")
+        rows = self.go(a, "GET", leaderboard).json["wordle"]
+        self.assertEqual([(r["id"], r["won"], r["current_streak"], r["average_guesses"], r["today"]) for r in rows],
+                         [("sample-a", 1, 1, 1.0, "won"), ("sample-b", 1, 1, 2.0, "won")])
+        day = self.day.return_value = DAY + timedelta(days=1)
+        self.guess(a, token, "apple", day=day)
+        rows = self.go(b, "GET", leaderboard).json["wordle"]
+        self.assertEqual([(r["won"], r["today"]) for r in rows], [(1, None), (1, None)])
+
+    def test_yesterdays_recap_is_claimed_once_per_profile_across_sessions(self):
+        a, token = self.selected("sample-a")
+        b, other_token = self.selected("sample-b")
+        self.guess(a, token, "apple")
+        self.guess(a, token, "apple", count=0)
+        self.guess(b, other_token, "apple")
+        day = self.day.return_value = DAY + timedelta(days=1)
+        recap = "/api/wordle/recap"
+        payload = {"date": DAY.isoformat()}
+        self.assertEqual(self.go(self.app.test_client(), "POST", recap, json=payload).status_code, 401)
+        self.assertEqual(self.go(a, "POST", recap, json=payload).status_code, 400)
+        # Yesterday's group result is open the next day, even before everyone has played today.
+        self.guess(a, token, "apple", day=day)
+        rows = self.go(a, "GET", STATS).json["insights"]["recap"]["results"]
+        self.assertCountEqual([row["profile_id"] for row in rows], ["sample-a", "sample-b"])
+        other_a = self.selected("sample-a")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            shown = list(pool.map(lambda session: self.post(*session, recap, json=payload).json["show"],
+                                  [(a, token), other_a]))
+        self.assertCountEqual(shown, [True, False])
+        self.assertIsNone(self.go(a, "GET", STATS).json["insights"]["recap"])
+        self.assertIsNotNone(self.go(b, "GET", STATS).json["insights"]["recap"])
+        self.assertTrue(self.post(b, other_token, recap, json=payload).json["show"])
+        self.assertFalse(self.post(a, token, recap, json={"date": day.isoformat()}).json["show"])
+        reopened = wordle.WordPuzzles(self.ws, lambda _: "apple", ApiError)
+        profiles = [{"id": "sample-a"}, {"id": "sample-b"}]
+        self.assertFalse(reopened.claim_recap("sample-a", day, DAY.isoformat(), profiles))
 
     def test_loss_and_daily_rollover(self):
         client, token = self.selected("sample-a")
@@ -331,3 +379,51 @@ class CalendarTests(TestCase):
         summary = wordle.summarize([*dates, ("2026-11-21", "lost", 6)], DAY)
         self.assertEqual(summary, {"played": 3, "won": 2, "current_streak": 0, "best_streak": 2,
                                    "distribution": [0, 1, 1, 0, 0, 0]})
+
+
+class ChosenWordTests(Base):
+    selected, guess = DailyWordTests.selected, DailyWordTests.guess
+
+    def setUp(self):
+        super().setUp()
+        self.day = self.enterContext(patch.object(wordle, "current_day", return_value=DAY))
+    extra = {"FAMILY_PROFILES": True, "WORDLE_DAILY_ANSWER": lambda day: "apple", "ADMIN_USERS": ["sample-a"]}
+    OVERRIDES = "/api/wordle/overrides"
+
+    def administrator(self):
+        client = self.app.test_client()
+        token = self.go(client, "GET", "/api/connect").json["csrf_token"]
+        response = self.post(client, token, "/api/profile/select", json=self.profile_credentials("sample-a"))
+        self.assertEqual(response.status_code, 200)
+        return client, response.json["csrf_token"]
+
+    def put(self, client, token, body):
+        return self.go(client, "PUT", self.OVERRIDES, headers={"X-CSRFToken": token}, json=body)
+
+    def test_only_an_administrator_chooses_the_word_and_it_becomes_that_days_answer(self):
+        a, token = self.administrator()
+        b, other_token = self.selected("sample-b")
+        tomorrow = DAY + timedelta(days=1)
+        self.assertEqual(self.go(b, "GET", self.OVERRIDES).status_code, 403)
+        self.assertEqual(self.put(b, other_token, {"date": tomorrow.isoformat(), "word": "lunda"}).status_code, 403)
+        for bad in ("lun", "lunda1", "lun da", 5):
+            self.assertEqual(self.put(a, token, {"date": tomorrow.isoformat(), "word": bad}).status_code, 400, bad)
+        self.assertEqual(self.put(a, token, {"date": (DAY - timedelta(days=1)).isoformat(), "word": "lunda"}).status_code, 400)
+        saved = self.put(a, token, {"date": tomorrow.isoformat(), "word": "Lunda"})
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(saved.json["overrides"], {tomorrow.isoformat(): "lunda"})
+        self.assertEqual(self.go(b, "GET", TODAY).json["guesses"], [])  # Today keeps its normal word.
+        self.day.return_value = tomorrow
+        won = self.guess(b, other_token, "lunda", day=tomorrow, count=0).json
+        self.assertEqual(won["status"], "won")
+        # A day that has started cannot change under the players.
+        self.assertEqual(self.put(a, token, {"date": tomorrow.isoformat(), "word": "crane"}).status_code, 409)
+
+    def test_removing_the_chosen_word_restores_the_normal_one(self):
+        a, token = self.administrator()
+        tomorrow = DAY + timedelta(days=1)
+        self.put(a, token, {"date": tomorrow.isoformat(), "word": "lunda"})
+        cleared = self.put(a, token, {"date": tomorrow.isoformat(), "word": None})
+        self.assertEqual(cleared.json["overrides"], {})
+        self.day.return_value = tomorrow
+        self.assertEqual(self.guess(a, token, "apple", day=tomorrow, count=0).json["status"], "won")

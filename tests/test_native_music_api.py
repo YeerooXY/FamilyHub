@@ -20,10 +20,13 @@ SECOND = 'abcdefghijk'
 class FinishedAudioRequired(Base):
     extra = {'REQUIRE_FINISHED_AUDIO': True}
 
-    def test_unfinished_audio_is_not_served_in_either_quality(self):
+    def test_unfinished_audio_is_listed_but_not_downloaded_in_either_quality(self):
         NativeMusicApi.recording(self)
         client, _ = self.signed_in()
-        self.assertEqual(self.go(client, 'GET', '/api/library').json['results'], [])
+        # Listed at once so the library and search show every imported song; the finished copy follows in the background.
+        listed = self.go(client, 'GET', '/api/library').json['results']
+        self.assertEqual([row['id'] for row in listed], [FIRST])
+        self.assertIn('/playback-source/', listed[0]['download_url'])
         for suffix in ('download', 'playback-info'):
             self.assertEqual(self.go(client, 'GET', f'/api/library/{FIRST}/{suffix}').status_code, 503)
 

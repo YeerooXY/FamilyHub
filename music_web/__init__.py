@@ -748,11 +748,11 @@ def create_app(test_config=None):
             raise ApiError("Request body must be a JSON object.")
         return d
 
-    feedback_event = None
+    feedback_event = word_puzzles = None
     if family_mode:
         feedback_event = feedback.register(app, cfg, body, ApiError, profile_store, lambda: g.user in cfg["ADMIN_USERS"])
-        wordle.register(app, cfg, require_family, profile_store, body, ApiError,
-                        cfg.get("WORDLE_DAILY_ANSWER", published_answer), writer=state_writer, playing=activity.wordle)
+        word_puzzles = wordle.register(app, cfg, require_family, profile_store, body, ApiError,
+                                      cfg.get("WORDLE_DAILY_ANSWER", published_answer), writer=state_writer, playing=activity.wordle)
 
     def meta(d):
         out = {}
@@ -1190,6 +1190,8 @@ def create_app(test_config=None):
                     wrapped = listening_history.wrapped(row['id'], wrapped_year, chart)
                     row['wrapped'] = dict(wrapped, songs_added=additions.get(row['id'], 0))
         if leaderboard:
+            if word_puzzles is not None:
+                result['wordle'] = word_puzzles.standings(wordle.current_day(), profiles)
             return jsonify(result)
         disk = shutil.disk_usage(lib)
         with lock:
@@ -1965,6 +1967,8 @@ def create_app(test_config=None):
                         previous = dict(track)
                         source = track.get("source_id") or (track.get("match") or {}).get("id")
                         ready = recordings.get(source)
+                        if ready and ready.get("preparing"):
+                            ready = None  # Listed already, but not downloadable until its finished version exists.
                         if not source:
                             key = library_match_key(track["title"], track["artist"])
                             ready = reuse_library_match(track, available.get(key, []))
@@ -3323,7 +3327,7 @@ def create_app(test_config=None):
     def library_measurement(digest):
         return library_loudness.read_measurement(app.intake, library_loudness.measurement_path(loudness_directory, digest))
 
-    def library_record(result, *, allow_unfinished=False, source_only=False):
+    def library_record(result, *, allow_unfinished=False, source_only=False, measure_missing=True):
         manifest = result["manifest"]
         record, source = manifest["import"], manifest["source"]
         recording_id = manifest["id"] if source["kind"] == "local" else source["id"]
@@ -3353,6 +3357,7 @@ def create_app(test_config=None):
             if not allow_unfinished:
                 raise ApiError("This recording is still being prepared. Try playing it again.", 503)
             track["download_url"] = f"/api/library/{recording_id}/playback-source/{track['download_sha256']}"
+            track["preparing"] = True  # Listed and streamable; a download waits for the finished version.
         if finished:
             version, target = finished
             offset = track.get("source_start", 0)
@@ -3368,8 +3373,9 @@ def create_app(test_config=None):
             digest = track["download_sha256"]
             measured = (original if digest == record["library_sha256"] else library_measurement(digest))
             if measured is None:
+                # Listing a song must not analyse its audio; playback computes the measurement when it is needed.
                 measured = profile(app.intake, result["item"], {
-                    "audio": {"sha256": digest, "duration": track["duration"], "file": target}})
+                    "audio": {"sha256": digest, "duration": track["duration"], "file": target}}) if measure_missing or not track.get("preparing") else {}
         lufs, peak = measured.get("lufs"), measured.get("true_peak")
         track.update(lufs=lufs, true_peak=peak,
                      over_peak=(peak or 0) > 0 or ((original or {}).get("true_peak") or 0) > 0)
@@ -3586,7 +3592,8 @@ def create_app(test_config=None):
             if result:
                 manifest = result['manifest']
                 record, source = manifest['import'], manifest['source']
-                track, _ = library_record(result)
+                # Songs still waiting for their finished version are listed now and play from the original until it exists (29 Nov 2026).
+                track, _ = library_record(result, allow_unfinished=True, measure_missing=False)
                 digest = record['library_sha256']
                 return track, record.get('added_at'), digest, source['kind'], catalogue_review.overrides(identifier, digest)
         except (OSError, ValueError, ApiError, app.intake.IntakeError):

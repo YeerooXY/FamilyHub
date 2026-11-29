@@ -352,6 +352,7 @@ def member_insights(games, rounds_won, rounds_played):
 class WordPuzzles:
     def __init__(self, workspace, answer_for, error, writer=None):
         self.database = state_path(workspace, ".word-puzzles.sqlite3")
+        self.overrides_file = state_path(workspace, ".wordle-overrides.json")
         self.writer = writer or StateWriter()
         self.memory = sqlite3.connect(":memory:", check_same_thread=False)
         self.answer_lock = Lock()
@@ -379,6 +380,10 @@ class WordPuzzles:
                 CREATE TABLE IF NOT EXISTS wordle_settings (
                     profile TEXT PRIMARY KEY,
                     hide_family_until_finished INTEGER NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS wordle_recap (
+                    profile TEXT PRIMARY KEY,
+                    day TEXT NOT NULL
                 );
             """)
 
@@ -415,6 +420,32 @@ class WordPuzzles:
 
         return self.writer.submit(self.database.name, persist)
 
+    def overrides(self):
+        """Words chosen by hand for a day (a birthday, an event), as {"2026-12-01": "lunda"}."""
+        try:
+            data = json.loads(self.overrides_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return {day: word for day, word in data.items()
+                if isinstance(day, str) and isinstance(word, str) and re.fullmatch("[a-z]{5}", word)}
+
+    def set_override(self, day, word):
+        key = day.isoformat()
+        with self.answer_lock:
+            with self.activity_lock:
+                started = self.memory.execute("SELECT 1 FROM puzzle WHERE day = ?", (key,)).fetchone()
+            if started:
+                raise self.error("That day's puzzle has already started. Choose a later day.", 409)
+            chosen = self.overrides()
+            if word is None:
+                chosen.pop(key, None)
+            else:
+                chosen[key] = word
+            partial = self.overrides_file.with_name(self.overrides_file.name + ".tmp")
+            partial.write_text(json.dumps(chosen, indent=1, sort_keys=True) + chr(10), encoding="utf-8")
+            partial.replace(self.overrides_file)
+        return chosen
+
     def answer(self, day, key, *, wait=True):
         statement = "SELECT answer FROM puzzle WHERE day = ?"
         with self.activity_lock:
@@ -426,7 +457,7 @@ class WordPuzzles:
                 known = self.memory.execute(statement, (key,)).fetchone()
             if known:
                 return known[0]
-            candidate = self.answer_for(day)
+            candidate = self.overrides().get(key) or self.answer_for(day)
             if not isinstance(candidate, str) or not re.fullmatch("[a-z]{5}", candidate):
                 raise self.error("Today's puzzle is unavailable. Try again later.", 503)
             with self.activity_lock:
@@ -514,40 +545,52 @@ class WordPuzzles:
         row = db.execute("SELECT status FROM progress WHERE profile = ? AND day = ?", (profile, day)).fetchone()
         return bool(row and row[0] in ("won", "lost"))
 
+    def everyone_finished(self, db, day, profiles):
+        return bool(profiles) and all(self.finished(db, person["id"], day) for person in profiles)
+
     def family_boards(self, profile, day, profiles):
         key = day.isoformat()
         with self.activity_lock:
             db = self.memory
-            reveal = self.finished(db, profile, key)
-            hide = not reveal and self.hides_family(db, profile)
+            reveal = self.everyone_finished(db, key, profiles)
             records = db.execute("""
                 SELECT profile, guesses, answer, status, active_ms, guess_times_ms FROM progress
-                JOIN puzzle USING(day) WHERE day = ?
-                """, (key,))
+                JOIN puzzle USING(day) WHERE day = ? AND (profile = ? OR ?)
+                """, (key, profile, reveal))
             boards = {owner: (json.loads(guesses), answer, status, active_ms, raw_times)
-                      for owner, guesses, answer, status, active_ms, raw_times in records if not hide or owner == profile}
-            now = monotonic()
-            active = {owner: view for owner, view in self.activity.items()
-                      if view.day == key and now - view.seen < ACTIVITY_TIMEOUT}
+                      for owner, guesses, answer, status, active_ms, raw_times in records}
         family = []
         for person in profiles:
             owner = person["id"]
-            if hide and owner != profile:
+            if not reveal and owner != profile:
                 continue
             guesses, answer, status, active_ms, raw_times = boards.get(owner, ([], None, "playing", None, None))
             rows = [marks_for(word, answer) for word in guesses]
-            entry = dict(id=owner, name=person["name"], rows=rows)
-            if status == "playing" and owner in active:
-                view = active[owner]
-                entry.update(playing=True, draft_count=view.count if view.row == len(guesses) else 0)
-            if reveal or owner == profile:
-                entry["guesses"] = [dict(word=word, marks=marks) for word, marks in zip(guesses, rows)]
+            entry = dict(id=owner, name=person["name"], rows=rows,
+                         guesses=[dict(word=word, marks=marks) for word, marks in zip(guesses, rows)])
             if status != "playing":
                 entry["active_ms"] = active_ms
                 if reveal:
                     entry["review"] = review(guesses, answer, json.loads(raw_times) if raw_times else None)
             family.append(entry)
-        return family
+        return dict(family=family, family_revealed=reveal)
+
+    def claim_recap(self, profile, day, recap_day, profiles):
+        if recap_day != (day - ONE_DAY).isoformat():
+            return False
+        with self.activity_lock:
+            db = self.memory
+            seen = db.execute("SELECT day FROM wordle_recap WHERE profile = ?", (profile,)).fetchone()
+            if seen and seen[0] >= recap_day:
+                return False
+            if not any(self.finished(db, person["id"], recap_day) for person in profiles):
+                return False
+            done = self._write("""
+                INSERT INTO wordle_recap VALUES (?, ?)
+                ON CONFLICT(profile) DO UPDATE SET day=excluded.day WHERE excluded.day > wordle_recap.day
+                """, (profile, recap_day))
+        wait_for_write(done)
+        return True
 
     def set_activity(self, profile, view, day, row, count):
         done = None
@@ -594,16 +637,17 @@ class WordPuzzles:
         favorites = defaultdict(list)
         with self.activity_lock:
             db = self.memory
-            reveal = self.finished(db, profile, key)
-            hide = not reveal and self.hides_family(db, profile)
+            reveal = self.everyone_finished(db, key, profiles)
+            # Earlier days are open to everyone; only today's boards wait until every profile has finished.
+            seen = db.execute("SELECT day FROM wordle_recap WHERE profile = ?", (profile,)).fetchone()
+            visible = profiles
             for owner, result_day, status, guesses, answer, active_ms, raw_times in db.execute("""
                 SELECT progress.profile, progress.day, progress.status, progress.guesses, puzzle.answer,
                        progress.active_ms, progress.guess_times_ms
                 FROM progress JOIN puzzle USING(day)
-                WHERE progress.status != 'playing' AND progress.day <= ? ORDER BY progress.day
-                """, (key,)):
-                if hide and owner != profile and result_day == key:
-                    continue
+                WHERE progress.status IN ('won', 'lost') AND progress.day <= ?
+                    AND (progress.profile = ? OR progress.day < ? OR ?) ORDER BY progress.day
+                """, (key, profile, key, reveal)):
                 words = tuple(json.loads(guesses))
                 results[owner].append((result_day, status, len(words)))
                 finished[owner].append(Finished(result_day, status, words, answer, active_ms,
@@ -611,27 +655,52 @@ class WordPuzzles:
                                                 followed_hard_rules(words, answer)))
             for owner, word, count in db.execute("""
                 SELECT progress.profile, value, count(*) FROM progress, json_each(progress.guesses)
-                WHERE day < ? OR (day = ? AND (progress.profile = ? OR ?))
+                WHERE day <= ? AND (progress.profile = ? OR day < ? OR ?)
                 GROUP BY progress.profile, value ORDER BY count(*) DESC, value
-                """, (key, key, profile, reveal)):
+                """, (key, profile, key, reveal)):
                 if len(favorites[owner]) < 10:
                     favorites[owner].append(dict(word=word, count=count))
         history = [dict(date=key, status=status, guesses=guesses)
                    for key, status, guesses in reversed(results[profile])]
         family = [dict(profile_id=p["id"], name=p["name"], favorite_guesses=favorites[p["id"]],
                        **summarize(results[p["id"]], day))
-                  for p in profiles]
-        today_results = [status for person in profiles for key, status, _ in results[person["id"]]
-                         if key == day.isoformat()]
+                  for p in visible]
+        today_results = [status for person in profiles for played_day, status, _ in results[person["id"]]
+                         if played_day == key]
         family_totals = dict(played=sum(person["played"] for person in family),
                              won=sum(person["won"] for person in family),
                              distribution=[sum(person["distribution"][index] for person in family)
                                            for index in range(MAX_GUESSES)],
-                             today=None if hide else dict(completed=len(today_results), won=today_results.count("won"),
-                                                          members=len(family)))
+                             today=dict(completed=len(today_results), won=today_results.count("won"),
+                                        members=len(family)) if reveal else None)
+        insights = self.insights(day, profiles, finished)
+        if seen and insights["recap"] and seen[0] >= insights["recap"]["date"]:
+            insights["recap"] = None
         return dict(personal=summarize(results[profile], day), family=family,
-                    family_totals=family_totals, history=history,
-                    insights=self.insights(day, profiles, finished))
+                    family_totals=family_totals, history=history, insights=insights)
+
+    def standings(self, day, profiles):
+        key = day.isoformat()
+        games = defaultdict(list)
+        with self.activity_lock:
+            db = self.memory
+            reveal = self.everyone_finished(db, key, profiles)
+            for owner, played_day, status, guesses in db.execute("""
+                SELECT profile, day, status, guess_count FROM progress
+                WHERE status IN ('won', 'lost') AND (day < ? OR (day = ? AND ?)) ORDER BY day
+                """, (key, key, reveal)):
+                games[owner].append((played_day, status, guesses))
+        rows = []
+        for person in profiles:
+            history = games[person["id"]]
+            if history:
+                totals = summarize(history, day)
+                rows.append(dict(id=person["id"], name=person["name"], won=totals["won"],
+                                 current_streak=totals["current_streak"],
+                                 average_guesses=average([guesses for _, status, guesses in history if status == "won"]),
+                                 today=history[-1][1] if reveal else None))
+        return sorted(rows, key=lambda row: (-row["won"], -row["current_streak"],
+                                             row["average_guesses"] or MAX_GUESSES + 1, row["name"].casefold()))
 
     @staticmethod
     def insights(day, profiles, finished):
@@ -688,7 +757,7 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         playing(g.user)
         state = puzzles.play(g.user, day)
         if request.args.get("local") == "1":
-            state["family"] = puzzles.family_boards(g.user, day, profiles.list())
+            state.update(puzzles.family_boards(g.user, day, profiles.list()))
             state["local_solution"] = puzzles.answer(day, day.isoformat())
         response = jsonify(state)
         response.cache_control.no_store = True
@@ -698,7 +767,7 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
     def wordle_family():
         require_family()
         day = current_day()
-        response = jsonify(date=day.isoformat(), family=puzzles.family_boards(g.user, day, profiles.list()))
+        response = jsonify(date=day.isoformat(), **puzzles.family_boards(g.user, day, profiles.list()))
         response.cache_control.no_store = True
         return response
 
@@ -737,6 +806,32 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         playing(g.user)
         return jsonify(puzzles.play(g.user, day, word.strip().lower(), expected, measured_ms))
 
+    def require_admin():
+        require_family()
+        if g.user not in workspace["ADMIN_USERS"]:
+            raise api_error("Only an administrator can choose the daily word.", 403)
+
+    @app.get("/api/wordle/overrides")
+    def wordle_overrides():
+        require_admin()
+        return jsonify(overrides=puzzles.overrides())
+
+    @app.put("/api/wordle/overrides")
+    def wordle_set_override():
+        require_admin()
+        data = body(limit=256)
+        try:
+            chosen_day = date.fromisoformat(data.get("date")) if isinstance(data.get("date"), str) else None
+        except ValueError:
+            chosen_day = None
+        word = data.get("word")
+        if chosen_day is None or chosen_day < current_day():
+            raise api_error("Choose today or a later day.")
+        if word is not None and (not isinstance(word, str) or not re.fullmatch("[A-Za-z]{5}", word.strip())):
+            raise api_error("Enter a five-letter English word, or leave it empty to go back to the normal word.")
+        word = word.strip().lower() if word else None
+        return jsonify(overrides=puzzles.set_override(chosen_day, word))
+
     @app.get("/api/wordle/stats")
     def wordle_stats():
         require_family()
@@ -744,8 +839,16 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         response.cache_control.no_store = True
         return response
 
+    @app.post("/api/wordle/recap")
+    def wordle_recap():
+        require_family()
+        recap_day = body(limit=256).get("date")
+        show = puzzles.claim_recap(g.user, current_day(), recap_day, profiles.list())
+        return jsonify(show=show)
+
     @app.route("/api/wordle/settings", methods=["GET", "PUT"])
     def wordle_settings():
+        # Keep the saved preference available to older clients. The reveal rule applies to everyone.
         require_family()
         hide = None
         if request.method == "PUT":
@@ -755,3 +858,5 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         response = jsonify(puzzles.settings(g.user, hide))
         response.cache_control.no_store = True
         return response
+
+    return puzzles
