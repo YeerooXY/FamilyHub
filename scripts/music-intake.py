@@ -443,7 +443,7 @@ class YouTubeGate:
                     if budget:
                         budget()
                     if caller == "fetch":
-                        current_background = getattr(CONTROL, "background", background)
+                        current_background = is_background(background)
                         self.users += int(background) - int(current_background)
                         background = current_background
                     now = time.monotonic()
@@ -512,18 +512,26 @@ class YouTubeDeferred(IntakeError):
     pass
 
 
+def is_background(default=False):
+    priority = getattr(CONTROL, "priority", None)
+    return bool(priority()) if callable(priority) else bool(getattr(CONTROL, "background", default))
+
+
 def youtube_run(command, timeout, what, want_stdout=False, caller="fetch", background=None, media=False, on_start=None):
-    if background is None:
-        background = getattr(CONTROL, "background", False)
+    live_background = background is None
+    if live_background:
+        background = is_background()
     # Background refusals are retried after cooldown, never persisted as failed matches.
     while True:
+        if live_background:
+            background = is_background()
         turn = media_turn(caller, background) if media else YOUTUBE.request(caller, background)
         with turn:
             if on_start:
                 on_start()
             result = run(command, timeout, what, want_stdout)
             refused = YOUTUBE.result(caller, result[0], result[2], media)
-        if background and refused:
+        if (is_background() if live_background else background) and refused:
             if media:
                 if expired_media(result[2]):
                     return result
@@ -679,6 +687,7 @@ def media_turn(caller, background):
     acquire = getattr(CONTROL, "transfer", None)
     started, rounds = time.monotonic(), 0
     while True:
+        current_background = is_background(background)
         rounds += 1
         if rounds == 2 or rounds % 50 == 0:
             # Diagnostics for slow first plays: a media turn that has to go round again.
@@ -686,15 +695,15 @@ def media_turn(caller, background):
                 cooldown = max(0, YOUTUBE.until - time.monotonic())
             logging.getLogger(__name__).info("media turn %s round %d after %.0fs background=%s cooldown=%.0fs",
                                              caller, rounds, time.monotonic() - started,
-                                             getattr(CONTROL, "background", background), cooldown)
-        with YOUTUBE.request(caller, background, media=True):
+                                             current_background, cooldown)
+        with YOUTUBE.request(caller, current_background, media=True):
             reserve = getattr(CONTROL, "reserve_attempt", None)
             if reserve:
                 reserve()
             with acquire() if acquire else contextlib.nullcontext():
                 # A refusal can arrive while this job is waiting for a transfer slot.
                 with YOUTUBE.condition:
-                    cooling = getattr(CONTROL, "background", background) and YOUTUBE.until > time.monotonic()
+                    cooling = is_background(background) and YOUTUBE.until > time.monotonic()
                 if not cooling:
                     yield
                     return
@@ -849,8 +858,7 @@ def audio_permit():
 
 def spawn(args, **kw):
     # Work no listener is waiting on yields the CPU: niceness 10 on Linux.
-    priority = getattr(CONTROL, "priority", None)
-    if priority() if priority else getattr(CONTROL, "background", False):
+    if is_background():
         if BACKGROUND_COMMAND:
             args = BACKGROUND_COMMAND(args)
         elif os.name != "nt" and shutil.which("nice"):
@@ -918,7 +926,7 @@ def pump_preview(command, *args, **kwargs):
     root = args[1] if len(args) > 1 else kwargs["root"]
     stage = kwargs.get("stage", lambda _: None)
     while True:
-        background = getattr(CONTROL, "background", False)
+        background = is_background()
         retry_paths = not os.path.lexists(root) and not os.path.lexists(spool)
         stage("source_transfer_wait")
         with media_turn("fetch", background):
@@ -928,7 +936,7 @@ def pump_preview(command, *args, **kwargs):
             except IntakeError as error:
                 refused = YOUTUBE.result("fetch", 1, str(error), media=True)
                 expired = expired_media(str(error))
-                if not retry_paths or not (expired or (background and refused)):
+                if not retry_paths or not (expired or (is_background() and refused)):
                     raise
                 # The pump has stopped its processes before these owned paths are removed.
                 root_path = os.path.abspath(root)
