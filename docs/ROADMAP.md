@@ -1,8 +1,37 @@
 # FamilyHub roadmap
 
-One place for what ships next. Shipped work is in the GitHub releases and git tags (latest: v2.0.2). Release steps are in [PLATFORM_RELEASE_PLAN.md](PLATFORM_RELEASE_PLAN.md).
+One place for what ships next. Shipped work is in the GitHub releases and git tags (latest: v2.0.3). Release steps are in [PLATFORM_RELEASE_PLAN.md](PLATFORM_RELEASE_PLAN.md).
 
-## Next release: 2.0.3
+## Next release: 2.1.0 (iOS included)
+
+- New FamilyHub house icon and startup intro (generic app tiles fly into the house; Hungarian TV, cloud and files tiles included).
+- Home: Online now moved off the Songs tab onto the FamilyHub hub; a menu for someone watching a film says watching together is not available yet.
+- Wordle: Wordle results in the leaderboard; today's boards of other profiles stay hidden until every profile has finished, earlier days are open to everyone; yesterday's recap shows once.
+- Movies: iPhone start waits for the stream playlist; Back returns to the series screen; changing season keeps the scroll position.
+- Quick play: a busy answer while looking up the next song no longer stops the queue.
+- Server: season search keeps packs named "Season 2 S02"; requests wait 8 s, not 120 s, on the first library scan after a restart.
+
+## 2.1.1
+
+- Quick play menu shows no tracks (investigate first: every genre or only some).
+- App switcher panel: the switches go straight to the app's main screen.
+- Bugs and small visual or functional improvements that turn up before 2.2.0 go here (the last small number of the minor version; if a minor version already shipped, the next patch number).
+
+## 2.2.0
+
+- Watch together for movies and series (synced playback) and reactions that everyone sees.
+- End-of-session screen: choose what to do after a shared session.
+- Wordle group results as a full-screen view (rework).
+
+## 3.0.0
+
+- Roles: others use chosen parts of the server with reduced rights; family keeps the larger roles. Changes the access model, so a major version.
+
+## 3.1.0
+
+- Host the Wordle part for other people, after style checks of the Wordle app. Needs the roles from 3.0.0.
+
+## Released: 2.0.3
 
 Done on the branch, not released:
 - Quick play screen (genre, language, era, artists; live preview) and `POST /api/quickplay`.
