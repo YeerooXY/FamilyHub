@@ -431,6 +431,13 @@
   <data name="Find {0}" xml:space="preserve"><value>{0} keresése</value></data>
   <data name="Leaderboard" xml:space="preserve"><value>Ranglista</value></data>
   <data name="Music and watch time in the family" xml:space="preserve"><value>Zenehallgatás és filmnézés a családban</value></data>
+  <data name="Music, movies and Wordle" xml:space="preserve"><value>Zene, filmek és Wordle</value></data>
+  <data name="Music and movies" xml:space="preserve"><value>Zene és filmek</value></data>
+  <data name="No Wordle results yet." xml:space="preserve"><value>Még nincs Wordle-eredmény.</value></data>
+  <data name="Results appear when everyone has finished." xml:space="preserve"><value>Az eredmények akkor jelennek meg, ha mindenki befejezte a játékot.</value></data>
+  <data name="Solved" xml:space="preserve"><value>Megoldva</value></data>
+  <data name="{0} solve" xml:space="preserve"><value>{0} megoldás</value></data>
+  <data name="{0} solves" xml:space="preserve"><value>{0} megoldás</value></data>
   <data name="Family board" xml:space="preserve"><value>Családi tábla</value></data>
   <data name="Family boards" xml:space="preserve"><value>Családi táblák</value></data>
   <data name="Family listening time" xml:space="preserve"><value>A család zenehallgatási ideje</value></data>
@@ -847,6 +854,7 @@
   <data name="Preferred subtitles" xml:space="preserve"><value>Elsődleges felirat</value></data>
   <data name="Preparing song on server" xml:space="preserve"><value>Dal előkészítése a szerveren</value></data>
   <data name="Preparing song..." xml:space="preserve"><value>Dal előkészítése...</value></data>
+  <data name="Preparing the stream" xml:space="preserve"><value>A videófolyam előkészítése</value></data>
   <data name="Preset colour" xml:space="preserve"><value>Beállított szín</value></data>
   <data name="Press play to start." xml:space="preserve"><value>A kezdéshez nyomd meg a lejátszás gombot.</value></data>
   <data name="Preview suggestion" xml:space="preserve"><value>Javaslat meghallgatása</value></data>
@@ -1759,6 +1767,7 @@
   <data name="Listening to music" xml:space="preserve"><value>Zenét hallgat</value></data>
   <data name="Watching {0}" xml:space="preserve"><value>Ezt nézi: {0}</value></data>
   <data name="Watching a film" xml:space="preserve"><value>Filmet néz</value></data>
+  <data name="{0} is watching a film. Watching together is not available yet." xml:space="preserve"><value>{0} filmet néz. A közös nézés még nem érhető el.</value></data>
   <data name="Playing Wordle" xml:space="preserve"><value>Wordle-t játszik</value></data>
   <data name="Today's puzzle" xml:space="preserve"><value>A mai feladvány</value></data>
   <data name="Could not load who is online." xml:space="preserve"><value>Nem sikerült betölteni, ki van online.</value></data>

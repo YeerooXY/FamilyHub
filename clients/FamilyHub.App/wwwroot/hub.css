@@ -61,7 +61,7 @@ body .workspace[data-app-view="Preferences"] { grid-area:main; }
 .workspace[data-app-view="Hub"] > main { padding:0; overflow:auto; }
 .hub-apps {
     --art:clamp(96px, min(26vw, 30vh), 380px); --hub-pad:clamp(14px, 2.4vw, 44px);
-    box-sizing:border-box; display:grid; grid-template-rows:minmax(0,1fr);
+    box-sizing:border-box; display:grid; grid-template-rows:minmax(min-content,1fr) auto; gap:20px;
     width:100%; min-height:calc(100dvh - var(--caption-height,56px)); margin:0; padding:var(--hub-pad);
 }
 /* The page keeps its name for screen readers; the heading is not drawn. */

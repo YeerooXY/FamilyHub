@@ -28,6 +28,17 @@ body[data-view=stats] { --stats-page-width:1100px; }
 
 /* Leaderboard: the top three as larger cards, everyone else as rows. Each person has a music bar and a watch bar, each with its own label and value. */
 .lb-board { display:grid; gap:12px; min-width:0; }
+.lb-standings { display:grid; gap:20px; align-items:start; }
+.lb-standings h2 { margin:0; font-size:18px; }
+.lb-wordle-measures { grid-area:bars; display:grid; gap:6px; margin:0; font-size:13px; }
+.lb-wordle-measures > div { display:flex; justify-content:space-between; gap:12px; }
+.lb-wordle-measures dt { color:var(--muted); }
+.lb-wordle-measures dd { margin:0; font-weight:700; white-space:nowrap; }
+@media(min-width:1000px) {
+ .lb-standings.with-wordle { grid-template-columns:minmax(0,3fr) minmax(0,2fr); }
+ .lb-standings.with-wordle .lb-top { grid-template-columns:minmax(0,1fr); }
+ .lb-standings.with-wordle .lb-card { grid-template-columns:28px auto minmax(0,1fr); grid-template-areas:"rank avatar who" "bars bars bars"; }
+}
 .lb-top,.lb-list { display:grid; gap:12px; margin:0; padding:0; list-style:none; }
 .lb-top { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .lb-card,.lb-row { display:grid; gap:10px 12px; align-items:center; min-width:0; background:#ffffff0a; }
@@ -68,8 +79,6 @@ body[data-view=stats] { --stats-page-width:1100px; }
 .leaderboard-page .stats-listening h2,.srv-grid h2 { margin:0 0 12px; font-size:18px; }
 .lb-empty { margin:0; font-size:14px; color:var(--muted); }
 
-/* Music Home shows Online now across the page; the leaderboard is its own app (view "Leaderboard"). */
-.home-activity { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; align-items:start; }
 .online-now { min-width:0; padding:20px; border-radius:16px; }
 .online-now h2 { margin:0 0 12px; font-size:18px; }
 .online-now h2:focus-visible { outline:2px solid var(--accent-blue); outline-offset:3px; }

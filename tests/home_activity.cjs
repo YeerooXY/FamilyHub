@@ -28,7 +28,6 @@ const known = {
 async function start(page, scenario) {
     await page.request.post(origin + '/fixture/startup/' + scenario);
     await page.goto(origin + '/outage/playback');
-    await page.getByRole('button', {name: /^Music\b/}).click();
 }
 
 async function setOnline(page, ...names) {
@@ -77,13 +76,11 @@ async function check(browser, profileName, profile, reduced, engineName) {
         assert.equal(await page.getByRole('button', {name: /^Options for /}).count(), 4);
         assert.equal(await board.getByRole('button', {name: /^Options for /}).count(), 0);
 
-        // Music Home shows Online now across the page; the leaderboard is its own app.
-        assert.equal(await board.count(), 0, name + ' no leaderboard on Music Home');
+        assert.equal(await board.count(), 0, name + ' no leaderboard on the hub');
         const shots = path.join(root, '.local/home-activity');
         fs.mkdirSync(shots, {recursive: true});
-        const activity = page.locator('.home-activity');
-        await activity.scrollIntoViewIfNeeded();
-        await activity.screenshot({path: path.join(shots, name + '-activity.png'), animations: 'disabled'});
+        await online.scrollIntoViewIfNeeded();
+        await online.screenshot({path: path.join(shots, name + '-activity.png'), animations: 'disabled'});
         const switcher = page.locator('#app-switcher');
         const openApp = async label => {
             await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
@@ -108,6 +105,10 @@ async function check(browser, profileName, profile, reduced, engineName) {
         assert.equal(await measure(first, 'Music'), '1 h 3 min');
         assert.equal(await measure(first, 'Watching'), '2 h 30 min');
         assert.equal(await first.locator('.lb-measure').count(), 2);
+        const wordle = board.getByRole('region', {name: 'Wordle', exact: true});
+        await wordle.getByText('5 wins', {exact: true}).waitFor();
+        await wordle.getByText('3.5', {exact: true}).waitFor();
+        await wordle.getByText('Solved', {exact: true}).waitFor();
         await page.screenshot({path: path.join(shots, name + '-leaderboard.png'), animations: 'disabled'});
         await page.getByRole('list', {name: 'Everyone else, monthly'}).getByText('Sam', {exact: true}).waitFor();
         assert.equal(await board.getByRole('heading', {name: "Who's here"}).count(), 0);
@@ -130,6 +131,10 @@ async function check(browser, profileName, profile, reduced, engineName) {
         assert.equal(await focusedPeriod(), 'All time');
         await periods.getByRole('button', {name: 'Monthly'}).click();
         await openApp('Music');
+        await page.locator('.home-view').waitFor();
+        assert.equal(await online.count(), 0, name + ' no Online now on Music Home');
+        await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
+        await page.locator('#switcher-hub').click();
         await online.getByRole('heading', {name: 'Online now', level: 2}).waitFor();
 
         // Someone coming online slides and fades in; reduced motion and effects off show them at once.
@@ -185,12 +190,19 @@ async function check(browser, profileName, profile, reduced, engineName) {
         }
 
         // The Music navigation no longer has Leaderboard or Server.
+        await openApp('Music');
+        await switcher.waitFor({state: 'hidden'});
         if (phone) await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
         for (const label of ['Leaderboard', 'Server', 'Server work']) assert.equal(await page.getByRole('button', {name: label, exact: true}).count(), 0, name + ' ' + label);
-        if (phone) await page.keyboard.press('Escape');
+        if (phone) {
+            await page.keyboard.press('Escape');
+            await page.locator('#profile-menu-close').waitFor({state: 'hidden'});
+        }
 
         // Administrators reach Server in Settings.
         await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
+        await page.getByRole('button', {name: 'Settings', exact: true}).waitFor();
+        await page.waitForTimeout(600);
         await page.getByRole('button', {name: 'Settings', exact: true}).press('Enter');
         await page.getByRole('heading', {name: 'Settings', level: 1, exact: true}).waitFor();
         await page.getByRole('button', {name: 'Server', exact: true}).press('Enter');
@@ -200,6 +212,7 @@ async function check(browser, profileName, profile, reduced, engineName) {
 
         // Everyone else has no Server section.
         await start(page, 'none');
+        await page.getByRole('button', {name: /^Music\b/}).click();
         await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
         await page.getByRole('button', {name: 'Settings', exact: true}).press('Enter');
         await page.getByRole('heading', {name: 'Settings', level: 1, exact: true}).waitFor();

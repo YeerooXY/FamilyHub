@@ -5,9 +5,10 @@ const { constants, setPriority } = require("node:os");
 const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 const { app, jellyfin, cors, moviePage } = require("./movies_fixture.cjs");
+const { checkStartup } = require("./startup_screen.cjs");
 
 const root = path.join(__dirname, "..");
-const { chromium, webkit, devices } = require(require.resolve("playwright", {
+const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || require.resolve("playwright", {
     paths: [root, path.resolve(root, "../agent-dock")]
 }));
 const fixture = new URL(process.env.OUTAGE_FIXTURE_URL || "http://127.0.0.1:38870");
@@ -36,7 +37,6 @@ const native = [
     ["artist-mappings", "Retry artist mappings"],
     ["wordle", "Retry puzzle"],
     ["wordle", "Retry Wordle statistics", "outage-api", "Statistics"],
-    ["wordle-settings", "Retry Wordle settings"],
     ["discovery", "Retry new releases"],
     ["diagnostics", "Retry playback diagnostics", "outage-api", "Load attempts"],
     ["listening", "Retry listening sessions", "outage-session", "Listen Together"],
@@ -136,12 +136,6 @@ async function nativeScreens(browser, profile, options) {
             const suffix = { "Retry history": "-history", "Retry seeding": "-seeding", "Retry Wordle statistics": "-statistics" }[label] || "";
             await capture(page, profile, screen + suffix);
             await checkWidths(page, label);
-            if (screen === "wordle-settings") {
-                await fixtureState(page, "none", "off");
-                await action.press("Space");
-                await action.waitFor({ state: "hidden" });
-                await page.waitForFunction(() => document.activeElement.id === "wordle-settings-choice");
-            }
         }
 
         await fixtureState(page, "outage-session");
@@ -268,6 +262,7 @@ async function main() {
                 await delay(200);
             }
         }
+        await checkStartup(origin);
         fs.mkdirSync(output, { recursive: true });
         for (const [engine, profile, { defaultBrowserType, ...options }] of profiles) {
             const browser = await engine.launch({ headless: true });

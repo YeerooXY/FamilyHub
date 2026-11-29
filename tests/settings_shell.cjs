@@ -46,7 +46,7 @@ verifyShell(async (page, phone) => {
     await focused(page, 'settings-exit');
 
     for (const [id, control] of [['general', '#profile-display-name'], ['music', '#crossfade-seconds'],
-        ['wordle', '#wordle-settings-choice'], ['appearance', '#appearance-theme'],
+        ['wordle', '#wordle-settings-title'], ['appearance', '#appearance-theme'],
         ['storage', '#cache-limit'], ['about', '#installed-app-version']]) {
         await select(id, 'Enter');
         await panel.locator(control).waitFor();

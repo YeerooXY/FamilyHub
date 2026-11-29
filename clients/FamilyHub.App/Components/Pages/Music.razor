@@ -948,7 +948,7 @@ else
         new("data", "Movies & TV streamed on mobile data", "#movie-data-used", "usage,cellular,this month"),
         new("accounts", "Link or disconnect Trakt", "#trakt-link,#trakt-disconnect,#trakt-retry", "account,connect,unlink"),
         new("accounts", "Send what I watch", "#trakt-send,#trakt-link,#trakt-retry", "Trakt,scrobble,watch history"),
-        new("wordle", "Hide family results until I finish", "#wordle-settings-choice", "Wordle,spoilers,privacy,boards"),
+        new("wordle", "Results appear when everyone has finished.", "#wordle-settings-title", "Wordle,spoilers,privacy,boards"),
         new("storage", "Downloads", "#downloads-quality", "offline,audio quality,bitrate"),
         new("storage", "Music cache", "#cache-limit", "storage,space,cache size"),
         new("storage", "Wi-Fi-only downloads", "#settings-downloads-wifi", "cellular,mobile data,wireless,wifi"),
@@ -1879,13 +1879,13 @@ else
     private enum SplashState { Showing, Leaving, Gone }
     private static bool splashPlayed;
     private SplashState splash = splashPlayed ? SplashState.Gone : SplashState.Showing;
+    private bool splashStarted;
     private const int MinimumSplash = 2800;
     private async Task RunSplash()
     {
+        splashStarted = true;
         splashPlayed = true;
-        var minimum = Task.Delay(MinimumSplash);
-        while (!(Session.Ready && chromeReady)) await Task.Delay(40);
-        await Task.WhenAll(minimum, Task.WhenAny(Session.FirstConnection, Task.Delay(6000)));
+        await Task.WhenAll(Task.Delay(MinimumSplash), Task.WhenAny(Session.FirstConnection, Task.Delay(6000)));
         splash = SplashState.Leaving;
         await InvokeAsync(StateHasChanged);
         await Task.Delay(820);
@@ -1895,7 +1895,6 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && splash == SplashState.Showing) _ = RunSplash();
         if (musicDisposed || !Session.UiActive && chromeReady) return;
         ValueTask<bool> RenderJs(string identifier, params object?[] args) => PlaybackInterop.TryInvokeVoidAsync(JS, identifier, args);
         var fullscreen = AppFullscreen;
@@ -1991,7 +1990,7 @@ else
         if (!EntryScreen && Session.Connected && Session.PlaybackPreferences.SpotifySubscribed is null && spotifyAsked.Add(Session.Server + "\n" + Session.User))
             await RenderJs("familyhub.showDialog", "spotify-question-dialog", "spotify-yes");
         if (themes.Count == 0) themes = await PlaybackInterop.InvokeOrAsync(JS, "familyhub.themeOptions", themes);
-        if (appearanceProfile != AppearanceKey)
+        if (Session.Ready && appearanceProfile != AppearanceKey)
         {
             var profile = AppearanceKey;
             playlistCollection = new([], []);
@@ -2006,6 +2005,7 @@ else
                 await InvokeAsync(StateHasChanged);
             }
         }
+        if (splash == SplashState.Showing && !splashStarted && Session.Ready) _ = RunSplash();
         var screen = EntryScreen ? (Session.NeedsProfileSelection && view != "Settings" ? "profiles" : "connect") : view.ToLowerInvariant();
         if (renderedView != screen)
         {
@@ -2046,6 +2046,7 @@ else
     // Android Back gives the open dialog or Settings the first chance to handle it.
     private async Task<bool> StepBack()
     {
+        if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return true;
         if (await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false)) return true;
         if (EntryScreen)
         {
@@ -2102,18 +2103,24 @@ else
     }
     private Task GoBack() => StepHistory(false);
 
-    private void MovieNavigationChanged((string? Route, string Action) change)
+    private async Task MovieNavigationChanged((string? Route, string Action) change)
     {
         if (view != "Movies & TV") return;
+        if (change.Action == "browser-back")
+        {
+            await StepBack();
+            return;
+        }
         var current = CurrentRoute;
         movieRoute = change.Route;
-        if (change.Action == "back") viewHistory.LeaveDetail(current, CurrentRoute);
+        if (change.Action == "back") viewHistory.TryBack(current, out _);
         else if (change.Action == "open") viewHistory.Visit(current, CurrentRoute);
     }
 
     private async Task StepHistory(bool forward, bool header = false)
     {
         if (steppingHistory) return;
+        if (header && !forward && view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
         var current = CurrentRoute;
         ViewRoute destination;
         if (!(forward ? viewHistory.TryForward(current, out destination) : viewHistory.TryBack(current, out destination))) return;

@@ -431,6 +431,11 @@
   <data name="Find {0}" xml:space="preserve"><value>Find {0}</value></data>
   <data name="Leaderboard" xml:space="preserve"><value>Leaderboard</value></data>
   <data name="Music and watch time in the family" xml:space="preserve"><value>Music and watch time in the family</value></data>
+  <data name="Music, movies and Wordle" xml:space="preserve"><value>Music, movies and Wordle</value></data>
+  <data name="Music and movies" xml:space="preserve"><value>Music and movies</value></data>
+  <data name="No Wordle results yet." xml:space="preserve"><value>No Wordle results yet.</value></data>
+  <data name="Results appear when everyone has finished." xml:space="preserve"><value>Results appear when everyone has finished.</value></data>
+  <data name="Solved" xml:space="preserve"><value>Solved</value></data>
   <data name="Family board" xml:space="preserve"><value>Family board</value></data>
   <data name="Family boards" xml:space="preserve"><value>Family boards</value></data>
   <data name="Family listening time" xml:space="preserve"><value>Family listening time</value></data>
@@ -847,6 +852,7 @@
   <data name="Preferred subtitles" xml:space="preserve"><value>Preferred subtitles</value></data>
   <data name="Preparing song on server" xml:space="preserve"><value>Preparing song on server</value></data>
   <data name="Preparing song..." xml:space="preserve"><value>Preparing song...</value></data>
+  <data name="Preparing the stream" xml:space="preserve"><value>Preparing the stream</value></data>
   <data name="Preset colour" xml:space="preserve"><value>Preset colour</value></data>
   <data name="Press play to start." xml:space="preserve"><value>Press play to start.</value></data>
   <data name="Preview suggestion" xml:space="preserve"><value>Preview suggestion</value></data>
@@ -1759,6 +1765,7 @@
   <data name="Listening to music" xml:space="preserve"><value>Listening to music</value></data>
   <data name="Watching {0}" xml:space="preserve"><value>Watching {0}</value></data>
   <data name="Watching a film" xml:space="preserve"><value>Watching a film</value></data>
+  <data name="{0} is watching a film. Watching together is not available yet." xml:space="preserve"><value>{0} is watching a film. Watching together is not available yet.</value></data>
   <data name="Playing Wordle" xml:space="preserve"><value>Playing Wordle</value></data>
   <data name="Today's puzzle" xml:space="preserve"><value>Today's puzzle</value></data>
   <data name="Could not load who is online." xml:space="preserve"><value>Could not load who is online.</value></data>
@@ -2142,6 +2149,8 @@
   <data name="{0} of {1} finished" xml:space="preserve"><value>{0} of {1} finished</value></data>
   <data name="{0} solve so far" xml:space="preserve"><value>{0} solve so far</value></data>
   <data name="{0} solves so far" xml:space="preserve"><value>{0} solves so far</value></data>
+  <data name="{0} solve" xml:space="preserve"><value>{0} solve</value></data>
+  <data name="{0} solves" xml:space="preserve"><value>{0} solves</value></data>
   <data name="{0} win" xml:space="preserve"><value>{0} win</value></data>
   <data name="{0} wins" xml:space="preserve"><value>{0} wins</value></data>
   <data name="in {0} puzzles played" xml:space="preserve"><value>in {0} puzzles played</value></data>

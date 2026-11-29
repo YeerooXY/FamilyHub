@@ -72,6 +72,7 @@ app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
     FixtureApi.AlbumLookups = 0;
     FixtureApi.Online = FixtureApi.DefaultOnline;
     Interlocked.Exchange(ref FixtureApi.OnlineRequests, 0);
+    Interlocked.Exchange(ref FixtureApi.WordleRecapClaimed, 0);
     Interlocked.Exchange(ref FixtureApi.UpdateChecks, 0);
     Interlocked.Exchange(ref FixtureApi.PublicUpdateRequests, 0);
     FixtureLauncher.LastAddress = null;
@@ -284,9 +285,9 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     internal static DateTimeOffset WordleReset { get; set; } = DateTimeOffset.UtcNow.AddDays(1);
     internal static (int Count, bool Submitted) WordleMember { get; set; } = (-1, false);
     internal static string WordleActivity { get; private set; } = "{}";
+    internal static int WordleRecapClaimed;
     private readonly List<(string Word, string[] Marks)> wordleGuesses = [];
     private string wordleDate = "";
-    private bool hideWordleFamily;
     public static volatile bool ListenRequest;
     public static volatile bool RemotePlaying;
     // Home activity: the online list the test sets, and how many times the app asked for it.
@@ -636,35 +637,37 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             WordleActivity = await request.Content!.ReadAsStringAsync(token);
             return new(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
         }
-        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/settings")
+        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap")
         {
             var nextDay = DateTimeOffset.UtcNow >= WordleReset;
             var day = nextDay ? "2026-11-22" : "2026-11-21";
             if (day != wordleDate) { wordleGuesses.Clear(); wordleDate = day; }
+            if (Startup == "wordle-recap" && wordleGuesses.Count == 0)
+                wordleGuesses.Add(("crate", ["correct", "correct", "correct", "correct", "correct"]));
+            var member = WordleMember;
+            var opponentFinished = member.Submitted || Startup is "wordle-recap" or "wordle-lucky";
             HttpResponseMessage Json(object value, HttpStatusCode status = HttpStatusCode.OK) => new(status)
             {
                 Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json")
             };
-            if (path == "/api/wordle/settings")
+            if (path == "/api/wordle/recap")
             {
-                if (request.Method == HttpMethod.Put)
-                {
-                    using var data = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
-                    hideWordleFamily = data.RootElement.GetProperty("hide_family_until_finished").GetBoolean();
-                }
-                return Json(new { hide_family_until_finished = hideWordleFamily });
+                return Json(new { show = Startup == "wordle-recap" && Interlocked.Exchange(ref WordleRecapClaimed, 1) == 0 });
             }
             if (path == "/api/wordle/stats")
             {
-                var finished = wordleGuesses.LastOrDefault().Word == "crate";
+                var finished = wordleGuesses.LastOrDefault().Word == "crate" ||
+                    Startup == "wordle-unlucky" && wordleGuesses.Count == 6;
+                var reveal = finished && opponentFinished;
+                var alex = new { profile_id = "fixture", name = "Alex", played = 1, won = 1, favorite_guesses = Array.Empty<object>() };
+                var june = new { profile_id = "june", name = "June", played = 3, won = 2,
+                    favorite_guesses = new object[] { new { word = "grape", count = 3 } } };
                 return Json(new
                 {
                     personal = new { played = 1, won = 1, current_streak = 1, best_streak = 1, distribution = new[] { 0, 0, 1, 0, 0, 0 } },
-                    family = new[] { new { profile_id = "fixture", name = "Alex", played = 1, won = 1, favorite_guesses = Array.Empty<object>() },
-                        new { profile_id = "june", name = "June", played = 3, won = 2,
-                            favorite_guesses = new object[] { new { word = "grape", count = finished ? 3 : 2 } } } },
-                    family_totals = new { played = 4, won = 3, distribution = new[] { 0, 1, 2, 0, 0, 0 },
-                        today = !hideWordleFamily || finished ? new { completed = 2, won = 2, members = 2 } : null },
+                    family = reveal ? new[] { alex, june } : new[] { alex },
+                    family_totals = reveal ? new { played = 4, won = 3, distribution = new[] { 0, 1, 2, 0, 0, 0 },
+                        today = new { completed = 2, won = 2, members = 2 } } : null,
                     history = new[] { new { date = day, status = "won", guesses = 3 } },
                     insights = new
                     {
@@ -678,11 +681,11 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                                 average_ms_per_guess = 7000, average_ms_per_game = 21000, longest_game = new { ms = 40000, date = day },
                                 shortest_game = new { ms = 11000, date = day }, slowest_word = new { word = "grape", ms = 18600, date = day },
                                 rounds_won = 1, rounds_played = 2 },
-                        },
-                        family = new { current_streak = 4, best_streak = 6, rounds = 2 },
-                        recap = Startup == "wordle-recap" ? new
+                        }.Where(entry => reveal || entry.Key == "fixture").ToDictionary(entry => entry.Key, entry => entry.Value),
+                        family = reveal ? new { current_streak = 4, best_streak = 6, rounds = 2 } : null,
+                        recap = reveal && Startup == "wordle-recap" ? new
                         {
-                            date = day, answer = "grape", missed = new[] { "Sam" },
+                            date = nextDay ? "2026-11-21" : "2026-11-20", answer = "grape", missed = new[] { "Sam" },
                             results = new object[]
                             {
                                 new { profile_id = "june", name = "June", status = "won", guesses = 3, active_ms = 41000, hard = true, rank = 1, winner = true },
@@ -713,21 +716,20 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             var lost = Startup == "wordle-unlucky" && wordleGuesses.Count == 6 && !won;
             var finishedBoard = won || lost;
             var fastFamilyWin = Startup == "wordle-lucky";
+            var familyRevealed = finishedBoard && opponentFinished;
             string[] juneMarks = ["absent", "correct", "present", "absent", "absent"];
             string[] winningMarks = ["correct", "correct", "correct", "correct", "correct"];
-            var member = WordleMember;
             var juneGuesses = new[] { new { word = "grape", marks = juneMarks } };
-            if (fastFamilyWin) juneGuesses = [new { word = "crate", marks = winningMarks }];
+            if (fastFamilyWin || Startup == "wordle-recap") juneGuesses = [new { word = "crate", marks = winningMarks }];
             else if (member.Submitted) juneGuesses = [.. juneGuesses, new { word = "crate", marks = winningMarks }];
-            var family = new[] { new { id = "fixture", name = "Alex", rows = Array.Empty<string[]>(), playing = false, draft_count = 0, guesses = (object?)null, active_ms = finishedBoard ? 23000 : (int?)null, review = (object?)null },
+            var family = new[] { new { id = "fixture", name = "Alex", rows = Array.Empty<string[]>(), guesses = (object?)null, active_ms = finishedBoard ? 23000 : (int?)null, review = (object?)null },
                 new { id = "june", name = "June", rows = juneGuesses.Select(guess => guess.marks).ToArray(),
-                    playing = member.Count >= 0, draft_count = Math.Max(0, member.Count),
                     guesses = finishedBoard ? juneGuesses : (object?)null,
                     active_ms = fastFamilyWin || member.Submitted ? 11000 : (int?)null,
                     review = finishedBoard && (fastFamilyWin || member.Submitted)
                         ? new { remaining = fastFamilyWin ? new[] { 0 } : new[] { 12, 0 } } : (object?)null } };
-            if (hideWordleFamily && !won) family = family[..1];
-            if (path == "/api/wordle/family") return Json(new { date = day, family });
+            if (!familyRevealed) family = family[..1];
+            if (path == "/api/wordle/family") return Json(new { date = day, family, family_revealed = familyRevealed });
             return Json(new
             {
                 date = day,
@@ -743,6 +745,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                         better = i == 0 || (won && i == wordleGuesses.Count - 1) ? null : "crane" }),
                     guess_times_ms = wordleGuesses.Select((_, i) => i == 0 ? 4400 : 18600) } : null,
                 family,
+                family_revealed = familyRevealed,
                 local_solution = Startup is "wordle-delayed" or "wordle-lucky" or "wordle-unlucky" ? "crate" : null,
                 next_reset = nextDay ? WordleReset.AddDays(1) : WordleReset
             });
@@ -836,6 +839,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             "/api/server/stats" or "/api/activity/stats" => """
                 {"total_seconds":10800,"storage_total_bytes":107374182400,"storage_free_bytes":64424509440,
                  "wrapped_year":2026,"daily":[{"day":"2026-11-17","seconds":3600},{"day":"2026-11-18","seconds":7200}],
+                 "wordle":[{"id":"june","name":"June","won":5,"current_streak":2,"average_guesses":3.5,"today":"won"}],
                  "profiles":[{"id":"fixture","name":"Alex","online":true,"seconds":7000,"month_seconds":7000,"watch_seconds":5400,"month_watch_seconds":5400,"week_watch_seconds":1800,"qualified_plays":41,"active_months":3,
                   "wrapped":{"songs_added":14,"total_minutes":116,"favourite_artist":"North Atlas","favourite_genre":"Indie rock","longest_streak_days":6,
                    "night_owl_share":0.25,"most_replayed_song":{"title":"Station Lights","artist":"North Atlas","replays":1},"mainstream_score":0.4,

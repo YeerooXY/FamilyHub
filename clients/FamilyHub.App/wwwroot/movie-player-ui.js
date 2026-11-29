@@ -1461,15 +1461,19 @@ export function buildPlayerUi(ctx) {
         next.reduce((best, node) => Math.abs(middle(node) - x) < Math.abs(middle(best) - x) ? node : best).focus();
         return true;
     }
-    // The Android Back button arrives here (familyhub.closeTopLayer): close a sheet first, then the player.
-    root.addEventListener("movie-back", () => {
+    // Navigation closes the player after its sheets and controls have had a chance to handle Back.
+    root.addEventListener("movie-back", event => {
         const dialog = [...ctx.surface.querySelectorAll("dialog[open]")].at(-1);
         if (dialog) dialog.close();
         else if (openSheet) closeSheet();
         else if (!chapterStrip.hidden) setChapterStrip(false);
         else if (!info.hidden) closePlaybackInfo();
-        else if (isFullscreen()) void toggleFullscreen();
-        else back.click();
+        else if (isFullscreen() && !event.detail?.navigation) void toggleFullscreen();
+        else {
+            if (!event.detail?.navigation) back.click();
+            return;
+        }
+        event.preventDefault();
     }, { signal });
     function seekBy(seconds) {
         const before = media.currentTime;

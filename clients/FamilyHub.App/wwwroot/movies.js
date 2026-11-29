@@ -366,6 +366,7 @@ function loadHls() {
     return hlsLoading;
 }
 
+let releasingMovieBack = false;
 export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     const preview = !session;
     const previewItems = preview ? moviePreviewLibrary().map((item, index) => ({
@@ -782,28 +783,50 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     }
     const subtitleAttempts = new Set();
     let playerLife = null;
-    let playerItem, playerOpener, resumeRequest, guideStarted = false, streamId, playerInfo, shuffleQueue;
+    let playerItem, playerOpener, playerScroll, playerEntryOpen = false, closingPlayback, resumeRequest;
+    let guideStarted = false, streamId, playerInfo, shuffleQueue;
+    const openingMessage = item => t("Opening ") + item.Name + "…";
     async function closePlayback(keepFocus = false, fromHistory = false) {
-        if (!playerItem) return;
-        resumeRequest?.abort();
-        const opener = playerOpener;
-        playerItem = playerOpener = streamId = playerInfo = shuffleQueue = undefined;
-        const closing = ++selection;
-        await leavePlayer();
-        if (!active || closing !== selection) return;
-        library.hidden = false;
-        toolbar.hidden = !!seriesView;
-        if (!keepFocus) {
-            const replacement = opener?.isConnected && !opener.closest("[hidden]") ? opener :
-                seriesView?.section.querySelector("[data-episode-id], .movie-hero-play:not([hidden])") ??
-                seriesView?.section.querySelector("h2") ?? browse;
-            replacement.focus({preventScroll: true});
+        if (!playerItem || closingPlayback) return;
+        closingPlayback = true;
+        try {
+            resumeRequest?.abort();
+            const opener = playerOpener;
+            const scroll = playerScroll;
+            const entered = playerEntryOpen;
+            const closing = ++selection;
+            await leavePlayer();
+            if (!active || closing !== selection) return;
+            if (status.textContent === openingMessage(playerItem)) status.textContent = "";
+            playerItem = playerOpener = playerScroll = streamId = playerInfo = shuffleQueue = undefined;
+            playerEntryOpen = false;
+            library.hidden = false;
+            toolbar.hidden = !!seriesView;
+            if (!keepFocus || player.contains(document.activeElement) || document.activeElement === document.body) {
+                let replacement = opener;
+                if (!opener?.isConnected || opener.closest("[hidden], [inert]")) {
+                    const episodeId = opener?.dataset.episodeId;
+                    const episode = episodeId ? [...(seriesView?.section.querySelectorAll("[data-episode-id]") ?? [])]
+                        .find(node => node.dataset.episodeId === episodeId && !node.closest("[hidden], [inert]")) : null;
+                    replacement = episode ?? seriesView?.section.querySelector(".movie-hero-play:not([hidden])") ??
+                        seriesView?.section.querySelector("h2") ?? browse;
+                }
+                replacement.focus({preventScroll: true});
+            }
+            stop();
+            if (scroll) {
+                if (seriesView === scroll.detail && seriesView?.restoreEpisodeScroll)
+                    seriesView.restoreEpisodeScroll(scroll.page, scroll.episodeTop);
+                else scrollHost.scrollTop = scroll.page;
+            }
+            const closedSelection = selection;
+            void reports.then(() => {
+                if (active && closedSelection === selection) void reloadResume();
+            });
+            if (entered && !fromHistory) await publishNavigation("back");
+        } finally {
+            closingPlayback = false;
         }
-        stop();
-        if (!fromHistory) publishNavigation("back");
-        const closedSelection = selection;
-        await reports;
-        if (active && closedSelection === selection) void reloadResume();
     }
     function stop() {
         selection++;
@@ -870,7 +893,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     }
     async function play(item, opener, options = {}) {
         cancelSlowSearch?.();
-        if (!active || preview || item.Demo) return;
+        if (!active || preview || item.Demo || closingPlayback) return;
         resumeRequest?.abort();
         const { audioIndex, position, paused, sourceId, burnedSubtitle } = options;
         const attempt = options.askResume && position == null ? new AbortController() : null;
@@ -880,7 +903,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         let rev = selection, opened = false;
         const prefs = readMoviePreferences(preferenceViewer);
         prefs.dataSaver = options.dataSaver ?? prefs.dataSaver;
-        const opening = t("Opening ") + item.Name + "…";
+        const opening = openingMessage(item);
         function openPlayer() {
             opened = true;
             clearPlaybackNotice();
@@ -893,7 +916,8 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 streamId = Array.from(crypto.getRandomValues(new Uint8Array(16)), part => part.toString(16).padStart(2, "0")).join("");
             playerItem = item;
             playerOpener = opener;
-            if (!options.fromHistory && previous?.Id !== item.Id) publishNavigation(previous ? "replace" : "open");
+            if (options.fromHistory) playerEntryOpen = true;
+            else if (playerEntryOpen && previous?.Id !== item.Id) publishNavigation("replace");
             if (player.contains(document.activeElement)) player.focus({ preventScroll: true });
             stop();
             rev = selection;
@@ -1060,6 +1084,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 return play(item, opener, {...options, audioIndex: requestedAudio ?? defaultAudio, sourceId: source.Id, forceTranscode: true, position: resume});
             if (!path) throw Error();
             const stream = mediaUrl(path, {mediaSourceId: source.Id, playSessionId: result.PlaySessionId});
+            const nativePlaylist = nativeHls && !direct && /\.m3u8$/i.test(stream.pathname);
             if (direct) stream.searchParams.set("static", "true");
             else {
                 for (const [key, ceiling] of [["maxWidth", configuredScreen.width], ["maxHeight", maxHeight]]) {
@@ -1078,16 +1103,9 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             const usageId = streamId;
             stream.searchParams.set("fhUsage", usageId);
             if (!direct && !hls && resume > 0) {
-                await leavePlayer();
-                if (!active || rev !== selection) return;
                 note("cannot-resume");
-                library.hidden = false;
-                toolbar.hidden = !!seriesView;
-                opener?.focus();
-                showPlaybackNotice(t("This device cannot resume this video. Continue on another device."), opener);
-                stop();
-                playerItem = playerOpener = undefined;
-                publishNavigation("back");
+                await closePlayback();
+                if (active && !playerItem) showPlaybackNotice(t("This device cannot resume this video. Continue on another device."), document.activeElement);
                 return;
             }
             let ui, receivedBytes = null, usagePending;
@@ -1109,7 +1127,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 }
             };
             const usageReady = playback.sampleUsage();
-            const back = button(t("Back to movies"), () => closePlayback());
+            const back = button(t("Back to movies"), stepBack);
             const subtitleUrl = (track, revision) => mediaUrl(`Videos/${item.Id}/${source.Id}/Subtitles/${track.Index}/Stream.vtt`,
                 {fhUsage: usageId, ...(revision ? {timingRevision: revision} : {})});
             const subtitleCounts = new Map();
@@ -1270,7 +1288,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 report("/Stopped", playback, media);
                 playback.started = false;
             };
-            let recovering = false;
+            let recovering = false, nativeRetried = false;
             const failed = (type = hlsError?.type) => {
                 if (current !== playback || recovering) return;
                 note("playback-error", playback.method, diagnostics());
@@ -1278,12 +1296,21 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                     position: metadataLoaded ? media.currentTime : resume, paused: playback.started && media.paused,
                     sourceId: source.Id, forceTranscode: true};
                 const code = media.error?.code;
-                if (!forceTranscode && (direct || playback.method === "DirectStream" || code === 3 || code === 4 || type === "mediaError")) {
+                const playlistUnavailable = type === "playlist";
+                const nativeSourceError = nativePlaylist && !playback.started && (code === 4 || type === "mediaError");
+                if (!playlistUnavailable && nativeSourceError && !nativeRetried) {
+                    nativeRetried = true;
+                    void startNative();
+                    return;
+                }
+                if (!playlistUnavailable && !nativeSourceError && !forceTranscode &&
+                    (direct || playback.method === "DirectStream" || code === 3 || code === 4 || type === "mediaError")) {
                     recovering = true;
                     void play(item, opener, retry);
                     return;
                 }
-                const reason = code === 2 || type === "networkError" ? t("The video stream stopped responding.") :
+                const reason = playlistUnavailable ? t("The server stream could not start.") :
+                    code === 2 || type === "networkError" ? t("The video stream stopped responding.") :
                     code === 3 || code === 4 || type === "mediaError" ? t("The video stream could not be decoded.") :
                     t("The server stream could not start.");
                 ui?.showFailure(reason, () => play(item, opener, retry));
@@ -1606,6 +1633,15 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             playback.showJobToast = ui.hint;
             playback.playbackInfoState = ui.playbackInfoState;
             player.replaceChildren(media, ui.root);
+            if (!playerScroll) {
+                if (!options.fromHistory && !seriesView?.section.contains(opener) && ["Movie", "Episode"].includes(item.Type))
+                    openSeries(seriesCardItem(item), opener, item.ParentIndexNumber);
+                playerScroll = {detail: seriesView, page: scrollHost.scrollTop, episodeTop: seriesView?.episodesColumn?.scrollTop ?? 0};
+                if (!playerEntryOpen) {
+                    playerEntryOpen = true;
+                    publishNavigation("open");
+                }
+            }
             enterPlayer();
             playback.setSubtitles(options.subtitleIndex);
             ui.syncSubtitles();
@@ -1660,7 +1696,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 });
             }
             if (item.Type === "Trailer") media.addEventListener("ended", () => void closePlayback(), {signal: playerSignal});
-            ui.playButton.focus();
+            ui.playButton.focus({preventScroll: true});
             ui.reopenSheet(options.sheet, options.focusSubtitle);
             if (playerInfo) ui.reopenPlaybackInfo(playerInfo);
             library.hidden = true;
@@ -1675,12 +1711,65 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             status.textContent = "";
             const startMedia = () => {
                 if (paused || current !== playback || recovering) return;
+                const retried = nativeRetried;
                 media.play().catch(error => {
-                    if (current !== playback || recovering) return;
+                    if (current !== playback || recovering || retried !== nativeRetried) return;
                     if (error?.name === "NotSupportedError") failed("mediaError");
                     else if (!media.error) ui.say(t("Press play to start."));
                 });
             };
+            async function startNative() {
+                // The opening request signal ends when play() returns, so a retry started afterwards follows the player instead.
+                const isCurrent = () => active && rev === selection && current === playback &&
+                    (nativeRetried || !requestSignal.aborted) && !playerSignal.aborted;
+                if (!isCurrent()) return;
+                recovering = true;
+                if (nativeRetried) {
+                    media.removeAttribute("src");
+                    media.load();
+                }
+                ui.say(t("Preparing the stream"));
+                const ready = await withinMovieLoad(async bounded => {
+                    const read = async target => {
+                        const response = await fetch(target, {signal: bounded, credentials: "same-origin",
+                            cache: "no-store", referrerPolicy: "no-referrer", redirect: "error"});
+                        if (response.status !== 200) return "";
+                        const body = await response.text();
+                        return /^#EXTM3U\r?\n/.test(body) ? body : "";
+                    };
+                    while (!bounded.aborted && isCurrent()) {
+                        try {
+                            let playlist = await read(stream);
+                            const variant = playlist.match(/^#EXT-X-STREAM-INF:[^\r\n]*\r?\n([^#\s][^\r\n]*)/m)?.[1];
+                            if (variant) {
+                                const target = new URL(variant, stream);
+                                playlist = target.origin === stream.origin && target.pathname.startsWith(mediaBase.pathname) &&
+                                    !bounded.aborted && isCurrent() ? await read(target) : "";
+                            }
+                            if (!bounded.aborted && /^#EXTINF:[^\r\n]*\r?\n(?:[ \t]*(?:#[^\r\n]*)?\r?\n)*[^#\s]/m.test(playlist)) return true;
+                        } catch {
+                            // The proxy can drop the request while Jellyfin prepares the stream.
+                        }
+                        if (!bounded.aborted && isCurrent()) await new Promise(resolve => {
+                            const retry = () => {
+                                clearTimeout(timer);
+                                bounded.removeEventListener("abort", retry);
+                                resolve();
+                            };
+                            const timer = setTimeout(retry, 1000);
+                            bounded.addEventListener("abort", retry, {once: true});
+                        });
+                    }
+                    return false;
+                }, playerSignal, 90_000);
+                if (!isCurrent()) return;
+                recovering = false;
+                if (!ready) { failed("playlist"); return; }
+                ui.say("");
+                metadataLoaded = false;
+                media.src = stream;
+                startMedia();
+            }
             // Register before loading the media so the first range or HLS segment is counted.
             await usageReady;
             if (current !== playback) return;
@@ -1688,6 +1777,8 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 playback.hls.once(Hls.Events.MANIFEST_PARSED, startMedia);
                 playback.hls.loadSource(stream.href);
                 playback.hls.attachMedia(media);
+            } else if (nativePlaylist) {
+                await startNative();
             } else {
                 media.src = stream;
                 startMedia();
@@ -1701,16 +1792,9 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                     else showPlaybackNotice(failure + " Try again.", opener);
                     return;
                 }
-                await leavePlayer();
-                if (!active || rev !== selection) return;
                 note("open-failed", method, diagnostics());
-                library.hidden = false;
-                toolbar.hidden = !!seriesView;
-                opener?.focus();
-                showPlaybackNotice(failure, opener);
-                stop();
-                playerItem = playerOpener = undefined;
-                publishNavigation("back");
+                await closePlayback();
+                if (active && !playerItem) showPlaybackNotice(failure, document.activeElement);
             }
         } finally {
             attempt?.abort();
@@ -1753,9 +1837,10 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     let seriesView, detailNumber = 0;
     function publishNavigation(action) {
         if (preview) return;
-        const route = seriesView || playerItem ? JSON.stringify({detail: seriesView?.item,
-            season: seriesView?.historySeason, player: playerItem}) : null;
-        Promise.resolve(app.invokeMethodAsync("MovieNavigationChanged", route, action)).catch(() => {});
+        const playing = playerEntryOpen ? playerItem : undefined;
+        const route = seriesView || playing ? JSON.stringify({detail: seriesView?.item,
+            season: seriesView?.historySeason, player: playing}) : null;
+        return Promise.resolve(app.invokeMethodAsync("MovieNavigationChanged", route, action)).catch(() => {});
     }
     function closeSeries(focus, fromHistory = false, keepFocus = false) {
         if (!seriesView) return;
@@ -1777,7 +1862,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             }
             section.remove();
             scrollHost.scrollTop = scrollTop;
-            if (!fromHistory) publishNavigation("back");
+            if (!fromHistory) return publishNavigation("back");
             return;
         }
         browse.hidden = fromResults;
@@ -1813,7 +1898,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         scrollHost.scrollTop = scrollTop;
         if (!keepFocus && !focus && fromResults && target !== opener && target.matches(".movie-card"))
             target.scrollIntoView({block: "nearest", inline: "nearest"});
-        if (!fromHistory) publishNavigation("back");
+        if (!fromHistory) return publishNavigation("back");
     }
     const trailers = new Map();
     function rememberTrailer(key, trailer) {
@@ -2168,7 +2253,8 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         });
         const job = handoff?.job ?? trackedDownloads.get(item.Id) ??
             [...downloadRows.values()].find(row => row.job?.item.Id === item.Id)?.job;
-        const view = { item, job, historySeason: preferredSeason, section, opener, controller, fromResults, parent, scrollTop: scrollHost.scrollTop };
+        const view = { item, job, historySeason: preferredSeason, section, opener, controller, fromResults, parent,
+            scrollTop: scrollHost.scrollTop, episodesColumn };
         const staged = Boolean(handoff);
         section.hidden = staged;
         catalogue.append(section);
@@ -2186,6 +2272,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             updateEpisodeScroll?.();
             updateDescription?.();
             handoff?.close();
+            if (!keepFocus) focus.focus({preventScroll: true});
             if (parent) parent.section.hidden = true;
             browse.classList.remove("movie-screen-entry");
             results.classList.remove("movie-screen-entry");
@@ -2205,7 +2292,6 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             } else results.hidden = true;
             if (isCollection) section.scrollIntoView({block: "start"});
             else scrollHost.scrollTop = 0;
-            if (!keepFocus) focus.focus({preventScroll: true});
             setDownloadPanel(false);
         };
         if (!staged) show();
@@ -2564,7 +2650,19 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             const reply = await boundedCall(bounded, "MovieSeasonEpisodes", tmdbId, number).catch(() => null);
             if (!bounded.aborted && Array.isArray(reply?.episodes)) pictures.set(number, reply.episodes);
         }
+        view.restoreEpisodeScroll = (pageTop, episodeTop) => {
+            list.style.minHeight = "";
+            // A shorter season still needs enough scroll range for the current viewport.
+            const shortfall = Math.max(0, pageTop - (scrollHost.scrollHeight - scrollHost.clientHeight),
+                episodeTop - (episodesColumn.scrollHeight - episodesColumn.clientHeight));
+            if (shortfall > 0) list.style.minHeight = Math.ceil(list.getBoundingClientRect().height + shortfall) + "px";
+            scrollHost.scrollTop = pageTop;
+            episodesColumn.scrollTop = episodeTop;
+        };
         function renderSeason(number) {
+            const visible = !library.hidden && !section.hidden;
+            const pageTop = visible ? scrollHost.scrollTop : 0;
+            const episodeTop = visible ? episodesColumn.scrollTop : 0;
             const season = available.get(number);
             const owned = season?.episodes.length ? season.episodes : job ? [] : episodes ?? [];
             selectedMovie = owned.find(episode => hasResumePosition(episode) && !episode.FamilyHubResumeHidden) ??
@@ -2583,6 +2681,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             else episodeOutage.clear();
             if (focused) seasonFocus().focus({preventScroll: true});
             list.replaceChildren(...nodes);
+            if (visible) view.restoreEpisodeScroll(pageTop, episodeTop);
             updateEpisodeScroll?.();
             if (focused) {
                 const same = key ? [...list.querySelectorAll("[data-episode-id]")].find(node =>
@@ -2601,7 +2700,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 if (list.contains(document.activeElement)) seasonFocus().focus({preventScroll: true});
                 const previous = list.querySelector(".movie-season[data-season]");
                 if (previous) previous.inert = true;
-            if (episodeStatus.textContent !== t("Loading episodes…")) episodeStatus.textContent = t("Loading episodes…");
+                if (episodeStatus.textContent !== t("Loading episodes…")) episodeStatus.textContent = t("Loading episodes…");
                 const timer = setTimeout(() => {
                     if (signal.aborted || change !== revision || list.querySelector(".movie-episode-loading")) return;
                     const count = previous?.querySelector("ol").childElementCount || 3;
@@ -2621,7 +2720,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             list.removeAttribute("data-season-switch");
             if (!waiting || pictures.has(number)) {
                 const count = list.querySelector(".movie-season > ol")?.childElementCount ?? 0;
-                episodeStatus.textContent = plural(count, "episode") + " loaded";
+                episodeStatus.textContent = plural(count, "episode");
             } else episodeStatus.textContent = "";
         }
         function summarize() {
@@ -2680,7 +2779,8 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                     const change = revision;
                     await loadSeason(first, bounded);
                     if (bounded.aborted || change !== revision || list.hasAttribute("data-season-switch")) return;
-                    const removedFocus = lane.contains(document.activeElement) && !numbers.some(n => pills.get(n) === document.activeElement);
+                    const focusedPill = lane.contains(document.activeElement) ? document.activeElement : null;
+                    const removedFocus = focusedPill && !numbers.some(n => pills.get(n) === focusedPill);
                     if (removedFocus) heading.focus({preventScroll: true});
                     for (const [n, pill] of pills) {
                         if (available.has(n)) continue;
@@ -2692,7 +2792,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                         if (!pills.has(n)) pills.set(n, button(n ? t("Season {0}", n) : t("Specials"), () => {
                             pills.get(n).focus({preventScroll: true});
                             if (selectedSeason !== n) {
-                                seriesView.historySeason = n;
+                                view.historySeason = n;
                                 publishNavigation("replace");
                                 void choose(n);
                             }
@@ -2704,6 +2804,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                     seasons.hidden = !numbers.length;
                     selectSeason(first);
                     if (removedFocus) seasonFocus().focus({preventScroll: true});
+                    else if (focusedPill && focusedPill !== document.activeElement) focusedPill.focus({preventScroll: true});
                     if (firstMount && first != null && first !== numbers[0])
                         lane.scrollLeft = pills.get(first).offsetLeft;
                     updateSeasonArrows();
@@ -5797,7 +5898,42 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         if (arrows?.[1] && target !== downloadToggle)
             (target.closest(".movie-shelf-lane") ?? target).scrollIntoView({block: "nearest"});
     });
-    return { connectionChanged, async restoreNavigation(value, keepFocus = false) {
+    async function stepBack() {
+        const dialog = [...host.querySelectorAll("dialog[open]")].at(-1);
+        if (dialog) dialog.close();
+        else if (closingPlayback) return true;
+        else if (playerItem) {
+            const controls = player.querySelector(".movie-ui");
+            const back = new CustomEvent("movie-back", {cancelable: true, detail: {navigation: true}});
+            if (!controls || controls.dispatchEvent(back)) await closePlayback();
+        } else if (resumeRequest) resumeRequest.abort();
+        else if (seriesView) await closeSeries();
+        else return false;
+        return true;
+    }
+    // Browser Back feeds the same route stack as the app header and Android Back.
+    let previousScrollRestoration = history.scrollRestoration;
+    const armBrowserBack = () => {
+        // Movies restores the page and episode pane after expanding or closing the player.
+        history.scrollRestoration = "manual";
+        history.pushState({...history.state, familyHubMovies: true}, "");
+        history.scrollRestoration = "manual";
+    };
+    if (!preview) {
+        let awaitingRelease = releasingMovieBack;
+        if (!awaitingRelease && !history.state?.familyHubMovies) armBrowserBack();
+        window.addEventListener("popstate", async event => {
+            if (event.state?.familyHubMovies) return;
+            if (awaitingRelease) previousScrollRestoration = history.scrollRestoration;
+            armBrowserBack();
+            if (awaitingRelease) {
+                awaitingRelease = false;
+                return;
+            }
+            if (!await stepBack() && active) await publishNavigation("browser-back");
+        }, {signal: life.signal});
+    }
+    return { connectionChanged, stepBack, async restoreNavigation(value, keepFocus = false) {
         resumeRequest?.abort();
         await homeLoad;
         if (!active || preview) return;
@@ -5840,6 +5976,15 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         resumeRequest?.abort();
         const leaving = leavePlayer();
         life.abort();
+        if (!preview && !releasingMovieBack && history.state?.familyHubMovies) {
+            releasingMovieBack = true;
+            history.scrollRestoration = previousScrollRestoration;
+            window.addEventListener("popstate", () => {
+                history.scrollRestoration = previousScrollRestoration;
+                releasingMovieBack = false;
+            }, {once: true});
+            history.back();
+        }
         const playback = current;
         stop();
         await leaving;
