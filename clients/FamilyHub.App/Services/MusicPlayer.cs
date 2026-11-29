@@ -720,7 +720,8 @@ public sealed class MusicPlayer(MusicSession session)
             LeaveRemote();
             Autoplay = true; preserveHandoffOrder = false;
             FinishListening("skipped"); queueSource = source;
-            return PlayCoreAsync(track, sequence, sequenceStartIndex, true, requestedAt: started);
+            return PlayCoreAsync(track, sequence, sequenceStartIndex, true, requestedAt: started,
+                keepQueueOnFailure: source == "quick_play");
         });
     }
 
@@ -791,7 +792,7 @@ public sealed class MusicPlayer(MusicSession session)
 
     private async Task PlayCoreAsync(MusicTrack track, IEnumerable<MusicTrack>? sequence, int? sequenceStartIndex, bool play,
         bool advance = false, bool retry = false, bool background = false, PlayAction? action = null,
-        long? requestedAt = null, string? retrySource = null, bool directStream = false)
+        long? requestedAt = null, string? retrySource = null, bool directStream = false, bool keepQueueOnFailure = false)
     {
         var started = requestedAt ?? PlaybackTimestamp();
         if (deck is null) throw new InvalidOperationException("Player is starting. Try again.");
@@ -844,15 +845,18 @@ public sealed class MusicPlayer(MusicSession session)
         Changed?.Invoke();
         void Restore()
         {
-            var replacedUpcoming = replacementRevision != upcomingReplacementRevision;
-            var additions = queue.Skip(replacedUpcoming ? index + 1 : selected.Count).ToList();
-            queueSnapshot = null; queue.Clear();
-            queue.AddRange(replacedUpcoming ? previousQueue.Take(previousIndex + 1) : previousQueue);
-            queue.AddRange(additions);
-            manualQueue.Clear();
-            if (!replacedUpcoming) foreach (var entry in previousManual) manualQueue.Add(entry);
-            index = previousIndex; Current = previousTrack;
-            order = replacedUpcoming ? queue.ToList() : previousOrder;
+            if (!keepQueueOnFailure)
+            {
+                var replacedUpcoming = replacementRevision != upcomingReplacementRevision;
+                var additions = queue.Skip(replacedUpcoming ? index + 1 : selected.Count).ToList();
+                queueSnapshot = null; queue.Clear();
+                queue.AddRange(replacedUpcoming ? previousQueue.Take(previousIndex + 1) : previousQueue);
+                queue.AddRange(additions);
+                manualQueue.Clear();
+                if (!replacedUpcoming) foreach (var entry in previousManual) manualQueue.Add(entry);
+                index = previousIndex; Current = previousTrack;
+                order = replacedUpcoming ? queue.ToList() : previousOrder;
+            }
             if (retrySource is null) PlaybackRequested = false;
             session.PinPlayback(null);
         }
@@ -941,8 +945,7 @@ public sealed class MusicPlayer(MusicSession session)
             }
         }
         if (!session.Connected) throw new InvalidOperationException("This song is not downloaded on this device. Connect to play it.");
-        var saved = await session.EnsureServerRecordingAsync(track, token, session.CanStream, background, action: action?.Id, fallback: fallback);
-        async Task<string> OpenWithRetry(Func<MusicTrack, Task<string>> open)
+        async Task<T> OpenWithRetry<T>(Func<Task<T>> open, Func<Task<MusicTrack>>? refreshRecording = null)
         {
             var refresh = false;
             for (var attempt = 0; ; attempt++)
@@ -952,13 +955,13 @@ public sealed class MusicPlayer(MusicSession session)
                 {
                     if (refresh)
                     {
-                        saved = await session.EnsureServerRecordingAsync(saved, token, allowPreview: session.CanStream,
-                            background: background, action: action?.Id, fallback: true);
+                        await refreshRecording!();
                         refresh = false;
                     }
-                    return await open(saved);
+                    return await open();
                 }
-                catch (FamilyHubApiException error) when (error.StatusCode is 503 or 409 && attempt < playbackOpenRetryDelays.Length)
+                catch (FamilyHubApiException error) when (attempt < playbackOpenRetryDelays.Length
+                    && (error.StatusCode == 503 || error.StatusCode == 409 && refreshRecording is not null))
                 {
                     refresh |= error.StatusCode == 409;
                     var delay = Math.Max(playbackOpenRetryDelays[attempt], error.RetryAfter?.TotalMilliseconds ?? 0);
@@ -966,22 +969,25 @@ public sealed class MusicPlayer(MusicSession session)
                 }
             }
         }
-        Task<string> OpenStream(MusicTrack recording) => session.StreamPlaybackAsync(recording, 0, token, background, action?.Id);
+        var saved = await OpenWithRetry(() => session.EnsureServerRecordingAsync(track, token, session.CanStream,
+            background, action: action?.Id, fallback: fallback));
+        async Task<MusicTrack> RefreshRecording() => saved = await session.EnsureServerRecordingAsync(saved, token, session.CanStream,
+            background, action: action?.Id, fallback: true);
+        Task<string> OpenStream() => session.StreamPlaybackAsync(saved, 0, token, background, action?.Id);
         if (session.CanStream && (!fallback || !ReferenceEquals(saved, track)))
         {
-            try { return await OpenWithRetry(OpenStream); }
+            try { return await OpenWithRetry(OpenStream, RefreshRecording); }
             catch (Exception error) when (!fallback && !directStream && error is (InvalidDataException or HttpRequestException
                 or FamilyHubApiException { StatusCode: not (503 or 409) }))
             {
                 Report(action, "stream_failed");
                 if (action is not null) action.Fallback = true;
                 Report(action, "fallback");
-                saved = await session.EnsureServerRecordingAsync(saved, token, allowPreview: true, background: background,
-                    action: action?.Id, fallback: true);
-                return await OpenWithRetry(OpenStream);
+                await OpenWithRetry(RefreshRecording);
+                return await OpenWithRetry(OpenStream, RefreshRecording);
             }
         }
-        return await OpenWithRetry(recording => session.CachePlaybackAsync(recording, token, background: background));
+        return await OpenWithRetry(() => session.CachePlaybackAsync(saved, token, background: background), RefreshRecording);
     }
     internal void PlaybackNetworkChanged()
     {

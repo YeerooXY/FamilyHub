@@ -8,6 +8,7 @@ from collections import Counter, OrderedDict, defaultdict, deque
 from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout
 from contextlib import nullcontext, suppress
 from datetime import datetime, timezone, timedelta
+from http.client import HTTPException as UpstreamHTTPException
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -2816,7 +2817,7 @@ def create_app(test_config=None):
         languages = song_facts.artist_languages(library)
         not_on_server = options.pop("not_on_server")
         songs, total = quick_play.pick(library, year=song_facts_store.year, artist_languages=languages, **options)
-        extra = []
+        extra, complete = [], True
         if not_on_server and songs:
             # A few songs not yet on the server: Deezer's radio for artists already in this selection, kept to the
             # chosen languages. Their genre comes from those artists, so the session stays in its genre.
@@ -2824,7 +2825,9 @@ def create_app(test_config=None):
             for artist in seeds:
                 try:
                     rows = similar_songs.suggestions(artist, "", library)
-                except (OSError, ValueError, PlaylistError) as error:
+                except (OSError, UpstreamHTTPException, ValueError) as error:
+                    if not isinstance(error, PlaylistError):
+                        complete = False
                     log.info("quick play: Deezer had no songs to add (%s)", type(error).__name__)
                     continue
                 for row in rows:
@@ -2851,7 +2854,8 @@ def create_app(test_config=None):
                 if index % 4 == 3 and extra:
                     mixed.append(extra.pop(0))
             songs = mixed + extra
-        return jsonify(results=songs, total=total, years_known=sum(song_facts_store.year(t["id"]) is not None for t in library),
+        return jsonify(results=songs, total=total, complete=complete,
+                       years_known=sum(song_facts_store.year(t["id"]) is not None for t in library),
                        library=len(library))
 
     @app.get("/api/quickplay/choices")

@@ -703,6 +703,20 @@ class SearchTests(Base):
                     {"languages": ["en"] * 4}, {"artists": [""]}):
             self.assertEqual(self.post(c, tok, "/api/quickplay", json=bad).status_code, 400, bad)
 
+    def test_quick_play_keeps_library_songs_when_recommendations_are_partial(self):
+        c, tok = self.signed_in()
+        songs = [dict(id=f"song{i}", title=f"Song {i}", channel=f"Artist {i % 2}", saved=True) for i in range(5)]
+        extra = dict(id="deezer:1", title="New Song", channel="Artist 1", saved=False)
+        for failure, complete in ((IncompleteRead(b"partial"), False), (music_web.PlaylistError("No radio found."), True)):
+            with self.subTest(failure=type(failure).__name__), \
+                    mock.patch("music_web.quick_play.pick", return_value=(songs, len(songs))), \
+                    mock.patch("music_web.similar_songs.suggestions", side_effect=[failure, [extra]]):
+                reply = self.post(c, tok, "/api/quickplay", json={"not_on_server": True})
+                self.assertEqual(reply.status_code, 200)
+                self.assertEqual(reply.json["complete"], complete)
+                self.assertEqual(reply.json["total"], len(songs))
+                self.assertEqual(reply.json["results"], songs[:4] + [extra] + songs[4:])
+
     def quick_play_choices_fixture(self):
         song_id, artist = "abcdefghijk", "Seed Artist"
         data = b"RIFF" + bytes(40)
