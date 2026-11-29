@@ -1696,6 +1696,7 @@
 "The audio was slowed down slightly to match the video.": "A hang kissé lelassult, hogy illeszkedjen a videóhoz.",
 "The audio was sped up slightly to match the video.": "A hang kissé felgyorsult, hogy illeszkedjen a videóhoz.",
 "The code expired. Close this window and choose Link Trakt again.": "A kód lejárt. Zárd be az ablakot, és válaszd újra a Trakt összekapcsolása gombot.",
+"The connection was refreshed. Try again.": "A kapcsolat frissült. Próbáld újra.",
 "The cuts may differ. The largest timing difference was {0} s.": "Eltérhet a vágás. A legnagyobb időeltérés {0} mp volt.",
 "The destination folder changed. Open the folder you want and upload again.": "A célmappa megváltozott. Nyisd meg a kívánt mappát, és töltsd fel újra a fájlt.",
 "The device could not save the audio. Check available storage.": "Az eszköz nem tudta menteni a hangot. Ellenőrizd a szabad tárhelyet.",

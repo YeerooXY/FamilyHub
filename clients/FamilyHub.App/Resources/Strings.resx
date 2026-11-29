@@ -142,6 +142,9 @@
   <data name="Can't reach your server" xml:space="preserve"><value>Can't reach your server</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Cannot reach the server. Check your connection and try again." xml:space="preserve"><value>Cannot reach the server. Check your connection and try again.</value></data>
+  <data name="The connection was refreshed. Try again." xml:space="preserve">
+    <value>The connection was refreshed. Try again.</value>
+  </data>
   <data name="Card style" xml:space="preserve"><value>Card style</value></data>
   <data name="Cast" xml:space="preserve"><value>Cast</value></data>
   <data name="Catalogue lookup unavailable." xml:space="preserve"><value>Catalogue lookup unavailable.</value></data>

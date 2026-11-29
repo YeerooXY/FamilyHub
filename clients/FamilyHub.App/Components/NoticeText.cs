@@ -9,6 +9,8 @@ internal static partial class NoticeText
     {
         OperationCanceledException => "The server did not answer in time. Check your connection and try again.",
         HttpRequestException => "Cannot reach the server. Check your connection and try again.",
+        // The connection was replaced while a request was running; the next attempt uses the new one.
+        ObjectDisposedException => "The connection was refreshed. Try again.",
         FamilyHubApiException or InvalidOperationException or ArgumentException => Detail(error.Message, fallback),
         _ => fallback,
     };

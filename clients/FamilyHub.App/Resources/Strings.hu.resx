@@ -142,6 +142,9 @@
   <data name="Can't reach your server" xml:space="preserve"><value>A szerver nem érhető el</value></data>
   <data name="Cancel" xml:space="preserve"><value>Mégse</value></data>
   <data name="Cannot reach the server. Check your connection and try again." xml:space="preserve"><value>A szerver nem érhető el. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="The connection was refreshed. Try again." xml:space="preserve">
+    <value>A kapcsolat frissült. Próbáld újra.</value>
+  </data>
   <data name="Card style" xml:space="preserve"><value>Kártyák megjelenése</value></data>
   <data name="Cast" xml:space="preserve"><value>Szereplők</value></data>
   <data name="Catalogue lookup unavailable." xml:space="preserve"><value>A katalóguskeresés nem érhető el.</value></data>

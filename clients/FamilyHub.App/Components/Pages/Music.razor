@@ -2169,7 +2169,12 @@ else
         var version = ++playbackNoticeVersion;
         error = null; playbackRetry = null; searchFailed = false;
         if (Session.PlaybackMessage) Session.SetMessage("");
-        try { await action(); }
+        try
+        {
+            try { await action(); }
+            // A reconnect can replace the server connection under a running request; one retry uses the new one.
+            catch (ObjectDisposedException) { await action(); }
+        }
         catch (Exception exception)
         {
             if (version != playbackNoticeVersion) return;
