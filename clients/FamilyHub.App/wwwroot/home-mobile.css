@@ -78,7 +78,7 @@
  .workspace { grid-area:2 / 1 / 5 / 2; }
  .workspace>main { padding-bottom:calc(var(--player-height) + 82px + env(safe-area-inset-bottom)); scroll-padding-bottom:calc(var(--player-height) + 82px); }
  .player-bar:not(.is-expanded),.sidebar { position:relative; z-index:3; }
- .sidebar { background:linear-gradient(180deg,#05070c00,#05070ce0 32%,#05070c 70%); box-shadow:none; }
+ .sidebar { background:linear-gradient(180deg,#05070c00,#05070cf2 12%,#05070c 24%); box-shadow:none; }
  .sidebar>.panel-sky { display:none; }
  .player-bar:not(.is-expanded) { align-self:end; box-shadow:0 8px 24px #0008; }
  .library-switch { display:flex; gap:8px; margin:0 0 14px; overflow-x:auto; scrollbar-width:none; }
