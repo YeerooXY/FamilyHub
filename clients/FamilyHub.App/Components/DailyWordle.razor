@@ -69,6 +69,10 @@
         </div>
         <div class="dw-play-area">
         <div class="dw-release-note" role="status">
+            @if (Session.ServerHealthAdmin && puzzle is not null)
+            {
+                <button id="dw-preview-open" type="button" class="dw-explanation-open" @onclick="OpenPreview">@L["Try tomorrow’s puzzle"]</button>
+            }
             @if (explanationReady)
             {
                 <button id="dw-explanation-open" type="button" class="dw-explanation-open" @onclick="OpenExplanation">@L["About the word"]</button>
@@ -130,6 +134,19 @@
 
     </div>
 
+    <dialog class="dw-dialog dw-preview-dialog" aria-labelledby="dw-preview-title" @ref="previewDialog" data-dismiss-backdrop data-return-focus
+            @onclose="() => previewOpen = false">
+        <div class="dw-dialog-content" @onkeydown="PreviewKey">
+            <header class="dw-dialog-header">
+                <h2 id="dw-preview-title">@L["Tomorrow’s puzzle"]</h2>
+                <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close tomorrow’s puzzle"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (previewOpen)
+            {
+                <WordlePreview @ref="preview" Date="@PreviewDate" />
+            }
+        </div>
+    </dialog>
     <dialog class="dw-dialog dw-explanation-dialog" aria-labelledby="dw-explanation-title" @ref="explanationDialog" data-dismiss-backdrop data-return-focus>
         <div class="dw-dialog-content">
             <header class="dw-dialog-header">
@@ -502,6 +519,13 @@
     private int revealRow = -1;
     private bool Finished => puzzle?.Status is "won" or "lost";
     private bool CanFetchExplanation() => liveVisible && Session.UiActive;
+    private ElementReference previewDialog;
+    private WordlePreview? preview;
+    private bool previewOpen, showPreview;
+    private string PreviewDate => DateOnly.TryParseExact(puzzle?.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var today)
+        ? today.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
+    private void OpenPreview() { previewOpen = true; showPreview = true; }
+    private Task PreviewKey(KeyboardEventArgs e) => preview?.HandleKey(e) ?? Task.CompletedTask;
     private ElementReference explanationDialog;
     private bool explanationReady;
 
@@ -561,6 +585,13 @@
         {
             familyFocus = null;
             await module!.InvokeVoidAsync("restoreFamilyFocus", surface, target);
+        }
+        if (showPreview)
+        {
+            showPreview = false;
+            await module!.InvokeVoidAsync("keepBackspace", previewDialog);
+            await module!.InvokeVoidAsync("open", previewDialog, "dw-preview-open");
+            if (preview is not null) await preview.FocusAsync();
         }
         if (showMemberBoard)
         {

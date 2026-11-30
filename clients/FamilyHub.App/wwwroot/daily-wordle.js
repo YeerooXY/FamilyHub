@@ -71,6 +71,15 @@ export function updateReset(surface, nextReset) {
         handle.timer = setTimeout(handle.refresh, reset - Date.now() + 250);
 }
 
+// Some browsers treat Backspace as Back. A dialog that takes typing keeps the key for deleting a letter.
+export function keepBackspace(dialog) {
+    if (!dialog || dialog.dataset.keepBackspace) return;
+    dialog.dataset.keepBackspace = 'true';
+    dialog.addEventListener('keydown', event => {
+        if (event.key === 'Backspace' && !event.target.closest?.('input, textarea, [contenteditable]')) event.preventDefault();
+    });
+}
+
 export function open(dialog, openerId) {
     if (!dialog || dialog.open) return;
     const opener = document.getElementById(openerId) ?? document.activeElement;
