@@ -45,6 +45,7 @@ runWithFixture(async () => {
                 assert.equal(await end.count(), 0);
                 await page.getByRole('button', {name:'Switch apps'}).click();
                 await page.locator('#app-switcher').getByRole('button', {name:'Movies & TV',exact:true}).click();
+                await page.locator('#app-switcher').waitFor({state:'hidden'});
                 await page.locator('.workspace[data-app-view="Movies & TV"] .movie-library').waitFor({state:'attached'});
                 assert.equal(await page.locator('.sidebar').isVisible(), false);
                 assert.equal(await page.getByRole('button',{name:'Switch apps'}).isVisible(), true);

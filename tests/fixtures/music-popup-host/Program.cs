@@ -73,6 +73,7 @@ app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
     FixtureApi.Online = FixtureApi.DefaultOnline;
     Interlocked.Exchange(ref FixtureApi.OnlineRequests, 0);
     Interlocked.Exchange(ref FixtureApi.WordleRecapClaimed, 0);
+    Interlocked.Exchange(ref FixtureApi.WordleExplanationCalls, 0);
     Interlocked.Exchange(ref FixtureApi.UpdateChecks, 0);
     Interlocked.Exchange(ref FixtureApi.PublicUpdateRequests, 0);
     FixtureLauncher.LastAddress = null;
@@ -96,6 +97,7 @@ app.MapPost("/fixture/wordle-member/{count:int}/{submitted:bool}", (int count, b
     FixtureApi.WordleMember = (count, submitted);
 });
 app.MapGet("/fixture/wordle-activity", () => Results.Text(FixtureApi.WordleActivity, "application/json"));
+app.MapGet("/fixture/wordle-explanation-calls", () => Volatile.Read(ref FixtureApi.WordleExplanationCalls));
 app.MapGet("/fixture/feedback-submission", () => Results.Text(FixtureApi.FeedbackSubmission, "application/json"));
 app.MapGet("/fixture/playback-diagnostics", () => FixtureApi.PlaybackDiagnostics.ToArray());
 app.MapGet("/fixture/feedback-draft", () => Results.Json(Directory.Exists(feedbackDrafts) && Directory.EnumerateFiles(feedbackDrafts, "*.json").Any()));
@@ -286,6 +288,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     internal static (int Count, bool Submitted) WordleMember { get; set; } = (-1, false);
     internal static string WordleActivity { get; private set; } = "{}";
     internal static int WordleRecapClaimed;
+    internal static int WordleExplanationCalls;
     private readonly List<(string Word, string[] Marks)> wordleGuesses = [];
     private string wordleDate = "";
     public static volatile bool ListenRequest;
@@ -637,10 +640,30 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             WordleActivity = await request.Content!.ReadAsStringAsync(token);
             return new(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
         }
-        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap")
+        if (path == "/api/wordle/fixtures/lunda.png" && Environment.GetEnvironmentVariable("LUNDA_IMAGE") is { Length: > 0 } lundaImage && File.Exists(lundaImage))
+        {
+            var photo = new ByteArrayContent(await File.ReadAllBytesAsync(lundaImage));
+            photo.Headers.ContentType = new("image/png");
+            return new(HttpStatusCode.OK) { Content = photo };
+        }
+        if (path == "/api/wordle/fixtures/crate.png")
+        {
+            var art = new ByteArrayContent(Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAElBMVEUAAABNKhuLTyvWllj0vnq0ajS+VNvKAAAAAXRSTlMAQObYZgAAAJtJREFUeAEBkABv/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABMzMxAAAAAAATRERDEAAAAAE0REREMQAAABMRERERExAAASQ0RERDQhAAASNVRERVMhAAASMlVEVSMhAAASNCVVUkMhAAASNEJVJEMhAAASNEVVVEMhAAASIiIiIiIhAAABEREREREQAAAAAAAAAAAAAEXlDYu6aQFvAAAAAElFTkSuQmCC"));
+            art.Headers.ContentType = new("image/png");
+            return new(HttpStatusCode.OK) { Content = art };
+        }
+        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation")
         {
             var nextDay = DateTimeOffset.UtcNow >= WordleReset;
             var day = nextDay ? "2026-11-22" : "2026-11-21";
+            var yesterday = nextDay ? "2026-11-21" : "2026-11-20";
+            var solution = Startup switch
+            {
+                "wordle-explanation-abstract" => "worth",
+                "wordle-explanation-special" or "wordle-lunda-preview" => "lunda",
+                _ => "crate"
+            };
             if (day != wordleDate) { wordleGuesses.Clear(); wordleDate = day; }
             if (Startup == "wordle-recap" && wordleGuesses.Count == 0)
                 wordleGuesses.Add(("crate", ["correct", "correct", "correct", "correct", "correct"]));
@@ -650,15 +673,50 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             {
                 Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json")
             };
+            if (path == "/api/wordle/explanation")
+            {
+                var calls = Interlocked.Increment(ref WordleExplanationCalls);
+                var date = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query)["date"].ToString();
+                var isRecap = Startup == "wordle-recap" && date == yesterday;
+                var lostToday = Startup == "wordle-unlucky" && wordleGuesses.Count == 6;
+                // Only the explanation scenarios let today's explanation through, so other suites never meet its popup.
+                var explanationScenario = Startup.StartsWith("wordle-explanation") || Startup is "wordle-lunda-preview" or "wordle-unlucky";
+                if (!isRecap && (Startup == "wordle-explanation-forbidden" || !explanationScenario || date != day ||
+                    (wordleGuesses.LastOrDefault().Word != solution && !lostToday)))
+                    return Json(new { error = "The puzzle is still in progress." }, HttpStatusCode.Forbidden);
+
+                var word = isRecap ? "grape" : solution;
+                var pending = Startup == "wordle-explanation-pending" && calls == 1;
+                var (phonetic, definitionEn, definitionHu) = word switch
+                {
+                    "grape" => ("/ɡreɪp/", "A small fruit that grows in bunches.", "Fürtökben termő, apró gyümölcs."),
+                    "worth" => ("/wɜːθ/", "The value or importance of something.", "Valaminek az értéke vagy jelentősége."),
+                    "lunda" => ((string?)null, "An owl in a family story.", (string?)null),
+                    _ => ("/kreɪt/", "A sturdy box for transporting goods.", "Erős láda áruk szállítására.")
+                };
+                var meanings = new[] { new { part_of_speech = "noun", definition_en = definitionEn, definition_hu = definitionHu } };
+                if (pending) meanings = [];
+                else if (Startup == "wordle-lunda-preview")
+                    meanings = [new { part_of_speech = "", definition_en = "Má’s favourite animal, who we all wish a Happy BirdDay to!",
+                        definition_hu = (string?)null }];
+                else if (word == "crate")
+                    meanings = [.. meanings, new { part_of_speech = "verb",
+                        definition_en = "To pack goods into boxes so they can be stored, shipped or handled safely.", definition_hu = (string?)null }];
+                return Json(new { date, word, phonetic, meanings, special = word == "lunda", pending,
+                    picture = pending ? null : word == "crate" ? (object)new { url = "/api/wordle/fixtures/crate.png", credit = "Fixture illustration" }
+                        : Startup == "wordle-lunda-preview" ? new { url = "/api/wordle/fixtures/lunda.png", credit = "Image: FamilyHub" } : null });
+            }
             if (path == "/api/wordle/recap")
             {
                 return Json(new { show = Startup == "wordle-recap" && Interlocked.Exchange(ref WordleRecapClaimed, 1) == 0 });
             }
             if (path == "/api/wordle/stats")
             {
-                var finished = wordleGuesses.LastOrDefault().Word == "crate" ||
+                var finished = wordleGuesses.LastOrDefault().Word == solution ||
                     Startup == "wordle-unlucky" && wordleGuesses.Count == 6;
                 var reveal = finished && opponentFinished;
+                // Like the server, a finished player gets the other finished players' rows before everyone is done.
+                var showJune = reveal || finished && Startup == "wordle-partial";
                 var alex = new { profile_id = "fixture", name = "Alex", played = 1, won = 1, favorite_guesses = Array.Empty<object>() };
                 var june = new { profile_id = "june", name = "June", played = 3, won = 2,
                     favorite_guesses = new object[] { new { word = "grape", count = 3 } } };
@@ -685,7 +743,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                         family = reveal ? new { current_streak = 4, best_streak = 6, rounds = 2 } : null,
                         recap = reveal && Startup == "wordle-recap" ? new
                         {
-                            date = nextDay ? "2026-11-21" : "2026-11-20", answer = "grape", missed = new[] { "Sam" },
+                            date = yesterday, answer = "grape", missed = new[] { "Sam" },
                             results = new object[]
                             {
                                 new { profile_id = "june", name = "June", status = "won", guesses = 3, active_ms = 41000, hard = true, rank = 1, winner = true },
@@ -703,24 +761,25 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 var word = payload.GetProperty("word").GetString()!;
                 if (payload.GetProperty("date").GetString() != day || payload.GetProperty("guess_count").GetInt32() != wordleGuesses.Count)
                     return Json(new { error = "The puzzle changed." }, HttpStatusCode.Conflict);
-                // Like the server, a finished player gets the other finished players' rows before everyone is done.
-                var showJune = reveal || finished && Startup == "wordle-partial";
                 if (word == "zzzzz") return Json(new { error = "Not in the word list." }, HttpStatusCode.BadRequest);
                 if (word == "plate")
                 {
                     wordleGuesses.Add(("brave", ["absent", "correct", "correct", "absent", "correct"]));
                     return Json(new { error = "The puzzle changed." }, HttpStatusCode.Conflict);
                 }
-                wordleGuesses.Add((word, word == "crate" ? ["correct", "correct", "correct", "correct", "correct"]
+                wordleGuesses.Add((word, word == solution ? ["correct", "correct", "correct", "correct", "correct"]
                     : ["absent", "absent", "correct", "correct", "correct"]));
             }
-            var won = wordleGuesses.LastOrDefault().Word == "crate";
+            var won = wordleGuesses.LastOrDefault().Word == solution;
             var lost = Startup == "wordle-unlucky" && wordleGuesses.Count == 6 && !won;
             var finishedBoard = won || lost;
             var fastFamilyWin = Startup == "wordle-lucky";
             var familyRevealed = finishedBoard && opponentFinished;
             string[] juneMarks = ["absent", "correct", "present", "absent", "absent"];
             string[] winningMarks = ["correct", "correct", "correct", "correct", "correct"];
+            // "wordle-partial": June has finished but a third profile has not, so the family is not fully revealed.
+            var partial = Startup == "wordle-partial";
+            var juneDone = member.Submitted || partial;
             var juneGuesses = new[] { new { word = "grape", marks = juneMarks } };
             if (fastFamilyWin || Startup == "wordle-recap") juneGuesses = [new { word = "crate", marks = winningMarks }];
             else if (juneDone) juneGuesses = [.. juneGuesses, new { word = "crate", marks = winningMarks }];
@@ -737,7 +796,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 date = day,
                 status = won ? "won" : lost ? "lost" : "playing",
                 guesses = wordleGuesses.Select(guess => new { word = guess.Word, marks = guess.Marks }),
-                answer = finishedBoard ? "crate" : null,
+                answer = finishedBoard ? solution : null,
                 active_ms = finishedBoard ? 23000 : (int?)null,
                 review = finishedBoard ? new { remaining = wordleGuesses.Select((_, i) => won && i == wordleGuesses.Count - 1 ? 0 : 6 - i),
                     outcome = lost ? "unlucky" : fastFamilyWin ? "lucky" : null,
@@ -765,9 +824,6 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
             var fields = payload.RootElement;
             var isReport = path == "/api/catalogue/reports/replace";
-            // "wordle-partial": June has finished but a third profile has not, so the family is not fully revealed.
-            var partial = Startup == "wordle-partial";
-            var juneDone = member.Submitted || partial;
             var isSuggested = path == "/api/catalogue/source-quality/00000000002/replace";
             var approved = isSuggested
                 ? fields.GetProperty("candidate_id").GetString() == "Station0001"
@@ -788,6 +844,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
         }
         var body = path switch
         {
+            "/api/files/list" => """{"entries":[]}""",
             "/api/library" => JsonSerializer.Serialize(new { results = Startup == "home-151" && PlaylistStep > 0 ? library.Append(AlbumFinale) : library }),
             "/api/playback/diagnostics" => """
                 {"actions":[

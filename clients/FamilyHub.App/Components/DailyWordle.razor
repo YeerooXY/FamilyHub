@@ -35,7 +35,7 @@
             <button class="dw-icon" type="button" aria-label="@L["How to play"].Value" title="@L["How to play"].Value" @onclick="OpenHelp">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .6-1.6 1.3-1.6 2.6m0 2.5h.01"/></svg>
             </button>
-            <h1 id="daily-wordle-title">@L["Wordle"]</h1>
+            <h1 id="daily-wordle-title" tabindex="-1">@L["Wordle"]</h1>
             <div class="dw-actions">
                 <button class="dw-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" @ref="statsButton" @onclick="ShowStats">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20v-6h3v6m3 0V9h3v11m3 0V4h3v16"/></svg>
@@ -69,6 +69,10 @@
         </div>
         <div class="dw-play-area">
         <div class="dw-release-note" role="status">
+            @if (explanationReady)
+            {
+                <button id="dw-explanation-open" type="button" class="dw-explanation-open" @onclick="OpenExplanation">@L["About the word"]</button>
+            }
             @if (puzzle is not null && !familyRevealed)
             {
                 @L[Finished ? "More results appear when everyone has finished." : "Results appear when everyone has finished."]
@@ -126,6 +130,19 @@
 
     </div>
 
+    <dialog class="dw-dialog dw-explanation-dialog" aria-labelledby="dw-explanation-title" @ref="explanationDialog" data-dismiss-backdrop data-return-focus>
+        <div class="dw-dialog-content">
+            <header class="dw-dialog-header">
+                <h2 id="dw-explanation-title">@L["About the word"]</h2>
+                <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close about the word"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (puzzle is { } completed && Finished && (completed.LocalSolution is null || confirmed >= completed.Guesses.Length))
+            {
+                <WordleExplanation @key="(completed.Date, Session.Api)" Date="@completed.Date" IsVisible="CanFetchExplanation"
+                                   Popup="true" Ready="ExplanationReady" />
+            }
+        </div>
+    </dialog>
     <section class="dw-stats-page" aria-labelledby="dw-stats-title" @ref="statsPage">
         <div class="dw-stats-inner">
             <header class="dw-stats-head">
@@ -311,7 +328,7 @@
             </div>
         </div>
     </dialog>
-    <dialog class="dw-dialog dw-recap-dialog" aria-labelledby="dw-recap-title" @ref="recapDialog" data-dismiss-backdrop>
+    <dialog class="dw-dialog dw-recap-dialog" aria-labelledby="dw-recap-title" @ref="recapDialog" data-dismiss-backdrop @onclose="() => recapOpen = false">
         <div class="dw-dialog-content">
             <header class="dw-dialog-header">
                 <h2 id="dw-recap-title">@L["Yesterday’s results"]</h2>
@@ -342,6 +359,10 @@
                 </ol>
                 @if (yesterday.Missed.Length > 0) { <p class="dw-note">@L["Did not play: {0}", string.Join(", ", yesterday.Missed)]</p> }
                 <p class="dw-note">@L["Fewest guesses wins. A tie goes to the game that followed Hard Mode rules, then to the faster time."]</p>
+                @if (recapOpen)
+                {
+                    <WordleExplanation @key="(yesterday.Date, Session.Api)" Date="@yesterday.Date" IsVisible="CanFetchExplanation" InRecap="true" />
+                }
             }
         </div>
     </dialog>
@@ -407,7 +428,7 @@
         [property: JsonPropertyName("family_totals")] FamilyTotals? FamilyTotals, Insights? Insights = null);
     private ElementReference recapDialog, statsPage, statsHeading;
     private Recap? recap;
-    private bool openingRecap;
+    private bool openingRecap, recapOpen;
     private string RecapKey => $"wordle.recap:{Session.Server}:{Session.User}";
     private int RoundsWonOf(FamilyStats member) => member.Id is { } id && stats?.Insights?.Members?.GetValueOrDefault(id) is { } facts ? facts.RoundsWon : 0;
     private int RoundsPlayedOf(FamilyStats member) => member.Id is { } id && stats?.Insights?.Members?.GetValueOrDefault(id) is { } facts ? facts.RoundsPlayed : 0;
@@ -480,6 +501,33 @@
             : null);
     private int revealRow = -1;
     private bool Finished => puzzle?.Status is "won" or "lost";
+    private bool CanFetchExplanation() => liveVisible && Session.UiActive;
+    private ElementReference explanationDialog;
+    private bool explanationReady;
+
+    // The popup opens once for each profile and day, right after the puzzle ends; the button below the board reopens it.
+    private async Task ExplanationReady(bool ready)
+    {
+        if (disposed || !ready || puzzle?.Date is not { } day) return;
+        explanationReady = true;
+        StateHasChanged();
+        if (module is null || !CanFetchExplanation()) return;
+        var seenKey = $"dw-explained-{Session.User}-{day}";
+        try
+        {
+            if (await JS.InvokeAsync<string?>("localStorage.getItem", seenKey) is not null) return;
+            await JS.InvokeVoidAsync("localStorage.setItem", seenKey, "1");
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or InvalidOperationException) { }
+        await OpenExplanation();
+    }
+
+    private async Task OpenExplanation()
+    {
+        if (disposed || module is null) return;
+        try { await module.InvokeVoidAsync("open", explanationDialog, "dw-explanation-open"); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or InvalidOperationException) { }
+    }
     private string KeysDisabled => puzzle?.Status != "playing" || submitting ? "true" : "false";
     private int KeyTabIndex => puzzle?.Status == "playing" ? 0 : -1;
     private string DayLabel => puzzle is { } loaded ? FormatDay(loaded.Date) : L["Daily puzzle"].Value;
@@ -522,7 +570,12 @@
         if (showRecap)
         {
             showRecap = false;
-            await module!.InvokeVoidAsync("openRecap", surface, recapDialog);
+            var opening = recap;
+            if (await module!.InvokeAsync<bool>("openRecap", surface, recapDialog) && !disposed && recap == opening)
+            {
+                recapOpen = true;
+                StateHasChanged();
+            }
         }
         if (module is not null && scheduledReset != puzzle?.NextReset)
         {
@@ -588,7 +641,7 @@
         if (puzzle?.Date != value.Date)
         {
             stats = null; statsError = false; resultRevealUntil = 0;
-            recap = null; showRecap = false; familyRevealed = false;
+            recap = null; showRecap = false; recapOpen = false; familyRevealed = false; explanationReady = false;
             familyBoards = []; lastFamilySnapshot = null;
         }
         if (value.Family is { } boards) ApplyFamily(boards, value.FamilyRevealed);
@@ -749,7 +802,7 @@
     private void ApplyFamily(FamilyBoard[] boards, bool revealed)
     {
         familyRevealed = revealed;
-        if (!revealed) { recap = null; showRecap = false; }
+        if (!revealed) { recap = null; showRecap = false; recapOpen = false; }
         lastFamilySnapshot = null;
         familyBoards = boards.Where(b =>
             b is not null && !string.IsNullOrWhiteSpace(b.Id) && (revealed || b.Id == Session.User || b.Finished) &&

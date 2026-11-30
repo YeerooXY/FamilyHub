@@ -124,7 +124,11 @@ async function dailyPlay(name, engine, options) {
         await waiting.waitFor();
         assert.equal(await june.count(), 0);
         await page.request.post(origin + '/fixture/wordle-member/-1/true');
-        await panel.getByRole('button', {name: /^June, 2 of 6 guesses/}).press('Enter');
+        // The family snapshot re-renders the cards once June finishes; retry if the key press landed on the old card.
+        for (let attempt = 0; attempt < 3 && !await member.isVisible(); attempt++) {
+            await panel.getByRole('button', {name: /^June, 2 of 6 guesses/}).press('Enter');
+            await member.waitFor({timeout: 2000}).catch(() => {});
+        }
         await waiting.waitFor({state: 'hidden'});
         assert.equal(await june.locator('.dw-mini i').count(), 30);
         await member.locator('.dw-inspect li[aria-label*="G, absent"]').waitFor();
@@ -182,6 +186,7 @@ async function privacySettings() {
         await page.getByRole('button', {name: 'Close settings'}).click();
         await page.locator('#open-hub').click();
         await page.locator('#app-switcher').getByRole('button', {name: 'Daily Wordle', exact: true}).click();
+        await page.locator('#app-switcher').waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         assert.equal(await page.getByRole('button', {name: /^June,/}).count(), 0);
         console.log('Wordle settings explain the shared reveal rule');
@@ -202,13 +207,21 @@ async function recapOnce() {
         await recap.getByText('Hard Mode rules', {exact: true}).waitFor();
         assert.match(await recap.getByRole('listitem').first().getAttribute('aria-label'), /^1\. June, solved in 3 guesses, 0:41 active time, Hard Mode rules, won the round/);
         await recap.getByText('Did not play: Sam').waitFor();
+        const explanation = recap.getByRole('region', {name: 'About the word'});
+        await explanation.getByText('grape', {exact: true}).waitFor();
+        await explanation.getByText('Fürtökben termő, apró gyümölcs.').waitFor();
+        assert(await recap.getByRole('button', {name: 'Close yesterday’s results'}).evaluate(node => node === document.activeElement));
         await page.keyboard.press('Escape');
         await recap.waitFor({state: 'hidden'});
         assert(await page.evaluate(() => document.activeElement !== document.body), 'closing the recap keeps focus on the page');
         // The same day shows it once: leaving and coming back does not open it again.
         await page.locator('#open-hub').click();
         await page.locator('#switcher-hub').click();
-        await page.locator('.hub-card.hub-word').click();
+        await page.locator('#app-switcher').waitFor({state: 'hidden'});
+        await page.getByRole('heading', {name: 'FamilyHub', exact: true}).waitFor();
+        await page.locator('#open-hub').click();
+        await page.locator('#app-switcher').getByRole('button', {name: 'Daily Wordle', exact: true}).click();
+        await page.locator('#app-switcher').waitFor({state: 'hidden'});
         await page.getByRole('heading', {name: 'Wordle', exact: true}).waitFor();
         await page.getByRole('button', {name: 'Statistics', exact: true}).press('Enter');
         await page.getByText('2 of 2 finished').waitFor();
@@ -324,6 +337,9 @@ async function privateFamilyProgress() {
         await june.waitFor();
         assert.equal(await june.locator('.dw-mini .correct').count(), 6);
         assert.equal(await panel.locator('.dw-family-card').first().getAttribute('id'), 'dw-board-june');
+        // The win opens the player's own results; close them before moving focus to June's card.
+        await panel.getByRole('dialog', {name: 'Alex'}).getByRole('button', {name: 'Close family board'}).press('Space');
+        await panel.getByRole('dialog', {name: 'Alex'}).waitFor({state: 'hidden'});
         await june.focus();
         await member(-1);
         await june.waitFor({state: 'detached'});
@@ -353,6 +369,14 @@ async function resultsPopup(scenario, reducedMotion) {
         }
         const result = panel.getByRole('dialog', {name: 'Alex'});
         if (reducedMotion !== 'reduce') assert.equal(await result.isVisible(), false);
+        if (!lucky) {
+            // A lost puzzle also opens the word's explanation on top of the results.
+            const about = panel.getByRole('dialog', {name: 'About the word'});
+            await about.waitFor();
+            await about.getByText('crate', {exact: true}).waitFor();
+            await page.keyboard.press('Escape');
+            await about.waitFor({state: 'hidden'});
+        }
         await result.getByRole('heading', {name: lucky ? 'Lucky guess' : 'Unlucky finish'}).waitFor();
         await result.getByText('0:23 active time').waitFor();
         await result.getByText(lucky ? '(0 left)' : '(1 left)', {exact: true}).waitFor();
@@ -421,6 +445,92 @@ async function ordinaryWinReview(name, engine, options) {
     } finally { await browser.close(); }
 }
 
+async function wordleExplanation(engine, profile, scenario, word, {effectsOff = false} = {}) {
+    const browser = await engine.launch();
+    try {
+        const page = await fixturePage(browser, {...profile, reducedMotion: effectsOff ? 'no-preference' : 'reduce'});
+        await page.request.post(origin + '/fixture/startup/wordle-explanation-' + scenario);
+        await page.request.post(origin + '/fixture/wordle-reset/86400');
+        await page.request.post(origin + '/fixture/wordle-member/-1/false');
+        const calls = () => page.request.get(origin + '/fixture/wordle-explanation-calls').then(response => response.json());
+        const panel = await openWordle(page);
+        const popup = panel.getByRole('dialog', {name: 'About the word'});
+        const card = popup.getByRole('region', {name: 'About the word'});
+        if (effectsOff) await page.evaluate(() => { document.body.dataset.effects = 'off'; });
+        assert.equal(await card.count(), 0);
+        assert.equal(await calls(), 0);
+        await panel.focus();
+        await page.keyboard.type(word);
+        await page.keyboard.press('Enter');
+        if (scenario === 'forbidden') {
+            await panel.getByRole('dialog', {name: 'Alex'}).waitFor();
+            assert.equal(await calls(), 1);
+            assert.equal(await panel.locator('.dw-explanation').count(), 0);
+            return;
+        }
+        if (scenario === 'pending') {
+            await page.waitForFunction(() => document.querySelector('.dw-explanation-dialog .dw-explanation')?.textContent.includes('Looking up the word...'));
+            assert.equal(await popup.isVisible(), false, 'the popup waits for the meaning');
+            assert.equal(await calls(), 1);
+            await page.locator('#open-hub').focus();
+        }
+
+        const definition = word === 'worth' ? 'The value or importance of something.'
+            : word === 'lunda' ? 'An owl in a family story.' : 'A sturdy box for transporting goods.';
+        await popup.waitFor();
+        await card.getByText(word, {exact: true}).waitFor();
+        await card.getByText('noun', {exact: true}).waitFor();
+        await card.getByText(definition, {exact: true}).waitFor();
+        assert.equal(await panel.locator('[role="status"][aria-live="polite"]').textContent().then(text => text.trim()), 'About the word is ready');
+        if (scenario === 'pending') {
+            assert.equal(await calls(), 2);
+            assert(await popup.evaluate(node => node.contains(document.activeElement)), 'the popup takes the focus');
+        }
+        if (word === 'crate') {
+            await card.getByText('/kreɪt/', {exact: true}).waitFor();
+            await card.getByText('Erős láda áruk szállítására.').waitFor();
+            await card.getByText('To pack goods into boxes so they can be stored, shipped or handled safely.').waitFor();
+            assert.equal(await card.getByRole('listitem').count(), 2);
+            await card.getByText('Fixture illustration').waitFor();
+            const picture = card.getByRole('img', {name: 'Illustration of crate'});
+            assert.match(await picture.getAttribute('src'), /^data:image\/png;base64,/);
+            await page.waitForFunction(() => document.querySelector('.dw-explanation img')?.naturalWidth > 0);
+            const art = await picture.boundingBox();
+            const copy = await card.locator('.dw-explanation-copy').boundingBox();
+            assert(art.y + art.height <= copy.y, 'the picture sits above the word');
+            assert(art.width >= 240, 'the picture is shown large, not ' + art.width + ' px wide');
+        } else {
+            assert.equal(await card.locator('figure').count(), 0);
+            if (word === 'worth') await card.getByText('Valaminek az értéke vagy jelentősége.').waitFor();
+            else assert.doesNotMatch(await card.innerText(), /special/i);
+        }
+        assert(await card.evaluate(node => getComputedStyle(node).animationName === 'none' && node.getAnimations().length === 0));
+        assert(await card.evaluate(node => [node, node.closest('.daily-wordle'), node.closest('main'), document.documentElement]
+            .every(element => element.scrollWidth <= element.clientWidth)));
+        assert(await card.evaluate(node => [node, node.closest('.daily-wordle')]
+            .every(element => element.scrollHeight <= element.clientHeight)));
+        assert(await popup.evaluate(node => node.contains(document.activeElement)), 'the popup holds the focus');
+        await page.keyboard.press('Escape');
+        await popup.waitFor({state: 'hidden'});
+        await page.waitForFunction(() => document.activeElement?.id === 'dw-explanation-open');
+        await page.keyboard.press('Enter');
+        await popup.waitFor();
+        assert(await page.evaluate(() => document.activeElement !== document.body));
+    } finally { await browser.close(); }
+}
+
+async function wordleExplanations() {
+    const desktop = {viewport: {width: 1280, height: 900}};
+    for (const [scenario, word] of [['picture', 'crate'], ['abstract', 'worth'], ['pending', 'crate'],
+        ['forbidden', 'crate'], ['special', 'lunda']]) {
+        await wordleExplanation(chromium, desktop, scenario, word, {effectsOff: scenario === 'abstract'});
+    }
+    await wordleExplanation(chromium, devices['Pixel 7'], 'picture', 'crate');
+    await wordleExplanation(webkit, devices['iPhone 14'], 'picture', 'crate');
+    await wordleExplanation(webkit, {...devices['Desktop Safari'], viewport: {width: 850, height: 900}}, 'picture', 'crate');
+    console.log('Wordle explanations passed on desktop, tablet and phone profiles');
+}
+
 async function boardFit() {
     if (capture) require('node:fs').mkdirSync(capture, {recursive: true});
     const profiles = [
@@ -468,6 +578,7 @@ async function boardFit() {
 
 runWithFixture(async () => {
     if (process.env.WORDLE_ONLY === 'fit') { await boardFit(); return; }
+    if (process.env.WORDLE_ONLY === 'explanation') { await wordleExplanations(); await recapOnce(); return; }
     for (const [name, engine, profile] of [
         ['windows-chromium', chromium, {viewport: {width: 1280, height: 900}}],
         ['mac-webkit', webkit, {...devices['Desktop Safari'], viewport: {width: 850, height: 900}}],
@@ -478,6 +589,7 @@ runWithFixture(async () => {
         await ordinaryWinReview(name, engine, profile);
     }
     if (process.env.WORDLE_ONLY === 'grades') return;
+    await wordleExplanations();
     await boardFit();
     await recapOnce();
     await rollover();
