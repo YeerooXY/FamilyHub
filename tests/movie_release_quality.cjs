@@ -28,5 +28,10 @@ const {pathToFileURL} = require('node:url');
     for (const title of genuine) assert.equal(releaseQuality(title, title.includes('1080p') ? 1080 : 2160, 20e9, 107).upscaled, false, title);
     assert.equal(releaseQuality('The Terminator 1984 2160p UHD Blu ray REMUX DV HDR HEVC', 2160, 60e9, 107).tier, '4k-remux');
     assert.equal(releaseQuality('Old Film 720p AI Upscaled', 720, 2e9, 100).upscaled, false, 'only 1080p and larger can be flagged');
-    console.log('release quality: upscales are flagged and demoted');
+    const {nominalHeight} = await import(pathToFileURL(path.resolve(__dirname, '../clients/FamilyHub.App/wwwroot/movie-releases.js')).href);
+    for (const [width, height, expected] of [[1920, 1040, 1080], [1920, 800, 1080], [1920, 1080, 1080], [3840, 1600, 2160], [3832, 2160, 2160],
+                                              [1280, 536, 720], [1280, 720, 720], [720, 576, 576], [7680, 4320, 4320], [0, 1040, 1040], [1920, 0, 0]]) {
+        assert.equal(nominalHeight(width, height), expected, `${width}x${height}`);
+    }
+    console.log('release quality: upscales are flagged and demoted; odd sizes read as their nominal picture');
 })().catch(error => { console.error(error); process.exitCode = 1; });

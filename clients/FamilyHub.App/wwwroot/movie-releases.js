@@ -204,6 +204,17 @@ function upscaleWarning() {
     return warning;
 }
 
+// A widescreen film is stored without its black bars, so a 1080p disc becomes 1920x1040 (or 1920x800).
+// The width names the picture: show 1080p, not 1040p.
+export function nominalHeight(width, height) {
+    if (!(height > 0)) return 0;
+    if (!(width > 0)) return height;
+    for (const [minimumWidth, nominal] of [[7600, 4320], [3700, 2160], [2500, 1440], [1800, 1080], [1200, 720]]) {
+        if (width >= minimumWidth) return nominal;
+    }
+    return height;
+}
+
 export function videoQualityTier(height, premium = false) {
     return premium && height >= 2160 && height < 4320 ? "4k-remux" : pictureTier(height);
 }

@@ -80,6 +80,8 @@ export function keepBackspace(dialog) {
     });
 }
 
+export const dialogOpen = () => document.querySelector('dialog[open]') !== null;
+
 export function open(dialog, openerId) {
     if (!dialog || dialog.open) return;
     const opener = document.getElementById(openerId) ?? document.activeElement;
