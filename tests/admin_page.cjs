@@ -36,6 +36,19 @@ const snapshot = {
     ]
 };
 
+const upgradeRows = () => [
+    {id: "local-a", artist: "ZZ Top", title: "Blue Jean Blues", album: "Fandango!", old: "mp3 65 kbps, 22 kHz", new: "flac 16-bit, 44 kHz",
+        duration_gap: -0.1, same_album: true, eligible: true, rip_verified: true, status: "proposed"},
+    {id: "local-b", artist: "Queen", title: "Tear It Up", album: "The Works", old: "mp3 128 kbps", new: "flac 16-bit, 44 kHz",
+        duration_gap: -5.7, same_album: true, eligible: true, rip_verified: false, status: "proposed"},
+    {id: "local-c", artist: "Queen", title: "I Want To Break Free", album: "The Works", old: "mp3 128 kbps", new: "flac 16-bit, 44 kHz",
+        duration_gap: 56, same_album: true, eligible: false, rip_verified: false, status: "proposed"},
+    {id: "local-d", artist: "Beastie Boys", title: "Pass The Mic", album: "Check Your Head", old: "mp3 128 kbps", new: "flac 16-bit, 44 kHz",
+        duration_gap: 0.6, same_album: true, eligible: true, rip_verified: false, status: "done"},
+    {id: "local-e", artist: "Beastie Boys", title: "Gratitude", album: "Check Your Head", old: "mp3 160 kbps", new: "flac 16-bit, 44 kHz",
+        duration_gap: 0.3, same_album: false, eligible: false, rip_verified: false, status: "skipped"}
+];
+
 async function verify(browser, profile, options) {
     const page = await browser.newPage(options);
     const window_controls = [];
@@ -44,6 +57,7 @@ async function verify(browser, profile, options) {
         const errors = [];
         page.on("pageerror", error => errors.push(error.message));
         let signedIn, unavailable = false, sample = snapshot;
+        const upgrades = upgradeRows(), upgradeCalls = [];
         await page.route(app + "/**", async route => {
             const resource = new URL(route.request().url()).pathname;
             if (resource === "/api/connect") return route.fulfill({json: {csrf_token: "fixture", profiles: [
@@ -59,6 +73,18 @@ async function verify(browser, profile, options) {
             if (resource === "/api/server/seeding/" + "c".repeat(40) + "/pause") {
                 window_controls.push(route.request().headers()["x-csrftoken"] ? "pause" : "no-csrf");
                 return route.fulfill({json: {paused: true}});
+            }
+            if (resource === "/api/server/upgrades") {
+                if (signedIn !== "admin") return route.fulfill({status: 403, json: {}});
+                return route.fulfill({json: {proposals: upgrades, scanned_at: 1, scanning: false, working: false}});
+            }
+            if (resource.startsWith("/api/server/upgrades/")) {
+                const [, , , , id, action] = resource.split("/");
+                assert.equal(route.request().headers()["x-csrftoken"], "signed-in");
+                upgradeCalls.push(id + ":" + action);
+                const row = upgrades.find(item => item.id === id);
+                row.status = action === "skip" ? "skipped" : "working";
+                return route.fulfill({status: action === "skip" ? 200 : 202, json: {status: row.status}});
             }
             if (resource === "/api/server/seeding") {
                 if (!signedIn) return route.fulfill({status: 401, json: {}});
@@ -149,6 +175,23 @@ async function verify(browser, profile, options) {
         assert.equal(await past.getByRole("heading", {name: /Rare Private/}).count(), 0);
         await past.getByRole("button", {name: "All"}).click();
         assert.equal(await seeding.locator(".kind").allTextContents().then(list => list.length), 1);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        // Lossless upgrades: approve one, skip one, keep focus on a real control, and offer a bulk action.
+        const lossless = page.getByRole("region", {name: "Lossless upgrades"});
+        await lossless.getByText("2 ready to upgrade, 1 to check by hand, 1 upgraded", {exact: true}).waitFor();
+        assert.equal(await lossless.getByRole("heading", {level: 3}).count(), 4);
+        assert.equal(await lossless.getByRole("button", {name: /^Upgrade (Blue Jean Blues|Tear It Up)/}).count(), 2);
+        assert.equal(await lossless.getByRole("button", {name: /^Upgrade I Want To Break Free/}).count(), 0);
+        await lossless.getByText("A different edition. Check it by hand.", {exact: true}).waitFor();
+        const everything = lossless.getByRole("button", {name: "Upgrade all 2 clean matches"});
+        await everything.waitFor();
+        await lossless.getByRole("button", {name: "Upgrade Blue Jean Blues by ZZ Top"}).press("Enter");
+        await lossless.getByText("1 ready to upgrade, 1 to check by hand, 1 in progress, 1 upgraded", {exact: true}).waitFor();
+        assert.deepEqual(upgradeCalls, ["local-a:approve"]);
+        assert.equal(await page.evaluate(() => document.activeElement?.closest("li")?.dataset.id), "local-a");
+        await lossless.getByRole("button", {name: "Skip I Want To Break Free by Queen"}).click();
+        await lossless.getByText("1 ready to upgrade, 1 in progress, 1 upgraded", {exact: true}).waitFor();
+        assert.equal(await focused(page.getByRole("heading", {name: "Lossless upgrades"})), true);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         const downloads = page.getByRole("region", {name: "Downloads"});
         assert.equal(await downloads.getByRole("progressbar", {name: /winter collection download/}).getAttribute("aria-valuetext"), "40%");

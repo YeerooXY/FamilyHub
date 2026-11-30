@@ -69,3 +69,9 @@ li h3 { margin: 0; font-size: .95rem; overflow-wrap: anywhere; }
 #past-items li:nth-child(-n+2) { border-top: 0; }
 @media (max-width: 760px) { #past-items { grid-template-columns: minmax(0, 1fr); } #past-items li:nth-child(2) { border-top: 1px solid var(--line); } }
 @media (prefers-reduced-motion: reduce) { .filter button { transition: none; } }
+.board.upgrades { grid-column: 1 / -1; }
+#upgrade-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }
+#upgrade-items li { border-top: 1px solid var(--line); }
+#upgrade-items li:nth-child(-n+2) { border-top: 0; }
+#upgrade-items h3:focus-visible { outline: 2px solid #91baff; outline-offset: 2px; }
+@media (max-width: 760px) { #upgrade-items { grid-template-columns: minmax(0, 1fr); } #upgrade-items li:nth-child(2) { border-top: 1px solid var(--line); } }

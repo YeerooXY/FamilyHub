@@ -59,10 +59,10 @@ def recording_labels(source, record=None):
     return title, artist
 
 
-def close_duration(expected, actual):
+def close_duration(expected, actual, tolerance=MATCH_DURATION_SECONDS):
     return (all(type(value) in (int, float) and math.isfinite(value) and value > 0
                 for value in (expected, actual))
-            and abs(expected - actual) <= MATCH_DURATION_SECONDS)
+            and abs(expected - actual) <= tolerance)
 
 
 def _equivalent_title(title, artist):

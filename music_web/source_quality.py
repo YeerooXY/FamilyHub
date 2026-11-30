@@ -404,7 +404,7 @@ def write_json(path, value):
 
 
 def replace_saved(workspace, library, old_id, candidate, saved_source, playlists, review, stats, intake, length=None,
-                  automatic=None, expected_digest=None, verified_digest=None, explicit=None):
+                  automatic=None, expected_digest=None, verified_digest=None, explicit=None, tolerance=MATCH_DURATION_SECONDS):
     """Archive originals and retain metadata snapshots for manual undo and crash recovery."""
     workspace, library = Path(workspace), Path(library)
     old, new = saved_source(old_id), saved_source(candidate['id'])
@@ -417,8 +417,8 @@ def replace_saved(workspace, library, old_id, candidate, saved_source, playlists
     old_record, new_record = old['manifest']['import'], new['manifest']['import']
     # Compare the lengths people hear: uploads often carry extra silence that is trimmed away.
     measure = length or (lambda saved: saved['manifest']['audio']['duration'])
-    if explicit is None and not close_duration(measure(old), measure(new)):
-        raise SourceCheckError(f'After trimming silence, the recordings differ by more than {MATCH_DURATION_SECONDS} seconds.')
+    if explicit is None and not close_duration(measure(old), measure(new), tolerance):
+        raise SourceCheckError(f'After trimming silence, the recordings differ by more than {tolerance} seconds.')
     item = Path(old['item'])
     target = library.joinpath(*old_record['path'].split('/'))
     new_target = library.joinpath(*new_record['path'].split('/'))

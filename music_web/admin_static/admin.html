@@ -44,6 +44,15 @@
         <p id="seeds-empty" class="muted" hidden>No torrents ready to seed.</p>
         <ul id="seed-items" aria-labelledby="global-title"></ul>
       </section>
+      <section class="board upgrades" aria-labelledby="upgrades-title">
+        <div class="board-head">
+          <h2 id="upgrades-title" tabindex="-1">Lossless upgrades</h2>
+          <button type="button" id="upgrades-all" class="torrent-action" hidden>Upgrade all clean matches</button>
+        </div>
+        <p id="upgrades-summary" class="muted" role="status"></p>
+        <p id="upgrades-empty" class="muted" hidden>No upgrades waiting. A downloaded lossless file that matches a weak song appears here.</p>
+        <ul id="upgrade-items" aria-labelledby="upgrades-title"></ul>
+      </section>
       <section class="board past" aria-labelledby="past-title">
         <div class="board-head">
           <h2 id="past-title" tabindex="-1">Past seedings</h2>
