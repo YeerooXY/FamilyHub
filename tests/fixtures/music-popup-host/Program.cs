@@ -665,7 +665,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 return Json(new
                 {
                     personal = new { played = 1, won = 1, current_streak = 1, best_streak = 1, distribution = new[] { 0, 0, 1, 0, 0, 0 } },
-                    family = reveal ? new[] { alex, june } : new[] { alex },
+                    family = showJune ? new[] { alex, june } : new[] { alex },
                     family_totals = reveal ? new { played = 4, won = 3, distribution = new[] { 0, 1, 2, 0, 0, 0 },
                         today = new { completed = 2, won = 2, members = 2 } } : null,
                     history = new[] { new { date = day, status = "won", guesses = 3 } },
@@ -681,7 +681,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                                 average_ms_per_guess = 7000, average_ms_per_game = 21000, longest_game = new { ms = 40000, date = day },
                                 shortest_game = new { ms = 11000, date = day }, slowest_word = new { word = "grape", ms = 18600, date = day },
                                 rounds_won = 1, rounds_played = 2 },
-                        }.Where(entry => reveal || entry.Key == "fixture").ToDictionary(entry => entry.Key, entry => entry.Value),
+                        }.Where(entry => showJune || entry.Key == "fixture").ToDictionary(entry => entry.Key, entry => entry.Value),
                         family = reveal ? new { current_streak = 4, best_streak = 6, rounds = 2 } : null,
                         recap = reveal && Startup == "wordle-recap" ? new
                         {
@@ -703,6 +703,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 var word = payload.GetProperty("word").GetString()!;
                 if (payload.GetProperty("date").GetString() != day || payload.GetProperty("guess_count").GetInt32() != wordleGuesses.Count)
                     return Json(new { error = "The puzzle changed." }, HttpStatusCode.Conflict);
+                // Like the server, a finished player gets the other finished players' rows before everyone is done.
+                var showJune = reveal || finished && Startup == "wordle-partial";
                 if (word == "zzzzz") return Json(new { error = "Not in the word list." }, HttpStatusCode.BadRequest);
                 if (word == "plate")
                 {
@@ -721,14 +723,14 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             string[] winningMarks = ["correct", "correct", "correct", "correct", "correct"];
             var juneGuesses = new[] { new { word = "grape", marks = juneMarks } };
             if (fastFamilyWin || Startup == "wordle-recap") juneGuesses = [new { word = "crate", marks = winningMarks }];
-            else if (member.Submitted) juneGuesses = [.. juneGuesses, new { word = "crate", marks = winningMarks }];
-            var family = new[] { new { id = "fixture", name = "Alex", rows = Array.Empty<string[]>(), guesses = (object?)null, active_ms = finishedBoard ? 23000 : (int?)null, review = (object?)null },
+            else if (juneDone) juneGuesses = [.. juneGuesses, new { word = "crate", marks = winningMarks }];
+            var family = new[] { new { id = "fixture", name = "Alex", rows = Array.Empty<string[]>(), guesses = (object?)null, active_ms = finishedBoard ? 23000 : (int?)null, review = (object?)null, finished = finishedBoard },
                 new { id = "june", name = "June", rows = juneGuesses.Select(guess => guess.marks).ToArray(),
                     guesses = finishedBoard ? juneGuesses : (object?)null,
-                    active_ms = fastFamilyWin || member.Submitted ? 11000 : (int?)null,
-                    review = finishedBoard && (fastFamilyWin || member.Submitted)
-                        ? new { remaining = fastFamilyWin ? new[] { 0 } : new[] { 12, 0 } } : (object?)null } };
-            if (!familyRevealed) family = family[..1];
+                    active_ms = fastFamilyWin || juneDone ? 11000 : (int?)null,
+                    review = finishedBoard && (fastFamilyWin || juneDone)
+                        ? new { remaining = fastFamilyWin ? new[] { 0 } : new[] { 12, 0 } } : (object?)null, finished = juneDone } };
+            if (!familyRevealed && !(partial && finishedBoard)) family = family[..1];
             if (path == "/api/wordle/family") return Json(new { date = day, family, family_revealed = familyRevealed });
             return Json(new
             {
@@ -763,6 +765,9 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
             var fields = payload.RootElement;
             var isReport = path == "/api/catalogue/reports/replace";
+            // "wordle-partial": June has finished but a third profile has not, so the family is not fully revealed.
+            var partial = Startup == "wordle-partial";
+            var juneDone = member.Submitted || partial;
             var isSuggested = path == "/api/catalogue/source-quality/00000000002/replace";
             var approved = isSuggested
                 ? fields.GetProperty("candidate_id").GetString() == "Station0001"

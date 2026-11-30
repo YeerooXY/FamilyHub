@@ -435,6 +435,7 @@
   <data name="Music and movies" xml:space="preserve"><value>Zene és filmek</value></data>
   <data name="No Wordle results yet." xml:space="preserve"><value>Még nincs Wordle-eredmény.</value></data>
   <data name="Results appear when everyone has finished." xml:space="preserve"><value>Az eredmények akkor jelennek meg, ha mindenki befejezte a játékot.</value></data>
+  <data name="More results appear when everyone has finished." xml:space="preserve"><value>További eredmények jelennek meg, ha mindenki befejezte a játékot.</value></data>
   <data name="Solved" xml:space="preserve"><value>Megoldva</value></data>
   <data name="{0} solve" xml:space="preserve"><value>{0} megoldás</value></data>
   <data name="{0} solves" xml:space="preserve"><value>{0} megoldás</value></data>

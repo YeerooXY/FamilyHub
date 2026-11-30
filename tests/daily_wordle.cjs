@@ -26,7 +26,7 @@ async function dailyPlay(name, engine, options) {
         await page.request.post(origin + '/fixture/wordle-member/-1/false');
         const panel = await openWordle(page);
         const june = panel.getByRole('button', {name: /^June,/});
-        const waiting = panel.getByText('Results appear when everyone has finished.', {exact: true});
+        const waiting = panel.getByText(/^(?:More r|R)esults appear when everyone has finished\.$/);
         await waiting.waitFor();
         assert.equal(await june.count(), 0);
         const keyboard = panel.getByRole('group', {name: 'On-screen keyboard'});

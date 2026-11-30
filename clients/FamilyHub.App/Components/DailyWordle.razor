@@ -71,7 +71,7 @@
         <div class="dw-release-note" role="status">
             @if (puzzle is not null && !familyRevealed)
             {
-                @L["Results appear when everyone has finished."]
+                @L[Finished ? "More results appear when everyone has finished." : "Results appear when everyone has finished."]
             }
         </div>
         <ServiceStatus Active="syncFailed" Detail="@L["Your guesses are saved on this device."].Value"
@@ -188,7 +188,7 @@
                     <h3 id="dw-players-title">@L["Players"]</h3>
                     @if (data.Family.Length == 0) { <p>@L["No family results yet."]</p> }
                     <div class="dw-players">
-                        @foreach (var member in data.Family.Where(member => familyRevealed || member.Id == Session.User)
+                        @foreach (var member in data.Family.Where(member => familyRevealed || member.Id == Session.User || familyBoards.Any(board => board.Id == member.Id))
                             .OrderByDescending(member => member.Id == Session.User).ThenByDescending(member => member.Won))
                         {
                             var facts = member.Id is { } memberId && insights?.Members is { } all && all.TryGetValue(memberId, out var found) ? found : null;
@@ -361,7 +361,8 @@
         [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null,
         [property: JsonPropertyName("family_revealed")] bool FamilyRevealed = false);
     private sealed record FamilyBoard(string Id, string Name, string[][] Rows, Guess[]? Guesses,
-        [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null);
+        [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null,
+        [property: JsonPropertyName("finished")] bool Finished = false);
     private sealed record FamilySnapshot(string Date, FamilyBoard[] Family,
         [property: JsonPropertyName("family_revealed")] bool FamilyRevealed);
     private FamilyBoard[] familyBoards = [];
@@ -751,7 +752,7 @@
         if (!revealed) { recap = null; showRecap = false; }
         lastFamilySnapshot = null;
         familyBoards = boards.Where(b =>
-            b is not null && !string.IsNullOrWhiteSpace(b.Id) && (revealed || b.Id == Session.User) &&
+            b is not null && !string.IsNullOrWhiteSpace(b.Id) && (revealed || b.Id == Session.User || b.Finished) &&
             b.Rows is { Length: <= 6 } &&
             b.Rows.All(row => row is { Length: 5 } && row.All(mark => Array.IndexOf(Marks, mark) >= 0)))
             .Select(board => board with { Guesses = board.Guesses?.Where(ValidGuess).Take(6).ToArray() }).ToArray();
