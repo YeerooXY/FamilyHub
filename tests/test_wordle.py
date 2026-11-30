@@ -422,6 +422,31 @@ class ChosenWordTests(Base):
         # A day that has started cannot change under the players.
         self.assertEqual(self.put(a, token, {"date": tomorrow.isoformat(), "word": "crane"}).status_code, 409)
 
+    def test_preview_scores_a_later_day_for_administrators_without_saving_or_locking_the_word(self):
+        a, token = self.administrator()
+        b, other_token = self.selected("sample-b")
+        tomorrow = DAY + timedelta(days=1)
+        preview = "/api/wordle/preview"
+        def send(client, csrf, body):
+            return self.go(client, "POST", preview, headers={"X-CSRFToken": csrf}, json=body)
+        self.assertEqual(send(b, other_token, {"date": tomorrow.isoformat(), "guesses": []}).status_code, 403)
+        for bad in ({"date": DAY.isoformat(), "guesses": []}, {"date": (DAY + timedelta(days=61)).isoformat(), "guesses": []},
+                    {"date": "tomorrow", "guesses": []}, {"date": tomorrow.isoformat(), "guesses": ["zzzzz"]},
+                    {"date": tomorrow.isoformat(), "guesses": ["alley", "alley"]}, {"date": tomorrow.isoformat(), "guesses": ["alley"] * 7}):
+            self.assertEqual(send(a, token, bad).status_code, 400, bad)
+        self.put(a, token, {"date": tomorrow.isoformat(), "word": "lunda"})
+        first = send(a, token, {"date": tomorrow.isoformat(), "guesses": ["alley"]}).json
+        self.assertEqual((first["status"], len(first["guesses"])), ("playing", 1))
+        self.assertNotIn("answer", first)
+        won = send(a, token, {"date": tomorrow.isoformat(), "guesses": ["alley", "lunda"]}).json
+        self.assertEqual((won["status"], won["answer"]), ("won", "lunda"))
+        self.assertIn("review", won)
+        lost = send(a, token, {"date": tomorrow.isoformat(), "guesses": ["alley", "about", "acorn", "actor", "acute", "adapt"]}).json
+        self.assertEqual((lost["status"], lost["answer"]), ("lost", "lunda"))
+        # Nothing was saved: tomorrow still has no puzzle, so the word can still change.
+        self.assertEqual(self.put(a, token, {"date": tomorrow.isoformat(), "word": "crane"}).status_code, 200)
+        self.assertEqual(send(a, token, {"date": tomorrow.isoformat(), "guesses": ["crane"]}).json["status"], "won")
+
     def test_removing_the_chosen_word_restores_the_normal_one(self):
         a, token = self.administrator()
         tomorrow = DAY + timedelta(days=1)

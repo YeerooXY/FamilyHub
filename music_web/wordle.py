@@ -474,6 +474,36 @@ class WordPuzzles:
             wait_for_write(done)
         return candidate
 
+    def peek_answer(self, day, key):
+        """The answer for a day without creating its puzzle row, so an administrator can still change the word."""
+        with self.activity_lock:
+            known = self.memory.execute("SELECT answer FROM puzzle WHERE day = ?", (key,)).fetchone()
+        if known:
+            return known[0]
+        candidate = word_explanations.override_word(self.overrides().get(key)) or self.answer_for(day)
+        if not isinstance(candidate, str) or not re.fullmatch("[a-z]{5}", candidate):
+            raise self.error("That day's puzzle is unavailable. Try again later.", 503)
+        return candidate
+
+    def preview(self, day, words):
+        """Score a practice game against a later day's answer. Nothing is saved."""
+        key = day.isoformat()
+        answer = self.peek_answer(day, key)
+        if not isinstance(words, list) or len(words) > 6 or len(set(words)) != len(words):
+            raise self.error("Send up to six different words.")
+        allowed = accepted_guesses()
+        for word in words:
+            if not isinstance(word, str) or not re.fullmatch("[a-z]{5}", word) or (word != answer and word not in allowed):
+                raise self.error("That word is outside the guess list.")
+        rows = [marks_for(word, answer) for word in words]
+        won = bool(words) and words[-1] == answer
+        status = "won" if won else "lost" if len(words) == 6 else "playing"
+        result = dict(date=key, status=status, guesses=[dict(word=word, marks=marks) for word, marks in zip(words, rows)])
+        if status != "playing":
+            result["answer"] = answer
+            result["review"] = review(words, answer)
+        return result
+
     def play(self, profile, day, word=None, expected_guesses=None, measured_ms=None):
         key = day.isoformat()
         answer = self.answer(day, key, wait=word is None)
@@ -822,6 +852,20 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
             raise api_error("Only an administrator can choose the daily word.", 403)
 
     word_explanations.register(app, workspace, puzzles, require_family, require_admin, api_error, lambda: current_day())
+
+    @app.post("/api/wordle/preview")
+    def wordle_preview():
+        require_admin()
+        data = body(limit=1024)
+        day = word_explanations.iso_day(data.get("date"))
+        today = current_day()
+        if day is None or not today < day <= today + timedelta(days=60):
+            raise api_error("Choose a day after today, within the next 60 days.")
+        words = data.get("guesses", [])
+        words = [word.strip().lower() if isinstance(word, str) else word for word in words] if isinstance(words, list) else words
+        response = jsonify(puzzles.preview(day, words))
+        response.cache_control.no_store = True
+        return response
 
     @app.get("/api/wordle/overrides")
     def wordle_overrides():
