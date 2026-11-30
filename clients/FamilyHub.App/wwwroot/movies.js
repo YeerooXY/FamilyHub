@@ -964,10 +964,12 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             const maxHeight = Math.min(configuredScreen.height, limit?.height ?? Infinity);
             const Hls = nativeHls ? null : globalThis.Hls;
             const hls = nativeHls || Hls?.isSupported();
+            // Browsers cannot decode TrueHD or DTS-HD, so the server converts the sound: 5.1 AAC on large screens, stereo on phones.
+            const outputChannels = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600 ? 2 : 6;
             const profile = { Name: "FamilyHub web video",
                 DirectPlayProfiles: [{ Type: "Video", Container: "mp4,m4v", VideoCodec: "h264", AudioCodec: "aac,mp3" }],
                 TranscodingProfiles: [{ Type: "Video", Context: "Streaming", Protocol: hls ? "hls" : "http",
-                    Container: hls ? "ts" : "mp4", VideoCodec: "h264", AudioCodec: "aac" }],
+                    Container: hls ? "ts" : "mp4", VideoCodec: "h264", AudioCodec: "aac", MaxAudioChannels: String(outputChannels) }],
                 SubtitleProfiles: [{ Format: "vtt", Method: t("External") }, ...(burnedSubtitle == null ? [] :
                     ["dvdsub", "dvd_subtitle", "pgs", "pgssub", "hdmv_pgs_subtitle"].map(Format => ({ Format, Method: t("Encode") })))] };
             const condition = (Property, Value) => ({ Condition: "LessThanEqual", Property, Value: String(Value), IsRequired: true });
@@ -990,7 +992,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 ...(limit ? { MaxStreamingBitrate: limit.bitrate } : {}),
                 ...(limit || forceTranscode || toneMap ? { AllowVideoStreamCopy: false } : {}),
                 ...(limit || forceTranscode ? { AllowAudioStreamCopy: false } : {}),
-                ...(limit?.audioBitrate ? { MaxAudioChannels: 2 } : {}),
+                MaxAudioChannels: limit?.audioBitrate ? 2 : outputChannels,
                 EnableDirectPlay: !forceTranscode && !limit && !toneMap && index == null,
                 EnableDirectStream: !forceTranscode && !limit && !toneMap,
                 EnableTranscoding: true }, signal);
@@ -1049,7 +1051,16 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             const defaultAudio = audio.find(track => track.Index === source.DefaultAudioStreamIndex)?.Index ??
                 audio.find(track => track.IsDefault)?.Index ?? audio[0]?.Index;
             const defaultSubtitle = source.DefaultSubtitleStreamIndex;
-            const requestedAudio = audioIndex ?? preferredAudio?.Index ?? original?.Index ?? internalAudio[0]?.Index ?? audio[0]?.Index;
+            const chosenAudio = audioIndex ?? preferredAudio?.Index ?? original?.Index ?? internalAudio[0]?.Index ?? audio[0]?.Index;
+            // A 7.1 track (TrueHD, DTS-HD) is costly to convert. When the film also carries a 5.1 or smaller track in the
+            // same language, play that one unless the viewer picked a track.
+            const chosenTrack = audio.find(track => track.Index === chosenAudio);
+            const lighterAudio = audioIndex == null && (chosenTrack?.Channels ?? 0) > 6 ? internalAudio
+                .filter(track => track.Index !== chosenAudio && track.Channels >= 2 && track.Channels <= 6 &&
+                    /^(?:eac3|ac3|aac|dts)$/i.test(track.Codec ?? "") && !/commentar/i.test(track.Title ?? track.DisplayTitle ?? "") &&
+                    audioLanguageName(track.Language) === audioLanguageName(chosenTrack.Language))
+                .sort((a, b) => b.Channels - a.Channels)[0] : undefined;
+            const requestedAudio = lighterAudio?.Index ?? chosenAudio;
             selectedAudio = forceTranscode ? audioIndex ?? defaultAudio : defaultAudio;
             const canDirect = !forceTranscode && !limit && !toneMap;
             let direct = canDirect && source.SupportsDirectPlay;
