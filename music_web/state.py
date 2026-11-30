@@ -18,7 +18,8 @@ from .resources import lower_background_priority
 
 log = logging.getLogger(__name__)
 STATE_NAMES = (
-    '.word-puzzles.sqlite3', '.family-profiles.json', '.playback-state',
+    '.word-puzzles.sqlite3', '.wordle-overrides.json', '.wordle-pictures', '.wordle-explanations.sqlite3',
+    '.family-profiles.json', '.playback-state',
     '.listening-statistics.jsonl', '.listening-statistics.json', '.listening-history',
     '.catalogue-review.json', '.feedback.sqlite3', '.feedback-server.log', '.activity.log',
     '.artist-genres.json', '.verified-audio.sqlite3', '.familyhub-files.db', '.discovery',

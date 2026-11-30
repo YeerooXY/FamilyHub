@@ -470,8 +470,9 @@ def create_app(test_config=None):
                 and request.endpoint in ('edit_metadata', 'undo_metadata')):
             identifier = request.view_args['identifier']
             library_index.update({identifier: ()})
-        # Site icons are public favicons cached on disk for 30 days; keep their long cache header.
-        keep_cache = request.endpoint == "movie_source_icon" and resp.status_code == 200
+        # Keep long cache headers on validated image responses.
+        keep_cache = ((request.endpoint == "movie_source_icon" and resp.status_code == 200)
+                      or (request.endpoint == "wordle_explanation_picture" and resp.status_code in (200, 206, 304)))
         cache = resp.headers.get("Cache-Control")
         resp.headers.update({
             "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "

@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 from flask import g, jsonify, request
 
+from . import word_explanations
 from .state import StateWriter, state_path, wait_for_write
 
 
@@ -421,21 +422,28 @@ class WordPuzzles:
         return self.writer.submit(self.database.name, persist)
 
     def overrides(self):
-        """Words chosen by hand for a day (a birthday, an event), as {"2026-12-01": "lunda"}."""
+        """Load chosen words, including overrides with owner-supplied explanations."""
         try:
             data = json.loads(self.overrides_file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
-        return {day: word for day, word in data.items()
-                if isinstance(day, str) and isinstance(word, str) and re.fullmatch("[a-z]{5}", word)}
+        if not isinstance(data, dict):
+            return {}
+        return {day: value for day, value in data.items()
+                if isinstance(word := word_explanations.override_word(value), str) and re.fullmatch("[a-z]{5}", word)}
+
+    def check_override_editable(self, day):
+        if day < current_day():
+            raise self.error("Choose today or a later day.")
+        with self.activity_lock:
+            started = self.memory.execute("SELECT 1 FROM puzzle WHERE day = ?", (day.isoformat(),)).fetchone()
+        if started:
+            raise self.error("That day's puzzle has already started. Choose a later day.", 409)
 
     def set_override(self, day, word):
         key = day.isoformat()
         with self.answer_lock:
-            with self.activity_lock:
-                started = self.memory.execute("SELECT 1 FROM puzzle WHERE day = ?", (key,)).fetchone()
-            if started:
-                raise self.error("That day's puzzle has already started. Choose a later day.", 409)
+            self.check_override_editable(day)
             chosen = self.overrides()
             if word is None:
                 chosen.pop(key, None)
@@ -457,7 +465,7 @@ class WordPuzzles:
                 known = self.memory.execute(statement, (key,)).fetchone()
             if known:
                 return known[0]
-            candidate = self.overrides().get(key) or self.answer_for(day)
+            candidate = word_explanations.override_word(self.overrides().get(key)) or self.answer_for(day)
             if not isinstance(candidate, str) or not re.fullmatch("[a-z]{5}", candidate):
                 raise self.error("Today's puzzle is unavailable. Try again later.", 503)
             with self.activity_lock:
@@ -811,6 +819,8 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         if g.user not in workspace["ADMIN_USERS"]:
             raise api_error("Only an administrator can choose the daily word.", 403)
 
+    word_explanations.register(app, workspace, puzzles, require_family, require_admin, api_error, lambda: current_day())
+
     @app.get("/api/wordle/overrides")
     def wordle_overrides():
         require_admin()
@@ -819,17 +829,29 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
     @app.put("/api/wordle/overrides")
     def wordle_set_override():
         require_admin()
-        data = body(limit=256)
-        try:
-            chosen_day = date.fromisoformat(data.get("date")) if isinstance(data.get("date"), str) else None
-        except ValueError:
-            chosen_day = None
+        data = body(limit=16 * 1024)
+        chosen_day = word_explanations.iso_day(data.get("date"))
         word = data.get("word")
         if chosen_day is None or chosen_day < current_day():
             raise api_error("Choose today or a later day.")
         if word is not None and (not isinstance(word, str) or not re.fullmatch("[A-Za-z]{5}", word.strip())):
             raise api_error("Enter a five-letter English word, or leave it empty to go back to the normal word.")
         word = word.strip().lower() if word else None
+        details = {}
+        for field in word_explanations.TEXT_FIELDS:
+            value = data.get(field)
+            if value is not None:
+                if not isinstance(value, str) or len(value) > 400:
+                    raise api_error("Use up to 400 characters for each explanation field.")
+                if value.strip():
+                    details[field] = value.strip()
+        if data.get("picture") is not None:
+            folder = state_path(workspace, ".wordle-pictures")
+            if not word_explanations.picture_path(folder, data["picture"]):
+                raise api_error("Upload a Wordle picture or choose an existing picture file.")
+            details["picture"] = data["picture"]
+        if word and details:
+            word = dict(word=word, **details)
         return jsonify(overrides=puzzles.set_override(chosen_day, word))
 
     @app.get("/api/wordle/stats")
