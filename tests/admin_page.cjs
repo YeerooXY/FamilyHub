@@ -11,6 +11,14 @@ const snapshot = {
     available: true, goal: 2, global_ratio: 1.5, total_uploaded: 63 * gb, total_downloaded: 42 * gb,
     finished: {goal: 0, no_demand: 0},
     last_sample_at: "2026-11-25T22:45:00Z", posters_enabled: true,
+    past: [
+        {hash: "1".repeat(40), name: "Peaky.Blinders.S04.1080i.BluRay.REMUX.AVC.DTS-HD.MA.5.1-NOGRP", finished_at: "2026-11-30T09:00:00+00:00",
+            outcome: "manual", ratio: 1.76, uploaded: 90 * gb, downloaded: 51 * gb, size: 51 * gb, private: false, tracker: "tracker.dler.org"},
+        {hash: "2".repeat(40), name: "Mamma Mia! (2008) 2160p BRRip 5.1 10Bit x265 -YTS", finished_at: "2026-11-26T23:34:30+00:00",
+            outcome: "goal", ratio: 2.0, uploaded: 10 * gb, downloaded: 5 * gb, size: 5 * gb, private: null, tracker: null},
+        {hash: "3".repeat(40), name: "Rare Private Release 2020 1080p", finished_at: "2026-11-20T10:00:00+00:00",
+            outcome: "no_demand", ratio: .4, uploaded: 4 * gb, downloaded: 10 * gb, size: 10 * gb, private: true, tracker: "tracker.czteam.me"}
+    ],
     items: [
         {hash: "a".repeat(40), name: "Home Alone 2", complete: 1, state: "Stopped", ratio: 5.26,
             uploaded: Math.round(52.6 * gb), downloaded: 10 * gb, up_speed: 0},
@@ -19,7 +27,7 @@ const snapshot = {
         {hash: "f".repeat(40), name: "Timed-out season", complete: 1, state: "Stopped, no demand",
             ratio: .2, uploaded: Math.round(.4 * gb), downloaded: 2 * gb, up_speed: 0},
         {hash: "b".repeat(40), name: "Archive of public domain films", complete: 1, state: "Seeding",
-            ratio: .5, uploaded: 10 * gb, downloaded: 20 * gb, up_speed: 3 * 1024 ** 2},
+            ratio: .5, uploaded: 10 * gb, downloaded: 20 * gb, up_speed: 3 * 1024 ** 2, private: true, tracker: "tracker.czteam.me"},
         {hash: "c".repeat(40), name: "An archive of restored public domain films – winter collection",
             complete: 0, state: "Downloading", ratio: 0, progress: .4, size: 5 * gb, downloaded: 2 * gb,
             dl_speed: 1024 * 600, paused: false, added_on: "2026-11-18T09:00:00+00:00"},
@@ -115,7 +123,7 @@ async function verify(browser, profile, options) {
         assert.equal(await capped.getAttribute("aria-valuetext"), "5.26× of 2.0×");
         assert.equal(await capped.locator("i").evaluate(node => node.style.width), "100%");
         assert.equal(await page.getByRole("progressbar", {name: "Archive of public domain films share ratio"}).getAttribute("aria-valuenow"), "25");
-        const seeding = page.getByRole("region", {name: "Seeding"});
+        const seeding = page.getByRole("region", {name: "Seeding", exact: true});
         assert.deepEqual(await seeding.locator(".tag").allTextContents(),
             ["Seeding", "Waiting", "Stopped", "Stopped, no demand"]);
         const summary = seeding.locator("#finished-summary");
@@ -124,6 +132,24 @@ async function verify(browser, profile, options) {
         assert.equal(await seeding.getByText("1 title seeding", {exact: true}).count(), 1);
         assert.equal(await seeding.getByText("3.0 MB/s", {exact: true}).count(), 1);
         assert.equal(await seeding.getByText("0 KB/s", {exact: true}).count(), 3);
+        // Past seedings: newest first, labelled by tracker kind, filtered without moving focus.
+        const past = page.getByRole("region", {name: "Past seedings"});
+        assert.equal(await past.getByRole("heading", {level: 3}).count(), 3);
+        assert.deepEqual(await past.locator(".tag").allTextContents(), ["Stopped by hand", "Reached the goal", "Stopped, no demand"]);
+        assert.deepEqual(await past.locator(".kind").allTextContents(), ["Public tracker", "Private tracker"]);
+        await past.getByText("3 seedings", {exact: true}).waitFor();
+        const privateOnly = past.getByRole("button", {name: "Private trackers"});
+        await privateOnly.press("Enter");
+        assert.equal(await privateOnly.getAttribute("aria-pressed"), "true");
+        assert.equal(await focused(privateOnly), true);
+        await past.getByText("1 seeding from private trackers", {exact: true}).waitFor();
+        assert.equal(await past.getByRole("heading", {name: /Rare Private/}).count(), 1);
+        await past.getByRole("button", {name: "Public trackers"}).click();
+        await past.getByText("2 seedings from public trackers", {exact: true}).waitFor();
+        assert.equal(await past.getByRole("heading", {name: /Rare Private/}).count(), 0);
+        await past.getByRole("button", {name: "All"}).click();
+        assert.equal(await seeding.locator(".kind").allTextContents().then(list => list.length), 1);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         const downloads = page.getByRole("region", {name: "Downloads"});
         assert.equal(await downloads.getByRole("progressbar", {name: /winter collection download/}).getAttribute("aria-valuetext"), "40%");
         await downloads.locator(".poster img").scrollIntoViewIfNeeded();

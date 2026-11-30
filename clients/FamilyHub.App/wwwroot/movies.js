@@ -1255,8 +1255,16 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 }
                 playback.setSubtitles(override);
             }
+            // The viewer's own pick becomes their subtitle preference, so the next film starts with it.
+            function rememberSubtitleChoice(index) {
+                const language = index < 0 ? "off" : trackLanguage(subtitles.find(track => track.Index === index));
+                if (!["off", "hu", "en"].includes(language) || prefs.subtitles === language) return;
+                prefs.subtitles = language;
+                saveMoviePreferences(preferenceViewer, prefs);
+            }
             subtitlePick.onchange = () => {
                 const index = Number(subtitlePick.value);
+                rememberSubtitleChoice(index);
                 return chooseSubtitle(index, index);
             };
             current = playback; video = media;

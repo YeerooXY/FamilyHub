@@ -188,6 +188,8 @@ async function verify(browser, profile, options) {
         assert.equal(await hungarian.locator(".movie-track-timing").isVisible(), false);
         assert.equal(await off.getAttribute("aria-checked"), "true");
         await hungarian.press("Space");
+        // The viewer's own pick is remembered for the next film.
+        assert.equal(await page.evaluate(async jellyfin => (await import("/movies.js")).readMoviePreferences({server: jellyfin + "/", profile: "fixture"}).subtitles, jellyfin), "hu");
         assert.equal(await video.evaluate(node => [...node.textTracks].find(track => track.language === "hun").mode), "hidden");
         await checkPlayback(pausedBefore);
         if (!decodeVideo) {
