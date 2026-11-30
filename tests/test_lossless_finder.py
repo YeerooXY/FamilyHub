@@ -148,6 +148,14 @@ class FinderTests(unittest.TestCase):
         worker.step()
         self.assertEqual(len(self.torrents.added), 2)
 
+    def test_albums_searched_before_the_lossy_fallback_are_searched_again_at_once(self):
+        self.catalogue = {}
+        worker = self.make()
+        key = 'zz top|fandango'
+        worker.state['albums'][key] = dict(artist='ZZ Top', album='Fandango!', songs=['z1'], tried=self.now[0], status='no_release')
+        worker.step()
+        self.assertIn('ZZ Top Fandango! 320', self.queries)
+
     def test_no_release_is_retried_after_a_week_only(self):
         self.catalogue = {}
         worker = self.make()
