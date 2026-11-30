@@ -139,7 +139,8 @@ class Qbittorrent:
     def limit(self, ident):
         """Seed to a ratio of 1.0 or 14 days, then remove the torrent with its files: the songs are already copied."""
         self._call('/api/v2/torrents/setShareLimits', dict(hashes=ident, ratioLimit=SEED_RATIO, seedingTimeLimit=SEED_MINUTES,
-                                                           inactiveSeedingTimeLimit=-2, shareLimitAction='RemoveWithContent'))
+                                                           inactiveSeedingTimeLimit=-2, shareLimitAction='RemoveWithContent',
+                                                           shareLimitsMode='MatchAny'))
 
 
 class Finder:
