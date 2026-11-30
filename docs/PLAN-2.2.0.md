@@ -1,0 +1,62 @@
+# FamilyHub 2.2.0 plan
+
+Decisions come from [ROADMAP.md](ROADMAP.md). Concept images are in `.local/2.2.0-concepts/`. Each item lists what exists, what is left and what blocks it. Order follows dependencies; difficulty is 1 (small) to 5 (large).
+
+## 1. Watch together (difficulty 5)
+
+Exists: the server. `music_web/watch_together.py` holds private in-memory rooms (create, invite, join, leave, state with a revision cursor, per-person break state, chat, credits flag, end) and `tests/test_watch_together.py` covers it. It ships on the server with 2.1.1 and nothing calls it yet.
+
+Left:
+1. Client API for rooms and a poll or push loop for the state revision. Reuse the connection and retry rules of the Listen Together screens.
+2. Synced playback in `wwwroot/movies.js`: one controller sets play, pause and seek; others follow with drift correction. Resume after a break only when every person is ready.
+3. Full-screen layout (concept B, `watch-B-fullscreen-player.png`): the viewer pill with avatars and the Invite button show on pointer movement only, under the existing wake-on-real-movement rule.
+4. Break button with the toilet symbol (`watch-break-toilet.png`, approved) and the per-person ring card (`watch-break-ready.png`).
+5. Chat bubbles with the sender's avatar (`watch-chat-bubbles.png`): nothing shows until someone writes; bubbles also show over a full-screen film.
+6. Invite flow from a film or episode screen and a join prompt for the invited profile.
+7. Tests for each state on four profiles (desktop Chromium, Mac Safari, Android Chrome, iPhone Safari; say which are emulated).
+
+Blocks: a Meshy concept for every new element that has none yet (invite button, join prompt, viewer pill states) before building. Owner approves them.
+
+## 2. End-of-session screen (difficulty 3)
+
+Design: concept A (`end-of-session-A-choice-tiles.png`). Full screen, shown once the credits start rolling. Actions: Watch next (next episode, or pick another film), Rate the movie, Quit the session.
+
+Exists: the server's credits flag in the room state.
+
+Left: detect credits start in the player (chapter data or the last minutes), the screen, the rating call, the next-episode lookup. Depends on item 1.
+
+Open: whether the rating also appears when watching alone.
+
+## 3. Wordle group results (difficulty 3)
+
+Design: concept A (`wordle-results-A-four-boards.png`). Full screen; the big board is the winner's; the others stack in a column that scrolls downward with words, times and badges.
+
+Exists: the family boards with review data (finished boards show to finished players since 2.1.1), the explanation popup.
+
+Left: the full-screen view, opened from the results; keep focus and the reveal rules (full results wait for everyone). Independent of items 1 and 2, so it can ship first.
+
+## 4. Wordle after-puzzle extras (difficulty 2)
+
+Exists: the server (`word_explanations.py`: definitions from dictionaryapi.dev with Wiktionary backup, Hungarian translation, Wikipedia picture or Meshy drawing for tangible objects) and the popup in the app.
+
+Left: check the sources against real words; Argos Translate offline for Hungarian on the server; a small admin screen to choose a day's word, text and picture (today only the API and the files do it). Special days so far: 1 December (lunda) and 18 December (pigon), both installed with a picture.
+
+## 5. Quick play redesign (difficulty 2)
+
+Concept B (defaults first, Customise second) is on `paddock/task-5845d9d9`. The owner wants to see it before it ships.
+
+## 6. Splitting large files (difficulty 3)
+
+One area at a time with tests and separate commits: `music_web/__init__.py`, `wwwroot/movies.js`, `Pages/Music.razor`, `scripts/music-intake.py`. Behaviour stays identical.
+
+## Open decisions for the owner
+
+- Reaction set beyond text bubbles (none planned for the first version).
+- Whether rating films appears in the end screen when watching alone.
+- Wordle results layout details beyond concept A.
+
+## Test debt before 2.2.0
+
+- `music_popup_unification` fails at the Playlists navigation step after the settings audit (the test expects the Music tabs, which moved).
+- `home_activity` is flaky under load (the hidden-app request count).
+- `movies_hls_path` and `movies_episodes` failed in the overnight runs and have not been looked at.
