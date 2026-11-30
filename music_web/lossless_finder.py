@@ -26,7 +26,7 @@ DAILY_LIMIT = 6                 # new albums started per day, so the line and th
 RETRY_SECONDS = 7 * 86400       # an album with no release is searched again after a week
 FAILED_SECONDS = 2 * 86400
 MIN_SEEDERS = 3
-MIN_BYTES, MAX_BYTES = 40 << 20, 1500 << 20
+MIN_BYTES, MAX_BYTES, LOSSY_MAX_BYTES = 40 << 20, 1500 << 20, 600 << 20
 SEED_RATIO, SEED_MINUTES = 1.0, 14 * 24 * 60
 STOP_WORDS = {'the', 'a', 'an', 'and', 'of', 'in', 'on', 'to', 'for', 'remastered', 'remaster', 'deluxe', 'edition', 'expanded',
               'version', 'bonus', 'track', 'tracks', 'cd', 'disc', 'original', 'soundtrack', 'ost'}
@@ -40,12 +40,16 @@ def tokens(text):
     return [word for word in normal(text).split() if word not in STOP_WORDS]
 
 
-def rank(release, artist, album):
-    """A score for a search result, or None when it is not this album as a plain CD-quality FLAC."""
+def rank(release, artist, album, lossy=False):
+    """A score for a search result, or None when it is not this album as a plain CD-quality FLAC.
+    With lossy=True it accepts a 320 kbps or V0 release instead, for albums nobody shares as FLAC."""
     title, size, seeders = release.get('title') or '', release.get('size') or 0, release.get('seeders') or 0
     if not release.get('infohash') or release.get('private'):
         return None
-    if 'flac' not in title.casefold() or not MIN_BYTES <= size <= MAX_BYTES or seeders < MIN_SEEDERS:
+    if lossy:
+        if 'flac' in title.casefold() or not re.search(r'\b(?:320|v0)\b', title, re.I) or not MIN_BYTES <= size <= LOSSY_MAX_BYTES or seeders < MIN_SEEDERS:
+            return None
+    elif 'flac' not in title.casefold() or not MIN_BYTES <= size <= MAX_BYTES or seeders < MIN_SEEDERS:
         return None
     words = set(normal(title).split())
     wanted_artist, wanted_album = tokens(artist), tokens(album)
@@ -63,8 +67,8 @@ def rank(release, artist, album):
     return min(seeders, 60) / 60 - 0.02 * min(extra, 15)
 
 
-def best_release(results, artist, album):
-    scored = [(score, release) for release in results if (score := rank(release, artist, album)) is not None]
+def best_release(results, artist, album, lossy=False):
+    scored = [(score, release) for release in results if (score := rank(release, artist, album, lossy)) is not None]
     return max(scored, key=lambda pair: pair[0])[1] if scored else None
 
 
@@ -208,12 +212,15 @@ class Finder:
             searches += 1
             try:
                 release = best_release(self.search(f"{group['artist']} {group['album']} FLAC"), group['artist'], group['album'])
+                if release is None:   # nobody shares it as FLAC: a 320 kbps or V0 copy is still better than a weak one
+                    searches += 1
+                    release = best_release(self.search(f"{group['artist']} {group['album']} 320"), group['artist'], group['album'], lossy=True)
             except Exception as error:
                 row.update(status='failed', error=type(error).__name__)
                 self.log(f'lossless finder: search failed: {type(error).__name__}')
                 return
             if release is None:
-                self.log(f'lossless finder: no public FLAC for {group["artist"]} / {group["album"]}')
+                self.log(f'lossless finder: no public FLAC or 320 kbps release for {group["artist"]} / {group["album"]}')
                 continue  # look at the next album in the same pass
             self.torrents.add(magnet(release))
             row.update(status='downloading', hash=release['infohash'].lower(), release=release['title'][:120], started=now)
