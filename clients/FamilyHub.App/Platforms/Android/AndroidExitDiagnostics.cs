@@ -50,6 +50,8 @@ internal static class AndroidExitDiagnostics
             if (args.ExceptionObject is Exception error) Capture(error);
         };
         TaskScheduler.UnobservedTaskException += (_, args) => Capture(args.Exception);
+        try { Java.Lang.Thread.DefaultUncaughtExceptionHandler = new JavaCrashCapture(Java.Lang.Thread.DefaultUncaughtExceptionHandler); }
+        catch (Exception) { } // Diagnostics must never prevent app startup.
         PrepareManagedFailure();
 
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
@@ -168,6 +170,38 @@ internal static class AndroidExitDiagnostics
             }
         }
         catch (Exception) { }
+    }
+
+    // A crash on a Java thread (the media service, the web view) never reaches the managed handlers. Keep its root
+    // cause and top frames, so the next launch can say what failed instead of only "RuntimeException".
+    private sealed class JavaCrashCapture(Java.Lang.Thread.IUncaughtExceptionHandler? previous)
+        : Java.Lang.Object, Java.Lang.Thread.IUncaughtExceptionHandler
+    {
+        public void UncaughtException(Java.Lang.Thread? thread, Java.Lang.Throwable? error)
+        {
+            try { if (error is not null) CaptureJava(error); } catch (Exception) { }
+            previous?.UncaughtException(thread, error);
+        }
+    }
+
+    private static void CaptureJava(Java.Lang.Throwable error)
+    {
+        var root = error;
+        for (var depth = 0; depth < 8 && root.Cause is { } cause; depth++) root = cause;
+        static string Simple(string? name) => (name ?? "").Replace('$', '.').Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+        var type = Simple(root.Class?.Name);
+        if (!Regex.IsMatch(type, @"\A[A-Za-z_][A-Za-z0-9_`]{0,95}\z")) type = "JavaException";
+        var frames = (root.GetStackTrace() ?? [])
+            .Take(3)
+            .Select(frame => $"{Simple(frame.ClassName)}.{frame.MethodName}")
+            .Where(name => Regex.IsMatch(name, @"\A[A-Za-z_.<>][A-Za-z0-9_.<>`|]{0,95}\z"))
+            .ToArray();
+        var failure = new Failure(Android.OS.Process.MyPid(), Now(), type, frames);
+        lock (exceptionLock)
+        {
+            using var edit = preferences?.Edit();
+            edit?.PutString(ExceptionKey, JsonSerializer.Serialize(failure))?.Commit();
+        }
     }
 
     private static string? AppMethod(System.Reflection.MethodBase? method)
