@@ -326,6 +326,7 @@ async function refresh() {
   if (status === 200 && data?.available) {
     const moveFocus = $('signin').contains(document.activeElement);
     render(data);
+    loadUpgrades();
     show('seeding');
     if (moveFocus) $('downloads-title').focus();
     outage.clear();
@@ -335,6 +336,119 @@ async function refresh() {
   refreshing = false;
   if (!document.hidden && outage.card.hidden) timer = setTimeout(refresh, REFRESH_MS);
 }
+
+const UPGRADE_STATUS = {proposed: 'Ready', queued: 'Queued', working: 'Upgrading', done: 'Upgraded', failed: 'Failed'};
+let upgradeTimer = 0, upgradeRows = [];
+
+async function loadUpgrades() {
+  clearTimeout(upgradeTimer);
+  const {status, data} = await api('/api/server/upgrades').catch(() => ({status: 0, data: null}));
+  if (status !== 200 || !Array.isArray(data?.proposals)) return;
+  upgradeRows = data.proposals;
+  renderUpgrades(data);
+  if (data.working) upgradeTimer = setTimeout(loadUpgrades, 4000);
+}
+
+async function upgradeAction(row, action) {
+  const {status, data} = await api(`/api/server/upgrades/${row.id}/${action}`, {method: 'POST', body: '{}'})
+    .catch(() => ({status: 0, data: null}));
+  return status === 200 || status === 202 ? '' : data?.error || 'Could not reach the server. Try again.';
+}
+
+function upgradeRow(row) {
+  const node = document.createElement('li'), content = document.createElement('div');
+  const header = document.createElement('div'), title = document.createElement('h3'), tag = document.createElement('span');
+  const detail = document.createElement('p'), message = document.createElement('span');
+  node.dataset.id = row.id;
+  header.className = 'torrent-header';
+  title.tabIndex = -1;
+  title.textContent = `${row.artist}, ${row.title}`;
+  tag.className = 'tag' + (row.status === 'done' ? ' done' : '');
+  tag.textContent = UPGRADE_STATUS[row.status] || row.status;
+  header.append(title, tag);
+  detail.className = 'row';
+  detail.append(part('Now', row.old), part('Lossless', row.new), part('Album', row.same_album ? 'matches' : 'differs'),
+    part('Length', `${row.duration_gap > 0 ? '+' : ''}${row.duration_gap} s`));
+  if (row.rip_verified) detail.append(part('Rip', 'verified'));
+  content.append(header, detail);
+  message.setAttribute('role', 'status');
+  if (row.status === 'failed' && row.error) { message.textContent = row.error; message.className = 'torrent-action-message'; }
+  if (row.status === 'proposed' || row.status === 'failed') {
+    const actions = document.createElement('div');
+    actions.className = 'torrent-actions';
+    if (row.eligible) {
+      const approve = document.createElement('button');
+      approve.type = 'button'; approve.className = 'torrent-action'; approve.textContent = row.status === 'failed' ? 'Try again' : 'Upgrade';
+      approve.setAttribute('aria-label', `Upgrade ${row.title} by ${row.artist}`);
+      approve.addEventListener('click', async () => {
+        if (approve.getAttribute('aria-disabled') === 'true') return;
+        approve.setAttribute('aria-disabled', 'true');
+        const problem = await upgradeAction(row, 'approve');
+        approve.removeAttribute('aria-disabled');
+        if (problem) { message.textContent = problem; return; }
+        await loadUpgrades();
+        document.querySelector(`#upgrade-items li[data-id="${row.id}"] h3`)?.focus();
+      });
+      actions.append(approve);
+    } else {
+      message.textContent = row.same_album ? 'A different edition. Check it by hand.' : 'Another album. Check it by hand.';
+      message.className = 'torrent-action-message';
+    }
+    const skip = document.createElement('button');
+    skip.type = 'button'; skip.className = 'torrent-action'; skip.textContent = 'Skip';
+    skip.setAttribute('aria-label', `Skip ${row.title} by ${row.artist}`);
+    skip.addEventListener('click', async () => {
+      const problem = await upgradeAction(row, 'skip');
+      if (problem) { message.textContent = problem; return; }
+      await loadUpgrades();
+      $('upgrades-title').focus();
+    });
+    actions.append(skip, message);
+    content.append(actions);
+  } else if (message.textContent) {
+    content.append(message);
+  }
+  node.append(artwork(row, false), content);
+  return node;
+}
+
+function renderUpgrades(data) {
+  const rows = data.proposals.filter(row => row.status !== 'skipped');
+  const ready = rows.filter(row => row.status === 'proposed' && row.eligible);
+  const hold = rows.filter(row => row.status === 'proposed' && !row.eligible).length;
+  const focusedId = document.activeElement?.closest?.('#upgrade-items li')?.dataset.id;
+  const focusedLabel = document.activeElement?.getAttribute?.('aria-label');
+  $('upgrade-items').replaceChildren(...rows.map(upgradeRow));
+  if (focusedId && focusedLabel) {
+    const again = [...document.querySelectorAll('#upgrade-items button')].find(button => button.getAttribute('aria-label') === focusedLabel);
+    (again ?? document.querySelector(`#upgrade-items li[data-id="${focusedId}"] h3`) ?? $('upgrades-title')).focus();
+  }
+  $('upgrades-empty').hidden = rows.length > 0;
+  const done = rows.filter(row => row.status === 'done').length;
+  const working = rows.filter(row => ['queued', 'working'].includes(row.status)).length;
+  const parts = [];
+  if (ready.length) parts.push(`${ready.length} ready to upgrade`);
+  if (hold) parts.push(`${hold} to check by hand`);
+  if (working) parts.push(`${working} in progress`);
+  if (done) parts.push(`${done} upgraded`);
+  const text = parts.join(', ');
+  if ($('upgrades-summary').textContent !== text) $('upgrades-summary').textContent = text;
+  $('upgrades-all').hidden = ready.length < 2;
+  $('upgrades-all').textContent = `Upgrade all ${ready.length} clean matches`;
+}
+
+$('upgrades-all').addEventListener('click', async () => {
+  const button = $('upgrades-all');
+  if (button.getAttribute('aria-disabled') === 'true') return;
+  button.setAttribute('aria-disabled', 'true');
+  for (const row of upgradeRows.filter(row => row.status === 'proposed' && row.eligible)) {
+    const problem = await upgradeAction(row, 'approve');
+    if (problem) { $('upgrades-summary').textContent = problem; break; }
+  }
+  button.removeAttribute('aria-disabled');
+  await loadUpgrades();
+  $('upgrades-title').focus();
+});
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) clearTimeout(timer);

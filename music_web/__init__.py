@@ -26,7 +26,7 @@ from .profiles import ProfileConflict, ProfileError, ProfileStore
 from .state import StateWriter, migrate_state, state_path, start_backups, wait_for_write, write_json as write_state_json
 from .mixing import transition
 from .audio_profile import profile
-from . import mobile_audio
+from . import lossless_upgrade, mobile_audio
 from . import app_updates
 from . import profile_artwork
 from . import feedback, wordle
@@ -2418,6 +2418,98 @@ def create_app(test_config=None):
 
     def background_idle():
         return bool(resources.background_slots(1))
+
+    # Lossless upgrades: a downloaded FLAC replaces a weak recording after an administrator approves it.
+    def stage_local(owner, path):
+        ext = os.path.splitext(path)[1].lower().lstrip(".")
+        tmp = os.path.join(ws, f".upload-{secrets.token_hex(16)}.{ext}")
+        shutil.copyfile(path, tmp)
+        job = new_job(owner, "stage", meta(dict(artist="Unknown artist", album="Unknown album", title="Uploaded song")), priority=20)
+        job.update(playlist_import=True, requested_download=True, read_local_tags=True, local_fields={},
+                   folder_import=True, message="Queued for server preparation")
+        with job_changed:
+            enqueue_acquisition(job, None, tmp)
+            job_changed.notify_all()
+        deadline = time.time() + 900
+        while time.time() < deadline:
+            with lock:
+                state, item = job["state"], job.get("item")
+            if state == "done" and item:
+                return os.path.basename(item)
+            if state in ("error", "cancelled"):
+                raise ValueError(job.get("message") or "The import failed.")
+            time.sleep(2)
+        raise ValueError("The import took too long.")
+
+    def replace_with_local(old_id, new_id, expected_digest, user):
+        from .source_quality import replace_saved, ScanPaused, SourceCheckError
+        if not background_idle():
+            raise ScanPaused()
+        old, new = saved_source(old_id), saved_source(new_id)
+        if not old or not new or old["manifest"]["audio"]["sha256"] != expected_digest:
+            raise SourceCheckError("The song changed. Refresh the upgrade list.")
+        record, digest = old["manifest"]["import"], old["manifest"]["import"]["library_sha256"]
+        if listening_versions.versions.get(old_id, {}).get("source_sha256") == digest:
+            raise SourceCheckError("This song has a custom listening edition. Replace it by hand.")
+        candidate = dict(id=new_id, title=record["title"], channel=record["artist"],
+                         duration=new["manifest"]["audio"]["duration"], source="library")
+        scanner = app.extensions["music"].source_quality
+        with app.app_context():
+            g.user = user
+            with scanner.scan_lock, catalogue_lock, catalogue_review.lock, listening_stats.lock:
+                if not background_idle():
+                    raise ScanPaused()
+                replace_saved(ws, lib, old_id, candidate, saved_source, playlist_store, catalogue_review, listening_stats,
+                              app.intake, length=lambda saved: library_record(saved)[0]["duration"],
+                              automatic=dict(artist=record["artist"], title=record["title"], lossless=True),
+                              expected_digest=expected_digest, verified_digest=new["manifest"]["audio"]["sha256"],
+                              tolerance=lossless_upgrade.DURATION_TOLERANCE)
+                if library_index is not None:
+                    library_index.update({old_id: (), new_id: (os.path.basename(new["item"]),)})
+
+    def purge_replaced(old_id):
+        """No stale copies: remove the archived recording and mark the journal entry so undo is not offered."""
+        archive = os.path.join(ws, ".replaced", old_id)
+        shutil.rmtree(archive, ignore_errors=True)
+        journal = playlist_store.replacement_journal
+        with catalogue_lock:
+            try:
+                records = json.loads(journal.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return
+            if old_id in records:
+                records[old_id]["purged"] = True
+                temporary = str(journal) + ".tmp"
+                with open(temporary, "w", encoding="utf-8") as file:
+                    json.dump(records, file)
+                os.replace(temporary, journal)
+
+    upgrades = lossless_upgrade.Upgrades(
+        ws, cfg.get("STATE_DIR") or ws, cfg.get("LOSSLESS_UPGRADE_FOLDERS", ["/srv/familyhub/data/downloads/complete"]),
+        stage_local, replace_with_local, purge_replaced, log.info)
+    app.extensions["music"].lossless_upgrades = upgrades
+
+    @app.get("/api/server/upgrades")
+    def server_upgrades():
+        if g.user not in cfg["ADMIN_USERS"]:
+            return jsonify(error="Only an admin can view upgrades."), 403
+        upgrades.start_scan(force="refresh" in request.args)
+        response = jsonify(upgrades.snapshot())
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.post("/api/server/upgrades/<old_id>/<action>")
+    def server_upgrade_action(old_id, action):
+        if g.user not in cfg["ADMIN_USERS"]:
+            return jsonify(error="Only an admin can change upgrades."), 403
+        if action not in ("approve", "skip") or not app.intake.ID_RE.fullmatch(old_id):
+            abort(404)
+        if not allow("server-upgrade:" + g.user, 60, 60):
+            return jsonify(error="Wait a minute before changing more upgrades."), 429
+        if action == "skip":
+            return (jsonify(status="skipped"), 200) if upgrades.skip(old_id) else (jsonify(error="No upgrade waiting."), 404)
+        problem = upgrades.approve(old_id, g.user)
+        return (jsonify(error=problem), 409) if problem else (jsonify(status="working"), 202)
 
     source_scan = cfg.get('SOURCE_QUALITY_SCAN', cfg['PUBLIC_ORIGIN'] != 'https://music.test')
     register_source_quality(app, ws, app.intake, background_idle, lambda: g.user in cfg['ADMIN_USERS'], catalogue_review,
