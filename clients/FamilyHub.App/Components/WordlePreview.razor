@@ -1,0 +1,142 @@
+@using System.Text.Json.Serialization
+@inject MusicSession Session
+
+<div class="dw-preview" tabindex="-1" @ref="root" aria-label="@L["Tomorrow’s puzzle board"].Value">
+    <p class="dw-note">@L["Practice only. Nothing is saved, and the word stays hidden until you finish."]</p>
+    <div class="dw-board" role="group" aria-label="@L["Tomorrow’s puzzle board"].Value">
+        @for (var row = 0; row < 6; row++)
+        {
+            var guess = guesses.ElementAtOrDefault(row);
+            var activeRow = status == "playing" && row == guesses.Length;
+            var letters = guess?.Word.ToUpperInvariant() ?? (activeRow ? draft.ToUpperInvariant() : "");
+            <div class="dw-row" role="group" aria-label="@RowLabel(row, letters, guess)">
+                @for (var column = 0; column < 5; column++)
+                {
+                    var letter = column < letters.Length ? letters[column].ToString() : "";
+                    <div class="dw-tile @(guess?.Marks.ElementAtOrDefault(column)) @(activeRow && letter.Length > 0 ? "dw-filled" : "")" aria-hidden="true"><span>@letter</span></div>
+                }
+            </div>
+        }
+    </div>
+    <p class="dw-message @(error ? "dw-error" : "")" role="status">@(message is null ? "" : L[message].Value)</p>
+    @if (status != "playing")
+    {
+        <div class="dw-preview-result">
+            <p><strong>@(status == "won" ? L[guesses.Length == 1 ? "Solved in {0} guess" : "Solved in {0} guesses", guesses.Length].Value
+                : L["Not solved. The word was {0}.", (answer ?? "").ToUpperInvariant()].Value)</strong></p>
+            @if (remaining is { Length: > 0 })
+            {
+                <h3>@L["Words left after each guess"]</h3>
+                <ol class="dw-preview-left">
+                    @for (var i = 0; i < remaining.Length && i < guesses.Length; i++)
+                    {
+                        <li>@L["Guess {0}: {1:N0} words left", i + 1, remaining[i]]</li>
+                    }
+                </ol>
+            }
+            <button type="button" class="dw-preview-again" @onclick="Again">@L["Try again"]</button>
+        </div>
+    }
+    else
+    {
+        <div class="dw-keyboard" role="group" aria-label="@L["On-screen keyboard"].Value">
+            @for (var row = 0; row < KeyboardRows.Length; row++)
+            {
+                <div class="dw-key-row @(row == 1 ? "dw-key-middle" : "")">
+                    @if (row == 2)
+                    {
+                        <button class="dw-key dw-wide dw-enter" type="button" aria-label="@L["Submit guess"].Value" @onclick='() => Press("Enter")'>@L["Enter"]</button>
+                    }
+                    @foreach (var letter in KeyboardRows[row])
+                    {
+                        var key = letter.ToString();
+                        var mark = keyMarks.GetValueOrDefault(letter) ?? "";
+                        <button class="dw-key @mark" type="button" aria-label="@(mark.Length == 0 ? key : $"{key}, {MarkLabel(mark)}")" @onclick="() => Press(key)">@key</button>
+                    }
+                    @if (row == 2)
+                    {
+                        <button class="dw-key dw-wide" type="button" aria-label="@L["Delete last letter"].Value" @onclick='() => Press("Backspace")'>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12V5Zm-5 4-6 6m0-6 6 6"/></svg>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Date { get; set; } = "";
+
+    private sealed record PreviewGuess(string Word, string[] Marks);
+    private sealed record PreviewReview(int[]? Remaining);
+    private sealed record PreviewResult(string Date, string Status, PreviewGuess[] Guesses, string? Answer, PreviewReview? Review);
+
+    private static readonly string[] KeyboardRows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+    private ElementReference root;
+    private PreviewGuess[] guesses = [];
+    private Dictionary<char, string> keyMarks = [];
+    private string draft = "", status = "playing";
+    private string? message, answer;
+    private int[]? remaining;
+    private bool error, busy;
+
+    public ValueTask FocusAsync() => root.FocusAsync();
+
+    // The host forwards physical key presses, because focus stays on the dialog while it is open.
+    public async Task HandleKey(KeyboardEventArgs e)
+    {
+        if (e.CtrlKey || e.AltKey || e.MetaKey) return;
+        if (e.Key is "Enter" or "Backspace") await Press(e.Key);
+        else if (e.Key.Length == 1 && char.IsAsciiLetter(e.Key[0])) await Press(char.ToUpperInvariant(e.Key[0]).ToString());
+        StateHasChanged();
+    }
+
+    private async Task Press(string key)
+    {
+        if (status != "playing" || busy) return;
+        message = null; error = false;
+        if (key == "Backspace") { if (draft.Length > 0) draft = draft[..^1]; return; }
+        if (key != "Enter") { if (draft.Length < 5) draft += key.ToLowerInvariant(); return; }
+        if (draft.Length != 5) { message = "Enter five letters."; error = true; return; }
+        if (guesses.Any(g => g.Word == draft)) { message = "Already guessed."; error = true; return; }
+        busy = true;
+        try
+        {
+            var api = Session.Api ?? throw new InvalidOperationException("Connect to the family server.");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var result = await api.RequestJsonAsync<PreviewResult>(HttpMethod.Post, "/api/wordle/preview",
+                new { date = Date, guesses = guesses.Select(g => g.Word).Append(draft).ToArray() }, timeout.Token);
+            if (result?.Guesses is not { Length: <= 6 } list || result.Status is not ("playing" or "won" or "lost")) throw new InvalidOperationException();
+            guesses = list;
+            status = result.Status;
+            answer = result.Answer;
+            remaining = result.Review?.Remaining;
+            draft = "";
+            keyMarks = [];
+            foreach (var guess in guesses)
+                for (var i = 0; i < 5 && i < guess.Marks.Length; i++)
+                {
+                    var letter = char.ToUpperInvariant(guess.Word[i]);
+                    if (Rank(guess.Marks[i]) > Rank(keyMarks.GetValueOrDefault(letter))) keyMarks[letter] = guess.Marks[i];
+                }
+        }
+        catch (FamilyHubApiException failure) when (failure.StatusCode is 400 or 422) { message = "This word isn’t accepted. Try another."; error = true; }
+        catch (Exception failure) when (failure is FamilyHubApiException or HttpRequestException or OperationCanceledException
+            or InvalidOperationException or System.Text.Json.JsonException or IOException)
+        { message = "Couldn’t check that guess. Press Enter to retry."; error = true; }
+        finally { busy = false; }
+    }
+
+    private async Task Again()
+    {
+        guesses = []; keyMarks = []; draft = ""; status = "playing"; answer = null; remaining = null; message = null; error = false;
+        await root.FocusAsync();
+    }
+
+    private static int Rank(string? mark) => mark switch { "correct" => 3, "present" => 2, "absent" => 1, _ => 0 };
+    private string MarkLabel(string mark) => L[mark switch { "correct" => "right spot", "present" => "different spot", _ => "absent" }].Value;
+    private string RowLabel(int row, string letters, PreviewGuess? guess) =>
+        L["Guess {0}: {1}", row + 1, letters.Length == 0 ? L["empty"].Value : string.Join(", ", letters.Select((letter, column) =>
+            guess is null || guess.Marks.ElementAtOrDefault(column) is not { Length: > 0 } mark ? letter.ToString() : $"{letter}, {MarkLabel(mark)}"))].Value;
+}

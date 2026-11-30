@@ -653,7 +653,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             art.Headers.ContentType = new("image/png");
             return new(HttpStatusCode.OK) { Content = art };
         }
-        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation")
+        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation" or "/api/wordle/preview")
         {
             var nextDay = DateTimeOffset.UtcNow >= WordleReset;
             var day = nextDay ? "2026-11-22" : "2026-11-21";
@@ -705,6 +705,35 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 return Json(new { date, word, phonetic, meanings, special = word == "lunda", pending,
                     picture = pending ? null : word == "crate" ? (object)new { url = "/api/wordle/fixtures/crate.png", credit = "Fixture illustration" }
                         : Startup == "wordle-lunda-preview" ? new { url = "/api/wordle/fixtures/lunda.png", credit = "Image: FamilyHub" } : null });
+            }
+            if (path == "/api/wordle/preview")
+            {
+                using var preview = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
+                var words = preview.RootElement.GetProperty("guesses").EnumerateArray().Select(item => item.GetString() ?? "").ToArray();
+                if (words.Any(word => word.Length != 5 || word == "zzzzz")) return Json(new { error = "That word is outside the guess list." }, HttpStatusCode.BadRequest);
+                const string previewAnswer = "crate";
+                string[] ScoreWord(string word)
+                {
+                    var marks = new string[5];
+                    var left = previewAnswer.ToCharArray();
+                    for (var i = 0; i < 5; i++) if (word[i] == previewAnswer[i]) { marks[i] = "correct"; left[i] = ' '; }
+                    for (var i = 0; i < 5; i++)
+                    {
+                        if (marks[i] is not null) continue;
+                        var at = Array.IndexOf(left, word[i]);
+                        if (at >= 0) { marks[i] = "present"; left[at] = ' '; } else marks[i] = "absent";
+                    }
+                    return marks;
+                }
+                var previewWon = words.Length > 0 && words[^1] == previewAnswer;
+                var previewStatus = previewWon ? "won" : words.Length == 6 ? "lost" : "playing";
+                return Json(new
+                {
+                    date = preview.RootElement.GetProperty("date").GetString(), status = previewStatus,
+                    guesses = words.Select(word => new { word, marks = ScoreWord(word) }),
+                    answer = previewStatus == "playing" ? null : previewAnswer,
+                    review = previewStatus == "playing" ? null : new { remaining = words.Select((_, i) => i == words.Length - 1 && previewWon ? 0 : 2000 / (i + 1) / (i + 1)) }
+                });
             }
             if (path == "/api/wordle/recap")
             {

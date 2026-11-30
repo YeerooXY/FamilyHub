@@ -436,6 +436,14 @@
   <data name="No Wordle results yet." xml:space="preserve"><value>No Wordle results yet.</value></data>
   <data name="Results appear when everyone has finished." xml:space="preserve"><value>Results appear when everyone has finished.</value></data>
   <data name="Close about the word" xml:space="preserve"><value>Close about the word</value></data>
+  <data name="Try tomorrow’s puzzle" xml:space="preserve"><value>Try tomorrow’s puzzle</value></data>
+  <data name="Tomorrow’s puzzle" xml:space="preserve"><value>Tomorrow’s puzzle</value></data>
+  <data name="Close tomorrow’s puzzle" xml:space="preserve"><value>Close tomorrow’s puzzle</value></data>
+  <data name="Tomorrow’s puzzle board" xml:space="preserve"><value>Tomorrow’s puzzle board</value></data>
+  <data name="Practice only. Nothing is saved, and the word stays hidden until you finish." xml:space="preserve"><value>Practice only. Nothing is saved, and the word stays hidden until you finish.</value></data>
+  <data name="Not solved. The word was {0}." xml:space="preserve"><value>Not solved. The word was {0}.</value></data>
+  <data name="Words left after each guess" xml:space="preserve"><value>Words left after each guess</value></data>
+  <data name="Guess {0}: {1:N0} words left" xml:space="preserve"><value>Guess {0}: {1:N0} words left</value></data>
   <data name="More results appear when everyone has finished." xml:space="preserve"><value>More results appear when everyone has finished.</value></data>
   <data name="Solved" xml:space="preserve"><value>Solved</value></data>
   <data name="Family board" xml:space="preserve"><value>Family board</value></data>

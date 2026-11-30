@@ -486,3 +486,14 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 .daily-wordle .dw-explanation-dialog .dw-explanation-word { font-size: 32px; }
 .daily-wordle .dw-explanation-dialog .dw-explanation-meanings { font-size: 18px; }
 .daily-wordle .dw-explanation-open { min-height: 44px; padding: 8px 14px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* Tomorrow's puzzle: an administrator's practice board in a dialog. */
+.daily-wordle .dw-preview-dialog { width: min(94vw, 460px); }
+.daily-wordle .dw-preview { display: grid; gap: 10px; outline: none; }
+.daily-wordle .dw-preview .dw-board { --dw-tile: min(54px, 14vw); padding-bottom: 0; }
+.daily-wordle .dw-preview .dw-keyboard { margin-top: 4px; }
+.daily-wordle .dw-preview .dw-message { min-height: 22px; margin: 0; }
+.daily-wordle .dw-preview-result { display: grid; gap: 8px; }
+.daily-wordle .dw-preview-result h3 { font-size: 14px; margin: 4px 0 0; }
+.daily-wordle .dw-preview-left { margin: 0; padding-left: 20px; display: grid; gap: 2px; color: var(--dw-muted); font-size: 14px; }
+.daily-wordle .dw-preview-again { justify-self: start; min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--dw-line); background: var(--dw-soft); color: inherit; font: inherit; cursor: pointer; }

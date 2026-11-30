@@ -436,6 +436,14 @@
   <data name="No Wordle results yet." xml:space="preserve"><value>Még nincs Wordle-eredmény.</value></data>
   <data name="Results appear when everyone has finished." xml:space="preserve"><value>Az eredmények akkor jelennek meg, ha mindenki befejezte a játékot.</value></data>
   <data name="Close about the word" xml:space="preserve"><value>A szó leírásának bezárása</value></data>
+  <data name="Try tomorrow’s puzzle" xml:space="preserve"><value>Próbáld ki a holnapi feladványt</value></data>
+  <data name="Tomorrow’s puzzle" xml:space="preserve"><value>A holnapi feladvány</value></data>
+  <data name="Close tomorrow’s puzzle" xml:space="preserve"><value>A holnapi feladvány bezárása</value></data>
+  <data name="Tomorrow’s puzzle board" xml:space="preserve"><value>A holnapi feladvány táblája</value></data>
+  <data name="Practice only. Nothing is saved, and the word stays hidden until you finish." xml:space="preserve"><value>Csak gyakorlás. Semmi sem mentődik, és a szó addig rejtve marad, amíg be nem fejezed.</value></data>
+  <data name="Not solved. The word was {0}." xml:space="preserve"><value>Nem sikerült. A szó ez volt: {0}.</value></data>
+  <data name="Words left after each guess" xml:space="preserve"><value>Hátralévő szavak az egyes tippek után</value></data>
+  <data name="Guess {0}: {1:N0} words left" xml:space="preserve"><value>{0}. tipp: {1:N0} szó maradt</value></data>
   <data name="More results appear when everyone has finished." xml:space="preserve"><value>További eredmények jelennek meg, ha mindenki befejezte a játékot.</value></data>
   <data name="Solved" xml:space="preserve"><value>Megoldva</value></data>
   <data name="{0} solve" xml:space="preserve"><value>{0} megoldás</value></data>
