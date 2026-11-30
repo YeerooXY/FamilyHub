@@ -1110,11 +1110,11 @@ document.addEventListener('click', event => {
     }
 });
 
-window.familyhub.closeTopLayer = () => {
-    const movie = document.querySelector(".movie-player.movie-expanded .movie-ui");
+window.familyhub.closeTopLayer = id => {
+    const movie = !id && document.querySelector(".movie-player.movie-expanded .movie-ui");
     if (movie) { movie.dispatchEvent(new CustomEvent("movie-back")); return true; }
     const dialog = openDialogs.filter(node => node.isConnected && node.open).pop();
-    if (!dialog) return false;
+    if (!dialog || (id && dialog.id !== id)) return false;
     if (dialog.requestClose) dialog.requestClose();
     else familyhub.closeDialog(dialog.id);
     return true;

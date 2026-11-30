@@ -80,6 +80,14 @@ verifyShell(async (page, phone) => {
     await focused(page, 'switcher-app-0');
     await dismiss();
     assert.equal(await icon(), musicIcon);
+    if (!phone) {
+        await open('Enter');
+        // Send the shell Back action while the modal makes header controls inert.
+        await page.locator('#header-back').dispatchEvent('click');
+        await popup.waitFor({state: 'hidden'});
+        await focused(page, 'open-hub');
+        assert.equal(await page.locator('.workspace[data-app-view="Home"]').isVisible(), true);
+    }
 
     await page.evaluate(() => { document.body.dataset.effects = 'off'; });
     await open('Space');
@@ -94,7 +102,9 @@ verifyShell(async (page, phone) => {
         await page.keyboard.press('Enter');
     }
     const workspace = page.locator('.workspace[data-app-view="Files"]');
+    await popup.waitFor({state: 'hidden'});
     await workspace.waitFor();
+    await focused(page, 'view-title');
     await page.waitForFunction(() => document.getElementById('open-hub').getAttribute('aria-expanded') === 'false');
     await fits(page, workspace.locator('main'));
     assert.equal(await icon(), filesIcon);
@@ -103,7 +113,9 @@ verifyShell(async (page, phone) => {
     assert.equal(await app('Files').getAttribute('aria-current'), 'true');
     const hubIcon = await app('FamilyHub home').locator('svg').innerHTML();
     await app('FamilyHub home').press('Enter');
+    await popup.waitFor({state: 'hidden'});
     await page.locator('.hub-card.hub-music').waitFor();
+    await focused(page, 'view-title');
     await page.waitForFunction(() => document.getElementById('open-hub').getAttribute('aria-expanded') === 'false');
     assert.equal(await icon(), hubIcon);
     await fits(page, page.locator('#content'));
