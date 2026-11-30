@@ -338,6 +338,7 @@ async function refresh() {
 }
 
 const UPGRADE_STATUS = {proposed: 'Ready', queued: 'Queued', working: 'Upgrading', done: 'Upgraded', failed: 'Failed'};
+const ALBUM_STATUS = {downloading: 'downloading', swapping: 'swapping in', no_release: 'no public release found', failed: 'failed'};
 let upgradeTimer = 0, upgradeRows = [];
 
 async function loadUpgrades() {
@@ -433,6 +434,10 @@ function renderUpgrades(data) {
   if (done) parts.push(`${done} upgraded`);
   const text = parts.join(', ');
   if ($('upgrades-summary').textContent !== text) $('upgrades-summary').textContent = text;
+  const albums = Array.isArray(data.albums) ? data.albums : [];
+  const lines = albums.map(album => `${album.name} (${ALBUM_STATUS[album.status] || album.status}${album.error ? ', ' + album.error : ''})`);
+  const albumText = data.automatic ? (lines.length ? 'Automatic search is on. Albums: ' + lines.join('; ') : 'Automatic search is on. Nothing is downloading.') : 'Automatic search is off.';
+  if ($('upgrades-albums').textContent !== albumText) $('upgrades-albums').textContent = albumText;
   $('upgrades-all').hidden = ready.length < 2;
   $('upgrades-all').textContent = `Upgrade all ${ready.length} clean matches`;
 }
