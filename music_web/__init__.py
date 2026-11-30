@@ -379,7 +379,7 @@ def create_app(test_config=None):
     @app.before_request
     def guard():
         if request.host != host:
-            app.logger.warning("Rejected request: invalid host")
+            app.logger.warning("Rejected request: invalid host %r for %s %s", request.host[:80], request.method, request.path[:80])
             abort(400)
         if not cfg["BROWSER_PLAYER"] and not request.path.startswith("/api/") and request.endpoint not in ("admin_page", "admin_asset"):
             return app.response_class("Open the FamilyHub app.\n", status=410, mimetype="text/plain")
