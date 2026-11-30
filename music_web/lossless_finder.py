@@ -20,6 +20,7 @@ from .lossless_upgrade import library_songs, normal
 
 STATE = '.lossless-finder.json'
 CATEGORY = 'lossless'
+MAX_SEARCHES = 5                # searches in one pass
 MAX_ACTIVE = 2                  # albums downloading or being swapped at once
 DAILY_LIMIT = 6                 # new albums started per day, so the line and the disk stay calm
 RETRY_SECONDS = 7 * 86400       # an album with no release is searched again after a week
@@ -151,10 +152,11 @@ class Finder:
         os.replace(temporary, self.path)
 
     def snapshot(self):
-        with self.lock:
-            return [dict(name=f"{row['artist']}, {row['album']}", status=row['status'], songs=len(row['songs']),
-                         release=row.get('release'), error=row.get('error'))
-                    for row in self.state['albums'].values() if row['status'] != 'done'][-12:]
+        # No lock: a pass can spend minutes on searches, and the admin page must not wait for it.
+        rows = list(self.state['albums'].values())
+        return [dict(name=f"{row['artist']}, {row['album']}", status=row['status'], songs=len(row['songs']),
+                     release=row.get('release'), error=row.get('error'))
+                for row in rows if row['status'] != 'done'][-12:]
 
     def _groups(self):
         groups = {}
@@ -189,7 +191,10 @@ class Finder:
             self._save()
 
     def _start_next(self, now):
+        searches = 0
         for key, group in self._groups():
+            if searches >= MAX_SEARCHES:
+                return          # the next pass carries on, so one pass stays short
             old = self.state['albums'].get(key)
             if old and (old['status'] in ('downloading', 'swapping', 'done')
                         or old['status'] == 'no_release' and now - old.get('tried', 0) < RETRY_SECONDS
@@ -197,6 +202,7 @@ class Finder:
                 continue
             row = dict(artist=group['artist'], album=group['album'], songs=group['songs'], tried=now, status='no_release')
             self.state['albums'][key] = row
+            searches += 1
             try:
                 release = best_release(self.search(f"{group['artist']} {group['album']} FLAC"), group['artist'], group['album'])
             except Exception as error:
