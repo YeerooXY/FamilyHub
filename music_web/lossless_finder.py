@@ -204,10 +204,10 @@ class Finder:
                 return          # the next pass carries on, so one pass stays short
             old = self.state['albums'].get(key)
             if old and (old['status'] in ('downloading', 'swapping', 'done')
-                        or old['status'] == 'no_release' and now - old.get('tried', 0) < RETRY_SECONDS
+                        or old['status'] == 'no_release' and old.get('lossy') and now - old.get('tried', 0) < RETRY_SECONDS
                         or old['status'] == 'failed' and now - old.get('tried', 0) < FAILED_SECONDS):
                 continue
-            row = dict(artist=group['artist'], album=group['album'], songs=group['songs'], tried=now, status='no_release')
+            row = dict(artist=group['artist'], album=group['album'], songs=group['songs'], tried=now, status='no_release', lossy=True)
             self.state['albums'][key] = row
             searches += 1
             try:
