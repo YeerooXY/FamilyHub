@@ -2300,4 +2300,7 @@
   <data name="{0} songs match" xml:space="preserve"><value>{0} dal illik</value></data>
   <data name="Connect to the server to use Quick play." xml:space="preserve"><value>A Gyorslejátszáshoz csatlakozz a szerverhez.</value></data>
   <data name="Quick play could not load songs. Try again." xml:space="preserve"><value>A Gyorslejátszás nem tudott dalokat betölteni. Próbáld újra.</value></data>
+  <data name="Special day. Today’s word may follow a theme, and it may not be English." xml:space="preserve">
+    <value>Különleges nap. A mai szó témához kötődhet, és lehet, hogy nem angol.</value>
+  </data>
 </root>

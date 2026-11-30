@@ -26,6 +26,8 @@ One place for what ships next. Shipped work is in the GitHub releases and git ta
 
 - Roles: others use chosen parts of the server with reduced rights; family keeps the larger roles. Changes the access model, so a major version.
 
+- Native video player (owner, 30 Nov 2026): a native engine behind our own interface (original picture and sound, TrueHD/Atmos passthrough to the soundbar, picture subtitles, no server conversion). It is a bigger release jump, not a 2.x change. Prepare it in 2.2.0 only by putting the video behind one engine interface while `movies.js` is split. The Windows spike failed for a transparent web layer over a native video in one window (see `docs/PLAN-2.2.0.md`, section 7); Android and iPhone are untested.
+
 ## 3.1.0
 
 - Host the Wordle part for other people, after style checks of the Wordle app. Needs the roles from 3.0.0.

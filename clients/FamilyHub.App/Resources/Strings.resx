@@ -2300,4 +2300,7 @@
   <data name="{0} songs match" xml:space="preserve"><value>{0} songs match</value></data>
   <data name="Connect to the server to use Quick play." xml:space="preserve"><value>Connect to the server to use Quick play.</value></data>
   <data name="Quick play could not load songs. Try again." xml:space="preserve"><value>Quick play could not load songs. Try again.</value></data>
+  <data name="Special day. Today’s word may follow a theme, and it may not be English." xml:space="preserve">
+    <value>Special day. Today’s word may follow a theme, and it may not be English.</value>
+  </data>
 </root>
