@@ -143,6 +143,17 @@ Existing wording flagged during the review. The introduction in `docs/FILES.md` 
 - Compose validation checked playback, acquisition and the VPN overlay. The unit sandbox, container runtime, iOS native playback and device installer handoff remain deployment checks.
 - After merging `rc-1.2.0`, the VM ran 710 Python tests. The route inventory, profile password and state migration checks passed. The run had three skips and three known baseline failures in tempo analysis and scratch quota. Three .NET test projects, the Windows and Android builds, and all 15 requested Playwright suites passed.
 
+## Routes added for 2.1.1 and the 2.2.0 head start
+
+- `/api/wordle/preview` (administrators only): scores a practice game against a later day's answer. It saves nothing and never creates the day's puzzle, so the word stays changeable. Days after today and within 60 days only; it reveals the answer only after the practice game ends.
+- `/api/wordle/overrides`, `/api/wordle/overrides/picture` (administrators only): choose a day's word, text and picture. Pictures are converted to JPEG with a 3 MB limit.
+- `/api/wordle/explanation` and its picture (family profiles that finished that day's puzzle): the picture route also checks the day and the word.
+- `/api/wordle/recap` (family profiles): claims yesterday's recap once.
+- `/api/watch/*` (family profiles): rooms are private to invited profiles; each call checks room membership. State is in memory only.
+- `/api/quickplay`, `/api/quickplay/choices` (family profiles): reads the profile's own listening history.
+- `/api/server/seeding/<ident>/<action>` (server administrators): pause or resume one torrent.
+- The rejected-host log line records the host, the method and the first two path segments only, because share links carry their secret in the path.
+
 ## Complete route inventory
 
 The authenticated POST to `/api/playback/diagnostics` accepts the `client_exit` stage. It logs allow-listed Android exit reasons and importance, relative timings, and up to three managed method names with the exception type. The existing request limits and CSRF checks apply.
@@ -313,4 +324,24 @@ GET /api/wordle/today
 GET,POST /login
 POST /logout
 GET /static/<path:filename>
+DELETE /api/watch/invites/<invite_id>
+GET /api/quickplay/choices
+GET /api/watch/invites
+GET /api/wordle/explanation
+GET /api/wordle/explanation/picture/<word>.jpg
+GET /api/wordle/overrides
+GET,POST /api/watch/rooms
+GET,PUT /api/watch/<key>/state
+POST /api/quickplay
+POST /api/server/seeding/<ident>/<action>
+POST /api/watch/<key>/break
+POST /api/watch/<key>/chat
+POST /api/watch/<key>/end
+POST /api/watch/<key>/invite
+POST /api/watch/<key>/join
+POST /api/watch/<key>/leave
+POST /api/wordle/preview
+POST /api/wordle/recap
+PUT /api/wordle/overrides
+PUT /api/wordle/overrides/picture
 ```
