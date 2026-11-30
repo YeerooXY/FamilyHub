@@ -8,6 +8,7 @@ from .state import state_path
 
 
 GOAL = 2.0
+PAST_LIMIT = 200
 SEEDING_SECONDS = 14 * 24 * 60 * 60
 DATABASE = '.torrent-ratio.sqlite3'
 STATES = {
@@ -50,13 +51,19 @@ def snapshot(config):
             tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             totals = db.execute('SELECT uploaded, downloaded FROM global_ratio WHERE id=1').fetchone() if 'global_ratio' in tables else None
             finished = {'goal': 0, 'no_demand': 0}
+            past = []
             if 'finished_torrents' in tables:
                 finished.update(db.execute('SELECT outcome, COUNT(*) FROM finished_torrents WHERE removed=1 GROUP BY outcome'))
+                have = {row[1] for row in db.execute('PRAGMA table_info(finished_torrents)')}
+                extra = ', '.join(column if column in have else f'NULL AS {column}' for column in ('private', 'tracker'))
+                past = [dict(row) for row in db.execute(f'''
+                    SELECT hash, name, finished_at, outcome, ratio, uploaded, downloaded, size, {extra}
+                    FROM finished_torrents WHERE removed=1 ORDER BY finished_at DESC, name LIMIT {PAST_LIMIT}''')]
             columns = {row[1] for row in db.execute('PRAGMA table_info(last_seen)')}
             rows = db.execute(f'''
                 SELECT s.hash, s.name, s.state, s.ratio, s.uploaded, s.downloaded, s.complete,
                        {', '.join(column if column in columns else f'NULL AS {column}'
-                                  for column in ('progress', 'size', 'dl_speed', 'up_speed', 'seeding_time'))},
+                                  for column in ('progress', 'size', 'dl_speed', 'up_speed', 'seeding_time', 'private', 'tracker'))},
                        r.observed_at AS reached_goal_at
                 FROM last_seen s LEFT JOIN reached_goal r ON s.hash = r.hash
                 WHERE s.present = 1 ORDER BY s.name COLLATE NOCASE, s.hash
@@ -66,13 +73,17 @@ def snapshot(config):
     except (sqlite3.Error, ValueError, TypeError):
         return unavailable
     items = []
+    for entry in past:
+        entry['ratio'] = ratio(entry['ratio'])
+        entry['private'] = None if entry['private'] is None else bool(entry['private'])
     for row in rows:
         item = dict(row)
+        item['private'] = None if item['private'] is None else bool(item['private'])
         item['ratio'] = ratio(item['ratio'])
         item['state'] = seeding_state(item['state'], item['ratio'], item.pop('seeding_time'), item['complete'])
         items.append(item)
     uploaded, downloaded = totals if totals else (0, 0)
-    return dict(available=True, goal=GOAL, last_sample_at=sampled_at.isoformat(), stale=stale, items=items,
+    return dict(available=True, goal=GOAL, last_sample_at=sampled_at.isoformat(), stale=stale, items=items, past=past,
                 finished=finished,
                 total_uploaded=uploaded, total_downloaded=downloaded,
                 global_ratio=round(uploaded / downloaded, 4) if downloaded else 0.0)

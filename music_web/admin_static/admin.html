@@ -44,6 +44,19 @@
         <p id="seeds-empty" class="muted" hidden>No torrents ready to seed.</p>
         <ul id="seed-items" aria-labelledby="global-title"></ul>
       </section>
+      <section class="board past" aria-labelledby="past-title">
+        <div class="board-head">
+          <h2 id="past-title" tabindex="-1">Past seedings</h2>
+          <div class="filter" role="group" aria-label="Show past seedings from">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="private" aria-pressed="false">Private trackers</button>
+            <button type="button" data-filter="public" aria-pressed="false">Public trackers</button>
+          </div>
+        </div>
+        <p id="past-summary" class="muted" role="status"></p>
+        <p id="past-empty" class="muted" hidden>Nothing has finished seeding yet.</p>
+        <ul id="past-items" aria-labelledby="past-title"></ul>
+      </section>
     </div>
   </section>
 </main>

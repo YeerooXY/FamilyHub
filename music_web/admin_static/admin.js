@@ -109,6 +109,8 @@ function torrentRow(item, download, goal, snapshot) {
   tag.className = 'tag';
   tag.textContent = download || item.complete ? item.state : speed > 0 ? 'Uploading' : 'Waiting to seed';
   header.append(title, tag);
+  const kind = trackerKind(item);
+  if (kind) header.append(kind);
   content.append(header);
   node.append(artwork(item, snapshot.posters_enabled), content);
   if (download && item.progress === 0 && !item.size && !item.downloaded) return node;
@@ -148,6 +150,70 @@ function torrentRow(item, download, goal, snapshot) {
   if (download && typeof item.paused === 'boolean') content.append(pauseButton(item, title.textContent, tag));
   return node;
 }
+
+function trackerKind(item) {
+  if (typeof item.private !== 'boolean') return null;
+  const badge = document.createElement('span');
+  badge.className = 'kind ' + (item.private ? 'private' : 'public');
+  badge.textContent = item.private ? 'Private tracker' : 'Public tracker';
+  if (item.tracker) badge.title = item.tracker;
+  return badge;
+}
+
+const OUTCOMES = {goal: 'Reached the goal', no_demand: 'Stopped, no demand', manual: 'Stopped by hand'};
+let pastItems = [], pastFilter = 'all';
+
+function pastRow(item, goal) {
+  const node = document.createElement('li'), content = document.createElement('div');
+  const title = document.createElement('h3'), tag = document.createElement('span');
+  const header = document.createElement('div'), detail = document.createElement('p');
+  header.className = 'torrent-header';
+  title.textContent = item.subtitle ? `${item.title}, ${item.subtitle}` : item.title || item.name;
+  title.title = item.name;
+  tag.className = 'tag ' + (item.outcome === 'goal' ? 'done' : '');
+  tag.textContent = OUTCOMES[item.outcome] || 'Finished';
+  header.append(title, tag);
+  const kind = trackerKind(item);
+  if (kind) header.append(kind);
+  content.append(header);
+  detail.className = 'row';
+  detail.append(part('Ratio', `${fixed(item.ratio)}× of ${goal.toFixed(1)}×`), part('Uploaded', gb(item.uploaded)));
+  if (item.size) detail.append(part('Size', gb(item.size)));
+  const finished = new Date(item.finished_at);
+  if (!Number.isNaN(+finished)) {
+    detail.append(part('Finished', finished.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'})));
+  }
+  content.append(detail);
+  node.append(artwork(item, false), content);
+  return node;
+}
+
+function renderPast(goal) {
+  const shown = pastItems.filter(item => pastFilter === 'all' || (pastFilter === 'private' ? item.private === true : item.private !== true));
+  $('past-items').replaceChildren(...shown.map(item => pastRow(item, goal)));
+  $('past-empty').hidden = pastItems.length > 0;
+  $('past-empty').textContent = 'Nothing has finished seeding yet.';
+  const counts = {all: pastItems.length, private: pastItems.filter(item => item.private === true).length};
+  counts.public = counts.all - counts.private;
+  for (const button of document.querySelectorAll('.filter button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.filter === pastFilter));
+    button.dataset.count = counts[button.dataset.filter];
+  }
+  const label = pastFilter === 'all' ? '' : pastFilter === 'private' ? ' from private trackers' : ' from public trackers';
+  const text = pastItems.length ? `${shown.length} ${shown.length === 1 ? 'seeding' : 'seedings'}${label}` : '';
+  if ($('past-summary').textContent !== text) $('past-summary').textContent = text;
+  if (pastItems.length && !shown.length) {
+    $('past-empty').hidden = false;
+    $('past-empty').textContent = pastFilter === 'private' ? 'No private tracker seedings have finished yet.' : 'No public tracker seedings have finished yet.';
+  }
+}
+
+document.querySelector('.filter').addEventListener('click', event => {
+  const button = event.target.closest('button[data-filter]');
+  if (!button) return;
+  pastFilter = button.dataset.filter;
+  renderPast(Number($('goal').textContent) || 2);
+});
 
 function pauseButton(item, name, tag) {
   const action = document.createElement('button'), message = document.createElement('span');
@@ -221,6 +287,8 @@ function render(snapshot) {
     (again ?? heading).focus();
   }
   $('seed-items').replaceChildren(...seeds.map(item => torrentRow(item, false, goal, snapshot)));
+  pastItems = Array.isArray(snapshot.past) ? snapshot.past : [];
+  renderPast(goal);
   $('downloads-empty').hidden = downloads.length > 0;
   $('seeds-empty').hidden = seeds.length > 0;
   $('boards').hidden = false;

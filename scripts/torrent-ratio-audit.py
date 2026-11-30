@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS last_seen (
     hash TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, state TEXT NOT NULL,
     ratio REAL NOT NULL, uploaded INTEGER NOT NULL, downloaded INTEGER NOT NULL,
     observed_at TEXT NOT NULL, complete INTEGER NOT NULL, present INTEGER NOT NULL,
-    progress REAL, size INTEGER, dl_speed INTEGER, up_speed INTEGER, seeding_time INTEGER
+    progress REAL, size INTEGER, dl_speed INTEGER, up_speed INTEGER, seeding_time INTEGER,
+    private INTEGER, tracker TEXT
 );
 CREATE TABLE IF NOT EXISTS reached_goal (
     hash TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, state TEXT NOT NULL,
@@ -35,9 +36,9 @@ CREATE TABLE IF NOT EXISTS reached_goal (
 );
 CREATE TABLE IF NOT EXISTS finished_torrents (
     hash TEXT PRIMARY KEY, name TEXT NOT NULL, finished_at TEXT NOT NULL,
-    outcome TEXT NOT NULL CHECK (outcome IN ('goal', 'no_demand')),
+    outcome TEXT NOT NULL CHECK (outcome IN ('goal', 'no_demand', 'manual')),
     ratio REAL NOT NULL, uploaded INTEGER NOT NULL, downloaded INTEGER NOT NULL, size INTEGER,
-    removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0, 1))
+    removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0, 1)), private INTEGER, tracker TEXT
 );
 CREATE TABLE IF NOT EXISTS last_sample (id INTEGER PRIMARY KEY CHECK (id = 1), observed_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS global_ratio (
@@ -89,7 +90,7 @@ def remove_finished(database, observed_at, opener, base):
             conn.execute('BEGIN IMMEDIATE')
             finished = conn.execute('''SELECT hash, name, observed_at,
                        CASE WHEN ratio >= ? THEN 'goal' ELSE 'no_demand' END,
-                       ratio, uploaded, downloaded, size
+                       ratio, uploaded, downloaded, size, private, tracker
                 FROM last_seen WHERE present=1 AND complete=1 AND observed_at=?
                     AND category IN (?, ?, ?) AND state IN (?, ?, ?)
                     AND (ratio >= ? OR seeding_time >= ?)
@@ -99,8 +100,8 @@ def remove_finished(database, observed_at, opener, base):
             if not finished:
                 return set()
             conn.executemany('''INSERT OR IGNORE INTO finished_torrents
-                (hash, name, finished_at, outcome, ratio, uploaded, downloaded, size)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)''', finished)
+                (hash, name, finished_at, outcome, ratio, uploaded, downloaded, size, private, tracker)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''', finished)
 
         with conn:
             # The journal must be committed before the request. Recheck after reacquiring the write lock.
@@ -124,6 +125,39 @@ def remove_finished(database, observed_at, opener, base):
             conn.executemany('UPDATE last_seen SET present=0 WHERE hash=?', ((ident,) for ident in hashes))
             conn.executemany('UPDATE finished_torrents SET removed=1 WHERE hash=?', ((ident,) for ident in hashes))
             return set(hashes)
+
+
+def archive_stopped(database, hashes, config):
+    """Move torrents that someone stopped by hand into the past seedings and remove them from qBittorrent.
+    The downloaded files stay on disk."""
+    base = config['url'].rstrip('/')
+    opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    login = urllib.request.Request(base + '/api/v2/auth/login', headers={'Referer': base + '/'},
+        data=urllib.parse.urlencode({'username': config['user'], 'password': config['password']}).encode())
+    with opener.open(login, timeout=8) as response:
+        answer = response.read(64).strip()
+        if answer != b'Ok.' and (response.status != 204 or answer):
+            raise ValueError('qBittorrent rejected the login.')
+    with closing(sqlite3.connect(database, timeout=5)) as conn, conn:
+        conn.execute('BEGIN IMMEDIATE')
+        rows = [row for ident in hashes if (row := conn.execute(
+            f'''SELECT hash, name, ratio, uploaded, downloaded, size, private, tracker FROM last_seen
+                WHERE hash=? AND present=1 AND complete=1 AND state IN ({','.join('?' * len(STOPPED_STATES))})''',
+            (ident, *STOPPED_STATES)).fetchone())]
+        if not rows:
+            raise ValueError('None of those torrents is stopped and listed.')
+        stamp = datetime.now(timezone.utc).isoformat()
+        conn.executemany('''INSERT OR IGNORE INTO finished_torrents
+            (hash, name, finished_at, outcome, ratio, uploaded, downloaded, size, private, tracker)
+            VALUES (?, ?, ?, 'manual', ?, ?, ?, ?, ?, ?)''',
+            ((row[0], row[1], stamp, *row[2:]) for row in rows))
+        request = urllib.request.Request(base + '/api/v2/torrents/delete', headers={'Referer': base + '/'},
+            data=urllib.parse.urlencode(dict(hashes='|'.join(row[0] for row in rows), deleteFiles='false')).encode())
+        with opener.open(request, timeout=5):
+            pass
+        conn.executemany('UPDATE last_seen SET present=0 WHERE hash=?', ((row[0],) for row in rows))
+        conn.executemany('UPDATE finished_torrents SET removed=1 WHERE hash=?', ((row[0],) for row in rows))
+    return [row[1] for row in rows]
 
 
 def apply_share_limits(database, rows, opener, base):
@@ -153,6 +187,33 @@ def apply_share_limits(database, rows, opener, base):
             conn.execute('INSERT INTO share_limits_backfill VALUES (1)')
 
 
+def migrate(conn):
+    """Older databases lack the tracker columns and the 'manual' outcome. Call inside a write transaction."""
+    for table, columns in (('last_seen', ('private INTEGER', 'tracker TEXT')), ('finished_torrents', ('private INTEGER', 'tracker TEXT'))):
+        have = {row[1] for row in conn.execute(f'PRAGMA table_info({table})')}
+        for column in columns:
+            if column.split()[0] not in have:
+                conn.execute(f'ALTER TABLE {table} ADD COLUMN {column}')
+    definition = conn.execute("SELECT sql FROM sqlite_master WHERE name='finished_torrents'").fetchone()[0]
+    if "'manual'" not in definition:
+        conn.execute('ALTER TABLE finished_torrents RENAME TO finished_old')
+        conn.execute('''CREATE TABLE finished_torrents (
+            hash TEXT PRIMARY KEY, name TEXT NOT NULL, finished_at TEXT NOT NULL,
+            outcome TEXT NOT NULL CHECK (outcome IN ('goal', 'no_demand', 'manual')),
+            ratio REAL NOT NULL, uploaded INTEGER NOT NULL, downloaded INTEGER NOT NULL, size INTEGER,
+            removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0, 1)), private INTEGER, tracker TEXT)''')
+        conn.execute('''INSERT INTO finished_torrents (hash, name, finished_at, outcome, ratio, uploaded, downloaded, size,
+                removed, private, tracker)
+            SELECT hash, name, finished_at, outcome, ratio, uploaded, downloaded, size, removed, private, tracker
+            FROM finished_old''')
+        conn.execute('DROP TABLE finished_old')
+
+
+def tracker_host(value):
+    host = urllib.parse.urlsplit(value).hostname if isinstance(value, str) else None
+    return host[:120] if host else None
+
+
 def sample(database, rows, observed_at, totals=None):
     if not isinstance(rows, list):
         raise ValueError('qBittorrent returned an invalid torrent list.')
@@ -170,7 +231,9 @@ def sample(database, rows, observed_at, totals=None):
             raise ValueError('qBittorrent returned invalid torrent counters.')
         counters = tuple(row.get(key) for key in ('size', 'dlspeed', 'upspeed', 'seeding_time'))
         counters = tuple(value if type(value) is int and 0 <= value < 2**63 else None for value in counters)
-        observations.append((*values, observed_at, int(progress == 1), progress, *counters))
+        private = row.get('private')
+        observations.append((*values, observed_at, int(progress == 1), progress, *counters,
+                             int(private) if type(private) is bool else None, tracker_host(row.get('tracker'))))
 
     with closing(sqlite3.connect(database, timeout=5)) as conn:
         conn.executescript(SCHEMA)
@@ -184,14 +247,16 @@ def sample(database, rows, observed_at, totals=None):
                                  ('up_speed', 'INTEGER'), ('seeding_time', 'INTEGER')):
                 if column not in columns:
                     conn.execute(f'ALTER TABLE last_seen ADD COLUMN {column} {kind}')
+            migrate(conn)
             conn.executemany('''INSERT INTO last_seen
                 (hash, name, category, state, ratio, uploaded, downloaded, observed_at, complete,
-                 progress, size, dl_speed, up_speed, seeding_time, present) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                 progress, size, dl_speed, up_speed, seeding_time, private, tracker, present)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
                 ON CONFLICT(hash) DO UPDATE SET name=excluded.name, category=excluded.category, state=excluded.state,
                 ratio=excluded.ratio, uploaded=excluded.uploaded, downloaded=excluded.downloaded,
                 observed_at=excluded.observed_at, complete=excluded.complete, progress=excluded.progress,
                 size=excluded.size, dl_speed=excluded.dl_speed, up_speed=excluded.up_speed,
-                seeding_time=excluded.seeding_time, present=1''', observations)
+                seeding_time=excluded.seeding_time, private=excluded.private, tracker=excluded.tracker, present=1''', observations)
             conn.execute('UPDATE last_seen SET present=0 WHERE present=1 AND observed_at<>?', (observed_at,))
             conn.execute('''UPDATE finished_torrents SET removed=1 WHERE removed=0
                             AND hash IN (SELECT hash FROM last_seen WHERE present=0)''')
@@ -231,12 +296,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=Path('/etc/familyhub-music-web/config.json'))
     parser.add_argument('--show', nargs='?', const='', metavar='TITLE_OR_HASH', help='Show the stored proof and last observation.')
+    parser.add_argument('--archive-stopped', nargs='+', metavar='HASH',
+                        help='Record torrents stopped by hand as past seedings and remove them (files stay).')
     args = parser.parse_args()
     config = json.loads(args.config.read_text(encoding='utf-8'))
     database = Path(config.get('STATE_DIR') or config['WORKSPACE']) / DATABASE
     if database.is_symlink():
         raise RuntimeError('The torrent ratio database path is linked.')
-    if args.show is not None:
+    if args.archive_stopped:
+        for name in archive_stopped(database, args.archive_stopped, config['MOVIE_DOWNLOADS']['qbittorrent']):
+            print('Archived:', name)
+    elif args.show is not None:
         show(database, args.show)
     else:
         try:

@@ -482,7 +482,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
             add_live_torrent_details(result)
         if 'poster' in request.args:
             ident = request.args['poster']
-            item = next((item for item in result.get('items', ()) if item['hash'] == ident), None)
+            item = next((item for item in (*result.get('items', ()), *result.get('past', ())) if item['hash'] == ident), None)
             if not item or not posters_enabled:
                 return jsonify(poster=None)
             title, year = movie_import.release_title(item['name'])
@@ -501,7 +501,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
             return jsonify(poster=exact[0]['poster'] if len(exact) == 1 else None)
         if result.get('available'):
             result['posters_enabled'] = posters_enabled
-            for item in result['items']:
+            for item in (*result['items'], *result['past']):
                 title, year = movie_import.release_title(item['name'])
                 season = movie_import.SEASON.search(item['name'])
                 item['title'] = title or item['name']
