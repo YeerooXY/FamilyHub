@@ -26,7 +26,7 @@ from .profiles import ProfileConflict, ProfileError, ProfileStore
 from .state import StateWriter, migrate_state, state_path, start_backups, wait_for_write, write_json as write_state_json
 from .mixing import transition
 from .audio_profile import profile
-from . import lossless_upgrade, mobile_audio
+from . import lossless_finder, lossless_upgrade, mobile_audio
 from . import app_updates
 from . import profile_artwork
 from . import feedback, wordle
@@ -2488,13 +2488,31 @@ def create_app(test_config=None):
         ws, cfg.get("STATE_DIR") or ws, cfg.get("LOSSLESS_UPGRADE_FOLDERS", ["/srv/familyhub/data/downloads/complete"]),
         stage_local, replace_with_local, purge_replaced, log.info)
     app.extensions["music"].lossless_upgrades = upgrades
+    finder = None
+    if cfg.get("LOSSLESS_UPGRADE_AUTO") and cfg.get("MOVIE_RELEASE_SEARCH", {}).get("api_key") and cfg.get("MOVIE_DOWNLOADS", {}).get("qbittorrent"):
+        finder = lossless_finder.Finder(
+            ws, cfg.get("STATE_DIR") or ws, lossless_finder.Prowlarr(cfg["MOVIE_RELEASE_SEARCH"]).search,
+            lossless_finder.Qbittorrent(cfg["MOVIE_DOWNLOADS"]["qbittorrent"]), upgrades,
+            sorted(cfg["ADMIN_USERS"])[0], log.info, canary=cfg.get("LOSSLESS_UPGRADE_CANARY", True))
+
+        def finder_worker():
+            time.sleep(180)
+            while True:
+                try:
+                    if background_idle():
+                        finder.step()
+                except Exception as error:  # a bad pass must not end the worker
+                    log.warning("lossless finder pass failed: %s", type(error).__name__)
+                time.sleep(300)
+
+        threading.Thread(target=finder_worker, name="lossless-finder", daemon=True).start()
 
     @app.get("/api/server/upgrades")
     def server_upgrades():
         if g.user not in cfg["ADMIN_USERS"]:
             return jsonify(error="Only an admin can view upgrades."), 403
         upgrades.start_scan(force="refresh" in request.args)
-        response = jsonify(upgrades.snapshot())
+        response = jsonify(dict(upgrades.snapshot(), albums=finder.snapshot() if finder else [], automatic=bool(finder)))
         response.headers["Cache-Control"] = "no-store"
         return response
 

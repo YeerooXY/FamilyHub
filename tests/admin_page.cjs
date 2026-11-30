@@ -76,7 +76,8 @@ async function verify(browser, profile, options) {
             }
             if (resource === "/api/server/upgrades") {
                 if (signedIn !== "admin") return route.fulfill({status: 403, json: {}});
-                return route.fulfill({json: {proposals: upgrades, scanned_at: 1, scanning: false, working: false}});
+                return route.fulfill({json: {proposals: upgrades, scanned_at: 1, scanning: false, working: false, automatic: true,
+                    albums: [{name: "Queen, The Works", status: "downloading", songs: 7}, {name: "Ben Harper, Burn To Shine", status: "no_release", songs: 3}]}});
             }
             if (resource.startsWith("/api/server/upgrades/")) {
                 const [, , , , id, action] = resource.split("/");
@@ -179,6 +180,7 @@ async function verify(browser, profile, options) {
         // Lossless upgrades: approve one, skip one, keep focus on a real control, and offer a bulk action.
         const lossless = page.getByRole("region", {name: "Lossless upgrades"});
         await lossless.getByText("2 ready to upgrade, 1 to check by hand, 1 upgraded", {exact: true}).waitFor();
+        await lossless.getByText("Automatic search is on. Albums: Queen, The Works (downloading); Ben Harper, Burn To Shine (no public release found)", {exact: true}).waitFor();
         assert.equal(await lossless.getByRole("heading", {level: 3}).count(), 4);
         assert.equal(await lossless.getByRole("button", {name: /^Upgrade (Blue Jean Blues|Tear It Up)/}).count(), 2);
         assert.equal(await lossless.getByRole("button", {name: /^Upgrade I Want To Break Free/}).count(), 0);
