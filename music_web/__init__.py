@@ -452,7 +452,7 @@ def create_app(test_config=None):
             return
         # Older clients poll these endpoints without an activity header.
         if not activity_header and endpoint in ("get_job", "list_jobs", "library_additions",
-                                                "server_stats", "listening_pokes"):
+                                                "server_stats", "listening_pokes", "watch_together.pending_invites"):
             return
         if endpoint == "index" or request.path.startswith("/api/"):
             interactive = (request.method != "GET" and endpoint != "listening_room"
@@ -4072,6 +4072,7 @@ def create_app(test_config=None):
                        cfg.get("DISCOVERY_WORKER", cfg["PUBLIC_ORIGIN"] != "https://music.test"), background_idle)
     from .listening_rooms import register_listening_rooms
     from .movies import register_movies
+    from .watch_together import register_watch_together
 
     def session_is_live(sid, user):
         with session_lock:
@@ -4092,6 +4093,7 @@ def create_app(test_config=None):
     register_files(app, cfg, body, allow, lambda: g.user in cfg['ADMIN_USERS'],
                    lambda: not family_mode or g.user in password_hashes, csrf.exempt)
     register_listening_rooms(app, body, profile_store, resources)
+    register_watch_together(app, body, require_family, profile_store, allow)
     from .playback_devices import register_playback_devices
     register_playback_devices(app, body, playback_devices)
 

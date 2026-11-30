@@ -52,7 +52,7 @@ class RequestDispatcher:
         lane = "ordinary"
         if (path.startswith('/api/playback/') and path != '/api/playback/diagnostics'
                 or path in ('/api/connect', '/api/profile/select', '/api/profile/password-setup', '/api/profile/playback')
-                or path.startswith('/api/listening/rooms')):
+                or path.startswith(('/api/listening/rooms', '/api/watch/'))):
             lane = 'control'
         elif watch:
             lane = "watch"

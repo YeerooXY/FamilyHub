@@ -26,35 +26,47 @@ class ListeningRooms:
         self.pokes = {}
         self.poke_sent = {}
 
-    def poke(self, sender, name, target, room_id=None):
+    def poke(self, sender, name, target, room_id=None, *, channel='listening'):
         if sender == target:
-            raise RoomError("Choose another listener.")
+            raise RoomError("Choose another profile.")
         with self.lock:
-            self.pending_pokes(target)
             now = self.clock()
-            pair = (sender, target)
+            self.prune_pokes(now)
+            pair = (channel, sender, target)
             self.poke_sent = {k: t for k, t in self.poke_sent.items() if now - t < 60}
             if pair in self.poke_sent:
-                raise RoomError("Wait a minute before poking this listener again.", 429)
+                raise RoomError("Wait a minute before sending another request to this profile.", 429)
             if len(self.pokes) >= 512:
-                raise RoomError("Too many listening requests. Try again shortly.", 429)
+                raise RoomError("Too many pending requests. Try again shortly.", 429)
             key = secrets.token_urlsafe(12)
-            self.pokes[key] = dict(id=key, sender=sender, name=name, target=target, at=now, room_id=room_id)
+            self.pokes[key] = dict(id=key, sender=sender, name=name, target=target, at=now, room_id=room_id, channel=channel)
             self.poke_sent[pair] = now
             return key
 
-    def pending_pokes(self, user):
-        with self.lock:
-            now = self.clock()
-            self.pokes = {k: p for k, p in self.pokes.items() if now - p['at'] < 120}
-            return [{**dict(id=p['id'], sender=p['sender'], name=p['name']), **({'room_id':p['room_id'], 'kind':'invite'} if p.get('room_id') else {})} for p in self.pokes.values() if p['target'] == user]
+    def prune_pokes(self, now):
+        self.pokes = {k: p for k, p in self.pokes.items() if now - p['at'] < 120}
 
-    def dismiss_poke(self, user, key):
+    def pending_pokes(self, user, *, channel='listening'):
+        with self.lock:
+            self.prune_pokes(self.clock())
+            return [{**dict(id=p['id'], sender=p['sender'], name=p['name']),
+                     **(dict(room_id=p['room_id'], kind='invite') if p['room_id'] else {})}
+                    for p in self.pokes.values() if p['target'] == user and p['channel'] == channel]
+
+    def dismiss_poke(self, user, key, *, channel='listening'):
         with self.lock:
             poke = self.pokes.get(key)
-            if poke is not None and poke['target'] != user:
-                raise RoomError("This request belongs to another listener.", 403)
-            self.pokes.pop(key, None)
+            if poke is not None and poke['channel'] == channel:
+                if poke['target'] != user:
+                    raise RoomError("This request belongs to another profile.", 403)
+                del self.pokes[key]
+
+    def clear_room_pokes(self, room_id, *, channel, target=None):
+        with self.lock:
+            for key, poke in list(self.pokes.items()):
+                if (poke['channel'] == channel and poke['room_id'] == room_id
+                        and (target is None or poke['target'] == target)):
+                    del self.pokes[key]
 
     def prune(self):
         now = self.clock()
