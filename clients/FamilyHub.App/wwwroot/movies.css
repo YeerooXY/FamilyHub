@@ -1774,6 +1774,8 @@ body[data-effects="off"] .movie-library .movie-person-films .movie-person-film {
 }
 
 .movie-release-alternatives > summary { display: none; }
+.movie-release-warning { color: #1a1204; background: #ffc24d; border-color: #ffc24d; font-weight: 700; }
+li.movie-release:has(.movie-release-warning) { border-color: #ffc24d66; }
 /* While a search runs the disclosure is empty; it must not show as a bare line. */
 .movie-release-alternatives:not(:has(
     .movie-source:not([hidden]) li,
