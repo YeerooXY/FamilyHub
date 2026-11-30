@@ -102,6 +102,10 @@ async function check(browser, outcome) {
         await watch.waitFor();
         assert.equal(await search.evaluate(a => a === document.activeElement), true, "late results preserve search focus");
         assert.equal(await page.getByRole("heading", {name:"Download options"}).count(), 0);
+        assert.equal(await page.getByRole("heading", {name:"Search results"}).count(), 0, "no Search results heading");
+        assert.equal(await page.getByRole("region", {name:"Search results"}).count(), 1, "the results keep a name for screen readers");
+        assert.equal(await page.locator(".movie-external hr").count(), 0, "no floating rule");
+        if (process.env.MOVIE_SEARCH_CAPTURE) await page.screenshot({path: process.env.MOVIE_SEARCH_CAPTURE, fullPage: true});
         await watch.press("Enter");
         assert.deepEqual(await page.evaluate(() => window.calls.at(-1)), ["MovieOpenLink", "https://www.youtube.com/watch?v=aaaaaaaaaaa"]);
         await page.getByRole("list", {name:"Release results"}).waitFor();
@@ -231,6 +235,9 @@ async function checkVidea(browser, name, options, screenshots) {
     await query.fill(title);
     await query.press("Enter");
     await page.waitForFunction(() => typeof window.finishVidea === "function");
+    assert.equal(await page.locator(".movie-release-alternatives").evaluateAll(nodes => nodes.filter(node => node.getBoundingClientRect().height > 0).length), 0,
+        name + " an empty disclosure shows no line while the search runs");
+    if (process.env.MOVIE_SEARCH_LOADING) await page.screenshot({path: path.join(process.env.MOVIE_SEARCH_LOADING, `search-loading-${name}.png`), fullPage: true});
     await page.evaluate(() => window.finishVidea());
     await videa.getByText("Hungarian audio listed").waitFor();
     assert.equal(await cards.first().getByText("Hungarian audio listed").isVisible(), false);

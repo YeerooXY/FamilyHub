@@ -4143,7 +4143,10 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
 
         const runtime = el("p"), alternate = el("p");
         runtime.className = alternate.className = "movie-web-meta";
-        panel.append(el("h2", t("Search results")), runtime, alternate);
+        // No visible heading: the results speak for themselves. The panel keeps its name for screen readers.
+        panel.setAttribute("role", "region");
+        panel.setAttribute("aria-label", t("Search results"));
+        panel.append(runtime, alternate);
         let externalCount = 0, requestCount = 0, youtubeFailed = false, hasReleases = false;
         let releaseLookup, matchingShelf, moreSearch, emptyAfterSearch = false;
         const sourceIcons = new Map();
