@@ -818,6 +818,21 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                     active_ms = fastFamilyWin || juneDone ? 11000 : (int?)null,
                     review = finishedBoard && (fastFamilyWin || juneDone)
                         ? new { remaining = fastFamilyWin ? new[] { 0 } : new[] { 12, 0 } } : (object?)null, finished = juneDone } };
+            if (Startup == "wordle-results")
+            {
+                // More players for the full-screen results: one slower solver with Hard Mode rules and one who ran out of guesses.
+                string[] gone = ["absent", "absent", "absent", "absent", "absent"];
+                string[] near = ["absent", "present", "correct", "absent", "correct"];
+                var kitGuesses = new[] { new { word = "slate", marks = near }, new { word = "brave", marks = near }, new { word = "grate", marks = new[] { "absent", "correct", "correct", "correct", "correct" } },
+                    new { word = "crate", marks = winningMarks } };
+                var zazaGuesses = new[] { new { word = "audio", marks = gone }, new { word = "whisk", marks = gone }, new { word = "frost", marks = near },
+                    new { word = "plumb", marks = gone }, new { word = "dandy", marks = gone }, new { word = "chunk", marks = gone } };
+                family = [.. family,
+                    new { id = "kit", name = "Nemozoli", rows = kitGuesses.Select(guess => guess.marks).ToArray(), guesses = finishedBoard ? kitGuesses : (object?)null,
+                        active_ms = (int?)74000, review = finishedBoard ? new { remaining = new[] { 1200, 150, 12, 0 }, hard_rules = true } : (object?)null, finished = true },
+                    new { id = "zaza", name = "Zaza", rows = zazaGuesses.Select(guess => guess.marks).ToArray(), guesses = finishedBoard ? zazaGuesses : (object?)null,
+                        active_ms = (int?)142000, review = finishedBoard ? new { remaining = new[] { 900, 400, 60, 20, 8, 3 }, outcome = "unlucky", final_options = 3 } : (object?)null, finished = true }];
+            }
             if (!familyRevealed && !(partial && finishedBoard)) family = family[..1];
             if (path == "/api/wordle/family") return Json(new { date = day, family, family_revealed = familyRevealed });
             return Json(new

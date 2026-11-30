@@ -1,0 +1,117 @@
+@* Everyone's finished boards for the day: the winner large, the others in a column that scrolls downward. *@
+<div class="dw-results" tabindex="-1" @ref="root">
+    @if (Winner is { } winner)
+    {
+        <section class="dw-results-winner" aria-labelledby="dw-results-winner-title">
+            <header>
+                <span class="dw-results-crown" aria-hidden="true"><MusicIcon Name="crown" /></span>
+                <ProfileAvatar Profile="winner.Profile" Size="56" ShowCrown="false" />
+                <div>
+                    <h3 id="dw-results-winner-title">@Name(winner)</h3>
+                    <p>@Summary(winner)</p>
+                    @Badges(winner)
+                </div>
+            </header>
+            <div class="dw-results-board dw-results-board-large" role="img" aria-label="@Describe(winner)">
+                @BoardTiles(winner)
+            </div>
+        </section>
+    }
+    else
+    {
+        <p class="dw-results-none" role="status">@L["Nobody solved today’s word."]</p>
+    }
+    <ol class="dw-results-others" aria-label="@L["Other players"].Value">
+        @foreach (var board in Others)
+        {
+            <li class="dw-results-player" @key="board.Id">
+                <div class="dw-results-board" role="img" aria-label="@Describe(board)">
+                    @BoardTiles(board)
+                </div>
+                <div class="dw-results-info">
+                    <div class="dw-results-name">
+                        <ProfileAvatar Profile="board.Profile" Size="32" ShowCrown="false" />
+                        <h3>@Name(board)</h3>
+                    </div>
+                    <p>@Summary(board)</p>
+                    @Badges(board)
+                </div>
+            </li>
+        }
+    </ol>
+</div>
+
+@code {
+    public sealed record ResultBoard(string Id, string Name, ListenerProfile Profile, bool Own, string[][] Rows, string[] Words,
+        long? ActiveMs, bool Hard, string? Outcome);
+
+    [Parameter, EditorRequired] public IReadOnlyList<ResultBoard> Boards { get; set; } = [];
+
+    private ElementReference root;
+    public ValueTask FocusAsync() => root.FocusAsync();
+
+    private static bool Solved(ResultBoard board) => board.Rows.LastOrDefault()?.All(mark => mark == "correct") == true;
+
+    // Fewest guesses wins; a tie goes to the game that followed Hard Mode rules, then to the faster time.
+    private IEnumerable<ResultBoard> Ranked => Boards
+        .OrderBy(board => Solved(board) ? board.Rows.Length : 7)
+        .ThenByDescending(board => board.Hard)
+        .ThenBy(board => board.ActiveMs ?? long.MaxValue);
+
+    private ResultBoard? Winner => Ranked.FirstOrDefault(Solved);
+    private IEnumerable<ResultBoard> Others => Ranked.Where(board => board != Winner);
+
+    private string Name(ResultBoard board) => board.Own ? L["{0} (you)", board.Name].Value : board.Name;
+
+    private string Summary(ResultBoard board)
+    {
+        var result = Solved(board)
+            ? L[board.Rows.Length == 1 ? "Solved in {0} guess" : "Solved in {0} guesses", board.Rows.Length].Value
+            : L["Unsolved"].Value;
+        return board.ActiveMs is { } spent ? $"{result}, {Time(spent)}" : result;
+    }
+
+    private static string Time(long duration)
+    {
+        var seconds = Math.Max(0, duration) / 1000;
+        return $"{seconds / 60}:{seconds % 60:00}";
+    }
+
+    private RenderFragment Badges(ResultBoard board) => @<text>
+        @if (board.Hard || board.Outcome is "lucky" or "unlucky")
+        {
+            <ul class="dw-results-badges">
+                @if (board.Hard) { <li>@L["Hard Mode rules"]</li> }
+                @if (board.Outcome == "lucky") { <li>@L["Lucky guess"]</li> }
+                else if (board.Outcome == "unlucky") { <li>@L["Unlucky finish"]</li> }
+            </ul>
+        }
+    </text>;
+
+    private RenderFragment BoardTiles(ResultBoard board) => @<text>
+        @for (var row = 0; row < 6; row++)
+        {
+            var marks = board.Rows.ElementAtOrDefault(row);
+            var word = board.Words.ElementAtOrDefault(row) ?? "";
+            <div class="dw-results-row">
+                @for (var column = 0; column < 5; column++)
+                {
+                    <span class="dw-tile @(marks?.ElementAtOrDefault(column))"><span>@(column < word.Length ? char.ToUpperInvariant(word[column]).ToString() : "")</span></span>
+                }
+            </div>
+        }
+    </text>;
+
+    private string MarkLabel(string mark) => L[mark switch { "correct" => "right spot", "present" => "different spot", _ => "absent" }].Value;
+
+    private string Describe(ResultBoard board)
+    {
+        var rows = board.Rows.Select((marks, index) =>
+        {
+            var word = board.Words.ElementAtOrDefault(index) ?? "";
+            var letters = marks.Select((mark, column) => column < word.Length ? $"{char.ToUpperInvariant(word[column])}, {MarkLabel(mark)}" : MarkLabel(mark));
+            return L["Guess {0}: {1}", index + 1, string.Join(", ", letters)].Value;
+        });
+        return $"{Name(board)}. {Summary(board)}. {string.Join(". ", rows)}";
+    }
+}
