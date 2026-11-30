@@ -4508,8 +4508,8 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         stopSearchProgress();
         searchCount = 0;
     }
-    function resetSearch() {
-        while (seriesView) closeSeries(query);
+    function resetSearch(fromHistory = false) {
+        while (seriesView) closeSeries(query, fromHistory, fromHistory);
         replaceSearchResults();
         clear.hidden = true;
         browse.hidden = false;
@@ -4678,6 +4678,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     const headerBack = document.getElementById("header-back");
     const clearSearch = () => { query.value = ""; query.focus({preventScroll: true}); resetSearch(); };
     headerBack?.addEventListener("click", event => {
+        if (document.getElementById("app-switcher")?.open) return;
         if (preview && seriesView) {
             event.stopPropagation();
             closeSeries();
@@ -5559,7 +5560,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 homeStatus.textContent = "";
                 // Downloads can receive focus while the catalogue is still loading.
                 if (!downloadTray.contains(document.activeElement) &&
-                    !document.activeElement?.matches(".header-history[aria-disabled=true]") &&
+                    !document.activeElement?.matches("#view-title, .header-history[aria-disabled=true]") &&
                     (document.activeElement === entryFocus || document.activeElement === document.body || host.contains(document.activeElement)))
                     browse.focus({preventScroll: true});
                 placeBrowseCards();
@@ -5930,11 +5931,23 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 awaitingRelease = false;
                 return;
             }
+            if (window.familyhub?.closeTopLayer?.("app-switcher")) return;
             if (!await stepBack() && active) await publishNavigation("browser-back");
         }, {signal: life.signal});
     }
-    return { connectionChanged, stepBack, async restoreNavigation(value, keepFocus = false) {
+    return { connectionChanged, stepBack, async restoreNavigation(value, keepFocus = false, showHome = false) {
         resumeRequest?.abort();
+        if (showHome) {
+            if (playerItem) await closePlayback(true, true);
+            if (!active) return;
+            if (seriesView || !clear.hidden || query.value) {
+                query.value = "";
+                resetSearch(true);
+            }
+            setDownloadPanel(false);
+            scrollHost.scrollTop = 0;
+            return;
+        }
         await homeLoad;
         if (!active || preview) return;
         const route = value ? JSON.parse(value) : {};

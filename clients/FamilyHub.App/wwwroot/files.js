@@ -866,9 +866,17 @@ export function openFiles(host, app, viewer) {
     }, { signal: life.signal });
 
     drawLocation();
-    load();
+    load({ focusTarget: document.activeElement === document.body ? currentCrumb() : null });
     return {
         progress: showProgress,
+        showHome() {
+            if (space !== "mine" || path) navigate("mine", "", host.closest("main"));
+            else {
+                closeMenu();
+                search.value = "";
+                clearSelection(false);
+            }
+        },
         close() {
             life.abort(); closeMenu(); closeSheet(); seen?.disconnect(); waiting.length = 0;
             for (const url of thumbnails.values()) URL.revokeObjectURL(url);

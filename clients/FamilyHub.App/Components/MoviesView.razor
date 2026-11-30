@@ -85,10 +85,10 @@
         }
     }
 
-    public async Task RestoreNavigation(string? route, bool keepFocus)
+    public async Task RestoreNavigation(string? route, bool keepFocus, bool showHome = false)
     {
         if (shelf is null || closed.IsCancellationRequested) return;
-        try { await shelf.InvokeVoidAsync("restoreNavigation", route, keepFocus); }
+        try { await shelf.InvokeVoidAsync("restoreNavigation", route, keepFocus, showHome); }
         catch (JSDisconnectedException) { }
     }
 

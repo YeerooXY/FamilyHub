@@ -211,7 +211,7 @@ else
     }
     else if (view == "Files")
     {
-        <FilesView @key="AppearanceKey" />
+        <FilesView @key="AppearanceKey" @ref="filesView" />
     }
     else if (view == "Leaderboard")
     {
@@ -1024,9 +1024,22 @@ else
 
     private async Task SwitchApp(string app)
     {
-        await JS.InvokeVoidAsync("familyhub.closeDialog", "app-switcher");
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "app-switcher", "content");
         appSwitcherOpen = false;
-        if (app != SwitcherApp) await Navigate(app);
+        var alreadyOnApp = view == app;
+        await Navigate(app);
+        pendingFocus = app == "Wordle" ? "daily-wordle-title" : "view-title";
+        if (!alreadyOnApp) return;
+
+        renderedView = null;
+        if (app == "Movies & TV" && moviesView is not null)
+        {
+            if (movieRoute is not null) viewHistory.LeaveDetail(CurrentRoute, new(app));
+            movieRoute = null;
+            keepMovieInitialFocus = false;
+            await moviesView.RestoreNavigation(null, keepFocus: true, showHome: true);
+        }
+        else if (app == "Files" && filesView is not null) await filesView.ShowHome();
     }
 
     private async Task OpenSettings()
@@ -1605,6 +1618,7 @@ else
         (string Name, string Artist, List<MusicTrack> Tracks, string Opener)? Album = null, string? Movie = null);
     private readonly ViewHistory<ViewRoute> viewHistory = new();
     private MoviesView? moviesView;
+    private FilesView? filesView;
     private string? movieRoute;
     private bool steppingHistory, keepMovieInitialFocus;
     private ViewRoute CurrentRoute => new(view, view == "Playlists" && Selected is not null ? selectedId : "",
@@ -2046,6 +2060,7 @@ else
     // Android Back gives the open dialog or Settings the first chance to handle it.
     private async Task<bool> StepBack()
     {
+        if (appSwitcherOpen && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false, "app-switcher")) return true;
         if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return true;
         if (await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false)) return true;
         if (EntryScreen)
@@ -2120,6 +2135,7 @@ else
     private async Task StepHistory(bool forward, bool header = false)
     {
         if (steppingHistory) return;
+        if (header && !forward && appSwitcherOpen && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false, "app-switcher")) return;
         if (header && !forward && view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
         var current = CurrentRoute;
         ViewRoute destination;

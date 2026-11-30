@@ -25,6 +25,13 @@
         if (firstRender) await Load();
     }
 
+    public async Task ShowHome()
+    {
+        if (screen is null || closed.IsCancellationRequested) return;
+        try { await screen.InvokeVoidAsync("showHome"); }
+        catch (JSDisconnectedException) { }
+    }
+
     private async Task Load()
     {
         if (loading || closed.IsCancellationRequested) return;
