@@ -157,7 +157,12 @@ function pictureTier(height) {
     return height ? "tv" : "unknown";
 }
 
-function releaseQuality(title, height, size, length) {
+// A picture stretched up from a lower resolution (AI upscale, frame interpolation, fan edits). Never true 4K.
+const UPSCALED = /\b(?:upscal(?:e|ed|ing)|(?:remaster|enhanc)(?:ed)?[ ._-]?(?:by[ ._-]?)?AI|AI[ ._-]?(?:upscal\w*|enhanc\w*|remaster\w*|restor\w*)|RIFE|Topaz|DLSS|fan[ ._-]?edit|(?:48|60)[ ._-]?fps)\b/i;
+const AI_WORD = /\bAI\b/;   // the capitals only: "ai" is a word in other languages
+
+export function releaseQuality(title, height, size, length) {
+    const upscaled = height >= 1080 && (UPSCALED.test(title) || AI_WORD.test(title.replace(/\bA\.I\./g, "")));
     const camera = /\b(?:CAM|HDCAM|TS|HDTS|TELESYNC|TELECINE)\b/i.test(title);
     const remux = /\bremux\b/i.test(title);
     const bluray = /\b(?:blu[ ._-]?ray|bdrip|brrip)\b/i.test(title);
@@ -165,7 +170,7 @@ function releaseQuality(title, height, size, length) {
     const tv = /\b(?:[hp]dtv|tvrip)\b/i.test(title);
     const dvd = /\b(?:dvd(?:[ ._-]?rip)?|dvd[59])\b/i.test(title);
     const sd = /\b(?:xvid|mpeg[ ._-]?4)\b/i.test(title);
-    const premium = height >= 2160 && height < 4320 ? /\b(?:DV|DOVI|Dolby[ ._-]?Vision)\b/i.test(title) ? "Dolby Vision" :
+    const premium = upscaled ? "" : height >= 2160 && height < 4320 ? /\b(?:DV|DOVI|Dolby[ ._-]?Vision)\b/i.test(title) ? "Dolby Vision" :
         /\b(?:HDR(?:10)?|HLG)\b/i.test(title) ? "HDR" : remux ? t("Remux") : "" : "";
     const source = camera ? "Camera copy" : tv ? "TV" : dvd ? "DVD" : remux ? "Remux" : bluray ? "Blu-ray" : web ? "Web" : "";
     let tier = pictureTier(height);
@@ -173,6 +178,8 @@ function releaseQuality(title, height, size, length) {
     else if (!height && (source || sd)) tier = "tv";
     else if (premium) {
         tier = videoQualityTier(height, true);
+    } else if (upscaled) {
+        tier = pictureTier(height);   // an upscale never ranks as a disc remux or HDR release
     } else if (height >= 1080 && height < 2160 && remux) {
         tier = "remux";
     } else if (height >= 1080 && height < 4320 && bluray) {
@@ -188,7 +195,13 @@ function releaseQuality(title, height, size, length) {
     const picture = height >= 4320 ? "8K" : height >= 2160 ? ["4K", premium].filter(Boolean).join(" ") : height ? `${height}p` : "";
     const label = camera ? t("Camera copy") : [picture || (tier === "tv" ? "SD" : ""), source !== premium && source].filter(Boolean).join(" ")
         || (length > 0 ? t("Size needed to estimate quality") : t("Quality unknown"));
-    return {tier, label, source, picture};
+    return {tier, label, source, picture, upscaled};
+}
+
+function upscaleWarning() {
+    const warning = chip("movie-chip movie-release-warning", t("AI upscaled"));
+    warning.title = t("Stretched up from a lower resolution. It adds no real detail, can look artificial, and is not true 4K.");
+    return warning;
 }
 
 export function videoQualityTier(height, premium = false) {
@@ -287,6 +300,7 @@ function downloadOptions(parent, opener, signal, identity, row, {icon, chainImag
     pills.className = stats.className = "movie-confirm-line";
     appendSoundChip(pills, row.sound, icon);
     pills.append(chip("movie-chip movie-release-quality", row.picture, row.quality.tier));
+    if (row.upscaled) pills.append(upscaleWarning());
     for (const [, value, name, tone, level] of releaseStats(row)) {
         const cell = chip(`movie-release-${name}`, "");
         cell.append(chip(`movie-release-stat-value ${tone}`, value, level));
@@ -499,6 +513,7 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
     function compare(a, b) {
         return Number(a.unavailable) - Number(b.unavailable) ||
             Number(a.height > screen.height) - Number(b.height > screen.height) ||
+            Number(a.upscaled) - Number(b.upscaled) ||
             tierOrder.get(a.tier) - tierOrder.get(b.tier) ||
             (a.size || Infinity) - (b.size || Infinity) || a.seconds - b.seconds ||
             (a.orderKey < b.orderKey ? -1 : Number(a.orderKey > b.orderKey));
@@ -562,6 +577,7 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
         const badges = document.createElement("div");
         badges.className = "movie-release-top";
         appendSoundChip(badges, row.sound, icon);
+        if (row.upscaled) badges.append(upscaleWarning());
         if (row.kind) badges.append(chip("movie-release-kind", t(row.kind)));
         if (row.source && !row.picture.endsWith(row.source)) badges.append(chip("movie-release-source", row.source));
         if (row.audio.includes("hu")) badges.append(chip("movie-release-kind", t("Hungarian audio listed")));
@@ -799,6 +815,7 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
             const row = { title, fileName: item.title, name, artTitle, artKey,
                 season: item.number, seasons: kind ? releaseSeasons(tags) : null,
                 height: episodes ? number(item.max_height) || height : height, size, mismatch, kind, audio, episodes, quality,
+                upscaled: quality.upscaled,
                 tier, picture, source, indexer, sound, video: youtube ? item : null,
                 seconds: downloadSeconds(size, seeders), unavailable: !item.site && seeders === 0,
                 seeders, guid: item.guid, indexerId: item.indexerId, site: item.site, url: item.url };
