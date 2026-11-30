@@ -64,6 +64,8 @@ Agreed design:
 - A swap can change the master (remaster against the original). The proposal says so when the loudness differs by more than 2 dB.
 - First step: a prototype for one weak song, end to end.
 
+Spike result, Windows (30 Nov 2026, branch `spike/transparent-webview`, capture scripts in `.local/spike`): a native `MediaElement` plays behind the `BlazorWebView`, but making the WinUI WebView2 transparent (`DefaultBackgroundColor` alpha 0, `color-scheme` cleared) only reveals the window backdrop. Neither the video nor a plain XAML box behind it shows through, so the "web interface over a native video in one window" design fails on Windows with the stock MAUI control. Not yet tested: Android and iPhone (expected to work), a separate video window behind a transparent top-level web window, and native controls on Windows. Fallback for the soundbar: a "play with original sound" button that opens the film in mpv.
+
 ## Open decisions for the owner
 
 - Reaction set beyond text bubbles (none planned for the first version).
