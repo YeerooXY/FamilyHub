@@ -435,6 +435,7 @@
   <data name="Music and movies" xml:space="preserve"><value>Zene és filmek</value></data>
   <data name="No Wordle results yet." xml:space="preserve"><value>Még nincs Wordle-eredmény.</value></data>
   <data name="Results appear when everyone has finished." xml:space="preserve"><value>Az eredmények akkor jelennek meg, ha mindenki befejezte a játékot.</value></data>
+  <data name="Close about the word" xml:space="preserve"><value>A szó leírásának bezárása</value></data>
   <data name="More results appear when everyone has finished." xml:space="preserve"><value>További eredmények jelennek meg, ha mindenki befejezte a játékot.</value></data>
   <data name="Solved" xml:space="preserve"><value>Megoldva</value></data>
   <data name="{0} solve" xml:space="preserve"><value>{0} megoldás</value></data>
@@ -595,6 +596,11 @@
   <data name="Loading episodes…" xml:space="preserve"><value>Epizódok betöltése…</value></data>
   <data name="Loading feedback…" xml:space="preserve"><value>Visszajelzések betöltése…</value></data>
   <data name="Loading guess ratings…" xml:space="preserve"><value>Tippek értékelésének betöltése…</value></data>
+  <data name="About the word" xml:space="preserve"><value>A szó jelentése</value></data>
+  <data name="About the word is ready" xml:space="preserve"><value>Elérhető a szó jelentése</value></data>
+  <data name="Looking up the word..." xml:space="preserve"><value>A szó jelentésének keresése…</value></data>
+  <data name="The meaning is not available yet." xml:space="preserve"><value>A szó jelentése még nem érhető el.</value></data>
+  <data name="Illustration of {0}" xml:space="preserve"><value>Illusztráció ehhez a szóhoz: {0}</value></data>
   <data name="Loading more songs..." xml:space="preserve"><value>További dalok betöltése...</value></data>
   <data name="Loading movies and TV…" xml:space="preserve"><value>Filmek és sorozatok betöltése…</value></data>
   <data name="Loading preferences…" xml:space="preserve"><value>Beállítások betöltése…</value></data>

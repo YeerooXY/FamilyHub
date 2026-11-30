@@ -14,7 +14,7 @@ const profiles = [
     ['iphone13', devices['iPhone 13']],
 ];
 
-// Server is an admin-only section of Settings. The leaderboard lives on Home, not in the Music navigation.
+// Server is an admin-only section of Settings. The switcher opens the leaderboard.
 async function openMusicSection(page, name) {
     await page.getByRole('button', {name: /^Music\b/}).click();
     if (name === 'Leaderboard') {
@@ -23,6 +23,7 @@ async function openMusicSection(page, name) {
         // The leaderboard is its own app, opened from the app switcher.
         await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
         await page.locator('#app-switcher').getByRole('button', {name: 'Leaderboard', exact: true}).click();
+        await page.locator('#app-switcher').waitFor({state: 'hidden'});
         await page.getByRole('group', {name: 'Leaderboard period'}).waitFor();
         return;
     }

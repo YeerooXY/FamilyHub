@@ -104,4 +104,10 @@ verifyShell(async (page, phone) => {
     await open();
     await select('data', 'Enter');
     await panel.locator('#movie-data-saver input[value="good"]:checked').waitFor();
+    await button('Switch apps').press('Enter');
+    const switcher = page.locator('#app-switcher');
+    await switcher.getByRole('button', {name: 'Music', exact: true}).press('Space');
+    await switcher.waitFor({state: 'hidden'});
+    await page.getByRole('heading', {name: 'Home', exact: true, level: 1}).waitFor();
+    await focused(page, 'view-title');
 }).catch(error => { console.error(error); process.exitCode = 1; });

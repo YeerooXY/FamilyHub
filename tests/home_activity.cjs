@@ -85,6 +85,7 @@ async function check(browser, profileName, profile, reduced, engineName) {
         const openApp = async label => {
             await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
             await switcher.getByRole('button', {name: label, exact: true}).click();
+            await switcher.waitFor({state: 'hidden'});
         };
         await openApp('Leaderboard');
         await page.getByRole('heading', {name: 'Leaderboard', level: 1, exact: true}).waitFor();
@@ -133,8 +134,7 @@ async function check(browser, profileName, profile, reduced, engineName) {
         await openApp('Music');
         await page.locator('.home-view').waitFor();
         assert.equal(await online.count(), 0, name + ' no Online now on Music Home');
-        await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
-        await page.locator('#switcher-hub').click();
+        await openApp('FamilyHub home');
         await online.getByRole('heading', {name: 'Online now', level: 2}).waitFor();
 
         // Someone coming online slides and fades in; reduced motion and effects off show them at once.
@@ -191,7 +191,7 @@ async function check(browser, profileName, profile, reduced, engineName) {
 
         // The Music navigation no longer has Leaderboard or Server.
         await openApp('Music');
-        await switcher.waitFor({state: 'hidden'});
+        await page.locator('.home-view').waitFor();
         if (phone) await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
         for (const label of ['Leaderboard', 'Server', 'Server work']) assert.equal(await page.getByRole('button', {name: label, exact: true}).count(), 0, name + ' ' + label);
         if (phone) {

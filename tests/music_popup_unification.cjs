@@ -591,6 +591,7 @@ async function audit(name, engine, options) {
             // The leaderboard is its own app, opened from the app switcher.
             await select(target('open-hub'));
             await select(target('app-switcher').getByRole('button', {name: 'Leaderboard', exact: true}));
+            await target('app-switcher').waitFor({state: 'hidden'});
         }
         await page.locator('.leaderboard-page[aria-busy=false]').waitFor();
         await capture('leaderboard');
@@ -648,6 +649,7 @@ async function audit(name, engine, options) {
         if (!before) {
             await select(target('open-hub'));
             await select(target('switcher-hub'));
+            await target('app-switcher').waitFor({state: 'hidden'});
             await page.locator('.hub-apps .online-now').waitFor();
         }
         const listener = page.locator('.listener-options').first();

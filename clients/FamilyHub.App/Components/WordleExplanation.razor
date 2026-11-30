@@ -1,0 +1,172 @@
+@implements IDisposable
+@inject MusicSession Session
+@using System.Text.Json
+@using System.Text.Json.Serialization
+
+<div class="dw-visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+    @if (explanation is not null)
+    {
+        @L[StatusText ?? "About the word is ready"]
+    }
+</div>
+@if (explanation is { } entry)
+{
+    <section class="dw-card dw-explanation" aria-labelledby="@(Popup ? "dw-explanation-title" : HeadingId)">
+        @if (Popup)
+        {
+        }
+        else if (InRecap)
+        {
+            <h3 id="@HeadingId">@L["About the word"]</h3>
+        }
+        else
+        {
+            <h2 id="@HeadingId">@L["About the word"]</h2>
+        }
+        <div class="dw-explanation-body" data-picture="@(picture is not null ? "true" : null)">
+            @if (picture is not null && entry.Picture is { } art)
+            {
+                <figure>
+                    <img src="@picture" alt="@L["Illustration of {0}", entry.Word].Value" />
+                    <figcaption>@art.Credit</figcaption>
+                </figure>
+            }
+            <div class="dw-explanation-copy">
+                <p class="dw-explanation-word" lang="en">@entry.Word</p>
+                @if (!string.IsNullOrWhiteSpace(entry.Phonetic))
+                {
+                    <p class="dw-explanation-muted" lang="en">@entry.Phonetic</p>
+                }
+                @if (StatusText is { } status)
+                {
+                    <p class="dw-explanation-muted">@L[status]</p>
+                }
+                else
+                {
+                    <ul class="dw-explanation-meanings">
+                        @foreach (var meaning in entry.Meanings)
+                        {
+                            <li>
+                                @if (!string.IsNullOrWhiteSpace(meaning.PartOfSpeech))
+                                {
+                                    <p class="dw-explanation-part" lang="en">@meaning.PartOfSpeech</p>
+                                }
+                                <p lang="en">@meaning.DefinitionEn</p>
+                                @if (!string.IsNullOrWhiteSpace(meaning.DefinitionHu))
+                                {
+                                    <p class="dw-explanation-muted" lang="hu">@meaning.DefinitionHu</p>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Date { get; set; } = "";
+    [Parameter, EditorRequired] public Func<bool> IsVisible { get; set; } = default!;
+    [Parameter] public bool InRecap { get; set; }
+    // Popup: the host shows the card in a dialog and is told when there is something to show.
+    [Parameter] public bool Popup { get; set; }
+    [Parameter] public EventCallback<bool> Ready { get; set; }
+
+    private sealed record Meaning(
+        [property: JsonPropertyName("part_of_speech")] string PartOfSpeech,
+        [property: JsonPropertyName("definition_en")] string DefinitionEn,
+        [property: JsonPropertyName("definition_hu")] string? DefinitionHu);
+    private sealed record Picture(string Url, string Credit);
+    private sealed record Explanation(string Date, string Word, string? Phonetic, Meaning[] Meanings,
+        Picture? Picture, bool Pending);
+
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(3);
+    private readonly CancellationTokenSource lifetime = new();
+    private Explanation? explanation;
+    private string? picture;
+    private bool exhausted;
+    private string HeadingId => $"dw-explanation-{Date}";
+    private string? StatusText => exhausted || explanation is { Pending: false, Meanings.Length: 0 }
+        ? "The meaning is not available yet."
+        : explanation is { Pending: true } ? "Looking up the word..." : null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Session.Api is not { } api) return;
+        var token = lifetime.Token;
+        var user = Session.User;
+        bool Current() => !token.IsCancellationRequested && ReferenceEquals(api, Session.Api) && user == Session.User;
+        var path = "/api/wordle/explanation?date=" + Uri.EscapeDataString(Date);
+
+        for (var attempt = 0; attempt <= 10; attempt++)
+        {
+            try
+            {
+                if (attempt > 0) await Task.Delay(PollInterval, token);
+                while (Current() && !IsVisible()) await Task.Delay(PollInterval, token);
+                if (!Current()) return;
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                var result = await api.RequestJsonAsync<Explanation>(HttpMethod.Get, path, cancellationToken: timeout.Token, background: true);
+                if (!Current()) return;
+                if (result.Date != Date || string.IsNullOrWhiteSpace(result.Word) ||
+                    result.Meanings is not { Length: <= 3 } ||
+                    result.Meanings.Any(meaning => meaning is null || string.IsNullOrWhiteSpace(meaning.DefinitionEn)))
+                    throw new JsonException("Invalid word explanation response.");
+
+                if (explanation is null || !result.Pending)
+                {
+                    explanation = result;
+                    StateHasChanged();
+                }
+                if (!result.Pending) break;
+            }
+            catch (FamilyHubApiException error) when (error.StatusCode == 403)
+            {
+                if (Current() && explanation is not null)
+                {
+                    explanation = null;
+                    StateHasChanged();
+                }
+                return;
+            }
+            catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException
+                or JsonException or InvalidOperationException or IOException or NotSupportedException)
+            {
+                if (!Current() || explanation is null) return;
+            }
+        }
+
+        if (!Current()) return;
+        if (explanation is { Pending: true })
+        {
+            exhausted = true;
+            StateHasChanged();
+            return;
+        }
+        if (explanation?.Picture?.Url is { Length: > 0 } url && url[0] == '/')
+        {
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                var source = await api.GetImageAsync(url, timeout.Token);
+                if (!Current()) return;
+                picture = source;
+                StateHasChanged();
+            }
+            catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException
+                or InvalidOperationException or IOException or ArgumentException) { }
+        }
+        // Tell the host once the content, including the picture, is settled.
+        if (Current() && Popup && explanation is { Pending: false } settled && (settled.Meanings.Length > 0 || picture is not null))
+            await Ready.InvokeAsync(true);
+    }
+
+    public void Dispose()
+    {
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}

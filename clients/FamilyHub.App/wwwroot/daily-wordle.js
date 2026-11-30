@@ -90,8 +90,11 @@ export function open(dialog, openerId) {
     }
     dialog.addEventListener('close', () => {
         backdrop.abort();
-        if (document.activeElement === document.body || dialog.contains(document.activeElement)) {
-            const destination = opener?.isConnected && opener !== document.body ? opener : dialog.closest('.daily-wordle');
+        if (document.activeElement === document.body || dialog.contains(document.activeElement) || dialog.hasAttribute('data-return-focus')) {
+            // Look the opener up again: a button that appeared while the dialog was open is a better destination.
+            const later = openerId ? document.getElementById(openerId) : null;
+            const target = later?.isConnected ? later : opener;
+            const destination = target?.isConnected && target !== document.body ? target : dialog.closest('.daily-wordle');
             destination?.focus({preventScroll: true});
         }
     }, {once: true});
@@ -107,6 +110,7 @@ export function canOpenRecap(surface) {
 
 export function openRecap(surface, dialog) {
     if (canOpenRecap(surface)) open(dialog);
+    return Boolean(dialog?.open);
 }
 
 export async function afterReveal(surface, remaining, won) {
