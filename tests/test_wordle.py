@@ -75,7 +75,10 @@ class DailyWordTests(Base):
             with self.subTest(owner=owner):
                 snapshot = self.go(client, "GET", family).json
                 self.assertFalse(snapshot["family_revealed"])
-                self.assertEqual([row["id"] for row in snapshot["family"]], [owner])
+                # Whoever has finished sees the other finished boards; the player still guessing sees only their own.
+                visible = [owner] if owner == created.json["profile"]["id"] else ["sample-a", "sample-b"]
+                self.assertEqual([row["id"] for row in snapshot["family"]], visible)
+                self.assertTrue(all(row["finished"] for row in snapshot["family"]) or owner == created.json["profile"]["id"])
                 self.assertEqual(self.go(client, "GET", TODAY + "?local=1").json["family"], snapshot["family"])
                 stats = self.go(client, "GET", STATS).json
                 everyone = ("sample-a", "sample-b", created.json["profile"]["id"])

@@ -561,24 +561,26 @@ class WordPuzzles:
         with self.activity_lock:
             db = self.memory
             reveal = self.everyone_finished(db, key, profiles)
+            # A player who has finished already knows the answer, so seeing other finished boards spoils nothing.
+            viewer_done = self.finished(db, profile, key)
             records = db.execute("""
                 SELECT profile, guesses, answer, status, active_ms, guess_times_ms FROM progress
-                JOIN puzzle USING(day) WHERE day = ? AND (profile = ? OR ?)
-                """, (key, profile, reveal))
+                JOIN puzzle USING(day) WHERE day = ? AND (profile = ? OR ? OR (? AND status IN ('won', 'lost')))
+                """, (key, profile, reveal, viewer_done))
             boards = {owner: (json.loads(guesses), answer, status, active_ms, raw_times)
                       for owner, guesses, answer, status, active_ms, raw_times in records}
         family = []
         for person in profiles:
             owner = person["id"]
-            if not reveal and owner != profile:
+            if not reveal and owner != profile and owner not in boards:
                 continue
             guesses, answer, status, active_ms, raw_times = boards.get(owner, ([], None, "playing", None, None))
             rows = [marks_for(word, answer) for word in guesses]
-            entry = dict(id=owner, name=person["name"], rows=rows,
+            entry = dict(id=owner, name=person["name"], rows=rows, finished=status != "playing",
                          guesses=[dict(word=word, marks=marks) for word, marks in zip(guesses, rows)])
             if status != "playing":
                 entry["active_ms"] = active_ms
-                if reveal:
+                if reveal or viewer_done:
                     entry["review"] = review(guesses, answer, json.loads(raw_times) if raw_times else None)
             family.append(entry)
         return dict(family=family, family_revealed=reveal)
