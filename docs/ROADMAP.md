@@ -1,26 +1,21 @@
 # FamilyHub roadmap
 
-One place for what ships next. Shipped work is in the GitHub releases and git tags (latest: v2.0.3). Release steps are in [PLATFORM_RELEASE_PLAN.md](PLATFORM_RELEASE_PLAN.md).
+One place for what ships next. Shipped work is in the GitHub releases and git tags (latest: v2.1.1). Release steps are in [PLATFORM_RELEASE_PLAN.md](PLATFORM_RELEASE_PLAN.md).
 
-## Next release: 2.1.0 (iOS included)
+## Shipped: 2.1.0 and 2.1.1
 
-- New FamilyHub house icon and startup intro (generic app tiles fly into the house; Hungarian TV, cloud and files tiles included).
-- Home: Online now moved off the Songs tab onto the FamilyHub hub; a menu for someone watching a film says watching together is not available yet.
-- Library: imported songs are listed at once and play from the original until their finished version exists.
-- Wordle: a day's word can be chosen by an administrator (for example Lunda on 1 Dec 2026); Wordle results in the leaderboard; today's boards of other profiles stay hidden until every profile has finished, earlier days are open to everyone; yesterday's recap shows once.
-- Movies: iPhone start waits for the stream playlist; Back returns to the series screen; changing season keeps the scroll position.
-- Quick play: a busy answer while looking up the next song no longer stops the queue.
-- Server: season search keeps packs named "Season 2 S02"; requests wait 8 s, not 120 s, on the first library scan after a restart.
+2.1.0 (29 Nov 2026): the house icon and startup intro, Online now on the hub, Wordle day words and reveal rule, iPhone stream wait, Back and season scroll.
 
-## 2.1.1
+2.1.1 (1 Dec 2026): the app switcher opens an app's main screen; the Wordle explanation popup with special days (1 December lunda, 18 December pigon); finished players see other finished boards; 5.1 audio on large screens, stereo on phones, and the 5.1 track for 7.1 films; the rejected-host log line names the request.
+
+## 2.1.2 (carried over)
 
 - Quick play menu shows no tracks (investigate first: every genre or only some).
-- App switcher panel: the switches go straight to the app's main screen.
-- Wordle: a screen for administrators to choose a day's word (today the API `PUT /api/wordle/overrides` and the file `.wordle-overrides.json` do it). After the puzzle (owner, 30 Nov 2026): the word's meaning in English and Hungarian, its phonetics, and a picture only for tangible things (objects), never for abstract words such as 'worth'. Sources: Free Dictionary API for English meaning and phonetics (Wiktionary as backup, credited); an offline translation (Argos Translate on the server) for the Hungarian meaning; a picture from the Wikipedia page summary thumbnail when the word is a tangible noun with its own page (not a disambiguation page), otherwise a Meshy drawing with no text, made once and stored. Everything is fetched once per word after the day's puzzle ends and cached. Special words such as Lunda use text and a picture chosen by the owner and never ask the free sources.
+- Wordle: a screen for administrators to choose a day's word, text and picture (today the API `PUT /api/wordle/overrides` and the files in the state folder do it). The popup, the server sources and special days shipped in 2.1.1; the sources still need a check against real words.
 - Split the biggest files into modules before they grow more: `music_web/__init__.py` (4,264 lines), `wwwroot/movies.js` (5,994), `Pages/Music.razor` (2,653), `scripts/music-intake.py` (1,487). Behaviour must not change; split one area at a time with its tests.
 - Bugs and small visual or functional improvements that turn up before 2.2.0 go here (the last small number of the minor version; if a minor version already shipped, the next patch number).
 
-## 2.2.0
+## 2.2.0 (build plan: [PLAN-2.2.0.md](PLAN-2.2.0.md))
 
 - Watch together for movies and series (synced playback). Layout chosen 30 Nov 2026: full screen (concept B). Controls and a small pill with the viewers' avatars and an Invite button appear only when the cursor moves. Break: a toilet-symbol button that anyone can press; it pauses the playback for everyone. Each person has their own state: pressing the button marks that person as away (during a break anyone else can press it too, which extends the break for them, useful for long films), and pressing it again marks them ready. The card shows every person's state with a ring (green with a check when ready). Playback resumes by itself once everyone is ready. Approved design: `.local/2.2.0-concepts/watch-break-toilet.png`. The full-screen player with the viewer pill and the chat bubbles are approved (30 Nov 2026). Chat: nothing shows until someone chooses to write; the chat exists only during a shared session; each message shows as a small bubble with the sender's avatar, also over a full-screen film, and barely disturbs the picture. Needs a finished design (Meshy concept per element) before building.
  Reactions and chat are the same thing in the first version, see the next point. Reactions, first version (owner, 30 Nov 2026): a chat bubble with text and the sender's avatar next to it; no reaction buttons yet. Layout still to choose between side panel (A) and full-screen overlay (B), see `.local/2.2.0-concepts/`.
