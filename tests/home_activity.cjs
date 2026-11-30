@@ -1,4 +1,4 @@
-// Home activity: Online now, the leaderboard, and the Music tabs that moved.
+// Server activity: Online now lives on the leaderboard only. The hub and Music Home show none, and the Music tabs that moved.
 // Needs the music-popup fixture host running (POPUP_URL, default http://127.0.0.1:38869).
 // Set HOME_ACTIVITY_SLOW=1 to also wait out one 30 second refresh while the app is hidden.
 const assert = require('node:assert/strict');
@@ -52,6 +52,15 @@ async function check(browser, profileName, profile, reduced, engineName) {
         await start(page, 'health-admin');
         const online = page.getByRole('region', {name: 'Online now', exact: true});
         const board = page.locator('.leaderboard-page');
+        const switcher = page.locator('#app-switcher');
+        const openApp = async label => {
+            await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
+            await switcher.getByRole('button', {name: label, exact: true}).click();
+            await switcher.waitFor({state: 'hidden'});
+        };
+        assert.equal(await online.count(), 0, name + ' no Online now on the hub');
+        await openApp('Leaderboard');
+        await page.getByRole('heading', {name: 'Leaderboard', level: 1, exact: true}).waitFor();
         await online.getByRole('heading', {name: 'Online now', level: 2}).waitFor();
 
         // Online now: one row per online member, the artwork of what they are doing and their lines of detail.
@@ -76,19 +85,11 @@ async function check(browser, profileName, profile, reduced, engineName) {
         assert.equal(await page.getByRole('button', {name: /^Options for /}).count(), 4);
         assert.equal(await board.getByRole('button', {name: /^Options for /}).count(), 0);
 
-        assert.equal(await board.count(), 0, name + ' no leaderboard on the hub');
+        assert.equal(await board.count(), 1, name + ' the leaderboard sits under Online now');
         const shots = path.join(root, '.local/home-activity');
         fs.mkdirSync(shots, {recursive: true});
         await online.scrollIntoViewIfNeeded();
         await online.screenshot({path: path.join(shots, name + '-activity.png'), animations: 'disabled'});
-        const switcher = page.locator('#app-switcher');
-        const openApp = async label => {
-            await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
-            await switcher.getByRole('button', {name: label, exact: true}).click();
-            await switcher.waitFor({state: 'hidden'});
-        };
-        await openApp('Leaderboard');
-        await page.getByRole('heading', {name: 'Leaderboard', level: 1, exact: true}).waitFor();
 
         // Leaderboard: Weekly, Monthly and All time; each person has a labelled music bar and watch bar.
         const periods = page.getByRole('group', {name: 'Leaderboard period', exact: true});
@@ -135,7 +136,12 @@ async function check(browser, profileName, profile, reduced, engineName) {
         await page.locator('.home-view').waitFor();
         assert.equal(await online.count(), 0, name + ' no Online now on Music Home');
         await openApp('FamilyHub home');
+        await page.locator('.hub-apps').waitFor();
+        assert.equal(await online.count(), 0, name + ' no Online now on the hub');
+        await openApp('Leaderboard');
         await online.getByRole('heading', {name: 'Online now', level: 2}).waitFor();
+        await online.getByRole('listitem').nth(3).waitFor();
+        await page.waitForTimeout(1200); // the first reading and the page's own refresh settle before requests are counted
 
         // Someone coming online slides and fades in; reduced motion and effects off show them at once.
         const requested = await requests(page);

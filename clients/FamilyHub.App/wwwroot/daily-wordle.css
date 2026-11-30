@@ -525,3 +525,8 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
     .daily-wordle .dw-results-board-large { width: min(100%, 300px); }
     .daily-wordle .dw-results-others { overflow: visible; padding-top: 8px; }
 }
+
+/* A day with a chosen word: a vague, highlighted hint so players know it may be themed or not in English. */
+.daily-wordle .dw-special { display: flex; align-items: center; gap: .6rem; margin: .6rem auto 0; padding: .55rem .9rem; max-width: min(36rem, 100%);
+    border: 1px solid #f5c24f99; border-radius: .8rem; background: #f5c24f1f; color: inherit; font-size: .9rem; line-height: 1.35; }
+.daily-wordle .dw-special svg { flex: none; width: 1.2rem; height: 1.2rem; fill: #f5c24f; stroke: #f5c24f; stroke-width: 1; stroke-linejoin: round; }

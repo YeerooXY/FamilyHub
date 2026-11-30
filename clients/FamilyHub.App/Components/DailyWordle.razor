@@ -46,6 +46,10 @@
                 </button>
             </div>
         </header>
+        @if (puzzle?.Special == true)
+        {
+            <p class="dw-special" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3Z"/></svg><span>@L["Special day. Today’s word may follow a theme, and it may not be English."]</span></p>
+        }
         <div class="dw-context dw-visually-hidden">
             <span>@DayLabel</span>
         </div>
@@ -413,7 +417,7 @@
         [property: JsonPropertyName("next_reset")] string? NextReset,
         [property: JsonPropertyName("local_solution")] string? LocalSolution = null, FamilyBoard[]? Family = null,
         [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null,
-        [property: JsonPropertyName("family_revealed")] bool FamilyRevealed = false);
+        [property: JsonPropertyName("family_revealed")] bool FamilyRevealed = false, bool Special = false);
     private sealed record FamilyBoard(string Id, string Name, string[][] Rows, Guess[]? Guesses,
         [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null,
         [property: JsonPropertyName("finished")] bool Finished = false);

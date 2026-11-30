@@ -551,7 +551,7 @@ class WordPuzzles:
                     elif current_view and now - activity.seen < ACTIVITY_TIMEOUT:
                         self.activity[profile] = ActiveView(activity.view, key, len(guesses), 0, now, activity.seen)
         wait_for_write(done)
-        result = dict(date=key, next_reset=next_reset(day), status=status,
+        result = dict(date=key, next_reset=next_reset(day), status=status, special=key in self.overrides(),
                       max_guesses=MAX_GUESSES, word_length=WORD_LENGTH,
                       guesses=[dict(word=guess, marks=marks_for(guess, answer)) for guess in guesses])
         if status != "playing":

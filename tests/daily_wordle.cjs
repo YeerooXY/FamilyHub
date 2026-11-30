@@ -459,6 +459,15 @@ async function wordleExplanation(engine, profile, scenario, word, {effectsOff = 
         if (effectsOff) await page.evaluate(() => { document.body.dataset.effects = 'off'; });
         assert.equal(await card.count(), 0);
         assert.equal(await calls(), 0);
+        // A day with a chosen word says so, in vague terms, and never names the word.
+        const special = panel.getByRole('note').filter({hasText: 'Special day'});
+        if (scenario === 'special') {
+            await special.getByText('Special day. Today’s word may follow a theme, and it may not be English.', {exact: true}).waitFor();
+            assert.equal(await special.getByText(/lunda/i).count(), 0);
+            assert.equal(await special.evaluate(node => getComputedStyle(node).borderTopWidth), '1px');
+        } else {
+            assert.equal(await special.count(), 0, scenario + ' ordinary days show no special note');
+        }
         await panel.focus();
         await page.keyboard.type(word);
         await page.keyboard.press('Enter');

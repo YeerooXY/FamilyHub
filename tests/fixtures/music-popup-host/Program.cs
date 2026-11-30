@@ -839,6 +839,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             {
                 date = day,
                 status = won ? "won" : lost ? "lost" : "playing",
+                special = Startup is "wordle-explanation-special" or "wordle-lunda-preview",
                 guesses = wordleGuesses.Select(guess => new { word = guess.Word, marks = guess.Marks }),
                 answer = finishedBoard ? solution : null,
                 active_ms = finishedBoard ? 23000 : (int?)null,
