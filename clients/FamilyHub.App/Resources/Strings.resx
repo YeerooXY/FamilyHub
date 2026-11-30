@@ -444,6 +444,11 @@
   <data name="Not solved. The word was {0}." xml:space="preserve"><value>Not solved. The word was {0}.</value></data>
   <data name="Words left after each guess" xml:space="preserve"><value>Words left after each guess</value></data>
   <data name="Guess {0}: {1:N0} words left" xml:space="preserve"><value>Guess {0}: {1:N0} words left</value></data>
+  <data name="Today’s results" xml:space="preserve"><value>Today’s results</value></data>
+  <data name="Close results" xml:space="preserve"><value>Close results</value></data>
+  <data name="Everyone’s results" xml:space="preserve"><value>Everyone’s results</value></data>
+  <data name="Nobody solved today’s word." xml:space="preserve"><value>Nobody solved today’s word.</value></data>
+  <data name="Other players" xml:space="preserve"><value>Other players</value></data>
   <data name="More results appear when everyone has finished." xml:space="preserve"><value>More results appear when everyone has finished.</value></data>
   <data name="Solved" xml:space="preserve"><value>Solved</value></data>
   <data name="Family board" xml:space="preserve"><value>Family board</value></data>

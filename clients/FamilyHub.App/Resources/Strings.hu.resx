@@ -444,6 +444,11 @@
   <data name="Not solved. The word was {0}." xml:space="preserve"><value>Nem sikerült. A szó ez volt: {0}.</value></data>
   <data name="Words left after each guess" xml:space="preserve"><value>Hátralévő szavak az egyes tippek után</value></data>
   <data name="Guess {0}: {1:N0} words left" xml:space="preserve"><value>{0}. tipp: {1:N0} szó maradt</value></data>
+  <data name="Today’s results" xml:space="preserve"><value>A mai eredmények</value></data>
+  <data name="Close results" xml:space="preserve"><value>Az eredmények bezárása</value></data>
+  <data name="Everyone’s results" xml:space="preserve"><value>Mindenki eredménye</value></data>
+  <data name="Nobody solved today’s word." xml:space="preserve"><value>Ma senki sem fejtette meg a szót.</value></data>
+  <data name="Other players" xml:space="preserve"><value>További játékosok</value></data>
   <data name="More results appear when everyone has finished." xml:space="preserve"><value>További eredmények jelennek meg, ha mindenki befejezte a játékot.</value></data>
   <data name="Solved" xml:space="preserve"><value>Megoldva</value></data>
   <data name="{0} solve" xml:space="preserve"><value>{0} megoldás</value></data>

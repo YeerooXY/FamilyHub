@@ -69,6 +69,10 @@
         </div>
         <div class="dw-play-area">
         <div class="dw-release-note" role="status">
+            @if (familyRevealed && Finished && ResultBoards.Count > 1)
+            {
+                <button id="dw-results-open" type="button" class="dw-explanation-open" @onclick="OpenResults">@L["Everyone’s results"]</button>
+            }
             @if (Session.ServerHealthAdmin && puzzle is not null)
             {
                 <button id="dw-preview-open" type="button" class="dw-explanation-open" @onclick="OpenPreview">@L["Try tomorrow’s puzzle"]</button>
@@ -134,6 +138,18 @@
 
     </div>
 
+    <dialog class="dw-dialog dw-results-dialog" aria-labelledby="dw-results-title" @ref="resultsDialog" data-return-focus @onclose="() => resultsOpen = false">
+        <div class="dw-dialog-content">
+            <header class="dw-dialog-header">
+                <h2 id="dw-results-title">@L["Today’s results"]</h2>
+                <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close results"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (resultsOpen)
+            {
+                <WordleResults @ref="results" Boards="ResultBoards" />
+            }
+        </div>
+    </dialog>
     <dialog class="dw-dialog dw-preview-dialog" aria-labelledby="dw-preview-title" @ref="previewDialog" data-dismiss-backdrop data-return-focus
             @onclose="() => previewOpen = false">
         <div class="dw-dialog-content" @onkeydown="PreviewKey">
@@ -519,6 +535,24 @@
     private int revealRow = -1;
     private bool Finished => puzzle?.Status is "won" or "lost";
     private bool CanFetchExplanation() => liveVisible && Session.UiActive;
+    private ElementReference resultsDialog;
+    private WordleResults? results;
+    private bool resultsOpen, showResults;
+    private void OpenResults() { resultsOpen = true; showResults = true; }
+
+    // Every finished board of the day, with its words, for the full-screen results.
+    private List<WordleResults.ResultBoard> ResultBoards => familyBoards
+        .Select(board =>
+        {
+            var own = board.Id == Session.User;
+            var rows = BoardRows(board);
+            var words = (own ? puzzle?.Guesses : board.Guesses)?.Select(guess => guess.Word).ToArray() ?? [];
+            var review = own ? puzzle?.Review ?? board.Review : board.Review;
+            var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
+            return new WordleResults.ResultBoard(board.Id, board.Name, profile, own, rows, words, BoardTime(board), review?.HardRules == true, review?.Outcome);
+        })
+        .Where(board => board.Rows.Length > 0 && (board.Rows[^1].All(mark => mark == "correct") || board.Rows.Length == 6))
+        .ToList();
     private ElementReference previewDialog;
     private WordlePreview? preview;
     private bool previewOpen, showPreview;
@@ -585,6 +619,12 @@
         {
             familyFocus = null;
             await module!.InvokeVoidAsync("restoreFamilyFocus", surface, target);
+        }
+        if (showResults)
+        {
+            showResults = false;
+            await module!.InvokeVoidAsync("open", resultsDialog, "dw-results-open");
+            if (results is not null) await results.FocusAsync();
         }
         if (showPreview)
         {
