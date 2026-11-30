@@ -38,6 +38,11 @@ class RankTests(unittest.TestCase):
         self.assertIsNone(finder.rank(release('Queen - The Works FLAC', private=True), *wanted), 'private trackers are left alone')
         self.assertIsNone(finder.rank(release('Queen - The Works FLAC', infohash=None), *wanted), 'no hash to build a link from')
 
+    def test_the_artist_must_open_the_release_name(self):
+        self.assertIsNone(finder.rank(release('Beach House - Devotion (2008) FLAC'), 'HOUSE', 'HOUSE'))
+        self.assertIsNone(finder.rank(release('Beach House - Devotion (2008) FLAC'), 'House', 'Devotion'))
+        self.assertIsNotNone(finder.rank(release('The Beach Boys - Pet Sounds (1966) FLAC'), 'Beach Boys', 'Pet Sounds'))
+
     def test_magnet_carries_the_hash_and_trackers(self):
         link = finder.magnet(release('Queen - The Works FLAC', infohash='ABCDEF' + '0' * 34))
         self.assertTrue(link.startswith('magnet:?xt=urn:btih:abcdef' + '0' * 34))

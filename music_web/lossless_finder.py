@@ -49,6 +49,9 @@ def rank(release, artist, album):
         return None
     words = set(normal(title).split())
     wanted_artist, wanted_album = tokens(artist), tokens(album)
+    # The release must start with the artist's name: "house" is not "Beach House".
+    if not normal(title).removeprefix('the ').startswith(' '.join(wanted_artist)):
+        return None
     if not wanted_artist or not wanted_album or not all(word in words for word in wanted_artist):
         return None
     if sum(word in words for word in wanted_album) < max(1, round(0.8 * len(wanted_album))):
@@ -163,8 +166,8 @@ class Finder:
         for entries in self.songs(self.workspace).values():
             for song in entries:
                 artist, album = normal(song['artist']), normal(song['album'])
-                if not artist or not album or album.startswith('unknown'):
-                    continue
+                if not artist or not album or album.startswith('unknown') or artist == album:
+                    continue   # a folder name used as both artist and album tells nothing to search for
                 group = groups.setdefault(f'{artist}|{album}', dict(artist=song['artist'], album=song['album'], songs=[], kbps=999))
                 group['songs'].append(song['id'])
                 group['kbps'] = min(group['kbps'], song['kbps'] or 999)
