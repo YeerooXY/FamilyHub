@@ -43,6 +43,14 @@ class RankTests(unittest.TestCase):
         self.assertIsNone(finder.rank(release('Beach House - Devotion (2008) FLAC'), 'House', 'Devotion'))
         self.assertIsNotNone(finder.rank(release('The Beach Boys - Pet Sounds (1966) FLAC'), 'Beach Boys', 'Pet Sounds'))
 
+    def test_lossy_fallback_takes_only_320_or_v0(self):
+        wanted = ('Ben Harper', 'Burn To Shine')
+        self.assertIsNotNone(finder.rank(release('Ben Harper - Burn To Shine (1999) MP3 320', size=120 << 20), *wanted, lossy=True))
+        self.assertIsNotNone(finder.rank(release('Ben Harper - Burn To Shine [MP3 V0]', size=90 << 20), *wanted, lossy=True))
+        self.assertIsNone(finder.rank(release('Ben Harper - Burn To Shine (1999) MP3 128kbps', size=60 << 20), *wanted, lossy=True))
+        self.assertIsNone(finder.rank(release('Ben Harper - Burn To Shine FLAC', size=250 << 20), *wanted, lossy=True))
+        self.assertIsNone(finder.rank(release('Ben Harper - Burn To Shine (1999) MP3 320', size=120 << 20), *wanted), 'flac search wants flac')
+
     def test_magnet_carries_the_hash_and_trackers(self):
         link = finder.magnet(release('Queen - The Works FLAC', infohash='ABCDEF' + '0' * 34))
         self.assertTrue(link.startswith('magnet:?xt=urn:btih:abcdef' + '0' * 34))
@@ -145,7 +153,7 @@ class FinderTests(unittest.TestCase):
         worker = self.make()
         worker.step()
         first = len(self.queries)
-        self.assertEqual(first, 2)                                             # both albums searched in one pass, none found
+        self.assertEqual(first, 4)                                             # both albums searched in one pass, none found
         worker.step()
         self.assertEqual(len(self.queries), first)
         self.now[0] += 8 * 86400

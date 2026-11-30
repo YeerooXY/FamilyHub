@@ -58,6 +58,16 @@ class LosslessUpgradeTests(unittest.TestCase):
         self.assertFalse(rows['b']['eligible'])   # the same song on a compilation: another album
         self.assertFalse(rows['c']['eligible'])   # 56 seconds longer: another edition
 
+    def test_lossy_replacement_must_be_clearly_better(self):
+        song(self.workspace, 'a', 'Tush', 'ZZ Top', 'Fandango', kbps=128, duration=140.0)
+        song(self.workspace, 'b', 'Jeopardy', 'ZZ Top', 'Fandango', kbps=192, duration=140.0)
+        for name, title in (('tush.mp3', 'Tush'), ('jeopardy.mp3', 'Jeopardy')):
+            path, info = flac(self.downloads, name, title, 'ZZ Top', 'Fandango', 141.0)
+            self.tags[path] = dict(info, codec='mp3', kbps=320)
+        rows = {row['id']: row for row in lossless_upgrade.find(self.workspace, [self.downloads], self.probe)}
+        self.assertEqual(list(rows), ['a'])                        # 128 to 320 is an upgrade; 192 to 320 is not worth it
+        self.assertEqual(rows['a']['new'], 'mp3 320 kbps')
+
     def test_best_file_wins_per_song(self):
         song(self.workspace, 'a', 'Tush', 'ZZ Top', 'Fandango', duration=140.0)
         self.add_flac('live.flac', 'Tush', 'ZZ Top', 'Fandango', 190.0)

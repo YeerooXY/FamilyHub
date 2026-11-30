@@ -18,6 +18,8 @@ DURATION_TOLERANCE = 8.0          # a remaster can differ from the older master 
 LOSSY_LIMIT_KBPS = 160            # above this the difference is hard to hear
 LOW_RATE = 32000                  # sample rates below this have lost treble whatever the bitrate
 LOSSLESS = {'flac', 'alac', 'wav', 'pcm_s16le', 'pcm_s24le'}
+LOSSY_MIN_KBPS = 224              # a 320 kbps or V0 file is as good as YouTube's Opus; anything lower is not an upgrade
+SUFFIXES = {'.flac', '.mp3', '.m4a', '.opus'}
 SCAN_SECONDS = 600
 
 
@@ -29,7 +31,7 @@ def normal(value):
 
 def probe(path, ffprobe='ffprobe'):
     out = subprocess.run([ffprobe, '-v', 'error', '-select_streams', 'a:0', '-show_entries',
-                          'stream=codec_name,sample_rate,bits_per_raw_sample:format=duration:format_tags',
+                          'stream=codec_name,sample_rate,bits_per_raw_sample:format=duration,bit_rate:format_tags',
                           '-of', 'json', str(path)], capture_output=True, text=True, timeout=30)
     if out.returncode:
         return None
@@ -37,7 +39,8 @@ def probe(path, ffprobe='ffprobe'):
     tags = {key.casefold(): value for key, value in (data.get('format', {}).get('tags') or {}).items()}
     stream = (data.get('streams') or [{}])[0]
     return dict(tags=tags, duration=float(data['format']['duration']), rate=stream.get('sample_rate'),
-                bits=stream.get('bits_per_raw_sample'))
+                bits=stream.get('bits_per_raw_sample'), codec=stream.get('codec_name'),
+                kbps=int(float(data['format'].get('bit_rate') or 0)) // 1000)
 
 
 def weak(audio):
@@ -73,7 +76,7 @@ def find(workspace, folders, probe_file=probe, seen=None):
     seen = {} if seen is None else seen
     best = {}
     for folder in folders:
-        for path in sorted(Path(folder).rglob('*.flac')):
+        for path in sorted(entry for entry in Path(folder).rglob('*') if entry.suffix.lower() in SUFFIXES):
             try:
                 stamp = (path.stat().st_mtime_ns, path.stat().st_size)
             except OSError:
@@ -85,7 +88,10 @@ def find(workspace, folders, probe_file=probe, seen=None):
                 continue
             tags = info['tags']
             key = (normal(tags.get('artist') or tags.get('album_artist')), normal(tags.get('title')))
+            lossless = info.get('codec') in LOSSLESS or path.suffix.lower() == '.flac'
             for old in songs.get(key, ()):
+                if not lossless and not (info.get('kbps', 0) >= LOSSY_MIN_KBPS and info['kbps'] >= 1.4 * (old['kbps'] or 0)):
+                    continue   # a lossy file only counts when it is clearly better than the song it would replace
                 gap = round(info['duration'] - old['duration'], 1)
                 album = normal(old['album']) and (normal(old['album']) in normal(tags.get('album'))
                                                   or normal(tags.get('album')) in normal(old['album']))
@@ -93,7 +99,8 @@ def find(workspace, folders, probe_file=probe, seen=None):
                 row = dict(id=old['id'], owner=old['owner'], digest=old['digest'], artist=old['artist'], title=old['title'],
                            album=old['album'], old=f"{old['codec']} {old['kbps']} kbps"
                            + (f", {int(old['rate']) // 1000} kHz" if old['rate'] and int(old['rate']) < LOW_RATE else ''),
-                           new=f"flac {info['bits'] or '?'}-bit, {int(info['rate']) // 1000 if info['rate'] else '?'} kHz",
+                           new=(f"flac {info['bits'] or '?'}-bit, {int(info['rate']) // 1000 if info['rate'] else '?'} kHz" if lossless
+                                else f"{info.get('codec')} {info['kbps']} kbps"),
                            file=str(path), duration_gap=gap, same_album=bool(album), eligible=eligible,
                            rip_verified=any(name.startswith(('accuraterip', 'ctdb')) for name in tags))
                 if old['id'] not in best or (eligible, -abs(gap)) > (best[old['id']]['eligible'], -abs(best[old['id']]['duration_gap'])):
