@@ -1774,6 +1774,11 @@ body[data-effects="off"] .movie-library .movie-person-films .movie-person-film {
 }
 
 .movie-release-alternatives > summary { display: none; }
+/* While a search runs the disclosure is empty; it must not show as a bare line. */
+.movie-release-alternatives:not(:has(
+    .movie-source:not([hidden]) li,
+    .movie-source:not([hidden]) .service-status:not([hidden]), .movie-shelf:not([hidden])
+)) { display: none; }
 .movie-external[data-release-layout] { max-width: none; }
 .movie-external[data-release-layout] > :is(h2, .movie-web-meta, .movie-source-note) {
     display: none;
