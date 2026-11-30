@@ -108,7 +108,7 @@ class Qbittorrent:
         self.opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         self.signed = False
 
-    def _call(self, path, data=None):
+    def _call(self, path, data=None, retry=False):
         if not self.signed:
             login = urllib.request.Request(self.base + '/api/v2/auth/login', headers={'Referer': self.base + '/'},
                 data=urllib.parse.urlencode({'username': self.config['user'], 'password': self.config['password']}).encode())
@@ -124,8 +124,9 @@ class Qbittorrent:
                 return response.read(4 << 20)
         except urllib.error.HTTPError as error:
             error.close()
-            if error.code == 403:
-                self.signed = False
+            if error.code == 403 and self.signed and not retry:
+                self.signed = False      # the session ended: sign in again and repeat the request once
+                return self._call(path, data, retry=True)
             raise
 
     def add(self, link):
@@ -185,6 +186,8 @@ class Finder:
             for key, row in list(self.state['albums'].items()):
                 try:
                     self._advance(key, row, now)
+                except OSError as error:   # the client or the network hiccuped: leave the album as it is for the next pass
+                    self.log(f'lossless finder: {row["artist"]} / {row["album"]} waits, {type(error).__name__}')
                 except Exception as error:  # one album's trouble never stops the others
                     row.update(status='failed', error=type(error).__name__, tried=now)
                     self.log(f'lossless finder: {row["artist"]} / {row["album"]} failed: {type(error).__name__}')

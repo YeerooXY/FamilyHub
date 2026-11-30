@@ -185,6 +185,19 @@ class FinderTests(unittest.TestCase):
         again = self.make()
         self.assertEqual(len(again.state['started']), finder.DAILY_LIMIT)    # the day's count survives a restart
 
+    def test_a_client_hiccup_waits_instead_of_failing(self):
+        worker = self.make()
+        worker.step()
+        key = next(iter(worker.state['albums']))
+
+        def down(ident):
+            raise ConnectionError('qBittorrent restarted')
+
+        self.torrents.info = down
+        worker.step()
+        self.assertEqual(worker.state['albums'][key]['status'], 'downloading')
+        self.assertTrue(any('waits' in line for line in self.log))
+
     def test_a_vanished_torrent_is_retried_later_and_search_errors_do_not_crash(self):
         worker = self.make()
         worker.step()
