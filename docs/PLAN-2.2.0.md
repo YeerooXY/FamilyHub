@@ -49,6 +49,21 @@ Concept B (defaults first, Customise second) is on `paddock/task-5845d9d9`. The 
 
 One area at a time with tests and separate commits: `music_web/__init__.py`, `wwwroot/movies.js`, `Pages/Music.razor`, `scripts/music-intake.py`. Behaviour stays identical.
 
+## 7. Lossless upgrades for weak songs (difficulty 4)
+
+Listening tests (30 Nov 2026, blind A/B with loudness matched, owner as listener): YouTube Opus (about 130 kbps) against lossless was indistinguishable. A 65 kbps, 22 kHz MP3 against lossless scored 8 of 8. 128 kbps library MP3s against lossless were audible in most songs; part of that is the older, quieter master against the 2011 remaster, so a same-master test (FLAC re-encoded to 128 kbps) is part of the comparison page. Test pages and files: `.local/ab` (not committed).
+
+Library survey: 12,329 files. 641 lossless, 4,021 MP3/AAC at 201 kbps or more, 2,880 at 141 to 200, 2,402 Opus from YouTube, 2,311 at about 128 kbps, 74 at 96 kbps or less.
+
+Agreed design:
+- Targets in order: the 74 files at 96 kbps or less, then the 128 kbps tier by album. Skip YouTube Opus and anything at 192 kbps or more.
+- Public torrents only. The private tracker is used only if no public copy exists.
+- The server searches for a lossless copy of the album, matches artist, album, track title and duration within a few seconds, and writes a proposal. Nothing is swapped automatically.
+- The admin approves each proposal on the admin page with a one-tap old-against-new preview, one by one or per album.
+- The old file is kept for 30 days for undo. The torrent keeps seeding until it reaches its goal.
+- A swap can change the master (remaster against the original). The proposal says so when the loudness differs by more than 2 dB.
+- First step: a prototype for one weak song, end to end.
+
 ## Open decisions for the owner
 
 - Reaction set beyond text bubbles (none planned for the first version).
