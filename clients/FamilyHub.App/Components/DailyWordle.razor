@@ -37,6 +37,24 @@
             </button>
             <h1 id="daily-wordle-title" tabindex="-1">@L["Wordle"]</h1>
             <div class="dw-actions">
+                @if (familyRevealed && Finished && ResultBoards.Count > 1)
+                {
+                    <button id="dw-results-open" class="dw-icon" type="button" aria-label="@L["Everyone’s results"].Value" title="@L["Everyone’s results"].Value" @onclick="OpenResults">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg>
+                    </button>
+                }
+                @if (explanationReady)
+                {
+                    <button id="dw-explanation-open" class="dw-icon" type="button" aria-label="@L["About the word"].Value" title="@L["About the word"].Value" @onclick="OpenExplanation">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h10"/></svg>
+                    </button>
+                }
+                @if (Session.ServerHealthAdmin && puzzle is not null)
+                {
+                    <button id="dw-preview-open" class="dw-icon" type="button" aria-label="@L["Try tomorrow’s puzzle"].Value" title="@L["Try tomorrow’s puzzle"].Value" @onclick="OpenPreview">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-8 4v4m0 0 2-2m-2 2-2-2"/></svg>
+                    </button>
+                }
                 <button class="dw-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" @ref="statsButton" @onclick="ShowStats">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20v-6h3v6m3 0V9h3v11m3 0V4h3v16"/></svg>
                 </button>
@@ -72,19 +90,7 @@
             }
         </div>
         <div class="dw-play-area">
-        <div class="dw-release-note" role="status">
-            @if (familyRevealed && Finished && ResultBoards.Count > 1)
-            {
-                <button id="dw-results-open" type="button" class="dw-explanation-open" @onclick="OpenResults">@L["Everyone’s results"]</button>
-            }
-            @if (Session.ServerHealthAdmin && puzzle is not null)
-            {
-                <button id="dw-preview-open" type="button" class="dw-explanation-open" @onclick="OpenPreview">@L["Try tomorrow’s puzzle"]</button>
-            }
-            @if (explanationReady)
-            {
-                <button id="dw-explanation-open" type="button" class="dw-explanation-open" @onclick="OpenExplanation">@L["About the word"]</button>
-            }
+        <div class="dw-visually-hidden" role="status">
             @if (puzzle is not null && !familyRevealed)
             {
                 @L[Finished ? "More results appear when everyone has finished." : "Results appear when everyone has finished."]
@@ -124,7 +130,7 @@
                     @foreach (var letter in KeyboardRows[row])
                     {
                         var key = letter.ToString();
-                        var mark = keyboard.GetValueOrDefault(letter) ?? "";
+                        var mark = (heldKeyboard ?? keyboard).GetValueOrDefault(letter) ?? "";
                         <button class="dw-key @mark" type="button" aria-label="@KeyLabel(key, mark)"
                                 aria-disabled="@KeysDisabled" tabindex="@KeyTabIndex" @onclick="() => Press(key)">@key</button>
                     }
@@ -567,6 +573,32 @@
     private ElementReference explanationDialog;
     private bool explanationReady;
 
+    // The tiles flip one after another. Until the last one has turned, the keyboard keeps its old colours (they would give
+    // the answer away early) and the word's picture waits, so nothing steals the moment.
+    private Dictionary<char, string>? heldKeyboard;
+    private long keyboardReleaseAt, explanationNotBefore;
+    private const int RevealPadding = 450;
+
+    private void HoldReveal(Dictionary<char, string> keysBefore, string status)
+    {
+        var now = Environment.TickCount64;
+        // The flip ends at RevealMilliseconds; a win adds the bounce, which ends a little later.
+        var settled = now + RevealMilliseconds + (status == "won" ? 800 : RevealPadding);
+        var release = now + RevealMilliseconds + RevealPadding;
+        heldKeyboard = keysBefore;
+        keyboardReleaseAt = release;
+        if (status != "playing") explanationNotBefore = settled;
+        _ = ReleaseKeyboard(release);
+    }
+
+    private async Task ReleaseKeyboard(long release)
+    {
+        await Task.Delay((int)Math.Max(0, release - Environment.TickCount64));
+        if (disposed || keyboardReleaseAt != release) return;
+        heldKeyboard = null;
+        await InvokeAsync(StateHasChanged);
+    }
+
     // The popup opens once for each profile and day, right after the puzzle ends; the button below the board reopens it.
     private async Task ExplanationReady(bool ready)
     {
@@ -581,6 +613,16 @@
             await JS.InvokeVoidAsync("localStorage.setItem", seenKey, "1");
         }
         catch (Exception error) when (error is JSException or JSDisconnectedException or InvalidOperationException) { }
+        var wait = explanationNotBefore - Environment.TickCount64;
+        if (wait > 0) await Task.Delay((int)wait);
+        // Another dialog (the player's own results) may already be open: wait for it, then open the popup.
+        for (var attempt = 0; attempt < 40 && !disposed && module is not null; attempt++)
+        {
+            try { if (!await module.InvokeAsync<bool>("dialogOpen")) break; }
+            catch (Exception error) when (error is JSException or JSDisconnectedException or InvalidOperationException) { return; }
+            await Task.Delay(500);
+        }
+        if (disposed) return;
         await OpenExplanation();
     }
 
@@ -716,6 +758,7 @@
         if (puzzle?.Date != value.Date)
         {
             stats = null; statsError = false; resultRevealUntil = 0;
+            heldKeyboard = null; keyboardReleaseAt = 0; explanationNotBefore = 0;
             recap = null; showRecap = false; recapOpen = false; familyRevealed = false; explanationReady = false;
             familyBoards = []; lastFamilySnapshot = null;
         }
@@ -791,6 +834,7 @@
         submitting = true; message = null; announcement = ""; shake = false; revealRow = -1;
         try
         {
+            var keysBefore = new Dictionary<char, string>(keyboard);
             var updated = await RequestPuzzle(HttpMethod.Post, "guess",
                 new { date = active.Date, word = draft.ToLowerInvariant(), guess_count = active.Guesses.Length });
             if (disposed) return;
@@ -798,6 +842,7 @@
             if (Finished) resultRevealUntil = Environment.TickCount64 +
                 (updated.Status == "won" ? WinReviewMilliseconds : RevealMilliseconds);
             revealRow = updated.Guesses.Length - 1;
+            HoldReveal(keysBefore, updated.Status);
             draft = "";
             if (updated.Guesses.LastOrDefault() is { } last)
                 announcement = RowLabel(revealRow, last.Word.ToUpperInvariant(), last);

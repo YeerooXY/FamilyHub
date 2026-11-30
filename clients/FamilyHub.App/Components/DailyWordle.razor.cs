@@ -160,10 +160,12 @@ public partial class DailyWordle
         Preferences.Default.Set(SaveKey, JsonSerializer.Serialize(saved));
         Preferences.Default.Remove(ClockKey);
         clock = null;
+        var keysBefore = new Dictionary<char, string>(keyboard);
         LoadPuzzle(updated);
         if (Finished) resultRevealUntil = Environment.TickCount64 +
             (updated.Status == "won" ? WinReviewMilliseconds : RevealMilliseconds);
         revealRow = updated.Guesses.Length - 1;
+        HoldReveal(keysBefore, updated.Status);
         announcement = RowLabel(revealRow, draft, updated.Guesses[^1]);
         draft = "";
         PublishActivity();

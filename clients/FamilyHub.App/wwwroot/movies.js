@@ -3,7 +3,7 @@ import { fixed, serverError, text as t } from "./strings.js";
 import { buildPlayerUi, clock, watchPlayerIdle } from "./movie-player-ui.js";
 import { addAudioDialog, audioJobResults, audioJobRunning, audioLanguage as audioLanguageName, movieDialog } from "./movie-audio-ui.js";
 import { movieAudioSync } from "./movie-audio-sync.js";
-import { appendSoundChip, buildReleaseSearch, cleanResultTitle, displayTitle, formatMinutes, librarySound, ratingBadge, releaseKind, releaseSeasons, videoQualityTier } from "./movie-releases.js";
+import { appendSoundChip, buildReleaseSearch, cleanResultTitle, displayTitle, formatMinutes, librarySound, nominalHeight, ratingBadge, releaseKind, releaseSeasons, videoQualityTier } from "./movie-releases.js";
 import { createServiceStatus } from "./service-status.js";
 
 export { formatMovieBytes } from "./movie-player-ui.js";
@@ -1636,7 +1636,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                     playback: {DirectPlay: t("Direct play"), DirectStream: t("Direct stream"), Transcode: t("Converted")}[method],
                     reason: method === "Transcode" ? reason : "",
                     video: [
-                        (media.videoHeight || fallbackHeight) ? `${media.videoHeight || fallbackHeight}p` : "",
+                        (media.videoHeight || fallbackHeight) ? `${nominalHeight(media.videoWidth, media.videoHeight || fallbackHeight)}p` : "",
                         (encodedVideo ? outputCodec && outputCodec !== "copy" ? outputCodec : "h264" : inputCodec).toUpperCase(),
                         encodedVideo ? "SDR" : inputRange
                     ].filter(Boolean).join(", "),
@@ -2935,8 +2935,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     const videoOf = item => streamsOf(item).find(stream => stream.Type === "Video");
     function libraryQuality(item) {
         const video = videoOf(item);
-        const height = video?.Width >= 7680 ? Math.max(video.Height || 0, 4320) :
-            video?.Width >= 3840 ? Math.max(video.Height || 0, 2160) : video?.Height;
+        const height = nominalHeight(video?.Width, video?.Height);
         if (!(height > 0)) return null;
         const range = video.VideoRangeType ?? video.VideoRange ?? "";
         const detail = height < 2160 ? "" : /dovi|dolby.?vision/i.test(range) ? "Dolby Vision" :
