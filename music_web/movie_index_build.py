@@ -86,8 +86,9 @@ class StopRun(Exception):
 
 class MovieIndexBuilder:
     def __init__(self, index, client, *, clock=lambda: datetime.now(timezone.utc),
-                 steady=monotonic, wait=sleep, configured=True):
+                 steady=monotonic, wait=sleep, configured=True, idle=None):
         self.index, self.client = index, client
+        self.idle = idle
         self.clock, self.steady, self.wait = clock, steady, wait
         self.configured = configured
         self.budapest = ZoneInfo('Europe/Budapest')
@@ -102,7 +103,8 @@ class MovieIndexBuilder:
         return self.clock().astimezone(self.budapest)
 
     def window_open(self):
-        return self.local().hour < 6
+        # Free at night, and by day whenever nobody is using the server.
+        return self.local().hour < 6 or bool(self.idle and self.idle())
 
     def failure(self, error):
         code = error.code if isinstance(error, HTTPError) else None
@@ -388,10 +390,10 @@ class MovieIndexBuilder:
             self.wait(60)
 
 
-def start(cfg, production):
+def start(cfg, production, idle=None):
     index = MovieIndex(cfg)
     client = TMDBClient(cfg)
-    builder = MovieIndexBuilder(index, client, configured=bool(production and (client.token or client.key)))
+    builder = MovieIndexBuilder(index, client, configured=bool(production and (client.token or client.key)), idle=idle)
     if production and cfg.get('JELLYFIN_PROFILES'):
         Thread(target=builder.nightly, daemon=True, name='movie-index-nightly').start()
     return index, builder

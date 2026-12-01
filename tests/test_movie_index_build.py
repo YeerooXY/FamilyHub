@@ -123,6 +123,15 @@ class FilmIndexBuild(unittest.TestCase):
         self.new_builder().touch([('movie', 1)])
         self.assertEqual(len(self.client.calls), 4)
 
+    def test_window_is_open_by_day_only_while_the_server_is_idle(self):
+        self.clock.now = self.clock.now.replace(hour=14)
+        self.assertFalse(self.builder.window_open())
+        busy = [False]
+        self.builder.idle = lambda: not busy[0]
+        self.assertTrue(self.builder.window_open())
+        busy[0] = True
+        self.assertFalse(self.builder.window_open())
+
     def test_cutoff_and_restart_preserve_pending_title(self):
         self.clock.now = self.clock.now.replace(hour=4, minute=59, second=59, microsecond=950000)
         self.index.mark_seen([('movie', 1), ('movie', 2)])
