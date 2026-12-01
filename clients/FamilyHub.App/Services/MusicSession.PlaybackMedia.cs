@@ -48,18 +48,49 @@ public sealed partial class MusicSession
         Volatile.Read(ref playingCacheId) == trackId || Volatile.Read(ref preparingCacheId) == trackId ||
         Volatile.Read(ref upcomingCacheId) == trackId || Volatile.Read(ref preparingNextCacheId) == trackId;
 
-    public async Task<string?> GetCachedPlaybackPathAsync(MusicTrack track, CancellationToken cancellationToken = default)
+    public async Task<string?> GetKeptPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false)
+    {
+        token.ThrowIfCancellationRequested();
+        var version = accountVersion;
+        if (track.IsDeezerSuggestion || Offline is not { } offline || offline.GetDownloadedTrack(track.Id) is not { } saved)
+            return null;
+        track = CurrentRecording(track);
+        if (Connected)
+        {
+            if (track.Preparing) return null;
+            try { track = await PlaybackEditionAsync(track, OnlineApi(), "max", token, background: background); }
+            catch (FamilyHubApiException error) when (error.StatusCode is 404 or 503) { return null; }
+            EnsureCurrent(version);
+            var sourceHash = string.IsNullOrEmpty(saved.PlaybackSourceSha256) ? saved.DownloadSha256 : saved.PlaybackSourceSha256;
+            if (track.NeedsDownloadMetadata || !sourceHash.Equals(track.DownloadSha256, StringComparison.OrdinalIgnoreCase)) return null;
+        }
+        var path = await offline.GetVerifiedDownloadedPathAsync(saved, token);
+        EnsureCurrent(version);
+        if (path is not null) playbackRecords[path] = saved;
+        return path;
+    }
+
+    public async Task<string?> GetCachedPlaybackPathAsync(MusicTrack track, CancellationToken cancellationToken = default, bool background = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var version = accountVersion;
         var quality = ActiveStreamingQuality;
         var cache = PlaybackCache;
-        if (cache is null || !track.Saved || string.IsNullOrEmpty(track.DownloadSha256)) return null;
-        if (quality != "max" && cache.GetDownloadedTrack(track.Id) is { } compressed
-            && compressed.PlaybackSourceSha256 == track.DownloadSha256
-            && (!Connected || compressed.PlaybackVersion == TierVersion(quality)))
+        if (cache is null || !track.Saved || cache.GetDownloadedTrack(track.Id) is not { } cached) return null;
+        if (track.NeedsDownloadMetadata)
         {
-            track = compressed;
+            if (!Connected) track = cached;
+            else
+            {
+                if (track.Preparing) return null;
+                try { track = await PlaybackEditionAsync(track, OnlineApi(), quality, cancellationToken, background: background); }
+                catch (FamilyHubApiException error) when (error.StatusCode is 404 or 503) { return null; }
+            }
+        }
+        else if (quality != "max" && cached.PlaybackSourceSha256 == track.DownloadSha256
+            && (!Connected || cached.PlaybackVersion == TierVersion(quality)))
+        {
+            track = cached;
         }
         string? path;
         try { path = await cache.GetVerifiedDownloadedPathAsync(track, cancellationToken); }
@@ -104,14 +135,10 @@ public sealed partial class MusicSession
             return preview;
         }
         track = CurrentRecording(track);
-        if (track.PlaybackInfoUrl != $"/api/library/{track.Id}/playback-info")
-            throw new InvalidDataException("Streaming is unavailable for this recording.");
-        var url = PlaybackInfoUrl(track, ActiveStreamingQuality, lead) + "&stream=1";
-        if (action is not null) url += "&play_action=" + Uri.EscapeDataString(action);
-        var info = await api.RequestJsonAsync<MusicTrack>(HttpMethod.Get, url, cancellationToken: cancellationToken, background: background);
+        var info = await api.GetPlaybackInfoAsync(track, ActiveStreamingQuality, cancellationToken, lead, background, stream: true, action: action);
         cancellationToken.ThrowIfCancellationRequested();
         EnsureCurrent(version);
-        if (info.Id != track.Id || info.StreamUrl.Length == 0) throw new InvalidDataException("The stream link does not match this recording.");
+        if (info.StreamUrl.Length == 0) throw new InvalidDataException("The stream link does not match this recording.");
         var stream = api.ResolveUri(info.StreamUrl).AbsoluteUri;
         if (lead <= 0)
         {
@@ -122,16 +149,13 @@ public sealed partial class MusicSession
         return stream;
     }
 
-    // lead: seconds until the song is needed, so the server encodes the song needed soonest first.
-    private static string PlaybackInfoUrl(MusicTrack track, string quality, double lead) =>
-        $"{track.PlaybackInfoUrl}?quality={quality}&lead={Math.Clamp(lead, 0, 3600).ToString("0", System.Globalization.CultureInfo.InvariantCulture)}";
-
     public async Task<string> CachePlaybackAsync(MusicTrack track, CancellationToken cancellationToken, double lead = 0,
         bool background = false, bool upcoming = false)
     {
         track = CurrentRecording(track);
         cancellationToken.ThrowIfCancellationRequested();
-        var local = LocalPath(track) ?? await GetCachedPlaybackPathAsync(track, cancellationToken);
+        var local = await GetKeptPlaybackPathAsync(track, cancellationToken, background)
+            ?? await GetCachedPlaybackPathAsync(track, cancellationToken, background);
         if (local is not null) return local;
         var api = OnlineApi();
         var version = accountVersion;
@@ -177,14 +201,14 @@ public sealed partial class MusicSession
 
     private static async Task<MusicTrack> PlaybackEditionAsync(MusicTrack track, FamilyHubApi api, string quality, CancellationToken token, double lead = 0, bool background = false)
     {
-        if (quality == "max") return track;
-        if (track.PlaybackInfoUrl != $"/api/library/{track.Id}/playback-info")
-            throw new InvalidDataException("Audio quality is unavailable for this recording. Refresh the library and try again.");
-        var url = PlaybackInfoUrl(track, quality, lead);
-        var compressed = await api.RequestJsonAsync<MusicTrack>(HttpMethod.Get, url, cancellationToken: token, background: background);
-        if (compressed.Id != track.Id || compressed.PlaybackSourceSha256 != track.DownloadSha256)
+        if (quality == "max" && !track.NeedsDownloadMetadata) return track;
+        var edition = await api.GetPlaybackInfoAsync(track, quality, token, lead, background);
+        if (edition.NeedsDownloadMetadata)
+            throw new InvalidDataException("The server did not return verification metadata for this recording.");
+        if (quality != "max" && !track.NeedsDownloadMetadata
+            && edition.PlaybackSourceSha256 != track.DownloadSha256)
             throw new InvalidDataException("The playback copy does not match this recording.");
-        return compressed;
+        return edition;
     }
 
     private async Task PrunePlaybackCacheAsync(OfflineLibrary[] caches, int version, long reserveBytes = 0,

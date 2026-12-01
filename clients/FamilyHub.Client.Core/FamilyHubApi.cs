@@ -89,9 +89,12 @@ public sealed partial class FamilyHubApi : IDisposable
 
     private sealed record HandoffStatus(string State, string Target);
 
+    internal static bool IsLibraryRecordingId(string id) =>
+        Regex.IsMatch(id, @"\A(?:[A-Za-z0-9_-]{11}|local-[0-9a-f]{16})\z");
+
     public async Task<MusicTrack?> GetLibraryRecordingAsync(string id, CancellationToken cancellationToken = default)
     {
-        if (!Regex.IsMatch(id, @"\A(?:[A-Za-z0-9_-]{11}|local-[0-9a-f]{16})\z"))
+        if (!IsLibraryRecordingId(id))
             throw new ArgumentException("Invalid recording identifier.", nameof(id));
         var response = await RequestJsonAsync<LibraryResponse>(HttpMethod.Get, "/api/library?id=" + id,
             cancellationToken: cancellationToken, background: true);
@@ -103,7 +106,7 @@ public sealed partial class FamilyHubApi : IDisposable
 
     private readonly Dictionary<(string? Profile, string Video), (DateTimeOffset Started, Task<RecordingJob> Request)> recordingRequests = [];
 
-    private readonly Dictionary<string, string> listTags = [];
+    private readonly Dictionary<string, (bool Lite, string Tag)> listTags = [];
 
     public Task LegacyLoginAsync(string user, string password, CancellationToken cancellationToken = default) => LoginAsync(user, password, cancellationToken);
 

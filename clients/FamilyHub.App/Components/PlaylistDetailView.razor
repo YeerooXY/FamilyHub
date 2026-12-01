@@ -85,7 +85,7 @@
     {
         var position = playlistPositions[visibleIndex];
         var entry = selected.Tracks[position]; var track = Session.Resolve(entry);
-        var metadata = track ?? new MusicTrack { Id = entry.SpotifyUri, Title = entry.Title, Channel = entry.Artist, Duration = entry.Duration };
+        var metadata = track ?? PlaylistSongs.CatalogueTrack(entry);
         <SongRow PlaylistColumns="true" Number="@(position + 1)" Album="@PlaylistSongs.Album(entry, track)" AddedAt="@entry.AddedAt" AddedBy="@PlaylistContributor(selected, entry)"
             @key="(SelectedId, position)" Track="metadata" FindRecording="@(track is null)" Current="@(track is not null && Player.Current?.Id == track.Id)" Playing="ShowPause"
             Play="() => track is null ? FindPlaylistRecording.InvokeAsync(entry) : PlayEntry(selected, playlistPositions, position)" AddToPlaylist="OpenPlaylistPicker" Report="OpenReportSong"
@@ -207,7 +207,8 @@
             ?? new() { Id = entry.AddedBy, Name = entry.AddedBy == playlist.OwnerId ? playlist.OwnerName : "Unknown" };
     private string PlaylistLength(MusicPlaylist playlist)
     {
-        var seconds = (long)Math.Max(0, playlist.Tracks.Sum(t => t.Duration));
+        var seconds = (long)Math.Max(0, playlist.Tracks.Sum(t => t is { Position: not null, Duration: 0 }
+            ? Session.Resolve(t)?.Duration ?? 0 : t.Duration));
         return seconds >= 3600 ? L["{0} hr {1} min", seconds / 3600, seconds % 3600 / 60].Value : L["{0} min {1} sec", seconds / 60, seconds % 60].Value;
     }
 

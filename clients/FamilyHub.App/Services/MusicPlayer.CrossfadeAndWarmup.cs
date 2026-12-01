@@ -100,7 +100,8 @@ public sealed partial class MusicPlayer
                 attemptedCacheNext = original;
                 StartWarmup();
             }
-            var path = session.LocalPath(track) ?? await session.GetCachedPlaybackPathAsync(track, token);
+            var path = await session.GetKeptPlaybackPathAsync(track, token, background: true)
+                ?? await session.GetCachedPlaybackPathAsync(track, token, background: true);
             token.ThrowIfCancellationRequested();
             if (path is null && early && CanDownloadUpcoming(track))
             {

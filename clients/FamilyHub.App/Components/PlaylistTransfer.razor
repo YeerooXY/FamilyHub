@@ -217,6 +217,7 @@
     {
         var track = Playlist.Tracks[position];
         if (Session.OnServer(track)) return ("server", null);
+        if (track.State == "preparing") return ("preparing", null);
         if (Working && watchError is null && Status is { } status
             && (status.PlaylistRevision == 0 || status.PlaylistRevision == Playlist.Revision)
             && position >= status.StartIndex && (status.Mode == "download" || status.DownloadAfterMatching))
