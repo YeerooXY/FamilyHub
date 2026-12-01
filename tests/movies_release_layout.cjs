@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const {reviewMovieProfiles} = require("./movies_fixture.cjs");
-const {openReleaseFixture, fixture, pack, title} = require("./movies_releases.cjs");
+const {openReleaseFixture, fixture, pack, title, showAllReleases} = require("./movies_releases.cjs");
 
 const episode = "The Gentlemen S02E04 1080p BluRay DTS-HD MA 7.1";
 const faster = "The Gentlemen S02E05 1080p WEB-DL AAC";
@@ -40,6 +40,7 @@ async function check(browser, profile, options) {
         const list = results.getByRole("list", {name: "Release results"});
         const rows = list.getByRole("listitem");
         await list.waitFor();
+        await showAllReleases(page);
         assert.equal(await results.getByText(/\d+ releases found|source did not answer|the smallest/).count(), 0, profile);
         assert.equal(await results.locator(".movie-release-size .movie-download-progress").count(), 0);
         assert.equal(await rail.getByRole("heading", {name: "The Gentlemen (2024)"}).count(), 1);
@@ -251,6 +252,7 @@ async function check(browser, profile, options) {
 
         await query.press("Enter");
         await list.waitFor();
+        await showAllReleases(page);
         assert.deepEqual(await filenames.allTextContents(), expectedOrder, profile);
         assert.equal(await focused(query), true, profile);
         assert.equal(await page.evaluate(() => calls.filter(([method]) => method === "MovieReleaseSearch").length), 2);
@@ -264,6 +266,7 @@ async function check(browser, profile, options) {
         await query.fill(title);
         await query.press("Enter");
         await list.waitFor();
+        await showAllReleases(page);
         assert.deepEqual((await filenames.allTextContents()).slice(0, 7),
             [higher, faster, equallyFast, episode, pack, fixture[2].title, highest], profile);
         const back = page.locator("#header-back");
@@ -276,6 +279,7 @@ async function check(browser, profile, options) {
         await query.fill("Poster search");
         await query.press("Enter");
         await list.waitFor();
+        await showAllReleases(page);
         assert.equal(await rows.count(), 10);
         await page.waitForFunction(() => typeof window.finishRowArtwork === "function" &&
             calls.filter(([method]) => method === "MovieMatches").some(([, term]) => term === "Other port 3"));

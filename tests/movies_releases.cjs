@@ -197,6 +197,13 @@ async function verify(browser, name, options) {
         await search(title);
         const heading = page.locator(".movie-release-identity h2");
         await page.getByRole("heading", {name:"The Gentlemen (2024)", exact:true}).waitFor();
+        // Only the recommended releases show at first, each with its label, and the rest wait behind a button.
+        await result.waitFor();
+        const recommended = await result.locator(".movie-release:not([hidden])").count();
+        assert.ok(recommended >= 1 && recommended <= 3, "at most three recommendations: " + recommended);
+        assert.ok(await result.locator(".movie-release:not([hidden]) .movie-release-pick-label").first().textContent());
+        assert.equal(await page.getByRole("button", {name:/^Show all releases/}).count(), 1);
+        await showAllReleases(page);
         assert.equal(await page.getByText(/\d+ releases found|source did not answer/).count(), 0);
         assert.equal(await page.locator(".movie-release-rail").getByRole("img", {name:"Age rating 18"}).textContent(), "18");
         assert.equal(await page.getByRole("searchbox").count(), 1);
@@ -288,6 +295,7 @@ async function verify(browser, name, options) {
         assert.equal(await focus(heading), true);
         await search("Many releases");
         await result.getByRole("heading", {name:"Release 10", exact:true}).waitFor();
+        await showAllReleases(page);
         assert.equal(await rows.count(), 10);
         await search("Slow search");
         await page.waitForFunction(() => typeof finishSlow === "function");
@@ -302,6 +310,7 @@ async function verify(browser, name, options) {
         const moreStatus = page.getByRole("status").filter({hasText: /^Searching 1 more site…$/});
         await moreStatus.waitFor();
         assert.equal(await page.locator(".is-checking").count(), 1);
+        await showAllReleases(page);
         const fullHD = page.getByRole("button", {name:/^1080p /});
         await fullHD.press("Enter");
         const firstDownload = rows.first().getByRole("button", {name:/^Download First result/});
@@ -443,7 +452,14 @@ async function verify(browser, name, options) {
     } finally { await page.close(); }
 }
 
-module.exports = {openReleaseFixture, fixture, pack, title};
+// The release list shows three recommended releases; tests that check every row open the full list first.
+async function showAllReleases(page) {
+    const all = page.getByRole("button", {name: /^Show all releases/});
+    await all.waitFor({timeout: 3000}).catch(() => {});
+    if (await all.isVisible()) await all.evaluate(button => button.click());   // a script click keeps focus where the test expects it
+}
+
+module.exports = {openReleaseFixture, fixture, pack, title, showAllReleases};
 
 if (require.main === module) (async () => {
     fs.mkdirSync(output, {recursive:true});

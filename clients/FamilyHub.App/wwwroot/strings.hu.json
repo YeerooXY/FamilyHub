@@ -2272,5 +2272,14 @@
 "{0}m": "{0} perc",
 "“{0}” and everything inside it will be deleted for good.": "A(z) „{0}” és a teljes tartalma végleg törlődik.",
 "“{0}” will be deleted for good.": "A(z) „{0}” végleg törlődik.",
-"“{0}” will be deleted for good. Links to it stop working.": "A(z) „{0}” végleg törlődik. A hozzá tartozó linkek érvénytelenné válnak."
+"“{0}” will be deleted for good. Links to it stop working.": "A(z) „{0}” végleg törlődik. A hozzá tartozó linkek érvénytelenné válnak.",
+"Best quality": "Legjobb minőség",
+"Best middle ground": "Legjobb középút",
+"Budget": "Takarékos",
+"The best picture and sound among well shared releases. Ready in {0}.": "A legjobb kép és hang a jól megosztott kiadások között. Elkészül: {0}.",
+"A good picture without a huge file. Ready in {0}.": "Jó kép óriási fájl nélkül. Elkészül: {0}.",
+"The smallest file that still looks good. Ready in {0}.": "A legkisebb fájl, ami még jól néz ki. Elkészül: {0}.",
+"Show recommended only": "Csak az ajánlottak",
+"Show all releases ({0})": "Összes kiadás ({0})",
+"{0} recommended releases": "{0} ajánlott kiadás"
 }

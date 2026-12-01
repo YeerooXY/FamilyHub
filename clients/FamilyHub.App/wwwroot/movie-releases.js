@@ -2,6 +2,7 @@ import { fixed, locale, serverError, text as t } from "./strings.js";
 
 import { createServiceStatus } from "./service-status.js";
 import { movieDialog } from "./movie-audio-ui.js";
+import { pickReleases } from "./movie-picks.js";
 
 const gib = 1024 ** 3;
 // Download times assume this connection; the real speed depends on the server's line and on how many people share the file.
@@ -415,6 +416,7 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
             <div class="movie-release-content">
                 <p class="movie-source-note movie-release-count" role="status" aria-atomic="true"></p>
                 <ul id="movie-release-rows" class="movie-source-list" role="list" aria-label="${t("Release results")}"></ul>
+                <button type="button" class="movie-release-showall" aria-controls="movie-release-rows" aria-expanded="false" hidden></button>
             </div>
         </div>`;
     const results = panel.querySelector(".movie-release-results");
@@ -424,6 +426,10 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
     const guideButton = panel.querySelector('[aria-controls="movie-release-guide"]');
     const list = panel.querySelector("ul");
     const visibleCount = panel.querySelector(".movie-release-count");
+    const showAllButton = panel.querySelector(".movie-release-showall");
+    const legendWrap = panel.querySelector(".movie-release-legend-wrap");
+    // Recommendations collapse the list only for a fresh search. Rows that arrive later never hide what is already on screen.
+    let showAll = false, collapsed = false;
     const canDownload = typeof download === "function";
     panel.querySelector("[data-release-availability]").hidden = canDownload;
     const outage = createServiceStatus({
@@ -467,14 +473,54 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
     }));
     function filterRows(added = 0) {
         let count = 0;
+        const recommending = collapsed && !showAll;
         for (const row of list.children) {
-            row.hidden = selectedTier !== "all" && row.dataset.tier !== selectedTier;
+            row.hidden = recommending ? !row.dataset.pick : selectedTier !== "all" && row.dataset.tier !== selectedTier;
             if (!row.hidden) count++;
         }
+        legendWrap.hidden = recommending;
+        showAllButton.hidden = !collapsed || rows.length <= count && recommending;
+        showAllButton.setAttribute("aria-expanded", String(showAll));
+        showAllButton.textContent = showAll ? t("Show recommended only") : t("Show all releases ({0})", rows.length);
         for (const [tier, entry] of tierButtons) entry.setAttribute("aria-pressed", String(tier === selectedTier));
-        const total = count === 1 ? "1 result" : count ? t("{0} results", count) : t("No results at this quality");
+        const total = recommending ? t("{0} recommended releases", count) : count === 1 ? "1 result" : count ? t("{0} results", count) : t("No results at this quality");
         const message = added ? `${added} ${added === 1 ? "result" : "results"} added. ${total}` : total;
         if (visibleCount.textContent !== message) visibleCount.textContent = message;
+    }
+    showAllButton.addEventListener("click", () => {
+        showAll = !showAll;
+        if (!showAll) selectedTier = "all";
+        applyPicks();
+        filterRows();
+    });
+    // Three recommended releases come first; the rest wait behind "Show all releases".
+    const pickNames = {best: "Best quality", middle: "Best middle ground", budget: "Budget"};
+    const pickText = {
+        best: "The best picture and sound among well shared releases. Ready in {0}.",
+        middle: "A good picture without a huge file. Ready in {0}.",
+        budget: "The smallest file that still looks good. Ready in {0}."
+    };
+    function applyPicks() {
+        const chosen = new Map(pickReleases(rows).map(({slot, row}) => [row, slot]));
+        for (const row of rows) {
+            row.pick = chosen.get(row) ?? "";
+            row.item.dataset.pick = row.pick;
+            row.pickNote.hidden = !row.pick;
+            if (!row.pick) continue;
+            const time = downloadTime(row.size, row.seeders);
+            row.pickLabel.textContent = t(pickNames[row.pick]);
+            row.pickDetail.textContent = time ? t(pickText[row.pick], time) : "";
+        }
+        const slots = ["best", "middle", "budget"];
+        // Collapsed: the picks lead. Expanded: the normal ranking, with the picks still labelled in place.
+        const lead = row => showAll || !collapsed || !row.pick ? 9 : slots.indexOf(row.pick);
+        const ordered = [...rows].sort((a, b) => lead(a) - lead(b) || a.seq - b.seq);
+        if (ordered.some((row, index) => list.children[index] !== row.item)) {
+            const focused = list.contains(document.activeElement) ? document.activeElement : null;
+            list.append(...ordered.map(row => row.item));
+            if (focused && document.activeElement !== focused) focused.focus({preventScroll: true});
+        }
+        rows = ordered;
     }
     function toggleDisclosure(button, content) {
         const open = content.toggleAttribute("data-expanded");
@@ -639,6 +685,16 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
             if (meta) head.append(chip("movie-web-meta", meta));
         }
         head.prepend(title, badges);
+        const pickNote = document.createElement("p");
+        pickNote.className = "movie-release-pick";
+        pickNote.hidden = true;
+        const pickLabel = chip("movie-release-pick-label", ""), pickDetail = chip("movie-release-pick-detail", "");
+        pickNote.append(pickLabel, pickDetail);
+        head.prepend(pickNote);
+        row.item = item;
+        row.pickNote = pickNote;
+        row.pickLabel = pickLabel;
+        row.pickDetail = pickDetail;
 
         const file = document.createElement("button"), raw = document.createElement("div");
         file.type = "button";
@@ -826,6 +882,7 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
             const row = { title, fileName: item.title, name, artTitle, artKey,
                 season: item.number, seasons: kind ? releaseSeasons(tags) : null,
                 height: episodes ? number(item.max_height) || height : height, size, mismatch, kind, audio, episodes, quality,
+                minutes: comparisonLength > 0 ? comparisonLength : 0,
                 upscaled: quality.upscaled,
                 tier, picture, source, indexer, sound, video: youtube ? item : null,
                 seconds: downloadSeconds(size, seeders), unavailable: !item.site && seeders === 0,
@@ -842,6 +899,7 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
         const added = [...distinct.values()].sort(compare);
         const start = append ? rows.length : 0;
         if (append && !added.length) return false;
+        added.forEach((row, index) => { row.seq = start + index; });
         rows = append ? [...rows, ...added] : added;
         if (!append) {
             if (!rows.length && results.contains(document.activeElement)) searchButton.focus({preventScroll: true});
@@ -858,6 +916,8 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
         const nodes = added.map((row, index) => renderRow(row, start + index));
         if (append) list.append(...nodes);
         else list.replaceChildren(...nodes);
+        if (!append) { showAll = false; collapsed = pickReleases(rows).length > 0; }
+        applyPicks();
         filterRows(append ? added.length : 0);
         onResults(details, !results.hidden, append);
         requestAnimationFrame(() => {

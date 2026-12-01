@@ -198,6 +198,8 @@ async function checkVidea(browser, name, options, screenshots) {
     await page.evaluate(() => window.finishVidea());
     const cards = list.getByRole("listitem");
     await cards.last().waitFor();
+    const all = page.getByRole("button", {name: /^Show all releases/});
+    if (await all.isVisible()) await all.evaluate(button => button.click());
     assert.equal(await focused(submit), true);
     const qualities = ["1080p", "1080p", "720p"];
     assert.deepEqual(await cards.locator(".movie-release-quality").allTextContents(), qualities);
@@ -239,6 +241,9 @@ async function checkVidea(browser, name, options, screenshots) {
         name + " an empty disclosure shows no line while the search runs");
     if (process.env.MOVIE_SEARCH_LOADING) await page.screenshot({path: path.join(process.env.MOVIE_SEARCH_LOADING, `search-loading-${name}.png`), fullPage: true});
     await page.evaluate(() => window.finishVidea());
+    await page.getByRole("list", {name: "Release results"}).waitFor();
+    const allAgain = page.getByRole("button", {name: /^Show all releases/});
+    if (await allAgain.isVisible()) await allAgain.evaluate(button => button.click());
     await videa.getByText("Hungarian audio listed").waitFor();
     assert.equal(await cards.first().getByText("Hungarian audio listed").isVisible(), false);
     assert.deepEqual(await cards.locator(".movie-release-quality").allTextContents(), qualities);
