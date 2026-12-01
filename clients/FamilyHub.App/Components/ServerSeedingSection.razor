@@ -1,0 +1,152 @@
+@namespace FamilyHub.App.Components
+@implements IDisposable
+@using static FamilyHub.App.Components.StatsFormatting
+@inject MusicSession Session
+
+@{
+    var seeding = seedingIdentity == Identity ? seedingData : null;
+    var seedingProblem = IsOffline ? "Connect to the server to load seeding." : seedingIdentity == Identity ? seedingError : null;
+}
+<section class="srv-seeding srv-automatic glass-panel" aria-labelledby="srv-seeding-title">
+    <div class="stats-section-heading">
+        <h2 id="srv-seeding-title">@L["Seeding"]</h2>
+        <button id="seeding-refresh" type="button" class="quiet" @onclick="RefreshSeedingFromButton" aria-disabled="@Aria(seedingFetching)">
+            Refresh seeding
+        </button>
+    </div>
+    <ServiceStatus Active="@(seedingProblem is not null || seeding?.Stale == true)"
+        Title="@(seedingNeedsSignIn ? "Session expired" : seedingProblem is null ? "Seeding records are out of date" : "Can't reach your server")"
+        Detail="@(seeding is null ? "Reconnect to load seeding records." : "Showing the last recorded ratios.")"
+        RetryLabel="@L["Retry seeding"].Value" Retry="RefreshSeedingFromButton" Busy="seedingFetching"
+        AutoRetry="@(!IsOffline && !seedingNeedsSignIn)" FocusTarget="#seeding-refresh" />
+    @if (seedingFetching && seedingProblem is null && seeding?.Stale != true) { <Notice Message="@L["Loading seeding records…"].Value" /> }
+    @if (seeding is not null)
+    {
+        <p class="srv-seeding-sample">@L[seeding.Stale || seedingProblem is not null || seedingFetching ? "Last snapshot" : "Sampled"] <time datetime="@seeding.LastSampleAt.ToString("o", Inv)">@seeding.LastSampleAt.ToLocalTime().ToString("g")</time></p>
+        @if (seeding.Items.Count == 0)
+        {
+            <Notice Level="empty" Message="@L["No torrents in the last sample."].Value" />
+        }
+        else
+        {
+            <ul class="srv-work-list srv-seeding-list">
+                @foreach (var torrent in seeding.Items)
+                {
+                    var share = $"{torrent.Ratio.ToString("0.0##", Inv)} / {seeding.Goal.ToString("0.0", Inv)}";
+                    <li @key="torrent.Hash">
+                        <div class="srv-seeding-line"><strong>@torrent.Name</strong><span>@torrent.State</span></div>
+                        <div class="srv-seeding-ratio">
+                            <progress max="@seeding.Goal.ToString("R", Inv)" value="@(Math.Min(seeding.Goal, torrent.Ratio).ToString("R", Inv))"
+                                      aria-label="@L["Share ratio for {0}", torrent.Name]" aria-valuetext="@share"></progress>
+                            <span aria-hidden="true">@share</span>
+                        </div>
+                        <dl class="srv-seeding-facts">
+                            <div><dt>@L["Uploaded"]</dt><dd>@Bytes(torrent.Uploaded)</dd></div>
+                            <div><dt>@L["Downloaded"]</dt><dd>@Bytes(torrent.Downloaded)</dd></div>
+                            <div><dt>@L["Goal recorded"]</dt><dd>
+                                @if (torrent.ReachedGoalAt is { } reached)
+                                {
+                                    <time datetime="@reached.ToString("o", Inv)">@reached.ToLocalTime().ToString("g")</time>
+                                }
+                                else { <text>@L["Pending"]</text> }
+                            </dd></div>
+                        </dl>
+                    </li>
+                }
+            </ul>
+        }
+    }
+    <span class="sr" role="status">@(seeding is { Stale: false } && !seedingFetching && seedingProblem is null ? L["Seeding updated."].Value : "")</span>
+</section>
+
+@code {
+    [Parameter] public bool Offline { get; set; }
+
+    private readonly CancellationTokenSource lifetime = new();
+    private ServerSeeding? seedingData;
+    private string? seedingIdentity, seedingError;
+    private bool seedingFetching, seedingNeedsSignIn, disposed;
+
+    private bool IsOffline => Offline && !Session.Connected || !Session.Connected || Session.Api is null;
+    private string Identity => Session.Server + "\n" + Session.User;
+
+    protected override void OnInitialized() => Session.Changed += Changed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await UpdateIdentity();
+    }
+
+    private void Changed()
+    {
+        if (!disposed) _ = InvokeAsync(UpdateIdentity);
+    }
+
+    private async Task UpdateIdentity()
+    {
+        if (disposed) return;
+        if (seedingIdentity != Identity) await RefreshSeeding();
+        StateHasChanged();
+    }
+
+    public Task RefreshAsync() => RefreshSeeding();
+    private Task RefreshSeedingFromButton() => RefreshSeeding(reconnect: true);
+
+    private async Task RefreshSeeding(bool reconnect = false)
+    {
+        if (!Session.ServerHealthAdmin || disposed || seedingFetching || (IsOffline && !reconnect)) return;
+        var identity = Identity;
+        if (seedingIdentity != identity)
+        {
+            seedingData = null;
+            seedingError = null;
+            seedingNeedsSignIn = false;
+            seedingIdentity = identity;
+        }
+        seedingFetching = true;
+        StateHasChanged();
+        try
+        {
+            using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            request.CancelAfter(TimeSpan.FromSeconds(5));
+            if (reconnect && (IsOffline || seedingNeedsSignIn))
+                await Session.ReconnectAsync().WaitAsync(request.Token);
+            if (identity != Identity || Session.Api is not { } api || IsOffline) return;
+            var result = await api.GetServerSeedingAsync(request.Token).WaitAsync(request.Token);
+            for (var retry = 0; retry < 2 && result.Stale; retry++)
+            {
+                if (disposed || identity != Identity) return;
+                seedingData = result;
+                await Task.Delay(TimeSpan.FromMilliseconds(750), request.Token);
+                result = await api.GetServerSeedingAsync(request.Token).WaitAsync(request.Token);
+            }
+            if (!disposed && identity == Identity)
+            {
+                seedingData = result;
+                seedingError = null;
+                seedingNeedsSignIn = false;
+            }
+        }
+        catch (OperationCanceledException) when (!disposed && identity == Identity)
+        { seedingError = "Seeding took too long to load."; }
+        catch (FamilyHubApiException failure) when (!disposed && identity == Identity && failure.RequiresSignIn)
+        { seedingNeedsSignIn = true; seedingError = "Your session expired. Retry seeding to reconnect."; }
+        catch (Exception) when (!disposed && identity == Identity)
+        { seedingError = "Could not load seeding records."; }
+        catch (Exception) when (disposed || identity != Identity) { }
+        finally
+        {
+            seedingFetching = false;
+            if (!disposed && identity != Identity) await RefreshSeeding();
+            if (!disposed) StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        Session.Changed -= Changed;
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}

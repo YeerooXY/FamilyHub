@@ -4,7 +4,15 @@
 <ItemGroup>
 <RazorComponent Include="../../clients/FamilyHub.App/Components/AppUpdate.razor" Link="Components/AppUpdate.razor" />
 <RazorComponent Include="../../clients/FamilyHub.App/Components/ServerStats.razor" Link="Components/ServerStats.razor" />
+<Compile Include="../../clients/FamilyHub.App/Components/ServerStats.razor.cs" Link="Components/ServerStats.razor.cs" />
+<RazorComponent Include="../../clients/FamilyHub.App/Components/LeaderboardView.razor" Link="Components/LeaderboardView.razor" />
+<RazorComponent Include="../../clients/FamilyHub.App/Components/ServerWorkDetails.razor" Link="Components/ServerWorkDetails.razor" />
+<RazorComponent Include="../../clients/FamilyHub.App/Components/ServerSeedingSection.razor" Link="Components/ServerSeedingSection.razor" />
+<Compile Include="../../clients/FamilyHub.App/Components/StatsFormatting.cs" Link="Components/StatsFormatting.cs" />
 <RazorComponent Include="../../clients/FamilyHub.App/Components/CatalogueReviewPanel.razor" Link="Components/CatalogueReviewPanel.razor" />
+<Compile Include="../../clients/FamilyHub.App/Components/CatalogueReviewPanel.razor.cs" Link="Components/CatalogueReviewPanel.razor.cs" />
+<RazorComponent Include="../../clients/FamilyHub.App/Components/CatalogueReviewCategoryView.razor" Link="Components/CatalogueReviewCategoryView.razor" />
+<RazorComponent Include="../../clients/FamilyHub.App/Components/CatalogueReviewDialogs.razor" Link="Components/CatalogueReviewDialogs.razor" />
 <RazorComponent Include="../../clients/FamilyHub.App/Components/MusicIcon.razor" Link="Components/MusicIcon.razor" />
 <RazorComponent Include="../../clients/FamilyHub.App/Components/Notice.razor" Link="Components/Notice.razor" />
 <RazorComponent Include="../../clients/FamilyHub.App/Components/ServiceStatus.razor" Link="Components/ServiceStatus.razor" />

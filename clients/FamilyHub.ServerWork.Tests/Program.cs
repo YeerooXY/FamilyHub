@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
+using FamilyHub.App.Components;
 using FamilyHub.App.Services;
 using FamilyHub.Client.Core;
 using FamilyHub.ServerWork.Tests.Components;
