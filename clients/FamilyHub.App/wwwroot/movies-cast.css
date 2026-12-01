@@ -1,0 +1,19 @@
+/* Series cast: every actor, two rows that scroll to the right. */
+.movie-show-info .movie-cast ul {
+    grid-template-columns: none;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(5.25rem, 9vw, 9.5rem);
+    gap: .85rem .75rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: .25rem;
+    scrollbar-width: thin;
+    padding: .25rem .25rem .6rem;
+}
+.movie-show-info .movie-cast li { scroll-snap-align: start; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .movie-show-info .movie-cast ul { scroll-behavior: smooth; }
+}
