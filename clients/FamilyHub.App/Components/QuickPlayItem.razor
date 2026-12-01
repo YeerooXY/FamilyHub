@@ -1,0 +1,39 @@
+<button id="@Id" type="button" class="qp-item @(Ghost ? "is-ghost" : "") @(Settling ? "is-settling" : "")"
+        data-qp-item aria-pressed="@(Ghost ? null : Selected ? "true" : "false")" aria-label="@AccessibleName"
+        aria-disabled="@(Blocked ? "true" : null)" tabindex="@(Leaving ? (int?)-1 : null)" @onclick="Pick">
+    <span class="qp-art">
+        @if (Item.Cover is not null)
+        {
+            <TrackCover Track="Item.Cover" />
+        }
+        else
+        {
+            <span class="qp-art-letter" aria-hidden="true">@Item.Title.FirstOrDefault()</span>
+        }
+        @if (!Artists && Selected && !Ghost)
+        {
+            <span class="qp-check" aria-hidden="true">✓</span>
+        }
+        @if (Item.New)
+        {
+            <span class="qp-star" aria-hidden="true">★</span>
+        }
+    </span>
+    <span class="qp-item-title">@Item.Title</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public QuickPlayPick Item { get; set; } = default!;
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public bool Artists { get; set; }
+    [Parameter] public bool Ghost { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public bool Blocked { get; set; }
+    [Parameter] public bool Leaving { get; set; }
+    [Parameter] public bool Settling { get; set; }
+    [Parameter] public EventCallback<QuickPlayPick> Choose { get; set; }
+    private string Name => !Artists && Item.Cover is { Channel.Length: > 0 } track
+        ? L["{0} by {1}", Item.Title, track.Channel].Value : Item.Title;
+    private string AccessibleName => Item.New ? L["{0}, new to you", Name].Value : Name;
+    private Task Pick() => Blocked || Leaving ? Task.CompletedTask : Choose.InvokeAsync(Item);
+}

@@ -1,0 +1,22 @@
+.quick-play { --qp-motion:220ms; --qp-ease:cubic-bezier(.2,.8,.2,1); }
+.qp-switch input[role=switch]::after { transition:transform var(--qp-motion) var(--qp-ease); }
+.qp-pill::before { animation:qp-grow var(--qp-motion) var(--qp-ease) both; transform-origin:left; }
+.qp-slot:not(.is-open) .qp-add { animation:qp-appear var(--qp-motion) var(--qp-ease) both; }
+.qp-ghosts:not(.is-leaving) .qp-item { animation:qp-appear var(--qp-motion) var(--qp-ease) both; }
+.qp-ghosts.is-leaving {
+  animation:qp-dissolve var(--qp-motion) var(--qp-ease) both;
+  visibility:visible;
+}
+.qp-item.is-settling { animation:qp-settle var(--qp-motion) var(--qp-ease) both; }
+.qp-dialog[open] { animation:qp-drawer var(--qp-motion) var(--qp-ease); }
+@keyframes qp-grow { from { transform:scaleX(.45); opacity:.5; } }
+@keyframes qp-appear { from { opacity:0; } }
+@keyframes qp-dissolve { to { opacity:0; } }
+@keyframes qp-settle { from { transform:scale(.94); opacity:.65; } }
+@keyframes qp-drawer { from { transform:translateY(16px); opacity:.5; } }
+@media (prefers-reduced-motion:reduce) {
+  .quick-play { --qp-motion:0ms; }
+  .qp-ghosts.is-leaving { visibility:hidden; }
+}
+body[data-effects=off] .quick-play { --qp-motion:0ms; }
+body[data-effects=off] .qp-ghosts.is-leaving { visibility:hidden; }

@@ -1,0 +1,126 @@
+@implements IDisposable
+
+<div class="qp-slot @(open ? "is-open" : "")" data-qp-slot>
+    @if (open)
+    {
+        <div class="qp-pill" data-qp-pill>
+            <div class="qp-pill-field">
+                <MusicIcon Name="search" />
+                <input id="@InputId" type="search" value="@query" @oninput="SearchChanged"
+                       aria-label="@L[Artists ? "Search artists" : "Search songs"].Value" autocomplete="off" maxlength="120" />
+                <button type="button" class="quiet qp-cancel" data-qp-close-add aria-label="@L["Close"].Value" @onclick="Close">
+                    <MusicIcon Name="close" />
+                </button>
+            </div>
+            <div class="qp-search-status" role="status">
+                @if (loading || !HasQuery && LoadingSuggestions) { @L["Searching…"] }
+                else if (Error is { } problem) { @L[problem] }
+                else if (!Ghosts.Any()) { @L["No matches."] }
+            </div>
+            @if (Error is not null && !loading)
+            {
+                <button type="button" class="quiet" @onclick="RetrySearch">@L["Try again"]</button>
+            }
+        </div>
+    }
+    else
+    {
+        <button id="@ButtonId" type="button" class="qp-add" data-qp-item aria-label="@L[Artists ? "Add an artist" : "Add a song"].Value"
+                aria-expanded="false" aria-disabled="@(Blocked ? "true" : null)" @onclick="Open">
+            <span aria-hidden="true">+</span>
+        </button>
+    }
+</div>
+@if (open || leaving.Count > 0)
+{
+    <div class="qp-ghosts @(open ? "" : "is-leaving")" aria-hidden="@(open ? null : "true")" inert="@(!open)">
+        @foreach (var ghost in open ? Ghosts : leaving)
+        {
+            <QuickPlayItem @key="ghost.Id" Item="ghost" Artists="Artists" Ghost="true" Leaving="@(!open)" Choose="Pick" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Prefix { get; set; } = "";
+    [Parameter] public bool Artists { get; set; }
+    [Parameter] public bool Blocked { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<QuickPlayPick> Items { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<QuickPlayPick> Suggestions { get; set; } = [];
+    [Parameter, EditorRequired] public Func<string, CancellationToken, Task<List<QuickPlayPick>>> Search { get; set; } = default!;
+    [Parameter] public EventCallback<QuickPlayPick> Choose { get; set; }
+    [Parameter] public IJSObjectReference? Module { get; set; }
+    [Parameter] public bool LoadingSuggestions { get; set; }
+    [Parameter] public string? LoadError { get; set; }
+    [Parameter] public EventCallback Retry { get; set; }
+    private readonly QuickPlayRequests request = new();
+    private List<QuickPlayPick> matches = [], leaving = [];
+    private string query = "";
+    private string? failure, focus;
+    private bool open, loading;
+    private string ButtonId => Prefix + "-add";
+    private string InputId => Prefix + "-query";
+    private bool HasQuery => !string.IsNullOrWhiteSpace(query);
+    private string? Error => failure ?? (HasQuery ? null : LoadError);
+    private IEnumerable<QuickPlayPick> Ghosts => (HasQuery ? matches : Suggestions)
+        .Where(pick => Items.All(item => item.Id != pick.Id)).Take(8);
+
+    private void Open()
+    {
+        if (Blocked) return;
+        open = true;
+        focus = InputId;
+        leaving = [];
+    }
+
+    private void Close() => Finish(ButtonId);
+
+    private void Finish(string? next)
+    {
+        request.Dispose();
+        open = loading = false;
+        (query, failure, focus) = ("", null, next);
+    }
+
+    private Task Pick(QuickPlayPick pick)
+    {
+        if (!open || Blocked) return Task.CompletedTask;
+        leaving = Ghosts.Where(ghost => ghost.Id != pick.Id).ToList();
+        Finish(null);
+        return Choose.InvokeAsync(pick);
+    }
+
+    private Task SearchChanged(ChangeEventArgs args)
+    {
+        query = args.Value?.ToString() ?? "";
+        return Find();
+    }
+
+    private Task RetrySearch()
+    {
+        focus = InputId;
+        return HasQuery ? Find() : Retry.InvokeAsync();
+    }
+
+    private async Task Find()
+    {
+        request.Dispose();
+        matches = [];
+        failure = null;
+        loading = HasQuery;
+        if (!loading) return;
+        var term = query.Trim();
+        await request.Run(token => Search(term, token),
+            result => { matches = result; loading = false; },
+            problem => { failure = problem; loading = false; });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focus is not { } target || Module is null) return;
+        focus = null;
+        await Module.InvokeVoidAsync(open ? "openSearch" : "focusItem", target);
+    }
+
+    public void Dispose() => request.Dispose();
+}
