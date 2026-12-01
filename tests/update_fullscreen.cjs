@@ -4,6 +4,7 @@ const fs = require("node:fs"), path = require("node:path");
 const { constants, setPriority } = require("node:os");
 const { chromium, webkit } = require(require.resolve("playwright", { paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")] }));
 const { jellyfin, cors, moviePage, playMovieDetails } = require("./movies_fixture.cjs");
+const { nativeAppScripts } = require("./native_app_fixture.cjs");
 const wwwroot = path.join(__dirname, "../clients/FamilyHub.App/wwwroot");
 const out = process.argv[2] || path.join(__dirname, "../.local/update-fullscreen-2026-11-25");
 setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
@@ -55,7 +56,7 @@ async function checkMovieChrome() {
                 return fullscreen ? { supported: false } : { supported: true, height: 48, leftInset: 0, rightInset: 139.2 };
             } };
         });
-        await page.addScriptTag({ url: "/app.js" });
+        for (const name of nativeAppScripts) await page.addScriptTag({ url: "/" + name });
         await page.evaluate(async jellyfin => {
             const {openMovies} = await import("/movies.js");
             const host = document.querySelector("main");

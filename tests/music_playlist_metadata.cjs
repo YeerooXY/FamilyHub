@@ -3,6 +3,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert/stric
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths:[root,path.resolve(root,'../agent-dock')]}));
 const read = file => require('./css_read.cjs').readText(root,file);
+const { addNativeAppScripts } = require('./native_app_fixture.cjs');
 const out = path.join(root,'.local/native-ui-review/playlist-updates');
 fs.mkdirSync(out,{recursive:true});
 const css = ['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/profile-images.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css','clients/FamilyHub.App/wwwroot/home-mobile.css'].map(read).join('\n');
@@ -28,7 +29,7 @@ const html = `<meta name="viewport" content="width=device-width,initial-scale=1"
    await page.route('https://playlists.test/**',route=>route.fulfill({contentType:'text/html',body:html}));
    await page.goto('https://playlists.test/');
    await page.addScriptTag({content:read('packages/paddock-effects/effects.js')});
-   await page.addScriptTag({content:read('clients/FamilyHub.App/wwwroot/app.js')});
+   await addNativeAppScripts(page);
    await page.evaluate(()=>{
     familyhub.loadAppearance('playlist-check');
     const images=Array.from({length:3},(_,n)=>{

@@ -3,6 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'.local/native-ui-review/panel-profiles');
 fs.mkdirSync(out,{recursive:true});
 const read=file=>require('./css_read.cjs').readText(root,file);
+const { addNativeAppScripts } = require('./native_app_fixture.cjs');
 const css=['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css'].map(read).join('\n');
 (async()=>{
  const results=[];
@@ -15,10 +16,10 @@ const css=['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-nativ
   const browser=await engine.launch({headless:true});
   try{
    const page=await browser.newPage(profile),errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.route('https://panels.test/**',route=>route.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><body><header class="app-header"><button id="profile-toggle">Profile</button><select id="theme" aria-label="Theme"></select></header><aside class="sidebar"><nav><button id="library">Library</button></nav></aside><div class="workspace"><main id="content" tabindex="-1"><h1>Library</h1><button id="play-song">Play song</button><div style="height:1800px"></div><button id="last-song">Last song</button></main></div><footer class="player-bar">Player</footer></body>`}));
+   await page.route('https://panels.test/**',route=>route.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><body id="app"><header class="app-header"><button id="profile-toggle">Profile</button><select id="theme" aria-label="Theme"></select></header><aside class="sidebar"><nav><button id="library">Library</button></nav></aside><div class="workspace"><main id="content" tabindex="-1"><h1>Library</h1><button id="play-song">Play song</button><div style="height:1800px"></div><button id="last-song">Last song</button></main></div><footer class="player-bar">Player</footer></body>`}));
    await page.goto('https://panels.test/');
    await page.addScriptTag({content:read('packages/paddock-effects/effects.js')});
-   await page.addScriptTag({content:read('clients/FamilyHub.App/wwwroot/app.js')});
+   await addNativeAppScripts(page);
    await page.evaluate(()=>{
     familyhub.loadAppearance('test');familyhub.observePanel();
     document.querySelector('#play-song').onclick=()=>window.playClicks=(window.playClicks||0)+1;

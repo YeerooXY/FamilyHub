@@ -3,6 +3,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert/stric
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths:[root,path.resolve(root,'../agent-dock')]}));
 const read = file => require('./css_read.cjs').readText(root, file);
+const { addNativeAppScripts } = require('./native_app_fixture.cjs');
 const css = ['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','clients/FamilyHub.App/wwwroot/paddock-theme.css','clients/FamilyHub.App/wwwroot/home-mobile.css','clients/FamilyHub.App/wwwroot/server-stats.css','clients/FamilyHub.App/wwwroot/create-playlist.css','clients/FamilyHub.App/wwwroot/popup-native.css'].map(read).join('\n');
 const icon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" d="M4 12h16M12 4v16"/></svg>';
 const cover = (n, missing = false, kind = '') => {
@@ -52,7 +53,7 @@ ${shelf('home-albums-shelf', 'Albums for you', albums.map((title,i) => `<div cla
    const page = await browser.newPage(profile);
    await page.route('https://home.test/**',route=>route.fulfill({contentType:'text/html',body:html}));
    await page.goto('https://home.test/');
-   await page.addScriptTag({content:read('clients/FamilyHub.App/wwwroot/app.js')});
+   await addNativeAppScripts(page);
    if (profile.isMobile) await page.locator('#player-options').evaluate(node => node.classList.add('popup-panel','popup-menu'));
    await page.evaluate(() => {
     document.querySelectorAll('.home-shelf').forEach(shelf => familyhub.watchShelf(shelf.id));
