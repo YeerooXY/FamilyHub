@@ -14,7 +14,7 @@ SKIPPED = ('tests/', '.local/', 'wordle_data/', '/bin/', '/obj/', '.Tests/')
 # Largest allowed line count for files that are still over the limit. Only ever lower these.
 CEILINGS = {
     'clients/FamilyHub.App/wwwroot/movies.js': 5799,
-    'music_web/__init__.py': 4416,
+    'music_web/__init__.py': 4407,
     'clients/FamilyHub.App/Components/Pages/Music.razor': 2727,
     'music_web/static/app.js': 2019,
     'music_web/static/shell.css': 1488,
