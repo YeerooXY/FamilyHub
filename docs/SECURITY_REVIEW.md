@@ -300,6 +300,7 @@ GET /api/home/radio
 POST /api/home/album
 POST /api/home/album/play
 POST /api/radio
+POST /api/artist-songs
 POST /api/recommendations
 POST /api/recommendations/match
 POST /api/search
