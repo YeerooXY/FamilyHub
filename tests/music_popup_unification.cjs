@@ -650,7 +650,8 @@ async function audit(name, engine, options) {
             await select(target('open-hub'));
             await select(target('switcher-hub'));
             await target('app-switcher').waitFor({state: 'hidden'});
-            await page.locator('.hub-apps .online-now').waitFor();
+            await page.locator('.hub-apps').waitFor();
+            assert.equal(await page.locator('.hub-apps .online-now').count(), 0, 'Online now lives on the leaderboard, not on the hub');
         }
         const listener = page.locator('.listener-options').first();
         if (await listener.count()) {

@@ -5,6 +5,7 @@
   <ItemGroup><Compile Include="../FamilyHub.App/Services/MusicSession.cs" Link="MusicSession.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.Connection.cs" Link="MusicSession.Connection.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.Preferences.cs" Link="MusicSession.Preferences.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicSession.Performance.cs" Link="MusicSession.Performance.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.PlaybackActivity.cs" Link="MusicSession.PlaybackActivity.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.ListeningHistory.cs" Link="MusicSession.ListeningHistory.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.Downloads.cs" Link="MusicSession.Downloads.cs" />

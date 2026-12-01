@@ -717,6 +717,7 @@ checks += await SessionChecks.RunAsync();
 checks += await EditionChecks.RunAsync();
 checks += await PlaybackFlowChecks.RunAsync();
 checks += await ProfileImageChecks.RunAsync();
+checks += await PerformanceChecks.RunAsync();
 var quickLibrary = new List<MusicTrack>
 {
     new() { Id = "favorite", Title = "Favorite", Channel = "Artist A", Genre = "Electronic" },

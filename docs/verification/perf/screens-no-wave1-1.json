@@ -1,0 +1,82 @@
+{
+  "label": "no-wave1-1",
+  "when": "2026-12-01T10:22:00.150Z",
+  "cpuThrottle": 4,
+  "device": "Pixel 7 profile in desktop Chromium",
+  "rounds": 10,
+  "startToHomeMs": 6246,
+  "steps": {
+    "Home to Search": {
+      "runs": 10,
+      "painted_ms_median": 102.3,
+      "painted_ms_p90": 117.9,
+      "view_ms_median": 78.5,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 0,
+      "mutations_median": 35,
+      "nodes_added_median": 23,
+      "worst_frame_ms_p90": 16.8
+    },
+    "Search to Playlists": {
+      "runs": 10,
+      "painted_ms_median": 339.5,
+      "painted_ms_p90": 360,
+      "view_ms_median": 322.3,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 6,
+      "mutations_median": 383,
+      "nodes_added_median": 356,
+      "worst_frame_ms_p90": 66.7
+    },
+    "Playlists to Home": {
+      "runs": 10,
+      "painted_ms_median": 469.2,
+      "painted_ms_p90": 616.5,
+      "view_ms_median": 450.6,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 9,
+      "mutations_median": 898,
+      "nodes_added_median": 849,
+      "worst_frame_ms_p90": 83.4
+    },
+    "Home to Album": {
+      "runs": 10,
+      "painted_ms_median": 207.9,
+      "painted_ms_p90": 269.7,
+      "view_ms_median": 186.4,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 3,
+      "mutations_median": 409,
+      "nodes_added_median": 391,
+      "worst_frame_ms_p90": 50.1
+    },
+    "Album to Home": {
+      "runs": 10,
+      "painted_ms_median": 487.9,
+      "painted_ms_p90": 517.1,
+      "view_ms_median": 467.2,
+      "long_tasks_median": 2,
+      "blocking_ms_median": 21,
+      "slow_frames_median": 7,
+      "mutations_median": 931,
+      "nodes_added_median": 874,
+      "worst_frame_ms_p90": 116.6
+    }
+  },
+  "page": {
+    "domNodes": 1211,
+    "heapMB": 9.5,
+    "resources": {
+      "css": 508436,
+      "cssFiles": 35,
+      "js": 707558,
+      "jsFiles": 26,
+      "other": 236718,
+      "otherFiles": 189
+    }
+  }
+}

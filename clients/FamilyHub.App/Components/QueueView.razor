@@ -1,0 +1,17 @@
+@inject MusicPlayer Player
+
+@if (Player.Queue.Count == 0) { <Notice Level="empty" Message="@L["No songs queued."].Value" ActionLabel="@L["Browse saved songs"].Value" Action="BrowseLibrary" /> }
+<div id="queue" class="library-list unified-song-list">
+@{ var queuedTracks = Player.Queue.ToList(); }
+@{ var queueStart = Math.Max(0, Player.QueueIndex - 3); }
+@foreach (var position in Enumerable.Range(queueStart, Math.Max(0, Math.Min(queuedTracks.Count - queueStart, Shown("queue")))))
+{ @TrackRow(queuedTracks[position], queuedTracks, false, position) }
+</div>
+@PageEnd(queuedTracks.Count - queueStart)
+
+@code {
+    [Parameter] public EventCallback BrowseLibrary { get; set; }
+    [Parameter, EditorRequired] public Func<string, int> Shown { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<int, RenderFragment> PageEnd { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<MusicTrack, List<MusicTrack>, bool, int?, RenderFragment> TrackRow { get; set; } = null!;
+}

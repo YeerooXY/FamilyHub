@@ -67,18 +67,23 @@ public sealed partial class FamilyHubApi : IDisposable
         if (string.IsNullOrWhiteSpace(user) || user.Length > 64 || string.IsNullOrEmpty(password) || password.Length > 256)
             throw new ArgumentException("Enter a username and password.");
         cookies = new CookieContainer(); csrf = null; UserName = null;
-        using var loginPage = await SendAsync(HttpMethod.Get, "/login", null, cancellationToken);
-        await EnsureSuccessAsync(loginPage, cancellationToken);
-        var loginToken = FindHtmlAttribute(await loginPage.Content.ReadAsStringAsync(cancellationToken), "input", "name", "csrf_token", "value");
+        string loginToken;
+        using (var measurement = MeasureRequest())
+        using (var loginPage = await SendAsync(HttpMethod.Get, "/login", null, cancellationToken, measurement: measurement))
+        {
+            await EnsureSuccessAsync(loginPage, cancellationToken, measurement);
+            loginToken = FindHtmlAttribute(await ReadMeasuredStringAsync(loginPage.Content, cancellationToken, measurement), "input", "name", "csrf_token", "value");
+        }
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["username"] = user, ["password"] = password, ["remember"] = "1", ["csrf_token"] = loginToken
         });
         using var login = await SendAsync(HttpMethod.Post, "/login", form, cancellationToken);
         await EnsureSuccessAsync(login, cancellationToken);
-        using var home = await SendAsync(HttpMethod.Get, "/", null, cancellationToken);
-        await EnsureSuccessAsync(home, cancellationToken);
-        csrf = FindHtmlAttribute(await home.Content.ReadAsStringAsync(cancellationToken), "meta", "name", "csrf-token", "content");
+        using var homeMeasurement = MeasureRequest();
+        using var home = await SendAsync(HttpMethod.Get, "/", null, cancellationToken, measurement: homeMeasurement);
+        await EnsureSuccessAsync(home, cancellationToken, homeMeasurement);
+        csrf = FindHtmlAttribute(await ReadMeasuredStringAsync(home.Content, cancellationToken, homeMeasurement), "meta", "name", "csrf-token", "content");
         UserName = user.Trim();
     }
 
@@ -148,10 +153,17 @@ public sealed partial class FamilyHubApi : IDisposable
 
     public async Task<T> RequestJsonAsync<T>(HttpMethod method, string path, object? body = null, CancellationToken cancellationToken = default, bool background = false)
     {
-        using var response = await SendAsync(method, path, body is null ? null : JsonContent.Create(body, options: JsonOptions), cancellationToken, background: background);
-        await EnsureSuccessAsync(response, cancellationToken);
-        return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
+        using var measurement = MeasureRequest();
+        using var response = await SendAsync(method, path, body is null ? null : JsonContent.Create(body, options: JsonOptions), cancellationToken, background: background, measurement: measurement);
+        await EnsureSuccessAsync(response, cancellationToken, measurement);
+        return await ReadMeasuredJsonAsync<T>(response.Content, cancellationToken, measurement)
             ?? throw new InvalidDataException("The server returned no data.");
+    }
+
+    public async Task RequestJsonAsync(HttpMethod method, string path, object body, CancellationToken cancellationToken = default, bool background = false)
+    {
+        using var response = await SendAsync(method, path, JsonContent.Create(body, options: JsonOptions), cancellationToken, background: background);
+        await EnsureSuccessAsync(response, cancellationToken);
     }
 
     public (Uri Uri, IReadOnlyDictionary<string, string> Headers) CreateMediaRequest(string path)
@@ -163,8 +175,8 @@ public sealed partial class FamilyHubApi : IDisposable
         return (uri, header.Length == 0 ? new Dictionary<string, string>() : new Dictionary<string, string> { ["Cookie"] = header });
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? content,
-        CancellationToken cancellationToken, long rangeStart = 0, string? etag = null, string? ifNoneMatch = null, bool background = false)
+    private async Task<HttpResponseMessage> SendCoreAsync(HttpMethod method, string path, HttpContent? content,
+        CancellationToken cancellationToken, long rangeStart, string? etag, string? ifNoneMatch, bool background, RequestMeasurement? measurement)
     {
         var uri = ResolveUri(path);
         for (var redirects = 0; redirects < 6; redirects++)
@@ -191,6 +203,12 @@ public sealed partial class FamilyHubApi : IDisposable
             {
                 ServerRequestFailed?.Invoke(this, error);
                 throw;
+            }
+            finally { if (measurement is not null) measurement.BytesSent += ContentLength(content) ?? 0; }
+            if (measurement is not null)
+            {
+                measurement.StatusCode = (int)response.StatusCode;
+                measurement.ResponseLength = ContentLength(response.Content);
             }
             // Flask identifies its own responses, including errors from a single upstream service.
             if (response.StatusCode is (HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout)
@@ -223,7 +241,8 @@ public sealed partial class FamilyHubApi : IDisposable
         throw new InvalidDataException("The server redirected too many times.");
     }
 
-    internal static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    internal static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken,
+        RequestMeasurement? measurement = null)
     {
         if (response.IsSuccessStatusCode) return;
         var message = response.StatusCode switch
@@ -251,6 +270,7 @@ public sealed partial class FamilyHubApi : IDisposable
                 await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
                 var buffer = new byte[4097];
                 var length = await stream.ReadAtLeastAsync(buffer, buffer.Length, false, cancellationToken);
+                if (measurement is not null) measurement.BytesRead = length;
                 if (length < buffer.Length)
                 {
                     using var body = JsonDocument.Parse(buffer.AsMemory(0, length));

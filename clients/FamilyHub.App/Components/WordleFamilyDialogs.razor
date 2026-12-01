@@ -1,0 +1,117 @@
+@using FamilyHub.Client.Core
+@using static FamilyHub.App.Components.WordleModels
+
+<dialog class="dw-dialog" aria-labelledby="dw-help-title" @ref="help">
+    <div class="dw-dialog-content">
+        <header class="dw-dialog-header">
+            <h2 id="dw-help-title">@L["How to play"]</h2>
+            <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close help"].Value"><MusicIcon Name="close" /></button></form>
+        </header>
+        <p>@L["Guess the five-letter word in six tries. Type a word and press Enter."]</p>
+        <ul class="dw-help-list">
+            <li><span class="dw-tile correct" aria-hidden="true">W</span> @L["The letter is in the right spot."]</li>
+            <li><span class="dw-tile present" aria-hidden="true">O</span> @L["The letter is in a different spot."]</li>
+            <li><span class="dw-tile absent" aria-hidden="true">R</span> @L["The letter is absent."]</li>
+        </ul>
+    </div>
+</dialog>
+<dialog class="dw-dialog dw-member-dialog" aria-labelledby="dw-member-title" @ref="memberDialog" data-dismiss-backdrop>
+    <div class="dw-dialog-content">
+        <header class="dw-dialog-header">
+            <h2 id="dw-member-title">@(InspectedBoard?.Name ?? L["Family board"].Value)</h2>
+            <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close family board"].Value"><MusicIcon Name="close" /></button></form>
+        </header>
+        <div>
+            @if (InspectedBoard is { } inspected)
+            {
+                var rows = BoardRows(inspected, UserId, Puzzle);
+                var words = inspected.Id == UserId ? Puzzle?.Guesses : Finished ? inspected.Guesses : null;
+                var review = Finished ? inspected.Id == UserId ? Puzzle?.Review ?? inspected.Review : inspected.Review : null;
+                var activeTime = BoardTime(inspected, UserId, Puzzle);
+                @if (IsSolved(rows) || rows.Length == 6)
+                {
+                    <div class="dw-member-summary">
+                        <p>@(IsSolved(rows) ? L[rows.Length == 1 ? "Solved in {0} guess" : "Solved in {0} guesses", rows.Length] : L["Unsolved"])</p>
+                        @if (activeTime is { } duration) { <p><strong>@FormatActiveTime(duration)</strong> @L["active time"]</p> }
+                        @if (review?.HardRules == true) { <p>@L["Played with hard-mode rules"]</p> }
+                    </div>
+                }
+                else if (rows.Length == 0) { <p>@L["No guesses yet."]</p> }
+                @if (review is { Outcome: "lucky" or "unlucky", FinalOptions: > 1 } verdict)
+                {
+                    <div class="dw-outcome" data-outcome="@verdict.Outcome">
+                        <h3>@L[verdict.Outcome == "lucky" ? "Lucky guess" : "Unlucky finish"]</h3>
+                        <p>@L["{0:N0} words fit the clues before the final guess.", verdict.FinalOptions.GetValueOrDefault()]</p>
+                    </div>
+                }
+                @if (rows.Length > 0)
+                {
+                    <WordleInspectRows Rows="rows" Guesses="words" Review="review" Interactive="true" ResetKey="MemberResetKey" />
+                }
+                @if (inspected.Id == UserId && Finished && review is null)
+                {
+                    <p role="status">@L[SyncFailed ? "Guess ratings will appear after your board syncs." : "Loading guess ratings…"]</p>
+                }
+            }
+            else { <p>@L["This board is unavailable."]</p> }
+        </div>
+    </div>
+</dialog>
+<dialog class="dw-dialog dw-recap-dialog" aria-labelledby="dw-recap-title" @ref="recapDialog" data-dismiss-backdrop @onclose="RecapClosed">
+    <div class="dw-dialog-content">
+        <header class="dw-dialog-header">
+            <h2 id="dw-recap-title">@L["Yesterday’s results"]</h2>
+            <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close yesterday’s results"].Value"><MusicIcon Name="close" /></button></form>
+        </header>
+        @if (Recap is { } yesterday)
+        {
+            <p class="dw-recap-word">@L["The word on {0} was", FormatDay(Language, yesterday.Date)] <strong>@yesterday.Answer.ToUpperInvariant()</strong>.</p>
+            <ol class="dw-recap">
+                @foreach (var row in yesterday.Results)
+                {
+                    var own = row.Id == UserId;
+                    var result = row.Status == "won" ? $"{row.Guesses}/6" : L["Unsolved"].Value;
+                    var playerName = own ? L["{0} (you)", row.Name].Value : row.Name;
+                    var solved = row.Status == "won" ? L["solved in {0} guesses", row.Guesses].Value : L["did not solve it"].Value;
+                    var recapLabel = $"{row.Rank}. {playerName}, {solved}";
+                    if (row.ActiveMs is { } spent) recapLabel += L[", {0} active time", FormatActiveTime(spent)].Value;
+                    if (row.Hard) recapLabel += L[", Hard Mode rules"].Value;
+                    if (row.Winner) recapLabel += L[", won the round"].Value;
+                    <li class="@(row.Winner ? "dw-recap-winner" : "")"
+                        aria-label="@recapLabel">
+                        <span class="dw-rank" aria-hidden="true">@row.Rank</span>
+                        <span class="dw-recap-name" aria-hidden="true">@playerName@if (row.Hard) { <small>@L["Hard Mode rules"]</small> }</span>
+                        <strong aria-hidden="true">@result</strong>
+                        <span class="dw-recap-time" aria-hidden="true">@(row.ActiveMs is { } time ? FormatActiveTime(time) : "")</span>
+                    </li>
+                }
+            </ol>
+            @if (yesterday.Missed.Length > 0) { <p class="dw-note">@L["Did not play: {0}", string.Join(", ", yesterday.Missed)]</p> }
+            <p class="dw-note">@L["Fewest guesses wins. A tie goes to the game that followed Hard Mode rules, then to the faster time."]</p>
+            @if (RecapOpen)
+            {
+                <WordleExplanation @key="(yesterday.Date, Api)" Date="@yesterday.Date" IsVisible="CanFetchExplanation" InRecap="true" />
+            }
+        }
+    </div>
+</dialog>
+
+@code {
+    [Parameter] public FamilyBoard? InspectedBoard { get; set; }
+    [Parameter] public Puzzle? Puzzle { get; set; }
+    [Parameter] public bool Finished { get; set; }
+    [Parameter] public bool SyncFailed { get; set; }
+    [Parameter] public int MemberResetKey { get; set; }
+    [Parameter] public Recap? Recap { get; set; }
+    [Parameter] public bool RecapOpen { get; set; }
+    [Parameter] public string? UserId { get; set; }
+    [Parameter] public FamilyHubApi? Api { get; set; }
+    [Parameter, EditorRequired] public Func<bool> CanFetchExplanation { get; set; } = default!;
+    [Parameter] public EventCallback RecapClosed { get; set; }
+
+    private ElementReference help, memberDialog, recapDialog;
+
+    public ElementReference HelpDialog => help;
+    public ElementReference MemberDialog => memberDialog;
+    public ElementReference RecapDialog => recapDialog;
+}

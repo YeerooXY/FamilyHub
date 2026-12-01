@@ -1,0 +1,196 @@
+using System.Globalization;
+using System.Text.Json;
+using FamilyHub.Client.Core;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
+using static FamilyHub.App.Components.WordleModels;
+
+namespace FamilyHub.App.Components;
+
+public partial class DailyWordle
+{
+    private FamilyBoard[] familyBoards = [];
+    private bool fetchingFamily, familyRevealed;
+    private string? lastFamilySnapshot;
+    private WordleStatsPanel? statsPanel;
+    private WordleFamilyDialogs? familyDialogs;
+    private Recap? recap;
+    private bool openingRecap, recapOpen, showMemberBoard, showRecap;
+    private Statistics? stats;
+    private bool loadingStats, statsError;
+    private string? inspectedBoardId, memberOpenerId, familyFocus;
+    private int memberResetKey;
+    private ElementReference resultsDialog, previewDialog;
+    private WordleResults? results;
+    private WordlePreview? preview;
+    private bool resultsOpen, showResults, previewOpen, showPreview;
+
+    private string RecapKey => $"wordle.recap:{Session.Server}:{Session.User}";
+    private FamilyBoard? InspectedBoard => familyBoards.FirstOrDefault(board => board.Id == inspectedBoardId)
+        ?? (inspectedBoardId == Session.User && puzzle is not null
+            ? new FamilyBoard(Session.User, Session.Profiles.FirstOrDefault(profile => profile.Id == Session.User)?.Name ?? L["Your board"].Value,
+                [], null)
+            : null);
+
+    private void OpenResults() { resultsOpen = true; showResults = true; }
+
+    // Every finished board of the day, with its words, for the full-screen results.
+    private List<WordleResults.ResultBoard> ResultBoards => familyBoards
+        .Select(board =>
+        {
+            var own = board.Id == Session.User;
+            var rows = BoardRows(board);
+            var words = (own ? puzzle?.Guesses : board.Guesses)?.Select(guess => guess.Word).ToArray() ?? [];
+            var review = own ? puzzle?.Review ?? board.Review : board.Review;
+            var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
+            return new WordleResults.ResultBoard(board.Id, board.Name, profile, own, rows, words, BoardTime(board), review?.HardRules == true, review?.Outcome);
+        })
+        .Where(board => board.Rows.Length > 0 && (board.Rows[^1].All(mark => mark == "correct") || board.Rows.Length == 6))
+        .ToList();
+
+    private string PreviewDate => DateOnly.TryParseExact(puzzle?.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var today)
+        ? today.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
+
+    private void OpenPreview() { previewOpen = true; showPreview = true; }
+    private Task PreviewKey(KeyboardEventArgs e) => preview?.HandleKey(e) ?? Task.CompletedTask;
+
+    private async Task ShowStats()
+    {
+        if (module is null || statsPanel is null) return;
+        await module.InvokeVoidAsync("showStats", statsPanel.Page, statsPanel.Heading);
+        if (stats is null || statsError || familyRevealed && stats.FamilyTotals is null) await LoadStats();
+        else _ = RefreshFamily();
+        await ShowRecap(fromStatistics: true);
+    }
+
+    private async Task BackToPuzzle()
+    {
+        if (module is not null) await module.InvokeVoidAsync("showBoard", surface);
+    }
+
+    private async Task ShowRecap(bool fromStatistics = false)
+    {
+        if (module is null || disposed || openingRecap || !familyRevealed ||
+            stats?.Insights?.Recap is not { Results.Length: > 0 } found ||
+            (!fromStatistics && revealRow >= 0) || string.CompareOrdinal(Preferences.Default.Get(RecapKey, ""), found.Date) >= 0)
+            return;
+        var day = puzzle?.Date;
+        openingRecap = true;
+        try
+        {
+            if (!await module.InvokeAsync<bool>("canOpenRecap", lifetime.Token, surface) || disposed) return;
+            var claim = await Request<RecapClaim>(HttpMethod.Post, "recap", new { date = found.Date });
+            if (!claim.Show || disposed || !familyRevealed || day != puzzle?.Date) return;
+            Preferences.Default.Set(RecapKey, found.Date);
+            recap = found;
+            showRecap = true;
+            StateHasChanged();
+        }
+        catch (Exception error) when (IsRequestError(error) || error is JSDisconnectedException) { }
+        finally { openingRecap = false; }
+    }
+
+    private void ApplyFamily(FamilyBoard[] boards, bool revealed)
+    {
+        familyRevealed = revealed;
+        if (!revealed) { recap = null; showRecap = false; recapOpen = false; }
+        lastFamilySnapshot = null;
+        familyBoards = boards.Where(b =>
+            b is not null && !string.IsNullOrWhiteSpace(b.Id) && (revealed || b.Id == Session.User || b.Finished) &&
+            b.Rows is { Length: <= 6 } &&
+            b.Rows.All(row => row is { Length: 5 } && row.All(mark => Array.IndexOf(Marks, mark) >= 0)))
+            .Select(board => board with { Guesses = board.Guesses?.Where(ValidGuess).Take(6).ToArray() }).ToArray();
+    }
+
+    private string[][] BoardRows(FamilyBoard board) => WordleModels.BoardRows(board, Session.User, puzzle);
+    private long? BoardTime(FamilyBoard board) => WordleModels.BoardTime(board, Session.User, puzzle);
+
+    private void OpenFamilyBoard(string id, bool automatic = false)
+    {
+        if (!automatic) { reviewRequest++; resultRevealUntil = 0; }
+        memberResetKey++;
+        inspectedBoardId = id;
+        memberOpenerId = automatic ? null : "dw-board-" + id;
+        showMemberBoard = true;
+    }
+
+    private string BoardDescription(string label, string[][] rows) =>
+        string.Join(". ", new[] { label }.Concat(rows.Select((row, i) =>
+            L["Guess {0}: {1}", i + 1, string.Join(", ", row.Select(MarkLabel))].Value)));
+
+    [JSInvokable]
+    public Task UpdateLiveFamily(bool visible) => InvokeAsync(async () =>
+    {
+        if (disposed) return;
+        liveVisible = visible;
+        PublishActivity();
+        if (visible && Session.UiActive && Finished) await RefreshFamily();
+    });
+
+    private async Task RefreshFamily()
+    {
+        if (disposed || fetchingFamily || puzzle is null) return;
+        fetchingFamily = true;
+        try
+        {
+            var response = await Request<JsonElement>(HttpMethod.Get, "family");
+            if (disposed) return;
+            var snapshot = response.GetRawText();
+            if (snapshot == lastFamilySnapshot)
+            {
+                if (familyRevealed && stats?.FamilyTotals is null && !statsError) await LoadStats();
+                return;
+            }
+            var data = response.Deserialize<FamilySnapshot>(JsonSerializerOptions.Web);
+            if (data is { Family: { } boards } && data.Date == puzzle?.Date)
+            {
+                if (module is not null && familyRevealed && !data.FamilyRevealed)
+                    await module.InvokeVoidAsync("protectFamilyFocus", surface, inspectedBoardId != Session.User);
+                if (module is not null) familyFocus = await module.InvokeAsync<string?>("familyFocus", surface);
+                if (disposed || data.Date != puzzle?.Date) { familyFocus = null; return; }
+                var revealChanged = familyRevealed != data.FamilyRevealed;
+                ApplyFamily(boards, data.FamilyRevealed);
+                lastFamilySnapshot = snapshot;
+                StateHasChanged();
+                if (revealChanged) await LoadStats();
+            }
+        }
+        catch (Exception error) when (IsRequestError(error)) { }
+        finally { fetchingFamily = false; }
+    }
+
+    private async Task OpenHelp()
+    {
+        if (module is not null && familyDialogs is not null)
+            await module.InvokeVoidAsync("open", familyDialogs.HelpDialog);
+    }
+
+    private async Task LoadStats()
+    {
+        if (loadingStats) return;
+        var date = puzzle?.Date;
+        loadingStats = true;
+        StateHasChanged();
+        try
+        {
+            var loaded = await Request<Statistics>(HttpMethod.Get, "stats");
+            if (disposed || date != puzzle?.Date) return;
+            if (loaded?.Personal?.Distribution is not { Length: 6 } || loaded.Family is null || loaded.History is null
+                || loaded.Family.Any(member => member is null || string.IsNullOrWhiteSpace(member.Name))
+                || loaded.History.Any(item => item is null || string.IsNullOrWhiteSpace(item.Date)))
+                throw new JsonException("Invalid puzzle statistics.");
+            stats = loaded with
+            {
+                Family = loaded.Family.Select(member => member with
+                {
+                    Favorites = member.Favorites?.Where(favorite => favorite is not null && IsPuzzleWord(favorite.Word) && favorite.Count > 0).Take(10).ToArray()
+                }).ToArray()
+            };
+            statsError = false;
+        }
+        catch (Exception error) when (IsRequestError(error)) { statsError = !disposed; }
+        finally { loadingStats = false; if (!disposed) StateHasChanged(); }
+        if (!statsError) await ShowRecap();
+    }
+}

@@ -41,6 +41,9 @@ const timedClick = async ({selector, from, to}) => {
     let watching = true;
     const watch = now => { frames.push(now - last); last = now; if (watching) requestAnimationFrame(watch); };
     requestAnimationFrame(watch);
+    let mutations = 0, nodesAdded = 0;
+    const counter = new MutationObserver(list => { for (const record of list) { mutations++; nodesAdded += record.addedNodes.length; } });
+    counter.observe(body, {subtree: true, childList: true, attributes: true, characterData: true});
     const start = performance.now();
     const changed = new Promise(resolve => {
         const observer = new MutationObserver(() => { if (body.dataset.view === to) { observer.disconnect(); resolve(); } });
@@ -53,11 +56,13 @@ const timedClick = async ({selector, from, to}) => {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const settled = performance.now();
     watching = false;
+    for (const record of counter.takeRecords()) { mutations++; nodesAdded += record.addedNodes.length; }
+    counter.disconnect();
     const slow = longTasks.slice(before).filter(task => task.start >= start - 5);
     return {
         ok: body.dataset.view === to, toView: viewAt - start, toPainted: settled - start,
         longTasks: slow.length, blocking: slow.reduce((total, task) => total + Math.max(0, task.duration - 50), 0),
-        slowFrames: frames.filter(gap => gap > 33).length, worstFrame: Math.max(0, ...frames)
+        slowFrames: frames.filter(gap => gap > 33).length, worstFrame: Math.max(0, ...frames), mutations, nodesAdded
     };
 };
 
@@ -93,6 +98,11 @@ const round = value => value === null ? null : Math.round(value * 10) / 10;
     const toHome = Date.now() - loadStart;
     await page.waitForTimeout(1500);
 
+    // A fixed piece of work, timed under the same CPU slowdown: when it changes between two runs, the machine changed, not the app.
+    const calibration = [];
+    for (let run = 0; run < 7; run++)
+        calibration.push(await page.evaluate(() => { const t = performance.now(); let h = 0; for (let i = 0; i < 3e6; i++) h = (h * 31 + i) | 0; const n = []; for (let i = 0; i < 400; i++) { const d = document.createElement('div'); d.textContent = h + i; n.push(d); } return performance.now() - t; }));
+    const calibrationMs = round(median(calibration));
     const results = Object.fromEntries(steps.map(step => [step.name, []]));
     for (let round_ = 0; round_ < rounds; round_++) {
         for (const step of steps) {
@@ -110,7 +120,7 @@ const round = value => value === null ? null : Math.round(value * 10) / 10;
             painted_ms_median: round(median(list.map(r => r.toPainted))), painted_ms_p90: round(percentile(list.map(r => r.toPainted), .9)),
             view_ms_median: round(median(list.map(r => r.toView))),
             long_tasks_median: median(list.map(r => r.longTasks)), blocking_ms_median: round(median(list.map(r => r.blocking))),
-            slow_frames_median: median(list.map(r => r.slowFrames)), worst_frame_ms_p90: round(percentile(list.map(r => r.worstFrame), .9))
+            slow_frames_median: median(list.map(r => r.slowFrames)), mutations_median: median(list.map(r => r.mutations)), nodes_added_median: median(list.map(r => r.nodesAdded)), worst_frame_ms_p90: round(percentile(list.map(r => r.worstFrame), .9))
         };
     }
     const page_ = await page.evaluate(() => ({
@@ -124,12 +134,12 @@ const round = value => value === null ? null : Math.round(value * 10) / 10;
         }, {})
     }));
     const record = {label, when: new Date().toISOString(), cpuThrottle: cpu, device: args.cdp ? 'real WebView via CDP' : 'Pixel 7 profile in desktop Chromium',
-        rounds: rounds - skip, startToHomeMs: toHome, steps: summary, page: page_};
+        rounds: rounds - skip, calibrationMs, startToHomeMs: toHome, steps: summary, page: page_};
     const out = args.out ? path.resolve(root, args.out) : null;
     if (out) { fs.mkdirSync(path.dirname(out), {recursive: true}); fs.writeFileSync(out, JSON.stringify(record, null, 2)); }
-    console.log(`${label}: ${record.device}, CPU x${cpu}, ${rounds - skip} runs per step, start to Home ${toHome} ms`);
+    console.log(`${label}: ${record.device}, CPU x${cpu}, ${rounds - skip} runs per step, start to Home ${toHome} ms, machine calibration ${calibrationMs} ms`);
     for (const [name, row] of Object.entries(summary))
-        console.log(`  ${name.padEnd(22)} painted ${String(row.painted_ms_median).padStart(7)} ms (p90 ${String(row.painted_ms_p90).padStart(7)}), long tasks ${row.long_tasks_median}, blocking ${row.blocking_ms_median} ms, slow frames ${row.slow_frames_median}`);
+        console.log(`  ${name.padEnd(22)} painted ${String(row.painted_ms_median).padStart(7)} ms (p90 ${String(row.painted_ms_p90).padStart(7)}), long tasks ${row.long_tasks_median}, blocking ${row.blocking_ms_median} ms, slow frames ${row.slow_frames_median}, DOM changes ${row.mutations_median} (${row.nodes_added_median} nodes added)`);
     console.log(`  page: ${page_.domNodes} nodes, heap ${page_.heapMB} MB, JS ${Math.round((page_.resources.js || 0) / 1024)} KB in ${page_.resources.jsFiles || 0} files, CSS ${Math.round((page_.resources.css || 0) / 1024)} KB in ${page_.resources.cssFiles || 0} files`);
     await browser.close();
 })().catch(error => { console.error(error); process.exit(1); });

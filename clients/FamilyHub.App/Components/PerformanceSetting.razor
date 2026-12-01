@@ -1,0 +1,12 @@
+@inject PerformanceReporter Reporter
+
+<label class="setting-toggle">
+    <input id="settings-performance-metrics" type="checkbox" role="switch" checked="@Reporter.Enabled"
+           @onchange="SetEnabled" aria-describedby="settings-performance-metrics-hint" />
+    <span>@L["Send performance metrics"]</span>
+</label>
+<p id="settings-performance-metrics-hint" class="muted">@L["Sends screen timings, request statistics, and memory use to your FamilyHub server on an unmetered connection."]</p>
+
+@code {
+    private void SetEnabled(ChangeEventArgs args) => Reporter.Enabled = args.Value is true;
+}

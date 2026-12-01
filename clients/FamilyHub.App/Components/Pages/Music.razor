@@ -220,410 +220,63 @@ else
     }
     else if (view == "Album" && selectedAlbum is { } album)
     {
-        var entries = AlbumEntries;
-        var tracks = entries is null ? album.Tracks : entries.Tracks.Select(t => Session.Resolve(t) ?? PlaylistSongs.CatalogueTrack(t)).ToList();
-        var count = tracks.Count(t => t.Saved);
-        <section class="playlist-hero glass-panel home-album-hero">
-            <div class="playlist-band">
-                <button class="quiet playlist-back" @onclick="GoBack"><MusicIcon Name="back" />@L["Home"]</button>
-                <div class="playlist-identity">
-                    <TrackCover Track="album.Tracks[0]" />
-                    <div class="playlist-heading">
-                        <h1 id="view-title" tabindex="-1">@album.Name</h1>
-                        <p class="playlist-summary">@album.Artist</p>
-                        <p id="album-library-count" class="playlist-summary" role="status"><span>@(entries is not null ? L["{0} of {1} in your library", count, tracks.Count] : albumLoading ? L["Loading full album…"] : L["{0} library songs", tracks.Count])</span></p>
-                    </div>
-                </div>
-            </div>
-            <div class="playlist-action-bar">
-                @{ var playLabel = entries is null && !albumLoading ? "Play library songs" : "Play album"; }
-                @{ var missingSongs = Session.Connected && entries is not null && count < tracks.Count; }
-                <button id="play-album" class="primary round playlist-play" @onclick="() => PlayAlbum()" aria-label="@L[playLabel]" title="@L[playLabel]" aria-describedby="@(missingSongs ? "album-play-detail" : null)" aria-disabled="@Aria(Player.FollowingHost || Player.RemoteActive || albumLoading || albumStarting || albumWaiting is not null)"><MusicIcon Name="play" /></button>
-                @if (missingSongs) { <span id="album-play-detail" class="playlist-summary">@L["Playing downloads missing songs."]</span> }
-            </div>
-        </section>
-        <Notice Id="album-lookup-status" Level="error" Message="@(albumFailed ? "The full album could not load from Deezer." : null)"
-                ActionLabel="@L["Retry album"].Value" Action="LoadAlbum" Busy="albumLoading" FocusTarget="#view-title" />
-        <Notice Message="@(albumStarting || albumWaiting is not null ? "Preparing album songs…" : null)" />
-        <div class="library-list unified-song-list">
-            @foreach (var (track, position) in tracks.Take(Shown(album.Opener)).Select((track, position) => (track, position)))
-            { @TrackRow(track, tracks, false, position) }
-        </div>
-        @PageEnd(tracks.Count)
+        <AlbumView Album="album" Entries="AlbumEntries" Loading="albumLoading" Failed="albumFailed" Starting="albumStarting"
+                   Waiting="@(albumWaiting is not null)" GoBack="GoBack" LoadAlbum="LoadAlbum" PlayAlbum="() => PlayAlbum()"
+                   Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
     }
     else if (view == "Library" || view == "Downloads")
     {
-        var downloadedView = view == "Downloads";
-        var deviceTracks = downloadedView ? Session.DeviceTracks : null;
-        var source = LibrarySource(deviceTracks);
-        var searchText = filter.Trim();
-        var tracks = source.Where(t => Matches(t, searchText) && (genre.Length == 0 || GenreNames.Key(t.Genre) == genre)).ToList();
-        <div class="library-toolbar">
-            <div class="collection-search" role="search" aria-label="@L["Search songs"].Value">
-                <label class="sr" for="library-filter">@L["Search songs"]</label>
-                <MusicIcon Name="search" />
-                <input id="library-filter" type="search" @bind="filter" @bind:event="oninput" placeholder="@L["Search songs"].Value" maxlength="200" />
-                @if (filter.Length > 0)
-                { <button class="quiet collection-search-clear" type="button" aria-label="@L["Clear song search"].Value" @onclick="ClearLibrarySearch"><MusicIcon Name="close" /></button> }
-            </div>
-            <GenreFilter @key="view" Tracks="source" @bind-Value="genre" />
-            @if (!downloadedView)
-            { <button id="library-add-songs" class="quiet upload-open" aria-haspopup="dialog" @onclick='() => addSongs?.Open("library-add-songs")'><MusicIcon Name="plus" />@L["Add songs"]</button> }
-        </div>
-        @if (deviceTracks is not null)
-        {
-            <DeviceDownloadCounts Tracks="deviceTracks" ShowSizes="true" CacheSelected="showPlaybackCache" CacheSelectedChanged="SelectDownloadSource" />
-            @if (showPlaybackCache) { <p class="note playback-cache-note">@L["The app may clear cached songs to free up space."]</p> }
-        }
-        <span class="sr" role="status">@L[tracks.Count == 1 ? "{0} song" : "{0} songs", tracks.Count]</span>
-        @if (CurrentAdditionJobs.Count > 0 && view == "Library")
-        {
-            <details class="library-additions glass-panel" open><summary>@L["Library additions"] <span class="music-admin-count">@CurrentAdditionJobs.Count</span></summary><LibraryAdditions Jobs="CurrentAdditionJobs" Prefix="library" /></details>
-        }
-        @if (tracks.Count == 0)
-        {
-            <Notice Level="empty" Message="@(source.Count > 0 ? "No songs match these filters." : downloadedView ? showPlaybackCache ? "The playback cache is empty." : "No kept downloads on this device." : Session.Connected ? "No saved songs." : null)"
-                    ActionLabel="@(source.Count > 0 ? "Reset song filters" : downloadedView ? "Browse songs" : Session.Connected ? "Find music" : "Change server connection")"
-                    Action="ResetLibraryNotice" FocusTarget="#library-filter" />
-        }
-        <div class="library-list">
-            @foreach (var track in tracks.Take(Shown($"{view}:{showPlaybackCache}")))
-            { @TrackRow(track, tracks, downloadedView && !showPlaybackCache) }
-        </div>
-        @PageEnd(tracks.Count)
+        <LibraryView View="@view" @bind-Filter="filter" @bind-Genre="genre" ShowPlaybackCache="showPlaybackCache"
+                     AdditionJobs="CurrentAdditionJobs" AddSongs='() => addSongs?.Open("library-add-songs")'
+                     SelectDownloadSource="SelectDownloadSource" ClearLibrarySearch="ClearLibrarySearch"
+                     ResetLibraryNotice="ResetLibraryNotice" Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
     }
     else if (view == "Preferences")
     {
-        <div class="settings-shell @(settingsDrilled ? "settings-drilled" : null) @(SearchingSettings ? "settings-searching" : null)">
-            <header class="settings-header">
-                <h1 id="view-title" tabindex="-1">@L["Settings"]</h1>
-                <div class="settings-search" role="search" aria-label="@L["Find a setting"].Value">
-                    <MusicIcon Name="search" />
-                    <label class="sr" for="settings-search">@L["Search settings"]</label>
-                    <input id="settings-search" type="search" placeholder="@L["Search settings"].Value" maxlength="100" @bind="settingsQuery" @bind:event="oninput" @onkeydown="SettingsSearchKey" />
-                    @if (settingsQuery.Length > 0)
-                    {
-                        <button id="settings-search-clear" class="quiet" type="button" aria-label="@L["Clear settings search"].Value" @onclick="ClearSettingsSearch"><MusicIcon Name="close" /></button>
-                    }
-                </div>
-                <button id="settings-exit" class="quiet" type="button" @onclick="BackFromSettings">
-                    <span class="settings-close"><MusicIcon Name="close" /><span class="sr">@L["Close settings"]</span></span>
-                    <span class="settings-back"><MusicIcon Name="back" /><span class="sr">@L["Back to settings categories"]</span></span>
-                </button>
-            </header>
-            <nav class="settings-sections" aria-label="@L["Settings categories"].Value">
-                @foreach (var (id, label, icon) in SettingsCategories.Where(category => category.Id != "server" || Session.ServerHealthAdmin))
-                {
-                    <button id="settings-@id" type="button" aria-current='@(settingsSection == id ? "true" : null)' @onclick="() => SelectSettingsSection(id)">
-                        <MusicIcon Name="@icon" /><span>@L[label]</span><span class="settings-chevron"><MusicIcon Name="forward" /></span>
-                    </button>
-                }
-            </nav>
-            @if (SearchingSettings)
-            {
-                var matches = SettingsSearchEntries.Where(MatchesSetting).ToArray();
-                <div class="settings-page settings-search-results" role="region" aria-label="@L["Settings search results"].Value">
-                    <p class="@(matches.Length > 0 ? "sr" : "setting-help")" role="status">@(matches.Length == 0 ? L["No matching settings."] : L[matches.Length == 1 ? "{0} setting found." : "{0} settings found.", matches.Length])</p>
-                    @foreach (var setting in matches)
-                    {
-                        var synonym = MatchedSettingSynonym(setting);
-                        <button @key="setting" class="settings-search-result" type="button" @onclick="() => OpenSetting(setting)">
-                            <span>
-                                <strong>@HighlightSetting(L[setting.Label].Value)</strong>
-                                <small>@L[SettingsCategories.First(category => category.Id == setting.Section).Label] @if (synonym is not null) { <span class="settings-search-alias">@HighlightSetting(synonym)</span> }</small>
-                            </span>
-                            <MusicIcon Name="forward" />
-                        </button>
-                    }
-                </div>
-            }
-            else
-            {
-            <div id="settings-category" @key="settingsSection" class="settings-page" role="region" aria-label="@L["{0} settings", L[SettingsCategories.First(category => category.Id == settingsSection).Label].Value].Value" tabindex="-1">
-            @if (settingsSection == "general")
-            {
-                <section class="settings-panel glass-panel" aria-labelledby="general-settings-heading">
-                    <h2 id="general-settings-heading">@L["General"]</h2>
-                    <div class="setting-row">
-                        <label for="settings-language">@L["Language"]</label>
-                        <select id="settings-language" value="@Language.Preference" @onchange="SetLanguage">
-                            <option value="">@L["Device language"]</option>
-                            <option value="en" lang="en">English</option>
-                            <option value="hu" lang="hu">Magyar</option>
-                        </select>
-                    </div>
-                </section>
-                <section class="settings-panel glass-panel" aria-labelledby="profile-settings-heading">
-                    <h2 id="profile-settings-heading">@L["Profile"]</h2>
-                    <ProfileImagePicker Profile="CurrentProfile" />
-                </section>
-            }
-            else if (settingsSection == "appearance")
-            {
-                <section class="settings-panel glass-panel" aria-labelledby="appearance-settings-heading">
-                    <h2 id="appearance-settings-heading">@L["Appearance"]</h2>
-                    <div class="setting-row"><label for="appearance-theme">@L["Theme"]</label><select id="appearance-theme" value="@theme" @onchange="SetTheme">@foreach (var option in themes) { <option value="@option.Id">@L[option.Label]</option> }</select></div>
-                    <label class="setting-toggle"><input id="settings-theme-effects" type="checkbox" checked="@themeEffects" @onchange="SetEffects" /><span>@L["Theme effects"]</span></label>
-                </section>
-            }
-            else if (settingsSection == "about")
-            {
-                <section class="settings-panel glass-panel" aria-labelledby="connection-settings-heading">
-                    <h2 id="connection-settings-heading">@L["Server and updates"]</h2>
-                    <div class="setting-row"><span>@L["Server"] <span class="settings-connection-state">@L[Session.Connected ? "Connected" : "Offline"]</span></span><button id="settings-change-server" @onclick='() => Navigate("Settings")'>@L["Change server"]</button></div>
-                    <div class="setting-row"><span>@L["Installed version"]</span><span id="installed-app-version">@L["{0} (build {1}), {2}", AppUpdater.CurrentVersion, AppUpdater.CurrentBuild, AppUpdater.PlatformDisplay]</span></div>
-                    <div class="setting-row"><span>@L["Latest release"]</span><span id="settings-update-status" role="status">@L[UpdateStatus]</span></div>
-                    <div class="setting-row"><button id="settings-release-history" type="button" @onclick="OpenReleaseHistory">@L["Release history"]</button></div>
-                    @if (BackgroundUpdate.Supported)
-                    {
-                        <label class="setting-toggle"><input id="settings-auto-update" type="checkbox" checked="@autoUpdate" @onchange="SetAutoUpdate" aria-describedby="settings-auto-update-hint" /><span>@L["Download updates in the background"]</span></label>
-                        <p id="settings-auto-update-hint" class="muted">@L[AppUpdater.Platform == "android" ? "New versions download over Wi-Fi while nothing is playing, so installing takes one tap." : "New versions download while nothing is playing and install when you close FamilyHub."]</p>
-                    }
-                    <AppUpdate Id="settings-app-update" @key="Session.Server" InitialRelease="@(updateCheckOrigin == Session.Server ? startupUpdate : null)" VersionInHeading="true" />
-                    <p id="settings-tmdb-credit" class="muted"><strong>TMDB</strong> <span>@L["Film data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB."]</span></p>
-                </section>
-            }
-            else if (settingsSection == "music")
-            {
-                <section class="settings-panel glass-panel" aria-label="Spotify"><SpotifyProfilePreference /></section>
-                <section class="settings-panel glass-panel" aria-labelledby="playback-settings-heading">
-                    <h2 id="playback-settings-heading">@L["Music playback"]</h2>
-                    <div class="setting-crossfade">
-                        <label for="crossfade-seconds">@L["Crossfade songs"]</label>
-                        <output for="crossfade-seconds" aria-live="polite">@(CrossfadeShown == 0 ? L["Off"] : L["{0} s", CrossfadeShown])</output>
-                        <span class="crossfade-scale" aria-hidden="true">@L["{0} s", 0]</span>
-                        <input id="crossfade-seconds" type="range" min="0" max="12" step="1" value="@CrossfadeShown" @oninput="PreviewCrossfade" @onchange="SetCrossfade" disabled="@Player.FollowingHost" aria-valuetext="@(CrossfadeShown == 0 ? L["Off"].Value : L["{0} seconds", CrossfadeShown].Value)" style="--crossfade-fill:@(CrossfadeShown * 100 / 12)%" />
-                        <span class="crossfade-scale" aria-hidden="true">@L["{0} s", 12]</span>
-                    </div>
-                    <p class="setting-help">@L["The end of a song fades into the start of the next. At 0 each song plays to the end."]</p>
-                    <label class="setting-toggle"><input id="settings-even-volume" type="checkbox" checked="@Session.EvenSongVolume" @onchange="args => Player.SetEvenSongVolumeAsync(args.Value is true)" aria-describedby="even-song-volume-help" /><span>@L["Even out song volume"]</span></label>
-                    <p class="setting-help" id="even-song-volume-help">@L["Limits loud peaks on this device, including in Listen Together."]</p>
-                    <div class="setting-row"><label for="volume-level">@L["Volume level"]</label><select id="volume-level" disabled="@(!Session.EvenSongVolume)" value="@Session.PlaybackPreferences.VolumeLevel" @onchange='args => Session.SavePreferencesAsync(SavedVolume, Session.PlaybackPreferences.Shuffle, volumeLevel: args.Value?.ToString() ?? "normal")'><option value="loud">@L["Loud"]</option><option value="normal">@L["Normal"]</option><option value="quiet">@L["Quiet"]</option></select></div>
-                    <label class="setting-toggle"><input id="settings-music-data-saver" type="checkbox" checked="@Session.DataSaver" @onchange="SetMusicDataSaver" aria-describedby="music-data-saver-help" /><span>@L["Data saver"]</span></label>
-                    <p class="setting-help" id="music-data-saver-help">@L[OperatingSystem.IsAndroid() ? "Uses Low quality on mobile data and skips early song downloads." : "Uses Low quality and skips preloading songs on mobile data."]</p>
-                    <div class="setting-row"><label for="streaming-wifi">@L["Streaming on Wi-Fi"]</label><select id="streaming-wifi" value="@Session.StreamingQualityWifi" @onchange="SetStreamingQualityWifi" disabled="@Player.Preparing"><option value="low">@L["Low"]</option><option value="normal">@L["Normal"]</option><option value="high">@L["High"]</option><option value="max">@L["Max"]</option></select></div>
-                    <div class="setting-row"><label for="streaming-mobile">@L["Streaming on mobile data"]</label><select id="streaming-mobile" value="@Session.StreamingQualityMobile" @onchange="SetStreamingQualityMobile" disabled="@Player.Preparing"><option value="low">@L["Low"]</option><option value="normal">@L["Normal"]</option><option value="high">@L["High"]</option><option value="max">@L["Max"]</option></select></div>
-                    @if (OperatingSystem.IsAndroid())
-                    {
-                        <div class="setting-row">
-                            <span id="screen-off-playback-help">@L["On Samsung, set FamilyHub’s Battery option to Unrestricted if music stops with the screen off."]</span>
-                            <button id="settings-battery" type="button" aria-describedby="screen-off-playback-help" @onclick="OpenPlaybackAppSettingsAsync"><MusicIcon Name="external-link" /> @L["Open app settings"]</button>
-                        </div>
-                    }
-                    @if (OperatingSystem.IsWindows() && DiscordPresence.ApplicationId.Length > 0)
-                    {
-                        <label class="setting-toggle"><input id="settings-discord" type="checkbox" checked="@DiscordPresence.Enabled" @onchange="args => DiscordPresence.SetEnabled(args.Value is true)" /><span>@L["Show what I'm listening to on Discord"]</span></label>
-                        <p class="setting-help">@L["Friends on Discord see the song and artist while the Discord app is open."]</p>
-                    }
-                </section>
-                <section class="settings-panel glass-panel" aria-labelledby="listening-history-heading">
-                    <h2 id="listening-history-heading">@L["Listening history"]</h2>
-                    <label class="setting-toggle"><input id="settings-pause-history" type="checkbox" checked="@Session.PlaybackPreferences.ListeningHistoryPaused" @onchange="SetHistoryPaused" disabled="@busy" /><span>@L["Pause history"]</span></label>
-                    <div class="setting-row"><span>@L["Family profiles can see your Leaderboard stats. Admins can see individual plays."]</span><button id="clear-history" @onclick='() => JS.InvokeVoidAsync("familyhub.showDialog", "clear-history-dialog", "cancel-clear-history", "clear-history").AsTask()' disabled="@(!Session.Connected)">@L["Clear listening history"]</button></div>
-                    @if (!Session.Connected) { <p class="setting-help">@L["Connect to clear shared listening history."]</p> }
-                </section>
-                <PlaybackDiagnostics @key="(Session.Server, Session.User)" />
-            }
-            else if (settingsSection == "storage")
-            {
-                <section class="settings-panel glass-panel" aria-labelledby="storage-settings-heading">
-                    <h2 id="storage-settings-heading">@L["Storage and downloads"]</h2>
-                    <div class="setting-row"><label for="downloads-quality">@L["Downloads"]</label><select id="downloads-quality" value="@Session.DownloadQuality" @onchange="SetDownloadQuality" disabled="@Player.Preparing"><option value="low">@L["Low"]</option><option value="normal">@L["Normal"]</option><option value="high">@L["High"]</option><option value="max">@L["Max"]</option></select></div>
-                    <p class="setting-help">@L["Max uses the original file, lossless when available. Downloaded songs always play from the device."]</p>
-                    <div class="setting-row"><label for="cache-limit">@L["Music cache"]</label><select id="cache-limit" value="@Session.CacheLimitGb" @onchange="SetMusicCacheLimit"><option value="1">@L["1 GB"]</option><option value="3">@L["3 GB"]</option><option value="5">@L["5 GB"]</option><option value="10">@L["10 GB"]</option></select></div>
-                    <p class="setting-help">@L["Stores songs prepared for playback. Songs you choose to download are stored separately."]</p>
-                    <label class="setting-toggle"><input id="settings-downloads-wifi" type="checkbox" checked="@Session.DownloadsWifiOnly" @onchange="args => Session.SetDownloadsWifiOnly(args.Value is true)" /><span>@L["Wi-Fi-only downloads"]</span></label>
-                </section>
-            }
-            else if (settingsSection == "accounts")
-            {
-                <TraktAccount @key="(Session.Server, Session.User)" />
-            }
-            else if (settingsSection == "wordle")
-            {
-                <WordleSettings @key="AppearanceKey" />
-            }
-            else if (settingsSection == "server" && !Session.ServerHealthAdmin)
-            {
-                <Notice Level="error" Message="@L["Only an administrator can view server statistics."].Value" />
-            }
-            else if (settingsSection == "server")
-            {
-                <div class="server-work-page">
-                    <ServerHealth @key="(Session.Server, Session.User)" Api="Session.Api" />
-                    <ServerStats RefreshReview="RefreshSongReview">
-                        @if (Session.MoviesEnabled)
-                        {
-                            <MoviesServerStatus @key="AppearanceKey" @ref="moviesStatus" />
-                        }
-                        <CatalogueReviewPanel @ref="songReview" OpenPlaylist="OpenPlaylistReviewGap" />
-                    </ServerStats>
-                    <details class="server-work-mappings glass-panel" open="@mappingsOpen">
-                        <summary id="artist-mappings-title" @onclick="ToggleMappings" @onclick:preventDefault><MusicIcon Name="chevron-down" />@L["Artist mappings"]</summary>
-                        @if (mappingsLoaded) { <ArtistMappings @key="(Session.Server, Session.User)" /> }
-                    </details>
-                </div>
-            }
-            else
-            {
-                <MoviePreferences @key="AppearanceKey" DataOnly="@(settingsSection == "data")" OpenMovies="@(() => Navigate("Movies & TV"))" />
-            }
-            </div>
-            }
-        </div>
+        <SettingsView Section="@settingsSection" Drilled="settingsDrilled" @bind-Query="settingsQuery" CurrentProfile="CurrentProfile"
+                      Theme="@theme" Themes="themes" ThemeEffects="themeEffects" UpdateStatus="@UpdateStatus" AutoUpdate="autoUpdate"
+                      InitialRelease="@(updateCheckOrigin == Session.Server ? startupUpdate : null)" SavedVolume="SavedVolume"
+                      @bind-CrossfadePreview="crossfadePreview" SetCrossfade="SetCrossfade" Busy="busy" AppearanceKey="@AppearanceKey"
+                      MappingsOpen="mappingsOpen" MappingsLoaded="mappingsLoaded" ToggleMappings="ToggleMappings"
+                      ClearSettingsSearch="ClearSettingsSearch" BackFromSettings="BackFromSettings" SelectSettingsSection="SelectSettingsSection"
+                      OpenSetting="OpenSetting" SetLanguage="SetLanguage" SetTheme="SetTheme" SetEffects="SetEffects" SetAutoUpdate="SetAutoUpdate"
+                      Navigate="Navigate" OpenClearHistory='() => JS.InvokeVoidAsync("familyhub.showDialog", "clear-history-dialog", "cancel-clear-history", "clear-history").AsTask()'
+                      OpenPlaylistReviewGap="OpenPlaylistReviewGap" RunAction="Run" />
     }
     else if (view == "Playlists")
     {
         @if (Selected is not { } selected)
         {
-            var playlists = FilteredPlaylists().ToList();
-            var showSections = playlistFilter == "All" && string.IsNullOrWhiteSpace(playlistSearch);
-            var pinned = showSections ? playlists.Where(p => playlistCollection.Pinned.Contains(PlaylistKey(p)))
-                .OrderBy(p => playlistCollection.Pinned.IndexOf(PlaylistKey(p))).ToList() : [];
-            var recent = showSections ? playlists.Where(p => playlistCollection.Recent.Contains(PlaylistKey(p)) && !pinned.Contains(p))
-                .OrderBy(p => playlistCollection.Recent.IndexOf(PlaylistKey(p))).ToList() : [];
-            var more = playlists.Except(pinned).Except(recent).ToList();
-            <h1 id="view-title" class="sr" tabindex="-1">@L["Playlists"]</h1>
-            <div class="playlist-tools">
-                <div class="genre-pills playlist-filters" role="group" aria-label="@L["Filter playlists"].Value">
-                    @foreach (var chip in new[] { "All", "Mine", "Shared with me", "Radio & mixes" })
-                    { <button id="@(chip == "All" ? "playlist-filter-all" : null)" aria-pressed="@Aria(playlistFilter == chip)" @onclick="() => playlistFilter = chip">@L[chip]</button> }
-                </div>
-                <div class="collection-search playlist-search" role="search" aria-label="@L["Search playlists"].Value">
-                    <MusicIcon Name="search" /><label class="sr" for="playlist-search">@L["Search playlists"]</label>
-                    <input id="playlist-search" type="search" placeholder="@L["Search playlists"].Value" maxlength="200" value="@playlistSearch" @oninput="SearchPlaylists" />
-                    @if (playlistSearch.Length > 0)
-                    { <button class="quiet collection-search-clear" type="button" aria-label="@L["Clear playlist search"].Value" @onclick="ClearPlaylistSearch"><MusicIcon Name="close" /></button> }
-                </div>
-                <button id="playlist-sort" class="quiet" aria-label="@L["Sort playlists: {0}", L[playlistSort].Value]" title="@L["Sort playlists: {0}", L[playlistSort].Value]" aria-haspopup="dialog" aria-controls="playlist-sort-options" @onclick="OpenPlaylistSort"><span>@L[playlistSort]</span><MusicIcon Name="sort" /></button>
-                <dialog id="playlist-sort-options" class="popup-panel popup-menu playlist-options playlist-sort-options" aria-labelledby="playlist-sort-options-heading">
-                    <div class="dialog-heading"><h2 id="playlist-sort-options-heading">@L["Sort playlists"]</h2><button class="quiet" aria-label="@L["Close sort playlists"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
-                    @foreach (var order in new[] { "Recent", "Alphabetical", "Most songs" })
-                    { <button id="@(order == "Recent" ? "playlist-sort-recent" : null)" class="quiet" aria-pressed="@Aria(playlistSort == order)" @onclick="() => SortPlaylists(order)"><MusicIcon Name="@(playlistSort == order ? "check" : "sort")" /><span>@L[order]</span></button> }
-                </dialog>
-            </div>
-            <span class="sr" role="status">@L[playlists.Count == 1 ? "{0} playlist" : "{0} playlists", playlists.Count]</span>
-            @PlaylistShelf(pinned, "Pinned")
-            @PlaylistShelf(recent, "Recent")
-            @PlaylistShelf(more, pinned.Count + recent.Count > 0 ? "More playlists" : null)
-            @if (playlists.Count == 0)
-            { <Notice Level="empty" Message="@(Session.Playlists.Count == 0 ? "No playlists yet." : "No playlists match.")"
-                      ActionLabel="@(Session.Playlists.Count == 0 ? null : "Reset playlist filters")" Action="ClearPlaylistFilters" FocusTarget="#playlist-search" /> }
+            <PlaylistsView Filter="@playlistFilter" FilterChanged="(string value) => playlistFilter = value"
+                           Search="@playlistSearch" Sort="@playlistSort" Collection="playlistCollection" Playlists="FilteredPlaylists().ToList()"
+                           HasPlaylists="@(Session.Playlists.Count > 0)" PlaylistKey="PlaylistKey" OpenPlaylist="OpenPlaylist"
+                           SearchPlaylists="SearchPlaylists" ClearPlaylistSearch="ClearPlaylistSearch" ClearPlaylistFilters="ClearPlaylistFilters"
+                           OpenPlaylistSort="OpenPlaylistSort" SortPlaylists="SortPlaylists" />
         }
         else
         {
-            var playlistPositions = VisiblePlaylistPositions(selected);
-            var deviceTracks = PlaylistDeviceTracks(selected);
-            <PlaylistTransfer @ref="playlistTransfer" @key="PlaylistKey(selected)" Playlist="selected" InitialReviewIndex="initialPlaylistReviewIndex" ReportProblem="OpenImportFeedback">
-            <Header Context="transfer">
-            <div class="playlist-sticky" inert><PlaylistCover Playlist="selected" /><strong>@selected.Name</strong><button class="primary round" tabindex="-1" @onclick="() => PlayVisiblePlaylist(selected, playlistPositions)" aria-label="@L["Play playlist"].Value" aria-disabled="@Aria(playlistPositions.Count == 0 || Player.FollowingHost)"><MusicIcon Name="play" /></button></div>
-            <section class="playlist-hero glass-panel">
-                <div class="playlist-band">
-                <button class="quiet playlist-back" @onclick="AllPlaylists"><MusicIcon Name="back" />@L["All playlists"]</button>
-                <div class="playlist-identity">
-                @if (selected.CanEdit)
-                {
-                    <label class="playlist-image-picker" title="@L["Choose playlist image"].Value"><PlaylistCover Playlist="selected" /><span class="image-picker-caption">@L["Choose image"]</span><InputFile id="playlist-image" OnChange="ChoosePlaylistImage" accept="image/jpeg,image/png" aria-label="@L["Choose playlist image"].Value" /></label>
-                }
-                else { <PlaylistCover Playlist="selected" /> }
-                <div class="playlist-heading">
-                    <span class="playlist-kind">@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value</span>
-                    <h1 id="view-title" tabindex="-1">@selected.Name</h1>
-                    @if (!string.IsNullOrWhiteSpace(selected.Description)) { <p class="playlist-description">@selected.Description</p> }
-                    <div class="playlist-summary"><ProfileAvatar Profile="PlaylistOwner(selected)" Size="28" /><strong>@PlaylistOwner(selected).Name</strong><span>@L[selected.Tracks.Count == 1 ? "{0} song" : "{0} songs", selected.Tracks.Count]</span><span>@PlaylistLength(selected)</span>
-                        @if (selected.Tracks.Count > 0)
-                        { <span class="playlist-server-count" role="status">@L["{0} of {1} on server", transfer.OnServerCount, selected.Tracks.Count]</span> }
-                    </div>
-                </div>
-                </div>
-                </div>
-            <div class="playlist-action-bar">
-                <button id="play-playlist" class="primary round playlist-play" @onclick="() => PlayVisiblePlaylist(selected, playlistPositions)" aria-label="@L["Play playlist"].Value" title="@L["Play playlist"].Value" aria-disabled="@Aria(playlistPositions.Count == 0 || Player.FollowingHost)"><MusicIcon Name="play" /></button>
-                <button id="shuffle-playlist" class="quiet playlist-shuffle" @onclick="ToggleShuffle" aria-label="@L["Shuffle playlist"].Value" title="@L["Shuffle playlist"].Value" aria-pressed="@Aria(Player.Shuffle)" aria-disabled="@Aria(Player.FollowingHost)"><MusicIcon Name="shuffle" /></button>
-                <PlaylistDownloadButton Transfer="transfer" Tracks="deviceTracks" Unavailable="busy" Download="OpenPreload" Remove="OpenRemovePlaylistDownloads" />
-                @if (selected.CanManageAuthors)
-                { <button id="share-playlist" class="quiet playlist-sharing" aria-pressed="@Aria(selected.Shared)" aria-label="@L[selected.Shared ? "Shared playlist; make private" : "Private playlist; share with family"].Value" title="@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value" aria-disabled="@Aria(!Session.Connected || busy)" @onclick="() => SharePlaylist(selected, !selected.Shared)"><MusicIcon Name="@(selected.Shared ? "people" : "person")" /></button> }
-                else { <span class="playlist-privacy" title="@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value"><MusicIcon Name="@(selected.Shared ? "people" : "person")" /><span class="sr">@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value</span></span> }
-                <button id="playlist-menu-toggle" class="quiet" aria-label="@L["Playlist options"].Value" title="@L["Playlist options"].Value" aria-haspopup="dialog" @onclick="OpenPlaylistOptions"><MusicIcon Name="more" /></button>
-                @if (selected.CanEdit) { <button id="add-playlist-song" class="quiet playlist-add-song" aria-haspopup="dialog" @onclick='() => addSongs?.Open("add-playlist-song", selected)'><MusicIcon Name="plus" />@L["Add songs"]</button> }
-            </div>
-            </section>
-            </Header>
-            <ChildContent Context="transfer">
-            <dialog id="playlist-options" class="popup-panel popup-menu playlist-options" aria-labelledby="playlist-options-heading">
-                <div class="dialog-heading"><h2 id="playlist-options-heading">@L["Playlist options"]</h2><button class="quiet" aria-label="@L["Close playlist options"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
-                <button id="queue-playlist" class="quiet" @onclick="() => QueuePlaylist(selected, playNext: false)" aria-disabled="@Aria(Player.FollowingHost || selected.Tracks.Count == 0)"><MusicIcon Name="queue" />@L["Add to queue"]</button>
-                <button class="quiet" @onclick="() => QueuePlaylist(selected, playNext: true)" aria-disabled="@Aria(Player.FollowingHost || selected.Tracks.Count == 0)"><MusicIcon Name="next" />@L["Play next"]</button>
-                <button id="pin-playlist" class="quiet" @onclick="() => TogglePlaylistPin(selected)"><MusicIcon Name="pin" />@L[playlistCollection.Pinned.Contains(PlaylistKey(selected)) ? "Unpin playlist" : "Pin playlist"]</button>
-                @if (selected.CanEdit)
-                {
-                    <button id="playlist-saved-songs" class="quiet" aria-haspopup="dialog" @onclick="OpenSongPicker"><MusicIcon Name="library" />@L["Choose saved songs"]</button>
-                    <button id="playlist-import-link" class="quiet" aria-haspopup="dialog" @onclick="AppendPlaylistLink"><MusicIcon Name="link" />@L["Import playlist link"]</button>
-                }
-                @if (selected.CanEdit) { <button id="playlist-details-open" class="quiet" @onclick="() => playlistDetails?.Open() ?? Task.CompletedTask"><MusicIcon Name="pencil" />@L["Edit details"]</button> }
-                @if (selected.CanManageAuthors) { <button id="playlist-coauthors" class="quiet" @onclick="() => playlistAuthors?.Open() ?? Task.CompletedTask"><MusicIcon Name="people" />@L["Invite collaborators"]</button> }
-                @if (selected.CanDelete) { <button id="delete-playlist" class="quiet playlist-delete" aria-disabled="@Aria(!Session.Connected || busy)" @onclick="DeleteFromMenu"><MusicIcon Name="trash" />@L["Delete playlist"]</button> }
-            </dialog>
-            <PlaylistDetails @ref="playlistDetails" Playlist="selected" ReturnFocusId="playlist-menu-toggle" HideTrigger="true" />
-            <PlaylistCoAuthors @ref="playlistAuthors" Playlist="selected" ReturnFocusId="playlist-menu-toggle" HideTrigger="true" />
-            <div class="playlist-tools playlist-song-tools">
-                <div class="playlist-song-search @(songSearchOpen ? "is-open" : "")">
-                    <button id="playlist-song-search-toggle" class="quiet" aria-label="@L[songSearchOpen ? "Close playlist search" : "Open playlist search"].Value" aria-expanded="@Aria(songSearchOpen)" aria-controls="playlist-song-search" @onclick="ToggleSongSearch"><MusicIcon Name="search" /></button>
-                    <input id="playlist-song-search" type="search" aria-label="@L["Search in playlist"].Value" placeholder="@L["Search in playlist"].Value" disabled="@(!songSearchOpen)" @bind="songSearch" @bind:event="oninput" @onkeydown="PlaylistSearchKey" />
-                </div>
-                <button id="playlist-mixes" class="quiet mix-filter" aria-pressed="@Aria(mixesOnly)" @onclick="ToggleMixFilter">@L["Mixes with current song"]</button>
-            </div>
-            <span class="sr" role="status">@L[playlistPositions.Count == 1 ? "{0} song" : "{0} songs", playlistPositions.Count]. @(songSort == "Custom order" ? L["Playlist order"] : L[songDescending ? "{0}, descending" : "{0}, ascending", L[songSort].Value])</span>
-            @if (mixesOnly && !PlaylistSongs.MixesWith(CurrentMixSong, CurrentMixSong))
-            { <p class="note">@L["Play a song with BPM and key to find compatible songs."]</p> }
-            else if (playlistPositions.Count == 0)
-            { <Notice Level="empty" Message="@(selected.Tracks.Count == 0 ? "No songs in this playlist." : "No songs match these filters.")"
-                ActionLabel="@(selected.Tracks.Count == 0 ? (selected.CanEdit ? "Choose songs for this playlist" : "Browse other playlists") : "Reset playlist song filters")"
-                Action="PlaylistEmptyAction" FocusTarget="#playlist-song-search-toggle" /> }
-            <div class="playlist-column-headings" role="group" aria-label="@L["Sort playlist songs"].Value">
-                <span>@SortHeader("Position", "#")</span><span class="playlist-title-heading">@SortHeader("Title") @SortHeader("Artist")</span>
-                <span>@SortHeader("Album")</span><span class="playlist-added-heading">@SortHeader("Date added") @SortHeader("Added by")</span>
-                <span class="playlist-track-bpm">@SortHeader("BPM")</span><span class="playlist-track-key">@SortHeader("Key")</span><span>@SortHeader("Duration")</span>
-            </div>
-            @{ var pageLimit = playlistLimit; var pagePlaylist = selectedId; }
-            @{ var retryUnavailable = busy || transfer.DownloadUnavailable; }
-            <div class="library-list unified-song-list playlist-song-list">
-            @{ var canReorder = Session.Connected && selected.CanEdit && songSort == "Custom order" && string.IsNullOrWhiteSpace(songSearch) && !mixesOnly; }
-            @for (var visibleIndex = 0; visibleIndex < Math.Min(playlistPositions.Count, pageLimit); visibleIndex++)
-            {
-                var position = playlistPositions[visibleIndex];
-                var entry = selected.Tracks[position]; var track = Session.Resolve(entry);
-                var metadata = track ?? new MusicTrack { Id = entry.SpotifyUri, Title = entry.Title, Channel = entry.Artist, Duration = entry.Duration };
-                <SongRow PlaylistColumns="true" Number="@(position + 1)" Album="@PlaylistAlbum(entry, track)" AddedAt="@entry.AddedAt" AddedBy="@PlaylistContributor(selected, entry)"
-                    @key="(selectedId, position)" Track="metadata" FindRecording="@(track is null)" Current="@(track is not null && Player.Current?.Id == track.Id)" Playing="ShowPause"
-                    Play="() => track is null ? FindPlaylistRecording(entry) : PlayEntry(selected, playlistPositions, position)" AddToPlaylist="OpenPlaylistPicker" Report="OpenReportSong"
-                    Queue="() => QueueTrack(metadata)" Keep="() => Download(metadata)" ServerDownload="@transfer.SongDownload(position)"
-                    RetryServerDownload="@(selected.CanEdit ? EventCallback.Factory.Create(transfer, transfer.StartDownload) : default)"
-                    ServerRetryUnavailable="retryUnavailable"
-                    OptionsId="@PlaylistRowOptionsId(position)"
-                    MoveEarlier="@(canReorder && position > 0 ? EventCallback.Factory.Create(this, () => MoveEntry(selected, position, position - 1)) : default)"
-                    MoveLater="@(canReorder && position < selected.Tracks.Count - 1 ? EventCallback.Factory.Create(this, () => MoveEntry(selected, position, position + 1)) : default)"
-                    Remove="@(selected.CanEdit ? EventCallback.Factory.Create(this, () => RemoveEntry(selected, position)) : default)" RemoveLabel="@L["Remove from playlist"].Value" />
-            }
-            </div>
-            @if (pageLimit < playlistPositions.Count)
-            {
-                <PlaylistPageEnd @key="(pagePlaylist, pageLimit)" Reached="() => AppendPlaylistPage(pagePlaylist, pageLimit)" />
-            }
-            </ChildContent>
-            </PlaylistTransfer>
+            <PlaylistDetailView Playlist="selected" SelectedId="@selectedId" InitialReviewIndex="initialPlaylistReviewIndex"
+                                DeviceTracks="PlaylistDeviceTracks(selected)" @bind-SongSearch="songSearch" SongSearchOpen="songSearchOpen"
+                                SongSort="@songSort" SongDescending="songDescending" MixesOnly="mixesOnly" PageLimit="playlistLimit"
+                                Busy="busy" Pinned="playlistCollection.Pinned.Contains(PlaylistKey(selected))" ShowPause="ShowPause"
+                                AllPlaylists="AllPlaylists" ToggleShuffle="ToggleShuffle" OpenImportFeedback="OpenImportFeedback"
+                                OpenPreload="OpenPreload" OpenRemovePlaylistDownloads="OpenRemovePlaylistDownloads"
+                                OpenPlaylistOptions="OpenPlaylistOptions" ClosePlaylistOptions="ClosePlaylistOptions"
+                                AddSongs='() => addSongs?.Open("add-playlist-song", selected)' TogglePlaylistPin="() => TogglePlaylistPin(selected)"
+                                OpenSongPicker="OpenSongPicker" DeleteFromMenu="DeleteFromMenu" ToggleSongSearch="ToggleSongSearch"
+                                PlaylistSearchKey="PlaylistSearchKey" ToggleMixFilter="ToggleMixFilter" PlaylistEmptyAction="PlaylistEmptyAction"
+                                SongSortChanged="sort => (songSort, songDescending) = sort" AppendPlaylistPage="page => AppendPlaylistPage(page.Playlist, page.Limit)"
+                                FindPlaylistRecording="FindPlaylistRecording" OpenPlaylistPicker="OpenPlaylistPicker" OpenReportSong="OpenReportSong"
+                                QueueTrack="QueueTrack" Download="Download" RunAction="Run" RunPlayback="RunPlayback"
+                                RunPlaybackAt="action => RunPlaybackAt(action)"
+                                PlayTracks="play => PlayPlaylist(play.Tracks, play.Source, follow: play.Follow, positions: play.Positions)"
+                                PlaylistEntryMoved="PlaylistEntryMoved" FocusNow='id => JS.InvokeVoidAsync("familyhub.focus", id).AsTask()'
+                                SetPendingFocus="id => pendingFocus = id" />
         }
     }
     else if (view == "Queue")
     {
-        @if (Player.Queue.Count == 0) { <Notice Level="empty" Message="@L["No songs queued."].Value" ActionLabel="@L["Browse saved songs"].Value" Action='() => Navigate("Library")' /> }
-        <div id="queue" class="library-list unified-song-list">
-        @{ var queuedTracks = Player.Queue.ToList(); }
-        @{ var queueStart = Math.Max(0, Player.QueueIndex - 3); }
-        @foreach (var position in Enumerable.Range(queueStart, Math.Max(0, Math.Min(queuedTracks.Count - queueStart, Shown("queue")))))
-        { @TrackRow(queuedTracks[position], queuedTracks, false, position) }
-        </div>
-        @PageEnd(queuedTracks.Count - queueStart)
+        <QueueView BrowseLibrary='() => Navigate("Library")' Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
     }
     else if (view == "Search")
     {
@@ -716,71 +369,20 @@ else
 <CreatePlaylist Created="PlaylistCreated" />
 <FeedbackDialog @ref="feedbackDialog" @key="(nameof(FeedbackDialog), AppearanceKey)" />
 <AddSongs @key="AppearanceKey" @ref="addSongs" InLibrary='@(view == "Library")' JobsChanged="SetAdditionJobs" />
-<dialog id="preload-dialog" class="popup-panel preload-dialog" aria-labelledby="preload-heading">
-    <div class="dialog-heading"><h2 id="preload-heading">@L["Keep on this device"]</h2><button class="quiet" aria-label="@L["Close keep on this device"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
-    <p>@L[preloadTracks.Count == 1 ? "{0} song to download" : "{0} songs to download", preloadTracks.Count]</p>
-    <div class="preload-qualities" role="group" aria-label="@L["Download quality"].Value">
-        <button id="preload-low" aria-pressed="@Aria(preloadQuality == "low")" @onclick='() => preloadQuality = "low"'><strong>@L["Low"]</strong><span>@L["Opus 48 kbps"]</span></button>
-        <button id="preload-normal" aria-pressed="@Aria(preloadQuality == "normal")" @onclick='() => preloadQuality = "normal"'><strong>@L["Normal"]</strong><span>@L["Opus 96 kbps"]</span></button>
-        <button id="preload-high" aria-pressed="@Aria(preloadQuality == "high")" @onclick='() => preloadQuality = "high"'><strong>@L["High"]</strong><span>@L["Opus 160 kbps"]</span></button>
-        <button id="preload-max" aria-pressed="@Aria(preloadQuality == "max")" @onclick='() => preloadQuality = "max"'><strong>@L["Max"]</strong><span>Original, @Size(preloadTracks.Sum(t => t.DownloadSize))</span></button>
-    </div>
-    <p class="setting-help">@L[Session.DownloadsWifiOnly ? "Downloads use Wi-Fi or Ethernet. Keep the app open until they finish." : "Mobile data is allowed for downloads. Keep the app open until they finish."]</p>
-    <Notice Level="error" Message="@error" />
-    <div class="actions"><button class="primary" @onclick="StartPreload" aria-disabled="@Aria(preloadTracks.Count == 0 || busy)">@L["Keep {0} songs", preloadTracks.Count]</button><button @onclick='() => JS.InvokeVoidAsync("familyhub.closeDialog", "preload-dialog", "keep-playlist").AsTask()'>@L["Cancel"]</button></div>
-</dialog>
-<dialog id="remove-playlist-downloads" class="popup-panel" aria-labelledby="remove-playlist-downloads-heading" data-return-focus="keep-playlist">
-    <div class="dialog-heading"><h2 id="remove-playlist-downloads-heading">@L["Remove downloaded songs?"]</h2><button class="quiet" aria-label="@L["Close remove downloaded songs"].Value" @onclick="CloseRemovePlaylistDownloads"><MusicIcon Name="close" /></button></div>
-    <p>@L["This removes the playlist’s downloaded songs from this device, including copies used by other playlists."]</p>
-    <div class="actions">
-        <button id="cancel-remove-playlist-downloads" @onclick="CloseRemovePlaylistDownloads">@L["Cancel"]</button>
-        <button @onclick="RemovePlaylistDownloads" aria-disabled="@Aria(busy)">@L["Remove from this device"]</button>
-    </div>
-</dialog>
-<dialog id="add-song-dialog" class="popup-panel song-picker-dialog" aria-labelledby="add-song-heading" @onclose="() => songPickerShown = false">
-    <div class="dialog-heading"><h2 id="add-song-heading">@L["Choose saved songs"]</h2><button class="quiet" aria-label="@L["Close song picker"].Value" @onclick='() => JS.InvokeVoidAsync("familyhub.closeDialog", "add-song-dialog", "playlist-menu-toggle").AsTask()'><MusicIcon Name="close" /></button></div>
-    <label class="sr" for="add-song-filter">@L["Search saved songs"]</label><input id="add-song-filter" type="search" placeholder="@L["Search saved songs"].Value" value="@songFilter" @oninput='args => songFilter = args.Value?.ToString() ?? ""' />
-    <Notice Level="error" Message="@error" />
-    <div class="song-picker-results">
-        @* Rows exist only while the picker is open, and at most 60 at a time. *@
-        @if (songPickerShown)
-        {
-        var matches = SongPickerMatches;
-        @foreach (var song in matches.Take(60))
-        {
-            <button id="@("add-saved-song-" + song.Id)" class="song-picker-row" @key="song.Id" @onclick="() => AddPickedSong(song)" aria-disabled="@Aria(busy)"><TrackCover Track="song" /><span><strong>@song.Title</strong><small>@song.Channel</small></span><MusicIcon Name="plus" /></button>
-        }
-        @if (matches.Count > 60) { <p class="song-picker-more">@L["Type to find more songs."]</p> }
-        @if (matches.Count == 0 && Session.Library.Count > 0) { <Notice Level="empty" Message="@L["No saved songs match this search."].Value" ActionLabel="@L["Reset saved song search"].Value" Action='() => songFilter = ""' FocusTarget="#add-song-filter" /> }
-        }
-        @if (Session.Library.Count == 0) { <Notice Level="empty" Message="@L["No saved songs."].Value" /> }
-    </div>
-</dialog>
-
-
-
-
-<SongPlaylistPicker @ref="playlistPicker" />
-<ReportSong @ref="reportSong" />
-
-<dialog id="clear-history-dialog" class="popup-panel" aria-labelledby="clear-history-title">
-    <div class="dialog-heading"><h2 id="clear-history-title">@L["Clear listening history?"]</h2><button class="quiet" aria-label="@L["Close clear listening history"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
-    <p>@L["This removes your listening history, yearly listening stats, and this device's pending events. Songs you added remain credited to you."]</p>
-    <Notice Level="error" Message="@error" />
-    <div class="actions"><button id="cancel-clear-history" @onclick='() => JS.InvokeVoidAsync("familyhub.closeDialog", "clear-history-dialog", "clear-history").AsTask()'>@L["Cancel"]</button><button disabled="@busy" @onclick="ClearHistory">@L["Clear listening history"]</button></div>
-</dialog>
-<dialog id="delete-playlist-dialog" class="popup-panel" aria-labelledby="delete-playlist-heading">
-    <div class="dialog-heading"><h2 id="delete-playlist-heading">@L["Delete playlist?"]</h2><button class="quiet" aria-label="@L["Close delete playlist"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
-    <p>@L["Delete"] <strong>@Selected?.Name</strong> @L["from FamilyHub? Downloaded songs stay on the server and devices."]</p>
-    <Notice Level="error" Message="@error" />
-    <div class="actions"><button id="cancel-delete-playlist" @onclick='() => JS.InvokeVoidAsync("familyhub.closeDialog", "delete-playlist-dialog", "playlist-menu-toggle").AsTask()'>@L["Cancel"]</button><button class="playlist-delete" aria-disabled="@Aria(busy)" @onclick="DeletePlaylist">@L["Delete playlist"]</button></div>
-</dialog>
+<PlaylistDialogs Selected="Selected" Busy="busy" Error="@error" PreloadTracks="preloadTracks" @bind-PreloadQuality="preloadQuality"
+                 @bind-SongPickerShown="songPickerShown" @bind-SongFilter="songFilter" SongPickerMatches="@(songPickerShown ? SongPickerMatches : [])"
+                 ClosePreload='() => JS.InvokeVoidAsync("familyhub.closeDialog", "preload-dialog", "keep-playlist").AsTask()'
+                 CloseRemovePlaylistDownloads="CloseRemovePlaylistDownloads" RemovePlaylistDownloads="RemovePlaylistDownloads"
+                 CloseSongPicker='() => JS.InvokeVoidAsync("familyhub.closeDialog", "add-song-dialog", "playlist-menu-toggle").AsTask()' AddPickedSong="AddPickedSong"
+                 CloseDeletePlaylist='() => JS.InvokeVoidAsync("familyhub.closeDialog", "delete-playlist-dialog", "playlist-menu-toggle").AsTask()'
+                 DeletePlaylist="DeletePlaylist" RunDeviceDownload="RunDeviceDownload">
+    <SongPlaylistPicker @ref="playlistPicker" />
+    <ReportSong @ref="reportSong" />
+    <SettingsHistoryView Error="@error" Busy="busy" ClearHistory="ClearHistory"
+                         Close='() => JS.InvokeVoidAsync("familyhub.closeDialog", "clear-history-dialog", "clear-history").AsTask()' />
+</PlaylistDialogs>
 
 @code {
-    private CatalogueReviewPanel? songReview;
-    private MoviesServerStatus? moviesStatus;
-    private Task RefreshSongReview() => Task.WhenAll(songReview?.Refresh() ?? Task.CompletedTask,
-        Session.MoviesEnabled ? moviesStatus?.Refresh() ?? Task.CompletedTask : Task.CompletedTask);
     private SongPlaylistPicker? playlistPicker;
     private ReportSong? reportSong;
     private void OpenReportSong((MusicTrack Track, string Opener) value) => reportSong?.Open(value.Track, value.Opener);
@@ -795,11 +397,6 @@ else
         : Player.RemoteActive ? Player.RemotePlaying ? L["Pause on {0}", Player.RemoteDeviceName ?? ""].Value : L["Play on this device"].Value
         : L[ShowPause ? "Pause" : "Play"].Value;
     private void OpenPlaylistPicker((MusicTrack Track, string Opener) value) => playlistPicker?.Open(value.Track, value.Opener);
-    private Task SetHistoryPaused(ChangeEventArgs args) => Run(async () =>
-    {
-        await Session.SavePreferencesAsync(SavedVolume, Session.PlaybackPreferences.Shuffle, listeningHistoryPaused: args.Value is true);
-        Session.SetMessage(Session.PreferencesPending ? "History preference saved on this device. It will sync when connected." : args.Value is true ? "Listening history paused." : "Listening history resumed.", Session.PreferencesPending ? "info" : "success");
-    });
     private Task ClearHistory() => Run(async () =>
     {
         try { await Session.ClearListeningHistoryAsync(); }
@@ -837,13 +434,6 @@ else
         if (preloadTracks.Count == 0) return;
         preloadQuality = Session.DownloadQuality; error = null; preloadOpen = true;
     }
-    private async Task StartPreload()
-    {
-        if (busy || preloadTracks.Count == 0) return;
-        Session.SetDownloadQuality(preloadQuality);
-        await JS.InvokeVoidAsync("familyhub.closeDialog", "preload-dialog", "keep-playlist");
-        await RunDeviceDownload(preloadTracks);
-    }
     private Task OpenRemovePlaylistDownloads() =>
         JS.InvokeVoidAsync("familyhub.showDialog", "remove-playlist-downloads", "cancel-remove-playlist-downloads", "keep-playlist").AsTask();
     private Task CloseRemovePlaylistDownloads() =>
@@ -872,7 +462,6 @@ else
         additionIdentity = AppearanceKey;
         additionJobs = jobs;
     }
-    private PlaylistTransfer? playlistTransfer;
     private int? initialPlaylistReviewIndex;
     private string songFilter = "";
     private List<MusicTrack> SongPickerMatches => Session.Library.Where(t => string.IsNullOrWhiteSpace(songFilter) || (t.Title + " " + t.Channel).Contains(songFilter, StringComparison.OrdinalIgnoreCase)).Take(61).ToList();
@@ -882,12 +471,6 @@ else
         await JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-options", "playlist-menu-toggle");
         songFilter = ""; error = null; songPickerOpen = songPickerShown = true;
     }
-    private async Task AppendPlaylistLink()
-    {
-        if (busy || playlistTransfer is null || Selected is not { CanEdit: true }) return;
-        await JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-options", "playlist-menu-toggle");
-        await playlistTransfer.OpenAppendImport();
-    }
     private async Task AddPickedSong(MusicTrack song)
     {
         if (busy || Selected is not { } playlist) return;
@@ -896,127 +479,19 @@ else
             await JS.InvokeVoidAsync("familyhub.closeDialog", "add-song-dialog", "playlist-menu-toggle");
         });
     }
-    private static readonly (string Id, string Label, string Icon)[] SettingsCategories =
-    [
-        ("general", "General", "person"),
-        ("music", "Music", "music"),
-        ("movies", "Movies & TV", "film"),
-        ("data", "Data", "device"),
-        ("accounts", "Accounts", "link"),
-        ("wordle", "Wordle", "wordle"),
-        ("appearance", "Appearance", "sparkle"),
-        ("storage", "Storage and downloads", "download"),
-        ("about", "Server and updates", "info-circle"),
-        ("server", "Server", "device")  // Administrators only; the list above hides it from everyone else.
-    ];
     private string settingsSection = "general";
     private bool ServerSettingsOpen => view == "Preferences" && settingsSection == "server" && !SearchingSettings;
     private bool settingsDrilled, appSwitcherOpen;
     private string settingsQuery = "";
     private string? settingsSearchTarget;
     private bool SearchingSettings => !string.IsNullOrWhiteSpace(settingsQuery);
-    private string[] SettingsSearchTerms => settingsQuery.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-    private sealed record SettingsEntry(string Section, string Label, string Target, string Synonyms);
-    private static readonly SettingsEntry[] SettingsSearchEntries =
-    [
-        new("general", "Language", "#settings-language", "English,Magyar"),
-        new("general", "Change picture", "#profile-image-file", "avatar,photo,profile image"),
-        new("general", "Display name", "#profile-display-name", "rename,username,profile name"),
-        new("appearance", "Theme", "#appearance-theme", "appearance,colour,color,dark"),
-        new("appearance", "Theme effects", "#settings-theme-effects", "animation,motion,visual effects"),
-        new("music", "Spotify Premium", "#spotify-premium,#spotify-profile-choice", "subscription,account"),
-        new("music", "Crossfade songs", "#crossfade-seconds", "fade,transition,mix"),
-        new("music", "Even out song volume", "#settings-even-volume", "normalization,normalisation,loudness"),
-        new("music", "Volume level", "#volume-level", "loud,quiet,normalisation"),
-        new("music", "Data saver", "#settings-music-data-saver", "bandwidth,low quality,mobile data"),
-        new("music", "Streaming on Wi-Fi", "#streaming-wifi", "audio quality,bitrate,wireless,wifi"),
-        new("music", "Streaming on mobile data", "#streaming-mobile", "audio quality,bitrate,cellular"),
-        new("music", "Open app settings", "#settings-battery", "samsung,battery,unrestricted,screen off"),
-        new("music", "Show what I'm listening to on Discord", "#settings-discord", "presence,status"),
-        new("music", "Pause history", "#settings-pause-history", "privacy,stop tracking,listening history"),
-        new("music", "Clear listening history", "#clear-history", "delete,privacy,reset plays"),
-        new("music", "Playback diagnostics", "#playback-diagnostics-refresh", "logs,timing,playback problems"),
-        new("movies", "My screen", "#movie-screen", "resolution,display,4k,projector"),
-        new("movies", "Background style", "#movie-background-style", "backdrop,wallpaper,appearance"),
-        new("movies", "Preferred audio", "#movie-preferred-audio", "language,dubbing,soundtrack"),
-        new("movies", "Backup audio", "#movie-backup-audio", "language,dubbing,fallback"),
-        new("movies", "Preferred subtitles", "#movie-preferred-subtitles", "subtitle language,captions,cc"),
-        new("movies", "Skip intros automatically", "#movie-auto-skip-intro", "opening,skip introduction"),
-        new("movies", "Skip recaps automatically", "#movie-auto-skip-recap", "previously on,skip summary"),
-        new("movies", "Play the next episode automatically", "#movie-auto-next", "autoplay,up next,credits"),
-        new("movies", "Show the parental guide", "#movie-parental-guide", "age rating,content warning"),
-        new("movies", "Chapter marks on the seek bar", "#movie-chapter-marks", "timeline,chapter markers,scrub"),
-        new("movies", "Picture previews when seeking", "#movie-seek-pictures", "trickplay,thumbnail,scrubbing,timeline"),
-        new("movies", "Preset colour", "#movie-home-background", "background,color,palette"),
-        new("movies", "Layout preview", "#movie-layout-preview", "demo,example titles"),
-        new("movies", "Ratings on title pages", "#movie-ratings", "IMDb,Rotten Tomatoes,Metacritic,TMDB,episode scores"),
-        new("movies", "New episode available", "#movie-notify-episodes", "notifications,alerts,new releases,continue watching"),
-        new("movies", "Download ready", "#movie-notify-downloads", "notifications,alerts,requested titles"),
-        new("data", "Streaming quality", "#movie-data-saver input:checked", "movies,bandwidth,data saver,bitrate"),
-        new("data", "Movies & TV streamed on mobile data", "#movie-data-used", "usage,cellular,this month"),
-        new("accounts", "Link or disconnect Trakt", "#trakt-link,#trakt-disconnect,#trakt-retry", "account,connect,unlink"),
-        new("accounts", "Send what I watch", "#trakt-send,#trakt-link,#trakt-retry", "Trakt,scrobble,watch history"),
-        new("wordle", "Results appear when everyone has finished.", "#wordle-settings-title", "Wordle,spoilers,privacy,boards"),
-        new("storage", "Downloads", "#downloads-quality", "offline,audio quality,bitrate"),
-        new("storage", "Music cache", "#cache-limit", "storage,space,cache size"),
-        new("storage", "Wi-Fi-only downloads", "#settings-downloads-wifi", "cellular,mobile data,wireless,wifi"),
-        new("about", "Change server", "#settings-change-server", "connection,address,url"),
-        new("about", "Installed version", "#installed-app-version", "build,app version"),
-        new("about", "Latest release", "#settings-app-update,#settings-update-status", "update,upgrade"),
-        new("about", "Release history", "#settings-release-history", "changelog,what's new"),
-        new("about", "One-tap updates", ".one-tap-option input", "shortcut,SideStore"),
-        new("about", "Download updates in the background", "#settings-auto-update", "automatic updates,auto update,download"),
-        new("server", "Current readings", "#health-refresh-current", "health,cpu,memory"),
-        new("server", "History", "#health-refresh-history", "performance,server metrics"),
-        new("server", "Automatic work", "#server-stats-refresh", "queues,workers"),
-        new("server", "Seeding", "#seeding-refresh", "torrents,ratio,uploads"),
-        new("server", "Artist mappings", "#artist-mappings-title", "artist aliases,identity")
-    ];
-    private bool MatchesSetting(SettingsEntry setting)
-    {
-        if (setting.Section == "server" && !Session.ServerHealthAdmin) return false;
-        if (setting.Target == "#settings-battery" && !OperatingSystem.IsAndroid()) return false;
-        if (setting.Target == "#settings-discord" && (!OperatingSystem.IsWindows() || DiscordPresence.ApplicationId.Length == 0)) return false;
-        if (setting.Target.StartsWith("#movie-notify-", StringComparison.Ordinal) && (!MovieNotifications.Supported || !Session.MoviesEnabled)) return false;
-        if (setting.Target == ".one-tap-option input" && !AppUpdater.UpdatesInSideStore) return false;
-        if (setting.Target == "#settings-auto-update" && !BackgroundUpdate.Supported) return false;
-        var label = L[setting.Label].Value;
-        var synonyms = L[setting.Synonyms].Value;
-        return SettingsSearchTerms.All(term => label.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-            synonyms.Contains(term, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private string? MatchedSettingSynonym(SettingsEntry setting)
-    {
-        var label = L[setting.Label].Value;
-        var terms = SettingsSearchTerms.Where(term => !label.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
-        return terms.Length == 0 ? null : string.Join(", ", L[setting.Synonyms].Value.Split(',').Where(alias =>
-            terms.Any(term => alias.Contains(term, StringComparison.OrdinalIgnoreCase))));
-    }
-
-    private RenderFragment HighlightSetting(string label) => builder =>
-    {
-        var marked = new bool[label.Length];
-        foreach (var term in SettingsSearchTerms)
-            for (var index = label.IndexOf(term, StringComparison.OrdinalIgnoreCase); index >= 0;
-                index = label.IndexOf(term, index + term.Length, StringComparison.OrdinalIgnoreCase))
-                Array.Fill(marked, true, index, term.Length);
-        for (int start = 0, end; start < label.Length; start = end)
-        {
-            for (end = start + 1; end < label.Length && marked[end] == marked[start]; end++) { }
-            if (marked[start]) builder.OpenElement(0, "mark");
-            builder.AddContent(1, label[start..end]);
-            if (marked[start]) builder.CloseElement();
-        }
-    };
-
     private async Task ClearSettingsSearch()
     {
         await JS.InvokeVoidAsync("familyhub.focus", "settings-search");
         settingsQuery = "";
     }
 
-    private async Task OpenSetting(SettingsEntry setting)
+    private async Task OpenSetting((string Section, string Target) setting)
     {
         await JS.InvokeVoidAsync("familyhub.focus", "settings-exit");
         settingsQuery = "";
@@ -1088,12 +563,6 @@ else
         if (phone) pendingFocus = "settings-category";
     }
 
-    // Escape clears the search and keeps focus in the field.
-    private async Task SettingsSearchKey(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape" && settingsQuery.Length > 0) await ClearSettingsSearch();
-    }
-
     private async Task BackFromSettings()
     {
         if (settingsQuery.Length > 0) { await ClearSettingsSearch(); return; }
@@ -1118,10 +587,6 @@ else
     private string songSearch = "", songSort = "Custom order";
     private bool songSearchOpen, mixesOnly, songDescending;
     private int playlistLimit = ListPage;
-    private MusicTrack? CurrentMixSong => Player.Current is { } current
-        ? Session.CurrentRecording(current) : null;
-    private List<int> VisiblePlaylistPositions(MusicPlaylist playlist) =>
-        PlaylistSongs.Positions(playlist, Session.Resolve, songSearch, songSort, mixesOnly, CurrentMixSong, songDescending, entry => PlaylistContributor(playlist, entry).Name);
     private void ToggleSongSearch()
     {
         songSearchOpen = !songSearchOpen;
@@ -1137,40 +602,6 @@ else
     {
         if (view == "Playlists" && playlist == selectedId && limit == playlistLimit) playlistLimit += ListPage;
     }
-    private RenderFragment SortHeader(string column, string? label = null) => @<button type="button"
-        class="playlist-column-label" data-tooltip="@L[column]" data-sort="@column"
-        data-direction="@(songSort == column ? songDescending ? "descending" : "ascending" : null)"
-        aria-label="@L["Sort by {0}", L[column].Value]" @onclick="() => SortPlaylistSongs(column)">
-        @if (column == "Duration") { <MusicIcon Name="clock" /> } else { @(label ?? L[column].Value) }
-    </button>;
-    private void SortPlaylistSongs(string column)
-    {
-        if (songSort != column) { songSort = column; songDescending = false; }
-        else if (!songDescending) songDescending = true;
-        else { songSort = "Custom order"; songDescending = false; }
-    }
-    private Task PlayVisiblePlaylist(MusicPlaylist playlist, List<int> positions) =>
-        PlayPlaylist(positions.Select(i => Session.Resolve(playlist.Tracks[i])).OfType<MusicTrack>(), "playlist:" + playlist.Id,
-            follow: positions.Any(i => !Session.OnServer(playlist.Tracks[i])) ? playlist : null, positions: positions);
-    private RenderFragment PlaylistShelf(List<MusicPlaylist> playlists, string? heading) => @<text>
-        @if (playlists.Count > 0)
-        {
-            <section class="playlist-collection" aria-label="@L[heading ?? "Playlists"]">
-                @if (heading is not null) { <h2>@L[heading]</h2> }
-                <div class="playlist-grid">
-                    @foreach (var playlist in playlists)
-                    {
-                        var key = PlaylistKey(playlist);
-                        <button id="@("playlist-card-" + key)" data-playlist-key="@key" class="playlist-card glass-panel" @key="key" @onclick="() => OpenPlaylist(playlist)">
-                            <PlaylistCover Playlist="playlist" /><strong>@playlist.Name</strong><PlaylistAttribution Playlist="playlist" />
-                            <span>@playlist.Tracks.Count @(playlist.Tracks.Count == 1 ? "song" : "songs")</span>
-                        </button>
-                    }
-                </div>
-            </section>
-        }
-    </text>;
-
     private IEnumerable<MusicPlaylist> FilteredPlaylists()
     {
         var text = playlistSearch.Trim();
@@ -1266,9 +697,9 @@ else
         catch (Exception) { /* The session reports the failure; the notice below says what to do next. */ }
         finally { reconnecting = false; }
     }
-    private async Task ResetLibraryNotice()
+    private async Task ResetLibraryNotice(bool hasSongs)
     {
-        if (LibrarySource().Count > 0)
+        if (hasSongs)
         {
             genre = "";
             shown = ListPage;
@@ -1276,9 +707,6 @@ else
         }
         else await Navigate(view == "Downloads" ? "Library" : Session.Connected ? "Search" : "Settings");
     }
-    private IReadOnlyList<MusicTrack> LibrarySource(IReadOnlyList<MusicTrack>? deviceTracks = null) => view == "Downloads"
-        ? (deviceTracks ?? Session.DeviceTracks).Where(track => Session.KeptOnDevice(track) != showPlaybackCache).ToList()
-        : Session.Library;
     private void SelectDownloadSource(bool cache)
     {
         if (showPlaybackCache == cache) return;
@@ -1317,13 +745,6 @@ else
             _ => L["Up to date ({0})", release.Version].Value
         }
         : "No release for this platform";
-
-    private async Task OpenReleaseHistory()
-    {
-        try { if (await Launcher.Default.OpenAsync(AppUpdater.ReleaseHistoryUrl)) return; }
-        catch (Exception error) when (error is InvalidOperationException or NotSupportedException) { }
-        Session.SetMessage("Could not open release history.", "error");
-    }
 
     [JSInvokable] public Task CheckForBackgroundUpdate(bool connectionRestored) => CheckStartupUpdate(Session.Server, !connectionRestored);
     private async Task CheckStartupUpdate(string origin, bool background = false)
@@ -1407,18 +828,6 @@ else
         selectedId = ""; playlistTransitionPending = true;
         viewHistory.LeaveDetail(current, CurrentRoute);
         pendingFocus = FilteredPlaylists().Any(p => PlaylistKey(p) == previous) ? "playlist-card-" + previous : "view-title";
-    }
-    private async Task ChoosePlaylistImage(InputFileChangeEventArgs args)
-    {
-        if (Selected is not { CanEdit: true } playlist) return;
-        await Run(async () =>
-        {
-            if (args.File.Size > 10 * 1024 * 1024) throw new InvalidOperationException("Choose an image smaller than 10 MB.");
-            var resized = await args.File.RequestImageFileAsync("image/jpeg", 512, 512);
-            await using var stream = resized.OpenReadStream(512 * 1024);
-            using var output = new MemoryStream(); await stream.CopyToAsync(output);
-            await Session.EditPlaylistAsync(playlist, new { cover_image = "data:image/jpeg;base64," + Convert.ToBase64String(output.ToArray()) });
-        });
     }
     private async Task FindPlaylistRecording(PlaylistTrack entry)
     { query = entry.Artist + " " + entry.Title; await Search(); pendingFocus = "q"; }
@@ -1689,54 +1098,6 @@ else
         theme = themes.Any(option => option.Id == args.Value?.ToString()) ? args.Value!.ToString()! : "classic";
         await JS.InvokeVoidAsync("familyhub.saveAppearance", AppearanceKey, theme, sidebarCollapsed, themeEffects, sidebarWidth);
     }
-    private void SetStreamingQualityWifi(ChangeEventArgs args)
-    {
-        if (Player.Preparing) return;
-        Session.SetStreamingQualityWifi(args.Value?.ToString() ?? "max");
-        if (OperatingSystem.IsAndroid()) Player.UpcomingCacheSettingsChanged();
-    }
-    private void SetMusicDataSaver(ChangeEventArgs args)
-    {
-        Session.SetDataSaver(args.Value is true);
-        if (OperatingSystem.IsAndroid()) Player.UpcomingCacheSettingsChanged();
-    }
-    private void SetMusicCacheLimit(ChangeEventArgs args)
-    {
-        Session.SetCacheLimit(int.Parse(args.Value?.ToString() ?? "3"));
-        if (OperatingSystem.IsAndroid()) Player.UpcomingCacheSettingsChanged();
-    }
-    private Task OpenPlaybackAppSettingsAsync()
-    {
-#if ANDROID
-        return Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
-        {
-            try
-            {
-                var activity = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity;
-                if (activity is null) throw new InvalidOperationException();
-                using var package = Android.Net.Uri.FromParts("package", activity.PackageName, null);
-                using var intent = new Android.Content.Intent(Android.Provider.Settings.ActionApplicationDetailsSettings, package);
-                activity.StartActivity(intent);
-            }
-            catch (Exception error) when (error is InvalidOperationException or Java.Lang.RuntimeException)
-            {
-                Session.SetMessage("Open Settings on your phone and select Apps, then FamilyHub.", "error");
-            }
-        });
-#else
-        return Task.CompletedTask;
-#endif
-    }
-    private void SetStreamingQualityMobile(ChangeEventArgs args)
-    {
-        if (Player.Preparing) return;
-        Session.SetStreamingQualityMobile(args.Value?.ToString() ?? "high");
-    }
-    private void SetDownloadQuality(ChangeEventArgs args)
-    {
-        if (Player.Preparing) return;
-        Session.SetDownloadQuality(args.Value?.ToString() ?? "max");
-    }
     private async Task SetEffects(ChangeEventArgs args)
     {
         themeEffects = args.Value is true;
@@ -1750,7 +1111,6 @@ else
     private string? EntryMessage => Session.Message == "Choose who's listening." || Session.MessageLevel == "success" ? null : Session.Message;
     private bool EntryScreen => view == "Settings" || string.IsNullOrEmpty(Session.User) || Session.NeedsProfileSelection;
     private List<MusicTrack> searchResults = [];
-    private static string PlaylistAlbum(PlaylistTrack entry, MusicTrack? track) => PlaylistSongs.Album(entry, track);
     private MusicTrack? NextTrack => Player.QueueIndex + 1 < Player.Queue.Count ? Player.Queue[Player.QueueIndex + 1] : null;
     private string NavLabel(string tab) => L[tab == "Downloads" ? "Downloaded" : tab].Value;
     private static string NavIcon(string tab) => tab switch { "Library" => "library", "Search" => "search", "Downloads" => "down", "Movies & TV" => "film", "Files" => "folder", "Playlists" => "playlist", _ => "queue" };
@@ -1773,7 +1133,6 @@ else
     private MusicPlaylist? Selected => Session.Playlists.FirstOrDefault(p => PlaylistKey(p) == selectedId);
     private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? "?" : System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant();
     private static string ProfileColor(string color) => System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9A-Fa-f]{6}$") ? color : "#9275cf";
-    private Task SharePlaylist(MusicPlaylist playlist, bool shared) => Run(() => Session.EditPlaylistAsync(playlist, new { shared }));
     private ListenerProfile? protectedProfile;
     private string profilePassword = "", profilePasswordRepeat = "";
     private double[]? profileAvatarStart;
@@ -1857,14 +1216,9 @@ else
     private static bool PhoneVolume => OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
     private double SavedVolume => PhoneVolume ? Session.PlaybackPreferences.Volume : Player.Volume;
     private Task SavePlaybackPreferences() => Session.SavePreferencesAsync(SavedVolume, Player.FollowingHost ? Session.PlaybackPreferences.Shuffle : Player.Shuffle, repeatMode: Player.RepeatMode);
-    // Crossfade 0 turns Auto DJ blending off; 1-12 seconds turns it on at that length.
     private int? crossfadePreview;
-    private int CrossfadeShown => crossfadePreview ?? (Session.PlaybackPreferences.AutoDj ? Session.PlaybackPreferences.CrossfadeSeconds : 0);
-    private static int CrossfadeValue(ChangeEventArgs args) => int.TryParse(args.Value?.ToString(), out var seconds) ? Math.Clamp(seconds, 0, 12) : 0;
-    private void PreviewCrossfade(ChangeEventArgs args) => crossfadePreview = CrossfadeValue(args);
-    private async Task SetCrossfade(ChangeEventArgs args)
+    private async Task SetCrossfade(int seconds)
     {
-        var seconds = CrossfadeValue(args);
         Player.AutoDj = seconds > 0;
         if (seconds > 0) Player.CrossfadeSeconds = seconds;
         crossfadePreview = null;
@@ -2552,14 +1906,11 @@ else
         pendingFocus = "view-title";
         await RememberPlaylist(playlist);
     }
-    private static string PlaylistRowOptionsId(int position) => $"playlist-row-options-{position}";
-    private Task MoveEntry(MusicPlaylist playlist, int from, int to) => Run(async () =>
+    private void PlaylistEntryMoved((int Position, string FocusId) entry)
     {
-        await Session.EditPlaylistAsync(playlist, new { move_from = from, move_to = to });
-        shown = Math.Max(shown, to + 1);
-        pendingFocus = PlaylistRowOptionsId(to);
-    });
-    private Task RemoveEntry(MusicPlaylist playlist, int index) => Run(async () => { await JS.InvokeVoidAsync("familyhub.focus", "content"); await Session.EditPlaylistAsync(playlist, new { remove_index = index }); pendingFocus = "view-title"; });
+        shown = Math.Max(shown, entry.Position + 1);
+        pendingFocus = entry.FocusId;
+    }
     private Task PlayHomeTracks((IEnumerable<MusicTrack> Tracks, long RequestedAt) play) =>
         PlayPlaylist(play.Tracks, "library", play.RequestedAt);
     private Task PlayPlaylist(IEnumerable<MusicTrack> tracks, string source, long? originalRequest = null,
@@ -2658,48 +2009,11 @@ else
         try { await Player.ContinueQueueAsync(revision); }
         catch (Exception) { if (!musicDisposed && Player.UserPlaybackRevision == revision) Session.SetMessage("The next song could not start. Choose a song from the queue.", "error"); }
     }
-    private ListenerProfile PlaylistOwner(MusicPlaylist playlist) => Session.Profiles.FirstOrDefault(p => p.Id == playlist.OwnerId) ?? new() { Id = playlist.OwnerId, Name = playlist.OwnerName };
-    private ListenerProfile PlaylistContributor(MusicPlaylist playlist, PlaylistTrack entry) => string.IsNullOrEmpty(entry.AddedBy)
-        ? PlaylistOwner(playlist)
-        : Session.Profiles.FirstOrDefault(p => p.Id == entry.AddedBy)
-            ?? new() { Id = entry.AddedBy, Name = entry.AddedBy == playlist.OwnerId ? playlist.OwnerName : "Unknown" };
-    private string PlaylistLength(MusicPlaylist playlist)
-    {
-        var seconds = (long)Math.Max(0, playlist.Tracks.Sum(t => t.Duration));
-        return seconds >= 3600 ? L["{0} hr {1} min", seconds / 3600, seconds % 3600 / 60].Value : L["{0} min {1} sec", seconds / 60, seconds % 60].Value;
-    }
-    private PlaylistDetails? playlistDetails;
-    private PlaylistCoAuthors? playlistAuthors;
     private Task OpenPlaylistOptions() => JS.InvokeVoidAsync("familyhub.showDialog", "playlist-options", "queue-playlist", "playlist-menu-toggle").AsTask();
     private Task ClosePlaylistOptions() => JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-options", "playlist-menu-toggle").AsTask();
     private async Task DeleteFromMenu() { await ClosePlaylistOptions(); OpenDeletePlaylist(); }
-    private Task QueuePlaylist(MusicPlaylist playlist, bool playNext) => RunPlayback(async () =>
-    {
-        if (Player.FollowingHost || playlist.Tracks.Count == 0) return;
-        await ClosePlaylistOptions();
-        var playable = playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>()
-            .Where(track => Session.Connected || Session.LocalPath(track) is not null).ToList();
-        if (playable.Count > 0) Player.AddToQueue(playable, playNext);
-        var missing = playlist.Tracks.Count - playable.Count;
-        var added = playable.Count == 0 ? "No playable songs." : "Playable songs added to the queue.";
-        var unavailable = missing == 1 ? "1 song unavailable" : $"{missing} songs unavailable";
-        Session.SetMessage(missing == 0 ? added : $"{added} {unavailable}{(Session.Connected ? "." : " offline.")}",
-            missing == 0 && playable.Count > 0 ? "success" : "warning");
-    });
-    private Task PlayEntry(MusicPlaylist playlist, List<int> positions, int position) => RunPlaybackAt(async requestedAt =>
-    {
-        var entries = positions.Select(i => (Track: Session.Resolve(playlist.Tracks[i]), Position: i))
-            .Where(item => item.Track is not null && (Session.Connected || Session.LocalPath(item.Track) is not null)).ToList();
-        var start = entries.FindIndex(item => item.Position == position);
-        if (start < 0) throw new InvalidOperationException("Download this song while connected to play it offline.");
-        await Player.PlayAsync(entries[start].Track!, entries.Select(item => item.Track!), start, source: "playlist:" + playlist.Id, requestedAt: requestedAt);
-    });
     private Task Seek(ChangeEventArgs args) => double.TryParse(args.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) ? Player.SeekAsync(seconds) : Task.CompletedTask;
-    private static bool Matches(MusicTrack track, string text) => (track.Title + " " + track.Channel).Contains(text, StringComparison.OrdinalIgnoreCase);
     private static string Time(double seconds) => TimeSpan.FromSeconds(Math.Max(0, seconds)).ToString(@"m\:ss");
-    private string Size(long bytes) => bytes >= 1L << 30
-        ? L["{0:0.0} GB", bytes / (double)(1L << 30)].Value
-        : L["{0:0.0} MB", bytes / (double)(1L << 20)].Value;
     private RenderFragment TrackRow(MusicTrack track, List<MusicTrack> sequence, bool removable, int? position = null) => @<text>
         @{ var albumTrack = view == "Album"; }
         <SongRow @key="(albumTrack ? string.Empty : track.Id, position)" Track="track" AlbumTrack="albumTrack"

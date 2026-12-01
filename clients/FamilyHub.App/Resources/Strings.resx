@@ -2316,4 +2316,6 @@
   <data name="Album by {0}, {1} songs" xml:space="preserve"><value>Album by {0}, {1} songs</value></data>
   <data name="Play album {0}" xml:space="preserve"><value>Play album {0}</value></data>
   <data name="Artist mix, {0} songs and more online" xml:space="preserve"><value>Artist mix, {0} songs and more online</value></data>
+  <data name="Send performance metrics" xml:space="preserve"><value>Send performance metrics</value></data>
+  <data name="Sends screen timings, request statistics, and memory use to your FamilyHub server on an unmetered connection." xml:space="preserve"><value>Sends screen timings, request statistics, and memory use to your FamilyHub server on an unmetered connection.</value></data>
 </root>
