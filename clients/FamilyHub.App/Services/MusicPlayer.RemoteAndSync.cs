@@ -1,0 +1,315 @@
+﻿using CommunityToolkit.Maui.Views;
+using FamilyHub.Client.Core;
+using System.Diagnostics;
+
+namespace FamilyHub.App.Services;
+
+public sealed partial class MusicPlayer
+{
+    /// <summary>The device this profile's playback was sent to from here; empty while playing here.</summary>
+    public string RemoteDeviceName { get; private set; } = "";
+
+    public string RemoteDeviceId { get; private set; } = "";
+
+    public bool RemoteActive => RemoteDeviceId.Length > 0;
+
+    /// <summary>True while the "playing on another device" bar stands in for this device's own player bar.</summary>
+    public bool RemotePeek { get; private set; }
+
+    public void SetRemotePeek(bool value) { if (RemotePeek == value) return; RemotePeek = value; Changed?.Invoke(); }
+
+    /// <summary>Whether the device this profile's music was sent to is playing (as last reported).</summary>
+    public bool RemotePlaying { get; private set; }
+
+    // Remote mode: this device's copy of the queue follows the other device; resumePosition holds
+    // its position, and the transport buttons send actions there instead of playing here.
+    public void EnterRemote(string deviceId, string name, double position, bool playing)
+    {
+        if (FollowingHost) return;
+        FinishListening("stopped");
+        RemoteDeviceId = deviceId; RemoteDeviceName = name; RemotePlaying = playing; remoteAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        remotePauseRequestedAt = null;
+        remoteValidFor = PlaybackDevice.OnlineSeconds; remoteDuration = 0;
+        ++requestVersion; preparation?.Cancel(); preparation = null;
+        preparing = false; PlaybackRequested = false; sourceReady = false; resumeStartPending = false;
+        CancelUpcoming();
+        if (deck is not null) { deck.TransportEnabled = false; deck.SetPlaying(false); }
+        session.PinPreparingPlayback(null);
+        resumePosition = Math.Max(0, position); ControlRevision++;
+        Changed?.Invoke();
+    }
+
+    public void ApplyRemoteState(string trackId, bool playing, double? position, double age = 0, double? duration = null)
+    {
+        if (!RemoteActive) return;
+        // The first poll can still report playback from before the phone handles its queued pause.
+        if (playing && remotePauseRequestedAt is { } pausedAt &&
+            System.Diagnostics.Stopwatch.GetElapsedTime(pausedAt).TotalSeconds < PlaybackDevice.OnlineSeconds)
+            return;
+        remotePauseRequestedAt = null;
+        var at = trackId != Current?.Id && trackId.Length > 0 ? queue.FindIndex(t => t.Id == trackId) : -1;
+        if (at >= 0 && at != index) { index = at; Current = queue[at]; }
+        resumePosition = position is { } seconds ? Math.Max(0, seconds) : Position;
+        remoteAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        remoteValidFor = Math.Max(0, PlaybackDevice.OnlineSeconds - age); remoteDuration = duration ?? 0;
+        RemotePlaying = playing && remoteValidFor > 0;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Redraws the position while the other device plays (MainPage calls it twice a second).</summary>
+    public event Action? RemotePositionChanged;
+
+    public bool SeekBarVisible { get; private set; }
+
+    public void SetSeekBarVisible(bool visible)
+    {
+        if (SeekBarVisible == visible) return;
+        SeekBarVisible = visible; SeekBarVisibilityChanged?.Invoke();
+    }
+
+    public void RemoteTick() { if (RemoteActive && RemotePlaying) RemotePositionChanged?.Invoke(); }
+
+    /// <summary>Ends remote mode; the queue stays at the other device's song and position.</summary>
+    public void LeaveRemote()
+    {
+        if (!RemoteActive) return;
+        resumePosition = Position;
+        RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false;
+        Changed?.Invoke();
+    }
+
+    private async Task SendRemoteAsync(string action, double? position = null)
+    {
+        var target = RemoteDeviceId;
+        if (session.Api is not { } api || target.Length == 0) return;
+        try { await api.ControlPlaybackAsync(session.DeviceId, target, action, position); }
+        catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException)
+        { await MainThread.InvokeOnMainThreadAsync(LeaveRemote); }
+    }
+
+    internal Func<string, Task<string?>>? ResumeRemoteHere { get; set; }
+
+    private async Task RemoteToggleAsync()
+    {
+        if (remoteTogglePending || session.Api is not { } api) return;
+        remoteTogglePending = true;
+        var target = RemoteDeviceId;
+        try
+        {
+            if (!RemotePlaying)
+            {
+                if (ResumeRemoteHere is { } resume && await resume(target) is { } error)
+                    session.SetMessage(error, "error");
+                return;
+            }
+            await api.ControlPlaybackAsync(session.DeviceId, target, "pause");
+            if (RemoteDeviceId != target) return;
+            remotePauseRequestedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+            resumePosition = Position; RemotePlaying = false; Changed?.Invoke();
+        }
+        catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException)
+        { session.SetMessage("Playback could not pause. Check that the other device is online and try again.", "error"); }
+        finally { remoteTogglePending = false; }
+    }
+
+    public Task PauseLocallyAsync(bool background = true) => MainThread.InvokeOnMainThreadAsync(() =>
+    {
+        if (!background) UserPlaybackRevision++;
+        PlaybackRequested = false; deck?.SetPlaying(false); standby?.SetPlaying(false);
+        if (blending || downloadingUpcoming) CancelUpcoming();
+        Changed?.Invoke();
+    });
+
+    public Task SynchronizeHostAsync(IReadOnlyList<MusicTrack> tracks, int targetIndex, double position, bool playing, bool autoDj, bool hostBlending,
+        double fadePosition = 0, double fadeElapsed = 0, double fadeDuration = 6, long controlRevision = 0) =>
+        MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            if (!FollowingHost || deck is null) return;
+            AutoDj = autoDj;
+            if ((blending && targetIndex == blendTarget) ||
+                (hostBlending && index == targetIndex + 1 && index < tracks.Count && Current?.Id == tracks[index].Id))
+            {
+                deck.PlaybackRate = 1; if (standby is not null) standby.PlaybackRate = 1;
+                // Polls can straddle the end of a fade; never jump back to its outgoing song.
+                PlaybackRequested = playing; deck.SetPlaying(playing); if (blending) standby?.SetPlaying(playing);
+                return;
+            }
+            if (Current?.Id != tracks[targetIndex].Id || index != targetIndex)
+            {
+                // Prepare silently, then use a fresh host position on the next poll.
+                await PlayCoreAsync(tracks[targetIndex], tracks, targetIndex, false, background: true);
+                return;
+            }
+            if (Preparing || !sourceReady) return;
+            if (!blending && !queue.Select(t => t.Id).SequenceEqual(tracks.Select(t => t.Id)))
+            {
+                CancelUpcoming(); queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); manualQueue.Clear();
+            }
+            if (!blending && !hostBlending && CanSeek)
+            {
+                var error = position - Position;
+                var command = lastHostControl != controlRevision || playing != PlaybackRequested;
+                // Pause before aligning its position, so a delayed pause never audibly rewinds.
+                if (!playing) deck.SetPlaying(false);
+                if (command || !playing)
+                {
+                    filteredDrift = 0; largeDriftSamples = 0; deck.PlaybackRate = 1;
+                    if (Math.Abs(error) > .08)
+                    { CancelUpcoming(); await SeekDeckAsync(Math.Clamp(position, 0, Duration)); syncSeeks++; }
+                }
+                else
+                {
+                    filteredDrift = filteredDrift * .75 + error * .25;
+                    var direction = Math.Sign(error);
+                    largeDriftSamples = Math.Abs(error) > 2 ? (direction == driftDirection ? largeDriftSamples + 1 : 1) : 0;
+                    driftDirection = direction;
+                    if (largeDriftSamples >= 3 && Environment.TickCount64 - lastDriftSeek > 10000)
+                    {
+                        CancelUpcoming(); await SeekDeckAsync(Math.Clamp(position, 0, Duration)); syncSeeks++;
+                        lastDriftSeek = Environment.TickCount64; largeDriftSamples = 0; filteredDrift = 0;
+                    }
+                    deck.PlaybackRate = deck.SupportsPlaybackRate && Math.Abs(filteredDrift) > .08
+                        ? 1 + Math.Clamp(filteredDrift / 10, -.015, .015) : 1;
+                }
+                lastHostControl = controlRevision;
+            }
+            else { deck.PlaybackRate = 1; if (standby is not null) standby.PlaybackRate = 1; }
+            PlaybackRequested = playing;
+            deck.SetPlaying(playing); if (blending) standby?.SetPlaying(playing);
+            if (hostBlending && !blending && IncomingReady && playing)
+            {
+                await standby!.SeekAsync(fadePosition);
+                _ = BlendAsync(fadeElapsed, fadeDuration);
+            }
+            if (playing) WarmNext();
+            Changed?.Invoke();
+        });
+
+    private Task RemoteSeekAsync(double seconds)
+    {
+        remoteValidFor = Math.Max(0, remoteValidFor - System.Diagnostics.Stopwatch.GetElapsedTime(remoteAt).TotalSeconds);
+        resumePosition = Math.Max(0, seconds); remoteAt = System.Diagnostics.Stopwatch.GetTimestamp(); Changed?.Invoke();
+        return SendRemoteAsync("seek", seconds);
+    }
+
+    // The check-in reads the muted receiving deck until the server confirms the handoff.
+    internal sealed record LoadedHandoff(MusicTrack Track, IReadOnlyList<MusicTrack> Queue, int Index, IAudioDeck Deck, PlaybackResume State);
+
+    internal LoadedHandoff? ReportingHandoff { get; private set; }
+
+    private async Task<bool> TakeOverAsync(PlaybackResume state, IEnumerable<MusicTrack> available, bool play,
+        Func<Task<bool>> confirm, CancellationToken token)
+    {
+        if (deck is null || standby is not { } incoming || receivingHandoff) return false;
+        var recordings = available.DistinctBy(t => t.Id).ToDictionary(t => t.Id);
+        var tracks = new MusicTrack[state.TrackIds.Count];
+        for (var i = 0; i < tracks.Length; i++)
+        {
+            var id = state.TrackIds[i];
+            if (!recordings.TryGetValue(id, out var recording))
+            {
+                if (id.StartsWith("local-", StringComparison.Ordinal)) return false;
+                recording = new() { Id = id, Title = id, Url = "https://www.youtube.com/watch?v=" + id };
+            }
+            tracks[i] = recording;
+        }
+        var at = state.Index;
+        var track = tracks[at];
+        var action = play ? BeginPlayback() : null;
+        RememberPlaybackAttempt(action, track);
+        var version = requestVersion;
+        receivingHandoff = true; handoffTrackEnded = false;
+        CancelUpcoming();
+        bool CurrentRequest() => version == requestVersion && !FollowingHost && ReferenceEquals(standby, incoming);
+        try
+        {
+            var original = track;
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                var path = await PrepareFile(track, token, background: true, action: action, fallback: attempt > 0);
+                if (!CurrentRequest()) return false;
+                token.ThrowIfCancellationRequested();
+                track = tracks[at] = session.PlaybackRecording(original, path);
+                session.PinUpcomingPlayback(track.Id);
+                incomingFailed = false;
+                incoming.TransportEnabled = false;
+                MarkStream(incoming, path);
+                incoming.PlayFile(path, track.Title, track.Channel, false, background: true);
+                while (CurrentRequest() && !incomingFailed && (incoming.Opening || incoming.Duration <= 0))
+                    await Task.Delay(50, token);
+                if (!incomingFailed || !MusicSession.IsStream(path) || attempt > 0) break;
+                Report(action, "stream_failed");
+                if (action is not null) action.Fallback = true;
+                Report(action, "fallback");
+            }
+            if (!CurrentRequest() || incomingFailed) return false;
+            if (action is not null) playActions[incoming] = action;
+            ObservePlayback(incoming, audible: false);
+            if (state.Position > 0) await incoming.SeekAsync(state.Position).WaitAsync(token);
+            if (!CurrentRequest() || incomingFailed) return false;
+            if (play) incoming.SetPlaying(true);
+            while (CurrentRequest() && !incomingFailed && (incoming.Opening || incoming.Playing != play))
+                await Task.Delay(50, token);
+            if (!CurrentRequest() || incomingFailed || !double.IsFinite(incoming.Position) || Math.Abs(incoming.Position - state.Position) > 5) return false;
+            ObservePlayback(incoming, audible: false);
+
+            ReportingHandoff = new(track, tracks, at, incoming, state);
+            if (!await confirm() || !CurrentRequest() || incomingFailed) return false;
+            FinishListening("stopped");
+            ++requestVersion; preparation?.Cancel(); preparing = false;
+            standby = deck; deck = incoming;
+            standby.TransportEnabled = false; standby.Stop();
+            RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false;
+            queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); order = tracks.ToList(); manualQueue.Clear();
+            Shuffle = state.Shuffle ?? Shuffle; repeatMode = state.RepeatMode ?? repeatMode;
+            Autoplay = state.Autoplay ?? true; preserveHandoffOrder = true;
+            index = at; Current = track; sourceReady = true; PlaybackRequested = play;
+            resumePosition = null; resumeStartPending = false; queueSource = eventSource = "other";
+            eventStarted = null; eventFinalized = false; listenRecorded = false; listenedSeconds = 0; lastListeningPosition = incoming.Position;
+            deck.TransportEnabled = true; ApplyVolumes();
+            ObservePlayback(incoming, audible: true);
+            session.PinPlayback(track.Id); session.PinPreparingPlayback(null); ControlRevision++;
+            return true;
+        }
+        finally
+        {
+            ReportingHandoff = null; receivingHandoff = false;
+            if (ReferenceEquals(standby, incoming))
+            {
+                Report(action, "failed");
+                streamedDecks.Remove(incoming); playActions.Remove(incoming);
+                incoming.Stop();
+            }
+            session.PinUpcomingPlayback(null);
+            if (ReferenceEquals(deck, incoming) && handoffTrackEnded && play) _ = AdvanceAfterEndAsync();
+            else { Changed?.Invoke(); if (Playing) WarmNext(); }
+        }
+    }
+
+    public Task<bool> ApplyPlaybackCommandAsync(PlaybackHandover command, IEnumerable<MusicTrack> available,
+        Func<Task<bool>> confirm, CancellationToken token = default) => MainThread.InvokeOnMainThreadAsync(async () =>
+    {
+        if (FollowingHost) return false;
+        if (command.Action == "pause" && command.DeviceId.Length == 32 && command.DeviceId != session.DeviceId)
+        {
+            if (RemoteDeviceId != command.DeviceId) EnterRemote(command.DeviceId, command.FromName, command.Position ?? 0, command.Playing);
+            ApplyRemoteState(command.Track?.Id ?? "", command.Status is null ? command.Playing : command.Status == "playing", command.Position, duration: command.Duration);
+            return RemoteDeviceId == command.DeviceId;
+        }
+        return command is { Action: "play", Resume.IsValid: true }
+            && await TakeOverAsync(command.Resume, available, command.Playing, confirm, token);
+    });
+
+    public Task ApplyRemoteControlAsync(PlaybackControl control) => MainThread.InvokeOnMainThreadAsync(async () =>
+    {
+        if (FollowingHost || RemoteActive || Current is null) return;
+        switch (control.Action)
+        {
+            case "play": await ToggleCoreAsync(false, true); break;
+            case "pause": await ToggleCoreAsync(false, false); break;
+            case "next": await NextCoreAsync(background: true); break;
+            case "previous": await PreviousAsync(background: true); break;
+            case "seek" when control.Position is { } seconds: await SeekAsync(seconds, background: true); break;
+        }
+    });
+}

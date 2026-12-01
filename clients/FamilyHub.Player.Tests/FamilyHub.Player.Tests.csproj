@@ -9,6 +9,13 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../FamilyHub.App/Services/MusicPlayer.cs" Link="MusicPlayer.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicPlayer.Playback.cs" Link="MusicPlayer.Playback.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicPlayer.Recovery.cs" Link="MusicPlayer.Recovery.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicPlayer.Volume.cs" Link="MusicPlayer.Volume.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicPlayer.Queue.cs" Link="MusicPlayer.Queue.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicPlayer.CrossfadeAndWarmup.cs" Link="MusicPlayer.CrossfadeAndWarmup.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicPlayer.RemoteAndSync.cs" Link="MusicPlayer.RemoteAndSync.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicPlayer.Telemetry.cs" Link="MusicPlayer.Telemetry.cs" />
     <Compile Include="../FamilyHub.App/Services/IAudioDeck.cs" Link="IAudioDeck.cs" />
     <Compile Include="../FamilyHub.App/Services/DeckCrossfade.cs" Link="DeckCrossfade.cs" />
     <Compile Include="../FamilyHub.Client.Core/CrossfadeEnvelope.cs" Link="CrossfadeEnvelope.cs" />
