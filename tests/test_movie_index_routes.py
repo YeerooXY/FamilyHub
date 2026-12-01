@@ -1,0 +1,162 @@
+from io import BytesIO
+import json
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+
+from music_web.movie_index_build import start
+from music_web.movie_releases import merge_indexed
+from test_movie_index import index_details
+import test_movies
+from test_movies import upstream_json
+from test_music_web import Base
+
+
+SEARCH = '/api/movies/index/search'
+FILM = '/api/movies/index/film'
+NAMES = '/api/movies/index/names'
+STATUS = '/api/server/movie-index'
+RUN = STATUS + '/run'
+
+
+class FilmIndexRoutes(Base):
+    extra = {**test_movies.MovieSessions.extra, 'ADMIN_USERS': ['sample-a'],
+             'MOVIE_RELEASE_SEARCH': {'api_key': 'fixture-key', 'profiles': ['sample-a'], 'indexer_ids': [1, 3]},
+             'MOVIE_DOWNLOADS': {'profiles': ['sample-a']}, 'TMDB_API_KEY': 'fixture-poster-key'}
+    select = test_movies.MovieSessions.select
+
+    def setUp(self):
+        def capture(*args):
+            self.index, self.builder = start(*args)
+            return self.index, self.builder
+
+        with patch('music_web.movie_index_build.start', side_effect=capture):
+            super().setUp()
+        index_details(self.index, 6, 'Return of the Jedi', original='Star Wars Episode VI',
+                      names=[('A Jedi visszatér', 'translation', 'hu', 85), ('Star Wars 6', 'alternative', '', 75)])
+        self.client, profile = self.select('sample-a')
+        self.csrf = profile['csrf_token']
+
+    def test_search_guards_validation_and_result(self):
+        self.assertEqual(self.go(self.app.test_client(), 'GET', SEARCH + '?q=jedi').status_code, 401)
+        member, profile = self.select('sample-b')
+        self.assertEqual(self.go(member, 'GET', SEARCH + '?q=jedi').status_code, 403)
+        self.assertEqual(self.go(member, 'GET', STATUS).status_code, 403)
+        self.assertEqual(self.post(member, profile['csrf_token'], NAMES, json={}).status_code, 403)
+        self.assertEqual(self.post(member, profile['csrf_token'], RUN, json={'limit': 1}).status_code, 403)
+        tests = [{}, {'q': 'q' * 101}, {'q': 'A\x00B'}, {'q': 'x', 'kind': 'music'},
+                 {'q': 'x', 'limit': '0'}, {'q': 'x', 'limit': '21'}, {'q': 'x', 'limit': 'x'}]
+        for query in tests:
+            with self.subTest(query=query):
+                self.assertEqual(self.go(self.client, 'GET', SEARCH, query_string=query).status_code, 400)
+        expected = dict(results=[dict(kind='movie', tmdb_id=6, title='Return of the Jedi', original_title='Star Wars Episode VI',
+                                      year=1983, poster='https://image.tmdb.org/t/p/w342/poster.jpg',
+                                      matched='A Jedi visszatér', source='tmdb')], ready=False)
+        self.assertEqual(self.go(self.client, 'GET', SEARCH + '?q=a+jedi+visszater&limit=1').json, expected)
+        self.index.set_state(ready=1)
+        self.assertEqual(self.go(self.client, 'GET', SEARCH + '?q=unknown').json, dict(results=[], ready=True))
+
+    def test_admin_writes_require_csrf_and_validate_identity(self):
+        alias = dict(kind='movie', tmdb_id=6, name='ROTJ')
+        self.assertEqual(self.go(self.client, 'POST', NAMES, json=alias).status_code, 400)
+        self.assertEqual(self.post(self.client, self.csrf, NAMES, json={**alias, 'tmdb_id': True}).status_code, 400)
+        self.assertEqual(self.post(self.client, self.csrf, NAMES, json={**alias, 'tmdb_id': 9}).status_code, 404)
+        self.assertEqual(self.post(self.client, self.csrf, NAMES, json=alias).status_code, 201)
+        film = self.go(self.client, 'GET', FILM + '?kind=movie&id=6').json
+        self.assertEqual(set(film), {'film', 'queries'})
+        self.assertEqual(film['film']['title'], 'Return of the Jedi')
+        self.assertEqual(film['queries'][:3], ['Return of the Jedi 1983', 'Star Wars Episode VI 1983', 'ROTJ'])
+        self.assertEqual(self.go(self.client, 'GET', FILM + '?kind=tv&id=-1').status_code, 400)
+        data = dict(kind='tv', title='Ki mit tud', year=None, search_terms=['Ki mit tud show'])
+        reply = self.post(self.client, self.csrf, NAMES, json=data)
+        self.assertEqual(reply.status_code, 201)
+        self.assertLess(reply.json['film']['tmdb_id'], 0)
+        status = self.go(self.client, 'GET', STATUS).json
+        self.assertEqual(set(status), {'films', 'names', 'enriched', 'custom', 'queue_length', 'last_run', 'last_error', 'window_open'})
+        self.assertEqual((status['films'], status['enriched'], status['custom']), (2, 1, 1))
+
+    def test_manual_run_is_bounded_and_reports_conflict(self):
+        for limit in (True, 1001):
+            self.assertEqual(self.post(self.client, self.csrf, RUN, json={'limit': limit}).status_code, 400)
+        with patch.object(self.builder, 'configured', True), patch.object(self.builder, 'run_now', side_effect=[True, False]) as run:
+            started = self.post(self.client, self.csrf, RUN, json={'limit': 20})
+            self.assertEqual((started.status_code, started.json), (202, dict(state='started', limit=20)))
+            self.assertEqual(self.post(self.client, self.csrf, RUN, json={'limit': 1}).status_code, 409)
+            self.assertEqual([call.args for call in run.call_args_list], [(20,), (1,)])
+
+    def test_opening_missing_film_enriches_and_records_seen(self):
+        row = dict(name='Sample Show', original_name='Műsor', first_air_date='2026-01-02')
+        with patch.object(self.builder, 'configured', True), patch.object(self.builder.client, 'get', return_value=row) as get:
+            response = self.go(self.client, 'GET', FILM + '?kind=tv&id=17')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json['queries'][:2], ['Sample Show 2026', 'Műsor 2026'])
+        get.assert_called_once()
+        self.assertEqual(get.call_args.args[0], 'tv/17')
+        with self.index.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT * FROM seen').fetchone()), ('tv', 17, 1))
+
+    @patch('music_web.movies.tmdb.search_with_runtime')
+    @patch('music_web.movie_index_build.MovieIndexBuilder.enrich')
+    def test_existing_matches_and_title_details_record_seen_ids(self, enrich, matches):
+        matches.return_value = [dict(kind='movie', id=11, title='Sample Film'), dict(kind='tv', id=12, title='Sample Show')]
+        self.builder.configured = True
+        response = self.post(self.client, self.csrf, '/api/movies/matches', json={'query': 'Sample'})
+        self.assertEqual(response.status_code, 200)
+        with patch('music_web.movies.urllib.request.build_opener') as opener:
+            opener.return_value.open.return_value = upstream_json(dict(id=11, title='Sample Film'))
+            self.assertEqual(self.go(self.client, 'GET', '/api/movies/title-details?kind=movie&tmdb=11').status_code, 200)
+        self.assertEqual([call.args for call in enrich.call_args_list], [('movie', 11), ('tv', 12), ('movie', 11)])
+        with self.index.connect() as db:
+            rows = db.execute('SELECT * FROM seen ORDER BY tmdb_id').fetchall()
+            self.assertEqual([tuple(row) for row in rows], [('movie', 11, 2), ('tv', 12, 1)])
+
+    @patch('music_web.movie_torrents.movie_import.record_options', return_value=None)
+    @patch('music_web.movie_releases.urllib.request.build_opener')
+    def test_release_queries_merge_filter_fallback_and_learn_after_grab(self, opener, options):
+        queries = self.index.names_for_search('movie', 6)
+        searches, grabbed = [], []
+
+        def upstream(req, timeout):
+            if req.get_method() == 'POST':
+                grabbed.extend(json.loads(req.data))
+                return BytesIO()
+            args = parse_qs(urlsplit(req.full_url).query)
+            term, source = args['query'][0], args['indexerIds'][0]
+            searches.append((term, source))
+            if term == queries[0] and source == '3':
+                return upstream_json([dict(title='Return.of.the.Jedi.1983', guid='best', seeders=20, infoHash='a' * 40),
+                                      dict(title='Return.of.the.Jedi.2000', guid='wrong year', seeders=90),
+                                      dict(title='Unrelated.1983', guid='wrong name', seeders=80)])
+            if term == queries[1] and source == '1':
+                return upstream_json([dict(title='Star.Wars.Episode.VI.1983', guid='other', seeders=1, infoHash='a' * 40),
+                                      dict(title='Release.tt0086190', guid='imdb', seeders=5)])
+            if term == queries[2] and source == '1':
+                return upstream_json([dict(title='Return.of.the.Jedi.1983', guid='best', seeders=7)])
+            return upstream_json([])
+
+        opener.return_value.open.side_effect = upstream
+        response = self.post(self.client, self.csrf, '/api/movies/releases', json={'query': 'Star Wars 6', 'kind': 'movie', 'tmdb_id': 6})
+        self.assertEqual(response.status_code, 200)
+        self.assertCountEqual(searches, [(term, source) for term in queries for source in ('1', '3')])
+        self.assertCountEqual([row['seeders'] for row in response.json['results']], [20, 5])
+        winner = next(row for row in response.json['results'] if row['seeders'] == 20)
+        self.assertNotIn('learning', winner)
+        self.assertNotEqual(winner['guid'], 'best')
+        learned = lambda: [row['name'] for row in self.index.film('movie', 6)['names'] if row['kind'] == 'learned']
+        self.assertEqual(learned(), [])
+        reply = self.post(self.client, self.csrf, '/api/movies/download',
+                          json=dict(guid=winner['guid'], indexer_id=winner['indexerId'], title=winner['title']))
+        self.assertEqual(reply.json, {'state': 'sent'})
+        self.assertEqual(grabbed, [dict(guid='best', indexerId=3)])
+        self.assertEqual(learned(), [queries[0]])
+        searches.clear()
+        fallback = self.post(self.client, self.csrf, '/api/movies/releases', json={'query': 'Unknown', 'kind': 'movie', 'tmdb_id': 9})
+        self.assertEqual(fallback.json, {'results': [], 'unavailable': 0})
+        self.assertCountEqual(searches, [('Unknown', '1'), ('Unknown', '3')])
+
+    def test_learned_query_year_cannot_match_an_unrelated_release(self):
+        index_details(self.index, 7, 'Judgment')
+        self.index.learn(dict(kind='movie', tmdb_id=7), 'Judgment 1983')
+        rows = [dict(torrent_title='Unrelated.1983', torrent_hash='', guid='unrelated', seeders=20),
+                dict(torrent_title='Judgment.1983', torrent_hash='', guid='matching', seeders=5)]
+        film = self.index.film('movie', 7)
+        self.assertEqual([row['guid'] for row in merge_indexed([rows], film, None)], ['matching'])

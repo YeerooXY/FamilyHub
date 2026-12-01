@@ -30,7 +30,7 @@ from .catalog_search import NoRedirect
 from .movie_youtube_downloads import DEFAULT_DIR, MAX_PENDING, YouTubeDownloads
 from .state import state_path
 from types import SimpleNamespace
-from . import movie_catalogue, movie_releases, movie_torrents
+from . import movie_catalogue, movie_index_routes, movie_releases, movie_torrents
 from .movie_sources import fetch_source_icon, service_url
 from .movie_titles import season_pack
 from .movie_videa import VIDEA_LINK, videa_title
@@ -70,7 +70,7 @@ supported stream network aborted source invalid could not no to open parse initi
 """.split())
 
 
-def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, watching=None):
+def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, watching, movie_index):
     base = service_url(cfg.get('JELLYFIN_INTERNAL_URL', 'http://127.0.0.1:8096'))
     public = service_url(cfg.get('JELLYFIN_PUBLIC_URL'), ('https',))
     releases = cfg.get('MOVIE_RELEASE_SEARCH') or {}
@@ -383,5 +383,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
     ctx = SimpleNamespace(allow=allow, app=app, audio_items=audio_items, audio_library=audio_library, body=body, cached_search=cached_search, cfg=cfg, configured_indexers=configured_indexers, download_access=download_access, grab_lock=grab_lock, grab_refs=grab_refs, indexers=indexers, movie_dismissals=movie_dismissals, poster_key=poster_key, posters_enabled=posters_enabled, prowlarr=prowlarr, qb=qb, queue_lock=queue_lock, release_access=release_access, releases=releases, request_user=request_user, search_cache=search_cache, search_lock=search_lock, seerr=seerr, seerr_key=seerr_key, slow_followups=slow_followups, slow_indexers=slow_indexers, stills=stills, tmdb_get=tmdb_get, tmdb_token=tmdb_token, videa_seeds=videa_seeds, youtube=youtube)
     source_details = movie_catalogue.register(app, ctx)
     ctx.source_details = source_details
+    ctx.movie_index, ctx.movie_index_builder = movie_index
     movie_torrents.register(app, ctx)
     movie_releases.register(app, ctx)
+    movie_index_routes.register(app, ctx)
