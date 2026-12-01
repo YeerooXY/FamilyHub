@@ -24,6 +24,7 @@ DAILY_LIMIT = 6                 # new albums started per day, so the line and th
 RETRY_SECONDS = 7 * 86400       # an album with no release is searched again after a week
 FAILED_SECONDS = 2 * 86400
 MIN_SEEDERS = 3
+MAX_SONG_TRIES = 3             # a song whose import failed is approved again until it has failed this often
 MIN_BYTES, MAX_BYTES, LOSSY_MAX_BYTES = 40 << 20, 1500 << 20, 600 << 20
 SEED_RATIO, SEED_MINUTES = 1.0, 14 * 24 * 60
 STOP_WORDS = {'the', 'a', 'an', 'and', 'of', 'in', 'on', 'to', 'for', 'remastered', 'remaster', 'deluxe', 'edition', 'expanded',
@@ -213,7 +214,8 @@ class Finder:
     def _approve(self, row):
         proven = any(item.get('status') == 'done' for item in self.upgrades.decisions.values())
         for item in self.upgrades.snapshot()['proposals']:
-            if item['id'] in row['songs'] and item['eligible'] and item['status'] == 'proposed':
+            retry = item['status'] == 'failed' and self.upgrades.decisions.get(item['id'], {}).get('attempts', 1) < MAX_SONG_TRIES
+            if item['id'] in row['songs'] and item['eligible'] and (item['status'] == 'proposed' or retry):
                 self.upgrades.approve(item['id'], self.user)
                 if self.canary and not proven:
                     break

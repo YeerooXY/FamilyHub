@@ -108,6 +108,36 @@ def find(workspace, folders, probe_file=probe, seen=None):
     return list(best.values())
 
 
+def wait_for_import(job, lock, tmp, seconds):
+    """The new file's name once the import job is done. After `seconds` the job is cancelled, so it cannot land later
+    as a second copy, and TimeoutError says the server was too busy; the upgrade queue then tries again."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        with lock:
+            state, item = job['state'], job.get('item')
+        if state == 'done' and item:
+            return os.path.basename(item)
+        if state in ('error', 'cancelled'):
+            raise ValueError(job.get('message') or 'The import failed.')
+        time.sleep(2)
+    with lock:
+        job['cancel'].set()
+        state, item = job['state'], job.get('item')
+        if state == 'done' and item:
+            return os.path.basename(item)
+        if state not in ('error', 'cancelled'):
+            job.update(state='cancelled', message='Cancelled')
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    raise TimeoutError('The import is waiting for the server.')
+
+
+RETRY_SECONDS = 600     # an import that waited for the server is tried again after this long
+MAX_WAITS = 8           # about an hour and a half of waiting, then the song is reported as failed
+
+
 class Upgrades:
     """The list of proposals and the order of the steps an approval runs.
 
@@ -121,7 +151,8 @@ class Upgrades:
         self.stage, self.replace, self.purge, self.log = stage, replace, purge, log
         self.probe_file = probe_file
         self.lock = threading.RLock()
-        self.queue, self.running = [], False
+        self.queue, self.running = [], False      # queue entries: (row, user, not before, times it had to wait)
+        self.retry_seconds = RETRY_SECONDS
         self.cache, self.found, self.scanned_at, self.scanning = {}, [], 0.0, False
         try:
             self.decisions = json.loads(self.path.read_text(encoding='utf-8'))
@@ -185,9 +216,9 @@ class Upgrades:
         with self.lock:
             if self.decisions.get(old_id, {}).get('status') in ('queued', 'working', 'done'):
                 return 'This song is already being upgraded.'
-            self.decisions[old_id] = dict(status='queued', digest=row['digest'])
+            self.decisions[old_id] = dict(status='queued', digest=row['digest'], attempts=self.decisions.get(old_id, {}).get('attempts', 0))
             self._save()
-            self.queue.append((row, user))
+            self.queue.append((row, user, 0, 0))
             if self.running:
                 return None
             self.running = True
@@ -200,21 +231,44 @@ class Upgrades:
                 if not self.queue:
                     self.running = False
                     return
-                row, user = self.queue.pop(0)
-                self.decisions[row['id']] = dict(status='working', digest=row['digest'])
-                self._save()
-            self._run(row, user)
+                now = time.time()
+                ready = next((index for index, item in enumerate(self.queue) if item[2] <= now), None)
+                if ready is None:
+                    pause = min(item[2] for item in self.queue) - now
+                else:
+                    row, user, _, waits = self.queue.pop(ready)
+                    attempts = self.decisions.get(row['id'], {}).get('attempts', 0)
+                    self.decisions[row['id']] = dict(status='working', digest=row['digest'], attempts=attempts)
+                    self._save()
+            if ready is None:
+                time.sleep(min(max(pause, 0.01), 30))
+                continue
+            self._run(row, user, waits)
 
-    def _run(self, row, user):
+    def _run(self, row, user, waits=0):
         old_id = row['id']
+        attempts = self.decisions.get(old_id, {}).get('attempts', 0)
         try:
             new_id = self.stage(row['owner'] or user, row['file'])
             self.replace(old_id, new_id, row['digest'], user)
             self.purge(old_id)
             result = dict(status='done', digest=row['digest'], new_id=new_id, finished_at=int(time.time()))
             self.log(f'lossless upgrade done: {old_id} -> {new_id}')
+        except TimeoutError:
+            # The import queue gives way to listeners, so a busy evening can keep an import waiting: try again later.
+            if waits < MAX_WAITS:
+                with self.lock:
+                    self.decisions[old_id] = dict(status='queued', digest=row['digest'], attempts=attempts, waits=waits + 1)
+                    self._save()
+                    self.queue.append((row, user, time.time() + self.retry_seconds, waits + 1))
+                self.log(f'lossless upgrade waiting for the server: {old_id}, try {waits + 1}')
+                return
+            result = dict(status='failed', digest=row['digest'], attempts=attempts + 1,
+                          error='The server stayed busy. Try this song again later.')
+            self.log(f'lossless upgrade gave up waiting for {old_id}')
         except Exception as error:  # the reason is shown to the administrator; the song stays as it was
-            result = dict(status='failed', digest=row['digest'], error=str(error)[:300] or type(error).__name__)
+            result = dict(status='failed', digest=row['digest'], attempts=attempts + 1,
+                          error=str(error)[:300] or type(error).__name__)
             self.log(f'lossless upgrade failed for {old_id}: {type(error).__name__}')
         with self.lock:
             self.decisions[old_id] = result

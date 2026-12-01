@@ -2430,16 +2430,7 @@ def create_app(test_config=None):
         with job_changed:
             enqueue_acquisition(job, None, tmp)
             job_changed.notify_all()
-        deadline = time.time() + 900
-        while time.time() < deadline:
-            with lock:
-                state, item = job["state"], job.get("item")
-            if state == "done" and item:
-                return os.path.basename(item)
-            if state in ("error", "cancelled"):
-                raise ValueError(job.get("message") or "The import failed.")
-            time.sleep(2)
-        raise ValueError("The import took too long.")
+        return lossless_upgrade.wait_for_import(job, lock, tmp, 900)
 
     def replace_with_local(old_id, new_id, expected_digest, user):
         from .source_quality import replace_saved, ScanPaused, SourceCheckError
