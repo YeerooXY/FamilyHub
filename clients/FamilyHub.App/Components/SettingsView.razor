@@ -88,6 +88,7 @@
                 <label class="setting-toggle"><input id="settings-auto-update" type="checkbox" checked="@AutoUpdate" @onchange="SetAutoUpdate" aria-describedby="settings-auto-update-hint" /><span>@L["Download updates in the background"]</span></label>
                 <p id="settings-auto-update-hint" class="muted">@L[AppUpdater.Platform == "android" ? "New versions download over Wi-Fi while nothing is playing, so installing takes one tap." : "New versions download while nothing is playing and install when you close FamilyHub."]</p>
             }
+            <PerformanceSetting />
             <AppUpdate Id="settings-app-update" @key="Session.Server" InitialRelease="@(InitialRelease)" VersionInHeading="true" />
             <p id="settings-tmdb-credit" class="muted"><strong>TMDB</strong> <span>@L["Film data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB."]</span></p>
         </section>
