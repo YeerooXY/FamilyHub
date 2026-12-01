@@ -1,0 +1,75 @@
+// Searching an artist offers an artist mix (only their songs); searching an album offers the album.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
+const address = new URL(process.env.POPUP_URL || 'http://127.0.0.1:38869');
+assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(address.hostname), 'Use a loopback music fixture');
+const origin = address.origin;
+const blockExternal = page => page.route('**/*', route => new URL(route.request().url()).origin === origin
+    ? route.continue() : route.abort());
+
+async function check(browser, options, profile, mobile) {
+    const page = await browser.newPage({...options, reducedMotion: 'reduce'});
+    await blockExternal(page);
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+        await page.goto(origin);
+        await page.getByRole('button', {name: /^Music/}).click();
+        await page.waitForFunction(() => document.body.dataset.view === 'home');
+        if (mobile) await page.getByRole('button', {name: 'Search', exact: true}).first().click();
+        const search = page.locator('#q');
+        const matches = page.getByRole('region', {name: 'Top matches'});
+
+        // Artist: one card, one button, only that artist's songs play.
+        await search.fill('north atlas');
+        await search.press('Enter');
+        const mix = matches.getByRole('button', {name: 'Play North Atlas mix'});
+        await mix.waitFor();
+        assert.match(await mix.textContent(), /Artist mix, 6 songs/, profile);
+        const box = await mix.boundingBox();
+        assert.ok(box.height >= 44 && box.width >= 200, profile + ': the card is a comfortable target');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, profile + ': no sideways scroll');
+        await mix.click();
+        await page.locator('#now-artist').getByText('North Atlas').waitFor();
+        await page.getByRole('button', {name: 'Next song'}).click();
+        await page.locator('#now-artist').getByText('North Atlas').waitFor();
+
+        // Album: the card opens the album, and its play button starts it.
+        await search.fill('evening signals');
+        await search.press('Enter');
+        const open = matches.getByRole('button', {name: 'Open album Evening Signals by North Atlas'});
+        await open.waitFor();
+        assert.match(await open.textContent(), /Album by North Atlas, 3 songs/, profile);
+        assert.equal(await matches.getByRole('button', {name: /^Play North Atlas mix/}).count(), 0, profile + ': an album search offers no artist mix');
+        await matches.getByRole('button', {name: 'Play album Evening Signals'}).click();
+        await page.locator('#now-title').getByText('First Light').waitFor();
+        await open.click();
+        await page.waitForFunction(() => document.body.dataset.view === 'album');
+
+        // No match: no card.
+        if (mobile) await page.getByRole('button', {name: 'Search', exact: true}).first().click();
+        await page.locator('#q').fill('zzzz nothing');
+        await page.locator('#q').press('Enter');
+        await page.waitForTimeout(600);
+        assert.equal(await page.getByRole('region', {name: 'Top matches'}).count(), 0, profile + ': no card without a match');
+        assert.notEqual(await page.evaluate(() => document.activeElement.tagName), 'BODY', profile);
+        assert.deepEqual(errors, [], profile);
+    } finally {
+        await page.close();
+    }
+}
+
+(async () => {
+    for (const [engine, runs] of [
+        [chromium, [['windows-chromium', {viewport: {width: 1280, height: 800}}, false], ['android-chrome', devices['Pixel 7'], true]]],
+        [webkit, [['mac-safari', {viewport: {width: 1280, height: 800}}, false], ['iphone-safari', devices['iPhone 13'], true]]]
+    ]) {
+        const browser = await engine.launch();
+        try { for (const [profile, options, mobile] of runs) await check(browser, options, profile, mobile); }
+        finally { await browser.close(); }
+    }
+    console.log('Search offers an artist mix and a playable album in four browser profiles (emulated).');
+})().catch(error => { console.error(error); process.exit(1); });

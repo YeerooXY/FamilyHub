@@ -628,6 +628,8 @@ else
     else if (view == "Search")
     {
         @if (!searching && error is null && searchResults.Count == 0 && searchStatus.Length > 0) { <Notice Level="empty" Message="@L["No songs match this search."].Value" ActionLabel="@L["Edit search"].Value" Action='() => JS.InvokeVoidAsync("familyhub.focus", "q").AsTask()' FocusTarget="#view-title" /> }
+        <SearchMatches Query="@(query.Trim().Length == 0 ? "" : matchQuery)" Tracks="@(Session.Connected ? Session.Library : Session.Downloads)" Disabled="@(Player.FollowingHost || Player.RemoteActive)"
+                       PlayMix="PlayArtistMix" PlayAlbum="PlayAlbumMatch" OpenAlbum="OpenAlbum" />
         <div id="pick" class="search-workspace" aria-busy="@Aria(searching)"><span class="sr" role="status">@L[searchStatus]</span><div class="search-loading song-placeholders" aria-hidden="true">@for (var i = 0; i < 5; i++) { <div class="song-placeholder"><span class="placeholder-cover"></span><span class="placeholder-text"><span></span><span></span></span><span class="placeholder-action"></span></div> }</div><div id="results" class="library-list unified-song-list search-results" tabindex="0" aria-label="@L["Search results"].Value"><Virtualize Items="searchResults" Context="track" ItemSize="100" OverscanCount="3">@TrackRow(track, searchResults, false)</Virtualize>@if (nextSearchOffset is not null) { <div id="search-more-sentinel"><button id="search-more" data-notice-focus="#results" class="quiet" @onclick="() => LoadMoreSearch(searchVersion)" aria-disabled="@Aria(loadingMore)">@L[loadingMore ? "Loading more songs..." : moreSearchFailed ? "Retry loading songs" : "More songs"]</button></div> }</div></div>
 
     }
@@ -2293,6 +2295,7 @@ else
         if (version != searchVersion || cancellationToken.IsCancellationRequested) return;
         RememberView("Search"); error = null; playbackRetry = null;
         var searchQuery = query.Trim();
+        matchQuery = searchQuery;
         var words = searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         searchResults = Session.Library.Where(t => words.All(w =>
             (t.Title + " " + t.Channel).Contains(w, StringComparison.OrdinalIgnoreCase))).Take(8).ToList();
@@ -2351,6 +2354,12 @@ else
         ? Session.Connected || Session.LocalPath(track) is not null ? PlayAlbum(albumPosition) : Task.CompletedTask
         : view == "Search" ? PlaySearchResult(track) :
         RunPlaybackAt(requestedAt => Player.PlayAsync(track, sequence, position, source: "library", requestedAt: requestedAt));
+    private string matchQuery = "";
+    // The artist mix is a shuffle of that artist's own songs in the library.
+    private Task PlayArtistMix(ArtistMatch artist) => Player.FollowingHost || Player.RemoteActive ? Task.CompletedTask
+        : PlayPlaylist(artist.Tracks.OrderBy(_ => Random.Shared.Next()).ToList(), "artist_mix");
+    private Task PlayAlbumMatch(AlbumMatch album) => Player.FollowingHost || Player.RemoteActive ? Task.CompletedTask
+        : PlayPlaylist(album.Tracks, "library");
     private Task PlayQuick(List<MusicTrack> tracks) =>
         RunPlaybackAt(requestedAt => Player.PlayAsync(tracks[0], tracks, source: "quick_play", requestedAt: requestedAt));
     private Task PlaySearchResult(MusicTrack track)
