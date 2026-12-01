@@ -68,6 +68,38 @@
         <ul id="past-items" aria-labelledby="past-title"></ul>
       </section>
     </div>
+    <section class="board performance" id="performance" aria-labelledby="perf-title" hidden>
+      <h2 id="perf-title" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4v16h18M6 14l4-4 4 3 6-7"/></svg>Performance</h2>
+      <p id="perf-status" class="muted" role="status">Loading performance metrics.</p>
+      <div id="perf-data" hidden>
+        <label id="perf-rank-label" hidden>Rank server routes by
+          <select id="perf-rank"><option value="time">Total time</option><option value="bytes">MB sent</option></select>
+        </label>
+        <table id="perf-routes" hidden>
+          <caption>Server routes by total time</caption>
+          <thead><tr><th scope="col">Route</th><th scope="col">Count</th><th scope="col">Median (ms)</th><th scope="col">p95 (ms)</th><th scope="col">MB sent</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="perf-clients"></div>
+        <template id="perf-client-template">
+          <section class="perf-client">
+            <h3></h3>
+            <table>
+              <caption>Client screens</caption>
+              <thead><tr><th scope="col">Screen</th><th scope="col">Count</th><th scope="col">Median (ms)</th><th scope="col">p90 (ms)</th><th scope="col">Long tasks</th><th scope="col">Slow frames</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p class="muted" hidden>No screen timings received.</p>
+            <table>
+              <caption>Client requests</caption>
+              <thead><tr><th scope="col">Route</th><th scope="col">Count</th><th scope="col">Median (ms)</th><th scope="col">MB received</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p class="muted" hidden>No request timings received.</p>
+          </section>
+        </template>
+      </div>
+    </section>
   </section>
 </main>
 <script type="module" src="/admin/admin.js"></script>

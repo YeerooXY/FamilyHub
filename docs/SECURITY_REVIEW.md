@@ -100,6 +100,8 @@ The `/api/trakt/*` routes act only on the signed-in profile's own Jellyfin user.
 
 The recorder removes up to 20 torrents per run from the movie and TV categories after observing them stopped at a 2.0× ratio or 14 days of seeding. It commits each candidate to local SQLite history before posting its hash to qBittorrent with `deleteFiles=false`. This preserves the download files and imported library links. The read-only Seeding endpoint adds aggregate `finished.goal` and `finished.no_demand` counts for confirmed removals and uses qBittorrent's all-time counters for transfer totals. Failed requests leave the history and the next sample checks whether removal succeeded before retrying.
 
+`POST /api/client-metrics` requires a signed-in profile and CSRF. It validates a 16 KB batch against the documented fields and allows six submissions per hour per profile. Retention covers 14 UTC days and up to 200 batches per day. Stored batches contain aggregate measurements, app platform and version, an install identifier and the receipt time. `GET /api/server/perf` requires an administrator and returns aggregate route timings and client groups. Server request metrics use Flask route templates and retain seven days of hourly buckets.
+
 Read-only searches and stream preparation can populate caches and start bounded server work. Share download uses GET for passwordless recipients and consumes its allowance on redemption. GET and HEAD on the share landing page preserve that allowance. The inventory below lists Flask rules with GET's implicit HEAD and default OPTIONS omitted.
 
 ## Implementation checks
@@ -189,6 +191,7 @@ POST /api/catalogue/source-quality/<identifier>/<action>
 POST /api/catalogue/source-quality/replace-all
 POST /api/catalogue/trimming
 POST /api/catalogue/trimming/<identifier>/resolve
+POST /api/client-metrics
 GET /api/connect
 GET /api/discovery
 POST /api/discovery/<identifier>/play
@@ -304,6 +307,7 @@ POST /api/artist-songs
 POST /api/recommendations
 POST /api/recommendations/match
 POST /api/search
+GET /api/server/perf
 POST /api/server/restart-notice
 GET /api/server/seeding
 GET /api/server/upgrades
