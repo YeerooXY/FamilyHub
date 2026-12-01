@@ -174,6 +174,13 @@ Owner's findings, 1 Dec 2026, from the screens against the agreed concept:
 - Adding an artist (for example Sisi) does not change the songs: "10666 songs match" stays the same and the first songs belong to other artists. The toggle "Artists outside my picks" was on, which lets every artist through, so a pick narrows nothing. Picks must narrow the result unless the owner widens it, and the count must change with each choice.
 - The screen has no visual weight: a stack of plain panels. Needs a designed pass (Meshy concepts first) with the artist as the lead element.
 
+## 15b. Quick play touch-ups after the first real use (owner, 1 Dec 2026)
+
+Seen on the PC with the new screen (hip-hop picks: 50 Cent, Travis Scott, The Game, Mike Shinoda, plus one Hungarian song, "Készülj Fel A Hangulatra" by Bélga):
+- **Language:** the queue mixes languages. Add a language lock beside the style lock: the languages of the picked artists (English here) decide what filler may enter; a Hungarian song enters only when a Hungarian artist is picked or the owner widens the language in More filters. The server already knows artist languages (`song_facts.artist_languages`).
+- **First state:** every artist starts selected. Start with the few the listener plays most (about 3 to 5) and show the rest as left out, so the queue is narrow from the first press of Play.
+- **Visual touch-ups:** to be listed from a pass at 1280, 1920 and phone widths against `docs/concepts/quick-play/final-desktop-v3.png`: the small avatar glyphs on the dock tiles, the clipped count at the right end of the dock, spacing between the dock tiles and the Play button.
+
 ## 16. Leaderboard: what is stored (audit, 1 Dec 2026)
 
 The leaderboard needs Today, Weekly, Monthly and All time for four categories. What the server already keeps per profile:
