@@ -338,7 +338,7 @@ body[data-navigation=compact] .sidebar-top .library-title { display:none; }
 .share-playlist[aria-pressed=true] { color:var(--accent-blue); background:#ffffff08; border-color:var(--accent-blue); }
 .song-picker-dialog { --popup-width:600px; }
 #add-song-dialog > :not(.song-picker-results) { flex-shrink:0; }
-#add-song-dialog input { position:static; width:100%; margin:0 0 12px; }
+#add-song-dialog input { position:static; width:100%; margin-bottom:12px; }
 .song-picker-results { flex:1 1 auto; min-height:0; overflow:auto; max-height:45dvh; overscroll-behavior:contain; }
 .song-picker-row { display:flex; align-items:center; width:100%; text-align:left; gap:12px; padding:8px; border:0; border-radius:8px; background:transparent; }
 .song-picker-row:hover,.song-picker-row:focus-visible { background:#ffffff0a; }
@@ -985,3 +985,19 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 .app-update .one-tap-option input { width:20px; height:20px; flex-shrink:0; margin:0; }
 /* A long search hint ends in an ellipsis instead of being cut mid-letter (phones, 28 Nov 2026). */
 #q { text-overflow:ellipsis; }
+
+/* Artist mix and album matches above the search results */
+.search-matches { width:min(1120px,100%); margin-inline:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 280px), 360px)); gap:10px; margin-bottom:12px; }
+.match-card { display:flex; align-items:center; gap:12px; min-height:72px; padding:8px 12px 8px 8px; border:0; border-radius:12px; text-align:left; color:var(--ink); background:#ffffff12; font:inherit; }
+button.match-card { cursor:pointer; width:100%; }
+.match-card:hover { background:#ffffff1c; }
+.match-card .cover { flex:0 0 auto; width:56px; height:56px; border-radius:8px; }
+.match-open { display:flex; align-items:center; gap:12px; flex:1; min-width:0; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.match-text { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+.match-text strong, .match-text span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.match-text span { font-size:13px; opacity:.75; }
+.match-play { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; }
+.match-artist .match-play { background:var(--accent, #1db954); color:#000; }
+.match-card [aria-disabled="true"] , .match-card[aria-disabled="true"] { opacity:.5; }
+.match-card:focus-visible, .match-open:focus-visible, .match-play:focus-visible { outline:3px solid currentColor; outline-offset:2px; }
+@media (min-width: 1600px) { .match-card { min-height:84px; } .match-play { width:60px; height:60px; } }

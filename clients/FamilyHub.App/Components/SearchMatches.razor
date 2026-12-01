@@ -1,0 +1,54 @@
+@* Artists and albums from the family library that a search names: play an artist mix (only their songs) or an album. *@
+@if (matches.Any)
+{
+    <section class="search-matches" aria-label="@L["Top matches"].Value">
+        @for (var i = 0; i < matches.Artists.Count; i++)
+        {
+            var artist = matches.Artists[i];
+            <button id="match-artist-@i" type="button" class="match-card match-artist" aria-disabled="@Flag(Disabled)"
+                    aria-label="@L["Play {0} mix", artist.Name].Value" @onclick="() => PlayMix.InvokeAsync(artist)">
+                <TrackCover Track="artist.Tracks[0]" />
+                <span class="match-text"><strong>@artist.Name</strong><span>@L["Artist mix, {0} songs", artist.Tracks.Count]</span></span>
+                <span class="match-play" aria-hidden="true"><MusicIcon Name="play" /></span>
+            </button>
+        }
+        @for (var i = 0; i < matches.Albums.Count; i++)
+        {
+            var album = matches.Albums[i];
+            var opener = "match-album-" + i;
+            <div class="match-card match-album">
+                <button id="@opener" type="button" class="match-open" aria-label="@L["Open album {0} by {1}", album.Name, album.Artist].Value"
+                        @onclick="() => OpenAlbum.InvokeAsync((album.Name, album.Artist, album.Tracks, opener))">
+                    <TrackCover Track="album.Tracks[0]" />
+                    <span class="match-text"><strong>@album.Name</strong><span>@L["Album by {0}, {1} songs", album.Artist, album.Tracks.Count]</span></span>
+                </button>
+                <button type="button" class="match-play primary round" aria-disabled="@Flag(Disabled)"
+                        aria-label="@L["Play album {0}", album.Name].Value" @onclick="() => PlayAlbum.InvokeAsync(album)"><MusicIcon Name="play" /></button>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public string Query { get; set; } = "";
+    [Parameter] public IReadOnlyList<MusicTrack> Tracks { get; set; } = [];
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<ArtistMatch> PlayMix { get; set; }
+    [Parameter] public EventCallback<AlbumMatch> PlayAlbum { get; set; }
+    [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> OpenAlbum { get; set; }
+
+    private LibraryMatches matches = LibraryMatches.None;
+    private string? foundFor;
+    private object? foundIn;
+    private int foundCount = -1;
+
+    private static string Flag(bool value) => value ? "true" : "false";
+
+    // Grouping a large library takes a moment: search again only when the words or the library change.
+    protected override void OnParametersSet()
+    {
+        if (foundFor == Query && ReferenceEquals(foundIn, Tracks) && foundCount == Tracks.Count) return;
+        foundFor = Query; foundIn = Tracks; foundCount = Tracks.Count;
+        matches = LibrarySearch.Find(Tracks, Query);
+    }
+}

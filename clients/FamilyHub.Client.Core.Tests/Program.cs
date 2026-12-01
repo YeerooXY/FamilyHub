@@ -815,6 +815,28 @@ try
 }
 finally { Directory.Delete(downloadDirectory, true); }
 
+// Search offers an artist mix and playable albums that the library holds.
+{
+    MusicTrack Song(string id, string title, string artist, string album = "") => new() { Id = id, Title = title, Channel = artist, LibraryAlbum = album };
+    var library = new List<MusicTrack>
+    {
+        Song("a1", "Gyönyörű", "Sisi", "Első"), Song("a2", "Másik", "Sisi", "Első"), Song("a3", "Harmadik", "SISI", "Második"),
+        Song("b1", "Sisi Song", "Other Band", "Mix"), Song("b2", "Fill", "Other Band", "Mix"),
+        Song("c1", "One", "Sisters", "Single"), Song("d1", "Echo", "Beach House", "Selected recordings"), Song("d2", "Echo 2", "Beach House", "Selected recordings")
+    };
+    var found = LibrarySearch.Find(library, "sisi");
+    Check(found.Artists.Count >= 1 && found.Artists[0].Name is "Sisi" or "SISI" && found.Artists[0].Tracks.Count == 3,
+        "an artist search finds that artist's songs across name spellings");
+    Check(found.Artists.All(artist => artist.Tracks.All(track => LibrarySearch.Normalize(track.Channel) == LibrarySearch.Normalize(artist.Name))),
+        "an artist mix holds only that artist's songs");
+    Check(!found.Artists.Any(artist => artist.Name == "Other Band"), "a song title match does not make its artist match");
+    Check(LibrarySearch.Find(library, "első").Albums is [{ Name: "Első" } first] && first.Tracks.Count == 2, "an album search finds the album, ignoring accents");
+    Check(LibrarySearch.Find(library, "ELSO").Albums.Count == 1, "album search ignores case and accents");
+    Check(LibrarySearch.Find(library, "recordings").Albums.Count == 0, "placeholder albums never match");
+    Check(!LibrarySearch.Find(library, "s").Any && !LibrarySearch.Find(library, "").Any, "a one letter search offers nothing");
+    Check(LibrarySearch.Find(library, "sisters").Artists.Count == 0, "an artist with one song has no mix");
+}
+
 Console.WriteLine($"PASS: {checks} checks for sessions, CSRF, origin boundaries, verified resume, offline restart, playlists, account isolation and update trust.");
 
 sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> send) : HttpMessageHandler

@@ -2309,4 +2309,10 @@
   <data name="Downloaded and checked." xml:space="preserve"><value>Letöltve és ellenőrizve.</value></data>
   <data name="Restart to update" xml:space="preserve"><value>Újraindítás a frissítéshez</value></data>
   <data name="Install update" xml:space="preserve"><value>Frissítés telepítése</value></data>
+  <data name="Top matches" xml:space="preserve"><value>Legjobb találatok</value></data>
+  <data name="Play {0} mix" xml:space="preserve"><value>{0} mix lejátszása</value></data>
+  <data name="Artist mix, {0} songs" xml:space="preserve"><value>Előadói mix, {0} dal</value></data>
+  <data name="Open album {0} by {1}" xml:space="preserve"><value>{0} album megnyitása, {1}</value></data>
+  <data name="Album by {0}, {1} songs" xml:space="preserve"><value>{0} albuma, {1} dal</value></data>
+  <data name="Play album {0}" xml:space="preserve"><value>{0} album lejátszása</value></data>
 </root>
