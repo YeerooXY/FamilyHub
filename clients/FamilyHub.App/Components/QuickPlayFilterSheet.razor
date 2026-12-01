@@ -1,0 +1,86 @@
+<dialog id="qp-filter-sheet" class="popup-panel qp-dialog" aria-labelledby="qp-filter-title">
+    <div class="dialog-heading">
+        <h2 id="qp-filter-title">@L["More filters"]</h2>
+        <button id="qp-filter-close" type="button" class="quiet" data-popup-close aria-label="@L["Close"].Value"><MusicIcon Name="close" /></button>
+    </div>
+    <div class="qp-row">
+        <span class="qp-label" id="qp-genre-label">@L["Genre"]</span>
+        <div class="qp-field">
+            <div class="qp-chips" role="group" aria-labelledby="qp-genre-label">
+                @foreach (var genre in Genres.Take(8).Concat(chosenGenres).Distinct())
+                {
+                    <button type="button" class="qp-chip" aria-pressed="@Aria(chosenGenres.Contains(genre))" @onclick="() => ToggleGenre(genre)">@genre</button>
+                }
+            </div>
+            <input id="qp-genre-search" type="search" class="qp-search" placeholder="@L["Search genres"].Value"
+                   aria-label="@L["Search genres"].Value" value="@query"
+                   @oninput="e => query = e.Value?.ToString() ?? string.Empty" autocomplete="off" maxlength="80" />
+            @if (query.Trim().Length > 0)
+            {
+                <div class="qp-suggestions" role="group" aria-label="@L["Genre suggestions"].Value">
+                    @foreach (var genre in Genres.Where(genre => genre.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                        && !chosenGenres.Contains(genre)).Take(6))
+                    {
+                        <button type="button" class="qp-suggestion" @onclick="() => AddGenre(genre)">@genre</button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    <div class="qp-row">
+        <span class="qp-label" id="qp-language-label">@L["Language"]</span>
+        <div class="qp-segmented" role="radiogroup" aria-labelledby="qp-language-label">
+            @foreach (var (key, label) in Languages)
+            {
+                <button type="button" role="radio" aria-checked="@Aria(language == key)" tabindex="@(language == key ? 0 : -1)"
+                        @onclick="() => SetLanguage(key)">@L[label]</button>
+            }
+        </div>
+    </div>
+    <div class="qp-row">
+        <span class="qp-label" id="qp-era-label">@L["Era"]</span>
+        <div class="qp-chips qp-decades" role="group" aria-labelledby="qp-era-label">
+            @foreach (var decade in Decades)
+            {
+                <button type="button" class="qp-chip" aria-pressed="@Aria(InEra(decade))"
+                        aria-label="@L["The {0}s", decade].Value" @onclick="() => ToggleDecade(decade)">@L["{0:00}s", decade % 100]</button>
+            }
+        </div>
+    </div>
+    <label class="qp-switch"><input type="checkbox" role="switch" checked="@notOnServer" @onchange="SetExtras" />
+        <span>@L["Songs not on the server yet"]</span></label>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Genres { get; set; } = [];
+    [Parameter] public EventCallback<QuickPlayFilters> Changed { get; set; }
+    private static readonly (string Key, string Label)[] Languages = [("en", "English"), ("hu", "Hungarian"), ("", "Any")];
+    private static readonly int[] Decades = [1960, 1970, 1980, 1990, 2000, 2010, 2020];
+    private readonly List<string> chosenGenres = [];
+    private string language = "", query = "";
+    private int? eraFrom, eraTo;
+    private bool notOnServer;
+
+    private static string Aria(bool value) => value ? "true" : "false";
+    private bool InEra(int decade) => eraFrom is { } from && eraTo is { } to && decade >= from && decade <= to;
+    private Task AddGenre(string genre) { query = ""; return ToggleGenre(genre); }
+    private Task SetLanguage(string key) { language = key; return Update(); }
+    private Task SetExtras(ChangeEventArgs args) { notOnServer = args.Value is true; return Update(); }
+    private Task ToggleGenre(string genre)
+    {
+        if (!chosenGenres.Remove(genre) && chosenGenres.Count < 20) chosenGenres.Add(genre);
+        return Update();
+    }
+
+    private Task ToggleDecade(int decade)
+    {
+        // A tap inside the range narrows it to that decade, outside it extends the range.
+        if (eraFrom is null || eraTo is null) (eraFrom, eraTo) = (decade, decade);
+        else if (InEra(decade)) (eraFrom, eraTo) = eraFrom == eraTo ? ((int?)null, (int?)null) : ((int?)decade, (int?)decade);
+        else (eraFrom, eraTo) = (Math.Min(eraFrom.Value, decade), Math.Max(eraTo.Value, decade));
+        return Update();
+    }
+
+    private Task Update() => Changed.InvokeAsync(new QuickPlayFilters(chosenGenres.ToArray(), language.Length > 0 ? [language] : [],
+        eraFrom is { } from && eraTo is { } to ? [from, to + 9] : null, notOnServer));
+}

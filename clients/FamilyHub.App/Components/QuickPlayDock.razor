@@ -1,0 +1,46 @@
+<footer class="qp-dock">
+    <div class="qp-dock-inner">
+        <div class="qp-transport">
+            <button id="qp-play" type="button" class="primary qp-play" aria-disabled="@(CanPlay ? "false" : "true")" @onclick="Play">
+                <MusicIcon Name="play" /><span>@L["Play"]</span>
+            </button>
+            <button id="qp-shuffle" type="button" class="quiet qp-shuffle" aria-label="@L["Shuffle again"].Value" @onclick="Shuffle">
+                <MusicIcon Name="shuffle" />
+            </button>
+        </div>
+        <div class="qp-preview">
+            <QuickPlayTrackList Tracks="Preview" Artwork="Artwork" Loading="Loading" />
+            <div class="qp-preview-actions">
+                <span class="qp-count" role="status">@L["{0} songs", Reply?.Total ?? 0]</span>
+                <button id="qp-queue-open" class="quiet" type="button" aria-haspopup="dialog" aria-label="@L["Open full queue"].Value">
+                    <span class="qp-drag-handle" aria-hidden="true"></span>
+                    <MusicIcon Name="playlist" />
+                </button>
+            </div>
+        </div>
+        @if (Failure is not null || Preview.Count == 0)
+        {
+            <div class="qp-dock-status qp-status" role="status">
+                @if (Failure is not null)
+                {
+                    @L[Failure]
+                    <button class="quiet" type="button" data-qp-retry @onclick="Retry">@L["Try again"]</button>
+                }
+                else if (Loading) { @L["Finding songs…"] }
+                else { @L["No songs match these choices. Try fewer filters."] }
+            </div>
+        }
+    </div>
+</footer>
+
+@code {
+    [Parameter] public QuickPlayReply? Reply { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public string? Failure { get; set; }
+    [Parameter] public EventCallback Play { get; set; }
+    [Parameter] public EventCallback Shuffle { get; set; }
+    [Parameter] public EventCallback Retry { get; set; }
+    [Parameter, EditorRequired] public Func<string, MusicTrack?> Artwork { get; set; } = default!;
+    private List<MusicTrack> Preview => Reply?.Results.Take(5).ToList() ?? [];
+    private bool CanPlay => Preview.Count > 0 && !Loading && Failure is null;
+}

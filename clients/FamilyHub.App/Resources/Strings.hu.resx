@@ -2285,9 +2285,31 @@
   <data name="Genre suggestions" xml:space="preserve"><value>Műfajjavaslatok</value></data>
   <data name="Era" xml:space="preserve"><value>Korszak</value></data>
   <data name="The {0}s" xml:space="preserve"><value>A(z) {0}-as évek</value></data>
+  <data name="{0:00}s" xml:space="preserve"><value>{0:00}-as évek</value></data>
   <data name="Artists" xml:space="preserve"><value>Előadók</value></data>
   <data name="Remove {0}" xml:space="preserve"><value>{0} eltávolítása</value></data>
   <data name="Add an artist" xml:space="preserve"><value>Előadó hozzáadása</value></data>
+  <data name="Add a song" xml:space="preserve"><value>Dal hozzáadása</value></data>
+  <data name="Search artists" xml:space="preserve"><value>Előadók keresése</value></data>
+  <data name="No matches." xml:space="preserve"><value>Nincs találat.</value></data>
+  <data name="New artists" xml:space="preserve"><value>Új előadók</value></data>
+  <data name="New songs" xml:space="preserve"><value>Új dalok</value></data>
+  <data name="New to you" xml:space="preserve"><value>Még nem hallottad</value></data>
+  <data name="{0}, new to you" xml:space="preserve"><value>{0}, még nem hallottad</value></data>
+  <data name="{0} by {1}" xml:space="preserve"><value>{1}: {0}</value></data>
+  <data name="More filters" xml:space="preserve"><value>További szűrők</value></data>
+  <data name="Share of new songs" xml:space="preserve"><value>Új dalok aránya</value></data>
+  <data name="Turn on New songs to change the share." xml:space="preserve"><value>Az arány módosításához kapcsold be az Új dalok beállítást.</value></data>
+  <data name="{0}%" xml:space="preserve"><value>{0}%</value></data>
+  <data name="Locked to: {0}" xml:space="preserve"><value>Műfajok: {0}</value></data>
+  <data name="{0} known, {1} new" xml:space="preserve"><value>{0} ismert és {1} új dal</value></data>
+  <data name="Open full queue" xml:space="preserve"><value>Teljes lejátszási sor megnyitása</value></data>
+  <data name="Upcoming songs" xml:space="preserve"><value>Következő dalok</value></data>
+  <data name="No songs in the queue." xml:space="preserve"><value>A lejátszási sor üres.</value></data>
+  <data name="Your listening choices could not load." xml:space="preserve"><value>A zenehallgatási előzmények nem töltődtek be.</value></data>
+  <data name="The server could not load Quick play." xml:space="preserve"><value>A Gyorslejátszás nem töltődött be.</value></data>
+  <data name="30 artists selected." xml:space="preserve"><value>30 előadó kiválasztva.</value></data>
+  <data name="30 songs selected." xml:space="preserve"><value>30 dal kiválasztva.</value></data>
   <data name="Artist suggestions" xml:space="preserve"><value>Előadójavaslatok</value></data>
   <data name="Artists outside my picks" xml:space="preserve"><value>Más előadók is</value></data>
   <data name="Songs not on the server yet" xml:space="preserve"><value>A szerveren még nem lévő dalok</value></data>

@@ -350,6 +350,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
     {
         var path = request.RequestUri!.AbsolutePath;
+        if (Startup == "quick-play" && await QuickPlayFixture.Reply(request, library, token) is { } quickPlay)
+            return quickPlay;
         if (Startup == "playback-recovery" && path == "/api/playback/diagnostics" && request.Method == HttpMethod.Post)
         {
             if (BlockPlaybackDiagnostics)

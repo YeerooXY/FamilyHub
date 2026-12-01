@@ -152,7 +152,7 @@ Existing wording flagged during the review. The introduction in `docs/FILES.md` 
 - `/api/wordle/explanation` and its picture (family profiles that finished that day's puzzle): the picture route also checks the day and the word.
 - `/api/wordle/recap` (family profiles): claims yesterday's recap once.
 - `/api/watch/*` (family profiles): rooms are private to invited profiles; each call checks room membership. State is in memory only.
-- `/api/quickplay`, `/api/quickplay/choices` (family profiles): reads the profile's own listening history.
+- `/api/quickplay`, `/api/quickplay/choices` (family profiles): read the signed-in profile's own listening history. Taste mode validates its flags, new-song percentage and library recording IDs, then uses the picked artists and recordings to limit queue genres. The existing per-profile rate limits apply. The Quick play view of `/api/listening/summary` reads older play counts from the same profile's yearly aggregates.
 - `/api/server/seeding/<ident>/<action>` (server administrators): pause or resume one torrent.
 - `/api/server/upgrades` and `/api/server/upgrades/<old_id>/<action>` (server administrators): list lossless upgrade proposals, and approve or skip one. Approving imports a FLAC that is already downloaded on the server, moves the song's playlists and statistics onto it, and deletes the old recording. The old song is chosen by library id (validated against the item id pattern), the FLAC path comes from the server's own scan of its download folders and never from the request, and approvals run one at a time.
 - The rejected-host log line records the host, the method and the first two path segments only, because share links carry their secret in the path.

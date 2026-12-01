@@ -218,6 +218,28 @@ class ListeningHistory:
             self.cache[profile] = (key, result)
             return copy.deepcopy(result)
 
+    def quick_play_summary(self, profile, metadata):
+        with self.lock:
+            result = self.summary(profile, metadata)
+            path = self.path(profile)
+            years = self._state(path, self._cleared(path))['years']
+            started = Counter()
+            for year in years.values():
+                for identifier, row in year.get('songs', {}).items():
+                    if identifier in metadata:
+                        started[identifier] += max(row.get('starts', 0), row.get('plays', 0))
+            for identifier, count in started.items():
+                if count <= 0:
+                    continue
+                row = result['recordings'].setdefault(identifier, {})
+                missing = count - row.get('plays', 0)
+                if missing > 0:
+                    row['plays'] = count
+                    if artist := metadata[identifier].get('channel'):
+                        totals = result['artists'].setdefault(artist, {'plays': 0})
+                        totals['plays'] += missing
+            return result
+
     def _summary(self, events, metadata):
         recordings, artists, genres = {}, {}, {}
         genre_labels = defaultdict(Counter)
@@ -296,7 +318,8 @@ def register(app, workspace, body, profiles, admins, metadata, profile_lock, *, 
 
     @app.get('/api/listening/summary')
     def listening_summary():
-        return jsonify(store.summary(reader(), metadata()))
+        summary = store.quick_play_summary if request.args.get('scope') == 'quickplay' else store.summary
+        return jsonify(summary(reader(), metadata()))
 
     @app.get('/api/listening/wrapped')
     def listening_wrapped():
