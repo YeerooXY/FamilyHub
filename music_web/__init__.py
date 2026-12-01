@@ -29,7 +29,7 @@ from .audio_profile import profile
 from . import lossless_finder, lossless_upgrade, mobile_audio
 from . import app_updates
 from . import profile_artwork
-from . import feedback, wordle
+from . import feedback, perf_metrics, wordle
 from .wordle_source import published_answer
 from .listening_versions import ListeningVersions
 from .catalogue_review import CatalogueReview, lookup as lookup_catalogue_metadata, register as register_catalogue_review
@@ -375,7 +375,7 @@ def create_app(test_config=None):
                     session.permanent = True
                     return profile["id"]
         session.pop("sid", None)
-
+    perf = perf_metrics.register_hooks(app, cfg)
     @app.before_request
     def guard():
         if request.host != host:
@@ -752,7 +752,7 @@ def create_app(test_config=None):
         if not isinstance(d, dict):
             raise ApiError("Request body must be a JSON object.")
         return d
-
+    perf_metrics.register_routes(app, cfg, body, allow, ApiError, perf, state_writer)
     feedback_event = word_puzzles = None
     if family_mode:
         feedback_event = feedback.register(app, cfg, body, ApiError, profile_store, lambda: g.user in cfg["ADMIN_USERS"])
@@ -4401,7 +4401,7 @@ def create_app(test_config=None):
             index_thread.join(2)
         listening_stats.flush()
         state_writer.close()
-
+        perf.flush()
     app.extensions["music"].close_state = close_state
     start_backups(cfg)
     return app

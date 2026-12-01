@@ -1,4 +1,5 @@
 import { createServiceStatus } from './service-status.js';
+import { createPerformance } from './admin-performance.js';
 
 const $ = id => document.getElementById(id);
 const REFRESH_MS = 30000;
@@ -27,6 +28,7 @@ async function api(path, options = {}) {
 
 const gb = bytes => ((Number(bytes) || 0) / 1073741824).toFixed(bytes >= 107374182400 ? 0 : 1) + ' GB';
 const fixed = value => (Number(value) || 0).toFixed(2);
+const performance_ = createPerformance({$, api, fixed});
 
 function meter(node, fraction) {
   const percent = Math.floor(Math.max(0, Math.min(1, fraction)) * 100);
@@ -318,6 +320,7 @@ async function refresh() {
   const {status, data} = await api('/api/server/seeding').catch(() => ({status: 0, data: null}));
   if (status === 401 || status === 403) {
     $('boards').hidden = true;
+    performance_.hide();
     $('sample-time').textContent = '';
     await showSignIn(status === 403 ? 'Choose an administrator profile.' : '');
     refreshing = false;
@@ -333,6 +336,7 @@ async function refresh() {
   } else {
     showUnavailable();
   }
+  performance_.load(status === 200);
   refreshing = false;
   if (!document.hidden && outage.card.hidden) timer = setTimeout(refresh, REFRESH_MS);
 }
