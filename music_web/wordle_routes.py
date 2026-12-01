@@ -1,0 +1,151 @@
+"""Daily Our Word routes."""
+import re
+from datetime import timedelta
+from flask import g, jsonify, request
+from . import word_explanations
+from .state import state_path
+
+
+def register(app, workspace, require_family, profiles, body, api_error, daily_answer=None, *, writer=None, playing=lambda user: None):
+    from . import wordle as W   # the wordle module: tests patch names on it, so they are read at call time
+    answer_for = daily_answer if daily_answer is not None else lambda day: W.choose_answer(day, app.secret_key)
+    puzzles = W.WordPuzzles(workspace, answer_for, api_error, writer)
+
+    @app.get("/api/wordle/today")
+    def wordle_today():
+        require_family()
+        day = W.current_day()
+        playing(g.user)
+        state = puzzles.play(g.user, day)
+        if request.args.get("local") == "1":
+            state.update(puzzles.family_boards(g.user, day, profiles.list()))
+            state["local_solution"] = puzzles.answer(day, day.isoformat())
+        response = jsonify(state)
+        response.cache_control.no_store = True
+        return response
+
+    @app.get("/api/wordle/family")
+    def wordle_family():
+        require_family()
+        day = W.current_day()
+        response = jsonify(date=day.isoformat(), **puzzles.family_boards(g.user, day, profiles.list()))
+        response.cache_control.no_store = True
+        return response
+
+    @app.put("/api/wordle/activity")
+    def wordle_activity():
+        require_family()
+        data = body(limit=256)
+        view, day, row, count = (data.get(key) for key in ("view", "date", "row", "draft_count"))
+        if not isinstance(view, str) or not re.fullmatch("[a-f0-9]{32}", view):
+            raise api_error("Invalid Wordle view.")
+        if day != W.current_day().isoformat():
+            raise api_error("The puzzle day changed. Open today's puzzle and try again.", 409)
+        if (row is not None and (type(row) is not int or not 0 <= row < W.MAX_GUESSES)
+                or type(count) is not int or not 0 <= count <= W.WORD_LENGTH):
+            raise api_error("Invalid Wordle activity.")
+        puzzles.set_activity(g.user, view, day, row, count)
+        playing(g.user)
+        return jsonify(ok=True)
+
+    @app.post("/api/wordle/guess")
+    def wordle_guess():
+        require_family()
+        day = W.current_day()
+        data = body(limit=256)
+        if data.get("date") != day.isoformat():
+            raise api_error("The puzzle day changed. Open today's puzzle and try again.", 409)
+        word = data.get("word")
+        if not isinstance(word, str) or not re.fullmatch("[A-Za-z]{5}", word.strip()):
+            raise api_error("Enter a five-letter English word.")
+        expected = data.get("guess_count")
+        if type(expected) is not int or not 0 <= expected <= W.MAX_GUESSES:
+            raise api_error("Invalid guess count. Open today's puzzle and try again.")
+        measured_ms = data.get("guess_active_ms")
+        if measured_ms is not None and (type(measured_ms) is not int or not 0 <= measured_ms <= 25 * 60 * 60 * 1000):
+            raise api_error("Invalid guess time.")
+        playing(g.user)
+        return jsonify(puzzles.play(g.user, day, word.strip().lower(), expected, measured_ms))
+
+    def require_admin():
+        require_family()
+        if g.user not in workspace["ADMIN_USERS"]:
+            raise api_error("Only an administrator can choose the daily word.", 403)
+
+    word_explanations.register(app, workspace, puzzles, require_family, require_admin, api_error, lambda: W.current_day())
+
+    @app.post("/api/wordle/preview")
+    def wordle_preview():
+        require_admin()
+        data = body(limit=1024)
+        day = word_explanations.iso_day(data.get("date"))
+        today = W.current_day()
+        if day is None or not today < day <= today + timedelta(days=60):
+            raise api_error("Choose a day after today, within the next 60 days.")
+        words = data.get("guesses", [])
+        words = [word.strip().lower() if isinstance(word, str) else word for word in words] if isinstance(words, list) else words
+        response = jsonify(puzzles.preview(day, words))
+        response.cache_control.no_store = True
+        return response
+
+    @app.get("/api/wordle/overrides")
+    def wordle_overrides():
+        require_admin()
+        return jsonify(overrides=puzzles.overrides())
+
+    @app.put("/api/wordle/overrides")
+    def wordle_set_override():
+        require_admin()
+        data = body(limit=16 * 1024)
+        chosen_day = word_explanations.iso_day(data.get("date"))
+        word = data.get("word")
+        if chosen_day is None or chosen_day < W.current_day():
+            raise api_error("Choose today or a later day.")
+        if word is not None and (not isinstance(word, str) or not re.fullmatch("[A-Za-z]{5}", word.strip())):
+            raise api_error("Enter a five-letter English word, or leave it empty to go back to the normal word.")
+        word = word.strip().lower() if word else None
+        details = {}
+        for field in word_explanations.TEXT_FIELDS:
+            value = data.get(field)
+            if value is not None:
+                if not isinstance(value, str) or len(value) > 400:
+                    raise api_error("Use up to 400 characters for each explanation field.")
+                if value.strip():
+                    details[field] = value.strip()
+        if data.get("picture") is not None:
+            folder = state_path(workspace, ".wordle-pictures")
+            if not word_explanations.picture_path(folder, data["picture"]):
+                raise api_error("Upload a Wordle picture or choose an existing picture file.")
+            details["picture"] = data["picture"]
+        if word and details:
+            word = dict(word=word, **details)
+        return jsonify(overrides=puzzles.set_override(chosen_day, word))
+
+    @app.get("/api/wordle/stats")
+    def wordle_stats():
+        require_family()
+        response = jsonify(puzzles.stats(g.user, W.current_day(), profiles.list()))
+        response.cache_control.no_store = True
+        return response
+
+    @app.post("/api/wordle/recap")
+    def wordle_recap():
+        require_family()
+        recap_day = body(limit=256).get("date")
+        show = puzzles.claim_recap(g.user, W.current_day(), recap_day, profiles.list())
+        return jsonify(show=show)
+
+    @app.route("/api/wordle/settings", methods=["GET", "PUT"])
+    def wordle_settings():
+        # Keep the saved preference available to older clients. The reveal rule applies to everyone.
+        require_family()
+        hide = None
+        if request.method == "PUT":
+            hide = body(limit=256).get("hide_family_until_finished")
+            if type(hide) is not bool:
+                raise api_error("Choose whether to hide family results.")
+        response = jsonify(puzzles.settings(g.user, hide))
+        response.cache_control.no_store = True
+        return response
+
+    return puzzles

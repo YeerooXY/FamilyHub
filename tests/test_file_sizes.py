@@ -21,7 +21,6 @@ CEILINGS = {
     'scripts/music-intake.py': 1487,
     'clients/FamilyHub.App/wwwroot/app.js': 1217,
     'clients/FamilyHub.App/Components/DailyWordle.razor': 1160,
-    'music_web/wordle.py': 930,
     'clients/FamilyHub.App/wwwroot/files.js': 886,
 }
 
