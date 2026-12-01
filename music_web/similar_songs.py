@@ -78,6 +78,34 @@ def suggestions(artist, title, library, *, read=None):
     return results
 
 
+def artist_songs(artist, library, *, read=None, limit=50):
+    """The artist's own most played songs on Deezer. Songs already in the library come back as library songs;
+    the rest are Deezer songs that play from the web when they are reached."""
+    reader = read or _bounded_reader(20)
+    url, _ = radio.seed(artist, "", read=reader)
+    match = radio.URL.fullmatch(url)
+    if not match or match[1] != "artist":
+        raise PlaylistError("Deezer has no songs for this artist.")
+    reply = reader(f"artist/{match[2]}/top?limit={int(limit)}")
+    rows = reply.get("data") if isinstance(reply, dict) else None
+    if not isinstance(rows, list):
+        raise OSError("Deezer top songs failed.")
+    results = {}
+    for row in rows:
+        if not isinstance(row, dict) or type(row.get("id")) is not int or not isinstance(row.get("title"), str):
+            continue
+        name = (row.get("artist") or {}).get("name")
+        if not isinstance(name, str) or not (radio._key(name) == radio._key(radio.first_artist(artist)) or radio._named_in(name, artist)):
+            continue
+        identifier = f"deezer:{row['id']}"
+        song = {"title": row["title"], "artist": name, "duration": row.get("duration"), "spotify_uri": identifier}
+        saved = reuse_library_match(song, library)
+        found = saved if saved is not None else {"id": identifier, "title": row["title"], "channel": name,
+                                                 "duration": row.get("duration"), "saved": False}
+        results.setdefault(found["id"], found)
+    return list(results.values())
+
+
 def recording(identifier):
     if not re.fullmatch(r"deezer:[0-9]{1,15}", identifier):
         raise PlaylistError("Invalid Deezer song.")

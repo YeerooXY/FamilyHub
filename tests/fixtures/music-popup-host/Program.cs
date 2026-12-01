@@ -911,6 +911,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 """,
             "/api/search" when Startup.StartsWith("similar-") => """{"results":[{"id":"00000000001","title":"First Light","channel":"Fixture Seed","genre":"Fixture Genre","duration":203,"saved":true}],"complete":true}""",
             "/api/quickplay" => """{"results":[{"id":"00000000001","title":"First Light","channel":"North Atlas","saved":true},{"id":"00000000011","title":"City Lights","channel":"Glass Harbor","saved":true},{"id":"deezer:42","title":"Online Match","channel":"Related Artist","saved":false},{"id":"00000000021","title":"Afterglow","channel":"June Echo","saved":true},{"id":"00000000031","title":"Northbound","channel":"Silver Current","saved":true},{"id":"00000000041","title":"Passing Clouds","channel":"North Atlas","saved":true}],"total":24}""",
+            "/api/artist-songs" => """{"results":[{"id":"deezer:777","title":"Online Release","channel":"North Atlas","duration":200,"saved":false}]}""",
             "/api/search" => "{\"tracks\":[],\"results\":[],\"complete\":true}",
             "/api/listening/rooms" => """{"rooms":[]}""",
             "/api/listening/pokes" when ListenRequest => """{"requests":[{"id":"invite-1","sender":"june","name":"June","kind":"invite","room_id":"fixture-room"}]}""",

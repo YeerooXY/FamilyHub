@@ -7,12 +7,16 @@
     <h1 id="view-title" class="sr" tabindex="-1">@L["Home"]</h1>
 
     <section class="home-section home-radio" aria-labelledby="home-radio-title">
-        <div class="home-section-head"><h2 id="home-radio-title" tabindex="-1">@L["Radio"]</h2>
-            <button id="open-quick-play" type="button" class="home-quick-play" @onclick="OpenQuickPlay"><MusicIcon Name="sparkle" /><span>@L["Quick play"]</span></button></div>
-        @if (radioSeeds.Count > 0)
-        {
-            <div class="home-shortcuts">
-                @foreach (var seed in radioSeeds)
+        <div class="home-section-head"><h2 id="home-radio-title" tabindex="-1">@L["Radio"]</h2></div>
+        @* Quick play is the first tile of the radio grid, so it lines up with the mixes instead of floating beside the heading. *@
+        <div class="home-shortcuts">
+            <button id="open-quick-play" type="button" class="home-shortcut home-quick-play" @onclick="OpenQuickPlay">
+                <span class="cover quick-play-art" aria-hidden="true"><MusicIcon Name="sparkle" /></span>
+                <span class="radio-shortcut-title"><span>@L["Quick play"]</span></span>
+            </button>
+            @if (radioSeeds.Count > 0)
+            {
+                foreach (var seed in radioSeeds)
                 {
                     <button id="@RadioId(seed.Key)" @key="seed.Key" class="home-shortcut"
                             @onclick="() => StartShortcut(seed.Key, seed.Tracks)"
@@ -21,7 +25,10 @@
                         <span class="radio-shortcut-title"><MusicIcon Name="radio" /><span>@seed.Label</span></span>
                     </button>
                 }
-            </div>
+            }
+        </div>
+        @if (radioSeeds.Count > 0)
+        {
             <Notice Level="warning" Message="@(Session.Connected && FollowingHost ? "Leave the listening session to start radio." : "")" />
         }
         else if (Session.Connected && !loadingRadio && !radioFailed)

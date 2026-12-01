@@ -2849,6 +2849,36 @@ def create_app(test_config=None):
             playlist_store.save(g.user, playlist)
         return start(job, app.intake.WATCH + vid, None, m)
 
+    artist_song_cache = OrderedDict()
+
+    @app.post("/api/artist-songs")
+    def artist_songs():
+        # An artist mix: the artist's own songs, including releases that are not in the library yet.
+        data = body()
+        artist = data.get("artist")
+        if not isinstance(artist, str) or not 1 <= len(artist.strip()) <= 120 or any(ord(c) < 32 or ord(c) == 127 for c in artist):
+            raise ApiError("Choose an artist.")
+        artist = artist.strip()
+        key = (g.user, artist.casefold())
+        with lock:
+            cached = artist_song_cache.get(key)
+            if cached and time.time() - cached[0] < 3600:
+                return jsonify(results=cached[1])
+            if not allow("search:" + g.user, 40, 60):
+                raise ApiError("Too many searches. Wait a minute.", 429)
+        try:
+            found = similar_songs.artist_songs(artist, library_tracks())
+        except PlaylistError:
+            return jsonify(results=[])
+        except (OSError, ValueError) as error:
+            log.warning("artist songs: Deezer failed (%s)", type(error).__name__)
+            raise ApiError("Songs by this artist are unavailable right now.", 503)
+        with lock:
+            artist_song_cache[key] = (time.time(), found)
+            while len(artist_song_cache) > 64:
+                artist_song_cache.popitem(last=False)
+        return jsonify(results=found)
+
     @app.post("/api/recommendations")
     def recommendations():
         data = body()

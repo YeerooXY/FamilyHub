@@ -2315,4 +2315,5 @@
   <data name="Open album {0} by {1}" xml:space="preserve"><value>{0} album megnyitása, {1}</value></data>
   <data name="Album by {0}, {1} songs" xml:space="preserve"><value>{0} albuma, {1} dal</value></data>
   <data name="Play album {0}" xml:space="preserve"><value>{0} album lejátszása</value></data>
+  <data name="Artist mix, {0} songs and more online" xml:space="preserve"><value>Előadói mix, {0} dal és még több online</value></data>
 </root>
