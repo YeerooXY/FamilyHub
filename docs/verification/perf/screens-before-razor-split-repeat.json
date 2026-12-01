@@ -1,0 +1,72 @@
+{
+  "label": "before-razor-split-repeat",
+  "when": "2026-12-01T07:55:59.542Z",
+  "cpuThrottle": 4,
+  "device": "Pixel 7 profile in desktop Chromium",
+  "rounds": 10,
+  "startToHomeMs": 2131,
+  "steps": {
+    "Home to Search": {
+      "runs": 10,
+      "painted_ms_median": 70.4,
+      "painted_ms_p90": 99.5,
+      "view_ms_median": 52.9,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 0,
+      "worst_frame_ms_p90": 33.3
+    },
+    "Search to Playlists": {
+      "runs": 10,
+      "painted_ms_median": 257.2,
+      "painted_ms_p90": 288.3,
+      "view_ms_median": 243.5,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 4,
+      "worst_frame_ms_p90": 33.4
+    },
+    "Playlists to Home": {
+      "runs": 10,
+      "painted_ms_median": 342.8,
+      "painted_ms_p90": 377.9,
+      "view_ms_median": 318.8,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 6,
+      "worst_frame_ms_p90": 66.7
+    },
+    "Home to Album": {
+      "runs": 10,
+      "painted_ms_median": 150.4,
+      "painted_ms_p90": 171,
+      "view_ms_median": 126.7,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 1,
+      "worst_frame_ms_p90": 33.4
+    },
+    "Album to Home": {
+      "runs": 10,
+      "painted_ms_median": 370.7,
+      "painted_ms_p90": 409.1,
+      "view_ms_median": 346.3,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 5,
+      "worst_frame_ms_p90": 83.4
+    }
+  },
+  "page": {
+    "domNodes": 1211,
+    "heapMB": 9.5,
+    "resources": {
+      "css": 505862,
+      "cssFiles": 28,
+      "js": 693912,
+      "jsFiles": 15,
+      "other": 239457,
+      "otherFiles": 207
+    }
+  }
+}
