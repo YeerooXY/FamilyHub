@@ -107,7 +107,7 @@ const appWindowAppearance = {
             return PaddockEffects.themes.some(option => option.id === id) ? id : 'classic';
         }
         function applyAppearance(theme, collapsed, effects, width = 232) {
-            PaddockEffects.apply(normalizeTheme(theme),effects);
+            PaddockEffects.apply(normalizeTheme(theme),effects && !window.familyhubTv);
             syncPanelSkies();
             document.body.dataset.navigation = collapsed ? 'compact' : 'expanded';
             document.body.style.setProperty('--sidebar-width', `${collapsed ? 72 : Math.max(180,Math.min(420,width))}px`);
@@ -115,7 +115,7 @@ const appWindowAppearance = {
         }
         window.familyhub.themeOptions = () => PaddockEffects.themes;
         window.familyhub.loadAppearance = key => {
-            let appearance = {theme:'classic',collapsed:false,effects:true,width:232};
+            let appearance = {theme:'classic',collapsed:false,effects:!window.familyhubTv,width:232};
             try { appearance = {...appearance,...JSON.parse(localStorage.getItem('familyhub:appearance:'+key) || '{}')}; } catch {}
             appearance.theme = normalizeTheme(appearance.theme);
             applyAppearance(appearance.theme,appearance.collapsed,appearance.effects,appearance.width);

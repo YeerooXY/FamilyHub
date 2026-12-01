@@ -25,6 +25,14 @@ public static class MauiProgram
 #if ANDROID
         builder.ConfigureMauiHandlers(handlers =>
             handlers.AddHandler<CommunityToolkit.Maui.Views.MediaElement, LocalAudioHandler>());
+        // Television boxes: the page reads this marker to use remote-friendly focus and to skip animated skies.
+        Microsoft.AspNetCore.Components.WebView.Maui.BlazorWebViewHandler.BlazorWebViewMapper.AppendToMapping("FamilyHubTv", (handler, _) =>
+        {
+            var ui = Android.App.Application.Context.GetSystemService(Android.Content.Context.UiModeService) as Android.App.UiModeManager;
+            if (ui?.CurrentModeType == Android.Content.Res.UiMode.TypeTelevision && handler.PlatformView?.Settings is { } settings
+                && settings.UserAgentString?.Contains("FamilyHubTV") != true)
+                settings.UserAgentString += " FamilyHubTV";
+        });
 #endif
 		builder.Services.AddMauiBlazorWebView();
         builder.Services.AddSingleton(_ => new AppStrings(Preferences.Default.Get(AppStrings.PreferenceKey, ""),

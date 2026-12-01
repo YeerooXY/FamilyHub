@@ -59,4 +59,12 @@
           DestinationFiles="$(MSBuildProjectDirectory)/wwwroot/paddock-theme.css;$(MSBuildProjectDirectory)/wwwroot/paddock-theme.js"
           SkipUnchangedFiles="true" />
   </Target>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Release'">
+    <TrimmerRootAssembly Include="FamilyHub.App" />
+    <TrimmerRootAssembly Include="FamilyHub.Client.Core" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.Web" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.WebView" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,7 @@
+/* Remote-driven screens: a smaller focus ring that follows each control's own shape. */
+html[data-device=tv] * { -webkit-tap-highlight-color:transparent; }
+html[data-device=tv] :focus-visible { outline-width:3px; outline-offset:1px; }
+html[data-device=tv] .hub-grid button:focus-visible { outline-width:3px; outline-offset:2px; }
+html[data-device=tv] .profile-choice:focus-visible { outline:none; }
+html[data-device=tv] .profile-choice:focus-visible .profile-image { outline:3px solid var(--ink); outline-offset:2px; border-radius:50%; }
+html[data-device=tv] .profile-choice .profile-avatar { border-radius:50%; }

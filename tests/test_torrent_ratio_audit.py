@@ -205,3 +205,12 @@ class TorrentRatioAuditTests(unittest.TestCase):
                 sample(database, [dict(torrent, ratio=0.0, uploaded=0)], '2026-11-24T10:02:00+00:00')
                 self.assertEqual(conn.execute('SELECT present, ratio FROM last_seen').fetchone(), (1, 0.0))
                 self.assertEqual(conn.execute('SELECT ratio FROM reached_goal').fetchone(), (2.01,))
+
+
+class PublicGoalTests(unittest.TestCase):
+    def test_public_torrents_stop_at_two_times_or_ten_gigabytes_extra(self):
+        goal_for, gib = audit['goal_for'], 1024 ** 3
+        self.assertEqual(goal_for(50 * gib, False), round(1 + 10 / 50, 4))
+        self.assertEqual(goal_for(250 * 1024 ** 2, False), 2.0)
+        self.assertEqual(goal_for(50 * gib, True), 2.0)
+        self.assertEqual(goal_for(None, False), 2.0)
