@@ -30,10 +30,24 @@ public sealed record RecordingJob
     }
 }
 
-public sealed record MusicTrack
+public sealed record MusicTrack : IJsonOnDeserializing
 {
+    private string? url = "";
+
     [JsonPropertyName("id")] public string Id { get; init; } = "";
-    [JsonPropertyName("url")] public string Url { get; init; } = "";
+    [JsonPropertyName("url")] public string Url { get => url ?? ""; init => url = value; }
+    void IJsonOnDeserializing.OnDeserializing() => url = null;
+
+    internal MusicTrack WithLibraryLinks()
+    {
+        if (!Saved || !FamilyHubApi.IsLibraryRecordingId(Id)) return this;
+        return this with
+        {
+            Url = url ?? (Id.Length == 11 ? "https://www.youtube.com/watch?v=" + Id : ""),
+            DownloadUrl = $"/api/library/{Id}/download",
+            PlaybackInfoUrl = $"/api/library/{Id}/playback-info"
+        };
+    }
     [JsonIgnore] public bool IsDeezerSuggestion => Id.StartsWith("deezer:", StringComparison.Ordinal);
     [JsonPropertyName("title")] public string Title { get; init; } = "";
     [JsonIgnore] public string DisplayTitle => CompactTitle(Title);
@@ -53,16 +67,26 @@ public sealed record MusicTrack
     [JsonPropertyName("playback_gain_db")] public double? PlaybackGainDb { get; init; }
     [JsonPropertyName("lufs")] public double? Lufs { get; init; }
     [JsonPropertyName("true_peak")] public double? TruePeak { get; init; }
+    [JsonPropertyName("loudness_lufs"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? LoudnessLufs { get => null; init => Lufs ??= value; }
+    [JsonPropertyName("true_peak_db"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? TruePeakDb { get => null; init => TruePeak ??= value; }
     [JsonPropertyName("over_peak")] public bool OverPeak { get; init; }
     [JsonPropertyName("duration")] public double Duration { get; init; }
+    [JsonPropertyName("original_duration")] public double? OriginalDuration { get; init; }
+    [JsonPropertyName("source_start")] public double? SourceStart { get; init; }
+    [JsonPropertyName("source_end")] public double? SourceEnd { get; init; }
     [JsonPropertyName("bpm")] public int? Bpm { get; init; }
     [JsonPropertyName("key")] public string? Key { get; init; }
     [JsonPropertyName("key_name")] public string? KeyName { get; init; }
     [JsonPropertyName("saved")] public bool Saved { get; init; }
+    [JsonPropertyName("added_at")] public string? AddedAt { get; init; }
+    [JsonPropertyName("preparing")] public bool Preparing { get; init; }
     [JsonPropertyName("download_url")] public string DownloadUrl { get; init; } = "";
     [JsonPropertyName("download_size")] public long DownloadSize { get; init; }
     [JsonPropertyName("download_sha256")] public string DownloadSha256 { get; init; } = "";
     [JsonPropertyName("download_extension")] public string DownloadExtension { get; init; } = "";
+    [JsonIgnore] public bool NeedsDownloadMetadata => string.IsNullOrEmpty(DownloadSha256) || string.IsNullOrEmpty(DownloadExtension);
     [JsonPropertyName("playback_info_url")] public string PlaybackInfoUrl { get; init; } = "";
     // Signed link a player can stream without the sign-in cookie; only sent with playback-info.
     [JsonPropertyName("stream_url")] public string StreamUrl { get; init; } = "";
@@ -114,6 +138,7 @@ public sealed record MusicPlaylist
 
 public sealed record PlaylistTrack
 {
+    [JsonPropertyName("position"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Position { get; init; }
     [JsonPropertyName("album")] public string Album { get; init; } = "";
     [JsonPropertyName("added_at")] public string? AddedAt { get; init; }
     [JsonPropertyName("added_by")] public string? AddedBy { get; init; }

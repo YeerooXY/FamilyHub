@@ -17,6 +17,7 @@ internal static class PlaybackFlowChecks
         var growingPolls = 0;
         var recordReads = 0;
         var streamAttempts = 0;
+        var publishPreparing = false;
         var completedId = "ABCDEFGHIJK";
         var completed = track with { Id = completedId, Url = "https://www.youtube.com/watch?v=" + completedId };
         var stale = track with { Saved = true, DownloadUrl = "/api/library/abcdefghijk/download",
@@ -53,6 +54,7 @@ internal static class PlaybackFlowChecks
             }
             else if (request.RequestUri.AbsolutePath == current.PlaybackInfoUrl)
             {
+                Check(request.RequestUri.Query.Contains("&stream=1", StringComparison.Ordinal), "Playback did not request a signed stream");
                 if (++streamAttempts == 1) return new(HttpStatusCode.NotFound);
                 value = current with { StreamUrl = current.DownloadUrl + "?ticket=refreshed" };
             }
@@ -61,6 +63,8 @@ internal static class PlaybackFlowChecks
                 "/api/connect" => new { family_profiles = true, csrf_token = "boot", profiles = new[] { new { id = "alex", name = "Alex" } } },
                 "/api/profile/select" => new { profile = new { id = "alex", name = "Alex" }, csrf_token = "selected", preferences = new { volume = 1 } },
                 "/api/listening/summary" => new { },
+                "/api/library" when publishPreparing => new { lite = true, results = new[] { new { id = track.Id,
+                    title = track.Title, saved = true, preparing = true, download_size = current.DownloadSize } } },
                 "/api/library" => new { results = Array.Empty<object>() },
                 "/api/playlists" => new { playlists = Array.Empty<object>() },
                 _ => throw new Exception("Playback waited for completion or requested an unexpected endpoint")
@@ -110,6 +114,13 @@ internal static class PlaybackFlowChecks
             var imported = await session.EnsureServerRecordingAsync(completed, CancellationToken.None, allowPreview: true);
             Check(imported.Saved && imported.DownloadUrl.Length > 0 && session.CurrentRecording(completed) == imported &&
                 recordReads == 2 && requests.Count == 2, "A stale terminal job should re-read the imported record once before reporting failure");
+            publishPreparing = true;
+            await session.RefreshCatalogueAsync(CancellationToken.None);
+            var preparing = session.Library.Single();
+            Check(preparing.Preparing && preparing.DownloadUrl.EndsWith("/download") && preparing.NeedsDownloadMetadata,
+                "A preparing lite recording did not rebuild its links");
+            Check((await session.StreamPlaybackAsync(preparing, 0, CancellationToken.None)).EndsWith(current.DownloadUrl + "?ticket=refreshed", StringComparison.Ordinal),
+                "A preparing lite recording played its direct download URL instead of the signed stream");
         }
         finally { session.Api?.Dispose(); }
         return checks;

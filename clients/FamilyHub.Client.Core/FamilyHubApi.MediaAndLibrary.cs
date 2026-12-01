@@ -8,7 +8,7 @@ namespace FamilyHub.Client.Core;
 public sealed partial class FamilyHubApi
 {
     public async Task<List<MusicTrack>> GetLibraryAsync(CancellationToken cancellationToken = default) =>
-        (await RequestJsonAsync<LibraryResponse>(HttpMethod.Get, "/api/library", null, cancellationToken)).Results;
+        (await RequestJsonAsync<LibraryResponse>(HttpMethod.Get, "/api/library?lite=1", null, cancellationToken)).Materialize();
 
     public async Task<MusicTrack> MatchRecommendationAsync(MusicTrack track, CancellationToken token, bool background = false)
     {
@@ -127,31 +127,48 @@ public sealed partial class FamilyHubApi
 
     // Background refreshes: null when the list has not changed since this connection last read it.
     public async Task<List<MusicTrack>?> GetLibraryIfChangedAsync(CancellationToken cancellationToken = default, bool background = false) =>
-        (await GetIfChangedAsync<LibraryResponse>("/api/library", cancellationToken, background))?.Results;
+        (await GetIfChangedAsync<LibraryResponse>("/api/library", cancellationToken, background))?.Materialize();
 
     public async Task<List<MusicPlaylist>?> GetPlaylistsIfChangedAsync(CancellationToken cancellationToken = default, bool background = false) =>
         (await GetIfChangedAsync<PlaylistsResponse>("/api/playlists", cancellationToken, background))?.Playlists;
 
-    private async Task<T?> GetIfChangedAsync<T>(string path, CancellationToken cancellationToken, bool background) where T : class
+    private async Task<T?> GetIfChangedAsync<T>(string path, CancellationToken cancellationToken, bool background) where T : ListResponse
     {
-        string? tag;
-        lock (listTags) listTags.TryGetValue(path, out tag);
+        string? tag = null;
+        // Keep probing for lite support after a legacy response, without sending its full-list ETag.
+        lock (listTags)
+            if (listTags.TryGetValue(path, out var cached) && cached.Lite) tag = cached.Tag;
         using var measurement = MeasureRequest();
-        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken, ifNoneMatch: tag, background: background, measurement: measurement);
+        using var response = await SendAsync(HttpMethod.Get, path + "?lite=1", null, cancellationToken, ifNoneMatch: tag, background: background, measurement: measurement);
         if (response.StatusCode == System.Net.HttpStatusCode.NotModified && tag is not null) return null;
         await EnsureSuccessAsync(response, cancellationToken, measurement);
         var value = await ReadMeasuredJsonAsync<T>(response.Content, cancellationToken, measurement)
             ?? throw new InvalidDataException("The server returned no data.");
         lock (listTags)
         {
-            if (response.Headers.ETag is { } etag) listTags[path] = etag.ToString();
+            if (response.Headers.ETag is { } etag) listTags[path] = (value.Lite, etag.ToString());
             else listTags.Remove(path);
         }
         return value;
     }
 
     public async Task<List<MusicPlaylist>> GetPlaylistsAsync(CancellationToken cancellationToken = default) =>
-        (await RequestJsonAsync<PlaylistsResponse>(HttpMethod.Get, "/api/playlists", null, cancellationToken)).Playlists;
+        (await RequestJsonAsync<PlaylistsResponse>(HttpMethod.Get, "/api/playlists?lite=1", null, cancellationToken)).Playlists;
+
+    // Lead is the number of seconds until playback, for prioritizing audio preparation.
+    public async Task<MusicTrack> GetPlaybackInfoAsync(MusicTrack track, string quality, CancellationToken token,
+        double lead = 0, bool background = false, bool stream = false, string? action = null)
+    {
+        if (!IsLibraryRecordingId(track.Id) || track.PlaybackInfoUrl != $"/api/library/{track.Id}/playback-info"
+            || quality is not ("max" or "normal" or "low" or "high"))
+            throw new InvalidDataException("Playback information is unavailable for this recording.");
+        var url = $"{track.PlaybackInfoUrl}?quality={quality}&lead={Math.Clamp(lead, 0, 3600).ToString("0", System.Globalization.CultureInfo.InvariantCulture)}";
+        if (stream) url += "&stream=1";
+        if (action is not null) url += "&play_action=" + Uri.EscapeDataString(action);
+        var info = await RequestJsonAsync<MusicTrack>(HttpMethod.Get, url, cancellationToken: token, background: background);
+        if (info.Id != track.Id) throw new InvalidDataException("The playback information does not match this recording.");
+        return info;
+    }
 
     public async Task<MusicPlaylist> CreatePlaylistAsync(string name, CancellationToken cancellationToken = default) =>
         (await RequestJsonAsync<PlaylistResponse>(HttpMethod.Post, "/api/playlists", new { name }, cancellationToken)).Playlist;
@@ -231,8 +248,11 @@ public sealed partial class FamilyHubApi
         return await ReadMeasuredJsonAsync<JsonElement>(response.Content, cancellationToken, measurement);
     }
 
-    public Task<HttpResponseMessage> OpenDownloadAsync(MusicTrack track, long offset, CancellationToken cancellationToken = default, bool background = false) =>
-        SendAsync(HttpMethod.Get, track.DownloadUrl, null, cancellationToken, offset, track.DownloadSha256, background: background);
+    public Task<HttpResponseMessage> OpenDownloadAsync(MusicTrack track, long offset, CancellationToken cancellationToken = default, bool background = false)
+    {
+        if (track.NeedsDownloadMetadata) throw new InvalidDataException("The download requires playback information.");
+        return SendAsync(HttpMethod.Get, track.DownloadUrl, null, cancellationToken, offset, track.DownloadSha256, background: background);
+    }
 
     public Task<AppRelease> GetAppReleaseAsync(string platform, CancellationToken cancellationToken = default) =>
         RequestJsonAsync<AppRelease>(HttpMethod.Get, "/api/app-updates/" + Uri.EscapeDataString(platform), cancellationToken: cancellationToken, background: true);
@@ -307,9 +327,23 @@ public sealed partial class FamilyHubApi
     private static string PlaylistPath(string id) => Regex.IsMatch(id, "^[A-Za-z0-9]{22}$")
         ? "/api/playlists/" + id : throw new ArgumentException("Invalid playlist identifier.");
 
-    private sealed record LibraryResponse(List<MusicTrack> Results);
+    private abstract record ListResponse
+    {
+        public bool Lite { get; init; }
+    }
 
-    private sealed record PlaylistsResponse(List<MusicPlaylist> Playlists);
+    private sealed record LibraryResponse(List<MusicTrack> Results) : ListResponse
+    {
+        public List<MusicTrack> Materialize()
+        {
+            if (Lite)
+                for (var index = 0; index < Results.Count; index++)
+                    Results[index] = Results[index].WithLibraryLinks();
+            return Results;
+        }
+    }
+
+    private sealed record PlaylistsResponse(List<MusicPlaylist> Playlists) : ListResponse;
 
     private sealed record PlaylistResponse(MusicPlaylist Playlist);
 }

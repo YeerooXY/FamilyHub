@@ -186,7 +186,7 @@ public sealed partial class MusicPlayer
     private async Task<string> PrepareFile(MusicTrack track, CancellationToken token, bool background = false,
         PlayAction? action = null, bool fallback = false, string? retrySource = null, bool directStream = false)
     {
-        var path = session.LocalPath(track);
+        var path = await session.GetKeptPlaybackPathAsync(track, token, background);
         if (path is not null) { Report(action, "kept_download"); return path; }
         // Reopen the same stream edition so the native seek still uses the same timeline.
         if (retrySource is not null) return retrySource;
@@ -194,7 +194,7 @@ public sealed partial class MusicPlayer
         {
             if (!fallback || !session.Connected)
             {
-                path = await session.GetCachedPlaybackPathAsync(track, token);
+                path = await session.GetCachedPlaybackPathAsync(track, token, background);
                 if (path is not null) { Report(action, "cache_hit"); return path; }
                 Report(action, "cache_miss");
             }

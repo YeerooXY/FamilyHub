@@ -715,6 +715,7 @@ checks += ListeningChecks.Run();
 checks += PlaylistSongChecks.Run();
 checks += await SessionChecks.RunAsync();
 checks += await EditionChecks.RunAsync();
+checks += await CompactListChecks.RunAsync();
 checks += await PlaybackFlowChecks.RunAsync();
 checks += await ProfileImageChecks.RunAsync();
 checks += await PerformanceChecks.RunAsync();

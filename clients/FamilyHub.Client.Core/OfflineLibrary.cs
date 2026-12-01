@@ -98,6 +98,7 @@ public sealed class OfflineLibrary
 
     public async Task<string?> GetVerifiedDownloadedPathAsync(MusicTrack track, CancellationToken cancellationToken = default)
     {
+        if (track.NeedsDownloadMetadata) return null;
         ValidateTrack(track);
         var path = AudioPath(track);
         try
@@ -112,16 +113,19 @@ public sealed class OfflineLibrary
         IProgress<DownloadProgress>? progress = null, OfflineLibrary? sourceCache = null, bool background = false,
         bool keepPartial = true)
     {
-        ValidateTrack(track);
+        ValidateId(track.Id);
         if (api.ServerOrigin != server) throw new ArgumentException("The download belongs to a different server.");
         if (api.UserName is not null && api.UserName != user) throw new ArgumentException("The download belongs to a different account.");
         if (sourceCache is not null && (sourceCache.server != server || sourceCache.user != user || sourceCache == this))
             throw new ArgumentException("The source cache belongs to a different account or is the destination.");
-        api.ResolveUri(track.DownloadUrl);
         await gate.WaitAsync(cancellationToken);
         string? part = null;
         try
         {
+            if (track.Saved && track.NeedsDownloadMetadata)
+                track = await api.GetPlaybackInfoAsync(track, "max", cancellationToken, background: background);
+            ValidateTrack(track);
+            api.ResolveUri(track.DownloadUrl);
             var final = AudioPath(track);
             if (await HasExpectedHashAsync(final, track, cancellationToken))
             {
@@ -241,12 +245,13 @@ public sealed class OfflineLibrary
     private static string FileKey(string id) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id))).ToLowerInvariant();
     private static void ValidateId(string id)
     {
-        if (!Regex.IsMatch(id, "^(?:[A-Za-z0-9_-]{11}|local-[0-9a-f]{16})$")) throw new ArgumentException("Invalid recording identifier.");
+        if (!FamilyHubApi.IsLibraryRecordingId(id)) throw new ArgumentException("Invalid recording identifier.");
     }
     private void ValidateTrack(MusicTrack track)
     {
         ValidateId(track.Id);
         if (!track.Saved || track.DownloadSize is <= 0 or > 2L * 1024 * 1024 * 1024
+            || track.NeedsDownloadMetadata
             || !Regex.IsMatch(track.DownloadSha256, "^[A-Fa-f0-9]{64}$")
             || !Extensions.Contains(track.DownloadExtension.ToLowerInvariant())
             || (track.DownloadUrl != "/api/library/" + track.Id + "/download"

@@ -49,8 +49,13 @@ public sealed partial class MusicSession
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
 
-    public bool OnThisDevice(MusicTrack track) => KeptOnDevice(track) ||
-        Volatile.Read(ref cachedHashes).TryGetValue(track.Id, out var editions) && (!Connected || editions.Contains(CurrentRecording(track).DownloadSha256));
+    public bool OnThisDevice(MusicTrack track)
+    {
+        if (KeptOnDevice(track)) return true;
+        if (!Volatile.Read(ref cachedHashes).TryGetValue(track.Id, out var editions)) return false;
+        var current = CurrentRecording(track);
+        return !Connected || current.NeedsDownloadMetadata || editions.Contains(current.DownloadSha256);
+    }
 
     public async Task ReadDownloadsAsync()
     {

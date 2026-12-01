@@ -43,6 +43,8 @@ var tracks = Enumerable.Range(0, 8).Select(i => new MusicTrack(i % 2 == 0 ? "dup
     await player.PlayAsync(tracks[0], requestedAt: requestedAt);
     var native = WindowsAudioPlayer.Last!;
     var action = session.Stages.Single(entry => entry.Stage == "play").Action;
+    Check(session.Stages.Contains((action, "kept_download")) && session.CacheReads == 0,
+        "A verified kept download should bypass the playback cache");
     native.Tick(0);
     Check(!session.Stages.Contains((action, "position_advanced")), "A playing state without progress was reported as startup");
     native.Tick(2);
@@ -923,9 +925,10 @@ namespace FamilyHub.App.Services
             Stages.Add((action, stage));
             StageTimes[(action, stage)] = elapsed;
         }
-        public string? LocalPath(MusicTrack track) => Delay || Stream ? null : FailPlayback ? "fail" : "fixture";
+        public Task<string?> GetKeptPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false) =>
+            Task.FromResult(Delay || Stream ? null : FailPlayback ? "fail" : "fixture");
         public int CacheReads { get; private set; }
-        public Task<string?> GetCachedPlaybackPathAsync(MusicTrack track, CancellationToken token)
+        public Task<string?> GetCachedPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false)
         {
             CacheReads++;
             return Task.FromResult<string?>(null);

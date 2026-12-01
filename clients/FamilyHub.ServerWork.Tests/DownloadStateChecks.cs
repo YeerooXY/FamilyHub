@@ -149,6 +149,8 @@ public sealed class DownloadFixtureServer : HttpMessageHandler
         var ready = ReadyRecordings;
         var reads = StatusReads;
         if (path == "/api/playlists") PlaylistReads++;
+        if ((path is "/api/library" or "/api/playlists") && request.RequestUri.Query != "?lite=1")
+            throw new InvalidOperationException("The catalogue refresh did not request compact lists.");
         if (path.EndsWith("/prepare"))
         {
             StatusReads++;
@@ -158,8 +160,9 @@ public sealed class DownloadFixtureServer : HttpMessageHandler
         {
             "/api/connect" => new { family_profiles = true, csrf_token = "boot", profiles = new[] { new { id = "alex", name = "Alex" } } },
             "/api/profile/select" => new { profile = new { id = "alex", name = "Alex" }, csrf_token = "selected", preferences = new { spotify_subscribed = false } },
-            "/api/library" => new { results = Tracks[..ready] },
-            "/api/playlists" => new { playlists = new[] { Playlist(ready) } },
+            "/api/library" => new { lite = true, results = Tracks[..ready].Select(track => new
+                { id = track.Id, title = track.Title, channel = track.Channel, saved = true, download_size = track.DownloadSize }) },
+            "/api/playlists" => new { lite = true, playlists = new[] { Playlist(ready) } },
             "/api/playlists/fixture/prepare" => new
             {
                 state = WaitingForAutoDownload || FailServerDownload || ready == Tracks.Length ? "done" : "running",
@@ -170,19 +173,20 @@ public sealed class DownloadFixtureServer : HttpMessageHandler
                     ? new[] { new { index = ActiveFileIndex, file_phase = "downloading", download_bytes = reads * 4096, download_total_bytes = 131072 } }
                     : []
             },
+            _ when path.EndsWith("/playback-info", StringComparison.Ordinal) =>
+                Tracks.Single(track => $"/api/library/{track.Id}/playback-info" == path),
             _ => new { }
         };
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(data) };
     }
 
-    private MusicPlaylist Playlist(int ready) => new()
+    private object Playlist(int ready) => new
     {
-        Id = "fixture", OwnerId = "alex", Name = "Download test playlist", CanEdit = true,
-        Tracks = Tracks.Select((track, index) => new PlaylistTrack
-        {
-            SourceId = track.Id, Title = track.Title, Artist = track.Channel,
-            State = index < ready ? "saved" : FailServerDownload ? "error" : "ready", Match = index < ready ? track : null
-        }).ToList()
+        id = "fixture", owner_id = "alex", name = "Download test playlist", can_edit = true,
+        tracks = Tracks.Select((track, position) => position < ready
+            ? (object)new { position, source_id = track.Id, state = "saved" }
+            : new { position, source_id = track.Id, title = track.Title, artist = track.Channel,
+                state = FailServerDownload ? "error" : "ready" })
     };
 
     private static MusicTrack Track(string id, string title) => new()

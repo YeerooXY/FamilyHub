@@ -264,8 +264,9 @@ public sealed partial class MusicSession
         Changed?.Invoke();
     }
 
-    public bool OnServer(PlaylistTrack entry) => entry.RecordingId is { Length: > 0 } id
-        && (libraryById.ContainsKey(id) || entry.State == "saved" && entry.Match is { Saved: true, DownloadUrl.Length: > 0 } saved && saved.Id == id);
+    public bool OnServer(PlaylistTrack entry) => entry.State != "preparing" && entry.RecordingId is { Length: > 0 } id
+        && (libraryById.TryGetValue(id, out var track) ? !track.Preparing
+            : entry.State == "saved" && entry.Match is { Saved: true, DownloadUrl.Length: > 0 } saved && saved.Id == id);
 
     public MusicTrack? Resolve(PlaylistTrack entry)
     {
@@ -276,13 +277,15 @@ public sealed partial class MusicSession
     internal MusicTrack? ResolveRecording(string? id) =>
         id is null ? null : libraryById.GetValueOrDefault(id) ?? downloadsById.GetValueOrDefault(id);
     public MusicTrack CurrentRecording(MusicTrack track) =>
-        libraryById.TryGetValue(track.Id, out var current) && (Connected || current.DownloadSha256 == track.DownloadSha256) ? current : track;
+        libraryById.TryGetValue(track.Id, out var current) && (Connected
+            || !current.NeedsDownloadMetadata && current.DownloadSha256 == track.DownloadSha256) ? current : track;
 
     public MusicTrack PlaybackRecording(MusicTrack track, string path)
     {
         if (IsStream(path)) return playbackRecords.TryRemove(path, out var stream) ? stream : track;
-        var local = !track.IsDeezerSuggestion && Offline?.GetDownloadedPath(track.Id) == path
-            && downloadsById.TryGetValue(track.Id, out var saved) ? saved : playbackRecords.GetValueOrDefault(path, track);
+        var local = playbackRecords.GetValueOrDefault(path)
+            ?? (!track.IsDeezerSuggestion && Offline?.GetDownloadedPath(track.Id) == path
+                && downloadsById.TryGetValue(track.Id, out var saved) ? saved : track);
         if (track.Lufs is not null && track.TruePeak is not null && !string.IsNullOrEmpty(local.DownloadSha256)
             && local.DownloadSha256 == track.DownloadSha256)
             return local with { Lufs = track.Lufs, TruePeak = track.TruePeak, OverPeak = track.OverPeak };
@@ -294,7 +297,8 @@ public sealed partial class MusicSession
         if (track.IsDeezerSuggestion) return null;
         track = CurrentRecording(track);
         var path = Offline?.GetDownloadedPath(track.Id);
-        if (path is null || !Connected || string.IsNullOrEmpty(track.DownloadSha256)) return path;
+        if (path is null || !Connected) return path;
+        if (track.NeedsDownloadMetadata) return null;
         var saved = Downloads.FirstOrDefault(t => t.Id == track.Id);
         if (saved is not null)
         {
