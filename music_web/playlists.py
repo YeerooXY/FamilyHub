@@ -132,11 +132,23 @@ def preferred_match(candidates):
     return min(eligible, key=lambda row: row.get("source_tier", 1 if row.get("kind") == "topic" else 3), default=None)
 
 
+def topic_channel(row):
+    return row.get("kind") == "topic" or normalized(row.get("channel") or "").endswith(" topic")
+
+
+def topic_is_artist(row, artist):
+    """A Topic channel is named after the performing artist, so a Topic channel of someone else (a cover or a
+    sound-alike filed under the wanted artist's name in its title) is not this artist's recording."""
+    name = normalized(re.sub(r"\s*-\s*Topic$", "", row.get("channel") or "", flags=re.I))
+    wanted = set(normalized(artist).split())
+    return bool(name) and set(name.split()) <= wanted
+
+
 def source_tier(candidate, artist):
     channel = normalized(candidate.get("channel") or "")
+    if topic_channel(candidate):
+        return 1 if topic_is_artist(candidate, artist) else 3
     artist = normalized(artist.split(",")[0])
-    if candidate.get("kind") == "topic" or channel.endswith(" topic"):
-        return 1
     # Fan, lyrics and tribute channels often carry the artist's name ("pendulumfanmusic").
     if re.search(r"fan(s|music|channel|page)?\b|unofficial|lyrics?\b|tribute", channel):
         return 3
@@ -172,6 +184,9 @@ def rank_matches(track, candidates, search=None):
         channel_artist = re.sub(r"(?:\s*-\s*Topic|VEVO|Official)$", "", row.get("channel") or "", flags=re.I)
         artist_match = bool(artist) and (all(word in text.split() for word in artist.split())
             or normalized(channel_artist).replace(" ", "") == artist.replace(" ", ""))
+        if topic_channel(row):
+            # The artist's name inside the title does not make another artist's Topic upload theirs.
+            artist_match = artist_match and topic_is_artist(row, track["artist"])
         close = duration_matches(track, row)
         altered = set(re.findall(variants, normalized(raw_title))) != expected_versions
         candidate["recommended"] = bool(title_match and artist_match and close and not altered)

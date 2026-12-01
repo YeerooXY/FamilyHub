@@ -76,3 +76,24 @@ class PlaylistRankingTests(unittest.TestCase):
     def test_duplicate_source_is_not_ambiguous(self):
         row=self.row('Artist - Song')
         self.assertEqual(len(rank_matches(dict(title='Song',artist='Artist',duration=200),[row,row])),1)
+
+
+class OtherArtistsTopicTests(unittest.TestCase):
+    def test_another_artists_topic_upload_is_not_the_wanted_recording(self):
+        track = dict(title='Mockingbird', artist='Eminem', duration=250)
+        cover = dict(id='cover', title='Eminem - Mockingbird', channel='ASTIYAN - Topic', duration=250, kind='topic')
+        official = dict(id='real', title='Mockingbird', channel='Eminem - Topic', duration=250, kind='topic')
+        self.assertEqual(source_tier(cover, 'Eminem'), 3)
+        self.assertFalse(rank_matches(track, [cover])[0]['recommended'])
+        self.assertIsNone(preferred_match(rank_matches(track, [cover])))
+        ranked = rank_matches(track, [cover, official])
+        self.assertEqual(preferred_match(ranked)['id'], 'real')
+
+    def test_topic_of_a_listed_guest_or_combined_name_still_matches(self):
+        track = dict(title='Song', artist='Artist A, Artist B', duration=200)
+        for channel in ('Artist A - Topic', 'Artist B - Topic', 'Artist A & Artist B - Topic'):
+            row = dict(id='x', title='Song', channel=channel, duration=200, kind='topic')
+            self.assertEqual(source_tier(row, track['artist']), 1, channel)
+        for channel in ('Artist A - Topic', 'Artist A & Artist B - Topic'):
+            row = dict(id='x', title='Song', channel=channel, duration=200, kind='topic')
+            self.assertTrue(rank_matches(track, [row])[0]['recommended'], channel)

@@ -21,10 +21,11 @@ def candidate(source="abcdefghijk"):
     return {"id": source, "url": "https://www.youtube.com/watch?v=" + source, "title": "Artist - Song", "channel": "Artist", "duration": 200}
 
 
-def release_twins(title="Sexy Magic", duration=196):
-    release = dict(candidate("lmnopqrstuv"), title=title, channel="Release - Topic", duration=duration, kind="topic")
+def release_twins(title="Sexy Magic", duration=196, artist="Artist"):
+    # A Topic channel is named after the performing artist.
+    release = dict(candidate("lmnopqrstuv"), title=title, channel=artist + " - Topic", duration=duration, kind="topic")
     alternate = dict(candidate(), title=title + " (from GTAVI: The Album)",
-                     channel="Album - Topic", duration=duration, kind="topic")
+                     channel=artist + " - Topic", duration=duration, kind="topic")
     return release, alternate
 
 
@@ -723,7 +724,7 @@ class PreparationApiTests(Base):
     def test_new_deezer_import_picks_the_exact_release_from_search(self):
         client, token = self.signed_in()
         playlist = self.post(client, token, "/api/playlists", json={"name": "Album"}).json["playlist"]
-        release, alternate = release_twins()
+        release, alternate = release_twins(artist="CA7RIEL & Paco Amoroso")
         imported = {"id": PID, "name": "Album", "tracks": [dict(entry("Sexy Magic"), artist="CA7RIEL & Paco Amoroso", duration=196)]}
         path = "/api/playlists/" + playlist["id"] + "/import"
         with patch("music_web.link_playlists.fetch_deezer_playlist", return_value=imported), \
