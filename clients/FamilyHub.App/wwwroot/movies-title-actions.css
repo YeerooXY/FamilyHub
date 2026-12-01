@@ -1,0 +1,147 @@
+/* Title page header (series and films): the action row, rating colours, description and a soft wash behind the header.
+   Loaded after movies-title-pages-2.css. Selectors match the markup built in movies.js (title actions, rating chips). */
+
+/* A cinematic wash behind the header only. It is clipped to the header box, so OLED black stays true black outside it. */
+.movie-library .movie-title-intro { position: relative; isolation: isolate; }
+.movie-library .movie-title-intro::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+        radial-gradient(40% 80% at 8% 30%, #ffb34d24, transparent 72%),
+        radial-gradient(46% 85% at 94% 88%, #1f9aa61c, transparent 74%);
+}
+
+.movie-library .movie-title-intro .movie-art { box-shadow: 0 1rem 2.4rem #0009, 0 0 0 1px #ffffff14; }
+
+/* Resume: the hero action. A larger amber-to-gold pill, a dark filled play triangle and a soft amber glow. */
+.movie-library .movie-title-actions .movie-hero-play {
+    --movie-hero-control: calc(var(--movie-target) * 1.2);
+    padding: 0 1.6rem 0 1.25rem;
+    gap: .5rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ffb13b 0%, #ffd766 100%);
+    color: #1a1204;
+    font-size: 1.05rem;
+    font-weight: 700;
+    box-shadow: 0 0 1.5rem #ffb84d70, 0 .35rem 1rem #0006;
+}
+.movie-library .movie-title-actions .movie-hero-play > svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
+.movie-library .movie-title-actions .movie-hero-play .movie-continue-position:not([hidden]) { font-weight: 700; opacity: 1; }
+@media (min-width: 1920px) {
+    .movie-library .movie-title-actions .movie-hero-play { font-size: 1.25rem; }
+}
+
+/* Trailer: an outlined amber pill, the film-play icon and a .5rem gap. */
+.movie-library .movie-title-actions .movie-title-trailer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    box-sizing: border-box;
+    height: var(--movie-hero-control);
+    padding: 0 1.1rem;
+    border: 1.5px solid #ffb84dd6;
+    border-radius: 999px;
+    background: #ffb84d14;
+    color: #ffc76a;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+}
+.movie-library .movie-title-actions .movie-title-trailer > .movie-icon { width: 1.3rem; height: 1.3rem; flex: none; }
+.movie-library .movie-title-actions a.movie-title-trailer:focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 3px; }
+
+/* Shuffle episodes: a quiet glass pill with the same .5rem gap. */
+.movie-library .movie-title-actions .movie-title-shuffle {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    box-sizing: border-box;
+    height: var(--movie-hero-control);
+    padding: 0 1.1rem;
+    border: 1px solid #ffffff26;
+    border-radius: 999px;
+    background: #ffffff12;
+    color: #eef1f8;
+    backdrop-filter: blur(12px);
+    font: inherit;
+    font-weight: 600;
+}
+.movie-library .movie-title-actions .movie-title-shuffle > .movie-icon { width: 1.25rem; height: 1.25rem; flex: none; }
+
+/* Favourite: a round glass button. Active: a vivid rose-red filled heart (fill comes from movies-cards.css). */
+.movie-library .movie-title-actions .movie-hero-favorite {
+    box-sizing: border-box;
+    border: 1px solid #ffffff2e;
+    background: #ffffff1a;
+    color: #f4f6fb;
+}
+.movie-library .movie-title-actions .movie-hero-favorite[aria-pressed="true"] {
+    color: #ff2d55;
+    border-color: #ff2d55b3;
+    background: #ff2d5524;
+}
+
+/* Remove from Continue watching: a smaller, quieter round control with a list-and-minus glyph.
+   The 44 px (60 px on television) target stays; the visible disc is 2.25 rem inside it. */
+.movie-library .movie-title-actions .movie-continue-remove {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--movie-hero-control);
+    height: var(--movie-hero-control);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #d8dded;
+}
+.movie-library .movie-title-actions .movie-continue-remove::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.25rem;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    border: 1px solid #ffffff1f;
+    border-radius: 50%;
+    background: #ffffff0f;
+}
+.movie-library .movie-title-actions .movie-continue-remove > svg { position: relative; width: 1.1rem; height: 1.1rem; }
+
+/* Ratings: a gold star for IMDb, a red tomato for Rotten Tomatoes, a green badge for Metacritic. Year and age stay neutral. */
+.movie-library .movie-title-facts .movie-chip.movie-rating-chip { border: 1px solid #ffffff1f; }
+.movie-library .movie-title-facts .movie-chip.movie-rating-imdb { border-color: #ffc83d59; }
+.movie-library .movie-title-facts .movie-rating-imdb .movie-icon { color: #ffc83d; fill: currentColor; }
+.movie-library .movie-title-facts .movie-chip.movie-rating-tomatoes { border-color: #ff5b4d66; }
+.movie-library .movie-title-facts .movie-rating-tomatoes .movie-icon { color: #ff5b4d; }
+.movie-library .movie-title-facts .movie-chip.movie-rating-metacritic { border-color: #55d68a66; }
+.movie-library .movie-title-facts .movie-rating-metacritic .movie-icon { color: #55d68a; }
+
+/* Description: slightly larger and brighter, with a thin amber line on its left. */
+.movie-library .movie-film-detail .movie-film-description { border-inline-start: 2px solid #ffb84d; padding-inline-start: .9rem; }
+.movie-library .movie-film-detail .movie-film-overview { color: #f1f4fb; font-size: clamp(1.05rem, 1.45vw, 1.25rem); }
+.movie-library .movie-show-info .movie-title-text > p:not([role]) {
+    color: #f1f4fb;
+    font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+    line-height: 1.5;
+    border-inline-start: 2px solid #ffb84d;
+    padding-inline-start: .9rem;
+}
+/* A short fade at the end of text that is cut off (the read-more control is showing). */
+.movie-library .movie-film-detail .movie-film-description:not([data-expanded]):has(.movie-description-more:not([hidden])) .movie-film-overview {
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.9em), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 1.9em), transparent);
+}
+
+/* Phones: the row wraps and each control keeps its 44 px target. */
+@media (max-width: 480px) {
+    .movie-library .movie-title-actions .movie-hero-play { font-size: 1rem; }
+}
