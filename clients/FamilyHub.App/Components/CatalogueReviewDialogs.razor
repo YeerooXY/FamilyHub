@@ -1,0 +1,239 @@
+@namespace FamilyHub.App.Components
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@inject MusicSession Session
+@inject IJSRuntime JS
+
+<dialog id="@RecordingDialog" class="popup-panel metadata-review-dialog" aria-labelledby="recording-review-title" data-return-focus="catalogue-category-title" @onclose="RecordingClosed">
+    <div class="dialog-heading">
+        <h2 id="recording-review-title">@L["Choose recording"]</h2>
+        <button id="recording-review-close" type="button" class="quiet" aria-label="@L["Close recording choice"].Value" @onclick="CloseRecordingFromUi"><MusicIcon Name="close" /></button>
+    </div>
+    @if (recordingChoice is { } choice)
+    {
+        <p>@choice.Title @if (choice.Artist.Length > 0) { <span class="muted">@L["by {0}", choice.Artist]</span> }</p>
+        @if (YouTubePreview(choice.Candidate) is { } preview)
+        {
+            <div class="catalogue-recording-suggestion">
+                <a class="quiet catalogue-control" href="@preview" target="_blank" rel="noopener noreferrer"
+                   aria-label="@L["Preview the suggested recording on YouTube (opens in a new tab)"].Value"><MusicIcon Name="external-link" />@L["Preview suggestion"]</a>
+                <button type="button" class="quiet catalogue-control" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)"
+                        @onclick="() => QueueRecording(useSuggestion: true)">@L["Queue suggested recording"]</button>
+            </div>
+        }
+        <form @onsubmit="() => QueueRecording(useSuggestion: false)" @onsubmit:preventDefault aria-busy="@CatalogueReviewPanel.Aria(Saving)">
+            <a class="quiet catalogue-control" href="@YouTubeSearch(choice.Artist, choice.Title)" target="_blank" rel="noopener noreferrer"
+               aria-label="@L["Search for this song on YouTube (opens in a new tab)"].Value"><MusicIcon Name="external-link" />@L["Search YouTube"]</a>
+            <label for="recording-review-url">@L["YouTube recording link"]</label>
+            <input id="recording-review-url" type="text" inputmode="url" maxlength="2048" @bind="recordingUrl" @bind:event="oninput"
+                   readonly="@Saving" aria-invalid="@CatalogueReviewPanel.Aria(invalidRecordingUrl)" />
+            <Notice Level="error" Message="@recordingError" />
+            <button type="submit" class="primary catalogue-control" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)">@L["Queue replacement"]</button>
+        </form>
+        <p class="sr" role="status" aria-live="polite">@(Saving ? L["Queuing replacement."].Value : null)</p>
+    }
+</dialog>
+
+<dialog id="metadata-review-dialog" class="popup-panel metadata-review-dialog" aria-labelledby="metadata-review-title" data-return-focus="catalogue-category-title">
+    <div class="dialog-heading"><h2 id="metadata-review-title">@L["Song metadata"]</h2><button class="quiet" aria-label="@L["Close metadata review"].Value" @onclick="CloseMetadataFromUi"><MusicIcon Name="close" /></button></div>
+    @if (editing is { } metadata)
+    {
+        <p>@metadata.Title</p>
+        @if (metadata.Missing.Any(metadata.Suggested.ContainsKey)) { <p class="muted">@L["Check the suggested values before saving."]</p> }
+    }
+    <form @onsubmit="SaveMetadata" @onsubmit:preventDefault>
+        @if (editing?.Current.ContainsKey("title") == true)
+        {
+            <label for="metadata-track-title">@L["Title"]</label><input id="metadata-track-title" @bind="trackTitle" maxlength="120" />
+        }
+        <label for="metadata-artist">@L["Artist"]</label><input id="metadata-artist" @bind="artist" maxlength="120" />
+        <label for="metadata-album">@L["Album"]</label><input id="metadata-album" @bind="album" maxlength="120" />
+        <label for="metadata-genre">@L["Genre"]</label><input id="metadata-genre" @bind="genre" maxlength="80" />
+        @if (editing?.SourceUrl.StartsWith("https://musicbrainz.org/recording/", StringComparison.Ordinal) == true)
+        {
+            <a href="@editing.SourceUrl" target="_blank" rel="noopener noreferrer"><MusicIcon Name="external-link" />@L["MusicBrainz recording"]</a>
+        }
+        @if (editError is not null) { <Notice Level="error" Message="@editError" /> }
+        <div class="actions"><button type="button" class="quiet" @onclick="CloseMetadataFromUi">@L["Cancel"]</button><button class="primary" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)">@L["Save"]</button></div>
+    </form>
+</dialog>
+
+@code {
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public bool Unavailable { get; set; }
+    [Parameter] public bool Saving { get; set; }
+    [Parameter] public bool Disposed { get; set; }
+    [Parameter] public CatalogueReviewSnapshot? Snapshot { get; set; }
+    [Parameter] public CancellationToken LifetimeToken { get; set; }
+    [Parameter] public EventCallback<bool> SavingChanged { get; set; }
+    [Parameter] public EventCallback<CatalogueReviewPanel.RecordingChoice> QueuedReplacement { get; set; }
+    [Parameter] public EventCallback SavedMetadata { get; set; }
+    [Parameter] public EventCallback RefreshRequested { get; set; }
+    [Parameter] public EventCallback<string> ErrorOccurred { get; set; }
+    [Parameter] public EventCallback<string> PendingFocusRequested { get; set; }
+
+    private const string RecordingDialog = "recording-review-dialog";
+    private CatalogueReviewPanel.RecordingChoice? recordingChoice;
+    private MetadataRequest? editing;
+    private string recordingUrl = "";
+    private string? recordingError, editError;
+    private bool openRecordingAfterRender, invalidRecordingUrl;
+    private string trackTitle = "", artist = "", album = "", genre = "";
+
+    public bool HasEditing => editing is not null;
+    public bool HasRecordingChoice => recordingChoice is not null;
+    private string Identity => Session.Server + "\n" + Session.User;
+    private bool Canceled => Disposed || LifetimeToken.IsCancellationRequested;
+
+    internal static string RecordingOpener(string key, bool isReport) => (isReport ? "report-recording-" : "quality-recording-") + key;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (openRecordingAfterRender && recordingChoice is { } choice)
+        {
+            openRecordingAfterRender = false;
+            await JS.InvokeVoidAsync("familyhub.showDialog", RecordingDialog, "recording-review-close", RecordingOpener(choice.Key, choice.IsReport));
+        }
+    }
+
+    public void OpenRecording(string key, string title, string artist, bool isReport, bool replacing, SourceQualityCandidate? candidate = null)
+    {
+        if (Unavailable || replacing || !CanEdit) return;
+        recordingChoice = new(key, title, artist, isReport, candidate);
+        recordingUrl = "";
+        recordingError = null;
+        invalidRecordingUrl = false;
+        openRecordingAfterRender = true;
+        StateHasChanged();
+    }
+
+    private Task CloseRecordingFromUi() => CloseRecording(Saving ? "catalogue-category-title" : null);
+
+    private async Task RecordingClosed()
+    {
+        if (recordingChoice is not null && Saving) await PendingFocusRequested.InvokeAsync("catalogue-category-title");
+        recordingChoice = null;
+    }
+
+    public async Task CloseRecording(string? successor)
+    {
+        recordingChoice = null;
+        openRecordingAfterRender = false;
+        StateHasChanged();
+        await JS.InvokeVoidAsync("familyhub.closeDialog", RecordingDialog, successor);
+    }
+
+    private async Task QueueRecording(bool useSuggestion)
+    {
+        if (Unavailable || !CanEdit || recordingChoice is not { } choice || Session.Api is not { } api) return;
+        var url = recordingUrl.Trim();
+        if (useSuggestion ? choice.Candidate is null : url.Length == 0)
+        {
+            recordingError = "Enter a YouTube recording link.";
+            invalidRecordingUrl = !useSuggestion;
+            if (invalidRecordingUrl) await JS.InvokeVoidAsync("familyhub.focus", "recording-review-url");
+            return;
+        }
+
+        var requestIdentity = Identity;
+        await SavingChanged.InvokeAsync(true);
+        recordingError = null;
+        invalidRecordingUrl = false;
+        var queued = false;
+        try
+        {
+            var path = choice.IsReport ? "/api/catalogue/reports/replace" : $"/api/catalogue/source-quality/{Uri.EscapeDataString(choice.Key)}/replace";
+            object body = choice.IsReport ? new { key = choice.Key, url } :
+                useSuggestion ? new { candidate_id = choice.Candidate!.Id } : new { url };
+            await api.RequestJsonAsync<JsonElement>(HttpMethod.Post, path, body, LifetimeToken);
+            if (Canceled || Identity != requestIdentity) return;
+            queued = true;
+            await QueuedReplacement.InvokeAsync(choice);
+            if (recordingChoice == choice) await CloseRecording("catalogue-category-title");
+            await JS.InvokeVoidAsync("FamilyHubNotices.toast", "Replacement queued.");
+        }
+        catch (OperationCanceledException) when (Canceled) { }
+        catch (Exception failure)
+        {
+            if (Canceled || Identity != requestIdentity) return;
+            var message = NoticeText.Error(failure, "Could not queue the replacement. Try again.");
+            if (recordingChoice == choice) recordingError = message;
+            else await ErrorOccurred.InvokeAsync(message);
+        }
+        finally
+        {
+            await SavingChanged.InvokeAsync(false);
+            if (!Canceled && (queued || Identity != requestIdentity)) await RefreshRequested.InvokeAsync();
+        }
+    }
+
+    public async Task OpenMetadata(MetadataRequest row)
+    {
+        editing = row;
+        editError = null;
+        trackTitle = row.Draft("title");
+        artist = Draft(row, "artist");
+        album = Draft(row, "album");
+        genre = Draft(row, "genre");
+        StateHasChanged();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "metadata-review-dialog",
+            row.Missing.Contains("title") ? "metadata-track-title" : "metadata-artist");
+    }
+
+    private Task CloseMetadataFromUi() => CloseMetadata();
+
+    public async Task CloseMetadata(CatalogueReviewSnapshot? snapshotOverride = null, string? successorOverride = null)
+    {
+        var snapshot = snapshotOverride ?? Snapshot;
+        var successor = successorOverride ?? (editing is { } row && snapshot?.Metadata.Any(r => r.Id == row.Id) == true ? "metadata-" + row.Id : "catalogue-review-title");
+        editing = null;
+        StateHasChanged();
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "metadata-review-dialog", successor);
+    }
+
+    private async Task SaveMetadata()
+    {
+        if (Unavailable || editing is not { } row || Session.Api is not { } api) return;
+        var values = new Dictionary<string, string> { ["title"] = trackTitle.Trim(), ["artist"] = artist.Trim(), ["album"] = album.Trim(), ["genre"] = genre.Trim() }
+            .Where(p => p.Value.Length > 0 && (p.Value != row.Current.GetValueOrDefault(p.Key)
+                || p.Key == "title" && row.Missing.Contains("title"))).ToDictionary(p => p.Key, p => p.Value);
+        if (values.Count == 0) { editError = "Enter or change a song detail before saving."; return; }
+
+        await SavingChanged.InvokeAsync(true);
+        editError = null;
+        var requestIdentity = Identity;
+        var saved = false;
+        try
+        {
+            await api.RequestJsonAsync<JsonElement>(HttpMethod.Patch, "/api/catalogue/metadata/" + row.Id, new { revision = row.Revision, values }, LifetimeToken);
+            if (Canceled || Identity != requestIdentity) return;
+            await JS.InvokeVoidAsync("familyhub.closeDialog", "metadata-review-dialog", "catalogue-category-title");
+            editing = null;
+            await JS.InvokeVoidAsync("FamilyHubNotices.toast", "Song details saved.");
+            saved = true;
+            await SavedMetadata.InvokeAsync();
+        }
+        catch (OperationCanceledException) when (Canceled) { }
+        catch (Exception failure)
+        {
+            if (Identity == requestIdentity)
+                editError = failure is FamilyHubApiException { StatusCode: 409 }
+                    ? "These details changed. Close the editor, refresh song review, and open the song again."
+                    : NoticeText.Error(failure, "Could not save song details. Try again.");
+        }
+        finally
+        {
+            await SavingChanged.InvokeAsync(false);
+            if (!Canceled && (saved || Identity != requestIdentity)) await RefreshRequested.InvokeAsync();
+        }
+    }
+
+    private static string Draft(MetadataRequest row, string field) =>
+        row.Missing.Contains(field) ? row.Suggested.GetValueOrDefault(field, "") : row.Draft(field);
+
+    private static string? YouTubePreview(SourceQualityCandidate? candidate) =>
+        candidate is not null && Regex.IsMatch(candidate.Id, "^[A-Za-z0-9_-]{11}$") ? "https://www.youtube.com/watch?v=" + candidate.Id : null;
+
+    private static string YouTubeSearch(string artist, string title) =>
+        "https://www.youtube.com/results?search_query=" + Uri.EscapeDataString(artist + " " + title + " official audio");
+}

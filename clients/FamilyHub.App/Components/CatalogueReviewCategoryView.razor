@@ -1,0 +1,290 @@
+@namespace FamilyHub.App.Components
+@using System.Text.RegularExpressions
+@inject MusicSession Session
+
+<button type="button" id="catalogue-back" class="quiet catalogue-control" aria-disabled="@CatalogueReviewPanel.Aria(LoadingOrSaving)" @onclick="Back">
+    <MusicIcon Name="chevron-down" />@(WorkView == "queue" ? "Back to queued & retrying" : "Back to song review")
+</button>
+@{
+    var section = CatalogueReviewPanel.Categories.First(c => c.Id == ActiveCategory);
+    var total = CatalogueReviewPanel.Count(Snapshot, Quality, Reports, ActiveCategory, WorkView);
+}
+<section id="catalogue-category-panel" class="glass-panel catalogue-pool" aria-labelledby="catalogue-category-title">
+    <header class="music-admin-heading catalogue-section-heading">
+        <div>
+            <h2 id="catalogue-category-title" tabindex="-1">@L[section.Label]</h2>
+            @if (ActiveCategory == "fixed" && total > 0) { <p class="catalogue-description">@L["Undo restores the original recording or details."]</p> }
+        </div>
+        @if (Snapshot.CanEdit)
+        {
+            @if (ActiveCategory is "damaged" or "unofficial")
+            {
+                var replaceable = CatalogueReviewPanel.QualityRows(Quality, ActiveCategory, WorkView).Count(r => r.Candidate is not null && !r.Replacing);
+                @if (replaceable > 0)
+                {
+                    <button class="primary catalogue-control" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)"
+                            @onclick="() => ReplaceAll.InvokeAsync(ActiveCategory)">@L["Replace all ({0})", replaceable]</button>
+                }
+            }
+            else if (ActiveCategory == "trimming" && Snapshot.Trimming.Count > 0)
+            {
+                <button class="quiet catalogue-control" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)"
+                        @onclick='() => ResolveAll.InvokeAsync(("trimming", Snapshot.Trimming.Take(Limit).Select(r => r.Id)))'>@L["Resolve shown requests"]</button>
+            }
+            else if (ActiveCategory == "reports" && Reports.Take(Limit).Any(r => !r.Replacing))
+            {
+                <button class="quiet catalogue-control" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)"
+                        @onclick='() => ResolveAll.InvokeAsync(("reports", Reports.Take(Limit).Where(r => !r.Replacing).Select(r => r.Key)))'>@L["Resolve shown reports"]</button>
+            }
+        }
+    </header>
+    @if (total == 0) { <Notice Level="empty" Message="@section.Empty" /> }
+    else
+    {
+        @switch (ActiveCategory)
+        {
+            case "playlists":
+                @foreach (var row in Snapshot.PlaylistGaps.Take(Limit))
+                {
+                    var title = DisplayTitle(row.Title);
+                    <article class="catalogue-row" @key="(row.OwnerId, row.PlaylistId, row.Index)">
+                        <span class="song-artwork">
+                            @if (row.ArtworkUrl is { Length: > 0 } artwork && artwork.StartsWith("/api/playlists/", StringComparison.Ordinal))
+                            {
+                                <PlaylistCover Playlist="@(new MusicPlaylist { Id = row.PlaylistId, Name = row.PlaylistName, CoverUrl = artwork })" />
+                            }
+                            else { <TrackCover Track="@ReviewTrack("", title, row.Artist)" /> }
+                        </span>
+                        <div class="catalogue-track">
+                            <h3>@title</h3><p class="catalogue-artist">@row.Artist</p>
+                        </div>
+                        <div class="catalogue-details">
+                            <p class="catalogue-reason">@row.PlaylistName: @L[GapReason(row.State)]</p>
+                            @Retry(row.RetryAt, row.RetryReason)
+                        </div>
+                        <div class="catalogue-actions">
+                            <button class="quiet catalogue-control" aria-label="@(row.CanEdit ? L["Review the recording of {0} in {1}", title, row.PlaylistName] : L["Open {0} for {1}", row.PlaylistName, title])"
+                                    aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)" @onclick="() => OpenPlaylist.InvokeAsync(row)">
+                                <MusicIcon Name="playlist" />@(row.CanEdit ? "Review recording" : "Open playlist")
+                            </button>
+                        </div>
+                    </article>
+                }
+                break;
+            case "damaged":
+            case "unofficial":
+                @foreach (var row in CatalogueReviewPanel.QualityRows(Quality, ActiveCategory, WorkView).Take(Limit))
+                {
+                    var title = DisplayTitle(row.Title);
+                    <article class="catalogue-row" @key="row.Id" aria-busy="@CatalogueReviewPanel.Aria(row.Replacing)">
+                        @Cover(row.Id, title, row.Artist)
+                        <div class="catalogue-track">
+                            <h3>@title</h3><p class="catalogue-artist">@row.Artist</p>
+                        </div>
+                        <div class="catalogue-details">
+                            <p class="catalogue-reason">@L[row.Issue == "decode_failed" ? "The server could not decode part of the audio." : row.Verdict == "suspect" ? "The scan found missing high frequencies." : "Unofficial upload."]</p>
+                            @if (row.Candidate is { } candidate) { <p class="catalogue-reason">@L["Official source: {0}", candidate.Channel]</p> }
+                            else if (row.ReplacementChecked && row.RetryReason.Length == 0) { <p class="catalogue-reason">@L["No matching official source found."]</p> }
+                            @Retry(row.RetryAt, row.RetryReason)
+                            @if (row.Replacing) { <p class="catalogue-progress" role="status">@L[row.Queued ? "Replacement queued" : "Replacing recording…"]</p> }
+                            @if (row.Error is not null) { <Notice Level="error" Message="@NoticeText.Detail(row.Error, "This replacement could not be checked. Refresh song review and try again.")" /> }
+                        </div>
+                        <div class="catalogue-actions">
+                            @Listen(row.Id, title)
+                            <button id="@CatalogueReviewDialogs.RecordingOpener(row.Id, false)" class="primary catalogue-control" aria-label="Choose a recording for @title"
+                                    aria-haspopup="dialog" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable || row.Replacing)"
+                                    @onclick="() => OpenRecording.InvokeAsync(new(row.Id, title, row.Artist, false, row.Replacing, row.Candidate))">@L["Choose recording"]</button>
+                            <button class="quiet catalogue-control" aria-label="Keep @title" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable || row.Replacing)"
+                                    @onclick="() => KeepRecording.InvokeAsync(row)">@L["Keep"]</button>
+                        </div>
+                    </article>
+                }
+                break;
+            case "metadata":
+                @foreach (var row in Snapshot.Metadata.Take(Limit))
+                {
+                    var title = DisplayTitle(row.Title);
+                    var performer = row.Current.GetValueOrDefault("artist", "");
+                    <article class="catalogue-row" @key="row.Id">
+                        @Cover(row.Id, title, performer)
+                        <div class="catalogue-track">
+                            <h3>@title</h3><p class="catalogue-artist">@performer</p>
+                        </div>
+                        <div class="catalogue-details">
+                            <p class="catalogue-reason">@MetadataIssue(row)</p>
+                            @if (row.State == "processing") { <p class="catalogue-progress">@L["Looking up song details…"]</p> }
+                            else if (row.State == "queued" && Snapshot.MetadataAutomatic is false) { <p class="catalogue-reason">@L["Automatic lookup is off."]</p> }
+                            else if (row.State == "queued" && row.RetryReason.Length == 0) { <p class="catalogue-reason">@L["Lookup queued"]</p> }
+                            else if (row.State == "queued") { @Retry(row.RetryAt, row.RetryReason) }
+                            else if (row.Source == "No unique title, artist and duration match") { <p class="catalogue-reason">@L["No verified catalogue match."]</p> }
+                            else if (row.Source == "Lookup unavailable; review manually") { <p class="catalogue-reason">@L["Catalogue lookup unavailable."]</p> }
+                            else if (row.Missing.Any(row.Suggested.ContainsKey)) { <p class="catalogue-reason">@L["Suggested details available."]</p> }
+                        </div>
+                        <div class="catalogue-actions">
+                            @Listen(row.Id, title)
+                            @if (Snapshot.CanEdit)
+                            {
+                                <button id="@("metadata-" + row.Id)" class="primary catalogue-control" aria-label="Edit details for @title"
+                                        aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)" @onclick="() => OpenMetadata.InvokeAsync(row)">@L["Edit details"]</button>
+                            }
+                        </div>
+                    </article>
+                }
+                break;
+            case "trimming":
+                @foreach (var row in Snapshot.Trimming.Take(Limit))
+                {
+                    var title = DisplayTitle(row.Title);
+                    <article class="catalogue-row" @key="row.Id">
+                        @Cover(row.Id, title, row.Artist)
+                        <div class="catalogue-track">
+                            <h3>@title</h3><p class="catalogue-artist">@row.Artist</p>
+                        </div>
+                        <div class="catalogue-details">
+                            <p class="catalogue-reason">@(row.Positions.Count == 0 ? L["Trim requested"] : L["Check around {0}.", string.Join(", ", row.Positions.Select(Time))])</p>
+                            @if (row.RequestedBy.Count > 0) { <p class="catalogue-reason">@L["Requested by {0}", string.Join(", ", row.RequestedBy.Select(ProfileName))]</p> }
+                        </div>
+                        <div class="catalogue-actions">
+                            @Listen(row.Id, title)
+                            @if (Snapshot.CanEdit)
+                            {
+                                <button class="primary catalogue-control" aria-label="Resolve the trimming request for @title" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)"
+                                        @onclick="() => ResolveTrimming.InvokeAsync(row.Id)">@L["Mark resolved"]</button>
+                            }
+                        </div>
+                    </article>
+                }
+                break;
+            case "reports":
+                @foreach (var row in Reports.Take(Limit))
+                {
+                    var title = DisplayTitle(row.Title);
+                    <article class="catalogue-row" @key="row.Key" aria-busy="@CatalogueReviewPanel.Aria(row.Replacing)">
+                        @Cover(row.Id, title, row.Artist)
+                        <div class="catalogue-track">
+                            <h3>@title</h3><p class="catalogue-artist">@row.Artist</p>
+                        </div>
+                        <div class="catalogue-details">
+                            <p class="catalogue-reason">@L[row.Reason == "bad_quality" ? "Reported for poor audio or a live performance." : "Reported as the wrong recording."]</p>
+                            <p class="catalogue-reason">@ProfileName(row.Profile) @Timestamp(row.Time)</p>
+                            @if (row.Replacing) { <p class="catalogue-progress" role="status">@L["Replacement queued"]</p> }
+                            @if (row.ReplacementError is not null) { <Notice Level="error" Message="@NoticeText.Detail(row.ReplacementError, "Could not prepare the replacement. Choose a recording to try again.")" /> }
+                        </div>
+                        <div class="catalogue-actions">
+                            @Listen(row.Id, title)
+                            <button id="@CatalogueReviewDialogs.RecordingOpener(row.Key, true)" class="primary catalogue-control" aria-label="Choose a recording for @title"
+                                    aria-haspopup="dialog" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable || row.Replacing)"
+                                    @onclick="() => OpenRecording.InvokeAsync(new(row.Key, title, row.Artist, true, row.Replacing))">@L["Choose recording"]</button>
+                            <button class="quiet catalogue-control" aria-label="Resolve the report for @title" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable || row.Replacing)"
+                                    @onclick="() => ResolveReport.InvokeAsync(row)">@L["Mark resolved"]</button>
+                        </div>
+                    </article>
+                }
+                break;
+            case "fixed":
+                @foreach (var row in CatalogueReviewPanel.FixedRows(Snapshot, Quality, L).Take(Limit))
+                {
+                    var title = DisplayTitle(row.Title);
+                    <article class="catalogue-row" @key="(row.IsMetadata, row.Id)">
+                        @Cover(row.ListeningId, title, row.Artist)
+                        <div class="catalogue-track">
+                            <h3>@title</h3><p class="catalogue-artist">@row.Artist</p>
+                        </div>
+                        <div class="catalogue-details">
+                            <p class="catalogue-reason">@L[row.Reason]</p>
+                            @Timestamp(row.Time)
+                        </div>
+                        <div class="catalogue-actions">
+                            @Listen(row.ListeningId, title)
+                            <button class="quiet catalogue-control" aria-label="Undo the fix for @title" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)"
+                                    @onclick="() => Undo.InvokeAsync(row)">@L["Undo"]</button>
+                        </div>
+                    </article>
+                }
+                break;
+        }
+    }
+    @if (total > Limit && Limit < CatalogueReviewPanel.MaxPageSize)
+    {
+        <button class="quiet catalogue-control catalogue-more" aria-disabled="@CatalogueReviewPanel.Aria(Unavailable)" @onclick="ShowMore">@L["Show more"]</button>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public CatalogueReviewSnapshot Snapshot { get; set; } = default!;
+    [Parameter, EditorRequired] public SourceQualitySnapshot Quality { get; set; } = default!;
+    [Parameter] public IReadOnlyList<CatalogueReviewPanel.SongReport> Reports { get; set; } = [];
+    [Parameter, EditorRequired] public string ActiveCategory { get; set; } = "";
+    [Parameter] public string WorkView { get; set; } = "choice";
+    [Parameter] public int Limit { get; set; } = CatalogueReviewPanel.PageSize;
+    [Parameter] public bool LoadingOrSaving { get; set; }
+    [Parameter] public bool Unavailable { get; set; }
+    [Parameter] public bool FollowingHost { get; set; }
+    [Parameter] public EventCallback Back { get; set; }
+    [Parameter] public EventCallback ShowMore { get; set; }
+    [Parameter] public EventCallback<PlaylistReviewGap> OpenPlaylist { get; set; }
+    [Parameter] public EventCallback<string> Play { get; set; }
+    [Parameter] public EventCallback<string> ReplaceAll { get; set; }
+    [Parameter] public EventCallback<(string Category, IEnumerable<string> VisibleIds)> ResolveAll { get; set; }
+    [Parameter] public EventCallback<SourceQualitySong> KeepRecording { get; set; }
+    [Parameter] public EventCallback<CatalogueReviewPanel.RecordingOpenRequest> OpenRecording { get; set; }
+    [Parameter] public EventCallback<MetadataRequest> OpenMetadata { get; set; }
+    [Parameter] public EventCallback<string> ResolveTrimming { get; set; }
+    [Parameter] public EventCallback<CatalogueReviewPanel.SongReport> ResolveReport { get; set; }
+    [Parameter] public EventCallback<CatalogueReviewPanel.FixedEntry> Undo { get; set; }
+
+    private MusicTrack ReviewTrack(string id, string title, string artist) =>
+        Session.Library.FirstOrDefault(t => t.Id == id) ?? new MusicTrack { Id = id, Title = title, Channel = artist };
+    private RenderFragment Cover(string id, string title, string artist) => @<span class="song-artwork"><TrackCover Track="@ReviewTrack(id, title, artist)" /></span>;
+    private RenderFragment Listen(string id, string title) => @<text>
+        @if (Session.Library.Any(t => t.Id == id && t.Saved))
+        {
+            <button class="quiet catalogue-control" aria-label="Listen to @title in FamilyHub" aria-disabled="@CatalogueReviewPanel.Aria(FollowingHost)" @onclick="() => Play.InvokeAsync(id)">
+                <MusicIcon Name="play" />@L["Listen"]
+            </button>
+        }
+    </text>;
+
+    private static string GapReason(string state) => state switch
+    {
+        "review" => "Recording choice needed",
+        "ready" => "Matched and waiting to download",
+        "queued" => "Download queued",
+        "running" => "Preparing recording",
+        "preparing" => "Preparing audio",
+        "error" => "Recording preparation failed",
+        _ => "Waiting for a match"
+    };
+
+    private static string DisplayTitle(string title)
+    {
+        var clean = Regex.Replace(title, @"(?:\s*[\[(]\s*(?:official (?:music )?(?:audio|video)|lyrics?|lyric video|hd|hq|4k)\s*[\])])+\s*$", "", RegexOptions.IgnoreCase);
+        return clean.Length > 0 ? clean : title;
+    }
+
+    private string ProfileName(string id) => Session.Profiles.FirstOrDefault(p => p.Id == id)?.Name ?? id;
+    private static string Time(double seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+
+    private string MetadataIssue(MetadataRequest row)
+    {
+        var fields = row.Missing.Where(field => field != "title").ToList();
+        var missing = fields.Count > 0 ? L["Missing {0}", string.Join(", ", fields.Select(field => L[field].Value))].Value : "";
+        return row.Missing.Contains("title") ? fields.Count > 0 ? L["Verify title."].Value + " " + missing : L["Verify title."].Value : missing;
+    }
+
+    private static RenderFragment Timestamp(double seconds) => @<text>
+        @if (seconds > 0 && seconds <= 253402300799)
+        {
+            var time = DateTimeOffset.FromUnixTimeSeconds((long)seconds);
+            <time class="catalogue-timestamp" datetime="@time.ToString("O")">@time.ToLocalTime().ToString("g")</time>
+        }
+    </text>;
+
+    private static RenderFragment Retry(double at, string reason) => @<text>
+        @if (at > 0)
+        {
+            <p class="catalogue-reason">@(reason.Length > 0 ? reason + ". " : "")Retry after @Timestamp(at)</p>
+        }
+        else if (reason.Length > 0) { <p class="catalogue-reason">@(reason + ".")</p> }
+    </text>;
+}
