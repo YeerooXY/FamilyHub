@@ -49,6 +49,11 @@ Concept B (defaults first, Customise second) is on `paddock/task-5845d9d9`. The 
 
 One area at a time with tests and separate commits: `music_web/__init__.py`, `wwwroot/movies.js`, `Pages/Music.razor`, `scripts/music-intake.py`. Behaviour stays identical.
 
+Method for `movies.js` (1 Dec 2026): `openMovies` is one 5,600 line closure, so a section moves out only when it can take its few shared variables as a context object. `.local/spike/split_customise.py` is the pattern: shared helpers go to a module, the section becomes `createX({...})`, and the tests for that screen prove nothing changed. A dependency map (every inner function, its size, which closure variables it reads and writes) comes from parsing the file with acorn; the biggest are `play` (930 lines, 61 shared names, 13 written), `openSeries` (716 lines, 71 shared names) and `externalResults` (300 lines).
+
+Done: `movie-dom.js` (el, button, select, icon) and `movie-customise.js` (the Customise Home sheet, 215 lines). `movies.js` is 5,799 lines.
+Next, in order of fewest shared names: shelf and card drawing (`shelfLane`, `card`, `continueMenu`, `renderCast`), the download queue (`renderDownloadQueue`, `updateDownloads`), the hero banner, search results (`externalResults`), then `openSeries` and `openPerson`, and last `play`, split along the engine seam so a native player can replace the web one.
+
 ## 7. Lossless upgrades for weak songs (difficulty 4)
 
 Listening tests (30 Nov 2026, blind A/B with loudness matched, owner as listener): YouTube Opus (about 130 kbps) against lossless was indistinguishable. A 65 kbps, 22 kHz MP3 against lossless scored 8 of 8. 128 kbps library MP3s against lossless were audible in most songs; part of that is the older, quieter master against the 2011 remaster, so a same-master test (FLAC re-encoded to 128 kbps) is part of the comparison page. Test pages and files: `.local/ab` (not committed).

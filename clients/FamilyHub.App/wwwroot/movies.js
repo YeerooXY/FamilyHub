@@ -5,6 +5,8 @@ import { addAudioDialog, audioJobResults, audioJobRunning, audioLanguage as audi
 import { movieAudioSync } from "./movie-audio-sync.js";
 import { appendSoundChip, buildReleaseSearch, cleanResultTitle, displayTitle, formatMinutes, librarySound, nominalHeight, ratingBadge, releaseKind, releaseSeasons, videoQualityTier } from "./movie-releases.js";
 import { createServiceStatus } from "./service-status.js";
+import { button, el, icon, select } from "./movie-dom.js";
+import { createCustomise } from "./movie-customise.js";
 
 export { formatMovieBytes } from "./movie-player-ui.js";
 
@@ -13,12 +15,6 @@ function timeoutSignal(ms) {
     const controller = new AbortController();
     setTimeout(() => controller.abort(), ms);
     return controller.signal;
-}
-
-function el(tag, text) {
-    const node = document.createElement(tag);
-    if (text) node.textContent = text;
-    return node;
 }
 
 function loadingShape(className, ...children) {
@@ -471,7 +467,8 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     player.setAttribute("aria-label", t("Movie player"));
     const preferenceViewer = viewer ?? [base.origin, session.user];
     // Customisation: this device's cached copy paints first, then the profile's saved copy on the server replaces it.
-    let movieUi = readMovieUi(preferenceViewer), uiChanged = () => {}, uiNotice = null, uiNoticeChanged = () => {};
+    let movieUi = readMovieUi(preferenceViewer), uiChanged = () => {}, uiNotice = null;
+    const customiseHooks = {refresh: undefined, noticeChanged: () => {}};
     let uiSaving = Promise.resolve(), queuedUiSaves = 0, uiConflict = null;
     const applyThemeUi = () => {
         host.dataset.movieOled = String(movieUi.oled);
@@ -492,7 +489,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     }
     function setUiNotice(text, actions = []) {
         uiNotice = text ? {text, actions} : null;
-        uiNoticeChanged();
+        customiseHooks.noticeChanged();
     }
     // A failed layout save keeps the change on this device and reports why, so the server log shows the cause.
     function uiSaveFailed(reason, retry) {
@@ -593,18 +590,6 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 return reply;
             }});
     }
-    function select(name, options) {
-        const label = el("label", name), pick = el("select");
-        for (const [value, text] of options) pick.add(new Option(text, value));
-        label.append(pick);
-        return pick;
-    }
-    function button(label, run) {
-        const b = el("button", label);
-        b.type = "button";
-        b.addEventListener("click", run);
-        return b;
-    }
     // Try each artwork URL in turn; leave the element empty when none loads.
     function chainImages(img, urls, onExhausted) {
         const next = urls[Symbol.iterator]();
@@ -619,17 +604,6 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         img.onerror = advance;
         advance();
     }
-    const icon = path => {
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.setAttribute("aria-hidden", "true");
-        svg.setAttribute("focusable", "false");
-        svg.setAttribute("class", "movie-icon");
-        const shape = document.createElementNS(svg.namespaceURI, "path");
-        shape.setAttribute("d", path);
-        svg.append(shape);
-        return svg;
-    };
     const playPath = "M7 4.5v15l12-7.5z";
     const searchPath = "M21 21l-4.3-4.3M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z";
     const detailsPath = "M12 16v-4m0-4h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z";
@@ -5609,7 +5583,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     customiseBar.className = "movie-customise-bar";
     customiseBar.append(customiseHome);
     browse.append(customiseBar);
-    let sheetRefresh, appliedCards;
+    let appliedCards;
     const rowSections = () => ({
         continue: [resumeShelf.section], list: [favoriteShelf.section], recent: [recentShelf.section],
         series: [tvShelf.section], movies: [moviesShelf.section], collections: [collectionsShelf.section],
@@ -5644,215 +5618,11 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     uiChanged = () => {
         applyHomeLayout();
         if (homeReady) renderHome();
-        sheetRefresh?.();
+        customiseHooks.refresh?.();
     };
 
-    function switchRow(label, checked, change, hiddenLabel) {
-        const row = el("label"), input = el("input"), track = el("span");
-        row.className = "movie-toggle-row";
-        input.type = "checkbox";
-        input.setAttribute("role", "switch");
-        input.checked = checked;
-        if (hiddenLabel) input.setAttribute("aria-label", hiddenLabel);
-        input.addEventListener("change", () => change(input.checked));
-        track.className = "movie-toggle-track";
-        track.setAttribute("aria-hidden", "true");
-        row.append(...(label ? [el("span", label)] : []), input, track);
-        return {row, input};
-    }
-    // A list the user can reorder by dragging the handle or with the Up and Down buttons. Focus follows the moved row's handle.
-    function reorderList(label, getEntries, save, hint) {
-        const list = el("ul");
-        list.className = "movie-customise-rows";
-        list.setAttribute("aria-label", label);
-        // TV: Up and Down move between rows and keep the column (handle, arrows, switch); the first and last rows hand off to the sheet.
-        list.addEventListener("keydown", event => {
-            if (innerWidth < 1920 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
-            const row = event.target.closest?.("li");
-            const sibling = event.key === "ArrowUp" ? row?.previousElementSibling : row?.nextElementSibling;
-            if (!row || !sibling) return;
-            const controls = node => [...node.querySelectorAll("button, input")];
-            const column = controls(row).indexOf(event.target);
-            const targets = controls(sibling);
-            const target = targets[column] && !targets[column].disabled ? targets[column] : targets[0];
-            event.preventDefault();
-            event.stopPropagation();
-            target?.focus({preventScroll: true});
-        });
-        function render(focusId) {
-            const entries = getEntries(), current = document.activeElement?.closest?.("li");
-            const kept = list.contains(current) ? [current.dataset.rowId, [...current.querySelectorAll("button, input")].indexOf(document.activeElement)] : null;
-            function move(id, step) {
-                const index = entries.findIndex(entry => entry.id === id), target = index + step;
-                if (target < 0 || target >= entries.length) return;
-                const next = [...entries];
-                next.splice(target, 0, next.splice(index, 1)[0]);
-                save(next);
-                render(id);
-            }
-            list.replaceChildren(...entries.map((entry, index) => {
-                const item = el("li"), handle = button("", () => hint(t("Drag this handle, or use the Up and Down buttons."))), name = el("span", entry.name);
-                const up = button("", () => move(entry.id, -1)), down = button("", () => move(entry.id, 1));
-                item.dataset.rowId = entry.id;
-                handle.className = "movie-drag-handle";
-                handle.setAttribute("aria-label", t("Drag {0}", entry.name));
-                handle.append(icon("M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"));
-                up.className = down.className = "movie-row-move";
-                up.setAttribute("aria-label", t("Move {0} up", entry.name));
-                down.setAttribute("aria-label", t("Move {0} down", entry.name));
-                up.append(icon("m6 15 6-6 6 6"));
-                down.append(icon("m6 9 6 6 6-6"));
-                up.disabled = index === 0;
-                down.disabled = index === entries.length - 1;
-                // Plain arrows move focus on TV, so they only move the row on smaller screens.
-                handle.addEventListener("keydown", event => {
-                    if (!["ArrowUp", "ArrowDown"].includes(event.key) || event.ctrlKey || event.metaKey || event.shiftKey ||
-                        innerWidth >= 1920 && !event.altKey) return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    move(entry.id, event.key === "ArrowUp" ? -1 : 1);
-                });
-                handle.addEventListener("pointerdown", event => {
-                    if (event.button > 0 || event.pointerType === "mouse" && event.buttons !== 1) return;
-                    event.preventDefault();
-                    const drag = new AbortController();
-                    item.dataset.dragging = "";
-                    document.addEventListener("pointermove", over => {
-                        const before = [...list.children].filter(node => node !== item)
-                            .find(node => over.clientY < node.getBoundingClientRect().top + node.offsetHeight / 2);
-                        if ((before ?? null) !== item.nextElementSibling) list.insertBefore(item, before ?? null);
-                    }, {signal: drag.signal});
-                    const drop = () => {
-                        drag.abort();
-                        delete item.dataset.dragging;
-                        const ids = [...list.children].map(node => node.dataset.rowId);
-                        if (ids.join() !== entries.map(row => row.id).join())
-                            save(ids.map(id => entries.find(row => row.id === id)));
-                        render(entry.id);
-                    };
-                    document.addEventListener("pointerup", drop, {once: true, signal: drag.signal});
-                    document.addEventListener("pointercancel", drop, {once: true, signal: drag.signal});
-                });
-                item.append(handle, name, up, down);
-                if (entry.visible !== undefined) {
-                    const {row} = switchRow("", entry.visible, visible => {
-                        save(entries.map(other => other.id === entry.id ? {...other, visible} : other));
-                        render();
-                    }, t("Show {0}", entry.name));
-                    row.className += " movie-row-toggle";
-                    item.append(row);
-                }
-                return item;
-            }));
-            const find = id => [...list.children].find(node => node.dataset.rowId === id);
-            if (focusId) find(focusId)?.querySelector(".movie-drag-handle").focus({preventScroll: true});
-            else if (kept) {
-                const controls = [...(find(kept[0])?.querySelectorAll("button, input") ?? [])];
-                (controls[kept[1]]?.disabled === false ? controls[kept[1]] : controls[0])?.focus({preventScroll: true});
-            }
-        }
-        render();
-        return {list, render};
-    }
-    function openCustomise(opener) {
-        const content = el("div"), head = el("header"), close = button(t("Close"), () => dialog.close());
-        const notice = el("p"), noticeActions = el("div"), hint = text => { notice.textContent = text; };
-        content.className = "movie-customise";
-        notice.className = "movie-customise-notice";
-        notice.setAttribute("role", "status");
-        noticeActions.className = "movie-customise-actions";
-        head.append(el("h2", t("Customise Home")), close);
-        const section = (name, ...parts) => {
-            const group = el("section"), heading = el("h3", name);
-            group.append(heading, ...parts);
-            return group;
-        };
-        const banner = switchRow(t("Show the banner"), movieUi.banner, checked => void saveUi({banner: checked}));
-        const rows = reorderList(t("Home rows"), () => movieUi.rows.map(row => ({...row, name: t(homeRowNames[row.id])})),
-            next => void saveUi({rows: next.map(({id, visible}) => ({id, visible}))}), hint);
-        const choice = (name, key, options) => {
-            const pick = select(name, options);
-            pick.value = movieUi[key];
-            pick.addEventListener("change", () => void saveUi({[key]: pick.value}));
-            return pick;
-        };
-        const style = choice(t("Card style"), "resumeStyle", [["landscape", t("Landscape stills")], ["poster", t("Posters")]]);
-        const press = choice(t("When pressed"), "resumePress", [["resume", t("Resume")], ["title", t("Open the title page")]]);
-        const prompt = switchRow(t("Resume prompt"), movieUi.resumePrompt, checked => void saveUi({resumePrompt: checked}));
-        const spoilers = switchRow(t("Blur unwatched episode stills"), movieUi.spoilerBlur, checked => void saveUi({spoilerBlur: checked}));
-        const sections = reorderList(t("Title page sections"), () => movieUi.titleSections.map(id => ({id, name: t(titleSectionNames[id])})),
-            next => void saveUi({titleSections: next.map(entry => entry.id)}), hint);
-        const background = choice(t("Title page background"), "titleBackground", [["backdrop", t("Backdrop")], ["blurred", t("Blurred")], ["plain", t("Plain")]]);
-        const oled = switchRow(t("OLED black"), movieUi.oled, checked => void saveUi({oled: checked}));
-        const reset = button(t("Reset to default"), () => {
-            void saveUi(Object.fromEntries(["banner", "rows", "resumeStyle", "resumePress", "resumePrompt", "spoilerBlur",
-                "titleSections", "titleBackground", "oled"].map(key => [key, null])));
-            hint(t("Home is back to the default layout."));
-            reset.focus({preventScroll: true});
-        });
-        reset.className = "movie-customise-reset";
-        content.append(head,
-            banner.row,
-            section(t("Home rows"), rows.list),
-            section(t("Continue watching"), ...[style, press].map(pick => pick.parentElement), prompt.row, spoilers.row),
-            section(t("Title pages"), sections.list, background.parentElement),
-            section(t("Appearance"), oled.row),
-            notice, noticeActions, reset);
-        let shownNotice = false;
-        const refreshNotice = () => {
-            const hadFocus = noticeActions.contains(document.activeElement);
-            if (uiNotice || shownNotice) notice.textContent = uiNotice?.text ?? "";
-            shownNotice = Boolean(uiNotice);
-            noticeActions.replaceChildren(...(uiNotice?.actions ?? []).map(([label, run]) => button(label, run)));
-            if (hadFocus) (noticeActions.firstElementChild ?? reset).focus({preventScroll: true});
-        };
-        sheetRefresh = () => {
-            banner.input.checked = movieUi.banner;
-            style.value = movieUi.resumeStyle;
-            press.value = movieUi.resumePress;
-            prompt.input.checked = movieUi.resumePrompt;
-            spoilers.input.checked = movieUi.spoilerBlur;
-            background.value = movieUi.titleBackground;
-            oled.input.checked = movieUi.oled;
-            rows.render();
-            sections.render();
-        };
-        uiNoticeChanged = refreshNotice;
-        const dialog = movieDialog(host, opener, t("Customise Home"), life.signal,
-            {content, initialFocus: banner.input, className: "movie-audio-dialog movie-customise-dialog"});
-        refreshNotice();
-        // A bottom sheet closes with a downward swipe from the top of its content.
-        let swipeFrom = null;
-        dialog.addEventListener("touchstart", event => {
-            swipeFrom = dialog.scrollTop <= 0 && !event.target.closest(".movie-drag-handle, select") ? event.touches[0].clientY : null;
-        }, {passive: true});
-        dialog.addEventListener("touchend", event => {
-            if (swipeFrom !== null && event.changedTouches[0].clientY - swipeFrom > 90) dialog.close();
-            swipeFrom = null;
-        }, {passive: true});
-        // On TV the arrow keys move between controls: up and down by row, left and right within a row.
-        dialog.addEventListener("keydown", event => {
-            const step = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[event.key];
-            if (!step || innerWidth < 1920 || event.defaultPrevented || event.altKey || event.target.matches("select")) return;
-            const controls = [...dialog.querySelectorAll("button:not(:disabled), input, select")];
-            const lines = [];
-            for (const control of controls) {
-                const top = Math.round(control.getBoundingClientRect().top / 8);
-                const line = lines.find(entry => Math.abs(entry.top - top) <= 1) ?? lines[lines.push({top, controls: []}) - 1];
-                line.controls.push(control);
-            }
-            const at = lines.findIndex(line => line.controls.includes(event.target));
-            if (at < 0) return;
-            const column = lines[at].controls.indexOf(event.target);
-            const target = step[1] ? lines[at + step[1]]?.controls[Math.min(column, lines[at + step[1]].controls.length - 1)]
-                : lines[at].controls[column + step[0]];
-            if (!target) return;
-            event.preventDefault();
-            target.focus({preventScroll: false});
-        });
-        dialog.addEventListener("close", () => { sheetRefresh = undefined; uiNoticeChanged = () => {}; }, {once: true});
-        return dialog;
-    }
+    const openCustomise = createCustomise({host, life, ui: () => movieUi, currentNotice: () => uiNotice, saveUi, hooks: customiseHooks,
+        homeRowNames, titleSectionNames});
     applyHomeLayout();
     void readServerUi().then(saved => { if (saved && active) adoptUi(saved); });
     const homeLoad = refreshHome();
