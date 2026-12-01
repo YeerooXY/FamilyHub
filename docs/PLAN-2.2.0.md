@@ -66,6 +66,29 @@ Agreed design:
 
 Spike result, Windows (30 Nov 2026, branch `spike/transparent-webview`, capture scripts in `.local/spike`): a native `MediaElement` plays behind the `BlazorWebView`, but making the WinUI WebView2 transparent (`DefaultBackgroundColor` alpha 0, `color-scheme` cleared) only reveals the window backdrop. Neither the video nor a plain XAML box behind it shows through, so the "web interface over a native video in one window" design fails on Windows with the stock MAUI control. Not yet tested: Android and iPhone (expected to work), a separate video window behind a transparent top-level web window, and native controls on Windows. Fallback for the soundbar: a "play with original sound" button that opens the film in mpv.
 
+## 8. Three release choices instead of a list (difficulty 4)
+
+Owner, 1 Dec 2026: the release list is too long and several choices were wrong. Show three picks and hide the rest behind "Show all releases". There is no 8K screen, so 8K never appears.
+
+- **Best quality:** the highest quality score among releases with at least 10 seeders that should finish within 2 days. Usually the biggest, often a remux.
+- **Best middle:** the best score among releases of roughly 15 to 35 GB (a 4K x265 HDR encode with a sound bitrate).
+- **Budget:** the smallest release that still clears a quality floor, sized for a phone or a short wait.
+- Parse the title for resolution, source (remux, Blu-ray, WEB-DL, WEBRip), codec, HDR or Dolby Vision, sound (TrueHD Atmos, DTS-HD, DD+ Atmos), release group, size per minute, and the AI upscale flag. Exclude AI upscales, interpolated 48 or 60 fps releases, camera copies, fan edits and 8K.
+- Estimate the wait from size, seeders and the measured line (about 10 MB/s down).
+- Each pick says in plain words what it is and how long it takes. If two slots would pick the same file, show two.
+- Language and subtitle preferences (Hungarian audio) raise a release's score.
+
+## 9. Updates that arrive by themselves (difficulty 3)
+
+Owner, 1 Dec 2026: people are reluctant to update.
+- Windows: download, verify and unpack the update in the background while the app is idle, then apply it when the app closes. A setting turns it off; it never runs during playback.
+- Android: download the package in the background so the update is one tap. Android 12 and later can install without a prompt when the app installed the previous version itself, so test that on the family's phones.
+- iPhone: SideStore cannot be driven from the app. An iOS Shortcuts automation that runs the existing update shortcut on a schedule is the closest.
+
+## 10. Wordle statistics on the leaderboard (difficulty 3)
+
+Owner, 1 Dec 2026: move the Wordle statistics out of the Wordle screen into the Leaderboard screen. Extract the statistics page of `DailyWordle.razor` into its own component, mount it on the Leaderboard under the Wordle card, and remove the Statistics button from the Wordle header.
+
 ## Open decisions for the owner
 
 - Reaction set beyond text bubbles (none planned for the first version).
