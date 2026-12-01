@@ -37,12 +37,14 @@ async function check(browser, profile, options) {
                 const columns = getComputedStyle(list).gridTemplateColumns.split(" ").length;
                 return {count: visible.length, columns, total: list.children.length,
                     first: visible[0]?.querySelector("strong").textContent,
-                    rows: new Set(visible.map(actor => actor.offsetTop)).size, overflow: list.scrollWidth - list.clientWidth,
+                    rows: new Set(visible.map(actor => actor.offsetTop)).size, overflow: list.scrollWidth - list.clientWidth, scrollsSideways: getComputedStyle(list).overflowX === 'auto',
                     nameOverflow: getComputedStyle(visible[0].querySelector("strong")).textOverflow};
             });
-            assert.ok(layout.count >= Math.min(layout.columns, layout.total) && layout.count <= layout.columns * 2, profile);
+            // Every actor stays in the list (two rows that scroll to the right); none is hidden.
+            assert.equal(layout.count, layout.total, JSON.stringify(layout));
             assert.equal(layout.first, "Avery Vale", profile);
-            assert.ok(layout.rows <= 2 && layout.overflow <= 1, JSON.stringify(layout));
+            assert.ok(layout.rows <= 2, JSON.stringify(layout));
+            assert.equal(layout.scrollsSideways, true, "the cast strip scrolls to the right");
             assert.equal(layout.nameOverflow, "ellipsis");
         };
         await checkCast();

@@ -3025,31 +3025,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 target.closest(".movie-series").querySelector("h2")).focus({preventScroll: true});
         }
         if (target.firstElementChild !== names) target.firstElementChild.remove();
-        if (!isSeries) return;
-        const cast = [...names.children];
-        const fit = () => {
-            if (!names.clientWidth) return;
-            const columns = getComputedStyle(names).gridTemplateColumns.split(" ").length;
-            let shown = Math.min(columns * 2, cast.length);
-            if (getComputedStyle(target).containerType === "size") {
-                for (const actor of cast.slice(0, shown)) actor.hidden = false;
-                const bottom = target.getBoundingClientRect().bottom;
-                if (cast[shown - 1].getBoundingClientRect().bottom > bottom) shown = Math.min(columns, shown);
-                if (cast[shown - 1].getBoundingClientRect().bottom > bottom) shown = 0;
-            }
-            const focused = document.activeElement;
-            if (focused.closest("li")?.parentElement === names && cast.indexOf(focused.closest("li")) >= shown)
-                (cast[shown - 1]?.querySelector("button") ?? target.closest(".movie-series").querySelector("h2")).focus({preventScroll: true});
-            cast.forEach((actor, index) => { actor.hidden = index >= shown; });
-        };
-        const resize = globalThis.ResizeObserver ? new ResizeObserver(fit) : null;
-        if (resize) { resize.observe(names); resize.observe(target); }
-        else window.addEventListener("resize", fit);
-        fit();
-        return () => {
-            resize?.disconnect();
-            window.removeEventListener("resize", fit);
-        };
+        // Every actor stays in the list: a series shows two rows that scroll to the right.
     }
     async function loadRelated(item, section, title, signal, viewSignal) {
         const id = String(item.ProviderIds?.Tmdb ?? item.ProviderIds?.TMDb ?? "");
