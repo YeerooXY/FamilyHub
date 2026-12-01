@@ -139,6 +139,17 @@ Design:
 - Accent folding: "jobaratok" finds Jóbarátok, "Szomszedok" finds Szomszédok.
 - Night window: heavy work (index refresh, the daily export, tier 1 enrichment, big downloads and their retries) runs between 00:00 and 06:00. Done on 1 Dec 2026 for downloads: qBittorrent now runs with no limit from 00:00 to 06:00 and at 3 MB/s by day, with no upload cap (an old "alternative speed" setting had capped upload at 10 KB/s all day).
 
+## 13. Known gap: Hungarian TV shows have no source
+
+Checked 1 Dec 2026, owner's examples: Házasság első látásra (TV2), Most Wanted - A hajsza (RTL), A visszavágó - Kapj el, ha tudsz! (RTL).
+- **Names:** all three are in TMDB (ids 249569, 305242, 338340), so the film index gives them cards and Hungarian names.
+- **Torrents:** our Prowlarr has 8 English public indexers and one Romanian private one (CZTeam); a search for each show returns no release. The usual Hungarian tracker, nCore, is not available to the family, so this stays empty until the family gets access to some Hungarian tracker.
+- **Videa:** its search returns news articles and promo clips, not episodes.
+- **YouTube:** the official TV2 Magyarország and RTL channels post trailers and 10 to 16 minute best-of clips; the 37 to 48 minute videos are third-party commentary compilations. No full episodes.
+- **TV2 Play and RTL+:** protected streams. Recording them means getting around DRM and the services' terms, so it is not planned.
+- **Possible fallbacks, not built:** the show's card offers an "Open in TV2 Play" or "Open in RTL+" link with the external-link mark. It works on phones (the system opens the service's own app or page) and on the PC, but not on the LG television, where our app cannot launch another app. Official clips from YouTube can be added as extras on the card.
+- **Revisit when:** a Hungarian tracker becomes available (add it in Prowlarr; the index and the multi-name search already cover Hungarian titles) or one of the channels starts posting full episodes.
+
 ## Open decisions for the owner
 
 - Reaction set beyond text bubbles (none planned for the first version).
