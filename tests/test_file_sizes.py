@@ -18,7 +18,6 @@ CEILINGS = {
     'music_web/static/app.js': 2019,
     'music_web/static/shell.css': 1488,
     'scripts/music-intake.py': 1487,
-    'clients/FamilyHub.App/wwwroot/app.js': 1217,
 }
 
 

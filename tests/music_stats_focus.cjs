@@ -1,9 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-
-const source = fs.readFileSync(path.join(__dirname, '../clients/FamilyHub.App/wwwroot/app.js'), 'utf8');
+const { runNativeAppScripts } = require('./native_app_fixture.cjs');
 const handlers = {}, elements = {};
 let tooltip;
 const control = (id, classes = []) => {
@@ -20,7 +16,12 @@ const control = (id, classes = []) => {
         setAttribute: (name, value) => { attributes[name] = value; },
         removeAttribute: name => { delete attributes[name]; },
         getBoundingClientRect: () => ({left: 100, top: 100, bottom: 132, width: 32, height: 32}),
-        closest() { return this; }, matches: () => true,
+        getClientRects: () => [{}],
+        closest(selector) {
+            if (selector.startsWith('button[title],') || (selector === '.stats-chart-point-button' && names.has('stats-chart-point-button'))) return this;
+            return null;
+        },
+        matches: () => true,
         contains(target) { return this === target; },
         focus() { document.activeElement = this; }
     };
@@ -31,19 +32,17 @@ const refresh = elements['server-stats-refresh'] = control('server-stats-refresh
 point.dataset.tooltip = '17 Nov 2026: 1 h 2 min 3 s';
 root.contains = target => target === point || target === refresh;
 root.querySelector = () => point.isConnected ? point : null;
-root.getClientRects = () => [{}];
+elements.app = body;
 const document = {
     body, activeElement: body, hidden: false,
     addEventListener: (type, handler) => { (handlers[type] ??= []).push(handler); },
     createElement: () => (tooltip = control('app-control-tooltip')),
-    querySelector: () => root,
+    querySelector: selector => selector === '.server-stats' ? root : null,
     getElementById: id => elements[id]
 };
 body.append = () => {};
-const window = {familyhub: {}, addEventListener() {}};
-const start = source.lastIndexOf('(() => {', source.indexOf('    let active, tip, observer;'));
-vm.runInNewContext(source.slice(start, source.indexOf('window.familyhub.bindUpdatePolling')), {
-    document, window, innerWidth: 800,
+const familyhub = runNativeAppScripts({
+    document, innerWidth: 800,
     MutationObserver: class { observe() {} disconnect() {} }
 });
 const fire = (type, event) => (handlers[type] || []).forEach(handler => handler(event));
@@ -55,7 +54,7 @@ assert(visible());
 assert.equal(tooltip.textContent, point.dataset.tooltip);
 fire('pointerout', {target: point, relatedTarget: body});
 assert(visible(), 'Pointer exit must preserve the focused chart value');
-fire('keydown', {key: 'Escape'});
+fire('keydown', {key: 'Escape', target: point});
 assert(!visible(), 'Escape must dismiss the chart value without moving focus');
 assert.equal(document.activeElement, point);
 document.activeElement = body;
@@ -70,16 +69,16 @@ fire('focusout', {target: point});
 assert(!visible());
 
 point.focus();
-window.familyhub.captureStatsFocus();
+familyhub.captureStatsFocus();
 point.isConnected = false;
 delete elements[point.id];
 document.activeElement = body;
-window.familyhub.restoreStatsFocus();
+familyhub.restoreStatsFocus();
 assert.equal(document.activeElement, refresh, 'Removing a focused chart point must focus Refresh');
 point.isConnected = true;
 point.focus();
-window.familyhub.captureStatsFocus();
+familyhub.captureStatsFocus();
 const outside = control('outside');
 outside.focus();
-window.familyhub.restoreStatsFocus();
+familyhub.restoreStatsFocus();
 assert.equal(document.activeElement, outside, 'A refresh must preserve focus moved outside the chart');

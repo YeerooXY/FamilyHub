@@ -8,6 +8,7 @@ const { chromium, webkit, devices } = require(require.resolve('playwright', { pa
 const { PNG } = require(require.resolve('playwright-core/lib/utilsBundle', { paths }));
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const web = 'clients/FamilyHub.App/wwwroot/';
+const { addNativeAppScripts } = require('./native_app_fixture.cjs');
 const styles = [...read(web + 'index.html').matchAll(/rel="stylesheet" href="([^"]+)"/g)]
     .map(([, file]) => read(fs.existsSync(path.join(root, web, file)) ? web + file : 'music_web/static/' + file)).join('\n');
 const seekSource = read('clients/FamilyHub.App/Components/SeekBar.razor');
@@ -72,7 +73,7 @@ async function seekPixels(page, input) {
             const page = await browser.newPage({ ...profile, reducedMotion: 'reduce' });
             await page.route('https://player.test/', route => route.fulfill({ contentType: 'text/html', body: html }));
             await page.goto('https://player.test/');
-            await page.addScriptTag({ content: read(web + 'app.js') });
+            await addNativeAppScripts(page);
             const footer = page.locator('.player-bar');
             const input = page.getByRole('slider', { name: 'Playback position', includeHidden: true });
             const tip = footer.locator('.seek-tooltip');

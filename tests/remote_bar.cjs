@@ -3,13 +3,14 @@
 // Phones show the line, the song, play/pause and a "Play here" icon. The clock counts up while that device plays.
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const { addNativeAppScripts } = require("./native_app_fixture.cjs");
 const { chromium, webkit } = require(require.resolve("playwright", { paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")] }));
 const wwwroot = path.join(__dirname, "../clients/FamilyHub.App/wwwroot");
 const icon = '<svg class="icon" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/player-native.css">
 <style>body{margin:0;background:#000;color:#fff;font:14px system-ui}.frame{position:fixed;left:0;right:0;bottom:0;height:var(--player-height);display:grid;grid-template-columns:1fr}.frame>.remote-mini{grid-area:1/1}
 .cover{display:block;background:#345}.icon{fill:none;stroke:currentColor;stroke-width:2}</style>
-<div class="frame"><div id="remote-now-playing" class="remote-mini" role="group">
+<div id="app" class="frame"><div id="remote-now-playing" class="remote-mini" role="group">
 <span class="remote-mini-line" role="status">${icon}<span>Playing on <strong>Phone</strong></span></span>
 <div class="remote-mini-main"><span class="cover" style="width:44px;height:44px"></span><span class="remote-mini-copy"><strong>Alien Victory</strong><small>Starcadian</small></span></div>
 <div class="remote-mini-center"><div class="remote-mini-buttons"><button id="remote-previous" class="quiet remote-mini-step" aria-label="Previous song on Phone">${icon}</button>
@@ -17,7 +18,6 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
 <span class="remote-mini-seek"><span class="remote-clock" data-clock="at" data-clock-from="62" data-clock-duration="241" data-clock-running="true" aria-hidden="true">1:02</span>
 <span class="remote-mini-progress"><span style="width:25%"></span></span><span class="remote-clock" aria-hidden="true">4:01</span></span></div>
 <button id="remote-take-over" class="quiet remote-mini-here" aria-label="Move Alien Victory to this device">${icon}<span>Play here</span></button></div></div>`;
-const clockScript = require("node:fs").readFileSync(path.join(wwwroot, "app.js"), "utf8").split("// Time labels on the")[1];
 (async () => {
     for (const [engine, name, viewport] of [[chromium, "pc-1894", { width: 1894, height: 600 }], [webkit, "mac-1280", { width: 1280, height: 600 }], [chromium, "phone", { width: 412, height: 700 }]]) {
         const browser = await engine.launch(), page = await browser.newPage({ viewport });
@@ -26,7 +26,7 @@ const clockScript = require("node:fs").readFileSync(path.join(wwwroot, "app.js")
             return n ? route.fulfill({ path: path.join(wwwroot, n) }) : route.fulfill({ contentType: "text/html", body: html });
         });
         await page.goto("http://t.test/");
-        await page.addScriptTag({ content: "// Time labels on the" + clockScript });
+        await addNativeAppScripts(page);
         const box = sel => page.locator(sel).first().evaluate(n => n.getBoundingClientRect().toJSON());
         const status = await box(".remote-mini-line"), song = await box(".remote-mini-main"), toggle = await box("#remote-toggle"), here = await box("#remote-take-over");
         const bar = await box(".remote-mini");
