@@ -4224,7 +4224,7 @@ def create_app(test_config=None):
         with catalogue_lock:
             return profile_store.movie_dismissals(profile, kind, item, marker)
 
-    register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, activity.report, start_movie_index(cfg, test_config is None))
+    register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, activity.report, start_movie_index(cfg, test_config is None, background_idle))
     from .files import register_files
     register_files(app, cfg, body, allow, lambda: g.user in cfg['ADMIN_USERS'],
                    lambda: not family_mode or g.user in password_hashes, csrf.exempt)
