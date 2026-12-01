@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 from unittest import TestCase
 from unittest.mock import patch
 
-from music_web import ApiError, wordle
+from music_web import ApiError, wordle, wordle_rules
 from tests.test_music_web import Base
 
 
@@ -157,14 +157,14 @@ class DailyWordTests(Base):
             self.assertEqual(snapshot["family"][0]["active_ms"], 12000)
 
     def test_remaining_words_and_luck_use_cumulative_duplicate_letter_marks(self):
-        with patch.object(wordle, "accepted_guesses", return_value=frozenset({"alley", "ample", "angle", "apply"})):
+        with patch.object(wordle_rules, "accepted_guesses", return_value=frozenset({"alley", "ample", "angle", "apply"})):
             self.assertEqual(wordle.review(("alley", "angle", "apple"), "apple")["remaining"], (3, 2, 0))
         lucky = wordle.review(("apple",), "apple")
         self.assertEqual(lucky["remaining"], (0,))
         self.assertEqual(lucky["outcome"], "lucky")
         self.assertEqual(lucky["final_options"], len(wordle.accepted_guesses() | {"apple"}))
         words = ("frost", "shine", "chord", "whisk", "sight", "ample")
-        with patch.object(wordle, "accepted_guesses", return_value=frozenset(words)):
+        with patch.object(wordle_rules, "accepted_guesses", return_value=frozenset(words)):
             unlucky = wordle.review(words, "apple")
             self.assertEqual((unlucky["outcome"], unlucky["final_options"], unlucky["remaining"][-1]),
                              ("unlucky", 2, 1))
@@ -200,7 +200,7 @@ class DailyWordTests(Base):
 
     def test_late_guess_grades_reward_a_probe_and_preserve_forced_answers(self):
         candidates = ("bakes", "cakes", "lakes", "makes")
-        with patch.object(wordle, "accepted_guesses", return_value=frozenset((*candidates, "climb"))):
+        with patch.object(wordle_rules, "accepted_guesses", return_value=frozenset((*candidates, "climb"))):
             self.assertEqual(wordle.grade_guess(candidates, "climb", 2), ("brilliant", None))
             self.assertEqual(wordle.grade_guess(candidates, "bakes", 2), ("miss", "climb"))
             hard_clues = wordle.add_clues(wordle.EMPTY_CLUES, "party", wordle.marks_for("party", "bakes"))
@@ -370,7 +370,7 @@ class DailyWordTests(Base):
 
 class CalendarTests(TestCase):
     def test_budapest_day(self):
-        with patch.object(wordle, "datetime", wraps=datetime) as clock:
+        with patch.object(wordle_rules, "datetime", wraps=datetime) as clock:
             clock.now.side_effect = lambda zone: datetime(2026, 7, 1, 22, tzinfo=timezone.utc).astimezone(zone)
             self.assertEqual(wordle.current_day(), date(2026, 7, 2))
         self.assertEqual(wordle.next_reset(date(2026, 7, 1)), "2026-07-01T22:00:00+00:00")
