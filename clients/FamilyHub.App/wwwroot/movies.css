@@ -3,6 +3,8 @@
 @import url("movies-playback.css");   /* the player inside the library, subtitles and television width */
 @import url("movies-search.css");   /* web search offers, the audio and subtitles popover, the search bar */
 @import url("movies-cards.css");   /* episode pictures, card options and Continue watching tiles */
-@import url("movies-continue.css");   /* Continue watching card sizes and detail rows */
-@import url("movies-title-pages.css");   /* library shelves, the film page and release rows */
+@import url("movies-continue-1.css");   /* movies-continue.css part 1 */
+@import url("movies-continue-2.css");   /* movies-continue.css part 2 */
+@import url("movies-title-pages-1.css");   /* movies-title-pages.css part 1 */
+@import url("movies-title-pages-2.css");   /* movies-title-pages.css part 2 */
 @import url("movies-customise.css");   /* Customise Home, OLED black, pause screen and recommended releases */
