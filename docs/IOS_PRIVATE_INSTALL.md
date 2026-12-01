@@ -52,6 +52,8 @@ In FamilyHub, tick **I added the "Update FamilyHub" Shortcut** under the update 
 
 **Shortcut "Refresh FamilyHub signing"**: Set VPN → Connect, SideStore "Refresh All Apps", Set VPN → Disconnect. Create a Personal Automation (home Wi-Fi joined, or charger connected, daily) that runs it with **Run Immediately**. Several daily triggers give a failed run retries before the 7-day expiry.
 
+**Shortcut "Update FamilyHub automatically"** (closest to a background update on iPhone, untested): iOS gives apps no way to install other apps, so the app cannot do this itself. A Personal Automation can, once a day while the phone charges on home Wi-Fi: Get contents of URL `https://github.com/YeerooXY/FamilyHub/releases/latest/download/sidestore.json`, Get Dictionary Value `apps` then the first item, then `version`. If it differs from the version FamilyHub shows under Settings, About, run the "Update FamilyHub" Shortcut with that item's `downloadURL`. SideStore still asks for one confirmation, so this saves the trip into FamilyHub and the reminder, not the tap.
+
 Checks to record: the `sidestore://install?url=` link is accepted by the installed SideStore version; the Shortcut runs without extra prompts; the VPN is off afterwards; downloads and settings persist after the in-place update; a failed run leaves the old app working.
 
 ## First-device acceptance checks

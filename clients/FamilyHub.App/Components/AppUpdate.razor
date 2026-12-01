@@ -15,7 +15,7 @@
         {
             <ServiceStatus Active="updateUnavailable" Detail="@L["Check the connection to download the update."].Value"
                            RetryLabel="@L["Retry update download"].Value" Retry="Update" Busy="working" FocusTarget="@("#" + Id)" />
-            <Notice Level="@(failed ? "error" : "info")" Message="@(working || updateUnavailable ? "" : message)" />
+            <Notice Level="@(failed ? "error" : "info")" Message="@(working || updateUnavailable ? "" : failed || !Ready ? message : DescribeRelease(available))" />
         }
         @if (!Compact && !working) { @WhatsNew }
         @if (AppUpdater.UpdatesInSideStore && !Compact)
@@ -130,10 +130,14 @@
     private string DescribeRelease(AppRelease release) => (VersionInHeading ? "" : L["Version {0} is available.", release.Version].Value + " ")
         + (AppUpdater.UpdatesInSideStore
             ? L[AppUpdater.OneTapUpdate ? "Tap Update. The Shortcut handles the VPN and SideStore." : "In SideStore, tap Update next to FamilyHub."].Value
+            : BackgroundUpdate.IsReady(release) ? L["Downloaded and checked."].Value + " "
+                + L[AppUpdater.Platform == "windows-x64" ? "Playback stops when the app restarts." : "Confirm the update in the Android installer."].Value
             : L["Download size is {0} MB.", Math.Round(release.Size / (1024d * 1024))].Value + " "
                 + L[AppUpdater.Platform == "windows-x64" ? "Playback stops when the app restarts." : "Confirm the update in the Android installer."].Value);
+    private bool Ready => BackgroundUpdate.IsReady(available);
     private string Label => Compact && Available.HasDelegate ? "Update available"
-        : AppUpdater.UpdatesInSideStore ? (oneTap ? "Update FamilyHub" : "Open SideStore") : working ? "Downloading..." : AppUpdater.Platform == "windows-x64" ? "Download and restart" : "Download update";
+        : AppUpdater.UpdatesInSideStore ? (oneTap ? "Update FamilyHub" : "Open SideStore") : working ? "Downloading..."
+        : AppUpdater.Platform == "windows-x64" ? (Ready ? "Restart to update" : "Download and restart") : Ready ? "Install update" : "Download update";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

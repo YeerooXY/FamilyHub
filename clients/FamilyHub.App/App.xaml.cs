@@ -19,6 +19,8 @@ public partial class App : Application
             mainPage.SetActive(false);
 #if WINDOWS
             mainPage.CloseDiscord();
+            // An update that finished downloading in the background installs now, as the app closes.
+            Services.AppUpdater.ApplyPreparedOnClose();
 #endif
         };
 #if WINDOWS || MACCATALYST

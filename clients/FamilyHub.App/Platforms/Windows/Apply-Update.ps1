@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$StageDirectory,
     [Parameter(Mandatory)][string]$InstallDirectory,
-    [Parameter(Mandatory)][int]$ListenerProcessId
+    [Parameter(Mandatory)][int]$ListenerProcessId,
+    [switch]$NoRestart
 )
 $ErrorActionPreference = 'Stop'
 $stage = (Resolve-Path -LiteralPath $StageDirectory).Path
@@ -58,7 +59,8 @@ try {
     if ((Split-Path -Leaf $install) -eq 'app' -and (Test-Path -LiteralPath (Join-Path $installedRoot 'FamilyHub Music.cmd'))) {
         & (Join-Path $install 'Install-Windows.ps1') -InstallDirectory $installedRoot -NoLaunch | Out-Null
     }
-    Start-Process -FilePath $executable -WorkingDirectory $install
+    # A background update installed while the app closed does not reopen it.
+    if (-not $NoRestart) { Start-Process -FilePath $executable -WorkingDirectory $install }
     # The resolved stage was checked above; installed music and profiles live elsewhere.
     Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
@@ -80,6 +82,6 @@ try {
         'The update failed before any file copies completed.'
     }
     [System.Windows.MessageBox]::Show($message + "`n" + $failure + "`nDetails: " + (Join-Path $stage 'update.log'), 'FamilyHub update') | Out-Null
-    if (-not $rollbackErrors.Count) { Start-Process -FilePath $executable -WorkingDirectory $install }
+    if (-not $rollbackErrors.Count -and -not $NoRestart) { Start-Process -FilePath $executable -WorkingDirectory $install }
     exit 1
 }
