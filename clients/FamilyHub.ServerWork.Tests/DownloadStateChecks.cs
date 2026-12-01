@@ -23,7 +23,7 @@ internal static class DownloadStateChecks
         await using var services = new ServiceCollection().AddLogging().AddLocalization()
             .AddSingleton<Microsoft.Extensions.Localization.IStringLocalizer>(services =>
                 services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizerFactory>().Create(typeof(DownloadStateChecks)))
-            .AddSingleton(session)
+            .AddSingleton(session).AddSingleton<FamilyHub.App.Services.AppStrings>()
             .AddSingleton<MusicPlayer>().AddSingleton<IJSRuntime, NoJs>().AddSingleton<IComponentActivator>(activator).BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
         var page = await renderer.Dispatcher.InvokeAsync(() => renderer.RenderComponentAsync<DownloadPlaylistFixture>());

@@ -17,6 +17,7 @@ await session.ConnectServerAsync("https://ui-check.test");
 await session.SelectProfileAsync("alex");
 var activator = new CaptureActivator();
 var services = new ServiceCollection().AddLogging().AddLocalization()
+    .AddSingleton<AppStrings>()
     .AddSingleton<IStringLocalizer>(services => services.GetRequiredService<IStringLocalizerFactory>().Create(typeof(Program)))
     .AddSingleton(session).AddSingleton(new MusicPlayer())
     .AddSingleton(new PublicAppReleases(new HttpClient(new FixtureHandler())))
@@ -287,6 +288,9 @@ namespace FamilyHub.App.Services { public sealed class MusicPlayer { public bool
 
 namespace FamilyHub.App.Services
 {
+    // Stand-ins for app services that these components read.
+    public sealed class AppStrings { public System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.InvariantCulture; public bool Hungarian => false; public string Language => "en"; }
+    public static class BackgroundUpdate { public static bool Supported => false; public static bool Preference { get; set; } public static bool IsReady(AppRelease? release) => false; }
     public static class AppUpdater
     {
         public static string CurrentVersion => "1.1.0";
