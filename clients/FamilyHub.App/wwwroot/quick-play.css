@@ -41,10 +41,10 @@
 .qp-song small { color:var(--muted); }
 .qp-new { padding:2px 8px; border-radius:999px; color:var(--accent-blue); background:color-mix(in srgb,var(--accent-blue) 14%,transparent); font-size:12px; font-weight:700; }
 .home-section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.home-view .home-quick-play { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 16px; border:1px solid var(--accent-blue); border-radius:999px;
-  color:var(--accent-blue); background:color-mix(in srgb,var(--accent-blue) 10%,transparent); font-weight:700; }
-.home-view .home-quick-play:hover { background:color-mix(in srgb,var(--accent-blue) 20%,transparent); }
-.home-view .home-quick-play .icon { width:18px; height:18px; }
+.home-view .home-quick-play { color:var(--accent-blue); background:color-mix(in srgb,var(--accent-blue) 12%,transparent); }
+.home-view .home-quick-play:hover { background:color-mix(in srgb,var(--accent-blue) 22%,transparent); }
+.home-view .home-quick-play > .quick-play-art { display:grid; place-items:center; }
+.home-view .home-quick-play > .quick-play-art .icon { width:24px; height:24px; }
 @media (max-width:860px) {
   .quick-play { grid-template-columns:minmax(0,1fr); }
   .qp-preview { display:contents; }

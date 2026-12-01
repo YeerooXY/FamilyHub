@@ -2217,6 +2217,17 @@ public sealed class MusicSession
         }
     }
 
+    /// <summary>The artist's own songs, including releases that are not in the library yet.</summary>
+    public async Task<List<MusicTrack>> ArtistSongsAsync(string artist, CancellationToken cancellationToken = default)
+    {
+        if (!Connected || artist.Length == 0) return [];
+        var version = accountVersion;
+        var result = await OnlineApi().RequestJsonAsync<Results>(HttpMethod.Post, "/api/artist-songs",
+            new { artist = artist[..Math.Min(artist.Length, 120)] }, cancellationToken, background: true);
+        EnsureCurrent(version);
+        return result.Tracks;
+    }
+
     public async Task<MusicTrack> EnsureServerRecordingAsync(MusicTrack track, CancellationToken cancellationToken, bool allowPreview = false,
         bool background = false, bool prefetch = false, string? action = null, bool fallback = false)
     {

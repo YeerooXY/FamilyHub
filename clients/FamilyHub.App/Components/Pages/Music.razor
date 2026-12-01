@@ -629,7 +629,7 @@ else
     {
         @if (!searching && error is null && searchResults.Count == 0 && searchStatus.Length > 0) { <Notice Level="empty" Message="@L["No songs match this search."].Value" ActionLabel="@L["Edit search"].Value" Action='() => JS.InvokeVoidAsync("familyhub.focus", "q").AsTask()' FocusTarget="#view-title" /> }
         <SearchMatches Query="@(query.Trim().Length == 0 ? "" : matchQuery)" Tracks="@(Session.Connected ? Session.Library : Session.Downloads)" Disabled="@(Player.FollowingHost || Player.RemoteActive)"
-                       PlayMix="PlayArtistMix" PlayAlbum="PlayAlbumMatch" OpenAlbum="OpenAlbum" />
+                       Online="Session.Connected" PlayMix="PlayArtistMix" PlayAlbum="PlayAlbumMatch" OpenAlbum="OpenAlbum" />
         <div id="pick" class="search-workspace" aria-busy="@Aria(searching)"><span class="sr" role="status">@L[searchStatus]</span><div class="search-loading song-placeholders" aria-hidden="true">@for (var i = 0; i < 5; i++) { <div class="song-placeholder"><span class="placeholder-cover"></span><span class="placeholder-text"><span></span><span></span></span><span class="placeholder-action"></span></div> }</div><div id="results" class="library-list unified-song-list search-results" tabindex="0" aria-label="@L["Search results"].Value"><Virtualize Items="searchResults" Context="track" ItemSize="100" OverscanCount="3">@TrackRow(track, searchResults, false)</Virtualize>@if (nextSearchOffset is not null) { <div id="search-more-sentinel"><button id="search-more" data-notice-focus="#results" class="quiet" @onclick="() => LoadMoreSearch(searchVersion)" aria-disabled="@Aria(loadingMore)">@L[loadingMore ? "Loading more songs..." : moreSearchFailed ? "Retry loading songs" : "More songs"]</button></div> }</div></div>
 
     }
@@ -2356,8 +2356,33 @@ else
         RunPlaybackAt(requestedAt => Player.PlayAsync(track, sequence, position, source: "library", requestedAt: requestedAt));
     private string matchQuery = "";
     // The artist mix is a shuffle of that artist's own songs in the library.
-    private Task PlayArtistMix(ArtistMatch artist) => Player.FollowingHost || Player.RemoteActive ? Task.CompletedTask
-        : PlayPlaylist(artist.Tracks.OrderBy(_ => Random.Shared.Next()).ToList(), "artist_mix");
+    // It starts with the artist's library songs at once; their other releases join the end of the queue when the server answers.
+    private async Task PlayArtistMix(ArtistMatch artist)
+    {
+        if (Player.FollowingHost || Player.RemoteActive) return;
+        var mix = artist.Tracks.OrderBy(_ => Random.Shared.Next()).ToList();
+        await PlayPlaylist(mix, "artist_mix");
+        _ = AddArtistReleases(artist, mix);
+    }
+
+    private async Task AddArtistReleases(ArtistMatch artist, List<MusicTrack> mix)
+    {
+        if (!Session.Connected) return;
+        var identity = AppearanceKey;
+        try
+        {
+            var found = await Session.ArtistSongsAsync(artist.Name);
+            var known = mix.Select(Similarity.SongKey).ToHashSet();
+            var mixIds = mix.Select(t => t.Id).ToHashSet();
+            // The queue still belongs to this mix while a song from it is playing.
+            for (var wait = 0; wait < 20 && Player.Current is null; wait++) await Task.Delay(500);
+            if (identity != AppearanceKey || Player.FollowingHost || Player.RemoteActive || Player.Current is not { } current || !mixIds.Contains(current.Id)) return;
+            foreach (var track in found.OrderBy(_ => Random.Shared.Next()))
+                if (!mixIds.Contains(track.Id) && known.Add(Similarity.SongKey(track)) && !Player.Queue.Any(t => t.Id == track.Id))
+                    Player.AddToQueue(track, manual: false);
+        }
+        catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException or System.Text.Json.JsonException) { }
+    }
     private Task PlayAlbumMatch(AlbumMatch album) => Player.FollowingHost || Player.RemoteActive ? Task.CompletedTask
         : PlayPlaylist(album.Tracks, "library");
     private Task PlayQuick(List<MusicTrack> tracks) =>
