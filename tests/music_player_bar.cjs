@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const paths = [root, path.resolve(root, '../agent-dock')];
 const { chromium, webkit, devices } = require(require.resolve('playwright', { paths }));
 const { PNG } = require(require.resolve('playwright-core/lib/utilsBundle', { paths }));
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => require('./css_read.cjs').readText(root, file);
 const web = 'clients/FamilyHub.App/wwwroot/';
 const { addNativeAppScripts } = require('./native_app_fixture.cjs');
 const styles = [...read(web + 'index.html').matchAll(/rel="stylesheet" href="([^"]+)"/g)]

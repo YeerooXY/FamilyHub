@@ -1,3 +1,4 @@
+@implements IDisposable
 @inject MusicSession Session
 @inject MusicPlayer Player
 @inject IJSRuntime JS
@@ -9,6 +10,11 @@
 <div id="pick" class="search-workspace" aria-busy="@Aria(Searching)"><span class="sr" role="status">@L[Status]</span><div class="search-loading song-placeholders" aria-hidden="true">@for (var i = 0; i < 5; i++) { <div class="song-placeholder"><span class="placeholder-cover"></span><span class="placeholder-text"><span></span><span></span></span><span class="placeholder-action"></span></div> }</div><div id="results" class="library-list unified-song-list search-results" tabindex="0" aria-label="@L["Search results"].Value"><Virtualize Items="Results" Context="track" ItemSize="100" OverscanCount="3">@TrackRow(track, Results, false, null)</Virtualize>@if (NextOffset is not null) { <div id="search-more-sentinel"><button id="search-more" data-notice-focus="#results" class="quiet" @onclick="LoadMore" aria-disabled="@Aria(LoadingMore)">@L[LoadingMore ? "Loading more songs..." : MoreFailed ? "Retry loading songs" : "More songs"]</button></div> }</div></div>
 
 @code {
+    // This component redraws when its own inputs change: the page only passes it parameters, and Blazor skips a child whose
+    // parameters look unchanged, so state read from the player or session would otherwise go stale.
+    protected override void OnInitialized() { Session.Changed += Refresh; Player.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Session.Changed -= Refresh; Player.Changed -= Refresh; }
     [Parameter] public string MatchQuery { get; set; } = "";
     [Parameter] public bool Searching { get; set; }
     [Parameter] public bool HasError { get; set; }

@@ -1,3 +1,4 @@
+@implements IDisposable
 @inject MusicPlayer Player
 @inject MusicSession Session
 @inject ListenTogether Together
@@ -63,6 +64,11 @@
 </footer>
 
 @code {
+    // This component redraws when its own inputs change: the page only passes it parameters, and Blazor skips a child whose
+    // parameters look unchanged, so state read from the player or session would otherwise go stale.
+    protected override void OnInitialized() { Player.Changed += Refresh; Session.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Player.Changed -= Refresh; Session.Changed -= Refresh; }
     [Parameter] public bool Expanded { get; set; }
     [Parameter] public bool LyricsOpen { get; set; }
     [Parameter] public bool LyricsAvailable { get; set; }

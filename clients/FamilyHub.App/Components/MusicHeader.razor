@@ -1,3 +1,4 @@
+@implements IDisposable
 @inject MusicSession Session
 
 @{ renderedInputs = Inputs; }
@@ -42,6 +43,11 @@
 </header>
 
 @code {
+    // This component redraws when its own inputs change: the page only passes it parameters, and Blazor skips a child whose
+    // parameters look unchanged, so state read from the player or session would otherwise go stale.
+    protected override void OnInitialized() { Session.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Session.Changed -= Refresh; }
     [Parameter] public string SwitcherApp { get; set; } = "";
     [Parameter] public bool AppSwitcherOpen { get; set; }
     [Parameter] public bool CanBack { get; set; }
