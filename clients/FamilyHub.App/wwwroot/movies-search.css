@@ -1,0 +1,289 @@
+/* A title missing from the library: the web search offer and its results. */
+.movie-external { max-width: 48rem; }
+.movie-external [hidden] { display: none; }
+.movie-external :is(.movie-source, .movie-releases) { margin: 0 0 1.35rem; }
+.movie-external :is(h2, h3) { margin: 0 0 .3rem; font-size: 1.05rem; overflow-wrap: anywhere; }
+.movie-external p { margin: .2rem 0; }
+.movie-external p:empty { display: none; }
+.movie-source-note, .movie-source-list p, .movie-source-row p, .movie-web-meta { color: var(--muted, #ffffffb3); font-size: .9rem; }
+.movie-external > .movie-source-note { margin-bottom: 1rem; }
+.movie-source-list { display: grid; gap: 0; padding: 0; margin: 0; list-style: none; }
+.movie-source-list li { padding: .8rem 0; border-bottom: 1px solid var(--border, #ffffff24); overflow-wrap: anywhere; }
+.movie-source-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .8rem; }
+.movie-source > .movie-source-row { padding: 1rem; border-radius: .8rem; background: var(--panel-bg, #17191f); }
+.movie-library .movie-source-action {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: .5rem 1rem .5rem 1.05rem;
+    border: 0;
+    border-radius: .65rem;
+    background: #f3f4f8;
+    color: #17191f;
+    font: inherit;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: normal;
+    text-align: start;
+}
+.movie-library .movie-source-action[aria-disabled="true"] { opacity: .65; }
+.movie-external a svg {
+    width: 1em;
+    height: 1em;
+    flex: 0 0 auto;
+    margin-inline-start: .35em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -.12em;
+}
+.movie-external :is(a, [tabindex="-1"]):focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 3px; }
+.movie-requests button { min-height: 44px; }
+@media (max-width: 480px) {
+    .movie-source-row { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}
+@media (min-width: 1600px) {
+    .movie-external { max-width: 64rem; }
+    .movie-library .movie-search :is(input,button), .movie-library .movie-source-action { min-height: 60px; }
+    .movie-library .movie-search button { flex-basis: 60px; }
+    .movie-library .movie-search :is(input,button):focus-visible { outline-width: 4px; }
+}
+.movie-source-list li.movie-release { display: grid; gap: .4rem; padding: .85rem 1rem; margin-bottom: .6rem; border: 1px solid var(--border, #ffffff24); border-radius: .8rem; background: var(--panel-bg, #17191f); }
+.movie-release-top { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.movie-release-top > span { padding: .15rem .6rem; border-radius: 999px; font-size: .85rem; font-weight: 650; line-height: 1.5; background: #ffffff1a; color: #fff; }
+.movie-release-kind { background: #a371f726; box-shadow: inset 0 0 0 1px #c9a3ff66; }
+
+/* Titles without artwork: a colour per title and its initial, drawn by CSS (live text, no baked-in lettering). */
+.movie-art[data-initial] { --art-hue: 215; background: linear-gradient(155deg, hsl(var(--art-hue) 45% 30%), hsl(calc(var(--art-hue) + 40) 50% 14%)); }
+.movie-art[data-initial]::before { content: attr(data-initial); content: attr(data-initial) / ""; position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(2.4rem, 5vw, 4rem)/1 system-ui, sans-serif; color: #ffffffd9; text-shadow: 0 .15rem .8rem #0008; }
+.movie-art img { position: relative; }
+.movie-hero { --art-hue: 215; background: linear-gradient(135deg, hsl(var(--art-hue) 45% 26%), hsl(calc(var(--art-hue) + 40) 50% 10%)); }
+.movie-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem 1rem; margin-bottom: 1rem; }
+.movie-toolbar .movie-search { flex: 1 1 22rem; margin: 0; }
+/* Headings line up with the first card. */
+.movie-library .movie-shelf > h2 { padding-inline: .35rem; }
+
+/* Audio & Subtitles: one popover, a list per kind, the current choice marked. */
+.movie-audio-dialog {
+    color-scheme: dark;
+    color: #fff;
+    background: #171920;
+    border: 1px solid #ffffff3d;
+    border-radius: .9rem;
+    padding: 1rem;
+    width: min(34rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    overflow: auto;
+}
+.movie-audio-dialog::backdrop { background: #000a; }
+.movie-library .movie-resume-dialog { width: min(30rem, calc(100% - 2rem)); padding: clamp(.85rem, 3vw, 1.5rem); }
+.movie-resume-summary { display: grid; grid-template-columns: clamp(3.5rem, 20vw, 6rem) minmax(0, 1fr); gap: 1rem; align-items: center; margin-block-end: 1rem; }
+.movie-resume-summary .movie-art { border-radius: .55rem; }
+.movie-resume-summary p { margin: .35rem 0; }
+.movie-resume-summary .movie-progress { position: static; display: block; border-radius: 999px; overflow: hidden; margin-block-start: .8rem; }
+.movie-resume-actions { display: grid; gap: .5rem; }
+.movie-library .movie-resume-dialog button { min-height: var(--movie-target); padding: .4em .8em; border-radius: 999px; }
+.movie-library .movie-resume-dialog .movie-resume-close { display: block; margin: 0 0 .45rem auto; }
+.movie-library .movie-resume-actions button:first-child { background: #f8f7fb; color: #14151c; }
+.movie-library .movie-resume-dialog button:focus-visible { outline: 3px solid #a8b5ff; outline-offset: 2px; }
+@media (min-width: 1920px) {
+    .movie-library .movie-resume-dialog { font-size: 1.2rem; }
+    .movie-library .movie-resume-dialog button:focus-visible { outline-width: 4px; }
+}
+.movie-audio-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.movie-audio-dialog h2 { margin: 0; font-size: 1.2rem; }
+.movie-audio-dialog form, .movie-audio-dialog label { display: grid; gap: .45rem; }
+.movie-audio-dialog form { margin-block: .75rem; }
+.movie-audio-dialog :is(select, input, button), .movie-audio-results button { min-height: 44px; }
+.movie-audio-dialog :is(select, input) {
+    min-width: 0; width: 100%; padding-inline: .55rem; color: inherit; background: #242630;
+    border: 1px solid #ffffff55; border-radius: .4rem;
+}
+.movie-audio-dialog p:empty, .movie-audio-dialog [hidden], .movie-audio-results [hidden] { display: none; }
+.movie-audio-source-name { overflow-wrap: anywhere; }
+.movie-audio-source-name:empty { display: none; }
+.movie-audio-results p { margin-block: .4rem; }
+.movie-audio-results section + section { border-top: 1px solid #ffffff33; margin-top: .6rem; }
+.movie-audio-confirm button { margin-inline-end: .4rem; }
+.movie-audio-sync { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.movie-audio-sync button.movie-track-option { width: 44px; padding: 0; text-align: center; }
+.movie-audio-sync output { text-align: center; min-width: 7rem; font-variant-numeric: tabular-nums; }
+.movie-track-col h4 { margin: 0 0 .4rem; font-size: .95rem; color: #ffffffb3; font-weight: 600; }
+.movie-track-list { display: grid; gap: .1rem; max-height: 14rem; overflow: auto; }
+.movie-subtitle-finder { display: grid; gap: .6rem; padding-top: .7rem; border-top: 1px solid #ffffff26; }
+.movie-subtitle-finder p[role="status"]:empty { display: block; position: absolute; }
+.movie-subtitle-form { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
+.movie-subtitle-form label { display: grid; gap: .25rem; flex: 1 1 8rem; }
+.movie-subtitle-form select, .movie-library .movie-subtitle-action {
+    min-height: 44px; padding: .45rem .7rem; border: 1px solid #ffffff36; border-radius: .55rem; background: #23252c; color: #fff;
+}
+.movie-library .movie-subtitle-action[aria-disabled="true"] { opacity: .65; }
+.movie-subtitle-results { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.movie-subtitle-results:empty { display: none; }
+.movie-subtitle-results .movie-subtitle-action { display: grid; gap: .25rem; width: 100%; text-align: start; overflow-wrap: anywhere; }
+.movie-subtitle-results span { color: #ffffffb8; font-size: .85em; }
+.movie-library .movie-track-option { position: relative; display: block; width: 100%; min-height: 44px; padding: .5rem .6rem .5rem 2.1rem; border: 0; border-radius: .5rem; background: transparent; color: #ffffffcc; font: inherit; text-align: start; overflow-wrap: anywhere; }
+.movie-track-option::before { content: ""; position: absolute; left: .75rem; top: 50%; width: .5rem; height: .85rem; margin-top: -.55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
+.movie-track-option[aria-checked="true"] { color: #fff; font-weight: 700; }
+.movie-track-option[aria-checked="true"]::before { opacity: 1; }
+.movie-track-option:hover { background: #ffffff1a; }
+.movie-ui .movie-track-option:focus-visible { outline-offset: -3px; }
+
+/* Sound panel (PC only): volume row, then the same radio lists as Audio & Subtitles. */
+.movie-sound-hint { margin: -.4rem 0 0; color: #ffffffb3; font-size: .85rem; }
+.movie-sound-hint[hidden], .movie-sound-body .movie-track-col[hidden] { display: none; }
+
+/* Search at the top, centred, one soft focus ring on the whole bar (not a second ring on the input). */
+.movie-library .movie-toolbar { position: sticky; top: 0; z-index: 6; padding: .6rem 0 .5rem; background: var(--movie-edge); }
+.movie-library .movie-search { max-width: none; border-radius: 999px; background: #171a22; border-color: #ffffff2e; }
+.movie-library .movie-search:focus-within { border-color: var(--focus, #98abed); box-shadow: 0 0 0 3px #98abed38; }
+.movie-library .movie-search input { padding-inline: 1.3rem .4rem; }
+.movie-library .movie-search input:focus-visible { outline: none; }
+.movie-library .movie-search button { border-radius: 999px; }
+
+.movie-source-list li.movie-release { gap: .75rem; padding: 1.15rem 1.3rem; margin-bottom: .8rem; border-radius: 1.05rem; }
+.movie-library .movie-source-list li.movie-release {
+    position: relative;
+    min-width: 0;
+    background: #17182a;
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+    transition: transform 210ms ease-out, outline-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+.movie-library li.movie-release:is(:focus-visible, :has(:focus-visible)) {
+    outline-color: #fff;
+    transform: scale(var(--movie-release-grow, 1.02));
+    box-shadow: 0 0 .85rem #b09aff70;
+    z-index: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+    .movie-library li.movie-release:hover {
+        outline-color: #fff;
+        transform: scale(var(--movie-release-grow, 1.02));
+        box-shadow: 0 0 .85rem #b09aff70;
+        z-index: 1;
+    }
+}
+.movie-chip.movie-sound-chip {
+    display: inline-flex;
+    gap: .3em;
+    align-items: center;
+}
+.movie-sound-chip .movie-icon, .movie-rating-chip .movie-icon { width: 1em; height: 1em; flex: none; }
+.movie-chip.movie-rating-chip { display: inline-flex; gap: .3em; align-items: center; }
+.movie-external .movie-release-title { margin: 0; font-size: 1.2rem; line-height: 1.25; font-weight: 700; color: #fff; }
+.movie-release .movie-release-note { color: #ffffffb8; font-size: .9rem; }
+.movie-library .movie-release .movie-release-action { justify-self: start; min-height: 46px; padding: 0 1.5rem; border: 0; border-radius: .75rem; background: linear-gradient(135deg, #89b4ff, #f19cda); color: #0b0d12; font: inherit; font-weight: 700; cursor: pointer; }
+.movie-library .movie-release .movie-release-action[aria-disabled="true"] { background: #ffffff1f; color: #ffffffcc; cursor: not-allowed; }
+.movie-library .movie-release .movie-release-action:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.movie-quality-guide > div > div { padding: .7rem .8rem; background: #ffffff08; border-radius: .75rem; }
+.movie-quality-guide .movie-web-meta { margin: .45rem 0 0; }
+.movie-release-quality { color: #fff; }
+.movie-release-quality[data-level="8k"] { --quality-bg: linear-gradient(120deg, #1f8f8a, #2f6fd1 55%, #7a4fd8); }
+.movie-release-quality[data-level="4k-remux"] {
+    --quality-bg: linear-gradient(135deg, #fff1b4, #dfaa79 28%, #fff0ae 49%, #ee9ab6 78%, #e991ba);
+    --quality-glow: 0 0 .75rem #ffba7b70;
+    --quality-border: #ffe2b6;
+    --quality-color: #27172a;
+}
+.movie-release-quality:is([data-level="4k-bluray"], [data-level="4k-web"]) {
+    --quality-bg: linear-gradient(155deg, #8f62c7 0%, #6743b2 27%, #672a98 71%, #94318e);
+    --quality-glow: 0 0 .65rem #b878fb55;
+    --quality-border: #c49af277;
+}
+.movie-release-quality:is([data-level="remux"], [data-level="bluray"], [data-level="web"]) {
+    --quality-bg: linear-gradient(155deg, #377f89, #1d6f7c 28%, #244e92 72%, #386cb1);
+    --quality-border: #8fd3e15c;
+}
+.movie-release-quality[data-level="hd"] { --quality-bg: #50617b; }
+.movie-release-quality[data-level="tv"] { --quality-bg: #494c58; }
+.movie-release-quality[data-level="poor"] { --quality-bg: #9a4323; }
+.movie-chip.movie-release-quality {
+    border: 1px solid var(--quality-border, #ffffff26);
+    border-radius: 999px;
+    padding: .18em .55em;
+    color: var(--quality-color, #fff);
+    background: var(--quality-bg, #ffffff1a);
+    box-shadow: var(--quality-glow, none);
+    line-height: 1.25;
+}
+.movie-chip.movie-release-quality[data-level="estimated"] { border-style: dashed; }
+li.movie-release[data-tier="4k-remux"] { border-color: #ffb45e88; box-shadow: inset 0 0 0 1px #ffb45e26, 0 0 24px #ffb45e14; }
+li.movie-release[data-tier="4k-bluray"] { border-color: #ba7bcb66; }
+.movie-release-top > .movie-youtube-match[data-level="same"] { color: #9debb6; background: #234b38; }
+.movie-release-top > .movie-youtube-match[data-level="different"] { color: #ffda90; background: #50391e; }
+
+/* Keep the sticky background within the same content edges as the billboard. */
+.movie-library .movie-toolbar .movie-search { flex: 1 1 100%; width: 100%; max-width: none; }
+
+/* The Movies page keeps its search bar pinned at the very top, so the content area must not reserve space above focused fields
+   (that reserve made the page jump about 49 px on every typed letter). */
+.workspace > main:has(.movie-library) { scroll-padding-top: 0; }
+.movie-library .movie-toolbar { scroll-margin-top: 0; }
+
+/* Subtitles: plain white text with a soft shadow and no black box, set in a clean Helvetica-style sans like the big streaming apps.
+   (Netflix's own typeface is licensed, so the stack names it first and falls back to the nearest system fonts.) */
+.movie-library video::cue {
+    background: transparent;
+    background-color: rgba(0, 0, 0, 0);
+    color: #fff;
+    font-family: "Netflix Sans", "Helvetica Neue", Helvetica, Arial, "Segoe UI", Roboto, sans-serif;
+    font-weight: 500;
+    text-shadow: 0 0 .12em rgba(0, 0, 0, .95), 0 .04em .14em rgba(0, 0, 0, .95), 0 .08em .3em rgba(0, 0, 0, .8);
+}
+
+/* Same-size cards: every caption holds two lines, so a one-line title no longer makes a shorter card. */
+.movie-card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.6em; }
+
+.movie-search-progress { margin: 0; }
+.movie-search-progress.is-checking { display: flex; align-items: center; gap: .6rem; padding: .5rem 1rem; }
+.movie-search-progress.is-checking::before { content: ""; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid #ffffff2e; border-top-color: var(--focus, #98abed); animation: movie-spin .9s linear infinite; }
+/* The first wait has nothing else on screen: one large spinner in the middle. Later "more sites" checks stay small beside the results. */
+.movie-search-progress.is-checking:not([data-slow]) { flex-direction: column; justify-content: center; gap: 1rem; padding: clamp(2.5rem, 12vh, 6rem) 1rem; color: var(--muted, #aab); }
+.movie-search-progress.is-checking:not([data-slow])::before { width: 4.5rem; height: 4.5rem; border-width: 5px; }
+@keyframes movie-spin { to { transform: rotate(360deg); } }
+@keyframes movie-arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .movie-search-progress.is-checking::before { animation: none; }
+    .movie-library .movie-source-list li.movie-release { --movie-release-grow: 1; transition: none; transform: none; box-shadow: none; }
+}
+body[data-effects="off"] .movie-library .movie-source-list li.movie-release {
+    --movie-release-grow: 1; transition: none; transform: none; box-shadow: none;
+}
+body[data-effects="off"] .movie-search-progress.is-checking::before {
+    animation: none;
+}
+
+/* Billboard layout: the title sits left in the pinned band and the search pill sits right, widening when used. */
+.movie-toolbar { width: min(100%, 34rem); margin-inline: auto; }
+.header-search .movie-toolbar { margin-block: 0; }
+:is(.movie-library, .header-search) .movie-toolbar .movie-search { width: 100%; max-width: none; margin: 0; border-radius: 999px; background: #050508; color: #f7f4ff; }
+:is(.movie-library, .header-search) .movie-toolbar[hidden] { display: none; }
+.header-search .movie-search input { padding-inline: 0 .5rem; min-height: 42px; }
+.header-search .movie-search button { height: 42px; }
+.header-search .movie-search input:focus-visible { outline: none; }
+.header-search .movie-search:focus-within { border-color: #b799ff; box-shadow: 0 0 0 2px #b799ff60; }
+body:has(.workspace[data-app-view="Movies & TV"]) .header-search > :is(#search-form, .home-button),
+.header-search:has(.movie-toolbar) > :is(#search-form, .home-button) { display: none; }
+.workspace[data-app-view="Movies & TV"] #view-title {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.movie-hero-title { letter-spacing: -.01em; }
+
+/* Matching titles: a poster grid above the release results. */
+.movie-matches { margin: 0 0 1.4rem; }
+.movie-matches > h2 { margin: 0 0 .6rem; font-size: 1.05rem; }
+.movie-matches-credit { margin: .7rem 0 0; font-size: .75rem; }
+
+.movie-quality-table { width: 100%; border-collapse: collapse; margin-top: .6rem; font-size: .85rem; }
+.movie-quality-table th, .movie-quality-table td { text-align: left; padding: .4rem .6rem; border-top: 1px solid #ffffff14; }
+.movie-quality-table th { color: #ffffff99; font-weight: 600; font-size: .75rem; }
+.movie-quality-table td:first-child { width: 40%; }
+.movie-quality-table td span { font-weight: 650; }
+
+.movie-season-header > button[hidden] { display: none; }
