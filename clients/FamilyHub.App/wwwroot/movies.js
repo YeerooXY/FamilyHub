@@ -5,7 +5,7 @@ import { addAudioDialog, audioJobResults, audioJobRunning, audioLanguage as audi
 import { movieAudioSync } from "./movie-audio-sync.js";
 import { appendSoundChip, buildReleaseSearch, cleanResultTitle, displayTitle, formatMinutes, librarySound, nominalHeight, ratingBadge, releaseKind, releaseSeasons, videoQualityTier } from "./movie-releases.js";
 import { createServiceStatus } from "./service-status.js";
-import { button, el, icon, select } from "./movie-dom.js";
+import { button, el, filmPlayPath, icon, listRemovePath, select, starPath } from "./movie-dom.js";
 import { createCustomise } from "./movie-customise.js";
 
 export { formatMovieBytes } from "./movie-player-ui.js";
@@ -1947,7 +1947,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         const link = el("a", t(label));
         link.className = "movie-source-action";
         link.append(icon(label === "Trailer" ?
-            "M4.5 6h15A2.5 2.5 0 0 1 22 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 15.5v-7A2.5 2.5 0 0 1 4.5 6ZM10 9l5 3-5 3Z" :
+            filmPlayPath :
             "M13 5h6v6m0-6-9 9m6-1v5H6V8h5"));
         if (typeof watchUrl !== "string" || !/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(watchUrl)) return link;
         link.href = watchUrl;
@@ -2313,7 +2313,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         });
         remove.className = "movie-continue-remove";
         remove.setAttribute("aria-label", removeContinueLabel);
-        remove.append(icon(removePath));
+        remove.append(icon(listRemovePath));
         remove.hidden = true;
         if (lookup) {
             const find = button(t("Find"), () => {
@@ -2458,7 +2458,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                         found?.youtube ? youtubeWatch("https://www.youtube.com/watch?v=" + found.youtube, "Trailer") : null;
                     if (trailer) {
                         trailer.classList.add("movie-title-trailer");
-                        if (found.local) trailer.prepend(icon(playPath));
+                        if (found.local) trailer.prepend(icon(filmPlayPath));
                         else trailer.setAttribute("aria-label", t("Trailer on YouTube"));
                         retry.before(trailer);
                     }
@@ -2580,7 +2580,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             const list = shuffledEpisodes(episodes ?? []);
             if (list.length) void play(list[0], shuffle, {shuffle: list});
         });
-        shuffle.prepend(icon("M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c5 0 7-12 12-12h3m-4-4 4 4-4 4"));
+        shuffle.className = "movie-title-shuffle"; shuffle.prepend(icon("M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c5 0 7-12 12-12h3m-4-4 4 4-4 4"));
         shuffle.hidden = true;
         actions.append(shuffle);
         const seasonFocus = () => pills.get(selectedSeason) ?? heading;
@@ -2935,7 +2935,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             const path = ratingIcons[rating.source];
             if (!path) continue;
             const badge = chip(rating.value);
-            badge.classList.add("movie-rating-chip");
+            badge.classList.add("movie-rating-chip", "movie-rating-" + rating.source);
             badge.setAttribute("role", "img");
             badge.setAttribute("aria-label", `${rating.name} ${rating.value}`);
             badge.prepend(icon(path));
@@ -2944,7 +2944,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     }
     // Single-colour marks on the 24 px grid, drawn for this app; no logo files.
     const ratingIcons = {
-        imdb: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM7 10v4m3.5 0v-4l1.75 2.25L14 10v4m2-4v4",
+        imdb: starPath,
         tomatoes: "M12 9c-4.4 0-8 2.7-8 6.5S7.6 21 12 21s8-1.7 8-5.5S16.4 9 12 9ZM12 9V4M8.5 6l3.5 2 3.5-2",
         metacritic: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7.5 16V8l4.5 5 4.5-5v8"
     };
