@@ -1,0 +1,178 @@
+﻿using CommunityToolkit.Maui.Views;
+using FamilyHub.Client.Core;
+using System.Diagnostics;
+
+namespace FamilyHub.App.Services;
+
+public sealed partial class MusicPlayer
+{
+    private readonly List<MusicTrack> queue = [];
+
+    // The chosen list's own order; shuffle only reorders the queue, so turning it off restores this.
+    private List<MusicTrack> order = [];
+
+    private int index = -1, blendTarget = -1;
+
+    public long UserPlaybackRevision { get; private set; }
+
+    public long ControlRevision { get; private set; }
+
+    public long SeekRevision { get; private set; }
+
+    public IReadOnlyList<MusicTrack> Queue => queue;
+
+    private MusicTrack[]? queueSnapshot;
+
+    public int QueueIndex => index;
+
+    public bool Shuffle { get; private set; }
+
+    public bool Autoplay { get; private set; } = true;
+
+    private void RequirePlaybackControl()
+    {
+        if (FollowingHost) throw new InvalidOperationException("The host controls playback. Leave Listen Together to choose your own music.");
+    }
+
+    public bool ReplaceUpcoming(string seedId, IEnumerable<MusicTrack> tracks, string source = "auto_dj")
+    {
+        RequirePlaybackControl();
+        if (Current?.Id != seedId) return false;
+        var candidates = tracks.Where(t => t.Id != seedId).DistinctBy(t => t.Id).ToList();
+        if (candidates.Count == 0) return false;
+        upcomingReplacementRevision++;
+        var keep = blending ? blendTarget + 1 : index + 1;
+        if (!blending) CancelUpcoming();
+        queueSnapshot = null; queue.RemoveRange(keep, queue.Count - keep);
+        manualQueue.Clear(); queueSource = source;
+        var audibleNext = blending ? preparedTrack?.Id : null;
+        queue.AddRange(candidates.Where(t => t.Id != audibleNext));
+        order = queue.ToList();
+        Changed?.Invoke(); if (Playing && !blending) WarmNext();
+        return true;
+    }
+
+    public void ToggleShuffle()
+    {
+        RequirePlaybackControl();
+        Shuffle = !Shuffle;
+        if (!Shuffle && !blending && !preserveHandoffOrder) RestoreOrder();
+        preserveHandoffOrder = false;
+        if (!blending) CancelUpcoming(true);
+        Changed?.Invoke(); if (Playing) WarmNext();
+    }
+
+    public Task NextAsync() { if (RemoteActive) return SendRemoteAsync("next"); RequirePlaybackControl(); return MainThread.InvokeOnMainThreadAsync(() => NextCoreAsync(background: false)); }
+
+    private Task NextCoreAsync(bool background, bool directStream = false)
+    {
+        if (!background) UserPlaybackRevision++;
+        var next = blending ? blendTarget + 1 : index + 1;
+        if (next >= queue.Count)
+        {
+            if (RepeatMode == "off" || FollowingHost || queue.Count == 0) return Task.CompletedTask;
+            next = 0;
+        }
+        if (Current?.PlaybackVersion is not ("preview-hls" or "preview-source") && preparedTrack?.PlaybackVersion is not ("preview-hls" or "preview-source")
+            && AutoDj && !blending && IncomingReady && Playing && Duration - Position > .15) return BlendAsync();
+        var sequence = queue;
+        if (Shuffle && !preserveHandoffOrder && !FollowingHost && !manualQueue.Contains(queue[next]) && !nextChosen && !ReferenceEquals(preparedTrack, queue[next]))
+        {
+            var chosen = Random.Shared.Next(next, queue.Count);
+            if (chosen != next)
+            {
+                sequence = queue.ToList();
+                (sequence[next], sequence[chosen]) = (sequence[chosen], sequence[next]);
+            }
+        }
+        var nextTrack = sequence[next];
+        var warmupUnavailable = ReferenceEquals(nextTrack, failedNext)
+            || !IncomingReady && next == index + 1 && (warming || ReferenceEquals(nextTrack, preparedTrack)
+                || !UiActive && standby is not null && session.CanWarmPlayback);
+        return PlayCoreAsync(nextTrack, sequence, next, Current is null || PlaybackRequested, true, background: background,
+            directStream: directStream || background && warmupUnavailable);
+    }
+
+    public Task PreviousAsync() => PreviousAsync(background: false);
+
+    private Task PreviousAsync(bool background) => RemoteActive ? SendRemoteAsync("previous") : MainThread.InvokeOnMainThreadAsync(() =>
+    {
+        RequirePlaybackControl();
+        if (!Preparing && Position > 3)
+        {
+            FinishListening("skipped"); eventFinalized = false; eventStarted = null;
+            listenRecorded = false; listenedSeconds = 0;
+            return SeekAsync(0, background);
+        }
+        if (index <= 0) return Task.CompletedTask;
+        if (!background) UserPlaybackRevision++;
+        return PlayCoreAsync(queue[index - 1], queue, index - 1, PlaybackRequested, background: background);
+    });
+
+    /// <summary>Shuffle off: the songs after the current one follow the list's own order again
+    /// (queued songs stay first), like Spotify.</summary>
+    private void RestoreOrder()
+    {
+        if (FollowingHost || Current is null || index < 0 || index >= queue.Count) return;
+        var at = order.FindIndex(t => t.Id == queue[index].Id);
+        if (at < 0) return;
+        var manual = queue.Skip(index + 1).Where(manualQueue.Contains).ToList();
+        queueSnapshot = null; queue.RemoveRange(index + 1, queue.Count - index - 1);
+        queue.AddRange(manual); queue.AddRange(order.Skip(at + 1));
+    }
+
+    public int AddToQueue(MusicTrack track, bool manual = true) => Enqueue([track], manual, playNext: false);
+
+    public void AddToQueue(IEnumerable<MusicTrack> tracks, bool playNext) => Enqueue(tracks, manual: true, playNext: playNext);
+
+    public Task ContinueQueueAsync(long revision) => MainThread.InvokeOnMainThreadAsync(() =>
+    {
+        if (!waitingForNext || UserPlaybackRevision != revision || Preparing || FollowingHost || RemoteActive || index + 1 >= queue.Count)
+            return Task.CompletedTask;
+        waitingForNext = false;
+        PlaybackRequested = true;
+        return NextCoreAsync(background: true);
+    });
+
+    private int Enqueue(IEnumerable<MusicTrack> tracks, bool manual, bool playNext)
+    {
+        RequirePlaybackControl();
+        if (queue.Count == 0 && Current is not null) { queue.Add(Current); index = 0; }
+        var insertion = manual ? (blending ? blendTarget + 1 : index + 1) : queue.Count;
+        if (!playNext)
+            for (var i = insertion; i < queue.Count; i++) if (manualQueue.Contains(queue[i])) insertion = i + 1;
+        var first = -1;
+        var changed = false;
+        foreach (var track in tracks)
+        {
+            var entry = manualQueue.FirstOrDefault(t => t.Id == track.Id);
+            if (entry is not null)
+            {
+                var existing = queue.FindIndex(t => ReferenceEquals(t, entry));
+                if (!playNext || existing < insertion)
+                {
+                    if (first < 0) first = existing;
+                    continue;
+                }
+                queue.RemoveAt(existing);
+            }
+            else
+            {
+                entry = track with { };
+                if (manual) manualQueue.Add(entry);
+            }
+            if (first < 0) first = insertion;
+            queue.Insert(insertion++, entry);
+            if (!manual) order.Add(entry);
+            changed = true;
+        }
+        if (changed)
+        {
+            queueSnapshot = null;
+            if (manual) UserPlaybackRevision++;
+            if (!blending) { CancelUpcoming(true); if (Playing) WarmNext(); }
+            Changed?.Invoke();
+        }
+        return first;
+    }
+}

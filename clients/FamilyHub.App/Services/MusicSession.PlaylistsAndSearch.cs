@@ -1,0 +1,171 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using FamilyHub.Client.Core;
+
+namespace FamilyHub.App.Services;
+
+public sealed partial class MusicSession
+{
+    public async Task<List<HomeRadioShortcut>> HomeRadioAsync(CancellationToken cancellationToken)
+    {
+        var version = accountVersion;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(8));
+        var offset = (int)DateTimeOffset.Now.Offset.TotalMinutes;
+        var result = await OnlineApi().RequestJsonAsync<HomeRadioResponse>(HttpMethod.Get,
+            $"/api/home/radio?offset={offset}", cancellationToken: timeout.Token, background: true);
+        EnsureCurrent(version);
+        return result.Shortcuts;
+    }
+
+    public async Task<MusicPlaylist> HomeAlbumAsync(string recordingId, string? albumId = null, CancellationToken cancellationToken = default)
+    {
+        var version = accountVersion;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(12));
+        var path = albumId is null ? "/api/home/album" : "/api/home/album/play";
+        var response = await OnlineApi().RequestJsonAsync<RadioResponse>(HttpMethod.Post, path,
+            new { recording_id = recordingId, album_id = albumId }, timeout.Token);
+        EnsureCurrent(version);
+        if (albumId is not null)
+        {
+            var playlist = response.Playlist;
+            var index = Playlists.FindIndex(p => p.Id == playlist.Id && p.OwnerId == playlist.OwnerId);
+            if (index < 0) Playlists.Add(playlist);
+            else Playlists[index] = playlist;
+            await SavePlaylistsAsync();
+            EnsureCurrent(version);
+        }
+        return response.Playlist;
+    }
+
+    /// <summary>"Song Radio": a new playlist of similar songs the server finds and downloads.</summary>
+    public async Task<MusicPlaylist> StartRadioAsync(string artist, string title = "")
+    {
+        var version = accountVersion;
+        var created = await OnlineApi().RequestJsonAsync<RadioResponse>(HttpMethod.Post, "/api/radio", new { artist, title });
+        EnsureCurrent(version);
+        Playlists.Add(created.Playlist); await SavePlaylistsAsync();
+        return created.Playlist;
+    }
+
+    public async Task<MusicPlaylist> CreatePlaylistAsync(string name)
+    {
+        var version = accountVersion;
+        var playlist = await OnlineApi().CreatePlaylistAsync(name);
+        EnsureCurrent(version);
+        Playlists.Add(playlist); await SavePlaylistsAsync();
+        return playlist;
+    }
+
+    public async Task ImportPlaylistAsync(MusicPlaylist target, string provider, string url)
+    {
+        if (!target.CanEdit || target.Tracks.Count != 0) throw new InvalidOperationException("Choose an empty playlist you own.");
+        if (provider is not ("spotify" or "youtube")) throw new ArgumentException("Invalid playlist provider.");
+        var version = accountVersion;
+        var response = await OnlineApi().RequestJsonAsync<ImportedPlaylist>(HttpMethod.Post,
+            "/api/playlists/" + provider, new { url, target_id = target.Id, revision = target.Revision });
+        EnsureCurrent(version);
+        var index = Playlists.FindIndex(p => p.Id == target.Id && p.OwnerId == target.OwnerId);
+        if (index >= 0) Playlists[index] = response.Playlist;
+        await SavePlaylistsAsync();
+    }
+
+    public async Task EditPlaylistAsync(MusicPlaylist playlist, object mutation)
+    {
+        if (!playlist.CanEdit) throw new InvalidOperationException("Only the owner or a co-author can edit it.");
+        var version = accountVersion;
+        try
+        {
+            var updated = await OnlineApi().UpdatePlaylistAsync(playlist.Id, playlist.Revision, mutation, ownerId: playlist.OwnerId);
+            EnsureCurrent(version);
+            var index = Playlists.FindIndex(p => p.Id == playlist.Id && p.OwnerId == playlist.OwnerId);
+            if (index < 0) { await RefreshAsync(); return; }
+            Playlists[index] = updated;
+            await SavePlaylistsAsync();
+        }
+        catch (FamilyHubApiException error) when (error.StatusCode == 409)
+        { EnsureCurrent(version); await RefreshAsync(); throw new InvalidOperationException(error.Message); }
+    }
+
+    public async Task DeletePlaylistAsync(MusicPlaylist playlist)
+    {
+        if (!playlist.CanDelete) throw new InvalidOperationException("Only an admin can delete playlists.");
+        var version = accountVersion;
+        try { await OnlineApi().DeletePlaylistAsync(playlist.Id, playlist.Revision, playlist.OwnerId); }
+        catch (FamilyHubApiException error) when (error.StatusCode == 409)
+        { EnsureCurrent(version); await RefreshAsync(); throw new InvalidOperationException(error.Message); }
+        EnsureCurrent(version);
+        Playlists.RemoveAll(p => p.Id == playlist.Id && p.OwnerId == playlist.OwnerId); await SavePlaylistsAsync();
+    }
+
+    private async Task SavePlaylistsAsync()
+    { if (Offline is not null) await Offline.SavePlaylistsAsync(Playlists); Changed?.Invoke(); }
+
+    public async Task<List<MusicTrack>> SearchAsync(string query, CancellationToken cancellationToken = default) =>
+        (await SearchPageAsync(query, 0, cancellationToken)).Tracks;
+
+    public async Task<SearchPage> SearchPageAsync(string query, int offset, CancellationToken cancellationToken = default, bool background = false)
+    {
+        var version = accountVersion;
+        var result = await OnlineApi().RequestJsonAsync<SearchPage>(HttpMethod.Post, "/api/search", new { query, offset }, cancellationToken, background);
+        EnsureCurrent(version);
+        return result;
+    }
+
+    public List<MusicTrack> AutoplayQueue(MusicTrack seed)
+    {
+        // Same artist only: the radio that follows brings related artists. A shared genre alone mixed
+        // unrelated artists and languages (Prodigy led to TheFatRat, English songs to Hungarian ones).
+        var seedKey = Similarity.SongKey(seed);
+        var sameArtist = Library.Where(t => t.Id != seed.Id && Similarity.IsRecommendation(seed, t) && Similarity.SongKey(t) != seedKey)
+            .DistinctBy(Similarity.SongKey).ToArray();
+        return [seed, .. RankRecommendations(sameArtist).Take(3)];
+    }
+
+    private static IEnumerable<MusicTrack> MatchingSongs(MusicTrack seed, IEnumerable<MusicTrack> tracks)
+    {
+        var seedKey = Similarity.SongKey(seed);
+        return tracks.Where(t => t.Id != seed.Id && Similarity.IsSimilar(seed, t) && Similarity.SongKey(t) != seedKey)
+            .DistinctBy(Similarity.SongKey);
+    }
+
+    public async Task SimilarAsync(MusicTrack seed, Action<IEnumerable<MusicTrack>> append, CancellationToken cancellationToken = default)
+    {
+        if (!Connected) return;
+        var version = accountVersion;
+        var artist = Similarity.Artist(seed);
+        if (artist.Length == 0) return;
+        artist = artist[..Math.Min(artist.Length, 120)];
+        var title = Similarity.RadioTitle(seed);
+        title = title[..Math.Min(title.Length, 300)];
+        int? offset = 0;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(60));
+        for (var page = 0; page < 4 && offset is not null; page++)
+        {
+            var result = await OnlineApi().RequestJsonAsync<Results>(HttpMethod.Post, "/api/recommendations",
+                new { query = artist, seed_artist = artist, seed_title = title, offset = offset.Value }, timeout.Token, background: page > 0);
+            EnsureCurrent(version);
+            cancellationToken.ThrowIfCancellationRequested();
+            var anchor = GenreNames.Key(seed.Genre) == "unsorted" ? seed with { Genre = result.SeedGenre } : seed;
+            var fromDeezer = result.Tracks.Any(t => t.IsDeezerSuggestion);
+            var candidates = fromDeezer || result.FromDeezer ? result.Tracks : MatchingSongs(anchor, result.Tracks);
+            append(RankRecommendations(candidates.Where(t => t.Id != seed.Id && Similarity.SongKey(t) != Similarity.SongKey(seed))));
+            offset = result.NextOffset > offset ? result.NextOffset : null;
+        }
+    }
+
+    /// <summary>The artist's own songs, including releases that are not in the library yet.</summary>
+    public async Task<List<MusicTrack>> ArtistSongsAsync(string artist, CancellationToken cancellationToken = default)
+    {
+        if (!Connected || artist.Length == 0) return [];
+        var version = accountVersion;
+        var result = await OnlineApi().RequestJsonAsync<Results>(HttpMethod.Post, "/api/artist-songs",
+            new { artist = artist[..Math.Min(artist.Length, 120)] }, cancellationToken, background: true);
+        EnsureCurrent(version);
+        return result.Tracks;
+    }
+}

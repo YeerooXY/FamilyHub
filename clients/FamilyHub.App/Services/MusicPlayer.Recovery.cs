@@ -1,0 +1,182 @@
+﻿using CommunityToolkit.Maui.Views;
+using FamilyHub.Client.Core;
+using System.Diagnostics;
+
+namespace FamilyHub.App.Services;
+
+public sealed partial class MusicPlayer
+{
+    public PlaybackResume? CaptureResume() => Current is { IsDeezerSuggestion: false } && !RemoteActive && !FollowingHost && !Preparing && index >= 0 && queue.Count <= 1000
+        ? new() { TrackIds = queue.Where(t => !t.IsDeezerSuggestion).Select(t => t.Id).ToList(),
+            Index = queue.Take(index).Count(t => !t.IsDeezerSuggestion), Position = Math.Max(0, Position),
+            Shuffle = Shuffle, RepeatMode = RepeatMode, Autoplay = Autoplay } : null;
+
+    public void RestoreResume(PlaybackResume state, IEnumerable<MusicTrack> available)
+    {
+        if (Current is not null && (sourceReady || preparing || PlaybackRequested) || FollowingHost || !state.IsValid) return;
+        var recordings = available.DistinctBy(t => t.Id).ToDictionary(t => t.Id);
+        if (!recordings.ContainsKey(state.TrackIds[state.Index])) return;
+        var restored = state.TrackIds.Select((id, at) => (id, at)).Where(row => recordings.ContainsKey(row.id)).ToList();
+        queueSnapshot = null; queue.Clear(); queue.AddRange(restored.Select(row => recordings[row.id]));
+        order = queue.ToList();
+        index = restored.FindIndex(row => row.at == state.Index); Current = queue[index];
+        resumePosition = Current.Duration > 0 ? Math.Min(state.Position, Current.Duration) : state.Position;
+        queueSource = "other"; sourceReady = false; PlaybackRequested = false; Changed?.Invoke();
+    }
+
+    private void HandleDeckFailure(IAudioDeck owner)
+    {
+        var streamed = streamedDecks.Remove(owner, out var streamSource);
+        var action = playActions.GetValueOrDefault(owner);
+        if (ReferenceEquals(deck, owner))
+        {
+            if (!sourceReady || RemoteActive) return;
+            TracePlayback(owner, "interrupted", TracePosition(owner));
+            if (streamed) Report(action, "stream_failed");
+            SaveInterruptedPosition();
+            if (PlaybackRequested && !FollowingHost && Current is { } interrupted &&
+                streamed && streamSource is not null && (resumePosition is > 0 || action is { StreamRetries: > 0 }))
+            {
+                action ??= BeginPlayback();
+                RememberPlaybackAttempt(action, interrupted);
+                sourceReady = false; resumeStartPending = false;
+                _ = RecoverStreamAsync(owner, interrupted, action, streamSource);
+                return;
+            }
+            if (PlaybackRequested && Current is { } current && action?.Fallback != true
+                && (streamed || current.Saved && session.Connected))
+            {
+                sourceReady = false;
+                _ = RecoverPlaybackAsync(current, action);
+                return;
+            }
+            StopAfterFailure(owner, action);
+        }
+        else if (ReferenceEquals(standby, owner))
+        {
+            if (!receivingHandoff && preparedTrack is { } next)
+            {
+                RecordWarmupFailure(next);
+                if (streamed && deck is not null) Report(playActions.GetValueOrDefault(deck), "next_stream_failed");
+            }
+            Report(action, "failed");
+            FinishIncomingListening("stopped"); incomingFailed = true; preparedTrack = null;
+            session.PinUpcomingPlayback(null);
+            if (!blending && !receivingHandoff) owner.Stop();
+        }
+    }
+
+    private void SaveInterruptedPosition()
+    {
+        var position = sourceReady && deck is { } owner ? TracePosition(owner) : Position;
+        var checkpoint = Math.Max(position, resumePosition ?? 0);
+        resumePosition = checkpoint > 0 ? checkpoint : null;
+    }
+
+    private void StopAfterFailure(IAudioDeck owner, PlayAction? action)
+    {
+        Report(action, "failed");
+        FinishListening("stopped"); sourceReady = false; resumeStartPending = false; PlaybackRequested = false;
+        if (downloadingUpcoming) CancelUpcoming();
+        owner.Stop(); session.PinPlayback(null);
+        session.SetMessage("Playback stopped. Retry the song or play a downloaded copy.", "error", playback: true);
+        Changed?.Invoke();
+    }
+
+    private async Task RecoverStreamAsync(IAudioDeck owner, MusicTrack track, PlayAction action, string source)
+    {
+        var version = requestVersion;
+        streamRecoveryVersion = version;
+        if (blending) CancelUpcoming();
+        owner.Stop();
+        session.PinPlayback(null);
+        Changed?.Invoke();
+        try
+        {
+            while (action.StreamRetries < streamRetryDelays.Length)
+            {
+                await Task.Delay(streamRetryDelays[action.StreamRetries]);
+                if (version != requestVersion || !ReferenceEquals(deck, owner) || !PlaybackRequested || FollowingHost) return;
+                action.StreamRetries++;
+                session.RecordPlaybackObservation(action.Id, "stream_retry", resumePosition ?? 0, null);
+                streamRecoveryVersion = null;
+                var attemptVersion = version + 1;
+                try
+                {
+                    await PlayCoreAsync(track, queue, index, true, advance: true, retry: true, background: true,
+                        action: action, retrySource: source);
+                    return;
+                }
+                catch (Exception error) when (IsPlaybackOpenFailure(error))
+                {
+                    if (requestVersion != attemptVersion || !PlaybackRequested || FollowingHost) return;
+                    version = attemptVersion;
+                    streamRecoveryVersion = version;
+                    Changed?.Invoke();
+                }
+            }
+            if (Autoplay && (index + 1 < queue.Count || RepeatMode == "all" && queue.Count > 1))
+            {
+                FinishListening("stopped");
+                Report(action, "failed");
+                var checkpoint = resumePosition;
+                resumePosition = null;
+                try
+                {
+                    await NextCoreAsync(background: true, directStream: true);
+                    if (requestVersion == version + 1)
+                        session.RecordPlaybackObservation(action.Id, "stream_skipped", checkpoint ?? 0, null);
+                }
+                catch (Exception error) when (IsPlaybackOpenFailure(error))
+                {
+                    if (requestVersion == version + 1)
+                    {
+                        resumePosition = checkpoint;
+                        session.SetMessage("The next song could not start. Choose a song from the queue.", "error", playback: true);
+                        Changed?.Invoke();
+                    }
+                }
+            }
+            else StopAfterFailure(owner, action);
+        }
+        finally
+        {
+            if (streamRecoveryVersion == version)
+            {
+                streamRecoveryVersion = null;
+                if (version == requestVersion) Changed?.Invoke();
+            }
+        }
+    }
+
+    private static bool IsPlaybackOpenFailure(Exception error) =>
+        error is IOException or InvalidOperationException or HttpRequestException or FamilyHubApiException
+            or InvalidDataException or OperationCanceledException or UnauthorizedAccessException or TimeoutException;
+
+    private async Task RecoverPlaybackAsync(MusicTrack track, PlayAction? action)
+    {
+        var version = requestVersion + 1;
+        try { await PlayCoreAsync(track, queue, index, !FollowingHost, true, retry: true, background: true, action: action); }
+        catch (Exception error) when (IsPlaybackOpenFailure(error))
+        {
+            if (requestVersion == version)
+                session.SetMessage("Playback stopped. Retry the song or play a downloaded copy.", "error", playback: true);
+        }
+    }
+
+    private async Task AdvanceAfterEndAsync()
+    {
+        try
+        {
+            FinishListening("completed");
+            if (Autoplay && RepeatMode == "one" && !FollowingHost && Current is { } repeated)
+                await PlayCoreAsync(repeated, queue, index, true, true, background: true);
+            else if (Autoplay && (index + 1 < queue.Count || RepeatMode == "all" && !FollowingHost))
+                await NextCoreAsync(background: true);
+            else { waitingForNext = Autoplay && !FollowingHost; PlaybackRequested = false; deck?.SetPlaying(false); Changed?.Invoke(); }
+        }
+        catch (Exception) { session.SetMessage("The next song could not start. Choose a song from the queue.", "error"); }
+    }
+
+    private void MarkStream(IAudioDeck target, string source) { if (MusicSession.IsStream(source)) streamedDecks[target] = source; else streamedDecks.Remove(target); }
+}
