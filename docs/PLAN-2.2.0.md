@@ -114,6 +114,25 @@ API contract (the server and the app are built against this):
 
 Method after every split or release: run `tests/perf_screen_changes.cjs` before and after and compare with `tests/perf_compare.cjs` (differences under 10 to 15 percent are noise). On a real phone: enable WebView debugging, `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`, then `--cdp http://127.0.0.1:9222 --cpu 1`.
 
+## 12. A film name index, so every name finds the film (difficulty 4)
+
+Owner, 1 Dec 2026: people call a film by other names ("Star Wars 6", "Star Wars Episode VI", "Return of the Jedi"). Searching by whatever was typed loses releases, and the film's card should already be there while typing.
+
+Measured on the live indexers (1 Dec 2026, one film per row, share of all releases found by that query):
+- Return of the Jedi, 207 releases in total: "Return of the Jedi 1983" finds 89 percent, "Star Wars Return of the Jedi" 74, "Star Wars Episode VI" 64, "Star Wars Episode 6" 9, **"Star Wars 6" 1**, the Hungarian title 0.
+- Terminator 2, 166 releases: "Terminator 2 Judgment Day 1991" finds 99 percent, "Terminator 2 Judgment Day" 98, **"Terminator 2" 16**, "T2 Judgment Day" 0, the Hungarian title 0.
+- Lord of the Rings 3, 194 releases: "Return of the King 2003" finds 95 percent, **"LOTR 3" 10**, "Lord of the Rings 3" 8.
+No single query finds everything, and the official title with the year is best. So the search must ask with several names and merge.
+
+How big: the public TMDB export lists 1,281,002 films (1,214,285 without adult and video-only entries). Films with popularity 1 or more: 58,150; 2 or more: 16,266; 5 or more: 3,697. Titles alone for all films take 35 MB.
+
+Design:
+- One SQLite file with full-text search in the server state folder (not folders by letter: A to Z, decade, genre and collection are only different views of the same table). Tables: films (TMDB id, IMDb id, title, original title, year, runtime, popularity, collection and its order, poster path, genres) and names (film, name, kind, language).
+- Two tiers. Tier 1, the 58,000 most popular films: fetched with one TMDB call each (`append_to_response=alternative_titles,translations,external_ids`), about an hour at a polite rate, done inside the night window. Tier 2, the other 1.2 million: names only from the daily export file, no calls; a film is enriched the first time it is searched or opened.
+- Alias maker: from every name it adds the other spellings (Roman and Arabic numbers, "Episode", "Part", colons, "and" and "&", leading "The"), and from a film's place in its TMDB collection the numbered forms ("Star Wars 6", "Terminator 2", "LOTR 3").
+- The app: typing a name asks the index first, so the card with poster, year and title is there before any source search, library or not. Pressing the sources button then searches with the official title and year, the original title and year, and the two best aliases, merges the answers by release hash, and keeps releases whose name matches the film by year, title words or IMDb id.
+- Night window: heavy work (index refresh, the daily export, tier 1 enrichment, big downloads and their retries) runs between 00:00 and 06:00. Done on 1 Dec 2026 for downloads: qBittorrent now runs with no limit from 00:00 to 06:00 and at 3 MB/s by day, with no upload cap (an old "alternative speed" setting had capped upload at 10 KB/s all day).
+
 ## Open decisions for the owner
 
 - Reaction set beyond text bubbles (none planned for the first version).
