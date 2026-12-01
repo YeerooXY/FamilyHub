@@ -150,7 +150,7 @@ public partial class MainPage : ContentPage
         var device = rows.FirstOrDefault(d => d.Id == player.RemoteDeviceId);
         if (device is null) { if (++remoteMisses >= 3) player.LeaveRemote(); return; }
         remoteMisses = 0;
-        player.ApplyRemoteState(device.Track?.Id ?? "", device.IsPlaying, device.PositionAt(0), device.Age, device.Duration);
+        player.ApplyRemoteState(device.Track?.Id ?? "", device.IsPlaying, device.PositionAt(0), device.Age, device.Duration, device.Track);
     }
 
     private void UpdateTimers()

@@ -12,6 +12,7 @@ from time import perf_counter
 
 from flask import g, jsonify, request
 
+from .error_bursts import ErrorBursts
 from .state import state_path, write_json
 
 
@@ -261,6 +262,7 @@ def merge_batches(platform, version, rows):
 
 def register_hooks(app, cfg):
     metrics = RequestMetrics(state_path(cfg, '.server-perf.json'), app.logger)
+    bursts = ErrorBursts(app.logger)
 
     @app.before_request
     def start_timing():
@@ -281,6 +283,8 @@ def register_hooks(app, cfg):
             if elapsed > 1000:
                 app.logger.warning('Slow request %s %.1f ms %d', route, elapsed, status)
             metrics.record(route, elapsed, status, request.content_length or 0, bytes_out or 0)
+            if status >= 400:
+                bursts.note(route, status, request.headers.get('User-Agent'))
         except Exception:
             # Observability must never change the request result.
             pass

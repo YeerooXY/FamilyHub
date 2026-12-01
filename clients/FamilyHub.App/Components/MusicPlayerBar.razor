@@ -9,8 +9,9 @@
         <button id="player-collapse" class="quiet player-collapse" aria-label="@L["Close Now Playing"].Value" title="@L["Close Now Playing"].Value" @onclick="CollapsePlayer"><MusicIcon Name="chevron-down" /></button>
     }
     <div class="now-playing-group"><button id="show-queue" class="now-playing" @onclick="PlayerArea" aria-label='@L[Player.Current is null ? "Quick play" : "Open playback queue"].Value'>
-        @if (Player.Current is null) { <span class="cover quick-play-art"><MusicIcon Name="play" /></span> } else { <TrackCover @key="Player.Current.Id" Track="Player.Current" /> }
-        <span class="now-copy"><strong id="now-title"><span class="marquee-text">@(Player.Current?.DisplayTitle ?? L["Quick play"].Value)</span></strong><span id="now-artist">@(Player.Preparing ? L["Preparing song..."].Value : Player.Current?.Channel ?? L[Player.Queue.Count > 0 ? "Play your queue" : HasListeningHistory ? "Based on your listening" : "Shuffle your library"].Value)</span></span>
+        @{ var shown = RemoteStandIn ?? Player.Current; }
+        @if (shown is null) { <span class="cover quick-play-art"><MusicIcon Name="play" /></span> } else { <TrackCover @key="shown.Id" Track="shown" /> }
+        <span class="now-copy"><strong id="now-title"><span class="marquee-text">@(shown?.DisplayTitle ?? L["Quick play"].Value)</span></strong><span id="now-artist">@(Player.Preparing ? L["Preparing song..."].Value : shown?.Channel ?? L[Player.Queue.Count > 0 ? "Play your queue" : HasListeningHistory ? "Based on your listening" : "Shuffle your library"].Value)</span></span>
     </button>
     @if (Player.Current is { } currentSong)
     {
@@ -93,6 +94,12 @@
     [Parameter] public EventCallback<ChangeEventArgs> VolumeChanged { get; set; }
     [Parameter] public EventCallback SavePlaybackPreferences { get; set; }
 
+    // While this device controls another one, the bar names the song that device plays, even when this device's queue does not hold it.
+    private MusicTrack? RemoteStandIn =>
+        Player.RemoteActive && Player.RemoteTrack is { Title.Length: > 0 } remote && remote.Id != Player.Current?.Id
+            ? Session.ResolveRecording(remote.Id) ?? new MusicTrack { Id = remote.Id, Title = remote.Title, Channel = remote.Channel }
+            : null;
+
     private static string Aria(bool value) => value ? "true" : "false";
     private SongMenuActions? playerSongActions;
 
@@ -106,7 +113,7 @@
         List<ListenerProfile>? GuestProfiles, int ProfileCount, string RemoteDeviceName, MusicTrack? Current, bool Expanded, bool LyricsOpen,
         bool LyricsAvailable, bool ToolsOpen, bool ShowPause, bool HasHistory, bool InPlaylist, bool Preparing, bool HasQueuedSongs,
         bool FollowingHost, bool Shuffle, bool HandoffPending, bool RemotePeek, string PlaybackLabel, string Repeat, double Volume,
-        MenuInputs? Menu);
+        MenuInputs? Menu, string? RemoteTrackId, string? RemoteTitle);
 
     private RenderInputs? renderedInputs;
     private RenderInputs Inputs
@@ -120,7 +127,8 @@
                 InPlaylist, Player.Preparing, song is null && Player.Queue.Count > 0, Player.FollowingHost, Player.Shuffle,
                 Session.HandoffPending, Player.RemotePeek, PlaybackButtonLabel, Player.RepeatMode, Player.Volume,
                 ToolsOpen && song is not null ? new MenuInputs(Session.KeptOnDevice(song), Session.DownloadingId == song.Id,
-                    Session.DownloadingId is not null, Session.DownloadFailure is { } failure && failure.TrackId == song.Id ? failure.Message : null) : null);
+                    Session.DownloadingId is not null, Session.DownloadFailure is { } failure && failure.TrackId == song.Id ? failure.Message : null) : null,
+                Player.RemoteActive ? Player.RemoteTrack?.Id : null, Player.RemoteActive ? Player.RemoteTrack?.Title : null);
         }
     }
 

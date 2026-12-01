@@ -130,7 +130,7 @@ public partial class Music
     private void PlayerChanged() => _ = InvokeAsync(async () =>
     {
         var state = (Player.Current, Player.Playing, Player.Seeking, Player.PlaybackRequested, Player.Preparing, Player.CanSeek, Player.FollowingHost,
-            Player.RemoteActive, Player.RemotePlaying, Player.RemoteDeviceName, Player.RemotePeek, Player.Queue.Count, Player.QueueIndex, NextTrack?.Id, Player.Shuffle, Player.RepeatMode, Player.Volume, Player.AudioOutputId, Together.LocallyPaused);
+            Player.RemoteActive, Player.RemotePlaying, Player.RemoteDeviceName, Player.RemoteTrack?.Id, Player.RemotePeek, Player.Queue.Count, Player.QueueIndex, NextTrack?.Id, Player.Shuffle, Player.RepeatMode, Player.Volume, Player.AudioOutputId, Together.LocallyPaused);
         if (Equals(state, playerState)) return;
         if (Session.UiActive && Player.Current is not { Saved: true })
             await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", ".player-tools .trim-request", "player-more");
