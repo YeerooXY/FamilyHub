@@ -1,0 +1,168 @@
+.movie-library { --movie-target: 44px; --movie-edge: #0b0d12; }
+.movie-library section { margin-block: 1rem 2rem; }
+.movie-library .movie-shelf { margin-block: 0 .5rem; min-width: 0; }
+.movie-library .movie-shelf > h2 { margin: 0; font-size: clamp(1.05rem, 1.4vw, 1.4rem); }
+
+/* Search results wrap within the catalogue. */
+.movie-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(8rem, 23vw, 10.5rem)), 1fr));
+    gap: clamp(.65rem, 1.6vw, 1rem);
+    padding: .35rem;
+}
+
+
+.movie-library .movie-card {
+    display: grid;
+    align-content: start;
+    justify-content: stretch;
+    gap: 0;
+    min-width: 0;
+    padding: 0;
+    border: 1px solid var(--border, #ffffff24);
+    border-radius: .75rem;
+    background: var(--panel-bg, #17191f);
+    color: var(--ink, #fff);
+    font: inherit;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.movie-art {
+    position: relative;
+    display: block;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: .7rem .7rem 0 0;
+    background: #131a24;
+}
+.movie-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.movie-art img:not([src]) { display: none; }
+.movie-caption { padding: .6rem .7rem .7rem; font-weight: 600; line-height: 1.3; font-size: .92em; background: #000; border-radius: 0 0 .7rem .7rem; }
+.movie-library .movie-card:hover,
+.movie-library .movie-card:focus-visible {
+    border-color: var(--focus, #98abed);
+    transform: translateY(-3px);
+    box-shadow: 0 .75rem 1.5rem #0009;
+    position: relative;
+    z-index: 2;
+}
+/* Plain buttons take a soft fill instead of the shared outline; icon buttons carry no ring. */
+.movie-library button:not([class]) { border-color: transparent; background: #ffffff17; }
+.movie-library button:not([class]):hover:not(:disabled, [aria-disabled="true"]) { background: #ffffff26; }
+.movie-library :is(button, select):focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 3px; }
+
+/* Watch progress. */
+.movie-progress { position: absolute; inset: auto 0 0; height: .3rem; background: #ffffff40; }
+.movie-progress > span { display: block; height: 100%; background: var(--focus, #98abed); }
+
+.movie-library .movie-series { max-width: 60rem; margin-inline: auto; scroll-margin-top: 6rem; }
+.movie-series h2, .movie-series h3 { margin: 0; overflow-wrap: anywhere; }
+.movie-series-header { display: grid; justify-items: start; gap: .55rem; margin-bottom: 1rem; }
+.movie-series-header h2 { font-size: clamp(1.6rem, 4vw, 2.5rem); }
+.movie-series-header p { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; }
+.movie-season-list { display: grid; gap: .65rem; }
+.movie-library .movie-season {
+    min-width: 0;
+    margin: 0;
+    padding: .75rem;
+    border: 1px solid #ffffff29;
+    border-radius: .75rem;
+    background: #17191f;
+    color: #fff;
+}
+.movie-season-header { display: flex; }
+.movie-season-header > button { margin-inline-start: auto; }
+.movie-chip {
+    display: inline-block;
+    padding: .15em .65em;
+    border-radius: 1rem;
+    background: #263449;
+    color: #f2f7ff;
+    font-size: .85em;
+}
+.movie-chip[hidden] { display: none; }
+.movie-library .movie-more { min-width: var(--movie-target); min-height: var(--movie-target); }
+.movie-season ol { display: grid; gap: .3rem; list-style: none; padding: 0; margin: .3rem 0 0; }
+.movie-download-badge {
+    position: absolute;
+    inset: .35rem .35rem auto auto;
+    display: grid;
+    place-items: center;
+    width: 1.8rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #10141b;
+    color: #fff;
+}
+.movie-download-badge[hidden], .movie-art > .movie-download-progress[hidden] { display: none; }
+.movie-art:has(.movie-download-badge:not([hidden])) > .movie-card-heart { inset-inline-end: 2.5rem; }
+.movie-art:has(> .movie-progress) > .movie-download-progress { display: none; }
+
+/* Billboard. */
+.movie-library .movie-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: end;
+    min-height: max(21rem, 54vh);
+    margin-block: 0 1.25rem;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: #131a24;
+}
+.movie-hero-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.movie-hero-art:not([src]) { display: none; }
+.movie-hero-slide .movie-hero-trailer {
+    z-index:-2;
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    border:0;
+    object-fit:cover;
+    pointer-events:none;
+}
+.movie-hero-slide .movie-hero-trailer[hidden] { display:none; }
+@media (prefers-reduced-motion:reduce) {
+    .movie-hero-slide .movie-hero-trailer { display:none; }
+}
+body[data-effects="off"] .movie-hero-slide .movie-hero-trailer { display:none; }
+.movie-library .movie-title-actions .movie-title-trailer { min-height:44px; }
+@media (min-width:1920px) {
+    .movie-library .movie-title-actions .movie-title-trailer { min-height:60px; }
+}
+:is(.movie-hero, .movie-hero-slide)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(0deg, #0b0d12 0%, #0b0d12e8 31%, #0b0d1200 100%);
+}
+.movie-hero-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; max-width: 38rem; }
+.movie-hero-title { margin: 0; font-size: clamp(1.65rem, 5.2vw, 4.4rem); line-height: 1.05; text-wrap: balance; text-shadow: 0 .1rem 1rem #000a; }
+.movie-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .5em; color: #e4e8f1; font-weight: 600; }
+.movie-hero-overview {
+    margin: 0;
+    color: #e4e8f1;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.movie-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .25rem; }
+.movie-library .movie-hero-play {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .55rem 1.5rem .55rem 1.1rem;
+    border: 0;
+    border-radius: .6rem;
+    background: #fff;
+    color: #0b0d12;
+    font: inherit;
+    font-weight: 700;
+}
+.movie-hero-play svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
