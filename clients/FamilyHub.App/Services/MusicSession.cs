@@ -56,11 +56,13 @@ public sealed partial class MusicSession
     private Dictionary<string, MusicTrack> downloadsById = [];
     public List<MusicTrack> Downloads { get => downloads; private set { downloads = value; downloadsById = value.DistinctBy(t => t.Id).ToDictionary(t => t.Id); } }
     public List<MusicPlaylist> Playlists { get; private set; } = [];
+    internal long PlaylistsEditRevision { get; private set; }
     public (string TrackId, string Message)? DownloadFailure { get; private set; }
     private System.Collections.Immutable.ImmutableHashSet<string> pendingDeviceDownloads = [];
     private MusicTrack[] cachedTracks = [];
     private long cachedBytes;
     private Dictionary<string, HashSet<string>> cachedHashes = [];
+    internal (object Index, object Tracks) PlaybackAvailability => (Volatile.Read(ref cachedHashes), Volatile.Read(ref cachedTracks));
     private readonly SemaphoreSlim artworkLoading = new(4, 4);
     public List<MusicTrack> DeviceTracks => Downloads.Concat(Volatile.Read(ref cachedTracks))
         .Where(OnThisDevice).DistinctBy(t => t.Id).OrderBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -268,9 +270,11 @@ public sealed partial class MusicSession
     public MusicTrack? Resolve(PlaylistTrack entry)
     {
         if (entry.RecordingId is not { } id) return null;
-        return libraryById.GetValueOrDefault(id) ?? downloadsById.GetValueOrDefault(id)
+        return ResolveRecording(id)
             ?? (Connected && entry.State == "saved" && entry.Match is { DownloadUrl.Length: > 0 } saved && saved.Id == id ? saved : null);
     }
+    internal MusicTrack? ResolveRecording(string? id) =>
+        id is null ? null : libraryById.GetValueOrDefault(id) ?? downloadsById.GetValueOrDefault(id);
     public MusicTrack CurrentRecording(MusicTrack track) =>
         libraryById.TryGetValue(track.Id, out var current) && (Connected || current.DownloadSha256 == track.DownloadSha256) ? current : track;
 

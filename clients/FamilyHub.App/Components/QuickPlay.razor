@@ -1,6 +1,8 @@
 @implements IDisposable
 @inject MusicSession Session
 
+@{ UpdateOptions(); }
+
 @* Quick play (concept B, 28 Nov 2026): settings on the left, a live preview of the first songs on the right.
    The server picks strictly from the chosen genres, languages, era and artists (POST /api/quickplay). *@
 <section class="quick-play" aria-labelledby="view-title">
@@ -108,13 +110,11 @@
     private string? failure;
     private CancellationTokenSource? lookup;
 
-    private List<string> AllGenres => Session.Library.Select(t => GenreNames.Label(t.Genre)).Where(g => GenreNames.Key(g) != "unsorted")
-        .GroupBy(GenreNames.Key).Select(g => GenreNames.MostCommon(g)).OrderByDescending(g => Session.Library.Count(t => GenreNames.Key(t.Genre) == GenreNames.Key(g)))
-        .ToList();
-    private List<string> GenreChips => AllGenres.Take(8).Concat(chosenGenres).Distinct().ToList();
-    private List<string> GenreSuggestions => Suggest(AllGenres, genreQuery, chosenGenres);
-    private List<string> ArtistSuggestions => Suggest(Session.Library.Select(t => t.Channel).Where(a => a.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-        artistQuery, chosenArtists);
+    private List<MusicTrack>? optionsLibrary;
+    private List<string> allGenres = [], allArtists = [];
+    private List<string> GenreChips => allGenres.Take(8).Concat(chosenGenres).Distinct().ToList();
+    private List<string> GenreSuggestions => Suggest(allGenres, genreQuery, chosenGenres);
+    private List<string> ArtistSuggestions => Suggest(allArtists, artistQuery, chosenArtists);
     private static List<string> Suggest(List<string> options, string query, List<string> chosen) => query.Trim().Length == 0 ? [] :
         options.Where(o => o.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase) && !chosen.Contains(o)).Take(6).ToList();
     private bool InEra(int decade) => eraFrom is { } from && eraTo is { } to && decade >= from && decade <= to;
@@ -125,6 +125,17 @@
         : total > 0 ? L[total == 1 ? "{0} song matches" : "{0} songs match", total].Value : "";
 
     protected override void OnInitialized() => Refresh();
+
+    private void UpdateOptions()
+    {
+        var library = Session.Library;
+        if (ReferenceEquals(optionsLibrary, library)) return;
+        allGenres = library.Select(t => GenreNames.Label(t.Genre)).GroupBy(GenreNames.Key)
+            .Where(group => group.Key != "unsorted").OrderByDescending(group => group.Count())
+            .Select(group => GenreNames.MostCommon(group)).ToList();
+        allArtists = library.Select(t => t.Channel).Where(a => a.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        optionsLibrary = library;
+    }
 
     private void Toggle(List<string> list, string value)
     {

@@ -1,0 +1,86 @@
+@inject MusicSession Session
+
+@{ renderedInputs = Inputs; }
+<a class="skip" href="#content">@L["Skip to content"]</a>
+<header class="app-header @(AppFullscreen ? "app-fullscreen" : "")">
+    <div class="header-start">
+        <button id="open-hub" type="button" class="brand hub-launcher" @onclick="OpenAppSwitcher" aria-label="@L["Switch apps"].Value" aria-describedby="current-app" title="@L["Switch apps"].Value" aria-haspopup="dialog" aria-controls="app-switcher" aria-expanded="@Aria(AppSwitcherOpen)"><MusicIcon Name="@(AppSwitcherOpen ? "apps" : HubApps.AppIcon(SwitcherApp))" /><span id="current-app" hidden>@L[HubApps.AppLabel(SwitcherApp)]</span></button>
+        <dialog id="app-switcher" class="popup-panel" aria-label="@L["Switch apps"].Value" data-popup-anchor="open-hub" @onclose="AppSwitcherClosed">
+            <HubApps Current="@SwitcherApp" Open="SwitchApp" />
+            <button id="switcher-hub" type="button" @onclick='() => SwitchApp.InvokeAsync("Hub")'><MusicIcon Name="home" /> @L["FamilyHub home"]</button>
+        </dialog>
+        <nav class="view-history" aria-label="@L["View history"].Value">
+            <button id="header-back" class="header-icon header-history" @onclick="() => StepHistory.InvokeAsync(false)" aria-label="@L["Go back"].Value" title="@L["Go back"].Value" aria-disabled="@Aria(!CanBack)"><MusicIcon Name="back" /></button>
+            <button id="header-forward" class="header-icon header-history" @onclick="() => StepHistory.InvokeAsync(true)" aria-label="@L["Go forward"].Value" title="@L["Go forward"].Value" aria-disabled="@Aria(!CanForward)"><MusicIcon Name="forward" /></button>
+        </nav>
+    </div>
+    <div class="header-search">
+    <button class="header-icon home-button" @onclick='() => Navigate.InvokeAsync("Home")' aria-label="@L["Home"].Value" title="@L["Home"].Value"><MusicIcon Name="home" /></button>
+    <form id="search-form" class="@(Searching ? "is-searching" : "")" role="search" @onsubmit="Search" @onsubmit:preventDefault>
+        <label class="sr" for="q">@L["Song or artist"]</label>
+        <button class="search-submit" type="submit" aria-label="@L["Search songs"].Value" aria-disabled="@Aria(Busy)"><MusicIcon Name="search" /></button>
+        <input id="q" type="search" value="@Query" @oninput="SearchInput" placeholder="@L["Search songs or artists"].Value" maxlength="200" autocomplete="off" />
+        @if (!string.IsNullOrEmpty(Query)) { <button id="clear-search" type="button" aria-label="@L["Clear search"].Value" @onclick="ClearSearch"><MusicIcon Name="close" /></button> }
+    </form>
+    </div>
+    <div class="sidebar-account"><AppUpdate Id="header-update" Compact="true" InitialRelease="StartupUpdate" Available="ShowAvailableUpdate" />
+    @if (SupportsAppFullscreen)
+    {
+        <button id="app-fullscreen-toggle" type="button" class="header-icon" @onclick="ToggleAppFullscreen" aria-label="@FullscreenLabel" title="@FullscreenLabel" aria-pressed="@Aria(AppFullscreen)"><MusicIcon Name="fullscreen" /></button>
+    }
+    <button id="profile-toggle" @onclick="OpenProfileMenu" aria-label="@L["Profile menu"].Value" title="@ProfileName" aria-expanded="@Aria(ProfileMenu)" aria-controls="profile-menu" aria-haspopup="dialog"><ProfileAvatar Profile="CurrentProfile" Size="32" /></button>
+    @if (ProfileMenu)
+    {
+        <dialog id="profile-menu" class="popup-panel popup-menu" aria-labelledby="profile-menu-heading" data-popup-anchor="profile-toggle" @onclose="ProfileMenuClosed">
+            <div class="dialog-heading"><h2 id="profile-menu-heading">@ProfileName</h2><button id="profile-menu-close" class="quiet" aria-label="@L["Close profile menu"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+            <button @onclick="SwitchProfile"><MusicIcon Name="person" />@L["Switch profile"]</button>
+            <button id="open-settings" @onclick="OpenSettings"><MusicIcon Name="settings" />@L["Settings"]</button>
+            <button id="open-feedback" aria-haspopup="dialog" @onclick="OpenProfileFeedback"><MusicIcon Name="alert" />@L["Feedback"]</button>
+        </dialog>
+    }
+    </div>
+</header>
+
+@code {
+    [Parameter] public string SwitcherApp { get; set; } = "";
+    [Parameter] public bool AppSwitcherOpen { get; set; }
+    [Parameter] public bool CanBack { get; set; }
+    [Parameter] public bool CanForward { get; set; }
+    [Parameter] public string Query { get; set; } = "";
+    [Parameter] public bool Searching { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public AppRelease? StartupUpdate { get; set; }
+    [Parameter] public bool SupportsAppFullscreen { get; set; }
+    [Parameter] public bool AppFullscreen { get; set; }
+    [Parameter] public ListenerProfile CurrentProfile { get; set; } = null!;
+    [Parameter] public string ProfileName { get; set; } = "";
+    [Parameter] public bool ProfileMenu { get; set; }
+    [Parameter] public EventCallback OpenAppSwitcher { get; set; }
+    [Parameter] public EventCallback AppSwitcherClosed { get; set; }
+    [Parameter] public EventCallback<string> SwitchApp { get; set; }
+    [Parameter] public EventCallback<bool> StepHistory { get; set; }
+    [Parameter] public EventCallback<string> Navigate { get; set; }
+    [Parameter] public EventCallback Search { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> SearchInput { get; set; }
+    [Parameter] public EventCallback ClearSearch { get; set; }
+    [Parameter] public EventCallback<AppRelease> ShowAvailableUpdate { get; set; }
+    [Parameter] public EventCallback ToggleAppFullscreen { get; set; }
+    [Parameter] public EventCallback OpenProfileMenu { get; set; }
+    [Parameter] public EventCallback ProfileMenuClosed { get; set; }
+    [Parameter] public EventCallback SwitchProfile { get; set; }
+    [Parameter] public EventCallback OpenSettings { get; set; }
+    [Parameter] public EventCallback OpenProfileFeedback { get; set; }
+
+    private static string Aria(bool value) => value ? "true" : "false";
+    private string FullscreenLabel => L[AppFullscreen ? "Exit full screen (F11)" : "Full screen (F11)"].Value;
+
+    private readonly record struct RenderInputs(string Language, string Server, bool Connected, string App, string Query, string ProfileName,
+        ListenerProfile Profile, AppRelease? Release, bool SwitcherOpen, bool CanBack, bool CanForward,
+        bool Searching, bool Busy, bool FullscreenAvailable, bool Fullscreen, bool ProfileMenuOpen);
+
+    private RenderInputs? renderedInputs;
+    private RenderInputs Inputs => new(Language.Language, Session.Server, Session.Connected, SwitcherApp, Query, ProfileName, CurrentProfile, StartupUpdate, AppSwitcherOpen, CanBack, CanForward,
+            Searching, Busy, SupportsAppFullscreen, AppFullscreen, ProfileMenu);
+
+    protected override bool ShouldRender() => renderedInputs != Inputs;
+}

@@ -202,6 +202,7 @@
 
     private object? builtFrom;
     private bool builtConnected;
+    private (List<MusicTrack> Source, string Server, string User, long History)? recentSource;
 
     // The library often arrives after Home first renders; rebuild the shelves when it does.
     protected override void OnInitialized() => Session.Changed += LibraryChanged;
@@ -220,7 +221,13 @@
     protected override void OnParametersSet()
     {
         builtHistoryRevision = Session.HistoryRevision;
-        recent = Session.RecentlyPlayed(6);
+        var source = Session.Connected ? Session.Library : Session.Downloads;
+        var history = (source, Session.Server, Session.User, builtHistoryRevision);
+        if (recentSource is not { } previous || previous != history)
+        {
+            recent = Session.RecentlyPlayed(6);
+            recentSource = history;
+        }
         if (!Session.Connected)
         {
             radioLookup?.Cancel();
@@ -235,11 +242,9 @@
         }
         BuildRadio();
         // Grouping the whole library is costly on phones; redo it only when the library changes.
-        var source0 = Session.Connected ? Session.Library : Session.Downloads;
-        if (ReferenceEquals(builtFrom, source0) && builtConnected == Session.Connected) return;
-        builtFrom = source0; builtConnected = Session.Connected;
+        if (ReferenceEquals(builtFrom, source) && builtConnected == Session.Connected) return;
+        builtFrom = source; builtConnected = Session.Connected;
         var played = Session.RecentlyPlayed(200).Select(t => t.Id).ToHashSet();
-        var source = Session.Connected ? Session.Library : Session.Downloads;
         // Albums with recent plays come first, then the fullest albums.
         albums = source.Where(t => t.LibraryAlbum is { Length: > 0 } name && name is not ("Selected recordings" or "Unknown album"))
             .GroupBy(t => (t.LibraryAlbum, t.Channel))

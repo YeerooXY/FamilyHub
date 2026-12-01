@@ -15,7 +15,6 @@ SKIPPED = ('tests/', '.local/', 'wordle_data/', '/bin/', '/obj/', '.Tests/')
 CEILINGS = {
     'clients/FamilyHub.App/wwwroot/movies.js': 5799,
     'music_web/__init__.py': 4364,
-    'clients/FamilyHub.App/Components/Pages/Music.razor': 2041,
     'music_web/static/app.js': 2019,
     'music_web/static/shell.css': 1488,
     'scripts/music-intake.py': 1487,

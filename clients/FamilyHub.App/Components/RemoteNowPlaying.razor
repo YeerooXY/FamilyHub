@@ -9,7 +9,7 @@
 {
     @* One song bar: the other device's song stands in for this device's idle player. The "Playing on" line
        sits on top; under it the song, previous/play/next with the seek line, and "Play here". *@
-    var known = Session.Library.Concat(Session.Downloads).FirstOrDefault(s => s.Id == track.Id);
+    var known = Session.ResolveRecording(track.Id);
     var busy = connectingDevice is not null || toggling;
     <div id="remote-now-playing" class="remote-mini" role="group" aria-label="@L["Playback on {0}", device.Name]">
         <span class="remote-mini-line" role="status"><MusicIcon Name="volume" /><span>@L[device.IsPlaying ? "Playing on" : "Paused on"] <strong>@device.Name</strong></span></span>
