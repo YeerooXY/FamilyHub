@@ -352,6 +352,13 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
         var path = request.RequestUri!.AbsolutePath;
         if (Startup == "quick-play" && await QuickPlayFixture.Reply(request, library, token) is { } quickPlay)
             return quickPlay;
+        if (path == "/api/profile/preferences" && request.Method == HttpMethod.Patch)
+        {
+            // The saved preferences come back as the server sends them: the request fields, accepted.
+            var saved = System.Text.Json.Nodes.JsonNode.Parse(await request.Content!.ReadAsStringAsync(token))!.AsObject();
+            saved["spotify_subscribed"] ??= false;
+            return new(HttpStatusCode.OK) { Content = new StringContent("{\"preferences\":" + saved.ToJsonString() + "}", Encoding.UTF8, "application/json") };
+        }
         if (Startup == "playback-recovery" && path == "/api/playback/diagnostics" && request.Method == HttpMethod.Post)
         {
             if (BlockPlaybackDiagnostics)
