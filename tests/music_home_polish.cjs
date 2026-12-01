@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths:[root,path.resolve(root,'../agent-dock')]}));
-const read = file => fs.readFileSync(path.join(root,file),'utf8');
+const read = file => require('./css_read.cjs').readText(root, file);
 const css = ['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','clients/FamilyHub.App/wwwroot/paddock-theme.css','clients/FamilyHub.App/wwwroot/home-mobile.css','clients/FamilyHub.App/wwwroot/server-stats.css','clients/FamilyHub.App/wwwroot/create-playlist.css','clients/FamilyHub.App/wwwroot/popup-native.css'].map(read).join('\n');
 const icon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" d="M4 12h16M12 4v16"/></svg>';
 const cover = (n, missing = false, kind = '') => {

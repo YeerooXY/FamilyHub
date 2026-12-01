@@ -190,8 +190,11 @@ await renderer.Dispatcher.InvokeAsync(async () => {
     if (!moved) throw new Exception("The playlist move control did not invoke the row action");
 });
 await DownloadStateChecks.RunAsync();
+// A stylesheet split into parts names them with @import; put the parts in place.
+string ReadStylesheet(string file) => System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file), "@import\\s+url\\([\"']?([^\"')]+)[\"']?\\)\\s*;?",
+    match => ReadStylesheet(Path.Combine(Path.GetDirectoryName(file)!, match.Groups[1].Value)));
 void Save(string name, string html) {
-    var css = string.Join("\n", new[]{"music_web/static/shell.css", "clients/FamilyHub.App/wwwroot/app-native.css", "clients/FamilyHub.App/wwwroot/server-stats.css", "clients/FamilyHub.App/wwwroot/stats-pages.css", "clients/FamilyHub.App/wwwroot/music-admin.css", "packages/paddock-effects/effects.css"}.Where(File.Exists).Select(File.ReadAllText));
+    var css = string.Join("\n", new[]{"music_web/static/shell.css", "clients/FamilyHub.App/wwwroot/app-native.css", "clients/FamilyHub.App/wwwroot/server-stats.css", "clients/FamilyHub.App/wwwroot/stats-pages.css", "clients/FamilyHub.App/wwwroot/music-admin.css", "packages/paddock-effects/effects.css"}.Where(File.Exists).Select(ReadStylesheet));
     File.WriteAllText($".local/ui/{name}.html", "<!doctype html><html><meta name='viewport' content='width=device-width,initial-scale=1'><style>"+css+"\nhtml,body{height:auto;min-height:100%;overflow:visible}body{display:block;margin:0;padding:24px;background:#07101f;color:#edf2fa;font-family:Arial,sans-serif}.server-work-page{height:auto;overflow:visible;max-width:1100px;margin:auto;display:grid;gap:24px}button{min-height:44px}</style><body data-theme='classic'><main class='server-work-page'>"+html+"</main></body></html>");
 }
 sealed class CaptureActivator : IComponentActivator {

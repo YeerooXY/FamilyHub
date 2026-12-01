@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..');
 const {chromium}=require(require.resolve('playwright',{paths:[root,path.resolve(root,'../agent-dock')]}));
-const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const read=p=>require('./css_read.cjs').readText(root,p);
 const css=['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','clients/FamilyHub.App/wwwroot/paddock-theme.css','clients/FamilyHub.App/wwwroot/home-mobile.css'].map(read).join('\n');
 (async()=>{const browser=await chromium.launch({headless:true});try{
 for(const width of [360,412,720]){
