@@ -167,6 +167,13 @@ Send `lite=1` to opt in. Both compact responses include top-level `"lite": true`
 
 `GET /api/playlists?lite=1` returns `playlists` with the existing playlist metadata and compact `tracks`. Each track has zero-based `position` and includes `source_id`, `state`, `spotify_uri`, `added_at` and `added_by` when available. Join `source_id` to library `id` and use the playlist `state` to show preparation status. Tracks without a library match include their available `title`, `artist`, `album` and `duration` for display. A matched track can include a playlist album that differs from the library album. Matching candidates and preparation details remain available through the existing playlist endpoints.
 
+## 15. Quick play rework (after 2.2.0)
+
+Owner's findings, 1 Dec 2026, from the screens against the agreed concept:
+- The screen does not show the artist the way the concept picture did.
+- Adding an artist (for example Sisi) does not change the songs: "10666 songs match" stays the same and the first songs belong to other artists. The toggle "Artists outside my picks" was on, which lets every artist through, so a pick narrows nothing. Picks must narrow the result unless the owner widens it, and the count must change with each choice.
+- The screen has no visual weight: a stack of plain panels. Needs a designed pass (Meshy concepts first) with the artist as the lead element.
+
 ## Open decisions for the owner
 
 - Reaction set beyond text bubbles (none planned for the first version).
