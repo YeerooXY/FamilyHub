@@ -619,8 +619,8 @@ class MovieDownloads(Base):
         self.assertEqual(response.json, dict(available=True, goal=2.0, stale=False, last_sample_at=now,
             items=[dict(hash=row['hash'], name=row['name'], title=row['name'], state='Seeding', ratio=0.003,
                         uploaded=3, downloaded=1000, reached_goal_at=old, complete=1, progress=1,
-                        dl_speed=0, up_speed=0, size=1000)],
-            finished=dict(goal=0, no_demand=0),
+                        dl_speed=0, up_speed=0, size=1000, private=None, tracker=None)],
+            finished=dict(goal=0, no_demand=0), past=[],
             total_uploaded=4020, total_downloaded=2000, global_ratio=2.01, posters_enabled=True))
         poster_route = route + '?poster=' + row['hash']
         poster = 'https://image.tmdb.org/t/p/w342/fixture.jpg'
