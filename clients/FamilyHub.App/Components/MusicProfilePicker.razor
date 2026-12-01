@@ -1,0 +1,88 @@
+<section class="profile-picker" aria-labelledby="@(ProtectedProfile is null ? "profile-heading" : "profile-password-title")" @onkeydown="ProfilePickerKeyDown">
+    <div class="profile-stage">
+        <div class="profile-choices" inert="@(ProtectedProfile is not null)">
+            <h1 id="profile-heading">@L["Choose a profile"]</h1>
+            <div class="profile-grid">
+                @foreach (var profile in Profiles)
+                {
+                    <button id="@("profile-choice-" + profile.Id)" class="@(ProtectedProfile?.Id == profile.Id ? "profile-choice is-selected" : "profile-choice")" @key="profile.Id" @onclick="() => PickProfile.InvokeAsync(profile)" aria-disabled="@Aria(Busy)">
+                        <ProfileAvatar Profile="profile" Size="112" /><span>@profile.Name</span>
+                    </button>
+                }
+                <button id="add-profile" class="profile-choice" @onclick="ShowAddProfile" aria-disabled="@Aria(Busy)"><span class="profile-image profile-add" aria-hidden="true"><MusicIcon Name="plus" /></span><span>@L["Add profile"]</span></button>
+            </div>
+        </div>
+        @if (ProtectedProfile is { } selected)
+        {
+            var creating = selected.NeedsPasswordSetup;
+            <form class="profile-password-card" novalidate @onsubmit="SignInToProfile" @onsubmit:preventDefault aria-labelledby="profile-password-title" aria-busy="@Aria(Busy)">
+                <header class="profile-sign-in-identity">
+                    <ProfileAvatar Profile="selected" Size="128" />
+                    <h1 id="profile-password-title">@selected.Name</h1>
+                </header>
+                <div class="profile-sign-in-fields">
+                    <label for="profile-password">@L[creating ? "New password" : "Password"]</label>
+                    @if (creating) { <p id="profile-password-requirement">@L["Use at least 8 characters."]</p> }
+                    <div class="password-field">
+                        <input id="profile-password" type="@(ShowPassword ? "text" : "password")" @bind:get="Password" @bind:set="PasswordChanged.InvokeAsync" @bind:event="oninput" minlength="@(creating ? 8 : 1)" maxlength="256" autocomplete="@(creating ? "new-password" : "current-password")" aria-describedby="@(creating ? "profile-password-requirement" : null)" readonly="@Busy" required />
+                        <button type="button" class="password-eye" @onclick="() => ShowPasswordChanged.InvokeAsync(!ShowPassword)" aria-pressed="@(ShowPassword ? "true" : "false")" aria-label="@L["Show password"].Value" title="@L["Show password"].Value"><MusicIcon Name="@(ShowPassword ? "eye-off" : "eye")" /></button>
+                    </div>
+                    @if (creating)
+                    {
+                        <label for="profile-password-confirm">@L["Repeat password"]</label>
+                        <div class="password-field">
+                            <input id="profile-password-confirm" type="@(ShowPassword ? "text" : "password")" @bind:get="PasswordRepeat" @bind:set="PasswordRepeatChanged.InvokeAsync" @bind:event="oninput" maxlength="256" autocomplete="new-password" readonly="@Busy" required />
+                        </div>
+                        @if (PasswordRepeat.Length > 0 && PasswordRepeat != Password) { <p class="password-hint" role="status">@L["The passwords do not match yet."]</p> }
+                    }
+                    <div class="password-actions">
+                        <button class="primary" type="submit" aria-disabled="@Aria(Busy || Password.Length == 0 || (creating && (Password.Length < 8 || Password != PasswordRepeat)))">@L[Busy ? "Signing in…" : creating ? "Create password and sign in" : "Sign in"]</button>
+                        <button class="quiet" type="button" @onclick="ClosePasswordCard" aria-disabled="@Aria(Busy)">@L["Back to profiles"]</button>
+                    </div>
+                    <Notice Level="error" Message="@Error" />
+                </div>
+            </form>
+        }
+    </div>
+    @if (AddingProfile)
+    {
+        <form class="profile-name-form" @onsubmit="CreateProfile" @onsubmit:preventDefault>
+            <label class="sr" for="new-profile-name">@L["Name"]</label><input id="new-profile-name" @bind:get="ProfileName" @bind:set="ProfileNameChanged.InvokeAsync" placeholder="@L["Name"].Value" maxlength="40" required />
+            <button class="primary" type="submit" aria-disabled="@Aria(Busy)">@L["Create profile"]</button><button type="button" @onclick="CancelAddProfile">@L["Cancel"]</button>
+        </form>
+    }
+    @if (ProtectedProfile is null) { <Notice Level="@(Error is null ? MessageLevel : "error")" Message="@(Error ?? EntryMessage)" /> }
+    <button class="quiet change-server" @onclick="ChangeServer">@L["Change server"]</button>
+    <AppUpdate InitialRelease="StartupUpdate" />
+</section>
+
+@code {
+    [Parameter] public IReadOnlyList<ListenerProfile> Profiles { get; set; } = [];
+    [Parameter] public ListenerProfile? ProtectedProfile { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool AddingProfile { get; set; }
+    [Parameter] public bool ShowPassword { get; set; }
+    [Parameter] public string Password { get; set; } = "";
+    [Parameter] public string PasswordRepeat { get; set; } = "";
+    [Parameter] public string ProfileName { get; set; } = "";
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string MessageLevel { get; set; } = "info";
+    [Parameter] public string? EntryMessage { get; set; }
+    [Parameter] public AppRelease? StartupUpdate { get; set; }
+    [Parameter] public EventCallback<ListenerProfile> PickProfile { get; set; }
+    [Parameter] public EventCallback ShowAddProfile { get; set; }
+    [Parameter] public EventCallback CancelAddProfile { get; set; }
+    [Parameter] public EventCallback CreateProfile { get; set; }
+    [Parameter] public EventCallback SignInToProfile { get; set; }
+    [Parameter] public EventCallback ClosePasswordCard { get; set; }
+    [Parameter] public EventCallback ChangeServer { get; set; }
+    [Parameter] public EventCallback<string> PasswordChanged { get; set; }
+    [Parameter] public EventCallback<string> PasswordRepeatChanged { get; set; }
+    [Parameter] public EventCallback<string> ProfileNameChanged { get; set; }
+    [Parameter] public EventCallback<bool> ShowPasswordChanged { get; set; }
+
+    private static string Aria(bool value) => value ? "true" : "false";
+
+    private Task ProfilePickerKeyDown(KeyboardEventArgs args) =>
+        args.Key == "Escape" ? ClosePasswordCard.InvokeAsync() : Task.CompletedTask;
+}

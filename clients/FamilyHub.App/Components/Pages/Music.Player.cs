@@ -1,0 +1,192 @@
+using FamilyHub.App.Services;
+using FamilyHub.Client.Core;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace FamilyHub.App.Components.Pages;
+
+public partial class Music
+{
+    // Pause appears only once audio is playing; preparing a song keeps the play icon with a loading state.
+    private bool ShowPause => Player.RemoteActive ? Player.RemotePlaying : (Player.Playing || Player.Seeking) && Player.PlaybackRequested && !Player.Preparing;
+    private string PlaybackButtonLabel => Player.FollowingHost
+        ? L[Together.LocallyPaused ? "Resume live session" : "Pause only for me"].Value
+        : Player.RemoteActive ? Player.RemotePlaying ? L["Pause on {0}", Player.RemoteDeviceName ?? ""].Value : L["Play on this device"].Value
+        : L[ShowPause ? "Pause" : "Play"].Value;
+    private async Task<bool> TakeOverFromBar(PlaybackDevice device)
+    {
+        error = await Connection.ChooseAsync(device.Id, Session.DeviceId);
+        StateHasChanged();
+        return error is null;
+    }
+    private async Task QueueTrack(MusicTrack track)
+    {
+        if (Player.FollowingHost) { error = "The host controls the queue. Leave Listen Together to choose your own music."; return; }
+        var position = Player.AddToQueue(track) - Player.QueueIndex;
+        var message = position <= 1 ? $"{track.Title} queued next." : $"{track.Title} queued after {position - 1} songs.";
+        await JS.InvokeVoidAsync("FamilyHubNotices.toast", message);
+    }
+    // On a phone the mini player opens the full-screen Now Playing; on desktop it opens the queue.
+    private async Task PlayerArea()
+    {
+        if (Player.Current is null) { await QuickStart(); return; }
+        if (!playerExpanded && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.isPhone", false)) { playerExpanded = true; pendingFocus = "player-collapse"; return; }
+        await OpenQueueFromPlayer();
+    }
+    private bool playerExpanded;
+    private void CollapsePlayer() { playerExpanded = false; lyricsOpen = lyricsReopenSheet = false; pendingFocus = "show-queue"; }
+    private bool lyricsOpen, lyricsAvailable;
+    private async Task LyricsAvailabilityChanged(bool available)
+    {
+        if (!available) await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", "#sheet-lyrics", "listen-together");
+        lyricsAvailable = available;
+    }
+    private void OpenLyricsFromSheet() { playerToolsOpen = false; SetLyricsOpen(true); }
+    // Lyrics keep the player bar in view: a phone's Now Playing sheet folds to the mini player while
+    // lyrics are open and comes back when they close.
+    private bool lyricsReopenSheet;
+    private void SetLyricsOpen(bool open)
+    {
+        if (open && !lyricsOpen) { lyricsReopenSheet = playerExpanded; playerExpanded = false; playerToolsOpen = false; }
+        else if (!open && lyricsOpen && lyricsReopenSheet) { playerExpanded = true; lyricsReopenSheet = false; }
+        lyricsOpen = open;
+    }
+    private async Task OpenQueueFromSheet() { playerToolsOpen = false; await OpenQueueFromPlayer(); }
+    private async Task OpenQueueFromPlayer() { playerExpanded = false; await Navigate("Queue"); }
+    private MusicPlayerBar? playerBar;
+    private bool playerToolsOpen, refreshPlayerSongActions;
+    private void AddFromPlayerSheet(MusicTrack song)
+    {
+        playerToolsOpen = false;
+        OpenPlaylistPicker((song, "player-more"));
+    }
+    private async Task TogglePlayerTools()
+    {
+        if (playerToolsOpen) { await ClosePlayerTools(); return; }
+        playerToolsOpen = refreshPlayerSongActions = true;
+        pendingFocus = "player-options-close";
+    }
+    private async Task ClosePlayerTools() { playerToolsOpen = false; await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusVisible", "player-more", "show-queue"); }
+    private Task TogglePlayback() => Player.FollowingHost ? Together.ToggleLocalPauseAsync() : Player.Current is null && !Player.RemoteActive ? QuickStart() : RunPlayback(Player.ToggleAsync);
+    private Task QuickStart() => RunPlaybackAt(async requestedAt =>
+    {
+        var tracks = Player.Queue.Count > 0 ? Player.Queue.ToList() : Session.QuickPlayQueue();
+        if (tracks.Count == 0) throw new InvalidOperationException("Add songs to your library or download music to use Quick play.");
+        await Player.PlayAsync(tracks[0], tracks, source: "auto_dj", requestedAt: requestedAt);
+    });
+    private double unmutedVolume = 1;
+    private MusicTrack? NextTrack => Player.QueueIndex + 1 < Player.Queue.Count ? Player.Queue[Player.QueueIndex + 1] : null;
+    private Task VolumeChanged(ChangeEventArgs args)
+    {
+        if (!double.TryParse(args.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value)) return Task.CompletedTask;
+        if (value > 0) unmutedVolume = value;
+        return Player.SetVolumeAsync(value);
+    }
+    private async Task ToggleMute()
+    {
+        if (Player.Volume > 0) { unmutedVolume = Player.Volume; await Player.SetVolumeAsync(0); }
+        else await Player.SetVolumeAsync(unmutedVolume);
+        await SavePlaybackPreferences();
+    }
+    private async Task ToggleRepeat() { Player.RepeatMode = Player.RepeatMode switch { "off" => "all", "all" => "one", _ => "off" }; await SavePlaybackPreferences(); }
+    private async Task ToggleShuffle() { Player.ToggleShuffle(); await SavePlaybackPreferences(); }
+    // Phones hide the volume slider and use the hardware buttons, so the profile volume set on a PC
+    // is not applied there, and a phone does not overwrite it.
+    private static bool PhoneVolume => OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
+    private double SavedVolume => PhoneVolume ? Session.PlaybackPreferences.Volume : Player.Volume;
+    private Task SavePlaybackPreferences() => Session.SavePreferencesAsync(SavedVolume, Player.FollowingHost ? Session.PlaybackPreferences.Shuffle : Player.Shuffle, repeatMode: Player.RepeatMode);
+    private (string Server, string User, long Revision)? historyKey;
+    private bool hasListeningHistory;
+    private bool QuickPlayHasHistory
+    {
+        get
+        {
+            if (Player.Current is not null || Player.Preparing || Player.Queue.Count > 0) return false;
+            var key = (Session.Server, Session.User, Session.HistoryRevision);
+            if (historyKey is { } cached && cached == key) return hasListeningHistory;
+            hasListeningHistory = Session.HasListeningHistory;
+            historyKey = key;
+            return hasListeningHistory;
+        }
+    }
+
+    private (string Id, List<MusicPlaylist> Playlists, long Revision)? membershipKey;
+    private bool songInPlaylist;
+    private bool CurrentSongInPlaylist
+    {
+        get
+        {
+            if (Player.Current is not { } song) return false;
+            var key = (Id: song.Id, Playlists: Session.Playlists, Revision: Session.PlaylistsEditRevision);
+            if (membershipKey is { } cached && cached == key) return songInPlaylist;
+            songInPlaylist = key.Playlists.Any(p => p.Tracks.Any(t => t.RecordingId == key.Id));
+            membershipKey = key;
+            return songInPlaylist;
+        }
+    }
+    // The player reports progress five times a second. The seek bar and lyrics follow it
+    // themselves; this page redraws only when something it shows changes.
+    private object? playerState;
+    private void PlayerChanged() => _ = InvokeAsync(async () =>
+    {
+        var state = (Player.Current, Player.Playing, Player.Seeking, Player.PlaybackRequested, Player.Preparing, Player.CanSeek, Player.FollowingHost,
+            Player.RemoteActive, Player.RemotePlaying, Player.RemoteDeviceName, Player.RemotePeek, Player.Queue.Count, Player.QueueIndex, NextTrack?.Id, Player.Shuffle, Player.RepeatMode, Player.Volume, Player.AudioOutputId, Together.LocallyPaused);
+        if (Equals(state, playerState)) return;
+        if (Session.UiActive && Player.Current is not { Saved: true })
+            await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", ".player-tools .trim-request", "player-more");
+        if (Session.UiActive && Player.Current is null)
+            await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", "#sheet-add-playlist,#sheet-queue,#sheet-lyrics", "listen-together");
+        playerState = state; StateHasChanged();
+    });
+    // Android Back gives the open dialog or Settings the first chance to handle it.
+    private async Task RunPlayback(Func<Task> action)
+    {
+        var version = ++playbackNoticeVersion;
+        error = null; playbackRetry = null; searchFailed = false;
+        if (Session.PlaybackMessage) Session.SetMessage("");
+        try
+        {
+            try { await action(); }
+            // A reconnect can replace the server connection under a running request; one retry uses the new one.
+            catch (ObjectDisposedException) { await action(); }
+        }
+        catch (Exception exception)
+        {
+            if (version != playbackNoticeVersion) return;
+            error = NoticeText.Error(exception, "Playback could not start. Try again.");
+            playbackRetry = action;
+        }
+    }
+    private Task RunPlaybackAt(Func<long, Task> action, long? originalRequest = null)
+    {
+        originalRequest ??= MusicPlayer.PlaybackTimestamp();
+        return RunPlayback(() =>
+        {
+            var requestedAt = originalRequest ?? MusicPlayer.PlaybackTimestamp();
+            originalRequest = null;
+            return action(requestedAt);
+        });
+    }
+    private Task PlayRow(MusicTrack track, List<MusicTrack> sequence, int? position) => view == "Album" && position is { } albumPosition
+        ? Session.Connected || Session.LocalPath(track) is not null ? PlayAlbum(albumPosition) : Task.CompletedTask
+        : view == "Search" ? PlaySearchResult(track) :
+        RunPlaybackAt(requestedAt => Player.PlayAsync(track, sequence, position, source: "library", requestedAt: requestedAt));
+    private Task PlayQuick(List<MusicTrack> tracks) =>
+        RunPlaybackAt(requestedAt => Player.PlayAsync(tracks[0], tracks, source: "quick_play", requestedAt: requestedAt));
+    private Task PlayHomeTracks((IEnumerable<MusicTrack> Tracks, long RequestedAt) play) =>
+        PlayPlaylist(play.Tracks, "library", play.RequestedAt);
+    private Task PlayPlaylist(IEnumerable<MusicTrack> tracks, string source, long? originalRequest = null,
+        MusicPlaylist? follow = null, List<int>? positions = null) => RunPlaybackAt(async requestedAt =>
+    {
+        var available = Session.Connected ? tracks as List<MusicTrack> ?? tracks.ToList() : tracks.Where(t => Session.LocalPath(t) is not null).ToList();
+        if (available.Count == 0) throw new InvalidOperationException("No playable recordings are available. Download songs while connected.");
+        // Shuffle starts at a random song but keeps the list's order; the player picks each next song
+        // at random, so turning shuffle off continues in playlist order from the current song.
+        if (Player.Shuffle) { var start = Random.Shared.Next(available.Count); available = available.Skip(start).Concat(available.Take(start)).ToList(); }
+        var revision = Player.UserPlaybackRevision + 1;
+        var identity = AppearanceKey;
+        await Player.PlayAsync(available[0], available, source: source, requestedAt: requestedAt);
+        if (follow is not null && positions is not null && Session.Connected && Player.UserPlaybackRevision == revision)
+            _ = FollowPlaylistPreparation(follow, positions, available, revision, identity);
+    }, originalRequest);
+}

@@ -102,7 +102,11 @@ public sealed partial class MusicSession
     }
 
     private async Task SavePlaylistsAsync()
-    { if (Offline is not null) await Offline.SavePlaylistsAsync(Playlists); Changed?.Invoke(); }
+    {
+        PlaylistsEditRevision++;
+        if (Offline is not null) await Offline.SavePlaylistsAsync(Playlists);
+        Changed?.Invoke();
+    }
 
     public async Task<List<MusicTrack>> SearchAsync(string query, CancellationToken cancellationToken = default) =>
         (await SearchPageAsync(query, 0, cancellationToken)).Tracks;

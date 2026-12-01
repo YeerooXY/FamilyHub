@@ -1,0 +1,128 @@
+@inject MusicPlayer Player
+@inject MusicSession Session
+@inject ListenTogether Together
+
+@{ renderedInputs = Inputs; }
+<footer class="player-bar @(Expanded && !LyricsOpen ? "is-expanded" : "") @(Player.RemotePeek && !Expanded ? "is-remote-peek" : "")" @onkeydown="PlayerKeyDown">
+    @if (Expanded)
+    {
+        <button id="player-collapse" class="quiet player-collapse" aria-label="@L["Close Now Playing"].Value" title="@L["Close Now Playing"].Value" @onclick="CollapsePlayer"><MusicIcon Name="chevron-down" /></button>
+    }
+    <div class="now-playing-group"><button id="show-queue" class="now-playing" @onclick="PlayerArea" aria-label='@L[Player.Current is null ? "Quick play" : "Open playback queue"].Value'>
+        @if (Player.Current is null) { <span class="cover quick-play-art"><MusicIcon Name="play" /></span> } else { <TrackCover @key="Player.Current.Id" Track="Player.Current" /> }
+        <span class="now-copy"><strong id="now-title"><span class="marquee-text">@(Player.Current?.DisplayTitle ?? L["Quick play"].Value)</span></strong><span id="now-artist">@(Player.Preparing ? L["Preparing song..."].Value : Player.Current?.Channel ?? L[Player.Queue.Count > 0 ? "Play your queue" : HasListeningHistory ? "Based on your listening" : "Shuffle your library"].Value)</span></span>
+    </button>
+    @if (Player.Current is { } currentSong)
+    {
+        <button id="now-add-playlist" type="button" class="quiet row-action song-playlist-add @(InPlaylist ? "is-added" : "")" @onclick='() => OpenPlaylistPicker.InvokeAsync((currentSong, "now-add-playlist"))' aria-label="@L["Add {0} to playlist", currentSong.Title].Value" title="@L["Add to playlist"].Value" aria-haspopup="dialog"><MusicIcon Name="@(InPlaylist ? "check-circle-outline" : "plus-circle")" /></button>
+    }
+    </div>
+    <div class="transport"><div class="transport-buttons">
+        <button id="shuffle-toggle" class="quiet" @onclick="ToggleShuffle" aria-disabled="@Aria(Player.FollowingHost)" aria-label="@L["Shuffle"].Value" aria-pressed="@Aria(Player.Shuffle)"><MusicIcon Name="shuffle" /></button>
+        <button class="quiet" @onclick="Previous" aria-disabled="@Aria(Player.FollowingHost)" aria-label="@L["Previous song"].Value"><MusicIcon Name="previous" /></button>
+        <button id="play" class="primary round @(Player.Preparing ? "is-preparing" : "")" @onclick="TogglePlayback" aria-busy="@Aria(Player.Preparing || Session.HandoffPending)" aria-label="@PlaybackButtonLabel"><MusicIcon Name='@(ShowPause ? "pause" : "play")' /></button>
+        <button class="quiet" @onclick="Next" aria-disabled="@Aria(Player.FollowingHost)" aria-label="@L["Next song"].Value"><MusicIcon Name="next" /></button>
+        <button id="repeat-toggle" class="quiet" @onclick="ToggleRepeat" aria-disabled="@Aria(Player.FollowingHost)" aria-pressed="@Aria(Player.RepeatMode != "off")" aria-label="@L["Repeat " + Player.RepeatMode].Value" title="@L["Repeat " + Player.RepeatMode].Value"><MusicIcon Name="@(Player.RepeatMode == "one" ? "repeat-one" : "repeat")" /></button>
+        @if (Expanded)
+        {
+            <button id="player-queue" class="quiet player-queue" aria-label="@L["Open playback queue"].Value" title="@L["Queue"].Value" @onclick="OpenQueueFromPlayer"><MusicIcon Name="queue" /></button>
+        }
+    </div><SeekBar /></div>
+    @if (Player.Current is not null) { <LyricsView Expanded="LyricsOpen" ExpandedChanged="SetLyricsOpen" AvailabilityChanged="LyricsAvailabilityChanged" /> }
+    <button id="player-more" class="quiet player-more" aria-label="@L["Player options"].Value" aria-expanded="@Aria(ToolsOpen)" aria-controls="player-options" @onclick="TogglePlayerTools"><MusicIcon Name="more" /></button>
+    @if (ToolsOpen) { <div class="player-tools-backdrop" aria-hidden="true" @onclick="ClosePlayerTools"></div> }
+    <div id="player-options" class="player-tools @(ToolsOpen ? "popup-panel popup-menu is-open" : "")"
+         role="@(ToolsOpen ? "dialog" : null)" aria-modal="@(ToolsOpen ? "true" : null)" aria-labelledby="@(ToolsOpen ? "player-options-heading" : null)">
+        @if (ToolsOpen)
+        {
+            <div class="dialog-heading"><h2 id="player-options-heading">@(Player.Current?.Title ?? L["Player options"].Value)</h2><button id="player-options-close" class="quiet" aria-label="@L["Close player options"].Value" @onclick="ClosePlayerTools"><MusicIcon Name="close" /></button></div>
+        }
+        @if (Player.Current is { } sheetSong)
+        {
+            @if (LyricsAvailable) { <button id="sheet-lyrics" class="quiet" aria-label="@L["Lyrics"].Value" @onclick="OpenLyricsFromSheet"><MusicIcon Name="lyrics" /><span class="toolbar-label">@L["Lyrics"]</span></button> }
+            <button id="sheet-add-playlist" class="quiet sheet-only" aria-label="@L["Add to playlist"].Value" aria-haspopup="dialog" @onclick='() => AddFromSheet.InvokeAsync(sheetSong)'><MusicIcon Name="plus-circle" /><span class="toolbar-label">@L["Add to playlist"]</span></button>
+            <button id="sheet-queue" class="quiet sheet-only" aria-label="@L["Go to queue"].Value" @onclick="OpenQueueFromSheet"><MusicIcon Name="queue" /><span class="toolbar-label">@L["Go to queue"]</span></button>
+            @if (ToolsOpen)
+            {
+                <button aria-disabled="@Aria(Player.FollowingHost)" @onclick="async () => { await ClosePlayerTools.InvokeAsync(); await QueueTrack.InvokeAsync(sheetSong); }"><MusicIcon Name="queue" /><span>@L["Add to queue"]</span></button>
+                <SongMenuActions @key="sheetSong.Id" @ref="playerSongActions" Track="sheetSong" Keep="() => Download.InvokeAsync(sheetSong)" />
+                @if (sheetSong.Saved) { <TrimRequest Track="sheetSong" ShowText="true" /> }
+            }
+        }
+        <button id="sheet-repeat-toggle" class="quiet sheet-only" @onclick="ToggleRepeat" aria-disabled="@Aria(Player.FollowingHost)" aria-pressed="@Aria(Player.RepeatMode != "off")" aria-label="@L["Repeat " + Player.RepeatMode].Value" title="@L["Repeat " + Player.RepeatMode].Value"><MusicIcon Name="@(Player.RepeatMode == "one" ? "repeat-one" : "repeat")" /><span class="toolbar-label">@L["Repeat " + Player.RepeatMode].Value</span></button>
+        <ListenTogetherPanel />
+        <AudioOutputPicker />
+        @if (Player.Current is { Saved: true } reportTrack)
+        {
+            <button id="report-song" class="quiet" aria-haspopup="dialog" aria-label="@L["Report problem"].Value" title="@L["Report problem"].Value" @onclick='() => OpenReportSong.InvokeAsync((reportTrack, "report-song"))'><MusicIcon Name="alert" /><span class="toolbar-label">@L["Report problem"]</span></button>
+        }
+
+        <label class="sr" for="volume">@L["Volume"]</label><button id="mute-toggle" class="quiet" @onclick="ToggleMute" aria-label="@L[Player.Volume == 0 ? "Unmute" : "Mute"].Value" title="@L[Player.Volume == 0 ? "Unmute" : "Mute"].Value" aria-pressed="@Aria(Player.Volume == 0)"><MusicIcon Name="@(Player.Volume == 0 ? "volume-off" : "volume")" /></button><span class="volume-meter" style="--volume-level:@((Player.Volume * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"><span class="volume-bars" aria-hidden="true"><span></span></span><input id="volume" type="range" min="0" max="1" step="0.01" value="@Player.Volume" @oninput="VolumeChanged" @onchange="SavePlaybackPreferences" /></span>
+    </div>
+</footer>
+
+@code {
+    [Parameter] public bool Expanded { get; set; }
+    [Parameter] public bool LyricsOpen { get; set; }
+    [Parameter] public bool LyricsAvailable { get; set; }
+    [Parameter] public bool ToolsOpen { get; set; }
+    [Parameter] public bool ShowPause { get; set; }
+    [Parameter] public bool HasListeningHistory { get; set; }
+    [Parameter] public bool InPlaylist { get; set; }
+    [Parameter] public string PlaybackButtonLabel { get; set; } = "";
+    [Parameter] public EventCallback CollapsePlayer { get; set; }
+    [Parameter] public EventCallback PlayerArea { get; set; }
+    [Parameter] public EventCallback<(MusicTrack Track, string Opener)> OpenPlaylistPicker { get; set; }
+    [Parameter] public EventCallback ToggleShuffle { get; set; }
+    [Parameter] public EventCallback Previous { get; set; }
+    [Parameter] public EventCallback TogglePlayback { get; set; }
+    [Parameter] public EventCallback Next { get; set; }
+    [Parameter] public EventCallback ToggleRepeat { get; set; }
+    [Parameter] public EventCallback OpenQueueFromPlayer { get; set; }
+    [Parameter] public EventCallback<bool> SetLyricsOpen { get; set; }
+    [Parameter] public EventCallback<bool> LyricsAvailabilityChanged { get; set; }
+    [Parameter] public EventCallback TogglePlayerTools { get; set; }
+    [Parameter] public EventCallback ClosePlayerTools { get; set; }
+    [Parameter] public EventCallback OpenLyricsFromSheet { get; set; }
+    [Parameter] public EventCallback<MusicTrack> AddFromSheet { get; set; }
+    [Parameter] public EventCallback OpenQueueFromSheet { get; set; }
+    [Parameter] public EventCallback<MusicTrack> QueueTrack { get; set; }
+    [Parameter] public EventCallback<MusicTrack> Download { get; set; }
+    [Parameter] public EventCallback<(MusicTrack Track, string Opener)> OpenReportSong { get; set; }
+    [Parameter] public EventCallback ToggleMute { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> VolumeChanged { get; set; }
+    [Parameter] public EventCallback SavePlaybackPreferences { get; set; }
+
+    private static string Aria(bool value) => value ? "true" : "false";
+    private SongMenuActions? playerSongActions;
+
+    internal Task RefreshSongActions() => playerSongActions?.Refresh() ?? Task.CompletedTask;
+
+    private Task PlayerKeyDown(KeyboardEventArgs args) =>
+        args.Key == "Escape" && Expanded ? CollapsePlayer.InvokeAsync() : Task.CompletedTask;
+
+    private readonly record struct MenuInputs(bool Kept, bool Downloading, bool DownloadInProgress, string? DownloadError);
+    private readonly record struct RenderInputs(string Language, string Server, string User, bool Online,
+        List<ListenerProfile>? GuestProfiles, int ProfileCount, string RemoteDeviceName, MusicTrack? Current, bool Expanded, bool LyricsOpen,
+        bool LyricsAvailable, bool ToolsOpen, bool ShowPause, bool HasHistory, bool InPlaylist, bool Preparing, bool HasQueuedSongs,
+        bool FollowingHost, bool Shuffle, bool HandoffPending, bool RemotePeek, string PlaybackLabel, string Repeat, double Volume,
+        MenuInputs? Menu);
+
+    private RenderInputs? renderedInputs;
+    private RenderInputs Inputs
+    {
+        get
+        {
+            var guests = Together.Room is { IsHost: true } ? Session.Profiles : null;
+            var song = Player.Current;
+            return new(Language.Language, Session.Server, Session.User, Session.Connected, guests, guests?.Count ?? 0,
+                Player.RemoteDeviceName, song, Expanded, LyricsOpen, LyricsAvailable, ToolsOpen, ShowPause, HasListeningHistory,
+                InPlaylist, Player.Preparing, song is null && Player.Queue.Count > 0, Player.FollowingHost, Player.Shuffle,
+                Session.HandoffPending, Player.RemotePeek, PlaybackButtonLabel, Player.RepeatMode, Player.Volume,
+                ToolsOpen && song is not null ? new MenuInputs(Session.KeptOnDevice(song), Session.DownloadingId == song.Id,
+                    Session.DownloadingId is not null, Session.DownloadFailure is { } failure && failure.TrackId == song.Id ? failure.Message : null) : null);
+        }
+    }
+
+    protected override bool ShouldRender() => renderedInputs != Inputs;
+}

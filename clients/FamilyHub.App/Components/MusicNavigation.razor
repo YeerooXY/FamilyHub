@@ -1,0 +1,28 @@
+@{ renderedInputs = Inputs; }
+<aside class="sidebar">
+    <nav id="music-navigation" aria-label="FamilyHub">
+    <button id="open-home" class="nav-button" aria-label="@L["Home"].Value" title="@L["Home"].Value" aria-current='@(View == "Home" ? "page" : null)' @onclick='() => Navigate.InvokeAsync("Home")'><MusicIcon Name="home" /><span class="nav-label">@L["Home"]</span></button>
+    <button class="nav-button phone-nav" aria-label="@L["Search"].Value" aria-current='@(View == "Search" ? "page" : null)' @onclick="OpenSearchTab"><MusicIcon Name="search" /><span class="nav-label">@L["Search"]</span></button>
+    <button class="nav-button phone-nav" aria-label="@L["Playlists"].Value" aria-current='@(View is "Library" or "Playlists" or "Downloads" ? "page" : null)' @onclick='() => Navigate.InvokeAsync("Playlists")'><MusicIcon Name="playlist" /><span class="nav-label">@L["Playlists"]</span></button>
+    <button id="open-library" class="nav-button desktop-nav" aria-label="@L["Your library"].Value" title="@L["Your library"].Value" aria-current='@(View == "Library" ? "page" : null)' @onclick='() => Navigate.InvokeAsync("Library")'><MusicIcon Name="library" /><span class="nav-label">@L["Your library"]</span></button>
+    @foreach (var tab in new[] { "Downloads", "Playlists" })
+    { <button class="nav-button desktop-nav" aria-label="@NavLabel(tab)" title="@NavLabel(tab)" aria-current="@(View == tab ? "page" : null)" @onclick="() => Navigate.InvokeAsync(tab)"><MusicIcon Name="@NavIcon(tab)" /><span class="nav-label">@NavLabel(tab)</span></button> }
+    </nav>
+    <div id="sidebar-resize" role="separator" tabindex="0" aria-label="@L["Resize library sidebar"].Value" aria-orientation="vertical" aria-valuemin="72" aria-valuemax="420" aria-valuenow="@(Width)"></div>
+</aside>
+
+@code {
+    [Parameter] public string View { get; set; } = "";
+    [Parameter] public int Width { get; set; }
+    [Parameter] public EventCallback<string> Navigate { get; set; }
+    [Parameter] public EventCallback OpenSearchTab { get; set; }
+
+    private string NavLabel(string tab) => L[tab == "Downloads" ? "Downloaded" : tab].Value;
+    private static string NavIcon(string tab) => tab == "Downloads" ? "down" : "playlist";
+
+    private (string, string, int)? renderedInputs;
+    private (string, string, int) Inputs =>
+        (Language.Language, View is "Home" or "Library" or "Search" or "Downloads" or "Playlists" ? View : "", Width);
+
+    protected override bool ShouldRender() => renderedInputs is not { } previous || previous != Inputs;
+}

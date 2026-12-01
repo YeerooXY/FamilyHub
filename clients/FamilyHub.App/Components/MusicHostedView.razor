@@ -1,0 +1,24 @@
+@if (View == "Hub")
+{
+    <HubApps Open="Navigate" />
+}
+else if (View == "Wordle")
+{
+    <DailyWordle @key="AppearanceKey" />
+}
+else if (View == "Quick play")
+{
+    <QuickPlay Play="PlayQuick" />
+}
+else if (View == "Leaderboard")
+{
+    <OnlineNow />
+    <ServerStats Leaderboard="true" />
+}
+
+@code {
+    [Parameter] public string View { get; set; } = "";
+    [Parameter] public string AppearanceKey { get; set; } = "";
+    [Parameter] public EventCallback<string> Navigate { get; set; }
+    [Parameter] public EventCallback<List<MusicTrack>> PlayQuick { get; set; }
+}

@@ -2,10 +2,6 @@
 
 @{
     var downloadedView = View == "Downloads";
-    var deviceTracks = downloadedView ? Session.DeviceTracks : null;
-    var source = LibrarySource(deviceTracks);
-    var searchText = Filter.Trim();
-    var tracks = source.Where(t => Matches(t, searchText) && (Genre.Length == 0 || GenreNames.Key(t.Genre) == Genre)).ToList();
 }
 <div class="library-toolbar">
     <div class="collection-search" role="search" aria-label="@L["Search songs"].Value">
@@ -57,10 +53,42 @@
     [Parameter, EditorRequired] public Func<int, RenderFragment> PageEnd { get; set; } = null!;
     [Parameter, EditorRequired] public Func<MusicTrack, List<MusicTrack>, bool, int?, RenderFragment> TrackRow { get; set; } = null!;
 
-    private Task ResetNotice() => ResetLibraryNotice.InvokeAsync(LibrarySource(null).Count > 0);
+    private (List<MusicTrack> Library, List<MusicTrack> Downloads, (object, object) Availability, bool Online, string Culture)? deviceSource;
+    private List<MusicTrack>? cachedDeviceTracks, deviceTracks;
+    private (IReadOnlyList<MusicTrack> Tracks, bool ShowCache)? downloadSource;
+    private IReadOnlyList<MusicTrack> downloadTracks = [], source = [];
+    private (IReadOnlyList<MusicTrack> Source, string Filter, string Genre)? filterKey;
+    private List<MusicTrack> tracks = [];
 
-    private IReadOnlyList<MusicTrack> LibrarySource(IReadOnlyList<MusicTrack>? deviceTracks) => View == "Downloads"
-        ? (deviceTracks ?? Session.DeviceTracks).Where(track => Session.KeptOnDevice(track) != ShowPlaybackCache).ToList()
-        : Session.Library;
+    protected override void OnParametersSet()
+    {
+        deviceTracks = View == "Downloads" ? DeviceTracks() : null;
+        source = deviceTracks is null ? Session.Library : DownloadTracks(deviceTracks);
+        var key = (Source: source, Filter: Filter.Trim(), Genre);
+        if (filterKey is { } previous && previous == key) return;
+        tracks = key.Source.Where(t => Matches(t, key.Filter) && (key.Genre.Length == 0 || GenreNames.Key(t.Genre) == key.Genre)).ToList();
+        filterKey = key;
+    }
+
+    private List<MusicTrack> DeviceTracks()
+    {
+        var key = (Session.Library, Session.Downloads, Session.PlaybackAvailability, Session.Connected,
+            System.Globalization.CultureInfo.CurrentCulture.Name);
+        if (deviceSource is { } previous && previous == key && cachedDeviceTracks is not null) return cachedDeviceTracks;
+        cachedDeviceTracks = Session.DeviceTracks;
+        deviceSource = key;
+        return cachedDeviceTracks;
+    }
+
+    private IReadOnlyList<MusicTrack> DownloadTracks(IReadOnlyList<MusicTrack> device)
+    {
+        var key = (device, ShowPlaybackCache);
+        if (downloadSource is { } previous && previous == key) return downloadTracks;
+        downloadTracks = device.Where(track => Session.KeptOnDevice(track) != ShowPlaybackCache).ToList();
+        downloadSource = key;
+        return downloadTracks;
+    }
+
+    private Task ResetNotice() => ResetLibraryNotice.InvokeAsync(source.Count > 0);
     private static bool Matches(MusicTrack track, string text) => (track.Title + " " + track.Channel).Contains(text, StringComparison.OrdinalIgnoreCase);
 }
