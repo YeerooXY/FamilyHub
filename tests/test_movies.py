@@ -477,7 +477,7 @@ class MovieSlowReleaseSearch(Base):
             self.assertEqual(send('?slow=1').status_code, 404)
         self.assertEqual(send().status_code, 429)
 
-    @patch('music_web.movies.fetch_source_icon')
+    @patch('music_web.movie_releases.fetch_source_icon')
     @patch('music_web.movies.urllib.request.build_opener')
     def test_source_icon_is_profile_scoped_cached_and_raster_only(self, opener, fetch):
         def chunk(kind, data):
@@ -653,7 +653,7 @@ class MovieDownloads(Base):
                     return io.BytesIO(json.dumps([dict(hash='c' * 40, state='pausedDL', added_on=1795000000)]).encode())
                 return io.BytesIO(b'Ok.')
 
-        with patch.dict(self.app.config, {}),                 patch('music_web.movies.service_url', side_effect=lambda value, *rest: 'http://qb.test' if value else ''),                 patch('music_web.movies.movie_import.torrent_login', return_value=Opener()):
+        with patch.dict(self.app.config, {}),                 patch('music_web.movie_torrents.service_url', side_effect=lambda value, *rest: 'http://qb.test' if value else ''),                 patch('music_web.movies.movie_import.torrent_login', return_value=Opener()):
             route = '/api/server/seeding/' + 'c' * 40
             self.assertEqual(self.post(other, other_profile['csrf_token'], route + '/pause', json={}).status_code, 403)
             self.assertEqual(self.post(client, profile['csrf_token'], route + '/delete', json={}).status_code, 404)
@@ -760,7 +760,7 @@ class MovieDownloads(Base):
         other, _ = self.select('sample-a')
         self.assertEqual(self.go(first, 'GET', '/api/movies/downloads').status_code, 403)
         opener.assert_not_called()
-        with patch('music_web.movies.monotonic', side_effect=[10, 10, 12.99, 13, 13]):
+        with patch('music_web.movie_torrents.monotonic', side_effect=[10, 10, 12.99, 13, 13]):
             with self.assertNoLogs('music_web.movies', 'WARNING'):
                 reply = self.go(other, 'GET', '/api/movies/downloads')
                 self.assertEqual(reply.headers['Cache-Control'], 'no-store')
