@@ -16,6 +16,17 @@ import urllib.request
 
 
 GOAL = 2.0
+PUBLIC_EXTRA_BYTES = 10 * 1024 ** 3
+
+
+def goal_for(size, private):
+    """Private torrents seed to 2x. Public ones stop at 2x or at one copy plus 10 GB uploaded, whichever comes first."""
+    if private or not isinstance(size, int) or size <= 0:
+        return GOAL
+    return round(min(GOAL, 1 + PUBLIC_EXTRA_BYTES / size), 4)
+
+
+GOAL_SQL = "CASE WHEN COALESCE(private, 0) = 0 AND COALESCE(size, 0) > 0 THEN MIN(?, 1.0 + ? * 1.0 / size) ELSE ? END"
 SEEDING_MINUTES = 14 * 24 * 60
 MOVIE_CATEGORIES = {'familyhub', 'movies', 'tv'}
 STOPPED_STATES = {'stoppedUP', 'stoppedDL', 'pausedUP'}
@@ -88,15 +99,15 @@ def remove_finished(database, observed_at, opener, base):
     with closing(sqlite3.connect(database, timeout=2)) as conn:
         with conn:
             conn.execute('BEGIN IMMEDIATE')
-            finished = conn.execute('''SELECT hash, name, observed_at,
-                       CASE WHEN ratio >= ? THEN 'goal' ELSE 'no_demand' END,
+            finished = conn.execute(f'''SELECT hash, name, observed_at,
+                       CASE WHEN ratio >= {GOAL_SQL} THEN 'goal' ELSE 'no_demand' END,
                        ratio, uploaded, downloaded, size, private, tracker
                 FROM last_seen WHERE present=1 AND complete=1 AND observed_at=?
                     AND category IN (?, ?, ?) AND state IN (?, ?, ?)
-                    AND (ratio >= ? OR seeding_time >= ?)
+                    AND (ratio >= {GOAL_SQL} OR seeding_time >= ?)
                 ORDER BY hash LIMIT ?''',
-                (GOAL, observed_at, *MOVIE_CATEGORIES, *STOPPED_STATES, GOAL,
-                 SEEDING_MINUTES * 60, REMOVAL_LIMIT)).fetchall()
+                (GOAL, PUBLIC_EXTRA_BYTES, GOAL, observed_at, *MOVIE_CATEGORIES, *STOPPED_STATES,
+                 GOAL, PUBLIC_EXTRA_BYTES, GOAL, SEEDING_MINUTES * 60, REMOVAL_LIMIT)).fetchall()
             if not finished:
                 return set()
             conn.executemany('''INSERT OR IGNORE INTO finished_torrents
@@ -164,23 +175,33 @@ def apply_share_limits(database, rows, opener, base):
     with closing(sqlite3.connect(database, timeout=2)) as conn, conn:
         conn.execute('BEGIN IMMEDIATE')
         backfill = conn.execute('SELECT 1 FROM share_limits_backfill WHERE id=1').fetchone() is None
-        hashes = []
+        wanted = {}
         for row in rows:
-            if (backfill or row['category'] in MOVIE_CATEGORIES) and (
+            goal = goal_for(row.get('size') or row.get('total_size'), row.get('private'))
+            if (backfill or row['category'] in MOVIE_CATEGORIES or row.get('private') is False) and (
                 row.get('ratio_limit'), row.get('seeding_time_limit'), row.get('inactive_seeding_time_limit'),
                 row.get('share_limit_action'), row.get('share_limits_mode', 'MatchAny')
-            ) != (GOAL, SEEDING_MINUTES, -2, 'Stop', 'MatchAny'):
-                hashes.append(row['hash'])
-        if hashes:
+            ) != (goal, SEEDING_MINUTES, -2, 'Stop', 'MatchAny'):
+                wanted.setdefault(goal, []).append(row['hash'])
+        if wanted:
             with opener.open(base + '/api/v2/app/version', timeout=3) as reply:
                 version = re.fullmatch(rb'v?(\d+)\.(\d+)\.\d+(?:[-+][\w.+-]+)?', reply.read(64).strip())
             # Earlier versions can apply the limits with an inherited action that removes data.
             if not version or tuple(map(int, version.groups())) < (5, 2):
                 raise ValueError('qBittorrent does not support an explicit per-torrent Stop action.')
-            request = urllib.request.Request(base + '/api/v2/torrents/setShareLimits',
-                headers={'Referer': base + '/'}, data=urllib.parse.urlencode(dict(
-                    hashes='|'.join(hashes), ratioLimit=GOAL, seedingTimeLimit=SEEDING_MINUTES,
-                    inactiveSeedingTimeLimit=-2, shareLimitAction='Stop', shareLimitsMode='MatchAny')).encode())
+            for goal, hashes in wanted.items():
+                request = urllib.request.Request(base + '/api/v2/torrents/setShareLimits',
+                    headers={'Referer': base + '/'}, data=urllib.parse.urlencode(dict(
+                        hashes='|'.join(hashes), ratioLimit=goal, seedingTimeLimit=SEEDING_MINUTES,
+                        inactiveSeedingTimeLimit=-2, shareLimitAction='Stop', shareLimitsMode='MatchAny')).encode())
+                with opener.open(request, timeout=3):
+                    pass
+        # qBittorrent only checks limits as it seeds; stop anything already past its goal.
+        over = [row['hash'] for row in rows if row.get('private') is False and row.get('state') in ('uploading', 'stalledUP', 'forcedUP', 'queuedUP')
+                and row.get('ratio', 0) >= goal_for(row.get('size') or row.get('total_size'), row.get('private'))]
+        if over:
+            request = urllib.request.Request(base + '/api/v2/torrents/stop', headers={'Referer': base + '/'},
+                data=urllib.parse.urlencode(dict(hashes='|'.join(over))).encode())
             with opener.open(request, timeout=3):
                 pass
         if backfill:
@@ -261,7 +282,7 @@ def sample(database, rows, observed_at, totals=None):
             conn.execute('''UPDATE finished_torrents SET removed=1 WHERE removed=0
                             AND hash IN (SELECT hash FROM last_seen WHERE present=0)''')
             conn.executemany('INSERT OR IGNORE INTO reached_goal VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                             (row[:8] for row in observations if row[8] and row[4] >= GOAL and row[6] > 0))
+                             (row[:8] for row in observations if row[8] and row[4] >= goal_for(row[10], bool(row[14])) and row[6] > 0))
             conn.execute('INSERT OR REPLACE INTO last_sample VALUES (1, ?)', (observed_at,))
             if totals is not None:
                 uploaded, downloaded = totals
