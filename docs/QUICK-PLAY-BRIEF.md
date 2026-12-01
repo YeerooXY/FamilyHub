@@ -1,16 +1,18 @@
 # Quick play rework: brief
 
-Owner-approved design: `docs/concepts/quick-play/idea-1-taste-shelves.png` (desktop) and `docs/concepts/quick-play/phone-idea-3.png` (phone, but without the three start tiles and with the song shelf as a single scrolling row). The images are text-free concepts: all text is live, translated text. Reproduce the composition, spacing and behaviour, not the artwork.
+Owner-approved design: `docs/concepts/quick-play/final-desktop.png` (desktop) and `docs/concepts/quick-play/final-phone.png` (phone; ignore the phone frame, and read its bottom sheet as a drawer that opens above the Play button). Open both images and follow them: they show one artists row, one songs row, a plus button pinned at the right end of each row, the bottom control row with two switches, the percent slider and the preview bar of cells, the live queue on the right, and star badges on new songs. The images are text-free concepts: all text is live, translated text. Reproduce the composition, spacing and behaviour, not the artwork. The earlier images (`idea-1-taste-shelves.png`, `phone-idea-3.png`, with a third shelf and start tiles) are superseded: do not follow them.
+
+In your first report, describe in one sentence what each image shows, so the owner knows you could see them. If you cannot open an image, say so and work from the written layout below.
 
 ## What the owner asked for
 
 User in control, and still a quick start. Press Play at once and get songs from the listener's own taste; change anything and the list on the right updates smoothly.
 
 Desktop, fills the whole window:
-- Left two thirds, three shelves:
+- Left two thirds, two shelves:
   1. **Artists**: one row of round artist portraits from the listener's history. Tapping includes or leaves out an artist (included: amber ring; left out: dimmed). The row scrolls to the right; the round plus button at the end stays visible while the row scrolls (sticky at the right edge) and opens an artist search.
   2. **Songs**: one row of square covers of songs the listener plays most (reference tracks). Included ones show an amber check. The row scrolls; a plus button stays visible on the right and opens a song search to add a reference track.
-  3. **New to you**: artists and songs the listener has never played, each with a small amber star badge.
+  New-to-you songs and artists appear inside these two rows and in the queue, marked with the small amber star badge (there is no third shelf).
 - Bottom row under the shelves: two switches (New artists, New songs) and a percentage slider for the share of new songs, with the live percent shown as text next to the slider; above the slider a thin segmented bar: amber cells are new songs, grey cells are known songs, for the first songs of the queue. The bar is decoration for sighted users; the percent and the counts are the accessible values.
 - Right third: the live queue: a large white Play button and a shuffle button, then the songs (cover, title, artist, small artist avatar, amber star badge on new songs). Count of songs shown as a polite live region ("N songs").
 Phone: one column. Artists row, songs row (both scroll horizontally like the Movies shelves, with the plus pinned), new-to-you row, switches and slider, then the list as a bottom sheet (drag handle, closes with a downward swipe, 44 px or larger targets) above a full-width Play button anchored to the bottom edge above the navigation bar, safe-area aware.
