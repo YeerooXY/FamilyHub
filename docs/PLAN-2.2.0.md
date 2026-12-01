@@ -178,3 +178,4 @@ Send `lite=1` to opt in. Both compact responses include top-level `"lite": true`
 - `music_popup_unification` fails at the Playlists navigation step after the settings audit (the test expects the Music tabs, which moved).
 - `home_activity` is flaky under load (the hidden-app request count).
 - `movies_hls_path` and `movies_episodes` failed in the overnight runs and have not been looked at.
+- `music_search_matches` fails on the two mobile profiles (Android Chrome, iPhone Safari): "Play album" does not change the current song. It fails the same way without the Music.razor wave 2 split. `PlayAlbumMatch` returns early while the player is following a host or showing a remote device, so the likely cause is fixture state left by the desktop run in the same host. Not yet confirmed. The test now records titles instead of checking one moment, which fixed the desktop timing.

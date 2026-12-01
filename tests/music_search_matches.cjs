@@ -50,8 +50,15 @@ async function check(browser, options, profile, mobile) {
         await open.waitFor();
         assert.match(await open.textContent(), /Album by North Atlas, 3 songs/, profile);
         assert.equal(await matches.getByRole('button', {name: /^Play North Atlas mix/}).count(), 0, profile + ': an album search offers no artist mix');
+        // The fixture has no audio, so playback moves on quickly: record every title the bar shows instead of checking one moment.
+        await page.evaluate(() => {
+            window.__titles = new Set();
+            const note = () => { const text = document.querySelector('#now-title')?.textContent?.trim(); if (text) window.__titles.add(text); };
+            new MutationObserver(note).observe(document.body, {childList: true, subtree: true, characterData: true});
+            note();
+        });
         await matches.getByRole('button', {name: 'Play album Evening Signals'}).click();
-        await page.locator('#now-title').getByText('First Light').waitFor();
+        await page.waitForFunction(() => window.__titles.has('First Light'), null, {timeout: 10000});
         await open.click();
         await page.waitForFunction(() => document.body.dataset.view === 'album');
 
