@@ -168,6 +168,7 @@ class LibraryIndex:
             db.executescript(SCHEMA)
         self.reset = False
         self.initialized = True
+        self.generation += 1
 
     def read(self, sql, values=(), decode=lambda row: row):
         if not self.ready:
@@ -330,6 +331,8 @@ class LibraryIndex:
                         self.store(db, change)
                     if not db.execute('SELECT 1 FROM catalogue').fetchone():
                         db.execute('INSERT INTO catalogue VALUES (?)', (self.identity,))
+                if changes:
+                    self.generation += 1
                 self.ready = True
             return True
         except (sqlite3.Error, OSError, ValueError) as error:

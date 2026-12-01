@@ -150,6 +150,23 @@ Checked 1 Dec 2026, owner's examples: Házasság első látásra (TV2), Most Wan
 - **Possible fallbacks, not built:** the show's card offers an "Open in TV2 Play" or "Open in RTL+" link with the external-link mark. It works on phones (the system opens the service's own app or page) and on the PC, but not on the LG television, where our app cannot launch another app. Official clips from YouTube can be added as extras on the card.
 - **Revisit when:** a Hungarian tracker becomes available (add it in Prowlarr; the index and the multi-name search already cover Hungarian titles) or one of the channels starts posting full episodes.
 
+## 14. Compact music lists
+
+Send `lite=1` to opt in. Both compact responses include top-level `"lite": true` and have their own ETags. Full library lists support `genre_filters=1` with either response shape. Library searches, filters by artist, album, genre or ID, and paged requests retain the existing shape.
+
+`GET /api/library?lite=1` returns `results` with `id`, `title`, `channel`, `library_album`, `genre`, `duration`, `saved`, `added_at`, `download_size`, `playback_version` and `playback_gain_db`. When available it also includes `listening_version`, `preparing`, `bpm`, `key`, `key_name`, `loudness_lufs` and `true_peak_db`.
+
+| Omitted field | Client rule |
+| --- | --- |
+| `url` | For a saved YouTube ID, use `https://www.youtube.com/watch?v=<id>` when the field is absent. Any other stored URL is sent as-is, including the empty URL for local audio. |
+| `download_url` | Use `/api/library/<id>/download` for direct downloads. For playback, including a preparing track, request `stream=1` from playback-info and use its signed `stream_url`. |
+| `playback_info_url` | Use `/api/library/<id>/playback-info`. |
+| `download_sha256`, `download_extension` | Use playback-info for the selected quality before transferring, resuming, or verifying a cached file. Use `quality=max` for the library edition. |
+| `original_duration`, `source_start`, `source_end`, `over_peak` | Read these from playback-info on demand. Use `quality=max` for the library edition or the full row from `/api/library?id=<id>` if playback-info is pending. |
+| `lufs`, `true_peak` | Read `loudness_lufs` and `true_peak_db`. An absent value means the measurement is unavailable. |
+
+`GET /api/playlists?lite=1` returns `playlists` with the existing playlist metadata and compact `tracks`. Each track has zero-based `position` and includes `source_id`, `state`, `spotify_uri`, `added_at` and `added_by` when available. Join `source_id` to library `id` and use the playlist `state` to show preparation status. Tracks without a library match include their available `title`, `artist`, `album` and `duration` for display. A matched track can include a playlist album that differs from the library album. Matching candidates and preparation details remain available through the existing playlist endpoints.
+
 ## Open decisions for the owner
 
 - Reaction set beyond text bubbles (none planned for the first version).
