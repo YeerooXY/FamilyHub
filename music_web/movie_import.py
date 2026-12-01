@@ -19,6 +19,7 @@ from time import sleep, time
 import urllib.parse
 import urllib.request
 
+from . import torrent_clients
 from .catalog_search import NoRedirect
 from . import audio_tracks, movie_subtitle_import, movie_subtitles
 from .movie_search import plain_title
@@ -132,26 +133,7 @@ def subtitle_managed(database, roots, path):
         return False
 
 
-def torrent_login(base, config, timeout):
-    opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-    request = urllib.request.Request(base + '/api/v2/auth/login', headers={'Referer': base + '/'},
-        data=urllib.parse.urlencode({'username': config['user'], 'password': config['password']}).encode())
-    with opener.open(request, timeout=timeout) as reply:
-        answer = reply.read(64).strip()
-        if answer != b'Ok.' and (getattr(reply, 'status', None) != 204 or answer):
-            raise ValueError('qBittorrent rejected the login.')
-    return opener
-
-
-def torrent_rows(opener, url, timeout):
-    with opener.open(url, timeout=timeout) as reply:
-        raw = reply.read(8 * 1024 * 1024 + 1)
-    if len(raw) > 8 * 1024 * 1024:
-        raise ValueError('The qBittorrent reply is too large.')
-    rows = json.loads(raw)
-    if not isinstance(rows, list):
-        raise ValueError('qBittorrent returned an invalid list.')
-    return rows
+torrent_login, torrent_rows = torrent_clients.login, torrent_clients.rows
 
 
 def episode_code(name):

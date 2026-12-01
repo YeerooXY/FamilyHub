@@ -10,12 +10,10 @@ import os
 import re
 import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
-import http.cookiejar
 from pathlib import Path
 
+from . import torrent_clients
 from .lossless_upgrade import library_songs, normal
 
 STATE = '.lossless-finder.json'
@@ -77,70 +75,25 @@ def magnet(release):
     return f"magnet:?xt=urn:btih:{release['infohash'].lower()}&dn={name}&" + '&'.join('tr=' + urllib.parse.quote(t, safe='') for t in TRACKERS)
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args):
-        return None
-
-
-class Prowlarr:
-    def __init__(self, config):
-        self.base, self.key = config.get('url', 'http://127.0.0.1:9696').rstrip('/'), config['api_key']
-        self.private, self.checked = set(), 0
-
-    def _get(self, path):
-        request = urllib.request.Request(self.base + path, headers={'X-Api-Key': self.key})
-        with urllib.request.urlopen(request, timeout=90) as response:
-            return json.loads(response.read(8 << 20))
-
-    def search(self, query):
-        if time.time() - self.checked > 3600:
-            self.private = {row['name'] for row in self._get('/api/v1/indexer') if row.get('privacy') != 'public'}
-            self.checked = time.time()
-        rows = self._get('/api/v1/search?' + urllib.parse.urlencode({'query': query, 'type': 'search'}))
-        return [dict(title=row.get('title'), size=row.get('size'), seeders=row.get('seeders'), infohash=row.get('infoHash'),
-                     indexer=row.get('indexer'), private=row.get('indexer') in self.private) for row in rows]
-
-
 class Qbittorrent:
-    def __init__(self, config):
-        self.base = config['url'].rstrip('/')
-        self.config = config
-        self.opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-        self.signed = False
+    """What the finder needs from qBittorrent: add a release, read one torrent, give it a share limit."""
 
-    def _call(self, path, data=None, retry=False):
-        if not self.signed:
-            login = urllib.request.Request(self.base + '/api/v2/auth/login', headers={'Referer': self.base + '/'},
-                data=urllib.parse.urlencode({'username': self.config['user'], 'password': self.config['password']}).encode())
-            with self.opener.open(login, timeout=8) as response:
-                answer = response.read(64).strip()
-                if answer != b'Ok.' and (response.status != 204 or answer):
-                    raise ValueError('qBittorrent rejected the login.')
-            self.signed = True
-        request = urllib.request.Request(self.base + path, headers={'Referer': self.base + '/'},
-                                         data=None if data is None else urllib.parse.urlencode(data).encode())
-        try:
-            with self.opener.open(request, timeout=15) as response:
-                return response.read(4 << 20)
-        except urllib.error.HTTPError as error:
-            error.close()
-            if error.code == 403 and self.signed and not retry:
-                self.signed = False      # the session ended: sign in again and repeat the request once
-                return self._call(path, data, retry=True)
-            raise
+    def __init__(self, config):
+        self.client = torrent_clients.Qbittorrent(config)
 
     def add(self, link):
-        self._call('/api/v2/torrents/add', dict(urls=link, category=CATEGORY))
+        self.client.add(link, CATEGORY)
 
     def info(self, ident):
-        rows = json.loads(self._call('/api/v2/torrents/info?' + urllib.parse.urlencode({'hashes': ident})))
-        return rows[0] if rows else None
+        found = self.client.torrents(hashes=ident)
+        return found[0] if found else None
 
     def limit(self, ident):
         """Seed to a ratio of 1.0 or 14 days, then remove the torrent with its files: the songs are already copied."""
-        self._call('/api/v2/torrents/setShareLimits', dict(hashes=ident, ratioLimit=SEED_RATIO, seedingTimeLimit=SEED_MINUTES,
-                                                           inactiveSeedingTimeLimit=-2, shareLimitAction='RemoveWithContent',
-                                                           shareLimitsMode='MatchAny'))
+        self.client.set_share_limits(ident, SEED_RATIO, SEED_MINUTES)
+
+
+Prowlarr = torrent_clients.Prowlarr
 
 
 class Finder:
