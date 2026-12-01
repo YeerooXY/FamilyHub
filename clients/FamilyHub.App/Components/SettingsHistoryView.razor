@@ -1,0 +1,13 @@
+<dialog id="clear-history-dialog" class="popup-panel" aria-labelledby="clear-history-title">
+    <div class="dialog-heading"><h2 id="clear-history-title">@L["Clear listening history?"]</h2><button class="quiet" aria-label="@L["Close clear listening history"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+    <p>@L["This removes your listening history, yearly listening stats, and this device's pending events. Songs you added remain credited to you."]</p>
+    <Notice Level="error" Message="@Error" />
+    <div class="actions"><button id="cancel-clear-history" @onclick="Close">@L["Cancel"]</button><button disabled="@Busy" @onclick="ClearHistory">@L["Clear listening history"]</button></div>
+</dialog>
+
+@code {
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback Close { get; set; }
+    [Parameter] public EventCallback ClearHistory { get; set; }
+}

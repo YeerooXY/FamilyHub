@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.JSInterop;
 using FamilyHub.Client.Core;
+using static FamilyHub.App.Components.WordleModels;
 
 namespace FamilyHub.App.Components;
 

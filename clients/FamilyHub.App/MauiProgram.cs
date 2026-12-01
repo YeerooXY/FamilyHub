@@ -30,7 +30,14 @@ public static class MauiProgram
         builder.Services.AddSingleton(_ => new AppStrings(Preferences.Default.Get(AppStrings.PreferenceKey, ""),
             System.Globalization.CultureInfo.CurrentUICulture));
         builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizer>(services => services.GetRequiredService<AppStrings>());
-        builder.Services.AddSingleton<MusicSession>();
+        builder.Services.AddSingleton<PerformanceReporter>();
+        builder.Services.AddSingleton(services =>
+        {
+            var reporter = services.GetRequiredService<PerformanceReporter>();
+            var session = new MusicSession(reporter.RecordRequest);
+            reporter.Attach(session);
+            return session;
+        });
         builder.Services.AddSingleton(_ => new FeedbackDrafts(Path.Combine(FileSystem.AppDataDirectory, "feedback-drafts")));
         builder.Services.AddSingleton(_ => new FamilyHub.Client.Core.PublicAppReleases(
             new HttpClient(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { MaxResponseContentBufferSize = 2 << 20 }));

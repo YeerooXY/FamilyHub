@@ -14,6 +14,7 @@ for (const name of Object.keys(before.steps)) {
         + `${a.painted_ms_p90} -> ${b.painted_ms_p90}`.padEnd(20)
         + `${a.long_tasks_median} -> ${b.long_tasks_median}`.padEnd(14) + `${a.slow_frames_median} -> ${b.slow_frames_median}`);
 }
+if (before.calibrationMs && after.calibrationMs) console.log(`machine calibration: ${before.calibrationMs} -> ${after.calibrationMs} ms (${change(before.calibrationMs, after.calibrationMs)}); a change here moves every number below the same way`);
 console.log(`start to Home: ${before.startToHomeMs} -> ${after.startToHomeMs} ms (${change(before.startToHomeMs, after.startToHomeMs)})`);
 console.log(`DOM nodes ${before.page.domNodes} -> ${after.page.domNodes}, heap ${before.page.heapMB} -> ${after.page.heapMB} MB`);
 console.log(`JS ${Math.round((before.page.resources.js || 0) / 1024)} -> ${Math.round((after.page.resources.js || 0) / 1024)} KB, CSS ${Math.round((before.page.resources.css || 0) / 1024)} -> ${Math.round((after.page.resources.css || 0) / 1024)} KB`);

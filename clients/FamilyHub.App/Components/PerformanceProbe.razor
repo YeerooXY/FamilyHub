@@ -1,0 +1,70 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject PerformanceReporter Reporter
+
+@code {
+    private IJSObjectReference? module;
+    private DotNetObjectReference<PerformanceProbe>? reference;
+    private bool disposed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        var loaded = await PlaybackInterop.InvokeOrAsync<IJSObjectReference?>(JS, "import", null, "./perf-probe.js");
+        if (loaded is null) return;
+        if (disposed)
+        {
+            try { await loaded.DisposeAsync(); }
+            catch (Exception error) when (PlaybackInterop.IsUnavailable(error)) { }
+            return;
+        }
+        module = loaded;
+        reference = DotNetObjectReference.Create(this);
+        Reporter.FlushProbe = FlushProbeAsync;
+        Reporter.EnabledChanged += OnEnabledChanged;
+        await ApplyPreferenceAsync(captureLaunch: true);
+    }
+
+    private void OnEnabledChanged() => _ = InvokeAsync(() => ApplyPreferenceAsync(captureLaunch: false));
+
+    private async Task ApplyPreferenceAsync(bool captureLaunch)
+    {
+        if (disposed || module is not { } probe) return;
+        try
+        {
+            if (Reporter.Enabled) await probe.InvokeVoidAsync("start", reference, captureLaunch);
+            else await probe.InvokeVoidAsync("stop");
+        }
+        catch (Exception error) when (PlaybackInterop.IsUnavailable(error)) { }
+    }
+
+    [JSInvokable]
+    public Task FlushPerformance() => Reporter.TrySendAsync();
+
+    private async Task<PerformanceProbeBatch?> FlushProbeAsync()
+    {
+        PerformanceProbeBatch? result = null;
+        await InvokeAsync(async () =>
+        {
+            if (disposed || module is not { } probe || !Reporter.Enabled) return;
+            try { result = await probe.InvokeAsync<PerformanceProbeBatch>("flush"); }
+            catch (Exception error) when (PlaybackInterop.IsUnavailable(error)) { }
+        });
+        return result;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        Reporter.EnabledChanged -= OnEnabledChanged;
+        if (Reporter.FlushProbe == (Func<Task<PerformanceProbeBatch?>>)FlushProbeAsync) Reporter.FlushProbe = null;
+        if (module is { } probe)
+        {
+            try { await probe.InvokeVoidAsync("stop"); }
+            catch (Exception error) when (PlaybackInterop.IsUnavailable(error)) { }
+            try { await probe.DisposeAsync(); }
+            catch (Exception error) when (PlaybackInterop.IsUnavailable(error)) { }
+        }
+        reference?.Dispose();
+    }
+}

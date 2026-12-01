@@ -15,13 +15,11 @@ SKIPPED = ('tests/', '.local/', 'wordle_data/', '/bin/', '/obj/', '.Tests/')
 CEILINGS = {
     'clients/FamilyHub.App/wwwroot/movies.js': 5799,
     'music_web/__init__.py': 4407,
-    'clients/FamilyHub.App/Components/Pages/Music.razor': 2727,
+    'clients/FamilyHub.App/Components/Pages/Music.razor': 2041,
     'music_web/static/app.js': 2019,
     'music_web/static/shell.css': 1488,
     'scripts/music-intake.py': 1487,
     'clients/FamilyHub.App/wwwroot/app.js': 1217,
-    'clients/FamilyHub.App/Components/DailyWordle.razor': 1160,
-    'clients/FamilyHub.App/wwwroot/files.js': 886,
 }
 
 

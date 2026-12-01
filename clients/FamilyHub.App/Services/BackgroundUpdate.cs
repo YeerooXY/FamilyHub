@@ -43,7 +43,7 @@ public static class BackgroundUpdate
     }
 
     // Phones: only on an unmetered Wi-Fi connection. Windows: any connection that is not set as metered.
-    private static bool Unmetered()
+    internal static bool Unmetered()
     {
         try
         {

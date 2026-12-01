@@ -1,0 +1,83 @@
+{
+  "label": "now-with-calibration",
+  "when": "2026-12-01T10:29:06.258Z",
+  "cpuThrottle": 4,
+  "device": "Pixel 7 profile in desktop Chromium",
+  "rounds": 10,
+  "calibrationMs": 63,
+  "startToHomeMs": 5988,
+  "steps": {
+    "Home to Search": {
+      "runs": 10,
+      "painted_ms_median": 99.4,
+      "painted_ms_p90": 131.4,
+      "view_ms_median": 73.7,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 0,
+      "mutations_median": 35,
+      "nodes_added_median": 23,
+      "worst_frame_ms_p90": 16.8
+    },
+    "Search to Playlists": {
+      "runs": 10,
+      "painted_ms_median": 344.4,
+      "painted_ms_p90": 375.5,
+      "view_ms_median": 322.8,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 6,
+      "mutations_median": 390,
+      "nodes_added_median": 363,
+      "worst_frame_ms_p90": 66.8
+    },
+    "Playlists to Home": {
+      "runs": 10,
+      "painted_ms_median": 463.4,
+      "painted_ms_p90": 483.2,
+      "view_ms_median": 443.3,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 8,
+      "mutations_median": 905,
+      "nodes_added_median": 849,
+      "worst_frame_ms_p90": 83.4
+    },
+    "Home to Album": {
+      "runs": 10,
+      "painted_ms_median": 207.9,
+      "painted_ms_p90": 209.1,
+      "view_ms_median": 182.6,
+      "long_tasks_median": 0,
+      "blocking_ms_median": 0,
+      "slow_frames_median": 2,
+      "mutations_median": 412,
+      "nodes_added_median": 394,
+      "worst_frame_ms_p90": 33.5
+    },
+    "Album to Home": {
+      "runs": 10,
+      "painted_ms_median": 471.5,
+      "painted_ms_p90": 517.9,
+      "view_ms_median": 453.2,
+      "long_tasks_median": 1,
+      "blocking_ms_median": 9,
+      "slow_frames_median": 7,
+      "mutations_median": 934,
+      "nodes_added_median": 874,
+      "worst_frame_ms_p90": 100.1
+    }
+  },
+  "page": {
+    "domNodes": 1211,
+    "heapMB": 9.5,
+    "resources": {
+      "css": 509441,
+      "cssFiles": 35,
+      "js": 707558,
+      "jsFiles": 26,
+      "other": 235818,
+      "otherFiles": 189
+    }
+  }
+}

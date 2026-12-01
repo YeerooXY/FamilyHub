@@ -1,0 +1,86 @@
+@using static FamilyHub.App.Components.WordleModels
+
+<ol class="dw-inspect">
+    @for (var i = 0; i < Rows.Length; i++)
+    {
+        var index = i;
+        var row = Rows[i];
+        var guess = Guesses?.ElementAtOrDefault(i);
+        int? remaining = Review?.Remaining is { } counts && i < counts.Length ? counts[i] : null;
+        var grade = Review?.Grades?.ElementAtOrDefault(i);
+        var gradeName = GradeName(grade?.Kind) is { } gradeKey ? L[gradeKey].Value : null;
+        var duration = Review?.GuessTimes?.ElementAtOrDefault(i) ?? guess?.ActiveMs;
+        var expanded = Interactive && expandedGrade == index;
+        var label = guess is null
+            ? L["Guess {0}: {1}", i + 1, string.Join(", ", row.Select(mark => MarkLabel(L, mark)))].Value
+            : RowLabel(L, i, guess.Word.ToUpperInvariant(), guess);
+        <li aria-label="@(remaining is { } left ? L[left == 1 ? "{0}. {1:N0} word left." : "{0}. {1:N0} words left.", label, left].Value : label)">
+            <span class="dw-inspect-number" aria-hidden="true">@(i + 1)</span>
+            @for (var column = 0; column < row.Length; column++)
+            {
+                <span class="dw-inspect-tile @row[column]" aria-hidden="true">@(guess is null ? "" : char.ToUpperInvariant(guess.Word[column]).ToString())</span>
+            }
+            @if (remaining is not null || duration is not null || gradeName is not null)
+            {
+                <div class="dw-inspect-meta">
+                    @if (remaining is { } count) { <span class="dw-inspect-count" aria-hidden="true">@L["({0:N0} left)", count]</span> }
+                    @if (grade is not null && gradeName is not null)
+                    {
+                        @if (Interactive)
+                        {
+                            <button type="button" class="dw-grade" aria-label="@L["Guess {0}: {1}", i + 1, gradeName].Value"
+                                    aria-expanded="@expanded.ToString().ToLowerInvariant()" title="@gradeName"
+                                    @onclick="() => expandedGrade = expanded ? null : index">
+                                <span class="dw-grade-icon @grade.Kind" aria-hidden="true"></span>
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="dw-grade-icon @grade.Kind" role="img" aria-label="@gradeName" title="@gradeName"></span>
+                        }
+                    }
+                    @if (duration is >= 0)
+                    {
+                        <span class="dw-guess-time"><span class="dw-visually-hidden">@L["Active time"] </span>@FormatActiveTime(duration.Value)</span>
+                    }
+                </div>
+            }
+            @if (expanded && grade is not null && gradeName is not null)
+            {
+                <p class="dw-grade-detail" role="status"><strong>@gradeName.</strong> @L[GradeExplanation(grade.Kind)]
+                    @if (IsPuzzleWord(grade.Better)) { <span>@L["Suggested guess"] <strong>@grade.Better?.ToUpperInvariant()</strong>.</span> }
+                    @if (duration is >= 0 && Review is { GuessTimes: { } times, Grades: { } grades })
+                    {
+                        var peers = times.Where((time, rowIndex) => time is >= 0 &&
+                            grades.ElementAtOrDefault(rowIndex)?.Kind == grade.Kind).ToArray();
+                        if (peers.Length > 1)
+                        {
+                            var rank = 1 + peers.Count(time => time / 1000 < duration / 1000);
+                            <span>Speed rank @rank of @peers.Length among @gradeName guesses.</span>
+                        }
+                    }
+                </p>
+            }
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public string[][] Rows { get; set; } = [];
+    [Parameter] public Guess[]? Guesses { get; set; }
+    [Parameter] public GuessReview? Review { get; set; }
+    [Parameter] public bool Interactive { get; set; }
+    [Parameter] public int ResetKey { get; set; }
+
+    private int? expandedGrade;
+    private int lastResetKey;
+
+    protected override void OnParametersSet()
+    {
+        if (lastResetKey != ResetKey)
+        {
+            lastResetKey = ResetKey;
+            expandedGrade = null;
+        }
+    }
+}

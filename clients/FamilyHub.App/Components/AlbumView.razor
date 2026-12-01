@@ -1,0 +1,53 @@
+@inject MusicSession Session
+@inject MusicPlayer Player
+
+@{
+    var album = Album;
+    var entries = Entries;
+    var tracks = entries is null ? album.Tracks : entries.Tracks.Select(t => Session.Resolve(t) ?? PlaylistSongs.CatalogueTrack(t)).ToList();
+    var count = tracks.Count(t => t.Saved);
+}
+<section class="playlist-hero glass-panel home-album-hero">
+    <div class="playlist-band">
+        <button class="quiet playlist-back" @onclick="GoBack"><MusicIcon Name="back" />@L["Home"]</button>
+        <div class="playlist-identity">
+            <TrackCover Track="album.Tracks[0]" />
+            <div class="playlist-heading">
+                <h1 id="view-title" tabindex="-1">@album.Name</h1>
+                <p class="playlist-summary">@album.Artist</p>
+                <p id="album-library-count" class="playlist-summary" role="status"><span>@(entries is not null ? L["{0} of {1} in your library", count, tracks.Count] : Loading ? L["Loading full album…"] : L["{0} library songs", tracks.Count])</span></p>
+            </div>
+        </div>
+    </div>
+    <div class="playlist-action-bar">
+        @{ var playLabel = entries is null && !Loading ? "Play library songs" : "Play album"; }
+        @{ var missingSongs = Session.Connected && entries is not null && count < tracks.Count; }
+        <button id="play-album" class="primary round playlist-play" @onclick="PlayAlbum" aria-label="@L[playLabel]" title="@L[playLabel]" aria-describedby="@(missingSongs ? "album-play-detail" : null)" aria-disabled="@Aria(Player.FollowingHost || Player.RemoteActive || Loading || Starting || Waiting)"><MusicIcon Name="play" /></button>
+        @if (missingSongs) { <span id="album-play-detail" class="playlist-summary">@L["Playing downloads missing songs."]</span> }
+    </div>
+</section>
+<Notice Id="album-lookup-status" Level="error" Message="@(Failed ? "The full album could not load from Deezer." : null)"
+        ActionLabel="@L["Retry album"].Value" Action="LoadAlbum" Busy="Loading" FocusTarget="#view-title" />
+<Notice Message="@(Starting || Waiting ? "Preparing album songs…" : null)" />
+<div class="library-list unified-song-list">
+    @foreach (var (track, position) in tracks.Take(Shown(album.Opener)).Select((track, position) => (track, position)))
+    { @TrackRow(track, tracks, false, position) }
+</div>
+@PageEnd(tracks.Count)
+
+@code {
+    [Parameter] public (string Name, string Artist, List<MusicTrack> Tracks, string Opener) Album { get; set; }
+    [Parameter] public MusicPlaylist? Entries { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool Failed { get; set; }
+    [Parameter] public bool Starting { get; set; }
+    [Parameter] public bool Waiting { get; set; }
+    [Parameter] public EventCallback GoBack { get; set; }
+    [Parameter] public EventCallback LoadAlbum { get; set; }
+    [Parameter] public EventCallback PlayAlbum { get; set; }
+    [Parameter, EditorRequired] public Func<string, int> Shown { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<int, RenderFragment> PageEnd { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<MusicTrack, List<MusicTrack>, bool, int?, RenderFragment> TrackRow { get; set; } = null!;
+
+    private static string Aria(bool value) => value ? "true" : "false";
+}

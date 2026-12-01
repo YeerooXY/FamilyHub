@@ -1,0 +1,75 @@
+@using PlaylistCollection = FamilyHub.App.Components.Pages.Music.PlaylistCollection
+
+@{
+    var playlists = Playlists;
+    var showSections = Filter == "All" && string.IsNullOrWhiteSpace(Search);
+    var pinned = showSections ? playlists.Where(p => Collection.Pinned.Contains(PlaylistKey(p)))
+        .OrderBy(p => Collection.Pinned.IndexOf(PlaylistKey(p))).ToList() : [];
+    var recent = showSections ? playlists.Where(p => Collection.Recent.Contains(PlaylistKey(p)) && !pinned.Contains(p))
+        .OrderBy(p => Collection.Recent.IndexOf(PlaylistKey(p))).ToList() : [];
+    var more = playlists.Except(pinned).Except(recent).ToList();
+}
+<h1 id="view-title" class="sr" tabindex="-1">@L["Playlists"]</h1>
+<div class="playlist-tools">
+    <div class="genre-pills playlist-filters" role="group" aria-label="@L["Filter playlists"].Value">
+        @foreach (var chip in new[] { "All", "Mine", "Shared with me", "Radio & mixes" })
+        { <button id="@(chip == "All" ? "playlist-filter-all" : null)" aria-pressed="@Aria(Filter == chip)" @onclick="() => FilterChanged.InvokeAsync(chip)">@L[chip]</button> }
+    </div>
+    <div class="collection-search playlist-search" role="search" aria-label="@L["Search playlists"].Value">
+        <MusicIcon Name="search" /><label class="sr" for="playlist-search">@L["Search playlists"]</label>
+        <input id="playlist-search" type="search" placeholder="@L["Search playlists"].Value" maxlength="200" value="@Search" @oninput="SearchPlaylists" />
+        @if (Search.Length > 0)
+        { <button class="quiet collection-search-clear" type="button" aria-label="@L["Clear playlist search"].Value" @onclick="ClearPlaylistSearch"><MusicIcon Name="close" /></button> }
+    </div>
+    <button id="playlist-sort" class="quiet" aria-label="@L["Sort playlists: {0}", L[Sort].Value]" title="@L["Sort playlists: {0}", L[Sort].Value]" aria-haspopup="dialog" aria-controls="playlist-sort-options" @onclick="OpenPlaylistSort"><span>@L[Sort]</span><MusicIcon Name="sort" /></button>
+    <dialog id="playlist-sort-options" class="popup-panel popup-menu playlist-options playlist-sort-options" aria-labelledby="playlist-sort-options-heading">
+        <div class="dialog-heading"><h2 id="playlist-sort-options-heading">@L["Sort playlists"]</h2><button class="quiet" aria-label="@L["Close sort playlists"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+        @foreach (var order in new[] { "Recent", "Alphabetical", "Most songs" })
+        { <button id="@(order == "Recent" ? "playlist-sort-recent" : null)" class="quiet" aria-pressed="@Aria(Sort == order)" @onclick="() => SortPlaylists.InvokeAsync(order)"><MusicIcon Name="@(Sort == order ? "check" : "sort")" /><span>@L[order]</span></button> }
+    </dialog>
+</div>
+<span class="sr" role="status">@L[playlists.Count == 1 ? "{0} playlist" : "{0} playlists", playlists.Count]</span>
+@PlaylistShelf(pinned, "Pinned")
+@PlaylistShelf(recent, "Recent")
+@PlaylistShelf(more, pinned.Count + recent.Count > 0 ? "More playlists" : null)
+@if (playlists.Count == 0)
+{ <Notice Level="empty" Message="@(!HasPlaylists ? "No playlists yet." : "No playlists match.")"
+          ActionLabel="@(!HasPlaylists ? null : "Reset playlist filters")" Action="ClearPlaylistFilters" FocusTarget="#playlist-search" /> }
+
+@code {
+    [Parameter] public string Filter { get; set; } = "All";
+    [Parameter] public EventCallback<string> FilterChanged { get; set; }
+    [Parameter] public string Search { get; set; } = "";
+    [Parameter] public string Sort { get; set; } = "Recent";
+    [Parameter, EditorRequired] public PlaylistCollection Collection { get; set; } = null!;
+    [Parameter] public IReadOnlyList<MusicPlaylist> Playlists { get; set; } = [];
+    [Parameter] public bool HasPlaylists { get; set; }
+    [Parameter, EditorRequired] public Func<MusicPlaylist, string> PlaylistKey { get; set; } = null!;
+    [Parameter] public EventCallback<MusicPlaylist> OpenPlaylist { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> SearchPlaylists { get; set; }
+    [Parameter] public EventCallback ClearPlaylistSearch { get; set; }
+    [Parameter] public EventCallback ClearPlaylistFilters { get; set; }
+    [Parameter] public EventCallback OpenPlaylistSort { get; set; }
+    [Parameter] public EventCallback<string> SortPlaylists { get; set; }
+
+    private static string Aria(bool value) => value ? "true" : "false";
+
+    private RenderFragment PlaylistShelf(List<MusicPlaylist> playlists, string? heading) => @<text>
+        @if (playlists.Count > 0)
+        {
+            <section class="playlist-collection" aria-label="@L[heading ?? "Playlists"]">
+                @if (heading is not null) { <h2>@L[heading]</h2> }
+                <div class="playlist-grid">
+                    @foreach (var playlist in playlists)
+                    {
+                        var key = PlaylistKey(playlist);
+                        <button id="@("playlist-card-" + key)" data-playlist-key="@key" class="playlist-card glass-panel" @key="key" @onclick="() => OpenPlaylist.InvokeAsync(playlist)">
+                            <PlaylistCover Playlist="playlist" /><strong>@playlist.Name</strong><PlaylistAttribution Playlist="playlist" />
+                            <span>@playlist.Tracks.Count @(playlist.Tracks.Count == 1 ? "song" : "songs")</span>
+                        </button>
+                    }
+                </div>
+            </section>
+        }
+    </text>;
+}

@@ -136,10 +136,11 @@ public sealed partial class FamilyHubApi
     {
         string? tag;
         lock (listTags) listTags.TryGetValue(path, out tag);
-        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken, ifNoneMatch: tag, background: background);
+        using var measurement = MeasureRequest();
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken, ifNoneMatch: tag, background: background, measurement: measurement);
         if (response.StatusCode == System.Net.HttpStatusCode.NotModified && tag is not null) return null;
-        await EnsureSuccessAsync(response, cancellationToken);
-        var value = await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
+        await EnsureSuccessAsync(response, cancellationToken, measurement);
+        var value = await ReadMeasuredJsonAsync<T>(response.Content, cancellationToken, measurement)
             ?? throw new InvalidDataException("The server returned no data.");
         lock (listTags)
         {
@@ -173,16 +174,18 @@ public sealed partial class FamilyHubApi
     // ---- Files: the server's own error text matters here, so these return status and body as they are. ----
     public async Task<(int Status, string Body)> FilesRequestAsync(HttpMethod method, string path, string? json, CancellationToken cancellationToken = default)
     {
-        using var response = await SendAsync(method, path, json is null ? null : new StringContent(json, System.Text.Encoding.UTF8, "application/json"), cancellationToken);
-        return ((int)response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken));
+        using var measurement = MeasureRequest();
+        using var response = await SendAsync(method, path, json is null ? null : new StringContent(json, System.Text.Encoding.UTF8, "application/json"), cancellationToken, measurement: measurement);
+        return ((int)response.StatusCode, await ReadMeasuredStringAsync(response.Content, cancellationToken, measurement));
     }
 
     public async Task<(int Status, string Body)> UploadFileAsync(string space, string folder, string name, Stream content, long length, Action<long> progress, CancellationToken cancellationToken = default)
     {
         var path = "/api/files/upload?space=" + Uri.EscapeDataString(space) + "&path=" + Uri.EscapeDataString(folder) + "&name=" + Uri.EscapeDataString(name);
         using var body = new ProgressContent(content, length, progress);
-        using var response = await SendAsync(HttpMethod.Put, path, body, cancellationToken);
-        return ((int)response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken));
+        using var measurement = MeasureRequest();
+        using var response = await SendAsync(HttpMethod.Put, path, body, cancellationToken, measurement: measurement);
+        return ((int)response.StatusCode, await ReadMeasuredStringAsync(response.Content, cancellationToken, measurement));
     }
 
     public Task<HttpResponseMessage> OpenFileAsync(string space, string path, CancellationToken cancellationToken = default) =>
@@ -191,14 +194,18 @@ public sealed partial class FamilyHubApi
     public async IAsyncEnumerable<T> WatchJobStatusAsync<T>(string path,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken token = default)
     {
-        using var response = await SendAsync(HttpMethod.Get, path + "?watch=1", null, token, background: true);
-        await EnsureSuccessAsync(response, token);
+        using var measurement = MeasureRequest();
+        using var response = await SendAsync(HttpMethod.Get, path + "?watch=1", null, token, background: true, measurement: measurement);
+        await EnsureSuccessAsync(response, token, measurement);
         if (response.Content.Headers.ContentType?.MediaType != "application/x-ndjson")
         {
-            yield return await response.Content.ReadFromJsonAsync<T>(JsonOptions, token)
+            var value = await ReadMeasuredJsonAsync<T>(response.Content, token, measurement)
                 ?? throw new InvalidDataException("The server returned no job status.");
+            measurement?.Dispose();
+            yield return value;
             yield break;
         }
+        measurement?.Dispose();
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(token));
         while (await reader.ReadLineAsync(token) is { } line)
             if (line.Length > 0 && JsonSerializer.Deserialize<T>(line, JsonOptions) is { } value)
@@ -218,9 +225,10 @@ public sealed partial class FamilyHubApi
         }
         if (showInAdditions) form.Add(new StringContent("true"), "show_in_additions");
         form.Add(new StringContent(title), "title"); form.Add(new StringContent(artist), "artist"); form.Add(new StringContent(album), "album");
-        using var response = await SendAsync(HttpMethod.Post, "/api/uploads", form, cancellationToken);
-        await EnsureSuccessAsync(response, cancellationToken);
-        return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, cancellationToken);
+        using var measurement = MeasureRequest();
+        using var response = await SendAsync(HttpMethod.Post, "/api/uploads", form, cancellationToken, measurement: measurement);
+        await EnsureSuccessAsync(response, cancellationToken, measurement);
+        return await ReadMeasuredJsonAsync<JsonElement>(response.Content, cancellationToken, measurement);
     }
 
     public Task<HttpResponseMessage> OpenDownloadAsync(MusicTrack track, long offset, CancellationToken cancellationToken = default, bool background = false) =>
@@ -254,8 +262,20 @@ public sealed partial class FamilyHubApi
 
     public async Task<string> GetImageAsync(string path, CancellationToken cancellationToken = default, bool favicon = false)
     {
-        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken, background: true);
-        await EnsureSuccessAsync(response, cancellationToken);
+        using var measurement = MeasureRequest();
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken, background: true, measurement: measurement);
+        await EnsureSuccessAsync(response, cancellationToken, measurement);
+        try { return await ReadImageAsync(response, cancellationToken, favicon, measurement); }
+        catch
+        {
+            if (measurement is not null) measurement.Failed = true;
+            throw;
+        }
+    }
+
+    private static async Task<string> ReadImageAsync(HttpResponseMessage response, CancellationToken cancellationToken,
+        bool favicon, RequestMeasurement? measurement)
+    {
         var mime = response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant();
         var maximum = favicon ? 64 * 1024 : 2 * 1024 * 1024;
         var supported = favicon ? mime is "image/png" or "image/x-icon" : mime is "image/jpeg" or "image/png" or "image/webp";
@@ -267,6 +287,7 @@ public sealed partial class FamilyHubApi
         int count;
         while ((count = await input.ReadAsync(buffer, cancellationToken)) != 0)
         {
+            if (measurement is not null) measurement.BytesRead += count;
             if (output.Length + count > maximum) throw new InvalidDataException("Artwork exceeds the size limit.");
             output.Write(buffer, 0, count);
         }

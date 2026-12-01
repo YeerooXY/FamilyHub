@@ -1,0 +1,249 @@
+@inject MusicSession Session
+@inject MusicPlayer Player
+
+@{
+    var selected = Playlist;
+    var playlistPositions = VisiblePlaylistPositions(selected);
+    var deviceTracks = DeviceTracks;
+}
+<PlaylistTransfer @ref="playlistTransfer" @key="SelectedId" Playlist="selected" InitialReviewIndex="InitialReviewIndex" ReportProblem="OpenImportFeedback">
+    <Header Context="transfer">
+    <div class="playlist-sticky" inert><PlaylistCover Playlist="selected" /><strong>@selected.Name</strong><button class="primary round" tabindex="-1" @onclick="() => PlayVisiblePlaylist(selected, playlistPositions)" aria-label="@L["Play playlist"].Value" aria-disabled="@Aria(playlistPositions.Count == 0 || Player.FollowingHost)"><MusicIcon Name="play" /></button></div>
+    <section class="playlist-hero glass-panel">
+        <div class="playlist-band">
+        <button class="quiet playlist-back" @onclick="AllPlaylists"><MusicIcon Name="back" />@L["All playlists"]</button>
+        <div class="playlist-identity">
+        @if (selected.CanEdit)
+        {
+            <label class="playlist-image-picker" title="@L["Choose playlist image"].Value"><PlaylistCover Playlist="selected" /><span class="image-picker-caption">@L["Choose image"]</span><InputFile id="playlist-image" OnChange="ChoosePlaylistImage" accept="image/jpeg,image/png" aria-label="@L["Choose playlist image"].Value" /></label>
+        }
+        else { <PlaylistCover Playlist="selected" /> }
+        <div class="playlist-heading">
+            <span class="playlist-kind">@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value</span>
+            <h1 id="view-title" tabindex="-1">@selected.Name</h1>
+            @if (!string.IsNullOrWhiteSpace(selected.Description)) { <p class="playlist-description">@selected.Description</p> }
+            <div class="playlist-summary"><ProfileAvatar Profile="PlaylistOwner(selected)" Size="28" /><strong>@PlaylistOwner(selected).Name</strong><span>@L[selected.Tracks.Count == 1 ? "{0} song" : "{0} songs", selected.Tracks.Count]</span><span>@PlaylistLength(selected)</span>
+                @if (selected.Tracks.Count > 0)
+                { <span class="playlist-server-count" role="status">@L["{0} of {1} on server", transfer.OnServerCount, selected.Tracks.Count]</span> }
+            </div>
+        </div>
+        </div>
+        </div>
+    <div class="playlist-action-bar">
+        <button id="play-playlist" class="primary round playlist-play" @onclick="() => PlayVisiblePlaylist(selected, playlistPositions)" aria-label="@L["Play playlist"].Value" title="@L["Play playlist"].Value" aria-disabled="@Aria(playlistPositions.Count == 0 || Player.FollowingHost)"><MusicIcon Name="play" /></button>
+        <button id="shuffle-playlist" class="quiet playlist-shuffle" @onclick="ToggleShuffle" aria-label="@L["Shuffle playlist"].Value" title="@L["Shuffle playlist"].Value" aria-pressed="@Aria(Player.Shuffle)" aria-disabled="@Aria(Player.FollowingHost)"><MusicIcon Name="shuffle" /></button>
+        <PlaylistDownloadButton Transfer="transfer" Tracks="deviceTracks" Unavailable="Busy" Download="OpenPreload" Remove="OpenRemovePlaylistDownloads" />
+        @if (selected.CanManageAuthors)
+        { <button id="share-playlist" class="quiet playlist-sharing" aria-pressed="@Aria(selected.Shared)" aria-label="@L[selected.Shared ? "Shared playlist; make private" : "Private playlist; share with family"].Value" title="@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value" aria-disabled="@Aria(!Session.Connected || Busy)" @onclick="() => SharePlaylist(selected, !selected.Shared)"><MusicIcon Name="@(selected.Shared ? "people" : "person")" /></button> }
+        else { <span class="playlist-privacy" title="@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value"><MusicIcon Name="@(selected.Shared ? "people" : "person")" /><span class="sr">@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value</span></span> }
+        <button id="playlist-menu-toggle" class="quiet" aria-label="@L["Playlist options"].Value" title="@L["Playlist options"].Value" aria-haspopup="dialog" @onclick="OpenPlaylistOptions"><MusicIcon Name="more" /></button>
+        @if (selected.CanEdit) { <button id="add-playlist-song" class="quiet playlist-add-song" aria-haspopup="dialog" @onclick="AddSongs"><MusicIcon Name="plus" />@L["Add songs"]</button> }
+    </div>
+    </section>
+    </Header>
+    <ChildContent Context="transfer">
+    <dialog id="playlist-options" class="popup-panel popup-menu playlist-options" aria-labelledby="playlist-options-heading">
+        <div class="dialog-heading"><h2 id="playlist-options-heading">@L["Playlist options"]</h2><button class="quiet" aria-label="@L["Close playlist options"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+        <button id="queue-playlist" class="quiet" @onclick="() => QueuePlaylist(selected, playNext: false)" aria-disabled="@Aria(Player.FollowingHost || selected.Tracks.Count == 0)"><MusicIcon Name="queue" />@L["Add to queue"]</button>
+        <button class="quiet" @onclick="() => QueuePlaylist(selected, playNext: true)" aria-disabled="@Aria(Player.FollowingHost || selected.Tracks.Count == 0)"><MusicIcon Name="next" />@L["Play next"]</button>
+        <button id="pin-playlist" class="quiet" @onclick="TogglePlaylistPin"><MusicIcon Name="pin" />@L[Pinned ? "Unpin playlist" : "Pin playlist"]</button>
+        @if (selected.CanEdit)
+        {
+            <button id="playlist-saved-songs" class="quiet" aria-haspopup="dialog" @onclick="OpenSongPicker"><MusicIcon Name="library" />@L["Choose saved songs"]</button>
+            <button id="playlist-import-link" class="quiet" aria-haspopup="dialog" @onclick="AppendPlaylistLink"><MusicIcon Name="link" />@L["Import playlist link"]</button>
+        }
+        @if (selected.CanEdit) { <button id="playlist-details-open" class="quiet" @onclick="() => playlistDetails?.Open() ?? Task.CompletedTask"><MusicIcon Name="pencil" />@L["Edit details"]</button> }
+        @if (selected.CanManageAuthors) { <button id="playlist-coauthors" class="quiet" @onclick="() => playlistAuthors?.Open() ?? Task.CompletedTask"><MusicIcon Name="people" />@L["Invite collaborators"]</button> }
+        @if (selected.CanDelete) { <button id="delete-playlist" class="quiet playlist-delete" aria-disabled="@Aria(!Session.Connected || Busy)" @onclick="DeleteFromMenu"><MusicIcon Name="trash" />@L["Delete playlist"]</button> }
+    </dialog>
+    <PlaylistDetails @ref="playlistDetails" Playlist="selected" ReturnFocusId="playlist-menu-toggle" HideTrigger="true" />
+    <PlaylistCoAuthors @ref="playlistAuthors" Playlist="selected" ReturnFocusId="playlist-menu-toggle" HideTrigger="true" />
+    <div class="playlist-tools playlist-song-tools">
+        <div class="playlist-song-search @(SongSearchOpen ? "is-open" : "")">
+            <button id="playlist-song-search-toggle" class="quiet" aria-label="@L[SongSearchOpen ? "Close playlist search" : "Open playlist search"].Value" aria-expanded="@Aria(SongSearchOpen)" aria-controls="playlist-song-search" @onclick="ToggleSongSearch"><MusicIcon Name="search" /></button>
+            <input id="playlist-song-search" type="search" aria-label="@L["Search in playlist"].Value" placeholder="@L["Search in playlist"].Value" disabled="@(!SongSearchOpen)" @bind:get="SongSearch" @bind:set="(string value) => SongSearchChanged.InvokeAsync(value)" @bind:event="oninput" @onkeydown="PlaylistSearchKey" />
+        </div>
+        <button id="playlist-mixes" class="quiet mix-filter" aria-pressed="@Aria(MixesOnly)" @onclick="ToggleMixFilter">@L["Mixes with current song"]</button>
+    </div>
+    <span class="sr" role="status">@L[playlistPositions.Count == 1 ? "{0} song" : "{0} songs", playlistPositions.Count]. @(SongSort == "Custom order" ? L["Playlist order"] : L[SongDescending ? "{0}, descending" : "{0}, ascending", L[SongSort].Value])</span>
+    @if (MixesOnly && !PlaylistSongs.MixesWith(CurrentMixSong, CurrentMixSong))
+    { <p class="note">@L["Play a song with BPM and key to find compatible songs."]</p> }
+    else if (playlistPositions.Count == 0)
+    { <Notice Level="empty" Message="@(selected.Tracks.Count == 0 ? "No songs in this playlist." : "No songs match these filters.")"
+        ActionLabel="@(selected.Tracks.Count == 0 ? (selected.CanEdit ? "Choose songs for this playlist" : "Browse other playlists") : "Reset playlist song filters")"
+        Action="PlaylistEmptyAction" FocusTarget="#playlist-song-search-toggle" /> }
+    <div class="playlist-column-headings" role="group" aria-label="@L["Sort playlist songs"].Value">
+        <span>@SortHeader("Position", "#")</span><span class="playlist-title-heading">@SortHeader("Title") @SortHeader("Artist")</span>
+        <span>@SortHeader("Album")</span><span class="playlist-added-heading">@SortHeader("Date added") @SortHeader("Added by")</span>
+        <span class="playlist-track-bpm">@SortHeader("BPM")</span><span class="playlist-track-key">@SortHeader("Key")</span><span>@SortHeader("Duration")</span>
+    </div>
+    @{ var pageLimit = PageLimit; var pagePlaylist = SelectedId; }
+    @{ var retryUnavailable = Busy || transfer.DownloadUnavailable; }
+    <div class="library-list unified-song-list playlist-song-list">
+    @{ var canReorder = Session.Connected && selected.CanEdit && SongSort == "Custom order" && string.IsNullOrWhiteSpace(SongSearch) && !MixesOnly; }
+    @for (var visibleIndex = 0; visibleIndex < Math.Min(playlistPositions.Count, pageLimit); visibleIndex++)
+    {
+        var position = playlistPositions[visibleIndex];
+        var entry = selected.Tracks[position]; var track = Session.Resolve(entry);
+        var metadata = track ?? new MusicTrack { Id = entry.SpotifyUri, Title = entry.Title, Channel = entry.Artist, Duration = entry.Duration };
+        <SongRow PlaylistColumns="true" Number="@(position + 1)" Album="@PlaylistSongs.Album(entry, track)" AddedAt="@entry.AddedAt" AddedBy="@PlaylistContributor(selected, entry)"
+            @key="(SelectedId, position)" Track="metadata" FindRecording="@(track is null)" Current="@(track is not null && Player.Current?.Id == track.Id)" Playing="ShowPause"
+            Play="() => track is null ? FindPlaylistRecording.InvokeAsync(entry) : PlayEntry(selected, playlistPositions, position)" AddToPlaylist="OpenPlaylistPicker" Report="OpenReportSong"
+            Queue="() => QueueTrack.InvokeAsync(metadata)" Keep="() => Download.InvokeAsync(metadata)" ServerDownload="@transfer.SongDownload(position)"
+            RetryServerDownload="@(selected.CanEdit ? EventCallback.Factory.Create(transfer, transfer.StartDownload) : default)"
+            ServerRetryUnavailable="retryUnavailable"
+            OptionsId="@PlaylistRowOptionsId(position)"
+            MoveEarlier="@(canReorder && position > 0 ? EventCallback.Factory.Create(this, () => MoveEntry(selected, position, position - 1)) : default)"
+            MoveLater="@(canReorder && position < selected.Tracks.Count - 1 ? EventCallback.Factory.Create(this, () => MoveEntry(selected, position, position + 1)) : default)"
+            Remove="@(selected.CanEdit ? EventCallback.Factory.Create(this, () => RemoveEntry(selected, position)) : default)" RemoveLabel="@L["Remove from playlist"].Value" />
+    }
+    </div>
+    @if (pageLimit < playlistPositions.Count)
+    {
+        <PlaylistPageEnd @key="(pagePlaylist, pageLimit)" Reached="() => AppendPlaylistPage.InvokeAsync((pagePlaylist, pageLimit))" />
+    }
+    </ChildContent>
+</PlaylistTransfer>
+
+@code {
+    [Parameter, EditorRequired] public MusicPlaylist Playlist { get; set; } = null!;
+    [Parameter] public string SelectedId { get; set; } = "";
+    [Parameter] public int? InitialReviewIndex { get; set; }
+    [Parameter] public IReadOnlyList<MusicTrack> DeviceTracks { get; set; } = [];
+    [Parameter] public string SongSearch { get; set; } = "";
+    [Parameter] public EventCallback<string> SongSearchChanged { get; set; }
+    [Parameter] public bool SongSearchOpen { get; set; }
+    [Parameter] public string SongSort { get; set; } = "Custom order";
+    [Parameter] public bool SongDescending { get; set; }
+    [Parameter] public bool MixesOnly { get; set; }
+    [Parameter] public int PageLimit { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Pinned { get; set; }
+    [Parameter] public bool ShowPause { get; set; }
+    [Parameter] public EventCallback AllPlaylists { get; set; }
+    [Parameter] public EventCallback ToggleShuffle { get; set; }
+    [Parameter] public EventCallback OpenImportFeedback { get; set; }
+    [Parameter] public EventCallback OpenPreload { get; set; }
+    [Parameter] public EventCallback OpenRemovePlaylistDownloads { get; set; }
+    [Parameter] public EventCallback OpenPlaylistOptions { get; set; }
+    [Parameter] public EventCallback ClosePlaylistOptions { get; set; }
+    [Parameter] public EventCallback AddSongs { get; set; }
+    [Parameter] public EventCallback TogglePlaylistPin { get; set; }
+    [Parameter] public EventCallback OpenSongPicker { get; set; }
+    [Parameter] public EventCallback DeleteFromMenu { get; set; }
+    [Parameter] public EventCallback ToggleSongSearch { get; set; }
+    [Parameter] public EventCallback<KeyboardEventArgs> PlaylistSearchKey { get; set; }
+    [Parameter] public EventCallback ToggleMixFilter { get; set; }
+    [Parameter] public EventCallback PlaylistEmptyAction { get; set; }
+    [Parameter] public EventCallback<(string Sort, bool Descending)> SongSortChanged { get; set; }
+    [Parameter] public EventCallback<(string Playlist, int Limit)> AppendPlaylistPage { get; set; }
+    [Parameter] public EventCallback<PlaylistTrack> FindPlaylistRecording { get; set; }
+    [Parameter] public EventCallback<(MusicTrack Track, string Opener)> OpenPlaylistPicker { get; set; }
+    [Parameter] public EventCallback<(MusicTrack Track, string Opener)> OpenReportSong { get; set; }
+    [Parameter] public EventCallback<MusicTrack> QueueTrack { get; set; }
+    [Parameter] public EventCallback<MusicTrack> Download { get; set; }
+    [Parameter] public EventCallback<Func<Task>> RunAction { get; set; }
+    [Parameter] public EventCallback<Func<Task>> RunPlayback { get; set; }
+    [Parameter] public EventCallback<Func<long, Task>> RunPlaybackAt { get; set; }
+    [Parameter] public EventCallback<(IEnumerable<MusicTrack> Tracks, string Source, MusicPlaylist? Follow, List<int> Positions)> PlayTracks { get; set; }
+    [Parameter] public EventCallback<(int Position, string FocusId)> PlaylistEntryMoved { get; set; }
+    [Parameter] public EventCallback<string> FocusNow { get; set; }
+    [Parameter] public EventCallback<string> SetPendingFocus { get; set; }
+
+    private PlaylistTransfer? playlistTransfer;
+    private PlaylistDetails? playlistDetails;
+    private PlaylistCoAuthors? playlistAuthors;
+
+    private static string Aria(bool value) => value ? "true" : "false";
+
+    private MusicTrack? CurrentMixSong => Player.Current is { } current
+        ? Session.CurrentRecording(current) : null;
+    private List<int> VisiblePlaylistPositions(MusicPlaylist playlist) =>
+        PlaylistSongs.Positions(playlist, Session.Resolve, SongSearch, SongSort, MixesOnly, CurrentMixSong, SongDescending, entry => PlaylistContributor(playlist, entry).Name);
+
+    private RenderFragment SortHeader(string column, string? label = null) => @<button type="button"
+        class="playlist-column-label" data-tooltip="@L[column]" data-sort="@column"
+        data-direction="@(SongSort == column ? SongDescending ? "descending" : "ascending" : null)"
+        aria-label="@L["Sort by {0}", L[column].Value]" @onclick="() => SortPlaylistSongs(column)">
+        @if (column == "Duration") { <MusicIcon Name="clock" /> } else { @(label ?? L[column].Value) }
+    </button>;
+
+    private Task SortPlaylistSongs(string column)
+    {
+        if (SongSort != column) return SongSortChanged.InvokeAsync((column, false));
+        return SongSortChanged.InvokeAsync(SongDescending ? ("Custom order", false) : (column, true));
+    }
+
+    private Task PlayVisiblePlaylist(MusicPlaylist playlist, List<int> positions) =>
+        PlayTracks.InvokeAsync((positions.Select(i => Session.Resolve(playlist.Tracks[i])).OfType<MusicTrack>(), "playlist:" + playlist.Id,
+            positions.Any(i => !Session.OnServer(playlist.Tracks[i])) ? playlist : null, positions));
+
+    private Task SharePlaylist(MusicPlaylist playlist, bool shared) => RunAction.InvokeAsync(() => Session.EditPlaylistAsync(playlist, new { shared }));
+
+    private async Task AppendPlaylistLink()
+    {
+        if (Busy || playlistTransfer is null || !Playlist.CanEdit) return;
+        await ClosePlaylistOptions.InvokeAsync();
+        await playlistTransfer.OpenAppendImport();
+    }
+
+    private async Task ChoosePlaylistImage(InputFileChangeEventArgs args)
+    {
+        if (Playlist is not { CanEdit: true } playlist) return;
+        await RunAction.InvokeAsync(async () =>
+        {
+            if (args.File.Size > 10 * 1024 * 1024) throw new InvalidOperationException("Choose an image smaller than 10 MB.");
+            var resized = await args.File.RequestImageFileAsync("image/jpeg", 512, 512);
+            await using var stream = resized.OpenReadStream(512 * 1024);
+            using var output = new MemoryStream(); await stream.CopyToAsync(output);
+            await Session.EditPlaylistAsync(playlist, new { cover_image = "data:image/jpeg;base64," + Convert.ToBase64String(output.ToArray()) });
+        });
+    }
+
+    private ListenerProfile PlaylistOwner(MusicPlaylist playlist) => Session.Profiles.FirstOrDefault(p => p.Id == playlist.OwnerId) ?? new() { Id = playlist.OwnerId, Name = playlist.OwnerName };
+    private ListenerProfile PlaylistContributor(MusicPlaylist playlist, PlaylistTrack entry) => string.IsNullOrEmpty(entry.AddedBy)
+        ? PlaylistOwner(playlist)
+        : Session.Profiles.FirstOrDefault(p => p.Id == entry.AddedBy)
+            ?? new() { Id = entry.AddedBy, Name = entry.AddedBy == playlist.OwnerId ? playlist.OwnerName : "Unknown" };
+    private string PlaylistLength(MusicPlaylist playlist)
+    {
+        var seconds = (long)Math.Max(0, playlist.Tracks.Sum(t => t.Duration));
+        return seconds >= 3600 ? L["{0} hr {1} min", seconds / 3600, seconds % 3600 / 60].Value : L["{0} min {1} sec", seconds / 60, seconds % 60].Value;
+    }
+
+    private static string PlaylistRowOptionsId(int position) => $"playlist-row-options-{position}";
+    private Task MoveEntry(MusicPlaylist playlist, int from, int to) => RunAction.InvokeAsync(async () =>
+    {
+        await Session.EditPlaylistAsync(playlist, new { move_from = from, move_to = to });
+        await PlaylistEntryMoved.InvokeAsync((to, PlaylistRowOptionsId(to)));
+    });
+
+    private Task RemoveEntry(MusicPlaylist playlist, int index) => RunAction.InvokeAsync(async () =>
+    {
+        await FocusNow.InvokeAsync("content");
+        await Session.EditPlaylistAsync(playlist, new { remove_index = index });
+        await SetPendingFocus.InvokeAsync("view-title");
+    });
+
+    private Task QueuePlaylist(MusicPlaylist playlist, bool playNext) => RunPlayback.InvokeAsync(async () =>
+    {
+        if (Player.FollowingHost || playlist.Tracks.Count == 0) return;
+        await ClosePlaylistOptions.InvokeAsync();
+        var playable = playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>()
+            .Where(track => Session.Connected || Session.LocalPath(track) is not null).ToList();
+        if (playable.Count > 0) Player.AddToQueue(playable, playNext);
+        var missing = playlist.Tracks.Count - playable.Count;
+        var added = playable.Count == 0 ? "No playable songs." : "Playable songs added to the queue.";
+        var unavailable = missing == 1 ? "1 song unavailable" : $"{missing} songs unavailable";
+        Session.SetMessage(missing == 0 ? added : $"{added} {unavailable}{(Session.Connected ? "." : " offline.")}",
+            missing == 0 && playable.Count > 0 ? "success" : "warning");
+    });
+    private Task PlayEntry(MusicPlaylist playlist, List<int> positions, int position) => RunPlaybackAt.InvokeAsync(async requestedAt =>
+    {
+        var entries = positions.Select(i => (Track: Session.Resolve(playlist.Tracks[i]), Position: i))
+            .Where(item => item.Track is not null && (Session.Connected || Session.LocalPath(item.Track) is not null)).ToList();
+        var start = entries.FindIndex(item => item.Position == position);
+        if (start < 0) throw new InvalidOperationException("Download this song while connected to play it offline.");
+        await Player.PlayAsync(entries[start].Track!, entries.Select(item => item.Track!), start, source: "playlist:" + playlist.Id, requestedAt: requestedAt);
+    });
+}

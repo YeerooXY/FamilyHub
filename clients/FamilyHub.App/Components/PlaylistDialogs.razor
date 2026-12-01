@@ -1,0 +1,88 @@
+@inject MusicSession Session
+
+<dialog id="preload-dialog" class="popup-panel preload-dialog" aria-labelledby="preload-heading">
+    <div class="dialog-heading"><h2 id="preload-heading">@L["Keep on this device"]</h2><button class="quiet" aria-label="@L["Close keep on this device"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+    <p>@L[PreloadTracks.Count == 1 ? "{0} song to download" : "{0} songs to download", PreloadTracks.Count]</p>
+    <div class="preload-qualities" role="group" aria-label="@L["Download quality"].Value">
+        <button id="preload-low" aria-pressed="@Aria(PreloadQuality == "low")" @onclick='() => PreloadQualityChanged.InvokeAsync("low")'><strong>@L["Low"]</strong><span>@L["Opus 48 kbps"]</span></button>
+        <button id="preload-normal" aria-pressed="@Aria(PreloadQuality == "normal")" @onclick='() => PreloadQualityChanged.InvokeAsync("normal")'><strong>@L["Normal"]</strong><span>@L["Opus 96 kbps"]</span></button>
+        <button id="preload-high" aria-pressed="@Aria(PreloadQuality == "high")" @onclick='() => PreloadQualityChanged.InvokeAsync("high")'><strong>@L["High"]</strong><span>@L["Opus 160 kbps"]</span></button>
+        <button id="preload-max" aria-pressed="@Aria(PreloadQuality == "max")" @onclick='() => PreloadQualityChanged.InvokeAsync("max")'><strong>@L["Max"]</strong><span>Original, @Size(PreloadTracks.Sum(t => t.DownloadSize))</span></button>
+    </div>
+    <p class="setting-help">@L[Session.DownloadsWifiOnly ? "Downloads use Wi-Fi or Ethernet. Keep the app open until they finish." : "Mobile data is allowed for downloads. Keep the app open until they finish."]</p>
+    <Notice Level="error" Message="@Error" />
+    <div class="actions"><button class="primary" @onclick="StartPreload" aria-disabled="@Aria(PreloadTracks.Count == 0 || Busy)">@L["Keep {0} songs", PreloadTracks.Count]</button><button @onclick="ClosePreload">@L["Cancel"]</button></div>
+</dialog>
+<dialog id="remove-playlist-downloads" class="popup-panel" aria-labelledby="remove-playlist-downloads-heading" data-return-focus="keep-playlist">
+    <div class="dialog-heading"><h2 id="remove-playlist-downloads-heading">@L["Remove downloaded songs?"]</h2><button class="quiet" aria-label="@L["Close remove downloaded songs"].Value" @onclick="CloseRemovePlaylistDownloads"><MusicIcon Name="close" /></button></div>
+    <p>@L["This removes the playlist’s downloaded songs from this device, including copies used by other playlists."]</p>
+    <div class="actions">
+        <button id="cancel-remove-playlist-downloads" @onclick="CloseRemovePlaylistDownloads">@L["Cancel"]</button>
+        <button @onclick="RemovePlaylistDownloads" aria-disabled="@Aria(Busy)">@L["Remove from this device"]</button>
+    </div>
+</dialog>
+<dialog id="add-song-dialog" class="popup-panel song-picker-dialog" aria-labelledby="add-song-heading" @onclose="() => SongPickerShownChanged.InvokeAsync(false)">
+    <div class="dialog-heading"><h2 id="add-song-heading">@L["Choose saved songs"]</h2><button class="quiet" aria-label="@L["Close song picker"].Value" @onclick="CloseSongPicker"><MusicIcon Name="close" /></button></div>
+    <label class="sr" for="add-song-filter">@L["Search saved songs"]</label><input id="add-song-filter" type="search" placeholder="@L["Search saved songs"].Value" value="@SongFilter" @oninput='args => SongFilterChanged.InvokeAsync(args.Value?.ToString() ?? "")' />
+    <Notice Level="error" Message="@Error" />
+    <div class="song-picker-results">
+        @* Rows exist only while the picker is open, and at most 60 at a time. *@
+        @if (SongPickerShown)
+        {
+        var matches = SongPickerMatches;
+        @foreach (var song in matches.Take(60))
+        {
+            <button id="@("add-saved-song-" + song.Id)" class="song-picker-row" @key="song.Id" @onclick="() => AddPickedSong.InvokeAsync(song)" aria-disabled="@Aria(Busy)"><TrackCover Track="song" /><span><strong>@song.Title</strong><small>@song.Channel</small></span><MusicIcon Name="plus" /></button>
+        }
+        @if (matches.Count > 60) { <p class="song-picker-more">@L["Type to find more songs."]</p> }
+        @if (matches.Count == 0 && Session.Library.Count > 0) { <Notice Level="empty" Message="@L["No saved songs match this search."].Value" ActionLabel="@L["Reset saved song search"].Value" Action='() => SongFilterChanged.InvokeAsync("")' FocusTarget="#add-song-filter" /> }
+        }
+        @if (Session.Library.Count == 0) { <Notice Level="empty" Message="@L["No saved songs."].Value" /> }
+    </div>
+</dialog>
+
+@ChildContent
+
+<dialog id="delete-playlist-dialog" class="popup-panel" aria-labelledby="delete-playlist-heading">
+    <div class="dialog-heading"><h2 id="delete-playlist-heading">@L["Delete playlist?"]</h2><button class="quiet" aria-label="@L["Close delete playlist"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+    <p>@L["Delete"] <strong>@Selected?.Name</strong> @L["from FamilyHub? Downloaded songs stay on the server and devices."]</p>
+    <Notice Level="error" Message="@Error" />
+    <div class="actions"><button id="cancel-delete-playlist" @onclick="CloseDeletePlaylist">@L["Cancel"]</button><button class="playlist-delete" aria-disabled="@Aria(Busy)" @onclick="DeletePlaylist">@L["Delete playlist"]</button></div>
+</dialog>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public MusicPlaylist? Selected { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public IReadOnlyList<MusicTrack> PreloadTracks { get; set; } = [];
+    [Parameter] public string PreloadQuality { get; set; } = "max";
+    [Parameter] public EventCallback<string> PreloadQualityChanged { get; set; }
+    [Parameter] public bool SongPickerShown { get; set; }
+    [Parameter] public EventCallback<bool> SongPickerShownChanged { get; set; }
+    [Parameter] public string SongFilter { get; set; } = "";
+    [Parameter] public EventCallback<string> SongFilterChanged { get; set; }
+    [Parameter] public IReadOnlyList<MusicTrack> SongPickerMatches { get; set; } = [];
+    [Parameter] public EventCallback ClosePreload { get; set; }
+    [Parameter] public EventCallback CloseRemovePlaylistDownloads { get; set; }
+    [Parameter] public EventCallback RemovePlaylistDownloads { get; set; }
+    [Parameter] public EventCallback CloseSongPicker { get; set; }
+    [Parameter] public EventCallback<MusicTrack> AddPickedSong { get; set; }
+    [Parameter] public EventCallback CloseDeletePlaylist { get; set; }
+    [Parameter] public EventCallback DeletePlaylist { get; set; }
+    [Parameter] public EventCallback<IEnumerable<MusicTrack>> RunDeviceDownload { get; set; }
+
+    private static string Aria(bool value) => value ? "true" : "false";
+
+    private async Task StartPreload()
+    {
+        if (Busy || PreloadTracks.Count == 0) return;
+        Session.SetDownloadQuality(PreloadQuality);
+        await ClosePreload.InvokeAsync();
+        await RunDeviceDownload.InvokeAsync(PreloadTracks);
+    }
+
+    private string Size(long bytes) => bytes >= 1L << 30
+        ? L["{0:0.0} GB", bytes / (double)(1L << 30)].Value
+        : L["{0:0.0} MB", bytes / (double)(1L << 20)].Value;
+}
