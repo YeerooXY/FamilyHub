@@ -96,6 +96,24 @@ Owner, 1 Dec 2026: people are reluctant to update.
 
 Owner, 1 Dec 2026: move the Wordle statistics out of the Wordle screen into the Leaderboard screen. Extract the statistics page of `DailyWordle.razor` into its own component, mount it on the Leaderboard under the Wordle card, and remove the Statistics button from the Wordle header.
 
+## 11. Performance metrics (difficulty 3)
+
+Owner, 1 Dec 2026: log performance so we can see which parts are heavy and how much data each screen asks for, and keep that in the new version. Measured by hand so far (`tests/perf_screen_changes.cjs`, emulated Pixel 7): Search to Playlists 265 ms, Playlists to Home 356 ms, Album to Home 337 ms with 5 to 7 slow frames each; start to Home 2.2 s; 84 requests, 691 KB JavaScript and 495 KB CSS at start.
+
+What is recorded, always aggregated and never with names, ids, search text or song titles:
+- **Server:** every request by route template (`GET /api/playlists/<pid>`, not the id): count, median and 95th percentile time, bytes sent and received, error count, per hour for 7 days. Requests slower than 1 s are logged as one warning line with the route and time.
+- **App, per screen change:** time from the tap (or key) to the screen being painted twice, long tasks (over 50 ms) and their blocking time, slow frames (over 33 ms), by screen name.
+- **App, per server request:** the same route templates as the server, as the app sees them: time, bytes down, bytes up, failures. This is the data cost of each screen.
+- **App, start:** time to Home, JavaScript and CSS size and file count, DOM nodes, memory.
+- Sent in one small batch (16 KB at most) about every 10 minutes and when the app goes to the background, only on a connection that is not metered, through the same sign-in as every other request. A switch in Settings turns it off.
+- Shown on the admin page under a Performance section: heaviest routes by total time and by bytes, slowest screens per platform and version, and a comparison of the last two app versions.
+
+API contract (the server and the app are built against this):
+- `POST /api/client-metrics`, signed-in profile, CSRF as usual, at most 16 KB, at most 6 per hour per profile. Body: `{"version": "2.2.0", "platform": "android", "install": "<random id made on the device>", "period_s": 600, "screens": {"search": {"n": 12, "p50": 80.2, "p90": 140.0, "max": 300.0, "long_tasks": 1, "blocking_ms": 70.0, "slow_frames": 3}}, "requests": {"GET /api/library": {"n": 4, "p50": 220.0, "p90": 400.0, "bytes_in": 123456, "bytes_out": 300, "errors": 0}}, "start": {"to_home_ms": 2100, "js_kb": 691, "css_kb": 495, "js_files": 26, "css_files": 32}, "memory": {"heap_mb": 9.5, "dom_nodes": 1211}}`. At most 64 screens and 64 requests; names match `^[A-Za-z0-9 /{}<>._:-]{1,80}$`; numbers are finite and not negative. Answer 204.
+- `GET /api/server/perf`, admins only: `{"since": "...", "server": {"routes": [{"route": "GET /api/library", "n": 120, "p50_ms": 12.0, "p95_ms": 80.0, "bytes_out": 5400000, "bytes_in": 20000, "errors": 0}]}, "clients": [{"platform": "android", "version": "2.2.0", "received_at": "...", "installs": 3, "screens": {...}, "requests": {...}, "start": {...}}]}`.
+
+Method after every split or release: run `tests/perf_screen_changes.cjs` before and after and compare with `tests/perf_compare.cjs` (differences under 10 to 15 percent are noise). On a real phone: enable WebView debugging, `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`, then `--cdp http://127.0.0.1:9222 --cpu 1`.
+
 ## Open decisions for the owner
 
 - Reaction set beyond text bubbles (none planned for the first version).
