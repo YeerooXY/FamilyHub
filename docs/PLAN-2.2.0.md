@@ -174,6 +174,19 @@ Owner's findings, 1 Dec 2026, from the screens against the agreed concept:
 - Adding an artist (for example Sisi) does not change the songs: "10666 songs match" stays the same and the first songs belong to other artists. The toggle "Artists outside my picks" was on, which lets every artist through, so a pick narrows nothing. Picks must narrow the result unless the owner widens it, and the count must change with each choice.
 - The screen has no visual weight: a stack of plain panels. Needs a designed pass (Meshy concepts first) with the artist as the lead element.
 
+## 16. Leaderboard: what is stored (audit, 1 Dec 2026)
+
+The leaderboard needs Today, Weekly, Monthly and All time for four categories. What the server already keeps per profile:
+
+| Category | Stored now | Periods | Gaps |
+| --- | --- | --- | --- |
+| Music | Listening seconds per day (`ListeningStats`); plays, completes, skips, early skips and last played per song, artist and genre; hours of day and weekdays (`ListeningHistory.summary`). | Today, week, month and all time from the daily seconds. Song, artist and genre rankings need events, which are kept for 12 months. | Rankings per period are not computed yet (the summary covers the whole retention window). All time for rankings means the last 12 months. |
+| Wordle | Per profile: played, won, win percent, current and best streak, guess distribution, average guesses, hard-mode results, fastest win, slowest guess, favourite guesses, round wins; family streak and rounds (`/api/wordle/stats`). | Any period, from the per-day results. | A period filter on `/api/wordle/stats`. Today's boards stay hidden until everyone has finished. |
+| Movies | Watch seconds per day per profile (`add_watch`). | Today, week, month, all time. | Titles watched, episodes and favourite genres are not stored on our server (Jellyfin has them per user). Without a Jellyfin read, the Movies rows can show hours watched only. |
+| Records | Six records: busiest family day, longest family streak, first recorded day, biggest solo day, top listener this week, longest listening streak. | All time, with the current holder. | Wordle and movie records (fastest win, best streak, longest film night) do not exist yet. |
+
+Open decisions for the owner: Wordle ranking (win rate, streak or points) and whether the Records podium counts all records held or only those set in the chosen period.
+
 ## Open decisions for the owner
 
 - Reaction set beyond text bubbles (none planned for the first version).
