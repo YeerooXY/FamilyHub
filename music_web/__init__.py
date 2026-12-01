@@ -4,7 +4,7 @@ Acquisition/import reuse scripts/music-intake.py. One coordinator schedules acqu
 HLS and bounded beat analysis; browser decks handle playback. See docs/MOBILE_MUSIC.md.
 """
 import gzip, hashlib, hmac, importlib.util, io, json, logging, os, random, re, secrets, shutil, sys, threading, time, urllib.error, urllib.parse, urllib.request
-from collections import Counter, OrderedDict, defaultdict, deque
+from collections import OrderedDict, deque
 from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout
 from contextlib import nullcontext, suppress
 from datetime import datetime, timezone, timedelta
@@ -17,7 +17,7 @@ from flask_wtf.csrf import CSRFError, CSRFProtect, generate_csrf
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 from .catalog_search import NoRedirect
-from .genres import GenreLabels, artist_name, genre_key, genre_label, most_common_genre
+from .genres import GenreLabels, artist_name
 from .playlist_preparation import PlaylistPreparation
 from .listening_stats import ListeningStats
 from .wrapped import DeezerChart
@@ -49,8 +49,8 @@ from . import link_playlists, similar_songs, quick_play, song_facts
 from . import home_albums, home_radio
 from . import radio
 from .http_limits import body_limit
-from .library_index import LibraryIndex, SOURCE_ID, file_stamp, library_folders, matches, search_words, source_id as folder_source_id
-from . import library_loudness
+from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
+from . import library_lite, library_loudness
 
 MAX_UPLOAD = 512 << 20
 SESSION_HOURS = 12
@@ -1994,6 +1994,8 @@ def create_app(test_config=None):
                     if changed:
                         playlist_store.save(owner, playlist)
                     playlists.append(visible_playlist(playlist, owner))
+        if request.args.get('lite') == '1':
+            return jsonify(lite=True, playlists=[library_lite.lite_playlist(playlist, recordings) for playlist in playlists])
         return jsonify(playlists=playlists)
 
     @app.post("/api/playlists/spotify")
@@ -3800,53 +3802,6 @@ def create_app(test_config=None):
                                       genre=overrides.get('genre') or genre)
         return tracks
 
-    @app.get("/api/library")
-    def library():
-        query, artist, album, genre, after, identifier = (request.args.get(key, '').strip()
-            for key in ('q', 'artist', 'album', 'genre', 'after', 'id'))
-        if (any(len(value) > 200 or any(ord(c) < 32 for c in value) for value in (query, artist, album, genre))
-                or any(value and not SOURCE_ID.fullmatch(value) for value in (after, identifier))):
-            raise ApiError('Invalid library filter.')
-        paged = bool(query) or 'limit' in request.args or 'after' in request.args
-        raw_limit = request.args.get('limit', '50')
-        if paged and (not re.fullmatch(r'[0-9]{1,3}', raw_limit) or not 1 <= int(raw_limit) <= 200):
-            raise ApiError('Choose a page size from 1 to 200.')
-        limit = int(raw_limit) if paged else None
-        genre = genre_key(genre) if genre else ''
-        words = search_words(query)
-        if query and not words:
-            raise ApiError('Enter a title, artist, or album to search.')
-        criteria = dict(words=words, artist=artist, album=album, genre=genre, after=after, identifier=identifier)
-        tracks = (library_index.query(**criteria, limit=limit + 1 if paged else None)
-                  if library_index is not None else None)
-        all_tracks = None
-        if tracks is None:
-            all_tracks = library_tracks()
-            tracks = [track for track in all_tracks if matches(track, **criteria)] if any(criteria.values()) else all_tracks
-        payload = dict(results=tracks[:limit] if paged else tracks)
-        if paged:
-            payload['next_after'] = tracks[limit - 1]['id'] if len(tracks) > limit else None
-        if request.args.get("genre_filters") != "1":
-            return jsonify(payload)
-        counts = library_index.genres() if library_index is not None and all_tracks is None else None
-        metadata = None
-        if counts is not None:
-            ids = {event['recording_id'] for event in listening_history.events(g.user)}
-            metadata = library_index.history_metadata(ids)
-        if metadata is None:
-            all_tracks = library_tracks() if all_tracks is None else all_tracks
-            counts = Counter(track.get('genre') or '' for track in all_tracks).items()
-            metadata = {t['id']: {'genre': t.get('genre'), 'channel': t.get('channel', '')} for t in all_tracks}
-        keys, votes = {}, defaultdict(Counter)
-        for raw, count in sorted(counts):
-            key = keys[raw] = genre_key(raw)
-            votes[key][genre_label(raw)] += count
-        history = listening_history.summary(g.user, metadata)
-        plays = {genre_key(label): row["plays"] for label, row in history["genres"].items()}
-        genres = [dict(key=key, label=most_common_genre(group), plays=plays.get(key, 0))
-                  for key, group in votes.items()]
-        return jsonify(**payload, genre_keys=keys, genres=genres)
-
     @app.post("/api/queue")
     def prepare_queue():
         d = body()
@@ -4201,6 +4156,8 @@ def create_app(test_config=None):
         lambda: {t["id"]: t for t in library_tracks()}, catalogue_lock, track_metadata=history_metadata,
         chart=deezer_chart, songs_added=songs_added, clear_totals=listening_stats.clear,
         yearly_daily=listening_stats.yearly_daily)
+    library_lite.register(app, lambda: library_index, library_tracks, listening_history, ApiError)
+
     home_albums.register(app, body, allow, library_tracks, playlist_store, playlist_preparation, catalogue_lock, visible_playlist)
     home_radio.register(app, allow, library_tracks, lambda: library_index, listening_history, profile_store if family_mode else None)
     from .discovery import register as register_discovery
