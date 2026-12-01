@@ -219,10 +219,10 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual(governor.cpu_active, 0)
 
     def test_background_commands_keep_process_priority_and_bound_ffmpeg_threads(self):
-        with patch("music_web.resources.os.name", "posix"), patch("music_web.resources.shutil.which", return_value=True):
+        with patch("music_web.resource_platform.os.name", "posix"), patch("music_web.resource_platform.shutil.which", return_value=True):
             command = background_command(["ffmpeg", "input"])
         self.assertEqual(command, ["ionice", "-c", "3", "-t", "nice", "-n", "10", "ffmpeg", "input"])
-        with patch("music_web.resources.shutil.which", return_value=None):
+        with patch("music_web.resource_platform.shutil.which", return_value=None):
             command = audio_command(["ffmpeg", "-i", "in.flac", "out.opus"])
         self.assertEqual(command.count("-threads"), 2)
         self.assertEqual(command[-3:], ["-threads", "1", "out.opus"])
@@ -296,7 +296,7 @@ class AdmissionTests(unittest.TestCase):
                 self.assertTrue(queued_bg_transfer.wait(1))
                 self.assertTrue(queued_bg_compute.wait(1))
                 self.assertEqual((governor.cpu_active, governor.cpu_active_background), (0, 0))
-        with patch("music_web.resources.os.name", "posix"), patch("music_web.resources.shutil.which", return_value=True):
+        with patch("music_web.resource_platform.os.name", "posix"), patch("music_web.resource_platform.shutil.which", return_value=True):
             self.assertEqual(background_command(["ffmpeg", "input"], idle_io=False),
                              ["nice", "-n", "10", "ffmpeg", "input"])
 

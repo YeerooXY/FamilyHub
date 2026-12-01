@@ -17,17 +17,14 @@ from flask import Response, abort, g, jsonify, request, session
 
 from .catalog_search import NoRedirect
 from . import movie_metadata
+from .movie_media_urls import (
+    ITEM, LIBRARY_PRIVATE_FIELDS, MEDIA_PATH, QUERY_SECRET, URI_ATTRIBUTE, USAGE_QUERY,
+    clean_query, library_json, playlist_urls, strip_base_path,
+)
 
 
-ITEM = r'[0-9a-f-]{32,36}'
-MEDIA_PATH = re.compile(
-    rf'videos/{ITEM}/(?:stream(?:\.[a-z0-9]{{2,5}})?|[a-z0-9_-]+\.m3u8|'
-    rf'(?:[a-z0-9_-]+/)*[a-z0-9_-]+\.(?:mp4|m4s|ts|aac)|{ITEM}/subtitles/[0-9]{{1,4}}/stream\.vtt)', re.I)
 TICKET = re.compile(r'[A-Za-z0-9_-]{43}')
 USAGE_ID = re.compile(r'[0-9a-f]{32}')
-USAGE_QUERY = 'fhUsage'
-QUERY_SECRET = re.compile(r'^(?:api[_-]?key|token|access[_-]?token|x-emby-token|x-mediabrowser-token)$', re.I)
-URI_ATTRIBUTE = re.compile(r'\bURI="([^"\r\n]+)"')
 WEBVIEW_ORIGINS = {'https://0.0.0.1', 'http://0.0.0.1', 'app://0.0.0.1', 'https://app.localhost', 'null'}
 LIBRARY_READ = re.compile(rf'(?:Items(?:/{ITEM})?|UserItems/Resume|Genres|Shows/NextUp|Shows/{ITEM}/Episodes|Items/{ITEM}/(?:LocalTrailers|RemoteSearch/Subtitles/[a-z]{{3}}))')
 DISMISS_ID = r'(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})'
@@ -37,7 +34,6 @@ PLAYBACK_METADATA = re.compile(rf'(MediaSegments|ParentalGuide)/({DISMISS_ID})')
 HIDE_RESUME = re.compile(rf'UserItems/({DISMISS_ID})/HideFromResume')
 LIBRARY_WRITE = re.compile(rf'(?:{HIDE_RESUME.pattern}|Items/{ITEM}/PlaybackInfo|Sessions/Playing(?:/Progress|/Stopped)?|Items/{ITEM}/RemoteSearch/Subtitles/[A-Za-z0-9._~%+-]{{1,500}})')
 FAVORITE = re.compile(rf'UserFavoriteItems/({ITEM})')
-LIBRARY_PRIVATE_FIELDS = {'path', 'imagepath', 'encoderpath', 'directstreamurl', 'password', 'pw'}
 # A two-hour film has thousands of segment lines and each carries Jellyfin's full query string (about 1.4 MB for 4,300 lines).
 MAX_PLAYLIST_BYTES = 8 << 20
 log = logging.getLogger(__name__)
@@ -90,59 +86,6 @@ class Grant:
     viewer: str
     authorization: str
     usage: MediaUsage = field(default_factory=MediaUsage)
-
-
-def clean_query(query):
-    return urllib.parse.urlencode([(key, value) for key, value in urllib.parse.parse_qsl(query, max_num_fields=100)
-                                   if not QUERY_SECRET.fullmatch(key)])
-
-
-def strip_base_path(path, base_path):
-    return path[len(base_path):] if base_path and path.startswith(base_path + '/') else path
-
-
-def playlist_urls(text, resource, ticket, base_path='', usage_id=None):
-    def rewrite(value):
-        parsed = urllib.parse.urlsplit(value)
-        if parsed.scheme or parsed.netloc or parsed.fragment:
-            raise ValueError('Unexpected media URL')
-        path = urllib.parse.urljoin('/' + resource, strip_base_path(parsed.path, base_path)).lstrip('/')
-        if not MEDIA_PATH.fullmatch(path) or path.split('/')[1].lower() != resource.split('/')[1].lower():
-            raise ValueError('Unexpected media path')
-        query = clean_query(parsed.query)
-        if usage_id:
-            query = '&'.join(filter(None, (query, f'{USAGE_QUERY}={usage_id}')))
-        return f'/api/movies/media/{ticket}/{path}' + (f'?{query}' if query else '')
-
-    def line(value):
-        # Jellyfin lists trickplay tiles as an image stream once trickplay is generated. The player loads seek
-        # previews through PREVIEW_IMAGE instead, so the line is dropped rather than failing the whole playlist.
-        if value.upper().startswith('#EXT-X-IMAGE-STREAM-INF'):
-            return None
-        if not value or value.startswith('#'):
-            return URI_ATTRIBUTE.sub(lambda match: f'URI="{rewrite(match[1])}"', value)
-        return rewrite(value)
-
-    return '\n'.join(rewritten for rewritten in map(line, text.splitlines()) if rewritten is not None) + '\n'
-
-
-def library_json(value, base_path):
-    if isinstance(value, list):
-        return [library_json(item, base_path) for item in value]
-    if isinstance(value, dict):
-        safe = {}
-        for key, item in value.items():
-            if QUERY_SECRET.fullmatch(key) or key.lower() in LIBRARY_PRIVATE_FIELDS:
-                continue
-            if key == 'TranscodingUrl' and isinstance(item, str):
-                url = urllib.parse.urlsplit(item)
-                path = strip_base_path(url.path, base_path).lstrip('/')
-                if url.scheme or url.netloc or not MEDIA_PATH.fullmatch(path):
-                    continue
-                item = urllib.parse.urlunsplit(('', '', '/' + path, clean_query(url.query), ''))
-            safe[key] = library_json(item, base_path)
-        return safe
-    return value
 
 
 def mark_dismissed_items(result, hidden, resource, params):

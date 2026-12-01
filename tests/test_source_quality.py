@@ -196,7 +196,7 @@ class QualityScanTests(Base):
                 self.state.catalogue_review, ListeningStats(self.ws), self.intake)
         with self.assertRaisesRegex(ValueError, 'After trimming silence'):
             replace_saved(*args)
-        with patch('music_web.source_quality.shutil.move', side_effect=OSError('Archive unavailable')):
+        with patch('music_web.source_replacement.shutil.move', side_effect=OSError('Archive unavailable')):
             with self.assertRaises(OSError):
                 replace_saved(*args, length=lambda saved: 100.0)
 
@@ -269,7 +269,7 @@ class QualityScanTests(Base):
             native.FIRST: dict(item=str(item), manifest=manifest),
             native.SECOND: dict(item=str(new_item), manifest=new_manifest),
         }
-        with patch('music_web.source_quality.shutil.move', side_effect=OSError('Archive unavailable')):
+        with patch('music_web.source_replacement.shutil.move', side_effect=OSError('Archive unavailable')):
             with self.assertRaises(OSError):
                 replace_saved(self.ws, self.lib, native.FIRST, candidate, saved.get,
                               PlaylistStore(self.ws), review, ListeningStats(self.ws), self.intake)
