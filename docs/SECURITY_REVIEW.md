@@ -247,6 +247,9 @@ GET /api/movies/downloads
 GET /api/movies/estimate
 POST /api/movies/find
 GET /api/movies/health
+GET /api/movies/index/film
+POST /api/movies/index/names
+GET /api/movies/index/search
 POST /api/movies/library
 POST /api/movies/matches
 GET /api/movies/media/<ticket>/<path:resource>
@@ -308,6 +311,8 @@ POST /api/recommendations
 POST /api/recommendations/match
 POST /api/search
 GET /api/server/perf
+GET /api/server/movie-index
+POST /api/server/movie-index/run
 POST /api/server/restart-notice
 GET /api/server/seeding
 GET /api/server/upgrades

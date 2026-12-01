@@ -71,7 +71,7 @@ def scratch_size(workspace, library, intake):
     for root, dirs, files in os.walk(workspace, followlinks=False):
         dirs[:] = [d for d in dirs if not intake.is_link(os.path.join(root, d))]
         if root == workspace:
-            # Published assets are durable storage, not acquisition scratch space.
+            # Keep durable assets and the movie catalogue outside the acquisition quota.
             dirs[:] = [d for d in dirs if d not in
                        (".app-updates", ".listening-versions", ".finished-audio", ".discovery", ".library-loudness-v1")]
             for name in dirs[:]:
@@ -94,7 +94,7 @@ def scratch_size(workspace, library, intake):
         for name in files:
             path = os.path.join(root, name)
             with suppress(OSError):
-                if not intake.is_link(path):
+                if not intake.is_link(path) and (root != workspace or not re.fullmatch(r'\.movie-index\.sqlite3(?:-wal|-shm|-journal)?', name)):
                     size += os.stat(path).st_size
     return size
 def preview_victims(jobs, exclude=None):
@@ -4207,9 +4207,9 @@ def create_app(test_config=None):
     register_discovery(app, cfg, body, cfg["ADMIN_USERS"], library_tracks,
                        cfg.get("DISCOVERY_WORKER", cfg["PUBLIC_ORIGIN"] != "https://music.test"), background_idle)
     from .listening_rooms import register_listening_rooms
+    from .movie_index_build import start as start_movie_index
     from .movies import register_movies
     from .watch_together import register_watch_together
-
     def session_is_live(sid, user):
         with session_lock:
             active = sessions.get(sid)
@@ -4224,7 +4224,7 @@ def create_app(test_config=None):
         with catalogue_lock:
             return profile_store.movie_dismissals(profile, kind, item, marker)
 
-    register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, activity.report)
+    register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, activity.report, start_movie_index(cfg, test_config is None))
     from .files import register_files
     register_files(app, cfg, body, allow, lambda: g.user in cfg['ADMIN_USERS'],
                    lambda: not family_mode or g.user in password_hashes, csrf.exempt)

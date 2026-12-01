@@ -4,6 +4,7 @@ import http.client
 import json
 import time
 import secrets
+import sqlite3
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,12 +15,61 @@ from time import monotonic
 from flask import Response, g, jsonify, request
 from . import movie_import, movie_search
 from .catalog_search import NoRedirect
+from .movie_aliases import fold
+from .movie_index_routes import film_key
 from .state import state_path
 from .movie_sources import ICON_AGE, ICON_BYTES, fetch_source_icon, icon_type
 from .movie_titles import SEASON_QUERY, season_pack
 
 
 log = logging.getLogger('music_web.movies')
+
+
+def release_matches(film, names, title):
+    words = set(fold(title).split())
+    if film['imdb_id'] in words:
+        return True
+    return (not film['year'] or str(film['year']) in words) and any(
+        len(words & name) * 2 >= len(name) for name in names if name)
+
+
+def release_name_words(film):
+    # A release year in a learned search query is already checked separately.
+    year = str(film['year']) if film['year'] else None
+    return [set(row['folded'].split()) - {year} for row in film['names']]
+
+
+def merge_indexed(pages, film, season):
+    names = release_name_words(film)
+    groups, keys = {}, {}
+    next_group = 0
+
+    def seeders(row):
+        value = row.get('seeders')
+        return value if type(value) is int else -1
+
+    for page in pages:
+        for row in page or ():
+            if not release_matches(film, names, row['torrent_title']):
+                continue
+            if season is not None and not season_pack(row['title'], set(), season):
+                continue
+            identifiers = {(field, row[field]) for field in ('torrent_hash', 'guid')
+                           if isinstance(row[field], str) and row[field]}
+            group_ids = sorted({keys[key] for key in identifiers if key in keys})
+            if group_ids:
+                group_id = group_ids[0]
+                for existing in group_ids:
+                    stored, known = groups.pop(existing)
+                    identifiers.update(known)
+                    if seeders(stored) >= seeders(row):
+                        row = stored
+            else:
+                group_id = next_group
+                next_group += 1
+            groups[group_id] = row, identifiers
+            keys.update(dict.fromkeys(identifiers, group_id))
+    return [row.copy() for row, _ in groups.values()]
 
 
 def register(app, ctx):
@@ -75,18 +125,28 @@ def register(app, ctx):
     def movie_releases():
         if not release_access():
             return jsonify(error='Release search is disabled for this profile.'), 404
-        query = movie_search.clean_query(body().get('query'))
+        data = body()
+        query = movie_search.clean_query(data.get('query'))
         if query is None:
             return jsonify(error='Enter a title of 2 to 120 characters.'), 400
         slow = request.args.get('slow') == '1'
-        phase_key = g.user, query.casefold()
+        if not slow and not allow('movie-release-search:' + g.user, 6, 60):
+            return jsonify(error='Wait a minute before searching again.'), 429
+        key = film_key(data.get('kind'), data.get('tmdb_id'))
+        film, queries = None, []
+        if key:
+            try:
+                film = ctx.movie_index.film(*key)
+                if film:
+                    queries = ctx.movie_index.names_for_search(*key, film=film)
+            except sqlite3.Error:
+                log.warning('Could not read the movie index for a release search')
+        phase_key = (g.user, query.casefold(), key) if queries else (g.user, query.casefold())
         if slow:
             with search_lock:
                 permitted = slow_followups.pop(phase_key, 0) > monotonic()
             if not permitted or not slow_indexers:
                 return jsonify(error='Search for the title before checking more sources.'), 404
-        elif not allow('movie-release-search:' + g.user, 6, 60):
-            return jsonify(error='Wait a minute before searching again.'), 429
         phase_indexers = slow_indexers if slow else indexers
         deadline = monotonic() + 30
 
@@ -97,6 +157,8 @@ def register(app, ctx):
 
         def search_indexer(ids, term):
             timeout = deadline - monotonic() if slow else 4 if season is not None else 8
+            if queries:
+                timeout = min(timeout, deadline - monotonic())
             if timeout <= 0:
                 return None
             params = urllib.parse.urlencode({'query': term, 'type': 'search', 'indexerIds': ids, 'limit': 50}, doseq=True)
@@ -140,22 +202,55 @@ def register(app, ctx):
                 page = [row for row in page if season_pack(row['title'], words, season)]
             return metadata, page
 
+        user = request_user()
         with ThreadPoolExecutor(max_workers=len(phase_indexers) + 1) as pool:
-            alternate = pool.submit(lookup_hungarian, user) if (user := request_user()) is not None else None
-            pages = list(pool.map(lookup, phase_indexers))
-            metadata, extra = alternate.result() if alternate else ({}, [])
-        unavailable = pages.count(None)
-        all_failed = bool(phase_indexers) and unavailable == len(phase_indexers) and not extra
-        unavailable += extra is None
-        rows, seen = [], set()
-        for page in [*pages, extra]:
-            for stored in page or ():
-                guid = stored['guid']
-                if isinstance(guid, str) and guid:
-                    if guid in seen:
-                        continue
-                    seen.add(guid)
-                rows.append(stored.copy())
+            if queries:
+                known = {name['folded'] for name in film['names']}
+
+                def indexed_lookup(indexer, name):
+                    term = name if season is None else f'{name} S{season:02d}'
+                    page = cached_search(('releases', (indexer,), term), 60, lambda: search_indexer((indexer,), term))
+                    learning = (*key, name) if fold(name) not in known else None
+                    return [dict(row, learning=learning) for row in page] if page is not None else None
+
+                alternate = pool.submit(source_details, query, user) if user is not None else None
+                jobs = [[pool.submit(indexed_lookup, indexer, name) for name in queries] for indexer in phase_indexers]
+                groups = [[job.result() for job in group] for group in jobs]
+                metadata = alternate.result() if alternate else {}
+                if (metadata.get('kind'), metadata.get('tmdb_id')) != key:
+                    metadata = {}
+                unavailable = sum(all(page is None for page in group) for group in groups)
+                all_failed = bool(groups) and unavailable == len(groups)
+                rows = merge_indexed((page for group in groups for page in group), film, season)
+            else:
+                alternate = pool.submit(lookup_hungarian, user) if user is not None else None
+                pages = list(pool.map(lookup, phase_indexers))
+                metadata, extra = alternate.result() if alternate else ({}, [])
+                unavailable = pages.count(None)
+                all_failed = bool(phase_indexers) and unavailable == len(phase_indexers) and not extra
+                unavailable += extra is None
+                matched_key = film_key(metadata.get('kind'), metadata.get('tmdb_id'))
+                matched_film = None
+                if matched_key:
+                    try:
+                        matched_film = ctx.movie_index.film(*matched_key)
+                    except sqlite3.Error:
+                        log.warning('Could not read the movie index for a release search')
+                known = {name['folded'] for name in matched_film['names']} if matched_film else set()
+                name_words = release_name_words(matched_film) if matched_film else []
+                rows, seen = [], set()
+                name = title if season is not None else query
+                for page, term in [*((page, name) for page in pages), (extra, metadata.get('hungarian_title'))]:
+                    for stored in page or ():
+                        guid = stored['guid']
+                        if isinstance(guid, str) and guid:
+                            if guid in seen:
+                                continue
+                            seen.add(guid)
+                        row = stored.copy()
+                        if matched_film and term and fold(term) not in known and release_matches(matched_film, name_words, row['torrent_title']):
+                            row['learning'] = (*matched_key, term)
+                        rows.append(row)
         log.info('Release search results=%d unavailable_sources=%d', len(rows), unavailable)
         if all_failed and (slow or not slow_indexers):
             return jsonify(error='The sources did not respond. Try again.'), 503
@@ -167,11 +262,12 @@ def register(app, ctx):
             for row in rows:
                 guid, indexer = row.pop('guid'), row.pop('indexerId')
                 torrent_title, torrent_hash = row.pop('torrent_title'), row.pop('torrent_hash')
+                learning = row.pop('learning', None)
                 if type(indexer) is int and indexer in phase_indexers:
                     row['indexerId'] = indexer
                 if isinstance(guid, str) and 0 < len(guid) <= 8192 and 'indexerId' in row:
                     ref = secrets.token_urlsafe(18)
-                    grab_refs[ref] = (g.user, indexer, guid, now + 1800, torrent_title, torrent_hash)
+                    grab_refs[ref] = (g.user, indexer, guid, now + 1800, torrent_title, torrent_hash, learning)
                     row.update(guid=ref, indexerId=indexer)
             while len(grab_refs) > 10000:
                 del grab_refs[next(iter(grab_refs))]
