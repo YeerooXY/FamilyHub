@@ -80,6 +80,8 @@ Owner, 1 Dec 2026: the release list is too long and several choices were wrong. 
 
 ## 9. Updates that arrive by themselves (difficulty 3)
 
+Status, 1 Dec 2026: Windows and Android pre-download is built (`BackgroundUpdate`, `AppUpdater.PrepareAsync`); the Settings toggle "Download updates in the background" is on by default. Silent Android install and the iPhone Shortcuts automation are not tested on a device.
+
 Owner, 1 Dec 2026: people are reluctant to update.
 - Windows: download, verify and unpack the update in the background while the app is idle, then apply it when the app closes. A setting turns it off; it never runs during playback.
 - Android: download the package in the background so the update is one tap. Android 12 and later can install without a prompt when the app installed the previous version itself, so test that on the family's phones.

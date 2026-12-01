@@ -2303,4 +2303,10 @@
   <data name="Special day. Today’s word may follow a theme, and it may not be English." xml:space="preserve">
     <value>Különleges nap. A mai szó témához kötődhet, és lehet, hogy nem angol.</value>
   </data>
+  <data name="Download updates in the background" xml:space="preserve"><value>Frissítések letöltése a háttérben</value></data>
+  <data name="New versions download over Wi-Fi while nothing is playing, so installing takes one tap." xml:space="preserve"><value>Az új verziók Wi-Fi-n töltődnek le, amíg semmi sem szól, így a telepítés egy koppintás.</value></data>
+  <data name="New versions download while nothing is playing and install when you close FamilyHub." xml:space="preserve"><value>Az új verziók letöltődnek, amíg semmi sem szól, és a FamilyHub bezárásakor települnek.</value></data>
+  <data name="Downloaded and checked." xml:space="preserve"><value>Letöltve és ellenőrizve.</value></data>
+  <data name="Restart to update" xml:space="preserve"><value>Újraindítás a frissítéshez</value></data>
+  <data name="Install update" xml:space="preserve"><value>Frissítés telepítése</value></data>
 </root>

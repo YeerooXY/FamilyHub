@@ -374,6 +374,11 @@ else
                     <div class="setting-row"><span>@L["Installed version"]</span><span id="installed-app-version">@L["{0} (build {1}), {2}", AppUpdater.CurrentVersion, AppUpdater.CurrentBuild, AppUpdater.PlatformDisplay]</span></div>
                     <div class="setting-row"><span>@L["Latest release"]</span><span id="settings-update-status" role="status">@L[UpdateStatus]</span></div>
                     <div class="setting-row"><button id="settings-release-history" type="button" @onclick="OpenReleaseHistory">@L["Release history"]</button></div>
+                    @if (BackgroundUpdate.Supported)
+                    {
+                        <label class="setting-toggle"><input id="settings-auto-update" type="checkbox" checked="@autoUpdate" @onchange="SetAutoUpdate" aria-describedby="settings-auto-update-hint" /><span>@L["Download updates in the background"]</span></label>
+                        <p id="settings-auto-update-hint" class="muted">@L[AppUpdater.Platform == "android" ? "New versions download over Wi-Fi while nothing is playing, so installing takes one tap." : "New versions download while nothing is playing and install when you close FamilyHub."]</p>
+                    }
                     <AppUpdate Id="settings-app-update" @key="Session.Server" InitialRelease="@(updateCheckOrigin == Session.Server ? startupUpdate : null)" VersionInHeading="true" />
                     <p id="settings-tmdb-credit" class="muted"><strong>TMDB</strong> <span>@L["Film data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB."]</span></p>
                 </section>
@@ -958,6 +963,7 @@ else
         new("about", "Latest release", "#settings-app-update,#settings-update-status", "update,upgrade"),
         new("about", "Release history", "#settings-release-history", "changelog,what's new"),
         new("about", "One-tap updates", ".one-tap-option input", "shortcut,SideStore"),
+        new("about", "Download updates in the background", "#settings-auto-update", "automatic updates,auto update,download"),
         new("server", "Current readings", "#health-refresh-current", "health,cpu,memory"),
         new("server", "History", "#health-refresh-history", "performance,server metrics"),
         new("server", "Automatic work", "#server-stats-refresh", "queues,workers"),
@@ -971,6 +977,7 @@ else
         if (setting.Target == "#settings-discord" && (!OperatingSystem.IsWindows() || DiscordPresence.ApplicationId.Length == 0)) return false;
         if (setting.Target.StartsWith("#movie-notify-", StringComparison.Ordinal) && (!MovieNotifications.Supported || !Session.MoviesEnabled)) return false;
         if (setting.Target == ".one-tap-option input" && !AppUpdater.UpdatesInSideStore) return false;
+        if (setting.Target == "#settings-auto-update" && !BackgroundUpdate.Supported) return false;
         var label = L[setting.Label].Value;
         var synonyms = L[setting.Synonyms].Value;
         return SettingsSearchTerms.All(term => label.Contains(term, StringComparison.OrdinalIgnoreCase) ||
@@ -1336,6 +1343,7 @@ else
             {
                 await SetAvailableUpdate(release is not null && AppUpdater.CompareToInstalled(release) > 0 ? release : null);
                 serverRelease = release; updateStatusError = null;
+                if (release is not null && AppUpdater.CompareToInstalled(release) > 0) _ = PrepareUpdateInBackground(release, origin);
             }
         }
         catch (FamilyHubApiException error) when (error.StatusCode == 404)
@@ -1356,6 +1364,21 @@ else
             updateCheckInFlight = false;
             if (!updateChecksStopped) await InvokeAsync(StateHasChanged);
         }
+    }
+
+    // Downloads the new version while nobody is listening, so installing it is one tap (or happens when the app closes).
+    private async Task PrepareUpdateInBackground(AppRelease release, string origin)
+    {
+        using var api = Session.Api is not null ? new FamilyHubApi(Session.Api.ServerOrigin) : null;
+        if (await BackgroundUpdate.PrepareAsync(api, PublicReleases, release, Player.Playing) && !updateChecksStopped && Session.Server == origin)
+            await InvokeAsync(StateHasChanged);
+    }
+    private bool autoUpdate = BackgroundUpdate.Preference;
+    private void SetAutoUpdate(ChangeEventArgs e)
+    {
+        autoUpdate = e.Value is true;
+        BackgroundUpdate.Preference = autoUpdate;
+        if (autoUpdate && startupUpdate is not null) _ = PrepareUpdateInBackground(startupUpdate, Session.Server);
     }
 
     private async Task SetAvailableUpdate(AppRelease? release)
