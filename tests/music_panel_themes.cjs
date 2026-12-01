@@ -2,7 +2,7 @@ const {chromium,webkit,devices} = require('C:/Users/you/Projects/agent-dock/node
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'.local/native-ui-review/panel-profiles');
 fs.mkdirSync(out,{recursive:true});
-const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const read=file=>require('./css_read.cjs').readText(root,file);
 const css=['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css'].map(read).join('\n');
 (async()=>{
  const results=[];

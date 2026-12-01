@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths:[root,path.resolve(root,'../agent-dock')]}));
-const read = file => fs.readFileSync(path.join(root,file),'utf8');
+const read = file => require('./css_read.cjs').readText(root,file);
 const out = path.join(root,'.local/native-ui-review/playlist-updates');
 fs.mkdirSync(out,{recursive:true});
 const css = ['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/profile-images.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css','clients/FamilyHub.App/wwwroot/home-mobile.css'].map(read).join('\n');
