@@ -20,6 +20,8 @@ public sealed partial class MusicPlayer
 
     /// <summary>Whether the device this profile's music was sent to is playing (as last reported).</summary>
     public bool RemotePlaying { get; private set; }
+    /// <summary>The other device's song as it reported it. This device's queue may not hold it, so the bar names it from here.</summary>
+    public PlaybackDeviceTrack? RemoteTrack { get; private set; }
 
     // Remote mode: this device's copy of the queue follows the other device; resumePosition holds
     // its position, and the transport buttons send actions there instead of playing here.
@@ -39,9 +41,10 @@ public sealed partial class MusicPlayer
         Changed?.Invoke();
     }
 
-    public void ApplyRemoteState(string trackId, bool playing, double? position, double age = 0, double? duration = null)
+    public void ApplyRemoteState(string trackId, bool playing, double? position, double age = 0, double? duration = null, PlaybackDeviceTrack? track = null)
     {
         if (!RemoteActive) return;
+        if (track is { Title.Length: > 0 }) RemoteTrack = track;
         // The first poll can still report playback from before the phone handles its queued pause.
         if (playing && remotePauseRequestedAt is { } pausedAt &&
             System.Diagnostics.Stopwatch.GetElapsedTime(pausedAt).TotalSeconds < PlaybackDevice.OnlineSeconds)
@@ -74,7 +77,7 @@ public sealed partial class MusicPlayer
     {
         if (!RemoteActive) return;
         resumePosition = Position;
-        RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false;
+        RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false; RemoteTrack = null;
         Changed?.Invoke();
     }
 
@@ -259,7 +262,7 @@ public sealed partial class MusicPlayer
             ++requestVersion; preparation?.Cancel(); preparing = false;
             standby = deck; deck = incoming;
             standby.TransportEnabled = false; standby.Stop();
-            RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false;
+            RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false; RemoteTrack = null;
             queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); order = tracks.ToList(); manualQueue.Clear();
             Shuffle = state.Shuffle ?? Shuffle; repeatMode = state.RepeatMode ?? repeatMode;
             Autoplay = state.Autoplay ?? true; preserveHandoffOrder = true;
@@ -293,7 +296,7 @@ public sealed partial class MusicPlayer
         if (command.Action == "pause" && command.DeviceId.Length == 32 && command.DeviceId != session.DeviceId)
         {
             if (RemoteDeviceId != command.DeviceId) EnterRemote(command.DeviceId, command.FromName, command.Position ?? 0, command.Playing);
-            ApplyRemoteState(command.Track?.Id ?? "", command.Status is null ? command.Playing : command.Status == "playing", command.Position, duration: command.Duration);
+            ApplyRemoteState(command.Track?.Id ?? "", command.Status is null ? command.Playing : command.Status == "playing", command.Position, duration: command.Duration, track: command.Track);
             return RemoteDeviceId == command.DeviceId;
         }
         return command is { Action: "play", Resume.IsValid: true }
