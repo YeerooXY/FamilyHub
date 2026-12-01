@@ -24,16 +24,6 @@ CEILINGS = {
     'clients/FamilyHub.App/wwwroot/app-native.css': 1003,
     'music_web/wordle.py': 930,
     'clients/FamilyHub.App/wwwroot/files.js': 886,
-    'music_web/source_quality.py': 803,
-    'music_web/audio_tracks.py': 794,
-    'music_web/playlist_preparation.py': 768,
-    'music_web/movie_import.py': 597,
-    'music_web/files.py': 588,
-    'music_web/catalogue_review.py': 580,
-    'music_web/resources.py': 569,
-    'music_web/movie_catalogue.py': 568,
-    'music_web/movie_subtitles.py': 523,
-    'music_web/movie_media.py': 507,
 }
 
 
