@@ -3,7 +3,7 @@ param([string]$SourceDirectory, [string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 [xml]$project = Get-Content -LiteralPath (Join-Path $repo 'clients/FamilyHub.App/FamilyHub.App.csproj')
-$version = [string]$project.Project.PropertyGroup.ApplicationDisplayVersion
+$version = ([string](@($project.Project.PropertyGroup.ApplicationDisplayVersion | Where-Object { $_ })[0])).Trim()
 if (-not $SourceDirectory) { $SourceDirectory = Join-Path $repo '.local/artifacts/native/windows' }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo ('.local/artifacts/releases/v' + $version) }
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
