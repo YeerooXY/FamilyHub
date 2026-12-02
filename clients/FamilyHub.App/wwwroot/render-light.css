@@ -1,0 +1,149 @@
+/* Light rendering: keep-alive slot silencing, list virtualization, cover sizing, and Android phone lite mode.
+   Desktop/PC visual appearance is unchanged; TV rules live in tv-remote.css. */
+
+/* Hidden keep-alive slots keep display:none (for navigation tests) and skip paint/animations. */
+[data-view-slot][inert],
+[data-view-slot][aria-hidden="true"] {
+    content-visibility: hidden;
+}
+[data-view-slot][inert] *,
+[data-view-slot][inert] *::before,
+[data-view-slot][inert] *::after,
+[data-view-slot][aria-hidden="true"] *,
+[data-view-slot][aria-hidden="true"] *::before,
+[data-view-slot][aria-hidden="true"] *::after,
+.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"]) :is(.sidebar, .player-bar, .remote-mini, .device-strip) *,
+.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"]) :is(.sidebar, .player-bar, .remote-mini, .device-strip) *::before,
+.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"]) :is(.sidebar, .player-bar, .remote-mini, .device-strip) *::after {
+    animation: none !important;
+    transition: none !important;
+}
+
+/* Cover image geometry stays fixed before decoding completes. */
+.cover {
+    aspect-ratio: 1;
+    contain: layout paint;
+}
+.cover > img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1;
+}
+
+/* Long lists & card shelves: virtualize offscreen layout/paint while preserving layout sizing. */
+.library-list > .song-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 84px;
+}
+.search-results .song-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 100px;
+}
+.playlist-grid > .playlist-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 300px;
+    contain: layout paint;
+}
+.qp-songs > li {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 56px;
+    contain: layout paint;
+}
+.home-shelf > :is(.home-card, .home-card-holder) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 240px;
+    contain: layout paint;
+}
+.home-shortcut {
+    contain: layout paint;
+}
+
+/* TV & phone shelf/card containment scoped away from PC hover/layout behaviour. */
+html:is([data-device=tv], [data-device=phone]) .hub-grid .hub-card {
+    contain: layout paint;
+}
+html:is([data-device=tv], [data-device=phone]) .movie-shelf {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
+}
+html:is([data-device=tv], [data-device=phone]) .movie-cards > :is(.movie-card, .movie-resume-card) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 280px;
+    contain: layout paint;
+}
+html:is([data-device=tv], [data-device=phone]) .qp-shelf-items > .qp-item {
+    contain: layout paint;
+}
+html:is([data-device=tv], [data-device=phone]) .panel-sky {
+    display: none !important;
+}
+
+/* Android phone lite mode: drop blur, backdrop-filter, and heavy shadows on cards and sheets. */
+html[data-device=phone] :is(
+    .glass-panel,
+    .popup-panel,
+    #profile-menu,
+    .player-bar,
+    .remote-mini,
+    .device-strip,
+    .files-selbar,
+    .files-menu,
+    .dw-dialog,
+    .fh-toast-stack .fh-notice,
+    .update-notice,
+    .movie-hero-actions,
+    .movie-downloads,
+    .movie-continue-menu,
+    .movie-playback-notice,
+    .movie-download-confirm,
+    .playlist-sticky
+) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    background: var(--surface, #101b2e);
+}
+html[data-device=phone] .popup-panel,
+html[data-device=phone] #profile-menu,
+html[data-device=phone] .files-menu,
+html[data-device=phone] .movie-continue-menu {
+    background: var(--popup-surface, #121212);
+}
+html[data-device=phone] .home-card-save::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface, #101b2e);
+}
+html[data-device=phone] .movie-download-confirm::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(0, 0, 0, .72);
+}
+html[data-device=phone] :is(
+    .hub-card,
+    .hub-board,
+    .hub-board i,
+    .playlist-card,
+    .playlist-identity,
+    .home-card > .cover,
+    .discovery-cover,
+    .movie-card,
+    .movie-resume-card
+) {
+    box-shadow: none;
+}
+html[data-device=phone] :is(.hub-image, .avatar-crown) {
+    filter: none;
+    will-change: auto;
+}
+html[data-device=phone] :is(.movie-series[data-title-background="blurred"]::before, .startup-tile) {
+    filter: none;
+}
+html[data-device=phone] :is(
+    body[data-theme=gamer],
+    #create-playlist .create-cover,
+    .startup-twinkle,
+    .startup-house::before
+) {
+    animation: none;
+}

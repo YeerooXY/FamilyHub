@@ -1,0 +1,148 @@
+/* Franchise collection shelves on the Movies & TV home */
+
+.movie-collections-area { display: contents; }
+
+.movie-collection-group { margin-block: 0 .5rem; min-width: 0; }
+.movie-collection-group > .movie-shelf-lanes { overflow: hidden; }
+
+/* Group header: title + count chip side by side, sort switch on the same row */
+.movie-collection-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .4rem .8rem;
+    margin-bottom: .4rem;
+}
+.movie-collection-group h2 {
+    margin: 0;
+    font-size: clamp(1.05rem, 1.4vw, 1.4rem);
+}
+.movie-collection-count {
+    font-size: .82em;
+    font-weight: 500;
+    color: #b0b8d4;
+    white-space: nowrap;
+}
+
+/* Release / Story order toggle — two pressed-state buttons */
+.movie-collection-sort {
+    display: flex;
+    gap: .3rem;
+    margin-inline-start: auto;
+}
+.movie-collection-sort-btn {
+    padding: .2em .65em;
+    border: 1px solid #ffffff26;
+    border-radius: 999px;
+    background: transparent;
+    color: #b0b8d4;
+    font: inherit;
+    font-size: .82em;
+    cursor: pointer;
+    min-height: 2rem;
+}
+.movie-collection-sort-btn[aria-pressed="true"] {
+    background: #263449;
+    color: #f2f7ff;
+    border-color: #ffffff40;
+}
+.movie-collection-sort-btn:focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 2px; }
+
+/* Missing-film card: muted artwork + outlined request badge */
+.movie-collection-card[data-collection-state="missing"] .movie-art,
+.movie-collection-card[data-collection-state="missing"] .movie-art img {
+    opacity: .45;
+    filter: grayscale(.5);
+}
+
+/* Request badge: outlined chip in the top-right corner of the artwork */
+.movie-collection-request-badge {
+    position: absolute;
+    inset-block-start: .35rem;
+    inset-inline-end: .35rem;
+    display: inline-flex;
+    align-items: center;
+    padding: .18em .55em;
+    border: 1.5px solid #98abed99;
+    border-radius: 999px;
+    background: #0b0d12cc;
+    color: #b8c8f0;
+    font-size: .72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* Downloading / requested state: badge turns solid */
+.movie-collection-card[data-collection-state="downloading"] .movie-collection-request-badge {
+    background: #98abed26;
+    border-color: #98abedcc;
+    color: #d4ddff;
+}
+
+/* Request confirm sheet */
+.movie-collection-sheet {
+    position: fixed;
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    max-width: min(22rem, calc(100vw - 2rem));
+    width: 100%;
+    padding: 1.25rem 1.5rem 1.5rem;
+    border: 1px solid #ffffff26;
+    border-radius: 1rem;
+    background: #1a1d28;
+    color: #fff;
+    box-shadow: 0 1.5rem 3rem #0009;
+}
+.movie-collection-sheet::backdrop {
+    background: #0009;
+}
+.movie-collection-sheet h3 {
+    margin: 0 0 .5rem;
+    font-size: 1.1rem;
+}
+.movie-collection-sheet-name {
+    margin: 0 0 1.1rem;
+    color: #b0b8d4;
+    font-size: .95rem;
+}
+.movie-collection-sheet-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: .6rem;
+}
+.movie-collection-sheet-cancel,
+.movie-collection-sheet-confirm {
+    padding: .5rem 1.1rem;
+    border: 1px solid #ffffff26;
+    border-radius: .6rem;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: .93rem;
+    cursor: pointer;
+    min-height: 44px;
+}
+.movie-collection-sheet-confirm {
+    background: #98abed;
+    color: #0b0d12;
+    border-color: transparent;
+    font-weight: 700;
+}
+.movie-collection-sheet-cancel:hover { background: #ffffff17; }
+.movie-collection-sheet-confirm:hover { background: #afc0f8; }
+.movie-collection-sheet-confirm[aria-disabled="true"] { opacity: .6; cursor: default; }
+.movie-collection-sheet-cancel:focus-visible,
+.movie-collection-sheet-confirm:focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 3px; }
+
+/* TV: larger targets, arrow-key navigation uses existing .movie-card selector */
+html[data-device="tv"] .movie-collection-sort-btn { min-height: 60px; padding: .4em 1rem; }
+html[data-device="tv"] .movie-collection-sheet-cancel,
+html[data-device="tv"] .movie-collection-sheet-confirm { min-height: 60px; }
+
+/* Wide-window cap: franchise shelves honour the same shelf max-width as other rows */
+@media (min-width: 1280px) {
+    .movie-collection-header { flex-wrap: nowrap; }
+}

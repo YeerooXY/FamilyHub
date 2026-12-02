@@ -1,7 +1,175 @@
-/* Remote-driven screens: a smaller focus ring that follows each control's own shape. */
-html[data-device=tv] * { -webkit-tap-highlight-color:transparent; }
-html[data-device=tv] :focus-visible { outline-width:3px; outline-offset:1px; }
-html[data-device=tv] .hub-grid button:focus-visible { outline-width:3px; outline-offset:2px; }
-html[data-device=tv] .profile-choice:focus-visible { outline:none; }
-html[data-device=tv] .profile-choice:focus-visible .profile-image { outline:3px solid var(--ink); outline-offset:2px; border-radius:50%; }
-html[data-device=tv] .profile-choice .profile-avatar { border-radius:50%; }
+/* Remote-driven screens: smaller focus rings and TV-light rendering (opaque, flat, low-fill-rate). */
+html[data-device=tv] {
+    --movie-grow: 1;
+    --movie-release-grow: 1;
+    --movie-episode-transform: none;
+    --qp-art-grow: 1;
+    --qp-motion: 0ms;
+    --qp-art-motion: 0ms;
+}
+html[data-device=tv] *,
+html[data-device=tv] *::before,
+html[data-device=tv] *::after {
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    mix-blend-mode: normal !important;
+    filter: none !important;
+    will-change: auto !important;
+    animation: none !important;
+}
+html[data-device=tv] :focus-visible { outline-width: 3px; outline-offset: 1px; }
+html[data-device=tv] .hub-grid button:focus-visible { outline-width: 3px; outline-offset: 2px; }
+html[data-device=tv] .profile-choice:focus-visible { outline: none; }
+html[data-device=tv] .profile-choice:focus-visible .profile-image { outline: 3px solid var(--ink, #fff); outline-offset: 2px; border-radius: 50%; }
+html[data-device=tv] .profile-choice .profile-avatar { border-radius: 50%; }
+
+/* Hide spoilers without blur filter. */
+html[data-device=tv] [data-spoiler] img { opacity: 0; }
+
+/* Replace large-area gradients, sky canvas, translucent glass panels, and masks with matching opaque colors. */
+html[data-device=tv] :is(body, body[data-theme=gamer], .startup-screen, .night-backdrop) {
+    background: var(--frame-bg, #07101f);
+    background-image: none;
+}
+html[data-device=tv] .panel-sky { display: none !important; }
+html[data-device=tv] :is(
+    .glass-panel,
+    .sidebar,
+    .player-bar,
+    .player-bar.is-expanded,
+    .remote-mini,
+    .device-strip,
+    .playlist-hero,
+    .playlist-band,
+    .playlist-action-bar,
+    .playlist-sticky,
+    .playlist-card,
+    .home-shortcut,
+    .song-row,
+    .files-selbar,
+    .dw-dialog,
+    .fh-toast-stack .fh-notice,
+    .update-notice,
+    .movie-hero-actions,
+    .movie-downloads,
+    .movie-playback-notice,
+    .movie-download-confirm,
+    .home-card-save::before
+) {
+    background: var(--surface, #101b2e);
+    background-image: none;
+}
+html[data-device=tv] :is(.glass-panel, .playlist-card, .home-shortcut, .song-row) {
+    border-color: rgba(255, 255, 255, .14);
+}
+html[data-device=tv] :is(.popup-panel, #profile-menu, .files-menu, .movie-continue-menu) {
+    background: var(--popup-surface, #121212);
+    background-image: none;
+}
+html[data-device=tv] .movie-download-confirm::backdrop { background: rgba(0, 0, 0, .78); }
+html[data-device=tv] :is(.home-shelf, .movie-show-episodes, .whats-new ul) {
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+html[data-device=tv] :is(
+    .movie-hero,
+    .movie-film-detail,
+    .movie-show-detail,
+    .cover,
+    .generated-cover,
+    .quick-play-art,
+    .files-name,
+    .files-empty
+) {
+    background-image: none;
+}
+
+/* Flat solid Hub tiles matching desktop palette without 3D perspective, gradients, or rotated layers. */
+html[data-device=tv] .hub-grid .hub-card {
+    background-image: none;
+    border-color: rgba(255, 255, 255, .16);
+}
+html[data-device=tv] .hub-grid .hub-music { background: #1a3748; }
+html[data-device=tv] .hub-grid .hub-word { background: #203f2c; }
+html[data-device=tv] .hub-grid .hub-movies { background: #3d2a4b; }
+html[data-device=tv] .hub-grid .hub-files { background: #233c50; }
+html[data-device=tv] .hub-grid .hub-leaderboard { background: #463218; }
+html[data-device=tv] .hub-grid .hub-card::after { display: none; }
+html[data-device=tv] .hub-image { transform: none !important; }
+html[data-device=tv] .hub-board {
+    transform: none !important;
+    background: #17181c;
+    background-image: none;
+}
+html[data-device=tv] .hub-board .correct { background: #4f9b58; background-image: none; }
+html[data-device=tv] .hub-board .present { background: #c9a738; background-image: none; }
+html[data-device=tv] .hub-board .absent { background: #4b4e55; background-image: none; }
+html[data-device=tv] .hub-board .empty { background: #20232a; background-image: none; border: 2px solid #595e6a; }
+
+/* No scale or transform transitions on focus, hover, or active: outline and color only. */
+html[data-device=tv] :is(
+    button,
+    .hub-card,
+    .hub-image,
+    .hub-board,
+    .movie-card,
+    .movie-resume-card,
+    .movie-release,
+    .movie-episode-body,
+    .qp-item,
+    .qp-art,
+    .playlist-card,
+    .home-card,
+    .home-shortcut,
+    .song-row
+),
+html[data-device=tv] :is(
+    button,
+    .hub-card,
+    .movie-card,
+    .movie-resume-card,
+    .movie-release,
+    .movie-episode-body,
+    .qp-item,
+    .playlist-card,
+    .home-card,
+    .home-shortcut,
+    .song-row
+):is(:hover, :focus, :focus-visible, :focus-within, :active),
+html[data-device=tv] .hub-card:is(:hover, :focus-visible) :is(.hub-image, .hub-board),
+html[data-device=tv] .qp-item:is(:hover, :focus-visible) .qp-art {
+    transform: none !important;
+    transition: outline-color .1s ease, background-color .1s ease, border-color .1s ease, color .1s ease !important;
+}
+html[data-device=tv] .hub-card:focus-visible {
+    border-color: var(--focus, #c8b7ff);
+}
+
+/* Allow only a single visible loading spinner on TV when active. */
+html[data-device=tv] .movie-ui-spinner:not([hidden]) {
+    animation: movie-ui-spin .8s linear infinite !important;
+    will-change: transform !important;
+}
+html[data-device=tv] .movie-search-progress.is-checking:not([hidden])::before {
+    animation: movie-ui-spin .8s linear infinite !important;
+    will-change: transform !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-device=tv] *,
+    html[data-device=tv] *::before,
+    html[data-device=tv] *::after {
+        animation: none !important;
+        transition: none !important;
+        will-change: auto !important;
+    }
+}
+html[data-device=tv] body[data-effects=off] *,
+html[data-device=tv] body[data-effects=off] *::before,
+html[data-device=tv] body[data-effects=off] *::after {
+    animation: none !important;
+    will-change: auto !important;
+}
