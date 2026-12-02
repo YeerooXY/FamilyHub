@@ -75,10 +75,18 @@ else
     private readonly CancellationTokenSource downloadWatch = new();
     private IJSObjectReference? downloadModule, downloadWatcher;
     private DotNetObjectReference<HubApps>? downloadCallback;
+    private string? renderedState;
+    private bool warmedPlaylists;
+
+    private string CurrentState => $"{Current}|{Session.Ready}|{Session.Connected}|{System.Globalization.CultureInfo.CurrentUICulture.Name}";
+    protected override bool ShouldRender() => renderedState != CurrentState;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || Current is not null || Session.Api is null) return;
+        renderedState = CurrentState;
+        if (!firstRender || Current is not null) return;
+        _ = WarmPlaylistsWhenIdleAsync();
+        if (Session.Api is null) return;
         try
         {
             downloadModule = await JS.InvokeAsync<IJSObjectReference>("import", "./movies.js");
@@ -89,6 +97,22 @@ else
             if (downloadWatch.IsCancellationRequested) await CloseDownloadWatcher();
         }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+
+    private async Task WarmPlaylistsWhenIdleAsync()
+    {
+        if (warmedPlaylists) return;
+        warmedPlaylists = true;
+        try
+        {
+            var ready = await PlaybackInterop.InvokeOrAsync(JS, "familyhubIdle", true, 2500);
+            if (!ready || downloadWatch.IsCancellationRequested || !Session.Ready) return;
+            var key = Session.Server + "\n" + Session.User;
+            var collection = await PlaybackInterop.InvokeOrAsync<FamilyHub.App.Components.Pages.Music.PlaylistCollection?>(
+                JS, "familyhub.loadPlaylistCollection", null, key) ?? new([], []);
+            PlaylistsView.Prebuild(Session, collection);
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or OperationCanceledException or ObjectDisposedException) { }
     }
 
     [JSInvokable]
