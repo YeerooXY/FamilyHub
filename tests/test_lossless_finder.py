@@ -1,8 +1,10 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from music_web import lossless_finder as finder
+from music_web import ApiError, better_quality
 
 
 def release(title, size=250 << 20, seeders=40, infohash='a' * 40, private=False):
@@ -56,6 +58,17 @@ class RankTests(unittest.TestCase):
         self.assertTrue(link.startswith('magnet:?xt=urn:btih:abcdef' + '0' * 34))
         self.assertIn('tracker.opentrackr.org', link)
 
+    def test_tracker_search_uses_only_explicitly_public_indexers(self):
+        search = finder.Prowlarr({'api_key': 'test'})
+        indexers = [dict(id=1, privacy='public'), dict(id=2, privacy='private'), dict(id=3)]
+        rows = [dict(indexerId=identifier, title='Queen The Works FLAC', infoHash=f'{identifier:040x}')
+                for identifier in (1, 2, 3, 4)]
+        with patch.object(search, '_get', side_effect=[indexers, rows]) as get:
+            [result] = search.search('Queen The Works')
+        self.assertEqual(result['infohash'], '1'.zfill(40))
+        self.assertIn('indexerIds=1', get.call_args.args[0])
+        self.assertNotIn('indexerIds=2', get.call_args.args[0])
+
 
 class FakeTorrents:
     def __init__(self):
@@ -75,16 +88,21 @@ class FakeTorrents:
 class FakeUpgrades:
     def __init__(self):
         self.decisions, self.rows, self.scans, self.approved = {}, [], 0, []
+        self.added_albums = []
 
-    def scan(self, force=False):
+    def release(self, path):
+        return Path(path)
+
+    def release_proposals(self, folder, target=None):
         self.scans += 1
+        return [dict(row, digest=row['id']) for row in self.rows]
 
-    def snapshot(self):
-        return dict(proposals=[dict(row, status=self.decisions.get(row['id'], {}).get('status', 'proposed')) for row in self.rows])
+    def add_album(self, folder, artist, album, user, lossless_only=False):
+        self.added_albums.append((folder, artist, album, user, lossless_only))
 
-    def approve(self, old_id, user):
+    def approve(self, old_id, user, *, proposal=None):
         self.approved.append((old_id, user))
-        self.decisions[old_id] = dict(status='queued')
+        self.decisions[old_id] = dict(status='queued', digest=proposal['digest'])
 
 
 class FinderTests(unittest.TestCase):
@@ -121,7 +139,7 @@ class FinderTests(unittest.TestCase):
         worker.step()
         self.assertEqual(self.upgrades.approved, [('z1', 'admin')])
         self.assertEqual(self.upgrades.scans, 1)
-        self.upgrades.decisions['z1'] = dict(status='done')
+        self.upgrades.decisions['z1'] = dict(status='done', digest='z1')
         worker.step()
         self.assertEqual(self.torrents.limited, ['2' * 40])                    # share limits only once the songs are in
         self.assertEqual([row['status'] for row in worker.state['albums'].values()], ['done', 'downloading'])
@@ -139,12 +157,12 @@ class FinderTests(unittest.TestCase):
         self.torrents.progress['2' * 40] = 1.0
         worker.step()
         self.assertEqual(self.upgrades.approved, [('z1', 'admin')])
-        self.upgrades.decisions['z1'] = dict(status='failed')
+        self.upgrades.decisions['z1'] = dict(status='failed', digest='z1')
         worker.step()
         worker.step()
         self.assertEqual(len(self.torrents.added), 1)                          # a failed first swap holds everything else
 
-        self.upgrades.decisions['z1'] = dict(status='done')                    # once one has worked the limit lifts
+        self.upgrades.decisions['z1'] = dict(status='done', digest='z1')        # once one has worked the limit lifts
         worker.step()
         self.assertEqual(len(self.torrents.added), 2)
 
@@ -169,8 +187,9 @@ class FinderTests(unittest.TestCase):
         self.assertGreater(len(self.queries), first)
 
     def test_daily_limit_and_restart(self):
-        self.library = {(f'band{i}', 'song'): [dict(id=f'b{i}', artist=f'Band{i}', album=f'Album{i}', kbps=100 + i)] for i in range(10)}
-        self.catalogue = {f'Band{i} Album{i} FLAC': [release(f'Band{i} - Album{i} FLAC', infohash=f'{i:040x}')] for i in range(10)}
+        self.assertEqual(finder.DAILY_LIMIT, 15)
+        self.library = {(f'band{i}', 'song'): [dict(id=f'b{i}', artist=f'Band{i}', album=f'Album{i}', kbps=100 + i)] for i in range(18)}
+        self.catalogue = {f'Band{i} Album{i} FLAC': [release(f'Band{i} - Album{i} FLAC', infohash=f'{i:040x}')] for i in range(18)}
         worker = self.make()
         worker.canary = False
         for _ in range(20):
@@ -180,7 +199,7 @@ class FinderTests(unittest.TestCase):
                 for row in worker.state['albums'].values():
                     for old in row['songs']:
                         self.upgrades.rows.append(dict(id=old, eligible=True))
-                        self.upgrades.decisions.setdefault(old, dict(status='done'))
+                        self.upgrades.decisions.setdefault(old, dict(status='done', digest=old))
         self.assertEqual(len(self.torrents.added), finder.DAILY_LIMIT)
         again = self.make()
         self.assertEqual(len(again.state['started']), finder.DAILY_LIMIT)    # the day's count survives a restart
@@ -215,6 +234,84 @@ class FinderTests(unittest.TestCase):
                                 clock=lambda: self.now[0], songs=lambda workspace: self.library)
         failing.step()
         self.assertTrue(any('search failed' in line for line in self.log))
+
+    def manual(self, worker, **fields):
+        worker.requests = better_quality.Requests(Path(self.temporary.name, '.requests.json'), worker.album, worker.clock)
+        return dict(dict(id='s1', artist='Queen', title='Tear It Up', album='The Works', digest='s1'), **fields)
+
+    def test_manual_job_uses_same_pass_and_ignores_full_automatic_allowance(self):
+        worker = self.make()
+        song = self.manual(worker)
+        worker.state['started'] = [self.now[0]] * finder.DAILY_LIMIT
+        requests = worker.requests
+        started = requests.start('listener', song, ApiError)
+        self.assertEqual(started['state'], 'searching')
+        self.assertEqual(requests.start('listener', song, ApiError), started)
+        self.assertEqual(requests.list('other'), [])
+        worker.step()
+        self.assertEqual(requests.list('listener')[0]['state'], 'found')
+        worker.step()
+        self.assertEqual(requests.list('listener')[0]['percent'], 0)
+        ident = '1' * 40
+        self.torrents.progress[ident] = .45
+        worker.step()
+        self.assertEqual(requests.list('listener')[0]['percent'], 45)
+        self.torrents.progress[ident] = 1
+        self.upgrades.rows = [dict(id='s1', eligible=True)]
+        worker.step()
+        self.assertEqual(requests.list('listener')[0]['state'], 'swapping')
+        self.assertEqual(self.upgrades.approved, [('s1', 'listener')])
+        self.upgrades.decisions['s1'].update(status='done', new_id='local-0000000000000000')
+        worker.step()
+        self.assertEqual(requests.list('listener')[0]['state'], 'done')
+        self.assertEqual(requests.list('listener')[0]['new_source_id'], 'local-0000000000000000')
+        self.assertEqual(worker.state['started'], [self.now[0]] * 15)
+        self.assertEqual(self.upgrades.added_albums[0][1:], ('Queen', 'The Works', 'listener', True))
+
+    def test_unknown_album_search_checks_recording_before_accepting_album(self):
+        worker = self.make()
+        worker.automatic = False
+        song = self.manual(worker, album='')
+        self.catalogue['Queen Tear It Up FLAC'] = [release('Queen - The Works [FLAC]')]
+        worker.requests.start('listener', song, ApiError)
+        worker.step()
+        worker.step()
+        self.assertEqual(self.queries, ['Queen Tear It Up FLAC'])
+        self.torrents.progress['a' * 40] = 1
+        worker.step()
+        worker.step()
+        worker.step()
+        job = worker.requests.list('listener')[0]
+        self.assertEqual(job['state'], 'no_release')
+        self.assertEqual(job['retry_after'], better_quality.timestamp(self.now[0] + finder.RETRY_SECONDS))
+        self.assertEqual(self.upgrades.approved, [])
+        self.assertEqual(worker.requests.start('listener', song, ApiError), job)
+        self.assertEqual(worker.state['started'], [])
+
+    def test_profile_allowance_survives_restart(self):
+        worker = self.make()
+        song = self.manual(worker)
+        for i in range(10):
+            worker.requests.start('listener', dict(song, id=f's{i}'), ApiError)
+        stored = better_quality.Requests(worker.requests.path, worker.album, worker.clock)
+        with self.assertRaises(ApiError) as raised:
+            stored.start('listener', dict(song, id='s10'), ApiError)
+        self.assertEqual(raised.exception.code, 429)
+        self.assertEqual(stored.start('other', song, ApiError)['state'], 'searching')
+
+    def test_search_failure_has_plain_reason(self):
+        worker = self.make()
+        worker.automatic = False
+        song = self.manual(worker)
+        worker.requests.start('listener', song, ApiError)
+
+        def disconnected(query):
+            raise OSError('private server address')
+
+        worker.search = disconnected
+        worker.step()
+        job = worker.requests.list('listener')[0]
+        self.assertEqual((job['state'], job['reason']), ('failed', 'Release search is unavailable. Try again later.'))
 
 
 if __name__ == '__main__':

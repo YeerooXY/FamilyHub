@@ -26,7 +26,8 @@ from .profiles import ProfileConflict, ProfileError, ProfileStore
 from .state import StateWriter, migrate_state, state_path, start_backups, wait_for_write, write_json as write_state_json
 from .mixing import transition
 from .audio_profile import profile
-from . import lossless_finder, lossless_upgrade, mobile_audio
+from . import audio_quality, better_quality, lossless_upgrade, mobile_audio
+from .lossless_album import track_number
 from . import app_updates
 from . import profile_artwork
 from . import feedback, perf_metrics, wordle
@@ -1536,11 +1537,11 @@ def create_app(test_config=None):
                     values = {}
                     for key in ("artist", "album", "title"):
                         value = fields.get(key) or tags.get(key) or fallback[key]
-                        value = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', ' ', str(value)).strip()[:120]
+                        value = lossless_upgrade.clean_field(value)
                         try: intake.safe_name(value, key)
                         except intake.IntakeError: value = fallback[key]
                         values[key] = value
-                    m = meta(values)
+                    m = meta(dict(values, track=fallback["track"] or track_number(tags.get("track") or tags.get("tracknumber"))))
                     job.update(meta=m, artist=m["artist"], title=m["title"])
 
             if url and job["preview_state"] != "ready":
@@ -2422,17 +2423,19 @@ def create_app(test_config=None):
         return bool(resources.background_slots(1))
 
     # Lossless upgrades: a downloaded FLAC replaces a weak recording after an administrator approves it.
-    def stage_local(owner, path):
-        ext = os.path.splitext(path)[1].lower().lstrip(".")
-        tmp = os.path.join(ws, f".upload-{secrets.token_hex(16)}.{ext}")
-        shutil.copyfile(path, tmp)
-        job = new_job(owner, "stage", meta(dict(artist="Unknown artist", album="Unknown album", title="Uploaded song")), priority=20)
-        job.update(playlist_import=True, requested_download=True, read_local_tags=True, local_fields={},
-                   folder_import=True, message="Queued for server preparation")
-        with job_changed:
-            enqueue_acquisition(job, None, tmp)
-            job_changed.notify_all()
-        return lossless_upgrade.wait_for_import(job, lock, tmp, 900)
+    def stage_local(owner, path, fallback=None):
+        return better_quality.stage_local(
+            owner,
+            path,
+            workspace=ws,
+            intake=app.intake,
+            meta=meta,
+            new_job=new_job,
+            enqueue=enqueue_acquisition,
+            changed=job_changed,
+            lock=lock,
+            fallback=fallback,
+        )
 
     def replace_with_local(old_id, new_id, expected_digest, user):
         from .source_quality import replace_saved, ScanPaused, SourceCheckError
@@ -2454,7 +2457,8 @@ def create_app(test_config=None):
                     raise ScanPaused()
                 replace_saved(ws, lib, old_id, candidate, saved_source, playlist_store, catalogue_review, listening_stats,
                               app.intake, length=lambda saved: library_record(saved)[0]["duration"],
-                              automatic=dict(artist=record["artist"], title=record["title"], lossless=True),
+                              automatic=dict(artist=record["artist"], title=record["title"],
+                                             lossless=audio_quality.quality(new["manifest"])["lossless"]),
                               expected_digest=expected_digest, verified_digest=new["manifest"]["audio"]["sha256"],
                               tolerance=lossless_upgrade.DURATION_TOLERANCE)
                 if library_index is not None:
@@ -2479,26 +2483,20 @@ def create_app(test_config=None):
 
     upgrades = lossless_upgrade.Upgrades(
         ws, cfg.get("STATE_DIR") or ws, cfg.get("LOSSLESS_UPGRADE_FOLDERS", ["/srv/familyhub/data/downloads/complete"]),
-        stage_local, replace_with_local, purge_replaced, log.info)
+        stage_local, replace_with_local, purge_replaced, log.info, stage_album=stage_local)
     app.extensions["music"].lossless_upgrades = upgrades
-    finder = None
-    if cfg.get("LOSSLESS_UPGRADE_AUTO") and cfg.get("MOVIE_RELEASE_SEARCH", {}).get("api_key") and cfg.get("MOVIE_DOWNLOADS", {}).get("qbittorrent"):
-        finder = lossless_finder.Finder(
-            ws, cfg.get("STATE_DIR") or ws, lossless_finder.Prowlarr(cfg["MOVIE_RELEASE_SEARCH"]).search,
-            lossless_finder.Qbittorrent(cfg["MOVIE_DOWNLOADS"]["qbittorrent"]), upgrades,
-            sorted(cfg["ADMIN_USERS"])[0], log.info, canary=cfg.get("LOSSLESS_UPGRADE_CANARY", True))
-
-        def finder_worker():
-            time.sleep(180)
-            while True:
-                try:
-                    if background_idle():
-                        finder.step()
-                except Exception as error:  # a bad pass must not end the worker
-                    log.warning("lossless finder pass failed: %s", type(error).__name__)
-                time.sleep(300)
-
-        threading.Thread(target=finder_worker, name="lossless-finder", daemon=True).start()
+    finder = better_quality.register(
+        app,
+        cfg,
+        ws,
+        upgrades,
+        saved_source,
+        allow,
+        require_family,
+        ApiError,
+        background_idle,
+        log,
+    )
 
     @app.get("/api/server/upgrades")
     def server_upgrades():
@@ -2971,6 +2969,7 @@ def create_app(test_config=None):
             results = [{k: r.get(k) for k in ("id", "url", "title", "channel", "duration", "kind")} for r in found[page_offset:page_offset + 8]]
             for track in results:
                 track["title"], track["channel"] = recording_labels({**track, "kind": "youtube"})
+            audio_quality.search_quality(results, library_index, ws, app.intake)
             if offset == 0 and results:
                 ids = [row["id"] for row in results]
                 warm_metadata = app.intake.warm_metadata
@@ -3396,7 +3395,8 @@ def create_app(test_config=None):
                  "genre": metadata.get("genre") or genre_labels.get(metadata.get("artist") or artist_name(source, record)), "duration": manifest["audio"]["duration"],
                  "saved": True, "added_at": record.get("added_at"), "download_url": "/api/library/" + recording_id + "/download",
                  "download_size": stat.st_size, "download_sha256": record["library_sha256"],
-                 "download_extension": os.path.splitext(target)[1].lower()}
+                 "download_extension": os.path.splitext(target)[1].lower(),
+                 "quality": audio_quality.quality(manifest)}
         track["playback_info_url"] = "/api/library/" + recording_id + "/playback-info"
         track["playback_version"] = mobile_audio.TIERS["normal"][1]
         edition = listening_versions.select(recording_id, record["library_sha256"])
@@ -4142,7 +4142,7 @@ def create_app(test_config=None):
         threading.Thread(target=scratch_scanner, name='scratch-scan', daemon=True).start()
     if cfg.get('LIBRARY_INDEX_WORKER', cfg['PUBLIC_ORIGIN'] != 'https://music.test'):
         library_index = LibraryIndex(state_path(cfg, '.library-index.sqlite3'), ws, app.intake.ID_RE,
-                                     [ws, lib, cfg['REQUIRE_FINISHED_AUDIO']], library_dependencies,
+                                     [ws, lib, cfg['REQUIRE_FINISHED_AUDIO'], 'audio-quality-v1'], library_dependencies,
                                      library_dependency_stamp, project_library_record)
         app.extensions['music'].library_index = library_index
         loudness_retry = {}
