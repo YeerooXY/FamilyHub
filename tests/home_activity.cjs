@@ -54,9 +54,14 @@ async function check(browser, profileName, profile, reduced, engineName) {
         const board = page.locator('.leaderboard-page');
         const switcher = page.locator('#app-switcher');
         const openApp = async label => {
+            if (await page.locator('#lb-online-sheet[open]').count()) {
+                await page.keyboard.press('Escape');
+                await page.locator('#lb-online-sheet[open]').waitFor({state: 'hidden'});
+            }
             await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
             await switcher.getByRole('button', {name: label, exact: true}).click();
             await switcher.waitFor({state: 'hidden'});
+            if (phone && label === 'Leaderboard') await board.getByRole('button', {name: 'Online now', exact: true}).click();
         };
         assert.equal(await online.count(), 0, name + ' no Online now on the hub');
         await openApp('Leaderboard');
@@ -83,55 +88,20 @@ async function check(browser, profileName, profile, reduced, engineName) {
         assert.equal(bars, reduced ? 'none' : 'listener-bars', name + ' listening bars');
         // Nothing is shown twice: person controls live in Online now only.
         assert.equal(await page.getByRole('button', {name: /^Options for /}).count(), 4);
-        assert.equal(await board.getByRole('button', {name: /^Options for /}).count(), 0);
+        assert.equal(await board.locator('#lb-results').getByRole('button', {name: /^Options for /}).count(), 0);
 
-        assert.equal(await board.count(), 1, name + ' the leaderboard sits under Online now');
+        assert.equal(await board.count(), 1, name + ' the leaderboard contains Online now');
         const shots = path.join(root, '.local/home-activity');
         fs.mkdirSync(shots, {recursive: true});
         await online.scrollIntoViewIfNeeded();
         await online.screenshot({path: path.join(shots, name + '-activity.png'), animations: 'disabled'});
 
-        // Leaderboard: Weekly, Monthly and All time; each person has a labelled music bar and watch bar.
-        const periods = page.getByRole('group', {name: 'Leaderboard period', exact: true});
-        assert.deepEqual(await periods.getByRole('button').allInnerTexts(), ['Weekly', 'Monthly', 'All time']);
-        assert.equal(await periods.getByRole('button', {name: 'Monthly'}).getAttribute('aria-pressed'), 'true');
-        const top = page.getByRole('list', {name: 'Top three, monthly'});
-        await top.getByRole('listitem').nth(2).waitFor();
-        const first = top.getByRole('listitem').first();
-        await first.getByText('June', {exact: true}).waitFor();
-        const measure = async (card, label) => {
-            const item = card.locator('.lb-measure').filter({has: page.getByText(label, {exact: true})});
-            assert.equal(await item.locator('.lb-bar').getAttribute('aria-hidden'), 'true');
-            return item.locator('.lb-measure-value').innerText();
-        };
-        assert.equal(await measure(first, 'Music'), '1 h 3 min');
-        assert.equal(await measure(first, 'Watching'), '2 h 30 min');
-        assert.equal(await first.locator('.lb-measure').count(), 2);
-        const wordle = board.getByRole('region', {name: 'Wordle', exact: true});
-        await wordle.getByText('5 wins', {exact: true}).waitFor();
-        await wordle.getByText('3.5', {exact: true}).waitFor();
-        await wordle.getByText('Solved', {exact: true}).waitFor();
+        if (phone) {
+            await page.keyboard.press('Escape');
+            await online.waitFor({state: 'hidden'});
+        }
+        await board.locator('#lb-results[data-period=month][aria-busy=false]').waitFor();
         await page.screenshot({path: path.join(shots, name + '-leaderboard.png'), animations: 'disabled'});
-        await page.getByRole('list', {name: 'Everyone else, monthly'}).getByText('Sam', {exact: true}).waitFor();
-        assert.equal(await board.getByRole('heading', {name: "Who's here"}).count(), 0);
-
-        // Switching period keeps focus on the control that was used.
-        const focusedPeriod = () => page.evaluate(() => document.activeElement?.closest('.lb-periods') ? document.activeElement.textContent.trim() : document.activeElement?.tagName);
-        await periods.getByRole('button', {name: 'Weekly'}).focus();
-        await page.keyboard.press('Enter');
-        await page.getByRole('list', {name: 'Top three, weekly'}).waitFor();
-        assert.equal(await periods.getByRole('button', {name: 'Weekly'}).getAttribute('aria-pressed'), 'true');
-        assert.equal(await focusedPeriod(), 'Weekly');
-        await page.getByRole('list', {name: 'Top three, weekly'}).getByRole('listitem').first().getByText('Alex', {exact: true}).waitFor();
-        await page.keyboard.press('Tab');
-        await page.keyboard.press('Space');
-        await page.getByRole('list', {name: 'Top three, monthly'}).waitFor();
-        assert.equal(await focusedPeriod(), 'Monthly');
-        await page.keyboard.press('Tab');
-        await page.keyboard.press('Enter');
-        await page.getByRole('list', {name: 'Top three, all time'}).waitFor();
-        assert.equal(await focusedPeriod(), 'All time');
-        await periods.getByRole('button', {name: 'Monthly'}).click();
         await openApp('Music');
         await page.locator('.home-view').waitFor();
         assert.equal(await online.count(), 0, name + ' no Online now on Music Home');

@@ -1,0 +1,13 @@
+<div class="lb-stat-chips lb-segments" role="group" aria-label="@L["Rank by"].Value" data-lb-group="stats">
+    @foreach (var (value, label) in Choices)
+    {
+        <button type="button" aria-pressed="@StatsFormatting.Aria(Selected == value)" @onclick="() => OnSelect.InvokeAsync(value)">@L[label]</button>
+    }
+</div>
+
+@code {
+    private static readonly (string Value, string Label)[] Choices =
+        [("win_rate", "Win rate"), ("longest_streak", "Longest streak"), ("avg_guesses", "Average guesses"), ("hard_won", "Hard mode")];
+    [Parameter, EditorRequired] public string Selected { get; set; } = "";
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+}

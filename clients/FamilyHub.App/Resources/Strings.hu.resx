@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -2355,4 +2355,46 @@
   <data name="German" xml:space="preserve"><value>Német</value></data>
   <data name="French" xml:space="preserve"><value>Francia</value></data>
   <data name="Other languages" xml:space="preserve"><value>Egyéb nyelvek</value></data>
+  <data name="All-time listening uses all recorded days. Genre, song and artist use the last 12 months." xml:space="preserve"><value>Az összesített hallgatási idő minden rögzített napot lefed. A műfajok, dalok és előadók adatai az utolsó 12 hónapból származnak.</value></data>
+  <data name="Average guesses" xml:space="preserve"><value>Átlagos tippszám</value></data>
+  <data name="Check your connection and try again." xml:space="preserve"><value>Ellenőrizd a kapcsolatot, majd próbáld újra.</value></data>
+  <data name="Close online list" xml:space="preserve"><value>Online lista bezárása</value></data>
+  <data name="Collapse categories" xml:space="preserve"><value>Kategóriák összecsukása</value></data>
+  <data name="Everyone" xml:space="preserve"><value>Mindenki</value></data>
+  <data name="Expand categories" xml:space="preserve"><value>Kategóriák kibontása</value></data>
+  <data name="Fastest Wordle win" xml:space="preserve"><value>Leggyorsabb Wordle-megfejtés</value></data>
+  <data name="Favourite word" xml:space="preserve"><value>Leggyakoribb tipp</value></data>
+  <data name="Fewest guesses in a Wordle win" xml:space="preserve"><value>Legkevesebb tipp egy Wordle-megfejtéshez</value></data>
+  <data name="Finish a Wordle puzzle to appear for this period." xml:space="preserve"><value>Fejezz be egy Wordle-játékot, hogy megjelenj ebben az időszakban.</value></data>
+  <data name="Gap to first place" xml:space="preserve"><value>Hátrány az elsőhöz képest</value></data>
+  <data name="Hard mode" xml:space="preserve"><value>Nehéz mód</value></data>
+  <data name="Hard mode games" xml:space="preserve"><value>Játékok nehéz módban</value></data>
+  <data name="Hard mode wins" xml:space="preserve"><value>Megfejtések nehéz módban</value></data>
+  <data name="Hide online list" xml:space="preserve"><value>Online lista elrejtése</value></data>
+  <data name="Jellyfin details are unavailable. Showing watch time." xml:space="preserve"><value>A Jellyfin adatai nem érhetők el. A megtekintési idő látható.</value></data>
+  <data name="Leaderboard categories" xml:space="preserve"><value>Ranglista-kategóriák</value></data>
+  <data name="Leaderboard view" xml:space="preserve"><value>Ranglista nézete</value></data>
+  <data name="Listen with history enabled to appear for this period." xml:space="preserve"><value>Hallgass zenét bekapcsolt előzményekkel, hogy megjelenj ebben az időszakban.</value></data>
+  <data name="Longest Wordle streak" xml:space="preserve"><value>Leghosszabb Wordle-sorozat</value></data>
+  <data name="Minutes watched" xml:space="preserve"><value>Megtekintett percek</value></data>
+  <data name="Most minutes watched in one day" xml:space="preserve"><value>Legtöbb megtekintett perc egy napon</value></data>
+  <data name="Most replayed song" xml:space="preserve"><value>Legtöbbször újrahallgatott dal</value></data>
+  <data name="Most rewatched title" xml:space="preserve"><value>Legtöbbször újranézett cím</value></data>
+  <data name="My rankings" xml:space="preserve"><value>Saját helyezéseim</value></data>
+  <data name="My value" xml:space="preserve"><value>Eredményem</value></data>
+  <data name="Plays" xml:space="preserve"><value>Lejátszások</value></data>
+  <data name="Rank" xml:space="preserve"><value>Helyezés</value></data>
+  <data name="Rank by" xml:space="preserve"><value>Rangsorolás alapja</value></data>
+  <data name="Rank {0}" xml:space="preserve"><value>{0}. hely</value></data>
+  <data name="Rankings" xml:space="preserve"><value>Helyezések</value></data>
+  <data name="Records appear here as your family plays, listens and watches." xml:space="preserve"><value>A család játék-, hallgatási és megtekintési rekordjai itt jelennek meg.</value></data>
+  <data name="Records held" xml:space="preserve"><value>Tartott rekordok</value></data>
+  <data name="Selected period" xml:space="preserve"><value>Kiválasztott időszak</value></data>
+  <data name="Show online list" xml:space="preserve"><value>Online lista megjelenítése</value></data>
+  <data name="Statistic" xml:space="preserve"><value>Mutató</value></data>
+  <data name="Top three" xml:space="preserve"><value>Első három helyezett</value></data>
+  <data name="Try again to reconnect." xml:space="preserve"><value>Próbáld újra a csatlakozást.</value></data>
+  <data name="Watch a movie to appear for this period." xml:space="preserve"><value>Nézz meg egy filmet, hogy megjelenj ebben az időszakban.</value></data>
+  <data name="You have no recorded results for this period." xml:space="preserve"><value>Ehhez az időszakhoz nincs rögzített eredményed.</value></data>
+  <data name="{0} pp" xml:space="preserve"><value>{0} százalékpont</value></data>
 </root>

@@ -593,58 +593,14 @@ async function audit(name, engine, options) {
             await select(target('app-switcher').getByRole('button', {name: 'Leaderboard', exact: true}));
             await target('app-switcher').waitFor({state: 'hidden'});
         }
-        await page.locator('.leaderboard-page[aria-busy=false]').waitFor();
-        await capture('leaderboard');
-        await target('lb-wrapped-title').evaluate(node => {
-            const main = node.closest('main');
-            main.scrollTop += node.getBoundingClientRect().top - main.getBoundingClientRect().top - 16;
-        });
-        await page.waitForFunction(selector => {
-            const main = document.getElementById('content').getBoundingClientRect();
-            const comparison = document.querySelector(selector)?.getBoundingClientRect();
-            return comparison && comparison.top >= main.top && comparison.top < main.bottom;
-        }, before ? '.lb-wrapped-card' : '.lb-year-metrics');
-        await capture('wrapped');
-        if (!before) {
-            const picker = target('lb-wrapped-member');
-            const metrics = page.locator('.lb-year-metrics');
-            const check = async (label, value) => {
-                const text = await metrics.locator('div').filter({has:page.getByText(label,{exact:true})}).locator('dd').innerText();
-                assert.equal(text,value);
-            };
-            assert.equal(await picker.getAttribute('aria-label'), 'Choose listener, Alex');
-            assert.equal(await metrics.locator('dt').count(),9);
-            await check('Songs added','14');
-            await check('Listening time','116 min');
-            await check('Favourite artist','North Atlas');
-            await check('Most replayed','Station Lights (1 replay, North Atlas)');
-            assert(await metrics.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
-            await picker.focus();
-            await page.keyboard.press('Enter');
-            const menu = target('lb-person-menu');
-            await menu.waitFor();
-            await menu.getByRole('button',{name:'June'}).focus();
-            await page.keyboard.press('Space');
-            await menu.waitFor({state:'hidden'});
-            await page.waitForFunction(() => document.querySelector('#lb-wrapped-member').textContent.includes('June'));
-            await check('Listening time','63 min');
-            assert(await picker.evaluate(node => node === document.activeElement));
-            await picker.press('Enter');
-            await menu.waitFor();
-            await page.keyboard.press('Escape');
-            await menu.waitFor({state:'hidden'});
-            await picker.press('Enter');
-            // Reopened right after Escape: let the menu settle before pointing at a row.
-            await page.waitForTimeout(400);
-            await menu.getByRole('button',{name:'Alex'}).click();
-            await menu.waitFor({state:'hidden'});
-            const help = target('lb-wrapped-help');
-            await help.press('Enter');
-            await page.getByText('Deezer chart checked 18 Nov 2026.').waitFor();
-            await help.press('Enter');
-            assert(await help.evaluate(node => node === document.activeElement), 'Toggling help must preserve focus');
-            assert(await heading('Records').evaluate(node => Boolean(document.querySelector('.lb-wrapped')
-                .compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Records must follow annual listening');
+        if (before) {
+            await page.locator('.leaderboard-page[aria-busy=false]').waitFor();
+            await capture('leaderboard');
+            await target('lb-wrapped-title').scrollIntoViewIfNeeded();
+            await capture('wrapped');
+        } else {
+            await target('lb-results').locator('.lb-podium').waitFor();
+            await capture('leaderboard');
         }
         if (!before) {
             await select(target('open-hub'));
@@ -873,7 +829,7 @@ async function fixturePage(browser, options) {
     return page;
 }
 
-module.exports = {origin, runWithFixture, fixturePage};
+module.exports = {origin, runWithFixture, fixturePage, touchDismiss};
 
 async function playbackRecovery() {
     const browser = await chromium.launch({headless: true});

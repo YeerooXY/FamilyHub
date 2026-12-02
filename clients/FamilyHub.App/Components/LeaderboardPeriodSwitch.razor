@@ -1,0 +1,11 @@
+<div class="lb-periods lb-segments" role="group" aria-label="@L["Leaderboard period"].Value" data-lb-group="periods">
+    @foreach (var (value, label) in LeaderboardFormatting.Periods)
+    {
+        <button type="button" aria-pressed="@StatsFormatting.Aria(Selected == value)" @onclick="() => OnSelect.InvokeAsync(value)">@L[label]</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Selected { get; set; } = "";
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+}

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -2338,4 +2338,47 @@
   <data name="German" xml:space="preserve"><value>German</value></data>
   <data name="French" xml:space="preserve"><value>French</value></data>
   <data name="Other languages" xml:space="preserve"><value>Other languages</value></data>
+  <data name="All-time listening uses all recorded days. Genre, song and artist use the last 12 months." xml:space="preserve"><value>All-time listening uses all recorded days. Genre, song and artist use the last 12 months.</value></data>
+  <data name="Average guesses" xml:space="preserve"><value>Average guesses</value></data>
+  <data name="Check your connection and try again." xml:space="preserve"><value>Check your connection and try again.</value></data>
+  <data name="Close online list" xml:space="preserve"><value>Close online list</value></data>
+  <data name="Collapse categories" xml:space="preserve"><value>Collapse categories</value></data>
+  <data name="Everyone" xml:space="preserve"><value>Everyone</value></data>
+  <data name="Expand categories" xml:space="preserve"><value>Expand categories</value></data>
+  <data name="Fastest Wordle win" xml:space="preserve"><value>Fastest Wordle win</value></data>
+  <data name="Favourite word" xml:space="preserve"><value>Favourite word</value></data>
+  <data name="Fewest guesses in a Wordle win" xml:space="preserve"><value>Fewest guesses in a Wordle win</value></data>
+  <data name="Finish a Wordle puzzle to appear for this period." xml:space="preserve"><value>Finish a Wordle puzzle to appear for this period.</value></data>
+  <data name="Gap to first place" xml:space="preserve"><value>Gap to first place</value></data>
+  <data name="Hard mode" xml:space="preserve"><value>Hard mode</value></data>
+  <data name="Hard mode games" xml:space="preserve"><value>Hard mode games</value></data>
+  <data name="Hard mode wins" xml:space="preserve"><value>Hard mode wins</value></data>
+  <data name="Hide online list" xml:space="preserve"><value>Hide online list</value></data>
+  <data name="Jellyfin details are unavailable. Showing watch time." xml:space="preserve"><value>Jellyfin details are unavailable. Showing watch time.</value></data>
+  <data name="Leaderboard categories" xml:space="preserve"><value>Leaderboard categories</value></data>
+  <data name="Leaderboard view" xml:space="preserve"><value>Leaderboard view</value></data>
+  <data name="Listen with history enabled to appear for this period." xml:space="preserve"><value>Listen with history enabled to appear for this period.</value></data>
+  <data name="Longest Wordle streak" xml:space="preserve"><value>Longest Wordle streak</value></data>
+  <data name="Minutes watched" xml:space="preserve"><value>Minutes watched</value></data>
+  <data name="Most minutes watched in one day" xml:space="preserve"><value>Most minutes watched in one day</value></data>
+  <data name="Most replayed song" xml:space="preserve"><value>Most replayed song</value></data>
+  <data name="Most rewatched title" xml:space="preserve"><value>Most rewatched title</value></data>
+  <data name="My rankings" xml:space="preserve"><value>My rankings</value></data>
+  <data name="My value" xml:space="preserve"><value>My value</value></data>
+  <data name="Plays" xml:space="preserve"><value>Plays</value></data>
+  <data name="Rank" xml:space="preserve"><value>Rank</value></data>
+  <data name="Rank by" xml:space="preserve"><value>Rank by</value></data>
+  <data name="Rank {0}" xml:space="preserve"><value>Rank {0}</value></data>
+  <data name="Rankings" xml:space="preserve"><value>Rankings</value></data>
+  <data name="Records appear here as your family plays, listens and watches." xml:space="preserve"><value>Records appear here as your family plays, listens and watches.</value></data>
+  <data name="Records held" xml:space="preserve"><value>Records held</value></data>
+  <data name="Selected period" xml:space="preserve"><value>Selected period</value></data>
+  <data name="Show online list" xml:space="preserve"><value>Show online list</value></data>
+  <data name="Statistic" xml:space="preserve"><value>Statistic</value></data>
+  <data name="Top three" xml:space="preserve"><value>Top three</value></data>
+  <data name="Try again to reconnect." xml:space="preserve"><value>Try again to reconnect.</value></data>
+  <data name="Watch a movie to appear for this period." xml:space="preserve"><value>Watch a movie to appear for this period.</value></data>
+  <data name="You have no recorded results for this period." xml:space="preserve"><value>You have no recorded results for this period.</value></data>
+  <data name="{0} pp" xml:space="preserve"><value>{0} pp</value></data>
+  <data name="{0}%" xml:space="preserve"><value>{0}%</value></data>
 </root>

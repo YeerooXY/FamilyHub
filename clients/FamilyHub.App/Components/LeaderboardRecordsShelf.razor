@@ -1,0 +1,58 @@
+@inject MusicSession Session
+
+@{
+    var records = Records.Where(record => UserId is null || Id(record.Period?.Holder) == UserId || Id(record.AllTime?.Holder) == UserId).ToArray();
+    var newest = records.OrderByDescending(record => (Period == "all" ? record.AllTime : record.Period)?.Day, StringComparer.Ordinal)
+        .FirstOrDefault(record => !string.IsNullOrEmpty((Period == "all" ? record.AllTime : record.Period)?.Day));
+}
+@if (records.Length > 0)
+{
+    <section class="lb-records" aria-label="@L["Records"].Value">
+        <ul class="lb-record-shelf">
+            @foreach (var record in records)
+            {
+                var icon = LeaderboardFormatting.Categories.FirstOrDefault(category => category.Value == record.Category).Icon ?? "trophy";
+                <li class="lb-plaque @(record == newest ? "lb-newest" : null)" tabindex="0" data-lb-row @key="record.Id">
+                    <header><MusicIcon Name="@icon" /><strong>@L[LeaderboardFormatting.RecordTitle(record)]</strong></header>
+                    <dl>
+                        <div>
+                            <dt>@(Period == "all" ? L["Selected period"] : L[LeaderboardFormatting.Periods.First(pair => pair.Value == Period).Label])</dt>
+                            <dd>@Holding(record.Period ?? (Period == "all" ? record.AllTime : null), record.Id)</dd>
+                        </div>
+                        <div><dt>@L["All time"]</dt><dd>@Holding(record.AllTime, record.Id)</dd></div>
+                    </dl>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public LeaderboardRecord[] Records { get; set; } = [];
+    [Parameter, EditorRequired] public string Period { get; set; } = "";
+    [Parameter] public string? UserId { get; set; }
+
+    private static string? Id(LeaderboardHolder? holder) => holder?.ProfileId ?? holder?.Id;
+
+    private RenderFragment Holding(LeaderboardHolding? holding, string id) => @<text>
+        @if (holding is { } record)
+        {
+            @if (record.Holder is { } holder)
+            {
+                <span class="lb-holder">
+                    @if (Id(holder) is { Length: > 0 } profileId)
+                    {
+                        <ProfileAvatar Profile="LeaderboardFormatting.Profile(Session, profileId, holder.Name)" Size="24" ShowCrown="false" />
+                    }
+                    <strong>@holder.Name</strong>
+                </span>
+            }
+            <span>@LeaderboardFormatting.Value(L, Language, record.Value, record.Unit ?? LeaderboardFormatting.RecordUnit(id))</span>
+            @if (record.Day is { Length: > 0 } date) { <small>@StatsFormatting.ExactDay(Language, date)</small> }
+        }
+        else
+        {
+            <span>—</span>
+        }
+    </text>;
+}

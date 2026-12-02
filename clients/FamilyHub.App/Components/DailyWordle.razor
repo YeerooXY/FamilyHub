@@ -53,9 +53,6 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-8 4v4m0 0 2-2m-2 2-2-2"/></svg>
                     </button>
                 }
-                <button class="dw-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" @ref="statsButton" @onclick="ShowStats">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20v-6h3v6m3 0V9h3v11m3 0V4h3v16"/></svg>
-                </button>
                 <button class="dw-icon dw-theme" type="button" aria-label="@L["Dark theme"].Value" title="@L["Dark theme"].Value" aria-pressed="false">
                     <svg class="dw-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.1A9 9 0 0 1 10.9 3 9 9 0 1 0 21 13.1Z"/></svg>
                     <svg class="dw-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
@@ -96,7 +93,7 @@
         </div>
         <ServiceStatus Active="syncFailed" Detail="@L["Your guesses are saved on this device."].Value"
                        RetryLabel="@L["Retry guess sync"].Value" Retry="SyncGuesses" Busy="syncing" AutoRetry="true" FocusTarget=".daily-wordle" />
-        <div class="dw-board" role="group" aria-label="@L["Five-letter puzzle"].Value">
+        <div class="dw-board" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
             @for (var row = 0; row < 6; row++)
             {
                 var guess = puzzle?.Guesses.ElementAtOrDefault(row);
@@ -184,9 +181,6 @@
             }
         </div>
     </dialog>
-    <WordleStatsPanel @ref="statsPanel" Stats="stats" FamilyBoards="familyBoards" Puzzle="puzzle" FamilyRevealed="familyRevealed"
-                      Finished="Finished" Loading="loadingStats" Error="statsError" UserId="@Session.User"
-                      Retry="LoadStats" BackToPuzzle="BackToPuzzle" />
     <WordleFamilyDialogs @ref="familyDialogs" InspectedBoard="InspectedBoard" Puzzle="puzzle" Finished="Finished"
                          SyncFailed="syncFailed" MemberResetKey="memberResetKey" Recap="recap" RecapOpen="recapOpen"
                          UserId="@Session.User" Api="Session.Api" CanFetchExplanation="CanFetchExplanation"

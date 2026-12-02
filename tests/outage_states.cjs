@@ -32,11 +32,10 @@ const native = [
     ["health", "Retry history"],
     ["server-work", "Retry server work"],
     ["server-work", "Retry seeding"],
-    ["leaderboard", "Retry leaderboard"],
+    ["leaderboard", "Try again"],
     ["song-review", "Retry song review"],
     ["artist-mappings", "Retry artist mappings"],
     ["wordle", "Retry puzzle"],
-    ["wordle", "Retry Wordle statistics", "outage-api", "Statistics"],
     ["discovery", "Retry new releases"],
     ["diagnostics", "Retry playback diagnostics", "outage-api", "Load attempts"],
     ["listening", "Retry listening sessions", "outage-session", "Listen Together"],
@@ -133,7 +132,7 @@ async function nativeScreens(browser, profile, options) {
             if (screen === "report-song") await page.locator("#report-quality").click();
             const action = await verifyCard(page, label);
             await action.scrollIntoViewIfNeeded();
-            const suffix = { "Retry history": "-history", "Retry seeding": "-seeding", "Retry Wordle statistics": "-statistics" }[label] || "";
+            const suffix = { "Retry history": "-history", "Retry seeding": "-seeding" }[label] || "";
             await capture(page, profile, screen + suffix);
             await checkWidths(page, label);
         }

@@ -1,0 +1,47 @@
+@inject MusicSession Session
+
+<li class="lb-ranking-row lb-row-@Category" data-profile-key="@Row.ProfileId" tabindex="@(Phone ? null : "0")" data-lb-row>
+    @if (Phone)
+    {
+        <button type="button" class="lb-row-summary" aria-expanded="@StatsFormatting.Aria(expanded)" aria-controls="@DetailsId"
+                @onclick="() => expanded = !expanded">
+            @Identity
+            @if (Selected is { } stat)
+            {
+                <span class="lb-primary"><small>@L[LeaderboardFormatting.StatLabel(stat.Id)]</small>@Display(stat)</span>
+            }
+            <MusicIcon Name="@(expanded ? "chevron-up" : "chevron-down")" />
+        </button>
+    }
+    else
+    {
+        <div class="lb-row-summary">@Identity</div>
+    }
+    <dl id="@DetailsId" class="lb-values" hidden="@(Phone && !expanded)">
+        @foreach (var stat in Stats.Where(stat => (!Phone || stat.Id != Selected?.Id) && LeaderboardFormatting.ShowStat(Category, Row, stat)))
+        {
+            <div data-stat="@stat.Id">
+                <dt>@L[LeaderboardFormatting.StatLabel(stat.Id)]</dt>
+                <dd>@Display(stat)</dd>
+            </div>
+        }
+    </dl>
+</li>
+
+@code {
+    [Parameter, EditorRequired] public LeaderboardRow Row { get; set; } = default!;
+    [Parameter, EditorRequired] public LeaderboardStat[] Stats { get; set; } = [];
+    [Parameter, EditorRequired] public string Category { get; set; } = "";
+    [Parameter] public LeaderboardStat? Selected { get; set; }
+    [Parameter] public bool Phone { get; set; }
+    [Parameter] public bool Hidden { get; set; }
+    private bool expanded;
+    private string DetailsId => "lb-details-" + Uri.EscapeDataString(Row.ProfileId);
+    private string Display(LeaderboardStat stat) => LeaderboardFormatting.Value(L, Language, Row.Values.GetValueOrDefault(stat.Id), stat.Unit);
+
+    private RenderFragment Identity => @<span class="lb-row-identity">
+        @if (!Hidden && Row.Rank is > 0) { <span class="lb-medal" data-place="@Row.Rank" aria-label="@L["Rank {0}", Row.Rank.Value].Value">@Row.Rank</span> }
+        <ProfileAvatar Profile="LeaderboardFormatting.Profile(Session, Row.ProfileId, Row.Name)" Size="40" ShowCrown="false" />
+        <strong>@Row.Name</strong>
+    </span>;
+}

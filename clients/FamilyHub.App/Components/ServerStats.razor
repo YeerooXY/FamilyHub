@@ -4,43 +4,24 @@
 @inject MusicSession Session
 @inject IJSRuntime JS
 
-<div class="server-stats @(Leaderboard ? "leaderboard-page" : "server-page")" aria-busy="@Aria(Leaderboard && Refreshing && data is null)">
+<div class="server-stats server-page">
     <div class="stats-toolbar">
-        @if (Leaderboard)
-        {
-            <div class="lb-periods" role="group" aria-label="@L["Leaderboard period"].Value">
-                @foreach (var choice in new[] { ("week", "Weekly"), ("month", "Monthly"), ("all", "All time") })
-                { <button class="lb-period" aria-pressed="@Aria(period == choice.Item1)" @onclick="() => SetPeriod(choice.Item1)">@L[choice.Item2]</button> }
-            </div>
-        }
-        else
-        {
-            <div class="stats-server-status" hidden="@Offline"><i class="stats-online-dot is-online" aria-hidden="true"></i><span>@L["Server online"]</span></div>
-        }
-        <button id="server-stats-refresh" class="quiet stats-refresh @(Refreshing ? "is-refreshing" : "")" aria-label="@L[Leaderboard ? "Refresh leaderboard" : "Refresh server work"].Value" title="@L["Refresh"].Value" @onclick="RefreshPage" aria-disabled="@Aria(Refreshing)"><MusicIcon Name="refresh" /></button>
+        <div class="stats-server-status" hidden="@Offline"><i class="stats-online-dot is-online" aria-hidden="true"></i><span>@L["Server online"]</span></div>
+        <button id="server-stats-refresh" class="quiet stats-refresh @(Refreshing ? "is-refreshing" : "")" aria-label="@L["Refresh server work"].Value" title="@L["Refresh"].Value" @onclick="RefreshPage" aria-disabled="@Aria(Refreshing)"><MusicIcon Name="refresh" /></button>
     </div>
-    @* On Home the shell already reports a lost connection, so only a leaderboard failure with a live connection shows here. *@
     <ServiceStatus Active="@(Embedded ? !Offline && error is not null : Offline || error is not null || Refreshing && reconnecting)"
                    Title="@(needsSignIn ? "Session expired" : "Can't reach your server")"
-                   Detail="@(data is null ? Leaderboard ? "Reconnect to load the leaderboard." : "Reconnect to load server statistics." : "Showing the last loaded statistics.")"
-                   RetryLabel="@(Leaderboard ? "Retry leaderboard" : "Retry server work")"
+                   Detail="@(data is null ? "Reconnect to load server statistics." : "Showing the last loaded statistics.")"
+                   RetryLabel="Retry server work"
                    Retry="RefreshNow" Busy="Refreshing" AutoRetry="@(!needsSignIn)" FocusTarget="#server-stats-refresh" />
-    <Notice Message="@(fetching && data is null && !Offline && error is null ? Leaderboard ? "Loading the leaderboard…" : "Loading server statistics…" : null)" />
-    @if (Leaderboard && SnapshotStale) { <small class="catalogue-timestamp">@L["Server updated {0:t}", snapshotAt.ToLocalTime()]</small> }
-    @if (data is { } stats && Leaderboard)
-    {
-        <LeaderboardView Stats="stats" Period="@period" Refreshing="Refreshing" RefreshNow="RefreshNow" />
-    }
-    else if (!Leaderboard)
-    {
-        <ServerWorkDetails Data="data" Offline="Offline" Error="@error" Refreshing="Refreshing"
-                           SnapshotStale="SnapshotStale" SnapshotAt="snapshotAt" ChildContent="ChildContent">
-            <SeedingContent>
-                @if (Session.ServerHealthAdmin)
-                {
-                    <ServerSeedingSection @ref="seeding" Offline="Offline" />
-                }
-            </SeedingContent>
-        </ServerWorkDetails>
-    }
+    <Notice Message="@(fetching && data is null && !Offline && error is null ? "Loading server statistics…" : null)" />
+    <ServerWorkDetails Data="data" Offline="Offline" Error="@error" Refreshing="Refreshing"
+                       SnapshotStale="SnapshotStale" SnapshotAt="snapshotAt" ChildContent="ChildContent">
+        <SeedingContent>
+            @if (Session.ServerHealthAdmin)
+            {
+                <ServerSeedingSection @ref="seeding" Offline="Offline" />
+            }
+        </SeedingContent>
+    </ServerWorkDetails>
 </div>

@@ -31,9 +31,6 @@ async function dailyPlay(name, engine, options) {
         assert.equal(await june.count(), 0);
         const keyboard = panel.getByRole('group', {name: 'On-screen keyboard'});
         const theme = panel.getByRole('button', {name: 'Dark theme'});
-        const statsButton = panel.getByRole('button', {name: 'Statistics', exact: true});
-        const stats = panel.locator('.dw-stats-page');
-        const junePlayer = stats.getByRole('article', {name: /^June statistics/});
         const status = panel.locator('.dw-message');
         const row = number => panel.locator('.dw-row').nth(number - 1);
         const typed = async word => {
@@ -69,7 +66,7 @@ async function dailyPlay(name, engine, options) {
         await help.waitFor({state: 'hidden'});
         assert(await helpButton.evaluate(node => node === document.activeElement));
         await page.keyboard.press('Tab');
-        assert(await panel.getByRole('button', {name: 'Statistics', exact: true}).evaluate(node => node === document.activeElement));
+        assert(await theme.evaluate(node => node === document.activeElement));
         await page.keyboard.press('Shift+Tab');
         assert(await helpButton.evaluate(node => node === document.activeElement));
         await theme.press('Enter');
@@ -77,14 +74,8 @@ async function dailyPlay(name, engine, options) {
         assert(await theme.evaluate(node => node === document.activeElement));
         await checkKeyboard();
         if (capture) await panel.screenshot({path: path.join(capture, name + '-dark.png')});
-        // The statistics sit below the puzzle: the button scrolls there and focuses the heading.
-        await statsButton.press('Enter');
-        await stats.getByRole('heading', {name: 'Statistics', exact: true}).waitFor();
-        await page.waitForFunction(() => document.activeElement?.id === 'dw-stats-title');
-        await stats.getByRole('article', {name: /^Alex/}).waitFor();
-        assert.equal(await junePlayer.count(), 0);
-        await stats.getByRole('button', {name: 'Back to puzzle'}).press('Enter');
-        await page.waitForFunction(() => document.activeElement?.classList.contains('daily-wordle'));
+        assert.equal(await panel.locator('.dw-stats-page').count(), 0, name + ' statistics moved to Leaderboard');
+        assert(await panel.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight + 1));
 
         if (options.isMobile) {
             for (const letter of 'SLATE') await keyboard.getByRole('button', {name: letter, exact: true}).tap();
@@ -118,7 +109,7 @@ async function dailyPlay(name, engine, options) {
         await erase();
         await typed('crate');
         await page.keyboard.press('Enter');
-        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Statistics');
+        await page.waitForFunction(() => document.activeElement?.classList.contains('dw-board'));
         assert.equal(await panel.getByText('Solved in 3 guesses', {exact: true}).isVisible(), false);
         assert.equal(await panel.getByRole('button', {name: 'View results'}).count(), 0);
         await waiting.waitFor();
@@ -145,29 +136,12 @@ async function dailyPlay(name, engine, options) {
         else await page.mouse.click(4, 4);
         await member.waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.activeElement?.id === 'dw-board-june');
-        await theme.press('Enter');
-        await statsButton.press('Enter');
-        await stats.getByText('3 wins', {exact: true}).waitFor();
-        await stats.getByText('2 of 2 finished').waitFor();
-        await stats.getByText('4 days').first().waitFor();
-        await stats.getByRole('heading', {name: 'Rounds won'}).waitFor();
-        await junePlayer.getByText('Average guesses to solve').waitFor();
-        await junePlayer.getByText('2.5', {exact: true}).waitFor();
-        await junePlayer.getByText('Slowest word').waitFor();
-        await junePlayer.getByText('Today’s guesses').waitFor();
-        await junePlayer.locator('summary').press('Enter');
-        assert.match(await junePlayer.locator('.dw-inspect li').first().getAttribute('aria-label'), /G, absent.*R, right spot/);
-        // Grade icons and times keep one column each, however long the "(N left)" text is.
-        const inspectRows = junePlayer.locator('.dw-inspect-meta');
-        const columns = await inspectRows.evaluateAll(rows => rows.map(row => ({
-            icon: Math.round(row.querySelector('.dw-grade-icon')?.getBoundingClientRect().left ?? -1),
-            time: Math.round(row.querySelector('.dw-guess-time')?.getBoundingClientRect().right ?? -1)})));
-        assert(columns.length > 1 && new Set(columns.map(column => column.icon)).size === 1, `${name} grade icons share a column: ${JSON.stringify(columns)}`);
-        assert(new Set(columns.map(column => column.time)).size === 1, `${name} guess times share a column`);
-        assert(await stats.evaluate(node => node.scrollWidth <= node.clientWidth), `${name} statistics fit the width`);
-        if (capture) await stats.screenshot({path: path.join(capture, name + '-stats.png')});
-        await stats.getByRole('button', {name: 'Back to puzzle'}).press('Enter');
-        await page.waitForFunction(() => document.activeElement?.classList.contains('daily-wordle'));
+        await page.locator('#open-hub').click();
+        await page.locator('#app-switcher').getByRole('button', {name: 'Leaderboard', exact: true}).click();
+        const leaderboard = page.locator('.leaderboard-page');
+        await leaderboard.getByRole('button', {name: 'Today', exact: true}).click();
+        await leaderboard.locator('#lb-results[data-period=today] .lb-ranking-row').filter({hasText: 'June'}).waitFor();
+        if (capture) await leaderboard.screenshot({path: path.join(capture, name + '-leaderboard.png')});
         assert.deepEqual(errors, []);
         console.log(name + ' Wordle board, guesses, conflict, results, theme and focus passed');
     } finally { await browser.close(); }
@@ -223,14 +197,11 @@ async function recapOnce() {
         await page.locator('#app-switcher').getByRole('button', {name: 'Daily Wordle', exact: true}).click();
         await page.locator('#app-switcher').waitFor({state: 'hidden'});
         await page.getByRole('heading', {name: 'Wordle', exact: true}).waitFor();
-        await page.getByRole('button', {name: 'Statistics', exact: true}).press('Enter');
-        await page.getByText('2 of 2 finished').waitFor();
-        assert.equal(await recap.isVisible(), false);
+        assert.equal(await recap.waitFor({timeout: 1000}).then(() => true, () => false), false);
         const secondPage = await fixturePage(browser, {reducedMotion: 'reduce'});
         await openWordle(secondPage, true);
-        await secondPage.getByRole('button', {name: 'Statistics', exact: true}).press('Enter');
-        await secondPage.getByText('2 of 2 finished').waitFor();
-        assert.equal(await secondPage.getByRole('dialog', {name: 'Yesterday’s results'}).isVisible(), false);
+        assert.equal(await secondPage.getByRole('dialog', {name: 'Yesterday’s results'}).waitFor({timeout: 1000})
+            .then(() => true, () => false), false);
         console.log('Yesterday’s results opened once and returned focus');
     } finally {
         await browser.close();
@@ -344,7 +315,7 @@ async function privateFamilyProgress() {
         await member(-1);
         await june.waitFor({state: 'detached'});
         assert(await panel.evaluate(node => node === document.activeElement));
-        await panel.locator('.dw-stats-page').getByRole('heading', {name: 'Winning guesses'}).waitFor();
+        assert.equal(await panel.locator('.dw-stats-page').count(), 0);
         console.log('Family reveal, private drafts, focus and flip timing passed');
     } finally {
         await browser.close();
@@ -388,7 +359,7 @@ async function resultsPopup(scenario, reducedMotion) {
         if (capture) await result.screenshot({path: path.join(capture, scenario + '.png')});
         await result.getByRole('button', {name: 'Close family board'}).press('Space');
         await result.waitFor({state: 'hidden'});
-        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Statistics');
+        await page.waitForFunction(() => document.activeElement?.classList.contains('dw-board'));
         if (lucky) {
             assert.equal(await panel.locator('.dw-family-card').first().getAttribute('id'), 'dw-board-june');
             await panel.locator('#dw-board-june').press('Enter');
@@ -440,7 +411,7 @@ async function ordinaryWinReview(name, engine, options) {
         if (capture) await result.screenshot({path: path.join(capture, name + '-review.png')});
         await result.getByRole('button', {name: 'Close family board'}).press('Space');
         await result.waitFor({state: 'hidden'});
-        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Statistics');
+        await page.waitForFunction(() => document.activeElement?.classList.contains('dw-board'));
         console.log(name + ' ordinary win opened review with ratings, per-guess time and preserved keyboard focus');
     } finally { await browser.close(); }
 }

@@ -4,7 +4,10 @@
 
 @* Online family members and what each is doing. Refreshes every 30 s while the app is visible and stops when it is hidden. *@
 <section class="online-now glass-panel" aria-labelledby="online-now-title" aria-busy="@(fetching && rows.Count == 0 ? "true" : "false")">
-    <h2 id="online-now-title" tabindex="-1">@L["Online now"]</h2>
+    <header class="@(HeaderAction is null ? null : "dialog-heading")">
+        <h2 id="online-now-title" tabindex="-1">@L["Online now"]</h2>
+        @HeaderAction
+    </header>
     @if (rows.Count > 0)
     {
         <ul class="online-list" aria-label="@L["Family members who are online"].Value">
@@ -55,6 +58,8 @@
 </section>
 
 @code {
+    [Parameter] public RenderFragment? HeaderAction { get; set; }
+
     private sealed class Row { public OnlineMember Member = new(); public string State = ""; }
     private const int LeaveMilliseconds = 220;
     private readonly List<Row> rows = [];
