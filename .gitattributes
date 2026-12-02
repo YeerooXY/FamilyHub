@@ -1,1 +1,2 @@
 *.sh text eol=lf
+tests/fixtures/song_index_real/* -text
