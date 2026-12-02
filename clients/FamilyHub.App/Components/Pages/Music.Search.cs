@@ -11,6 +11,7 @@ public partial class Music
     private bool searching, searchFailed, searchUnavailable, retryingSearch;
     private string searchStatus = "";
     private CancellationTokenSource? searchCancellation;
+    private bool searchIncomplete, resumeSearch;
     private int searchVersion;
     private int? nextSearchOffset;
     private bool loadingMore, moreSearchFailed, hadSearchMore;
@@ -37,6 +38,25 @@ public partial class Music
     {
         searchVersion++; searchCancellation?.Cancel(); searchCancellation?.Dispose();
         searchCancellation = null; searching = false; searchStatus = ""; loadingMore = false; nextSearchOffset = null; moreSearchFailed = false; searchFailed = false;
+        searchIncomplete = resumeSearch = false;
+    }
+    private void PauseSearch()
+    {
+        var (status, offset, failed) = (searchStatus, nextSearchOffset, moreSearchFailed);
+        var resume = resumeSearch || searchIncomplete;
+        CancelSearch();
+        (searchStatus, nextSearchOffset, moreSearchFailed) = (status, offset, failed);
+        resumeSearch = resume;
+    }
+    private void ResumeSearch()
+    {
+        if (resumeSearch)
+        {
+            resumeSearch = false;
+            searchCancellation = new();
+            _ = SearchResults(searchVersion, searchCancellation.Token, resume: true);
+        }
+        if (nextSearchOffset is not null) searchCancellation ??= new();
     }
     private async Task SearchInput(ChangeEventArgs args)
     {
@@ -63,15 +83,17 @@ public partial class Music
         try { await SearchResults(searchVersion, searchCancellation.Token); }
         finally { retryingSearch = false; }
     }
-    private async Task SearchResults(int version, CancellationToken cancellationToken, bool submitted = false)
+    private async Task SearchResults(int version, CancellationToken cancellationToken, bool submitted = false, bool resume = false)
     {
-        if (version != searchVersion || cancellationToken.IsCancellationRequested) return;
+        if (version != searchVersion || cancellationToken.IsCancellationRequested || !submitted && !resume && navigationDelay is not null) return;
+        if (submitted) navigationDelay?.Cancel();
         RememberView("Search"); error = null; playbackRetry = null;
         var searchQuery = query.Trim();
         matchQuery = searchQuery;
-        searchResults = [.. LocalSearchSeed(searchQuery)];
+        if (!resume) searchResults = [.. LocalSearchSeed(searchQuery)];
+        searchIncomplete = true;
         searching = searchResults.Count == 0; searchStatus = "Searching";
-        await InvokeAsync(StateHasChanged);
+        if (!resume) await InvokeAsync(StateHasChanged);
         if (submitted) await JS.InvokeVoidAsync("familyhub.searchSubmitted");
         try
         {
@@ -101,7 +123,7 @@ public partial class Music
                 searchUnavailable = !Session.Connected || exception is HttpRequestException or FamilyHubApiException { StatusCode: >= 500 };
             }
         }
-        finally { if (version == searchVersion) searching = false; }
+        finally { if (version == searchVersion) searching = searchIncomplete = false; }
     }
     [JSInvokable] public Task LoadMoreSearchInBackground(int version) => LoadMoreSearch(version, background: true);
     private async Task LoadMoreSearch(int version, bool background = false)

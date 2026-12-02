@@ -38,6 +38,7 @@
 @PageEnd(tracks.Count)
 
 @code {
+    [Parameter] public bool Active { get; set; } = true;
     [Parameter] public string View { get; set; } = "";
     [Parameter] public string Filter { get; set; } = "";
     [Parameter] public EventCallback<string> FilterChanged { get; set; }
@@ -60,8 +61,11 @@
     private (IReadOnlyList<MusicTrack> Source, string Filter, string Genre)? filterKey;
     private List<MusicTrack> tracks = [];
 
+    protected override bool ShouldRender() => Active;
+
     protected override void OnParametersSet()
     {
+        if (!Active) return;
         deviceTracks = View == "Downloads" ? DeviceTracks() : null;
         source = deviceTracks is null ? Session.Library : DownloadTracks(deviceTracks);
         var key = (Source: source, Filter: Filter.Trim(), Genre);

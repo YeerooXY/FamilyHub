@@ -132,6 +132,9 @@ public sealed partial class FamilyHubApi
     public async Task<List<MusicPlaylist>?> GetPlaylistsIfChangedAsync(CancellationToken cancellationToken = default, bool background = false) =>
         (await GetIfChangedAsync<PlaylistsResponse>("/api/playlists", cancellationToken, background))?.Playlists;
 
+    public void ForgetLibraryTag() { lock (listTags) listTags.Remove("/api/library"); }
+    public void ForgetPlaylistsTag() { lock (listTags) listTags.Remove("/api/playlists"); }
+
     private async Task<T?> GetIfChangedAsync<T>(string path, CancellationToken cancellationToken, bool background) where T : ListResponse
     {
         string? tag = null;

@@ -84,6 +84,9 @@ public partial class Music
     private void ResetProfileView(bool fromProfilePicker = false)
     {
         var keepDeepLink = (EntryScreen || fromProfilePicker) && (ServerSettingsOpen || view == "Wordle");
+        navigationDelay?.Cancel();
+        CancelCatalogueVisit();
+        recentViews.Clear();
         CancelSearch();
         viewHistory.Clear(); movieRoute = null;
         CancelAlbumLookup(); fullAlbum = preparedAlbum = null; albumWaiting = null;
