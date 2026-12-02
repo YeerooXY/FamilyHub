@@ -57,7 +57,7 @@ class LiteResponses(Base):
                 self.assertEqual(old['download_extension'], '.wav')
                 self.assertTrue(old['over_peak'])
                 expected = {key: old[key] for key in ('id', 'title', 'channel', 'library_album', 'genre', 'duration',
-                    'saved', 'added_at', 'download_size', 'playback_version', 'playback_gain_db', 'bpm', 'key', 'key_name')}
+                    'saved', 'added_at', 'download_size', 'playback_version', 'playback_gain_db', 'bpm', 'key', 'key_name', 'quality')}
                 self.assertEqual(compact, dict(expected, loudness_lufs=old['lufs'], true_peak_db=old['true_peak']))
             self.assertEqual(len(lite.json['results']), 24)
             filtered = self.go(client, 'GET', LIBRARY + '?genre_filters=1')

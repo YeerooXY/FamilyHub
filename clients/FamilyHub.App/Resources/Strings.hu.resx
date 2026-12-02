@@ -2397,4 +2397,23 @@
   <data name="Watch a movie to appear for this period." xml:space="preserve"><value>Nézz meg egy filmet, hogy megjelenj ebben az időszakban.</value></data>
   <data name="You have no recorded results for this period." xml:space="preserve"><value>Ehhez az időszakhoz nincs rögzített eredményed.</value></data>
   <data name="{0} pp" xml:space="preserve"><value>{0} százalékpont</value></data>
+  <data name="Already available or requested" xml:space="preserve"><value>Már elérhető vagy kérve van</value></data>
+  <data name="Next titles in {0}" xml:space="preserve"><value>Következő címek ebben a gyűjteményben: {0}</value></data>
+  <data name="Not on the server" xml:space="preserve"><value>Nincs a szerveren</value></data>
+  <data name="Previous titles in {0}" xml:space="preserve"><value>Előző címek ebben a gyűjteményben: {0}</value></data>
+  <data name="Reconnect to load film collections." xml:space="preserve"><value>Csatlakozz újra a filmgyűjtemények betöltéséhez.</value></data>
+  <data name="Release order" xml:space="preserve"><value>Megjelenési sorrend</value></data>
+  <data name="Request this film" xml:space="preserve"><value>Film kérése</value></data>
+  <data name="Request this series" xml:space="preserve"><value>Sorozat kérése</value></data>
+  <data name="Requested {0}." xml:space="preserve"><value>Kérve: {0}.</value></data>
+  <data name="Requesting…" xml:space="preserve"><value>Kérés küldése…</value></data>
+  <data name="Retry film collections" xml:space="preserve"><value>Filmgyűjtemények újratöltése</value></data>
+  <data name="Story order" xml:space="preserve"><value>Történeti sorrend</value></data>
+  <data name="There are no seasons to request." xml:space="preserve"><value>Nincs kérhető évad.</value></data>
+  <data name="{0} is already on the server or requested." xml:space="preserve"><value>Már elérhető a szerveren vagy kérve van: {0}.</value></data>
+  <data name="{0} is on the server." xml:space="preserve"><value>Elérhető a szerveren: {0}.</value></data>
+  <data name="{0} of {1} on the server" xml:space="preserve"><value>{0}/{1} a szerveren</value></data>
+  <data name="{0}, already on the server or requested" xml:space="preserve"><value>{0}, már elérhető a szerveren vagy kérve van</value></data>
+  <data name="{0}, not on the server" xml:space="preserve"><value>{0}, nincs a szerveren</value></data>
+  <data name="{0}, requested" xml:space="preserve"><value>{0}, kérve</value></data>
 </root>

@@ -795,7 +795,9 @@ class SearchTests(Base):
             r = self.post(c, tok, "/api/search", json={"query": " maple "})
         self.assertEqual(m.call_args.args[0].query, "maple")
         self.assertEqual(m.call_args.args[0].limit, 30)
-        self.assertEqual(r.get_json()["results"], [{k: v for k, v in row.items() if k != "extra"}])
+        # Better quality (2 Dec 2026): every search result also says where the audio comes from.
+        self.assertEqual(r.get_json()["results"], [dict({k: v for k, v in row.items() if k != "extra"},
+            quality={"codec": None, "bitrate_kbps": None, "lossless": False, "source": "youtube"})])
         with mock.patch.object(self.intake, "cmd_search", side_effect=self.intake.IntakeError("/srv/x https://y")):
             r = self.post(c, tok, "/api/search", json={"query": "q"})
         self.assertEqual(r.status_code, 502)

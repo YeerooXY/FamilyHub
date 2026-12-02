@@ -1,10 +1,8 @@
 import { text as t } from "./strings.js";
 import { button, el, icon } from "./movie-dom.js";
 import { createServiceStatus } from "./service-status.js";
-import { timeoutSignal } from "./movie-preferences.js";
-import { chainImages, titleHue } from "./movie-helpers.js";
+import { chainImages, lookupTitle, searchTitle, titleHue, tmdbIdOf } from "./movie-helpers.js";
 
-// Inject the stylesheet once per document when this module is first imported.
 if (!document.querySelector('link[href*="movie-collections.css"]')) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -12,345 +10,265 @@ if (!document.querySelector('link[href*="movie-collections.css"]')) {
     document.head.append(link);
 }
 
-// Franchise shelves drawn on the Movies & TV home, loaded lazily after the first shelves paint.
-// Each group shows owned cards normally and missing cards with a muted poster + request badge.
-// Activating a missing card opens a confirm sheet that POSTs /api/movies/collections/request.
+const isTitle = item => item && ["movie", "tv"].includes(item.kind) &&
+    Number.isInteger(item.tmdb_id) && item.tmdb_id > 0 && item.tmdb_id <= 2147483647 &&
+    typeof item.title === "string" && item.title.trim() &&
+    ["available", "downloading", "missing"].includes(item.state);
+
+function sortItems(items, order) {
+    function compare(a, b) {
+        const year = (a.year ?? Infinity) - (b.year ?? Infinity);
+        const story = (a.collection_order ?? Infinity) - (b.collection_order ?? Infinity);
+        return (order === "story" ? story || year : year || story) || a.tmdb_id - b.tmdb_id;
+    }
+    return [...items].sort(compare);
+}
 
 export function createMovieCollections(ctx) {
-    const { host, session, life, preview, homeStatus } = ctx;
+    const { host, session, life, preview, browse, boundedCall, searchLibrary } = ctx;
+    const signal = life.signal;
+    const container = el("div"), shelves = el("div"), status = el("p");
+    container.className = "movie-collections-area";
+    shelves.className = "movie-collections-area";
+    status.className = "movie-visually-hidden";
+    status.setAttribute("role", "status");
+    const outage = createServiceStatus({
+        detail: t("Reconnect to load film collections."),
+        label: t("Retry film collections"),
+        retry: load,
+        focus: () => shelves.querySelector("h2") ?? browse,
+        automatic: false
+    });
+    container.append(shelves, outage.card, status);
+    const pending = new Set();
+    let loading = false;
 
-    // ── Fetch collections from the server ────────────────────────────────────
-    // Uses the FamilyHub session base (not Jellyfin) with cookie-auth + CSRF.
-    async function fetchCollections(signal) {
-        if (preview) return null; // layout preview has no server
-        const url = new URL("api/movies/collections", session.media_url);
-        url.searchParams.set("limit", "24");
-        const response = await fetch(url, {
-            credentials: "same-origin",
-            headers: { "X-FamilyHub-Csrf": "1" },
-            signal
-        });
-        if (!response.ok) throw Object.assign(Error("collections unavailable"), { status: response.status });
-        const data = await response.json();
-        if (!Array.isArray(data?.collections)) throw new TypeError("Invalid collections response");
-        return data;
-    }
-
-    async function postRequest(kind, tmdbId, signal) {
-        const url = new URL("api/movies/collections/request", session.media_url);
-        const response = await fetch(url, {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json", "X-FamilyHub-Csrf": "1" },
-            body: JSON.stringify({ kind, tmdb_id: tmdbId }),
-            signal
-        });
-        if (!response.ok) {
-            const body = await response.json().catch(() => ({}));
-            throw Object.assign(Error(body.error || "request failed"), { status: response.status });
-        }
-        return response.json();
-    }
-
-    // ── Confirm sheet ────────────────────────────────────────────────────────
-    // A small <dialog> that sits above the page and POSTs the request.
-    // Focus stays on the card button after close; sheet result announced via homeStatus.
-    function buildRequestSheet(item, cardButton) {
-        const dialog = document.createElement("dialog");
+    function requestSheet(item, opener, onResult) {
+        const dialog = el("dialog"), heading = el("h3", item.kind === "tv" ? t("Request this series") : t("Request this film"));
+        const name = el("p", item.title), feedback = el("p"), actions = el("div");
         dialog.className = "movie-collection-sheet";
-        const title = el("h3", t("Request this film"));
-        const name = el("p", item.title);
+        heading.id = "movie-collection-request-title";
+        name.id = "movie-collection-request-name";
         name.className = "movie-collection-sheet-name";
-        const actions = el("div");
+        dialog.setAttribute("aria-labelledby", heading.id);
+        dialog.setAttribute("aria-describedby", name.id);
+        feedback.className = "movie-collection-sheet-feedback";
+        feedback.setAttribute("role", "status");
         actions.className = "movie-collection-sheet-actions";
+
         let busy = false;
-
-        const cancel = button(t("Cancel"), () => {
+        const restoreFocus = () => {
+            if (opener.isConnected && !browse.hidden && (document.activeElement === document.body ||
+                dialog.contains(document.activeElement))) opener.focus({preventScroll: true});
+        };
+        function close() {
             dialog.close();
-            cardButton.focus({ preventScroll: true });
-        });
+            restoreFocus();
+        }
+        const cancel = button(t("Cancel"), () => { if (!busy) close(); });
         cancel.className = "movie-collection-sheet-cancel";
-
+        cancel.autofocus = true;
         const confirm = button(t("Request"), async () => {
             if (busy) return;
             busy = true;
+            pending.add(item);
+            status.textContent = "";
+            cancel.setAttribute("aria-disabled", "true");
             confirm.setAttribute("aria-disabled", "true");
-            confirm.textContent = t("Requesting\u2026");
+            feedback.textContent = t("Requesting…");
+            let result;
             try {
-                await postRequest(item.kind, item.tmdb_id, timeoutSignal(10000));
-                dialog.close();
-                // Update card state without a full reload
-                cardButton.dataset.collectionState = "downloading";
-                const badge = cardButton.querySelector(".movie-collection-request-badge");
-                if (badge) badge.textContent = t("Requested");
-                homeStatus.textContent = t("Requested {0}.", item.title);
-                cardButton.focus({ preventScroll: true });
+                result = await boundedCall(signal, "MovieCollectionRequest", item.kind, item.tmdb_id);
             } catch {
-                confirm.removeAttribute("aria-disabled");
-                confirm.textContent = t("Request");
-                busy = false;
-                homeStatus.textContent = t("Could not send the request. Try again.");
-                dialog.close();
-                cardButton.focus({ preventScroll: true });
+                // A timeout can leave the request unconfirmed.
+            } finally {
+                pending.delete(item);
             }
-        });
-        confirm.className = "movie-collection-sheet-confirm";
-
-        actions.append(cancel, confirm);
-        dialog.append(title, name, actions);
-
-        // Trap focus inside sheet; Escape closes and restores card focus
-        dialog.addEventListener("keydown", event => {
-            if (event.key === "Escape") {
-                dialog.close();
-                cardButton.focus({ preventScroll: true });
-                event.preventDefault();
+            if (signal.aborted) return;
+            if (result?.kind === item.kind && result.tmdb_id === item.tmdb_id &&
+                ["pending", "approved", "requested", "existing", "available"].includes(result.state)) {
+                close();
+                onResult(result.state);
                 return;
             }
-            if (event.key === "Tab") {
-                const focusable = [...dialog.querySelectorAll("button:not([aria-disabled='true'])")];
-                if (!focusable.length) return;
-                const first = focusable[0], last = focusable[focusable.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
-                    last.focus(); event.preventDefault();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                    first.focus(); event.preventDefault();
-                }
-            }
+            const notice = result?.state === "no_seasons" ? t("There are no seasons to request.") :
+                t("Could not confirm the request. Try again.");
+            (dialog.open ? feedback : status).textContent = notice;
+            confirm.removeAttribute("aria-disabled");
+            cancel.removeAttribute("aria-disabled");
+            busy = false;
         });
-        dialog.addEventListener("close", () => dialog.remove());
-
+        confirm.className = "movie-collection-sheet-confirm";
+        dialog.addEventListener("cancel", event => {
+            event.preventDefault();
+            if (!busy) close();
+        });
+        dialog.addEventListener("keydown", event => {
+            if (event.key !== "Tab") return;
+            event.preventDefault();
+            (document.activeElement === cancel ? confirm : cancel).focus();
+        });
+        dialog.addEventListener("close", () => { restoreFocus(); dialog.remove(); });
+        signal.addEventListener("abort", close, {once: true});
+        dialog.addEventListener("close", () => signal.removeEventListener("abort", close), {once: true});
+        actions.append(cancel, confirm);
+        dialog.append(heading, name, feedback, actions);
         host.append(dialog);
+        opener.focus({preventScroll: true});
         dialog.showModal();
-        cancel.focus({ preventScroll: true });
-        return dialog;
+        cancel.focus({preventScroll: true});
     }
 
-    // ── Collection card ──────────────────────────────────────────────────────
-    // Owned items → normal card; missing/downloading → muted poster + request badge.
-    function collectionCard(item) {
-        const owned = item.owned;
-        const state = item.state; // "available" | "downloading" | "missing"
+    async function openTitle(item, opener) {
+        const type = item.kind === "tv" ? "Series" : "Movie";
+        const title = lookupTitle({...item, id: item.tmdb_id}, type);
+        if (item.state !== "available") {
+            ctx.openSeries(title, opener);
+            return;
+        }
+        opener.focus({preventScroll: true});
+        let local;
+        try {
+            const {Items} = await searchLibrary("Items", {
+                userId: session.user, recursive: true, includeItemTypes: type, searchTerm: searchTitle(item.title),
+                fields: "Overview,ProviderIds,MediaStreams", limit: 30
+            }, undefined, signal);
+            const candidates = Items.filter(entry => entry.Type === type && !entry.IsMissing && entry.LocationType !== "Virtual");
+            local = candidates.find(entry => tmdbIdOf(entry) === String(item.tmdb_id)) ??
+                candidates.find(entry => !tmdbIdOf(entry) && entry.ProductionYear === item.year &&
+                    searchTitle(entry.Name).toLowerCase() === searchTitle(item.title).toLowerCase());
+        } catch {
+            // Metadata can still open if the library lookup fails.
+        }
+        if (ctx.active && !browse.hidden && document.activeElement === opener) ctx.openSeries(local ?? title, opener);
+    }
 
-        const b = button("", null);
-        b.className = "movie-card movie-collection-card";
-        b.dataset.tmdbId = String(item.tmdb_id);
-        b.dataset.collectionState = state;
-        b.setAttribute("aria-label", owned
-            ? t("{0}, in your library", item.title)
-            : t("{0}, not on the server", item.title));
-
-        // Artwork: poster image with per-title colour-and-initial fallback (never a shared stock image)
-        const artwork = el("span");
+    function collectionCard(item, addOwned) {
+        const artwork = el("span"), caption = el("span"), name = el("span", item.title);
+        const badge = el("span"), check = el("span");
+        const card = button("", () => {
+            const state = card.dataset.collectionState;
+            if (state === "missing") {
+                if (pending.has(item)) return;
+                requestSheet(item, card, result => {
+                    if (result === "available") item.state = "available";
+                    sync(result === "existing" ? "existing" : result === "available" ? "available" : "requested");
+                    if (result !== "existing") addOwned();
+                    status.textContent = result === "available" ? t("{0} is on the server.", item.title) :
+                        result === "existing" ? t("{0} is already on the server or requested.", item.title) :
+                            t("Requested {0}.", item.title);
+                });
+            } else if (state === "available" || state === "downloading") void openTitle(item, card);
+        });
+        card.className = "movie-card movie-collection-card";
+        card.dataset.tmdbId = String(item.tmdb_id);
         artwork.className = "movie-art";
         artwork.setAttribute("aria-hidden", "true");
         artwork.style.setProperty("--art-hue", titleHue(item.title));
-        artwork.dataset.initial = [...item.title.trim()][0]?.toUpperCase() ?? "";
-
-        const img = el("img");
-        img.alt = "";
-        img.loading = "lazy";
-        img.decoding = "async";
-        img.referrerPolicy = "no-referrer";
-        if (item.poster) chainImages(img, [item.poster]);
-        artwork.append(img);
-
-        if (owned) {
-            const check = el("span");
-            check.className = "movie-card-find movie-card-owned";
-            check.append(icon("m5 12 4 4L19 6"));
-            artwork.append(check);
-        } else {
-            const badge = el("span", state === "downloading" ? t("Requested") : t("Not on the server"));
-            badge.className = "movie-collection-request-badge";
-            artwork.append(badge);
+        artwork.dataset.initial = [...item.title.trim()][0].toUpperCase();
+        if (item.poster) {
+            const img = el("img");
+            img.alt = "";
+            img.loading = "lazy";
+            img.decoding = "async";
+            img.referrerPolicy = "no-referrer";
+            chainImages(img, [item.poster]);
+            artwork.append(img);
         }
-
-        const caption = el("span");
+        check.className = "movie-card-find movie-card-owned";
+        check.append(icon("m5 12 4 4L19 6"));
+        badge.className = "movie-collection-request-badge";
+        artwork.append(check, badge);
         caption.className = "movie-caption";
-        const nameEl = el("span", item.title);
-        nameEl.className = "movie-card-name";
-        caption.append(nameEl);
+        name.className = "movie-card-name";
+        caption.append(name);
         if (item.year) caption.append(el("small", String(item.year)));
-        b.append(artwork, caption);
+        card.append(artwork, caption);
 
-        b.addEventListener("click", () => {
-            if (owned) {
-                // Open title page via the existing openSeries path
-                const synthetic = {
-                    Name: item.title,
-                    Id: "tmdb-" + item.tmdb_id,
-                    Type: item.kind === "tv" ? "Series" : "Movie",
-                    ProductionYear: item.year || undefined,
-                    ProviderIds: { Tmdb: String(item.tmdb_id) },
-                    TmdbPoster: item.poster,
-                    FamilyHubLookup: true
-                };
-                ctx.openSeries?.(synthetic, b);
-            } else if (b.dataset.collectionState !== "downloading") {
-                buildRequestSheet(item, b);
-            }
-        });
-
-        return b;
-    }
-
-    // ── Sort switch ──────────────────────────────────────────────────────────
-    function buildSortSwitch(group, initialOrder, onChange) {
-        const wrap = el("div");
-        wrap.className = "movie-collection-sort";
-        const releaseBtn = button(t("Release order"), () => onChange("release"));
-        const storyBtn = button(t("Story order"), () => onChange("story"));
-        releaseBtn.className = "movie-collection-sort-btn";
-        storyBtn.className = "movie-collection-sort-btn";
-        function sync(order) {
-            releaseBtn.setAttribute("aria-pressed", String(order === "release"));
-            storyBtn.setAttribute("aria-pressed", String(order === "story"));
+        function sync(state) {
+            card.dataset.collectionState = state;
+            card.setAttribute("aria-label", state === "available" ? item.title :
+                state === "missing" ? t("{0}, not on the server", item.title) :
+                    state === "existing" ? t("{0}, already on the server or requested", item.title) :
+                        t("{0}, requested", item.title));
+            check.hidden = state !== "available";
+            badge.hidden = state === "available";
+            badge.textContent = state === "missing" ? t("Not on the server") :
+                state === "existing" ? t("Already available or requested") : t("Requested");
+            if (state === "requested" || state === "existing") card.setAttribute("aria-disabled", "true");
         }
-        sync(initialOrder);
-        wrap.append(releaseBtn, storyBtn);
-        return { wrap, sync };
+        sync(item.state);
+        return card;
     }
 
-    function sortItems(items, order) {
-        const copy = [...items];
-        if (order === "story") {
-            copy.sort((a, b) =>
-                (a.collection_order ?? 0) - (b.collection_order ?? 0) ||
-                (a.year ?? 0) - (b.year ?? 0));
-        } else {
-            copy.sort((a, b) =>
-                (a.year ?? 0) - (b.year ?? 0) ||
-                (a.collection_order ?? 0) - (b.collection_order ?? 0));
-        }
-        return copy;
-    }
-
-    // ── Build a franchise shelf (one group) ──────────────────────────────────
-    function buildGroupShelf(group, order, signal) {
-        const section = el("section");
+    function buildGroup(group, items, order) {
+        const section = el("section"), header = el("div"), heading = el("h2", group.name);
+        const count = el("span"), rows = el("div"), lanes = el("div");
         section.className = "movie-shelf movie-collection-group";
         section.dataset.format = "franchise";
-
-        const header = el("div");
         header.className = "movie-collection-header";
-
-        const heading = el("h2");
         heading.tabIndex = -1;
-        heading.textContent = group.name + " ";
-        const countChip = el("span", t("{0} of {1} on the server", group.owned_count, group.count));
-        countChip.className = "movie-collection-count";
-        heading.append(countChip);
-        header.append(heading);
-
-        const rows = el("div");
+        count.className = "movie-collection-count";
         rows.className = "movie-cards";
-
-        let currentOrder = order;
-        const sorted = sortItems(group.items, currentOrder);
-        for (const item of sorted) rows.append(collectionCard(item));
-
-        const { lane, update } = ctx.shelfLane(rows, group.name, signal);
-        const lanes = el("div");
         lanes.className = "movie-shelf-lanes";
+        let owned = items.filter(item => item.state !== "missing").length;
+        const syncCount = () => { count.textContent = t("{0} of {1} on the server", owned, items.length); };
+        syncCount();
+        header.append(heading, count);
+        const cards = new Map(items.map(item => [item, collectionCard(item, () => { owned++; syncCount(); })]));
+        const released = sortItems(items, "release"), story = sortItems(items, "story");
+        const sorted = order === "story" ? story : released;
+        rows.append(...sorted.map(item => cards.get(item)));
+        const {lane, update, reset} = ctx.shelfLane(rows, group.name, signal);
+        const arrows = lane.querySelectorAll(".movie-shelf-arrow");
+        arrows[0].setAttribute("aria-label", t("Previous titles in {0}", group.name));
+        arrows[1].setAttribute("aria-label", t("Next titles in {0}", group.name));
+        if (released.some((item, index) => item !== story[index])) {
+            const sort = el("div");
+            sort.className = "movie-collection-sort";
+            const sorts = [["release", t("Release order"), released], ["story", t("Story order"), story]];
+            for (const [key, label, orderItems] of sorts) {
+                const control = button(label, () => {
+                    if (order === key) return;
+                    order = key;
+                    for (const node of sort.children) node.setAttribute("aria-pressed", String(node === control));
+                    rows.append(...orderItems.map(item => cards.get(item)));
+                    reset();
+                    update();
+                });
+                control.className = "movie-collection-sort-btn";
+                control.setAttribute("aria-pressed", String(order === key));
+                sort.append(control);
+            }
+            header.append(sort);
+        }
         lanes.append(lane);
-
         section.append(header, lanes);
-        update();
-
-        // Story order switch: show only when at least one item has a collection_order distinct from its release-year rank
-        const hasStoryOrder = group.items.some(item => item.collection_order != null && item.collection_order > 0);
-        if (hasStoryOrder) {
-            const { wrap, sync } = buildSortSwitch(group, currentOrder, newOrder => {
-                currentOrder = newOrder;
-                sync(newOrder);
-                const newSorted = sortItems(group.items, newOrder);
-                rows.replaceChildren(...newSorted.map(item => collectionCard(item)));
-                update();
-            });
-            header.append(wrap);
-        }
-
-        return { section, update };
+        return {section, update};
     }
 
-    // ── Lazy-load orchestration ──────────────────────────────────────────────
-    // Shows the last cached response immediately, then refreshes once quietly.
-
-    const CACHE_KEY = "familyhub:movie-collections:" + (session?.user ?? "preview");
-    let collectionSections = [];
-
-    function readCache() {
-        try { return JSON.parse(sessionStorage.getItem(CACHE_KEY)); } catch { return null; }
-    }
-    function writeCache(data) {
-        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch {}
-    }
-
-    // Container for all franchise shelves, appended after the existing genre outage / empty section
-    const container = el("div");
-    container.className = "movie-collections-area";
-    container.hidden = true;
-
-    const outage = createServiceStatus({
-        detail: t("Reconnect to load franchise groups."),
-        label: t("Retry franchise groups"),
-        retry: () => { void loadCollections(false); },
-        focus: () => ctx.browse,
-        automatic: true
-    });
-
-    function clearShelves() {
-        for (const { section } of collectionSections) section.remove();
-        collectionSections = [];
-    }
-
-    function renderCollections(data) {
-        // Client-side guard: groups need at least 2 items (server already enforces this)
-        const groups = (data.collections ?? []).filter(g => Array.isArray(g.items) && g.items.length >= 2);
-        clearShelves();
-        const order = data.order ?? "release";
-        for (const group of groups) {
-            const { section, update } = buildGroupShelf(group, order, life.signal);
-            container.append(section);
-            collectionSections.push({ section, update });
-        }
-        container.hidden = groups.length === 0;
-        // Reflow arrows after render, so overflow detection sees the final widths.
-        requestAnimationFrame(() => {
-            for (const { update } of collectionSections) update();
-        });
-    }
-
-    async function loadCollections(quiet) {
-        if (!ctx.active || preview) return;
+    async function load() {
+        if (preview || !ctx.active || loading) return;
+        loading = true;
         try {
-            const data = await fetchCollections(timeoutSignal(12000));
+            const data = await boundedCall(signal, "MovieCollections");
             if (!ctx.active) return;
-            writeCache(data);
-            renderCollections(data);
+            if (!Array.isArray(data?.collections)) throw new TypeError("Invalid movie collections");
+            const groups = [];
+            for (const group of data.collections) {
+                if (!group || typeof group.name !== "string" || !group.name.trim() || !Array.isArray(group.items)) continue;
+                const items = group.items.filter(isTitle);
+                if (items.length >= 2) groups.push(buildGroup(group, items, data.order));
+            }
+            shelves.append(...groups.map(group => group.section));
+            groups.forEach(group => group.update());
             outage.clear();
         } catch {
-            if (!ctx.active) return;
-            if (!quiet) outage.show();
+            if (ctx.active) outage.show();
+        } finally {
+            loading = false;
         }
     }
 
-    // Public entry called from movie-home.js after first shelves paint
-    async function loadLazy() {
-        if (preview) return;
-        const cached = readCache();
-        if (cached) {
-            renderCollections(cached);
-            void loadCollections(true); // quiet background refresh
-        } else {
-            await loadCollections(false);
-        }
-    }
-
-    return Object.assign(ctx, {
-        collectionContainer: container,
-        collectionOutage: outage.card,
-        loadMovieCollections: loadLazy
-    });
+    return {container, load};
 }
