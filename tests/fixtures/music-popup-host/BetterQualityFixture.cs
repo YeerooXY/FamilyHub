@@ -19,10 +19,10 @@ internal static class BetterQualityFixture
         if (session?.TryGetTarget(out var current) == true) current.UiActive = visible;
     }
 
-    public static object State(string next)
+    public static object State(string state)
     {
-        state = next == "reset" ? "" : next;
-        if (next == "reset")
+        BetterQualityFixture.state = state == "reset" ? "" : state;
+        if (state == "reset")
         {
             Interlocked.Exchange(ref reads, 0);
             Interlocked.Exchange(ref starts, 0);
