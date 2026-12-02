@@ -16,26 +16,22 @@
         <input type="range" min="0" max="100" step="1" value="@Percent" disabled="@(!NewSongs)" @oninput="ShareInput"
                aria-label="@L["Share of new songs"].Value" aria-valuetext="@L["{0}%", Percent].Value"
                aria-describedby="@(NewSongs ? "qp-mix-counts" : "qp-share-reason qp-mix-counts")" />
-        <span class="qp-share-star" aria-hidden="true">★</span>
+        <span class="qp-share-star" aria-hidden="true"><QuickPlayStar /></span>
         <output>@L["{0}%", Percent]</output>
     </div>
-    <button id="qp-filters" type="button" class="quiet" aria-haspopup="dialog">@L["More filters"]</button>
     <div class="qp-mix">
-        @if (Reply?.Style is { Count: > 0 } styles)
-        {
-            <span>@L["Locked to: {0}", string.Join(", ", styles.Select(style => style.Genre))]</span>
-        }
-        @if (!NewSongs)
-        {
-            <span id="qp-share-reason">@L["Turn on New songs to change the share."]</span>
-        }
         <span id="qp-mix-counts">
             @if (Reply?.Counts is { } counts)
             {
                 @L["{0} known, {1} new", counts.Known, counts.New]
             }
         </span>
+        @if (!NewSongs)
+        {
+            <span id="qp-share-reason">@L["Turn on New songs to change the share."]</span>
+        }
     </div>
+    <button id="qp-filters" type="button" class="quiet" aria-haspopup="dialog">@L["More filters"]</button>
 </div>
 
 @code {

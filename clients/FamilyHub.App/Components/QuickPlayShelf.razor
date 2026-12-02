@@ -1,25 +1,30 @@
-<section class="qp-shelf @(Artists ? "qp-artists" : "qp-references")" aria-labelledby="@TitleId">
-    <h2 id="@TitleId">@L[Artists ? "Artists" : "Songs"]</h2>
+<section class="qp-shelf qp-artists" aria-labelledby="qp-artists-title">
+    <h2 id="qp-artists-title">@L["Artists"]</h2>
     <div class="qp-shelf-row" data-qp-shelf>
-        <div class="qp-shelf-items">
-            @foreach (var item in Items)
-            {
-                <QuickPlayItem @key="item.Id" Item="item" Artists="Artists" Id="@ItemId(item)" Selected="Selected.Contains(item.Id)"
-                               Blocked="@(Selected.Count >= 30 && !Selected.Contains(item.Id))" Settling="@(item.Id == settled)" Choose="ToggleItem" />
-            }
+        <div class="shelf-frame">
+            <div id="qp-artist-items" class="qp-shelf-items" tabindex="-1">
+                @foreach (var item in Items)
+                {
+                    <QuickPlayItem @key="item.Id" Item="item" Id="@ItemId(item)" Selected="Selected.Contains(item.Id)"
+                                   Blocked="@(Selected.Count >= 30 && !Selected.Contains(item.Id))" Settling="@(item.Id == settled)" Choose="ToggleItem" />
+                }
+            </div>
+            <button type="button" class="shelf-arrow is-back is-end" data-shelf="qp-artist-items" data-dir="-1"
+                    aria-controls="qp-artist-items" aria-label="@L["Previous artists"].Value"><MusicIcon Name="back" /></button>
+            <button type="button" class="shelf-arrow is-forward is-end" data-shelf="qp-artist-items" data-dir="1"
+                    aria-controls="qp-artist-items" aria-label="@L["Next artists"].Value"><MusicIcon Name="forward" /></button>
         </div>
-        <QuickPlayAddSlot Prefix="@Prefix" Artists="Artists" Items="Items" Suggestions="Suggestions" Search="Search"
+        <QuickPlayAddSlot Items="Items" Suggestions="Suggestions" Search="Search"
                           Blocked="@(Selected.Count >= 30)" Choose="Choose" Module="Module"
                           LoadingSuggestions="LoadingSuggestions" LoadError="@LoadError" Retry="Retry" />
     </div>
     @if (Selected.Count >= 30)
     {
-        <p class="qp-status" role="status">@L[Artists ? "30 artists selected." : "30 songs selected."]</p>
+        <p class="qp-status" role="status">@L["30 artists selected."]</p>
     }
 </section>
 
 @code {
-    [Parameter] public bool Artists { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<QuickPlayPick> Items { get; set; } = [];
     [Parameter, EditorRequired] public IReadOnlyList<QuickPlayPick> Suggestions { get; set; } = [];
     [Parameter, EditorRequired] public IReadOnlySet<string> Selected { get; set; } = new HashSet<string>();
@@ -30,10 +35,8 @@
     [Parameter] public bool LoadingSuggestions { get; set; }
     [Parameter] public string? LoadError { get; set; }
     [Parameter] public EventCallback Retry { get; set; }
-    private string Prefix => Artists ? "qp-artists" : "qp-references";
-    private string TitleId => Prefix + "-title";
     private string? pendingFocus, settled;
-    private string ItemId(QuickPlayPick item) => Prefix + "-item-" + Uri.EscapeDataString(item.Id);
+    private static string ItemId(QuickPlayPick item) => "qp-artists-item-" + Uri.EscapeDataString(item.Id);
 
     private Task ToggleItem(QuickPlayPick item)
     {

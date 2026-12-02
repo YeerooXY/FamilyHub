@@ -15,7 +15,9 @@ internal static class QuickPlayFixture
             case "/api/quickplay/choices":
                 body = new
                 {
-                    artists = new[] { new { name = "North Atlas" }, new { name = "Glass Harbor" } },
+                    artists = new[] { "North Atlas", "Glass Harbor", "Low Coast", "Red Pines", "Cold Water",
+                            "Morning Tide", "Paper Planes", "West Shore" }
+                        .Select(name => new { name }),
                     close_artists = new[] { new { name = "June Echo" }, new { name = "Silver Current" } }
                 };
                 break;
@@ -30,9 +32,11 @@ internal static class QuickPlayFixture
                 using (var json = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)))
                 {
                     var fields = json.RootElement;
+                    if (fields.TryGetProperty("reference_tracks", out _))
+                        throw new InvalidDataException("Quick play should send artist picks only.");
                     var artists = fields.GetProperty("artists").EnumerateArray().Select(artist => artist.GetString()).ToList();
                     var newSongs = fields.GetProperty("new_songs").GetBoolean();
-                    var results = library.Take(artists.Count == 1 ? 7 : 12)
+                    var results = library.Take(artists.Count == 3 ? 7 : 12)
                         .Select((track, i) => track with { NewToListener = i % 3 == 2 })
                         .Where(track => newSongs || !track.NewToListener).ToArray();
                     var fresh = results.Count(track => track.NewToListener);

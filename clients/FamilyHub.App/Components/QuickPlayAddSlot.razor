@@ -7,7 +7,7 @@
             <div class="qp-pill-field">
                 <MusicIcon Name="search" />
                 <input id="@InputId" type="search" value="@query" @oninput="SearchChanged"
-                       aria-label="@L[Artists ? "Search artists" : "Search songs"].Value" autocomplete="off" maxlength="120" />
+                       aria-label="@L["Search artists"].Value" autocomplete="off" maxlength="120" />
                 <button type="button" class="quiet qp-cancel" data-qp-close-add aria-label="@L["Close"].Value" @onclick="Close">
                     <MusicIcon Name="close" />
                 </button>
@@ -25,7 +25,7 @@
     }
     else
     {
-        <button id="@ButtonId" type="button" class="qp-add" data-qp-item aria-label="@L[Artists ? "Add an artist" : "Add a song"].Value"
+        <button id="@ButtonId" type="button" class="qp-add" data-qp-item aria-label="@L["Add an artist"].Value"
                 aria-expanded="false" aria-disabled="@(Blocked ? "true" : null)" @onclick="Open">
             <span aria-hidden="true">+</span>
         </button>
@@ -36,14 +36,12 @@
     <div class="qp-ghosts @(open ? "" : "is-leaving")" aria-hidden="@(open ? null : "true")" inert="@(!open)">
         @foreach (var ghost in open ? Ghosts : leaving)
         {
-            <QuickPlayItem @key="ghost.Id" Item="ghost" Artists="Artists" Ghost="true" Leaving="@(!open)" Choose="Pick" />
+            <QuickPlayItem @key="ghost.Id" Item="ghost" Ghost="true" Leaving="@(!open)" Choose="Pick" />
         }
     </div>
 }
 
 @code {
-    [Parameter, EditorRequired] public string Prefix { get; set; } = "";
-    [Parameter] public bool Artists { get; set; }
     [Parameter] public bool Blocked { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<QuickPlayPick> Items { get; set; } = [];
     [Parameter, EditorRequired] public IReadOnlyList<QuickPlayPick> Suggestions { get; set; } = [];
@@ -58,8 +56,8 @@
     private string query = "";
     private string? failure, focus;
     private bool open, loading;
-    private string ButtonId => Prefix + "-add";
-    private string InputId => Prefix + "-query";
+    private const string ButtonId = "qp-artists-add";
+    private const string InputId = "qp-artists-query";
     private bool HasQuery => !string.IsNullOrWhiteSpace(query);
     private string? Error => failure ?? (HasQuery ? null : LoadError);
     private IEnumerable<QuickPlayPick> Ghosts => (HasQuery ? matches : Suggestions)

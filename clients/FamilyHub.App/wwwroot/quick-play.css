@@ -16,6 +16,7 @@ body:has(.quick-play):not(:has(#now-add-playlist,#remote-now-playing)) :is(.play
   --qp-inset:clamp(12px,1.65vw,32px);
   --qp-target:44px;
   --qp-focus:2px;
+  --qp-label-size:14px;
   display:grid;
   grid-template-rows:minmax(0,1fr) auto;
   flex:1;
@@ -38,13 +39,18 @@ body:has(.quick-play):not(:has(#now-add-playlist,#remote-now-playing)) :is(.play
 .home-view .home-quick-play > .quick-play-art { display:grid; place-items:center; }
 .home-view .home-quick-play > .quick-play-art .icon { width:24px; height:24px; }
 @media (min-width:1920px) {
-  .quick-play { --qp-target:60px; --qp-focus:4px; font-size:1.125rem; }
+  .quick-play { --qp-target:60px; --qp-focus:4px; --qp-label-size:16px; font-size:1.125rem; }
 }
 @media (min-width:721px) {
   body:has(.quick-play) .sidebar { display:none; }
+  .qp-stage { display:grid; align-content:safe center; }
 }
 @media (max-width:720px) {
   .workspace[data-app-view="Quick play"] { grid-area:main; }
   .workspace > main:has(> .quick-play) > h1 { margin:.35rem var(--qp-inset,.75rem) .15rem; }
-  .quick-play { --qp-inset:10px; }
+  .quick-play { --qp-inset:10px; --qp-label-size:13px; }
+}
+@media (max-height:440px) {
+  .quick-play { grid-template-rows:auto auto; overflow:auto; }
+  .qp-stage { overflow:visible; }
 }

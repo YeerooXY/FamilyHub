@@ -4,14 +4,9 @@
 
 <section id="quick-play" class="quick-play" aria-labelledby="view-title">
     <div class="qp-stage">
-        <QuickPlayShelf Artists="true" Items="ArtistItems" Suggestions="ArtistGhosts" Selected="artists"
+        <QuickPlayShelf Items="ArtistItems" Suggestions="ArtistGhosts" Selected="artists"
                         Toggle="ToggleArtist" Add="AddArtist" Search="SearchArtists" Module="module"
                         LoadingSuggestions="@(!choicesReady && choicesError is null)" LoadError="@choicesError" Retry="LoadChoices" />
-        <QuickPlayShelf Items="SongItems" Suggestions="SongGhosts" Selected="references"
-                        Toggle="ToggleSong" Add="AddSong" Search="SearchSongs" Module="module"
-                        LoadingSuggestions="@(history is null && historyError is null)" LoadError="@historyError" Retry="LoadHistory" />
-        <QuickPlayControls NewArtists="newArtists" NewSongs="newSongs" Share="share" Reply="reply"
-                           ArtistsChanged="SetNewArtists" SongsChanged="SetNewSongs" ShareChanged="SetShare" />
         @if (choicesError is not null || historyError is not null)
         {
             <p class="qp-status" role="status">@L["Your listening choices could not load."]
@@ -19,7 +14,11 @@
             </p>
         }
     </div>
-    <QuickPlayDock Reply="reply" Loading="loading" Failure="@failure" Play="Start" Shuffle="Reshuffle" Retry="Refresh" Artwork="ArtistArtwork" />
+    <footer class="qp-bottom">
+        <QuickPlayControls NewArtists="newArtists" NewSongs="newSongs" Share="share" Reply="reply"
+                           ArtistsChanged="SetNewArtists" SongsChanged="SetNewSongs" ShareChanged="SetShare" />
+        <QuickPlayDock Reply="reply" Loading="loading" Failure="@failure" Play="Start" Shuffle="Reshuffle" Retry="Refresh" Artwork="ArtistArtwork" />
+    </footer>
     <QuickPlayQueueSheet Tracks="Tracks" Artwork="ArtistArtwork" />
     <QuickPlayFilterSheet Genres="Genres" Changed="SetFilters" />
 </section>
@@ -27,8 +26,8 @@
 @code {
     [Parameter, EditorRequired] public EventCallback<List<MusicTrack>> Play { get; set; }
     private readonly QuickPlayRequests queueRequest = new(), choicesRequest = new(), historyRequest = new();
-    private readonly HashSet<string> artists = new(StringComparer.Ordinal), references = new(StringComparer.Ordinal);
-    private readonly List<QuickPlayPick> keptArtists = [], keptSongs = [];
+    private readonly HashSet<string> artists = new(StringComparer.Ordinal);
+    private readonly List<QuickPlayPick> keptArtists = [];
     private List<QuickPlayArtist> ranked = [], close = [];
     private ListeningSummary? history;
     private QuickPlayReply? reply;
@@ -43,36 +42,17 @@
     private HashSet<string> playedArtists = new(StringComparer.Ordinal);
     private IReadOnlyList<string> Genres { get; set; } = [];
     private IReadOnlyList<MusicTrack> Tracks => reply?.Results ?? [];
-    private IEnumerable<MusicTrack> Known => library is null || history is null ? [] : library
-        .Where(track => history.Recordings.ContainsKey(track.Id))
-        .OrderByDescending(track => history.Recordings[track.Id].Plays).ThenBy(track => track.Id, StringComparer.Ordinal);
-    private HashSet<string> Locked => (reply?.Style ?? []).Select(style => GenreNames.Key(style.Genre)).ToHashSet();
     private IReadOnlyList<QuickPlayPick> ArtistItems => ranked.Select(a => MakeArtist(a.Name, false))
         .Concat(keptArtists).Concat(newArtists ? Tracks.Where(track => track.NewToListener && track.Channel.Length > 0)
             .Select(track => MakeArtist(track.Channel)).Where(pick => pick.New)
             .DistinctBy(pick => pick.Id).Take(4) : []).DistinctBy(pick => pick.Id).ToList();
-    private IReadOnlyList<QuickPlayPick> SongItems => Known.Take(8).Select(MakeSong).Concat(keptSongs)
-        .Concat(newSongs ? Tracks.Where(track => track.Saved && track.NewToListener).Take(4).Select(MakeSong) : [])
-        .DistinctBy(pick => pick.Id).ToList();
     private IReadOnlyList<QuickPlayPick> ArtistGhosts => close.Select(a => MakeArtist(a.Name)).ToList();
-    private IReadOnlyList<QuickPlayPick> SongGhosts
-    {
-        get
-        {
-            var locked = Locked;
-            var shown = SongItems.Select(pick => pick.Id).ToHashSet();
-            var suggestions = Known.Where(track => !shown.Contains(track.Id)).Take(4).Concat(
-                (library ?? []).Where(track => !shown.Contains(track.Id) && locked.Contains(GenreNames.Key(track.Genre))
-                    && history is not null && !history.Recordings.ContainsKey(track.Id)).Take(4));
-            return suggestions.Select(MakeSong).ToList();
-        }
-    }
 
     protected override void OnInitialized()
     {
         owner = (Session.Server, Session.User);
-        _ = LoadTaste();
         _ = RefreshQueue(0);
+        _ = LoadTaste();
     }
 
     protected override void OnParametersSet()
@@ -101,20 +81,27 @@
     private MusicTrack? ArtistArtwork(string name) => artwork.GetValueOrDefault(ArtistId(name));
     private QuickPlayPick MakeArtist(string name, bool? isNew = null) =>
         new(ArtistId(name), name, ArtistArtwork(name), isNew ?? !playedArtists.Contains(ArtistId(name)));
-    private QuickPlayPick MakeSong(MusicTrack track) => new(track.Id, track.DisplayTitle, track,
-        history is not null ? !history.Recordings.ContainsKey(track.Id) : track.NewToListener);
     private bool Connected => Session.Connected && Session.Api is not null && owner == (Session.Server, Session.User);
     private Task LoadTaste() => Task.WhenAll(LoadChoices(), LoadHistory());
-    private Task LoadChoices() => LoadTasteData(choicesRequest, "/api/quickplay/choices", (QuickPlayChoices result) =>
+    private async Task LoadChoices()
     {
-        if (!choicesReady)
-            artists.UnionWith(result.Artists.Select(artist => ArtistId(artist.Name)));
-        choicesReady = true;
-        ranked = result.Artists;
-        close = result.CloseArtists;
-        UpdatePlayedArtists();
-        choicesError = null;
-    }, error => choicesError = error);
+        var refreshWithDefaults = false;
+        await LoadTasteData(choicesRequest, "/api/quickplay/choices", (QuickPlayChoices result) =>
+        {
+            if (!choicesReady && artists.Count == 0)
+            {
+                var rankedIds = result.Artists.Select(artist => ArtistId(artist.Name)).Distinct().ToList();
+                artists.UnionWith(rankedIds.Take(4));
+                refreshWithDefaults = rankedIds.Count > artists.Count;
+            }
+            choicesReady = true;
+            ranked = result.Artists;
+            close = result.CloseArtists;
+            UpdatePlayedArtists();
+            choicesError = null;
+        }, error => choicesError = error);
+        if (refreshWithDefaults && !disposed) await RefreshQueue(0);
+    }
     private Task LoadHistory() => LoadTasteData(historyRequest, "/api/listening/summary?scope=quickplay", (ListeningSummary result) =>
     {
         history = result;
@@ -143,22 +130,13 @@
         if (!disposed) await InvokeAsync(StateHasChanged);
     }
 
-    private Task ToggleArtist(QuickPlayPick pick) => TogglePick(pick, artists, keptArtists);
-    private Task ToggleSong(QuickPlayPick pick) => TogglePick(pick, references, keptSongs);
-    private Task AddArtist(QuickPlayPick pick) => AddPick(pick, artists, keptArtists);
-    private Task AddSong(QuickPlayPick pick) => AddPick(pick, references, keptSongs);
+    private Task ToggleArtist(QuickPlayPick pick) => artists.Remove(pick.Id) ? Refresh() : AddArtist(pick);
 
-    private Task TogglePick(QuickPlayPick pick, HashSet<string> selected, List<QuickPlayPick> kept)
+    private Task AddArtist(QuickPlayPick pick)
     {
-        if (selected.Remove(pick.Id)) return Refresh();
-        return AddPick(pick, selected, kept);
-    }
-
-    private Task AddPick(QuickPlayPick pick, HashSet<string> selected, List<QuickPlayPick> kept)
-    {
-        if (selected.Count >= 30) return Task.CompletedTask;
-        if (kept.All(item => item.Id != pick.Id)) kept.Add(pick);
-        selected.Add(pick.Id);
+        if (artists.Count >= 30) return Task.CompletedTask;
+        if (keptArtists.All(item => item.Id != pick.Id)) keptArtists.Add(pick);
+        artists.Add(pick.Id);
         return Refresh();
     }
 
@@ -185,7 +163,7 @@
         var payload = new
         {
             taste = true, artists = ArtistItems.Where(pick => artists.Contains(pick.Id)).Select(pick => pick.Title).ToArray(),
-            reference_tracks = references.ToArray(), new_share = newSongs ? share : 0, new_artists = newArtists, new_songs = newSongs,
+            new_share = newSongs ? share : 0, new_artists = newArtists, new_songs = newSongs,
             genres = filters.Genres, languages = filters.Languages, era = filters.Era, not_on_server = filters.NotOnServer, seed
         };
         await queueRequest.Run(token => api.RequestJsonAsync<QuickPlayReply>(HttpMethod.Post, "/api/quickplay", payload, token),
@@ -215,9 +193,6 @@
             .Select(track => MakeArtist(track.Channel));
         return matches.Concat(found).DistinctBy(pick => pick.Id).ToList();
     }
-
-    private async Task<List<QuickPlayPick>> SearchSongs(string query, CancellationToken token) =>
-        LibrarySearch.Normalize(query).Length == 0 ? [] : (await SearchLibrary(query, token)).Select(MakeSong).ToList();
 
     private Task Start() => Tracks.Count == 0 || !Connected || loading || failure is not null ? Task.CompletedTask : Play.InvokeAsync(Tracks.ToList());
 
