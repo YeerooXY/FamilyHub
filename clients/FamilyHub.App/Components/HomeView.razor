@@ -2,9 +2,9 @@
 @inject MusicSession Session
 @inject IJSRuntime JS
 
+@{ renderedActive = Active; }
 <div class="home-view">
-    <DiscoveryShelf PlayTracks="PlayTracks" />
-    <h1 id="view-title" class="sr" tabindex="-1">@L["Home"]</h1>
+    <DiscoveryShelf Active="Active" PlayTracks="PlayTracks" />
 
     <section class="home-section home-radio" aria-labelledby="home-radio-title">
         <div class="home-section-head"><h2 id="home-radio-title" tabindex="-1">@L["Radio"]</h2></div>
@@ -40,6 +40,7 @@
             <div role="status" class="sr">@(loadingRadio ? L["Loading radio shortcuts…"].Value : null)</div>
             <Notice Id="home-radio-status" Level="error" Message="@(radioFailed ? "Radio shortcuts could not load." : null)"
                     ActionLabel="@L["Retry radio shortcuts"].Value" Action="LoadRadio" Busy="loadingRadio" FocusTarget="#home-radio-title" />
+            @if (radioFailed && shortcuts.Count > 0) { <p class="note">@L["Last snapshot"]</p> }
         }
     </section>
 
@@ -92,6 +93,9 @@
 </div>
 
 @code {
+    [Parameter] public bool Active { get; set; } = true;
+    private bool renderedActive;
+    protected override bool ShouldRender() => Active || renderedActive != Active;
     [Parameter] public EventCallback OpenQuickPlay { get; set; }
     [Parameter] public EventCallback<MusicPlaylist> OpenPlaylist { get; set; }
     [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> OpenAlbum { get; set; }
@@ -108,7 +112,7 @@
     private readonly List<(string Key, string Label, List<MusicTrack> Tracks)> radioSeeds = [];
     private List<string> renderedRadioKeys = [];
     private long builtHistoryRevision = -1;
-    private (string Server, string User, long History, int LibraryCount)? radioSource;
+    private (FamilyHubApi? Api, long History, List<MusicTrack> Library)? radioSource;
     private List<HomeRadioShortcut> shortcuts = [];
     private CancellationTokenSource? radioLookup;
     private bool loadingRadio, radioFailed;
@@ -116,6 +120,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!Active) return;
         var keys = radioSeeds.Select(seed => seed.Key).ToList();
         foreach (var key in renderedRadioKeys.Except(keys))
             await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.restoreFocus", RadioId(key), keys.Count > 0 ? RadioId(keys[0]) : "home-radio-title");
@@ -128,14 +133,21 @@
 
     private async Task LoadRadio()
     {
-        if (!Session.Connected) return;
+        if (!Active || !Session.Connected) return;
         radioLookup?.Cancel(); radioLookup?.Dispose();
         radioLookup = new();
         var token = radioLookup.Token;
         loadingRadio = true;
         try
         {
-            var result = await Session.HomeRadioAsync(token);
+            List<HomeRadioShortcut> result;
+            try { result = await Session.HomeRadioAsync(token); }
+            catch (Exception failure) when (shortcuts.Count > 0 && !token.IsCancellationRequested &&
+                failure is HttpRequestException or FamilyHubApiException or OperationCanceledException)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), token);
+                result = await Session.HomeRadioAsync(token);
+            }
             if (!token.IsCancellationRequested)
             {
                 if (radioFailed) await JS.InvokeVoidAsync("familyhub.focusIfWithin", "#home-radio-status .fh-notice-action", "home-radio-title");
@@ -208,7 +220,8 @@
     protected override void OnInitialized() => Session.Changed += LibraryChanged;
     private void LibraryChanged() => _ = InvokeAsync(() =>
     {
-        if (ReferenceEquals(builtFrom, Session.Connected ? Session.Library : Session.Downloads)
+        if (!Active) return;
+        if (ReferenceEquals(builtFrom, HomeLibrary)
             && builtConnected == Session.Connected && builtHistoryRevision == Session.HistoryRevision) return;
         OnParametersSet(); StateHasChanged();
     });
@@ -220,8 +233,15 @@
 
     protected override void OnParametersSet()
     {
+        if (!Active)
+        {
+            radioLookup?.Cancel();
+            loadingRadio = false;
+            radioSource = null;
+            return;
+        }
         builtHistoryRevision = Session.HistoryRevision;
-        var source = Session.Connected ? Session.Library : Session.Downloads;
+        var source = HomeLibrary;
         var history = (source, Session.Server, Session.User, builtHistoryRevision);
         if (recentSource is not { } previous || previous != history)
         {
@@ -231,14 +251,16 @@
         if (!Session.Connected)
         {
             radioLookup?.Cancel();
-            radioSource = null; shortcuts = []; radioFailed = loadingRadio = false;
+            radioSource = null; loadingRadio = false;
+            if (shortcuts.Count == 0) shortcuts = Session.HomeRadioSnapshot(allowStale: true) ?? [];
         }
-        else if (radioSource != (Session.Server, Session.User, builtHistoryRevision, Session.Library.Count))
+        else if (radioSource != (Session.Api, builtHistoryRevision, Session.Library))
         {
-            if (radioSource is not { } last || last.Server != Session.Server || last.User != Session.User)
-            { shortcuts = []; radioFailed = false; }
-            radioSource = (Session.Server, Session.User, builtHistoryRevision, Session.Library.Count);
-            _ = LoadRadio();
+            radioSource = (Session.Api, builtHistoryRevision, Session.Library);
+            var fresh = Session.HomeRadioSnapshot(allowStale: false);
+            shortcuts = fresh ?? Session.HomeRadioSnapshot(allowStale: true) ?? shortcuts;
+            if (fresh is null) _ = LoadRadio();
+            else radioFailed = false;
         }
         BuildRadio();
         // Grouping the whole library is costly on phones; redo it only when the library changes.
@@ -255,4 +277,6 @@
             .Select(g => new Album(g.Key.LibraryAlbum + "\n" + g.Key.Channel, g.Key.LibraryAlbum, g.Key.Channel, g.DistinctBy(t => t.Id).ToList()))
             .ToList();
     }
+
+    private List<MusicTrack> HomeLibrary => Session.Connected || Session.Library.Count > 0 ? Session.Library : Session.Downloads;
 }

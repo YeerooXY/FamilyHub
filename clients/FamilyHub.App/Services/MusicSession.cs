@@ -216,8 +216,28 @@ public sealed partial class MusicSession
     private const long NotificationsOff = -1;
     private static string MovieNotificationKey(string profile, bool episodes) => profile + (episodes ? EpisodeNotification : DownloadNotification);
 
+    private readonly Dictionary<string, ScreenDataCache> screenCaches = [];
+    internal ScreenDataCache? ScreenData => Api?.ScreenCache as ScreenDataCache;
     private readonly SemaphoreSlim catalogueRefresh = new(1, 1);
-    public async Task RefreshCatalogueAsync(CancellationToken token, bool background = true)
+    private (int Version, DateTimeOffset At) libraryChecked, playlistsChecked;
+
+    public Task RefreshCatalogueAsync(CancellationToken token, bool background = true) =>
+        RefreshCatalogueAsync(token, background, null);
+
+    internal async Task RefreshCatalogueForViewAsync(string view, CancellationToken token)
+    {
+        if (!Connected || Api?.UserName != User) return;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(8));
+        try { await RefreshCatalogueAsync(timeout.Token, true, view); }
+        catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException
+            or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ObjectDisposedException) { }
+    }
+
+    private static bool Recent((int Version, DateTimeOffset At) check, int version) =>
+        check.Version == version && DateTimeOffset.UtcNow - check.At < TimeSpan.FromSeconds(30);
+
+    private async Task RefreshCatalogueAsync(CancellationToken token, bool background, string? view)
     {
         if (Api is not { } api || Offline is not { } offline) return;
         var version = accountVersion;
@@ -227,21 +247,41 @@ public sealed partial class MusicSession
         {
             EnsureCurrent(version);
             // Publish each conditional response so its ETag and the displayed snapshot advance together.
-            var library = await api.GetLibraryIfChangedAsync(token, background);
-            EnsureCurrent(version);
-            if (library is not null)
+            if (view is null || (view is "Home" or "Library" or "Search") && !Recent(libraryChecked, version))
             {
-                Library = library;
-                changed = true;
-                await offline.SaveLibraryAsync(library);
+                var previous = Library;
+                var library = await api.GetLibraryIfChangedAsync(token, background);
+                EnsureCurrent(version);
+                if (!ReferenceEquals(Library, previous))
+                    api.ForgetLibraryTag();
+                else
+                {
+                    libraryChecked = (version, DateTimeOffset.UtcNow);
+                    if (library is not null)
+                    {
+                        Library = library;
+                        changed = true;
+                        await offline.SaveLibraryAsync(library);
+                    }
+                }
             }
-            var playlists = await api.GetPlaylistsIfChangedAsync(token, background);
-            EnsureCurrent(version);
-            if (playlists is not null)
+            if (view is null || (view is "Home" or "Playlists") && !Recent(playlistsChecked, version))
             {
-                Playlists = playlists;
-                changed = true;
-                await offline.SavePlaylistsAsync(playlists);
+                var edits = PlaylistsEditRevision;
+                var playlists = await api.GetPlaylistsIfChangedAsync(token, background);
+                EnsureCurrent(version);
+                if (edits != PlaylistsEditRevision)
+                    api.ForgetPlaylistsTag();
+                else
+                {
+                    playlistsChecked = (version, DateTimeOffset.UtcNow);
+                    if (playlists is not null)
+                    {
+                        Playlists = playlists;
+                        changed = true;
+                        await offline.SavePlaylistsAsync(playlists);
+                    }
+                }
             }
         }
         finally

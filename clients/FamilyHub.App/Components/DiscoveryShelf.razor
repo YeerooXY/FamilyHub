@@ -5,8 +5,10 @@
 {
     <section class="home-section" aria-labelledby="discovery-title">
         <div class="home-section-heading"><h2 id="discovery-title" tabindex="-1">@L["New from artists you play"]</h2></div>
-        <ServiceStatus Active="loadFailed" Detail="@L["Reconnect to load new releases."].Value" RetryLabel="@L["Retry new releases"].Value"
-                       Retry="RetryLoad" Busy="loading" AutoRetry="true" FocusTarget="#discovery-title" />
+        <ServiceStatus Active="@(Active && loadFailed)" Detail="@L["Reconnect to load new releases."].Value" RetryLabel="@L["Retry new releases"].Value"
+                       Retry="RetryLoad" Busy="loading" AutoRetry="true" FocusTarget="#discovery-title"
+                       RecoveryTarget='@(Active ? "#discovery-title" : "#content")' />
+        @if (loadFailed && items.Count > 0) { <p class="note">@L["Last snapshot"]</p> }
         <ShelfArrows Target="discovery-shelf" Label="@L["new releases"].Value"><div class="home-shelf" id="discovery-shelf">
             @foreach (var item in items)
             {
@@ -37,6 +39,7 @@
     </section>
 }
 @code {
+    [Parameter] public bool Active { get; set; } = true;
     [Parameter] public EventCallback<(IEnumerable<MusicTrack> Tracks, long RequestedAt)> PlayTracks { get; set; }
     private List<DiscoveryItem> items = [];
     private List<MusicTrack> choices = [];
@@ -44,45 +47,123 @@
     private string message = "";
     private bool busy, loadFailed, loading;
     private FamilyHubApi? loadedApi;
-    private string? loadedUser;
+    private long loadedRevision = -1;
+    private CancellationTokenSource? lookup;
     private bool disposed;
-    protected override async Task OnInitializedAsync() { Session.Changed += Changed; await Load(); }
-    public void Dispose() { disposed = true; Session.Changed -= Changed; }
-    private void Changed() => _ = InvokeAsync(async () => { await Load(background: true); if (!disposed) StateHasChanged(); });
-    private Task RetryLoad() => Load(background: true, retry: true);
-    private async Task Load(bool background = false, bool retry = false)
+
+    protected override void OnInitialized() => Session.Changed += Changed;
+    protected override void OnParametersSet()
     {
-        if (disposed) return;
-        if (!Session.Connected) { loadedApi = null; loadedUser = null; items.Clear(); choices.Clear(); loadFailed = false; return; }
-        var api = Session.Api; var user = Session.User;
-        if (api is null || (ReferenceEquals(api, loadedApi) && loadedUser == user && (!retry || loading))) return;
-        loadedApi = api; loadedUser = user; items.Clear(); choices.Clear(); loading = true;
-        try {
-            var result = await api.RequestJsonAsync<DiscoveryPage>(HttpMethod.Get, "/api/discovery", background: background);
-            if (!disposed && ReferenceEquals(api, Session.Api) && user == Session.User)
-            { items = result.Items; loadFailed = false; }
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
+        if (Active) _ = Load();
+        else CancelLoad();
+    }
+
+    private void CancelLoad()
+    {
+        lookup?.Cancel();
+        lookup = null;
+        loading = false;
+        loadedApi = null;
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        Session.Changed -= Changed;
+        CancelLoad();
+    }
+
+    private void Changed()
+    {
+        if (disposed || !Active) return;
+        _ = InvokeAsync(async () => { if (await Load() && !disposed && Active) StateHasChanged(); });
+    }
+
+    private Task RetryLoad() => Load(retry: true);
+    private async Task<bool> Load(bool retry = false)
+    {
+        if (disposed || !Active || busy) return false;
+        var api = Session.Api;
+        var cache = Session.ScreenData;
+        var revision = cache?.Revision ?? 0;
+        if (!Session.Connected || api is null)
         {
-            if (!disposed && ReferenceEquals(api, Session.Api) && user == Session.User)
-                loadFailed = e is HttpRequestException or FamilyHubApiException { StatusCode: >= 500 };
+            CancelLoad();
+            if (items.Count > 0 || cache is null || !cache.TryRead<DiscoveryPage>(ScreenDataCache.Discovery, out var offline, allowStale: true)) return false;
+            items = offline.Items;
+            return true;
         }
-        finally { if (ReferenceEquals(api, loadedApi) && user == loadedUser) loading = false; }
+        if (loading && loadedApi != api) CancelLoad();
+        if (loading || !retry && loadedApi == api && loadedRevision == revision) return false;
+        loadedApi = api;
+        loadedRevision = revision;
+        if (!retry && cache is not null && cache.TryRead<DiscoveryPage>(ScreenDataCache.Discovery, out var fresh))
+        {
+            items = fresh.Items;
+            loadFailed = false;
+            return true;
+        }
+        if (cache is not null && cache.TryRead<DiscoveryPage>(ScreenDataCache.Discovery, out var stale, allowStale: true))
+            items = stale.Items;
+        using var request = new CancellationTokenSource();
+        lookup = request;
+        loading = true;
+
+        async Task<DiscoveryPage> Fetch()
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(request.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(8));
+            return await api.RequestJsonAsync<DiscoveryPage>(HttpMethod.Get, "/api/discovery", cancellationToken: timeout.Token, background: true);
+        }
+
+        try
+        {
+            DiscoveryPage result;
+            try { result = await Fetch(); }
+            catch (Exception error) when (items.Count > 0 && !request.IsCancellationRequested &&
+                error is HttpRequestException or FamilyHubApiException { StatusCode: >= 500 } or OperationCanceledException)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), request.Token);
+                result = await Fetch();
+            }
+            if (request.IsCancellationRequested || api != Session.Api) return false;
+            items = result.Items;
+            cache?.Store(ScreenDataCache.Discovery, result, revision);
+            loadFailed = false;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { return false; }
+        catch (Exception error)
+        {
+            if (request.IsCancellationRequested || api != Session.Api) return false;
+            loadFailed = error is HttpRequestException or OperationCanceledException or FamilyHubApiException { StatusCode: >= 500 };
+        }
+        finally
+        {
+            if (lookup == request)
+            {
+                lookup = null;
+                loading = false;
+                if (!disposed && Active) StateHasChanged();
+            }
+        }
+        return true;
     }
     private async Task Dismiss(DiscoveryItem item)
     {
-        if (busy || Session.Api is null) return;
+        if (busy || !Active || Session.Api is not { } api) return;
         busy = true;
         try
         {
-            await Session.Api.RequestJsonAsync<object>(HttpMethod.Post, "/api/discovery/" + item.Id + "/state", new { state = "dismissed" });
+            await api.RequestJsonAsync<object>(HttpMethod.Post, "/api/discovery/" + item.Id + "/state", new { state = "dismissed" });
+            if (disposed || api != Session.Api) return;
+            CancelLoad();
             var at = items.IndexOf(item); items.Remove(item); await InvokeAsync(StateHasChanged);
             // Focus stays in the shelf: the card that took the dismissed one's place, else the heading of Home.
             var next = items.Count == 0 ? null : items[Math.Clamp(at, 0, items.Count - 1)];
-            await JS.InvokeVoidAsync("familyhub.focus", next is null ? "view-title" : "discovery-play-" + next.Id);
+            if (Active) await JS.InvokeVoidAsync("familyhub.focus", next is null ? "view-title" : "discovery-play-" + next.Id);
         }
         catch (Exception e) when (e is not OperationCanceledException) { message = "The release could not be dismissed. Try again."; }
-        finally { busy = false; }
+        finally { busy = false; if (!disposed && Active) _ = Load(); }
     }
     private async Task Play(DiscoveryItem item)
     {

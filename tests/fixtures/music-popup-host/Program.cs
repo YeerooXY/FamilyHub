@@ -60,6 +60,8 @@ app.MapGet("/strings.hu.json", () => Results.Json(new AppStrings("hu").GetAllStr
 foreach (var folder in new[] { "clients/FamilyHub.App/wwwroot", "music_web/static" })
     app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(folder.StartsWith("clients") && Environment.GetEnvironmentVariable("POPUP_BASELINE_ASSETS") is { } assets ? assets : Path.Combine(repo, folder)) });
 app.UseAntiforgery();
+app.MapPost("/fixture/native-back", async () => await (BackNavigation.Handler?.Invoke() ?? Task.FromResult(false)));
+app.MapGet("/fixture/navigation-discovery-requests", () => Volatile.Read(ref FixtureApi.NavigationDiscoveryRequests));
 app.MapPost("/fixture/listening-request/{show:bool}", (bool show) => FixtureApi.ListenRequest = show);
 app.MapPost("/fixture/remote-playing/{show:bool}", (bool show) => FixtureApi.RemotePlaying = show);
 app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
@@ -70,6 +72,7 @@ app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
     FixtureApi.BlockPlaybackDiagnostics = false;
     FixtureApi.PlaybackDiagnostics.Clear();
     FixtureApi.AlbumLookups = 0;
+    Interlocked.Exchange(ref FixtureApi.NavigationDiscoveryRequests, 0);
     FixtureApi.Online = FixtureApi.DefaultOnline;
     Interlocked.Exchange(ref FixtureApi.OnlineRequests, 0);
     Interlocked.Exchange(ref FixtureApi.WordleRecapClaimed, 0);
@@ -170,6 +173,13 @@ static MusicSession MakeSession(string repo)
         new Dictionary<string, HashSet<string>> { [cached.Id] = [cached.DownloadSha256] });
     typeof(MusicSession).GetField("cachedBytes", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(session, 1024L * 1024);
     var api = new FamilyHubApi(new Uri(session.Server), new FixtureApi(library));
+    if (FixtureApi.Startup == "navigation")
+    {
+        var storage = Directory.CreateDirectory(Path.Combine(repo, ".local", "navigation-snapshots", Guid.NewGuid().ToString("N")));
+        var cacheType = typeof(MusicSession).Assembly.GetType("FamilyHub.App.Services.ScreenDataCache", throwOnError: true)!;
+        api.ScreenCache = (IScreenDataCache)Activator.CreateInstance(cacheType,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, [storage.FullName], null)!;
+    }
     typeof(FamilyHubApi).GetField("csrf", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(api, "fixture-csrf");
     if (FixtureApi.Startup is not ("update-offline" or "outage-files" or "outage-connect")) Set("Api", api);
     if (FixtureApi.Startup == "outage-session") session.SetMessage("Server unavailable", "warning");
@@ -313,6 +323,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     public static volatile int PlaylistStep;
     public static volatile bool PlaylistPaused;
     public static int AlbumLookups;
+    public static int NavigationDiscoveryRequests;
     private MusicTrack AlbumFinale => library[0] with { Id = "00100000042", Title = "Album Finale" };
     private MusicPlaylist HomeAlbum(bool prepared) => new()
     {
@@ -350,6 +361,11 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
     {
         var path = request.RequestUri!.AbsolutePath;
+        if (Startup == "navigation" && path == "/api/discovery")
+        {
+            Interlocked.Increment(ref NavigationDiscoveryRequests);
+            await Task.Delay(350, token);
+        }
         if (Startup == "quick-play" && await QuickPlayFixture.Reply(request, library, token) is { } quickPlay)
             return quickPlay;
         if (path == "/api/profile/preferences" && request.Method == HttpMethod.Patch)
