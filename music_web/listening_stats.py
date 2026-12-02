@@ -43,7 +43,7 @@ def longest_streak(daily):
     return best
 
 
-def listening_records(daily, profiles, today):
+def listening_records(daily, profiles, today, *, week_only=True):
     """Records from recorded daily totals only, restricted to existing profiles."""
     people = {p['id']: p['name'] for p in profiles}
     totals, personal = {}, []
@@ -66,12 +66,17 @@ def listening_records(daily, profiles, today):
     first = min(totals)
     records.append(dict(id='first-day', title='First recorded listening day', day=first, seconds=totals[first]))
     week_start = (today - timedelta(days=today.weekday())).isoformat()
-    week = {user: sum(row['seconds'] for row in personal if row['owner'] == user and row['day'] >= week_start)
-            for user in people}
-    winner = min(week, key=lambda user: (-week[user], user))
-    if week[winner] > 0:
+    amounts = dict.fromkeys(people, 0)
+    last_days = {}
+    for row in personal:
+        if not week_only or row['day'] >= week_start:
+            amounts[row['owner']] += row['seconds']
+            last_days[row['owner']] = row['day']
+    winner = min(amounts, key=lambda user: (-amounts[user], user))
+    if amounts[winner] > 0:
         records.append(dict(id='week-listener', title='Top listener this week', owner=winner, user=people[winner],
-                            day=week_start, end_day=today.isoformat(), seconds=week[winner]))
+                            day=week_start if week_only else last_days[winner],
+                            end_day=today.isoformat(), seconds=amounts[winner]))
     return records
 
 
@@ -377,6 +382,11 @@ class ListeningStats:
             prefix = f'{year:04d}-'
             return {day: seconds for day, seconds in self.data['daily'].get(user, {}).items()
                     if day.startswith(prefix) and day <= today and seconds > 0}
+
+    def daily_totals(self, profiles, *, watched=False):
+        with self.lock:
+            daily = self.data['watch' if watched else 'daily']
+            return {p['id']: daily.get(p['id'], {}).copy() for p in profiles}
 
     def snapshot(self, profiles, subscription_history=None, *, hidden=()):
         done = None

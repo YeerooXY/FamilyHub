@@ -205,7 +205,16 @@ class ListeningHistory:
         first = first_artists(years, year) if chart.get('day') else {}
         return {**result, **compare(chart, artists, songs, first)}
 
-    def summary(self, profile, metadata):
+    def recorded_plays(self, profile):
+        with self.lock:
+            path = self.path(profile)
+            years = self._state(path, self._cleared(path))['years']
+            return sum(max(row.get('starts', 0), row.get('plays', 0))
+                       for year in years.values() for row in year.get('songs', {}).values())
+
+    def summary(self, profile, metadata, *, events=None):
+        if events is not None:
+            return self._summary(events, metadata)
         with self.lock:
             events = self.events(profile)
             metadata_key = tuple(sorted((key, track.get('channel', ''), track.get('genre', 'Unsorted')) for key, track in metadata.items()))

@@ -19,6 +19,7 @@ from flask import g, jsonify, request
 from . import word_explanations
 from .state import StateWriter, state_path, wait_for_write
 from . import wordle_routes
+from .wordle_statistics import outcomes, read_favourites, read_games
 from .wordle_rules import (
     ACTIVITY_TIMEOUT,
     ActiveView,
@@ -377,42 +378,23 @@ class WordPuzzles:
         through = now if now - view.seen < ACTIVITY_TIMEOUT else view.seen
         return max(0, round((through - view.checkpoint) * 1000))
 
-    def stats(self, profile, day, profiles):
+    def stats(self, profile, day, profiles, *, start=date.min):
         key = day.isoformat()
-        results = defaultdict(list)
-        finished = defaultdict(list)
-        favorites = defaultdict(list)
         with self.activity_lock:
             db = self.memory
             reveal = self.everyone_finished(db, key, profiles)
             # Earlier days are open to everyone; only today's boards wait until every profile has finished.
             seen = db.execute("SELECT day FROM wordle_recap WHERE profile = ?", (profile,)).fetchone()
-            visible = profiles
-            for owner, result_day, status, guesses, answer, active_ms, raw_times in db.execute("""
-                SELECT progress.profile, progress.day, progress.status, progress.guesses, puzzle.answer,
-                       progress.active_ms, progress.guess_times_ms
-                FROM progress JOIN puzzle USING(day)
-                WHERE progress.status IN ('won', 'lost') AND progress.day <= ?
-                    AND (progress.profile = ? OR progress.day < ? OR ?) ORDER BY progress.day
-                """, (key, profile, key, reveal)):
-                words = tuple(json.loads(guesses))
-                results[owner].append((result_day, status, len(words)))
-                finished[owner].append(Finished(result_day, status, words, answer, active_ms,
-                                                tuple(json.loads(raw_times)) if raw_times else (),
-                                                followed_hard_rules(words, answer)))
-            for owner, word, count in db.execute("""
-                SELECT progress.profile, value, count(*) FROM progress, json_each(progress.guesses)
-                WHERE day <= ? AND (progress.profile = ? OR day < ? OR ?)
-                GROUP BY progress.profile, value ORDER BY count(*) DESC, value
-                """, (key, profile, key, reveal)):
-                if len(favorites[owner]) < 10:
-                    favorites[owner].append(dict(word=word, count=count))
+            finished = read_games(db, start.isoformat(), key, profile, reveal)
+            favorites = read_favourites(db, start.isoformat(), key, profile, reveal)
+        results = {owner: outcomes(games) for owner, games in finished.items()}
+        personal = results.get(profile, [])
         history = [dict(date=key, status=status, guesses=guesses)
-                   for key, status, guesses in reversed(results[profile])]
+                   for key, status, guesses in reversed(personal)]
         family = [dict(profile_id=p["id"], name=p["name"], favorite_guesses=favorites[p["id"]],
-                       **summarize(results[p["id"]], day))
-                  for p in visible]
-        today_results = [status for person in profiles for played_day, status, _ in results[person["id"]]
+                       **summarize(results.get(p["id"], []), day))
+                  for p in profiles]
+        today_results = [status for person in profiles for played_day, status, _ in results.get(person["id"], ())
                          if played_day == key]
         family_totals = dict(played=sum(person["played"] for person in family),
                              won=sum(person["won"] for person in family),
@@ -423,7 +405,7 @@ class WordPuzzles:
         insights = self.insights(day, profiles, finished)
         if seen and insights["recap"] and seen[0] >= insights["recap"]["date"]:
             insights["recap"] = None
-        return dict(personal=summarize(results[profile], day), family=family,
+        return dict(personal=summarize(personal, day), family=family,
                     family_totals=family_totals, history=history, insights=insights)
 
     def standings(self, day, profiles):

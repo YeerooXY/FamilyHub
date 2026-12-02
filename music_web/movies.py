@@ -32,6 +32,7 @@ from .state import state_path
 from types import SimpleNamespace
 from . import movie_catalogue, movie_index_routes, movie_releases, movie_torrents
 from .movie_sources import fetch_source_icon, service_url
+from .movie_session import authenticate, MovieAccountError
 from .movie_titles import season_pack
 from .movie_videa import VIDEA_LINK, videa_title
 
@@ -335,36 +336,11 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
             return jsonify(error='Invalid movie device.'), 400
         if not allow('movie-session:' + g.user, 20, 60):
             return jsonify(error='Wait a minute before opening movies again.'), 429
-        username = account['username']
-        if sum(a['username'].casefold() == username.casefold() for a in accounts.values()) != 1:
-            log.warning('movie session refused: profile=%s shares a Jellyfin user', g.user)
-            return jsonify(error='Each profile needs a separate Jellyfin user.'), 503
-        auth = f'MediaBrowser Client="FamilyHub", Device="FamilyHub Movies", DeviceId="{device}", Version="1"'
-        opener = urllib.request.build_opener(NoRedirect)
-        req = urllib.request.Request(base + '/Users/AuthenticateByName',
-            data=json.dumps({'Username': username, 'Pw': account['password']}).encode(),
-            headers={'Authorization': auth, 'Content-Type': 'application/json'})
         try:
-            with opener.open(req, timeout=6) as reply:
-                raw = reply.read((1 << 20) + 1)
-                if len(raw) > 1 << 20:
-                    raise ValueError('Invalid movie session response')
-                data = json.loads(raw)
-            user = data['User']
-            token = data['AccessToken']
-            if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,256}', token):
-                return jsonify(error='Could not connect this profile to Jellyfin.'), 503
-            if user['Policy']['IsAdministrator'] is not False or user['Name'].casefold() != username.casefold():
-                logout = urllib.request.Request(base + '/Sessions/Logout', data=b'',
-                    headers={'Authorization': auth + ', Token="' + token + '"'})
-                with opener.open(logout, timeout=6):
-                    pass
-                log.warning('movie session refused: profile=%s is linked to an administrator or mismatched account', g.user)
-                return jsonify(error='Link a regular Jellyfin account to this profile.'), 403
-            authorization = auth + ', Token="' + token + '"'
+            _, viewer, authorization = authenticate(base, accounts, g.user, device, 6)
             log.info('movie session opened: profile=%s device=%s', g.user, device[:8])
-            connection = dict(url=public, user=user['Id'])
-            ticket = issue_media(g.user, session['sid'], device, user['Id'], authorization)
+            connection = dict(url=public, user=viewer)
+            ticket = issue_media(g.user, session['sid'], device, viewer, authorization)
             connection['media_url'] = cfg['PUBLIC_ORIGIN'].rstrip('/') + '/api/movies/media/' + ticket + '/'
             connection['media_ticket'] = ticket
             if request_user() is not None:
@@ -375,7 +351,10 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
             response = jsonify(connection)
             response.headers['Cache-Control'] = 'no-store'
             return response
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except MovieAccountError as error:
+            log.warning('movie session refused: profile=%s status=%s', g.user, error.status)
+            return jsonify(error=str(error)), error.status
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError) as error:
             log.warning('movie session failed: profile=%s cause=%s', g.user, type(error).__name__)
             return jsonify(error='Could not connect this profile to Jellyfin.'), 503
 
@@ -387,3 +366,5 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
     movie_torrents.register(app, ctx)
     movie_releases.register(app, ctx)
     movie_index_routes.register(app, ctx)
+    from .leaderboard_movies import movie_reader
+    return movie_reader(base if public else '', cfg.get('JELLYFIN_PROFILES', {}), cached_search)

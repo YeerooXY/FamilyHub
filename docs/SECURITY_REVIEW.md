@@ -168,6 +168,8 @@ The existing `POST /api/movies/library` route forwards the exact `UserItems/{ite
 
 `GET /api/activity/online` needs a FamilyHub session like the other family routes. It returns each online profile's name, its activity kind and, unless that profile paused its listening history, a song, film or episode title with artwork. Film posters are public Jellyfin image addresses built from an item id and image tag. The existing `POST /api/movies/library` route now also reads the `Sessions/Playing` reports it already forwards: after Jellyfin accepts one, the grant's profile gets its watch time and on-screen title updated from the validated item id, position and paused flag. A report that fails validation, a failed item lookup and a failed save are logged with their cause and never fail the player. Profiles with paused history record no watch time. The route inventory gains only the online route.
 
+`GET /api/leaderboard` requires a live family session and allows 30 requests per minute per profile. It accepts known categories, periods and numeric ranking statistics. Music and Movies exclude profiles with paused listening history, including from Records. Today's Wordle results remain private until every profile finishes. Before the reveal, Today includes only the viewer's own Wordle values without a rank, and the shared records use earlier games. Jellyfin item reads use each profile's uniquely mapped regular account and bounded requests to the configured server. The route returns aggregate values and titles, keeps credentials server-side, and serves stored watch minutes when Jellyfin is unavailable.
+
 The following rules are registered with family mode enabled. Feature flags and profile mappings can make individual routes unavailable.
 
 ```text
@@ -222,6 +224,7 @@ POST /api/jobs
 GET /api/jobs/<job_id>
 POST /api/jobs/<job_id>/cancel
 GET /api/jobs/<job_id>/media/<asset>
+GET /api/leaderboard
 GET /api/library
 GET /api/library/<source_id>/download
 GET /api/library/<source_id>/lyrics

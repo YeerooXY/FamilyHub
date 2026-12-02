@@ -3,6 +3,7 @@ import re
 from datetime import timedelta
 from flask import g, jsonify, request
 from . import word_explanations
+from .leaderboard_periods import PERIODS, first_day
 from .state import state_path
 
 
@@ -124,7 +125,10 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
     @app.get("/api/wordle/stats")
     def wordle_stats():
         require_family()
-        response = jsonify(puzzles.stats(g.user, W.current_day(), profiles.list()))
+        period, day = request.args.get("period", "all"), W.current_day()
+        if period not in PERIODS:
+            raise api_error("Choose a supported leaderboard period.")
+        response = jsonify(puzzles.stats(g.user, day, profiles.list(), start=first_day(period, day)))
         response.cache_control.no_store = True
         return response
 
