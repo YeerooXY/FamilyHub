@@ -62,10 +62,10 @@ else
              Query="@query" Searching="searching" Busy="busy" StartupUpdate="startupUpdate" SupportsAppFullscreen="SupportsAppFullscreen"
              AppFullscreen="AppFullscreen" CurrentProfile="CurrentProfile" ProfileName="@Session.ProfileName" ProfileMenu="profileMenu"
              OpenAppSwitcher="OpenAppSwitcher" AppSwitcherClosed="() => appSwitcherOpen = false" SwitchApp="SwitchApp"
-             StepHistory="forward => StepHistory(forward, true)" Navigate="Navigate" Search="Search" SearchInput="SearchInput" ClearSearch="ClearSearch"
+             StepHistory="forward => StepHistory(forward, true)" Navigate="NavigationInput.Navigate" Search="Search" SearchInput="SearchInput" ClearSearch="ClearSearch"
              ShowAvailableUpdate="ShowAvailableUpdate" ToggleAppFullscreen="ToggleAppFullscreen" OpenProfileMenu="OpenProfileMenu"
              ProfileMenuClosed="() => profileMenu = false" SwitchProfile="SwitchProfile" OpenSettings="OpenSettings" OpenProfileFeedback="OpenProfileFeedback" />
-<MusicNavigation View="@view" Width="@(sidebarCollapsed ? 72 : sidebarWidth)" Navigate="Navigate" OpenSearchTab="OpenSearchTab" />
+<MusicNavigation View="@view" Width="@(sidebarCollapsed ? 72 : sidebarWidth)" Navigate="NavigationInput.Navigate" OpenSearchTab="NavigationInput.OpenSearch" />
 <div class="workspace" data-app-view="@view"><main id="content" class="@(Session.ReconnectingToServer ? "server-reconnecting" : null)" tabindex="-1">
     @{ var restartBanner = Session.ServerStatusMessage;
        var searchBanner = restartBanner is null && view == "Search" && searchFailed && searchUnavailable;
@@ -81,103 +81,108 @@ else
         Message="@(restartBanner is not null || searchBanner || connectionBanner ? null : error ?? radioProgress ?? (!ConnectionLost && Session.DownloadingId is null && Session.MessageLevel != "success" ? Session.Message : ""))"
         ActionLabel="@(restartBanner is not null || searchBanner || connectionBanner ? null : RecoveryLabel)" Action="RetryNotice" FocusTarget="@(searchFailed ? "#view-title" : "#play")" />
     </div>
-    @if (view is not ("Playlists" or "Home" or "Album" or "Hub" or "Wordle" or "Preferences")) { <h1 id="view-title" tabindex="-1">@NavLabel(view)</h1> }
+    @if (view is not ("Album" or "Hub" or "Wordle" or "Preferences") && ActiveSlot != "PlaylistDetail")
+    { <h1 id="view-title" class='@(view is "Home" or "Playlists" ? "sr" : null)' tabindex="-1">@NavLabel(view)</h1> }
     @if (error is not null && playbackRetry is not null)
     { <button id="report-playback-problem" class="quiet" type="button" aria-haspopup="dialog" @onclick="OpenPlaybackFeedback">@L["Report this problem"]</button> }
     @if (Session.DownloadingId is not null) { <DeviceDownloadProgress Status="@(Session.DownloadCount > 0 ? L["Downloading {0} of {1}: {2}", Session.DownloadIndex, Session.DownloadCount, Session.DownloadTitle].Value : Session.DownloadStatus)" /> }
     @if (LibraryViews.Contains(view) && (view != "Playlists" || Selected is null))
     {
         <div class="library-switch-row @(view == "Playlists" ? "playlist-switch-row" : "")">
-            <div class="library-switch" role="group" aria-label="@L["Library sections"].Value">@foreach (var (tab, label) in new[] { ("Playlists", "Playlists"), ("Library", "Songs"), ("Downloads", "Downloaded") }) { <button aria-pressed="@Aria(view == tab)" @onclick="() => Navigate(tab)">@L[label]</button> }</div>
+            <div class="library-switch" role="group" aria-label="@L["Library sections"].Value">@foreach (var (tab, label) in new[] { ("Playlists", "Playlists"), ("Library", "Songs"), ("Downloads", "Downloaded") }) { <button aria-pressed="@Aria(view == tab)" @onclick="NavigationInput.Tab(tab)">@L[label]</button> }</div>
             @if (view == "Playlists")
             {
                 <button id="create-playlist" class="quiet round" aria-label="@L["Create playlist"].Value" title="@L["Create playlist"].Value" aria-haspopup="dialog" aria-controls="create-playlist-dialog" @onclick="NewPlaylist"><MusicIcon Name="plus" /></button>
             }
         </div>
     }
-    @if (view is "Hub" or "Wordle" or "Quick play" or "Leaderboard")
+    @foreach (var slot in ViewSlots)
     {
-        <MusicHostedView View="@view" AppearanceKey="@AppearanceKey" Navigate="Navigate" PlayQuick="PlayQuick" />
-    }
-    else if (view == "Home")
-    {
-        <HomeView OpenPlaylist="OpenPlaylist" OpenAlbum="OpenAlbum" PlayTracks="PlayHomeTracks" StartRadio="StartHomeRadio" PlayMix="PlayHomeMix" CurrentTrack="Player.Current" RadioBusy="busy" FollowingHost="Player.FollowingHost"
-                  OpenQuickPlay='() => Navigate("Quick play")' />
-    }
-    else if (view == "Movies & TV")
-    {
-        <MoviesView @key="AppearanceKey" @ref="moviesView" InitialRoute="@movieRoute" KeepInitialFocus="@keepMovieInitialFocus" NavigationChanged="MovieNavigationChanged" />
-    }
-    else if (view == "Files")
-    {
-        <FilesView @key="AppearanceKey" @ref="filesView" />
-    }
-    else if (view == "Album" && selectedAlbum is { } album)
-    {
-        <AlbumView Album="album" Entries="AlbumEntries" Loading="albumLoading" Failed="albumFailed" Starting="albumStarting"
-                   Waiting="@(albumWaiting is not null)" GoBack="GoBack" LoadAlbum="LoadAlbum" PlayAlbum="() => PlayAlbum()"
-                   Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
-    }
-    else if (view == "Library" || view == "Downloads")
-    {
-        <LibraryView View="@view" @bind-Filter="filter" @bind-Genre="genre" ShowPlaybackCache="showPlaybackCache"
-                     AdditionJobs="CurrentAdditionJobs" AddSongs='() => addSongs?.Open("library-add-songs")'
-                     SelectDownloadSource="SelectDownloadSource" ClearLibrarySearch="ClearLibrarySearch"
-                     ResetLibraryNotice="ResetLibraryNotice" Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
-    }
-    else if (view == "Preferences")
-    {
-        <SettingsView Section="@settingsSection" Drilled="settingsDrilled" @bind-Query="settingsQuery" CurrentProfile="CurrentProfile"
-                      Theme="@theme" Themes="themes" ThemeEffects="themeEffects" UpdateStatus="@UpdateStatus" AutoUpdate="autoUpdate"
-                      InitialRelease="@(updateCheckOrigin == Session.Server ? startupUpdate : null)" SavedVolume="SavedVolume"
-                      @bind-CrossfadePreview="crossfadePreview" SetCrossfade="SetCrossfade" Busy="busy" AppearanceKey="@AppearanceKey"
-                      MappingsOpen="mappingsOpen" MappingsLoaded="mappingsLoaded" ToggleMappings="ToggleMappings"
-                      ClearSettingsSearch="ClearSettingsSearch" BackFromSettings="BackFromSettings" SelectSettingsSection="SelectSettingsSection"
-                      OpenSetting="OpenSetting" SetLanguage="SetLanguage" SetTheme="SetTheme" SetEffects="SetEffects" SetAutoUpdate="SetAutoUpdate"
-                      Navigate="Navigate" OpenClearHistory='() => JS.InvokeVoidAsync("familyhub.showDialog", "clear-history-dialog", "cancel-clear-history", "clear-history").AsTask()'
-                      OpenPlaylistReviewGap="OpenPlaylistReviewGap" RunAction="Run" />
-    }
-    else if (view == "Playlists")
-    {
-        @if (Selected is not { } selected)
-        {
-            <PlaylistsView Filter="@playlistFilter" FilterChanged="(string value) => playlistFilter = value"
-                           Search="@playlistSearch" Sort="@playlistSort" Collection="playlistCollection" Playlists="FilteredPlaylists().ToList()"
-                           HasPlaylists="@(Session.Playlists.Count > 0)" PlaylistKey="PlaylistKey" OpenPlaylist="OpenPlaylist"
-                           SearchPlaylists="SearchPlaylists" ClearPlaylistSearch="ClearPlaylistSearch" ClearPlaylistFilters="ClearPlaylistFilters"
-                           OpenPlaylistSort="OpenPlaylistSort" SortPlaylists="SortPlaylists" />
-        }
-        else
-        {
-            <PlaylistDetailView Playlist="selected" SelectedId="@selectedId" InitialReviewIndex="initialPlaylistReviewIndex"
-                                DeviceTracks="PlaylistDeviceTracks(selected)" @bind-SongSearch="songSearch" SongSearchOpen="songSearchOpen"
-                                SongSort="@songSort" SongDescending="songDescending" MixesOnly="mixesOnly" PageLimit="playlistLimit"
-                                Busy="busy" Pinned="playlistCollection.Pinned.Contains(PlaylistKey(selected))" ShowPause="ShowPause"
-                                AllPlaylists="AllPlaylists" ToggleShuffle="ToggleShuffle" OpenImportFeedback="OpenImportFeedback"
-                                OpenPreload="OpenPreload" OpenRemovePlaylistDownloads="OpenRemovePlaylistDownloads"
-                                OpenPlaylistOptions="OpenPlaylistOptions" ClosePlaylistOptions="ClosePlaylistOptions"
-                                AddSongs='() => addSongs?.Open("add-playlist-song", selected)' TogglePlaylistPin="() => TogglePlaylistPin(selected)"
-                                OpenSongPicker="OpenSongPicker" DeleteFromMenu="DeleteFromMenu" ToggleSongSearch="ToggleSongSearch"
-                                PlaylistSearchKey="PlaylistSearchKey" ToggleMixFilter="ToggleMixFilter" PlaylistEmptyAction="PlaylistEmptyAction"
-                                SongSortChanged="sort => (songSort, songDescending) = sort" AppendPlaylistPage="page => AppendPlaylistPage(page.Playlist, page.Limit)"
-                                FindPlaylistRecording="FindPlaylistRecording" OpenPlaylistPicker="OpenPlaylistPicker" OpenReportSong="OpenReportSong"
-                                QueueTrack="QueueTrack" Download="Download" RunAction="Run" RunPlayback="RunPlayback"
-                                RunPlaybackAt="action => RunPlaybackAt(action)"
-                                PlayTracks="play => PlayPlaylist(play.Tracks, play.Source, follow: play.Follow, positions: play.Positions)"
-                                PlaylistEntryMoved="PlaylistEntryMoved" FocusNow='id => JS.InvokeVoidAsync("familyhub.focus", id).AsTask()'
-                                SetPendingFocus="id => pendingFocus = id" />
-        }
-    }
-    else if (view == "Queue")
-    {
-        <QueueView BrowseLibrary='() => Navigate("Library")' Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
-    }
-    else if (view == "Search")
-    {
-        <MusicSearchView MatchQuery="@(string.IsNullOrWhiteSpace(query) ? "" : matchQuery)" Searching="searching" HasError="@(error is not null)"
-                         Results="searchResults" Status="@searchStatus" NextOffset="nextSearchOffset" LoadingMore="loadingMore"
-                         MoreFailed="moreSearchFailed" ShowPause="ShowPause" PlayArtistMix="PlayArtistMix" PlayAlbumMatch="PlayAlbumMatch"
-                         OpenAlbum="OpenAlbum" LoadMore="() => LoadMoreSearch(searchVersion)" TrackRow="TrackRow" />
+        var active = slot == ActiveSlot;
+        <div @key="(AppearanceKey, slot)" data-view-slot="@slot" style="@(active ? "display:contents" : "display:none")"
+             inert="@(!active)" aria-hidden="@(active ? null : "true")">
+            @if (slot is "Hub" or "Wordle" or "Quick play" or "Leaderboard")
+            {
+                <MusicHostedView View="@slot" AppearanceKey="@AppearanceKey" Navigate="NavigationInput.Navigate" PlayQuick="PlayQuick" />
+            }
+            else if (slot == "Home")
+            {
+                <HomeView Active="active" OpenPlaylist="OpenPlaylist" OpenAlbum="OpenAlbum" PlayTracks="PlayHomeTracks" StartRadio="StartHomeRadio" PlayMix="PlayHomeMix" CurrentTrack="Player.Current" RadioBusy="busy" FollowingHost="Player.FollowingHost"
+                          OpenQuickPlay="NavigationInput.OpenQuickPlay" />
+            }
+            else if (slot == "Movies & TV")
+            {
+                <MoviesView @key="AppearanceKey" @ref="moviesView" InitialRoute="@movieRoute" KeepInitialFocus="@keepMovieInitialFocus" NavigationChanged="MovieNavigationChanged" />
+            }
+            else if (slot == "Files")
+            {
+                <FilesView @key="AppearanceKey" @ref="filesView" />
+            }
+            else if (slot == "Album" && selectedAlbum is { } album)
+            {
+                <AlbumView Album="album" Entries="AlbumEntries" Loading="albumLoading" Failed="albumFailed" Starting="albumStarting"
+                           Waiting="@(albumWaiting is not null)" GoBack="GoBack" LoadAlbum="LoadAlbum" PlayAlbum="() => PlayAlbum()"
+                           Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
+            }
+            else if (slot == "Library")
+            {
+                <LibraryView Active="active" View='@(view == "Downloads" ? "Downloads" : "Library")' @bind-Filter="filter" @bind-Genre="genre" ShowPlaybackCache="showPlaybackCache"
+                             AdditionJobs="CurrentAdditionJobs" AddSongs='() => addSongs?.Open("library-add-songs")'
+                             SelectDownloadSource="SelectDownloadSource" ClearLibrarySearch="ClearLibrarySearch"
+                             ResetLibraryNotice="ResetLibraryNotice" Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
+            }
+            else if (slot == "Preferences")
+            {
+                <SettingsView Section="@settingsSection" Drilled="settingsDrilled" @bind-Query="settingsQuery" CurrentProfile="CurrentProfile"
+                              Theme="@theme" Themes="themes" ThemeEffects="themeEffects" UpdateStatus="@UpdateStatus" AutoUpdate="autoUpdate"
+                              InitialRelease="@(updateCheckOrigin == Session.Server ? startupUpdate : null)" SavedVolume="SavedVolume"
+                              @bind-CrossfadePreview="crossfadePreview" SetCrossfade="SetCrossfade" Busy="busy" AppearanceKey="@AppearanceKey"
+                              MappingsOpen="mappingsOpen" MappingsLoaded="mappingsLoaded" ToggleMappings="ToggleMappings"
+                              ClearSettingsSearch="ClearSettingsSearch" BackFromSettings="BackFromSettings" SelectSettingsSection="SelectSettingsSection"
+                              OpenSetting="OpenSetting" SetLanguage="SetLanguage" SetTheme="SetTheme" SetEffects="SetEffects" SetAutoUpdate="SetAutoUpdate"
+                              Navigate="Navigate" OpenClearHistory='() => JS.InvokeVoidAsync("familyhub.showDialog", "clear-history-dialog", "cancel-clear-history", "clear-history").AsTask()'
+                              OpenPlaylistReviewGap="OpenPlaylistReviewGap" RunAction="Run" />
+            }
+            else if (slot == "Playlists")
+            {
+                    <PlaylistsView Active="active" Filter="@playlistFilter" FilterChanged="(string value) => playlistFilter = value"
+                                   Search="@playlistSearch" Sort="@playlistSort" Collection="playlistCollection" Playlists="@(active ? FilteredPlaylists().ToList() : [])"
+                                   HasPlaylists="@(Session.Playlists.Count > 0)" PlaylistKey="PlaylistKey" OpenPlaylist="OpenPlaylist"
+                                   SearchPlaylists="SearchPlaylists" ClearPlaylistSearch="ClearPlaylistSearch" ClearPlaylistFilters="ClearPlaylistFilters"
+                                   OpenPlaylistSort="OpenPlaylistSort" SortPlaylists="SortPlaylists" />
+            }
+            else if (slot == "PlaylistDetail" && Selected is { } selected)
+            {
+                    <PlaylistDetailView Playlist="selected" SelectedId="@selectedId" InitialReviewIndex="initialPlaylistReviewIndex"
+                                        DeviceTracks="PlaylistDeviceTracks(selected)" @bind-SongSearch="songSearch" SongSearchOpen="songSearchOpen"
+                                        SongSort="@songSort" SongDescending="songDescending" MixesOnly="mixesOnly" PageLimit="playlistLimit"
+                                        Busy="busy" Pinned="playlistCollection.Pinned.Contains(PlaylistKey(selected))" ShowPause="ShowPause"
+                                        AllPlaylists="AllPlaylists" ToggleShuffle="ToggleShuffle" OpenImportFeedback="OpenImportFeedback"
+                                        OpenPreload="OpenPreload" OpenRemovePlaylistDownloads="OpenRemovePlaylistDownloads"
+                                        OpenPlaylistOptions="OpenPlaylistOptions" ClosePlaylistOptions="ClosePlaylistOptions"
+                                        AddSongs='() => addSongs?.Open("add-playlist-song", selected)' TogglePlaylistPin="() => TogglePlaylistPin(selected)"
+                                        OpenSongPicker="OpenSongPicker" DeleteFromMenu="DeleteFromMenu" ToggleSongSearch="ToggleSongSearch"
+                                        PlaylistSearchKey="PlaylistSearchKey" ToggleMixFilter="ToggleMixFilter" PlaylistEmptyAction="PlaylistEmptyAction"
+                                        SongSortChanged="sort => (songSort, songDescending) = sort" AppendPlaylistPage="page => AppendPlaylistPage(page.Playlist, page.Limit)"
+                                        FindPlaylistRecording="FindPlaylistRecording" OpenPlaylistPicker="OpenPlaylistPicker" OpenReportSong="OpenReportSong"
+                                        QueueTrack="QueueTrack" Download="Download" RunAction="Run" RunPlayback="RunPlayback"
+                                        RunPlaybackAt="action => RunPlaybackAt(action)"
+                                        PlayTracks="play => PlayPlaylist(play.Tracks, play.Source, follow: play.Follow, positions: play.Positions)"
+                                        PlaylistEntryMoved="PlaylistEntryMoved" FocusNow='id => JS.InvokeVoidAsync("familyhub.focus", id).AsTask()'
+                                        SetPendingFocus="id => pendingFocus = id" />
+            }
+            else if (slot == "Queue")
+            {
+                <QueueView BrowseLibrary='() => Navigate("Library")' Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
+            }
+            else if (slot == "Search")
+            {
+                <MusicSearchView MatchQuery="@(string.IsNullOrWhiteSpace(query) ? "" : matchQuery)" Searching="searching" HasError="@(active && error is not null)"
+                                 Results="searchResults" Status="@searchStatus" NextOffset="nextSearchOffset" LoadingMore="loadingMore"
+                                 MoreFailed="moreSearchFailed" ShowPause="ShowPause" PlayArtistMix="PlayArtistMix" PlayAlbumMatch="PlayAlbumMatch"
+                                 OpenAlbum="OpenAlbum" LoadMore="() => LoadMoreSearch(searchVersion)" TrackRow="SearchTrackRow" />
+            }
+        </div>
     }
 </main></div>
 <RemoteNowPlaying Visible="@(!playerExpanded && !lyricsOpen && !Player.RemoteActive && !Player.PlaybackRequested && !Player.FollowingHost)" TakeOver="TakeOverFromBar" />
@@ -235,12 +240,18 @@ else
         }
     };
 
-    private RenderFragment TrackRow(MusicTrack track, List<MusicTrack> sequence, bool removable, int? position = null) => @<text>
-        @{ var albumTrack = view == "Album"; }
+    private RenderFragment TrackRow(MusicTrack track, List<MusicTrack> sequence, bool removable, int? position = null) =>
+        TrackRowForView(track, sequence, removable, position, view);
+
+    private RenderFragment SearchTrackRow(MusicTrack track, List<MusicTrack> sequence, bool removable, int? position) =>
+        TrackRowForView(track, sequence, removable, position, "Search");
+
+    private RenderFragment TrackRowForView(MusicTrack track, List<MusicTrack> sequence, bool removable, int? position, string screen) => @<text>
+        @{ var albumTrack = screen == "Album"; }
         <SongRow @key="(albumTrack ? string.Empty : track.Id, position)" Track="track" AlbumTrack="albumTrack"
                  PlayDisabled="@(albumTrack && (albumStarting || albumWaiting is not null || Player.FollowingHost || Player.RemoteActive || !Session.Connected && Session.LocalPath(track) is null))"
-                 Current="@(Player.Current?.Id == track.Id && (view != "Queue" || position == Player.QueueIndex))" Playing="ShowPause" Play="() => PlayRow(track, sequence, position)"
+                 Current="@(Player.Current?.Id == track.Id && (screen != "Queue" || position == Player.QueueIndex))" Playing="ShowPause" Play="() => PlayRow(track, sequence, position)"
                  AddToPlaylist="OpenPlaylistPicker" Report="OpenReportSong" Queue="() => QueueTrack(track)" Keep="() => KeepLibraryTrack(track)"
-                 OptionsId="@(view == "Downloads" && showPlaybackCache ? "cache-song-" + track.Id : null)" Remove="@(removable ? EventCallback.Factory.Create(this, () => RemoveDownload(track)) : default)" RemoveLabel="@L["Remove download"].Value" />
+                 OptionsId="@(screen == "Downloads" && showPlaybackCache ? "cache-song-" + track.Id : null)" Remove="@(removable ? EventCallback.Factory.Create(this, () => RemoveDownload(track)) : default)" RemoveLabel="@L["Remove download"].Value" />
     </text>;
 }

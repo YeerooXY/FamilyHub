@@ -10,6 +10,82 @@ public partial class Music
     private string view = "Hub";
     private bool appSwitcherOpen;
     private string? pendingFocus, pendingReveal;
+    private CancellationTokenSource? navigationDelay, catalogueVisit;
+    private (string View, FamilyHubApi? Api)? catalogueVisitKey;
+    private static readonly string[] RetainableViews = ["Home", "Library", "Playlists", "Search"];
+    private readonly List<string> recentViews = [];
+    private string? recentProfile;
+    private NavigationEvents? navigationEvents;
+    private NavigationEvents NavigationInput => navigationEvents ??= new(this);
+
+    // Let the debounced callback request the render after it commits the destination.
+    private sealed class NavigationEvents(Music page) : IHandleEvent
+    {
+        public Task Navigate(string tab) => page.QueueNavigation(tab);
+        public Task OpenSearch() => Navigate("Search");
+        public Task OpenQuickPlay() => Navigate("Quick play");
+        public EventCallback Tab(string tab) => EventCallback.Factory.Create(this, () => Navigate(tab));
+        public Task HandleEventAsync(EventCallbackWorkItem callback, object? argument) => callback.InvokeAsync(argument);
+    }
+
+    private string ActiveSlot => view switch
+    {
+        "Playlists" when Selected is not null => "PlaylistDetail",
+        "Downloads" => "Library",
+        _ => view
+    };
+
+    private IEnumerable<string> ViewSlots => RetainableViews
+        .Where(slot => slot == ActiveSlot || recentProfile == AppearanceKey && recentViews.Contains(slot))
+        .Concat(RetainableViews.Contains(ActiveSlot) ? [] : new[] { ActiveSlot });
+
+    private void KeepView(string tab)
+    {
+        if (recentProfile != AppearanceKey)
+        {
+            recentViews.Clear();
+            recentProfile = AppearanceKey;
+        }
+        if (tab == "Downloads") tab = "Library";
+        if (!RetainableViews.Contains(tab)) return;
+        recentViews.Remove(tab);
+        recentViews.Add(tab);
+        if (recentViews.Count > 3) recentViews.RemoveAt(0);
+    }
+
+    private async Task<bool> QueueNavigation(string tab)
+    {
+        navigationDelay?.Cancel();
+        using var delay = new CancellationTokenSource();
+        navigationDelay = delay;
+        var profile = AppearanceKey;
+        try { await Task.Delay(80, delay.Token); }
+        catch (OperationCanceledException) when (delay.IsCancellationRequested) { return false; }
+        finally { if (navigationDelay == delay) navigationDelay = null; }
+        if (musicDisposed || profile != AppearanceKey) return false;
+        await Navigate(tab);
+        StateHasChanged();
+        return true;
+    }
+
+    private void CancelCatalogueVisit()
+    {
+        catalogueVisit?.Cancel();
+        catalogueVisit?.Dispose();
+        catalogueVisit = null;
+        catalogueVisitKey = null;
+    }
+
+    private void RefreshVisibleCatalogue()
+    {
+        var key = (view, Session.Connected ? Session.Api : null);
+        if (catalogueVisitKey == key) return;
+        CancelCatalogueVisit();
+        catalogueVisitKey = key;
+        if (EntryScreen || view is not ("Home" or "Library" or "Playlists" or "Search")) return;
+        catalogueVisit = new();
+        _ = Session.RefreshCatalogueForViewAsync(view, catalogueVisit.Token);
+    }
 
     private string SwitcherApp => view is "Hub" or "Wordle" or "Movies & TV" or "Files" or "Leaderboard" ? view : "Home";
 
@@ -24,8 +100,7 @@ public partial class Music
         await JS.InvokeVoidAsync("familyhub.closeDialog", "app-switcher", "content");
         appSwitcherOpen = false;
         var alreadyOnApp = view == app;
-        await Navigate(app);
-        pendingFocus = app == "Wordle" ? "daily-wordle-title" : "view-title";
+        if (!await QueueNavigation(app) || view != app) return;
         if (!alreadyOnApp) return;
 
         renderedView = null;
@@ -40,7 +115,6 @@ public partial class Music
     }
 
     private static readonly HashSet<string> LibraryViews = ["Library", "Playlists", "Downloads"];
-    private async Task OpenSearchTab() { await Navigate("Search"); pendingFocus = await JS.InvokeAsync<bool>("familyhub.isPhone") ? "view-title" : "q"; }
     private sealed record ViewRoute(string Tab, string Playlist = "",
         (string Name, string Artist, List<MusicTrack> Tracks, string Opener)? Album = null, string? Movie = null);
     private readonly ViewHistory<ViewRoute> viewHistory = new();
@@ -57,6 +131,8 @@ public partial class Music
     private void ApplyDeepLink()
     {
         if (lastRoute == Navigation.Uri) return;
+        navigationDelay?.Cancel();
+        CancelCatalogueVisit();
         lastRoute = Navigation.Uri;
         var uri = new Uri(lastRoute);
         var target = uri.Fragment.TrimStart('#');
@@ -80,6 +156,7 @@ public partial class Music
     }
     private async Task<bool> StepBack()
     {
+        navigationDelay?.Cancel();
         if (appSwitcherOpen && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false, "app-switcher")) return true;
         if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return true;
         if (await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false)) return true;
@@ -87,7 +164,7 @@ public partial class Music
         {
             if (protectedProfile is not null && view != "Settings") { ClosePasswordCard(); StateHasChanged(); return true; }
             if (view != "Settings" || string.IsNullOrEmpty(Session.User) || Session.NeedsProfileSelection) return false;
-            view = "Home"; StateHasChanged(); return true;
+            view = "Home"; KeepView(view); pendingFocus = "view-title"; StateHasChanged(); return true;
         }
         if (view == "Preferences") await BackFromSettings();
         else if (playerToolsOpen) await ClosePlayerTools();
@@ -111,15 +188,22 @@ public partial class Music
     private void RememberView(string tab)
     {
         if (view == tab) return;
+        CancelCatalogueVisit();
         viewHistory.Visit(CurrentRoute, new(tab));
         view = tab;
+        KeepView(tab);
         movieRoute = null;
         keepMovieInitialFocus = false;
     }
     private async Task Navigate(string tab)
     {
+        navigationDelay?.Cancel();
+        var profile = AppearanceKey;
+        if (view != tab || tab == "Playlists" && Selected is not null)
+            await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.holdViewFocus", view);
+        if (musicDisposed || profile != AppearanceKey) return;
         if (tab != "Album") CancelAlbumLookup();
-        if (tab != "Search") CancelSearch();
+        if (tab != "Search") PauseSearch();
         initialPlaylistReviewIndex = null;
         if (tab == "Playlists" && view == tab && Selected is not null) await AllPlaylists();
         if (tab == "Preferences")
@@ -132,8 +216,8 @@ public partial class Music
         if (tab == "Playlists") selectedId = "";
         profileMenu = false; error = null; playbackRetry = null; genre = "";
         if (tab == "Settings") server = Session.Server;
-        pendingFocus = tab == "Preferences" ? "view-title" : tab == "Settings" ? "server" : "content";
-        await Task.CompletedTask;
+        pendingFocus = tab == "Wordle" ? "daily-wordle-title" : tab == "Settings" ? "server" : "view-title";
+        if (tab == "Search") ResumeSearch();
     }
     private Task GoBack() => StepHistory(false);
 
@@ -153,6 +237,7 @@ public partial class Music
 
     private async Task StepHistory(bool forward, bool header = false)
     {
+        navigationDelay?.Cancel();
         if (steppingHistory) return;
         if (header && !forward && appSwitcherOpen && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false, "app-switcher")) return;
         if (header && !forward && view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
@@ -163,7 +248,7 @@ public partial class Music
         try
         {
             initialPlaylistReviewIndex = null;
-            CancelSearch();
+            if (destination.Tab != "Search") PauseSearch();
             CancelAlbumLookup();
             if (destination.Album is { } album && selectedAlbum != destination.Album)
             {
@@ -171,7 +256,14 @@ public partial class Music
                 fullAlbum = preparedAlbum = null;
                 albumFailed = false; albumWaiting = null;
             }
+            if (view != destination.Tab)
+            {
+                await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.holdViewFocus", view);
+                CancelCatalogueVisit();
+            }
             view = destination.Tab;
+            KeepView(view);
+            if (view == "Search") ResumeSearch();
             if (view == "Preferences") settingsDrilled = false;
             movieRoute = destination.Movie;
             if (view == "Playlists") selectedId = destination.Playlist;
@@ -188,7 +280,7 @@ public partial class Music
                 pendingFocus = arrow ?? (view == "Home" && current.Album is { } previousAlbum ? previousAlbum.Opener :
                     view == "Playlists" && Selected is null && current.Playlist.Length > 0 &&
                     FilteredPlaylists().Any(playlist => PlaylistKey(playlist) == current.Playlist) ? "playlist-card-" + current.Playlist :
-                    view is "Album" or "Playlists" or "Preferences" ? "view-title" : "content");
+                    view == "Wordle" ? "daily-wordle-title" : "view-title");
             if (view == "Album" && fullAlbum is null) _ = LoadAlbum();
         }
         finally { steppingHistory = false; }

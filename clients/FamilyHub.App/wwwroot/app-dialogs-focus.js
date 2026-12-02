@@ -12,6 +12,13 @@ function positionAnchoredPopup(dialog) {
 }
 
 const appDialogsFocus = {
+    holdViewFocus(view) {
+        const workspace = document.querySelector(".workspace");
+        const content = document.getElementById("content");
+        if (workspace?.dataset.appView === view && content &&
+            (content.contains(document.activeElement) || document.activeElement === document.body))
+            content.focus({preventScroll: true});
+    },
     trackLastFocus() {
         lastFocusId = "";
         document.addEventListener("focusin", event => { if (event.target !== document.body) lastFocusId = event.target.id; });

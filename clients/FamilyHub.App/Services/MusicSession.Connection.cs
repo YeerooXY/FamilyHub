@@ -49,6 +49,7 @@ public sealed partial class MusicSession
         var origin = FamilyHubApi.NormalizeOrigin(new Uri(server));
         if (string.IsNullOrWhiteSpace(user) || user.Length > 64) throw new ArgumentException("Choose a profile.");
         var sameAccount = Server == origin.AbsoluteUri && User == user;
+        if (Api is not null) Api.ScreenCache = null;
         Api?.Dispose();
         Api = authenticatedApi ?? createApi(origin);
         Api.ServerRequestFailed += OnServerRequestFailed;
@@ -56,6 +57,12 @@ public sealed partial class MusicSession
         User = user;
         listeningJournal?.Flush();
         Offline = offline ?? new OfflineLibrary(Path.Combine(FileSystem.AppDataDirectory, "downloads"), origin, user);
+        if (!screenCaches.TryGetValue(Offline.RootDirectory, out var screenCache))
+        {
+            if (screenCaches.Count == 4) screenCaches.Remove(screenCaches.Keys.First());
+            screenCaches.Add(Offline.RootDirectory, screenCache = new(Offline.RootDirectory));
+        }
+        Api.ScreenCache = screenCache;
         if (!sameAccount || listeningJournal is null) listeningJournal = new ListeningJournal(Offline.RootDirectory);
         #if IOS
         DownloadStorage.Configure(Offline.RootDirectory);
@@ -175,6 +182,7 @@ public sealed partial class MusicSession
         PinPlayback(null); PinPreparingPlayback(null);
         MoviesEnabled = false;
         ServerHealthAdmin = false;
+        if (Api is not null) Api.ScreenCache = null;
         User = ""; ProfileName = ""; Offline = null; Connected = false;
         Library = []; Playlists = []; Downloads = []; DownloadedBytes = 0;
         DownloadFailure = null;

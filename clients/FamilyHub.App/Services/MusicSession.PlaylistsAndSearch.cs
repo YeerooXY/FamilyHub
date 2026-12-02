@@ -8,15 +8,22 @@ namespace FamilyHub.App.Services;
 
 public sealed partial class MusicSession
 {
+    private static string HomeRadioPath => $"/api/home/radio?offset={(int)DateTimeOffset.Now.Offset.TotalMinutes}";
+    internal List<HomeRadioShortcut>? HomeRadioSnapshot(bool allowStale) =>
+        ScreenData is { } cache && cache.TryRead<List<HomeRadioShortcut>>(ScreenDataCache.HomeRadio, out var saved, allowStale) ? saved : null;
+
     public async Task<List<HomeRadioShortcut>> HomeRadioAsync(CancellationToken cancellationToken)
     {
         var version = accountVersion;
+        var cache = ScreenData;
+        var revision = cache?.Revision ?? 0;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(8));
-        var offset = (int)DateTimeOffset.Now.Offset.TotalMinutes;
         var result = await OnlineApi().RequestJsonAsync<HomeRadioResponse>(HttpMethod.Get,
-            $"/api/home/radio?offset={offset}", cancellationToken: timeout.Token, background: true);
+            HomeRadioPath, cancellationToken: timeout.Token, background: true);
         EnsureCurrent(version);
+        cancellationToken.ThrowIfCancellationRequested();
+        cache?.Store(ScreenDataCache.HomeRadio, result.Shortcuts, revision);
         return result.Shortcuts;
     }
 
@@ -104,8 +111,18 @@ public sealed partial class MusicSession
     private async Task SavePlaylistsAsync()
     {
         PlaylistsEditRevision++;
-        if (Offline is not null) await Offline.SavePlaylistsAsync(Playlists);
+        var version = accountVersion;
+        await catalogueRefresh.WaitAsync();
+        try
+        {
+            if (version != accountVersion) return;
+            playlistsChecked = default;
+            if (Offline is not null) await Offline.SavePlaylistsAsync(Playlists);
+        }
+        finally { catalogueRefresh.Release(); }
+        if (version != accountVersion) return;
         Changed?.Invoke();
+        _ = RefreshCatalogueForViewAsync("Playlists", CancellationToken.None);
     }
 
     public async Task<List<MusicTrack>> SearchAsync(string query, CancellationToken cancellationToken = default) =>
