@@ -66,9 +66,8 @@ export function createMovieHome(ctx, homeBudget) {
     let genresLoaded = false, loadingHome = false, savingFavorite = false;
     requestAnimationFrame(() => { if (!ctx.homeReady && ctx.active) homeStatus.textContent = t("Loading movies and TV…"); });
 
-    // Set up franchise collections area (lazy, after first paint)
-    createMovieCollections(ctx);
-    browse.append(ctx.collectionContainer, ctx.collectionOutage);
+    const movieCollections = createMovieCollections(ctx);
+    browse.append(movieCollections.container);
 
     function isFavorite(title) {
         return favoriteShelf.items.some(item => item.Id === title.Id) || title.UserData?.IsFavorite === true;
@@ -223,8 +222,7 @@ export function createMovieHome(ctx, homeBudget) {
                         openCustomise(customiseHome);
                     }
                 } catch {}
-                // Franchise shelves load lazily after the first paint
-                void ctx.loadMovieCollections();
+                void movieCollections.load();
             }
         } finally { loadingHome = false; }
     }
@@ -246,7 +244,7 @@ export function createMovieHome(ctx, homeBudget) {
     let appliedCards;
     const rowSections = () => ({
         continue: [resumeShelf.section], list: [favoriteShelf.section], recent: [recentShelf.section],
-        series: [tvShelf.section], movies: [moviesShelf.section], collections: [collectionsShelf.section],
+        series: [tvShelf.section], movies: [moviesShelf.section], collections: [collectionsShelf.section, movieCollections.container],
         genres: ctx.genreShelves.map(shelf => shelf.section)
     });
     function rebuildResumeCards() {
@@ -312,7 +310,8 @@ export function createMovieHome(ctx, homeBudget) {
         }
         const groups = [...viewSection.querySelectorAll(".movie-hero:not([hidden]) .movie-hero-slide:not([inert]) .movie-hero-actions, .movie-title-actions, .movie-shelf:not([hidden]):not([data-row-hidden=true]) .movie-cards, .movie-cast ul, .movie-person-films ul")]
             .flatMap(group => {
-                const nodes = [...group.querySelectorAll(navigate)].filter(node => !node.closest("[hidden], [inert]"));
+                const nodes = [...group.querySelectorAll(navigate)].filter(node =>
+                    !node.closest("[hidden], [inert], [data-row-hidden=true]"));
                 if (innerWidth < 1920 || !group.matches(".movie-cast ul, .movie-person-films ul")) return nodes.length ? [nodes] : [];
                 const rows = new Map();
                 for (const node of nodes) {

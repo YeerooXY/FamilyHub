@@ -2381,4 +2381,23 @@
   <data name="You have no recorded results for this period." xml:space="preserve"><value>You have no recorded results for this period.</value></data>
   <data name="{0} pp" xml:space="preserve"><value>{0} pp</value></data>
   <data name="{0}%" xml:space="preserve"><value>{0}%</value></data>
+  <data name="Already available or requested" xml:space="preserve"><value>Already available or requested</value></data>
+  <data name="Next titles in {0}" xml:space="preserve"><value>Next titles in {0}</value></data>
+  <data name="Not on the server" xml:space="preserve"><value>Not on the server</value></data>
+  <data name="Previous titles in {0}" xml:space="preserve"><value>Previous titles in {0}</value></data>
+  <data name="Reconnect to load film collections." xml:space="preserve"><value>Reconnect to load film collections.</value></data>
+  <data name="Release order" xml:space="preserve"><value>Release order</value></data>
+  <data name="Request this film" xml:space="preserve"><value>Request this film</value></data>
+  <data name="Request this series" xml:space="preserve"><value>Request this series</value></data>
+  <data name="Requested {0}." xml:space="preserve"><value>Requested {0}.</value></data>
+  <data name="Requesting…" xml:space="preserve"><value>Requesting…</value></data>
+  <data name="Retry film collections" xml:space="preserve"><value>Retry film collections</value></data>
+  <data name="Story order" xml:space="preserve"><value>Story order</value></data>
+  <data name="There are no seasons to request." xml:space="preserve"><value>There are no seasons to request.</value></data>
+  <data name="{0} is already on the server or requested." xml:space="preserve"><value>{0} is already on the server or requested.</value></data>
+  <data name="{0} is on the server." xml:space="preserve"><value>{0} is on the server.</value></data>
+  <data name="{0} of {1} on the server" xml:space="preserve"><value>{0} of {1} on the server</value></data>
+  <data name="{0}, already on the server or requested" xml:space="preserve"><value>{0}, already on the server or requested</value></data>
+  <data name="{0}, not on the server" xml:space="preserve"><value>{0}, not on the server</value></data>
+  <data name="{0}, requested" xml:space="preserve"><value>{0}, requested</value></data>
 </root>

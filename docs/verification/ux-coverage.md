@@ -1,5 +1,16 @@
 # Interface verification
 
+## 2 December 2026 Movie collections
+
+| Screen and states | Layout | Visual | Motion | Focus and keyboard | Accessibility | Wording | States |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Collection shelves, sort, missing artwork and load retry | never | never | never | never | never | English and Hungarian source checked | never |
+| Film request sheet, pending, failure and receipt | never | never | never | never | never | English and Hungarian source checked | never |
+
+The sheet opens and closes immediately. Opening focuses Cancel. Dismissal restores the film card when focus needs a target. The sheet announces pending requests and failures, and the shelf announces the receipt after dismissal. Sorting keeps focus on the pressed button. The shelves inherit the movie cards’ 210 ms hover transition and the shared arrows’ reduced-motion behavior.
+
+The test defines six headless profiles and captures the shelf, confirmation and receipt. Browser runs, screenshot inspection, screen-reader speech and physical-device checks are pending.
+
 ## 2 December 2026 Quick play
 
 | Screen and states | Layout | Visual | Motion | Focus and keyboard | Accessibility | Wording | States |

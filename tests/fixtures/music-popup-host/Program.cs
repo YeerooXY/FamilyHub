@@ -60,6 +60,7 @@ app.MapGet("/strings.hu.json", () => Results.Json(new AppStrings("hu").GetAllStr
 foreach (var folder in new[] { "clients/FamilyHub.App/wwwroot", "music_web/static" })
     app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(folder.StartsWith("clients") && Environment.GetEnvironmentVariable("POPUP_BASELINE_ASSETS") is { } assets ? assets : Path.Combine(repo, folder)) });
 app.UseAntiforgery();
+app.MapGet("/api/movies/collections", () => Results.Text(MovieCollectionsFixture.Collections, "application/json"));
 app.MapPost("/fixture/native-back", async () => await (BackNavigation.Handler?.Invoke() ?? Task.FromResult(false)));
 app.MapGet("/fixture/navigation-discovery-requests", () => Volatile.Read(ref FixtureApi.NavigationDiscoveryRequests));
 app.MapPost("/fixture/listening-request/{show:bool}", (bool show) => FixtureApi.ListenRequest = show);
@@ -392,7 +393,9 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             }) };
         if (Outage == "on" && path.StartsWith("/api/", StringComparison.Ordinal))
             return new(HttpStatusCode.ServiceUnavailable) { Content = System.Net.Http.Json.JsonContent.Create(new { error = "HTTP 503 fixture" }) };
-        if (Startup == "movies-polish" && path.StartsWith("/api/movies/", StringComparison.Ordinal))
+        if (Startup == "movies-collections" && await MovieCollectionsFixture.Respond(request, path, token) is { } collectionReply)
+            return collectionReply;
+        if ((Startup is "movies-polish" or "movies-collections") && path.StartsWith("/api/movies/", StringComparison.Ordinal))
         {
             string json;
             switch (path)

@@ -1,13 +1,13 @@
-# References used: Movie collections franchise shelves
+# Movie collection shelf references
 
 - app: Netflix
-  file: media/apps/netflix/franchise-shelf-stranger-things.webp
-  took: franchise shelf with consistent card sizes, owned vs. unavailable states distinguished by opacity and overlay badge, horizontal scroll with large circular chevron buttons overlaid on the artwork row
+  file: media/apps/01M4Y9WYA3FZ58D3K7GQD3S19W/pp4nadj9096a1na8sm-lg-e1ffc7f1.webp
+  took: align the collection heading with a horizontal row of consistently sized portrait posters
 
-- app: Disney+
-  file: media/apps/disney-plus/franchise-collection-star-wars.webp
-  took: collection heading shows total film count in a secondary label beside the title; cards in release order by default with a switch to story/episode order; films not on the service show a "Not included" badge on a muted poster rather than a placeholder card
+- app: Netflix
+  file: media/apps/01M4Y9WYA3FZ58D3K7GQD3S19W/ppnb5m7frgsd8zdb6g-lg-f13bb7f2.webp
+  took: keep title status on the poster so each shelf retains the same card proportions
 
-- app: Amazon Prime Video
-  file: media/apps/prime-video/franchise-shelf-lord-of-the-rings.webp
-  took: request/add action opens a small inline confirmation dialog anchored near the card; focus returns to the card after dismissal; status region announces the confirmed action
+- app: Netflix
+  file: media/apps/01M4Y9WYA3FZ58D3K7GQD3S19W/ppzth5xtw4rsw4nfrc-sm-c8db0737.webp
+  took: center the confirmation over a dimmed shelf and place Cancel beside the primary action
