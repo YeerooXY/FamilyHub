@@ -147,3 +147,6 @@ def register(app, ctx):
         except sqlite3.Error:
             log.warning('Could not update movie index activity')
         return response
+
+    from . import movie_collections
+    movie_collections.register(app, ctx)
