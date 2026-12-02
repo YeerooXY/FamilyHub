@@ -14,9 +14,13 @@
 @code {
     [Parameter] public MusicTrack? Track { get; set; }
     private string? artwork;
-    private string? requestKey;
+    private string? requestKey, renderedKey;
     private bool inline;
     private CancellationTokenSource? cancellation;
+
+    private string CurrentRenderKey => $"{requestKey}\n{artwork}\n{Track?.Title}";
+    protected override bool ShouldRender() => renderedKey != CurrentRenderKey;
+    protected override void OnAfterRender(bool firstRender) => renderedKey = CurrentRenderKey;
 
     private static bool HasArtwork(MusicTrack? track) => track is not null && System.Text.RegularExpressions.Regex.IsMatch(track.Id, "^[A-Za-z0-9_-]{11}$");
 
