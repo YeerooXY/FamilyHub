@@ -16,31 +16,52 @@ else
 
 @code {
     [Parameter, EditorRequired] public MusicPlaylist Playlist { get; set; } = null!;
-    private string? artwork, requestKey;
+    private string? artwork, requestKey, fallbackKey, renderedState;
     private bool inline;
     private MusicTrack? fallback;
     private CancellationTokenSource? cancellation;
 
+    private string CurrentRenderKey => $"{requestKey}\n{artwork}\n{fallback?.Id}\n{Playlist.Name}";
+
     protected override void OnParametersSet()
     {
-        fallback = Playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>().FirstOrDefault();
         var key = Session.Server + Session.User + Playlist.Id + Playlist.CoverUrl + Playlist.CoverSha256 + Session.Connected;
-        if (key == requestKey) return;
-        requestKey = key; inline = false;
-        cancellation?.Cancel(); cancellation?.Dispose(); cancellation = null;
-        artwork = !string.IsNullOrEmpty(Playlist.CoverUrl) && Session.Offline is not null ? MusicSession.PlaylistArtworkUrl(Session.ArtworkScope, Playlist) : null;
+        if (key != requestKey)
+        {
+            requestKey = key; inline = false; fallbackKey = null;
+            cancellation?.Cancel(); cancellation?.Dispose(); cancellation = null;
+            artwork = !string.IsNullOrEmpty(Playlist.CoverUrl) && Session.Offline is not null
+                ? MusicSession.PlaylistArtworkUrl(Session.ArtworkScope, Playlist)
+                : null;
+        }
+        if (artwork is null) ResolveFallback();
+        else fallback = null;
+    }
+
+    protected override bool ShouldRender() => renderedState != CurrentRenderKey;
+
+    protected override void OnAfterRender(bool firstRender) => renderedState = CurrentRenderKey;
+
+    private void ResolveFallback()
+    {
+        var key = $"{Session.Server}\n{Session.User}\n{Session.PlaylistsEditRevision}\n{Session.Library.Count}\n{Session.Downloads.Count}\n{Playlist.OwnerId}:{Playlist.Id}";
+        if (key == fallbackKey) return;
+        fallbackKey = key;
+        if (!PlaylistsView.TryGetFallbackTrack(Session, Playlist, out fallback))
+            fallback = Playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>().FirstOrDefault();
     }
 
     // The app address failed: read the cover inline instead, once.
     private async Task UseFallback()
     {
-        if (inline) { artwork = null; return; }
+        if (inline) { artwork = null; ResolveFallback(); return; }
         inline = true; artwork = null;
         var pending = cancellation = new();
         try { var result = await Session.GetPlaylistArtworkAsync(Playlist, pending.Token); if (!pending.IsCancellationRequested) artwork = result; }
         catch (OperationCanceledException) { }
         catch (InvalidDataException) { }
         catch (ObjectDisposedException) { }
+        if (artwork is null) ResolveFallback();
     }
 
     public void Dispose() { cancellation?.Cancel(); cancellation?.Dispose(); }
