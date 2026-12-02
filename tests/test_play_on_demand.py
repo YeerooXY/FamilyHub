@@ -50,7 +50,7 @@ class ListenerAdmissionTests(Base):
                 for asset in ('source', 'index.m3u8', 'init.mp4', 'seg00000.m4s'):
                     url = f'{path}/media/{asset}'
                     response = self.go(client, 'HEAD', url)
-                    self.assertEqual((response.status_code, response.headers['Retry-After']), (503, '0'))
+                    self.assertEqual((response.status_code, response.headers['Retry-After']), (503, '1'))
                     self.assertEqual(self.go(other, 'HEAD', url).status_code, 404)
                 source_ready.set()
                 self.assertTrue(purifying.wait(3))
