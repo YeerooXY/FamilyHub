@@ -14,6 +14,25 @@ function syncPanelSkies() {
 
 const appWindowAppearance = {
     registerChromeAndAppearance() {
+        window.familyhub.holdViewFocus = appDialogsFocus.holdViewFocus;
+        const applyView = window.familyhub.view;
+        let measuredWorkspace, viewObserver;
+        window.familyhub.view = name => {
+            const workspace = document.querySelector('.workspace[data-app-view]');
+            if (workspace !== measuredWorkspace) {
+                viewObserver?.disconnect();
+                measuredWorkspace = workspace;
+                if (workspace) {
+                    // The performance probe observes body view changes. Mark this DOM update before the next paint.
+                    viewObserver = new MutationObserver(() => {
+                        const next = workspace.dataset.appView.toLowerCase();
+                        if (document.body.dataset.view !== next) document.body.dataset.view = next;
+                    });
+                    viewObserver.observe(workspace, {attributes:true, attributeFilter:['data-app-view']});
+                }
+            }
+            applyView(name);
+        };
         function applyWindowChrome(chrome) {
             document.body.classList.toggle('native-titlebar',chrome.supported);
             const style = document.documentElement.style;
@@ -39,7 +58,8 @@ const appWindowAppearance = {
         };
         let chromeHeader, chromeObserver, chromeSignature, chromeScheduled = false, chromeRequest = 0;
         window.familyhub.syncChrome = () => {
-            if (document.activeElement !== document.body && !document.activeElement.getClientRects().length) document.getElementById('q')?.focus();
+            if (document.activeElement !== document.body && !document.activeElement.getClientRects().length)
+                (document.getElementById('view-title') || document.getElementById('content'))?.focus({preventScroll:true});
             const header = document.querySelector('.app-header');
             if (header !== chromeHeader) {
                 chromeObserver?.disconnect(); chromeHeader = header;

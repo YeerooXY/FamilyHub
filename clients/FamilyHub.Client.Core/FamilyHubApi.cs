@@ -16,6 +16,7 @@ public sealed partial class FamilyHubApi : IDisposable
 
     public Uri ServerOrigin { get; }
     public string? UserName { get; private set; }
+    public IScreenDataCache? ScreenCache { get; set; }
     public event Action<FamilyHubApi, Exception>? ServerRequestFailed;
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -66,7 +67,7 @@ public sealed partial class FamilyHubApi : IDisposable
     {
         if (string.IsNullOrWhiteSpace(user) || user.Length > 64 || string.IsNullOrEmpty(password) || password.Length > 256)
             throw new ArgumentException("Enter a username and password.");
-        cookies = new CookieContainer(); csrf = null; UserName = null;
+        cookies = new CookieContainer(); csrf = null; UserName = null; ScreenCache = null;
         string loginToken;
         using (var measurement = MeasureRequest())
         using (var loginPage = await SendAsync(HttpMethod.Get, "/login", null, cancellationToken, measurement: measurement))
@@ -131,6 +132,7 @@ public sealed partial class FamilyHubApi : IDisposable
         if (result.Profile.Id != id || string.IsNullOrWhiteSpace(result.CsrfToken))
             throw new InvalidDataException("The server returned an invalid profile selection.");
         csrf = result.CsrfToken;
+        if (UserName != id) ScreenCache = null;
         UserName = id;
         return result;
     }
@@ -156,17 +158,28 @@ public sealed partial class FamilyHubApi : IDisposable
 
     public async Task<T> RequestJsonAsync<T>(HttpMethod method, string path, object? body = null, CancellationToken cancellationToken = default, bool background = false)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        var cache = ScreenCache;
+        var key = cache?.Key(method, path, body);
+        if (key is not null && cache!.TryRead<T>(key, out var cached)) return cached;
+        var revision = cache?.Revision ?? 0;
         using var measurement = MeasureRequest();
         using var response = await SendAsync(method, path, body is null ? null : JsonContent.Create(body, options: JsonOptions), cancellationToken, background: background, measurement: measurement);
         await EnsureSuccessAsync(response, cancellationToken, measurement);
-        return await ReadMeasuredJsonAsync<T>(response.Content, cancellationToken, measurement)
+        if (key is null) cache?.Written(method, path, body);
+        var result = await ReadMeasuredJsonAsync<T>(response.Content, cancellationToken, measurement)
             ?? throw new InvalidDataException("The server returned no data.");
+        if (key is not null && ReferenceEquals(cache, ScreenCache) && !cancellationToken.IsCancellationRequested)
+            cache!.Store(key, result, revision);
+        return result;
     }
 
     public async Task RequestJsonAsync(HttpMethod method, string path, object body, CancellationToken cancellationToken = default, bool background = false)
     {
+        var cache = ScreenCache;
         using var response = await SendAsync(method, path, JsonContent.Create(body, options: JsonOptions), cancellationToken, background: background);
         await EnsureSuccessAsync(response, cancellationToken);
+        cache?.Written(method, path, body);
     }
 
     public (Uri Uri, IReadOnlyDictionary<string, string> Headers) CreateMediaRequest(string path)

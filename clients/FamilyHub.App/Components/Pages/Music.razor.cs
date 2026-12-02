@@ -204,8 +204,15 @@ public partial class Music
             profileAvatarStart = null;
             await RenderJs("familyhub.centerProfileAvatar", avatarStart);
         }
+        var screen = EntryScreen ? (Session.NeedsProfileSelection && view != "Settings" ? "profiles" : "connect") : view.ToLowerInvariant();
+        if (renderedView != screen)
+        {
+            renderedView = screen;
+            if (!await RenderJs("familyhub.view", screen) && renderedView == screen) renderedView = null;
+        }
         if (pendingFocus is { } target && (!EntryScreen || target is not ("artist-mappings-title" or "catalogue-review-title" or "view-title"))
             && await RenderJs("familyhub.focus", target) && pendingFocus == target) pendingFocus = null;
+        if (splash != SplashState.Showing) RefreshVisibleCatalogue();
         if (view == "Preferences" && settingsSearchTarget is { } settingTarget)
         {
             settingsSearchTarget = null;
@@ -276,11 +283,6 @@ public partial class Music
             }
         }
         if (splash == SplashState.Showing && !splashStarted && Session.Ready) _ = RunSplash();
-        var screen = EntryScreen ? (Session.NeedsProfileSelection && view != "Settings" ? "profiles" : "connect") : view.ToLowerInvariant();
-        if (renderedView != screen)
-        {
-            if (await RenderJs("familyhub.view", screen)) renderedView = screen;
-        }
         if (!EntryScreen && pendingReveal is { } reveal) { pendingReveal = null; await RenderJs("familyhub.revealWhenReady", reveal); }
         if (!string.IsNullOrEmpty(Session.User) && (appliedProfile != Session.Server + Session.User || appliedPreferences != Session.PlaybackPreferences))
         {
@@ -299,5 +301,5 @@ public partial class Music
     }
     private void Changed() => _ = InvokeAsync(StateHasChanged);
     private void ActiveChanged() { if (Session.UiActive) Changed(); }
-    public void Dispose() { musicDisposed = true; if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); CancelAlbumLookup(); CancelSearch(); Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; }
+    public void Dispose() { musicDisposed = true; navigationDelay?.Cancel(); CancelCatalogueVisit(); if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); CancelAlbumLookup(); CancelSearch(); Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; }
 }

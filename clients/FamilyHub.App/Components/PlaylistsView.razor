@@ -9,7 +9,6 @@
         .OrderBy(p => Collection.Recent.IndexOf(PlaylistKey(p))).ToList() : [];
     var more = playlists.Except(pinned).Except(recent).ToList();
 }
-<h1 id="view-title" class="sr" tabindex="-1">@L["Playlists"]</h1>
 <div class="playlist-tools">
     <div class="genre-pills playlist-filters" role="group" aria-label="@L["Filter playlists"].Value">
         @foreach (var chip in new[] { "All", "Mine", "Shared with me", "Radio & mixes" })
@@ -37,6 +36,8 @@
           ActionLabel="@(!HasPlaylists ? null : "Reset playlist filters")" Action="ClearPlaylistFilters" FocusTarget="#playlist-search" /> }
 
 @code {
+    [Parameter] public bool Active { get; set; } = true;
+    protected override bool ShouldRender() => Active;
     [Parameter] public string Filter { get; set; } = "All";
     [Parameter] public EventCallback<string> FilterChanged { get; set; }
     [Parameter] public string Search { get; set; } = "";

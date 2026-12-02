@@ -81,7 +81,7 @@ const appPlaylistsLibrary = {
         customElements.define('playlist-page-end', class extends HTMLElement {
             watch(reference) {
                 this.observer = new IntersectionObserver(entries => {
-                    if (this.isConnected && entries.some(entry => entry.isIntersecting)) {
+                    if (this.isConnected && !this.closest('[data-view-slot][inert]') && entries.some(entry => entry.isIntersecting)) {
                         this.observer.disconnect();
                         reference.invokeMethodAsync('LoadNextPage').catch(() => {});
                     }
@@ -96,7 +96,7 @@ const appPlaylistsLibrary = {
             const root = document.getElementById('results'), sentinel = document.getElementById('search-more-sentinel');
             if (!reference || !root || !sentinel) return;
             searchPageObserver = new IntersectionObserver(entries => {
-                if (entries.some(entry => entry.isIntersecting)) {
+                if (!sentinel.closest('[data-view-slot][inert]') && entries.some(entry => entry.isIntersecting)) {
                     searchPageObserver.disconnect();
                     reference.invokeMethodAsync('LoadMoreSearchInBackground', version).catch(() => {});
                 }
