@@ -18,6 +18,17 @@ $installPrefix = $install.TrimEnd('\') + '\'
 $installedRoot = Split-Path -Parent $install
 $launcher = if ((Split-Path -Leaf $install) -eq 'app') { Join-Path $installedRoot 'FamilyHub Music.exe' }
 $changed = [System.Collections.Generic.List[object]]::new()
+# A closing process can hold its DLLs for a moment after it leaves the process list (also antivirus scans), so a copy
+# that finds a file in use waits and retries instead of failing the whole update.
+function Copy-WithRetry([string]$From, [string]$To) {
+    for ($attempt = 1; ; $attempt++) {
+        try { Copy-Item -LiteralPath $From -Destination $To -Force; return }
+        catch [System.IO.IOException] {
+            if ($attempt -ge 40) { throw }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}
 try {
     $listener = Get-Process -Id $ListenerProcessId -ErrorAction SilentlyContinue
     if ($listener -and $listener.Path -ne $executable -and -not $listener.HasExited) {
@@ -50,10 +61,10 @@ try {
         $existed = Test-Path -LiteralPath $target -PathType Leaf
         if ($existed) {
             New-Item -ItemType Directory -Path (Split-Path $previous) -Force | Out-Null
-            Copy-Item -LiteralPath $target -Destination $previous
+            Copy-WithRetry $target $previous
         }
         New-Item -ItemType Directory -Path (Split-Path $target) -Force | Out-Null
-        Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+        Copy-WithRetry $file.FullName $target
         $changed.Add([pscustomobject]@{ Target=$target; Previous=$previous; Existed=$existed })
     }
     if ((Split-Path -Leaf $install) -eq 'app' -and (Test-Path -LiteralPath (Join-Path $installedRoot 'FamilyHub Music.cmd'))) {
@@ -68,7 +79,7 @@ try {
     $rollbackErrors = @()
     foreach ($file in $changed) {
         try {
-            if ($file.Existed) { Copy-Item -LiteralPath $file.Previous -Destination $file.Target -Force }
+            if ($file.Existed) { Copy-WithRetry $file.Previous $file.Target }
             else { Remove-Item -LiteralPath $file.Target -Force }
         } catch { $rollbackErrors += $_.Exception.Message }
     }
