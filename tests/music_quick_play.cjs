@@ -8,7 +8,8 @@ const {chromium, webkit, devices} = require(require.resolve('playwright', {paths
 const origin = 'http://127.0.0.1:38869';
 const strip = ({defaultBrowserType, ...p}) => p;
 const screenshot = (name, state) => path.join(root,
-    ['pc-1280', 'iphone13'].includes(name) ? 'docs/verification' : '.local', `quickplay-${name}-${state}.png`);
+    ['pc-1280', 'mac-1440', 'pixel7', 'iphone13'].includes(name) ? 'docs/verification' : '.local',
+    `quickplay-round2-${name}-${state}.png`);
 (async () => {
     for (const [name, engine, profile] of [['pc-1280', chromium, {viewport: {width: 1280, height: 860}}],
         ['tv-1920', chromium, {viewport: {width: 1920, height: 1080}}],
@@ -34,13 +35,36 @@ const screenshot = (name, state) => path.join(root,
         await page.locator('.quick-play').waitFor();
         const preview = page.locator('.qp-preview .qp-songs');
         const phone = profile.viewport.width <= 720;
+        const play = page.locator('#qp-play');
+        const add = page.getByRole('button', {name:'Add an artist', exact:true});
+        const newSongs = page.getByRole('slider', {name:'New songs'});
+        const genres = page.locator('.qp-genre-strip');
+        const genreChoice = genres.getByRole('button', {name:'Rock', exact:true});
+        await genreChoice.waitFor();
+        await add.waitFor();
+        assert.ok((await genres.boundingBox()).y < (await page.locator('.qp-artists').boundingBox()).y);
+        assert.equal(await page.locator('.qp-artists [aria-pressed=true]').count(), 0);
+        assert.equal(await play.getAttribute('aria-disabled'), 'true');
+        assert.equal(await newSongs.isDisabled(), true);
+        assert.equal(await page.locator('#qp-selection-hint').innerText(), 'Choose an artist or genre to play.');
+        assert.equal(await preview.count(), 0);
+        assert.equal(await page.locator('.quick-play input[type=range]').count(), 1);
+        assert.equal(await page.locator('.qp-share-star svg').count(), 1);
+        assert.equal(await page.locator('.qp-controls output, .qp-controls [role=switch]').count(), 0);
+        assert.equal(await page.locator('#view-title').evaluate(el => el.getBoundingClientRect().height), 1);
+        await genreChoice.click();
         await preview.locator('li').first().waitFor();
-        assert.equal(await preview.locator('li:visible').count(), phone ? 3 : 5);
-        assert.equal(await page.locator('.qp-count').innerText(), '12 songs');
+        assert.equal(await newSongs.isEnabled(), true);
+        assert.equal(await preview.locator('li:visible').count(), 24);
+        assert.equal(await page.locator('.qp-count').innerText(), '24 songs');
+        const [first, second] = await Promise.all([preview.locator('li').nth(0).boundingBox(), preview.locator('li').nth(1).boundingBox()]);
+        assert.equal(await preview.locator('li').first().locator('.cover').count(), 1);
+        assert.equal(first.x, second.x);
+        assert.ok(second.y >= first.y + first.height);
+        assert.ok(first.y >= (await play.boundingBox()).y + (await play.boundingBox()).height);
         assert.equal(await page.locator('[data-qp-shelf]').count(), 1);
         assert.equal(await page.getByRole('button', {name:'Add a song', exact:true}).count(), 0);
         assert.equal(await page.getByText(/^Locked to:/).count(), 0);
-        await page.waitForFunction(() => document.querySelectorAll('.qp-artists [aria-pressed=true]').length === 4);
         const badge = preview.getByRole('img', {name:'New to you'}).first();
         const star = badge.locator('svg');
         assert.equal(await star.getAttribute('viewBox'), '0 0 24 24');
@@ -49,26 +73,12 @@ const screenshot = (name, state) => path.join(root,
         const starBox = await star.boundingBox();
         assert.ok(Math.abs(badgeBox.x + badgeBox.width / 2 - starBox.x - starBox.width / 2) <= 1);
         assert.ok(Math.abs(badgeBox.y + badgeBox.height / 2 - starBox.y - starBox.height / 2) <= 1);
-        const target = profile.viewport.width >= 1920 ? 60 : 44;
-        for (const label of await page.locator('.qp-switches label').all()) {
-            const toggleBox = await label.getByRole('switch').boundingBox();
-            const textBox = await label.locator('span').boundingBox();
-            assert.ok(toggleBox.width >= target && toggleBox.height >= target);
-            assert.ok(Math.abs(toggleBox.y + toggleBox.height / 2 - textBox.y - textBox.height / 2) <= 1);
-        }
-        if (phone) {
-            const dock = await page.locator('.qp-dock').boundingBox();
-            const navigation = await page.locator('.sidebar').boundingBox();
-            const play = await page.locator('#qp-play').boundingBox();
-            assert.ok(dock.y + dock.height <= navigation.y + 1, `${name}: dock overlaps navigation`);
-            assert.ok(play.width >= dock.width - 22, `${name}: Play does not span the dock`);
-        } else {
-            const play = await page.locator('#qp-play').boundingBox();
-            assert.ok((await preview.boundingBox()).y >= play.y + play.height, `${name}: preview overlaps Play`);
-        }
+        assert.ok((await page.locator('#qp-new-share').boundingBox()).height >= (profile.viewport.width >= 1920 ? 60 : 44));
+        await genreChoice.click();
+        await preview.waitFor({state:'hidden'});
+        assert.equal(await play.getAttribute('aria-disabled'), 'true');
         const artist = page.getByRole('button', { name: 'North Atlas', exact: true });
         await artist.waitFor();
-        const add = page.getByRole('button', {name:'Add an artist', exact:true});
         const shelf = page.locator('.qp-shelf-items');
         const originalPlus = await add.boundingBox();
         if (phone) {
@@ -98,10 +108,10 @@ const screenshot = (name, state) => path.join(root,
             await page.mouse.move(0, 0);
             await page.emulateMedia({reducedMotion:'reduce'});
         }
-        assert.equal(await artist.getAttribute('aria-pressed'), 'true');
-        await artist.press('Space');
-        await page.locator('.qp-count', {hasText:/^7 songs$/}).waitFor();
         assert.equal(await artist.getAttribute('aria-pressed'), 'false');
+        await artist.press('Space');
+        await page.locator('.qp-count', {hasText:/^24 songs$/}).waitFor();
+        assert.equal(await artist.getAttribute('aria-pressed'), 'true');
         await artist.press('ArrowRight');
         assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Glass Harbor');
         assert.equal(await page.evaluate(() => getComputedStyle(document.activeElement.querySelector('.qp-art')).outlineStyle), 'solid');
@@ -110,9 +120,9 @@ const screenshot = (name, state) => path.join(root,
         await add.click();
         const input = page.getByRole('searchbox', {name:'Search artists'});
         await input.waitFor();
-        const searchId = await input.getAttribute('id');
-        if (phone) assert.equal(await input.evaluate(el => document.activeElement === el), false);
-        else await page.waitForFunction(id => document.activeElement.id === id, searchId);
+        assert.equal(await input.getAttribute('id'), 'q');
+        assert.equal(await page.locator('.quick-play input[type=search]:visible').count(), 0);
+        await page.waitForFunction(() => document.activeElement.id === 'q');
         await input.press('Escape');
         await page.waitForFunction(() => document.activeElement.id === 'qp-artists-add');
         await add.click();
@@ -120,26 +130,22 @@ const screenshot = (name, state) => path.join(root,
         const juneGhost = page.locator('.qp-artists .is-ghost').filter({ hasText: 'June Echo' });
         await page.locator('.qp-artists .is-ghost').filter({hasText:'Silver Current'}).waitFor({state:'hidden'});
         await juneGhost.waitFor();
+        await page.screenshot({path:screenshot(name, 'artist-search')});
+        await input.press('Enter');
+        await page.waitForFunction(() => document.activeElement.id === 'qp-artist-results');
+        await input.focus();
         await input.press('ArrowDown');
         await page.keyboard.press('Enter');
         const picked = page.locator('.qp-artists [aria-pressed=true]').filter({hasText:'June Echo'});
         await picked.waitFor();
         await page.waitForFunction(id => document.activeElement.id === id, await picked.getAttribute('id'));
         await add.waitFor();
-        await page.locator('.qp-count', {hasText:/^12 songs$/}).waitFor();
-
-        const queue = page.getByRole('button', {name:'Open full queue'});
-        await queue.click();
-        await page.locator('#qp-queue[open]').waitFor();
-        assert.equal(await page.locator('#qp-queue li').count(), 12);
-        if (phone) {
-            const drawer = await page.locator('#qp-queue').boundingBox();
-            const play = await page.locator('#qp-play').boundingBox();
-            assert.ok(drawer.y + drawer.height <= play.y + 1, `${name}: queue drawer overlaps Play`);
-        }
-        await page.keyboard.press('Escape');
-        await page.locator('#qp-queue[open]').waitFor({state:'hidden'});
-        assert.equal(await queue.evaluate(el => document.activeElement === el), true);
+        await page.locator('.qp-count', {hasText:/^24 songs$/}).waitFor();
+        const songSearch = page.getByRole('searchbox', {name:'Song or artist'});
+        await songSearch.waitFor();
+        assert.equal(await songSearch.inputValue(), '');
+        await play.scrollIntoViewIfNeeded();
+        await page.screenshot({path:screenshot(name, 'playlist')});
         const filters = page.getByRole('button', {name:'More filters'});
         await filters.click();
         const sheet = page.getByRole('dialog', {name:'More filters'});
@@ -160,14 +166,18 @@ const screenshot = (name, state) => path.join(root,
         const drum = sheet.getByRole('group', {name:'Genre suggestions'}).getByRole('button');
         await drum.first().waitFor();
         assert.equal(await drum.count(), 1);
+        const drumLabel = await drum.innerText();
         await drum.click();
         await genreSearch.fill('');
         await sheet.getByRole('radio', {name:'Any'}).press('ArrowRight');
         await sheet.getByRole('radio', {name:'English', checked:true}).waitFor();
+        await sheet.getByRole('radio', {name:'Spanish'}).click();
+        await sheet.getByRole('radio', {name:'Spanish', checked:true}).waitFor();
+        assert.equal(await sheet.getByRole('radio', {name:'Russian'}).count(), 1);
+        assert.equal(await sheet.getByRole('radio', {name:'German'}).count(), 0);
         await sheet.getByRole('button', {name:'1990s'}).click();
         await sheet.getByRole('button', {name:'1990s', pressed:true}).waitFor();
-        const extras = sheet.getByRole('switch', {name:'Songs not on the server yet'});
-        await extras.check();
+        assert.equal(await sheet.getByRole('switch').count(), 0);
         await page.screenshot({path: screenshot(name, 'filters')});
         if (phone) {
             await page.setViewportSize({width: profile.viewport.height, height: profile.viewport.width});
@@ -182,9 +192,9 @@ const screenshot = (name, state) => path.join(root,
         await close.click();
         await sheet.waitFor({state:'hidden'});
         assert.equal(await filters.evaluate(el => document.activeElement === el), true);
-        await page.getByRole('switch', {name:'New songs'}).uncheck();
-        await page.waitForFunction(() => document.querySelector('.quick-play input[type="range"]')?.disabled === true);
-        await page.locator('.qp-count', {hasText:/^8 songs$/}).waitFor();
+        await genres.getByRole('button', {name:drumLabel, exact:true, pressed:true}).waitFor();
+        await newSongs.press('Home');
+        await page.locator('.qp-count', {hasText:/^16 songs$/}).waitFor();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(overflow <= 1, `${name}: page scrolls sideways by ${overflow}px`);
         await page.locator('#qp-play').focus();

@@ -1,5 +1,6 @@
 @implements IDisposable
 @inject MusicSession Session
+@inject IJSRuntime JS
 
 @{ renderedInputs = Inputs; }
 <a class="skip" href="#content">@L["Skip to content"]</a>
@@ -17,11 +18,18 @@
     </div>
     <div class="header-search">
     <button class="header-icon home-button" @onclick='() => Navigate.InvokeAsync("Home")' aria-label="@L["Home"].Value" title="@L["Home"].Value"><MusicIcon Name="home" /></button>
-    <form id="search-form" class="@(Searching ? "is-searching" : "")" role="search" @onsubmit="Search" @onsubmit:preventDefault>
-        <label class="sr" for="q">@L["Song or artist"]</label>
-        <button class="search-submit" type="submit" aria-label="@L["Search songs"].Value" aria-disabled="@Aria(Busy)"><MusicIcon Name="search" /></button>
-        <input id="q" type="search" value="@Query" @oninput="SearchInput" placeholder="@L["Search songs or artists"].Value" maxlength="200" autocomplete="off" />
-        @if (!string.IsNullOrEmpty(Query)) { <button id="clear-search" type="button" aria-label="@L["Clear search"].Value" @onclick="ClearSearch"><MusicIcon Name="close" /></button> }
+    <form id="search-form" class="@(!ArtistSearch.Active && Searching ? "is-searching" : "")"
+          data-qp-artist-mode="@(ArtistSearch.Active ? "true" : null)" role="search" @onsubmit="SubmitHeaderSearch" @onsubmit:preventDefault>
+        <label class="sr" for="q">@L[ArtistSearch.Active ? "Search artists" : "Song or artist"]</label>
+        <button class="search-submit" type="submit" aria-label="@L[ArtistSearch.Active ? "Show artist matches" : "Search songs"].Value" aria-disabled="@Aria(!ArtistSearch.Active && Busy)"><MusicIcon Name="search" /></button>
+        <input id="q" type="search" value="@HeaderQuery" @oninput="ChangeHeaderSearch" aria-controls="@(ArtistSearch.Active ? "qp-artist-results" : null)"
+               placeholder="@L[ArtistSearch.Active ? "Search artists" : "Search songs or artists"].Value" maxlength="@(ArtistSearch.Active ? 120 : 200)" autocomplete="off" />
+        @if (ArtistSearch.Active)
+        {
+            <button id="qp-cancel-artist-search" type="button" aria-label="@L["Cancel artist search"].Value"
+                    @onclick="() => ArtistSearch.Cancel.InvokeAsync()"><MusicIcon Name="close" /></button>
+        }
+        else if (!string.IsNullOrEmpty(Query)) { <button id="clear-search" type="button" aria-label="@L["Clear search"].Value" @onclick="ClearSearch"><MusicIcon Name="close" /></button> }
     </form>
     </div>
     <div class="sidebar-account"><AppUpdate Id="header-update" Compact="true" InitialRelease="StartupUpdate" Available="ShowAvailableUpdate" />
@@ -45,9 +53,28 @@
 @code {
     // This component redraws when its own inputs change: the page only passes it parameters, and Blazor skips a child whose
     // parameters look unchanged, so state read from the player or session would otherwise go stale.
-    protected override void OnInitialized() { Session.Changed += Refresh; }
+    private QuickPlayHeaderSearch ArtistSearch => QuickPlayHeaderSearch.For(Session);
+    private string HeaderQuery => ArtistSearch.Active ? ArtistSearch.Query : Query;
+    protected override void OnInitialized()
+    {
+        Session.Changed += Refresh;
+        ArtistSearch.Changed += Refresh;
+    }
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
-    public void Dispose() { Session.Changed -= Refresh; }
+    public void Dispose()
+    {
+        Session.Changed -= Refresh;
+        ArtistSearch.Changed -= Refresh;
+    }
+
+    private Task ChangeHeaderSearch(ChangeEventArgs args) =>
+        ArtistSearch.Active ? ArtistSearch.Input.InvokeAsync(args) : SearchInput.InvokeAsync(args);
+    private async Task SubmitHeaderSearch()
+    {
+        if (!ArtistSearch.Active) { await Search.InvokeAsync(); return; }
+        await JS.InvokeVoidAsync("familyhub.dismissKeyboard", "q", "qp-artist-results");
+        await JS.InvokeVoidAsync("familyhub.focus", "qp-artist-results");
+    }
     [Parameter] public string SwitcherApp { get; set; } = "";
     [Parameter] public bool AppSwitcherOpen { get; set; }
     [Parameter] public bool CanBack { get; set; }
@@ -82,11 +109,11 @@
 
     private readonly record struct RenderInputs(string Language, string Server, bool Connected, string App, string Query, string ProfileName,
         ListenerProfile Profile, AppRelease? Release, bool SwitcherOpen, bool CanBack, bool CanForward,
-        bool Searching, bool Busy, bool FullscreenAvailable, bool Fullscreen, bool ProfileMenuOpen);
+        bool Searching, bool Busy, bool FullscreenAvailable, bool Fullscreen, bool ProfileMenuOpen, bool ArtistMode);
 
     private RenderInputs? renderedInputs;
-    private RenderInputs Inputs => new(Language.Language, Session.Server, Session.Connected, SwitcherApp, Query, ProfileName, CurrentProfile, StartupUpdate, AppSwitcherOpen, CanBack, CanForward,
-            Searching, Busy, SupportsAppFullscreen, AppFullscreen, ProfileMenu);
+    private RenderInputs Inputs => new(Language.Language, Session.Server, Session.Connected, SwitcherApp, HeaderQuery, ProfileName, CurrentProfile, StartupUpdate, AppSwitcherOpen, CanBack, CanForward,
+            Searching, Busy, SupportsAppFullscreen, AppFullscreen, ProfileMenu, ArtistSearch.Active);
 
     protected override bool ShouldRender() => renderedInputs != Inputs;
 }

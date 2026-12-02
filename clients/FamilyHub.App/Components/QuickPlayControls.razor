@@ -1,48 +1,37 @@
-<div class="qp-controls">
-    <div class="qp-switches">
-        <label class="qp-switch"><input type="checkbox" role="switch" checked="@NewArtists" @onchange="e => ArtistsChanged.InvokeAsync(e.Value is true)" />
-            <span>@L["New artists"]</span></label>
-        <label class="qp-switch"><input type="checkbox" role="switch" checked="@NewSongs" @onchange="e => SongsChanged.InvokeAsync(e.Value is true)" />
-            <span>@L["New songs"]</span></label>
-    </div>
-    <div class="qp-cells" aria-hidden="true">
-        @foreach (var track in Reply?.Results.Take(20) ?? [])
-        {
-            <span class="@(track.NewToListener ? "is-new" : "")"></span>
-        }
-    </div>
+<div class="qp-controls @(Disabled ? "is-disabled" : null)">
+    <label for="qp-new-share">@L["New songs"]</label>
     <div class="qp-share">
-        <MusicIcon Name="headphones" />
-        <input type="range" min="0" max="100" step="1" value="@Percent" disabled="@(!NewSongs)" @oninput="ShareInput"
-               aria-label="@L["Share of new songs"].Value" aria-valuetext="@L["{0}%", Percent].Value"
-               aria-describedby="@(NewSongs ? "qp-mix-counts" : "qp-share-reason qp-mix-counts")" />
+        <div class="qp-range">
+            <div class="qp-cells" aria-hidden="true">
+                @for (var index = 1; index <= 10; index++)
+                {
+                    <span class="@(index * 10 <= ShownShare ? "is-new" : null)"></span>
+                }
+            </div>
+            <input id="qp-new-share" type="range" min="0" max="100" step="10" value="@ShownShare" disabled="@Disabled"
+                   @oninput="PreviewShare" @onchange="CommitShare" aria-valuetext="@L["{0}%", ShownShare].Value" />
+        </div>
         <span class="qp-share-star" aria-hidden="true"><QuickPlayStar /></span>
-        <output>@L["{0}%", Percent]</output>
     </div>
-    <div class="qp-mix">
-        <span id="qp-mix-counts">
-            @if (Reply?.Counts is { } counts)
-            {
-                @L["{0} known, {1} new", counts.Known, counts.New]
-            }
-        </span>
-        @if (!NewSongs)
-        {
-            <span id="qp-share-reason">@L["Turn on New songs to change the share."]</span>
-        }
-    </div>
-    <button id="qp-filters" type="button" class="quiet" aria-haspopup="dialog">@L["More filters"]</button>
 </div>
 
 @code {
-    [Parameter] public bool NewArtists { get; set; }
-    [Parameter] public bool NewSongs { get; set; }
     [Parameter] public int Share { get; set; }
-    [Parameter] public QuickPlayReply? Reply { get; set; }
-    [Parameter] public EventCallback<bool> ArtistsChanged { get; set; }
-    [Parameter] public EventCallback<bool> SongsChanged { get; set; }
+    [Parameter] public bool Disabled { get; set; }
     [Parameter] public EventCallback<int> ShareChanged { get; set; }
-    private int Percent => NewSongs ? Share : 0;
-    private Task ShareInput(ChangeEventArgs args) => int.TryParse(args.Value?.ToString(), out var value)
-        ? ShareChanged.InvokeAsync(Math.Clamp(value, 0, 100)) : Task.CompletedTask;
+    private int? previewShare;
+    private int ShownShare => previewShare ?? Share;
+
+    private void PreviewShare(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var value)) previewShare = Math.Clamp(value, 0, 100);
+    }
+
+    private Task CommitShare(ChangeEventArgs args)
+    {
+        PreviewShare(args);
+        var value = ShownShare;
+        previewShare = null;
+        return value == Share ? Task.CompletedTask : ShareChanged.InvokeAsync(value);
+    }
 }

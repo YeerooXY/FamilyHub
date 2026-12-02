@@ -6,15 +6,63 @@ Preferred artists either limit the queue to them, or, with outside artists allow
 The order is shuffled so that no artist plays twice in a row and none takes more than three of the first forty.
 """
 import random
+import re
 from collections import Counter, defaultdict
 
 from .genres import genre_key, genre_label, most_common_genre
+from . import song_facts
 from .song_facts import artist_key
 
 LANGUAGES = ("en", "hu", "other")
+CATALOGUE_LANGUAGES = (*LANGUAGES, "de", "es", "fr", "ru")
+LANGUAGE_WORDS = {
+    "de": set("der die das und ich nicht mein dich mich welt herz liebe nacht hosen für über schön".split()),
+    "es": set("el los las corazón amor eres vida noche tengo quiero contigo canción".split()),
+    "fr": set("les avec pour une jour nuit rien toujours vie mais dans cette chanson".split()),
+    "ru": set("это я ты тебя меня любовь моя мой ночь сердце мир песня мы для как нет".split()),
+}
 MAX_SONGS = 200
+PREVIEW_LIMIT = 60
 PER_ARTIST_EARLY = 3
 EARLY = 40
+
+
+def title_language(text, fallback="en"):
+    words = set(re.findall(r"[^\W\d_]+", text.casefold()))
+    scores = Counter({code: len(words & terms) for code, terms in LANGUAGE_WORDS.items()})
+    (code, score), (_, second) = scores.most_common(2)
+    if score > second and (score >= 2 or fallback == "other"):
+        return code
+    score = song_facts.title_language(text)
+    return "hu" if score >= 2 else "other" if score <= -2 else fallback
+
+
+def library_languages(library):
+    languages = song_facts.artist_languages(library)
+    observed = defaultdict(Counter)
+    for row in library:
+        key = artist_key(row.get("channel", ""))
+        language = row.get("language")
+        if language in CATALOGUE_LANGUAGES:
+            observed[key][language] += 1
+        else:
+            code = title_language(f"{row.get('title', '')} {row.get('library_album', '')} {row.get('channel', '')}",
+                                  languages.get(key, "en"))
+            if code not in ("en", "other", "hu"):
+                observed[key][code] += 1
+    for key, counts in observed.items():
+        languages[key] = counts.most_common(1)[0][0]
+    return languages
+
+
+def language_filter(languages):
+    chosen = set(languages).intersection(CATALOGUE_LANGUAGES)
+    return chosen if chosen != set(LANGUAGES) else set()
+
+
+def recording_language(track, artist_languages):
+    language = track.get("language")
+    return language if language in CATALOGUE_LANGUAGES else artist_languages.get(artist_key(track.get("channel", "")), "en")
 
 
 def rank_choices(library, history):
@@ -95,10 +143,8 @@ def order(tracks, artists=(), seed=None):
 def pick(tracks, *, genres=(), languages=(), era=None, artists=(), outside_artists=True,
          year=lambda song_id: None, artist_languages=None, exclude=(), seed=None, limit=MAX_SONGS):
     genres = {genre_key(g) for g in genres if genre_key(g) not in ("", "unsorted")}
-    languages = {language for language in languages if language in LANGUAGES}
+    languages = language_filter(languages)
     artists = {artist_key(a) for a in artists if artist_key(a)}
-    if languages == set(LANGUAGES):
-        languages = set()
     artist_languages = artist_languages or {}
     exclude = set(exclude)
     chosen, seen = [], set()
@@ -106,7 +152,7 @@ def pick(tracks, *, genres=(), languages=(), era=None, artists=(), outside_artis
         song_id = track.get("id")
         if not song_id or song_id in exclude or song_id in seen:
             continue
-        language = artist_languages.get(artist_key(track.get("channel", "")), "en")
+        language = recording_language(track, artist_languages)
         if matches(track, genres=genres, languages=languages, era=era, artists=artists,
                    outside_artists=outside_artists, year=year(song_id), language=language):
             chosen.append(track)

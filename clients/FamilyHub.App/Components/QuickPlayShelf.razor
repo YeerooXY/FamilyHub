@@ -14,7 +14,7 @@
             <button type="button" class="shelf-arrow is-forward is-end" data-shelf="qp-artist-items" data-dir="1"
                     aria-controls="qp-artist-items" aria-label="@L["Next artists"].Value"><MusicIcon Name="forward" /></button>
         </div>
-        <QuickPlayAddSlot Items="Items" Suggestions="Suggestions" Search="Search"
+        <QuickPlayAddSlot Selected="Selected" Suggestions="Suggestions" Search="Search"
                           Blocked="@(Selected.Count >= 30)" Choose="Choose" Module="Module"
                           LoadingSuggestions="LoadingSuggestions" LoadError="@LoadError" Retry="Retry" />
     </div>

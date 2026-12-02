@@ -1,10 +1,9 @@
-<ol class="qp-songs" data-qp-tracks aria-label="@L["Upcoming songs"].Value" aria-busy="@(Loading ? "true" : "false")">
+<ol class="qp-songs" data-qp-tracks>
     @foreach (var track in Tracks)
     {
         <li @key="track.Id" data-song-id="@track.Id">
             <TrackCover Track="track" />
             <span class="qp-song"><strong>@track.DisplayTitle</strong><small>@track.Channel</small></span>
-            <span class="qp-artist-avatar"><TrackCover Track="@Artwork(track.Channel)" /></span>
             @if (track.NewToListener)
             {
                 <span class="qp-star" role="img" aria-label="@L["New to you"].Value"><QuickPlayStar /></span>
@@ -15,6 +14,4 @@
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<MusicTrack> Tracks { get; set; } = [];
-    [Parameter, EditorRequired] public Func<string, MusicTrack?> Artwork { get; set; } = default!;
-    [Parameter] public bool Loading { get; set; }
 }

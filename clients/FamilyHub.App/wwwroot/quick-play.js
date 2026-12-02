@@ -1,8 +1,7 @@
 function reveal(element) {
     const row = element.closest('[data-qp-shelf]');
     if (!row) return;
-    const opening = row.querySelector('[data-qp-pill]');
-    const scroller = opening ? row : element.closest('.qp-shelf-items');
+    const scroller = element.closest('.qp-shelf-items, .qp-ghosts');
     if (!scroller) return;
     const rowBox = scroller.getBoundingClientRect();
     const box = element.getBoundingClientRect();
@@ -15,29 +14,24 @@ function reveal(element) {
 export function focusItem(id) {
     const item = document.getElementById(id);
     if (!item) return;
-    const row = item.closest('[data-qp-shelf]');
-    if (row && row.dataset.scrollBeforeSearch !== undefined) {
-        row.querySelector('.qp-shelf-items').scrollLeft = Number(row.dataset.scrollBeforeSearch);
-        delete row.dataset.scrollBeforeSearch;
-    }
     reveal(item);
     item.focus({preventScroll:true});
-}
-
-export function openSearch(id) {
-    const input = document.getElementById(id);
-    if (!input) return;
-    reveal(input.closest('[data-qp-pill]'));
-    const touch = matchMedia('(pointer:coarse)').matches || matchMedia('(any-hover:none)').matches;
-    (touch ? input.parentElement.querySelector('[data-qp-close-add]') : input).focus({preventScroll:true});
+    if (item.closest('.qp-stage')) item.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
 }
 
 function visibleItems(row) {
-    return [...row.querySelectorAll('[data-qp-item]')].filter(item => !item.closest('[inert]'));
+    return [...row.querySelectorAll('[data-qp-item]')].filter(item => !item.closest('[hidden]'));
 }
 
 function handleKey(event, screen) {
     const {target, key} = event;
+    const genres = target.closest('.qp-genre-strip');
+    if (genres) {
+        const next = key === 'ArrowRight' ? target.nextElementSibling : key === 'ArrowLeft' ? target.previousElementSibling :
+            key === 'ArrowDown' ? screen.querySelector('[data-qp-item]') : null;
+        if (next) { event.preventDefault(); next.focus(); }
+        return;
+    }
     const radio = target.closest('[role=radio]');
     if (radio && ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(key)) {
         const group = [...radio.parentElement.querySelectorAll('[role=radio]')];
@@ -49,36 +43,19 @@ function handleKey(event, screen) {
         return;
     }
     const row = target.closest('[data-qp-shelf]');
-    if (!row && key === 'ArrowUp' && target.matches('.qp-switches input:first-child')) {
-        event.preventDefault();
-        screen.querySelector('#qp-artists-add, [data-qp-close-add]')?.focus();
-        return;
-    }
     if (!row) return;
     if (key === 'Escape') {
-        const close = row.querySelector('[data-qp-close-add]');
+        const close = document.getElementById('qp-cancel-artist-search');
         if (close) { event.preventDefault(); close.click(); }
         return;
     }
     const items = visibleItems(row);
     const item = target.closest('[data-qp-item]');
     const index = items.indexOf(item);
-    const pill = row.querySelector('[data-qp-pill]');
-    let next;
-    if (pill?.contains(target) && key === 'ArrowDown') next = row.querySelector('.qp-ghosts:not([inert]) [data-qp-item]');
-    if (index >= 0 && key === 'ArrowRight') {
-        next = items[index + 1];
-        if (pill && (!next || next.closest('.qp-ghosts')) && !item.closest('.qp-ghosts')) next = pill.querySelector('input');
-    }
-    if (index >= 0 && key === 'ArrowLeft') {
-        next = items[index - 1];
-        if (pill && item.closest('.qp-ghosts') && !next?.closest('.qp-ghosts')) next = pill.querySelector('input');
-    }
-    if (index >= 0 && key === 'ArrowDown') {
-        event.preventDefault();
-        screen.querySelector('.qp-switches input')?.focus();
-        return;
-    }
+    if (index < 0) return;
+    const next = key === 'ArrowRight' ? items[index + 1] : key === 'ArrowLeft' ? items[index - 1] :
+        key === 'ArrowDown' ? screen.querySelector('.qp-controls input:not(:disabled)') || screen.querySelector('#qp-play') :
+        key === 'ArrowUp' ? screen.querySelector('.qp-genre-strip button') : null;
     if (!next) return;
     event.preventDefault();
     reveal(next);
@@ -126,34 +103,46 @@ function animateRows(screen) {
     });
 }
 
-export function bind(id) {
+let unbindHeader, boundInstance;
+
+export function bind(id, instance) {
+    unbindHeader?.();
+    boundInstance = instance;
     const screen = document.getElementById(id);
     if (!screen) return;
     const artists = screen.querySelector('.qp-shelf-items');
     familyhub.watchShelf(artists.id);
     screen.addEventListener('keydown', event => handleKey(event, screen));
     screen.addEventListener('focusin', event => reveal(event.target));
+    const header = document.getElementById('search-form');
+    const headerKeys = event => {
+        if (!header.hasAttribute('data-qp-artist-mode')) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            document.getElementById('qp-cancel-artist-search')?.click();
+        }
+        if (event.key === 'ArrowDown' && event.target.id === 'q') {
+            const first = screen.querySelector('.qp-ghosts [data-qp-item]');
+            if (!first) return;
+            event.preventDefault();
+            first.focus();
+        }
+    };
+    header?.addEventListener('keydown', headerKeys);
+    unbindHeader = () => header?.removeEventListener('keydown', headerKeys);
     screen.addEventListener('click', event => {
         const arrow = event.target.closest('.shelf-arrow');
         if (arrow) familyhub.scrollShelf(artists.id, Number(arrow.dataset.dir));
-        const row = event.target.closest('.qp-add')?.closest('[data-qp-shelf]');
-        if (row) row.dataset.scrollBeforeSearch = row.querySelector('.qp-shelf-items').scrollLeft;
+        if (event.target.closest('.qp-add:not([aria-disabled=true])')) focusItem('q');
         if (event.target.closest('[data-qp-retry]')) screen.querySelector('#qp-play').focus({preventScroll:true});
     });
     const filters = screen.querySelector('#qp-filters');
     filters.addEventListener('click', () => familyhub.showDialog('qp-filter-sheet', 'qp-filter-close', filters.id));
-    const opener = screen.querySelector('#qp-queue-open');
-    const open = () => familyhub.showDialog('qp-queue', 'qp-queue-close', opener.id);
-    opener.addEventListener('click', open);
-    let start;
-    opener.addEventListener('pointerdown', event => {
-        start = event.clientY;
-        opener.setPointerCapture(event.pointerId);
-    });
-    opener.addEventListener('pointerup', event => {
-        if (start - event.clientY > 24) open();
-        start = undefined;
-    });
-    opener.addEventListener('pointercancel', () => { start = undefined; });
     animateRows(screen);
+}
+
+export function unbind(instance) {
+    if (instance !== boundInstance) return;
+    unbindHeader?.();
+    unbindHeader = undefined;
 }

@@ -2,7 +2,10 @@ import unittest
 from collections import Counter
 from unittest import mock
 
-from music_web import quick_play_taste
+from flask import Flask, g, request
+from werkzeug.exceptions import BadRequest
+
+from music_web import quick_play, quick_play_discovery, quick_play_routes, quick_play_taste
 from music_web.genres import genre_key
 
 from test_music_web import Base
@@ -64,6 +67,12 @@ class TasteSelectionTests(unittest.TestCase):
         songs, _, counts, _ = pick(["Eminem", "50 Cent"], new_share=100, new_songs=False)
         self.assertEqual(counts["new"], 0)
         self.assertTrue(all(not track["new"] for track in songs))
+
+    def test_genre_only_preview_keeps_known_songs_without_a_preferred_artist(self):
+        songs, _, counts, _ = pick(genres=["Jazz"], limit=60, new_songs=False)
+        self.assertEqual(len(songs), 60)
+        self.assertEqual({track["genre"] for track in songs}, {"Jazz"})
+        self.assertEqual(counts, {"known": 60, "new": 0})
 
     def test_history_default_uses_seed_artists_only_for_new_songs_when_requested(self):
         songs, style, _, _ = pick(new_artists=False)
@@ -130,8 +139,93 @@ class TasteRouteTests(Base):
         for invalid in ({"taste": 1}, {"new_artists": 0}, {"new_songs": "true"}, {"new_share": True},
                         {"new_share": -1}, {"new_share": 101}, {"new_share": 30.5}, {"reference_tracks": "abcdefghijk"},
                         {"reference_tracks": ["abcdefghijk"] * 31}, {"reference_tracks": ["bad"]},
-                        {"reference_tracks": [17]}, {"artists": ["Artist"] * 31}):
+                        {"reference_tracks": [17]}, {"artists": ["Artist"] * 31},
+                        {"limit": 0}, {"limit": 61}, {"limit": True}):
             with self.subTest(invalid=invalid):
                 self.assertEqual(self.post(client, token, "/api/quickplay", json={"taste": True, **invalid}).status_code, 400)
         codes = [self.post(client, token, "/api/quickplay", json={"taste": i % 2 == 0}).status_code for i in range(61)]
         self.assertEqual(codes, [200] * 60 + [429])
+
+
+class PreviewRouteTests(unittest.TestCase):
+    def client(self, library, history):
+        from threading import Lock
+
+        app = Flask(__name__)
+
+        @app.before_request
+        def set_listener():
+            g.user = "listener"
+
+        quick_play_routes.register(app, lambda: library, mock.Mock(quick_play_summary=lambda *_: history),
+                                   mock.Mock(year=lambda _: None), lambda **_: request.get_json(),
+                                   lambda *_: True, Lock(), BadRequest)
+        return app.test_client()
+
+    def test_discovery_reads_cached_artist_even_when_another_needs_a_page(self):
+        discovery = quick_play_discovery.Discovery()
+        cached = [dict(id="deezer:1", channel="Cached", title="Fresh")]
+        with mock.patch.object(quick_play_discovery.time, "monotonic", return_value=0), \
+                mock.patch.object(quick_play_discovery.threading.Thread, "start") as start:
+            discovery.pages[("cached", 0)] = (60, cached, True)
+            self.assertEqual(discovery.cached(["Missing", "Cached"], extend=False), (cached, False, True))
+            start.assert_not_called()
+            self.assertEqual(discovery.cached(["Missing", "Cached"], extend=True), (cached, True, True))
+            start.assert_called_once()
+
+    def test_choices_expose_library_languages_and_filter_each_individually(self):
+        labels = ("English", "Hungarian", "Spanish", "German", "Russian", "Cyrillic")
+        titles = ("Paper Planes", "Szerelem és szív", "Contigo canción", "Ich und mein Herz",
+                  "Ты моя любовь", "Дніпро")
+        library = [dict(id=str(index), channel=name, title=title, genre="Pop")
+                   for index, (name, title) in enumerate(zip(labels, titles))]
+        inferred = quick_play.library_languages(library)
+        self.assertEqual(inferred["spanish"], "es")
+        self.assertEqual(set(inferred.values()), {"en", "hu", "es", "de", "ru", "other"})
+        client = self.client(library, dict(recordings={}, artists={}, genres={}))
+        choices = client.get("/api/quickplay/choices?include=languages").json
+        self.assertEqual(choices["languages"], ["de", "en", "es", "hu", "other", "ru"])
+        for language, artist in (("ru", "Russian"), ("es", "Spanish"), ("other", "Cyrillic")):
+            response = client.post("/api/quickplay", json={"taste": True, "limit": 60, "genres": ["Pop"],
+                                                          "languages": [language]})
+            self.assertEqual([song["channel"] for song in response.json["results"]], [artist])
+
+    def test_preview_serves_library_first_then_reads_bounded_cached_pages(self):
+        library = [{**track, "title": f"Saved {index}"} for index, track in enumerate(tracks("Artist", "Rock", 20))]
+        history = dict(recordings={track["id"]: {} for track in library}, artists={}, genres={})
+        client = self.client(library, history)
+        payload = {"taste": True, "limit": 60, "artists": ["Artist"], "not_on_server": True, "new_share": 70}
+        jobs, paths = [], []
+
+        def read(path):
+            paths.append(path)
+            if path.startswith("search/"):
+                return {"data": [{"name": "Artist", "id": 23}]}
+            offset = 30 if "index=30" in path else 0
+            return {"data": [{"id": index + 1, "title": f"Fresh {index}", "artist": {"name": "Artist"}}
+                             for index in range(offset, offset + 30)]}
+
+        with mock.patch.object(quick_play_discovery.threading.Thread, "start", lambda thread: jobs.append(thread)), \
+                mock.patch("music_web.similar_songs._deezer", side_effect=lambda path, **_: read(path)):
+            first = client.post("/api/quickplay", json=payload).json
+            self.assertEqual({track["id"] for track in first["results"]}, {track["id"] for track in library})
+            self.assertTrue(first["pending"])
+            self.assertEqual(paths, [])
+            self.assertEqual(client.post("/api/quickplay", json=payload).json, first)
+            self.assertEqual(len(jobs), 1)
+            jobs.pop().run()
+
+            second = client.post("/api/quickplay", json=payload).json
+            self.assertEqual(second["total"], 50)
+            self.assertTrue(second["pending"])
+            self.assertEqual(len(jobs), 1)
+            jobs.pop().run()
+
+            final = client.post("/api/quickplay", json=payload).json
+            self.assertEqual(final["total"], 60)
+            self.assertFalse(final["pending"])
+            self.assertEqual(final["counts"], {"known": 18, "new": 42})
+            self.assertEqual(client.post("/api/quickplay", json=payload).json, final)
+            self.assertEqual(jobs, [])
+            self.assertEqual(paths, ["search/artist?q=Artist&limit=10", "artist/23/top?limit=30",
+                                     "search/artist?q=Artist&limit=10", "artist/23/top?limit=30&index=30"])

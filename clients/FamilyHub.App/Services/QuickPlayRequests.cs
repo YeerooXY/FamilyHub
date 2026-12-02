@@ -39,12 +39,23 @@ internal sealed class QuickPlayRequests : IDisposable
     }
 }
 
-public sealed record QuickPlayFilters(string[] Genres, string[] Languages, int[]? Era, bool NotOnServer);
+public sealed record QuickPlayFilters(string[] Genres, string[] Languages, int[]? Era)
+{
+    public bool HasGenre(string genre) => Genres.Any(label => GenreNames.Key(label) == GenreNames.Key(genre));
+
+    public QuickPlayFilters ToggleGenre(string genre)
+    {
+        if (HasGenre(genre))
+            return this with { Genres = Genres.Where(label => GenreNames.Key(label) != GenreNames.Key(genre)).ToArray() };
+        return Genres.Length < 20 ? this with { Genres = [.. Genres, genre] } : this;
+    }
+}
 public sealed record QuickPlayStyle(string Genre, double Share);
 public sealed record QuickPlayCounts(int Known, int New);
-public sealed record QuickPlayReply(List<MusicTrack> Results, int Total, List<QuickPlayStyle> Style, QuickPlayCounts Counts);
+public sealed record QuickPlayReply(List<MusicTrack> Results, int Total, List<QuickPlayStyle> Style, QuickPlayCounts Counts,
+    bool Complete = true, bool Pending = false);
 internal sealed record QuickPlayArtist(string Name);
 internal sealed record QuickPlayChoices(List<QuickPlayArtist> Artists,
-    [property: JsonPropertyName("close_artists")] List<QuickPlayArtist> CloseArtists);
+    [property: JsonPropertyName("close_artists")] List<QuickPlayArtist> CloseArtists, string[]? Languages = null);
 public sealed record QuickPlayLibraryResults(List<MusicTrack> Results);
 public sealed record QuickPlayPick(string Id, string Title, MusicTrack? Cover, bool New);

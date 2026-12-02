@@ -45,7 +45,7 @@ from .lyrics import LyricsCache
 from .worker_activity import WorkerActivity, stage_summary
 from .resources import (ResourceGovernor, TransferResources, PROVIDERS, background_activity, background_request,
                         enabled, transfer_limit, waiting, runtime_capacity, background_command, audio_command, lower_background_priority)
-from . import link_playlists, similar_songs, quick_play_routes, song_facts
+from . import link_playlists, similar_songs, quick_play_routes, song_facts, song_index
 from . import home_albums, home_radio
 from . import radio
 from .http_limits import body_limit
@@ -94,7 +94,7 @@ def scratch_size(workspace, library, intake):
         for name in files:
             path = os.path.join(root, name)
             with suppress(OSError):
-                if not intake.is_link(path) and (root != workspace or not re.fullmatch(r'\.movie-index\.sqlite3(?:-wal|-shm|-journal)?', name)):
+                if not intake.is_link(path) and (root != workspace or not re.fullmatch(r'\.(?:movie|song)-index\.sqlite3(?:-wal|-shm|-journal)?', name)):
                     size += os.stat(path).st_size
     return size
 def preview_victims(jobs, exclude=None):
@@ -4073,7 +4073,7 @@ def create_app(test_config=None):
         yearly_daily=listening_stats.yearly_daily)
     quick_play_routes.register(app, library_tracks, listening_history, song_facts_store, body, allow, lock, ApiError)
     library_lite.register(app, lambda: library_index, library_tracks, listening_history, ApiError)
-
+    song_index.register(app, cfg, allow)
     home_albums.register(app, body, allow, library_tracks, playlist_store, playlist_preparation, catalogue_lock, visible_playlist)
     home_radio.register(app, allow, library_tracks, lambda: library_index, listening_history, profile_store if family_mode else None)
     from .discovery import register as register_discovery

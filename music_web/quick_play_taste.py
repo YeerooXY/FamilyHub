@@ -5,7 +5,7 @@ import random
 from collections import Counter, defaultdict
 
 from .genres import genre_key, genre_label, most_common_genre
-from .quick_play import LANGUAGES, MAX_SONGS, matches, order, rank_choices
+from .quick_play import MAX_SONGS, language_filter, matches, order, rank_choices, recording_language
 from .song_facts import artist_key
 
 
@@ -36,12 +36,12 @@ def style_weights(votes):
 
 
 def pick(library, history, *, artists, reference_tracks, new_share, new_artists, new_songs,
-         genres, languages, era, year, artist_languages, exclude, seed, extras=None):
+         genres, languages, era, year, artist_languages, exclude, seed, extras=None, limit=MAX_SONGS):
     references = set(reference_tracks)
     preferred = {artist_key(name) for name in artists}
     preferred.update(track_artist(track) for track in library if track["id"] in references)
     preferred.discard("")
-    if not artists and not references:
+    if not artists and not references and not genres:
         _, ranked = rank_choices(library, history)
         preferred = {artist_key(row["name"]) for row in ranked}
 
@@ -56,9 +56,7 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
               for key, weight in sorted(weights.items(), key=lambda item: (-item[1], item[0])) if key]
 
     genres = {genre_key(genre) for genre in genres} - {"", "unsorted"}
-    languages = set(languages).intersection(LANGUAGES)
-    if languages == set(LANGUAGES):
-        languages.clear()
+    languages = language_filter(languages)
     seen = set(exclude)
     pools = {style: [[], [], [], []] for style in weights}
     played = history["recordings"]
@@ -80,7 +78,7 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
         seen.add(identifier)
 
     for track in library:
-        collect(track, year(track["id"]) if era else None, artist_languages.get(track_artist(track), "en"))
+        collect(track, year(track["id"]) if era else None, recording_language(track, artist_languages))
     complete = True
     if extras and new_songs:
         candidates = [track for buckets in pools.values() for bucket in buckets for track in bucket]
@@ -100,7 +98,7 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
             # Give enabled radio extras room in the new-song allocation.
             bucket.sort(key=lambda track: track.get("saved") is not False)
 
-    slots, known_slots = allocate(pools, weights, new_share if new_songs else 0)
+    slots, known_slots = allocate(pools, weights, new_share if new_songs else 0, limit, bool(preferred))
     queue = []
     for style, (own_known, other_known, own_new, other_new) in pools.items():
         known = known_slots[style]
@@ -115,9 +113,9 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
     return order(queue, preferred, seed), styles, counts, complete
 
 
-def allocate(pools, weights, new_share):
+def allocate(pools, weights, new_share, limit, prefer_artists):
     capacity = {style: sum(map(len, buckets)) for style, buckets in pools.items()}
-    total = min(MAX_SONGS, sum(capacity.values()))
+    total = min(limit, sum(capacity.values()))
     slots = dict.fromkeys(pools, 0)
     for _ in range(total):
         style = max((key for key in slots if slots[key] < capacity[key]),
@@ -131,7 +129,7 @@ def allocate(pools, weights, new_share):
         known[style] = max(0, slots[style] - fresh[style])
         upper[style] = min(slots[style], own[style] + other_known)
     target = min(sum(upper.values()), max(sum(known.values()), total - math.floor(total * new_share / 100 + .5)))
-    own_target = math.ceil(.6 * target)
+    own_target = math.ceil(.6 * target) if prefer_artists else 0
     for _ in range(target - sum(known.values())):
         need_own = sum(min(own[key], known[key]) for key in known) < own_target
         style = max((key for key in known if known[key] < upper[key]),
@@ -142,7 +140,7 @@ def allocate(pools, weights, new_share):
 
     own_selected = sum(min(own[key], known[key]) for key in known)
     # Replace excess other-artist known tracks from the same style, or leave those slots empty.
-    while 5 * own_selected < 3 * sum(known.values()):
+    while prefer_artists and 5 * own_selected < 3 * sum(known.values()):
         style = max((key for key in known if known[key] > own[key]),
                     key=lambda key: (slots[key] - known[key] < fresh[key], slots[key] - total * weights[key]))
         if slots[style] - known[style] >= fresh[style]:

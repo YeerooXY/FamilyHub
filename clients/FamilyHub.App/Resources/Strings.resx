@@ -2324,4 +2324,18 @@
   <data name="Artist mix, {0} songs and more online" xml:space="preserve"><value>Artist mix, {0} songs and more online</value></data>
   <data name="Send performance metrics" xml:space="preserve"><value>Send performance metrics</value></data>
   <data name="Sends screen timings, request statistics, and memory use to your FamilyHub server on an unmetered connection." xml:space="preserve"><value>Sends screen timings, request statistics, and memory use to your FamilyHub server on an unmetered connection.</value></data>
+  <data name="Show artist matches" xml:space="preserve"><value>Show artist matches</value></data>
+  <data name="Cancel artist search" xml:space="preserve"><value>Cancel artist search</value></data>
+  <data name="Artist matches" xml:space="preserve"><value>Artist matches</value></data>
+  <data name="Add {0}" xml:space="preserve"><value>Add {0}</value></data>
+  <data name="Add {0}, new to you" xml:space="preserve"><value>Add {0}, new to you</value></data>
+  <data name="Enter an artist name." xml:space="preserve"><value>Enter an artist name.</value></data>
+  <data name="Choose an artist or genre to play." xml:space="preserve"><value>Choose an artist or genre to play.</value></data>
+  <data name="Some new songs could not load." xml:space="preserve"><value>Some new songs could not load.</value></data>
+  <data name="Retry songs" xml:space="preserve"><value>Retry songs</value></data>
+  <data name="Spanish" xml:space="preserve"><value>Spanish</value></data>
+  <data name="Russian" xml:space="preserve"><value>Russian</value></data>
+  <data name="German" xml:space="preserve"><value>German</value></data>
+  <data name="French" xml:space="preserve"><value>French</value></data>
+  <data name="Other languages" xml:space="preserve"><value>Other languages</value></data>
 </root>
