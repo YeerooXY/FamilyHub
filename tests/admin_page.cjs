@@ -8,7 +8,7 @@ const shared = path.join(__dirname, "../clients/FamilyHub.App/wwwroot");
 const out = process.argv[2];
 const gb = 1024 ** 3;
 const snapshot = {
-    available: true, goal: 2, global_ratio: 1.5, total_uploaded: 63 * gb, total_downloaded: 42 * gb,
+    available: true, goal: 2, public_extra_bytes: 10 * gb, remaining_upload: 46 * gb, global_ratio: 1.5, total_uploaded: 63 * gb, total_downloaded: 42 * gb,
     finished: {goal: 0, no_demand: 0},
     last_sample_at: "2026-11-25T22:45:00Z", posters_enabled: true,
     past: [
@@ -22,11 +22,11 @@ const snapshot = {
     items: [
         {hash: "a".repeat(40), name: "Home Alone 2", complete: 1, state: "Stopped", ratio: 5.26,
             uploaded: Math.round(52.6 * gb), downloaded: 10 * gb, up_speed: 0},
-        {hash: "e".repeat(40), name: "Queued season", complete: 1, state: "Waiting",
+        {hash: "e".repeat(40), name: "Queued season", complete: 1, state: "Waiting", size: 8 * gb, goal: 2, remaining_upload: 16 * gb,
             ratio: 0, uploaded: 0, downloaded: 8 * gb, up_speed: 0},
         {hash: "f".repeat(40), name: "Timed-out season", complete: 1, state: "Stopped, no demand",
             ratio: .2, uploaded: Math.round(.4 * gb), downloaded: 2 * gb, up_speed: 0},
-        {hash: "b".repeat(40), name: "Archive of public domain films", complete: 1, state: "Seeding",
+        {hash: "b".repeat(40), name: "Archive of public domain films", complete: 1, state: "Seeding", size: 20 * gb, goal: 2, remaining_upload: 30 * gb,
             ratio: .5, uploaded: 10 * gb, downloaded: 20 * gb, up_speed: 3 * 1024 ** 2, private: true, tracker: "tracker.czteam.me"},
         {hash: "c".repeat(40), name: "An archive of restored public domain films – winter collection",
             complete: 0, state: "Downloading", ratio: 0, progress: .4, size: 5 * gb, downloaded: 2 * gb,
@@ -196,10 +196,10 @@ async function verify(browser, profile, options) {
         assert.deepEqual(window_controls, ["pause"]);
         await page.getByRole("status").filter({hasText: "Paused."}).waitFor();
         await heading.focus();
-        const meter = page.getByRole("progressbar", {name: "All-time share ratio"});
-        const globalDetail = "63.0 GB uploaded, 42.0 GB downloaded. 21.0 GB more to reach 2.0×";
-        assert.equal(await meter.getAttribute("aria-valuenow"), "75");
-        assert.equal(await meter.locator("i").evaluate(node => node.style.width), "75%");
+        const meter = page.getByRole("progressbar", {name: "Upload still owed by seeding titles"});
+        const globalDetail = "46.0 GB still to upload for 2 titles. All time: 1.50×, 63.0 GB uploaded, 42.0 GB downloaded. Public titles stop at 2.0× or one copy plus 10.0 GB, whichever comes first.";
+        assert.equal(await meter.getAttribute("aria-valuenow"), "17");
+        assert.equal(await meter.locator("i").evaluate(node => node.style.width), "17%");
         assert.equal(await page.locator("#global-detail").textContent(), globalDetail);
         const capped = page.getByRole("progressbar", {name: "Home Alone 2 share ratio"});
         assert.equal(await capped.getAttribute("aria-valuenow"), "100");
@@ -283,7 +283,7 @@ async function verify(browser, profile, options) {
         await seeding.getByRole("status").getByText("1 title finished: 1 reached 2.0×", {exact: true}).waitFor();
         assert.equal(await seeding.getByRole("heading", {name: "Home Alone 2"}).count(), 0);
         assert.equal(await page.locator("#global-detail").textContent(), globalDetail);
-        assert.equal(await meter.getAttribute("aria-valuenow"), "75");
+        assert.equal(await meter.getAttribute("aria-valuenow"), "17");
         sample = {...snapshot, finished: {goal: 5, no_demand: 2},
             items: snapshot.items.filter(item => !["Home Alone 2", "Timed-out season"].includes(item.name))};
         await page.clock.fastForward(31000);

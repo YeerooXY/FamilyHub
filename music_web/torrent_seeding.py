@@ -8,6 +8,7 @@ from .state import state_path
 
 
 GOAL = 2.0
+PUBLIC_EXTRA_BYTES = 10 * 1024 ** 3     # public torrents: stop at GOAL or one copy plus this, whichever comes first
 PAST_LIMIT = 200
 SEEDING_SECONDS = 14 * 24 * 60 * 60
 DATABASE = '.torrent-ratio.sqlite3'
@@ -19,6 +20,22 @@ STATES = {
     'stalledDL': 'Stalled download', 'queuedDL': 'Queued to download', 'pausedDL': 'Paused', 'stoppedDL': 'Stopped',
     'error': 'Problem', 'missingFiles': 'Missing files', 'unknown': 'Unknown',
 }
+
+
+def goal_for(size, private):
+    """Same rule as scripts/torrent-ratio-audit.py: private torrents seed to GOAL, public ones to GOAL or 1x plus 10 GB."""
+    if private or not isinstance(size, int) or size <= 0:
+        return GOAL
+    return round(min(GOAL, 1 + PUBLIC_EXTRA_BYTES / size), 4)
+
+
+def with_goal(item):
+    """Adds this torrent's own goal and the bytes still to upload to reach it."""
+    size = item.get('size')
+    basis = size if isinstance(size, int) and size > 0 else item.get('downloaded') or 0
+    item['goal'] = goal_for(size, item.get('private'))
+    item['remaining_upload'] = max(0, int(item['goal'] * basis) - int(item.get('uploaded') or 0))
+    return item
 
 
 def ratio(value):
@@ -75,15 +92,17 @@ def snapshot(config):
     items = []
     for entry in past:
         entry['ratio'] = ratio(entry['ratio'])
+        with_goal(entry)
         entry['private'] = None if entry['private'] is None else bool(entry['private'])
     for row in rows:
         item = dict(row)
         item['private'] = None if item['private'] is None else bool(item['private'])
         item['ratio'] = ratio(item['ratio'])
         item['state'] = seeding_state(item['state'], item['ratio'], item.pop('seeding_time'), item['complete'])
-        items.append(item)
+        items.append(with_goal(item))
     uploaded, downloaded = totals if totals else (0, 0)
-    return dict(available=True, goal=GOAL, last_sample_at=sampled_at.isoformat(), stale=stale, items=items, past=past,
+    to_upload = sum(item['remaining_upload'] for item in items if item['complete'] and item['state'] in ('Seeding', 'Stalled seeding', 'Waiting', 'Queued to seed'))
+    return dict(available=True, goal=GOAL, public_extra_bytes=PUBLIC_EXTRA_BYTES, remaining_upload=to_upload, last_sample_at=sampled_at.isoformat(), stale=stale, items=items, past=past,
                 finished=finished,
                 total_uploaded=uploaded, total_downloaded=downloaded,
                 global_ratio=round(uploaded / downloaded, 4) if downloaded else 0.0)
