@@ -1,9 +1,19 @@
+@inject MusicSession Session
+
 <ol class="qp-songs" data-qp-tracks>
     @foreach (var track in Tracks)
     {
         <li @key="track.Id" data-song-id="@track.Id">
             <TrackCover Track="track" />
-            <span class="qp-song"><strong>@track.DisplayTitle</strong><small>@track.Channel</small></span>
+            <span class="qp-song"><strong>@track.DisplayTitle</strong>
+                <span class="song-quality-line"><small>@track.Channel</small>
+                    @if (Session.RecordingQuality(track) is { Badge: { } badge } quality)
+                    {
+                        var name = L[quality.AccessibleNameKey, quality.Format!, quality.BitrateKbps ?? 0].Value;
+                        <span class="song-quality @(quality.Lossless ? "is-lossless" : "")" role="img" aria-label="@name" title="@name">@badge</span>
+                    }
+                </span>
+            </span>
             @if (track.NewToListener)
             {
                 <span class="qp-star" role="img" aria-label="@L["New to you"].Value"><QuickPlayStar /></span>

@@ -4,9 +4,19 @@
 
 <article data-recording-id="@Track.Id" class="library-record native-song-row song-row @(!FindRecording && !Track.Saved && !PlaylistColumns && !AlbumTrack ? "has-library-add" : "") @(PlaylistColumns ? "has-playlist-columns" : "") @(Current ? "is-current" : "")">
     @if (PlaylistColumns) { <span class="playlist-track-number">@Number</span> }
-    <button id="@primaryId" class="song-primary @(Current ? "is-current" : "") @(Current && Playing ? "is-playing" : "")" @onclick="Play" aria-label="@L[FindRecording ? "Find recording for {0}" : "Play {0}", Track.Title]" aria-describedby="@MissingStatusId" aria-disabled="@(PlayDisabled ? "true" : null)">
+    @{ var quality = FindRecording ? null : Session.RecordingQuality(Track); }
+    <button id="@primaryId" class="song-primary @(Current ? "is-current" : "") @(Current && Playing ? "is-playing" : "")" @onclick="Play" aria-label="@L[FindRecording ? "Find recording for {0}" : "Play {0}", Track.Title]" aria-describedby="@(MissingStatusId ?? (quality?.Badge is null ? null : primaryId + "-quality"))" aria-disabled="@(PlayDisabled ? "true" : null)">
         <span class="song-artwork"><TrackCover Track="Track" /><span class="artwork-play" aria-hidden="true"><MusicIcon Name="@(FindRecording ? "search" : "play")" /></span></span>
-        <span class="song-text"><strong title="@Track.Title">@Track.DisplayTitle</strong><small>@Track.Channel</small>@if (MissingStatusId is { } statusId) { <small id="@statusId" class="album-track-status">@L["Missing from library"]</small> }</span>
+        <span class="song-text"><strong title="@Track.Title">@Track.DisplayTitle</strong>
+            <span class="song-quality-line"><small>@Track.Channel</small>
+                @if (quality?.Badge is { } badge)
+                {
+                    var name = L[quality.AccessibleNameKey, quality.Format!, quality.BitrateKbps ?? 0].Value;
+                    <span id="@(primaryId + "-quality")" class="song-quality @(quality.Lossless ? "is-lossless" : "")" role="img" aria-label="@name" title="@name">@badge</span>
+                }
+            </span>
+            @if (MissingStatusId is { } statusId) { <small id="@statusId" class="album-track-status">@L["Missing from library"]</small> }
+        </span>
     </button>
     @if (PlaylistColumns)
     {
@@ -66,7 +76,7 @@
         @if (!FindRecording && !Track.Saved && !AlbumTrack) { <button aria-disabled="@SaveDisabled" @onclick="SaveToLibrary"><MusicIcon Name="plus-circle" />@L[SaveLabel]</button> }
         @if (!FindRecording || MoveEarlier.HasDelegate || MoveLater.HasDelegate)
         {
-            <SongMenuActions @key="Track.Id" @ref="menuActions" Track="Track" FindRecording="FindRecording" Keep="Keep" SaveState="@saveState"
+            <SongMenuActions @key="Session.BetterQualityRowKey(Track.Id)" @ref="menuActions" Track="Track" FindRecording="FindRecording" Keep="Keep" SaveState="@saveState" CloseButtonId="@(menuId + "-close")"
                 MoveEarlier="@(MoveEarlier.HasDelegate ? EventCallback.Factory.Create(this, () => MenuMove(MoveEarlier)) : default)"
                 MoveLater="@(MoveLater.HasDelegate ? EventCallback.Factory.Create(this, () => MenuMove(MoveLater)) : default)" />
         }

@@ -1,0 +1,35 @@
+.song-quality-line {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    min-width:0;
+}
+
+.song-quality-line > small {
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+
+.song-row .song-text .song-quality-line { margin-top:4px; }
+.song-row .song-text .song-quality-line > small { margin-top:0; }
+.qp-song .song-quality-line > small { overflow-wrap:normal; }
+
+.song-quality {
+    flex:none;
+    padding:0 4px;
+    border:1px solid currentColor;
+    border-radius:4px;
+    color:var(--ink,#fff);
+    font-size:11px;
+    font-weight:650;
+    line-height:1.2;
+    white-space:nowrap;
+}
+
+.song-quality.is-lossless { color:var(--accent-blue,var(--ink,#fff)); }
+.music-activity h3 { margin:12px 0 8px; }
+.music-activity .quality-job { align-items:center; }
+.quality-job .library-addition-copy > span { display:block; color:var(--muted); }
+.quality-job > .icon { width:20px; height:20px; flex:none; }

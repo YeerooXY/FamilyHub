@@ -35,6 +35,8 @@ builder.Services.AddScoped(service => {
         .Invoke(player, new object?[] { service.GetRequiredService<FixtureDeck>(), null });
     if (FixtureApi.Startup == "outage-lyrics")
         typeof(MusicPlayer).GetProperty("Current")!.SetValue(player, service.GetRequiredService<MusicSession>().Library[0]);
+    if (FixtureApi.Startup == "better-quality")
+        typeof(MusicPlayer).GetProperty("Current")!.SetValue(player, service.GetRequiredService<MusicSession>().Library[1]);
     return player;
 });
 builder.Services.AddScoped<ListenTogether>();
@@ -63,6 +65,9 @@ app.UseAntiforgery();
 app.MapGet("/api/movies/collections", () => Results.Text(MovieCollectionsFixture.Collections, "application/json"));
 app.MapPost("/fixture/native-back", async () => await (BackNavigation.Handler?.Invoke() ?? Task.FromResult(false)));
 app.MapGet("/fixture/navigation-discovery-requests", () => Volatile.Read(ref FixtureApi.NavigationDiscoveryRequests));
+app.MapGet("/fixture/better-quality", BetterQualityFixture.Counts);
+app.MapPost("/fixture/better-quality/{state}", BetterQualityFixture.State);
+app.MapPost("/fixture/better-quality-visible/{visible:bool}", BetterQualityFixture.SetVisible);
 app.MapPost("/fixture/listening-request/{show:bool}", (bool show) => FixtureApi.ListenRequest = show);
 app.MapPost("/fixture/remote-playing/{show:bool}", (bool show) => FixtureApi.RemotePlaying = show);
 app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
@@ -155,6 +160,11 @@ static MusicSession MakeSession(string repo)
     if (FixtureApi.Startup == "library-pages")
         library.AddRange(Enumerable.Range(1, 101).Select(i =>
             library[0] with { Id = $"extra{i:D6}", Title = $"Library page song {i}" }));
+    if (FixtureApi.Startup == "better-quality")
+    {
+        library = library.Select(track => track with { Quality = BetterQualityFixture.Quality(track.Id) }).ToList();
+        BetterQualityFixture.Watch(session);
+    }
     Set("Library", library);
     var rememberPlayback = typeof(MusicSession).GetMethod("RememberPlaybackAttempt", BindingFlags.Instance | BindingFlags.NonPublic)!;
     rememberPlayback.Invoke(session, ["fedcba98765432100123456789abcdef", library[0], DateTimeOffset.UtcNow.AddMinutes(-2)]);
@@ -173,7 +183,8 @@ static MusicSession MakeSession(string repo)
     typeof(MusicSession).GetField("cachedHashes", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(session,
         new Dictionary<string, HashSet<string>> { [cached.Id] = [cached.DownloadSha256] });
     typeof(MusicSession).GetField("cachedBytes", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(session, 1024L * 1024);
-    var api = new FamilyHubApi(new Uri(session.Server), new FixtureApi(library));
+    var handler = new FixtureApi(library);
+    var api = new FamilyHubApi(new Uri(session.Server), handler);
     if (FixtureApi.Startup == "navigation")
     {
         var storage = Directory.CreateDirectory(Path.Combine(repo, ".local", "navigation-snapshots", Guid.NewGuid().ToString("N")));
@@ -198,6 +209,7 @@ static MusicSession MakeSession(string repo)
         new MusicPlaylist { Id = "radio", Name = "Night Station", OwnerId = "fixture", OwnerName = "Alex", Radio = true },
         new MusicPlaylist { Id = "old-radio", Name = "Early Station", OwnerId = "fixture", OwnerName = "Alex", SourceUrl = "familyhub-radio:track:42" }
     ]).ToList());
+    handler.QualityPlaylists = session.Playlists;
     foreach (var track in library.Where((_, i) => i % 3 == 0).Reverse()) session.RecordListen(track);
     return session;
 }
@@ -291,6 +303,7 @@ sealed class FixtureLauncher : ILauncher
 
 sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
 {
+    public IReadOnlyList<MusicPlaylist> QualityPlaylists { get; set; } = [];
     internal static string FeedbackSubmission { get; private set; } = "{}";
     private JsonElement? report;
     private string feedbackStatus = "new";
@@ -367,7 +380,9 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             Interlocked.Increment(ref NavigationDiscoveryRequests);
             await Task.Delay(350, token);
         }
-        if (Startup == "quick-play" && await QuickPlayFixture.Reply(request, library, token) is { } quickPlay)
+        if (Startup == "better-quality" && BetterQualityFixture.Reply(request, library, QualityPlaylists) is { } betterQuality)
+            return betterQuality;
+        if ((Startup is "quick-play" or "better-quality") && await QuickPlayFixture.Reply(request, library, token) is { } quickPlay)
             return quickPlay;
         if (path == "/api/leaderboard")
             return await LeaderboardFixture.Reply(request.RequestUri, Startup, Outage == "on", token);

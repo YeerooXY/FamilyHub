@@ -1,5 +1,8 @@
 ﻿@inject MusicSession Session
 
+@implements IDisposable
+@inject IJSRuntime JS
+
 @if (Track.Bpm is > 0 || !string.IsNullOrWhiteSpace(Track.Key))
 {
     <p>
@@ -25,6 +28,13 @@
     </button>
     @if (followError is not null) { <Notice Level="error" Message="@followError" /> }
 }
+@if (QualityAvailable)
+{
+    <button id="@qualityButtonId" type="button" aria-disabled="@(QualityBlocked ? "true" : "false")" @onclick="RequestBetterQuality">
+        <MusicIcon Name="up" /><span>@L["Better quality"]</span>
+    </button>
+}
+<Notice Level="@(qualityError ? "error" : "success")" Message="@qualityMessage" />
 @if (SaveState.Length > 0)
 {
     <Notice Level="@(SaveState == "Saved" ? "success" : SaveState is "Queued" or "Working" or "Queuing..." ? "info" : "error")"
@@ -37,12 +47,18 @@
     [Parameter, EditorRequired] public MusicTrack Track { get; set; } = null!;
     [Parameter] public EventCallback Keep { get; set; }
     [Parameter] public bool FindRecording { get; set; }
+    [Parameter] public string? CloseButtonId { get; set; }
     [Parameter] public string SaveState { get; set; } = "";
     [Parameter] public EventCallback MoveEarlier { get; set; }
     [Parameter] public EventCallback MoveLater { get; set; }
     private bool followed, followBusy;
     private int followRevision;
     private string? followError;
+    private readonly string qualityButtonId = "better-quality-" + Guid.NewGuid().ToString("N");
+    private bool watchingQuality, renderedQuality, qualityError, disposed;
+    private string? qualityMessage;
+    private bool QualityAvailable => !FindRecording && Session.CurrentRecording(Track).Saved && Session.RecordingQuality(Track)?.Lossless != true;
+    private bool QualityBlocked => !Session.Connected || Session.BetterQualityBlocked(Track.Id);
     private bool Kept => Session.KeptOnDevice(Track);
     private bool Downloading => Session.DownloadingId == Track.Id;
     private bool DownloadUnavailable => Kept || !Session.Connected || Session.DownloadingId is not null;
@@ -53,6 +69,13 @@
     public async Task Refresh()
     {
         followError = null;
+        qualityMessage = null;
+        if (!watchingQuality)
+        {
+            Session.BetterQualityChanged += RefreshQuality;
+            Session.Changed += RefreshQuality;
+            watchingQuality = true;
+        }
         if (FindRecording || !Session.Connected || Session.Api is not { } api) return;
         var revision = followRevision;
         try
@@ -64,6 +87,51 @@
             StateHasChanged();
         }
         catch (Exception exception) when (exception is not OperationCanceledException) { }
+    }
+
+    private void RefreshQuality() => _ = InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var available = QualityAvailable;
+        if (renderedQuality && !available && CloseButtonId is not null)
+            await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.restoreFocus", qualityButtonId, CloseButtonId);
+        renderedQuality = available;
+    }
+
+    private async Task RequestBetterQuality()
+    {
+        if (!QualityAvailable || QualityBlocked) return;
+        var api = Session.Api;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        qualityMessage = null;
+        try
+        {
+            if (await Session.StartBetterQualityAsync(Track, timeout.Token) is null || disposed) return;
+            qualityError = false;
+            qualityMessage = "Better quality request queued.";
+        }
+        catch (Exception error)
+        {
+            if (disposed || !ReferenceEquals(api, Session.Api)) return;
+            qualityError = true;
+            qualityMessage = error switch
+            {
+                FamilyHubApiException { StatusCode: 429, Message: "You can start 10 song upgrades every 24 hours. Try again later." } => error.Message,
+                FamilyHubApiException { StatusCode: 429 } => "Too many requests. Wait a minute.",
+                FamilyHubApiException { StatusCode: 409, Message: "This recording is already lossless." } => error.Message,
+                FamilyHubApiException { StatusCode: 409 } => "Family profiles are not enabled on this server.",
+                _ => NoticeText.Error(error, "Could not request better quality. Try again.")
+            };
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        if (!watchingQuality) return;
+        Session.BetterQualityChanged -= RefreshQuality;
+        Session.Changed -= RefreshQuality;
     }
 
     private async Task FollowArtist()

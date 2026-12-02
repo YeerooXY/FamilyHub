@@ -1,0 +1,204 @@
+@implements IDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+
+<dialog id="music-activity" class="popup-panel animated-dialog music-activity" aria-labelledby="music-activity-title"
+        data-return-focus="content" @onclose="Closed">
+    <div class="dialog-heading">
+        <h2 id="music-activity-title">@L["Activity"]</h2>
+        <button id="music-activity-close" type="button" class="quiet" aria-label="@L["Close activity"].Value" @onclick="Close"><MusicIcon Name="close" /></button>
+    </div>
+    <Notice Level="success" Message="@readyMessage" />
+    <section aria-labelledby="quality-jobs-title">
+        <h3 id="quality-jobs-title">@L["Better quality"]</h3>
+        <ServiceStatus Active="@(failed || !Session.Connected)" Detail="@L["Could not load better quality jobs."].Value"
+                       RetryLabel="@L["Retry better quality jobs"].Value" Retry="Retry" FocusTarget="#music-activity-close" />
+        @if (Session.BetterQualityJobs.Count == 0 && !failed && Session.Connected)
+        {
+            <p role="status">@L[loaded ? "No better quality requests." : "Loading better quality jobs…"]</p>
+        }
+        <ul class="addition-list" aria-live="polite">
+            @foreach (var job in Session.BetterQualityJobs)
+            {
+                <li class="library-addition quality-job" data-quality-state="@job.State" @key="job.Id">
+                    <div class="library-addition-copy"><strong>@job.Title</strong><span>@Status(job)</span></div>
+                    @if (job.State == "downloading") { <DownloadActivity Percent="@(job.Percent is { } percent ? Math.Clamp(percent, 0, 100) : (double?)null)" /> }
+                </li>
+            }
+        </ul>
+    </section>
+    @if (AdditionJobs.Count > 0)
+    {
+        <section aria-labelledby="activity-additions-title">
+            <h3 id="activity-additions-title">@L["Library additions"]</h3>
+            <LibraryAdditions Jobs="AdditionJobs" Prefix="activity" />
+        </section>
+    }
+</dialog>
+
+@code {
+    [Parameter] public IReadOnlyList<LibraryAddition> AdditionJobs { get; set; } = [];
+    private CancellationTokenSource? poll;
+    private (string Server, string User) account;
+    private readonly HashSet<string> pendingReady = [];
+    private readonly HashSet<string> refreshed = [];
+    private string? opener;
+    private string? readyMessage;
+    private bool open, loaded, failed, refreshingReplacement, disposed;
+
+    protected override void OnInitialized()
+    {
+        account = (Session.Server, Session.User);
+        Session.BetterQualityChanged += Refresh;
+        Session.Changed += Refresh;
+        Session.UiActiveChanged += Refresh;
+    }
+
+    public async Task Open(string returnFocus)
+    {
+        opener = returnFocus;
+        open = await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.showDialog", "music-activity", "music-activity-close", opener);
+        if (open) Synchronize();
+    }
+
+    private Task Close() => JS.InvokeVoidAsync("familyhub.closeDialog", "music-activity", opener).AsTask();
+
+    private void Closed()
+    {
+        open = false;
+        readyMessage = null;
+        if (!refreshingReplacement && !Session.BetterQualityJobs.Any(job => job.Active)) poll?.Cancel();
+    }
+
+    private void Refresh() => _ = InvokeAsync(Synchronize);
+
+    private bool CanPoll => !disposed && Session.UiActive && Session.Connected && Session.Api is not null;
+    private bool NeedsPoll => open || Session.BetterQualityJobs.Any(job => job.Active);
+
+    private void Synchronize()
+    {
+        if (disposed) return;
+        if (account != (Session.Server, Session.User))
+        {
+            poll?.Cancel();
+            account = (Session.Server, Session.User);
+            loaded = failed = false;
+            readyMessage = null;
+            pendingReady.Clear();
+            refreshed.Clear();
+            if (open) _ = Close();
+            open = false;
+        }
+        if (!CanPoll) poll?.Cancel();
+        else if (poll is null && NeedsPoll) StartPoll();
+        if (open) StateHasChanged();
+    }
+
+    private void StartPoll()
+    {
+        var watcher = poll = new CancellationTokenSource();
+        _ = Poll(watcher);
+    }
+
+    private async Task Retry()
+    {
+        failed = false;
+        if (!Session.Connected)
+        {
+            await Session.RefreshLibraryAutomaticallyAsync();
+            Synchronize();
+            return;
+        }
+        if (poll is null && CanPoll) StartPoll();
+        else poll?.Cancel();
+    }
+
+    private async Task Poll(CancellationTokenSource watcher)
+    {
+        try
+        {
+            do
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(watcher.Token);
+                timeout.CancelAfter(TimeSpan.FromSeconds(8));
+                try
+                {
+                    var active = Session.BetterQualityJobs.Where(job => job.Active).Select(job => job.Id).ToHashSet();
+                    await Session.UpdateBetterQualityAsync(timeout.Token);
+                    await RefreshReplacements(active, timeout.Token);
+                    loaded = true;
+                    failed = false;
+                }
+                catch (Exception error) when (error is FamilyHubApiException or HttpRequestException or
+                    OperationCanceledException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ObjectDisposedException)
+                {
+                    if (!watcher.IsCancellationRequested) failed = true;
+                }
+                if (open) StateHasChanged();
+                if (!CanPoll || !NeedsPoll || watcher.IsCancellationRequested) break;
+                await Task.Delay(TimeSpan.FromSeconds(15), watcher.Token);
+            } while (CanPoll && NeedsPoll);
+        }
+        catch (OperationCanceledException) when (watcher.IsCancellationRequested) { }
+        finally
+        {
+            poll = null;
+            var cancelled = watcher.IsCancellationRequested;
+            watcher.Dispose();
+            if (cancelled && CanPoll && NeedsPoll) StartPoll();
+        }
+    }
+
+    private async Task RefreshReplacements(HashSet<string> active, CancellationToken token)
+    {
+        var changed = Session.BetterQualityJobs.Where(job => !refreshed.Contains(job.Id)
+            && (job.State == "done" || !job.Active && job.NewSourceId is not null)).ToList();
+        if (changed.Count == 0) return;
+        foreach (var job in changed.Where(job => job.State == "done" && active.Contains(job.Id)))
+            pendingReady.Add(job.Id);
+        if (changed.Any(job => active.Contains(job.Id) || pendingReady.Contains(job.Id)
+            || Session.ResolveRecording(job.SourceId) is { } old && old.Quality?.Lossless != true))
+        {
+            refreshingReplacement = true;
+            try { await Session.RefreshCatalogueAsync(token); }
+            finally { refreshingReplacement = false; }
+        }
+        token.ThrowIfCancellationRequested();
+        foreach (var job in changed)
+        {
+            refreshed.Add(job.Id);
+            if (pendingReady.Remove(job.Id))
+            {
+                var message = L["Better quality ready: {0}", job.Title].Value;
+                if (open) readyMessage = message;
+                else await PlaybackInterop.TryInvokeVoidAsync(JS, "FamilyHubNotices.toast", message);
+            }
+        }
+    }
+
+    private string Status(BetterQualityJob job) => job.State switch
+    {
+        "searching" => L["Searching"].Value,
+        "found" => L["Found a release"].Value,
+        "downloading" when job.Percent is { } percent => L["Downloading {0} percent", Math.Clamp(percent, 0, 100)].Value,
+        "downloading" => L["Downloading"].Value,
+        "swapping" => L["Swapping in"].Value,
+        "done" => L["Done"].Value,
+        "no_release" when job.RetryAfter is { } retry && retry > DateTimeOffset.UtcNow =>
+            L["No release found. Try again on {0}.", retry.ToLocalTime().ToString("g", Language.Culture)].Value,
+        "no_release" => L["No release found"].Value,
+        "failed" when !string.IsNullOrWhiteSpace(job.Reason) =>
+            L["Failed: {0}", L[NoticeText.Detail(job.Reason, "The upgrade could not finish.")].Value].Value,
+        "failed" => L["Failed"].Value,
+        _ => L["Status unavailable"].Value
+    };
+
+    public void Dispose()
+    {
+        disposed = true;
+        Session.BetterQualityChanged -= Refresh;
+        Session.Changed -= Refresh;
+        Session.UiActiveChanged -= Refresh;
+        poll?.Cancel();
+    }
+}
