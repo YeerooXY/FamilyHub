@@ -99,6 +99,11 @@ function artwork(item, enabled) {
   return tile;
 }
 
+function goalText(item, fallback) {
+  const goal = Number(item.goal) || fallback;
+  return item.private === false && goal < fallback ? `${goal.toFixed(2)}× (1× + ${gb(snapshotExtra)})` : `${goal.toFixed(1)}×`;
+}
+
 function torrentRow(item, download, goal, snapshot) {
   const node = document.createElement('li'), content = document.createElement('div');
   const title = document.createElement('h3'), tag = document.createElement('span');
@@ -116,9 +121,10 @@ function torrentRow(item, download, goal, snapshot) {
   content.append(header);
   node.append(artwork(item, snapshot.posters_enabled), content);
   if (download && item.progress === 0 && !item.size && !item.downloaded) return node;
-  const fraction = download ? item.progress : item.ratio / goal;
+  const itemGoal = Number(item.goal) || goal;
+  const fraction = download ? item.progress : item.ratio / itemGoal;
   const value = download ? `${Math.min(99.9, Math.floor(item.progress * 1000) / 10)}%`
-    : `${fixed(item.ratio)}× of ${goal.toFixed(1)}×`;
+    : `${fixed(item.ratio)}× of ${itemGoal.toFixed(item.private === false && itemGoal < goal ? 2 : 1)}×`;
   detail.className = 'row';
   detail.append(download ? part('Downloaded', item.size ? `${gb(item.progress * item.size)} of ${gb(item.size)}`
     : gb(item.downloaded)) : part('Uploaded', gb(item.uploaded)));
@@ -143,6 +149,15 @@ function torrentRow(item, download, goal, snapshot) {
   } else {
     detail.prepend('Progress unavailable');
   }
+  if (!download) {
+    if (item.size) detail.append(part('Size', gb(item.size)));
+    if (item.remaining_upload > 0) {
+      detail.append(part('Left to upload', gb(item.remaining_upload)));
+      if (speed > 0) detail.append(part('About', eta(item.remaining_upload / speed)));
+    } else if (item.complete) detail.append(part('Goal', 'reached'));
+    detail.append(part('Stops at', goalText(item, goal)));
+    if (item.tracker) detail.append(part('Tracker', item.tracker));
+  }
   // When qBittorrent first got the torrent, so a seed can be matched to its original download.
   const added = item.added_on ? new Date(item.added_on) : null;
   if (added && !Number.isNaN(+added)) {
@@ -151,6 +166,13 @@ function torrentRow(item, download, goal, snapshot) {
   content.append(detail);
   if (download && typeof item.paused === 'boolean') content.append(pauseButton(item, title.textContent, tag));
   return node;
+}
+
+function eta(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return 'now';
+  if (seconds < 3600) return `${Math.ceil(seconds / 60)} min`;
+  if (seconds < 172800) return `${Math.round(seconds / 3600)} h`;
+  return `${Math.round(seconds / 86400)} days`;
 }
 
 function trackerKind(item) {
@@ -163,7 +185,7 @@ function trackerKind(item) {
 }
 
 const OUTCOMES = {goal: 'Reached the goal', no_demand: 'Stopped, no demand', manual: 'Stopped by hand'};
-let pastItems = [], pastFilter = 'all';
+let pastItems = [], pastFilter = 'all', snapshotExtra = 10 * 1024 ** 3;
 
 function pastRow(item, goal) {
   const node = document.createElement('li'), content = document.createElement('div');
@@ -179,7 +201,7 @@ function pastRow(item, goal) {
   if (kind) header.append(kind);
   content.append(header);
   detail.className = 'row';
-  detail.append(part('Ratio', `${fixed(item.ratio)}× of ${goal.toFixed(1)}×`), part('Uploaded', gb(item.uploaded)));
+  detail.append(part('Ratio', `${fixed(item.ratio)}× of ${(Number(item.goal) || goal).toFixed(2).replace(/0$/, '')}×`), part('Uploaded', gb(item.uploaded)));
   if (item.size) detail.append(part('Size', gb(item.size)));
   const finished = new Date(item.finished_at);
   if (!Number.isNaN(+finished)) {
@@ -214,7 +236,7 @@ document.querySelector('.filter').addEventListener('click', event => {
   const button = event.target.closest('button[data-filter]');
   if (!button) return;
   pastFilter = button.dataset.filter;
-  renderPast(Number($('goal').textContent) || 2);
+  renderPast(2);
 });
 
 function pauseButton(item, name, tag) {
@@ -254,14 +276,19 @@ function pauseButton(item, name, tag) {
 
 function render(snapshot) {
   const goal = Number(snapshot.goal) || 2;
-  $('goal').textContent = goal.toFixed(1);
-  $('global-ratio').textContent = fixed(snapshot.global_ratio);
-  meter($('global-meter'), (Number(snapshot.global_ratio) || 0) / goal);
-  $('global-meter').setAttribute('aria-valuetext', `${fixed(snapshot.global_ratio)}× of ${goal.toFixed(1)}×`);
-  const need = Math.max(0, goal * snapshot.total_downloaded - snapshot.total_uploaded);
-  const detail = need ? `${gb(need)} more to reach ${goal.toFixed(1)}×`
-    : snapshot.global_ratio >= goal ? `${goal.toFixed(1)}× goal reached` : 'No downloads recorded.';
-  $('global-detail').textContent = `${gb(snapshot.total_uploaded)} uploaded, ${gb(snapshot.total_downloaded)} downloaded. ${detail}`;
+  snapshotExtra = Number(snapshot.public_extra_bytes) || snapshotExtra;
+  // The bar follows what the seeding titles still owe: each stops at its own goal (public titles at 2× or 1× + 10 GB).
+  const owing = snapshot.items.filter(item => item.complete && item.size > 0 && ['Seeding', 'Waiting', 'Stalled seeding', 'Queued to seed'].includes(item.state));
+  const target = owing.reduce((sum, item) => sum + Math.floor(item.goal * item.size), 0);
+  const given = owing.reduce((sum, item) => sum + Math.min(item.uploaded, Math.floor(item.goal * item.size)), 0);
+  const left = Number(snapshot.remaining_upload) || Math.max(0, target - given);
+  $('global-left').textContent = gb(left);
+  meter($('global-meter'), target ? given / target : 1);
+  $('global-meter').setAttribute('aria-valuetext', `${gb(left)} still to upload`);
+  const detail = left ? `${gb(left)} still to upload for ${owing.length} ${owing.length === 1 ? 'title' : 'titles'}`
+    : owing.length ? 'Every seeding title has reached its goal' : 'Nothing is waiting to seed.';
+  $('global-detail').textContent = `${detail}. All time: ${fixed(snapshot.global_ratio)}×, ${gb(snapshot.total_uploaded)} uploaded, ${gb(snapshot.total_downloaded)} downloaded. `
+    + `Public titles stop at ${goal.toFixed(1)}× or one copy plus ${gb(snapshotExtra)}, whichever comes first.`;
   const {goal: reachedGoal = 0, no_demand: noDemand = 0} = snapshot.finished || {};
   const finishedCount = reachedGoal + noDemand;
   const outcomes = [];

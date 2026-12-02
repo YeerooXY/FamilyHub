@@ -214,3 +214,12 @@ class PublicGoalTests(unittest.TestCase):
         self.assertEqual(goal_for(250 * 1024 ** 2, False), 2.0)
         self.assertEqual(goal_for(50 * gib, True), 2.0)
         self.assertEqual(goal_for(None, False), 2.0)
+
+    def test_panel_goal_matches_the_recorder_and_counts_bytes_left(self):
+        gib = 1024 ** 3
+        for size, private in ((50 * gib, False), (300 * 1024 ** 2, False), (50 * gib, True), (None, False)):
+            self.assertEqual(torrent_seeding.goal_for(size, private), audit['goal_for'](size, private))
+        item = torrent_seeding.with_goal(dict(size=50 * gib, private=False, uploaded=5 * gib, downloaded=50 * gib))
+        self.assertEqual((item['goal'], item['remaining_upload']), (1.2, int(1.2 * 50 * gib) - 5 * gib))
+        done = torrent_seeding.with_goal(dict(size=gib, private=False, uploaded=3 * gib, downloaded=gib))
+        self.assertEqual(done['remaining_upload'], 0)
