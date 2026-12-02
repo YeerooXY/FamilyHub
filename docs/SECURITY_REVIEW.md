@@ -158,7 +158,7 @@ Existing wording flagged during the review. The introduction in `docs/FILES.md` 
 - `/api/server/seeding/<ident>/<action>` (server administrators): pause or resume one torrent.
 - `/api/server/upgrades` and `/api/server/upgrades/<old_id>/<action>` (server administrators): list lossless upgrade proposals, and approve or skip one. Approving imports a FLAC that is already downloaded on the server, moves the song's playlists and statistics onto it, and deletes the old recording. The old song is chosen by library id (validated against the item id pattern), the FLAC path comes from the server's own scan of its download folders and never from the request, and approvals run one at a time.
 - `GET /api/library/better-quality` returns the signed-in family profile's upgrade jobs, with a limit of 120 requests per minute. `POST /api/library/<source_id>/better-quality` uses the session, origin, CSRF and body-size checks. It validates the saved recording ID, allows 20 requests per minute, and persists a cap of 10 new starts per profile over 24 hours. Searches use the saved catalogue metadata and public indexers. Only the server chooses the torrent and reads its completed files under the configured download roots. Job responses expose no paths, torrent references or other profiles' activity.
-- `GET /api/songs/lookup` (signed-in profiles): searches the local read-only `.song-index.sqlite3` database by `q` or `artist` and `title`, makes no outbound network requests, validates query and limit parameters, and applies a 120-requests-per-minute per-profile limit.
+- `GET /api/songs/lookup`, `GET /api/songs/artists`, `GET /api/songs/artist/<artist_id>`, and `GET /api/songs/album/<album_id>` (signed-in profiles): read the local `.song-index.sqlite3` database in read-only mode, make no outbound network requests, validate query strings, integer IDs, and result limits, and share the 120-requests-per-minute per-profile limit.
 - The rejected-host log line records the host, the method and the first two path segments only, because share links carry their secret in the path.
 
 ## Complete route inventory
@@ -331,6 +331,9 @@ GET /api/server/stats
 GET /api/server/stats/now
 GET /api/share/<secret>
 GET,POST /api/share/<secret>/download
+GET /api/songs/album/<album_id>
+GET /api/songs/artist/<artist_id>
+GET /api/songs/artists
 GET /api/songs/lookup
 POST /api/trakt/disconnect
 POST /api/trakt/link

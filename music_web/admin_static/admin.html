@@ -40,10 +40,21 @@
           <p id="global-detail" class="muted"></p>
           <p id="seeding-count" class="muted"></p>
         </div>
-        <div role="status"><p id="finished-summary" class="muted" hidden></p></div>
-        <p id="seeds-empty" class="muted" hidden>No torrents ready to seed.</p>
+        <p id="seeds-empty" class="muted" hidden>No torrents in the seeding queue.</p>
         <ul id="seed-items" aria-labelledby="global-title"></ul>
       </section>
+      <details class="board past">
+        <summary id="past-title">
+          Seeding history <span id="past-count" class="tag" aria-live="polite"></span>
+        </summary>
+        <div class="filter" role="group" aria-label="Filter seeding history by tracker">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="private" aria-pressed="false">Private trackers</button>
+          <button type="button" data-filter="public" aria-pressed="false">Public trackers</button>
+        </div>
+        <p id="past-summary" class="muted" role="status"></p>
+        <ul id="past-items" aria-labelledby="past-title"></ul>
+      </details>
       <section class="board upgrades" aria-labelledby="upgrades-title">
         <div class="board-head">
           <h2 id="upgrades-title" tabindex="-1">Lossless upgrades</h2>
@@ -53,19 +64,6 @@
         <p id="upgrades-albums" class="muted"></p>
         <p id="upgrades-empty" class="muted" hidden>No upgrades waiting. A downloaded lossless file that matches a weak song appears here.</p>
         <ul id="upgrade-items" aria-labelledby="upgrades-title"></ul>
-      </section>
-      <section class="board past" aria-labelledby="past-title">
-        <div class="board-head">
-          <h2 id="past-title" tabindex="-1">Past seedings</h2>
-          <div class="filter" role="group" aria-label="Show past seedings from">
-            <button type="button" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" data-filter="private" aria-pressed="false">Private trackers</button>
-            <button type="button" data-filter="public" aria-pressed="false">Public trackers</button>
-          </div>
-        </div>
-        <p id="past-summary" class="muted" role="status"></p>
-        <p id="past-empty" class="muted" hidden>Nothing has finished seeding yet.</p>
-        <ul id="past-items" aria-labelledby="past-title"></ul>
       </section>
     </div>
     <section class="board performance" id="performance" aria-labelledby="perf-title" hidden>

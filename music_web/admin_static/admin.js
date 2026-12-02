@@ -93,9 +93,9 @@ function artwork(item, enabled) {
   return tile;
 }
 
-function goalText(item, fallback) {
+function ratioText(item, fallback) {
   const goal = Number(item.goal) || fallback;
-  return item.private === false && goal < fallback ? `${goal.toFixed(2)}× (1× + ${gb(snapshotExtra)})` : `${goal.toFixed(1)}×`;
+  return `${fixed(item.ratio)}× of ${goal.toFixed(goal < fallback ? 2 : 1)}×`;
 }
 
 function torrentRow(item, download, goal, snapshot) {
@@ -118,15 +118,13 @@ function torrentRow(item, download, goal, snapshot) {
   const itemGoal = Number(item.goal) || goal;
   const fraction = download ? item.progress : item.ratio / itemGoal;
   const value = download ? `${Math.min(99.9, Math.floor(item.progress * 1000) / 10)}%`
-    : `${fixed(item.ratio)}× of ${itemGoal.toFixed(item.private === false && itemGoal < goal ? 2 : 1)}×`;
+    : ratioText(item, goal);
   detail.className = 'row';
   detail.append(download ? part('Downloaded', item.size ? `${gb(item.progress * item.size)} of ${gb(item.size)}`
     : gb(item.downloaded)) : part('Uploaded', gb(item.uploaded)));
   if (speed > 0) {
     const mb = speed / 1048576;
     detail.append(part(download ? 'Down' : 'Up', mb >= 1 ? `${mb.toFixed(1)} MB/s` : `${Math.ceil(speed / 1024)} KB/s`));
-  } else if (!download) {
-    detail.append(part('Up', snapshot.stale || speed == null ? 'Unavailable' : '0 KB/s'));
   }
   if (fraction != null) {
     const bar = document.createElement('div'), fill = document.createElement('i');
@@ -144,12 +142,11 @@ function torrentRow(item, download, goal, snapshot) {
     detail.prepend('Progress unavailable');
   }
   if (!download) {
-    if (item.size) detail.append(part('Size', gb(item.size)));
     if (item.remaining_upload > 0) {
       detail.append(part('Left to upload', gb(item.remaining_upload)));
       if (speed > 0) detail.append(part('About', eta(item.remaining_upload / speed)));
-    } else if (item.complete) detail.append(part('Goal', 'reached'));
-    detail.append(part('Stops at', goalText(item, goal)));
+    }
+    if (item.size) detail.append(part('Size', gb(item.size)));
     if (item.tracker) detail.append(part('Tracker', item.tracker));
   }
   // When qBittorrent first got the torrent, so a seed can be matched to its original download.
@@ -162,11 +159,11 @@ function torrentRow(item, download, goal, snapshot) {
   return node;
 }
 
-const OUTCOMES = {goal: 'Reached the goal', no_demand: 'Stopped, no demand', manual: 'Stopped by hand'};
-let pastItems = [], pastFilter = 'all', snapshotExtra = 10 * 1024 ** 3;
+const OUTCOMES = {goal: 'Goal reached', no_demand: 'Stopped, no demand', manual: 'Stopped by hand'};
+let pastItems = [], pastFilter = 'all', pastGoal = 2;
 
 function pastRow(item, goal) {
-  const node = document.createElement('li'), content = document.createElement('div');
+  const node = document.createElement('li');
   const title = document.createElement('h3'), tag = document.createElement('span');
   const header = document.createElement('div'), detail = document.createElement('p');
   header.className = 'torrent-header';
@@ -177,44 +174,38 @@ function pastRow(item, goal) {
   header.append(title, tag);
   const kind = trackerKind(item);
   if (kind) header.append(kind);
-  content.append(header);
   detail.className = 'row';
-  detail.append(part('Ratio', `${fixed(item.ratio)}× of ${(Number(item.goal) || goal).toFixed(2).replace(/0$/, '')}×`), part('Uploaded', gb(item.uploaded)));
+  detail.append(part('Ratio', ratioText(item, goal)), part('Uploaded', gb(item.uploaded)));
   if (item.size) detail.append(part('Size', gb(item.size)));
-  const finished = new Date(item.finished_at);
-  if (!Number.isNaN(+finished)) {
-    detail.append(part('Finished', finished.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'})));
+  if (item.tracker) detail.append(part('Tracker', item.tracker));
+  const date = new Date(item.finished_at || item.added_on || '');
+  if (!Number.isNaN(+date)) {
+    detail.append(part(item.finished_at ? 'Finished' : 'Added', date.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'})));
   }
-  content.append(detail);
-  node.append(artwork(item, false), content);
+  node.append(header, detail);
   return node;
 }
 
-function renderPast(goal) {
-  const shown = pastItems.filter(item => pastFilter === 'all' || (pastFilter === 'private' ? item.private === true : item.private !== true));
-  $('past-items').replaceChildren(...shown.map(item => pastRow(item, goal)));
-  $('past-empty').hidden = pastItems.length > 0;
-  $('past-empty').textContent = 'Nothing has finished seeding yet.';
-  const counts = {all: pastItems.length, private: pastItems.filter(item => item.private === true).length};
-  counts.public = counts.all - counts.private;
+function renderPast() {
+  const shown = pastItems.filter(item => pastFilter === 'all' || item.private === (pastFilter === 'private'));
+  $('past-items').replaceChildren(...shown.map(item => pastRow(item, pastGoal)));
   for (const button of document.querySelectorAll('.filter button')) {
     button.setAttribute('aria-pressed', String(button.dataset.filter === pastFilter));
-    button.dataset.count = counts[button.dataset.filter];
   }
-  const label = pastFilter === 'all' ? '' : pastFilter === 'private' ? ' from private trackers' : ' from public trackers';
-  const text = pastItems.length ? `${shown.length} ${shown.length === 1 ? 'seeding' : 'seedings'}${label}` : '';
+  const scope = pastFilter === 'all' ? '' : ` from ${pastFilter} trackers`;
+  const text = shown.length ? `${shown.length} finished${scope}` : `No finished transfers${scope}.`;
   if ($('past-summary').textContent !== text) $('past-summary').textContent = text;
-  if (pastItems.length && !shown.length) {
-    $('past-empty').hidden = false;
-    $('past-empty').textContent = pastFilter === 'private' ? 'No private tracker seedings have finished yet.' : 'No public tracker seedings have finished yet.';
-  }
 }
 
+$('past-title').parentElement.addEventListener('toggle', event => {
+  if (event.currentTarget.open) renderPast();
+  else $('past-items').replaceChildren();
+});
 document.querySelector('.filter').addEventListener('click', event => {
   const button = event.target.closest('button[data-filter]');
   if (!button) return;
   pastFilter = button.dataset.filter;
-  renderPast(2);
+  renderPast();
 });
 
 function pauseButton(item, name, tag) {
@@ -254,7 +245,7 @@ function pauseButton(item, name, tag) {
 
 function render(snapshot) {
   const goal = Number(snapshot.goal) || 2;
-  snapshotExtra = Number(snapshot.public_extra_bytes) || snapshotExtra;
+  const publicExtra = Number(snapshot.public_extra_bytes) || 10 * 1024 ** 3;
   // The bar follows what the seeding titles still owe: each stops at its own goal (public titles at 2× or 1× + 10 GB).
   const owing = snapshot.items.filter(item => item.complete && item.size > 0 && ['Seeding', 'Waiting', 'Stalled seeding', 'Queued to seed'].includes(item.state));
   const target = owing.reduce((sum, item) => sum + Math.floor(item.goal * item.size), 0);
@@ -264,23 +255,22 @@ function render(snapshot) {
   meter($('global-meter'), target ? given / target : 1);
   $('global-meter').setAttribute('aria-valuetext', `${gb(left)} still to upload`);
   const detail = left ? `${gb(left)} still to upload for ${owing.length} ${owing.length === 1 ? 'title' : 'titles'}`
-    : owing.length ? 'Every seeding title has reached its goal' : 'Nothing is waiting to seed.';
+    : owing.length ? 'Every seeding title has reached its goal' : 'Nothing is waiting to seed';
   $('global-detail').textContent = `${detail}. All time: ${fixed(snapshot.global_ratio)}×, ${gb(snapshot.total_uploaded)} uploaded, ${gb(snapshot.total_downloaded)} downloaded. `
-    + `Public titles stop at ${goal.toFixed(1)}× or one copy plus ${gb(snapshotExtra)}, whichever comes first.`;
-  const {goal: reachedGoal = 0, no_demand: noDemand = 0} = snapshot.finished || {};
-  const finishedCount = reachedGoal + noDemand;
-  const outcomes = [];
-  if (reachedGoal) outcomes.push(`${reachedGoal} reached ${goal.toFixed(1)}×`);
-  if (noDemand) outcomes.push(`${noDemand} stopped with no demand`);
-  const summary = $('finished-summary');
-  const summaryText = finishedCount
-    ? `${finishedCount} ${finishedCount === 1 ? 'title' : 'titles'} finished: ${outcomes.join(', ')}` : '';
-  summary.hidden = !finishedCount;
-  if (summary.textContent !== summaryText) summary.textContent = summaryText;
+    + `Public titles stop at ${goal.toFixed(1)}× or one copy plus ${gb(publicExtra)}, whichever comes first.`;
   const downloads = snapshot.items.filter(item => !item.complete);
-  const seedOrder = {Seeding: 0, Waiting: 1};
-  const seeds = snapshot.items.filter(item => item.complete)
-    .sort((left, right) => (seedOrder[left.state] ?? 2) - (seedOrder[right.state] ?? 2));
+  const seeds = [], finished = [];
+  for (const item of snapshot.items) {
+    if (!item.complete) continue;
+    const stopped = item.state === 'Stopped' || item.state === 'Stopped, no demand';
+    const targetMet = item.ratio >= (Number(item.goal) || goal) ||
+      (item.remaining_upload === 0 && (item.size > 0 || item.downloaded > 0));
+    if (stopped && targetMet) finished.push({...item, outcome: 'goal'});
+    else if (item.state === 'Stopped, no demand') finished.push({...item, outcome: 'no_demand'});
+    else seeds.push(item);
+  }
+  const seedOrder = {Problem: 0, 'Missing files': 0, Seeding: 1, Waiting: 2};
+  seeds.sort((left, right) => (seedOrder[left.state] ?? 3) - (seedOrder[right.state] ?? 3));
   const seedingCount = seeds.filter(item => item.state === 'Seeding').length;
   $('seeding-count').textContent = `${seedingCount} ${seedingCount === 1 ? 'title' : 'titles'} seeding`;
   // The list redraws on every reading; a focused Pause or Resume button keeps focus.
@@ -294,8 +284,13 @@ function render(snapshot) {
     (again ?? heading).focus();
   }
   $('seed-items').replaceChildren(...seeds.map(item => torrentRow(item, false, goal, snapshot)));
-  pastItems = Array.isArray(snapshot.past) ? snapshot.past : [];
-  renderPast(goal);
+  const recorded = Array.isArray(snapshot.past) ? snapshot.past : [];
+  const recordedHashes = new Set(recorded.map(item => item.hash));
+  pastItems = [...finished.filter(item => !recordedHashes.has(item.hash)), ...recorded];
+  pastGoal = goal;
+  const historyCount = String(pastItems.length);
+  if ($('past-count').textContent !== historyCount) $('past-count').textContent = historyCount;
+  if ($('past-title').parentElement.open) renderPast();
   $('downloads-empty').hidden = downloads.length > 0;
   $('seeds-empty').hidden = seeds.length > 0;
   $('boards').hidden = false;

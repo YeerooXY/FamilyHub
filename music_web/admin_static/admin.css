@@ -33,7 +33,7 @@ li:last-child { padding-bottom: 0; }
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .torrent-header { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .55rem; }
 li h3 { margin: 0; font-size: .95rem; overflow-wrap: anywhere; }
-.row { display: flex; flex-wrap: wrap; gap: .15rem .8rem; margin: .3rem 0 0; font-size: .8rem; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: .15rem .8rem; margin: .3rem 0 0; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
 .row b { color: var(--text); }
 .tag, .kind { padding: .12rem .6rem; border-radius: 99px; background: #252838; font-size: .75rem; font-weight: 600; white-space: nowrap; }
 .tag.done { background: #17382a; color: var(--good); }
@@ -49,25 +49,33 @@ li h3 { margin: 0; font-size: .95rem; overflow-wrap: anywhere; }
 .torrent-action-message { font-size: .8rem; color: var(--muted); }
 .torrent-action-message:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .torrent-action { transition: none; } }
-#status, #sample-time, #finished-summary, .board > p { font-size: .85rem; }
+#status, #sample-time, .board > p { font-size: .85rem; }
 #status { margin-bottom: .2rem; }
 #sample-time { margin-top: 0; }
 #status:empty, #sample-time:empty { margin: 0; }
 @media (max-width: 760px) { .boards { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
 
-.board.past { grid-column: 1 / -1; }
+.board.past { grid-column: 1 / -1; padding-block: 0; }
+.board.past[open] { padding-bottom: 1.25rem; }
+.past summary { display: flex; align-items: center; gap: .65rem; min-height: 3.5rem; border-radius: .35rem;
+  cursor: pointer; list-style: none; font-size: 1.15rem; font-weight: 700; }
+.past summary::-webkit-details-marker { display: none; }
+.past summary::after { content: ''; width: .5rem; height: .5rem; margin-inline: auto .2rem;
+  border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.past[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.past summary:hover { color: var(--accent); }
+#past-count { font-variant-numeric: tabular-nums; }
 .board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .4rem; }
 .board-head h2 { margin: 0; }
-.filter { display: inline-flex; flex-wrap: nowrap; max-width: 100%; gap: .25rem; padding: .25rem; background: #1b2030; border: 1px solid #2b3148; border-radius: 99px; }
-.filter button { min-height: 36px; padding: 0 .75rem; flex: 1 1 auto; white-space: nowrap; border: 0; border-radius: 99px; background: transparent; color: var(--muted);
+.filter { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: .25rem; padding: .25rem; background: #1b2030; border: 1px solid #2b3148; border-radius: .9rem; }
+.filter button { min-height: 44px; padding: 0 .75rem; flex: 1 1 auto; white-space: nowrap; border: 0; border-radius: .65rem; background: transparent; color: var(--muted);
   font-size: .82rem; font-weight: 600; transition: background .15s ease, color .15s ease; }
 .filter button:hover { color: var(--text); }
 .filter button[aria-pressed="true"] { background: var(--accent); color: #101018; }
 #past-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }
-#past-items li { border-top: 1px solid var(--line); padding-bottom: .9rem; }
-#past-items li:nth-child(-n+2) { border-top: 0; }
-@media (max-width: 760px) { #past-items { grid-template-columns: minmax(0, 1fr); } #past-items li:nth-child(2) { border-top: 1px solid var(--line); } }
+#past-items li { display: block; border-top: 1px solid var(--line); padding: .65rem 0; }
+@media (max-width: 760px) { #past-items { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .filter button { transition: none; } }
 .board.upgrades { grid-column: 1 / -1; }
 #upgrade-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }

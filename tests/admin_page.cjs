@@ -26,6 +26,12 @@ const snapshot = {
             ratio: 0, uploaded: 0, downloaded: 8 * gb, up_speed: 0},
         {hash: "f".repeat(40), name: "Timed-out season", complete: 1, state: "Stopped, no demand",
             ratio: .2, uploaded: Math.round(.4 * gb), downloaded: 2 * gb, up_speed: 0},
+        {hash: "4".repeat(40), name: "Public season at its upload limit", complete: 1, state: "Stopped",
+            ratio: 1.5, goal: 1.5, remaining_upload: 0, uploaded: 30 * gb, size: 20 * gb, private: false},
+        {hash: "5".repeat(40), name: "Stopped before its goal", complete: 1, state: "Stopped",
+            ratio: .5, goal: 2, remaining_upload: 15 * gb, uploaded: 5 * gb, size: 10 * gb},
+        {hash: "6".repeat(40), name: "Missing a season file", complete: 1, state: "Missing files",
+            ratio: 2.2, goal: 2, remaining_upload: 0, uploaded: 22 * gb, size: 10 * gb},
         {hash: "b".repeat(40), name: "Archive of public domain films", complete: 1, state: "Seeding", size: 20 * gb, goal: 2, remaining_upload: 30 * gb,
             ratio: .5, uploaded: 10 * gb, downloaded: 20 * gb, up_speed: 3 * 1024 ** 2, private: true, tracker: "tracker.czteam.me"},
         {hash: "c".repeat(40), name: "An archive of restored public domain films – winter collection",
@@ -201,36 +207,54 @@ async function verify(browser, profile, options) {
         assert.equal(await meter.getAttribute("aria-valuenow"), "17");
         assert.equal(await meter.locator("i").evaluate(node => node.style.width), "17%");
         assert.equal(await page.locator("#global-detail").textContent(), globalDetail);
-        const capped = page.getByRole("progressbar", {name: "Home Alone 2 share ratio"});
+        const capped = page.getByRole("progressbar", {name: "Missing a season file share ratio"});
         assert.equal(await capped.getAttribute("aria-valuenow"), "100");
-        assert.equal(await capped.getAttribute("aria-valuetext"), "5.26× of 2.0×");
-        assert.equal(await capped.locator("i").evaluate(node => node.style.width), "100%");
+        assert.equal(await capped.getAttribute("aria-valuetext"), "2.20× of 2.0×");
         assert.equal(await page.getByRole("progressbar", {name: "Archive of public domain films share ratio"}).getAttribute("aria-valuenow"), "25");
         const seeding = page.getByRole("region", {name: "Seeding", exact: true});
         assert.deepEqual(await seeding.locator(".tag").allTextContents(),
-            ["Seeding", "Waiting", "Stopped", "Stopped, no demand"]);
-        const summary = seeding.locator("#finished-summary");
-        assert.equal(await summary.isVisible(), false);
-        assert.equal(await summary.textContent(), "");
+            ["Missing files", "Seeding", "Waiting", "Stopped"]);
+        assert.equal(await seeding.getByRole("heading", {name: "Home Alone 2"}).count(), 0);
         assert.equal(await seeding.getByText("1 title seeding", {exact: true}).count(), 1);
         assert.equal(await seeding.getByText("3.0 MB/s", {exact: true}).count(), 1);
-        assert.equal(await seeding.getByText("0 KB/s", {exact: true}).count(), 3);
-        // Past seedings: newest first, labelled by tracker kind, filtered without moving focus.
-        const past = page.getByRole("region", {name: "Past seedings"});
-        assert.equal(await past.getByRole("heading", {level: 3}).count(), 3);
-        assert.deepEqual(await past.locator(".tag").allTextContents(), ["Stopped by hand", "Reached the goal", "Stopped, no demand"]);
-        assert.deepEqual(await past.locator(".kind").allTextContents(), ["Public tracker", "Private tracker"]);
-        await past.getByText("3 seedings", {exact: true}).waitFor();
+        assert.equal(await seeding.getByText("0 KB/s", {exact: true}).count(), 0);
+        const past = page.locator("details.past");
+        const history = past.locator("summary");
+        assert.equal(await past.getByRole("heading", {level: 3}).count(), 0);
+        assert.equal(await history.locator(".tag").textContent(), "6");
+        if (out) await page.screenshot({path: path.join(out, profile + "-queue.png"), fullPage: true});
+        await history.press("Enter");
+        await past.getByText("6 finished", {exact: true}).waitFor();
+        assert.equal(await focused(history), true);
+        assert.equal(await past.getByRole("heading", {level: 3}).count(), 6);
+        const finishedCapped = past.locator("li").filter({hasText: "Public season at its upload limit"});
+        assert.match(await finishedCapped.textContent(), /Goal reached.*1.50× of 1.50×/);
+        assert.equal(await past.getByRole("progressbar").count(), 0);
         const privateOnly = past.getByRole("button", {name: "Private trackers"});
+        const all = past.getByRole("button", {name: "All"});
+        await page.keyboard.press("Tab");
+        assert.equal(await focused(all), true);
+        await page.keyboard.press("Shift+Tab");
+        assert.equal(await focused(history), true);
         await privateOnly.press("Enter");
         assert.equal(await privateOnly.getAttribute("aria-pressed"), "true");
         assert.equal(await focused(privateOnly), true);
-        await past.getByText("1 seeding from private trackers", {exact: true}).waitFor();
+        await past.getByText("1 finished from private trackers", {exact: true}).waitFor();
         assert.equal(await past.getByRole("heading", {name: /Rare Private/}).count(), 1);
         await past.getByRole("button", {name: "Public trackers"}).click();
-        await past.getByText("2 seedings from public trackers", {exact: true}).waitFor();
+        await past.getByText("2 finished from public trackers", {exact: true}).waitFor();
         assert.equal(await past.getByRole("heading", {name: /Rare Private/}).count(), 0);
-        await past.getByRole("button", {name: "All"}).click();
+        await all.click();
+        if (out) await past.screenshot({path: path.join(out, profile + "-history.png")});
+        await history.press("Space");
+        await all.waitFor({state: "hidden"});
+        assert.equal(await focused(history), true);
+        if (options.hasTouch) {
+            await history.tap();
+            await all.waitFor();
+            await history.tap();
+            await all.waitFor({state: "hidden"});
+        }
         assert.equal(await seeding.locator(".kind").allTextContents().then(list => list.length), 1);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         // Lossless upgrades: approve one, skip one, keep focus on a real control, and offer a bulk action.
@@ -278,28 +302,26 @@ async function verify(browser, profile, options) {
         await page.clock.fastForward(31000);
         await page.getByRole("status").filter({hasText: "Showing a reading"}).waitFor();
         assert.equal(await page.getByText("3.0 MB/s").count(), 0);
-        sample = {...snapshot, finished: {goal: 1, no_demand: 0}, items: snapshot.items.slice(1)};
+        const recorded = {...snapshot.items[0], outcome: "goal", finished_at: snapshot.last_sample_at};
+        sample = {...snapshot, past: [recorded, ...snapshot.past]};
         await page.clock.fastForward(31000);
-        await seeding.getByRole("status").getByText("1 title finished: 1 reached 2.0×", {exact: true}).waitFor();
-        assert.equal(await seeding.getByRole("heading", {name: "Home Alone 2"}).count(), 0);
+        await history.press("Enter");
+        const recordedRow = past.locator("li").filter({hasText: "Home Alone 2"});
+        await recordedRow.getByText(/^Finished /).waitFor();
+        assert.equal(await recordedRow.count(), 1);
+        assert.equal(await focused(history), true);
         assert.equal(await page.locator("#global-detail").textContent(), globalDetail);
         assert.equal(await meter.getAttribute("aria-valuenow"), "17");
-        sample = {...snapshot, finished: {goal: 5, no_demand: 2},
-            items: snapshot.items.filter(item => !["Home Alone 2", "Timed-out season"].includes(item.name))};
+        await privateOnly.press("Space");
+        sample = {...snapshot, past: [], items: []};
         await page.clock.fastForward(31000);
-        await seeding.getByRole("status").getByText("7 titles finished: 5 reached 2.0×, 2 stopped with no demand", {exact: true}).waitFor();
-        assert.deepEqual(await seeding.locator(".tag").allTextContents(), ["Seeding", "Waiting"]);
-        assert.equal(await seeding.getByRole("heading", {name: "Timed-out season"}).count(), 0);
-        assert.equal(await focused(heading), true);
+        await past.getByText("No finished transfers from private trackers.").waitFor();
+        assert.equal(await focused(privateOnly), true);
+        assert.equal(await history.locator(".tag").textContent(), "0");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-        sample = {...snapshot, items: []};
-        await page.clock.fastForward(31000);
         await page.getByText("No downloads in the queue.").waitFor();
-        await page.getByText("No torrents ready to seed.").waitFor();
+        await page.getByText("No torrents in the seeding queue.").waitFor();
         assert.equal(await seeding.getByText("0 titles seeding", {exact: true}).count(), 1);
-        assert.equal(await summary.isVisible(), false);
-        assert.equal(await summary.textContent(), "");
-        assert.equal(await focused(heading), true);
         await rank.focus();
         perf = null;
         await page.clock.fastForward(31000);
