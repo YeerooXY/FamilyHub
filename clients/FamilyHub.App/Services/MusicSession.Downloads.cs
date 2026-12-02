@@ -8,6 +8,78 @@ namespace FamilyHub.App.Services;
 
 public sealed partial class MusicSession
 {
+    private int qualityAccount = -1;
+    private long qualityRevision;
+    private List<BetterQualityJob> qualityJobs = [];
+    private readonly HashSet<string> qualityStarts = [];
+    public event Action? BetterQualityChanged;
+    public IReadOnlyList<BetterQualityJob> BetterQualityJobs => qualityAccount == accountVersion ? qualityJobs : [];
+
+    public TrackQuality? RecordingQuality(MusicTrack track)
+    {
+        if (Connected && qualityAccount == accountVersion && !libraryById.ContainsKey(track.Id)
+            && qualityJobs.FirstOrDefault(job => job.SourceId == track.Id && job.NewSourceId is not null)?.NewSourceId is { } replacement
+            && libraryById.TryGetValue(replacement, out var updated))
+            return updated.Quality;
+        return CurrentRecording(track).Quality ?? track.Quality;
+    }
+
+    public bool BetterQualityBlocked(string id) => qualityAccount == accountVersion &&
+        (qualityStarts.Contains(id) || qualityJobs.FirstOrDefault(job => job.SourceId == id)?.BlocksStart == true);
+
+    public string BetterQualityRowKey(string id) => qualityAccount == accountVersion
+        && qualityJobs.FirstOrDefault(job => job.NewSourceId == id) is { } replacement
+        && !libraryById.ContainsKey(replacement.SourceId) ? replacement.SourceId : id;
+
+    public async Task<BetterQualityJob?> StartBetterQualityAsync(MusicTrack track, CancellationToken token)
+    {
+        var api = Api;
+        if (api is null || !Connected || !CurrentRecording(track).Saved || RecordingQuality(track)?.Lossless == true
+            || BetterQualityBlocked(track.Id)) return null;
+        var version = accountVersion;
+        if (qualityAccount != version)
+        {
+            qualityAccount = version;
+            qualityJobs = [];
+            qualityStarts.Clear();
+        }
+        qualityStarts.Add(track.Id);
+        BetterQualityChanged?.Invoke();
+        try
+        {
+            var job = await api.StartBetterQualityAsync(track.Id, token);
+            EnsureCurrent(version);
+            if (!ReferenceEquals(api, Api)) return null;
+            qualityJobs = [job, .. qualityJobs.Where(previous => previous.Id != job.Id)];
+            qualityRevision++;
+            return job;
+        }
+        finally
+        {
+            if (version == accountVersion)
+            {
+                qualityStarts.Remove(track.Id);
+                BetterQualityChanged?.Invoke();
+            }
+        }
+    }
+
+    internal async Task UpdateBetterQualityAsync(CancellationToken token)
+    {
+        if (!Connected || Api is not { } api) return;
+        var version = accountVersion;
+        var revision = qualityRevision;
+        var jobs = await api.GetBetterQualityAsync(token);
+        token.ThrowIfCancellationRequested();
+        EnsureCurrent(version);
+        if (revision != qualityRevision || !ReferenceEquals(api, Api)) return;
+        if (qualityAccount == version && qualityJobs.SequenceEqual(jobs)) return;
+        if (qualityAccount != version) qualityStarts.Clear();
+        qualityAccount = version;
+        qualityJobs = jobs;
+        BetterQualityChanged?.Invoke();
+    }
+
     public DownloadProgress? Progress { get; private set; }
 
     public event Action? DownloadProgressChanged;

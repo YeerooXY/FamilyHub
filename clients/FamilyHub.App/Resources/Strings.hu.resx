@@ -2416,4 +2416,42 @@
   <data name="{0}, already on the server or requested" xml:space="preserve"><value>{0}, már elérhető a szerveren vagy kérve van</value></data>
   <data name="{0}, not on the server" xml:space="preserve"><value>{0}, nincs a szerveren</value></data>
   <data name="{0}, requested" xml:space="preserve"><value>{0}, kérve</value></data>
+  <data name="Better quality" xml:space="preserve"><value>Jobb hangminőség</value></data>
+  <data name="Lossless {0}" xml:space="preserve"><value>Veszteségmentes {0}</value></data>
+  <data name="Lossy {0}" xml:space="preserve"><value>Veszteséges {0}</value></data>
+  <data name="Lossy {0} {1} kbps" xml:space="preserve"><value>Veszteséges {0}, {1} kb/s</value></data>
+  <data name="Better quality request queued." xml:space="preserve"><value>A jobb hangminőség kérése sorba állt.</value></data>
+  <data name="Could not request better quality. Try again." xml:space="preserve"><value>Nem sikerült jobb hangminőséget kérni. Próbáld újra.</value></data>
+  <data name="Too many requests. Wait a minute." xml:space="preserve"><value>Túl sok kérés érkezett. Várj egy percet.</value></data>
+  <data name="You can start 10 song upgrades every 24 hours. Try again later." xml:space="preserve"><value>24 óránként tíz dal hangminőségét kérheted javítani. Próbáld később.</value></data>
+  <data name="This recording is already lossless." xml:space="preserve"><value>Ez a felvétel már veszteségmentes.</value></data>
+  <data name="Family profiles are not enabled on this server." xml:space="preserve"><value>A családi profilok ki vannak kapcsolva ezen a szerveren.</value></data>
+  <data name="Recording unavailable." xml:space="preserve"><value>A felvétel nem érhető el.</value></data>
+  <data name="Add the song title and artist before requesting an upgrade." xml:space="preserve"><value>Jobb hangminőség kérése előtt add meg a dal címét és előadóját.</value></data>
+  <data name="Song upgrades are unavailable on this server." xml:space="preserve"><value>Ezen a szerveren nem kérhető jobb hangminőség.</value></data>
+  <data name="Could not save the upgrade request. Try again." xml:space="preserve"><value>Nem sikerült menteni a hangminőség javítására küldött kérést. Próbáld újra.</value></data>
+  <data name="Close activity" xml:space="preserve"><value>Tevékenység bezárása</value></data>
+  <data name="Could not load better quality jobs." xml:space="preserve"><value>Nem sikerült betölteni a hangminőség javítására küldött kéréseket.</value></data>
+  <data name="Retry better quality jobs" xml:space="preserve"><value>Hangminőségi kérések újratöltése</value></data>
+  <data name="No better quality requests." xml:space="preserve"><value>Még nincs kérés jobb hangminőségre.</value></data>
+  <data name="Loading better quality jobs…" xml:space="preserve"><value>Hangminőségi kérések betöltése…</value></data>
+  <data name="Better quality ready: {0}" xml:space="preserve"><value>Jobb hangminőségben elérhető: {0}</value></data>
+  <data name="Found a release" xml:space="preserve"><value>Találtunk egy kiadást</value></data>
+  <data name="Downloading {0} percent" xml:space="preserve"><value>Letöltés: {0} százalék</value></data>
+  <data name="Swapping in" xml:space="preserve"><value>Felvétel cseréje</value></data>
+  <data name="No release found. Try again on {0}." xml:space="preserve"><value>Nem találtunk kiadást. Ekkortól próbálhatod újra: {0}.</value></data>
+  <data name="No release found" xml:space="preserve"><value>Nem találtunk kiadást</value></data>
+  <data name="Failed: {0}" xml:space="preserve"><value>Sikertelen: {0}</value></data>
+  <data name="The upgrade could not finish." xml:space="preserve"><value>Nem sikerült befejezni a hangminőség javítását.</value></data>
+  <data name="Status unavailable" xml:space="preserve"><value>Az állapot nem érhető el</value></data>
+  <data name="The download service is unavailable. Try again later." xml:space="preserve"><value>A letöltési szolgáltatás nem érhető el. Próbáld később.</value></data>
+  <data name="The server could not process this release. Try again later." xml:space="preserve"><value>A szerver nem tudta feldolgozni ezt a kiadást. Próbáld később.</value></data>
+  <data name="Release search is unavailable. Try again later." xml:space="preserve"><value>A kiadások keresése nem érhető el. Próbáld később.</value></data>
+  <data name="The recording changed. Refresh the library and try again." xml:space="preserve"><value>A felvétel megváltozott. Frissítsd a könyvtárat, és próbáld újra.</value></data>
+  <data name="The download disappeared. Start the upgrade again." xml:space="preserve"><value>A letöltés már nem érhető el. Kérd újra a jobb hangminőséget.</value></data>
+  <data name="The download did not finish in three days. Try again later." xml:space="preserve"><value>A letöltés három nap alatt sem fejeződött be. Próbáld később.</value></data>
+  <data name="The downloaded album is unavailable on the server." xml:space="preserve"><value>A letöltött album nem érhető el a szerveren.</value></data>
+  <data name="The recording changed before it could be upgraded." xml:space="preserve"><value>A felvétel a csere előtt megváltozott.</value></data>
+  <data name="The matched recording could not be swapped into the library." xml:space="preserve"><value>Nem sikerült lecserélni a könyvtárban lévő felvételt.</value></data>
+  <data name="The song was replaced, but some album tracks could not be imported." xml:space="preserve"><value>A dalt lecseréltük. Az album néhány dalát nem sikerült importálni.</value></data>
 </root>

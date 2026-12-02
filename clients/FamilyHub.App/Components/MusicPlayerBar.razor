@@ -47,7 +47,7 @@
             @if (ToolsOpen)
             {
                 <button aria-disabled="@Aria(Player.FollowingHost)" @onclick="async () => { await ClosePlayerTools.InvokeAsync(); await QueueTrack.InvokeAsync(sheetSong); }"><MusicIcon Name="queue" /><span>@L["Add to queue"]</span></button>
-                <SongMenuActions @key="sheetSong.Id" @ref="playerSongActions" Track="sheetSong" Keep="() => Download.InvokeAsync(sheetSong)" />
+                <SongMenuActions @key="sheetSong.Id" @ref="playerSongActions" Track="sheetSong" Keep="() => Download.InvokeAsync(sheetSong)" CloseButtonId="player-options-close" />
                 @if (sheetSong.Saved) { <TrimRequest Track="sheetSong" ShowText="true" /> }
             }
         }

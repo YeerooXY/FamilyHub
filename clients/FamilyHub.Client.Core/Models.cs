@@ -81,6 +81,7 @@ public sealed record MusicTrack : IJsonOnDeserializing
     [JsonPropertyName("key")] public string? Key { get; init; }
     [JsonPropertyName("key_name")] public string? KeyName { get; init; }
     [JsonPropertyName("saved")] public bool Saved { get; init; }
+    [JsonPropertyName("quality")] public TrackQuality? Quality { get; init; }
     [JsonPropertyName("added_at")] public string? AddedAt { get; init; }
     [JsonPropertyName("preparing")] public bool Preparing { get; init; }
     [JsonPropertyName("download_url")] public string DownloadUrl { get; init; } = "";

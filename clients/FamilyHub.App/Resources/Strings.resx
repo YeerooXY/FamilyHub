@@ -2400,4 +2400,42 @@
   <data name="{0}, already on the server or requested" xml:space="preserve"><value>{0}, already on the server or requested</value></data>
   <data name="{0}, not on the server" xml:space="preserve"><value>{0}, not on the server</value></data>
   <data name="{0}, requested" xml:space="preserve"><value>{0}, requested</value></data>
+  <data name="Better quality" xml:space="preserve"><value>Better quality</value></data>
+  <data name="Lossless {0}" xml:space="preserve"><value>Lossless {0}</value></data>
+  <data name="Lossy {0}" xml:space="preserve"><value>Lossy {0}</value></data>
+  <data name="Lossy {0} {1} kbps" xml:space="preserve"><value>Lossy {0} {1} kbps</value></data>
+  <data name="Better quality request queued." xml:space="preserve"><value>Better quality request queued.</value></data>
+  <data name="Could not request better quality. Try again." xml:space="preserve"><value>Could not request better quality. Try again.</value></data>
+  <data name="Too many requests. Wait a minute." xml:space="preserve"><value>Too many requests. Wait a minute.</value></data>
+  <data name="You can start 10 song upgrades every 24 hours. Try again later." xml:space="preserve"><value>You can start 10 song upgrades every 24 hours. Try again later.</value></data>
+  <data name="This recording is already lossless." xml:space="preserve"><value>This recording is already lossless.</value></data>
+  <data name="Family profiles are not enabled on this server." xml:space="preserve"><value>Family profiles are not enabled on this server.</value></data>
+  <data name="Recording unavailable." xml:space="preserve"><value>Recording unavailable.</value></data>
+  <data name="Add the song title and artist before requesting an upgrade." xml:space="preserve"><value>Add the song title and artist before requesting an upgrade.</value></data>
+  <data name="Song upgrades are unavailable on this server." xml:space="preserve"><value>Song upgrades are unavailable on this server.</value></data>
+  <data name="Could not save the upgrade request. Try again." xml:space="preserve"><value>Could not save the upgrade request. Try again.</value></data>
+  <data name="Close activity" xml:space="preserve"><value>Close activity</value></data>
+  <data name="Could not load better quality jobs." xml:space="preserve"><value>Could not load better quality jobs.</value></data>
+  <data name="Retry better quality jobs" xml:space="preserve"><value>Retry better quality jobs</value></data>
+  <data name="No better quality requests." xml:space="preserve"><value>No better quality requests.</value></data>
+  <data name="Loading better quality jobs…" xml:space="preserve"><value>Loading better quality jobs…</value></data>
+  <data name="Better quality ready: {0}" xml:space="preserve"><value>Better quality ready: {0}</value></data>
+  <data name="Found a release" xml:space="preserve"><value>Found a release</value></data>
+  <data name="Downloading {0} percent" xml:space="preserve"><value>Downloading {0} percent</value></data>
+  <data name="Swapping in" xml:space="preserve"><value>Swapping in</value></data>
+  <data name="No release found. Try again on {0}." xml:space="preserve"><value>No release found. Try again on {0}.</value></data>
+  <data name="No release found" xml:space="preserve"><value>No release found</value></data>
+  <data name="Failed: {0}" xml:space="preserve"><value>Failed: {0}</value></data>
+  <data name="The upgrade could not finish." xml:space="preserve"><value>The upgrade could not finish.</value></data>
+  <data name="Status unavailable" xml:space="preserve"><value>Status unavailable</value></data>
+  <data name="The download service is unavailable. Try again later." xml:space="preserve"><value>The download service is unavailable. Try again later.</value></data>
+  <data name="The server could not process this release. Try again later." xml:space="preserve"><value>The server could not process this release. Try again later.</value></data>
+  <data name="Release search is unavailable. Try again later." xml:space="preserve"><value>Release search is unavailable. Try again later.</value></data>
+  <data name="The recording changed. Refresh the library and try again." xml:space="preserve"><value>The recording changed. Refresh the library and try again.</value></data>
+  <data name="The download disappeared. Start the upgrade again." xml:space="preserve"><value>The download disappeared. Start the upgrade again.</value></data>
+  <data name="The download did not finish in three days. Try again later." xml:space="preserve"><value>The download did not finish in three days. Try again later.</value></data>
+  <data name="The downloaded album is unavailable on the server." xml:space="preserve"><value>The downloaded album is unavailable on the server.</value></data>
+  <data name="The recording changed before it could be upgraded." xml:space="preserve"><value>The recording changed before it could be upgraded.</value></data>
+  <data name="The matched recording could not be swapped into the library." xml:space="preserve"><value>The matched recording could not be swapped into the library.</value></data>
+  <data name="The song was replaced, but some album tracks could not be imported." xml:space="preserve"><value>The song was replaced, but some album tracks could not be imported.</value></data>
 </root>

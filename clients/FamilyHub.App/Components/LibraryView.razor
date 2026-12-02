@@ -14,6 +14,9 @@
     <GenreFilter @key="View" Tracks="source" Value="@Genre" ValueChanged="GenreChanged" />
     @if (!downloadedView)
     { <button id="library-add-songs" class="quiet upload-open" aria-haspopup="dialog" @onclick="AddSongs"><MusicIcon Name="plus" />@L["Add songs"]</button> }
+    <button id="library-activity" type="button" class="quiet upload-open" aria-haspopup="dialog" aria-controls="music-activity" @onclick="OpenActivity">
+        <MusicIcon Name="clock" />@L["Activity"]
+    </button>
 </div>
 @if (deviceTracks is not null)
 {
@@ -47,6 +50,7 @@
     [Parameter] public bool ShowPlaybackCache { get; set; }
     [Parameter] public IReadOnlyList<LibraryAddition> AdditionJobs { get; set; } = [];
     [Parameter] public EventCallback AddSongs { get; set; }
+    [Parameter] public EventCallback OpenActivity { get; set; }
     [Parameter] public EventCallback<bool> SelectDownloadSource { get; set; }
     [Parameter] public EventCallback ClearLibrarySearch { get; set; }
     [Parameter] public EventCallback<bool> ResetLibraryNotice { get; set; }

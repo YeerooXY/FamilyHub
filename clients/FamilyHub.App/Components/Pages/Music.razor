@@ -128,6 +128,7 @@ else
             {
                 <LibraryView Active="active" View='@(view == "Downloads" ? "Downloads" : "Library")' @bind-Filter="filter" @bind-Genre="genre" ShowPlaybackCache="showPlaybackCache"
                              AdditionJobs="CurrentAdditionJobs" AddSongs='() => addSongs?.Open("library-add-songs")'
+                             OpenActivity='() => musicActivity?.Open("library-activity") ?? Task.CompletedTask'
                              SelectDownloadSource="SelectDownloadSource" ClearLibrarySearch="ClearLibrarySearch"
                              ResetLibraryNotice="ResetLibraryNotice" Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
             }
@@ -196,6 +197,7 @@ else
                 AddFromSheet="AddFromPlayerSheet" OpenQueueFromSheet="OpenQueueFromSheet" QueueTrack="QueueTrack" Download="Download"
                 OpenReportSong="OpenReportSong" ToggleMute="ToggleMute" VolumeChanged="VolumeChanged" SavePlaybackPreferences="SavePlaybackPreferences" />
 <ListeningRequests />
+<MusicActivity @ref="musicActivity" AdditionJobs="CurrentAdditionJobs" />
 }
 
 @if (startupUpdate is not null)
@@ -231,6 +233,8 @@ else
 </PlaylistDialogs>
 
 @code {
+    private MusicActivity? musicActivity;
+
     private RenderFragment PageEnd(int total) => __builder =>
     {
         if (total > shown)
@@ -247,8 +251,11 @@ else
         TrackRowForView(track, sequence, removable, position, "Search");
 
     private RenderFragment TrackRowForView(MusicTrack track, List<MusicTrack> sequence, bool removable, int? position, string screen) => @<text>
-        @{ var albumTrack = screen == "Album"; }
-        <SongRow @key="(albumTrack ? string.Empty : track.Id, position)" Track="track" AlbumTrack="albumTrack"
+        @{
+            var albumTrack = screen == "Album";
+            var rowId = screen == "Library" ? Session.BetterQualityRowKey(track.Id) : track.Id;
+        }
+        <SongRow @key="(albumTrack ? string.Empty : rowId, position)" Track="track" AlbumTrack="albumTrack"
                  PlayDisabled="@(albumTrack && (albumStarting || albumWaiting is not null || Player.FollowingHost || Player.RemoteActive || !Session.Connected && Session.LocalPath(track) is null))"
                  Current="@(Player.Current?.Id == track.Id && (screen != "Queue" || position == Player.QueueIndex))" Playing="ShowPause" Play="() => PlayRow(track, sequence, position)"
                  AddToPlaylist="OpenPlaylistPicker" Report="OpenReportSong" Queue="() => QueueTrack(track)" Keep="() => KeepLibraryTrack(track)"

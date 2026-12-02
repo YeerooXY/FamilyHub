@@ -62,3 +62,15 @@ Use `dock/start_task` via the `mcp__paddock__dock_call` tool (`workflow: "worktr
 - `pkill` does not see Windows processes from Git Bash; use `powershell -Command "Get-Process X | Stop-Process -Force"`.
 - A test that measures an element right after opening an animated sheet must wait for `getAnimations()` to finish.
 - Kept-alive screens (Music.razor view slots) mean selectors like `main:has(.quick-play)` or `body:has(.quick-play)` match hidden screens; scope to `.workspace[data-app-view="..."]`.
+
+## Paddock itself (repo `C:\Users\7yeer\Projects\agent-dock`)
+
+Improvements recommended on 2 Dec 2026 from real use. Batch 1 is running as task `f735dede` (Antigravity, in the agent-dock repo): brief `dock/task_status`, a `needs-verification` state for checks the worker could not run (plus `dock/verify_task`), `dock/close_tasks` (bulk, dry run), lighter `dock/task_ledger`. Merge it like any task (agent-dock has unrelated uncommitted changes in `.gitignore`, `.paddock/screens/targets.json`, `docs/optional-engineering-skills.md`: do not commit those with the task).
+
+Batch 2, not started (touches process control and merging, needs care):
+1. Quota failures keep partial work: state `paused: quota`, "continue on another account from this worktree".
+2. Pre-flight allowance check: refuse or queue tasks for accounts at 0 percent or with stale readings (Codex and Kiro were started at 0 percent and died after an hour).
+3. Talk to a running task: `dock/stop_task`, `dock/message_task`, and an `include` option on `dock/start_task` that copies uncommitted or new files into the worktree (the worktree is cut from HEAD at start; files committed afterwards are invisible to it).
+4. One `dock/apply_task`: 3-way apply onto the current branch, union-merge of additive conflicts (Strings.resx and index.html conflicted three times, always keep both), run checks on the MERGED tree, never merge silently (some tasks were auto-accepted into the branch unreviewed and one broke the build).
+5. Warn when two running tasks own overlapping `owns` globs; flag new files outside `owns` before merging; give workers a git-ignored scratch folder (stray `_init_patch.py` style files showed up).
+6. Optional: a Paddock-run "checks" service (headless browser and dotnet tests in a controlled sandbox) so workers do not need shell allowlist exceptions.
