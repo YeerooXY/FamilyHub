@@ -94,14 +94,15 @@ class LibraryIndexTests(unittest.TestCase):
         self.assertEqual([row['id'] for row in self.index.query()], [B, C, D])
         self.assertEqual(self.index.get(B)['title'], 'New version with a different size')
 
-    def test_cancelled_reconcile_uses_fallback_until_complete(self):
+    def test_cancelled_reconcile_keeps_serving_the_saved_index_until_complete(self):
         self.write(A)
         self.assertTrue(self.index.reconcile())
         self.write(A, 'Longer title replacing the initial one')
         self.write(B)
         with patch.object(self.index, 'project', wraps=self.project) as project:
             self.assertFalse(self.index.reconcile(lambda: not project.called))
-        self.assertIsNone(self.index.query())
+        # The saved index stays valid while a change is worked out; falling back to a full scan took 8 s and answered 503.
+        self.assertEqual([row['id'] for row in self.index.query()], [A])
         self.assertTrue(self.index.reconcile())
         self.assertEqual(len(self.index.query()), 2)
 
