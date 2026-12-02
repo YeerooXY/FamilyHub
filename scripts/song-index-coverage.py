@@ -23,6 +23,8 @@ first_artist = _common.first_artist
 fold_song = _common.fold_song
 guard_path = _common.guard_path
 
+CHANNEL_SUFFIX = re.compile(r"\s*(?:- Topic|VEVO)$", re.I)
+UNKNOWN_ARTISTS = frozenset({"", "unknown", "unknown artist", "various", "various artists"})
 JUNK_PATTERNS = (
     re.compile(r"^(?:track|audio\s*track|untitled|unknown(?:\s+track)?|song)\s*[-_#.]?\s*\d*$", re.I),
     re.compile(r"^(?:cd|disc)\s*\d+\s*[-_.\s]+\d+\b", re.I),
@@ -39,7 +41,7 @@ def is_local_junk(title, artist=""):
         return True
     if any(pattern.match(text) for pattern in JUNK_PATTERNS):
         return True
-    if (artist or "").strip().lower() in ("unknown", "unknown artist", "various", "") and re.fullmatch(r"[\d\s._-]+", text):
+    if (artist or "").strip().lower() in UNKNOWN_ARTISTS and re.fullmatch(r"[\d\s._-]+", text):
         return True
     return False
 
@@ -54,16 +56,27 @@ def open_readonly(path):
     return db
 
 
+def _effective_pair(artist, title):
+    clean_artist = CHANNEL_SUFFIX.sub("", artist or "").strip()
+    clean_title = (title or "").strip()
+    if clean_artist.lower() in UNKNOWN_ARTISTS and " - " in clean_title:
+        left, right = clean_title.split(" - ", 1)
+        if fold_song(left) and fold_song(right):
+            return left.strip(), right.strip(), True
+    return clean_artist, clean_title, clean_artist != (artist or "").strip()
+
+
 def _classify(song_db, artist, title):
-    a_full, a_primary = fold_song(artist), fold_song(first_artist(artist))
-    t_full, t_core = fold_song(title), fold_song(core_title(title, artist))
+    eff_artist, eff_title, normalized_artist = _effective_pair(artist, title)
+    a_full, a_primary = fold_song(eff_artist), fold_song(first_artist(eff_artist))
+    t_full, t_core = fold_song(eff_title), fold_song(core_title(eff_title, eff_artist))
     if not t_full and not t_core:
         return "none"
     artists = list(dict.fromkeys(a for a in (a_full, a_primary) if a))
     for a_key in artists or [""]:
         sql = "SELECT 1 FROM names WHERE artist_folded=? AND title_folded=? LIMIT 1" if a_key else "SELECT 1 FROM names WHERE title_folded=? LIMIT 1"
         if song_db.execute(sql, (a_key, t_full) if a_key else (t_full,)).fetchone():
-            return "exact"
+            return "fuzzy" if normalized_artist else "exact"
     if t_core and t_core != t_full:
         for a_key in artists or [""]:
             sql = "SELECT 1 FROM names WHERE artist_folded=? AND title_folded=? LIMIT 1" if a_key else "SELECT 1 FROM names WHERE title_folded=? LIMIT 1"
@@ -97,20 +110,27 @@ def analyze_coverage(library_db_path, song_db_path, top=30):
                 if is_local_junk(title, artist):
                     junk += 1
                 else:
-                    key = (fold_song(first_artist(artist)), fold_song(core_title(title, artist)))
+                    eff_artist, eff_title, _ = _effective_pair(artist, title)
+                    key = (fold_song(first_artist(eff_artist)), fold_song(core_title(eff_title, eff_artist)))
                     real_unmatched_counts[key] += 1
                     samples.setdefault(key, (artist, title))
+    total = exact + fuzzy + no_match
+    matched = exact + fuzzy
+    real_total = max(0, total - junk)
     top_rows = [
         {"artist": samples[key][0], "title": samples[key][1], "count": count}
         for key, count in sorted(real_unmatched_counts.items(), key=lambda item: (-item[1], item[0]))[:top]
     ]
     return {
-        "total": exact + fuzzy + no_match,
+        "total": total,
+        "matched": matched,
         "exact_match": exact,
         "fuzzy_match": fuzzy,
         "no_match": no_match,
         "local_junk": junk,
         "real_unmatched": no_match - junk,
+        "match_rate_pct": round((matched * 100.0 / total), 1) if total else 0.0,
+        "real_match_rate_pct": round((matched * 100.0 / real_total), 1) if real_total else 0.0,
         "top_unmatched": top_rows,
     }
 
@@ -120,6 +140,7 @@ def format_report(stats):
         f"Total library tracks: {stats['total']}",
         f"Exact match: {stats['exact_match']}",
         f"Fuzzy match: {stats['fuzzy_match']}",
+        f"Matched overall: {stats['matched']} ({stats['match_rate_pct']}%, excluding junk: {stats['real_match_rate_pct']}%)",
         f"No match: {stats['no_match']} (local file junk: {stats['local_junk']}, real unmatched: {stats['real_unmatched']})",
     ]
     if stats["top_unmatched"]:

@@ -1,9 +1,9 @@
 """Read-only SQLite lookups for the local popular-recordings song index."""
 from contextlib import contextmanager
+import json
 import logging
 import re
 import sqlite3
-import unicodedata
 
 from .catalog_search import first_artist
 from .movie_aliases import fold
@@ -25,32 +25,56 @@ _DASH_EDITION = re.compile(
     re.I,
 )
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS artists (
+    id INTEGER PRIMARY KEY, mbid TEXT NOT NULL UNIQUE, name TEXT NOT NULL, sort_name TEXT NOT NULL,
+    type TEXT, country TEXT, begin_year INTEGER, end_year INTEGER, popularity REAL NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS artist_search (
+    artist_id INTEGER PRIMARY KEY REFERENCES artists(id) ON DELETE CASCADE,
+    name_folded TEXT NOT NULL, sort_folded TEXT NOT NULL, popularity REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS albums (
+    id INTEGER PRIMARY KEY, mbid TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
+    artist_id INTEGER REFERENCES artists(id), year INTEGER, type TEXT, track_count INTEGER
+);
 CREATE TABLE IF NOT EXISTS songs (
-    id INTEGER PRIMARY KEY,
-    mbid TEXT NOT NULL UNIQUE,
-    title TEXT NOT NULL,
-    artist TEXT NOT NULL,
-    artist_credit TEXT NOT NULL,
-    album TEXT,
-    year INTEGER,
-    length_ms INTEGER,
-    isrc TEXT,
+    id INTEGER PRIMARY KEY, mbid TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
+    artist TEXT NOT NULL, artist_credit TEXT NOT NULL, artist_id INTEGER REFERENCES artists(id),
+    album TEXT, album_id INTEGER REFERENCES albums(id), year INTEGER, length_ms INTEGER,
+    disc INTEGER, track_number INTEGER, isrc TEXT, language TEXT, genres TEXT,
     popularity REAL NOT NULL DEFAULT 0
 );
-CREATE TABLE IF NOT EXISTS names (
-    id INTEGER PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS album_tracks (
+    album_id INTEGER NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
     song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
-    artist_folded TEXT NOT NULL,
-    title_folded TEXT NOT NULL,
-    combined_folded TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    weight INTEGER NOT NULL,
-    popularity REAL NOT NULL,
+    disc INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (album_id, song_id)
+);
+CREATE TABLE IF NOT EXISTS names (
+    id INTEGER PRIMARY KEY, song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    artist_folded TEXT NOT NULL, title_folded TEXT NOT NULL, combined_folded TEXT NOT NULL,
+    kind TEXT NOT NULL, weight INTEGER NOT NULL, popularity REAL NOT NULL,
     UNIQUE(song_id, artist_folded, title_folded, kind)
 );
+CREATE INDEX IF NOT EXISTS songs_artist_idx ON songs(artist_id, popularity DESC, id ASC);
+CREATE INDEX IF NOT EXISTS songs_album_idx ON songs(album_id, disc ASC, track_number ASC, id ASC);
+CREATE INDEX IF NOT EXISTS albums_artist_idx ON albums(artist_id, year ASC, id ASC);
+CREATE INDEX IF NOT EXISTS album_tracks_order ON album_tracks(album_id, disc ASC, position ASC, song_id ASC);
+CREATE INDEX IF NOT EXISTS artist_search_name ON artist_search(name_folded, popularity DESC, artist_id ASC);
 CREATE INDEX IF NOT EXISTS song_names_pair ON names(artist_folded, title_folded, popularity DESC, weight DESC);
 CREATE INDEX IF NOT EXISTS song_names_title ON names(title_folded, popularity DESC, weight DESC);
 CREATE INDEX IF NOT EXISTS song_names_combined ON names(combined_folded, popularity DESC, weight DESC);
+CREATE VIRTUAL TABLE IF NOT EXISTS artist_fts USING fts5(
+    name_folded, sort_folded, content='artist_search', content_rowid='artist_id',
+    tokenize='unicode61 remove_diacritics 2', prefix='2 3'
+);
+CREATE TRIGGER IF NOT EXISTS artist_insert_fts AFTER INSERT ON artist_search BEGIN
+    INSERT INTO artist_fts(rowid, name_folded, sort_folded) VALUES(new.artist_id, new.name_folded, new.sort_folded);
+END;
+CREATE TRIGGER IF NOT EXISTS artist_delete_fts AFTER DELETE ON artist_search BEGIN
+    INSERT INTO artist_fts(artist_fts, rowid, name_folded, sort_folded)
+        VALUES('delete', old.artist_id, old.name_folded, old.sort_folded);
+END;
 CREATE VIRTUAL TABLE IF NOT EXISTS name_fts USING fts5(
     artist_folded, title_folded, content='names', content_rowid='id',
     tokenize='unicode61 remove_diacritics 2', prefix='2 3'
@@ -68,10 +92,14 @@ WHEN new.popularity != old.popularity BEGIN
 END;
 CREATE TABLE IF NOT EXISTS build_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
+_SONG_COLS = (
+    "s.id, s.mbid, s.title, s.artist, s.artist_credit, s.artist_id, "
+    "a.mbid AS artist_mbid, s.album, s.album_id, al.mbid AS album_mbid, "
+    "s.year, s.length_ms, s.disc, s.track_number, s.isrc, s.language, s.genres, s.popularity"
+)
 _SELECT = (
-    "SELECT s.id, s.mbid, s.title, s.artist, s.artist_credit, s.album, "
-    "s.year, s.length_ms, s.isrc, s.popularity "
-    "FROM names n JOIN songs s ON s.id=n.song_id"
+    f"SELECT {_SONG_COLS} FROM names n JOIN songs s ON s.id=n.song_id "
+    "LEFT JOIN artists a ON a.id=s.artist_id LEFT JOIN albums al ON al.id=s.album_id"
 )
 _ORDER = "ORDER BY n.popularity DESC, n.weight DESC, s.id LIMIT ?"
 
@@ -95,14 +123,20 @@ def core_title(title, artist=""):
     return cleaned or (title or "").strip()
 
 
-def clean_query(value, limit):
-    return (
-        " ".join(value.split())
-        if isinstance(value, str)
-        and 0 < len(value) <= limit
-        and not any(unicodedata.category(char) in {"Cc", "Cf", "Cs"} for char in value)
-        else ""
-    )
+def song_row_to_dict(row, match_kind=None):
+    item = dict(row)
+    raw_genres = item.get("genres")
+    if isinstance(raw_genres, str) and raw_genres:
+        try:
+            parsed = json.loads(raw_genres)
+            item["genres"] = parsed if isinstance(parsed, list) else []
+        except ValueError:
+            item["genres"] = []
+    elif not isinstance(raw_genres, list):
+        item["genres"] = []
+    if match_kind is not None:
+        item["match"] = match_kind
+    return item
 
 
 def song_name_rows(song_id, title, artist, artist_credit, popularity, aliases=()):
@@ -179,38 +213,107 @@ class SongIndex:
         with self.connect(readonly=False) as db:
             db.executescript(SCHEMA)
 
+    def save_artists(self, artists):
+        self.initialize()
+        ids = {}
+        with self.connect(readonly=False) as db:
+            for artist in artists:
+                mbid, name = artist["mbid"], artist["name"]
+                sort_name = artist.get("sort_name") or name
+                pop = float(artist.get("popularity", 0))
+                db.execute(
+                    """INSERT INTO artists(mbid, name, sort_name, type, country, begin_year, end_year, popularity)
+                       VALUES(:mbid, :name, :sort_name, :type, :country, :begin_year, :end_year, :popularity)
+                       ON CONFLICT(mbid) DO UPDATE SET
+                           name=excluded.name, sort_name=excluded.sort_name, type=excluded.type,
+                           country=excluded.country, begin_year=excluded.begin_year,
+                           end_year=excluded.end_year, popularity=excluded.popularity""",
+                    {
+                        "mbid": mbid, "name": name, "sort_name": sort_name, "type": artist.get("type"),
+                        "country": artist.get("country"), "begin_year": artist.get("begin_year"),
+                        "end_year": artist.get("end_year"), "popularity": pop,
+                    },
+                )
+                artist_id = db.execute("SELECT id FROM artists WHERE mbid=?", (mbid,)).fetchone()[0]
+                db.execute("DELETE FROM artist_search WHERE artist_id=?", (artist_id,))
+                db.execute(
+                    "INSERT INTO artist_search(artist_id, name_folded, sort_folded, popularity) VALUES(?, ?, ?, ?)",
+                    (artist_id, fold_song(name), fold_song(sort_name), pop),
+                )
+                ids[mbid] = artist_id
+        return ids
+
+    def save_albums(self, albums):
+        self.initialize()
+        ids = {}
+        with self.connect(readonly=False) as db:
+            for album in albums:
+                mbid = album["mbid"]
+                artist_id = album.get("artist_id")
+                if artist_id is None and album.get("artist_mbid"):
+                    row = db.execute("SELECT id FROM artists WHERE mbid=?", (album["artist_mbid"],)).fetchone()
+                    artist_id = row[0] if row else None
+                db.execute(
+                    """INSERT INTO albums(mbid, title, artist_id, year, type, track_count)
+                       VALUES(:mbid, :title, :artist_id, :year, :type, :track_count)
+                       ON CONFLICT(mbid) DO UPDATE SET
+                           title=excluded.title, artist_id=excluded.artist_id,
+                           year=excluded.year, type=excluded.type, track_count=excluded.track_count""",
+                    {
+                        "mbid": mbid, "title": album["title"], "artist_id": artist_id,
+                        "year": album.get("year"), "type": album.get("type"), "track_count": album.get("track_count"),
+                    },
+                )
+                ids[mbid] = db.execute("SELECT id FROM albums WHERE mbid=?", (mbid,)).fetchone()[0]
+        return ids
+
     def save_songs(self, songs):
         self.initialize()
         with self.connect(readonly=False) as db:
             for song in songs:
+                artist_id = song.get("artist_id")
+                if artist_id is None and song.get("artist_mbid"):
+                    row = db.execute("SELECT id FROM artists WHERE mbid=?", (song["artist_mbid"],)).fetchone()
+                    artist_id = row[0] if row else None
+                album_id = song.get("album_id")
+                if album_id is None and song.get("album_mbid"):
+                    row = db.execute("SELECT id FROM albums WHERE mbid=?", (song["album_mbid"],)).fetchone()
+                    album_id = row[0] if row else None
+                genres = song.get("genres")
+                genres_val = json.dumps(genres) if isinstance(genres, list) else (genres if isinstance(genres, str) else None)
                 db.execute(
-                    """INSERT INTO songs(mbid, title, artist, artist_credit, album, year, length_ms, isrc, popularity)
-                       VALUES(:mbid, :title, :artist, :artist_credit, :album, :year, :length_ms, :isrc, :popularity)
+                    """INSERT INTO songs(mbid, title, artist, artist_credit, artist_id, album, album_id,
+                                         year, length_ms, disc, track_number, isrc, language, genres, popularity)
+                       VALUES(:mbid, :title, :artist, :artist_credit, :artist_id, :album, :album_id,
+                              :year, :length_ms, :disc, :track_number, :isrc, :language, :genres, :popularity)
                        ON CONFLICT(mbid) DO UPDATE SET
                            title=excluded.title, artist=excluded.artist, artist_credit=excluded.artist_credit,
-                           album=excluded.album, year=excluded.year, length_ms=excluded.length_ms,
-                           isrc=excluded.isrc, popularity=excluded.popularity""",
+                           artist_id=excluded.artist_id, album=excluded.album, album_id=excluded.album_id,
+                           year=excluded.year, length_ms=excluded.length_ms, disc=excluded.disc,
+                           track_number=excluded.track_number, isrc=excluded.isrc, language=excluded.language,
+                           genres=excluded.genres, popularity=excluded.popularity""",
                     {
-                        "mbid": song["mbid"],
-                        "title": song["title"],
-                        "artist": song["artist"],
-                        "artist_credit": song.get("artist_credit") or song["artist"],
-                        "album": song.get("album"),
-                        "year": song.get("year"),
-                        "length_ms": song.get("length_ms"),
-                        "isrc": song.get("isrc"),
+                        "mbid": song["mbid"], "title": song["title"], "artist": song["artist"],
+                        "artist_credit": song.get("artist_credit") or song["artist"], "artist_id": artist_id,
+                        "album": song.get("album"), "album_id": album_id, "year": song.get("year"),
+                        "length_ms": song.get("length_ms"), "disc": song.get("disc"),
+                        "track_number": song.get("track_number"), "isrc": song.get("isrc"),
+                        "language": song.get("language"), "genres": genres_val,
                         "popularity": float(song.get("popularity", 0)),
                     },
                 )
                 song_id = db.execute("SELECT id FROM songs WHERE mbid=?", (song["mbid"],)).fetchone()[0]
+                db.execute("DELETE FROM album_tracks WHERE song_id=?", (song_id,))
+                if album_id is not None:
+                    db.execute(
+                        "INSERT INTO album_tracks(album_id, song_id, disc, position) VALUES(?, ?, ?, ?)",
+                        (album_id, song_id, song.get("disc") or 1, song.get("track_number") or 0),
+                    )
                 db.execute("DELETE FROM names WHERE song_id=?", (song_id,))
                 rows = song_name_rows(
-                    song_id,
-                    song["title"],
-                    song["artist"],
+                    song_id, song["title"], song["artist"],
                     song.get("artist_credit") or song["artist"],
-                    float(song.get("popularity", 0)),
-                    song.get("aliases", ()),
+                    float(song.get("popularity", 0)), song.get("aliases", ()),
                 )
                 db.executemany(
                     "INSERT INTO names(song_id, artist_folded, title_folded, combined_folded, kind, weight, popularity) "
@@ -240,13 +343,13 @@ class SongIndex:
                 state = dict(db.execute("SELECT key, value FROM build_state"))
                 songs = db.execute("SELECT count(*) FROM songs").fetchone()[0]
                 names = db.execute("SELECT count(*) FROM names").fetchone()[0]
+                artists = db.execute("SELECT count(*) FROM artists").fetchone()[0]
+                albums = db.execute("SELECT count(*) FROM albums").fetchone()[0]
         except FileNotFoundError:
-            return dict(songs=0, names=0, ready=False, last_run=None, last_error=None)
+            return dict(songs=0, names=0, artists=0, albums=0, ready=False, last_run=None, last_error=None)
         return dict(
-            songs=songs,
-            names=names,
-            ready=state.get("ready") == "1",
-            last_run=state.get("last_run"),
+            songs=songs, names=names, artists=artists, albums=albums,
+            ready=state.get("ready") == "1", last_run=state.get("last_run"),
             last_error=state.get("last_error") or None,
         )
 
@@ -257,15 +360,13 @@ class SongIndex:
         for row in db.execute(sql, params):
             if row["id"] not in seen:
                 seen.add(row["id"])
-                results.append(dict(row, match=match_kind))
+                results.append(song_row_to_dict(row, match_kind))
                 if len(results) >= limit:
                     break
 
     def _lookup(self, db, artist, title, limit, results, seen):
-        a_full = fold_song(artist)
-        a_primary = fold_song(first_artist(artist))
-        t_full = fold_song(title)
-        t_core = fold_song(core_title(title, artist))
+        a_full, a_primary = fold_song(artist), fold_song(first_artist(artist))
+        t_full, t_core = fold_song(title), fold_song(core_title(title, artist))
         if not t_full and not t_core:
             return
         artists = list(dict.fromkeys(a for a in (a_full, a_primary) if a))
@@ -294,15 +395,9 @@ class SongIndex:
             t_tokens = (t_core or t_full).split()[:8]
             if t_tokens and any(len(tok) >= 2 for tok in (*a_tokens, *t_tokens)):
                 clauses = [*(_fts_clause("artist_folded", a_tokens) if a_tokens else ()), *_fts_clause("title_folded", t_tokens)]
-                expr = " AND ".join(clauses)
                 self._collect(
-                    db,
-                    f"{_SELECT} JOIN name_fts ON name_fts.rowid=n.id WHERE name_fts MATCH ? {_ORDER}",
-                    (expr, limit * 2),
-                    "fuzzy",
-                    results,
-                    seen,
-                    limit,
+                    db, f"{_SELECT} JOIN name_fts ON name_fts.rowid=n.id WHERE name_fts MATCH ? {_ORDER}",
+                    (" AND ".join(clauses), limit * 2), "fuzzy", results, seen, limit,
                 )
 
     def lookup(self, artist, title, limit=5):
@@ -344,13 +439,8 @@ class SongIndex:
                     if any(len(tok) >= 2 for tok in tokens):
                         expr = " AND ".join(f'"{tok}"*' if len(tok) >= 2 else f'"{tok}"' for tok in tokens)
                         self._collect(
-                            db,
-                            f"{_SELECT} JOIN name_fts ON name_fts.rowid=n.id WHERE name_fts MATCH ? {_ORDER}",
-                            (expr, limit * 2),
-                            "fuzzy",
-                            results,
-                            seen,
-                            limit,
+                            db, f"{_SELECT} JOIN name_fts ON name_fts.rowid=n.id WHERE name_fts MATCH ? {_ORDER}",
+                            (expr, limit * 2), "fuzzy", results, seen, limit,
                         )
         except FileNotFoundError:
             return []
@@ -366,40 +456,9 @@ def search(cfg, query, limit=12):
 
 
 def register(app, cfg, allow):
-    from flask import g, jsonify, request
+    from . import song_index_catalogue
 
     index = SongIndex(cfg)
     app.extensions["song_index"] = index
-
-    @app.get("/api/songs/lookup")
-    def song_index_lookup():
-        if not allow("song-lookup:" + g.user, 120, 60):
-            return jsonify(error="Wait a minute and try again."), 429
-        limit_raw = request.args.get("limit", "10")
-        limit = int(limit_raw) if re.fullmatch(r"[0-9]{1,2}", limit_raw) else None
-        if limit is None or not 1 <= limit <= 20:
-            return jsonify(error="Choose a limit from 1 to 20."), 400
-        q_raw = request.args.get("q")
-        artist_raw = request.args.get("artist")
-        title_raw = request.args.get("title")
-        if q_raw is not None:
-            q = clean_query(q_raw, 150)
-            if not q or not fold_song(q):
-                return jsonify(error="Enter a song query of 1 to 150 characters."), 400
-        elif title_raw is not None:
-            title = clean_query(title_raw, 150)
-            artist = clean_query(artist_raw, 120) if artist_raw else ""
-            if not title or not fold_song(title) or (artist_raw and not artist):
-                return jsonify(error="Enter a valid song title and optional artist."), 400
-            q = None
-        else:
-            return jsonify(error="Enter a song query of 1 to 150 characters."), 400
-        try:
-            results = index.search(q, limit) if q is not None else index.lookup(artist, title, limit)
-            ready = index.ready()
-        except (sqlite3.Error, OSError) as error:
-            log.warning("Song index lookup failed: %s", type(error).__name__)
-            return jsonify(error="The song index is unavailable."), 503
-        return jsonify(results=results, ready=ready)
-
+    song_index_catalogue.register(app, index, allow)
     return index
