@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -197,7 +197,7 @@ public sealed partial class MusicSession
             if (version != accountVersion) return;
             ServerAnswered(); UpdateMessage("", "info");
             if (MovieNotifications.Supported && MoviesEnabled && UiActive) _ = SyncMovieNotificationsAsync(version);
-#if ANDROID
+#if ANDROID || WINDOWS
             ReportPreviousExit();
 #endif
             await SyncHistoryAsync();

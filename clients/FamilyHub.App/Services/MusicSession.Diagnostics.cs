@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -182,6 +182,14 @@ public sealed partial class MusicSession
     {
         if (Connected && Api is { } api)
             _ = AndroidExitDiagnostics.SendAsync(api, PlaybackDiagnosticsPath);
+    }
+#elif WINDOWS
+        null;
+
+    internal void ReportPreviousExit()
+    {
+        if (Connected && Api is { } api)
+            _ = WindowsCrashDiagnostics.SendAsync(api, PlaybackDiagnosticsPath);
     }
 #else
         null;

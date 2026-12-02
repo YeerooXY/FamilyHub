@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -263,7 +263,7 @@ public sealed partial class MusicSession
         StoreProfiles(Server, profiles);
         Library = library; Playlists = playlists; ServerAnswered(); UpdateMessage("", "info");
         PersistConnection();
-#if ANDROID
+#if ANDROID || WINDOWS
         ReportPreviousExit();
 #endif
         var cached = ReadPreferences();

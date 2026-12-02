@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
 using FamilyHub.Client.Core;
@@ -180,7 +180,11 @@ public static class AppUpdater
             if (!File.Exists(Path.Combine(payload, "FamilyHub.App.exe")))
                 throw new InvalidDataException("The update archive is missing the application.");
             File.Delete(archive);
-            File.Copy(Path.Combine(install, "Apply-Update.ps1"), Path.Combine(stage, "Apply-Update.ps1"));
+            // Use the script that ships in the verified package, so a fix to the updater takes effect in the very update that
+            // brings it (until 2.3.0 the installed copy ran, and the "file in use" retry reached users one update late).
+            // Packages without a script fall back to the installed one.
+            var packagedScript = Path.Combine(payload, "Apply-Update.ps1");
+            File.Copy(File.Exists(packagedScript) ? packagedScript : Path.Combine(install, "Apply-Update.ps1"), Path.Combine(stage, "Apply-Update.ps1"));
             return stage;
         }
         catch

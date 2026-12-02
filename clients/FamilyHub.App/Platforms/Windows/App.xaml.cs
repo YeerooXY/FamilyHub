@@ -66,7 +66,10 @@ public partial class App : MauiWinUIApplication
 	/// </summary>
 	public App()
 	{
+		global::FamilyHub.App.WindowsCrashDiagnostics.Start();
 		this.InitializeComponent();
+		// The window layer reported only a system DLL for crashes since 2.2.1; keep the managed cause.
+		UnhandledException += (_, args) => global::FamilyHub.App.WindowsCrashDiagnostics.Capture(args.Exception, "WinUI");
 	}
 
 	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
