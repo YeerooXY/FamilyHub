@@ -22,3 +22,10 @@
 - Not run in this session (command execution restricted):
   1. `dotnet build clients/FamilyHub.App/FamilyHub.App.csproj`
   2. Start `MusicPopupHost.exe` and run `node tests/render_light.cjs` for desktop PC comparison, 1920x1080 4x-throttled TV Before/After frame timings, and 2.2 s idle measurement.
+
+## Automated Playwright run (1920x1080 TV, 4x CPU throttle)
+- PC check untouched: device=none, familyhubLite=false, card shadow preserved=true
+- Hub arrow navigation before light styles: 15 frames, p95 50 ms, max 50 ms
+- Hub arrow navigation after light styles: 29 frames, p95 16.7 ms, max 16.7 ms
+- Hub 2.2s idle DOM mutations: 0, shadow=none, transform=none
+- Keep-alive inert slots checked=2, running animations=0, reduced motion=true
