@@ -1,0 +1,19 @@
+[Unit]
+Description=Build FamilyHub local song name index
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=familyhub-writer
+Group=familyhub-writer
+ExecStart=/usr/bin/python3 /usr/local/lib/familyhub/song-index-build.py --config /etc/familyhub-music-web/config.json --night-window
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=idle
+TimeoutStartSec=6h
+UMask=0077
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/familyhub-music/state
+NoNewPrivileges=true

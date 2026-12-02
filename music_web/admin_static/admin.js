@@ -1,5 +1,6 @@
 import { createServiceStatus } from './service-status.js';
 import { createPerformance } from './admin-performance.js';
+import { part, eta, trackerKind } from './admin-format.js';
 
 const $ = id => document.getElementById(id);
 const REFRESH_MS = 30000;
@@ -60,13 +61,6 @@ async function showSignIn(message) {
   if (shouldFocus) select.focus();
   outage.clear();
   signInOutage.clear();
-}
-
-function part(label, value) {
-  const span = document.createElement('span'), strong = document.createElement('b');
-  strong.textContent = value;
-  span.append(label + ' ', strong);
-  return span;
 }
 
 function artwork(item, enabled) {
@@ -166,22 +160,6 @@ function torrentRow(item, download, goal, snapshot) {
   content.append(detail);
   if (download && typeof item.paused === 'boolean') content.append(pauseButton(item, title.textContent, tag));
   return node;
-}
-
-function eta(seconds) {
-  if (!Number.isFinite(seconds) || seconds <= 0) return 'now';
-  if (seconds < 3600) return `${Math.ceil(seconds / 60)} min`;
-  if (seconds < 172800) return `${Math.round(seconds / 3600)} h`;
-  return `${Math.round(seconds / 86400)} days`;
-}
-
-function trackerKind(item) {
-  if (typeof item.private !== 'boolean') return null;
-  const badge = document.createElement('span');
-  badge.className = 'kind ' + (item.private ? 'private' : 'public');
-  badge.textContent = item.private ? 'Private tracker' : 'Public tracker';
-  if (item.tracker) badge.title = item.tracker;
-  return badge;
 }
 
 const OUTCOMES = {goal: 'Reached the goal', no_demand: 'Stopped, no demand', manual: 'Stopped by hand'};

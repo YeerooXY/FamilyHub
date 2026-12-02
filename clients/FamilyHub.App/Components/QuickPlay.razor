@@ -4,6 +4,22 @@
 
 <section id="quick-play" class="quick-play" aria-labelledby="view-title">
     <div class="qp-stage">
+        <section class="qp-genres" aria-labelledby="qp-genres-title">
+            <div class="qp-genre-heading">
+                <h2 id="qp-genres-title">@L["Genres"]</h2>
+                <button id="qp-filters" type="button" class="quiet" aria-haspopup="dialog" aria-controls="qp-filter-sheet">@L["More filters"]</button>
+            </div>
+            <div class="qp-genre-strip" role="group" aria-labelledby="qp-genres-title">
+                @foreach (var genre in Genres.Take(8).Concat(filters.Genres).DistinctBy(GenreNames.Key))
+                {
+                    var selected = filters.HasGenre(genre);
+                    <button @key="GenreNames.Key(genre)" type="button" class="qp-chip"
+                            aria-pressed="@(selected ? "true" : "false")"
+                            aria-disabled="@(!selected && filters.Genres.Length >= 20 ? "true" : null)"
+                            @onclick="() => ToggleGenre(genre)">@genre</button>
+                }
+            </div>
+        </section>
         <QuickPlayShelf Items="ArtistItems" Suggestions="ArtistGhosts" Selected="artists"
                         Toggle="ToggleArtist" Add="AddArtist" Search="SearchArtists" Module="module"
                         LoadingSuggestions="@(!choicesReady && choicesError is null)" LoadError="@choicesError" Retry="LoadChoices" />
@@ -13,14 +29,13 @@
                 <button type="button" class="quiet" @onclick="LoadTaste">@L["Try again"]</button>
             </p>
         }
+        <div class="qp-bottom">
+            <QuickPlayControls Share="share" ShareChanged="SetShare" Disabled="@(!HasSelection)" />
+            <QuickPlayDock Reply="reply" HasSelection="HasSelection" Loading="loading" Failure="@failure"
+                           DiscoveryDelayed="discoveryDelayed" Play="Start" Shuffle="Reshuffle" Retry="RetryQueue" />
+        </div>
     </div>
-    <footer class="qp-bottom">
-        <QuickPlayControls NewArtists="newArtists" NewSongs="newSongs" Share="share" Reply="reply"
-                           ArtistsChanged="SetNewArtists" SongsChanged="SetNewSongs" ShareChanged="SetShare" />
-        <QuickPlayDock Reply="reply" Loading="loading" Failure="@failure" Play="Start" Shuffle="Reshuffle" Retry="Refresh" Artwork="ArtistArtwork" />
-    </footer>
-    <QuickPlayQueueSheet Tracks="Tracks" Artwork="ArtistArtwork" />
-    <QuickPlayFilterSheet Genres="Genres" Changed="SetFilters" />
+    <QuickPlayFilterSheet Genres="Genres" Languages="languages" Filters="filters" Changed="SetFilters" />
 </section>
 
 @code {
@@ -31,27 +46,27 @@
     private List<QuickPlayArtist> ranked = [], close = [];
     private ListeningSummary? history;
     private QuickPlayReply? reply;
-    private QuickPlayFilters filters = new([], [], null, false);
+    private QuickPlayFilters filters = new([], [], null);
     private IJSObjectReference? module;
+    private readonly string moduleInstance = Guid.NewGuid().ToString();
     private (string Server, string User) owner;
     private string? failure, choicesError, historyError;
-    private bool newArtists = true, newSongs = true, loading, disposed, choicesReady;
+    private bool loading, disposed, choicesReady, discoveryDelayed;
     private int share = 30, seed = Random.Shared.Next(int.MaxValue);
     private List<MusicTrack>? library;
     private Dictionary<string, MusicTrack> artwork = new(StringComparer.Ordinal);
     private HashSet<string> playedArtists = new(StringComparer.Ordinal);
     private IReadOnlyList<string> Genres { get; set; } = [];
+    private string[] languages = [];
+    private bool HasSelection => artists.Count > 0 || filters.Genres.Length > 0;
     private IReadOnlyList<MusicTrack> Tracks => reply?.Results ?? [];
     private IReadOnlyList<QuickPlayPick> ArtistItems => ranked.Select(a => MakeArtist(a.Name, false))
-        .Concat(keptArtists).Concat(newArtists ? Tracks.Where(track => track.NewToListener && track.Channel.Length > 0)
-            .Select(track => MakeArtist(track.Channel)).Where(pick => pick.New)
-            .DistinctBy(pick => pick.Id).Take(4) : []).DistinctBy(pick => pick.Id).ToList();
+        .Concat(keptArtists).DistinctBy(pick => pick.Id).ToList();
     private IReadOnlyList<QuickPlayPick> ArtistGhosts => close.Select(a => MakeArtist(a.Name)).ToList();
 
     protected override void OnInitialized()
     {
         owner = (Session.Server, Session.User);
-        _ = RefreshQueue(0);
         _ = LoadTaste();
     }
 
@@ -73,7 +88,7 @@
         var imported = await JS.InvokeAsync<IJSObjectReference>("import", "./quick-play.js");
         if (disposed) { await imported.DisposeAsync(); return; }
         module = imported;
-        await module.InvokeVoidAsync("bind", "quick-play");
+        await module.InvokeVoidAsync("bind", "quick-play", moduleInstance);
         StateHasChanged();
     }
 
@@ -83,25 +98,16 @@
         new(ArtistId(name), name, ArtistArtwork(name), isNew ?? !playedArtists.Contains(ArtistId(name)));
     private bool Connected => Session.Connected && Session.Api is not null && owner == (Session.Server, Session.User);
     private Task LoadTaste() => Task.WhenAll(LoadChoices(), LoadHistory());
-    private async Task LoadChoices()
-    {
-        var refreshWithDefaults = false;
-        await LoadTasteData(choicesRequest, "/api/quickplay/choices", (QuickPlayChoices result) =>
+    private Task LoadChoices() =>
+        LoadTasteData(choicesRequest, "/api/quickplay/choices?include=languages", (QuickPlayChoices result) =>
         {
-            if (!choicesReady && artists.Count == 0)
-            {
-                var rankedIds = result.Artists.Select(artist => ArtistId(artist.Name)).Distinct().ToList();
-                artists.UnionWith(rankedIds.Take(4));
-                refreshWithDefaults = rankedIds.Count > artists.Count;
-            }
             choicesReady = true;
             ranked = result.Artists;
             close = result.CloseArtists;
+            languages = result.Languages ?? [];
             UpdatePlayedArtists();
             choicesError = null;
         }, error => choicesError = error);
-        if (refreshWithDefaults && !disposed) await RefreshQueue(0);
-    }
     private Task LoadHistory() => LoadTasteData(historyRequest, "/api/listening/summary?scope=quickplay", (ListeningSummary result) =>
     {
         history = result;
@@ -140,35 +146,71 @@
         return Refresh();
     }
 
-    private Task SetNewArtists(bool value) { newArtists = value; return Refresh(); }
-    private Task SetNewSongs(bool value) { newSongs = value; return Refresh(); }
     private Task SetShare(int value) { share = value; return Refresh(); }
-    private Task SetFilters(QuickPlayFilters value) { filters = value; return Refresh(); }
+    private async Task ToggleGenre(string genre)
+    {
+        var refresh = SetFilters(filters.ToggleGenre(genre));
+        if (!filters.HasGenre(genre) && !Genres.Take(8).Any(label => GenreNames.Key(label) == GenreNames.Key(genre)))
+            await JS.InvokeVoidAsync("familyhub.focus", "qp-filters");
+        await refresh;
+    }
+    private Task SetFilters(QuickPlayFilters value)
+    {
+        if (filters == value) return Task.CompletedTask;
+        filters = value;
+        return Refresh();
+    }
     private Task Reshuffle() { seed = Random.Shared.Next(int.MaxValue); return Refresh(); }
 
     private Task Refresh() => RefreshQueue(250);
+    private Task RetryQueue() => RefreshQueue(0, keepPreview: true);
 
-    private async Task RefreshQueue(int delay)
+    private async Task RefreshQueue(int delay, bool keepPreview = false)
     {
         queueRequest.Dispose();
         failure = null;
+        if (!keepPreview) reply = null;
+        discoveryDelayed = loading = false;
+        if (!HasSelection) return;
         if (!Connected)
         {
-            loading = false;
             failure = "Connect to the server to use Quick play.";
             return;
         }
-        loading = true;
+        loading = Tracks.Count == 0;
         var api = Session.Api!;
         var payload = new
         {
             taste = true, artists = ArtistItems.Where(pick => artists.Contains(pick.Id)).Select(pick => pick.Title).ToArray(),
-            new_share = newSongs ? share : 0, new_artists = newArtists, new_songs = newSongs,
-            genres = filters.Genres, languages = filters.Languages, era = filters.Era, not_on_server = filters.NotOnServer, seed
+            new_share = share, new_artists = true, new_songs = share > 0, limit = 60,
+            genres = filters.Genres, languages = filters.Languages, era = filters.Era, not_on_server = share > 0, seed
         };
-        await queueRequest.Run(token => api.RequestJsonAsync<QuickPlayReply>(HttpMethod.Post, "/api/quickplay", payload, token),
-            result => { if (Connected && ReferenceEquals(api, Session.Api)) reply = result; loading = false; },
-            error => { failure = error; loading = false; }, delay);
+        await queueRequest.Run(async token =>
+        {
+            for (var page = 0; ; page++)
+            {
+                var result = await api.RequestJsonAsync<QuickPlayReply>(HttpMethod.Post, "/api/quickplay", payload, token, background: page > 0);
+                token.ThrowIfCancellationRequested();
+                if (!Connected || !ReferenceEquals(api, Session.Api)) return false;
+                if (reply is { } preview)
+                {
+                    var positions = preview.Results.Select((track, index) => (track.Id, index))
+                        .ToDictionary(item => item.Id, item => item.index);
+                    result = result with { Results = result.Results.OrderBy(track => positions.GetValueOrDefault(track.Id, int.MaxValue)).ToList() };
+                }
+                reply = result;
+                loading = false;
+                if (!result.Pending || page == 6) return result.Pending || !result.Complete;
+                await InvokeAsync(StateHasChanged);
+                await Task.Delay(TimeSpan.FromSeconds(Math.Min(1 << page, 8)), token);
+            }
+        }, delayed => { discoveryDelayed = delayed; loading = false; },
+            error =>
+            {
+                if (reply is null) failure = error;
+                else discoveryDelayed = true;
+                loading = false;
+            }, delay);
         if (!disposed) await InvokeAsync(StateHasChanged);
     }
 
@@ -186,7 +228,7 @@
     {
         var normalized = LibrarySearch.Normalize(query);
         if (normalized.Length == 0) return [];
-        var matches = close.Where(artist => LibrarySearch.Normalize(artist.Name).Contains(normalized, StringComparison.Ordinal))
+        var matches = ranked.Concat(close).Where(artist => LibrarySearch.Normalize(artist.Name).Contains(normalized, StringComparison.Ordinal))
             .Select(artist => MakeArtist(artist.Name));
         var found = (await SearchLibrary(query, token))
             .Where(track => LibrarySearch.Normalize(track.Channel).Contains(normalized, StringComparison.Ordinal))
@@ -194,7 +236,17 @@
         return matches.Concat(found).DistinctBy(pick => pick.Id).ToList();
     }
 
-    private Task Start() => Tracks.Count == 0 || !Connected || loading || failure is not null ? Task.CompletedTask : Play.InvokeAsync(Tracks.ToList());
+    private Task Start()
+    {
+        if (!HasSelection || reply is not { Results.Count: > 0 } ready || !Connected || loading || failure is not null)
+            return Task.CompletedTask;
+        if (ready.Pending)
+        {
+            queueRequest.Dispose();
+            reply = ready with { Pending = false };
+        }
+        return Play.InvokeAsync(ready.Results.ToList());
+    }
 
     public void Dispose()
     {
@@ -202,6 +254,16 @@
         queueRequest.Dispose();
         choicesRequest.Dispose();
         historyRequest.Dispose();
-        if (module is not null) _ = module.DisposeAsync();
+        if (module is not null) _ = ReleaseModule(module);
+    }
+
+    private async Task ReleaseModule(IJSObjectReference reference)
+    {
+        try
+        {
+            await reference.InvokeVoidAsync("unbind", moduleInstance);
+            await reference.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
     }
 }

@@ -3,12 +3,14 @@
 @import url("quick-play-dock.css");
 @import url("quick-play-controls.css");
 
-body:has(.quick-play) { row-gap:0; padding-inline:0; }
-body:has(.quick-play):not(:has(#now-add-playlist,#remote-now-playing)) { --player-height:0px; }
-body:has(.quick-play):not(:has(#now-add-playlist,#remote-now-playing)) :is(.player-bar:not(.is-expanded),.remote-mini,.device-strip) { display:none; }
+body:has(.workspace[data-app-view="Quick play"]) { row-gap:0; padding-inline:0; }
+body:has(.workspace[data-app-view="Quick play"]):not(:has(#now-add-playlist,#remote-now-playing)) { --player-height:0px; }
+body:has(.workspace[data-app-view="Quick play"]):not(:has(#now-add-playlist,#remote-now-playing)) :is(.player-bar:not(.is-expanded),.remote-mini,.device-strip) { display:none; }
 .workspace[data-app-view="Quick play"] { grid-column:1 / -1; margin:0; border-radius:0; }
-.workspace > main:has(> .quick-play) { display:flex; flex-direction:column; padding:0; overflow:hidden; }
-.workspace > main:has(> .quick-play) > h1 { margin:.6rem 1rem .35rem; font-size:clamp(1.2rem,2vw,1.7rem); }
+.workspace[data-app-view="Quick play"] > main { display:flex; flex-direction:column; padding:0; overflow:hidden; }
+.workspace[data-app-view="Quick play"] > main #view-title {
+  position:absolute; width:1px; height:1px; padding:0; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
 .quick-play {
   --qp-amber:#ffbd58;
   --qp-surface:#101721;
@@ -17,15 +19,14 @@ body:has(.quick-play):not(:has(#now-add-playlist,#remote-now-playing)) :is(.play
   --qp-target:44px;
   --qp-focus:2px;
   --qp-label-size:14px;
-  display:grid;
-  grid-template-rows:minmax(0,1fr) auto;
+  display:flex;
   flex:1;
   min-height:0;
   min-width:0;
   isolation:isolate;
 }
-.qp-stage { min-width:0; overflow:auto; padding:.25rem var(--qp-inset) .5rem; scrollbar-width:thin; }
-.qp-shelf,.qp-controls,.qp-dock-inner,.qp-stage > .qp-status { max-width:1920px; margin-inline:auto; }
+.qp-stage { flex:1; min-width:0; overflow:auto; padding:12px var(--qp-inset) .5rem; scrollbar-width:thin; }
+.qp-shelf,.qp-genres,.qp-controls,.qp-dock-inner,.qp-stage > .qp-status { max-width:960px; margin-inline:auto; }
 .quick-play :is(button,input):focus-visible {
   outline:var(--qp-focus) solid #fff;
   outline-offset:2px;
@@ -42,15 +43,9 @@ body:has(.quick-play):not(:has(#now-add-playlist,#remote-now-playing)) :is(.play
   .quick-play { --qp-target:60px; --qp-focus:4px; --qp-label-size:16px; font-size:1.125rem; }
 }
 @media (min-width:721px) {
-  body:has(.quick-play) .sidebar { display:none; }
-  .qp-stage { display:grid; align-content:safe center; }
+  body:has(.workspace[data-app-view="Quick play"]) .sidebar { display:none; }
 }
 @media (max-width:720px) {
   .workspace[data-app-view="Quick play"] { grid-area:main; }
-  .workspace > main:has(> .quick-play) > h1 { margin:.35rem var(--qp-inset,.75rem) .15rem; }
   .quick-play { --qp-inset:10px; --qp-label-size:13px; }
-}
-@media (max-height:440px) {
-  .quick-play { grid-template-rows:auto auto; overflow:auto; }
-  .qp-stage { overflow:visible; }
 }

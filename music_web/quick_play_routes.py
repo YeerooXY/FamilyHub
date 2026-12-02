@@ -3,9 +3,10 @@
 import logging
 from http.client import HTTPException
 
-from flask import g, jsonify
+from flask import g, jsonify, request
 
 from . import quick_play, quick_play_taste, similar_songs, song_facts
+from .quick_play_discovery import Discovery, new_recordings
 from .library_index import SOURCE_ID
 from .playlists import PlaylistError
 
@@ -32,12 +33,15 @@ def options(data, api_error):
     if any(type(value) is not bool for value in flags.values()):
         raise api_error("Invalid Quick play choice.")
     share = data.get("new_share", 30)
+    limit = data.get("limit")
     references = names("reference_tracks", 30, 128)
     if type(share) is not int or not 0 <= share <= 100 or any(not SOURCE_ID.fullmatch(identifier) for identifier in references):
         raise api_error("Invalid Quick play taste choice.")
+    if limit is not None and (type(limit) is not int or not 1 <= limit <= quick_play.PREVIEW_LIMIT or not flags["taste"]):
+        raise api_error("Invalid Quick play song limit.")
     return dict(genres=names("genres", 20, 80), languages=names("languages", 3, 8), artists=names("artists", 30, 120),
                 era=tuple(era) if era else None, seed=seed, exclude=names("exclude", 1000, 128),
-                reference_tracks=references, new_share=share, **flags)
+                reference_tracks=references, new_share=share, limit=limit, **flags)
 
 
 def extras(library, candidates, languages, selection, taste=False):
@@ -73,6 +77,8 @@ def extras(library, candidates, languages, selection, taste=False):
 
 
 def register(app, library_tracks, listening_history, facts, body, allow, lock, api_error):
+    discovery = Discovery()
+
     def history_for(library):
         metadata = {t["id"]: {"channel": t.get("channel", ""), "genre": t.get("genre")} for t in library}
         return listening_history.quick_play_summary(g.user, metadata)
@@ -84,7 +90,11 @@ def register(app, library_tracks, listening_history, facts, body, allow, lock, a
             if not allow("quickplay:" + g.user, 60, 60):
                 raise api_error("Too many Quick play requests. Wait a minute.", 429)
         library = library_tracks()
-        languages = song_facts.artist_languages(library)
+        limit = selection.pop("limit")
+        if limit is None and set(selection["languages"]).issubset(quick_play.LANGUAGES):
+            languages = song_facts.artist_languages(library)
+        else:
+            languages = quick_play.library_languages(library)
         not_on_server = selection.pop("not_on_server")
         taste = selection.pop("taste")
         taste_options = {key: selection.pop(key) for key in ("reference_tracks", "new_share", "new_artists", "new_songs")}
@@ -92,11 +102,35 @@ def register(app, library_tracks, listening_history, facts, body, allow, lock, a
         complete, details = True, {}
         if taste:
             selection.pop("outside_artists")
-            radio = (lambda songs: extras(library, songs, languages, selection, taste=True)) if not_on_server else None
-            songs, style, counts, complete = quick_play_taste.pick(
-                library, history_for(library), **selection, **taste_options, **metadata, extras=radio)
+            history = history_for(library)
+            if limit is None:
+                radio = (lambda songs: extras(library, songs, languages, selection, taste=True)) if not_on_server else None
+                songs, style, counts, complete = quick_play_taste.pick(
+                    library, history, **selection, **taste_options, **metadata, extras=radio)
+            else:
+                args = dict(**selection, **taste_options, **metadata, limit=limit)
+                songs, style, counts, _ = quick_play_taste.pick(library, history, **args)
+                pending = False
+                wanted_new = (limit * taste_options["new_share"] + 50) // 100
+                if (not_on_server and taste_options["new_songs"] and wanted_new
+                        and (len(songs) < limit or counts["new"] < wanted_new)):
+                    seeds = selection["artists"] or [song["channel"] for song in songs]
+                    year = facts.year if selection["era"] else lambda _: None
+
+                    def pick_cached(rows):
+                        return quick_play_taste.pick(library, history, **args,
+                            extras=lambda _: (new_recordings(rows, library, languages, year), True))
+
+                    rows, _, complete = discovery.cached(seeds, extend=False)
+                    if rows:
+                        songs, style, counts, _ = pick_cached(rows)
+                    if not selection["era"] and (len(songs) < limit or counts["new"] < wanted_new):
+                        latest, pending, complete = discovery.cached(seeds, extend=True)
+                        if latest != rows:
+                            songs, style, counts, _ = pick_cached(latest)
+                details["pending"] = pending
             total = len(songs)
-            details = dict(style=style, counts=counts)
+            details.update(style=style, counts=counts)
         else:
             songs, total = quick_play.pick(library, **metadata, **selection)
             if not_on_server and songs:
@@ -120,4 +154,8 @@ def register(app, library_tracks, listening_history, facts, body, allow, lock, a
         genres, artists = quick_play.rank_choices(library, history_for(library))
         related = (name for artist in artists[:3] for name in similar_songs.related_artists(artist["name"]))
         close_artists = quick_play.rank_close_artists(library, artists, related)
-        return jsonify(genres=genres, artists=artists, close_artists=close_artists)
+        choices = dict(genres=genres, artists=artists, close_artists=close_artists)
+        if request.args.get("include") == "languages":
+            languages = quick_play.library_languages(library)
+            choices["languages"] = sorted({quick_play.recording_language(track, languages) for track in library})
+        return jsonify(choices)

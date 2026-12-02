@@ -1,6 +1,6 @@
 <button id="@Id" type="button" class="qp-item @(Ghost ? "is-ghost" : "") @(Settling ? "is-settling" : "")"
         data-qp-item aria-pressed="@(Ghost ? null : Selected ? "true" : "false")" aria-label="@AccessibleName"
-        aria-disabled="@(Blocked ? "true" : null)" tabindex="@(Leaving ? (int?)-1 : null)" @onclick="Pick">
+        aria-disabled="@(Blocked ? "true" : null)" @onclick="Pick">
     <span class="qp-art">
         @if (Item.Cover is not null)
         {
@@ -24,9 +24,10 @@
     [Parameter] public bool Ghost { get; set; }
     [Parameter] public bool Selected { get; set; }
     [Parameter] public bool Blocked { get; set; }
-    [Parameter] public bool Leaving { get; set; }
     [Parameter] public bool Settling { get; set; }
     [Parameter] public EventCallback<QuickPlayPick> Choose { get; set; }
-    private string AccessibleName => Item.New ? L["{0}, new to you", Item.Title].Value : Item.Title;
-    private Task Pick() => Blocked || Leaving ? Task.CompletedTask : Choose.InvokeAsync(Item);
+    private string AccessibleName => Ghost
+        ? L[Item.New ? "Add {0}, new to you" : "Add {0}", Item.Title].Value
+        : Item.New ? L["{0}, new to you", Item.Title].Value : Item.Title;
+    private Task Pick() => Blocked ? Task.CompletedTask : Choose.InvokeAsync(Item);
 }
