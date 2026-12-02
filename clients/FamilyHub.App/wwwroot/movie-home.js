@@ -4,6 +4,7 @@ import { createServiceStatus } from "./service-status.js";
 import { createCustomise } from "./movie-customise.js";
 import { homeRowNames, movieLoading, timeoutSignal, titleSectionNames, uiKey } from "./movie-preferences.js";
 import { heartPath, isShortMovie, progressOf, searchTitle, titleKey } from "./movie-helpers.js";
+import { createMovieCollections } from "./movie-collections.js";
 
 export function createMovieHome(ctx, homeBudget) {
     const { host, session, life, library, browse, catalogue, query, submit, preview, preferenceViewer,
@@ -64,6 +65,10 @@ export function createMovieHome(ctx, homeBudget) {
     ctx.homeReady = false;
     let genresLoaded = false, loadingHome = false, savingFavorite = false;
     requestAnimationFrame(() => { if (!ctx.homeReady && ctx.active) homeStatus.textContent = t("Loading movies and TV…"); });
+
+    // Set up franchise collections area (lazy, after first paint)
+    createMovieCollections(ctx);
+    browse.append(ctx.collectionContainer, ctx.collectionOutage);
 
     function isFavorite(title) {
         return favoriteShelf.items.some(item => item.Id === title.Id) || title.UserData?.IsFavorite === true;
@@ -218,6 +223,8 @@ export function createMovieHome(ctx, homeBudget) {
                         openCustomise(customiseHome);
                     }
                 } catch {}
+                // Franchise shelves load lazily after the first paint
+                void ctx.loadMovieCollections();
             }
         } finally { loadingHome = false; }
     }
