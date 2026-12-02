@@ -369,7 +369,8 @@ public sealed partial class MusicSession
                     var remaining = Math.Max(0, until - Environment.TickCount64);
                     await Task.Delay((int)Math.Min(remaining, 2500 << Math.Min(reconnectAttempts++, 2)));
                 }
-                else if (retryingQuietly) await Task.Delay(quietRetries[attempt]);
+                // The delay list can run out while a reconnect was in progress (2 Dec 2026: IndexOutOfRangeException closed the app on the TV box).
+                else if (retryingQuietly && attempt < quietRetries.Length) await Task.Delay(quietRetries[attempt]);
                 else return;
             }
         }
