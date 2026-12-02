@@ -142,20 +142,6 @@ export async function afterReveal(surface, remaining, won) {
         (active === document.body || surface.contains(active)) && !document.querySelector('dialog[open]');
 }
 
-const scrollMode = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.effects === 'off' ? 'auto' : 'smooth';
-
-// The statistics sit below the puzzle on the same page. The heading takes focus so a keyboard or screen reader
-// lands on them; the Back to puzzle button returns focus to the board.
-export function showStats(page, heading) {
-    page.scrollIntoView({behavior: scrollMode(), block: 'start'});
-    heading.focus({preventScroll: true});
-}
-
-export function showBoard(surface) {
-    surface.scrollIntoView({block: 'start', behavior: scrollMode()});
-    surface.focus({preventScroll: true});
-}
-
 export function restoreInside(dialog, successor) {
     if (dialog?.open && !dialog.contains(document.activeElement)) successor.focus({preventScroll: true});
 }

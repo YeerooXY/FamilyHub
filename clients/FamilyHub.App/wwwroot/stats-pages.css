@@ -1,72 +1,5 @@
-/* Leaderboard and Server pages. Loaded last; the shared stats rules stay in server-stats.css. */
-
-/* Leaderboard */
-.lb-wrapped { display:grid; grid-column:1 / -1; gap:12px; min-width:0; }
-.lb-wrapped h2 { margin:0; font-size:18px; }
-.lb-person-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.lb-person-picker { display:inline-flex; align-items:center; gap:8px; min-height:44px; max-width:60%; padding:5px 12px 5px 6px; border-radius:24px; }
-.lb-person-picker > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#lb-person-menu { position:fixed; inset:var(--popup-anchor-top) var(--popup-anchor-right) auto auto; margin:0; width:min(240px,calc(100vw - 16px)); max-height:min(50vh,320px); overflow:auto; }
-#lb-person-menu button { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; text-align:start; overflow-wrap:anywhere; }
-#lb-person-menu button[aria-pressed=true] { background:var(--surface-hover,#ffffff14); }
-.lb-year-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:18px 25px; padding:clamp(16px,3vw,26px); margin:0; }
-.lb-year-metrics dt,.lb-wrapped-help { color:var(--muted); font-size:.875rem; }
-.lb-year-metrics dd { margin:5px 0 0; font-weight:650; overflow-wrap:anywhere; }
-.lb-year-metrics > :nth-child(-n+2) dd { font-size:1.45rem; }
-.lb-wrapped-help summary { cursor:pointer; min-height:32px; width:fit-content; }
-.lb-wrapped-help p { margin:6px 0 0; }
-.lb-wrapped :is(button,summary):focus-visible { outline:2px solid var(--focus,var(--accent-blue)); outline-offset:2px; }
-@media(max-width:520px) { .lb-year-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-body[data-view=leaderboard] { --stats-page-width:880px; }
+/* Server work and shared profile styles. */
 body[data-view=stats] { --stats-page-width:1100px; }
-.leaderboard-page { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; width:100%; max-width:var(--stats-page-width,880px); margin-inline:auto; }
-.leaderboard-page .stats-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; }
-.lb-periods { display:inline-flex; gap:4px; padding:4px; border-radius:24px; background:#ffffff0d; }
-.lb-period { min-height:44px; padding:0 16px; border:0; border-radius:20px; font-size:14px; font-weight:600; color:var(--muted); background:transparent; transition:background-color .2s ease,color .2s ease; }
-.lb-period[aria-pressed=true] { color:var(--on-accent,#10111b); background:var(--accent-blue); }
-.lb-period:not([aria-pressed=true]):hover { color:var(--ink); }
-
-/* Leaderboard: the top three as larger cards, everyone else as rows. Each person has a music bar and a watch bar, each with its own label and value. */
-.lb-board { display:grid; gap:12px; min-width:0; }
-.lb-standings { display:grid; gap:20px; align-items:start; }
-.lb-standings h2 { margin:0; font-size:18px; }
-.lb-wordle-measures { grid-area:bars; display:grid; gap:6px; margin:0; font-size:13px; }
-.lb-wordle-measures > div { display:flex; justify-content:space-between; gap:12px; }
-.lb-wordle-measures dt { color:var(--muted); }
-.lb-wordle-measures dd { margin:0; font-weight:700; white-space:nowrap; }
-@media(min-width:1000px) {
- .lb-standings.with-wordle { grid-template-columns:minmax(0,3fr) minmax(0,2fr); }
- .lb-standings.with-wordle .lb-top { grid-template-columns:minmax(0,1fr); }
- .lb-standings.with-wordle .lb-card { grid-template-columns:28px auto minmax(0,1fr); grid-template-areas:"rank avatar who" "bars bars bars"; }
-}
-.lb-top,.lb-list { display:grid; gap:12px; margin:0; padding:0; list-style:none; }
-.lb-top { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.lb-card,.lb-row { display:grid; gap:10px 12px; align-items:center; min-width:0; background:#ffffff0a; }
-.lb-card { grid-template-columns:auto minmax(0,1fr); grid-template-areas:"rank rank" "avatar who" "bars bars"; align-content:start; padding:16px; border-radius:16px; }
-.lb-row { grid-template-columns:28px 40px minmax(0,1fr); grid-template-areas:"rank avatar who" "bars bars bars"; padding:12px 16px; border-radius:14px; }
-.lb-card>.lb-rank,.lb-row>.lb-rank { grid-area:rank; }
-.lb-card>.profile-avatar,.lb-card>.avatar-crowned,.lb-row>.profile-avatar,.lb-row>.avatar-crowned { grid-area:avatar; }
-.lb-who { grid-area:who; display:grid; gap:2px; min-width:0; }
-.lb-measures { grid-area:bars; display:grid; gap:8px; }
-.lb-rank { font-size:14px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
-.lb-card-1 .lb-rank { color:#f3c55b; }
-.lb-card-2 .lb-rank { color:#c9d3df; }
-.lb-card-3 .lb-rank { color:#d9955f; }
-.lb-who strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; }
-.lb-time { font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; }
-.lb-card-1 .lb-time { font-size:18px; }
-.lb-time small { font-size:13px; font-weight:400; color:var(--muted); }
-.lb-measure { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"label value" "bar bar"; gap:4px 12px; align-items:baseline; }
-.lb-measure-label { grid-area:label; font-size:13px; color:var(--muted); }
-.lb-measure-value { grid-area:value; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.lb-measure>.lb-bar { grid-area:bar; }
-.lb-bar { display:block; height:6px; border-radius:3px; overflow:hidden; background:#ffffff14; }
-.lb-bar i { display:block; height:100%; border-radius:inherit; background:var(--accent-blue); transition:width .24s ease; }
-.lb-measure.is-watch .lb-bar i { background:#c792ea; }
-@media(max-width:700px) {
- .lb-top { grid-template-columns:minmax(0,1fr); }
- .lb-card { grid-template-columns:28px auto minmax(0,1fr); grid-template-areas:"rank avatar who" "bars bars bars"; }
-}
 
 /* The month's top listener: a small gold crown on the picture's corner, wherever it appears. */
 .avatar-crowned { position:relative; display:inline-grid; flex-shrink:0; width:var(--avatar-size,40px); height:var(--avatar-size,40px); }
@@ -75,8 +8,7 @@ body[data-view=stats] { --stats-page-width:1100px; }
 .avatar-crown .icon { display:block; width:100%; height:auto; aspect-ratio:1; }
 .invite-choice>.avatar-crowned { flex:none; }
 
-.leaderboard-page .stats-listening { padding:20px; border-radius:16px; }
-.leaderboard-page .stats-listening h2,.srv-grid h2 { margin:0 0 12px; font-size:18px; }
+.srv-grid h2 { margin:0 0 12px; font-size:18px; }
 .lb-empty { margin:0; font-size:14px; color:var(--muted); }
 
 .online-now { min-width:0; padding:20px; border-radius:16px; }
@@ -104,16 +36,9 @@ body[data-view=stats] { --stats-page-width:1100px; }
 .online-text strong+span { color:var(--ink); }
 .online-row>.listener-options { grid-area:menu; width:44px; min-width:44px; height:44px; min-height:44px; }
 .online-row>.listener-options:focus-visible { outline:2px solid var(--accent-blue); outline-offset:2px; }
-.online-row.is-entering { animation:online-in .24s cubic-bezier(.2,.8,.2,1); }
-.online-row.is-leaving { animation:online-out .22s ease forwards; pointer-events:none; }
-@keyframes online-in { from { opacity:0; transform:translateX(16px); } }
-@keyframes online-out { to { opacity:0; transform:translateX(16px); } }
-@media(prefers-reduced-motion:reduce) { .online-row.is-entering,.online-row.is-leaving { animation:none; } }
-body[data-effects=off] .online-row.is-entering,body[data-effects=off] .online-row.is-leaving { animation:none; }
 @media(min-width:1920px) {
- .lb-period { min-height:60px; }
  .online-row>.listener-options { width:60px; min-width:60px; height:60px; min-height:60px; }
- .online-now h2:focus-visible,.online-row>.listener-options:focus-visible,.lb-period:focus-visible { outline-width:4px; }
+ .online-now h2:focus-visible,.online-row>.listener-options:focus-visible { outline-width:4px; }
 }
 
 /* Server */
@@ -202,16 +127,7 @@ body[data-effects=off] .online-row.is-entering,body[data-effects=off] .online-ro
  .srv-figure:last-child { grid-column:1 / -1; }
 }
 @media(max-width:420px) {
- .lb-row { column-gap:10px; padding:12px; }
- .lb-period { padding:0 12px; font-size:13px; }
  .srv-ring { width:104px; height:104px; }
 }
-@media(prefers-reduced-motion:reduce) { .lb-period,.lb-bar i { transition:none; } }
-body[data-effects=off] :is(.lb-period,.lb-bar i) { transition:none; }
 
-body:is([data-view=leaderboard],[data-view=stats]) #view-title { width:100%; max-width:var(--stats-page-width); margin-inline:auto; text-align:start; }
-@media(min-width:601px) {
- .leaderboard-page .stats-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
- .leaderboard-page .stats-toolbar>.lb-periods { grid-column:2; }
- .leaderboard-page .stats-toolbar>:not(.lb-periods) { grid-column:3; justify-self:end; }
-}
+body[data-view=stats] #view-title { width:100%; max-width:var(--stats-page-width); margin-inline:auto; text-align:start; }

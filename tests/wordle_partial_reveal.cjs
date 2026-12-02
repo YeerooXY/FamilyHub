@@ -26,10 +26,13 @@ async function check(name, engine, options) {
         await panel.getByText('More results appear when everyone has finished.', {exact: true}).waitFor();
         await june.waitFor();
         assert.equal(await panel.getByRole('button', {name: /^Zaza,/}).count(), 0, name + ' a profile still playing stays hidden');
-        // The full results, such as the family totals, still wait for everyone.
-        await panel.getByRole('button', {name: 'Statistics', exact: true}).click();
-        await panel.locator('.dw-stats-page').waitFor();
-        await panel.locator('.dw-stats-page').getByRole('article', {name: /^June statistics/}).waitFor();
+        // Today on the Leaderboard stays private even when the puzzle shows another finished board.
+        await page.locator('#open-hub').click();
+        await page.locator('#app-switcher').getByRole('button', {name: 'Leaderboard', exact: true}).click();
+        const leaderboard = page.locator('.leaderboard-page');
+        await leaderboard.getByRole('button', {name: 'Today', exact: true}).click();
+        await leaderboard.getByText('Results appear when everyone has finished.', {exact: true}).waitFor();
+        assert.deepEqual(await leaderboard.locator('.lb-ranking-row').evaluateAll(rows => rows.map(row => row.dataset.profileKey)), ['fixture']);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, name + ' fits the viewport');
         console.log(name + ': partial reveal passed');
     } finally {

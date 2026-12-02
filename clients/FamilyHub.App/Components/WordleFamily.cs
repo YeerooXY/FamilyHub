@@ -13,7 +13,6 @@ public partial class DailyWordle
     private FamilyBoard[] familyBoards = [];
     private bool fetchingFamily, familyRevealed;
     private string? lastFamilySnapshot;
-    private WordleStatsPanel? statsPanel;
     private WordleFamilyDialogs? familyDialogs;
     private Recap? recap;
     private bool openingRecap, recapOpen, showMemberBoard, showRecap;
@@ -55,25 +54,11 @@ public partial class DailyWordle
     private void OpenPreview() { previewOpen = true; showPreview = true; }
     private Task PreviewKey(KeyboardEventArgs e) => preview?.HandleKey(e) ?? Task.CompletedTask;
 
-    private async Task ShowStats()
-    {
-        if (module is null || statsPanel is null) return;
-        await module.InvokeVoidAsync("showStats", statsPanel.Page, statsPanel.Heading);
-        if (stats is null || statsError || familyRevealed && stats.FamilyTotals is null) await LoadStats();
-        else _ = RefreshFamily();
-        await ShowRecap(fromStatistics: true);
-    }
-
-    private async Task BackToPuzzle()
-    {
-        if (module is not null) await module.InvokeVoidAsync("showBoard", surface);
-    }
-
-    private async Task ShowRecap(bool fromStatistics = false)
+    private async Task ShowRecap()
     {
         if (module is null || disposed || openingRecap || !familyRevealed ||
             stats?.Insights?.Recap is not { Results.Length: > 0 } found ||
-            (!fromStatistics && revealRow >= 0) || string.CompareOrdinal(Preferences.Default.Get(RecapKey, ""), found.Date) >= 0)
+            revealRow >= 0 || string.CompareOrdinal(Preferences.Default.Get(RecapKey, ""), found.Date) >= 0)
             return;
         var day = puzzle?.Date;
         openingRecap = true;
@@ -168,6 +153,7 @@ public partial class DailyWordle
 
     private async Task LoadStats()
     {
+        // The puzzle still uses the statistics response to claim yesterday’s recap.
         if (loadingStats) return;
         var date = puzzle?.Date;
         loadingStats = true;

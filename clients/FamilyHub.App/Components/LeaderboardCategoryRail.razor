@@ -1,0 +1,22 @@
+<nav class="lb-rail" aria-label="@L["Leaderboard categories"].Value" data-collapsed="@StatsFormatting.Aria(collapsed)">
+    <div class="lb-categories" data-lb-group="categories">
+        @foreach (var (value, label, icon) in LeaderboardFormatting.Categories)
+        {
+            <button type="button" aria-pressed="@StatsFormatting.Aria(Selected == value)" aria-label="@L[label].Value"
+                    title="@(collapsed ? L[label].Value : null)" @onclick="() => OnSelect.InvokeAsync(value)">
+                <MusicIcon Name="@icon" /><span>@L[label]</span>
+            </button>
+        }
+    </div>
+    <button class="lb-rail-toggle" type="button" aria-expanded="@StatsFormatting.Aria(!collapsed)"
+            aria-label="@L[collapsed ? "Expand categories" : "Collapse categories"].Value"
+            title="@L[collapsed ? "Expand categories" : "Collapse categories"].Value" @onclick="() => collapsed = !collapsed">
+        <MusicIcon Name="chevron-down" />
+    </button>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public string Selected { get; set; } = "";
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+    private bool collapsed;
+}

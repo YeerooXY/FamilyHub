@@ -368,6 +368,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
         }
         if (Startup == "quick-play" && await QuickPlayFixture.Reply(request, library, token) is { } quickPlay)
             return quickPlay;
+        if (path == "/api/leaderboard")
+            return await LeaderboardFixture.Reply(request.RequestUri, Startup, Outage == "on", token);
         if (path == "/api/profile/preferences" && request.Method == HttpMethod.Patch)
         {
             // The saved preferences come back as the server sends them: the request fields, accepted.

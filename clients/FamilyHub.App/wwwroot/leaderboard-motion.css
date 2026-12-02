@@ -1,0 +1,19 @@
+.lb-screen { --lb-motion:220ms cubic-bezier(.2,.8,.2,1); }
+.lb-results-content { animation:lb-arrive var(--lb-motion); transition:opacity var(--lb-motion); }
+.lb-results-content[data-loading=true] { opacity:.24; }
+.lb-results-content[inert] { pointer-events:none; }
+.lb-disc { animation:lb-rise var(--lb-motion) both; }
+.lb-transition-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.lb-transition-layer .lb-outgoing { animation:lb-depart var(--lb-motion) both; transition:none; }
+.lb-outgoing .lb-disc { animation:none; }
+@keyframes lb-arrive { from { opacity:0; } }
+@keyframes lb-rise { from { opacity:0; transform:translateY(12px); } }
+@keyframes lb-depart { from { opacity:.55; } to { opacity:0; } }
+.lb-screen .online-row.is-entering { animation:online-in var(--lb-motion); }
+.lb-screen .online-row.is-leaving { animation:online-out var(--lb-motion) forwards; pointer-events:none; }
+@keyframes online-in { from { opacity:0; transform:translateX(16px); } }
+@keyframes online-out { to { opacity:0; transform:translateX(16px); } }
+@media (prefers-reduced-motion:reduce) {
+    .lb-results-content,.lb-disc,.lb-transition-layer .lb-outgoing,.lb-screen .online-row:is(.is-entering,.is-leaving) { animation:none; transition:none; }
+}
+body[data-effects=off] :is(.lb-results-content,.lb-disc,.lb-transition-layer .lb-outgoing,.lb-screen .online-row:is(.is-entering,.is-leaving)) { animation:none; transition:none; }

@@ -13,7 +13,7 @@ public partial class DailyWordle
     private readonly Dictionary<char, string> keyboard = new();
     private IJSObjectReference? module;
     private DotNetObjectReference<DailyWordle>? keyboardReference;
-    private ElementReference surface, statsButton, explanationDialog;
+    private ElementReference surface, boardFocus, explanationDialog;
     private Puzzle? puzzle;
     private bool loading, loadAttempted, submitting, shake, focusBoard, focusResult, refreshAfterSubmit, disposed, explanationReady;
     private string draft = "", announcement = "";
@@ -114,7 +114,7 @@ public partial class DailyWordle
                 _ = ShowReviewAfterReveal(finished.Date, remaining, finished.Status == "won");
         }
         if (focusBoard) { focusBoard = false; await module!.InvokeVoidAsync("restoreBoard", surface); }
-        if (focusResult && Finished && statsButton.Context is not null) { focusResult = false; await statsButton.FocusAsync(preventScroll: true); }
+        if (focusResult && Finished) { focusResult = false; await boardFocus.FocusAsync(preventScroll: true); }
         if (familyFocus is { } target)
         {
             familyFocus = null;

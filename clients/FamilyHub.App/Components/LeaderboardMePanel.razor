@@ -1,0 +1,59 @@
+@inject MusicSession Session
+
+@if (Row is { } row)
+{
+    <section class="lb-personal" aria-label="@L["My rankings"].Value">
+        <header><ProfileAvatar Profile="LeaderboardFormatting.Profile(Session, row.ProfileId, row.Name)" Size="48" ShowCrown="false" /><strong>@row.Name</strong></header>
+        <div class="lb-personal-metrics">
+            <table>
+                <thead><tr><th scope="col">@L["Statistic"]</th><th scope="col">@L["My value"]</th>
+                    @if (Result.Hidden is null)
+                    {
+                        <th scope="col">@L["Rank"]</th><th scope="col">@L["Gap to first place"]</th>
+                    }
+                </tr></thead>
+                <tbody>
+                    @foreach (var stat in Result.Stats.Where(stat => LeaderboardFormatting.ShowStat(Result.Category, row, stat)))
+                    {
+                        var value = row.Values.GetValueOrDefault(stat.Id);
+                        <tr data-lb-row tabindex="0">
+                            <th scope="row">@L[LeaderboardFormatting.StatLabel(stat.Id)]</th>
+                            <td>@LeaderboardFormatting.Value(L, Language, value, stat.Unit)</td>
+                            @if (Result.Hidden is null)
+                            {
+                                var (rank, gap) = Standing(row, stat);
+                                <td>@(rank?.ToString(Language.Culture) ?? "—")</td><td>@gap</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (Result.Hidden is null)
+{
+    <p class="lb-message" role="status">@L["You have no recorded results for this period."]</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public LeaderboardResult Result { get; set; } = default!;
+    [Parameter] public LeaderboardRow? Row { get; set; }
+
+    private (int? Rank, string Gap) Standing(LeaderboardRow row, LeaderboardStat stat)
+    {
+        if (LeaderboardFormatting.Number(row.Values.GetValueOrDefault(stat.Id)) is not { } own) return (null, "—");
+        var sorted = Result.Rows.Select(person => (Row: person, Value: LeaderboardFormatting.Number(person.Values.GetValueOrDefault(stat.Id))))
+            .Where(item => item.Value.HasValue)
+            .OrderBy(item => stat.HigherIsBetter ? -item.Value : item.Value)
+            .ThenBy(item => item.Row.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        var position = Array.FindIndex(sorted, item => item.Row.ProfileId == row.ProfileId) + 1;
+        if (position == 0) return (null, "—");
+        var reportedGap = Result.Me?.Gap?.GetValueOrDefault(stat.Id);
+        var gap = reportedGap is { } supplied ? LeaderboardFormatting.Number(supplied) : null;
+        var difference = Math.Abs(gap ?? (sorted[0].Value!.Value - own));
+        var rank = Result.Sort == stat.Id ? Result.Me?.Rank ?? row.Rank ?? position : position;
+        return (rank, LeaderboardFormatting.NumberValue(L, Language, difference,
+            stat.Unit == "percent" ? "percentage_points" : stat.Unit));
+    }
+}

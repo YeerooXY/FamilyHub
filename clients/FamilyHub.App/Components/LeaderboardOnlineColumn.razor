@@ -1,0 +1,44 @@
+@inject IJSRuntime JS
+
+@if (Phone)
+{
+    <div class="lb-online-mobile">
+        <button id="lb-online-open" type="button" aria-haspopup="dialog" aria-controls="lb-online-sheet"
+                aria-expanded="@StatsFormatting.Aria(sheetOpen)" @onclick="Open">@L["Online now"]</button>
+        <dialog id="lb-online-sheet" class="popup-panel lb-online-sheet" aria-labelledby="online-now-title" @onclose="() => sheetOpen = false">
+            @if (sheetOpen)
+            {
+                <OnlineNow>
+                    <HeaderAction>
+                        <button id="lb-online-close" class="quiet" type="button" aria-label="@L["Close online list"].Value" data-popup-close><MusicIcon Name="close" /></button>
+                    </HeaderAction>
+                </OnlineNow>
+            }
+        </dialog>
+    </div>
+}
+else
+{
+    <aside class="lb-online" data-collapsed="@StatsFormatting.Aria(collapsed)" aria-label="@L["Online now"].Value">
+        <button class="lb-online-toggle" type="button" aria-expanded="@StatsFormatting.Aria(!collapsed)"
+                aria-label="@L[collapsed ? "Show online list" : "Hide online list"].Value"
+                title="@L[collapsed ? "Show online list" : "Hide online list"].Value" @onclick="() => collapsed = !collapsed">
+            <MusicIcon Name="chevron-down" />
+        </button>
+        @if (!collapsed) { <OnlineNow /> }
+    </aside>
+}
+
+@code {
+    [Parameter] public bool Phone { get; set; }
+    private bool collapsed, sheetOpen, openAfterRender;
+
+    private void Open() => sheetOpen = openAfterRender = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!openAfterRender) return;
+        openAfterRender = false;
+        await JS.InvokeVoidAsync("familyhub.showDialog", "lb-online-sheet", "lb-online-close", "lb-online-open");
+    }
+}
