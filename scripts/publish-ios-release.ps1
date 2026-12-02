@@ -10,7 +10,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 Push-Location $repo
 try {
     [xml]$project = Get-Content -LiteralPath clients/FamilyHub.App/FamilyHub.App.csproj
-    $version = [string]$project.Project.PropertyGroup.ApplicationDisplayVersion
+    $version = ([string](@($project.Project.PropertyGroup.ApplicationDisplayVersion | Where-Object { $_ })[0])).Trim()
     $tag = 'v' + $version
     $repository = 'YeerooXY/FamilyHub'
     $release = Join-Path $repo ('.local/artifacts/releases/' + $tag)
