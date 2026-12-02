@@ -2283,6 +2283,8 @@
   <data name="Next song on {0}" xml:space="preserve"><value>Következő dal itt: {0}</value></data>
   <data name="Play here" xml:space="preserve"><value>Lejátszás itt</value></data>
   <data name="Genre suggestions" xml:space="preserve"><value>Műfajjavaslatok</value></data>
+  <data name="Previous artists" xml:space="preserve"><value>Előző előadók</value></data>
+  <data name="Next artists" xml:space="preserve"><value>Következő előadók</value></data>
   <data name="Era" xml:space="preserve"><value>Korszak</value></data>
   <data name="The {0}s" xml:space="preserve"><value>A(z) {0}-as évek</value></data>
   <data name="{0:00}s" xml:space="preserve"><value>{0:00}-as évek</value></data>
@@ -2301,7 +2303,6 @@
   <data name="Share of new songs" xml:space="preserve"><value>Új dalok aránya</value></data>
   <data name="Turn on New songs to change the share." xml:space="preserve"><value>Az arány módosításához kapcsold be az Új dalok beállítást.</value></data>
   <data name="{0}%" xml:space="preserve"><value>{0}%</value></data>
-  <data name="Locked to: {0}" xml:space="preserve"><value>Műfajok: {0}</value></data>
   <data name="{0} known, {1} new" xml:space="preserve"><value>{0} ismert és {1} új dal</value></data>
   <data name="Open full queue" xml:space="preserve"><value>Teljes lejátszási sor megnyitása</value></data>
   <data name="Upcoming songs" xml:space="preserve"><value>Következő dalok</value></data>
@@ -2309,7 +2310,7 @@
   <data name="Your listening choices could not load." xml:space="preserve"><value>A zenehallgatási előzmények nem töltődtek be.</value></data>
   <data name="The server could not load Quick play." xml:space="preserve"><value>A Gyorslejátszás nem töltődött be.</value></data>
   <data name="30 artists selected." xml:space="preserve"><value>30 előadó kiválasztva.</value></data>
-  <data name="30 songs selected." xml:space="preserve"><value>30 dal kiválasztva.</value></data>
+  <data name="{0}s" xml:space="preserve"><value>{0}–{1:00}</value></data>
   <data name="Artist suggestions" xml:space="preserve"><value>Előadójavaslatok</value></data>
   <data name="Artists outside my picks" xml:space="preserve"><value>Más előadók is</value></data>
   <data name="Songs not on the server yet" xml:space="preserve"><value>A szerveren még nem lévő dalok</value></data>

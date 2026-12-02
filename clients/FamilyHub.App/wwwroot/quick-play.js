@@ -49,6 +49,11 @@ function handleKey(event, screen) {
         return;
     }
     const row = target.closest('[data-qp-shelf]');
+    if (!row && key === 'ArrowUp' && target.matches('.qp-switches input:first-child')) {
+        event.preventDefault();
+        screen.querySelector('#qp-artists-add, [data-qp-close-add]')?.focus();
+        return;
+    }
     if (!row) return;
     if (key === 'Escape') {
         const close = row.querySelector('[data-qp-close-add]');
@@ -69,29 +74,22 @@ function handleKey(event, screen) {
         next = items[index - 1];
         if (pill && item.closest('.qp-ghosts') && !next?.closest('.qp-ghosts')) next = pill.querySelector('input');
     }
-    if (index >= 0 && ['ArrowUp', 'ArrowDown'].includes(key)) {
-        const rows = [...screen.querySelectorAll('[data-qp-shelf]')];
-        const other = rows[rows.indexOf(row) + (key === 'ArrowUp' ? -1 : 1)];
-        if (other) {
-            const targets = visibleItems(other);
-            next = targets[Math.min(index, targets.length - 1)];
-        }
+    if (index >= 0 && key === 'ArrowDown') {
+        event.preventDefault();
+        screen.querySelector('.qp-switches input')?.focus();
+        return;
     }
     if (!next) return;
     event.preventDefault();
-    const stage = row.closest('.qp-stage');
-    const stageBox = stage.getBoundingClientRect();
-    const newRow = next.closest('[data-qp-shelf]');
-    const otherBox = newRow.getBoundingClientRect();
-    if (otherBox.top < stageBox.top) stage.scrollTop += otherBox.top - stageBox.top;
-    else if (otherBox.bottom > stageBox.bottom) stage.scrollTop += otherBox.bottom - stageBox.bottom;
     reveal(next);
     next.focus({preventScroll:true});
 }
 
 function animateRows(screen) {
     const positions = new Map(), animations = new WeakMap();
+    const artists = screen.querySelector('.qp-shelf-items');
     const update = () => {
+        familyhub.updateShelf(artists.id);
         const css = getComputedStyle(screen);
         const duration = parseFloat(css.getPropertyValue('--qp-motion'));
         const easing = css.getPropertyValue('--qp-ease').trim();
@@ -131,9 +129,13 @@ function animateRows(screen) {
 export function bind(id) {
     const screen = document.getElementById(id);
     if (!screen) return;
+    const artists = screen.querySelector('.qp-shelf-items');
+    familyhub.watchShelf(artists.id);
     screen.addEventListener('keydown', event => handleKey(event, screen));
     screen.addEventListener('focusin', event => reveal(event.target));
     screen.addEventListener('click', event => {
+        const arrow = event.target.closest('.shelf-arrow');
+        if (arrow) familyhub.scrollShelf(artists.id, Number(arrow.dataset.dir));
         const row = event.target.closest('.qp-add')?.closest('[data-qp-shelf]');
         if (row) row.dataset.scrollBeforeSearch = row.querySelector('.qp-shelf-items').scrollLeft;
         if (event.target.closest('[data-qp-retry]')) screen.querySelector('#qp-play').focus({preventScroll:true});

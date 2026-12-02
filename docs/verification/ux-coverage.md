@@ -1,5 +1,17 @@
 # Interface verification
 
+## 2 December 2026 Quick play
+
+| Screen and states | Layout | Visual | Motion | Focus and keyboard | Accessibility | Wording | States |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Artists, add search, and Play with queue preview | never | never | never | never | never | Source check, 2 Dec 2026 | never |
+| More filters with genre results, language, era, and the server extras switch | never | never | never | never | never | Source check, 2 Dec 2026 | never |
+| Full queue drawer, loading, empty, and retry | never | never | never | never | never | Source check, 2 Dec 2026 | never |
+
+Pointer hover enlarges artist portraits over 210 ms with ease-out and reverses when the pointer leaves. Focus stays on the button and selection is announced through its pressed state. Reduced motion and Effects off suppress the enlargement. More filters uses the shared panel entrance and exit, moves focus to Close, and returns it to More filters on dismissal.
+
+The headless fixture defines checks for Windows Chromium, desktop WebKit, Android Chromium and iPhone WebKit profiles, plus wide and narrow viewports and the filter sheet in phone landscape. It checks both switch targets and label alignment, the star badge alignment, and picker and filter focus. This worker was limited to source reads and the catalogue checker. Browser runs, PC and phone screenshots, screen-reader speech and physical-device checks are pending.
+
 ## 27 November 2026 Home activity and leaderboard 2.0.0
 
 Concept B: the leaderboard on the left and Online now on the right, with Online now first on phones.

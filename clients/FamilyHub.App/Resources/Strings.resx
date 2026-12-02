@@ -2283,6 +2283,12 @@
   <data name="Next song on {0}" xml:space="preserve"><value>Next song on {0}</value></data>
   <data name="Play here" xml:space="preserve"><value>Play here</value></data>
   <data name="Genre suggestions" xml:space="preserve"><value>Genre suggestions</value></data>
+  <data name="New to you" xml:space="preserve"><value>New to you</value></data>
+  <data name="{0}, new to you" xml:space="preserve"><value>{0}, new to you</value></data>
+  <data name="{0} known, {1} new" xml:space="preserve"><value>{0} known, {1} new</value></data>
+  <data name="Previous artists" xml:space="preserve"><value>Previous artists</value></data>
+  <data name="Next artists" xml:space="preserve"><value>Next artists</value></data>
+  <data name="{0}s" xml:space="preserve"><value>{0}s</value></data>
   <data name="Era" xml:space="preserve"><value>Era</value></data>
   <data name="The {0}s" xml:space="preserve"><value>The {0}s</value></data>
   <data name="Artists" xml:space="preserve"><value>Artists</value></data>

@@ -15,8 +15,8 @@
 @keyframes qp-settle { from { transform:scale(.94); opacity:.65; } }
 @keyframes qp-drawer { from { transform:translateY(16px); opacity:.5; } }
 @media (prefers-reduced-motion:reduce) {
-  .quick-play { --qp-motion:0ms; }
+  .quick-play { --qp-motion:0ms; --qp-art-motion:0ms; --qp-art-grow:1; }
   .qp-ghosts.is-leaving { visibility:hidden; }
 }
-body[data-effects=off] .quick-play { --qp-motion:0ms; }
+body[data-effects=off] .quick-play { --qp-motion:0ms; --qp-art-motion:0ms; --qp-art-grow:1; }
 body[data-effects=off] .qp-ghosts.is-leaving { visibility:hidden; }

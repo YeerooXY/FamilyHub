@@ -1,7 +1,7 @@
 <dialog id="qp-queue" class="popup-panel qp-dialog qp-queue-sheet" aria-labelledby="qp-queue-title">
     <div class="dialog-heading">
         <h2 id="qp-queue-title">@L["Queue"]</h2>
-        <button id="qp-queue-close" type="button" class="quiet" data-popup-close aria-label="@L["Close"].Value"><MusicIcon Name="close" /></button>
+        <button id="qp-queue-close" type="button" data-popup-close aria-label="@L["Close"].Value"><MusicIcon Name="close" /></button>
     </div>
     <QuickPlayTrackList Tracks="Tracks" Artwork="Artwork" />
     @if (Tracks.Count == 0)
