@@ -148,6 +148,13 @@
         SendMovieRequest("/api/movies/ratings?kind=" + Uri.EscapeDataString(kind) + "&imdb=" + Uri.EscapeDataString(imdb)
             + "&tmdb=" + Uri.EscapeDataString(tmdb));
 
+    // Franchise groups from the server's film index, and a request for a film we do not have yet.
+    [JSInvokable]
+    public Task<string> MovieCollections() => SendMovieRequest("/api/movies/collections?limit=24");
+    [JSInvokable]
+    public Task<string> MovieCollectionRequest(string kind, int tmdbId) =>
+        SendMovieRequest("/api/movies/collections/request", new { kind, tmdb_id = tmdbId });
+
     [JSInvokable]
     public Task<string> MovieRelated(string tmdb, string kind) =>
         SendMovieRequest("/api/movies/related?tmdb=" + Uri.EscapeDataString(tmdb) + "&kind=" + Uri.EscapeDataString(kind));
