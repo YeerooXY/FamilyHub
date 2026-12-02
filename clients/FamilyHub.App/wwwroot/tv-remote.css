@@ -30,7 +30,7 @@ html[data-device=tv] .profile-choice .profile-avatar { border-radius: 50%; }
 html[data-device=tv] [data-spoiler] img { opacity: 0; }
 
 /* Replace large-area gradients, sky canvas, translucent glass panels, and masks with matching opaque colors. */
-html[data-device=tv] :is(body, body[data-theme=gamer], .startup-screen, .night-backdrop) {
+html[data-device=tv] :is(body, body[data-theme=gamer], .startup-screen, .night-backdrop, .workspace, .workspace > main) {
     background: var(--frame-bg, #07101f);
     background-image: none;
 }
@@ -48,12 +48,13 @@ html[data-device=tv] :is(
     .playlist-sticky,
     .playlist-card,
     .home-shortcut,
-    .song-row,
     .files-selbar,
     .dw-dialog,
     .fh-toast-stack .fh-notice,
     .update-notice,
-    .movie-hero-actions,
+    .movie-hero-details,
+    .movie-hero-favorite,
+    .movie-title-shuffle,
     .movie-downloads,
     .movie-playback-notice,
     .movie-download-confirm,
@@ -62,10 +63,17 @@ html[data-device=tv] :is(
     background: var(--surface, #101b2e);
     background-image: none;
 }
+html[data-device=tv] .song-row {
+    background: transparent;
+    background-image: none;
+}
+html[data-device=tv] .song-row:is(:hover, :focus-within, .is-playing) {
+    background: var(--surface, #101b2e);
+}
 html[data-device=tv] :is(.glass-panel, .playlist-card, .home-shortcut, .song-row) {
     border-color: rgba(255, 255, 255, .14);
 }
-html[data-device=tv] :is(.popup-panel, #profile-menu, .files-menu, .movie-continue-menu) {
+html[data-device=tv] :is(.popup-panel, #app-switcher.popup-panel[open], #profile-menu, .files-menu, .movie-continue-menu) {
     background: var(--popup-surface, #121212);
     background-image: none;
 }
@@ -84,7 +92,12 @@ html[data-device=tv] :is(
     .files-name,
     .files-empty
 ) {
+    background: var(--surface, #101b2e);
     background-image: none;
+}
+html[data-device=tv] .movie-series[data-title-background="blurred"] > .movie-hero-art {
+    filter: none !important;
+    opacity: .35;
 }
 
 /* Flat solid Hub tiles matching desktop palette without 3D perspective, gradients, or rotated layers. */
@@ -142,20 +155,37 @@ html[data-device=tv] :is(
 html[data-device=tv] .hub-card:is(:hover, :focus-visible) :is(.hub-image, .hub-board),
 html[data-device=tv] .qp-item:is(:hover, :focus-visible) .qp-art {
     transform: none !important;
-    transition: outline-color .1s ease, background-color .1s ease, border-color .1s ease, color .1s ease !important;
 }
 html[data-device=tv] .hub-card:focus-visible {
     border-color: var(--focus, #c8b7ff);
 }
 
-/* Allow only a single visible loading spinner on TV when active. */
-html[data-device=tv] .movie-ui-spinner:not([hidden]) {
-    animation: movie-ui-spin .8s linear infinite !important;
-    will-change: transform !important;
-}
-html[data-device=tv] .movie-search-progress.is-checking:not([hidden])::before {
-    animation: movie-ui-spin .8s linear infinite !important;
-    will-change: transform !important;
+@media (prefers-reduced-motion: no-preference) {
+    html[data-device=tv] body:not([data-effects=off]) :is(
+        button,
+        .hub-card,
+        .movie-card,
+        .movie-resume-card,
+        .movie-release,
+        .movie-episode-body,
+        .qp-item,
+        .playlist-card,
+        .home-card,
+        .home-shortcut,
+        .song-row
+    ) {
+        transition: outline-color .1s ease, background-color .1s ease, border-color .1s ease, color .1s ease !important;
+    }
+
+    /* Allow only a single visible loading spinner on TV when active. */
+    html[data-device=tv] body:not([data-effects=off]) .movie-ui-spinner:not([hidden]) {
+        animation: movie-spin .8s linear infinite !important;
+        will-change: transform !important;
+    }
+    html[data-device=tv] body:not([data-effects=off]) .movie-search-progress.is-checking:not([hidden])::before {
+        animation: movie-spin .8s linear infinite !important;
+        will-change: transform !important;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -169,7 +199,10 @@ html[data-device=tv] .movie-search-progress.is-checking:not([hidden])::before {
 }
 html[data-device=tv] body[data-effects=off] *,
 html[data-device=tv] body[data-effects=off] *::before,
-html[data-device=tv] body[data-effects=off] *::after {
+html[data-device=tv] body[data-effects=off] *::after,
+html[data-device=tv] [data-view-slot][inert] *,
+html[data-device=tv] [data-view-slot][aria-hidden="true"] * {
     animation: none !important;
+    transition: none !important;
     will-change: auto !important;
 }

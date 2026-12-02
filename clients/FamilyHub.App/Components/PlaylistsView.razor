@@ -1,14 +1,7 @@
+@inject MusicSession Session
+@using System.Globalization
 @using PlaylistCollection = FamilyHub.App.Components.Pages.Music.PlaylistCollection
 
-@{
-    var playlists = Playlists;
-    var showSections = Filter == "All" && string.IsNullOrWhiteSpace(Search);
-    var pinned = showSections ? playlists.Where(p => Collection.Pinned.Contains(PlaylistKey(p)))
-        .OrderBy(p => Collection.Pinned.IndexOf(PlaylistKey(p))).ToList() : [];
-    var recent = showSections ? playlists.Where(p => Collection.Recent.Contains(PlaylistKey(p)) && !pinned.Contains(p))
-        .OrderBy(p => Collection.Recent.IndexOf(PlaylistKey(p))).ToList() : [];
-    var more = playlists.Except(pinned).Except(recent).ToList();
-}
 <div class="playlist-tools">
     <div class="genre-pills playlist-filters" role="group" aria-label="@L["Filter playlists"].Value">
         @foreach (var chip in new[] { "All", "Mine", "Shared with me", "Radio & mixes" })
@@ -27,17 +20,27 @@
         { <button id="@(order == "Recent" ? "playlist-sort-recent" : null)" class="quiet" aria-pressed="@Aria(Sort == order)" @onclick="() => SortPlaylists.InvokeAsync(order)"><MusicIcon Name="@(Sort == order ? "check" : "sort")" /><span>@L[order]</span></button> }
     </dialog>
 </div>
-<span class="sr" role="status">@L[playlists.Count == 1 ? "{0} playlist" : "{0} playlists", playlists.Count]</span>
+<span class="sr" role="status">@L[Playlists.Count == 1 ? "{0} playlist" : "{0} playlists", Playlists.Count]</span>
 @PlaylistShelf(pinned, "Pinned")
 @PlaylistShelf(recent, "Recent")
 @PlaylistShelf(more, pinned.Count + recent.Count > 0 ? "More playlists" : null)
-@if (playlists.Count == 0)
+@if (Playlists.Count == 0)
 { <Notice Level="empty" Message="@(!HasPlaylists ? "No playlists yet." : "No playlists match.")"
           ActionLabel="@(!HasPlaylists ? null : "Reset playlist filters")" Action="ClearPlaylistFilters" FocusTarget="#playlist-search" /> }
 
 @code {
+    private sealed record SnapshotKey(
+        string Server, string User, int EditRevision, string PinnedKey, string RecentKey,
+        int LibraryCount, int DownloadsCount, int PlaylistCount);
+    private sealed record PrebuiltSnapshot(
+        SnapshotKey Key, IReadOnlyList<MusicPlaylist> Source,
+        List<MusicPlaylist> Pinned, List<MusicPlaylist> Recent, List<MusicPlaylist> More,
+        Dictionary<string, MusicTrack?> Fallbacks);
+
+    private static readonly object CacheLock = new();
+    private static readonly List<PrebuiltSnapshot> Snapshots = new(4);
+
     [Parameter] public bool Active { get; set; } = true;
-    protected override bool ShouldRender() => Active;
     [Parameter] public string Filter { get; set; } = "All";
     [Parameter] public EventCallback<string> FilterChanged { get; set; }
     [Parameter] public string Search { get; set; } = "";
@@ -52,6 +55,204 @@
     [Parameter] public EventCallback ClearPlaylistFilters { get; set; }
     [Parameter] public EventCallback OpenPlaylistSort { get; set; }
     [Parameter] public EventCallback<string> SortPlaylists { get; set; }
+
+    private List<MusicPlaylist> pinned = [], recent = [], more = [];
+    private string? builtState, currentState, renderedState;
+
+    protected override void OnParametersSet()
+    {
+        var showSections = Filter == "All" && string.IsNullOrWhiteSpace(Search);
+        var state = BuildRenderKey(showSections);
+        currentState = state;
+        if (state == builtState) return;
+        builtState = state;
+
+        if (showSections && Sort == "Recent" && TryGetMatchingSections(Playlists, PlaylistKey, MakeSnapshotKey(Session, Collection), out var hit))
+        {
+            pinned = hit.Pinned;
+            recent = hit.Recent;
+            more = hit.More;
+            return;
+        }
+        (pinned, recent, more) = BuildSections(Playlists, showSections, Collection, PlaylistKey);
+    }
+
+    protected override bool ShouldRender() => Active && currentState != renderedState;
+
+    protected override void OnAfterRender(bool firstRender) => renderedState = currentState;
+
+    internal static string KeyOf(MusicPlaylist playlist) => playlist.OwnerId + ":" + playlist.Id;
+
+    internal static void Prebuild(MusicSession session, PlaylistCollection collection)
+    {
+        if (session.Playlists.Count == 0 && !session.Ready) return;
+        var key = MakeSnapshotKey(session, collection);
+        lock (CacheLock)
+        {
+            if (FindSnapshotIndex(key) is int idx && idx >= 0)
+            {
+                PromoteSnapshot(idx);
+                return;
+            }
+        }
+
+        var source = session.Playlists;
+        var (pinnedList, recentList, moreList) = BuildSections(source, true, collection, KeyOf);
+        var fallbacks = new Dictionary<string, MusicTrack?>(source.Count);
+        foreach (var playlist in source)
+        {
+            if (!string.IsNullOrEmpty(playlist.CoverUrl)) continue;
+            fallbacks[KeyOf(playlist)] = playlist.Tracks.Select(session.Resolve).OfType<MusicTrack>().FirstOrDefault();
+        }
+
+        var entry = new PrebuiltSnapshot(key, source, pinnedList, recentList, moreList, fallbacks);
+        lock (CacheLock)
+        {
+            if (FindSnapshotIndex(key) >= 0) return;
+            if (Snapshots.Count >= 4) Snapshots.RemoveAt(Snapshots.Count - 1);
+            Snapshots.Insert(0, entry);
+        }
+    }
+
+    internal static bool TryGetFallbackTrack(MusicSession session, MusicPlaylist playlist, out MusicTrack? track)
+    {
+        var server = session.Server ?? "";
+        var user = session.User ?? "";
+        var rev = session.PlaylistsEditRevision;
+        var lib = session.Library.Count;
+        var dl = session.Downloads.Count;
+        var playlistKey = KeyOf(playlist);
+        lock (CacheLock)
+        {
+            for (var i = 0; i < Snapshots.Count; i++)
+            {
+                var k = Snapshots[i].Key;
+                if (k.Server == server && k.User == user && k.EditRevision == rev && k.LibraryCount == lib && k.DownloadsCount == dl
+                    && Snapshots[i].Fallbacks.TryGetValue(playlistKey, out track))
+                {
+                    PromoteSnapshot(i);
+                    return true;
+                }
+            }
+        }
+        track = null;
+        return false;
+    }
+
+    private string BuildRenderKey(bool showSections)
+    {
+        var hash = new HashCode();
+        hash.Add(CultureInfo.CurrentUICulture.Name);
+        hash.Add(Active);
+        hash.Add(Filter);
+        hash.Add(Search);
+        hash.Add(Sort);
+        hash.Add(HasPlaylists);
+        hash.Add(Session.Server);
+        hash.Add(Session.User);
+        hash.Add(Session.PlaylistsEditRevision);
+        hash.Add(Session.Library.Count);
+        hash.Add(Session.Downloads.Count);
+        if (showSections)
+        {
+            hash.Add(string.Join('|', Collection.Pinned));
+            hash.Add(string.Join('|', Collection.Recent));
+        }
+        hash.Add(Playlists.Count);
+        foreach (var playlist in Playlists)
+        {
+            hash.Add(PlaylistKey(playlist));
+            hash.Add(playlist.Name);
+            hash.Add(playlist.Tracks.Count);
+            hash.Add(playlist.CoverSha256);
+        }
+        return hash.ToHashCode().ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static SnapshotKey MakeSnapshotKey(MusicSession session, PlaylistCollection collection) => new(
+        session.Server ?? "", session.User ?? "", session.PlaylistsEditRevision,
+        string.Join('|', collection.Pinned), string.Join('|', collection.Recent),
+        session.Library.Count, session.Downloads.Count, session.Playlists.Count);
+
+    private static int FindSnapshotIndex(SnapshotKey key)
+    {
+        for (var i = 0; i < Snapshots.Count; i++)
+            if (Snapshots[i].Key == key) return i;
+        return -1;
+    }
+
+    private static void PromoteSnapshot(int index)
+    {
+        if (index <= 0) return;
+        var item = Snapshots[index];
+        Snapshots.RemoveAt(index);
+        Snapshots.Insert(0, item);
+    }
+
+    private static bool TryGetMatchingSections(
+        IReadOnlyList<MusicPlaylist> playlists, Func<MusicPlaylist, string> keyOf, SnapshotKey key, out PrebuiltSnapshot hit)
+    {
+        lock (CacheLock)
+        {
+            var idx = FindSnapshotIndex(key);
+            if (idx >= 0)
+            {
+                var snap = Snapshots[idx];
+                if (PlaylistsMatch(playlists, snap.Source, keyOf))
+                {
+                    PromoteSnapshot(idx);
+                    hit = snap;
+                    return true;
+                }
+            }
+        }
+        hit = null!;
+        return false;
+    }
+
+    private static bool PlaylistsMatch(
+        IReadOnlyList<MusicPlaylist> actual, IReadOnlyList<MusicPlaylist> cached, Func<MusicPlaylist, string> keyOf)
+    {
+        if (actual.Count != cached.Count) return false;
+        for (var i = 0; i < actual.Count; i++)
+            if (keyOf(actual[i]) != KeyOf(cached[i])) return false;
+        return true;
+    }
+
+    private static (List<MusicPlaylist> Pinned, List<MusicPlaylist> Recent, List<MusicPlaylist> More) BuildSections(
+        IReadOnlyList<MusicPlaylist> playlists, bool showSections, PlaylistCollection collection, Func<MusicPlaylist, string> keyOf)
+    {
+        if (!showSections || playlists.Count == 0)
+            return ([], [], [.. playlists]);
+
+        var pinnedIndex = IndexMap(collection.Pinned);
+        var recentIndex = IndexMap(collection.Recent);
+        List<(MusicPlaylist Item, int Order)> pinnedOrdered = [];
+        List<(MusicPlaylist Item, int Order)> recentOrdered = [];
+        List<MusicPlaylist> moreList = [];
+
+        foreach (var playlist in playlists)
+        {
+            var key = keyOf(playlist);
+            if (pinnedIndex.TryGetValue(key, out var pOrder))
+                pinnedOrdered.Add((playlist, pOrder));
+            else if (recentIndex.TryGetValue(key, out var rOrder))
+                recentOrdered.Add((playlist, rOrder));
+            else
+                moreList.Add(playlist);
+        }
+
+        pinnedOrdered.Sort((a, b) => a.Order.CompareTo(b.Order));
+        recentOrdered.Sort((a, b) => a.Order.CompareTo(b.Order));
+        return (pinnedOrdered.Select(x => x.Item).ToList(), recentOrdered.Select(x => x.Item).ToList(), moreList);
+    }
+
+    private static Dictionary<string, int> IndexMap(List<string> keys)
+    {
+        var map = new Dictionary<string, int>(keys.Count);
+        for (var i = 0; i < keys.Count; i++) map.TryAdd(keys[i], i);
+        return map;
+    }
 
     private static string Aria(bool value) => value ? "true" : "false";
 
