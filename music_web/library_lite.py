@@ -12,7 +12,7 @@ from .library_index import SOURCE_ID, matches, search_words
 LIBRARY_FIELDS = (
     'id', 'title', 'channel', 'library_album', 'genre', 'duration', 'saved', 'added_at',
     'download_size', 'playback_version', 'listening_version', 'playback_gain_db', 'preparing',
-    'bpm', 'key', 'key_name',
+    'bpm', 'key', 'key_name', 'quality',
 )
 
 

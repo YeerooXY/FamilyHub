@@ -4,6 +4,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from music_web import lossless_upgrade
 
@@ -75,6 +76,44 @@ class LosslessUpgradeTests(unittest.TestCase):
         rows = lossless_upgrade.find(self.workspace, [self.downloads], self.probe)
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0]['file'].endswith('studio.flac'))
+
+    def test_import_the_album_with_tags_and_skip_duplicate_and_junk(self):
+        song(self.workspace, 'old', 'Tear It Up (Remastered)', 'QUEEN', 'The Works')
+        album = self.downloads / 'The Works'
+        album.mkdir()
+        for filename, title, tags in [
+                ('01.flac', 'Tear It Up', {'artist': 'Queen', 'album': 'The Works'}),
+                ('02.flac', 'Radio Ga Ga', {'artist': 'Queen', 'album': 'The Works', 'track': '2/9'}),
+                ('03 - Machines.flac', '', {}),
+                ('04.flac', '', {}),
+                ('Sample.flac', 'Intro', {}),
+                ('05.flac', 'Elsewhere', {'album': 'Other Album'}),
+        ]:
+            path, info = flac(album, filename, title, '', '', 200)
+            self.tags[path] = dict(info, codec='flac', tags={**info['tags'], **tags})
+        (album / 'cover.jpg').touch()
+        upgrades, _ = self.upgrades()
+        imported = []
+        upgrades.stage_album = lambda owner, path, metadata: imported.append((owner, path.name, metadata))
+        upgrades.add_album(upgrades.release(str(album)), 'Queen', 'The Works', 'owner-1', lossless_only=True)
+        self.assertEqual(imported, [
+            ('owner-1', '02.flac', dict(artist='Queen', album='The Works', title='Radio Ga Ga', track=2)),
+            ('owner-1', '03 - Machines.flac', dict(artist='Queen', album='The Works', title='Machines', track=3)),
+        ])
+
+    def test_manual_match_accepts_high_bitrate_song_with_unknown_album_only_when_title_and_duration_match(self):
+        song(self.workspace, 'old', 'Tear It Up', 'Queen', 'Unknown album', codec='opus')
+        identifier, manifest = next(lossless_upgrade.library_records(self.workspace))
+        target = lossless_upgrade.song_record(identifier, manifest)
+        self.assertEqual(lossless_upgrade.library_songs(self.workspace), {})
+        self.add_flac('01.flac', 'Tear It Up', 'Queen', 'The Works', 215.0)
+        self.add_flac('02.flac', 'Another Song', 'Queen', 'The Works', 200.0)
+        proposals = lossless_upgrade.find(self.workspace, [self.downloads], self.probe, target=target)
+        self.assertEqual([row['eligible'] for row in proposals], [False])
+        self.add_flac('03.flac', 'Tear It Up', 'Queen', 'The Works', 200.0)
+        [selected] = lossless_upgrade.find(self.workspace, [self.downloads], self.probe, target=target)
+        self.assertTrue(selected['eligible'])
+        self.assertEqual(selected['release_album'], 'The Works')
 
     def upgrades(self, stage=None, replace=None):
         steps = []
@@ -160,6 +199,30 @@ class LosslessUpgradeTests(unittest.TestCase):
                          if upgrades.decisions['a']['status'] == 'working' else dict(a='queued', b='skipped'))
         gate.set()
         self.wait(upgrades)
+
+    def test_import_can_finish_after_the_old_deadline(self):
+        tmp = self.workspace / '.upload-flac'
+        tmp.touch()
+        job = dict(state='queued', item=None, publish=threading.Lock(), cancel=threading.Event())
+        now = [0]
+
+        def finish_after_fifteen_minutes(seconds):
+            now[0] += 500
+            if now[0] >= 1000:
+                job.update(state='done', item=str(self.workspace / 'local-done'))
+
+        with patch.object(lossless_upgrade.time, 'monotonic', side_effect=lambda: now[0]), \
+                patch.object(lossless_upgrade.time, 'sleep', side_effect=finish_after_fifteen_minutes):
+            self.assertEqual(lossless_upgrade.wait_for_import(job, threading.Lock(), tmp), 'local-done')
+        self.assertFalse(job['cancel'].is_set())
+
+    def test_timeout_preserves_an_import_that_has_already_published(self):
+        tmp = self.workspace / '.upload-flac'
+        tmp.touch()
+        job = dict(state='running', committed=True, item=str(self.workspace / 'local-done'),
+                   publish=threading.Lock(), cancel=threading.Event())
+        self.assertEqual(lossless_upgrade.wait_for_import(job, threading.Lock(), tmp, 0), 'local-done')
+        self.assertFalse(job['cancel'].is_set())
 
 
 if __name__ == '__main__':

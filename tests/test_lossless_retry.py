@@ -66,21 +66,27 @@ class WaitingImportTests(LosslessUpgradeTests):
         upgrades, _ = self.upgrades()
         upgrades.decisions['a'] = dict(status='failed', digest='sha-a', attempts=1, error='The import took too long.')
         approved = []
-        upgrades.approve = lambda old, user: approved.append(old)
+        upgrades.approve = lambda old, user, **kwargs: approved.append(old)
         finder = lossless_finder.Finder(self.workspace, self.state, None, None, upgrades, 'owner', lambda text: None)
-        row = dict(songs=['a'])
-        finder._approve(row)
+        row = dict(songs=['a'], folder=str(self.downloads / 'Fandango'))
+        folder = Path(row['folder'])
+        folder.mkdir()
+        original = self.downloads / 'tush.flac'
+        moved = folder / original.name
+        original.rename(moved)
+        self.tags[str(moved)] = self.tags.pop(str(original))
+        finder._swap(row, time.time(), first=True)
         self.assertEqual(approved, ['a'])
         upgrades.decisions['a']['attempts'] = lossless_finder.MAX_SONG_TRIES
         approved.clear()
-        finder._approve(row)
+        finder._swap(row, time.time(), first=True)
         self.assertEqual(approved, [])
 
 
 class WaitForImportTests(unittest.TestCase):
     def job(self, state='queued', item=None):
         import threading
-        return {'state': state, 'item': item, 'cancel': threading.Event()}
+        return {'state': state, 'item': item, 'cancel': threading.Event(), 'publish': threading.Lock()}
 
     def test_a_finished_job_returns_the_file_name(self):
         import threading
