@@ -102,6 +102,8 @@ The recorder removes up to 20 torrents per run from the movie and TV categories 
 
 `POST /api/client-metrics` requires a signed-in profile and CSRF. It validates a 16 KB batch against the documented fields and allows six submissions per hour per profile. Retention covers 14 UTC days and up to 200 batches per day. Stored batches contain aggregate measurements, app platform and version, an install identifier and the receipt time. `GET /api/server/perf` requires an administrator and returns aggregate route timings and client groups. Server request metrics use Flask route templates and retain seven days of hourly buckets.
 
+`GET /api/movies/collections` requires a mapped movie profile and a per-profile rate limit. It builds franchise groups from the local film index with no per-film network lookups and reads library ownership from a 60-second in-memory cache backed by the server's Jellyfin API key (redirects disabled) and local import state. `POST /api/movies/collections/request` requires a mapped movie profile, a configured Seerr account, CSRF, bounded JSON validation, the existing per-minute request rate limit, local collection membership, and a durable per-profile daily cap in `STATE_DIR`.
+
 Read-only searches and stream preparation can populate caches and start bounded server work. Share download uses GET for passwordless recipients and consumes its allowance on redemption. GET and HEAD on the share landing page preserve that allowance. The inventory below lists Flask rules with GET's implicit HEAD and default OPTIONS omitted.
 
 ## Implementation checks
@@ -242,6 +244,8 @@ GET /api/listening/wrapped
 POST /api/movies/audio-sources
 POST /api/movies/audio-track
 POST /api/movies/audio-track/<job_id>/delete-source
+GET /api/movies/collections
+POST /api/movies/collections/request
 POST /api/movies/download
 GET /api/movies/downloads
 GET /api/movies/estimate
