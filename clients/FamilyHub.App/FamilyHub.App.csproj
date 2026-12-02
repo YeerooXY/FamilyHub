@@ -67,4 +67,7 @@
     <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.WebView" />
     <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.WebView.Maui" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(FamilyHubAllAbis)' == 'true'">
+    <RuntimeIdentifiers>android-arm64;android-arm</RuntimeIdentifiers>
+  </PropertyGroup>
 </Project>

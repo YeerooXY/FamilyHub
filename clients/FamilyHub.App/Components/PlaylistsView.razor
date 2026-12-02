@@ -30,7 +30,7 @@
 
 @code {
     private sealed record SnapshotKey(
-        string Server, string User, int EditRevision, string PinnedKey, string RecentKey,
+        string Server, string User, long EditRevision, string PinnedKey, string RecentKey,
         int LibraryCount, int DownloadsCount, int PlaylistCount);
     private sealed record PrebuiltSnapshot(
         SnapshotKey Key, IReadOnlyList<MusicPlaylist> Source,
