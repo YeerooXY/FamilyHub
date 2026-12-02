@@ -306,11 +306,11 @@ class LibraryIndex:
                        db.execute('SELECT id, dependencies, stamp FROM sources')}
 
             def changed():
+                # The saved index stays valid and keeps answering while a change is worked out (nothing is written until the
+                # final store below). Marking it unready sent every request into a full scan that waited 8 s and then
+                # answered 503, about 190 times in three hours of background library changes (2 Dec 2026).
                 with self.lock:
-                    if generation != self.generation:
-                        return False
-                    self.ready = False
-                    return True
+                    return generation == self.generation
 
             sources = library_folders(self.workspace, self.item_pattern, proceed)
             if sources is None:
