@@ -3,6 +3,7 @@
   <ItemGroup><ProjectReference Include="../FamilyHub.Client.Core/FamilyHub.Client.Core.csproj" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="FamilyHub.ServerWork.Tests" /></ItemGroup>
   <ItemGroup><Compile Include="../FamilyHub.App/Services/MusicSession.cs" Link="MusicSession.cs" />
+    <Compile Include="../FamilyHub.App/Services/ScreenDataCache.cs" Link="ScreenDataCache.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.Connection.cs" Link="MusicSession.Connection.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.Preferences.cs" Link="MusicSession.Preferences.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.Performance.cs" Link="MusicSession.Performance.cs" />
