@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three recommended releases, mock</title>
+<style>
+/* Tokens copied from the app: movies-title-pages-2.css (confirm sheet) and the movie accent. */
+:root {
+    --bg: #0d0f15; --surface: #24283e; --surface-2: #242840; --sheet: #141725e8;
+    --line: #a096ffb8; --text: #f1f4fb; --muted: #b5bddb;
+    --hero-start: #8a63ff; --hero-end: #b767b9; --accent: #f4c95d;
+    --purple: linear-gradient(135deg, #7550e0, #6034cb);
+    --ring: 3px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: radial-gradient(120% 80% at 80% -10%, #3a2a6b66, transparent 60%), var(--bg); color: var(--text);
+    font: 16px/1.3 system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+.screen { height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; gap: clamp(.6rem, 1.6vw, 1.4rem);
+    padding: clamp(.8rem, 2.4vw, 2.2rem) clamp(.8rem, 3vw, 3rem); }
+.head { display: grid; grid-template-columns: clamp(3.4rem, 9vw, 8rem) 1fr; gap: clamp(.7rem, 2vw, 1.6rem); align-items: center; }
+.poster { aspect-ratio: 2 / 3; border-radius: clamp(.6rem, 1vw, 1rem); display: grid; place-items: center;
+    background: linear-gradient(160deg, #6a4bd0, #1b1635 75%); box-shadow: inset 0 0 0 1px #ffffff1c; font-weight: 800;
+    font-size: clamp(1.4rem, 4vw, 3.4rem); color: #ffffffd9; }
+.head h1 { margin: 0; font-size: clamp(1.25rem, 3.4vw, 3rem); line-height: 1.1; }
+.head p { margin: .25em 0 0; color: var(--muted); font-size: clamp(.85rem, 1.5vw, 1.35rem); }
+
+.picks { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: clamp(.55rem, 1.4vw, 1.3rem); min-height: 0; }
+.pick { all: unset; cursor: pointer; display: block; min-height: 0; overflow: hidden; container-type: size;
+    background: var(--surface); border-radius: clamp(1rem, 2vw, 2rem); box-shadow: inset 0 0 0 1px #ffffff12;
+    transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s ease, background-color .2s ease; }
+.pick:hover { background: #2b3050; }
+.pick[aria-checked="true"] { background: #2d3358; transform: scale(1.015);
+    box-shadow: 0 0 0 var(--ring) #fff, 0 0 50px color-mix(in srgb, var(--hero-start) 55%, transparent), 0 0 120px color-mix(in srgb, var(--hero-end) 35%, transparent);
+    animation: pick-in 450ms ease-out; }
+.pick:active { transform: scale(.985); }
+@keyframes pick-in { 0% { transform: scale(.97); } 56% { transform: scale(1.026); } 79% { transform: scale(1.011); } 100% { transform: scale(1.015); } }
+/* Everything inside a card sizes from the card itself, so three cards always fit the screen. */
+.inner { --u: min(1.18cqh, .62cqw); height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * 5); padding: 0 calc(var(--u) * 7); }
+.rank { display: grid; place-items: center; width: calc(var(--u) * 26); aspect-ratio: 1; border-radius: 50%; background: #ffffff14; font-weight: 800; font-size: calc(var(--u) * 13); color: var(--accent); }
+.body { display: grid; gap: calc(var(--u) * 2.5); min-width: 0; }
+.slot { font-weight: 700; font-size: calc(var(--u) * 8); letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
+.big { font-size: min(calc(var(--u) * 24), 8.6cqw); font-weight: 800; line-height: 1.02; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2) calc(var(--u) * 3); font-size: calc(var(--u) * 8.5); }
+.chip { padding: .2em .7em; border-radius: 999px; background: #343b5c; white-space: nowrap; }
+.chip.q { background: #2c7a52; }
+.note { color: var(--muted); font-size: calc(var(--u) * 8.5); }
+.dl { display: grid; place-items: center; width: calc(var(--u) * 26); aspect-ratio: 1; border-radius: 50%; background: var(--purple); }
+.dl svg { width: 52%; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.more { all: unset; cursor: pointer; justify-self: center; color: var(--muted); padding: .6em 1.2em; border-radius: 999px; font-size: clamp(.85rem, 1.3vw, 1.2rem); min-height: 44px; display: grid; place-items: center; }
+.more:hover, .more:focus-visible { color: #fff; box-shadow: 0 0 0 2px #ffffff55; }
+@media (max-width: 640px) {
+    .head { grid-template-columns: 3rem 1fr; } .head p { display: none; }
+    .head h1 { font-size: 1.25rem; }
+    .inner { --u: min(1cqh, .5cqw); gap: calc(var(--u) * 4); padding: 0 calc(var(--u) * 5); }
+    .rank { width: calc(var(--u) * 20); font-size: calc(var(--u) * 10); }
+    .dl { width: calc(var(--u) * 22); }
+}
+@media (min-width: 1700px) { :root { --ring: 4px; } }
+
+/* The confirm sheet: same surface, border, glow, radius and spring as .movie-download-confirm. */
+dialog.sheet { box-sizing: border-box; width: min(65rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); padding: clamp(.8rem, 1.8vw, 2.125rem);
+    overflow: auto; color-scheme: dark; color: var(--text); background: var(--sheet); border: 1px solid var(--line); border-radius: clamp(1rem, 2vw, 2rem);
+    box-shadow: 0 0 60px color-mix(in srgb, var(--hero-start) 50%, transparent), 0 0 140px color-mix(in srgb, var(--hero-end) 42%, transparent), 0 2.5rem 5rem #0009; }
+dialog.sheet[open] { animation: confirm-in 450ms ease-out both; }
+dialog.sheet::backdrop { background: #080a13a8; backdrop-filter: blur(10px); }
+@keyframes confirm-in { 0% { transform: scale(.92); opacity: .55; } 56% { transform: scale(1.017); } 79% { transform: scale(.996); } 100% { transform: none; opacity: 1; } }
+.summary { display: grid; grid-template-columns: clamp(4rem, 13vw, 12.5rem) minmax(0, 1fr); overflow: hidden; border-radius: clamp(.75rem, 1.2vw, 1.375rem); background: var(--surface); box-shadow: inset 0 0 0 1px #ffffff12; }
+.summary .poster { border-radius: 0; aspect-ratio: auto; min-height: clamp(8rem, 14vw, 16.875rem); }
+.info { display: grid; align-content: center; gap: clamp(.35rem, .7vw, .85rem); padding: clamp(.65rem, 1.5vw, 1.8rem); }
+.info h2 { margin: 0; font-size: clamp(1.1rem, 3.125vw, 2.5rem); line-height: 1.12; }
+.options { display: grid; gap: clamp(.4rem, .72vw, .875rem); margin-top: clamp(.65rem, 1.2vw, 1.375rem); }
+.option { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: clamp(3.25rem, 6vw, 4.75rem); padding-inline: clamp(.6rem, 1.2vw, 1.375rem);
+    border-radius: clamp(.65rem, .95vw, 1.125rem); background: var(--surface-2); font-size: clamp(.95rem, 1.875vw, 1.5rem); }
+.sw { width: 2.6em; height: 1.4em; border-radius: 99px; background: #4a5072; position: relative; }
+.sw::after { content: ""; position: absolute; top: .15em; left: .15em; width: 1.1em; height: 1.1em; border-radius: 50%; background: #fff; }
+.sw.on { background: #7958e5; } .sw.on::after { left: calc(100% - 1.25em); }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.65rem, 1vw, 1.125rem); margin-top: clamp(.65rem, 1.25vw, 1.5rem); }
+.buttons button { all: unset; cursor: pointer; display: grid; place-items: center; min-height: 48px; padding: .45em; color: #fff; background: #303653; border-radius: clamp(.7rem, 1.04vw, 1.25rem); font-size: clamp(.95rem, 1.25vw, 1.5rem); font-weight: 700; }
+.buttons button.go { background: var(--purple); }
+.buttons button:focus-visible, .more:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .pick, dialog.sheet[open], .pick[aria-checked="true"] { animation: none; transition: none; } }
+</style>
+</head>
+<body>
+<main class="screen">
+    <header class="head">
+        <div class="poster" aria-hidden="true">E</div>
+        <div><h1>Dune: Part Two</h1><p>2024. Choose a copy to download. Up and down move between the three.</p></div>
+    </header>
+    <div class="picks" role="radiogroup" aria-label="Recommended releases" id="picks">
+        <button class="pick" role="radio" aria-checked="true" tabindex="0" data-slot="Best quality">
+            <span class="inner"><span class="rank" aria-hidden="true">1</span><span class="body"><span class="slot">Best quality</span><span class="big">2160p Remux</span><span class="chips"><span class="chip q">Excellent</span><span class="chip">HDR10</span><span class="chip">Atmos 7.1</span><span class="chip">Hungarian audio</span></span><span class="note"><span class="size">58.4 GB</span>, arrives in about 9 hours, 41 seeders</span></span><span class="dl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/></svg></span></span>
+        </button>
+        <button class="pick" role="radio" aria-checked="false" tabindex="-1" data-slot="Best middle ground">
+            <span class="inner"><span class="rank" aria-hidden="true">2</span><span class="body"><span class="slot">Best middle ground</span><span class="big">1080p Blu-ray</span><span class="chips"><span class="chip q">Very good</span><span class="chip">DDP 5.1</span><span class="chip">Hungarian subtitles</span></span><span class="note"><span class="size">14.2 GB</span>, arrives in about 3 hours, 126 seeders</span></span><span class="dl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/></svg></span></span>
+        </button>
+        <button class="pick" role="radio" aria-checked="false" tabindex="-1" data-slot="Budget">
+            <span class="inner"><span class="rank" aria-hidden="true">3</span><span class="body"><span class="slot">Budget</span><span class="big">1080p Web</span><span class="chips"><span class="chip q">Good</span><span class="chip">AAC 5.1</span><span class="chip">English subtitles</span></span><span class="note"><span class="size">4.6 GB</span>, arrives in about 40 minutes, 310 seeders</span></span><span class="dl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/></svg></span></span>
+        </button>
+    </div>
+    <button class="more" type="button">Show all releases</button>
+</main>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+    <div class="summary">
+        <div class="poster" aria-hidden="true">E</div>
+        <div class="info"><h2 id="sheet-title">Dune: Part Two</h2>
+            <div class="chips"><span class="chip q" id="sheet-quality">2160p Remux</span><span class="chip" id="sheet-size">58.4 GB</span><span class="chip">41 seeders</span></div></div>
+    </div>
+    <div class="options">
+        <div class="option">Hungarian audio<span class="sw on"></span></div>
+        <div class="option">Hungarian subtitles<span class="sw on"></span></div>
+        <div class="option">English subtitles<span class="sw on"></span></div>
+    </div>
+    <div class="buttons"><button type="button" id="cancel">Cancel</button><button type="button" class="go" id="go">Download</button></div>
+</dialog>
+
+<script>
+const picks = [...document.querySelectorAll(".pick")], sheet = document.getElementById("sheet");
+let index = 0, opener = null;
+const select = (next, focus = true) => {
+    index = Math.max(0, Math.min(picks.length - 1, next));   // up and down stay on the three
+    picks.forEach((pick, at) => { pick.setAttribute("aria-checked", String(at === index)); pick.tabIndex = at === index ? 0 : -1; });
+    if (focus) picks[index].focus();
+};
+const open = pick => {
+    opener = pick;
+    document.getElementById("sheet-quality").textContent = pick.querySelector(".big").textContent;
+    document.getElementById("sheet-size").textContent = pick.querySelector(".size").textContent;
+    sheet.showModal(); document.getElementById("go").focus();
+};
+picks.forEach((pick, at) => {
+    pick.addEventListener("click", () => { select(at, false); open(pick); });   // anywhere on the card
+    pick.addEventListener("keydown", event => {
+        if (event.key === "ArrowDown") { event.preventDefault(); select(index + 1); }
+        else if (event.key === "ArrowUp") { event.preventDefault(); select(index - 1); }
+    });
+});
+sheet.addEventListener("close", () => opener?.focus());
+document.getElementById("cancel").onclick = document.getElementById("go").onclick = () => sheet.close();
+if (location.hash === "#sheet") open(picks[0]);
+if (location.hash === "#second") select(1);
+</script>
+</body>
+</html>
