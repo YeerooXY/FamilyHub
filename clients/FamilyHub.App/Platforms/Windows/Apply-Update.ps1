@@ -10,6 +10,12 @@ $install = (Resolve-Path -LiteralPath $InstallDirectory).Path
 $allowedStage = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'FamilyHub\AppUpdates'
 if (-not $stage.StartsWith($allowedStage + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Unexpected update staging directory.' }
 $payload = Join-Path $stage 'extracted\FamilyHub-Music'
+# Closing the app (background update) and choosing Install can both start this script on one stage. The first to finish
+# removes the stage, which made the second one fail halfway with "cannot find path" and a failed rollback. Only one run
+# applies; a run that finds the stage already consumed has nothing to do.
+$applyLock = [System.Threading.Mutex]::new($false, 'Local\FamilyHubUpdateApply')
+if (-not $applyLock.WaitOne(0)) { exit 0 }
+if (-not (Test-Path -LiteralPath $payload -PathType Container)) { exit 0 }
 $executable = Join-Path $install 'FamilyHub.App.exe'
 if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw 'The installed FamilyHub executable is missing.' }
 $files = @(Get-ChildItem -LiteralPath $payload -Recurse -File)
