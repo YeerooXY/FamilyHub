@@ -80,6 +80,12 @@ def ping(base, user, password):
     return isinstance(reply, dict) and reply.get("status") == "ok"
 
 
+class _PackageTime:
+    """Reads the package's own `time`, so tests that patch `music_web.time` still reach moved code."""
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+
 def create_app(test_config=None):
     cfg = dict(DEFAULTS)
     path = os.environ.get("FAMILYHUB_MUSIC_CONFIG")
@@ -243,7 +249,7 @@ def create_app(test_config=None):
     perf = perf_metrics.register_hooks(app, cfg)
 
     STREAM_SECONDS = 24 * 3600
-    moved_guard_routes = guard_routes.register(app, SimpleNamespace(STREAM_SECONDS=STREAM_SECONDS, cfg=cfg, family_mode=family_mode, hits=hits, host=host, is_protected_profile=is_protected_profile, library_index_now=lambda: library_index, lock=lock, origin=origin, password_hashes=password_hashes, profile_store=profile_store, require_profile_passwords=require_profile_passwords, resources=resources, session_lock=session_lock, sessions=sessions))
+    moved_guard_routes = guard_routes.register(app, SimpleNamespace(time=_PackageTime(), STREAM_SECONDS=STREAM_SECONDS, cfg=cfg, family_mode=family_mode, hits=hits, host=host, is_protected_profile=is_protected_profile, library_index_now=lambda: library_index, lock=lock, origin=origin, password_hashes=password_hashes, profile_store=profile_store, require_profile_passwords=require_profile_passwords, resources=resources, session_lock=session_lock, sessions=sessions))
     allow, current, listener_identity, stream_url = moved_guard_routes.allow, moved_guard_routes.current, moved_guard_routes.listener_identity, moved_guard_routes.stream_url
 
     moved_job_helpers = job_helpers.register(app, SimpleNamespace(cancel_acquisition=cancel_acquisition, job_playback_stage=job_playback_stage, jobs=jobs, lock=lock, stream_url=stream_url, transfers=transfers, wake_dispatch_now=lambda: wake_dispatch, ws=ws))
