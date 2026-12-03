@@ -370,10 +370,13 @@ export function createMovieDetail(ctx) {
         const details = job || lookup ? ctx.loadDownloadMetadata(item, prepareSignal).then(detail => {
             if (!detail || prepareSignal.aborted) return;
             Object.assign(item, detail);
-            if (job && detail.TmdbPoster && detail.TmdbPoster !== job.item.TmdbPoster) {
-                job.item.TmdbPoster = detail.TmdbPoster;
+            if (job) {
+                // Keep the details with the download so the page opens complete when the server is slow or unreachable.
+                const posterChanged = detail.TmdbPoster && detail.TmdbPoster !== job.item.TmdbPoster;
+                if (job.item !== item) Object.assign(job.item, detail);
+                job.item.People = (detail.People ?? []).slice(0, 12);
                 if (ctx.trackedDownloads.get(job.item.Id) === job) ctx.saveDownloads();
-                ctx.placeBrowseCards();
+                if (posterChanged) ctx.placeBrowseCards();
             }
             intro.firstElementChild.replaceWith(ctx.cardArtwork(item));
             updateDetails();
