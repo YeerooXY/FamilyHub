@@ -20,6 +20,7 @@ public partial class Music
         selectedAlbum = album;
         fullAlbum = preparedAlbum = null;
         albumFailed = false; albumWaiting = null;
+        _ = Session.PrewarmSongSourcesAsync(album.Artist, album.Name);
         await Navigate("Album");
         pendingFocus = "view-title";
         await LoadAlbum();
