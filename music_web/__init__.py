@@ -52,7 +52,7 @@ from . import radio
 from .http_limits import body_limit
 from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
-from . import profile_routes
+from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes
 
 from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
 from .scratch import scratch_size, preview_victims
@@ -2223,28 +2223,9 @@ def create_app(test_config=None):
         background_idle,
         log,
     )
+    moved_upgrade_routes = upgrade_routes.register(app, SimpleNamespace(allow=allow, cfg=cfg, finder=finder, upgrades=upgrades))
 
-    @app.get("/api/server/upgrades")
-    def server_upgrades():
-        if g.user not in cfg["ADMIN_USERS"]:
-            return jsonify(error="Only an admin can view upgrades."), 403
-        upgrades.start_scan(force="refresh" in request.args)
-        response = jsonify(dict(upgrades.snapshot(), albums=finder.snapshot() if finder else [], automatic=bool(finder)))
-        response.headers["Cache-Control"] = "no-store"
-        return response
 
-    @app.post("/api/server/upgrades/<old_id>/<action>")
-    def server_upgrade_action(old_id, action):
-        if g.user not in cfg["ADMIN_USERS"]:
-            return jsonify(error="Only an admin can change upgrades."), 403
-        if action not in ("approve", "skip") or not app.intake.ID_RE.fullmatch(old_id):
-            abort(404)
-        if not allow("server-upgrade:" + g.user, 60, 60):
-            return jsonify(error="Wait a minute before changing more upgrades."), 429
-        if action == "skip":
-            return (jsonify(status="skipped"), 200) if upgrades.skip(old_id) else (jsonify(error="No upgrade waiting."), 404)
-        problem = upgrades.approve(old_id, g.user)
-        return (jsonify(error=problem), 409) if problem else (jsonify(status="working"), 202)
 
     source_scan = cfg.get('SOURCE_QUALITY_SCAN', cfg['PUBLIC_ORIGIN'] != 'https://music.test')
     register_source_quality(app, ws, app.intake, background_idle, lambda: g.user in cfg['ADMIN_USERS'], catalogue_review,
@@ -2654,6 +2635,7 @@ def create_app(test_config=None):
             if value < generations.get(kind, 0):
                 raise ApiError("A newer selection replaced this request.", 409)
             generations[kind] = value
+    moved_transition_routes = transition_routes.register(app, SimpleNamespace(body=body, cancel_acquisition=cancel_acquisition, enqueue_acquisition=enqueue_acquisition, fetch_metadata=fetch_metadata, generation=generation, jobs=jobs, listener_identity=listener_identity, lock=lock, new_job=new_job, public=public, resources=resources, saved_source=saved_source))
 
     @app.post("/api/jobs")
     def create_fetch():
@@ -2771,6 +2753,7 @@ def create_app(test_config=None):
                     return
 
         return Response(updates(), mimetype="application/x-ndjson", headers={"X-Accel-Buffering": "no"})
+    moved_job_routes = job_routes.register(app, SimpleNamespace(job_playback_stage=job_playback_stage, jobs=jobs, listener_identity=listener_identity, lock=lock, public=public, resources=resources, stream_url=stream_url, watch_job_status=watch_job_status, ws=ws))
 
     @app.get("/api/library/additions")
     def library_additions():
@@ -3061,57 +3044,10 @@ def create_app(test_config=None):
             app.intake.CONTROL.background = previous_background
             app.intake.CONTROL.priority = previous_priority
 
-    @app.get("/api/library/<source_id>/playback-info")
-    def playback_info(source_id):
-        quality = request.args.get("quality", "normal")
-        action = request.args.get("play_action")
-        streaming = request.args.get("stream") == "1"
-        playback_diagnostics.record(g.user, action, "playback_info_started", begin=True)
-        # Seconds until the listener needs this song: 0 when they are waiting, the time left in the current song for the next one.
-        try: lead = min(3600.0, max(0.0, float(request.args.get("lead", 0))))
-        except ValueError: raise ApiError("Invalid lead time.", 400)
-        if not background_activity() or (streaming and lead <= 0 and playback_diagnostics.valid(action)):
-            resources.presence(listener_identity(), "listening")
-        if quality == "max":
-            item = saved_source(source_id) if re.fullmatch(r"(?:[A-Za-z0-9_-]{11}|local-[0-9a-f]{16})", source_id) else None
-            if not item:
-                raise ApiError("Recording unavailable.", 404)
-            track, _ = library_record(item, allow_unfinished=streaming)
-        else:
-            track, _ = mobile_record(source_id, quality=quality, lead=lead, streaming=streaming)
-        url = track["download_url"]
-        if playback_diagnostics.valid(action):
-            url += ("&" if "?" in url else "?") + "play_action=" + action
-        track["stream_url"] = stream_url(url)
-        playback_diagnostics.record(g.user, action, "playback_info_ready")
-        return jsonify(track)
 
     lyrics_cache = LyricsCache(cfg, cfg.get("LYRICS_LOOKUP"))
     lyrics_enabled = cfg.get("LYRICS_LOOKUP") is not None or cfg["PUBLIC_ORIGIN"] != "https://music.test"
-    @app.get("/api/library/<source_id>/lyrics")
-    def song_lyrics(source_id):
-        if not re.fullmatch(r"(?:[A-Za-z0-9_-]{11}|local-[0-9a-f]{16})", source_id):
-            raise ApiError("Recording unavailable.", 404)
-        item = saved_source(source_id)
-        if not item:
-            raise ApiError("Recording unavailable.", 404)
-        if not lyrics_enabled: return jsonify(state="none")
-        track, _ = library_record(item)
-        record = item["manifest"]["import"]
-        reviewed = catalogue_review.overrides(source_id, record["library_sha256"]).get("artist", "")
-        try:
-            result = lyrics_cache.get(source_id, track["title"], track["channel"],
-                                      float(track.get("original_duration") or track["duration"]), reviewed)
-        except (OSError, ValueError, urllib.error.URLError, TimeoutError):
-            raise ApiError("Lyrics are unavailable right now. Try again later.", 503)
-        result = dict(result); result.pop("checked", None)
-        # Timings follow the original release; playback may start later after trimming silence.
-        offset = float(track.get("source_start") or 0)
-        if result.get("lines") and offset:
-            result["lines"] = [dict(line, t=round(line["t"] - offset, 2)) for line in result["lines"]]
-        response = jsonify(result)
-        response.headers["Cache-Control"] = "private, max-age=86400"
-        return response
+    moved_lyrics_routes = lyrics_routes.register(app, SimpleNamespace(catalogue_review=catalogue_review, library_record=library_record, listener_identity=listener_identity, lyrics_cache=lyrics_cache, lyrics_enabled=lyrics_enabled, mobile_record=mobile_record, playback_diagnostics=playback_diagnostics, resources=resources, saved_source=saved_source, stream_url=stream_url))
 
     @app.route("/api/library/<source_id>/playback/<digest>/audio.opus", methods=["GET", "HEAD"])
     @app.route("/api/library/<source_id>/playback/<digest>/audio.m4a", methods=["GET", "HEAD"])
@@ -3258,88 +3194,7 @@ def create_app(test_config=None):
                                       genre=overrides.get('genre') or genre)
         return tracks
 
-    @app.post("/api/queue")
-    def prepare_queue():
-        d = body()
-        generation(d, "queue")
-        rows = d.get("tracks")
-        if not isinstance(rows, list) or len(rows) > 6 or type(d.get("allow_new")) is not bool:
-            raise ApiError("Choose up to six upcoming recordings.")
-        previews = d.get("previews", [])
-        if not isinstance(previews, list) or len(previews) > 16:
-            raise ApiError("Choose up to sixteen visible search previews.")
-        preload_search = d.get("preload_search", d["allow_new"])
-        if type(preload_search) is not bool:
-            raise ApiError("Invalid search preload setting.")
-        requested, candidates = set(), []
-        for i, row in enumerate(rows + (previews if preload_search else [])):
-            if not isinstance(row, dict):
-                raise ApiError("Invalid recording.")
-            explicit = row.get("requested", False)
-            if type(explicit) is not bool:
-                raise ApiError("Invalid queue selection.")
-            is_preview = i >= len(rows)
-            if is_preview and (type(row.get("duration")) not in (int, float) or not 0 < row["duration"] <= 600):
-                continue
-            if row.get("url") in (None, ""):
-                continue
-            try:
-                vid = app.intake.video_id(row.get("url", ""))
-            except (app.intake.IntakeError, TypeError):
-                raise ApiError("Invalid recording.")
-            if vid in requested:
-                continue
-            if not (d["allow_new"] or explicit or is_preview and preload_search) and not saved_source(vid):
-                continue
-            requested.add(vid)
-            m = fetch_metadata(row, vid)
-            position = len(candidates)
-            priority = (1 if position == 0 else 18 + position) if not is_preview else 2 + i - len(rows)
-            if not is_preview and position > 0 and preload_search:
-                visible = next((n for n, p in enumerate(previews) if isinstance(p, dict) and p.get("url") == row.get("url")), None)
-                if visible is not None:
-                    priority = 2 + visible
-            automatic = not any(k in row for k in ("artist", "album", "track"))
-            candidates.append((vid, m, priority, is_preview, explicit, automatic))
-        prepared = []
-        with lock:
-            generation(d, "queue")
-            for vid, m, priority, is_preview, explicit, automatic in candidates:
-                if explicit and not is_preview and not background_activity():
-                    resources.presence(listener_identity(), "listening")
-                job = new_job(g.user, "fetch", m, vid, priority, False)
-                job.update(search_preview=is_preview, explicit_preview=explicit)
-                job.setdefault("automatic_meta", automatic)
-                enqueue_acquisition(job, app.intake.WATCH + vid, None)
-                prepared.append(public(job))
-            for job in jobs.values():
-                if not job.get("playlist_import") and not job.get("library_addition") and job["owner"] == g.user and job.get("priority", 0) > 0 and job.get("source_id") not in requested:
-                    if not job.get("committed") and job["state"] in ("queued", "running"):
-                        cancel_acquisition(job)
-                    if job["state"] == "queued":
-                        job.update(state="cancelled", message="Cancelled")
-        return jsonify(jobs=prepared)
 
-    @app.post("/api/transition")
-    def transition_plan():
-        d = body()
-        with lock:
-            pair = [jobs.get(d.get(k)) for k in ("current", "next")]
-            if any(not j or j["owner"] != g.user for j in pair):
-                raise ApiError(HTTP_TEXT[404], 404)
-        fade = d.get("fade", 0)
-        rate = d.get("current_rate", 1)
-        if type(fade) not in (int, float) or not 0 <= fade <= 12 or type(d.get("dj")) is not bool:
-            raise ApiError("Choose a fade from 0 to 12 seconds.")
-        if type(rate) not in (int, float) or not .94 <= rate <= 1.06:
-            raise ApiError("Invalid playback rate.")
-        try:
-            _, manifest, _ = app.intake.load_item(pair[0]["item"])
-        except (KeyError, app.intake.IntakeError, OSError):
-            raise ApiError("Track is still preparing.", 409)
-        return jsonify(plan=transition(pair[0].get("analysis", {}), pair[1].get("analysis", {}),
-                                       manifest["audio"]["duration"], fade, d["dj"], rate,
-                                       pair[0].get("playback"), pair[1].get("playback")))
 
     def append_saved_entry(tracks, user, source_id, item):
         track, _ = library_record(item)
@@ -3519,92 +3374,8 @@ def create_app(test_config=None):
 
     threading.Thread(target=folder_import_worker, name="folder-import", daemon=True).start()
 
-    @app.get("/api/jobs")
-    def list_jobs():
-        with lock:
-            return jsonify(jobs=[public(j) for j in jobs.values() if j["owner"] == g.user][-MAX_JOBS:])
 
-    @app.get("/api/jobs/<job_id>")
-    def get_job(job_id):
-        with lock:
-            job = jobs.get(job_id)
-            if not job or job["owner"] != g.user:
-                raise ApiError(HTTP_TEXT[404], 404)
-            if request.args.get("watch") == "1":
-                return watch_job_status(lambda: (dict(job=public(job, include_media=False)),
-                                                 job["state"] in ("queued", "running")))
-            if job["state"] not in ("queued", "running") and time.time() - job.get("accessed", job["created"]) > PREVIEW_TTL:
-                raise ApiError(HTTP_TEXT[404], 404)
-            return jsonify(job=public(job))
 
-    @app.route("/api/jobs/<job_id>/media/<asset>", methods=["GET", "HEAD"])
-    def job_media(job_id, asset):
-        # Asset names are generated by the intake worker and explicitly published in this job.
-        preparing = lambda: preparing_guard.preparing(job)  # noqa: E731
-
-        with lock:
-            job = jobs.get(job_id)
-            if not job or job["owner"] != g.user:
-                raise ApiError(HTTP_TEXT[404], 404)
-            if job["state"] not in ("queued", "running") and time.time() - job.get("accessed", job["created"]) > PREVIEW_TTL:
-                raise ApiError("Preview expired. Start this saved recording again to prepare playback.", 410)
-            if asset == "source":
-                if not job.get("source_ready") or job["state"] == "cancelled":
-                    if job["state"] in ("queued", "running"):
-                        return preparing()
-                    raise ApiError(HTTP_TEXT[404], 404)
-                item = job["item"]
-                job["accessed"] = time.time()
-        if asset == "source":
-            job_playback_stage(job, "source_stream_requested")
-            try:
-                _, manifest, path = app.intake.load_item(item)
-            except (OSError, app.intake.IntakeError):
-                raise ApiError(HTTP_TEXT[404], 404)
-            response = send_file(path, conditional=True, etag=manifest["audio"]["sha256"], max_age=0)
-            if request.method == "GET" and response.status_code in (200, 206):
-                job_playback_stage(job, "source_stream_response_ready")
-            return response
-        with lock:
-            if job["preview_state"] == "expired":
-                raise ApiError("Preview expired. Listen again to prepare playback.", 410)
-            if not re.fullmatch(r"(?:index\.m3u8|init\.mp4|seg\d{5}\.m4s)", asset):
-                raise ApiError(HTTP_TEXT[404], 404)
-            if asset not in job["assets"] or asset == "index.m3u8" and job["preview_state"] != "ready":
-                if job["state"] in ("queued", "running") and not job.get("preview_failed"):
-                    return preparing()
-                if asset == "index.m3u8" and job["preview_state"] != "ready":
-                    return jsonify(error="Preview unavailable."), 503
-                raise ApiError(HTTP_TEXT[404], 404)
-            text = job.get("preview_manifest") if asset == "index.m3u8" else None
-            root = os.path.join(ws, ".preview-" + job_id)
-            path = os.path.join(root, asset)
-            job["accessed"] = time.time()
-        if not background_activity():
-            resources.presence(listener_identity(), "listening")
-            if asset.startswith("seg"):
-                job_playback_stage(job, "preview_segment_requested")
-        if not app.intake.inside(path, root):
-            raise ApiError(HTTP_TEXT[404], 404)
-        try:
-            app.intake.real_dir(root, "preview directory")
-            app.intake.regular_file(path, "preview asset")
-        except app.intake.IntakeError:
-            raise ApiError(HTTP_TEXT[404], 404)
-        if asset == "index.m3u8":
-            # Serve the snapshot published together with its validated segment paths.
-            if text is None:
-                raise ApiError(HTTP_TEXT[404], 404)
-            if "ticket" in request.args:
-                text = text.replace('URI="init.mp4"', 'URI="' + stream_url(f"/api/jobs/{job_id}/media/init.mp4") + '"')
-                text = "\n".join(stream_url(f"/api/jobs/{job_id}/media/{line}")
-                                 if line and not line.startswith("#") else line for line in text.splitlines()) + "\n"
-            text = text.replace("#EXTM3U", "#EXTM3U\n#EXT-X-START:TIME-OFFSET=0,PRECISE=YES", 1)
-            return app.response_class(text, mimetype="application/vnd.apple.mpegurl")
-        response = send_file(path, mimetype="audio/mp4", conditional=True, etag=True, max_age=0)
-        if asset.startswith("seg") and request.method == "GET" and response.status_code in (200, 206) and not background_activity():
-            job_playback_stage(job, "preview_segment_response_ready")
-        return response
 
     from .listening_history import register as register_listening_history
     listening_history = register_listening_history(app, cfg, body, profile_store, cfg["ADMIN_USERS"],
