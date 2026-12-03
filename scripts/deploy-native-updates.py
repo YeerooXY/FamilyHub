@@ -36,8 +36,8 @@ def main():
     incoming = '/tmp/familyhub-update-' + uuid.uuid4().hex
     subprocess.run([*ssh, 'mkdir -m 700 ' + incoming], check=True, cwd=ROOT)
     # Every module of the server package goes up, so a new module can never be forgotten; the other files are named.
-    extra_files = ('wordle_data/answers.txt', 'wordle_data/guesses.txt', 'wordle_data/SOURCES.txt', 'wordle_data/SCOWL-en-US.txt', 'wordle_data/SCOWL-en-GB.txt', 'admin_static/admin.html', 'admin_static/admin.css', 'admin_static/admin.js', 'admin_static/admin-performance.js', 'admin_static/admin-format.js', 'admin_static/admin-board.js', 'admin_static/service-status.js', 'admin_static/service-status.css', 'admin_static/strings.js', 'admin_static/strings.hu.json', 'static/app.js', 'static/playlists.js', 'static/prefix-cache.js', 'static/share.css', 'templates/index.html', 'templates/login.html',)
-    web_files = tuple(sorted(path.relative_to(ROOT / 'music_web').as_posix() for path in (ROOT / 'music_web').rglob('*.py') if '__pycache__' not in path.parts)) + extra_files
+    extra_files = ('wordle_data/answers.txt', 'wordle_data/guesses.txt', 'wordle_data/SOURCES.txt', 'wordle_data/SCOWL-en-US.txt', 'wordle_data/SCOWL-en-GB.txt', 'admin_static/admin.html', 'admin_static/admin.css', 'admin_static/admin.js', 'admin_static/admin-performance.js', 'admin_static/admin-format.js', 'admin_static/admin-board.js', 'admin_static/service-status.js', 'admin_static/service-status.css', 'admin_static/strings.js', 'admin_static/strings.hu.json', 'static/playlists.js', 'static/prefix-cache.js', 'static/share.css', 'templates/index.html', 'templates/login.html',)
+    web_files = tuple(sorted(path.relative_to(ROOT / 'music_web').as_posix() for path in (ROOT / 'music_web').rglob('*.py') if '__pycache__' not in path.parts)) + tuple(sorted(path.relative_to(ROOT / 'music_web').as_posix() for path in (ROOT / 'music_web' / 'static' / 'app').glob('*.js'))) + extra_files
     intake_parts = tuple(sorted('music_intake/' + path.name for path in (ROOT / 'scripts' / 'music_intake').glob('*.py')))
     files = []
     if not args.assets_only:

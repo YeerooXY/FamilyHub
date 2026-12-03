@@ -42,7 +42,7 @@ from . import link_playlists, playlist_match_routes, similar_songs, quick_play_r
 from . import home_albums, home_radio
 from . import radio
 from . import library_lite, library_loudness
-from .wiring import profile_routes, status_work, bulk_restore, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state, misc_helpers
+from .wiring import script_bundle, profile_routes, status_work, bulk_restore, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state, misc_helpers
 
 from .wiring.app_config import load_config, load_password_hashes
 from .wiring.app_settings import REMEMBER_HOURS, MAX_JOBS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS
@@ -102,6 +102,7 @@ def create_app(test_config=None):
 
     app = Flask(__name__)
     moved_error_routes = error_routes.register(app, SimpleNamespace())
+    script_bundle.register(app)
     app.config.update(
         SECRET_KEY=cfg["SECRET_KEY"], SESSION_COOKIE_NAME="familyhub_music", SESSION_COOKIE_SECURE=True,
         SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
