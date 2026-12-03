@@ -52,7 +52,7 @@ from . import radio
 from .http_limits import body_limit
 from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
-from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes
+from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes
 
 from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
 from .scratch import scratch_size, preview_victims
@@ -126,6 +126,7 @@ def create_app(test_config=None):
     max_upload = cfg["MAX_UPLOAD"]
 
     app = Flask(__name__)
+    moved_error_routes = error_routes.register(app, SimpleNamespace())
     app.config.update(
         SECRET_KEY=cfg["SECRET_KEY"], SESSION_COOKIE_NAME="familyhub_music", SESSION_COOKIE_SECURE=True,
         SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
@@ -262,33 +263,9 @@ def create_app(test_config=None):
 
 
 
-    @app.errorhandler(ApiError)
-    def api_error(e):
-        return jsonify(error=e.message), e.code
 
-    @app.errorhandler(HTTPException)
-    def http_error(e):
-        if e.code == 400:
-            # Names the failed check (for example a missing CSRF session token); never logs token values.
-            app.logger.warning("Rejected request at %s", request.endpoint)
-        text = HTTP_TEXT.get(e.code, "Request failed.")
-        return (jsonify(error=text) if request.path.startswith("/api/") else text), e.code
 
-    @app.errorhandler(Exception)
-    def unexpected_error(error):
-        app.logger.error("Request failed at %s: %s", request.endpoint, type(error).__name__)
-        if request.path.startswith("/api/"):
-            return jsonify(error="Request failed."), 500
-        return "Request failed.", 500
 
-    @app.errorhandler(CSRFError)
-    def csrf_error(error):
-        if request.endpoint in ("login", "logout") and request.method == "POST":
-            return render_template("account_retry.html"), 400
-        if request.path.startswith("/api/"):
-            app.logger.warning("Rejected CSRF check at %s", request.endpoint)
-            return jsonify(error="Your session changed. Reload FamilyHub and try again.", code="csrf"), 400
-        return http_error(error)
 
     # ---- sign in ----
     def require_family():
