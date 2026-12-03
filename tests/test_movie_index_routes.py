@@ -176,6 +176,18 @@ class FilmIndexRoutes(Base):
         self.assertEqual(without_film.json, {'prefetched': False})
         self.assertEqual(searches, [])
 
+    @patch('music_web.movie_releases.urllib.request.build_opener')
+    def test_search_returns_the_recommended_releases_and_leaves_camera_copies_out(self, opener):
+        def upstream(req, timeout):
+            return upstream_json([dict(title='Return.of.the.Jedi.1983.1080p.BluRay.x264', guid='good', seeders=20, size=8 * 10 ** 9, infoHash='a' * 40),
+                                  dict(title='Return.of.the.Jedi.1983.1080p.CAMRip', guid='cam', seeders=90, size=2 * 10 ** 9, infoHash='b' * 40)])
+
+        opener.return_value.open.side_effect = upstream
+        reply = self.post(self.client, self.csrf, '/api/movies/releases', json={'query': 'Star Wars 6', 'kind': 'movie', 'tmdb_id': 6}).json
+        picked = [(pick['slot'], reply['results'][pick['index']]['title']) for pick in reply['picks']]
+        self.assertEqual(picked, [('best', 'Return.of.the.Jedi.1983.1080p.BluRay.x264')])
+        self.assertEqual(len(reply['results']), 2)
+
     def test_learned_query_year_cannot_match_an_unrelated_release(self):
         index_details(self.index, 7, 'Judgment')
         self.index.learn(dict(kind='movie', tmdb_id=7), 'Judgment 1983')
