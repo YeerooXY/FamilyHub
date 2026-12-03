@@ -42,7 +42,7 @@ from . import link_playlists, playlist_match_routes, similar_songs, quick_play_r
 from . import home_albums, home_radio
 from . import radio
 from . import library_lite, library_loudness
-from . import profile_routes, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state, misc_helpers
+from . import profile_routes, bulk_restore, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state, misc_helpers
 
 from .app_config import load_config, load_password_hashes
 from .app_settings import REMEMBER_HOURS, MAX_JOBS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS
@@ -162,7 +162,6 @@ def create_app(test_config=None):
     app.extensions["activity"] = activity = Activity(credit=lambda user, seconds: listening_stats.add_watch(user, seconds),
                         history_paused=lambda user: bool(family_mode and profile_store.read()['preferences'].get(user, {}).get('listening_history_paused')))
 
-
     transfers = TransferResources(transfer_limit(), lambda: min(
         MAX_CACHE_BYTES - budget_cache["size"], shutil.disk_usage(ws).free - MIN_FREE_BYTES),
         resources, listener_scratch=2 * (2 << 30) + (64 << 20) + app.intake.MAX_SECONDS * 32000)
@@ -191,7 +190,6 @@ def create_app(test_config=None):
         transfers.wake()
         resource_changed()
 
-
     perf = perf_metrics.register_hooks(app, cfg)
 
     STREAM_SECONDS = 24 * 3600
@@ -201,16 +199,7 @@ def create_app(test_config=None):
     moved_job_helpers = job_helpers.register(app, SimpleNamespace(cancel_acquisition=cancel_acquisition, job_playback_stage=job_playback_stage, jobs=jobs, lock=lock, stream_url=stream_url, transfers=transfers, wake_dispatch_now=lambda: wake_dispatch, ws=ws))
     meta, new_job, promote_job, public, remove_preview, retire = moved_job_helpers.meta, moved_job_helpers.new_job, moved_job_helpers.promote_job, moved_job_helpers.public, moved_job_helpers.remove_preview, moved_job_helpers.retire
 
-
     csrf = CSRFProtect(app)  # registered after guard(), so host, origin and sign-in are checked first
-
-
-
-
-
-
-
-
 
     # ---- sign in ----
     def require_family():
@@ -222,23 +211,6 @@ def create_app(test_config=None):
     admin_page.register(app)
     profile_artwork.register(app, ws, profile_store, require_family, catalogue_lock, resources)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     # ---- validation ----
     perf_metrics.register_routes(app, cfg, body, allow, ApiError, perf, state_writer)
     feedback_event = word_puzzles = None
@@ -247,31 +219,12 @@ def create_app(test_config=None):
         word_puzzles = wordle.register(app, cfg, require_family, profile_store, body, ApiError,
                                       cfg.get("WORDLE_DAILY_ANSWER", published_answer), writer=state_writer, playing=activity.wordle)
 
-
     # ---- jobs ----
-
-
-
-
-
-
-
-
-
 
     listening_stats = ListeningStats(cfg, writer=state_writer)
     moved_profile_routes = profile_routes.register(app, SimpleNamespace(allow=allow, allowed=allowed, body=body, catalogue_lock=catalogue_lock, cfg=cfg, current=current, family_mode=family_mode, is_protected_profile=is_protected_profile, listener_identity=listener_identity, listening_stats=listening_stats, password_file=password_file, password_hashes=password_hashes, password_lock=password_lock, ping=lambda *a, **k: ping(*a, **k), playback_state_lock=playback_state_lock, profile_store=profile_store, require_family=require_family, resources=resources, session_lock=session_lock, sessions=sessions))
     deezer_chart = DeezerChart(cfg, listening_stats.utc)
     from .profiles import file_version
-
-
-
-
-
-
-
-
-
 
     def server_work(leaderboard=False):
         profiles = profile_store.list() if family_mode else [dict(id=u, name=u) for u in cfg["ALLOWED_USERS"]]
@@ -324,24 +277,8 @@ def create_app(test_config=None):
             result['playlist_backlog'] = dict(playlist_preparation.backlog_counts)
         return jsonify(result)
 
-
-
     class AcquisitionDeferred(Exception):
         pass
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     # Background work (playlist songs, analysis) scales with the server's cores, leaving half of
     # them for songs someone is waiting to hear; never fewer than eight slots in total.
@@ -355,36 +292,13 @@ def create_app(test_config=None):
     moved_dispatch = dispatch.register(app, SimpleNamespace(acquisition_slots=acquisition_slots, analyzing_job_now=lambda: analyzing_job, automatic_downloads=automatic_downloads, background_cap_now=lambda: background_cap, background_workers=background_workers, backlog_wake=backlog_wake, dispatch_wake=dispatch_wake, foreground_now=lambda: foreground, idle_acquisitions=idle_acquisitions, job_changed=job_changed, jobs=jobs, lock=lock, log=log, playback_devices=playback_devices, playlist_preparation_now=lambda: playlist_preparation, public=public, resources=resources, run_analysis_now=lambda: run_analysis, settle_now=lambda: settle, transfers=transfers, work_now=lambda: work, work_priority_now=lambda: work_priority, workers=workers, ws=ws))
     enqueue_acquisition, resource_metrics, resource_queue, start, wake_dispatch = moved_dispatch.enqueue_acquisition, moved_dispatch.resource_metrics, moved_dispatch.resource_queue, moved_dispatch.start, moved_dispatch.wake_dispatch
 
-
-
-
-
-
-
-
-
-
     playlist_store = PlaylistStore(cfg)
     moved_playlist_helpers = playlist_helpers.register(app, SimpleNamespace(enqueue_acquisition=enqueue_acquisition, family_mode=family_mode, fetch_metadata_now=lambda: fetch_metadata, fetch_playlist=lambda *a, **k: fetch_playlist(*a, **k), fetch_youtube_playlist=lambda *a, **k: fetch_youtube_playlist(*a, **k), foreground_now=lambda: foreground, genre_labels=genre_labels, job_changed=job_changed, library_record_now=lambda: library_record, library_tracks_now=lambda: library_tracks, lock=lock, new_job=new_job, playlist_store=playlist_store, preferred_match=lambda *a, **k: preferred_match(*a, **k), profile_store=profile_store, radio_sources=radio_sources, saved_source=saved_source, visible_playlist_now=lambda: visible_playlist))
     match_playlist_recording, matching_search, playlist_review_gaps, prepare_playlist_recording, queue_playlist_recording, read_imported_playlist = moved_playlist_helpers.match_playlist_recording, moved_playlist_helpers.matching_search, moved_playlist_helpers.playlist_review_gaps, moved_playlist_helpers.prepare_playlist_recording, moved_playlist_helpers.queue_playlist_recording, moved_playlist_helpers.read_imported_playlist
     playlist_artwork = PlaylistArtwork(ws, resources)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
     moved_replace_routes = replace_routes.register(app, SimpleNamespace(allow=allow, background_idle_now=lambda: background_idle, catalogue_lock=catalogue_lock, catalogue_review=catalogue_review, enqueue_acquisition=enqueue_acquisition, job_changed=job_changed, jobs=jobs, lib=lib, library_index_now=lambda: library_index, library_record_now=lambda: library_record, listening_stats=listening_stats, listening_versions=listening_versions, lock=lock, meta=meta, new_job=new_job, playlist_store=playlist_store, prepare_playlist_recording=prepare_playlist_recording, resources=resources, saved_source=saved_source, ws=ws))
     purge_replaced, replace_source, replace_with_local, replacement_busy, report_source, review_rate, review_recording, stage_local, undo_source = moved_replace_routes.purge_replaced, moved_replace_routes.replace_source, moved_replace_routes.replace_with_local, moved_replace_routes.replacement_busy, moved_replace_routes.report_source, moved_replace_routes.review_rate, moved_replace_routes.review_recording, moved_replace_routes.stage_local, moved_replace_routes.undo_source
-
 
     playlist_preparation = PlaylistPreparation(playlist_store, catalogue_lock, prepare_playlist_recording,
                                                match_playlist_recording, read_imported_playlist, download_workers=background_workers,
@@ -396,19 +310,13 @@ def create_app(test_config=None):
     playlist_preparation.recheck_stored_reviews([p["id"] for p in profile_store.list()] if family_mode else sorted(allowed))
     app.extensions["music"].catalogue_review = catalogue_review
 
-
     register_catalogue_review(app, body, catalogue_review, review_recording, lambda: g.user in cfg['ADMIN_USERS'],
                               review_rate, playlist_review_gaps, metadata_automatic=metadata_lookup)
-
-
-
 
     def background_idle():
         return bool(resources.background_slots(1))
 
     # Lossless upgrades: a downloaded FLAC replaces a weak recording after an administrator approves it.
-
-
 
     upgrades = lossless_upgrade.Upgrades(
         ws, cfg.get("STATE_DIR") or ws, cfg.get("LOSSLESS_UPGRADE_FOLDERS", ["/srv/familyhub/data/downloads/complete"]),
@@ -427,8 +335,6 @@ def create_app(test_config=None):
         log,
     )
     moved_upgrade_routes = upgrade_routes.register(app, SimpleNamespace(allow=allow, cfg=cfg, finder=finder, upgrades=upgrades))
-
-
 
     source_scan = cfg.get('SOURCE_QUALITY_SCAN', cfg['PUBLIC_ORIGIN'] != 'https://music.test')
     register_source_quality(app, ws, app.intake, background_idle, lambda: g.user in cfg['ADMIN_USERS'], catalogue_review,
@@ -458,12 +364,9 @@ def create_app(test_config=None):
     moved_stats_routes = stats_routes.register(app, SimpleNamespace(acquisition_slots=acquisition_slots, activity=activity, automatic_activity=automatic_activity, automatic_downloads=automatic_downloads, background_idle=background_idle, cfg=cfg, family_mode=family_mode, genre_labels=genre_labels, health_stats=health_stats, listening_stats=listening_stats, lock=lock, metadata_lookup=metadata_lookup, playlist_preparation=playlist_preparation, profile_store=profile_store, resources=resources, server_work_now=lambda: server_work, song_analysis=song_analysis, song_analysis_idle=song_analysis_idle, source_scan=source_scan))
     worker_snapshot = moved_stats_routes.worker_snapshot
 
-
     artist_song_cache = OrderedDict()
     moved_search_routes = search_routes.register(app, SimpleNamespace(allow=allow, artist_song_cache=artist_song_cache, body=body, cancel_acquisition=cancel_acquisition, genre_labels=genre_labels, job_playback_stage=job_playback_stage, jobs=jobs, library_index_now=lambda: library_index, library_tracks_now=lambda: library_tracks, listener_identity=listener_identity, lock=lock, log=log, match_playlist_recording=match_playlist_recording, meta=meta, new_job=new_job, playback_diagnostics=playback_diagnostics, promote_job=promote_job, resources=resources, saved_source=saved_source, search_cache=search_cache, searches=searches, selections=selections, session_lock=session_lock, sessions=sessions, start=start, ws=ws))
     fetch_metadata, generation = moved_search_routes.fetch_metadata, moved_search_routes.generation
-
-
 
     # Quick play: release years are looked up slowly in the background while nobody is listening.
     song_facts_store = song_facts.SongFacts(ws)
@@ -472,13 +375,7 @@ def create_app(test_config=None):
                          # library_tracks is defined further down in create_app; look it up when the thread runs.
                          args=(lambda: library_tracks(), lambda: resources.reservations()[0] in ("offline", "online-idle"))).start()
 
-
-
-
     moved_transition_routes = transition_routes.register(app, SimpleNamespace(body=body, cancel_acquisition=cancel_acquisition, enqueue_acquisition=enqueue_acquisition, fetch_metadata=fetch_metadata, generation=generation, jobs=jobs, listener_identity=listener_identity, lock=lock, new_job=new_job, public=public, resources=resources, saved_source=saved_source))
-
-
-
 
     def watch_job_status(snapshot):
         sid = session.get("sid")
@@ -514,8 +411,6 @@ def create_app(test_config=None):
         return Response(updates(), mimetype="application/x-ndjson", headers={"X-Accel-Buffering": "no"})
     moved_job_routes = job_routes.register(app, SimpleNamespace(job_playback_stage=job_playback_stage, jobs=jobs, listener_identity=listener_identity, lock=lock, public=public, resources=resources, stream_url=stream_url, watch_job_status=watch_job_status, ws=ws))
 
-
-
     @app.post("/api/jobs/<job_id>/cancel")
     def cancel_job(job_id):
         with lock:
@@ -535,36 +430,20 @@ def create_app(test_config=None):
     artwork_cache = OrderedDict()
     artwork_lock = threading.Lock()
 
-
     loudness_directory = state_path(cfg, ".library-loudness-v1")
-
-
 
     phone_encodes = threading.BoundedSemaphore(2)
     moved_library_record_routes = library_record_routes.register(app, SimpleNamespace(artwork_cache=artwork_cache, artwork_lock=artwork_lock, catalogue_review=catalogue_review, cfg=cfg, finished_audio=finished_audio, genre_labels=genre_labels, lib=lib, listener_identity=listener_identity, listening_versions=listening_versions, loudness_directory=loudness_directory, opus_warmer=opus_warmer, phone_encodes=phone_encodes, playback_diagnostics=playback_diagnostics, profile=lambda *a, **k: profile(*a, **k), resources=resources, saved_source=saved_source, song_analysis=song_analysis))
     library_measurement, library_record, mobile_record = moved_library_record_routes.library_measurement, moved_library_record_routes.library_record, moved_library_record_routes.mobile_record
 
-
-
     lyrics_cache = LyricsCache(cfg, cfg.get("LYRICS_LOOKUP"))
     lyrics_enabled = cfg.get("LYRICS_LOOKUP") is not None or cfg["PUBLIC_ORIGIN"] != "https://music.test"
     moved_lyrics_routes = lyrics_routes.register(app, SimpleNamespace(catalogue_review=catalogue_review, library_record=library_record, listener_identity=listener_identity, lyrics_cache=lyrics_cache, lyrics_enabled=lyrics_enabled, mobile_record=mobile_record, playback_diagnostics=playback_diagnostics, resources=resources, saved_source=saved_source, stream_url=stream_url))
-
-
 
     scan_lock = threading.Lock()
     pending_scan = [None]
     moved_tracks_routes = tracks_routes.register(app, SimpleNamespace(catalogue_review=catalogue_review, finished_audio=finished_audio, genre_labels=genre_labels, lib=lib, library_index_now=lambda: library_index, library_record=library_record, listening_versions=listening_versions, loudness_directory=loudness_directory, music_manifests=music_manifests, pending_scan=pending_scan, resources=resources, saved_source=saved_source, scan_lock=scan_lock, song_analysis=song_analysis, ws=ws))
     history_metadata, library_dependencies, library_dependency_stamp, library_tracks, project_library_record, refresh_library_item = moved_tracks_routes.history_metadata, moved_tracks_routes.library_dependencies, moved_tracks_routes.library_dependency_stamp, moved_tracks_routes.library_tracks, moved_tracks_routes.project_library_record, moved_tracks_routes.refresh_library_item
-
-
-
-
-
-
-
-
-
 
     moved_playlist_routes = playlist_routes.register(app, SimpleNamespace(fetch_playlist=lambda *a, **k: fetch_playlist(*a, **k), fetch_youtube_playlist=lambda *a, **k: fetch_youtube_playlist(*a, **k), allow=allow, append_saved_entry=append_saved_entry, body=body, catalogue_lock=catalogue_lock, cfg=cfg, editable_playlist_owner=editable_playlist_owner, family_mode=family_mode, genre_labels=genre_labels, jobs=jobs, library_tracks=library_tracks, playlist_artwork=playlist_artwork, playlist_preparation=playlist_preparation, playlist_store=playlist_store, profile_store=profile_store, radio_sources=radio_sources, require_family=require_family, saved_source=saved_source))
     visible_playlist = moved_playlist_routes.visible_playlist
@@ -572,7 +451,6 @@ def create_app(test_config=None):
     addition_playlist, append_library_song = moved_library_add_routes.addition_playlist, moved_library_add_routes.append_library_song
     moved_engine = engine.register(app, SimpleNamespace(AcquisitionDeferred=AcquisitionDeferred, addition_lock=addition_lock, addition_state=addition_state, append_library_song=append_library_song, automatic_downloads=automatic_downloads, background_workers=background_workers, backlog_wake=backlog_wake, budget=budget, budget_cache=budget_cache, budget_lock=budget_lock, catalogue_lock=catalogue_lock, feedback_event_now=lambda: feedback_event, finished_audio=finished_audio, idle_acquisitions=idle_acquisitions, import_lock=import_lock, job_budget=job_budget, job_changed=job_changed, job_playback_stage=job_playback_stage, jobs=jobs, lib=lib, listening_versions=listening_versions, lock=lock, log=log, meta=meta, prepare_record=lambda *a, **k: prepare_record(*a, **k), profile=lambda *a, **k: profile(*a, **k), refresh_library_item=refresh_library_item, remove_preview=remove_preview, remove_upload=remove_upload, resource_changed=resource_changed, resources=resources, retire=retire, save_bulk_queue=save_bulk_queue, saved_source=saved_source, transfers=transfers, ws=ws))
     analyzing_job, background_cap, foreground, run_analysis, settle, work, work_priority = moved_engine.analyzing_job, moved_engine.background_cap, moved_engine.foreground, moved_engine.run_analysis, moved_engine.settle, moved_engine.work, moved_engine.work_priority
-
 
     # Folder import: an administrator writes {"root": ..., "owner": <profile id>} to .folder-import.json in the
     # workspace on the server. Songs go through the upload pipeline (tags, duplicate check, analysis) a few at a
@@ -583,12 +461,7 @@ def create_app(test_config=None):
     moved_upload_routes = upload_routes.register(app, SimpleNamespace(addition_playlist=addition_playlist, allow=allow, catalogue_lock=catalogue_lock, enqueue_acquisition=enqueue_acquisition, family_mode=family_mode, folder_import_progress=folder_import_progress, folder_import_request=folder_import_request, folder_import_roots=folder_import_roots, job_changed=job_changed, jobs=jobs, log=log, max_upload=max_upload, meta=meta, new_job=new_job, profile_store=profile_store, public=public, remove_upload=remove_upload, settle=settle, start=start, ws=ws))
     folder_import_worker = moved_upload_routes.folder_import_worker
 
-
-
     threading.Thread(target=folder_import_worker, name="folder-import", daemon=True).start()
-
-
-
 
     from .listening_history import register as register_listening_history
     listening_history = register_listening_history(app, cfg, body, profile_store, cfg["ADMIN_USERS"],
@@ -622,27 +495,7 @@ def create_app(test_config=None):
     from .playback_devices import register_playback_devices
     register_playback_devices(app, body, playback_devices)
 
-    try:
-        with open(bulk_path, encoding="utf-8") as stream:
-            bulk_rows = json.load(stream)
-        with lock:
-            for row in bulk_rows:
-                source = row["source_id"]
-                if not re.fullmatch(r"[A-Za-z0-9_-]{11}", source):
-                    continue
-                job = new_job(row["owner"], "fetch", meta(row["meta"]), source, 20, True, library_addition=True)
-                jobs.pop(job["id"])
-                job.update(id=row["id"], created=row["created"], retry_at=row.get("retry_at", 0),
-                           retries=row.get("retries", 0), state="queued", phase="queued", message="Waiting for background slot",
-                           url=app.intake.WATCH + source, tmp=None, library_addition=True, playlist_import=True,
-                           automatic_meta=True, addition_playlists=row.get("addition_playlists", []))
-                jobs[job["id"]] = job
-            if jobs:
-                wake_dispatch()
-    except FileNotFoundError:
-        pass
-    except (OSError, ValueError, TypeError, KeyError, ApiError):
-        log.warning("Could not restore the library addition queue")
+    bulk_restore.start(app, SimpleNamespace(bulk_path=bulk_path, jobs=jobs, lock=lock, log=log, meta=meta, new_job=new_job, wake_dispatch=wake_dispatch))
     from .snapshots import bounded_snapshot
     if cfg.get('STATUS_SNAPSHOTS', cfg['PUBLIC_ORIGIN'] != 'https://music.test'):
         server_work = bounded_snapshot(server_work)
