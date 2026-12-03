@@ -187,7 +187,8 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
                 upscaled: quality.upscaled,
                 tier, picture, source, indexer, sound, video: youtube ? item : null,
                 seconds: downloadSeconds(size, seeders), unavailable: !item.site && seeders === 0,
-                seeders, guid: item.guid, indexerId: item.indexerId, site: item.site, url: item.url };
+                seeders, guid: item.guid, indexerId: item.indexerId, site: item.site, url: item.url,
+                recommended: typeof item.recommended === "string" ? item.recommended : "" };
             const key = row.site ? `${row.site}\n${row.url}` : `${row.title.toLowerCase().replace(/[^a-z0-9]+/g, "")}\n${row.size ?? 0}`;
             if (append && previousRows.has(key)) continue;
             row.orderKey = key;
