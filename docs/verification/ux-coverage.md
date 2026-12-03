@@ -1,5 +1,13 @@
 # Interface verification
 
+## 2 December 2026 Admin transfer queue
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Downloads, Seeding and collapsed or open Seeding history | Six headless profiles. Reviewed Windows Chromium and Mac, Android and iPhone emulations. | Instant history toggle. Verified the meter transition with standard and reduced motion. | Tab, Shift+Tab, Enter, Space, touch and refresh focus checks passed. | Native disclosure and live count or filter updates checked in browser. Screen-reader speech remains open. | Active, stopped below goal, missing files, finished, duplicate, stale and empty checked. |
+
+[Screenshots and test details](admin-queue-2026-12-02/README.md). Live asset checks passed. Signed-in live interaction and physical-device coverage remain open. This run updates the earlier Admin finished torrents and per-torrent goals entries below.
+
 ## 2 December 2026 Movie collections
 
 | Screen and states | Layout | Visual | Motion | Focus and keyboard | Accessibility | Wording | States |
