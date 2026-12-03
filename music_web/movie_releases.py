@@ -265,23 +265,7 @@ def register(app, ctx):
         log.info('Release search results=%d unavailable_sources=%d', len(rows), unavailable)
         if all_failed and (slow or not slow_indexers):
             return jsonify(error='The sources did not respond. Try again.'), 503
-        with grab_lock:
-            now = monotonic()
-            for ref in list(grab_refs):
-                if grab_refs[ref][3] <= now:
-                    del grab_refs[ref]
-            for row in rows:
-                guid, indexer = row.pop('guid'), row.pop('indexerId')
-                torrent_title, torrent_hash = row.pop('torrent_title'), row.pop('torrent_hash')
-                learning = row.pop('learning', None)
-                if type(indexer) is int and indexer in phase_indexers:
-                    row['indexerId'] = indexer
-                if isinstance(guid, str) and 0 < len(guid) <= 8192 and 'indexerId' in row:
-                    ref = secrets.token_urlsafe(18)
-                    grab_refs[ref] = (g.user, indexer, guid, now + 1800, torrent_title, torrent_hash, learning)
-                    row.update(guid=ref, indexerId=indexer)
-            while len(grab_refs) > 10000:
-                del grab_refs[next(iter(grab_refs))]
+        ctx.grabs.issue(rows, g.user, phase_indexers, clock=monotonic)
         reply = dict(results=rows, unavailable=unavailable)
         if metadata:
             reply['title_details'] = metadata

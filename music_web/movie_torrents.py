@@ -257,9 +257,8 @@ def register(app, ctx):
             return jsonify(error='Search again and select a release.'), 400
         if not allow('movie-download:' + g.user, 8, 60):
             return jsonify(error='Wait a minute before starting another download.'), 429
-        with grab_lock:
-            entry = grab_refs.get(ref)
-        if not entry or entry[:2] != (g.user, indexer) or entry[3] <= monotonic():
+        entry = ctx.grabs.find(ref, g.user, indexer, clock=monotonic)
+        if not entry:
             return jsonify(error='This release is no longer available. Search again.'), 404
         release = {'guid': entry[2], 'indexerId': indexer}
 

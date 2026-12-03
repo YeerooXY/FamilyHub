@@ -25,7 +25,7 @@ from time import monotonic
 
 from flask import Response, abort, g, jsonify, request, session
 
-from . import audio_tracks, feedback, movie_import, movie_media, movie_search, movie_subtitles, movie_trakt, tmdb, tmdb_stills, torrent_seeding
+from . import audio_tracks, feedback, movie_import, movie_media, movie_search, movie_subtitles, movie_trakt, tmdb, tmdb_stills, torrent_seeding, source_search
 from .catalog_search import NoRedirect
 from .movie_youtube_downloads import DEFAULT_DIR, MAX_PENDING, YouTubeDownloads
 from .state import state_path
@@ -89,16 +89,17 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
     seeds = downloads.get('videa_seeds')
     videa_seeds = {videa_title(title): link for title, link in (seeds.items() if isinstance(seeds, dict) else ())
                    if isinstance(link, str) and len(link) <= 512 and VIDEA_LINK.fullmatch(link)}
-    grab_refs = {}
-    grab_lock, queue_lock = Lock(), Lock()
+    grabs = source_search.GrabRefs()
+    grab_refs, grab_lock = grabs.refs, grabs.lock
+    queue_lock = Lock()
     seerr = service_url(requests.get('url'))
     seerr_key = requests.get('api_key', '')
     tmdb_token = requests.get('tmdb_read_token')
     poster_key = cfg.get('TMDB_API_KEY')
     poster_key = poster_key if isinstance(poster_key, str) else None
     posters_enabled = bool(tmdb_token or isinstance(poster_key, str) and poster_key)
-    search_cache, search_pending = {}, {}
-    search_lock = Lock()
+    source_cache = source_search.Cache(clock=lambda: monotonic())
+    search_cache, search_lock = source_cache.store, source_cache.lock
     def request_user():
         if (requests.get('enabled') is not True or not seerr_key or not seerr
                 or g.user not in cfg.get('JELLYFIN_PROFILES', {})):
@@ -115,33 +116,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
         return (g.user in cfg['ADMIN_USERS'] and g.user in downloads.get('profiles', [])
                 and g.user in cfg.get('JELLYFIN_PROFILES', {}))
 
-    def cached_search(key, ttl, fetch):
-        with search_lock:
-            stored = search_cache.get(key)
-            if stored and stored[0] > monotonic():
-                return stored[1]
-            pending = search_pending.get(key)
-            if pending is None:
-                pending = search_pending[key] = Future()
-                owner = True
-            else:
-                owner = False
-        if not owner:
-            return pending.result()
-        try:
-            value = fetch()
-            with search_lock:
-                search_cache[key] = (monotonic() + (ttl if value is not None else 15), value)
-                while len(search_cache) > 256:
-                    del search_cache[next(iter(search_cache))]
-            pending.set_result(value)
-            return value
-        except Exception as error:
-            pending.set_exception(error)
-            raise
-        finally:
-            with search_lock:
-                del search_pending[key]
+    cached_search = source_cache.get
 
     subtitle_imported = None
     issue_media, audio_library = movie_media.register(app, base, body, allow, session_is_live, movie_dismissals,
@@ -359,7 +334,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
             return jsonify(error='Could not connect this profile to Jellyfin.'), 503
 
     # The route groups live in their own modules; each reads the shared settings and helpers from ctx.
-    ctx = SimpleNamespace(allow=allow, app=app, audio_items=audio_items, audio_library=audio_library, body=body, cached_search=cached_search, cfg=cfg, configured_indexers=configured_indexers, download_access=download_access, grab_lock=grab_lock, grab_refs=grab_refs, indexers=indexers, movie_dismissals=movie_dismissals, poster_key=poster_key, posters_enabled=posters_enabled, prowlarr=prowlarr, qb=qb, queue_lock=queue_lock, release_access=release_access, releases=releases, request_user=request_user, search_cache=search_cache, search_lock=search_lock, seerr=seerr, seerr_key=seerr_key, slow_followups=slow_followups, slow_indexers=slow_indexers, stills=stills, tmdb_get=tmdb_get, tmdb_token=tmdb_token, videa_seeds=videa_seeds, youtube=youtube)
+    ctx = SimpleNamespace(allow=allow, app=app, audio_items=audio_items, audio_library=audio_library, body=body, cached_search=cached_search, grabs=grabs, cfg=cfg, configured_indexers=configured_indexers, download_access=download_access, grab_lock=grab_lock, grab_refs=grab_refs, indexers=indexers, movie_dismissals=movie_dismissals, poster_key=poster_key, posters_enabled=posters_enabled, prowlarr=prowlarr, qb=qb, queue_lock=queue_lock, release_access=release_access, releases=releases, request_user=request_user, search_cache=search_cache, search_lock=search_lock, seerr=seerr, seerr_key=seerr_key, slow_followups=slow_followups, slow_indexers=slow_indexers, stills=stills, tmdb_get=tmdb_get, tmdb_token=tmdb_token, videa_seeds=videa_seeds, youtube=youtube)
     source_details = movie_catalogue.register(app, ctx)
     ctx.source_details = source_details
     ctx.movie_index, ctx.movie_index_builder = movie_index
