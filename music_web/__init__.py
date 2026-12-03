@@ -44,6 +44,7 @@ from . import radio
 from . import library_lite, library_loudness
 from . import profile_routes, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state, misc_helpers
 
+from .app_config import load_config, load_password_hashes
 from .app_settings import REMEMBER_HOURS, MAX_JOBS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS
 from .scratch import scratch_size, preview_victims
 from .app_text import STEP_TEXT, FAIL_TEXT, DONE_TEXT, HTTP_TEXT
@@ -77,17 +78,7 @@ class _PackageTime:
 
 
 def create_app(test_config=None):
-    cfg = dict(DEFAULTS)
-    path = os.environ.get("FAMILYHUB_MUSIC_CONFIG")
-    if test_config is None and path:
-        with open(path, encoding="utf-8") as fh:
-            cfg.update(json.load(fh))
-    cfg.update(test_config or {})
-    if not cfg.get("SECRET_KEY"):
-        with open(cfg["SECRET_FILE"], encoding="utf-8") as fh:
-            cfg["SECRET_KEY"] = fh.read().strip()
-    if len(cfg["SECRET_KEY"]) < 32:
-        raise RuntimeError("the secret must be at least 32 characters")
+    cfg = load_config(test_config)
     origin = cfg["PUBLIC_ORIGIN"].rstrip("/")
     host = urllib.parse.urlsplit(origin).netloc
     ws, lib = os.path.abspath(cfg["WORKSPACE"]), os.path.abspath(cfg["LIBRARY"])
@@ -101,13 +92,7 @@ def create_app(test_config=None):
     family_mode = cfg.get("FAMILY_PROFILES") is True
     require_profile_passwords = family_mode and cfg.get("REQUIRE_PROFILE_PASSWORDS") is True
     profile_store = ProfileStore(cfg, allowed, writer=state_writer) if family_mode else None
-    password_file = state_path(cfg, ".profile-passwords.json")
-    password_hashes = dict(cfg["PROFILE_PASSWORD_HASHES"])
-    try:
-        saved = json.loads(password_file.read_text(encoding="utf-8"))
-        password_hashes.update({key: value for key, value in saved.items() if isinstance(key, str) and isinstance(value, str)})
-    except (OSError, ValueError, AttributeError):
-        pass
+    password_file, password_hashes = load_password_hashes(cfg)
     password_lock = threading.Lock()
     protected_profiles = set(password_hashes) | set(cfg["ADMIN_USERS"]) | set(cfg.get("JELLYFIN_PROFILES", {}))
 
