@@ -13,7 +13,7 @@ SKIPPED = ('tests/', '.local/', 'wordle_data/', '/bin/', '/obj/', '.Tests/')
 
 # Largest allowed line count for files that are still over the limit. Only ever lower these.
 CEILINGS = {
-    'music_web/__init__.py': 685,
+    'music_web/__init__.py': 670,
     'music_web/static/app.js': 2019,
     'scripts/music-intake.py': 1487,
 }
