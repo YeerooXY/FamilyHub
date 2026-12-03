@@ -1,5 +1,5 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
-const source = fs.readFileSync(require('path').join(__dirname, '../music_web/static/app.js'), 'utf8');
+const source = require('fs').readdirSync(require('path').join(__dirname, '../music_web/static/app')).sort().map(name => fs.readFileSync(require('path').join(__dirname, '../music_web/static/app', name), 'utf8')).join('');
 const pure = source.slice(source.indexOf('function related('), source.indexOf('async function advance('));
 const context = { artistName: t => (t?.channel || t?.artist || "").toLocaleLowerCase(), currentJob: { analysis: { reliable: true, bpm: 120 } }, prepared: new Map(), history: [], skipped: [] };
 vm.createContext(context); vm.runInContext(pure, context);
