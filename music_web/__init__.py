@@ -42,7 +42,7 @@ from . import link_playlists, playlist_match_routes, similar_songs, quick_play_r
 from . import home_albums, home_radio
 from . import radio
 from . import library_lite, library_loudness
-from . import profile_routes, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state
+from . import profile_routes, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state, misc_helpers
 
 from .app_settings import REMEMBER_HOURS, MAX_JOBS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS
 from .scratch import scratch_size, preview_victims
@@ -136,6 +136,8 @@ def create_app(test_config=None):
     session_lock = threading.RLock()
     playback_state_lock = threading.RLock()
     catalogue_lock = threading.RLock()
+    moved_misc_helpers = misc_helpers.register(app, SimpleNamespace(catalogue_lock=catalogue_lock, cfg=cfg, family_mode=family_mode, library_record_now=lambda: library_record, password_hashes=password_hashes, playlist_store_now=lambda: playlist_store, profile_store=profile_store, require_profile_passwords=require_profile_passwords, session_lock=session_lock, sessions=sessions))
+    append_saved_entry, body, editable_playlist_owner, movie_dismissals, session_is_live = moved_misc_helpers.append_saved_entry, moved_misc_helpers.body, moved_misc_helpers.editable_playlist_owner, moved_misc_helpers.movie_dismissals, moved_misc_helpers.session_is_live
     dispatch_wake = threading.Event()
     automatic_downloads = cfg.get("AUTO_PLAYLIST_DOWNLOADS", cfg["PUBLIC_ORIGIN"] != "https://music.test")
     backlog_wake = threading.Event()
@@ -251,29 +253,8 @@ def create_app(test_config=None):
 
 
 
-    @app.get("/")
-    def index():
-        profile_name = profile_store.get(g.user)["name"] if family_mode else g.user
-        return render_template("index.html", player_url=cfg["PLAYER_URL"], user=g.user,
-                               family_mode=family_mode, profile_name=profile_name)
 
     # ---- validation ----
-    def body(limit=8192):
-        request.max_content_length = min(request.max_content_length or limit + 1, limit + 1)
-        if (request.content_length or 0) > limit:
-            raise ApiError("Request is too large.", 413)
-        d = None
-        if request.is_json:
-            raw = request.get_data()
-            if len(raw) > limit:
-                raise ApiError("Request is too large.", 413)
-            try:
-                d = app.json.loads(raw)
-            except (ValueError, RecursionError):
-                pass
-        if not isinstance(d, dict):
-            raise ApiError("Request body must be a JSON object.")
-        return d
     perf_metrics.register_routes(app, cfg, body, allow, ApiError, perf, state_writer)
     feedback_event = word_puzzles = None
     if family_mode:
@@ -492,14 +473,6 @@ def create_app(test_config=None):
     moved_stats_routes = stats_routes.register(app, SimpleNamespace(acquisition_slots=acquisition_slots, activity=activity, automatic_activity=automatic_activity, automatic_downloads=automatic_downloads, background_idle=background_idle, cfg=cfg, family_mode=family_mode, genre_labels=genre_labels, health_stats=health_stats, listening_stats=listening_stats, lock=lock, metadata_lookup=metadata_lookup, playlist_preparation=playlist_preparation, profile_store=profile_store, resources=resources, server_work_now=lambda: server_work, song_analysis=song_analysis, song_analysis_idle=song_analysis_idle, source_scan=source_scan))
     worker_snapshot = moved_stats_routes.worker_snapshot
 
-    def editable_playlist_owner(pid, data):
-        owner = data.get("owner_id", request.args.get("owner_id", g.user))
-        if not isinstance(owner, str): raise ApiError("Choose a valid playlist owner.")
-        if owner != g.user:
-            playlist = playlist_store.read(owner, pid)
-            if not family_mode or g.user not in playlist.get("co_authors", []):
-                raise ApiError("Only the owner or a co-author can edit this playlist.", 403)
-        return owner
 
     artist_song_cache = OrderedDict()
     moved_search_routes = search_routes.register(app, SimpleNamespace(allow=allow, artist_song_cache=artist_song_cache, body=body, cancel_acquisition=cancel_acquisition, genre_labels=genre_labels, job_playback_stage=job_playback_stage, jobs=jobs, library_index_now=lambda: library_index, library_tracks_now=lambda: library_tracks, listener_identity=listener_identity, lock=lock, log=log, match_playlist_recording=match_playlist_recording, meta=meta, new_job=new_job, playback_diagnostics=playback_diagnostics, promote_job=promote_job, resources=resources, saved_source=saved_source, search_cache=search_cache, searches=searches, selections=selections, session_lock=session_lock, sessions=sessions, start=start, ws=ws))
@@ -608,12 +581,6 @@ def create_app(test_config=None):
 
 
 
-    def append_saved_entry(tracks, user, source_id, item):
-        track, _ = library_record(item)
-        tracks.append({"added_at": datetime.now(timezone.utc).isoformat(), "added_by": user,
-                       "album": track.get("library_album", ""), "title": track["title"], "artist": track["channel"],
-                       "duration": track["duration"], "source_id": source_id, "spotify_uri": "",
-                       "match": track, "candidates": [track], "state": "saved"})
     moved_playlist_routes = playlist_routes.register(app, SimpleNamespace(fetch_playlist=lambda *a, **k: fetch_playlist(*a, **k), fetch_youtube_playlist=lambda *a, **k: fetch_youtube_playlist(*a, **k), allow=allow, append_saved_entry=append_saved_entry, body=body, catalogue_lock=catalogue_lock, cfg=cfg, editable_playlist_owner=editable_playlist_owner, family_mode=family_mode, genre_labels=genre_labels, jobs=jobs, library_tracks=library_tracks, playlist_artwork=playlist_artwork, playlist_preparation=playlist_preparation, playlist_store=playlist_store, profile_store=profile_store, radio_sources=radio_sources, require_family=require_family, saved_source=saved_source))
     visible_playlist = moved_playlist_routes.visible_playlist
     moved_library_add_routes = library_add_routes.register(app, SimpleNamespace(append_saved_entry=append_saved_entry, body=body, catalogue_lock=catalogue_lock, family_mode=family_mode, fetch_metadata=fetch_metadata, job_changed=job_changed, jobs=jobs, library_record=library_record, lock=lock, new_job=new_job, playlist_preparation=playlist_preparation, playlist_store=playlist_store, public=public, save_bulk_queue=save_bulk_queue, saved_source=saved_source, wake_dispatch=wake_dispatch, watch_job_status=watch_job_status))
@@ -659,19 +626,7 @@ def create_app(test_config=None):
     from .movie_index_build import start as start_movie_index
     from . import leaderboard, movies
     from .watch_together import register_watch_together
-    def session_is_live(sid, user):
-        with session_lock:
-            active = sessions.get(sid)
-            return bool(active and active['user'] == user and active['expiry'] > time.time()
-                        and (not require_profile_passwords or user in password_hashes))
 
-    def movie_dismissals(profile, kind=None, item=None, marker=None):
-        if profile_store is None:
-            return {}
-        if kind is None:
-            return profile_store.movie_dismissals(profile)
-        with catalogue_lock:
-            return profile_store.movie_dismissals(profile, kind, item, marker)
     movie_reader = movies.register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, activity.report, start_movie_index(cfg, test_config is None, background_idle))
     leaderboard.register(app, require_family, ApiError, allow, profile_store, listening_stats, listening_history, word_puzzles, movie_reader)
     from .files import register_files
