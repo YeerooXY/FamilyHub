@@ -52,7 +52,7 @@ from . import radio
 from .http_limits import body_limit
 from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
-from . import profile_routes, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget
+from . import profile_routes, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget
 
 from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
 from .scratch import scratch_size, preview_victims
@@ -556,105 +556,6 @@ def create_app(test_config=None):
     automatic_activity = WorkerActivity('playlist-queue', 'Playlist queue')
     moved_stats_routes = stats_routes.register(app, SimpleNamespace(acquisition_slots=acquisition_slots, activity=activity, automatic_activity=automatic_activity, automatic_downloads=automatic_downloads, background_idle=background_idle, cfg=cfg, family_mode=family_mode, genre_labels=genre_labels, health_stats=health_stats, listening_stats=listening_stats, lock=lock, metadata_lookup=metadata_lookup, playlist_preparation=playlist_preparation, profile_store=profile_store, resources=resources, server_work_now=lambda: server_work, song_analysis=song_analysis, song_analysis_idle=song_analysis_idle, source_scan=source_scan))
     worker_snapshot = moved_stats_routes.worker_snapshot
-    if automatic_downloads or metadata_lookup:
-        auto_stop = threading.Event()
-        def backlog_can_start():
-            active = sum(slot is not None for slot in acquisition_slots)
-            queued = sum(j["state"] == "queued" and not j["cancel"].is_set() for j in jobs.values())
-            return active + queued < background_cap() and app.intake.YOUTUBE.until <= time.monotonic()
-
-        def backlog_delay():
-            with lock:
-                if not playlist_preparation.backlog_counts["backlog_pending"]:
-                    return None
-                active = sum(slot is not None for slot in acquisition_slots)
-                needed = max(1, active + 1 if active >= background_cap() and active < idle_acquisitions else 1,
-                             min(playlist_preparation.capacity, len(playlist_preparation.backlog_running) + 1))
-                delay = resources.background_delay(needed)
-                if delay is not None:
-                    delay = max(delay, app.intake.YOUTUBE.until - time.monotonic())
-                return delay if delay else None
-
-        def resolve_backlog_recording(_owner, source):
-            saved = saved_source(source)
-            return library_record(saved)[0] if saved else None
-
-        def automatic_playlists():
-            lower_background_priority()
-            next_scan = 0
-            next_metadata = time.monotonic() + 30
-            handback = float("inf")
-            woke = True
-            while not auto_stop.is_set():
-                if woke:
-                    backlog_wake.clear()
-                now = time.monotonic()
-                refresh = now >= next_scan
-                started = False
-                try:
-                    if automatic_downloads and (woke or refresh or now >= handback):
-                        owners = []
-                        if refresh:
-                            next_scan = now + 300
-                            owners = [p["id"] for p in profile_store.list()] if family_mode else sorted(allowed)
-                        with automatic_activity.track("Family library"):
-                            started = playlist_preparation.sweep(owners, backlog_can_start, queue_playlist_recording,
-                                                                 resolve_backlog_recording, refresh=refresh)
-                        if any(playlist_preparation.backlog_counts.values()):
-                            resources.wake()
-                        delay = backlog_delay()
-                        handback = time.monotonic() + delay if delay else float("inf")
-                    if metadata_lookup and now >= next_metadata:
-                        next_metadata = now + 30
-                        if background_idle():
-                            with automatic_activity.track("Family library"):
-                                library_tracks(keep_going=background_idle)
-                                catalogue_review.flush()
-                except Exception as error:
-                    log.warning("playlist backlog or metadata check failed: %s", type(error).__name__)
-                    started = False
-                    handback = float("inf")
-                if started:
-                    woke = True
-                    continue
-                deadline = min(next_scan if automatic_downloads else float("inf"), handback,
-                               next_metadata if metadata_lookup else float("inf"))
-                woke = backlog_wake.wait(max(0, deadline - time.monotonic()))
-        def apply_metadata_votes():
-            # scripts/metadata-ai-vote.py drops model votes here; they are applied once and removed.
-            inbox = state_path(cfg, ".metadata-votes.json")
-            if not os.path.exists(inbox): return
-            try:
-                with open(inbox, encoding="utf-8") as handle: data = json.loads(handle.read(4 << 20))
-                catalogue_review.apply_votes(data.get("votes", []), str(data.get("label", "AI vote"))[:80], suggest_only=True)
-            except (OSError, ValueError, AttributeError) as error:
-                log.warning("metadata votes: %s", type(error).__name__)
-            with suppress(OSError): os.remove(inbox)
-        def tag_songs():
-            background_request.set(True)
-            # One tagger works continuously while nobody needs a song prepared. MusicBrainz allows
-            # about one request a second per server, so more taggers would only get it blocked.
-            while not auto_stop.is_set():
-                try:
-                    if not background_idle(): auto_stop.wait(30); continue
-                    apply_metadata_votes()
-                    updated = {}
-
-                    def resolve(row):
-                        updated[row['id']] = ()
-                        return lookup_catalogue_metadata(row)
-
-                    processed = catalogue_review.process_one(background_idle, resolver=resolve)
-                    if library_index is not None and updated:
-                        library_index.update(updated)
-                    if not processed: auto_stop.wait(30)
-                except Exception as error:
-                    log.warning("song tagging: %s", type(error).__name__); auto_stop.wait(30)
-        if metadata_lookup:
-            threading.Thread(target=tag_songs,name="song-tagging",daemon=True).start()
-        auto_thread = threading.Thread(target=automatic_playlists,name="playlist-idle-queue",daemon=True)
-        app.extensions["music"].auto_playlist_stop = auto_stop
-        app.extensions["music"].auto_playlist_thread = auto_thread
 
     def editable_playlist_owner(pid, data):
         owner = data.get("owner_id", request.args.get("owner_id", g.user))
@@ -867,8 +768,6 @@ def create_app(test_config=None):
         pass
     except (OSError, ValueError, TypeError, KeyError, ApiError):
         log.warning("Could not restore the library addition queue")
-    if automatic_downloads or metadata_lookup:
-        auto_thread.start()
     from .snapshots import bounded_snapshot
     if cfg.get('STATUS_SNAPSHOTS', cfg['PUBLIC_ORIGIN'] != 'https://music.test'):
         server_work = bounded_snapshot(server_work)
@@ -882,6 +781,7 @@ def create_app(test_config=None):
         threading.Thread(target=scratch_scanner, name='scratch-scan', daemon=True).start()
     index_thread, library_index = library_index_worker.start(app, SimpleNamespace(background_idle=background_idle, catalogue_review=catalogue_review, cfg=cfg, finished_audio=finished_audio, index_stop=index_stop, lib=lib, library_dependencies=library_dependencies, library_dependency_stamp=library_dependency_stamp, library_measurement=library_measurement, listening_versions=listening_versions, log=log, loudness_directory=loudness_directory, prepare_record=lambda *a, **k: prepare_record(*a, **k), project_library_record=project_library_record, resources=resources, saved_source=saved_source, ws=ws))
 
+    auto_workers.start(app, SimpleNamespace(library_index_now=lambda: library_index, acquisition_slots=acquisition_slots, allowed=allowed, automatic_activity=automatic_activity, automatic_downloads=automatic_downloads, background_cap=background_cap, background_idle=background_idle, backlog_wake=backlog_wake, catalogue_review=catalogue_review, cfg=cfg, family_mode=family_mode, idle_acquisitions=idle_acquisitions, jobs=jobs, library_record=library_record, library_tracks=library_tracks, lock=lock, log=log, metadata_lookup=metadata_lookup, playlist_preparation=playlist_preparation, profile_store=profile_store, queue_playlist_recording=queue_playlist_recording, resources=resources, saved_source=saved_source))
     def close_state():
         index_stop.set()
         if index_thread is not None:
