@@ -2,7 +2,7 @@ import { text as t } from "./strings.js";
 import { button, el, icon } from "./movie-dom.js";
 import { formatMinutes } from "./movie-releases.js";
 import { readMoviePreferences } from "./movie-preferences.js";
-import { chainImages, isShortMovie, libraryQuality, progressOf, searchTitle } from "./movie-helpers.js";
+import { chainImages, isShortMovie, libraryQuality, progressOf, searchTitle, titleIdentity } from "./movie-helpers.js";
 import { downloadPercent, downloadRemaining, jobIncludesSeason } from "./movie-downloads-data.js";
 
 export function createSeasonRow(ctx) {
@@ -52,7 +52,7 @@ export function createSeasonRow(ctx) {
             header.append(button(t("Find season ") + number, () => {
                 const suffix = " S" + String(number).padStart(2, "0");
                 ctx.query.value = item.Name.slice(0, ctx.query.maxLength - suffix.length).trimEnd() + suffix;
-                ctx.startSearch(true);
+                ctx.startSearch(true, false, titleIdentity(item));
             }));
         }
         const catalogue = new Map((catalogueEpisodes ?? []).map(episode => [episode.number, episode]));
