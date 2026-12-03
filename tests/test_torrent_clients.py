@@ -8,10 +8,13 @@ from music_web import torrent_clients
 class QbittorrentReplies(unittest.TestCase):
     def client(self, payload):
         client = torrent_clients.Qbittorrent(dict(url='http://downloads.test', user='u', password='p'))
-        response = MagicMock()
-        response.__enter__.return_value = io.BytesIO(payload)
+        def answer(*args, **kwargs):
+            response = MagicMock()
+            response.__enter__.return_value = io.BytesIO(payload)
+            return response
+
         client.opener = MagicMock()
-        client.opener.open.return_value = response
+        client.opener.open.side_effect = answer
         return client
 
     def test_a_reply_over_the_limit_is_an_error_not_a_cut_off_list(self):
