@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 
-from music_web.tmdb_stills import IMAGE, StillCache
+from music_web.movie.tmdb_stills import IMAGE, StillCache
 
 
 class StillCacheTests(unittest.TestCase):

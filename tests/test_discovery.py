@@ -11,8 +11,8 @@ from datetime import date
 import urllib.error
 
 from test_music_web import Base, URL
-from music_web.discovery import Discovery, recent_release
-from music_web.playlists import PlaylistStore
+from music_web.library.discovery import Discovery, recent_release
+from music_web.playlist.playlists import PlaylistStore
 
 
 class DiscoveryTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class DiscoveryTests(unittest.TestCase):
         self.store = Discovery(temporary.name, self.provider)
         self.tracks = [dict(id='abcdefghijk', title='Known song', channel='Artist')]
         self.store.select('a', dict(artists={'Artist': dict(completes=2, score=3)}), self.tracks)
-        self.sleep = patch('music_web.discovery.time.sleep').start()
+        self.sleep = patch('music_web.library.discovery.time.sleep').start()
         self.addCleanup(self.sleep.stop)
 
     def provider(self, path):
@@ -33,13 +33,13 @@ class DiscoveryTests(unittest.TestCase):
         return copy.deepcopy(self.fixture[key])
 
     def refresh(self):
-        with patch('music_web.discovery.date') as clock:
+        with patch('music_web.library.discovery.date') as clock:
             clock.today.return_value = date(2026, 11, 18)
             clock.fromisoformat.side_effect = date.fromisoformat
             return self.store.refresh_one()
 
     def items(self, profile='a', selected=('artist',)):
-        with patch('music_web.discovery.date') as clock:
+        with patch('music_web.library.discovery.date') as clock:
             clock.today.return_value = date(2026, 11, 18)
             clock.fromisoformat.side_effect = date.fromisoformat
             return self.store.items(profile, selected, set(), self.tracks)
@@ -153,7 +153,7 @@ class DiscoveryApiTests(Base):
     def test_metadata_endpoints_never_search_and_profile_states_are_private(self):
         a, token = self.signed_in()
         b, btoken = self.signed_in('sample-b')
-        with patch.object(self.intake, 'cmd_search', side_effect=AssertionError('YouTube request')), patch('music_web.catalog_search._get', side_effect=AssertionError('Provider request')):
+        with patch.object(self.intake, 'cmd_search', side_effect=AssertionError('YouTube request')), patch('music_web.library.catalog_search._get', side_effect=AssertionError('Provider request')):
             self.assertEqual(self.go(a, 'GET', '/api/discovery').json, {'items': []})
             self.assertEqual(self.post(a, token, '/api/discovery/follow', json=dict(artist='Artist')).status_code, 200)
             self.go(a, 'GET', '/api/discovery')

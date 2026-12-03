@@ -1,6 +1,6 @@
 import unittest
-from music_web import link_playlists
-from music_web.playlists import PlaylistError
+from music_web.playlist import link_playlists
+from music_web.playlist.playlists import PlaylistError
 
 SHARE = 'https://link.deezer.com/s/352CRciBNE4PpSQjsuJdH'
 

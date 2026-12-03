@@ -5,10 +5,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from music_web import create_app
-from music_web.playlist_preparation import PlaylistPreparation, _PlaylistOperation, recheck_equivalent_reviews
-from music_web.playlists import PlaylistError, PlaylistStore
+from music_web.playlist.playlist_preparation import PlaylistPreparation, _PlaylistOperation, recheck_equivalent_reviews
+from music_web.playlist.playlists import PlaylistError, PlaylistStore
 from music_web.resources import ResourceGovernor, background_request
-from music_web.review_confidence import pick_equivalent
+from music_web.library.review_confidence import pick_equivalent
 from tests.test_music_web import Base
 
 PID = "p" * 22
@@ -175,7 +175,7 @@ class CoordinatorTests(unittest.TestCase):
         match = lambda *_: None
         self.save_tracks("alex", PID, entry())
         time_now = 1000
-        with patch("music_web.playlist_preparation.time.time", side_effect=lambda: time_now):
+        with patch("music_web.playlist.playlist_preparation.time.time", side_effect=lambda: time_now):
             coordinator = self.backlog(match)
             for delay in (1, 6, 24, 72, 72):
                 self.assertTrue(self.sweep(coordinator, refresh=True))
@@ -481,10 +481,10 @@ class CoordinatorTests(unittest.TestCase):
                          dict(review, candidates=[]), dict(review, candidates=[dict(release, url=alternate["url"])]))
         data = self.store.read("alex", PID)
         untouched = self.store.read("alex", PID)["tracks"][1:]
-        with self.assertLogs("music_web.playlist_preparation", "INFO") as logs:
+        with self.assertLogs("music_web.playlist.playlist_preparation", "INFO") as logs:
             self.assertEqual(recheck_equivalent_reviews(self.store, "alex", data), 1)
             self.assertEqual(recheck_equivalent_reviews(self.store, "alex", self.store.read("alex", PID)), 0)
-        self.assertEqual(logs.output, ["INFO:music_web.playlist_preparation:auto-resolved equivalent recording playlist=pppppppp count=1"])
+        self.assertEqual(logs.output, ["INFO:music_web.playlist.playlist_preparation:auto-resolved equivalent recording playlist=pppppppp count=1"])
         stored = self.store.read("alex", PID)["tracks"]
         self.assertEqual((stored[0]["state"], stored[0]["source_id"], stored[0]["match"]), ("ready", release["id"], release))
         self.assertEqual(stored[1:], untouched)
@@ -671,7 +671,7 @@ class PreparationApiTests(Base):
         mismatch = self.post(client, token, "/api/playlists/" + target["id"] + "/import", json={"provider": "spotify", "url": url, "revision": target["revision"]})
         self.assertEqual(mismatch.status_code, 400, "the site comes from the link, not the request")
         imported = {"id": "x" * 22, "name": "Deezer list", "tracks": [entry()]}
-        with patch("music_web.link_playlists.fetch_deezer_playlist", return_value=imported) as reader,                 patch.object(self.intake, "cmd_search", return_value={"results": [candidate()]}):
+        with patch("music_web.playlist.link_playlists.fetch_deezer_playlist", return_value=imported) as reader,                 patch.object(self.intake, "cmd_search", return_value={"results": [candidate()]}):
             result = self.post(client, token, "/api/playlists/" + target["id"] + "/import", json={"provider": "auto", "url": url, "revision": target["revision"], "download": False})
             self.assertEqual(result.status_code, 202)
             self.wait_preparation()
@@ -727,7 +727,7 @@ class PreparationApiTests(Base):
         release, alternate = release_twins(artist="CA7RIEL & Paco Amoroso")
         imported = {"id": PID, "name": "Album", "tracks": [dict(entry("Sexy Magic"), artist="CA7RIEL & Paco Amoroso", duration=196)]}
         path = "/api/playlists/" + playlist["id"] + "/import"
-        with patch("music_web.link_playlists.fetch_deezer_playlist", return_value=imported), \
+        with patch("music_web.playlist.link_playlists.fetch_deezer_playlist", return_value=imported), \
                 patch.object(self.intake, "cmd_search", return_value={"results": [alternate, release]}) as search:
             response = self.post(client, token, path, json={"provider": "deezer", "url": "https://www.deezer.com/en/album/42",
                                                            "revision": playlist["revision"], "download": False})
@@ -854,7 +854,7 @@ class RecordingReviewApiTests(Base):
         self.assertEqual(self.go(client, "POST", path + "/recording", json=data).status_code, 400)
 
     def test_original_duration_matches_purified_recording_without_accepting_wrong_version(self):
-        from music_web.playlists import rank_matches, duration_matches
+        from music_web.playlist.playlists import rank_matches, duration_matches
         track = {"title": "Kukasauto", "artist": "DESH", "duration": 196}
         recording = {"id": "5LAEZp9_K68", "url": "https://www.youtube.com/watch?v=5LAEZp9_K68", "title": "Kukasauto", "channel": "DESH", "duration": 179.77, "original_duration": 195.73}
         self.assertTrue(duration_matches(track, recording))

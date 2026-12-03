@@ -8,10 +8,10 @@ import time
 import unittest
 from unittest.mock import patch
 
-from music_web.source_quality import (SourceQuality, analyze, classify, spectrum, SIZE, RATE, ScanPaused,
+from music_web.sources.source_quality import (SourceQuality, analyze, classify, spectrum, SIZE, RATE, ScanPaused,
                                       replace_saved, official_replacement, automatic_match)
-from music_web.playlists import PlaylistStore
-from music_web.listening_stats import ListeningStats
+from music_web.playlist.playlists import PlaylistStore
+from music_web.listening.listening_stats import ListeningStats
 from test_music_web import Base
 import test_native_music_api as native
 
@@ -33,13 +33,13 @@ class SpectrumTests(unittest.TestCase):
         self.assertEqual(classify([[1, 1e-8, 1e-10, 1e-10, 1e-10]] * 3)['verdict'], 'unknown')
 
     def test_playback_yields_before_decoding(self):
-        with patch('music_web.source_quality.subprocess.Popen') as process:
+        with patch('music_web.sources.source_quality.subprocess.Popen') as process:
             with self.assertRaises(ScanPaused):
                 analyze('unused', 180, idle=lambda: False)
             process.assert_not_called()
 
     def test_missing_decoder_is_unknown(self):
-        with patch('music_web.source_quality.subprocess.Popen', side_effect=FileNotFoundError):
+        with patch('music_web.sources.source_quality.subprocess.Popen', side_effect=FileNotFoundError):
             self.assertEqual(analyze('unused', 180)['verdict'], 'unknown')
 
     @unittest.skipUnless(FFMPEG, 'ffmpeg is missing')
@@ -155,7 +155,7 @@ class QualityScanTests(Base):
         url = 'https://youtu.be/' + native.SECOND
         self.assertEqual(self.post(admin, token, reports_url + '/replace',
                                    json=dict(key=key, url='https://example.com/watch?v=' + native.SECOND)).status_code, 400)
-        with patch('music_web.source_quality.analyze', return_value=dict(verdict='clean')):
+        with patch('music_web.sources.source_quality.analyze', return_value=dict(verdict='clean')):
             response = self.post(admin, token, reports_url + '/replace', json=dict(key=key, url=url))
             self.assertEqual(response.status_code, 202, response.json)
             self.wait_replaced()
@@ -196,7 +196,7 @@ class QualityScanTests(Base):
                 self.state.catalogue_review, ListeningStats(self.ws), self.intake)
         with self.assertRaisesRegex(ValueError, 'After trimming silence'):
             replace_saved(*args)
-        with patch('music_web.source_replacement.shutil.move', side_effect=OSError('Archive unavailable')):
+        with patch('music_web.sources.source_replacement.shutil.move', side_effect=OSError('Archive unavailable')):
             with self.assertRaises(OSError):
                 replace_saved(*args, length=lambda saved: 100.0)
 
@@ -269,7 +269,7 @@ class QualityScanTests(Base):
             native.FIRST: dict(item=str(item), manifest=manifest),
             native.SECOND: dict(item=str(new_item), manifest=new_manifest),
         }
-        with patch('music_web.source_replacement.shutil.move', side_effect=OSError('Archive unavailable')):
+        with patch('music_web.sources.source_replacement.shutil.move', side_effect=OSError('Archive unavailable')):
             with self.assertRaises(OSError):
                 replace_saved(self.ws, self.lib, native.FIRST, candidate, saved.get,
                               PlaylistStore(self.ws), review, ListeningStats(self.ws), self.intake)
@@ -324,14 +324,14 @@ class QualityScanTests(Base):
         native.NativeMusicApi.recording(self, title='Artist - First')
         scanner = self.state.source_quality
         scanner.idle = lambda: False
-        with patch('music_web.source_quality.analyze') as measurement:
+        with patch('music_web.sources.source_quality.analyze') as measurement:
             scanner.scan_once()
             measurement.assert_not_called()
         scanner.idle = lambda: True
         candidate = dict(id='abcdefghijk', title='First', channel='Artist - Topic', duration=.02)
         item = next(Path(self.ws).glob('yt-*'))
         before = (item / 'audio.wav').read_bytes()
-        with patch('music_web.source_quality.analyze', return_value=dict(verdict='suspect', bands_db=[])) as measurement:
+        with patch('music_web.sources.source_quality.analyze', return_value=dict(verdict='suspect', bands_db=[])) as measurement:
             with patch.object(self.intake, 'cmd_search', return_value=dict(results=[candidate])) as search:
                 scanner.scan_once()
                 scanner.scan_once()
@@ -358,7 +358,7 @@ class QualityScanTests(Base):
     def test_failed_source_search_exposes_retry_and_does_not_search_again_early(self):
         native.NativeMusicApi.recording(self)
         scanner = self.state.source_quality
-        with patch('music_web.source_quality.analyze', return_value={'verdict': 'suspect', 'bands_db': []}), \
+        with patch('music_web.sources.source_quality.analyze', return_value={'verdict': 'suspect', 'bands_db': []}), \
                 patch.object(self.intake, 'cmd_search', side_effect=OSError) as search:
             self.assertTrue(scanner.scan_once())
             row = scanner.snapshot()['songs'][0]
@@ -372,8 +372,8 @@ class QualityScanTests(Base):
             native.NativeMusicApi.recording(self, source_id=source)
         scanner = self.state.source_quality
         scanner.limit_search = True
-        with patch('music_web.source_quality.SCAN_BATCH', 1), \
-                patch('music_web.source_quality.analyze', return_value={'verdict': 'clean', 'bands_db': []}) as measure, \
+        with patch('music_web.sources.source_quality.SCAN_BATCH', 1), \
+                patch('music_web.sources.source_quality.analyze', return_value={'verdict': 'clean', 'bands_db': []}) as measure, \
                 patch.object(self.intake, 'cmd_search', return_value={'results': []}):
             self.assertTrue(scanner.scan_once())
             self.assertEqual(measure.call_count, 1)
@@ -473,7 +473,7 @@ class AutomaticReplacementTests(Base):
         def measurement(path, *args, **kwargs):
             return dict(verdict='suspect' if native.FIRST in str(path) else 'clean', bands_db=[])
 
-        with patch('music_web.source_quality.analyze', side_effect=measurement), patch.object(
+        with patch('music_web.sources.source_quality.analyze', side_effect=measurement), patch.object(
                 self.intake, 'cmd_search', return_value=dict(results=[candidate])) as search:
             scanner.scan_once()
             for _ in range(100):

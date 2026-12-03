@@ -6,8 +6,8 @@ from unittest import mock
 
 import test_family_profiles as family
 from test_music_web import Base
-from music_web.activity import Activity, describe, merge, played_seconds
-from music_web.listening_stats import ListeningStats
+from music_web.listening.activity import Activity, describe, merge, played_seconds
+from music_web.listening.listening_stats import ListeningStats
 
 ITEM = 'a' * 32
 TICKS = 10_000_000
@@ -68,7 +68,7 @@ class WatchTimeRules(unittest.TestCase):
         self.assertEqual(self.credits, [('ben', 10)])
 
     def test_bad_reports_and_failed_lookups_are_logged_and_never_raise(self):
-        with self.assertLogs('music_web.activity', 'WARNING') as logs:
+        with self.assertLogs('music_web.listening.activity', 'WARNING') as logs:
             self.activity.report('ana', 'progress', {'ItemId': '../x', 'PositionTicks': 1, 'IsPaused': False}, lambda i: FILM)
             self.activity.report('ana', 'progress', {'ItemId': ITEM, 'PositionTicks': -1, 'IsPaused': False}, lambda i: FILM)
             self.activity.report('ana', 'progress', None, lambda i: FILM)
@@ -81,7 +81,7 @@ class WatchTimeRules(unittest.TestCase):
         self.activity = Activity(credit=mock.Mock(side_effect=OSError), clock=lambda: self.now)
         self.play('start', 0)
         self.now += 10
-        with self.assertLogs('music_web.activity', 'WARNING') as logs:
+        with self.assertLogs('music_web.listening.activity', 'WARNING') as logs:
             self.play('progress', 10)
         self.assertIn('watch time not saved: profile=ana cause=OSError', logs.output[0])
 

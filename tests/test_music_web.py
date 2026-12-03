@@ -363,7 +363,7 @@ class ForegroundAdmissionTests(Base):
         })
         self.advance(30)
         self.assertEqual(self.state.resources.reservations(), ("offline", 0, 0))
-        with mock.patch("music_web.mobile_audio.prepare", side_effect=AssertionError("blocked on Opus encode")):
+        with mock.patch("music_web.library.mobile_audio.prepare", side_effect=AssertionError("blocked on Opus encode")):
             info = self.go(listener, "GET",
                            f"/api/library/{saved_id}/playback-info?quality=high&lead=0&stream=1&play_action=" + "c" * 32,
                            headers={"X-FamilyHub-Activity": "background"})
@@ -656,7 +656,7 @@ class SearchTests(Base):
         c, tok = self.signed_in()
         rows = [{"id": str(i).zfill(11), "title": f"Song {i}"} for i in range(30)]
         with mock.patch.object(self.intake, "cmd_search", return_value={"results": rows}) as search, \
-                mock.patch("music_web.similar_songs.suggestions", return_value=[]):
+                mock.patch("music_web.listening.similar_songs.suggestions", return_value=[]):
             first = self.post(c, tok, "/api/search", json={"query": "Artist"}).json
             self.assertEqual(first["next_offset"], 8)
             recommendation = self.post(c, tok, "/api/recommendations", json={"query": "Other artist"})
@@ -685,7 +685,7 @@ class SearchTests(Base):
                    for i in range(8)]
         new = [{"id": "deezer:1", "title": "Fresh", "channel": "Artist 0", "saved": False},
                {"id": "song1", "title": "Song 1", "channel": "Artist 1", "saved": True}]
-        with mock.patch("music_web.quick_play.pick", return_value=(library, 8)) as pick,                 mock.patch("music_web.similar_songs.suggestions", return_value=new):
+        with mock.patch("music_web.listening.quick_play.pick", return_value=(library, 8)) as pick,                 mock.patch("music_web.listening.similar_songs.suggestions", return_value=new):
             reply = self.post(c, tok, "/api/quickplay", json={"genres": ["Rock"], "languages": ["en"], "era": [1990, 1999],
                                                               "artists": [], "not_on_server": True, "seed": 4})
             self.assertEqual(reply.status_code, 200)
@@ -709,8 +709,8 @@ class SearchTests(Base):
         extra = dict(id="deezer:1", title="New Song", channel="Artist 1", saved=False)
         for failure, complete in ((IncompleteRead(b"partial"), False), (music_web.PlaylistError("No radio found."), True)):
             with self.subTest(failure=type(failure).__name__), \
-                    mock.patch("music_web.quick_play.pick", return_value=(songs, len(songs))), \
-                    mock.patch("music_web.similar_songs.suggestions", side_effect=[failure, [extra]]):
+                    mock.patch("music_web.listening.quick_play.pick", return_value=(songs, len(songs))), \
+                    mock.patch("music_web.listening.similar_songs.suggestions", side_effect=[failure, [extra]]):
                 reply = self.post(c, tok, "/api/quickplay", json={"not_on_server": True})
                 self.assertEqual(reply.status_code, 200)
                 self.assertEqual(reply.json["complete"], complete)
@@ -738,7 +738,7 @@ class SearchTests(Base):
                        "artist": artist, "album": "Album", "title": "Recording"},
         })
         self.enterContext(mock.patch("music_web.GenreLabels.get", return_value="Rock"))
-        self.enterContext(mock.patch("music_web.similar_songs._related_cache", OrderedDict()))
+        self.enterContext(mock.patch("music_web.listening.similar_songs._related_cache", OrderedDict()))
         client, token = self.signed_in()
         history = self.post(client, token, "/api/listening/events", json={"events": [{
             "event_id": "00000000-0000-4000-8000-000000000001", "recording_id": song_id,
@@ -753,7 +753,7 @@ class SearchTests(Base):
     def test_quick_play_choices_returns_ranked_rows_and_caches_related_artists(self):
         client = self.quick_play_choices_fixture()
         path = "/api/quickplay/choices"
-        with mock.patch("music_web.similar_songs._deezer", side_effect=[
+        with mock.patch("music_web.listening.similar_songs._deezer", side_effect=[
             {"data": [{"id": 23, "name": "Seed Artist"}]},
             {"data": [{"name": "Seed-Artist"}, {"name": "Related Artist"}]},
         ]) as read:
@@ -781,7 +781,7 @@ class SearchTests(Base):
             [seed, IncompleteRead(b"partial")],
             [seed, music_web.PlaylistError("Deezer unavailable")],
         ):
-            with self.subTest(replies=replies), mock.patch("music_web.similar_songs._deezer", side_effect=replies) as read:
+            with self.subTest(replies=replies), mock.patch("music_web.listening.similar_songs._deezer", side_effect=replies) as read:
                 response = self.go(client, "GET", "/api/quickplay/choices")
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.json["close_artists"], [])

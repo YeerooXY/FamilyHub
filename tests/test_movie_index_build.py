@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from urllib.error import HTTPError
 
-from music_web.movie_index import MovieIndex
-from music_web.movie_index_build import APPEND, MovieIndexBuilder
+from music_web.movie.movie_index import MovieIndex
+from music_web.movie.movie_index_build import APPEND, MovieIndexBuilder
 
 
 class Clock:

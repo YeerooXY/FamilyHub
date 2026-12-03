@@ -2,7 +2,7 @@ import unittest
 
 from flask import Flask
 
-from music_web import preparing_guard
+from music_web.playlist import preparing_guard
 
 
 class PreparingGuardTests(unittest.TestCase):

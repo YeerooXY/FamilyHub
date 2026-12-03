@@ -1,5 +1,5 @@
 import unittest
-from music_web.playlists import rank_matches, preferred_match, source_tier
+from music_web.playlist.playlists import rank_matches, preferred_match, source_tier
 from unittest.mock import Mock
 
 

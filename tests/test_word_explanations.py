@@ -13,7 +13,8 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 import zlib
 
-from music_web import word_explanations as explanations, wordle
+from music_web.wordgame import word_explanations as explanations
+from music_web.wordgame import wordle
 from music_web.http_limits import WORDLE_PICTURE_LIMIT
 from tests import test_wordle
 from tests.test_music_web import Base

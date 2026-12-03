@@ -3,7 +3,7 @@ import hashlib
 import re
 from pathlib import Path
 from flask import abort, g, jsonify, request, send_file
-from .playlist_artwork import PlaylistArtwork, ArtworkError
+from .playlist.playlist_artwork import PlaylistArtwork, ArtworkError
 
 
 class ProfileArtwork(PlaylistArtwork):

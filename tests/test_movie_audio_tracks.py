@@ -12,7 +12,7 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from music_web import audio_tracks as audio
+from music_web.library import audio_tracks as audio
 from test_music_web import Base
 
 
@@ -180,7 +180,7 @@ class AudioGatewayTests(Base):
         self.assertEqual(self.post(member, member_csrf, sources, json={'item': ident}).status_code, 403)
         self.assertEqual(self.post(member, member_csrf, route, json={}).status_code, 403)
         self.assertEqual(self.go(owner, 'POST', route, json={}).status_code, 400)
-        with patch('music_web.movies.urllib.request.build_opener') as opener:
+        with patch('music_web.movie.movies.urllib.request.build_opener') as opener:
             opener.return_value.open.side_effect = jellyfin
             session = self.post(owner, csrf, '/api/movies/session', json={'device': 'd' * 32}).json
             target = dict(item=ident, ticket=session['media_ticket'])
@@ -233,7 +233,7 @@ class AudioGatewayTests(Base):
 
         with patch.object(audio, 'candidates', return_value=iter(rows)), patch.object(audio, 'probe_audio', side_effect=probe), \
                 patch.object(self.app.intake, 'tool', return_value='fixture'), \
-                patch('music_web.movies.urllib.request.build_opener') as opener:
+                patch('music_web.movie.movies.urllib.request.build_opener') as opener:
             def jellyfin(req, timeout):
                 if req.full_url.endswith('/AuthenticateByName'):
                     return io.BytesIO(json.dumps(dict(User={'Id': 'viewer', 'Name': 'owner', 'Policy': {}},

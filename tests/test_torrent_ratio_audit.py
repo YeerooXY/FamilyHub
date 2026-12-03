@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs
 
-from music_web import torrent_seeding
+from music_web.sources import torrent_seeding
 
 
 audit = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'scripts/torrent-ratio-audit.py'))

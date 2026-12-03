@@ -3,7 +3,7 @@ import unittest
 
 import test_native_music_api as native
 from test_music_web import Base
-from music_web import lyrics
+from music_web.library import lyrics
 
 
 class Parsing(unittest.TestCase):

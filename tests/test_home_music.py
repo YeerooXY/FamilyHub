@@ -6,9 +6,10 @@ from unittest.mock import Mock, patch
 
 from flask import Flask, g, request
 
-from music_web import home_albums, home_radio
-from music_web.listening_history import ListeningHistory
-from music_web.playlists import PlaylistError, PlaylistStore
+from music_web.listening import home_albums
+from music_web.listening import home_radio
+from music_web.listening.listening_history import ListeningHistory
+from music_web.playlist.playlists import PlaylistError, PlaylistStore
 
 
 def library_track(identifier, title, artist="North Atlas", genre="Rock"):

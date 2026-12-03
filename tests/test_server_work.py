@@ -3,9 +3,9 @@ import threading
 import time
 from unittest.mock import patch
 from test_music_web import Base
-from music_web.playlists import PlaylistStore
-from music_web.playlist_preparation import _PlaylistOperation
-from music_web import mobile_audio
+from music_web.playlist.playlists import PlaylistStore
+from music_web.playlist.playlist_preparation import _PlaylistOperation
+from music_web.library import mobile_audio
 from music_web.worker_activity import WorkerActivity
 
 

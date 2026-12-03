@@ -369,7 +369,7 @@ class ListenerAdmissionTests(Base):
         from tests.test_native_music_api import NativeMusicApi, FIRST
         NativeMusicApi.recording(self)
         client, _ = self.signed_in()
-        with mock.patch('music_web.mobile_audio.prepare', side_effect=AssertionError('listener waited for an encode')):
+        with mock.patch('music_web.library.mobile_audio.prepare', side_effect=AssertionError('listener waited for an encode')):
             response = self.go(client, 'GET', f'/api/library/{FIRST}/playback-info?quality=normal&stream=1')
         self.assertEqual(response.status_code, 200)
         self.assertIn('ticket=', response.json['stream_url'])

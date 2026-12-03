@@ -1,7 +1,7 @@
 import unittest
 
-from music_web import movie_search
-from music_web.movies import season_pack
+from music_web.movie import movie_search
+from music_web.movie.movies import season_pack
 
 
 class SeasonPackTest(unittest.TestCase):

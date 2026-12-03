@@ -2,7 +2,7 @@
 import json, os, threading, time
 from contextlib import suppress
 from ..state import state_path
-from ..catalogue_review import lookup as lookup_catalogue_metadata
+from ..library.catalogue_review import lookup as lookup_catalogue_metadata
 from ..resources import background_request, lower_background_priority
 
 

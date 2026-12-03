@@ -3,10 +3,10 @@ from types import SimpleNamespace
 import os
 from concurrent.futures import Future, TimeoutError as FutureTimeout
 from pathlib import Path
-from ..genres import artist_name
-from ..review_confidence import recording_labels
-from ..library_index import file_stamp, library_folders, source_id as folder_source_id
-from .. import library_loudness
+from ..library.genres import artist_name
+from ..library.review_confidence import recording_labels
+from ..library.library_index import file_stamp, library_folders, source_id as folder_source_id
+from ..library import library_loudness
 from .app_errors import ApiError
 
 

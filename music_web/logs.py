@@ -37,7 +37,7 @@ class LevelFormatter(logging.Formatter):
     def format(self, record):
         stamp = time.strftime("%H:%M:%S", time.localtime(record.created))
         level = record.levelname
-        source = record.name.removeprefix("music_web.") if record.name != "music_web" else "app"
+        source = record.name.rsplit(".", 1)[-1] if record.name != "music_web" else "app"  # the module name, whatever folder holds it
         if self.colour:
             level = f"\x1b[{_COLOURS.get(record.levelno, '0')}m{level:<{_WIDTH}}\x1b[0m"
             if record.levelno >= logging.WARNING:

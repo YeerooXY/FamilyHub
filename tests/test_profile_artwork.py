@@ -6,7 +6,7 @@ from test_family_profiles import FamilyProfiles
 from test_music_web import Base
 from music_web.profiles import ProfileStore
 from music_web.profile_artwork import ProfileArtwork
-from music_web.playlist_artwork import ArtworkError
+from music_web.playlist.playlist_artwork import ArtworkError
 
 
 class ProfileArtworkApi(FamilyProfiles):
@@ -14,7 +14,7 @@ class ProfileArtworkApi(FamilyProfiles):
         return "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xffinput").decode()
 
     def save_image(self, client, token, output=b"\xff\xd8\xffnormalized"):
-        with patch("music_web.playlist_artwork.subprocess.run", return_value=subprocess.CompletedProcess([], 0, output, b"")) as run:
+        with patch("music_web.playlist.playlist_artwork.subprocess.run", return_value=subprocess.CompletedProcess([], 0, output, b"")) as run:
             response = self.post(client, token, "/api/profile/image", json={"image": self.image()})
         return response, run
 
@@ -59,7 +59,7 @@ class ProfileArtworkApi(FamilyProfiles):
             self.assertIn(self.post(owner, token, "/api/profile/image", json={"image": image}).status_code, (400, 413))
         for path in ["/api/profile-images/bad/" + "a" * 64 + ".jpg", "/api/profile-images/" + "a" * 64 + "/" + "b" * 64 + ".jpg"]:
             self.assertEqual(self.go(owner, "GET", path).status_code, 404)
-        with patch("music_web.playlist_artwork.subprocess.run", side_effect=subprocess.TimeoutExpired("ffmpeg", 10)):
+        with patch("music_web.playlist.playlist_artwork.subprocess.run", side_effect=subprocess.TimeoutExpired("ffmpeg", 10)):
             self.assertEqual(self.post(owner, token, "/api/profile/image", json={"image": self.image()}).status_code, 400)
         with self.assertRaises(ArtworkError): ProfileArtwork(self.ws).save("sample-a", "profile", "data:image/jpeg;base64,broken")
 

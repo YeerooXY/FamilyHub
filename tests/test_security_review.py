@@ -166,7 +166,7 @@ class MovieGrants(Base):
         self.assertNotIn('upstream-secret', response.get_data(as_text=True))
         return response.json
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_authorized_movie_library_keeps_credentials_off_client_and_validates_paths(self, opener):
         client, csrf = self.select()
         movie = self.grant(client, csrf, opener)
@@ -188,7 +188,7 @@ class MovieGrants(Base):
         self.assertEqual(self.post(other, other_csrf, '/api/movies/library', json=data).status_code, 404)
         opener.assert_not_called()
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_playback_reports_feed_watch_time_and_home_activity(self, opener):
         client, csrf = self.select()
         movie = self.grant(client, csrf, opener)
@@ -217,7 +217,7 @@ class MovieGrants(Base):
         shown = next(r for r in self.go(client, 'GET', '/api/activity/online').json['members'] if r['id'] == 'sample-a')
         self.assertEqual(shown['kind'], 'online')
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_movie_favorite_changes_only_the_granted_viewers_state(self, opener):
         client, csrf = self.select()
         movie = self.grant(client, csrf, opener)
@@ -234,7 +234,7 @@ class MovieGrants(Base):
             self.assertEqual(self.post(client, csrf, '/api/movies/library', json={**data, **invalid}).status_code, 400)
         opener.assert_not_called()
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_resume_dismissal_uses_only_the_allowed_viewer_action(self, opener):
         client, csrf = self.select()
         movie = self.grant(client, csrf, opener)
@@ -269,7 +269,7 @@ class MovieGrants(Base):
         reply = self.post(client, csrf, route, json={**data, 'path': 'UserItems/Resume', 'query': '', 'payload': None})
         self.assertEqual(reply.json['result']['Items'], [entry])
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_next_up_dismissal_is_profile_scoped_and_expires_when_the_episode_changes(self, opener):
         client, csrf = self.select()
         movie = self.grant(client, csrf, opener)
@@ -296,7 +296,7 @@ class MovieGrants(Base):
             reply = self.post(profile, token, route, json={**data, 'ticket': ticket, 'payload': None})
             self.assertEqual(reply.json['result'], {'Items': expected, 'TotalRecordCount': len(expected)})
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_media_rewrites_playlist_and_revokes_ticket(self, opener):
         client, csrf = self.select()
         movie = self.grant(client, csrf, opener)
@@ -326,7 +326,7 @@ class MovieGrants(Base):
         self.assertTrue(opener.return_value.open.call_args.args[0].full_url.endswith('/Sessions/Logout'))
         self.assertEqual(self.go(anonymous, 'GET', path).status_code, 404)
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_movie_usage_counts_ranges_and_keeps_snapshots_session_scoped(self, opener):
         client, csrf = self.select()
         movie = self.grant(client, csrf, opener)
@@ -366,7 +366,7 @@ class MovieGrants(Base):
                       for rule in self.app.url_map.iter_rules()}
         self.assertEqual(set(listed.splitlines()), registered)
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_movie_preview_images_use_the_scoped_media_grant(self, opener):
         client, csrf = self.select()
         movie = self.grant(client, csrf, opener)
@@ -388,7 +388,7 @@ class MovieGrants(Base):
         self.assertEqual(self.go(client, 'GET', trickplay.replace('/0.jpg', '/0.svg')).status_code, 404)
         opener.assert_not_called()
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_episode_notifications_check_the_scoped_continue_feed(self, opener):
         client, csrf = self.select()
         movie = self.grant(client, csrf, opener)

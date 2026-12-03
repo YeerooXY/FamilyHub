@@ -1,7 +1,7 @@
 ﻿"""Co-author permissions remain scoped to the owner's playlist."""
 import test_family_profiles as family
 from test_music_web import Base
-from music_web.playlists import PlaylistStore
+from music_web.playlist.playlists import PlaylistStore
 import test_native_music_api as native
 from unittest.mock import patch
 
@@ -53,7 +53,7 @@ class PlaylistCoAuthors(Base):
                         spotify_uri='deezer:new', state='unmatched', candidates=[])])
         recording = dict(id=native.SECOND, url='https://www.youtube.com/watch?v=' + native.SECOND,
                          title='Artist - New', channel='Artist', duration=200)
-        with patch('music_web.link_playlists.fetch_deezer_playlist', return_value=imported), \
+        with patch('music_web.playlist.link_playlists.fetch_deezer_playlist', return_value=imported), \
                 patch.object(self.intake, 'cmd_search', return_value={'results': [recording]}):
             response = self.post(editor, et, path + '/import', json=data)
             self.assertEqual(response.status_code, 202, response.json)

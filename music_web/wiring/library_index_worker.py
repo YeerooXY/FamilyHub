@@ -3,8 +3,8 @@ import json, os, threading, time
 from contextlib import suppress
 from ..state import state_path
 from ..resources import background_request, lower_background_priority
-from ..library_index import LibraryIndex
-from .. import library_loudness
+from ..library.library_index import LibraryIndex
+from ..library import library_loudness
 
 
 def start(app, ctx):

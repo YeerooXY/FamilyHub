@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from music_web import load_intake
-from music_web.finished_audio import FinishedAudio, measurement
+from music_web.library.finished_audio import FinishedAudio, measurement
 
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg required")

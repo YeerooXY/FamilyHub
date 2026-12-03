@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from music_web import song_facts
+from music_web.library import song_facts
 
 
 def fake_deezer(rows, dates):

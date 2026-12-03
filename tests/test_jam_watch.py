@@ -2,7 +2,7 @@ import threading
 import unittest
 from collections import deque
 
-from music_web import jam_watch
+from music_web.listening import jam_watch
 
 
 class Pool:

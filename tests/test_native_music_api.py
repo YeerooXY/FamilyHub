@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from test_music_web import Base, ORIGIN, ROOT
 import music_web
-from music_web.playlists import PlaylistStore
+from music_web.playlist.playlists import PlaylistStore
 
 
 FIRST = 'dQw4w9WgXcQ'
@@ -181,7 +181,7 @@ class NativeMusicApi(Base):
         self.assertGreater(music_web.scratch_size(self.ws, self.lib, self.intake), before)
 
     def test_finished_file_is_served_with_its_hash_and_no_extra_gain(self):
-        from music_web.finished_audio import FinishedAudio, VERSION
+        from music_web.library.finished_audio import FinishedAudio, VERSION
         item, original, manifest, original_data = self.recording()
         store = FinishedAudio(self.ws, self.intake)
         digest = manifest['import']['library_sha256']

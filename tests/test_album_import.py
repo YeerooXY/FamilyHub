@@ -1,6 +1,6 @@
 import unittest
-from music_web.public_playlists import read_album
-from music_web.playlists import spotify_source, PlaylistError
+from music_web.playlist.public_playlists import read_album
+from music_web.playlist.playlists import spotify_source, PlaylistError
 
 
 def row(char, title):

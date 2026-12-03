@@ -26,7 +26,7 @@ const playbackServer = `
 import logging
 from flask import Flask, jsonify, render_template, request, g
 from werkzeug.serving import make_server
-from music_web.playback_devices import PlaybackDevices, register_playback_devices
+from music_web.listening.playback_devices import PlaybackDevices, register_playback_devices
 
 app = Flask(__name__, template_folder='music_web/templates', static_folder='music_web/static')
 app.jinja_env.globals['csrf_token'] = lambda: 'fixture-token'

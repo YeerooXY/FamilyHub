@@ -13,8 +13,8 @@ import unittest
 
 import test_native_music_api as native
 from test_music_web import Base
-from music_web import mobile_audio
-from music_web.audio_profile import profile
+from music_web.library import mobile_audio
+from music_web.library.audio_profile import profile
 
 
 class OpusWarmerTests(unittest.TestCase):

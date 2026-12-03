@@ -3,9 +3,9 @@ from types import SimpleNamespace
 import json, os, random, re, sys, time
 from contextlib import suppress
 from types import SimpleNamespace
-from .. import lossless_upgrade
-from ..lossless_album import track_number
-from ..review_confidence import recording_labels
+from ..sources import lossless_upgrade
+from ..sources.lossless_album import track_number
+from ..library.review_confidence import recording_labels
 from .app_settings import MAX_PREVIEWS
 from .scratch import preview_victims
 from .app_text import STEP_TEXT, upload_failure, FAIL_TEXT, DONE_TEXT
@@ -336,7 +336,7 @@ def register(app, ctx):
                 "-ac", "1", "-ar", "22050", wav], 60, "analysis decode")
             if rc:
                 raise intake.IntakeError("analysis decode failed")
-            rc, data, _ = intake.run([sys.executable, "-m", "music_web.analysis", wav], 120, "beat analysis", True)
+            rc, data, _ = intake.run([sys.executable, "-m", "music_web.library.analysis", wav], 120, "beat analysis", True)
             if rc:
                 raise intake.IntakeError("analysis failed")
             job["analysis"] = json.loads(data)

@@ -34,7 +34,7 @@ Owner-approved design: the podium stage (`docs/concepts/leaderboard/concept-a-po
   "notes": ["Music rankings cover the last 12 months."],
   "records": [{"id": "wordle-streak", "title_key": "...", "category": "wordle", "period": {"holder": {...}, "value": 5, "day": "..."}, "all_time": {"holder": {...}, "value": 9, "day": "..."}}] }
 ```
-`hidden` is `{"reason": "wordle_today_waiting"}` when today's Wordle results are not yet public. Values are numbers or strings, never preformatted text; labels come from the app's localiser. Rows are sorted by the selected stat, ties broken by name. `records` is returned only for category `records`. Put the code in new modules (for example `music_web/leaderboard.py` plus one small module per category), a small register hook in `__init__.py` (it must not grow past its size ceiling), and tests per category and period, including the empty state and the Wordle hidden rule.
+`hidden` is `{"reason": "wordle_today_waiting"}` when today's Wordle results are not yet public. Values are numbers or strings, never preformatted text; labels come from the app's localiser. Rows are sorted by the selected stat, ties broken by name. `records` is returned only for category `records`. Put the code in new modules (for example `music_web/leaderboards/leaderboard.py` plus one small module per category), a small register hook in `__init__.py` (it must not grow past its size ceiling), and tests per category and period, including the empty state and the Wordle hidden rule.
 
 ## App
 

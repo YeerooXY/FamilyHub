@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from test_family_profiles import FamilyProfiles
-from music_web.playlist_artwork import ArtworkError, PlaylistArtwork
+from music_web.playlist.playlist_artwork import ArtworkError, PlaylistArtwork
 
 
 class PlaylistArtworkApi(FamilyProfiles):
@@ -16,7 +16,7 @@ class PlaylistArtworkApi(FamilyProfiles):
         playlist = self.go(owner, 'PATCH', '/api/playlists/' + playlist['id'], json={'revision': playlist['revision'], 'shared': False}, headers={'X-CSRFToken': token}).json['playlist']
         image = 'data:image/jpeg;base64,' + base64.b64encode(b'\xff\xd8\xff' + bytes(24000)).decode()
         normalized = b'\xff\xd8\xffnormalized'
-        with patch('music_web.playlist_artwork.subprocess.run', return_value=subprocess.CompletedProcess([], 0, normalized, b'')):
+        with patch('music_web.playlist.playlist_artwork.subprocess.run', return_value=subprocess.CompletedProcess([], 0, normalized, b'')):
             response = self.go(owner, 'PATCH', '/api/playlists/' + playlist['id'],
                 json={'revision': playlist['revision'], 'cover_image': image}, headers={'X-CSRFToken': token})
         self.assertEqual(response.status_code, 200, response.json)

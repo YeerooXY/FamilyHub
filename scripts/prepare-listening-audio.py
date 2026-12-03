@@ -7,8 +7,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_web import load_intake
-from music_web.finished_audio import FinishedAudio, prepare_record
-from music_web.listening_versions import ListeningVersions
+from music_web.library.finished_audio import FinishedAudio, prepare_record
+from music_web.listening.listening_versions import ListeningVersions
 
 
 def main():

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from music_web import mobile_audio
+from music_web.library import mobile_audio
 from music_web.resources import PriorityLane
 
 

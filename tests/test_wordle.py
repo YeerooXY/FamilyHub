@@ -4,7 +4,9 @@ from datetime import date, datetime, timedelta, timezone
 from unittest import TestCase
 from unittest.mock import patch
 
-from music_web import ApiError, wordle, wordle_rules
+from music_web import ApiError
+from music_web.wordgame import wordle
+from music_web.wordgame import wordle_rules
 from tests.test_music_web import Base
 
 

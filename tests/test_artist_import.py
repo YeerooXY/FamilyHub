@@ -1,6 +1,6 @@
 import unittest
-from music_web.public_playlists import read_artist_catalogue
-from music_web.playlists import spotify_source, PlaylistError
+from music_web.playlist.public_playlists import read_artist_catalogue
+from music_web.playlist.playlists import spotify_source, PlaylistError
 
 class ArtistTests(unittest.TestCase):
  def test_pages_dedup_and_artist_filter(self):

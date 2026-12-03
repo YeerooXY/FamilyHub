@@ -12,36 +12,47 @@ from types import SimpleNamespace
 
 from flask import Flask, Response, g, jsonify, render_template, request, session
 from flask_wtf.csrf import CSRFProtect
-from . import preparing_guard
-from .catalog_search import NoRedirect
-from .genres import GenreLabels
-from .playlist_preparation import PlaylistPreparation
-from .listening_stats import ListeningStats
-from .wrapped import DeezerChart
-from .playlists import PlaylistError, PlaylistStore, fetch_playlist, fetch_youtube_playlist, preferred_match
+from .playlist import preparing_guard
+from .library.catalog_search import NoRedirect
+from .library.genres import GenreLabels
+from .playlist.playlist_preparation import PlaylistPreparation
+from .listening.listening_stats import ListeningStats
+from .leaderboards.wrapped import DeezerChart
+from .playlist.playlists import PlaylistError, PlaylistStore, fetch_playlist, fetch_youtube_playlist, preferred_match
 from .profiles import ProfileStore
 from .state import StateWriter, migrate_state, state_path, start_backups
-from .audio_profile import profile
-from . import better_quality, lossless_upgrade, mobile_audio
+from .library.audio_profile import profile
+from .sources import better_quality
+from .sources import lossless_upgrade
+from .library import mobile_audio
 from . import app_updates
 from . import profile_artwork
-from . import feedback, perf_metrics, wordle
-from .wordle_source import published_answer
-from .listening_versions import ListeningVersions
-from .catalogue_review import CatalogueReview, register as register_catalogue_review
-from .review_confidence import recording_labels
-from .source_quality import register as register_source_quality
-from .song_analysis import register as register_song_analysis
-from .finished_audio import FinishedAudio, prepare_record
-from .playlist_artwork import PlaylistArtwork
-from .playback_diagnostics import PlaybackDiagnostics
-from .lyrics import LyricsCache
+from . import feedback
+from . import perf_metrics
+from .wordgame import wordle
+from .wordgame.wordle_source import published_answer
+from .listening.listening_versions import ListeningVersions
+from .library.catalogue_review import CatalogueReview, register as register_catalogue_review
+from .library.review_confidence import recording_labels
+from .sources.source_quality import register as register_source_quality
+from .library.song_analysis import register as register_song_analysis
+from .library.finished_audio import FinishedAudio, prepare_record
+from .playlist.playlist_artwork import PlaylistArtwork
+from .listening.playback_diagnostics import PlaybackDiagnostics
+from .library.lyrics import LyricsCache
 from .worker_activity import WorkerActivity, stage_summary
 from .resources import ResourceGovernor, TransferResources, enabled, transfer_limit, waiting, background_command, audio_command
-from . import link_playlists, playlist_match_routes, similar_songs, quick_play_routes, song_facts, song_index
-from . import home_albums, home_radio
-from . import radio
-from . import library_lite, library_loudness
+from .playlist import link_playlists
+from .playlist import playlist_match_routes
+from .listening import similar_songs
+from .listening import quick_play_routes
+from .library import song_facts
+from .library import song_index
+from .listening import home_albums
+from .listening import home_radio
+from .listening import radio
+from .library import library_lite
+from .library import library_loudness
 from .wiring import script_bundle, profile_routes, status_work, bulk_restore, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state, misc_helpers
 
 from .wiring.app_config import load_config, load_password_hashes
@@ -110,11 +121,11 @@ def create_app(test_config=None):
         MAX_CONTENT_LENGTH=max_upload + (1 << 20), WAITRESS_THREADS=threads,
         WTF_CSRF_TIME_LIMIT=None, WTF_CSRF_SSL_STRICT=False)  # origin is checked in guard()
     app.intake = load_intake(cfg["CLI_PATH"])
-    from . import verified_hashes
+    from .sources import verified_hashes
     verified_hashes.install(app.intake, ws, lib, state=cfg)
     catalogue_review = CatalogueReview(cfg, cfg['AUTO_RESOLUTIONS_PER_HOUR'])
     metadata_lookup = bool(cfg.get("METADATA_LOOKUP", cfg["PUBLIC_ORIGIN"] != "https://music.test") and catalogue_review.automatic_limit)
-    from .playback_devices import PlaybackDevices
+    from .listening.playback_devices import PlaybackDevices
     listening_versions = ListeningVersions(ws, app.intake, state=cfg)
     finished_audio = FinishedAudio(ws, app.intake)
     genre_labels = GenreLabels(cfg, enabled=cfg.get("GENRE_LOOKUP", cfg["PUBLIC_ORIGIN"] != "https://music.test"))
@@ -159,7 +170,7 @@ def create_app(test_config=None):
     playback_diagnostics = PlaybackDiagnostics()
     moved_diag_routes = diag_routes.register(app, SimpleNamespace(body_now=lambda: body, log=log, playback_diagnostics=playback_diagnostics))
     job_playback_stage = moved_diag_routes.job_playback_stage
-    from .activity import Activity
+    from .listening.activity import Activity
     app.extensions["activity"] = activity = Activity(credit=lambda user, seconds: listening_stats.add_watch(user, seconds),
                         history_paused=lambda user: bool(family_mode and profile_store.read()['preferences'].get(user, {}).get('listening_history_paused')))
 
@@ -414,7 +425,7 @@ def create_app(test_config=None):
 
     threading.Thread(target=folder_import_worker, name="folder-import", daemon=True).start()
 
-    from .listening_history import register as register_listening_history
+    from .listening.listening_history import register as register_listening_history
     listening_history = register_listening_history(app, cfg, body, profile_store, cfg["ADMIN_USERS"],
         lambda: {t["id"]: t for t in library_tracks()}, catalogue_lock, track_metadata=history_metadata,
         chart=deezer_chart, songs_added=songs_added, clear_totals=listening_stats.clear,
@@ -430,13 +441,14 @@ def create_app(test_config=None):
     song_index.register(app, cfg, allow)
     home_albums.register(app, body, allow, library_tracks, playlist_store, playlist_preparation, catalogue_lock, visible_playlist)
     home_radio.register(app, allow, library_tracks, lambda: library_index, listening_history, profile_store if family_mode else None)
-    from .discovery import register as register_discovery
+    from .library.discovery import register as register_discovery
     register_discovery(app, cfg, body, cfg["ADMIN_USERS"], library_tracks,
                        cfg.get("DISCOVERY_WORKER", cfg["PUBLIC_ORIGIN"] != "https://music.test"), background_idle)
-    from .listening_rooms import register_listening_rooms
-    from .movie_index_build import start as start_movie_index
-    from . import leaderboard, movies
-    from .watch_together import register_watch_together
+    from .listening.listening_rooms import register_listening_rooms
+    from .movie.movie_index_build import start as start_movie_index
+    from .leaderboards import leaderboard
+    from .movie import movies
+    from .listening.watch_together import register_watch_together
 
     movie_reader = movies.register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, activity.report, start_movie_index(cfg, test_config is None, background_idle))
     leaderboard.register(app, require_family, ApiError, allow, profile_store, listening_stats, listening_history, word_puzzles, movie_reader)
@@ -445,7 +457,7 @@ def create_app(test_config=None):
                    lambda: not family_mode or g.user in password_hashes, csrf.exempt)
     register_listening_rooms(app, body, profile_store, resources)
     register_watch_together(app, body, require_family, profile_store, allow)
-    from .playback_devices import register_playback_devices
+    from .listening.playback_devices import register_playback_devices
     register_playback_devices(app, body, playback_devices)
 
     bulk_restore.start(app, SimpleNamespace(bulk_path=bulk_path, jobs=jobs, lock=lock, log=log, meta=meta, new_job=new_job, wake_dispatch=wake_dispatch))

@@ -1,6 +1,6 @@
 import unittest
 
-from music_web import release_picker as picker
+from music_web.sources import release_picker as picker
 
 GB = 10 ** 9
 

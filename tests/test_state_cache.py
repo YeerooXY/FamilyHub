@@ -9,7 +9,8 @@ from unittest.mock import Mock, patch
 
 from tests.test_music_web import Base
 
-from music_web import create_app, wordle
+from music_web import create_app
+from music_web.wordgame import wordle
 
 
 class HotStateTests(Base):

@@ -1,7 +1,7 @@
 """An artist mix lists the artist's own Deezer songs, marking the ones already in the library (no network)."""
 import unittest
-from music_web import similar_songs
-from music_web.playlists import PlaylistError
+from music_web.listening import similar_songs
+from music_web.playlist.playlists import PlaylistError
 
 
 def song(i, artist, title, duration=200):

@@ -5,8 +5,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from music_web.audio_profile import parse_measurement, profile
-from music_web.mixing import transition
+from music_web.library.audio_profile import parse_measurement, profile
+from music_web.library.mixing import transition
 from music_web import preview_victims
 from tests.test_music_intake import Base, HAVE_FFMPEG, mi
 

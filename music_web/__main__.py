@@ -4,7 +4,8 @@ import signal
 
 from waitress import serve
 
-from . import jam_watch, logs
+from .listening import jam_watch
+from . import logs
 
 from . import create_app
 from .http_dispatch import RequestDispatcher

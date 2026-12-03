@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from music_web.library_loudness import measure, measurement_path, parse_measurement, read_measurement
+from music_web.library.library_loudness import measure, measurement_path, parse_measurement, read_measurement
 from tests.test_music_intake import mi
 
 

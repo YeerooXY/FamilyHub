@@ -930,7 +930,7 @@ class Coordinator(WebBase):
 
 class MixTests(unittest.TestCase):
     def test_grid_alignment_rate_and_fallback(self):
-        from music_web.mixing import transition
+        from music_web.library.mixing import transition
         a = {"reliable": True, "bpm": 120, "beats": [i * .5 for i in range(120)]}
         b = {"reliable": True, "bpm": 124, "beats": [.23 + i * 60 / 124 for i in range(120)]}
         plan = transition(a, b, 60, 4, True)
@@ -942,7 +942,7 @@ class MixTests(unittest.TestCase):
         self.assertEqual(transition(a, {"reliable": False}, 60, 4, True)["mode"], "Crossfade")
 
     def test_file_analysis_keeps_full_grid_across_bounded_windows(self):
-        from music_web.analysis import analyze_file
+        from music_web.library.analysis import analyze_file
         import numpy as np
         import soundfile as sf
         import tempfile
@@ -964,7 +964,7 @@ class MixTests(unittest.TestCase):
         self.assertTrue(all(a < b for a, b in zip(result["beats"], result["beats"][1:])))
 
     def test_known_tempo_clicks_and_silence(self):
-        from music_web.analysis import analyze
+        from music_web.library.analysis import analyze
         import numpy as np
         sr = 22050
         y = np.zeros(sr * 24)

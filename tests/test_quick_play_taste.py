@@ -5,8 +5,11 @@ from unittest import mock
 from flask import Flask, g, request
 from werkzeug.exceptions import BadRequest
 
-from music_web import quick_play, quick_play_discovery, quick_play_routes, quick_play_taste
-from music_web.genres import genre_key
+from music_web.listening import quick_play
+from music_web.listening import quick_play_discovery
+from music_web.listening import quick_play_routes
+from music_web.listening import quick_play_taste
+from music_web.library.genres import genre_key
 
 from test_music_web import Base
 
@@ -57,6 +60,21 @@ class TasteSelectionTests(unittest.TestCase):
         self.assertEqual(len(songs), 200)
         self.assertEqual(style[-1]["share"], 20)
         self.assertEqual(sum(track["genre"] == "Jazz" for track in songs), 40)
+
+    def test_one_stray_genre_tag_does_not_become_a_style(self):
+        stray = [dict(RAP[0], id="Eminem:stray", genre="Pop")]
+        songs, style, _, _ = pick(["Eminem", "50 Cent"], library=LIBRARY + stray + tracks("Adele", "Pop", 100))
+        self.assertEqual([genre_key(row["genre"]) for row in style], ["hiphop"])
+        self.assertEqual({genre_key(track["genre"]) for track in songs}, {"hiphop"})
+
+    def test_only_picked_artists_excludes_every_other_artist(self):
+        for share in (0, 30):
+            with self.subTest(share=share):
+                songs, _, counts, _ = pick(["Eminem", "50 Cent"], only_picked=True, new_share=share)
+                self.assertEqual({track["channel"] for track in songs}, {"Eminem", "50 Cent"})
+                self.assertEqual(counts["known"] + counts["new"], len(songs))
+        songs, _, _, _ = pick(only_picked=True, genres=["Jazz"], limit=20)
+        self.assertGreater(len(songs), 0)
 
     def test_known_and_new_share_and_disabled_new_songs(self):
         for share in (20, 30, 45):
@@ -206,7 +224,7 @@ class PreviewRouteTests(unittest.TestCase):
                              for index in range(offset, offset + 30)]}
 
         with mock.patch.object(quick_play_discovery.threading.Thread, "start", lambda thread: jobs.append(thread)), \
-                mock.patch("music_web.similar_songs._deezer", side_effect=lambda path, **_: read(path)):
+                mock.patch("music_web.listening.similar_songs._deezer", side_effect=lambda path, **_: read(path)):
             first = client.post("/api/quickplay", json=payload).json
             self.assertEqual({track["id"] for track in first["results"]}, {track["id"] for track in library})
             self.assertTrue(first["pending"])

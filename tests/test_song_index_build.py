@@ -18,8 +18,8 @@ import urllib.error
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from music_web.song_index import SongIndex
-from music_web.song_index_catalogue import get_album, get_artist, search_artists
+from music_web.library.song_index import SongIndex
+from music_web.library.song_index_catalogue import get_album, get_artist, search_artists
 
 
 def load_script(name, filename):

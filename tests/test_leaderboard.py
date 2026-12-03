@@ -6,9 +6,9 @@ from datetime import date, datetime, time, timezone
 from unittest.mock import patch
 from uuid import uuid4
 
-from music_web import wordle
-from music_web.leaderboard import ordered
-from music_web.listening_stats import ListeningStats
+from music_web.wordgame import wordle
+from music_web.leaderboards.leaderboard import ordered
+from music_web.listening.listening_stats import ListeningStats
 from test_family_profiles import FamilyProfiles
 from test_music_web import Base
 
@@ -84,7 +84,7 @@ class LeaderboardTests(Base):
         self.assertEqual(self.go(self.app.test_client(), 'GET', URL).status_code, 401)
         for query in ('category=other', 'period=last7days', 'category=movies&sort=favourite_genre'):
             self.assertEqual(self.go(self.a, 'GET', URL + '?' + query).status_code, 400)
-        with patch('music_web.leaderboard_movies.authenticate', side_effect=TimeoutError()):
+        with patch('music_web.leaderboards.leaderboard_movies.authenticate', side_effect=TimeoutError()):
             for category in ('wordle', 'music', 'movies', 'records'):
                 data = self.get(category, 'all')
                 self.assertEqual(data['rows'], [])
@@ -181,7 +181,7 @@ class LeaderboardTests(Base):
                          ('Weekly film', 'Action', 5, '2026-12-08'), ('Today film', 'Action', 2, '2026-12-09'))]
             return io.BytesIO(json.dumps(dict(Items=items, TotalRecordCount=len(items))).encode())
 
-        with patch('music_web.movie_session.urllib.request.build_opener') as opener:
+        with patch('music_web.movie.movie_session.urllib.request.build_opener') as opener:
             opener.return_value.open.side_effect = reply
             for period, minutes, title, genre in zip(PERIODS, (10, 30, 60, 100),
                     ('Today film', 'Weekly film', 'Monthly film', 'Older film'), ('Action', 'Action', 'Action', 'Drama')):

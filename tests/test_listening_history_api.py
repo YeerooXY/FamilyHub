@@ -54,7 +54,7 @@ class HistoryApiTests(Base):
         wrapped = '/api/listening/wrapped'
         chart = {'artists': {'data': [{'name': 'Artist'}]},
                  'tracks': {'data': [{'title': 'Song', 'artist': {'name': 'Artist'}}]}}
-        read = self.enterContext(mock.patch('music_web.wrapped._deezer', return_value=chart))
+        read = self.enterContext(mock.patch('music_web.leaderboards.wrapped._deezer', return_value=chart))
         item = fake_item(Path(self.ws))
         with mock.patch.object(mi, 'tag_copy', side_effect=lambda source, target, tags: Path(target).write_bytes(Path(source).read_bytes())):
             args = SimpleNamespace(item=str(item), library=self.lib, artist='Artist', title='Song', album='Album', track=None, added_by='sample-b')

@@ -6,9 +6,9 @@ from unittest.mock import patch, MagicMock
 
 from test_music_web import Base
 import test_native_music_api as native
-from music_web.analysis import CAMELOT, KEY_PROFILES, detect_key, mean_chroma, analyze_library
-from music_web.song_analysis import SongAnalysis, measure
-from music_web.source_quality import ScanPaused
+from music_web.library.analysis import CAMELOT, KEY_PROFILES, detect_key, mean_chroma, analyze_library
+from music_web.library.song_analysis import SongAnalysis, measure
+from music_web.sources.source_quality import ScanPaused
 
 
 class CamelotTests(unittest.TestCase):
@@ -21,7 +21,7 @@ class CamelotTests(unittest.TestCase):
                          {str(number) + letter for number in range(1, 13) for letter in 'AB'})
 
     def test_busy_scanner_does_not_spawn(self):
-        with patch('music_web.song_analysis.subprocess.Popen') as process:
+        with patch('music_web.library.song_analysis.subprocess.Popen') as process:
             with self.assertRaises(ScanPaused):
                 measure('unused', 180, lambda: False, 'ffmpeg')
             process.assert_not_called()
@@ -30,9 +30,9 @@ class CamelotTests(unittest.TestCase):
         child = MagicMock()
         child.poll.return_value = None
         child.communicate.side_effect = [subprocess.TimeoutExpired('analysis', .2), (b'', b'')]
-        with patch('music_web.song_analysis.subprocess.Popen') as spawn, \
-                patch('music_web.song_analysis.os.killpg', create=True) as kill_group, \
-                patch('music_web.song_analysis.subprocess.run') as kill_tree:
+        with patch('music_web.library.song_analysis.subprocess.Popen') as spawn, \
+                patch('music_web.library.song_analysis.os.killpg', create=True) as kill_group, \
+                patch('music_web.library.song_analysis.subprocess.run') as kill_tree:
             spawn.return_value.__enter__.return_value = child
             idle = iter([True, True, False])
             with self.assertRaises(ScanPaused):
@@ -83,8 +83,8 @@ class KeyDetectionTests(unittest.TestCase):
         np = self.np
         decoded = MagicMock(stdout=np.zeros(22050 * 30, dtype='<f4').tobytes())
         with patch('subprocess.run', return_value=decoded) as decode, \
-                patch('music_web.analysis.analyze', return_value={'reliable': True, 'bpm': 120.4}), \
-                patch('music_web.analysis.mean_chroma', return_value=np.array(KEY_PROFILES['major'])):
+                patch('music_web.library.analysis.analyze', return_value={'reliable': True, 'bpm': 120.4}), \
+                patch('music_web.library.analysis.mean_chroma', return_value=np.array(KEY_PROFILES['major'])):
             result = analyze_library('song.flac', 3600)
             self.assertEqual(result, {'bpm': 120, 'key': '8B', 'key_name': 'C major'})
             self.assertEqual(decode.call_count, 3)
@@ -92,17 +92,17 @@ class KeyDetectionTests(unittest.TestCase):
                 self.assertEqual(call.args[0][call.args[0].index('-t') + 1], '30')
                 self.assertGreater(float(call.args[0][call.args[0].index('-ss') + 1]), 0)
         with patch('subprocess.run', return_value=decoded), \
-                patch('music_web.analysis.analyze', side_effect=[{'reliable': True, 'bpm': 120},
+                patch('music_web.library.analysis.analyze', side_effect=[{'reliable': True, 'bpm': 120},
                     {'reliable': True, 'bpm': 150}, {'reliable': False}]), \
-                patch('music_web.analysis.mean_chroma', return_value=np.zeros(12)):
+                patch('music_web.library.analysis.mean_chroma', return_value=np.zeros(12)):
             self.assertEqual(analyze_library('song.flac', 180), {})
         with patch('subprocess.run', return_value=decoded), \
-                patch('music_web.analysis.analyze', return_value={'reliable': False}), \
-                patch('music_web.analysis.mean_chroma', return_value=np.array(KEY_PROFILES['minor'])):
+                patch('music_web.library.analysis.analyze', return_value={'reliable': False}), \
+                patch('music_web.library.analysis.mean_chroma', return_value=np.array(KEY_PROFILES['minor'])):
             self.assertEqual(analyze_library('song.flac', 180), {'key': '5A', 'key_name': 'C minor'})
         with patch('subprocess.run', return_value=decoded), \
-                patch('music_web.analysis.analyze', return_value={'reliable': False}), \
-                patch('music_web.analysis.mean_chroma', side_effect=[
+                patch('music_web.library.analysis.analyze', return_value={'reliable': False}), \
+                patch('music_web.library.analysis.mean_chroma', side_effect=[
                     np.array(KEY_PROFILES['major']), np.roll(KEY_PROFILES['major'], 2),
                     np.array(KEY_PROFILES['major'])]):
             self.assertEqual(analyze_library('song.flac', 180), {})
@@ -119,13 +119,13 @@ class SongScannerTests(Base):
         native.NativeMusicApi.recording(self)
         scanner = self.state.song_analysis
         scanner.idle = lambda: False
-        with patch('music_web.song_analysis.measure') as worker:
+        with patch('music_web.library.song_analysis.measure') as worker:
             scanner.scan_once()
             worker.assert_not_called()
         scanner.idle = lambda: True
         item = next(Path(self.ws).glob('yt-*'))
         manifest = json.loads((item / 'manifest.json').read_text())
-        with patch('music_web.song_analysis.measure', return_value={'bpm': 120, 'key': '8A', 'key_name': 'A minor'}) as worker:
+        with patch('music_web.library.song_analysis.measure', return_value={'bpm': 120, 'key': '8A', 'key_name': 'A minor'}) as worker:
             scanner.scan_once()
             scanner.scan_once()
             self.assertEqual(worker.call_count, 1)
@@ -141,7 +141,7 @@ class SongScannerTests(Base):
         manifest['import']['library_sha256'] = new_digest
         (item / 'manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
         self.assertEqual(restored.metadata(native.FIRST, new_digest), {})
-        with patch('music_web.song_analysis.measure', return_value={'key': '8B'}) as worker:
+        with patch('music_web.library.song_analysis.measure', return_value={'key': '8B'}) as worker:
             restored.scan_once()
             worker.assert_called_once()
         self.assertEqual(restored.metadata(native.FIRST, new_digest), {'key': '8B', 'key_name': 'C major'})
@@ -149,7 +149,7 @@ class SongScannerTests(Base):
     def test_library_json_exposes_only_the_current_hash(self):
         native.NativeMusicApi.recording(self)
         scanner = self.state.song_analysis
-        with patch('music_web.song_analysis.measure', return_value={'bpm': 128, 'key': '11A'}):
+        with patch('music_web.library.song_analysis.measure', return_value={'bpm': 128, 'key': '11A'}):
             scanner.scan_once()
         client, _ = self.signed_in()
         track = self.go(client, 'GET', '/api/library').json['results'][0]
@@ -162,10 +162,10 @@ class SongScannerTests(Base):
     def test_unknown_is_cached_and_pause_is_not(self):
         native.NativeMusicApi.recording(self)
         scanner = self.state.song_analysis
-        with patch('music_web.song_analysis.measure', side_effect=ScanPaused):
+        with patch('music_web.library.song_analysis.measure', side_effect=ScanPaused):
             scanner.scan_once()
         self.assertFalse(scanner.rows)
-        with patch('music_web.song_analysis.measure', return_value={}) as worker:
+        with patch('music_web.library.song_analysis.measure', return_value={}) as worker:
             scanner.scan_once()
             scanner.scan_once()
             worker.assert_called_once()
@@ -173,7 +173,7 @@ class SongScannerTests(Base):
     def test_failed_persistence_is_retried(self):
         native.NativeMusicApi.recording(self)
         scanner = self.state.song_analysis
-        with patch('music_web.song_analysis.measure', return_value={'bpm': 120}) as worker:
+        with patch('music_web.library.song_analysis.measure', return_value={'bpm': 120}) as worker:
             with patch.object(Path, 'replace', side_effect=OSError('Disk unavailable')):
                 scanner.scan_once()
             self.assertFalse(scanner.rows)
@@ -185,7 +185,7 @@ class SongScannerTests(Base):
 
 class LibraryBpmTests(unittest.TestCase):
     def test_agreeing_windows_give_a_tempo(self):
-        from music_web.analysis import library_bpm
+        from music_web.library.analysis import library_bpm
         w = lambda bpm, c: dict(bpm=bpm, confidence=c, reliable=False)
         self.assertEqual(library_bpm([w(120.2, .45), w(120.2, .59), w(120.1, .36)]), 120)
         self.assertEqual(library_bpm([w(174, .4), w(87.1, .3)]), 174)            # half time agrees

@@ -2,8 +2,8 @@ import copy
 import tempfile
 import unittest
 
-from music_web.public_playlists import read_pages
-from music_web.playlists import PlaylistError, PlaylistStore, rank_matches
+from music_web.playlist.public_playlists import read_pages
+from music_web.playlist.playlists import PlaylistError, PlaylistStore, rank_matches
 
 PID = '6CCDIMytDCox2aDcNi1ztu'
 
