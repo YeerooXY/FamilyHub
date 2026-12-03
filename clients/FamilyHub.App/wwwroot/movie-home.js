@@ -145,6 +145,32 @@ export function createMovieHome(ctx, homeBudget) {
         ctx.syncHero(pick, candidates, first);
     }
 
+    // "Because you watched": up to three titles from watching history, picked at random on each visit, each with
+    // TMDB recommendations the library does not hold. Failures stay silent: the shelves are an extra.
+    let becauseLoaded = false;
+    async function loadBecauseShelves() {
+        if (becauseLoaded || preview || !ctx.active) return;
+        becauseLoaded = true;
+        const watched = [...new Map([...resumeShelf.items, ...moviesShelf.items, ...tvShelf.items]
+            .filter(item => !isShortMovie(item.RunTimeTicks) && (item.UserData?.PlayCount > 0 || item.UserData?.Played || progressOf(item) > 0)
+                && /^[1-9]\d{0,9}$/.test(String(item.ProviderIds?.Tmdb ?? item.ProviderIds?.TMDb ?? "")))
+            .map(item => [titleKey(item), item])).values()];
+        for (let i = watched.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [watched[i], watched[j]] = [watched[j], watched[i]];
+        }
+        for (const item of watched.slice(0, 3)) {
+            if (!ctx.active || life.signal.aborted) return;
+            const section = el("section");
+            section.className = "movie-shelf movie-because";
+            section.hidden = true;
+            try {
+                const found = await ctx.loadRelated(item, section, t("Because you watched {0}", item.Name), life.signal, life.signal);
+                if (!found) continue;
+                (genreRetry.isConnected ? genreRetry : browse).before(section);
+            } catch {}
+        }
+    }
     async function loadGenres(bounded, quiet) {
         try {
             if (!genresLoaded) {
@@ -223,6 +249,7 @@ export function createMovieHome(ctx, homeBudget) {
                     }
                 } catch {}
                 void movieCollections.load();
+                void loadBecauseShelves();
             }
         } finally { loadingHome = false; }
     }
