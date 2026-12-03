@@ -198,12 +198,15 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     font-size: 1.2em;
     font-variant-numeric: tabular-nums;
 }
-.movie-hero-play[data-downloading] svg { grid-column: 1; grid-row: 1; padding: .23rem; box-sizing: content-box; }
+.movie-hero-play[data-downloading] svg { grid-column: 1; grid-row: 1; place-self: center; inline-size: 1.1rem; block-size: 1.1rem; padding: 0; }
 .movie-hero-play[data-downloading]::before {
     content: "";
     grid-column: 1;
     grid-row: 1;
-    place-self: stretch;
+    place-self: center;
+    box-sizing: border-box;
+    inline-size: 1.9rem;
+    block-size: 1.9rem;
     border-radius: 50%;
     border: 2px solid #ffffff48;
     border-top-color: #fff;

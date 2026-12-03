@@ -6,11 +6,15 @@ import sqlite3
 import stat
 import sys
 from threading import Lock
+import time
 
 from .state import state_path
 
 
 SAMPLE_BYTES = 64 * 1024
+# A file whose size, times and inode are unchanged keeps its signature for this long. Reading three samples of every
+# library file on each library pass kept the audio disk busy for hours (3 Dec 2026); any write changes ctime.
+RECENT_SECONDS = 1800
 
 
 def signature(path):
@@ -32,6 +36,21 @@ def install(intake, workspace, library, *, state=None):
     database = state_path(state or workspace, '.verified-audio.sqlite3')
     original = intake.sha256_file
     locks = [Lock() for _ in range(64)]
+    recent = {}
+
+    def recent_signature(path):
+        info = path.lstat()
+        stamp = (info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
+        known = recent.get(path)
+        now = time.monotonic()
+        if known and known[0] == stamp and now - known[2] < RECENT_SECONDS:
+            return known[1]
+        value = signature(path)
+        if value is not None:
+            if len(recent) > 100000:
+                recent.clear()
+            recent[path] = (stamp, value, now)
+        return value
     workspace, library = Path(workspace), Path(library)
 
     def checked(path):
@@ -41,7 +60,7 @@ def install(intake, workspace, library, *, state=None):
                 path.name.startswith('audio.') and intake.ID_RE.fullmatch(path.parent.name))):
             return original(path)
         with locks[hash(path) % len(locks)]:
-            before = signature(path)
+            before = recent_signature(path)
             if before is None:
                 return original(path)
             digest = None
