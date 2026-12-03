@@ -55,7 +55,8 @@ const serverOutageTitle = "Can't reach your server";
 
 // A recovered server outage strip stays for a moment as "Back online" so the change is seen without moving the page.
 export function flashBackOnline(card) {
-    if (!card || !card.hasAttribute("data-server-outage") || card.dataset.backOnline) return;
+    // Only the strip in the app shell flashes; other pages (the admin board) hide the recovered card at once.
+    if (!card || !card.hasAttribute("data-server-outage") || card.dataset.backOnline || !card.closest("#content")) return;
     const clock = card.querySelector(".service-status-clock");
     card.dataset.backOnline = "";
     card.hidden = false;
