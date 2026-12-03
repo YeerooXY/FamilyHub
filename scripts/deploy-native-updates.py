@@ -38,6 +38,7 @@ def main():
     # Every module of the server package goes up, so a new module can never be forgotten; the other files are named.
     extra_files = ('wordle_data/answers.txt', 'wordle_data/guesses.txt', 'wordle_data/SOURCES.txt', 'wordle_data/SCOWL-en-US.txt', 'wordle_data/SCOWL-en-GB.txt', 'admin_static/admin.html', 'admin_static/admin.css', 'admin_static/admin.js', 'admin_static/admin-performance.js', 'admin_static/admin-format.js', 'admin_static/admin-board.js', 'admin_static/service-status.js', 'admin_static/service-status.css', 'admin_static/strings.js', 'admin_static/strings.hu.json', 'static/app.js', 'static/playlists.js', 'static/prefix-cache.js', 'static/share.css', 'templates/index.html', 'templates/login.html',)
     web_files = tuple(sorted(path.relative_to(ROOT / 'music_web').as_posix() for path in (ROOT / 'music_web').rglob('*.py') if '__pycache__' not in path.parts)) + extra_files
+    intake_parts = tuple(sorted('music_intake/' + path.name for path in (ROOT / 'scripts' / 'music_intake').glob('*.py')))
     files = []
     if not args.assets_only:
         for name in web_files:
@@ -46,6 +47,7 @@ def main():
             else:
                 files.append(ROOT / 'music_web' / name)
         files.append(ROOT / 'scripts' / 'music-intake.py')
+        files.extend(ROOT / 'scripts' / name for name in intake_parts)
         files.append(ROOT / 'scripts' / 'torrent-ratio-audit.py')
     for platform in platforms:
         manifest = release / (platform + '.json')
@@ -61,6 +63,7 @@ def main():
         raise
     remote = (
         f'incoming = {incoming!r}\nplatforms = {platforms!r}\n'
+        f'intake_parts = {intake_parts!r}\n'
         f'web_files = {web_files!r}\nassets_only = {args.assets_only!r}\nallow_busy = {args.allow_busy!r}\nallow_playing = {args.allow_playing!r}\n' + r'''
 import hashlib,hmac,json,os,pathlib,secrets,shutil,subprocess,time,urllib.request
 incoming=pathlib.Path(incoming)
@@ -69,10 +72,12 @@ root=pathlib.Path(config['WORKSPACE'])/'.app-updates'
 base=pathlib.Path('/usr/local/lib/familyhub/mobile/music_web')
 service='familyhub-music-web.service'
 intake=pathlib.Path('/usr/local/lib/familyhub/music-intake.py')
+lib=pathlib.Path('/usr/local/lib/familyhub')
 code_changed=False
 if not assets_only:
     code_targets=[(incoming/pathlib.Path(name).name,base/name) for name in web_files]
     code_targets.append((incoming/'music-intake.py',intake))
+    code_targets.extend((incoming/pathlib.Path(name).name,lib/name) for name in intake_parts)
     code_changed=any(not target.exists() or hashlib.sha256(source.read_bytes()).digest()!=hashlib.sha256(target.read_bytes()).digest() for source,target in code_targets)
     if code_changed:
         pid=subprocess.check_output(['systemctl','show',service,'-p','MainPID','--value'],text=True).strip()
@@ -103,6 +108,11 @@ originals={}
 if not assets_only:
     intake_stat=intake.stat()
     shutil.copy2(intake,backup/'music-intake.py')
+    originals_parts={name:(lib/name).exists() for name in intake_parts}
+    for name,existed in originals_parts.items():
+        if existed:
+            (backup/name).parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(lib/name,backup/name)
     for name in web_files:
         original=base/name
         originals[name]=original.exists()
@@ -167,6 +177,9 @@ try:
     shutil.copyfile(incoming/'music-intake.py',intake)
     os.chmod(intake,intake_stat.st_mode)
     os.chown(intake,intake_stat.st_uid,intake_stat.st_gid)
+    for name in intake_parts:
+        (lib/name).parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(incoming/pathlib.Path(name).name,lib/name)
     for name in originals:
         target=base/name
         target.parent.mkdir(parents=True,exist_ok=True)
@@ -185,6 +198,9 @@ except Exception:
     subprocess.run(['systemctl','stop',service],check=True)
     shutil.copy2(backup/'music-intake.py',intake)
     os.chown(intake,intake_stat.st_uid,intake_stat.st_gid)
+    for name,existed in originals_parts.items():
+        if existed:shutil.copy2(backup/name,lib/name)
+        else:(lib/name).unlink(missing_ok=True)
     for name,existed in originals.items():
         if existed:shutil.copy2(backup/name,base/name)
         else:(base/name).unlink(missing_ok=True)
