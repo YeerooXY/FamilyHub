@@ -74,7 +74,7 @@ export function createExternalSearch(ctx) {
                         const season = /\s+(?:season\s+|s)(\d{1,3})$/i.exec(term);
                         ctx.query.value = item.kind === "tv" && season ? `${item.title} S${season[1].padStart(2, "0")}`
                             : item.kind === "tv" || !item.year ? item.title : `${item.title} ${item.year}`;
-                        ctx.startSearch(true, false, {kind: item.kind, tmdb_id: item.id});
+                        ctx.startSearch(true, false, {kind: item.kind, tmdb_id: item.id, title: item.title, year: item.year, poster: item.poster, backdrop: item.backdrop});
                     });
                     if (item.poster) chainImages(pick.querySelector("img"), [item.poster]);
                     row.append(pick);
@@ -137,7 +137,11 @@ export function createExternalSearch(ctx) {
                 if (!youtubeFailed) videoOutage.clear();
                 return {error: true};
             }
-            return {results: ranked, title_details: torrents?.title_details || youtube?.title_details,
+            // The title the person picked is the identity of the download, even when the server could not resolve it from text.
+            const picked = kindArgs.length ? {tmdb_id: identity.tmdb_id, kind: identity.kind, title: identity.title, year: identity.year,
+                poster: identity.poster, backdrop: identity.backdrop} : null;
+            return {results: ranked, title_details: picked ? {...picked, ...(torrents?.title_details || youtube?.title_details)}
+                    : torrents?.title_details || youtube?.title_details,
                 slow_sources: torrents?.slow_sources};
         }, signal, session.downloads_enabled ? async (row, options, identity, opener, close) => {
             const reply = row.episodes

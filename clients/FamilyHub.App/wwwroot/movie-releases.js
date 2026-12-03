@@ -81,7 +81,15 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
             (!kind || item.kind === kind) &&
             (!details.year || !item.year || Number(item.year) === Number(details.year)) &&
             (normalized === searchTitle(item.title) || normalized === searchTitle(`${item.title} ${item.year}`)));
-        const match = exact.find(item => Number(item.id) === Number(details.tmdb_id)) ?? (exact.length === 1 ? exact[0] : null);
+        // A typed search such as "Star Wars Episode VI Return of the Jedi" has no exact catalogue title. The longest catalogue
+        // title the typed words contain stands in for it, when one title is clearly the longest, so the download keeps its id.
+        const contained = exact.length || details.tmdb_id ? [] : matches.filter(item => typeof item?.title === "string" &&
+            (!kind || item.kind === kind) && (!details.year || !item.year || Number(item.year) === Number(details.year)) &&
+            searchTitle(item.title).length >= 6 && ` ${normalized} `.includes(` ${searchTitle(item.title)} `));
+        const longest = Math.max(0, ...contained.map(item => searchTitle(item.title).length));
+        const closest = contained.filter(item => searchTitle(item.title).length === longest);
+        const match = exact.find(item => Number(item.id) === Number(details.tmdb_id)) ??
+            (exact.length === 1 ? exact[0] : closest.length === 1 ? closest[0] : null);
         const nameYear = !details.title && /^(.*) \((\d{4})\)$/.exec(name);
         const title = match?.title || nameYear?.[1] || name;
         const year = match?.year || details.year || nameYear?.[2];
