@@ -241,7 +241,7 @@ li.movie-release[data-tier="4k-bluray"] { border-color: #ba7bcb66; }
 
 .movie-search-progress { margin: 0; }
 .movie-search-progress.is-checking { display: flex; align-items: center; gap: .6rem; padding: .5rem 1rem; }
-.movie-search-progress.is-checking::before { content: ""; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid #ffffff2e; border-top-color: var(--focus, #98abed); animation: movie-spin .9s linear infinite; }
+.movie-search-progress.is-checking::before { content: ""; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid #ffffff2e; border-top-color: var(--focus, #98abed); animation: movie-spin 1.8s linear infinite; }
 /* The first wait has nothing else on screen: one large spinner in the middle. Later "more sites" checks stay small beside the results. */
 .movie-search-progress.is-checking:not([data-slow]) { flex-direction: column; justify-content: center; gap: 1rem; padding: clamp(2.5rem, 12vh, 6rem) 1rem; color: var(--muted, #aab); }
 .movie-search-progress.is-checking:not([data-slow])::before { width: 4.5rem; height: 4.5rem; border-width: 5px; }

@@ -123,7 +123,8 @@ export function createExternalSearch(ctx) {
             }
             const videaMatches = videaFailed ? [] : videa?.season ? [videa.season] : videa?.results || [];
             const ranked = [
-                ...(torrentFailed ? [] : torrents?.results || []),
+                ...(torrentFailed ? [] : (torrents?.results || []).map((item, index) =>
+                    ({...item, recommended: torrents.picks?.find(pick => pick.index === index)?.slot ?? ""}))),
                 ...videaMatches.map(item => ({...item, site: "Videa"})),
                 ...videos.map(item => {
                     const details = metadata?.results?.[item.url.slice(-11)];

@@ -70,6 +70,7 @@ export function createReleaseFilters({panel, list, guide, guideButton, legendWra
         reorderRows();
         filterRows();
     });
+    const hasServerPicks = rows => rows.some(row => row.recommended);
     // Three recommended releases come first; the rest wait behind "Show all releases".
     const pickNames = {best: "Best quality", middle: "Best middle ground", budget: "Budget"};
     const pickText = {
@@ -78,7 +79,9 @@ export function createReleaseFilters({panel, list, guide, guideButton, legendWra
         budget: "The smallest file that still looks good. Ready in {0}."
     };
     function applyPicks(rows) {
-        const chosen = new Map(pickReleases(rows).map(({slot, row}) => [row, slot]));
+        // The server ranks. Its recommendation wins; the app's own rules only cover rows the server did not rank.
+        const chosen = hasServerPicks(rows) ? new Map(rows.filter(row => row.recommended).map(row => [row, row.recommended]))
+            : new Map(pickReleases(rows).map(({slot, row}) => [row, slot]));
         for (const row of rows) {
             row.pick = chosen.get(row) ?? "";
             row.item.dataset.pick = row.pick;
@@ -119,7 +122,7 @@ export function createReleaseFilters({panel, list, guide, guideButton, legendWra
     }
     function resetPicks(rows) {
         showAll = false;
-        collapsed = pickReleases(rows).length > 0;
+        collapsed = hasServerPicks(rows) || pickReleases(rows).length > 0;
     }
     return {tierOrder, applyPicks, filterRows, updateCounts, resetPicks};
 }

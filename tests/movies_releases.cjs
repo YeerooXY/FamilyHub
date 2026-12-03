@@ -135,6 +135,11 @@ async function openReleaseFixture(page, {shell = false, sources = fixture} = {})
                         "Ripper Street S04"
                     ].map(title => ({title}))
                 });
+                if (term === "Server picks") return JSON.stringify({
+                    results: ["Alpha 1080p BluRay x264", "Beta 1080p WEB-DL", "Gamma 720p WEBRip"]
+                        .map(title => ({title, size: 3e9, seeders: 50})),
+                    picks: [{slot: "best", index: 2}]
+                });
                 if (term === "Many releases") return JSON.stringify({results:Array.from({length: 10}, (_, index) =>
                     ({title: `Release ${index + 1} 1080p`, size: 1e9, seeders: 50}))});
                 if (term === "Poster search") return JSON.stringify({
@@ -297,6 +302,11 @@ async function verify(browser, name, options) {
         await result.getByRole("heading", {name:"Release 10", exact:true}).waitFor();
         await showAllReleases(page);
         assert.equal(await rows.count(), 10);
+        // The server's recommendation wins over the app's own ranking.
+        await search("Server picks");
+        await result.getByRole("heading", {name: "Gamma", exact: true}).waitFor();
+        assert.equal(await page.locator('li[data-pick="best"]').count(), 1);
+        assert.match(await page.locator('li[data-pick="best"]').innerText(), /Gamma/);
         await search("Slow search");
         await page.waitForFunction(() => typeof finishSlow === "function");
         await page.getByRole("status").filter({hasText: /^Searching…$/}).waitFor();
