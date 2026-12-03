@@ -42,7 +42,7 @@ from . import link_playlists, playlist_match_routes, similar_songs, quick_play_r
 from . import home_albums, home_radio
 from . import radio
 from . import library_lite, library_loudness
-from . import profile_routes, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget
+from . import profile_routes, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state
 
 from .app_settings import REMEMBER_HOURS, MAX_JOBS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS
 from .scratch import scratch_size, preview_victims
@@ -154,13 +154,12 @@ def create_app(test_config=None):
     searches = {}
     search_cache = OrderedDict()
     radio_sources = OrderedDict()
-    bulk_path = state_path(cfg, ".library-additions.json")
-    bulk_file_lock = threading.Lock()
-    bulk_revision = bulk_saved_revision = 0
     app.extensions["music"] = SimpleNamespace(sessions=sessions, jobs=jobs)
     from . import server_stats as health_stats
     app.extensions["server_health"] = (health_stats.start(state_path(cfg, ".server-stats.sqlite3").parent, cfg) if test_config is None else health_stats.Collector())
     log = logging.getLogger("music_web")
+    moved_bulk_state = bulk_state.register(app, SimpleNamespace(cfg=cfg, jobs=jobs, lock=lock, log=log, ws=ws))
+    addition_lock, addition_state, bulk_path, music_manifests, save_bulk_queue, songs_added = moved_bulk_state.addition_lock, moved_bulk_state.addition_state, moved_bulk_state.bulk_path, moved_bulk_state.music_manifests, moved_bulk_state.save_bulk_queue, moved_bulk_state.songs_added
     resources = ResourceGovernor(lambda: resource_queue(), lambda: resource_metrics())
     def resource_changed():
         dispatch_wake.set()
@@ -370,63 +369,9 @@ def create_app(test_config=None):
 
 
 
-    def save_bulk_queue():
-        nonlocal bulk_revision, bulk_saved_revision
-        with lock:
-            rows = [{key: j[key] for key in ("id", "owner", "source_id", "meta", "created", "retry_at", "retries", "addition_playlists") if key in j}
-                    for j in jobs.values() if j.get("library_addition") and j["state"] in ("queued", "running")
-                    and not j["cancel"].is_set()]
-            bulk_revision += 1
-            revision = bulk_revision
-        with bulk_file_lock:
-            if revision <= bulk_saved_revision:
-                return True
-            temporary = bulk_path.with_suffix(".json.tmp")
-            try:
-                with open(temporary, "w", encoding="utf-8") as stream:
-                    json.dump(rows, stream)
-                os.replace(temporary, bulk_path)
-                bulk_saved_revision = revision
-            except OSError:
-                log.warning("Could not write the library addition queue")
-                with suppress(OSError):
-                    os.unlink(temporary)
-                return False
-            return True
 
-    addition_state = {'counts': {}, 'checked': None}
-    addition_lock = threading.Lock()
 
-    def music_manifests(root, ids=None):
-        for path in root.iterdir():
-            name = path.name
-            if (app.intake.ID_RE.fullmatch(name) and not name.startswith('edit-')
-                    and (ids is None or (name[3:14] if name.startswith('yt-') else name) in ids)):
-                try:
-                    yield app.intake.read_manifest(str(path))[1]
-                except (OSError, ValueError, app.intake.IntakeError):
-                    continue
 
-    def songs_added(year):
-        with addition_lock:
-            if addition_state['checked'] is None or time.monotonic() - addition_state['checked'] >= 3600:
-                counts = {}
-                root = Path(ws)
-                replaced = root / '.replaced'
-                archives = [path for path in replaced.iterdir() if path.is_dir()] if replaced.is_dir() else []
-                for directory in [root, *archives]:
-                    for manifest in music_manifests(directory):
-                        record = manifest.get('import') or {}
-                        owner, added_at = record.get('added_by'), record.get('added_at')
-                        if isinstance(owner, str) and isinstance(added_at, str):
-                            try:
-                                when = datetime.fromisoformat(added_at)
-                            except ValueError:
-                                continue
-                            owners = counts.setdefault(when.year, {})
-                            owners[owner] = owners.get(owner, 0) + 1
-                addition_state.update(counts=counts, checked=time.monotonic())
-            return addition_state['counts'].get(year, {})
 
 
 
