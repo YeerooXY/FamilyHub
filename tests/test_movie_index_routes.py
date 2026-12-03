@@ -153,6 +153,29 @@ class FilmIndexRoutes(Base):
         self.assertEqual(fallback.json, {'results': [], 'unavailable': 0})
         self.assertCountEqual(searches, [('Unknown', '1'), ('Unknown', '3')])
 
+    @patch('music_web.movie_releases.urllib.request.build_opener')
+    def test_prefetch_warms_the_search_so_the_real_search_answers_from_the_cache(self, opener):
+        queries = self.index.names_for_search('movie', 6)
+        searches = []
+
+        def upstream(req, timeout):
+            args = parse_qs(urlsplit(req.full_url).query)
+            searches.append((args['query'][0], args['indexerIds'][0]))
+            return upstream_json([dict(title='Return.of.the.Jedi.1983', guid='best', seeders=20, infoHash='a' * 40)])
+
+        opener.return_value.open.side_effect = upstream
+        warmed = self.post(self.client, self.csrf, '/api/movies/releases',
+                           json={'query': 'Star Wars 6', 'kind': 'movie', 'tmdb_id': 6, 'prefetch': True})
+        self.assertEqual(warmed.json, {'prefetched': True})
+        self.assertCountEqual(searches, [(term, source) for term in queries for source in ('1', '3')])
+        searches.clear()
+        found = self.post(self.client, self.csrf, '/api/movies/releases', json={'query': 'Star Wars 6', 'kind': 'movie', 'tmdb_id': 6})
+        self.assertEqual(searches, [])
+        self.assertEqual([row['seeders'] for row in found.json['results']], [20])
+        without_film = self.post(self.client, self.csrf, '/api/movies/releases', json={'query': 'Star Wars 6', 'prefetch': True})
+        self.assertEqual(without_film.json, {'prefetched': False})
+        self.assertEqual(searches, [])
+
     def test_learned_query_year_cannot_match_an_unrelated_release(self):
         index_details(self.index, 7, 'Judgment')
         self.index.learn(dict(kind='movie', tmdb_id=7), 'Judgment 1983')

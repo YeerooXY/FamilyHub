@@ -130,9 +130,16 @@ def register(app, ctx):
         if query is None:
             return jsonify(error='Enter a title of 2 to 120 characters.'), 400
         slow = request.args.get('slow') == '1'
-        if not slow and not allow('movie-release-search:' + g.user, 6, 60):
+        # A title page opened in the app warms the search quietly, so the real search answers from the cache (3 Dec 2026).
+        prefetch = data.get('prefetch') is True and not slow
+        if prefetch:
+            if not allow('movie-release-prefetch:' + g.user, 12, 60):
+                return jsonify(prefetched=False), 429
+        elif not slow and not allow('movie-release-search:' + g.user, 6, 60):
             return jsonify(error='Wait a minute before searching again.'), 429
         key = film_key(data.get('kind'), data.get('tmdb_id'))
+        if prefetch and not key:
+            return jsonify(prefetched=False)
         film, queries = None, []
         if key:
             try:
@@ -148,7 +155,8 @@ def register(app, ctx):
             if not permitted or not slow_indexers:
                 return jsonify(error='Search for the title before checking more sources.'), 404
         phase_indexers = slow_indexers if slow else indexers
-        deadline = monotonic() + 30
+        # The first search answers within 12 s whatever the sources do; the slow sources get the longer 30 s follow-up (3 Dec 2026).
+        deadline = monotonic() + (30 if slow else 12)
 
         season_query = SEASON_QUERY.fullmatch(query)
         title = season_query[1] if season_query else query
@@ -156,9 +164,9 @@ def register(app, ctx):
         wanted_words = movie_search.words(title)
 
         def search_indexer(ids, term):
-            timeout = deadline - monotonic() if slow else 4 if season is not None else 8
-            if queries:
-                timeout = min(timeout, deadline - monotonic())
+            timeout = deadline - monotonic()
+            if not slow:
+                timeout = min(timeout, 4 if season is not None else 8)
             if timeout <= 0:
                 return None
             params = urllib.parse.urlencode({'query': term, 'type': 'search', 'indexerIds': ids, 'limit': 50}, doseq=True)
@@ -203,13 +211,13 @@ def register(app, ctx):
             return metadata, page
 
         user = request_user()
-        with ThreadPoolExecutor(max_workers=len(phase_indexers) + 1) as pool:
+        with ThreadPoolExecutor(max_workers=min(len(phase_indexers) * max(1, len(queries)) + 1, 12)) as pool:
             if queries:
                 known = {name['folded'] for name in film['names']}
 
                 def indexed_lookup(indexer, name):
                     term = name if season is None else f'{name} S{season:02d}'
-                    page = cached_search(('releases', (indexer,), term), 60, lambda: search_indexer((indexer,), term))
+                    page = cached_search(('releases', (indexer,), term), 300 if prefetch else 60, lambda: search_indexer((indexer,), term))
                     learning = (*key, name) if fold(name) not in known else None
                     return [dict(row, learning=learning) for row in page] if page is not None else None
 
@@ -251,6 +259,9 @@ def register(app, ctx):
                         if matched_film and term and fold(term) not in known and release_matches(matched_film, name_words, row['torrent_title']):
                             row['learning'] = (*matched_key, term)
                         rows.append(row)
+        if prefetch:
+            log.info('Release search warmed results=%d unavailable_sources=%d', len(rows), unavailable)
+            return jsonify(prefetched=not all_failed)
         log.info('Release search results=%d unavailable_sources=%d', len(rows), unavailable)
         if all_failed and (slow or not slow_indexers):
             return jsonify(error='The sources did not respond. Try again.'), 503
