@@ -67,3 +67,87 @@ body[data-effects=off] :is(.service-status, .service-status[data-reconnecting] .
 @media (prefers-reduced-motion: reduce) {
     .service-status, .service-status[data-reconnecting] .service-status-icon, .service-status-restored { animation: none; }
 }
+
+/* Server outage: a slim 32 px strip at the bottom edge, above the player and navigation. It overlays the
+   page and never pushes content. The last known data stays visible but dimmed (3 Dec 2026). Cards inside a panel (section, dialog, form) keep the inline card. */
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) {
+    position: fixed;
+    inset: auto 0 calc(var(--player-height, 0px) + env(safe-area-inset-bottom, 0px)) 0;
+    z-index: 40;
+    grid-template-columns: .75rem minmax(0, 1fr) auto;
+    gap: 0 .6rem;
+    block-size: 32px;
+    max-inline-size: none;
+    min-block-size: 0;
+    padding: 0 max(.75rem, env(safe-area-inset-left, 0px)) 0 max(.75rem, env(safe-area-inset-right, 0px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    font-size: .8125rem;
+    line-height: 32px;
+    overflow: hidden;
+    animation-name: service-status-strip;
+}
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[hidden] { display: none; }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-copy {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-inline-size: 0;
+    white-space: nowrap;
+}
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-announcement strong { font-weight: 600; }
+/* The detail sentence stays in the live region for screen readers and out of the strip. */
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-announcement p {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-announcement,
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-timing { overflow: hidden; text-overflow: ellipsis; }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-timing { min-block-size: 0; opacity: .8; }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-actions { flex-wrap: nowrap; }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-actions > :is(button, a) {
+    position: relative;
+    min-block-size: 24px;
+    min-inline-size: 0;
+    padding: 0 .65rem;
+    line-height: 22px;
+    white-space: nowrap;
+}
+/* The visible button is 24 px; the touch target is still 44 px tall and wide. */
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-actions > :is(button, a)::after {
+    content: "";
+    position: absolute;
+    inset: -11px -4px;
+    min-inline-size: 44px;
+}
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] { border-color: var(--ok, #4ade80); }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] .service-status-icon { background: var(--ok, #4ade80); border-color: var(--ok, #4ade80); animation: none; }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] .service-status-announcement,
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] .service-status-actions { display: none; }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] .service-status-timing { opacity: 1; font-weight: 600; }
+@media (max-width: 520px) {
+    #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) { grid-template-columns: .75rem minmax(0, 1fr) auto; }
+    #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-actions { grid-column: auto; }
+    /* On a phone the strip names the problem and leaves the countdown to the live region. */
+    #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *):not([data-back-online]) .service-status-timing { display: none; }
+}
+@media (min-width: 1920px) {
+    #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-actions > :is(button, a) { min-block-size: 28px; }
+    #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-actions > :is(button, a)::after { inset: -18px -6px; min-inline-size: 60px; }
+}
+/* Last known data stays but steps back. */
+#content:has(.service-status[data-server-outage]:not([hidden]):not([data-back-online])) > :not(.service-status):not(:has(.service-status[data-server-outage])),
+#content:has(.service-status[data-server-outage]:not([hidden]):not([data-back-online])) .service-status-stage > :not(.service-status) {
+    opacity: .6;
+    transition: opacity 200ms ease;
+}
+@keyframes service-status-strip { from { opacity: 0; translate: 0 100%; } to { opacity: 1; translate: 0 0; } }
+body[data-effects=off] #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .service-status[data-server-outage] { animation: none; }
+    #content:has(.service-status[data-server-outage]) > * { transition: none; }
+}

@@ -60,11 +60,21 @@ async function verifyCard(page, label, { motion = true } = {}) {
     const width = await page.evaluate(() => document.documentElement.clientWidth);
     const box = await action.boundingBox();
     const minimum = (width >= 1920 ? 60 : 44) - .5; // sub-pixel layout rounds 44 px to 43.8 in some engines
-    assert.ok(box.height >= minimum && box.width >= minimum, label + " " + JSON.stringify(box));
+    const strip = await card.evaluate(node => getComputedStyle(node).position === "fixed");
+    if (strip) {
+        // The server outage strip is 32 px tall and fixed to the bottom edge; the 24 px button keeps a 44 px touch target.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
+        const frame = await card.boundingBox(), viewport = page.viewportSize();
+        assert.ok(Math.abs(frame.height - 32) <= 1 && frame.width >= viewport.width * .6 && frame.y + frame.height <= viewport.height + 1, label + " strip " + JSON.stringify(frame));
+                const target = await action.evaluate(node => { const after = getComputedStyle(node, "::after"); return [parseFloat(after.height), parseFloat(after.width)]; });
+        assert.ok(target[0] >= minimum && target[1] >= minimum, label + " touch target " + target);
+    } else {
+        assert.ok(box.height >= minimum && box.width >= minimum, label + " " + JSON.stringify(box));
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, label);
     if (motion) {
         const animation = () => card.evaluate(node => getComputedStyle(node).animationName);
-        assert.equal(await animation(), "service-status-entry", label);
+        assert.equal(await animation(), strip ? "service-status-strip" : "service-status-entry", label);
         await page.waitForFunction(() => window.outageEntries > 0);
         await page.emulateMedia({ reducedMotion: "reduce" });
         assert.equal(await animation(), "none");
@@ -84,7 +94,7 @@ async function guard(page) {
     await page.addInitScript(() => {
         window.outageEntries = 0;
         document.addEventListener("animationstart", event => {
-            if (event.animationName === "service-status-entry") window.outageEntries++;
+            if (["service-status-entry", "service-status-strip"].includes(event.animationName)) window.outageEntries++;
         });
     });
 }
@@ -113,6 +123,7 @@ async function nativeScreens(browser, profile, options) {
     const page = await browser.newPage(options);
     await guard(page);
     try {
+        let flashed = false;
         for (const [screen, label, scenario = "outage-api", open] of native) {
             await fixtureState(page, scenario);
             await page.goto(origin + "/outage/" + screen);
@@ -135,6 +146,16 @@ async function nativeScreens(browser, profile, options) {
             const suffix = { "Retry history": "-history", "Retry seeding": "-seeding" }[label] || "";
             await capture(page, profile, screen + suffix);
             await checkWidths(page, label);
+            if (!flashed && label === "Retry server work" && await action.evaluate(node => getComputedStyle(node.closest(".service-status")).position === "fixed")) {
+                // Recovery keeps the strip for a moment as "Back online", then removes it.
+                flashed = true;
+                await page.request.post(origin + "/fixture/outage/off", { maxRedirects: 0 });
+                await action.click();
+                const flash = page.locator(".service-status[data-back-online]");
+                await flash.waitFor({ timeout: 15000 });
+                assert.equal(await flash.locator(".service-status-clock").innerText(), "Back online", label);
+                await flash.waitFor({ state: "hidden", timeout: 5000 });
+            }
         }
 
         await fixtureState(page, "outage-session");

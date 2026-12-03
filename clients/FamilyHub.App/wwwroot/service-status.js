@@ -3,6 +3,7 @@ import { text as t } from "./strings.js";
 const retries = new WeakMap();
 
 export function configureServiceStatus(card, active, automatic, handoff) {
+    if (active) delete card.dataset.backOnline;
     // A failure that appears while focus is on the control that caused it hands focus to Retry.
     if (active && handoff) {
         const origin = document.querySelector(handoff), action = card.querySelector(".service-status-retry");
@@ -51,6 +52,22 @@ export function showServiceRecovery(target) {
 }
 
 const serverOutageTitle = "Can't reach your server";
+
+// A recovered server outage strip stays for a moment as "Back online" so the change is seen without moving the page.
+export function flashBackOnline(card) {
+    if (!card || !card.hasAttribute("data-server-outage") || card.dataset.backOnline) return;
+    const clock = card.querySelector(".service-status-clock");
+    card.dataset.backOnline = "";
+    card.hidden = false;
+    if (clock) clock.textContent = t("Back online");
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches && document.body.dataset.effects !== "off";
+    setTimeout(() => {
+        // A new outage in the meantime clears the marker and keeps the strip.
+        if (card.dataset.backOnline === undefined) return;
+        delete card.dataset.backOnline;
+        card.hidden = true;
+    }, motion ? 1800 : 1200);
+}
 
 export function createServiceStatus({ title = serverOutageTitle, detail, label, retry, focus, automatic = false, fullSection = false }) {
     const make = (tag, className, copy) => {
@@ -106,6 +123,7 @@ export function createServiceStatus({ title = serverOutageTitle, detail, label, 
             card.hidden = true;
             configureServiceStatus(card, false, automatic);
             showServiceRecovery(next);
+            flashBackOnline(card);
         }
     };
 }
