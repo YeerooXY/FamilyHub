@@ -39,7 +39,7 @@ async function check(browser, profile, options) {
         return name ? route.fulfill({ path: movieAssetPath(name) })
             : route.fulfill({ contentType: "text/html", body: `
                 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-                <link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/app-native.css">
+                <link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/shell-2.css"><link rel="stylesheet" href="/shell-3.css"><link rel="stylesheet" href="/shell-4.css"><link rel="stylesheet" href="/app-native.css">
                 <link rel="stylesheet" href="/movies.css"><link rel="stylesheet" href="/hub.css">
                 <a href="#content" class="skip">Skip to content</a>
                 <header class="app-header"><button type="button">Switch apps</button></header>

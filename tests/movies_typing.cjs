@@ -11,7 +11,7 @@ const { chromium, webkit } = require(require.resolve("playwright", { paths: [pro
             await page.route("http://f.test/**", route => {
                 const n = new URL(route.request().url()).pathname.slice(1);
                 if (n) return route.fulfill({ path: movieAssetPath(n) });
-                return route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/app-native.css"><link rel="stylesheet" href="/movies.css"><div class="workspace" style="height:100dvh"><main id="content"><h1>Movies &amp; TV</h1><div class="movie-library"></div><div style="height:1500px"></div></main></div>' });
+                return route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/shell-2.css"><link rel="stylesheet" href="/shell-3.css"><link rel="stylesheet" href="/shell-4.css"><link rel="stylesheet" href="/app-native.css"><link rel="stylesheet" href="/movies.css"><div class="workspace" style="height:100dvh"><main id="content"><h1>Movies &amp; TV</h1><div class="movie-library"></div><div style="height:1500px"></div></main></div>' });
             });
             await page.route("https://j.test/**", route => route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { Items: [], TotalRecordCount: 0 } }));
             await useMovieBridge(page);

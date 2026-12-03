@@ -3,7 +3,7 @@ const root=path.resolve(__dirname,'..');
 const {chromium}=require(require.resolve('playwright',{paths:[root,path.resolve(root,'../agent-dock')]}));
 const read=p=>require('./css_read.cjs').readText(root,p);
 const { addNativeAppScripts } = require('./native_app_fixture.cjs');
-const css=['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','clients/FamilyHub.App/wwwroot/paddock-theme.css','clients/FamilyHub.App/wwwroot/home-mobile.css'].map(read).join('\n');
+const css=['music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','clients/FamilyHub.App/wwwroot/paddock-theme.css','clients/FamilyHub.App/wwwroot/home-mobile.css'].map(read).join('\n');
 (async()=>{const browser=await chromium.launch({headless:true});try{
 for(const width of [360,412,720]){
  const page=await browser.newPage({viewport:{width,height:850}});

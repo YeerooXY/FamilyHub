@@ -16,7 +16,7 @@ async function check(browser, label, options) {
     await page.route(app + "/**", route => {
         const name = new URL(route.request().url()).pathname.slice(1);
         return name ? route.fulfill({ path: movieAssetPath(name) })
-            : route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/movies.css"><style>html,body{min-height:100%}</style><main></main>' });
+            : route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/shell-2.css"><link rel="stylesheet" href="/shell-3.css"><link rel="stylesheet" href="/shell-4.css"><link rel="stylesheet" href="/movies.css"><style>html,body{min-height:100%}</style><main></main>' });
     });
     await page.route(jellyfin + "/**", route => {
         const url = new URL(route.request().url());
