@@ -52,7 +52,7 @@ from . import radio
 from .http_limits import body_limit
 from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
-from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes
+from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget
 
 from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
 from .scratch import scratch_size, preview_victims
@@ -153,6 +153,8 @@ def create_app(test_config=None):
     import_lock = threading.Lock()
     budget_lock = threading.Lock()
     budget_cache = {"at": 0.0, "size": 0}
+    moved_scratch_budget = scratch_budget.register(app, SimpleNamespace(analyzing_job_now=lambda: analyzing_job, budget_cache=budget_cache, budget_lock=budget_lock, cfg=cfg, index_stop_now=lambda: index_stop, lib=lib, scratch_size=lambda *a, **k: scratch_size(*a, **k), ws=ws))
+    budget, job_budget, scratch_scanner = moved_scratch_budget.budget, moved_scratch_budget.job_budget, moved_scratch_budget.scratch_scanner
     selections = {}
     saved_cache = OrderedDict()
     saved_lock = threading.RLock()
@@ -368,34 +370,12 @@ def create_app(test_config=None):
         return jsonify(result)
 
 
-    def job_budget(job):
-        app.intake.CONTROL.background = analyzing_job(job)
-        budget()
 
     class AcquisitionDeferred(Exception):
         pass
 
-    def refresh_scratch():
-        size = scratch_size(ws, lib, app.intake)
-        with budget_lock:
-            # Bytes downloaded while scanning are counted again on the next progress report.
-            budget_cache.update(at=time.monotonic(), size=size)
 
-    def budget():
-        # Walking the workspace opens every song folder's manifest (thousands of seeks on the hard disk, 20 s or more
-        # when it is busy). Only the first call and a background thread ever do it; a tapped song never waits for it.
-        if not budget_cache["at"]:
-            refresh_scratch()
-        size = budget_cache["size"]
-        # Reserve headroom for eight acquisitions between full workspace scans.
-        if size > MAX_CACHE_BYTES - (256 << 20) or shutil.disk_usage(ws).free < MIN_FREE_BYTES:
-            raise app.intake.IntakeError("scratch capacity exceeded")
 
-    def scratch_scanner():
-        lower_background_priority()
-        while not index_stop.wait(cfg.get("SCRATCH_SCAN_SECONDS", 600)):
-            with suppress(OSError):
-                refresh_scratch()
 
 
 
