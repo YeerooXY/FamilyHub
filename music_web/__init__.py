@@ -52,7 +52,7 @@ from . import radio
 from .http_limits import body_limit
 from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
-from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch
+from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers
 
 from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
 from .scratch import scratch_size, preview_victims
@@ -1129,6 +1129,8 @@ def create_app(test_config=None):
 
 
     playlist_store = PlaylistStore(cfg)
+    moved_playlist_helpers = playlist_helpers.register(app, SimpleNamespace(enqueue_acquisition=enqueue_acquisition, family_mode=family_mode, fetch_metadata_now=lambda: fetch_metadata, fetch_playlist=lambda *a, **k: fetch_playlist(*a, **k), fetch_youtube_playlist=lambda *a, **k: fetch_youtube_playlist(*a, **k), foreground_now=lambda: foreground, genre_labels=genre_labels, job_changed=job_changed, library_record_now=lambda: library_record, library_tracks_now=lambda: library_tracks, lock=lock, new_job=new_job, playlist_store=playlist_store, preferred_match=lambda *a, **k: preferred_match(*a, **k), profile_store=profile_store, radio_sources=radio_sources, saved_source=saved_source, visible_playlist_now=lambda: visible_playlist))
+    match_playlist_recording, matching_search, playlist_review_gaps, prepare_playlist_recording, queue_playlist_recording, read_imported_playlist = moved_playlist_helpers.match_playlist_recording, moved_playlist_helpers.matching_search, moved_playlist_helpers.playlist_review_gaps, moved_playlist_helpers.prepare_playlist_recording, moved_playlist_helpers.queue_playlist_recording, moved_playlist_helpers.read_imported_playlist
     playlist_artwork = PlaylistArtwork(ws, resources)
 
 
@@ -1141,117 +1143,12 @@ def create_app(test_config=None):
 
 
 
-    def matching_search(args, background=True):
-        args.youtube_caller = "matching"
-        args.youtube_background = background
-        return app.intake.cmd_search(args)
 
-    def match_playlist_recording(user, track, progress):
-        source = track.get("source_id") or (track.get("match") or {}).get("id")
-        if source:
-            existing = saved_source(source)
-            if existing:
-                try: return library_record(existing)[0]
-                except ApiError as error:
-                    if error.code != 503: raise
-            if track.get("match") and track["match"].get("url"):
-                return {**track["match"], "saved": False}
-        ready = reuse_library_match(track, library_tracks())
-        if ready is not None:
-            return ready
-        # Re-evaluate persisted choices before making another network request.
-        if track.get("candidates"):
-            track["candidates"] = rank_matches(track, track["candidates"])
-            cached = pick_equivalent(track, track["candidates"]) or preferred_match(track["candidates"])
-            if cached is not None:
-                return cached
-        progress("Searching YouTube")
-        query = (track["artist"].split(",")[0] + " " + track["title"])[:200]
-        found = matching_search(SimpleNamespace(query=query, limit=30, offset=0))["results"]
-        track["candidates"] = rank_matches(track, found, search=matching_search)
-        return pick_equivalent(track, track["candidates"]) or preferred_match(track["candidates"])
 
-    def queue_playlist_recording(user, pid, row, source_replacement=False, requested=False):
-        with app.app_context():
-            g.user = user
-            source = app.intake.video_id(row["url"])
-            metadata = fetch_metadata(row, source)
-            with lock:
-                job = new_job(user, "fetch", metadata, source, 20, True, preserve_priority=True)
-                if not foreground(job):
-                    job["playlist_import"] = True
-                    job["playlist_id"] = pid
-                if source_replacement:
-                    job["source_replacement"] = True
-                if requested:
-                    job['requested_download'] = True
-                job.setdefault("automatic_meta", True)
-                if job["state"] == "done":
-                    job.update(state="queued", message=STEP_TEXT["import"])
-                enqueue_acquisition(job, app.intake.WATCH + source, None)
-                return job
 
-    def prepare_playlist_recording(user, track, progress):
-        with app.app_context():
-            g.user = user
-            row = match_playlist_recording(user, track, progress)
-            if row is None: return None
-            if row.get("saved"): return row
-            track.update(source_id=row["id"], match=row)
-            job = queue_playlist_recording(user, getattr(progress, "playlist_id", None), row,
-                                           getattr(progress, "source_replacement", False),
-                                           requested=not getattr(progress, 'source_replacement', False))
-            release = getattr(progress, "release_slot", None)
-            if release:
-                release()
-            last_progress = None
-            with waiting("acquisition"):
-                while job["state"] in ("queued", "running"):
-                    if job["state"] == "queued" and getattr(progress, "stopped", lambda: False)():
-                        raise InterruptedError()
-                    message = "Preparing finished audio" if job.get("phase") == "prepare" else job.get("message", "Preparing recording")
-                    fields = {"file_phase": "queued" if job["state"] == "queued" else ("downloading" if job.get("phase") == "fetch" else "purifying"),
-                              "download_bytes": job.get("download_bytes", 0),
-                              "download_total_bytes": job.get("download_total_bytes")}
-                    snapshot = (message, fields)
-                    if snapshot != last_progress:
-                        progress(message, **fields)
-                        last_progress = snapshot
-                    with job_changed:
-                        if job['state'] in ('queued', 'running'):
-                            job_changed.wait(timeout=1)
-            if job["state"] != "done": raise ValueError("Recording preparation failed.")
-            ready = library_record(saved_source(row["id"]))[0]
-            progress("Ready on server", file_phase="saved", download_bytes=job.get("download_bytes", 0),
-                     download_total_bytes=job.get("download_total_bytes"), file_size_bytes=ready.get("download_size"))
-            return ready
     moved_replace_routes = replace_routes.register(app, SimpleNamespace(allow=allow, background_idle_now=lambda: background_idle, catalogue_lock=catalogue_lock, catalogue_review=catalogue_review, enqueue_acquisition=enqueue_acquisition, job_changed=job_changed, jobs=jobs, lib=lib, library_index_now=lambda: library_index, library_record_now=lambda: library_record, listening_stats=listening_stats, listening_versions=listening_versions, lock=lock, meta=meta, new_job=new_job, playlist_store=playlist_store, prepare_playlist_recording=prepare_playlist_recording, resources=resources, saved_source=saved_source, ws=ws))
     purge_replaced, replace_source, replace_with_local, replacement_busy, report_source, review_rate, review_recording, stage_local, undo_source = moved_replace_routes.purge_replaced, moved_replace_routes.replace_source, moved_replace_routes.replace_with_local, moved_replace_routes.replacement_busy, moved_replace_routes.report_source, moved_replace_routes.review_rate, moved_replace_routes.review_recording, moved_replace_routes.stage_local, moved_replace_routes.undo_source
 
-    def read_imported_playlist(provider, url, progress):
-        if provider == "spotify":
-            # Spotify's web player sometimes loads too slowly under load; one more try usually works.
-            try: return fetch_playlist(url, progress=progress)
-            except PlaylistError:
-                time.sleep(5)
-                return fetch_playlist(url, progress=progress)
-        if provider == "soundcloud": return link_playlists.fetch_soundcloud_playlist(url, app.intake, progress)
-        if provider == "deezer": return link_playlists.fetch_deezer_playlist(url, progress)
-        if provider == "radio":
-            try:
-                return radio.read_radio(url, "Radio", progress)
-            except (OSError, ValueError, PlaylistError):
-                artist, title = radio_sources.get(url, ('', ''))
-                found = radio.related_library(artist, genre_labels.get(artist), library_tracks())
-                found = [t for t in found if radio._key(radio.clean_title(artist, t['title'])) != radio._key(radio.clean_title(artist, title))]
-                if not found:
-                    raise
-                return dict(name='Radio', url=url, tracks=[dict(title=t['title'], artist=t['channel'],
-                            duration=t['duration'], spotify_uri='library:' + t['id'], candidates=[],
-                            source_id=t['id'], state='saved', match=t) for t in found])
-        data = fetch_youtube_playlist(url, app.intake)
-        progress(len(data["tracks"]), len(data["tracks"]))
-        return data
 
     playlist_preparation = PlaylistPreparation(playlist_store, catalogue_lock, prepare_playlist_recording,
                                                match_playlist_recording, read_imported_playlist, download_workers=background_workers,
@@ -1263,25 +1160,6 @@ def create_app(test_config=None):
     playlist_preparation.recheck_stored_reviews([p["id"] for p in profile_store.list()] if family_mode else sorted(allowed))
     app.extensions["music"].catalogue_review = catalogue_review
 
-    def playlist_review_gaps():
-        owners = [profile['id'] for profile in profile_store.list()] if family_mode else [g.user]
-        gaps = []
-        for owner in owners:
-            for playlist in playlist_store.list(owner, snapshot=True):
-                view = visible_playlist(playlist, owner)
-                editable = owner == g.user or g.user in playlist.get('co_authors', [])
-                for index, track in enumerate(playlist['tracks']):
-                    state = track.get('state', 'unmatched')
-                    if (track.get('source_id') or track.get('match')) and state not in ('error', 'review'):
-                        continue
-                    retry = track.get('backlog_retry') or {}
-                    retry_at = retry.get('at', 0) if not playlist.get('auto_download_paused') else 0
-                    retry_reason = ('Recording search failed' if state == 'error' else 'No verified recording match') if retry_at else ''
-                    gaps.append(dict(playlist_id=playlist['id'], owner_id=owner, playlist_name=playlist['name'],
-                                     index=index, title=track['title'], artist=track['artist'],
-                                     artwork_url=view.get('cover_url', ''), state=state, can_edit=editable,
-                                     retry_at=retry_at, retry_reason=retry_reason))
-        return gaps
 
     register_catalogue_review(app, body, catalogue_review, review_recording, lambda: g.user in cfg['ADMIN_USERS'],
                               review_rate, playlist_review_gaps, metadata_automatic=metadata_lookup)
