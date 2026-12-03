@@ -1,6 +1,8 @@
 // Three recommended releases out of a long search result: the best quality that arrives soon, a middle ground, and a budget copy.
 // Pure functions: the release list passes plain row objects in and draws what comes back.
 
+import { CAMERA_COPY } from "./movie-releases-metadata.js";
+
 const GB = 1e9;
 export const FAST_ENOUGH_SECONDS = 2 * 24 * 3600;   // "best quality" must finish within two days
 export const MIN_BEST_SEEDERS = 10;
@@ -11,7 +13,7 @@ const BUDGET_MAX_GB_PER_HOUR = 6;
 export function eligible(row) {
     if (row.site || row.unavailable || row.upscaled || row.mismatch) return false;
     if (!(row.height >= 720 && row.height < 4320)) return false;          // no 8K screen, nothing below 720p
-    if (row.quality?.tier === "poor" || /\b(?:CAM|HDCAM|TS|HDTS|TELESYNC|TELECINE)\b/i.test(row.title)) return false;
+    if (row.quality?.tier === "poor" || CAMERA_COPY.test(row.title)) return false;
     if (/\b(?:fan[ ._-]?edit|sample|trailer)\b/i.test(row.title)) return false;
     return row.seeders >= 3 && row.size > 0;
 }

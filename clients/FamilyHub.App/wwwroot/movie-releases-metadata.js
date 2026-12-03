@@ -131,9 +131,12 @@ function pictureTier(height) {
 const UPSCALED = /\b(?:upscal(?:e|ed|ing)|(?:remaster|enhanc)(?:ed)?[ ._-]?(?:by[ ._-]?)?AI|AI[ ._-]?(?:upscal\w*|enhanc\w*|remaster\w*|restor\w*)|RIFE|Topaz|DLSS|fan[ ._-]?edit|(?:48|60)[ ._-]?fps)\b/i;
 const AI_WORD = /\bAI\b/;   // the capitals only: "ai" is a word in other languages
 
+// A copy filmed in a cinema or taken from a screener, whatever resolution the title claims ("1080p CAMRip").
+export const CAMERA_COPY = /\b(?:(?:HD)?CAM(?:[ ._-]?RIP)?|(?:HD)?TS|TELESYNC|TELECINE|HDTC|SCR(?:EENER)?|DVDSCR|PRE[ ._-]?DVD)\b/i;
+
 export function releaseQuality(title, height, size, length) {
     const upscaled = height >= 1080 && (UPSCALED.test(title) || AI_WORD.test(title.replace(/\bA\.I\./g, "")));
-    const camera = /\b(?:CAM|HDCAM|TS|HDTS|TELESYNC|TELECINE)\b/i.test(title);
+    const camera = CAMERA_COPY.test(title);
     const remux = /\bremux\b/i.test(title);
     const bluray = /\b(?:blu[ ._-]?ray|bdrip|brrip)\b/i.test(title);
     const web = /\b(?:web[ ._-]?dl|web[ ._-]?rip|web)\b/i.test(title);
