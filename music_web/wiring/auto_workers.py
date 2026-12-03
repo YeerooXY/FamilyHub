@@ -1,9 +1,9 @@
 """Library index worker, moved out of create_app."""
 import json, os, threading, time
 from contextlib import suppress
-from .state import state_path
-from .catalogue_review import lookup as lookup_catalogue_metadata
-from .resources import background_request, lower_background_priority
+from ..state import state_path
+from ..catalogue_review import lookup as lookup_catalogue_metadata
+from ..resources import background_request, lower_background_priority
 
 
 def start(app, ctx):

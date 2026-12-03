@@ -2,8 +2,8 @@
 import shutil, time
 from contextlib import nullcontext
 from flask import jsonify
-from . import wordle
-from .worker_activity import stage_summary
+from .. import wordle
+from ..worker_activity import stage_summary
 
 from types import SimpleNamespace
 

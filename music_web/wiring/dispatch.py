@@ -4,7 +4,7 @@ import logging, shutil, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from flask import jsonify
-from .resources import runtime_capacity, lower_background_priority
+from ..resources import runtime_capacity, lower_background_priority
 
 
 def register(app, ctx):

@@ -2,8 +2,8 @@
 from types import SimpleNamespace
 import json, os, re, shutil
 from flask import g
-from . import audio_quality, better_quality, lossless_upgrade
-from .review_confidence import normal, presentation_title
+from .. import audio_quality, better_quality, lossless_upgrade
+from ..review_confidence import normal, presentation_title
 from .app_errors import ApiError
 
 
@@ -34,7 +34,7 @@ def register(app, ctx):
                     source_tier=None, stamp=None)
 
     def replace_source(user, identifier, candidate, automatic, expected_digest, explicit):
-        from .source_quality import analyze, automatic_match, manual_match, replace_saved, ScanPaused, SourceCheckError
+        from ..source_quality import analyze, automatic_match, manual_match, replace_saved, ScanPaused, SourceCheckError
         if not background_idle_now()():
             raise ScanPaused()
         old = saved_source(identifier)
@@ -98,7 +98,7 @@ def register(app, ctx):
                     library_index_now().update({identifier: (), candidate['id']: (os.path.basename(new['item']),)})
 
     def undo_source(identifier, records):
-        from .source_quality import undo_saved
+        from ..source_quality import undo_saved
         with app.extensions['music'].source_quality.scan_lock, catalogue_lock, catalogue_review.lock:
             if replacement_busy(identifier) or records.get(identifier, {}).get('state') == 'done' and saved_source(identifier):
                 raise ValueError('The original recording already exists or is being prepared.')
@@ -123,7 +123,7 @@ def register(app, ctx):
         )
 
     def replace_with_local(old_id, new_id, expected_digest, user):
-        from .source_quality import replace_saved, ScanPaused, SourceCheckError
+        from ..source_quality import replace_saved, ScanPaused, SourceCheckError
         if not background_idle_now()():
             raise ScanPaused()
         old, new = saved_source(old_id), saved_source(new_id)

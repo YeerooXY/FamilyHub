@@ -2,7 +2,7 @@
 import json, os
 
 from .app_settings import DEFAULTS
-from .state import state_path
+from ..state import state_path
 
 
 def load_config(test_config):

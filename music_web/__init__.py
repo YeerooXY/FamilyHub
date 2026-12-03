@@ -42,13 +42,13 @@ from . import link_playlists, playlist_match_routes, similar_songs, quick_play_r
 from . import home_albums, home_radio
 from . import radio
 from . import library_lite, library_loudness
-from . import profile_routes, status_work, bulk_restore, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state, misc_helpers
+from .wiring import profile_routes, status_work, bulk_restore, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget, bulk_state, misc_helpers
 
-from .app_config import load_config, load_password_hashes
-from .app_settings import REMEMBER_HOURS, MAX_JOBS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS
-from .scratch import scratch_size, preview_victims
-from .app_text import STEP_TEXT, FAIL_TEXT, DONE_TEXT, HTTP_TEXT
-from .app_errors import ApiError, AuthUnavailable
+from .wiring.app_config import load_config, load_password_hashes
+from .wiring.app_settings import REMEMBER_HOURS, MAX_JOBS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS
+from .wiring.scratch import scratch_size, preview_victims
+from .wiring.app_text import STEP_TEXT, FAIL_TEXT, DONE_TEXT, HTTP_TEXT
+from .wiring.app_errors import ApiError, AuthUnavailable
 
 
 def load_intake(path):

@@ -3,9 +3,9 @@ from types import SimpleNamespace
 import json, os, random, re, sys, time
 from contextlib import suppress
 from types import SimpleNamespace
-from . import lossless_upgrade
-from .lossless_album import track_number
-from .review_confidence import recording_labels
+from .. import lossless_upgrade
+from ..lossless_album import track_number
+from ..review_confidence import recording_labels
 from .app_settings import MAX_PREVIEWS
 from .scratch import preview_victims
 from .app_text import STEP_TEXT, upload_failure, FAIL_TEXT, DONE_TEXT
