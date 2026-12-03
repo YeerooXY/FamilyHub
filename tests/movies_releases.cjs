@@ -212,8 +212,16 @@ async function verify(browser, name, options) {
         const recommended = await result.locator(".movie-release:not([hidden])").count();
         assert.ok(recommended >= 1 && recommended <= 3, "at most three recommendations: " + recommended);
         assert.ok(await result.locator(".movie-release:not([hidden]) .movie-release-pick-label").first().textContent());
+        assert.equal(await page.locator("#movie-release-rows").getAttribute("data-recommending"), "", "recommendations draw as full-screen rows");
+        const pickHits = await page.evaluate(() => [...document.querySelectorAll("#movie-release-rows > li.movie-release:not([hidden])")].map(li => {
+            const box = li.getBoundingClientRect();
+            if (box.bottom > innerHeight) return true;
+            return !!document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest(".movie-release-action");
+        }));
+        assert.ok(pickHits.every(Boolean), "a click anywhere on a recommended row reaches its download button");
         assert.equal(await page.getByRole("button", {name:/^Show all releases/}).count(), 1);
         await showAllReleases(page);
+        assert.equal(await page.locator("#movie-release-rows").getAttribute("data-recommending"), null, "the full list uses the normal rows");
         assert.equal(await page.getByText(/\d+ releases found|source did not answer/).count(), 0);
         assert.equal(await page.locator(".movie-release-rail").getByRole("img", {name:"Age rating 18"}).textContent(), "18");
         assert.equal(await page.getByRole("searchbox").count(), 1);

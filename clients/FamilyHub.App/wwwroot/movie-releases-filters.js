@@ -56,6 +56,8 @@ export function createReleaseFilters({panel, list, guide, guideButton, legendWra
             if (!row.hidden) count++;
         }
         legendWrap.hidden = recommending;
+        list.toggleAttribute("data-recommending", recommending && count > 0);
+        list.style.setProperty("--picks", String(Math.max(1, Math.min(3, count))));
         showAllButton.hidden = !collapsed || rows.length <= count && recommending;
         showAllButton.setAttribute("aria-expanded", String(showAll));
         showAllButton.textContent = showAll ? t("Show recommended only") : t("Show all releases ({0})", rows.length);
@@ -92,6 +94,7 @@ export function createReleaseFilters({panel, list, guide, guideButton, legendWra
             row.pickDetail.textContent = time ? t(pickText[row.pick], time) : "";
         }
         const slots = ["best", "middle", "budget"];
+        for (const row of rows) row.item.dataset.rank = row.pick ? String(slots.indexOf(row.pick) + 1) : "";
         // Collapsed: the picks lead. Expanded: the normal ranking, with the picks still labelled in place.
         const lead = row => showAll || !collapsed || !row.pick ? 9 : slots.indexOf(row.pick);
         const ordered = [...rows].sort((a, b) => lead(a) - lead(b) || a.seq - b.seq);

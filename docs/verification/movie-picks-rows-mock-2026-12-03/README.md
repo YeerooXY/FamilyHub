@@ -11,3 +11,12 @@ What it shows:
 Checked, all emulated: Windows Chromium 1280, Mac WebKit 1280 (as Safari), TV 1920x1080, Pixel 7 Chromium (as Android Chrome), iPhone 13 WebKit (as iPhone Safari). Screenshots are in this folder (`*-list.png`, `*-sheet.png`). No horizontal overflow and no clipped row on any profile.
 
 Not checked: real devices, real macOS and iOS font rendering, a TV remote, the screen reader announcement of the selected row.
+
+## In the app (same day)
+
+The rows are built into the release list: `clients/FamilyHub.App/wwwroot/movie-picks-rows.css` (imported by `movies.css`), plus `data-recommending`, `--picks` and `data-rank` set in `movie-releases-filters.js`. They apply only while the list shows the recommendations; "Show all releases" returns to the normal rows.
+
+- `tests/movies_releases.cjs` (eight profiles) now also checks the rows mode and that the centre of every visible recommended row reaches its download button.
+- `app-*.png` show the real list at Windows Chromium 1280 and 2000, Pixel 7 and iPhone 13 (WebKit). The test data has one recommended release, so these shots clone it twice to show three rows; the clones carry the same sound and size text.
+- Up and Down use the list's existing arrow handler, which skips hidden rows, so they move between the three.
+- `movies_downloads.cjs` still passes. Not checked: a TV remote, real devices, screen reader announcements.
