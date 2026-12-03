@@ -7,10 +7,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from music_web import catalog_search, finished_audio
+from music_web.library import catalog_search
+from music_web.library import finished_audio
 from music_web.http_dispatch import RequestDispatcher
-from music_web.listening_stats import ListeningStats
-from music_web.playlists import PlaylistError
+from music_web.listening.listening_stats import ListeningStats
+from music_web.playlist.playlists import PlaylistError
 from test_music_web import Base
 import test_native_music_api as native
 
@@ -86,13 +87,13 @@ class PriorityRoutes(Base):
     def test_empty_recommendation_is_retried_and_provider_error_is_distinct(self):
         client, token = self.signed_in()
         data = dict(query='VALMAR official audio', seed_artist='VALMAR')
-        with mock.patch('music_web.similar_songs.suggestions', side_effect=PlaylistError('No match')) as search:
+        with mock.patch('music_web.listening.similar_songs.suggestions', side_effect=PlaylistError('No match')) as search:
             for _ in range(2):
                 result = self.post(client, token, '/api/recommendations', json=data)
                 self.assertEqual(result.status_code, 200)
                 self.assertEqual(result.json['state'], 'empty')
             self.assertEqual(search.call_count, 2, 'An empty catalogue response was cached')
-        with mock.patch('music_web.similar_songs.suggestions', side_effect=OSError('HTTP 429')):
+        with mock.patch('music_web.listening.similar_songs.suggestions', side_effect=OSError('HTTP 429')):
             result = self.post(client, token, '/api/recommendations', json=data)
             self.assertEqual(result.status_code, 503)
             self.assertNotIn('HTTP', result.json['error'])
@@ -101,7 +102,7 @@ class PriorityRoutes(Base):
     def test_recommendations_use_library_when_search_fails(self):
         native.NativeMusicApi.recording(self, title='VALMAR - Another song')
         client, token = self.signed_in()
-        with mock.patch('music_web.similar_songs.suggestions', side_effect=OSError('offline')):
+        with mock.patch('music_web.listening.similar_songs.suggestions', side_effect=OSError('offline')):
             result = self.post(client, token, '/api/recommendations', json=dict(query='anything', seed_artist='VALMAR ft. Sofi'))
         self.assertEqual(result.status_code, 200, result.json)
         self.assertEqual(result.json['results'][0]['id'], native.FIRST)
@@ -109,7 +110,7 @@ class PriorityRoutes(Base):
     def test_radio_provider_failure_uses_saved_library_without_starting_downloads(self):
         native.NativeMusicApi.recording(self, title='VALMAR - Another song')
         client, token = self.signed_in()
-        with mock.patch('music_web.radio.seed', side_effect=OSError('offline')):
+        with mock.patch('music_web.listening.radio.seed', side_effect=OSError('offline')):
             result = self.post(client, token, '/api/radio', json=dict(
                 artist='VALMAR ft. Nemazalany & Sofi', title='Almatlan estek (Official Music Video)'))
         self.assertEqual(result.status_code, 201, result.json)
@@ -160,7 +161,7 @@ class LaneRouting(unittest.TestCase):
     def test_catalogue_errors_cannot_become_successful_empty_results(self):
         response = mock.MagicMock()
         response.__enter__.return_value.read.return_value = json.dumps({'error': {'code': 4}}).encode()
-        with mock.patch('music_web.catalog_search.urllib.request.build_opener') as opener:
+        with mock.patch('music_web.library.catalog_search.urllib.request.build_opener') as opener:
             opener.return_value.open.return_value = response
             with self.assertRaises(ValueError):
                 catalog_search._get('deezer', 'https://api.deezer.com/search')

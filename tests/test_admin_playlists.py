@@ -2,7 +2,7 @@
 import unittest
 import test_family_profiles as family
 from test_music_web import Base
-from music_web.playlists import PlaylistStore
+from music_web.playlist.playlists import PlaylistStore
 
 class AdminPlaylists(Base):
     extra = {'FAMILY_PROFILES': True, 'ADMIN_USERS': ['sample-a']}

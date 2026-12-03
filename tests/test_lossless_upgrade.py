@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from music_web import lossless_upgrade
+from music_web.sources import lossless_upgrade
 
 
 def song(workspace, name, title, artist, album, codec='mp3', kbps=128, rate=44100, duration=200.0, owner='owner-1'):

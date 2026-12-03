@@ -28,7 +28,7 @@ class MovieRelated(test_music_web.Base):
         self.assertEqual(response.status_code, 200)
         return client
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_collection_first_with_stable_deduplication_and_cache(self, opener):
         sequel = {'id': 44, 'title': 'Sequel', 'poster_path': '/valid.jpg', 'backdrop_path': '/scene.jpg',
                   'release_date': '2021-01-01'}
@@ -65,7 +65,7 @@ class MovieRelated(test_music_web.Base):
             self.assertEqual(call.kwargs['timeout'], 4)
             self.assertEqual(call.args[0].get_header('Authorization'), 'Bearer fixture-secret')
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_requires_a_linked_profile_and_a_valid_film(self, opener):
         self.assertEqual(self.go(self.app.test_client(), 'GET', self.route).status_code, 401)
         self.assertEqual(self.go(self.viewer('sample-b'), 'GET', self.route).status_code, 403)
@@ -75,7 +75,7 @@ class MovieRelated(test_music_web.Base):
             self.assertEqual(self.go(viewer, 'GET', '/api/movies/related?' + query).status_code, 400)
         opener.assert_not_called()
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_series_recommendations_use_first_air_date_and_a_separate_cache(self, opener):
         related = {'id': 43, 'name': 'Night Shift', 'first_air_date': '2021-01-01', 'poster_path': '/night.jpg'}
         opener.return_value.open.side_effect = [
@@ -101,15 +101,15 @@ class MovieRelated(test_music_web.Base):
         self.assertEqual([urlsplit(call.args[0].full_url).path for call in opener.return_value.open.call_args_list],
                          ['/3/movie/42', '/3/tv/42'])
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_timeout_is_a_bounded_generic_failure(self, opener):
         opener.return_value.open.side_effect = TimeoutError('fixture-secret')
         result = self.go(self.viewer(), 'GET', self.route)
         self.assertEqual(result.status_code, 503)
         self.assertEqual(result.json, {'error': 'Related films are unavailable.'})
 
-    @patch('music_web.movies.monotonic')
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.monotonic')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_person_caches_for_seven_days_and_includes_films_without_art(self, opener, clock):
         data = {'name': 'Avery Vale', 'birthday': '1974-02-20', 'known_for_department': 'Acting',
                 'profile_path': '/avery.jpg', 'biography': 'Avery began acting in 1995.',
@@ -137,7 +137,7 @@ class MovieRelated(test_music_web.Base):
         self.assertEqual(self.go(viewer, 'GET', '/api/movies/person/000').status_code, 400)
         self.assertEqual(self.go(self.viewer('sample-b'), 'GET', route).status_code, 403)
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_trailer_prefers_valid_official_youtube_trailer(self, opener):
         opener.return_value.open.side_effect = [tmdb_reply({'results': [
             {'site': 'YouTube', 'type': 'Teaser', 'key': 'abcdefghijk', 'official': True},

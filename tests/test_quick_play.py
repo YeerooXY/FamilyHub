@@ -1,6 +1,7 @@
 import unittest
 
-from music_web import quick_play, song_facts
+from music_web.listening import quick_play
+from music_web.library import song_facts
 
 
 def song(song_id, artist, genre, title="Song"):

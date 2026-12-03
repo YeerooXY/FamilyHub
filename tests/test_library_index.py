@@ -11,8 +11,8 @@ from unittest.mock import patch
 
 from test_music_web import Base
 import test_native_music_api as native
-from music_web.library_index import LibraryIndex, search_words
-from music_web.library_loudness import measurement_path
+from music_web.library.library_index import LibraryIndex, search_words
+from music_web.library.library_loudness import measurement_path
 from music_web.state import write_json
 
 

@@ -8,7 +8,9 @@ from threading import Lock
 import unittest
 from unittest.mock import Mock, patch
 
-from music_web import movie_import, movie_subtitle_import as subtitles, movie_subtitles
+from music_web.movie import movie_import
+from music_web.movie import movie_subtitle_import as subtitles
+from music_web.movie import movie_subtitles
 
 
 ASS = (b'[Script Info]\nTitle: Example\n[Events]\n'

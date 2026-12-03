@@ -1,6 +1,6 @@
 import unittest
 
-from music_web.movie_aliases import ROMAN, aliases, fold
+from music_web.movie.movie_aliases import ROMAN, aliases, fold
 
 
 class TitleAliases(unittest.TestCase):

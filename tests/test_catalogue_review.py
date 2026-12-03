@@ -2,10 +2,10 @@
 import tempfile
 import unittest
 from unittest.mock import patch
-from music_web.catalogue_review import CatalogueReview, ReviewError, lookup, seed
-from music_web.catalog_search import candidates as store_candidates
-from music_web.catalogue_review import core_title, normal
-from music_web.playlists import PlaylistStore
+from music_web.library.catalogue_review import CatalogueReview, ReviewError, lookup, seed
+from music_web.library.catalog_search import candidates as store_candidates
+from music_web.library.catalogue_review import core_title, normal
+from music_web.playlist.playlists import PlaylistStore
 from test_music_web import Base
 import test_native_music_api as native
 FIRST=native.FIRST
@@ -14,7 +14,7 @@ TRACK=dict(id=FIRST,title='Artist - Song (Official Audio)',channel='Artist',libr
 class ReviewStore(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.store=CatalogueReview(self.tmp.name)
-        search=patch('music_web.catalog_search.candidates',return_value=[]);search.start();self.addCleanup(search.stop)
+        search=patch('music_web.library.catalog_search.candidates',return_value=[]);search.start();self.addCleanup(search.stop)
     def observe(self,**kw):
         track={**TRACK,**kw};self.store.observe(track,{},'a'*64);return track
     def test_trim_deduplicates_users_positions_and_persists(self):
@@ -91,10 +91,10 @@ class ReviewStore(unittest.TestCase):
         self.store.observe(track, source, 'a'*64, automatic_title=True)
         row = self.store.snapshot()['metadata'][0]
         self.assertEqual(row['missing'], ['title'])
-        with patch('music_web.catalogue_review.musicbrainz', return_value={'recordings': [
+        with patch('music_web.library.catalogue_review.musicbrainz', return_value={'recordings': [
                 dict(candidate, title='Song (Live)')]}):
             self.assertEqual(lookup(row)['values'], {})
-        with patch('music_web.catalogue_review.musicbrainz', side_effect=[{'recordings': [candidate]}, details]):
+        with patch('music_web.library.catalogue_review.musicbrainz', side_effect=[{'recordings': [candidate]}, details]):
             self.assertTrue(self.store.process_one(lambda: True))
         self.assertEqual(self.store.overrides(FIRST, 'a'*64), {'title': 'Song (Acoustic)'})
         self.store.undo_metadata(FIRST, 'a'*64)
@@ -112,7 +112,7 @@ class ReviewStore(unittest.TestCase):
         self.assertEqual(row['missing'], ['title'])
         candidate = dict(id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', title='Song', length=180000,
                          score=100, **{'artist-credit': [{'name': 'Artist'}]})
-        with patch('music_web.catalogue_review.musicbrainz', side_effect=[
+        with patch('music_web.library.catalogue_review.musicbrainz', side_effect=[
                 {'recordings': [candidate]}, {'title': 'Song', 'artist-credit': candidate['artist-credit']}]):
             result = lookup(row)
         self.assertEqual(result['suggested']['title'], 'Song')
@@ -162,7 +162,7 @@ class ReviewStore(unittest.TestCase):
         self.store.process_one(lambda:True,lambda row:dict(values={},source='No unique title, artist and duration match'))
         self.assertIsNone(self.store.progress(),'no tagging row once every song was looked up')
     def test_throttling_requeues_without_using_an_attempt(self):
-        from music_web.musicbrainz import Throttled
+        from music_web.library.musicbrainz import Throttled
         self.observe()
         def busy(row): raise Throttled('slow down')
         self.store.process_one(lambda:True,busy)
@@ -185,28 +185,28 @@ class ReviewStore(unittest.TestCase):
         self.observe();row=self.store.snapshot()['metadata'][0]
         candidate=dict(id='a'*8+'-aaaa-aaaa-aaaa-'+'a'*12,title='Song',length=180000,score=100,**{'artist-credit':[{'artist':{'name':'Artist'}}]})
         details={'artist-credit':[{'name':'Artist'}],'releases':[{'title':'Album','status':'Official','release-group':{'primary-type':'Album'}}],'genres':[{'name':'punk','count':2}]}
-        with patch('music_web.catalogue_review.musicbrainz',side_effect=[dict(recordings=[candidate]),details]):
+        with patch('music_web.library.catalogue_review.musicbrainz',side_effect=[dict(recordings=[candidate]),details]):
             self.assertEqual(lookup(row)['values'],dict(album='Album',genre='punk'))
         for bad in ({**candidate,'length':183001},{**candidate,'title':'Song (Live)'},{**candidate,'score':89}):
-            with patch('music_web.catalogue_review.musicbrainz',return_value=dict(recordings=[bad])):self.assertEqual(lookup(row)['values'],{})
+            with patch('music_web.library.catalogue_review.musicbrainz',return_value=dict(recordings=[bad])):self.assertEqual(lookup(row)['values'],{})
         other={**candidate,'id':'b'*8+'-bbbb-bbbb-bbbb-'+'b'*12}
         # The same song released twice (single and album) is one match; different credits are not.
-        with patch('music_web.catalogue_review.musicbrainz',side_effect=[dict(recordings=[candidate,other]),details]):
+        with patch('music_web.library.catalogue_review.musicbrainz',side_effect=[dict(recordings=[candidate,other]),details]):
             self.assertEqual(lookup(row)['values'],dict(album='Album',genre='punk'))
-        with patch('music_web.catalogue_review.musicbrainz',return_value=dict(recordings=[candidate,{**other,'artist-credit':[{'artist':{'name':'Artist'}},{'artist':{'name':'Guest'}}]}])):self.assertEqual(lookup(row)['values'],{})
+        with patch('music_web.library.catalogue_review.musicbrainz',return_value=dict(recordings=[candidate,{**other,'artist-credit':[{'artist':{'name':'Artist'}},{'artist':{'name':'Guest'}}]}])):self.assertEqual(lookup(row)['values'],{})
         remaster={**candidate,'title':'Song (Remastered 2011)'}
-        with patch('music_web.catalogue_review.musicbrainz',side_effect=[dict(recordings=[remaster]),details]):
+        with patch('music_web.library.catalogue_review.musicbrainz',side_effect=[dict(recordings=[remaster]),details]):
             self.assertEqual(lookup(row)['values'],dict(album='Album',genre='punk'))
         boundary={**candidate,'length':183000,'score':90}
-        with patch('music_web.catalogue_review.musicbrainz',side_effect=[dict(recordings=[boundary]),details]):
+        with patch('music_web.library.catalogue_review.musicbrainz',side_effect=[dict(recordings=[boundary]),details]):
             self.assertEqual(lookup(row)['values'],dict(album='Album',genre='punk'))
     def test_missing_recording_genre_uses_the_artist(self):
         self.observe();row=self.store.snapshot()['metadata'][0]
         candidate=dict(id='a'*8+'-aaaa-aaaa-aaaa-'+'a'*12,title='Song',length=180000,score=100,**{'artist-credit':[{'artist':{'name':'Artist'}}]})
         details={'artist-credit':[{'name':'Artist','artist':{'id':'c'*8+'-cccc-cccc-cccc-'+'c'*12}}],'releases':[],'genres':[]}
-        with patch('music_web.catalogue_review.musicbrainz',side_effect=[dict(recordings=[candidate]),details,dict(genres=[{'name':'synth-pop','count':4}])]):
+        with patch('music_web.library.catalogue_review.musicbrainz',side_effect=[dict(recordings=[candidate]),details,dict(genres=[{'name':'synth-pop','count':4}])]):
             self.assertEqual(lookup(row)['values'].get('genre'),'synth-pop')
-        with patch('music_web.catalogue_review.musicbrainz',side_effect=[dict(recordings=[]),dict(artists=[{'name':'Artist','tags':[{'name':'hard rock','count':3}]}])]):
+        with patch('music_web.library.catalogue_review.musicbrainz',side_effect=[dict(recordings=[]),dict(artists=[{'name':'Artist','tags':[{'name':'hard rock','count':3}]}])]):
             result = lookup(row)
             self.assertEqual(result['suggested'].get('genre'),'Rock')
             self.assertNotIn('genre', result['values'])
@@ -215,14 +215,14 @@ class ReviewStore(unittest.TestCase):
         self.observe();row=self.store.snapshot()['metadata'][0]
         single=[dict(source='Deezer',artist='Artist',album='Song',album_type='single',genre='Dance',url='https://www.deezer.com/track/1'),
                 dict(source='iTunes',artist='Artist',album='Song - Single',album_type='single',genre='Electronic',url='https://music.apple.com/x')]
-        with patch('music_web.catalogue_review.musicbrainz',side_effect=[dict(recordings=[]),dict(artists=[])]):
+        with patch('music_web.library.catalogue_review.musicbrainz',side_effect=[dict(recordings=[]),dict(artists=[])]):
             result=lookup(row,lambda *a:single)
         self.assertEqual(result['values'],dict(album='Song'));self.assertEqual(result['source'],'Deezer/iTunes');self.assertEqual(len(result['candidates']),2)
         split=[single[0],{**single[1],'album':'Other album'}]
-        with patch('music_web.catalogue_review.musicbrainz',side_effect=[dict(recordings=[]),dict(artists=[])]):
+        with patch('music_web.library.catalogue_review.musicbrainz',side_effect=[dict(recordings=[]),dict(artists=[])]):
             self.assertEqual(lookup(row,lambda *a:split)['values'],{},'stores that disagree leave the album for review')
         compiled=[single[0],{**single[1],'album':'Hits Vol. 4','album_type':'compile'}]
-        with patch('music_web.catalogue_review.musicbrainz',side_effect=[dict(recordings=[]),dict(artists=[])]):
+        with patch('music_web.library.catalogue_review.musicbrainz',side_effect=[dict(recordings=[]),dict(artists=[])]):
             self.assertEqual(lookup(row,lambda *a:compiled)['values'],dict(album='Song'),'compilations do not count')
         self.store.process_one(lambda:True,lambda row:dict(values={},source='Deezer/iTunes',candidates=single))
         self.assertEqual(self.store.snapshot()['metadata'][0]['candidates'][1]['album'],'Song - Single')
@@ -230,7 +230,7 @@ class ReviewStore(unittest.TestCase):
     def test_deezer_filters_cover_artists_and_caps_duration_difference(self):
         def row(name, duration, title='Song'):
             return dict(title=title, duration=duration, artist={'name':name}, album={'title':'Album'})
-        from music_web import catalog_search
+        from music_web.library import catalog_search
         with patch.object(catalog_search, '_get', side_effect=[{'data': [
             row('Cover artist', 180), row('Artist', 184), row('Artist', 180, 'Song (Live)'), row('Artist', 183)]}, {}]):
             result = store_candidates({'artist':'Artist','title':'Song','duration':180},core_title,normal)

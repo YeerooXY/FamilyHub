@@ -2,7 +2,7 @@ from collections import defaultdict
 from datetime import date
 from unittest import TestCase
 
-from music_web import wordle
+from music_web.wordgame import wordle
 
 PEOPLE = [{"id": "a", "name": "Ana"}, {"id": "b", "name": "Bela"}, {"id": "c", "name": "Csilla"}]
 HARD = ["alley", "ample", "apple"]    # every guess keeps the clues found so far

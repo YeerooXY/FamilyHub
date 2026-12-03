@@ -2,7 +2,7 @@ import io
 import unittest
 from unittest.mock import MagicMock
 
-from music_web import torrent_clients
+from music_web.sources import torrent_clients
 
 
 class QbittorrentReplies(unittest.TestCase):

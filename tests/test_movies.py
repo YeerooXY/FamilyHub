@@ -11,7 +11,7 @@ import urllib.parse
 from unittest.mock import patch
 from test_music_web import Base
 from test_torrent_ratio_audit import sample
-from music_web.movie_metadata import SECOND, chapter_segments, merge_segments, parse_guide, segment
+from music_web.movie.movie_metadata import SECOND, chapter_segments, merge_segments, parse_guide, segment
 
 
 def upstream_json(payload, status=200):
@@ -34,7 +34,7 @@ class MovieSessions(Base):
         return self.post(client, selection['csrf_token'], '/api/movies/session',
                          json={'device': '1' * 32, **extra})
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_movie_health_is_scoped_and_independent_of_music(self, opener):
         client, _ = self.select('sample-b')
         self.assertEqual(self.go(client, 'GET', '/api/movies/health').status_code, 404)
@@ -45,14 +45,14 @@ class MovieSessions(Base):
             self.assertEqual(self.go(client, 'GET', '/api/movies/health').json, {'healthy': expected})
         self.assertEqual(self.go(client, 'GET', '/api/connect').status_code, 200)
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_unlinked_profile_cannot_select_another_viewer(self, opener):
         client, selection = self.select('sample-b')
         self.assertFalse(selection['movies_enabled'])
         self.assertEqual(self.launch(client, selection, profile_id='sample-a').status_code, 503)
         opener.assert_not_called()
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_regular_session_and_admin_rejection(self, opener):
         client, selection = self.select('sample-a')
         self.assertTrue(selection['movies_enabled'])
@@ -72,7 +72,7 @@ class MovieSessions(Base):
     def test_client_reports_log_bounded_diagnostics(self):
         client, selection = self.select('sample-a')
         send = lambda **data: self.post(client, selection['csrf_token'], '/api/movies/report', json=data)
-        with self.assertLogs('music_web.movies', 'WARNING') as logs:
+        with self.assertLogs('music_web.movie.movies', 'WARNING') as logs:
             self.assertEqual(send(kind='playback-error', method='Transcode', diagnostics={
                 'mediaCode': 3, 'mediaMessage': 'PIPELINE_ERROR_DECODE https://private.test?token=secret\n forged',
                 'hlsType': 'mediaError', 'hlsDetails': 'bufferAppendError', 'hlsFatal': True,
@@ -84,7 +84,7 @@ class MovieSessions(Base):
                       'http_status=206', 'forced=True'):
             self.assertIn(field, logs.output[0])
         self.assertNotRegex(logs.output[0], r'private\.test|secret|forged')
-        with self.assertLogs('music_web.movies', 'WARNING') as invalid:
+        with self.assertLogs('music_web.movie.movies', 'WARNING') as invalid:
             self.assertEqual(send(kind='open-failed', diagnostics={
                 'hlsType': ['mediaError'], 'hlsDetails': 'unknownToken', 'httpStatus': 999, 'mediaCode': True,
             }).status_code, 204)
@@ -96,11 +96,11 @@ class MovieSessions(Base):
         reply = self.post(other, other_selection['csrf_token'], '/api/movies/report', json={'kind': 'open-failed'})
         self.assertEqual(reply.status_code, 404)
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_failed_session_logs_the_cause_without_credentials(self, opener):
         client, selection = self.select('sample-a')
         opener.return_value.open.side_effect = TimeoutError()
-        with self.assertLogs('music_web.movies', 'WARNING') as logs:
+        with self.assertLogs('music_web.movie.movies', 'WARNING') as logs:
             self.assertEqual(self.launch(client, selection).status_code, 503)
         text = '\n'.join(logs.output)
         self.assertIn('TimeoutError', text)
@@ -114,7 +114,7 @@ class MovieSessions(Base):
         self.assertEqual(send(kind='started', title='x' * 201).status_code, 400)
         self.assertEqual(send(kind='stopped', minutes=-3).status_code, 400)
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_original_film_estimate_uses_the_server_key_once_a_day(self, opener):
         client, _ = self.select('sample-a')
         def page(bitrate):
@@ -132,7 +132,7 @@ class MovieSessions(Base):
         self.assertEqual(self.go(client, 'GET', '/api/movies/estimate').json, {'originalEstimate': 4.5})
         self.assertEqual(len(opener.return_value.open.call_args_list), 2)
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_episode_lookup_accepts_old_fields_and_keeps_profile_scoped(self, opener):
         client, selection = self.select('sample-a')
         show = 'a' * 32
@@ -151,8 +151,8 @@ class MovieSessions(Base):
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(opener.return_value.open.call_args.args[0].full_url).query)
         self.assertEqual(query, {'userId': ['viewer-id'], 'fields': ['Overview'], 'isMissing': ['false']})
 
-    @patch('music_web.movie_metadata.build_opener')
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movie_metadata.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_playback_metadata_checks_grant_and_merges_cached_episode_fallback(self, opener, external):
         client, selection = self.select('sample-a')
         item_id, series_id = 'b' * 32, 'a' * 32
@@ -186,8 +186,8 @@ class MovieSessions(Base):
         self.assertEqual(opener.return_value.open.call_args_list[1].args[0].full_url.split('?', 1)[1],
                          'userId=viewer-id')
 
-    @patch('music_web.movie_metadata.build_opener')
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movie_metadata.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_playback_metadata_timeout_and_guide_cache(self, opener, external):
         client, selection = self.select('sample-a')
         item_id = 'b' * 32
@@ -205,10 +205,10 @@ class MovieSessions(Base):
             return self.post(client, selection['csrf_token'], '/api/movies/library', json={
                 'ticket': ticket, 'path': kind + '/' + item_id, 'query': '', 'payload': None})
 
-        with self.assertLogs('music_web.movie_metadata', 'WARNING') as logs:
+        with self.assertLogs('music_web.movie.movie_metadata', 'WARNING') as logs:
             self.assertEqual(send('MediaSegments').json, {'result': []})
         self.assertIn('source=IntroDB cause=TimeoutError', logs.output[0])
-        with patch('music_web.movies.monotonic', return_value=100) as clock:
+        with patch('music_web.movie.movies.monotonic', return_value=100) as clock:
             expected = {'result': {'Rating': 'PG-13', 'Categories': {'violence': 'moderate'}}}
             self.assertEqual(send('ParentalGuide').json, expected)
             clock.return_value += 30 * 86400 - 1
@@ -240,7 +240,7 @@ class MovieSeasons(Base):
     extra = {**MovieSessions.extra, 'MOVIE_REQUESTS': {'tmdb_read_token': 'fixture-bearer'}}
     select = MovieSessions.select
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_token_only_title_lookup_returns_real_seasons_and_episode_details(self, opener):
         client, selection = self.select('sample-a')
         opener.return_value.open.side_effect = [
@@ -270,7 +270,7 @@ class MovieRequests(Base):
         'enabled': True, 'url': 'http://127.0.0.1:5055', 'api_key': 'fixture-key', 'profiles': {'sample-a': 7}}}
     select = MovieSessions.select
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_hungarian_trinity_title_and_sequel_keep_distinct_movie_ids(self, opener):
         title = 'Az ördög jobb és bal keze'
         search = io.BytesIO(json.dumps({'results': [
@@ -302,7 +302,7 @@ class MovieRequests(Base):
         self.assertEqual(json.loads(opener.return_value.open.call_args.args[0].data),
                          {'mediaType': 'movie', 'mediaId': 9394, 'is4k': False})
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_movie_certifications_prefer_hu_then_us_then_gb(self, opener):
         client, selection = self.select('sample-a')
         cases = [('16', 'PG', '16'), (' ', 'PG', 'PG'), ('', '', '15')]
@@ -321,7 +321,7 @@ class MovieRequests(Base):
                 self.assertEqual(reply.status_code, 200)
                 self.assertEqual(reply.json['title_details']['official_rating'], expected)
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_search_and_series_request_use_the_mapped_user(self, opener):
         client, selection = self.select('sample-a')
         send = lambda route, **data: self.post(client, selection['csrf_token'], '/api/movies/' + route, json=data)
@@ -349,14 +349,14 @@ class MovieRequests(Base):
         self.assertEqual(send('request', kind='movie', id=11).json, {'state': 'existing'})
         self.assertEqual(json.loads(opener.return_value.open.call_args.args[0].data), {'mediaType': 'movie', 'mediaId': 11, 'is4k': False})
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_unmapped_profile_cannot_submit_a_request(self, opener):
         client, selection = self.select('sample-b')
         reply = self.post(client, selection['csrf_token'], '/api/movies/request', json={'kind': 'movie', 'id': 12})
         self.assertEqual(reply.status_code, 404)
         opener.assert_not_called()
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_numbered_season_search_and_request_keep_the_selected_season(self, opener):
         search = io.BytesIO(json.dumps({'results': [
             dict(mediaType='movie', id=11, title='The Gentlemen'),
@@ -394,7 +394,7 @@ class MovieReleaseSearch(Base):
         'api_key': 'fixture-key', 'profiles': ['sample-a'], 'indexer_ids': [1, 3]}}
     select = MovieSessions.select
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_profiles_partial_results_and_private_download_links(self, opener):
         def lookup(req, timeout):
             self.assertEqual(req.get_method(), 'GET')
@@ -408,17 +408,17 @@ class MovieReleaseSearch(Base):
                 seeders=82, leechers=14, magnetUrl='magnet:fixture', downloadUrl='https://private.test')]).encode())
 
         opener.return_value.open.side_effect = lookup
-        with self.assertLogs('music_web.movies', 'INFO') as logs:
+        with self.assertLogs('music_web.movie.movies', 'INFO') as logs:
             for profile, status in [('sample-b', 404), ('sample-a', 200)]:
                 client, selected = self.select(profile)
                 reply = self.post(client, selected['csrf_token'], '/api/movies/releases',
                                   json={'query': 'Regular Show Season 1', 'indexerIds': [99]})
                 self.assertEqual(reply.status_code, status)
-        self.assertEqual(logs.output, ['INFO:music_web.movies:Release search results=1 unavailable_sources=1'])
+        self.assertEqual(logs.output, ['INFO:music_web.movie.movies:Release search results=1 unavailable_sources=1'])
         self.assertEqual(reply.json, {'unavailable': 1, 'results': [dict(
             title='Regular Show S01', source='The Pirate Bay', size=123, seeders=82, leechers=14, indexerId=3)]})
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_season_search_falls_back_to_title_without_mixing_seasons_or_episodes(self, opener):
         wanted = 'The.Gentlemen.S02.1080p.NF.WEB-DL.DDP5.1.ENG.Atmos.ITA.H265-TBK'
         other = ['The.Gentlemen.2024.S01.COMPLETE.1080p', 'The.Gentlemen.S02E01.1080p',
@@ -443,7 +443,7 @@ class MovieSlowReleaseSearch(Base):
         **MovieReleaseSearch.extra['MOVIE_RELEASE_SEARCH'], 'slow_indexer_ids': [1, 0, False, '9', 8, 8, 9, 10, 11, 12]}}
     select = MovieSessions.select
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_slow_sources_follow_the_normal_search_and_share_its_rate_limit(self, opener):
         calls = []
 
@@ -477,8 +477,8 @@ class MovieSlowReleaseSearch(Base):
             self.assertEqual(send('?slow=1').status_code, 404)
         self.assertEqual(send().status_code, 429)
 
-    @patch('music_web.movie_releases.fetch_source_icon')
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movie_releases.fetch_source_icon')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_source_icon_is_profile_scoped_cached_and_raster_only(self, opener, fetch):
         def chunk(kind, data):
             return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
@@ -506,7 +506,7 @@ class MovieLocalizedSearch(Base):
         **MovieRequests.extra['MOVIE_REQUESTS'], 'tmdb_read_token': 'tmdb-fixture'}}
     select = MovieSessions.select
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_tmdb_supplies_episode_runtimes_for_seerr(self, opener):
         opener.return_value.open.side_effect = [
             upstream_json({'results': [dict(mediaType='tv', id=12, name='Sample Series')]}),
@@ -522,9 +522,9 @@ class MovieLocalizedSearch(Base):
         self.assertEqual(request.full_url, 'https://api.themoviedb.org/3/tv/12/season/2')
         self.assertEqual(request.get_header('Authorization'), 'Bearer tmdb-fixture')
 
-    @patch('music_web.movie_search.subprocess.run')
-    @patch('music_web.movie_search.shutil.which', return_value='yt-dlp')
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movie_search.subprocess.run')
+    @patch('music_web.movie.movie_search.shutil.which', return_value='yt-dlp')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_hungarian_search_shares_metadata_keeps_order_and_bounds_extra_queries(self, opener, which, run):
         from subprocess import CompletedProcess
 
@@ -624,7 +624,7 @@ class MovieDownloads(Base):
             total_uploaded=4020, total_downloaded=2000, global_ratio=2.01, posters_enabled=True))
         poster_route = route + '?poster=' + row['hash']
         poster = 'https://image.tmdb.org/t/p/w342/fixture.jpg'
-        with patch('music_web.movies.tmdb.search', return_value=[
+        with patch('music_web.movie.movies.tmdb.search', return_value=[
                 dict(title='Fixture: season', kind='tv', year=2026, poster=poster)]) as search:
             self.assertEqual(self.go(other, 'GET', poster_route).status_code, 403)
             self.assertEqual(self.go(client, 'GET', poster_route).json, {'poster': poster})
@@ -653,7 +653,7 @@ class MovieDownloads(Base):
                     return io.BytesIO(json.dumps([dict(hash='c' * 40, state='pausedDL', added_on=1795000000)]).encode())
                 return io.BytesIO(b'Ok.')
 
-        with patch.dict(self.app.config, {}),                 patch('music_web.movie_torrents.service_url', side_effect=lambda value, *rest: 'http://qb.test' if value else ''),                 patch('music_web.movies.movie_import.torrent_login', return_value=Opener()):
+        with patch.dict(self.app.config, {}),                 patch('music_web.movie.movie_torrents.service_url', side_effect=lambda value, *rest: 'http://qb.test' if value else ''),                 patch('music_web.movie.movies.movie_import.torrent_login', return_value=Opener()):
             route = '/api/server/seeding/' + 'c' * 40
             self.assertEqual(self.post(other, other_profile['csrf_token'], route + '/pause', json={}).status_code, 403)
             self.assertEqual(self.post(client, profile['csrf_token'], route + '/delete', json={}).status_code, 404)
@@ -671,7 +671,7 @@ class MovieDownloads(Base):
             self.assertTrue(item['paused'])
             self.assertTrue(item['added_on'].startswith('2026-11-18'))
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_search_and_grab_require_permission_and_keep_indexer_links_private(self, opener):
         def upstream(req, timeout):
             if req.get_method() == 'POST':
@@ -696,7 +696,7 @@ class MovieDownloads(Base):
         self.assertEqual(opener.return_value.open.call_count, 2)
         mismatched = self.post(client, profile['csrf_token'], '/api/movies/download', json={**payload, 'indexer_id': 3})
         self.assertEqual(mismatched.status_code, 404)
-        with patch('music_web.movie_import.record_options', return_value=None) as options:
+        with patch('music_web.movie.movie_import.record_options', return_value=None) as options:
             invalid = self.post(client, profile['csrf_token'], '/api/movies/download',
                                 json={**payload, 'hungarian_subtitles': 'true'})
             self.assertEqual(invalid.status_code, 400)
@@ -711,7 +711,7 @@ class MovieDownloads(Base):
         self.assertEqual(req.get_header('X-api-key'), 'fixture-key')
         self.assertEqual(json.loads(req.data), [{'guid': self.guid, 'indexerId': 1}])
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_grab_uses_single_release_if_array_binding_fails_and_sanitizes_errors(self, opener):
         def upstream_error(code, detail):
             return urllib.error.HTTPError('http://prowlarr.test', code, 'fixture', {}, io.BytesIO(detail))
@@ -733,14 +733,14 @@ class MovieDownloads(Base):
         csrf = profile['csrf_token']
         search = self.post(client, csrf, '/api/movies/releases', json={'query': 'Sample Release'})
         row, = search.json['results']
-        with self.assertNoLogs('music_web.movies', 'WARNING'):
+        with self.assertNoLogs('music_web.movie.movies', 'WARNING'):
             for status, error in [(503, 'Prowlarr has no download client set up for this release.'),
                                   (404, 'This release is no longer available. Search again.')]:
                 reply = self.post(client, csrf, '/api/movies/download',
                                   json=dict(guid=row['guid'], indexer_id=1, title=row['title']))
                 self.assertEqual((reply.status_code, reply.json), (status, {'error': error}))
 
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_queue_mapping_cache_and_private_login(self, opener):
         states = [('queuedDL', 0, 'Waiting'), ('downloading', .4, 'Downloading'),
                   ('forcedDL', .95, 'Almost done'), ('stalledUP', 2, 'Finished'),
@@ -760,8 +760,8 @@ class MovieDownloads(Base):
         other, _ = self.select('sample-a')
         self.assertEqual(self.go(first, 'GET', '/api/movies/downloads').status_code, 403)
         opener.assert_not_called()
-        with patch('music_web.movie_torrents.monotonic', side_effect=[10, 10, 12.99, 13, 13]):
-            with self.assertNoLogs('music_web.movies', 'WARNING'):
+        with patch('music_web.movie.movie_torrents.monotonic', side_effect=[10, 10, 12.99, 13, 13]):
+            with self.assertNoLogs('music_web.movie.movies', 'WARNING'):
                 reply = self.go(other, 'GET', '/api/movies/downloads')
                 self.assertEqual(reply.headers['Cache-Control'], 'no-store')
                 self.assertEqual(reply.json, dict(available=True, items=[
@@ -787,7 +787,7 @@ class MovieWebSearch(MovieSessions):
     def find(self, client, selection, query='Az ördög jobb és bal keze 2'):
         return self.post(client, selection['csrf_token'], '/api/movies/find', json={'query': query})
 
-    @patch('music_web.movie_search.youtube_candidates')
+    @patch('music_web.movie.movie_search.youtube_candidates')
     def test_basic_ranking_puts_the_full_film_first_and_labels_the_trailer(self, candidates):
         candidates.return_value = [self.TRAILER, self.FULL]
         client, selection = self.select('sample-a')
@@ -796,9 +796,9 @@ class MovieWebSearch(MovieSessions):
         self.assertEqual(reply.json['ranking'], 'basic')
         self.assertEqual([(r['id'][0], r['label']) for r in reply.json['results']], [('a', 'full film'), ('b', 'trailer')])
 
-    @patch('music_web.movie_search.youtube_candidates')
+    @patch('music_web.movie.movie_search.youtube_candidates')
     def test_model_cannot_add_links_or_unknown_labels(self, candidates):
-        from music_web import movie_search
+        from music_web.movie import movie_search
         candidates.return_value = [self.TRAILER, self.FULL]
         reply = {'results': [{'id': 'zzzzzzzzzzz', 'label': 'full film', 'reason': 'invented'},
                              {'id': 'aaaaaaaaaaa', 'label': 'masterpiece', 'reason': 'Best match https://evil.test/x for sure'},
@@ -811,17 +811,17 @@ class MovieWebSearch(MovieSessions):
         self.assertIsNone(movie_search.validate_model({'results': [{'id': 'zzzzzzzzzzz'}]}, [self.FULL]))
         self.assertIsNone(movie_search.validate_model('not json', [self.FULL]))
 
-    @patch('music_web.movie_search.youtube_candidates')
+    @patch('music_web.movie.movie_search.youtube_candidates')
     def test_the_search_text_is_never_logged(self, candidates):
         candidates.return_value = [self.FULL]
         client, selection = self.select('sample-a')
-        with self.assertLogs('music_web.movies', 'INFO') as logs:
+        with self.assertLogs('music_web.movie.movies', 'INFO') as logs:
             reply = self.find(client, selection)
         self.assertEqual(reply.json['ranking'], 'basic')
         self.assertNotIn('ördög', '|'.join(logs.output))
 
     def test_model_failure_and_success_paths(self):
-        from music_web import movie_search
+        from music_web.movie import movie_search
         both = [self.TRAILER, self.FULL]
         key = {'GEMINI_API_KEY': 'k'}
         self.assertEqual(movie_search.find('q', key, lambda q: both, lambda *a: None)['ranking'], 'basic')
@@ -836,14 +836,14 @@ class MovieWebSearch(MovieSessions):
         other, other_selection = self.select('sample-b')
         self.assertEqual(self.find(other, other_selection).status_code, 404)
 
-    @patch('music_web.movie_search.youtube_candidates', side_effect=LookupError('yt-dlp is not installed'))
+    @patch('music_web.movie.movie_search.youtube_candidates', side_effect=LookupError('yt-dlp is not installed'))
     def test_missing_search_tool_is_a_plain_message(self, candidates):
         client, selection = self.select('sample-a')
         reply = self.find(client, selection)
         self.assertEqual(reply.status_code, 503)
         self.assertNotIn('yt-dlp', reply.json['error'])
 
-    @patch('music_web.movie_search.youtube_candidates', return_value=[])
+    @patch('music_web.movie.movie_search.youtube_candidates', return_value=[])
     def test_search_is_rate_limited(self, candidates):
         client, selection = self.select('sample-a')
         codes = [self.find(client, selection).status_code for _ in range(8)]

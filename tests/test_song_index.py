@@ -8,8 +8,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from music_web.song_index import SongIndex, core_title, fold_song
-from music_web.song_index_catalogue import get_album, get_artist, search_artists
+from music_web.library.song_index import SongIndex, core_title, fold_song
+from music_web.library.song_index_catalogue import get_album, get_artist, search_artists
 
 
 def seed_songs(index, rows):

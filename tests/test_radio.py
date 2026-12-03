@@ -1,7 +1,7 @@
 """Song and artist radio built from Deezer's artist radio and related artists (no network)."""
 import unittest
-from music_web import radio
-from music_web.playlists import PlaylistError
+from music_web.listening import radio
+from music_web.playlist.playlists import PlaylistError
 
 
 def song(i, artist, title, duration=200):

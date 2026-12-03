@@ -7,8 +7,8 @@ from unittest.mock import patch
 import test_family_profiles as family
 import test_native_music_api as native
 from test_music_web import Base
-from music_web import library_lite
-from music_web.playlists import PlaylistStore
+from music_web.library import library_lite
+from music_web.playlist.playlists import PlaylistStore
 
 
 LIBRARY = '/api/library'
@@ -44,7 +44,7 @@ class LiteResponses(Base):
         measurement = dict(lufs=-8.76, true_peak=2.12, gain_db=-7.24)
         analysis = dict(bpm=112, key='8A', key_name='A minor')
         with (patch('music_web.profile', return_value=measurement),
-              patch('music_web.song_analysis.SongAnalysis.metadata', return_value=analysis)):
+              patch('music_web.library.song_analysis.SongAnalysis.metadata', return_value=analysis)):
             full, lite = self.assert_http_variants(client, LIBRARY)
             self.assertLessEqual(len(lite.data), len(full.data) * .60)
             for number, (old, compact) in enumerate(zip(full.json['results'], lite.json['results'], strict=True)):

@@ -11,7 +11,7 @@ _spec.loader.exec_module(logs)
 
 
 class LogFormat(unittest.TestCase):
-    def render(self, level, colour, name="music_web.movies", message="loaded 4 titles"):
+    def render(self, level, colour, name="music_web.movie.movies", message="loaded 4 titles"):
         record = logging.LogRecord(name, level, __file__, 1, message, None, None)
         return logs.LevelFormatter(colour).format(record)
 

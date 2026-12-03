@@ -3,8 +3,8 @@ import json
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from music_web.movie_index_build import start
-from music_web.movie_releases import merge_indexed
+from music_web.movie.movie_index_build import start
+from music_web.movie.movie_releases import merge_indexed
 from test_movie_index import index_details
 import test_movies
 from test_movies import upstream_json
@@ -29,7 +29,7 @@ class FilmIndexRoutes(Base):
             self.index, self.builder = start(*args)
             return self.index, self.builder
 
-        with patch('music_web.movie_index_build.start', side_effect=capture):
+        with patch('music_web.movie.movie_index_build.start', side_effect=capture):
             super().setUp()
         index_details(self.index, 6, 'Return of the Jedi', original='Star Wars Episode VI',
                       names=[('A Jedi visszatér', 'translation', 'hu', 85), ('Star Wars 6', 'alternative', '', 75)])
@@ -94,14 +94,14 @@ class FilmIndexRoutes(Base):
         with self.index.connect() as db:
             self.assertEqual(tuple(db.execute('SELECT * FROM seen').fetchone()), ('tv', 17, 1))
 
-    @patch('music_web.movies.tmdb.search_with_runtime')
-    @patch('music_web.movie_index_build.MovieIndexBuilder.enrich')
+    @patch('music_web.movie.movies.tmdb.search_with_runtime')
+    @patch('music_web.movie.movie_index_build.MovieIndexBuilder.enrich')
     def test_existing_matches_and_title_details_record_seen_ids(self, enrich, matches):
         matches.return_value = [dict(kind='movie', id=11, title='Sample Film'), dict(kind='tv', id=12, title='Sample Show')]
         self.builder.configured = True
         response = self.post(self.client, self.csrf, '/api/movies/matches', json={'query': 'Sample'})
         self.assertEqual(response.status_code, 200)
-        with patch('music_web.movies.urllib.request.build_opener') as opener:
+        with patch('music_web.movie.movies.urllib.request.build_opener') as opener:
             opener.return_value.open.return_value = upstream_json(dict(id=11, title='Sample Film'))
             self.assertEqual(self.go(self.client, 'GET', '/api/movies/title-details?kind=movie&tmdb=11').status_code, 200)
         self.assertEqual([call.args for call in enrich.call_args_list], [('movie', 11), ('tv', 12), ('movie', 11)])
@@ -109,8 +109,8 @@ class FilmIndexRoutes(Base):
             rows = db.execute('SELECT * FROM seen ORDER BY tmdb_id').fetchall()
             self.assertEqual([tuple(row) for row in rows], [('movie', 11, 2), ('tv', 12, 1)])
 
-    @patch('music_web.movie_torrents.movie_import.record_options', return_value=None)
-    @patch('music_web.movie_releases.urllib.request.build_opener')
+    @patch('music_web.movie.movie_torrents.movie_import.record_options', return_value=None)
+    @patch('music_web.movie.movie_releases.urllib.request.build_opener')
     def test_release_queries_merge_filter_fallback_and_learn_after_grab(self, opener, options):
         queries = self.index.names_for_search('movie', 6)
         searches, grabbed = [], []
@@ -153,7 +153,7 @@ class FilmIndexRoutes(Base):
         self.assertEqual(fallback.json, {'results': [], 'unavailable': 0})
         self.assertCountEqual(searches, [('Unknown', '1'), ('Unknown', '3')])
 
-    @patch('music_web.movie_releases.urllib.request.build_opener')
+    @patch('music_web.movie.movie_releases.urllib.request.build_opener')
     def test_prefetch_warms_the_search_so_the_real_search_answers_from_the_cache(self, opener):
         queries = self.index.names_for_search('movie', 6)
         searches = []
@@ -176,7 +176,7 @@ class FilmIndexRoutes(Base):
         self.assertEqual(without_film.json, {'prefetched': False})
         self.assertEqual(searches, [])
 
-    @patch('music_web.movie_releases.urllib.request.build_opener')
+    @patch('music_web.movie.movie_releases.urllib.request.build_opener')
     def test_search_returns_the_recommended_releases_and_leaves_camera_copies_out(self, opener):
         def upstream(req, timeout):
             return upstream_json([dict(title='Return.of.the.Jedi.1983.1080p.BluRay.x264', guid='good', seeders=20, size=8 * 10 ** 9, infoHash='a' * 40),

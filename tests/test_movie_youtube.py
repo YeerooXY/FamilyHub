@@ -8,8 +8,8 @@ from pathlib import Path
 from threading import Event
 from unittest.mock import Mock, patch
 
-from music_web import movie_search
-from music_web.movie_youtube_downloads import MAX_PENDING, YouTubeDownloads
+from music_web.movie import movie_search
+from music_web.movie.movie_youtube_downloads import MAX_PENDING, YouTubeDownloads
 import test_movies
 from test_music_web import Base
 
@@ -70,7 +70,7 @@ class YouTubeMetadata(unittest.TestCase):
             subprocess.CompletedProcess([], 0, json.dumps(entry)),
         ])
         which = Mock(return_value='yt-dlp')
-        with patch.dict(movie_search.metadata_cache, clear=True), patch('music_web.movie_search.monotonic', return_value=100) as clock:
+        with patch.dict(movie_search.metadata_cache, clear=True), patch('music_web.movie.movie_search.monotonic', return_value=100) as clock:
             candidate, = movie_search.youtube_candidates('fixture', run=run, which=which)
             self.assertIsNone(candidate['height'])
             self.assertEqual(candidate['duration'], 5340)
@@ -90,8 +90,8 @@ class YouTubeMetadata(unittest.TestCase):
             self.assertIsNone(movie_search.cached_metadata(ID))
 
     def test_progress_states_and_path(self):
-        with (tempfile.TemporaryDirectory() as root, patch('music_web.movie_youtube_downloads.subprocess.Popen') as popen,
-              patch('music_web.movie_youtube_downloads.FREE_RESERVE', 0)):
+        with (tempfile.TemporaryDirectory() as root, patch('music_web.movie.movie_youtube_downloads.subprocess.Popen') as popen,
+              patch('music_web.movie.movie_youtube_downloads.FREE_RESERVE', 0)):
             queue = YouTubeDownloads(root)
             done, extracting, release = Event(), Event(), Event()
             snapshots = []
@@ -146,7 +146,7 @@ class YouTubeMetadata(unittest.TestCase):
         stop = Mock()
         process, finished, interrupted = Mock(), Mock(), Event()
         finished.wait.return_value = False
-        with tempfile.TemporaryDirectory() as root, patch('music_web.movie_youtube_downloads.FREE_RESERVE', 1 << 80):
+        with tempfile.TemporaryDirectory() as root, patch('music_web.movie.movie_youtube_downloads.FREE_RESERVE', 1 << 80):
             YouTubeDownloads(root, stop=stop)._watch_transfer(process, Path(root), finished, interrupted)
         self.assertTrue(interrupted.is_set())
         stop.assert_called_once_with(process)
@@ -157,8 +157,8 @@ class YouTubeEndpoints(Base):
                                                                   'videa_seeds': {'Example & Friends': VIDEA_SEED}}}
     select = test_movies.MovieSessions.select
 
-    @patch('music_web.movies.shutil.which', return_value='yt-dlp')
-    @patch('music_web.movies.YouTubeDownloads.enqueue', return_value=True)
+    @patch('music_web.movie.movies.shutil.which', return_value='yt-dlp')
+    @patch('music_web.movie.movies.YouTubeDownloads.enqueue', return_value=True)
     def test_videa_uses_same_queue_and_fixed_upstream(self, enqueue, which):
         endpoint = '/api/movies/videa-download'
         payload = dict(url=VIDEA_URL, title=' Example  S02E03 ')
@@ -173,8 +173,8 @@ class YouTubeEndpoints(Base):
         self.assertEqual((reply.status_code, reply.json), (202, {'state': 'sent'}))
         enqueue.assert_called_once_with('yt-dlp', VIDEA_ID, 'Example S02E03', None, url=f'https://videa.hu/player?v={VIDEA_ID}')
 
-    @patch('music_web.movie_search.enrich', return_value={VIDEA_ID: {'height': 720}})
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movie_search.enrich', return_value={VIDEA_ID: {'height': 720}})
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_videa_search_keeps_the_requested_episode(self, opener, enrich):
         listed_title = 'Example &amp; Friends S02E03 HUN 1080p'
         rows = [(VIDEA_URL, listed_title), (VIDEA_URL, listed_title),
@@ -188,8 +188,8 @@ class YouTubeEndpoints(Base):
         opener.return_value.open.assert_called_once_with('https://videa.hu/kereses/Example%20%26%20Friends%20S02E03', timeout=4)
         self.assertEqual(list(enrich.call_args.args[0]), [VIDEA_ID])
 
-    @patch('music_web.movie_search.enrich', return_value={})
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movie_search.enrich', return_value={})
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_videa_uses_one_fallback_and_checks_episode_number(self, opener, enrich):
         client, selection = self.select('sample-a')
         open_page = opener.return_value.open
@@ -208,8 +208,8 @@ class YouTubeEndpoints(Base):
                 self.assertEqual(open_page.call_count, 2)
                 self.assertEqual(open_page.call_args.args[0], fallback)
 
-    @patch('music_web.movie_search.enrich', return_value={})
-    @patch('music_web.movies.urllib.request.build_opener')
+    @patch('music_web.movie.movie_search.enrich', return_value={})
+    @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_videa_season_search_returns_all_matching_episodes(self, opener, enrich):
         client, selection = self.select('sample-a')
         cards = ['<meta property="og:title" content="Example &amp; Friends S02E01 HUN">']
@@ -228,8 +228,8 @@ class YouTubeEndpoints(Base):
                                                     episodes=result.json['results']))
         self.assertEqual(open_page.call_args.args[0], VIDEA_SEED)
 
-    @patch('music_web.movies.shutil.which', return_value='yt-dlp')
-    @patch('music_web.movies.YouTubeDownloads.enqueue_many', return_value=True)
+    @patch('music_web.movie.movies.shutil.which', return_value='yt-dlp')
+    @patch('music_web.movie.movies.YouTubeDownloads.enqueue_many', return_value=True)
     def test_season_download_validates_the_entire_batch_before_queueing(self, enqueue, which):
         client, selection = self.select('sample-a')
         payload = {'title': 'Example · Season 2', 'episodes': [dict(url=VIDEA_URL, title='Example S02E03'),
@@ -244,9 +244,9 @@ class YouTubeEndpoints(Base):
         self.assertEqual(args[2], payload['title'])
         self.assertEqual([item[0] for item in args[1]], [VIDEA_ID, 'a' * 16])
 
-    @patch('music_web.movies.shutil.which', return_value='yt-dlp')
-    @patch('music_web.movies.YouTubeDownloads.enqueue', return_value=True)
-    @patch('music_web.movies.YouTubeDownloads.items')
+    @patch('music_web.movie.movies.shutil.which', return_value='yt-dlp')
+    @patch('music_web.movie.movies.YouTubeDownloads.enqueue', return_value=True)
+    @patch('music_web.movie.movies.YouTubeDownloads.items')
     def test_download_permission_and_queue_without_qbittorrent(self, items, enqueue, which):
         endpoint = '/api/movies/youtube-download'
         payload = dict(url=f'https://youtu.be/{ID}', title='Sample Video')
@@ -257,7 +257,7 @@ class YouTubeEndpoints(Base):
         allowed, selection = self.select('sample-a')
         csrf = selection['csrf_token']
         self.assertEqual(self.post(allowed, csrf, endpoint, json={**payload, 'url': URL + '&list=playlist'}).status_code, 400)
-        with patch('music_web.movie_search.cached_metadata', return_value={'height': 720}):
+        with patch('music_web.movie.movie_search.cached_metadata', return_value={'height': 720}):
             reply = self.post(allowed, csrf, endpoint, json=payload)
         self.assertEqual((reply.status_code, reply.json), (202, {'state': 'sent'}))
         enqueue.assert_called_once_with('yt-dlp', ID, 'Sample Video', 720)
@@ -266,7 +266,7 @@ class YouTubeEndpoints(Base):
         self.assertTrue(queue.json['available'])
         self.assertEqual(queue.json['items'], items.return_value)
 
-    @patch('music_web.movie_search.enrich', return_value={ID: {'height': 1080}})
+    @patch('music_web.movie.movie_search.enrich', return_value={ID: {'height': 1080}})
     def test_metadata_endpoint_validates_ids_and_profile(self, enrich):
         endpoint = '/api/movies/youtube-metadata'
         denied, selection = self.select('sample-b')

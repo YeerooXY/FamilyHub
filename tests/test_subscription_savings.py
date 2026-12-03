@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
-from music_web.listening_stats import ListeningStats
+from music_web.listening.listening_stats import ListeningStats
 from music_web.profiles import ProfileError, ProfileStore
 
 

@@ -9,12 +9,12 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from music_web.verified_hashes import SAMPLE_BYTES, install
+from music_web.sources.verified_hashes import SAMPLE_BYTES, install
 
 
 class VerifiedHashes(unittest.TestCase):
     def test_restart_reuses_digest_and_replacement_invalidates(self):
-        with tempfile.TemporaryDirectory() as tmp, patch('music_web.verified_hashes.sys.platform', 'linux'):
+        with tempfile.TemporaryDirectory() as tmp, patch('music_web.sources.verified_hashes.sys.platform', 'linux'):
             ws, lib = Path(tmp), Path(tmp) / 'library'
             lib.mkdir()
             audio = lib / 'song.wav'
@@ -34,7 +34,7 @@ class VerifiedHashes(unittest.TestCase):
             self.assertEqual(hash_file.call_count, 2)
 
     def test_unchanged_file_is_not_sampled_again_until_it_changes(self):
-        with tempfile.TemporaryDirectory() as tmp, patch('music_web.verified_hashes.sys.platform', 'linux'):
+        with tempfile.TemporaryDirectory() as tmp, patch('music_web.sources.verified_hashes.sys.platform', 'linux'):
             ws, lib = Path(tmp), Path(tmp) / 'library'
             lib.mkdir()
             audio = lib / 'song.wav'
@@ -42,15 +42,15 @@ class VerifiedHashes(unittest.TestCase):
             intake = SimpleNamespace(sha256_file=lambda p: hashlib.sha256(p.read_bytes()).hexdigest(), ID_RE=re.compile('unused'))
             install(intake, str(ws), str(lib))
             first = intake.sha256_file(audio)
-            with patch('music_web.verified_hashes.signature', side_effect=AssertionError('sampled again')):
+            with patch('music_web.sources.verified_hashes.signature', side_effect=AssertionError('sampled again')):
                 self.assertEqual(intake.sha256_file(audio), first)
             audio.write_bytes(b'b' * (3 * SAMPLE_BYTES))
             self.assertNotEqual(intake.sha256_file(audio), first)
 
     # Windows does not move ctime on a write, so this check turns the recent-signature window off.
-    @patch('music_web.verified_hashes.RECENT_SECONDS', 0)
+    @patch('music_web.sources.verified_hashes.RECENT_SECONDS', 0)
     def test_legacy_row_survives_copy_then_sampled_edits_invalidate(self):
-        with tempfile.TemporaryDirectory() as tmp, patch('music_web.verified_hashes.sys.platform', 'linux'):
+        with tempfile.TemporaryDirectory() as tmp, patch('music_web.sources.verified_hashes.sys.platform', 'linux'):
             ws, lib = Path(tmp), Path(tmp) / 'library'
             lib.mkdir()
             state = ws / 'state'

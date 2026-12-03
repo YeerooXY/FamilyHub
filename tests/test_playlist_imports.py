@@ -2,12 +2,12 @@ import json
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
-from music_web.playlists import fetch_youtube_playlist, PlaylistError
+from music_web.playlist.playlists import fetch_youtube_playlist, PlaylistError
 from tests.test_music_web import Base
 
 class YouTubeReader(unittest.TestCase):
     def test_short_links_and_mixes_keep_video_and_discard_tracking(self):
-        from music_web.link_playlists import detect
+        from music_web.playlist.link_playlists import detect
         intake = SimpleNamespace(tool=lambda _: "yt-dlp", youtube_run=Mock(return_value=(0, json.dumps({"entries": [{"id": "abcdefghijk"}]}), "")))
         for url in ("https://youtu.be/abcdefghijk?si=tracking&list=RDabcdefghijk",
                     "https://youtube.com/watch?v=abcdefghijk&list=RDabcdefghijk&si=tracking"):

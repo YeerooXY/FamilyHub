@@ -1,5 +1,5 @@
 import unittest
-from music_web.genres import group, artist_name
+from music_web.library.genres import group, artist_name
 
 class GenreTests(unittest.TestCase):
     def test_broad_labels_use_highest_recognized_tag_and_keep_unknown(self):

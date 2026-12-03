@@ -1,7 +1,7 @@
 import threading
 import unittest
 
-from music_web.source_search import Cache, GrabRefs, Identity
+from music_web.sources.source_search import Cache, GrabRefs, Identity
 
 
 class SourceSearchCache(unittest.TestCase):

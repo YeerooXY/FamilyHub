@@ -1,6 +1,6 @@
 """Limits and default settings of the music web server."""
 
-from ..review_confidence import DEFAULT_AUTO_RESOLUTIONS_PER_HOUR
+from ..library.review_confidence import DEFAULT_AUTO_RESOLUTIONS_PER_HOUR
 
 MAX_UPLOAD = 512 << 20
 SESSION_HOURS = 12

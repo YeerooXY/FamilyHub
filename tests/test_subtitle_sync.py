@@ -7,7 +7,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from music_web import audio_tracks, movie_subtitle_import as importer, subtitle_sync
+from music_web.library import audio_tracks
+from music_web.movie import movie_subtitle_import as importer
+from music_web.movie import subtitle_sync
 
 
 def srt(seconds, text=b'Fixture'):

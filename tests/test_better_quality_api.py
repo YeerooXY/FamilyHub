@@ -13,7 +13,7 @@ class BetterQualityApi(Base):
              'MOVIE_DOWNLOADS': {'qbittorrent': {'url': 'https://downloads.test'}}}
 
     def setUp(self):
-        with patch('music_web.better_quality.Thread'):
+        with patch('music_web.sources.better_quality.Thread'):
             super().setUp()
 
     def select(self, profile='sample-a'):

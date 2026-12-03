@@ -9,13 +9,13 @@ def run(args, timeout, what, want_stdout=False, cwd=None, progress=None, stderr_
     """
     executable = os.path.splitext(os.path.basename(args[0]))[0].lower()
     heavy = (executable in ("ffmpeg", "ffprobe")
-             or "music_web.analysis" in args or "--extract-audio" in args)
+             or "music_web.library.analysis" in args or "--extract-audio" in args)
     permit = audio_permit() if heavy else contextlib.nullcontext()
     with permit, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         proc = None
         try:
             options = {}
-            if "music_web.analysis" in args:
+            if "music_web.library.analysis" in args:
                 options["env"] = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                                       MKL_NUM_THREADS="1", NUMBA_NUM_THREADS="1")
             proc = spawn(AUDIO_COMMAND(args) if heavy and AUDIO_COMMAND else args, stdin=subprocess.DEVNULL,

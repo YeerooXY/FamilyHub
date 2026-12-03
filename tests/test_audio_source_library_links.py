@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from music_web import audio_tracks
+from music_web.library import audio_tracks
 
 
 class LibraryHardLinkTests(unittest.TestCase):

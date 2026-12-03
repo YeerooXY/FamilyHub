@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
 
-from music_web import movie_media
+from music_web.movie import movie_media
 
 ITEM = '5581b025-e21b-8bcd-45eb-8532408416d7'
 QUERY = ('MediaSourceId=5581b025e21b8bcd45eb8532408416d7&PlaySessionId=93e1173ece1842a98170d28076284219&VideoCodec=h264'
@@ -59,7 +59,7 @@ class MovieUsageTests(unittest.TestCase):
         self.assertEqual(movie_media.film_bitrate_estimate(films[:2]), 6.3)
         self.assertIsNone(movie_media.film_bitrate_estimate(films[3:]))
 
-    @patch('music_web.movie_media.datetime')
+    @patch('music_web.movie.movie_media.datetime')
     def test_cellular_usage_resets_monthly_and_the_session_keeps_its_total(self, clock):
         clock.now.return_value = datetime(2026, 11, 30, tzinfo=timezone.utc)
         usage = movie_media.MediaUsage(streams={'session': 0})

@@ -8,8 +8,8 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from unittest.mock import Mock, patch
 
-from music_web.playlists import PlaylistStore
-from music_web.playlist_preparation import PlaylistPreparation
+from music_web.playlist.playlists import PlaylistStore
+from music_web.playlist.playlist_preparation import PlaylistPreparation
 from test_music_web import Base
 import test_native_music_api as native
 from test_playlist_preparation import entry, candidate, PID

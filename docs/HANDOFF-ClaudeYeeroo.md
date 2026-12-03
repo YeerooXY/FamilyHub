@@ -29,7 +29,7 @@ Use `dock/start_task` via the `mcp__paddock__dock_call` tool (`workflow: "worktr
 ## Merged but not yet released or deployed (go into the next release, probably 2.4.0)
 
 - Leaderboard (server `/api/leaderboard` + app screen), approved podium design.
-- Movie collections (server `music_web/movie_collections.py` + app shelf `movie-collections.js`, bridge methods `MovieCollections` and `MovieCollectionRequest` in `MoviesView.razor`).
+- Movie collections (server `music_web/movie/movie_collections.py` + app shelf `movie-collections.js`, bridge methods `MovieCollections` and `MovieCollectionRequest` in `MoviesView.razor`).
 - Better quality server side (on-demand lossless job, add the rest of the album by default, 15 albums a day, `quality` field; `lossless_finder.py`, `better_quality.py`).
 - Song index (old v1 code is in; v2 pending).
 - Before releasing: deploy the server code (`deploy-native-updates.py`), then run the full checks above.

@@ -3,7 +3,8 @@ import time
 import unittest
 from pathlib import Path
 
-from music_web import lossless_finder, lossless_upgrade
+from music_web.sources import lossless_finder
+from music_web.sources import lossless_upgrade
 from test_lossless_upgrade import LosslessUpgradeTests, song
 
 

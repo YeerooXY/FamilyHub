@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 import music_web
-from music_web import listening_versions as editions
+from music_web.listening import listening_versions as editions
 from test_music_web import Base
 import test_native_music_api as native
 

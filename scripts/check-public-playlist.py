@@ -6,8 +6,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_web.public_playlists import fetch_public_playlist
-from music_web.playlists import PlaylistError
+from music_web.playlist.public_playlists import fetch_public_playlist
+from music_web.playlist.playlists import PlaylistError
 
 
 def main():

@@ -3,7 +3,7 @@ import unittest
 import urllib.error
 from unittest import mock
 
-from music_web import musicbrainz
+from music_web.library import musicbrainz
 
 
 class MusicBrainzTests(unittest.TestCase):

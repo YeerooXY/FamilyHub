@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import Mock
 
-from music_web.playback_devices import DeviceError, PlaybackDevices
+from music_web.listening.playback_devices import DeviceError, PlaybackDevices
 import test_family_profiles as family
 from test_music_web import Base
 from test_playback_devices import Clock, OTHER, PC, PHONE, RESUME

@@ -4,7 +4,7 @@ Decisions come from [ROADMAP.md](ROADMAP.md). Concept images are in `.local/2.2.
 
 ## 1. Watch together (difficulty 5)
 
-Exists: the server. `music_web/watch_together.py` holds private in-memory rooms (create, invite, join, leave, state with a revision cursor, per-person break state, chat, credits flag, end) and `tests/test_watch_together.py` covers it. It ships on the server with 2.1.1 and nothing calls it yet.
+Exists: the server. `music_web/listening/watch_together.py` holds private in-memory rooms (create, invite, join, leave, state with a revision cursor, per-person break state, chat, credits flag, end) and `tests/test_watch_together.py` covers it. It ships on the server with 2.1.1 and nothing calls it yet.
 
 Left:
 1. Client API for rooms and a poll or push loop for the state revision. Reuse the connection and retry rules of the Listen Together screens.

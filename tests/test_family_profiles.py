@@ -7,7 +7,7 @@ from unittest import mock
 
 from test_music_web import Base, ORIGIN, PASSWORD, PROFILE_HASH
 from music_web import DEFAULTS, create_app
-from music_web.playlists import PlaylistStore
+from music_web.playlist.playlists import PlaylistStore
 from music_web.profiles import ProfileStore
 
 

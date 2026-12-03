@@ -1,7 +1,8 @@
 from unittest import mock
 from test_music_web import Base, URL
 from test_radio import PAGES, song
-from music_web import radio, similar_songs
+from music_web.listening import radio
+from music_web.listening import similar_songs
 
 
 class Recommendations(Base):
@@ -12,8 +13,8 @@ class Recommendations(Base):
         pages[radio_path] = {"data": PAGES[radio_path]["data"] + [song(60, "Example Artist", "A new song"), song(61, "Example Artist", "Another song")]}
         seed, read_radio = radio.seed, radio.read_radio
         with mock.patch.object(self.intake, 'cmd_search', side_effect=AssertionError('Unexpected YouTube search')), \
-                mock.patch('music_web.radio.seed', side_effect=lambda a, t, **_: seed(a, t, read=pages.__getitem__)) as lookup, \
-                mock.patch('music_web.radio.read_radio', side_effect=lambda u, n, **_: read_radio(u, n, read=pages.__getitem__)), \
+                mock.patch('music_web.listening.radio.seed', side_effect=lambda a, t, **_: seed(a, t, read=pages.__getitem__)) as lookup, \
+                mock.patch('music_web.listening.radio.read_radio', side_effect=lambda u, n, **_: read_radio(u, n, read=pages.__getitem__)), \
                 mock.patch('music_web.GenreLabels.get', return_value='Pop'):
             payload = {'seed_artist': 'Taio Cruz', 'seed_title': 'Dynamite'}
             response = self.post(client, token, '/api/recommendations',
@@ -35,7 +36,7 @@ class Recommendations(Base):
     def test_playing_a_suggestion_uses_the_playlist_matcher(self):
         client, token = self.signed_in()
         candidate = {'id': 'dQw4w9WgXcQ', 'url': URL, 'title': 'Right Round', 'channel': 'Flo Rida'}
-        with mock.patch('music_web.similar_songs._deezer', return_value=song(40, 'Flo Rida', 'Right Round')) as read, \
+        with mock.patch('music_web.listening.similar_songs._deezer', return_value=song(40, 'Flo Rida', 'Right Round')) as read, \
                 mock.patch.object(self.intake, 'cmd_search', return_value={'results': []}) as search, \
                 mock.patch('music_web.preferred_match', return_value=candidate):
             matched = self.post(client, token, '/api/recommendations/match', json={'id': 'deezer:40'})

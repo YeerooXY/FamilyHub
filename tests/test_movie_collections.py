@@ -10,8 +10,8 @@ import urllib.parse
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from music_web import movie_import
-from music_web.movie_index_build import start
+from music_web.movie import movie_import
+from music_web.movie.movie_index_build import start
 import test_movies
 from test_movies import upstream_json
 from test_music_web import Base
@@ -62,7 +62,7 @@ class MovieCollectionsTests(Base):
             self.index, self.builder = start(*args)
             return self.index, self.builder
 
-        with patch('music_web.movie_index_build.start', side_effect=capture):
+        with patch('music_web.movie.movie_index_build.start', side_effect=capture):
             super().setUp()
 
         # Star Wars-like group inserted out of release and story order.
@@ -119,7 +119,7 @@ class MovieCollectionsTests(Base):
                 self.assertEqual(self.go(self.client, 'GET', COLLECTIONS, query_string=query).status_code, 400)
 
     def test_release_vs_story_order_singleton_filtering_search_and_pagination(self):
-        with patch('music_web.movie_collections.urllib.request.build_opener') as opener:
+        with patch('music_web.movie.movie_collections.urllib.request.build_opener') as opener:
             opener.return_value.open.return_value = upstream_json({'Items': [], 'TotalRecordCount': 0})
 
             rel = self.go(self.client, 'GET', COLLECTIONS).json
@@ -166,8 +166,8 @@ class MovieCollectionsTests(Base):
             {'Type': 'Movie', 'Name': 'Star Wars', 'ProductionYear': 1977, 'ProviderIds': {'Tmdb': '11'}},
             {'Type': 'Movie', 'Name': 'Phantom', 'ProductionYear': 1999, 'ProviderIds': {'Imdb': 'tt0120915'}},
         ]
-        with patch('music_web.movies.monotonic', return_value=100.0) as clock, \
-             patch('music_web.movie_collections.urllib.request.build_opener') as opener:
+        with patch('music_web.movie.movies.monotonic', return_value=100.0) as clock, \
+             patch('music_web.movie.movie_collections.urllib.request.build_opener') as opener:
             opener.return_value.open.side_effect = [
                 upstream_json({'Items': jf_items, 'TotalRecordCount': 2}),
                 upstream_json({'Items': jf_items, 'TotalRecordCount': 2}),
@@ -210,7 +210,7 @@ class MovieCollectionsTests(Base):
             self.assertEqual(self.post(self.client, self.csrf, REQUEST, json=bad).status_code, 400)
 
         # Non-collection and singleton films return 404 without calling upstream.
-        with patch('music_web.movies.urllib.request.build_opener') as seerr_opener:
+        with patch('music_web.movie.movies.urllib.request.build_opener') as seerr_opener:
             for ident in (700, 555, 601):
                 self.assertEqual(self.post(self.client, self.csrf, REQUEST, json={'kind': 'movie', 'tmdb_id': ident}).status_code, 404)
             seerr_opener.assert_not_called()
@@ -237,7 +237,7 @@ class MovieCollectionsTests(Base):
             return reply
 
         now = [1_800_000_000.0]
-        with patch('music_web.movie_collections._clock', side_effect=lambda: now[0]), \
+        with patch('music_web.movie.movie_collections._clock', side_effect=lambda: now[0]), \
              patch('urllib.request.build_opener') as opener:
             opener.return_value.open.side_effect = upstream
 

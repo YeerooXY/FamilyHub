@@ -9,8 +9,11 @@ import unittest
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
-from music_web import catalog_search, link_playlists, load_intake, radio
-from music_web.playlist_preparation import PlaylistPreparation
+from music_web import load_intake
+from music_web.library import catalog_search
+from music_web.playlist import link_playlists
+from music_web.listening import radio
+from music_web.playlist.playlist_preparation import PlaylistPreparation
 from music_web.resources import (PriorityLane, ProviderGate, ResourceGovernor, TransferResources,
                                  audio_command, background_command, background_request, transfer_limit, waiting)
 

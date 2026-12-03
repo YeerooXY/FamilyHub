@@ -1,6 +1,6 @@
 """Connect to a device: online devices per profile and handing playback over."""
 import unittest
-from music_web.playback_devices import DeviceError, PlaybackDevices
+from music_web.listening.playback_devices import DeviceError, PlaybackDevices
 import test_family_profiles as family
 from test_music_web import Base
 

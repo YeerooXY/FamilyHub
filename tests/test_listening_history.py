@@ -14,8 +14,8 @@ from uuid import uuid4
 package = ModuleType('listening_test_store')
 package.__path__ = [str(Path(__file__).resolve().parents[1] / 'music_web')]
 sys.modules[package.__name__] = package
-ListeningHistory = importlib.import_module('.listening_history', package.__name__).ListeningHistory
-DeezerChart = importlib.import_module('.wrapped', package.__name__).DeezerChart
+ListeningHistory = importlib.import_module('.listening.listening_history', package.__name__).ListeningHistory
+DeezerChart = importlib.import_module('.leaderboards.wrapped', package.__name__).DeezerChart
 
 
 class HistoryStoreTests(unittest.TestCase):

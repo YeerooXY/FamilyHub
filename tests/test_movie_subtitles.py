@@ -12,7 +12,10 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
-from music_web import audio_tracks, movie_subtitle_import, movie_subtitles as subtitles, subtitle_sync
+from music_web.library import audio_tracks
+from music_web.movie import movie_subtitle_import
+from music_web.movie import movie_subtitles as subtitles
+from music_web.movie import subtitle_sync
 from test_music_web import Base
 
 
@@ -186,7 +189,7 @@ class SubtitleGateway(Base):
         register = subtitles.register
         self.enterContext(patch.object(subtitles, 'register', side_effect=lambda *args: register(*args, http=self.http)))
         super().setUp()
-        self.enterContext(patch('music_web.movie_media.urllib.request.build_opener',
+        self.enterContext(patch('music_web.movie.movie_media.urllib.request.build_opener',
                                 return_value=Mock(open=self.jellyfin)))
         self.client, self.csrf = self.select('sample-a')
         self.ticket = self.post(self.client, self.csrf, '/api/movies/session',

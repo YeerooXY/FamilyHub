@@ -3,8 +3,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from music_web import lossless_finder as finder
-from music_web import ApiError, better_quality
+from music_web.sources import lossless_finder as finder
+from music_web import ApiError
+from music_web.sources import better_quality
 
 
 def release(title, size=250 << 20, seeders=40, infohash='a' * 40, private=False):

@@ -15,9 +15,9 @@ from pathlib import Path
 from unittest import mock
 
 from waitress import create_server
-from music_web import mobile_audio
+from music_web.library import mobile_audio
 from music_web.http_dispatch import RequestDispatcher
-from music_web.playlists import PlaylistStore
+from music_web.playlist.playlists import PlaylistStore
 from test_music_web import Base
 import test_native_music_api as native
 

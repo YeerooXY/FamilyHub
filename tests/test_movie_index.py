@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from tempfile import TemporaryDirectory
 import unittest
 
-from music_web.movie_index import MovieIndex
+from music_web.movie.movie_index import MovieIndex
 
 
 def index_details(index, ident, title, *, kind='movie', original=None, year=1983, popularity=1,

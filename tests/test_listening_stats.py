@@ -5,7 +5,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
-from music_web.listening_stats import ListeningStats, listening_records, longest_streak
+from music_web.listening.listening_stats import ListeningStats, listening_records, longest_streak
 
 
 class ListeningStatisticsTests(unittest.TestCase):
@@ -133,7 +133,7 @@ class ListeningStatisticsTests(unittest.TestCase):
         self.assertEqual(restarted.data, self.stats.data)
         self.assertEqual(restarted.sync('alex', device, [latest]), dict(seconds=0, plays=0))
         with mock.patch.object(Path, 'unlink', side_effect=OSError('cleanup interrupted')):
-            with self.assertLogs('music_web.listening_stats', level='ERROR'):
+            with self.assertLogs('music_web.listening.listening_stats', level='ERROR'):
                 restarted.sync('alex', device, [dict(latest, seconds=75)])
                 restarted.clear('alex')
         self.assertEqual(len(restarted.journal.read_text().splitlines()), 2)

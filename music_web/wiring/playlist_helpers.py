@@ -3,11 +3,11 @@ from types import SimpleNamespace
 import time
 from types import SimpleNamespace
 from flask import g
-from ..playlists import PlaylistError, rank_matches, reuse_library_match
-from ..review_confidence import pick_equivalent
+from ..playlist.playlists import PlaylistError, rank_matches, reuse_library_match
+from ..library.review_confidence import pick_equivalent
 from ..resources import waiting
-from .. import link_playlists
-from .. import radio
+from ..playlist import link_playlists
+from ..listening import radio
 from .app_text import STEP_TEXT
 from .app_errors import ApiError
 

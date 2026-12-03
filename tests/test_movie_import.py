@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from music_web import movie_import
+from music_web.movie import movie_import
 
 
 class MovieImportTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class MovieImportTests(unittest.TestCase):
         self.assertEqual([p.name for p in targets], ['Peaky Blinders - S01E01.mkv', 'Peaky Blinders - S01E02.mkv'])
         self.assertTrue(all(source.samefile(target) for source, target in zip(sources, targets)))
         self.refresh.side_effect = None
-        with self.assertLogs('music_web.movie_import', level='WARNING'):
+        with self.assertLogs('music_web.movie.movie_import', level='WARNING'):
             self.torrents.side_effect = TimeoutError
             self.importer().poll()
         self.torrents.side_effect = None
@@ -94,7 +94,7 @@ class MovieImportTests(unittest.TestCase):
         self.video('Fixture.Series.S02E01.mkv')
         for year in (2012, 2022):
             (self.roots[2] / f'Fixture Series ({year})').mkdir()
-        with self.assertLogs('music_web.movie_import', level='WARNING') as log:
+        with self.assertLogs('music_web.movie.movie_import', level='WARNING') as log:
             self.importer().poll()
         self.assertIn('Multiple library folders match the series.', log.output[0])
         self.assertFalse(list(self.roots[2].glob('*/Season 02')))
@@ -112,7 +112,7 @@ class MovieImportTests(unittest.TestCase):
             return real_link(src, dst, **kwargs)
 
         with patch.object(movie_import.os, 'link', side_effect=concurrent_write), patch.object(movie_import, 'FREE_RESERVE', 0):
-            with self.assertLogs('music_web.movie_import', level='WARNING'):
+            with self.assertLogs('music_web.movie.movie_import', level='WARNING'):
                 self.importer().poll()
         self.assertEqual(target.read_bytes(), b'concurrent movie')
         self.assertEqual(source.read_bytes(), b'fixture')
@@ -125,7 +125,7 @@ class MovieImportTests(unittest.TestCase):
         self.torrents.return_value += [dict(self.row, hash='b' * 40, category='other'),
                                        dict(self.row, hash='c' * 40, state='moving'),
                                        dict(self.row, hash='d' * 40, progress=0.9)]
-        with self.assertLogs('music_web.movie_import', level='INFO') as log:
+        with self.assertLogs('music_web.movie.movie_import', level='INFO') as log:
             self.importer().poll(dry_run=True)
         self.assertIn('Tears of Steel (2012).mkv', log.output[0])
         self.assertFalse(self.database.exists())
@@ -136,7 +136,7 @@ class MovieImportTests(unittest.TestCase):
     def test_traversal_is_rejected_and_existing_movie_is_preserved(self):
         self.video('Tears.of.Steel.2012.mkv')
         self.files.return_value[0]['name'] = '../escape.mkv'
-        with self.assertLogs('music_web.movie_import', level='WARNING'):
+        with self.assertLogs('music_web.movie.movie_import', level='WARNING'):
             self.importer().poll()
         self.refresh.assert_not_called()
         folder = self.roots[1] / 'Tears of Steel (2012)'

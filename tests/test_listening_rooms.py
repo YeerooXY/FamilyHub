@@ -1,6 +1,6 @@
 import unittest
 
-from music_web.listening_rooms import ListeningRooms, RoomError
+from music_web.listening.listening_rooms import ListeningRooms, RoomError
 from test_music_web import Base
 
 

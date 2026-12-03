@@ -7,7 +7,7 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 
 import test_music_web
-from music_web import movie_trakt
+from music_web.movie import movie_trakt
 
 UID = '0123456789abcdef0123456789abcdef'
 CONFIG = f'/Plugins/{movie_trakt.PLUGIN_ID}/Configuration'
@@ -96,7 +96,7 @@ class Store(test_music_web.unittest.TestCase):
         self.assertEqual(len(self.fetched), 2)
 
     def test_daily_budget_stops_lookups_logs_once_and_resets_next_day(self):
-        with patch.object(movie_trakt, 'DAILY_BUDGET', 2), self.assertLogs('music_web.movie_trakt', 'WARNING') as logs:
+        with patch.object(movie_trakt, 'DAILY_BUDGET', 2), self.assertLogs('music_web.movie.movie_trakt', 'WARNING') as logs:
             store = self.store()
             self.assertIsNotNone(store.get('movie', 'imdb', 'tt1'))
             self.assertIsNotNone(store.get('movie', 'imdb', 'tt2'))
@@ -108,7 +108,7 @@ class Store(test_music_web.unittest.TestCase):
             self.assertIsNotNone(store.get('movie', 'imdb', 'tt3'))
 
     def test_a_failed_lookup_is_quiet_for_the_page_and_not_retried_at_once(self):
-        with self.assertLogs('music_web.movie_trakt', 'WARNING') as logs:
+        with self.assertLogs('music_web.movie.movie_trakt', 'WARNING') as logs:
             store = self.store(fail=True)
             self.assertIsNone(store.get('movie', 'imdb', 'tt1'))
             self.assertIsNone(store.get('movie', 'imdb', 'tt1'))
@@ -136,7 +136,7 @@ class Routes(test_music_web.Base):
 
     def services(self, **kwargs):
         fake = FakeServices(**kwargs)
-        patcher = patch('music_web.movie_trakt.urllib.request.build_opener')
+        patcher = patch('music_web.movie.movie_trakt.urllib.request.build_opener')
         patcher.start().return_value = fake
         self.addCleanup(patcher.stop)
         return fake
@@ -222,7 +222,7 @@ class TraktLink(Routes):
     def test_plugin_failures_are_plain_and_report_their_cause(self):
         self.services(error=OSError('http://secret.test refused 500'))
         client, token = self.viewer()
-        with self.assertLogs('music_web.movie_trakt', 'WARNING') as logs:
+        with self.assertLogs('music_web.movie.movie_trakt', 'WARNING') as logs:
             for result in (self.go(client, 'GET', '/api/trakt/status'), self.post(client, token, '/api/trakt/link'),
                            self.post(client, token, '/api/trakt/link/poll')):
                 self.assertEqual(result.status_code, 503)

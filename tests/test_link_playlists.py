@@ -2,8 +2,8 @@ import json
 import unittest
 from unittest import mock
 
-from music_web import link_playlists as links
-from music_web.playlists import PlaylistError
+from music_web.playlist import link_playlists as links
+from music_web.playlist.playlists import PlaylistError
 
 
 class LinkPlaylistTests(unittest.TestCase):
