@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from time import monotonic
 from flask import Response, g, jsonify, request
-from . import movie_import, movie_search
+from . import movie_import, movie_search, release_picker
 from .catalog_search import NoRedirect
 from .movie_aliases import fold
 from .movie_index_routes import film_key
@@ -140,7 +140,7 @@ def register(app, ctx):
         key = film_key(data.get('kind'), data.get('tmdb_id'))
         if prefetch and not key:
             return jsonify(prefetched=False)
-        film, queries = None, []
+        film, queries, minutes = None, [], None
         if key:
             try:
                 film = ctx.movie_index.film(*key)
@@ -230,6 +230,7 @@ def register(app, ctx):
                 unavailable = sum(all(page is None for page in group) for group in groups)
                 all_failed = bool(groups) and unavailable == len(groups)
                 rows = merge_indexed((page for group in groups for page in group), film, season)
+                minutes = film['runtime']
             else:
                 alternate = pool.submit(lookup_hungarian, user) if user is not None else None
                 pages = list(pool.map(lookup, phase_indexers))
@@ -245,6 +246,7 @@ def register(app, ctx):
                     except sqlite3.Error:
                         log.warning('Could not read the movie index for a release search')
                 known = {name['folded'] for name in matched_film['names']} if matched_film else set()
+                minutes = matched_film['runtime'] if matched_film else None
                 name_words = release_name_words(matched_film) if matched_film else []
                 rows, seen = [], set()
                 name = title if season is not None else query
@@ -265,8 +267,17 @@ def register(app, ctx):
         log.info('Release search results=%d unavailable_sources=%d', len(rows), unavailable)
         if all_failed and (slow or not slow_indexers):
             return jsonify(error='The sources did not respond. Try again.'), 503
+        # The server ranks: the three recommended releases, as positions in the result list (3 Dec 2026).
+        for position, row in enumerate(rows):
+            row['rank_index'] = position
+        picks = [dict(slot=slot, index=row['rank_index']) for slot, row in
+                 release_picker.pick_video(rows, minutes if season is None else None)]
+        for row in rows:
+            del row['rank_index']
         ctx.grabs.issue(rows, g.user, phase_indexers, clock=monotonic)
         reply = dict(results=rows, unavailable=unavailable)
+        if picks:
+            reply['picks'] = picks
         if metadata:
             reply['title_details'] = metadata
         if not slow and slow_indexers:

@@ -1,0 +1,57 @@
+import unittest
+
+from music_web import release_picker as picker
+
+GB = 10 ** 9
+
+
+def release(title, gb, seeders=40):
+    return dict(title=title, size=int(gb * GB), seeders=seeders)
+
+
+class VideoPicks(unittest.TestCase):
+    def test_camera_copies_and_upscales_are_never_picked(self):
+        rows = [release('Film 2026 1080p CAMRip Dublado', 2), release('Film 2026 1080p HDTC x264', 2),
+                release('Film 2026 2160p AI upscaled', 20), release('Film 2026 1080p BluRay x264', 8)]
+        self.assertEqual([(slot, row['title']) for slot, row in picker.pick_video(rows, 120)],
+                         [('best', 'Film 2026 1080p BluRay x264')])
+
+    def test_three_slots_choose_different_files(self):
+        rows = [release('Film 2019 2160p BluRay REMUX HDR Atmos', 60), release('Film 2019 1080p BluRay x264', 12),
+                release('Film 2019 1080p WEB-DL x265', 4), release('Film 2019 720p WEBRip', 1.2, seeders=4)]
+        picks = picker.pick_video(rows, 120)
+        self.assertEqual([slot for slot, _ in picks], ['best', 'middle', 'budget'])
+        self.assertEqual(len({row['title'] for _, row in picks}), 3)
+        self.assertEqual(picks[0][1]['title'], 'Film 2019 2160p BluRay REMUX HDR Atmos')
+        self.assertEqual(picks[1][1]['title'], 'Film 2019 1080p BluRay x264')
+        self.assertEqual(picks[2][1]['title'], 'Film 2019 720p WEBRip')
+
+    def test_a_poorly_shared_file_is_not_the_best_and_unknown_length_uses_the_middle_by_size(self):
+        rows = [release('Film 1080p BluRay x264', 8, seeders=5), release('Film 1080p WEB-DL x264', 5, seeders=30),
+                release('Film 1080p WEBRip x264', 3, seeders=30), release('Film 720p HDTV', 1, seeders=30)]
+        slots = dict(picker.pick_video(rows))
+        self.assertEqual(slots['best']['title'], 'Film 1080p WEB-DL x264')
+        self.assertNotEqual(slots['middle']['title'], slots['best']['title'])
+
+    def test_nothing_eligible_gives_no_picks(self):
+        self.assertEqual(picker.pick_video([release('Film 480p DVDRip', 1), release('Film 1080p', 5, seeders=1)], 100), [])
+
+    def test_resolution_words(self):
+        self.assertEqual([picker.resolution(title) for title in ('x 2160p', 'x 4K', 'x UHD', 'x FHD', 'x HD', 'x DTS HD MA', 'x')],
+                         [2160, 2160, 2160, 1080, 720, 0, 0])
+
+
+class AudioPicks(unittest.TestCase):
+    def test_flac_of_the_right_album_beats_lossy_and_other_albums(self):
+        def row(title, size_mb, seeders=20):
+            return dict(title=title, size=size_mb * 2 ** 20, seeders=seeders, infohash='a' * 40)
+        rows = [row('Beach House - Depression Cherry (2015) [FLAC]', 300), row('Beach House - Teen Dream (2010) [FLAC]', 300),
+                row('Beach House - Depression Cherry (2015) 320', 90), row('House - Depression Cherry [FLAC]', 300)]
+        picks = picker.pick_audio(rows, 'Beach House', 'Depression Cherry')
+        self.assertEqual([(slot, item['title']) for slot, item in picks], [('lossless', 'Beach House - Depression Cherry (2015) [FLAC]')])
+        lossy = picker.pick_audio(rows[2:3], 'Beach House', 'Depression Cherry')
+        self.assertEqual(lossy[0][0], 'lossy')
+
+
+if __name__ == '__main__':
+    unittest.main()
