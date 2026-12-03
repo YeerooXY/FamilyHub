@@ -8,9 +8,9 @@ import uuid
 from datetime import datetime, timezone
 from threading import Event, RLock, Thread
 
-from flask import g, jsonify
+from flask import g, jsonify, request
 
-from . import audio_quality, lossless_finder, lossless_upgrade
+from . import audio_quality, lossless_finder, lossless_upgrade, release_picker, source_search
 from .library_index import SOURCE_ID
 from .lossless_album import copy_audio
 from .state import state_path
@@ -125,12 +125,19 @@ def stage_local(owner, path, *, workspace, intake, meta, new_job, enqueue, chang
 
 def register(app, cfg, workspace, upgrades, saved_source, allow, require_family, api_error, idle, log):
     finder = None
+    cache, cached_search = source_search.Cache(), None
     downloads = (cfg.get('MOVIE_DOWNLOADS') or {}).get('qbittorrent') or {}
     search = cfg.get('MOVIE_RELEASE_SEARCH') or {}
     automatic = cfg.get('LOSSLESS_UPGRADE_AUTO', False)
     if (automatic or cfg.get('FAMILY_PROFILES') is True) and search.get('api_key') and downloads.get('url'):
+        prowlarr = lossless_finder.Prowlarr(search)
+
+        def cached_search(query):
+            # The finder and the prewarm route share answers for 15 minutes, and identical searches share one request.
+            return cache.get(('audio', query.casefold()), 900, lambda: prowlarr.search(query))
+
         finder = lossless_finder.Finder(
-            workspace, cfg.get('STATE_DIR') or workspace, lossless_finder.Prowlarr(search).search,
+            workspace, cfg.get('STATE_DIR') or workspace, cached_search,
             lossless_finder.Qbittorrent(downloads), upgrades, next(iter(sorted(cfg['ADMIN_USERS'])), None),
             log.info, canary=cfg.get('LOSSLESS_UPGRADE_CANARY', True), automatic=automatic,
             add_rest=cfg.get('lossless_add_rest_of_album', True) is True, saved_source=saved_source)
@@ -156,6 +163,25 @@ def register(app, cfg, workspace, upgrades, saved_source, allow, require_family,
                     log.warning('lossless finder pass failed: %s', type(error).__name__)
 
         Thread(target=run, name='lossless-finder', daemon=True).start()
+
+    @app.post('/api/songs/sources/prewarm')
+    def song_sources_prewarm():
+        """Quietly looks up lossless sources for an album when its page opens, so a later request answers from the cache."""
+        require_family()
+        if not allow('song-sources-prewarm:' + g.user, 20, 60):
+            raise api_error('Too many requests. Wait a minute.', 429)
+        data = request.get_json(silent=True)
+        names = [data.get(key) if isinstance(data, dict) else None for key in ('artist', 'album')]
+        if cached_search is None or not all(isinstance(name, str) and 1 <= len(name.strip()) <= 200 for name in names):
+            return jsonify(prewarmed=False)
+        artist, album = (name.strip() for name in names)
+        try:
+            picks = release_picker.audio_picks(cached_search, artist, album)
+        except Exception as error:
+            log.info('song source prewarm failed: %s', type(error).__name__)
+            return jsonify(prewarmed=False)
+        return jsonify(prewarmed=True, picks=[dict(slot=slot, size=row.get('size'), seeders=row.get('seeders'),
+                                                   title=(row.get('title') or '')[:200]) for slot, row in picks])
 
     @app.get('/api/library/better-quality')
     def better_quality_jobs():

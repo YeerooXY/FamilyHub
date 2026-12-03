@@ -53,5 +53,24 @@ class AudioPicks(unittest.TestCase):
         self.assertEqual(lossy[0][0], 'lossy')
 
 
+class AudioPrewarm(unittest.TestCase):
+    def test_lossy_is_searched_only_when_nobody_shares_flac(self):
+        def row(title, mb):
+            return dict(title=title, size=mb * 2 ** 20, seeders=20, infohash='c' * 40)
+        queries = []
+
+        def search(query):
+            queries.append(query)
+            return [row('Beach House - Depression Cherry (2015) [FLAC]', 300)] if query.endswith('FLAC') else                 [row('Beach House - Depression Cherry (2015) 320', 90)]
+
+        picks = picker.audio_picks(search, 'Beach House', 'Depression Cherry')
+        self.assertEqual([slot for slot, _ in picks], ['lossless'])
+        self.assertEqual(queries, ['Beach House Depression Cherry FLAC'])
+        queries.clear()
+        nothing = lambda query: queries.append(query) or ([] if query.endswith('FLAC') else [row('Beach House - Depression Cherry 320', 90)])
+        self.assertEqual([slot for slot, _ in picker.audio_picks(nothing, 'Beach House', 'Depression Cherry')], ['lossy'])
+        self.assertEqual(queries, ['Beach House Depression Cherry FLAC', 'Beach House Depression Cherry 320'])
+
+
 if __name__ == '__main__':
     unittest.main()
