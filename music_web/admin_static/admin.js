@@ -1,6 +1,7 @@
 import { createServiceStatus } from './service-status.js';
 import { createPerformance } from './admin-performance.js';
-import { part, eta, trackerKind } from './admin-format.js';
+import { createBoard } from './admin-board.js';
+import { part, eta, trackerKind, gb, fixed, rate, ratioText } from './admin-format.js';
 
 const $ = id => document.getElementById(id);
 const REFRESH_MS = 30000;
@@ -9,7 +10,7 @@ const posters = new Map();
 let posterRequest = Promise.resolve();
 const outage = createServiceStatus({
   detail: 'Reconnect to load torrent activity.', label: 'Retry torrent activity', retry: refresh,
-  focus: () => $('boards').hidden ? $('page-title') : $('downloads-title'), automatic: true, fullSection: true
+  focus: () => $('boards').hidden ? $('page-title') : $('downloads-title').offsetParent ? $('downloads-title') : $('global-title'), automatic: true, fullSection: true
 });
 $('seeding-outage').append(outage.card);
 const signInOutage = createServiceStatus({
@@ -27,9 +28,9 @@ async function api(path, options = {}) {
   return {status: response.status, data};
 }
 
-const gb = bytes => ((Number(bytes) || 0) / 1073741824).toFixed(bytes >= 107374182400 ? 0 : 1) + ' GB';
-const fixed = value => (Number(value) || 0).toFixed(2);
 const performance_ = createPerformance({$, api, fixed});
+const board = createBoard({$});
+$('open-performance').addEventListener('click', event => { performance_.load(true); board.open($('performance-dialog'), event.currentTarget); });
 
 function meter(node, fraction) {
   const percent = Math.floor(Math.max(0, Math.min(1, fraction)) * 100);
@@ -93,11 +94,6 @@ function artwork(item, enabled) {
   return tile;
 }
 
-function ratioText(item, fallback) {
-  const goal = Number(item.goal) || fallback;
-  return `${fixed(item.ratio)}× of ${goal.toFixed(goal < fallback ? 2 : 1)}×`;
-}
-
 function torrentRow(item, download, goal, snapshot) {
   const node = document.createElement('li'), content = document.createElement('div');
   const title = document.createElement('h3'), tag = document.createElement('span');
@@ -107,7 +103,7 @@ function torrentRow(item, download, goal, snapshot) {
   title.title = item.name;
   // A paused download's last sampled speed is out of date, so it is not shown.
   const speed = snapshot.stale || (download && item.paused) ? 0 : download ? item.dl_speed : item.up_speed;
-  tag.className = 'tag';
+  tag.className = ['Problem', 'Missing files'].includes(item.state) ? 'tag issue' : 'tag';
   tag.textContent = download || item.complete ? item.state : speed > 0 ? 'Uploading' : 'Waiting to seed';
   header.append(title, tag);
   const kind = trackerKind(item);
@@ -122,9 +118,10 @@ function torrentRow(item, download, goal, snapshot) {
   detail.className = 'row';
   detail.append(download ? part('Downloaded', item.size ? `${gb(item.progress * item.size)} of ${gb(item.size)}`
     : gb(item.downloaded)) : part('Uploaded', gb(item.uploaded)));
+  let speedMetric;
   if (speed > 0) {
-    const mb = speed / 1048576;
-    detail.append(part(download ? 'Down' : 'Up', mb >= 1 ? `${mb.toFixed(1)} MB/s` : `${Math.ceil(speed / 1024)} KB/s`));
+    speedMetric = part(download ? 'Down' : 'Up', rate(speed));
+    detail.append(speedMetric);
   }
   if (fraction != null) {
     const bar = document.createElement('div'), fill = document.createElement('i');
@@ -155,60 +152,11 @@ function torrentRow(item, download, goal, snapshot) {
     detail.append(part('Added', added.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'})));
   }
   content.append(detail);
-  if (download && typeof item.paused === 'boolean') content.append(pauseButton(item, title.textContent, tag));
+  if (download && typeof item.paused === 'boolean') content.append(pauseButton(item, title.textContent, tag, speedMetric));
   return node;
 }
 
-const OUTCOMES = {goal: 'Goal reached', no_demand: 'Stopped, no demand', manual: 'Stopped by hand'};
-let pastItems = [], pastFilter = 'all', pastGoal = 2;
-
-function pastRow(item, goal) {
-  const node = document.createElement('li');
-  const title = document.createElement('h3'), tag = document.createElement('span');
-  const header = document.createElement('div'), detail = document.createElement('p');
-  header.className = 'torrent-header';
-  title.textContent = item.subtitle ? `${item.title}, ${item.subtitle}` : item.title || item.name;
-  title.title = item.name;
-  tag.className = 'tag ' + (item.outcome === 'goal' ? 'done' : '');
-  tag.textContent = OUTCOMES[item.outcome] || 'Finished';
-  header.append(title, tag);
-  const kind = trackerKind(item);
-  if (kind) header.append(kind);
-  detail.className = 'row';
-  detail.append(part('Ratio', ratioText(item, goal)), part('Uploaded', gb(item.uploaded)));
-  if (item.size) detail.append(part('Size', gb(item.size)));
-  if (item.tracker) detail.append(part('Tracker', item.tracker));
-  const date = new Date(item.finished_at || item.added_on || '');
-  if (!Number.isNaN(+date)) {
-    detail.append(part(item.finished_at ? 'Finished' : 'Added', date.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'})));
-  }
-  node.append(header, detail);
-  return node;
-}
-
-function renderPast() {
-  const shown = pastItems.filter(item => pastFilter === 'all' || item.private === (pastFilter === 'private'));
-  $('past-items').replaceChildren(...shown.map(item => pastRow(item, pastGoal)));
-  for (const button of document.querySelectorAll('.filter button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.filter === pastFilter));
-  }
-  const scope = pastFilter === 'all' ? '' : ` from ${pastFilter} trackers`;
-  const text = shown.length ? `${shown.length} finished${scope}` : `No finished transfers${scope}.`;
-  if ($('past-summary').textContent !== text) $('past-summary').textContent = text;
-}
-
-$('past-title').parentElement.addEventListener('toggle', event => {
-  if (event.currentTarget.open) renderPast();
-  else $('past-items').replaceChildren();
-});
-document.querySelector('.filter').addEventListener('click', event => {
-  const button = event.target.closest('button[data-filter]');
-  if (!button) return;
-  pastFilter = button.dataset.filter;
-  renderPast();
-});
-
-function pauseButton(item, name, tag) {
+function pauseButton(item, name, tag, speedMetric) {
   const action = document.createElement('button'), message = document.createElement('span');
   const paused = item.paused;
   action.type = 'button';
@@ -234,6 +182,7 @@ function pauseButton(item, name, tag) {
     action.textContent = data.paused ? 'Resume' : 'Pause';
     action.setAttribute('aria-label', `${data.paused ? 'Resume' : 'Pause'} ${name}`);
     tag.textContent = data.paused ? 'Paused' : 'Downloading';
+    if (data.paused) speedMetric?.remove();
     message.textContent = data.paused ? 'Paused.' : 'Resumed.';
     setTimeout(refresh, 4000);
   });
@@ -251,13 +200,8 @@ function render(snapshot) {
   const target = owing.reduce((sum, item) => sum + Math.floor(item.goal * item.size), 0);
   const given = owing.reduce((sum, item) => sum + Math.min(item.uploaded, Math.floor(item.goal * item.size)), 0);
   const left = Number(snapshot.remaining_upload) || Math.max(0, target - given);
-  $('global-left').textContent = gb(left);
   meter($('global-meter'), target ? given / target : 1);
   $('global-meter').setAttribute('aria-valuetext', `${gb(left)} still to upload`);
-  const detail = left ? `${gb(left)} still to upload for ${owing.length} ${owing.length === 1 ? 'title' : 'titles'}`
-    : owing.length ? 'Every seeding title has reached its goal' : 'Nothing is waiting to seed';
-  $('global-detail').textContent = `${detail}. All time: ${fixed(snapshot.global_ratio)}×, ${gb(snapshot.total_uploaded)} uploaded, ${gb(snapshot.total_downloaded)} downloaded. `
-    + `Public titles stop at ${goal.toFixed(1)}× or one copy plus ${gb(publicExtra)}, whichever comes first.`;
   const downloads = snapshot.items.filter(item => !item.complete);
   const seeds = [], finished = [];
   for (const item of snapshot.items) {
@@ -272,10 +216,15 @@ function render(snapshot) {
   const seedOrder = {Problem: 0, 'Missing files': 0, Seeding: 1, Waiting: 2};
   seeds.sort((left, right) => (seedOrder[left.state] ?? 3) - (seedOrder[right.state] ?? 3));
   const seedingCount = seeds.filter(item => item.state === 'Seeding').length;
-  $('seeding-count').textContent = `${seedingCount} ${seedingCount === 1 ? 'title' : 'titles'} seeding`;
+  $('seeding-count').textContent = `${seedingCount} ${seedingCount === 1 ? 'title' : 'titles'} seeding.`;
+  $('seeding-rule').textContent = `Public titles stop at ${goal.toFixed(1)}× or one copy plus ${gb(publicExtra)}, whichever comes first.`;
+  const detail = left ? `Across ${owing.length} ${owing.length === 1 ? 'title' : 'titles'}`
+    : owing.length ? 'Every title reached its goal' : 'Nothing waits to seed';
+  $('boards').hidden = false;
+  board.tiles({downloads, seeds, snapshot, left, detail});
   // The list redraws on every reading; a focused Pause or Resume button keeps focus.
   const focusedHash = document.activeElement?.closest?.('.torrent-action')?.dataset.hash;
-  $('download-items').replaceChildren(...downloads.map(item => torrentRow(item, true, goal, snapshot)));
+  board.draw('download-items', downloads, item => torrentRow(item, true, goal, snapshot));
   if (focusedHash) {
     const again = $('download-items').querySelector(`.torrent-action[data-hash="${focusedHash}"]`);
     // A finished download leaves the list: focus goes to the Downloads heading instead of the page.
@@ -283,17 +232,12 @@ function render(snapshot) {
     if (!again && !heading.hasAttribute('tabindex')) heading.tabIndex = -1;
     (again ?? heading).focus();
   }
-  $('seed-items').replaceChildren(...seeds.map(item => torrentRow(item, false, goal, snapshot)));
+  board.draw('seed-items', seeds, item => torrentRow(item, false, goal, snapshot));
   const recorded = Array.isArray(snapshot.past) ? snapshot.past : [];
   const recordedHashes = new Set(recorded.map(item => item.hash));
-  pastItems = [...finished.filter(item => !recordedHashes.has(item.hash)), ...recorded];
-  pastGoal = goal;
-  const historyCount = String(pastItems.length);
-  if ($('past-count').textContent !== historyCount) $('past-count').textContent = historyCount;
-  if ($('past-title').parentElement.open) renderPast();
+  board.setPast([...finished.filter(item => !recordedHashes.has(item.hash)), ...recorded], goal);
   $('downloads-empty').hidden = downloads.length > 0;
   $('seeds-empty').hidden = seeds.length > 0;
-  $('boards').hidden = false;
   const sampleTime = new Date(snapshot.last_sample_at);
   $('sample-time').textContent = Number.isNaN(+sampleTime) ? '' : `Last sampled ${sampleTime.toLocaleTimeString()}`;
   const activeDownloads = downloads.filter(item => item.state === 'Downloading').length;
@@ -442,6 +386,7 @@ function renderUpgrades(data) {
   const lines = albums.map(album => `${album.name} (${ALBUM_STATUS[album.status] || album.status}${album.error ? ', ' + album.error : ''})`);
   const albumText = data.automatic ? (lines.length ? 'Automatic search is on. Albums: ' + lines.join('; ') : 'Automatic search is on. Nothing is downloading.') : 'Automatic search is off.';
   if ($('upgrades-albums').textContent !== albumText) $('upgrades-albums').textContent = albumText;
+  $('upgrades-count').textContent = String(ready.length + hold);
   $('upgrades-all').hidden = ready.length < 2;
   $('upgrades-all').textContent = `Upgrade all ${ready.length} clean matches`;
 }

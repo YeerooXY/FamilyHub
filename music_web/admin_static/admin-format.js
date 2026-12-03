@@ -21,3 +21,16 @@ export function trackerKind(item) {
   if (item.tracker) badge.title = item.tracker;
   return badge;
 }
+
+export const gb = bytes => ((Number(bytes) || 0) / 1073741824).toFixed(bytes >= 107374182400 ? 0 : 1) + ' GB';
+export const fixed = value => (Number(value) || 0).toFixed(2);
+
+export function rate(bytesPerSecond) {
+  const mb = (Number(bytesPerSecond) || 0) / 1048576;
+  return mb >= 1 ? `${mb.toFixed(1)} MB/s` : `${Math.ceil((Number(bytesPerSecond) || 0) / 1024)} KB/s`;
+}
+
+export function ratioText(item, fallback) {
+  const goal = Number(item.goal) || fallback;
+  return `${fixed(item.ratio)}× of ${goal.toFixed(goal < fallback ? 2 : 1)}×`;
+}

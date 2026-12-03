@@ -23,50 +23,82 @@
     <div id="signin-outage"></div>
   </section>
   <section id="seeding" aria-label="Torrents" hidden>
-    <p id="status" class="muted" role="status"></p>
-    <p id="sample-time" class="muted"></p>
+    <div class="topbar">
+      <div class="topbar-text"><p id="status" class="muted" role="status"></p><p id="sample-time" class="muted"></p></div>
+      <div class="toolbar" role="group" aria-label="More views">
+        <button type="button" class="chip" id="open-past">History <span id="past-count" class="tag" aria-live="polite"></span></button>
+        <button type="button" class="chip" id="open-upgrades" aria-label="Lossless upgrades">Upgrades <span id="upgrades-count" class="tag"></span></button>
+        <button type="button" class="chip" id="open-performance">Performance</button>
+      </div>
+    </div>
     <div id="seeding-outage"></div>
-    <div class="boards" id="boards" hidden>
-      <section class="board downloads" aria-labelledby="downloads-title">
-        <h2 id="downloads-title" tabindex="-1">Downloads</h2>
-        <p id="downloads-empty" class="muted" hidden>No downloads in the queue.</p>
-        <ul id="download-items" aria-labelledby="downloads-title"></ul>
-      </section>
-      <section class="board" aria-labelledby="global-title">
-        <h2 id="global-title">Seeding</h2>
-        <div class="global">
-          <p class="figure"><span id="global-left"></span> <small>still to upload</small></p>
+    <div class="boards" id="boards" data-view="downloads" hidden>
+      <div class="tiles">
+        <section class="tile accent" aria-label="Downloading">
+          <h2>Downloading</h2>
+          <p class="figure" id="tile-down-count"></p>
+          <p class="muted" id="tile-down-detail"></p>
+        </section>
+        <section class="tile" aria-label="Seeding now">
+          <h2>Seeding</h2>
+          <p class="figure" id="tile-up-count"></p>
+          <p class="muted" id="tile-up-detail"></p>
+        </section>
+        <section class="tile" aria-labelledby="left-title">
+          <h2 id="left-title">Still to upload</h2>
+          <p class="figure" id="global-left"></p>
           <div class="meter" role="progressbar" aria-label="Upload still owed by seeding titles" aria-valuemin="0" aria-valuemax="100" id="global-meter"><i></i></div>
-          <p id="global-detail" class="muted"></p>
-          <p id="seeding-count" class="muted"></p>
-        </div>
-        <p id="seeds-empty" class="muted" hidden>No torrents in the seeding queue.</p>
-        <ul id="seed-items" aria-labelledby="global-title"></ul>
+          <p class="muted" id="global-detail"></p>
+        </section>
+        <section class="tile" aria-label="Share ratio">
+          <h2>Share ratio</h2>
+          <p class="figure" id="tile-ratio"></p>
+          <p class="muted" id="tile-ratio-detail"></p>
+        </section>
+      </div>
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" data-view="downloads" aria-pressed="true">Downloads</button>
+        <button type="button" data-view="seeding" aria-pressed="false">Seeding</button>
+      </div>
+      <section class="board downloads" aria-labelledby="downloads-title">
+        <div class="board-head"><h2 id="downloads-title" tabindex="-1">Downloads</h2>
+          <button type="button" class="more" id="downloads-more" data-name="Downloads" hidden></button></div>
+        <p id="downloads-empty" class="muted" hidden>No downloads in the queue.</p>
+        <ul id="download-items" class="fit" aria-labelledby="downloads-title"></ul>
       </section>
-      <details class="board past">
-        <summary id="past-title">
-          Seeding history <span id="past-count" class="tag" aria-live="polite"></span>
-        </summary>
-        <div class="filter" role="group" aria-label="Filter seeding history by tracker">
-          <button type="button" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" data-filter="private" aria-pressed="false">Private trackers</button>
-          <button type="button" data-filter="public" aria-pressed="false">Public trackers</button>
-        </div>
-        <p id="past-summary" class="muted" role="status"></p>
-        <ul id="past-items" aria-labelledby="past-title"></ul>
-      </details>
-      <section class="board upgrades" aria-labelledby="upgrades-title">
-        <div class="board-head">
-          <h2 id="upgrades-title" tabindex="-1">Lossless upgrades</h2>
-          <button type="button" id="upgrades-all" class="torrent-action" hidden>Upgrade all clean matches</button>
-        </div>
-        <p id="upgrades-summary" class="muted" role="status"></p>
-        <p id="upgrades-albums" class="muted"></p>
-        <p id="upgrades-empty" class="muted" hidden>No upgrades waiting. A downloaded lossless file that matches a weak song appears here.</p>
-        <ul id="upgrade-items" aria-labelledby="upgrades-title"></ul>
+      <section class="board seeds" aria-labelledby="global-title">
+        <div class="board-head"><h2 id="global-title" tabindex="-1">Seeding</h2>
+          <button type="button" class="more" id="seeds-more" data-name="Seeding" hidden></button></div>
+        <p class="muted"><span id="seeding-count"></span><span id="seeding-rule"></span></p>
+        <p id="seeds-empty" class="muted" hidden>No torrents in the seeding queue.</p>
+        <ul id="seed-items" class="fit" aria-labelledby="global-title"></ul>
       </section>
     </div>
-    <section class="board performance" id="performance" aria-labelledby="perf-title" hidden>
+    <dialog id="all-dialog" aria-labelledby="all-title">
+      <div class="dialog-head"><h2 id="all-title"></h2><button type="button" class="close" data-close aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <ul id="all-items"></ul>
+    </dialog>
+    <dialog id="past-dialog" aria-labelledby="past-title">
+      <div class="dialog-head"><h2 id="past-title">Seeding history</h2><button type="button" class="close" data-close aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="filter" role="group" aria-label="Filter seeding history by tracker">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="private" aria-pressed="false">Private trackers</button>
+        <button type="button" data-filter="public" aria-pressed="false">Public trackers</button>
+      </div>
+      <p id="past-summary" class="muted" role="status"></p>
+      <ul id="past-items" aria-labelledby="past-title"></ul>
+    </dialog>
+    <dialog id="upgrades-dialog" aria-labelledby="upgrades-title">
+      <div class="dialog-head"><h2 id="upgrades-title" tabindex="-1">Lossless upgrades</h2><button type="button" class="close" data-close aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <button type="button" id="upgrades-all" class="torrent-action" hidden>Upgrade all clean matches</button>
+      <p id="upgrades-summary" class="muted" role="status"></p>
+      <p id="upgrades-albums" class="muted"></p>
+      <p id="upgrades-empty" class="muted" hidden>No upgrades waiting. A downloaded lossless file that matches a weak song appears here.</p>
+      <ul id="upgrade-items" aria-labelledby="upgrades-title"></ul>
+    </dialog>
+    <dialog id="performance-dialog" aria-labelledby="perf-title">
+      <div class="dialog-head"><span></span><button type="button" class="close" data-close aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <section class="performance" id="performance" aria-labelledby="perf-title" hidden>
       <h2 id="perf-title" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4v16h18M6 14l4-4 4 3 6-7"/></svg>Performance</h2>
       <p id="perf-status" class="muted" role="status">Loading performance metrics.</p>
       <div id="perf-data" hidden>
@@ -98,6 +130,7 @@
         </template>
       </div>
     </section>
+    </dialog>
   </section>
 </main>
 <script type="module" src="/admin/admin.js"></script>
