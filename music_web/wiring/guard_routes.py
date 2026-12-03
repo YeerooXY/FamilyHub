@@ -3,9 +3,9 @@ from types import SimpleNamespace
 import gzip, hashlib, hmac, re, secrets, urllib.error, urllib.parse, urllib.request
 from collections import deque
 from flask import abort, g, redirect, request, session
-from .profiles import ProfileError
-from .resources import background_activity
-from .http_limits import body_limit
+from ..profiles import ProfileError
+from ..resources import background_activity
+from ..http_limits import body_limit
 from .app_settings import REMEMBER_HOURS
 from .app_text import HTTP_TEXT
 from .app_errors import ApiError

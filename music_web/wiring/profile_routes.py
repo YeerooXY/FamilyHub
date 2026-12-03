@@ -4,9 +4,9 @@ from contextlib import nullcontext
 from flask import g, jsonify, redirect, render_template, request, session
 from flask_wtf.csrf import generate_csrf
 from werkzeug.security import check_password_hash, generate_password_hash
-from .profiles import ProfileConflict, ProfileError
-from .state import write_json as write_state_json
-from .resources import background_activity
+from ..profiles import ProfileConflict, ProfileError
+from ..state import write_json as write_state_json
+from ..resources import background_activity
 from .app_settings import SESSION_HOURS, REMEMBER_HOURS
 from .app_errors import ApiError, AuthUnavailable
 

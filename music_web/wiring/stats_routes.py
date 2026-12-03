@@ -1,9 +1,9 @@
 """Routes and helpers moved out of create_app. Dependencies arrive in `ctx`, so every body keeps its original names."""
 from types import SimpleNamespace
 from flask import g, jsonify, request
-from . import mobile_audio
-from .finished_audio import activity as finished_audio_activity
-from .resources import background_activity
+from .. import mobile_audio
+from ..finished_audio import activity as finished_audio_activity
+from ..resources import background_activity
 from .app_errors import ApiError
 
 

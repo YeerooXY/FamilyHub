@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 import shutil, time
 from contextlib import suppress
-from .resources import lower_background_priority
+from ..resources import lower_background_priority
 from .app_settings import MAX_CACHE_BYTES, MIN_FREE_BYTES
 
 

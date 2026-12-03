@@ -4,7 +4,7 @@ import json, os, threading, time
 from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
-from .state import state_path
+from ..state import state_path
 
 
 def register(app, ctx):

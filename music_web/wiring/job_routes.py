@@ -1,8 +1,8 @@
 """Routes and helpers moved out of create_app. Dependencies arrive in `ctx`, so every body keeps its original names."""
 import os, re, time
 from flask import g, jsonify, request, send_file
-from . import preparing_guard
-from .resources import background_activity
+from .. import preparing_guard
+from ..resources import background_activity
 from .app_settings import MAX_JOBS, PREVIEW_TTL
 from .app_text import HTTP_TEXT
 from .app_errors import ApiError

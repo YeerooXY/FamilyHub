@@ -2,12 +2,12 @@
 from types import SimpleNamespace
 import io, os, re, urllib.error, urllib.parse, urllib.request
 from flask import abort, g, request, send_file
-from .catalog_search import NoRedirect
-from .genres import artist_name
-from . import audio_quality, mobile_audio
-from .review_confidence import recording_labels
-from .resources import PROVIDERS, background_activity
-from . import library_loudness
+from ..catalog_search import NoRedirect
+from ..genres import artist_name
+from .. import audio_quality, mobile_audio
+from ..review_confidence import recording_labels
+from ..resources import PROVIDERS, background_activity
+from .. import library_loudness
 from .app_errors import ApiError
 
 
