@@ -52,7 +52,7 @@ from . import radio
 from .http_limits import body_limit
 from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
-from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes
+from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes
 
 from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
 from .scratch import scratch_size, preview_victims
@@ -2512,117 +2512,16 @@ def create_app(test_config=None):
 
 
     scan_lock = threading.Lock()
-    pending_scan = None
+    pending_scan = [None]
+    moved_tracks_routes = tracks_routes.register(app, SimpleNamespace(catalogue_review=catalogue_review, finished_audio=finished_audio, genre_labels=genre_labels, lib=lib, library_index_now=lambda: library_index, library_record=library_record, listening_versions=listening_versions, loudness_directory=loudness_directory, music_manifests=music_manifests, pending_scan=pending_scan, resources=resources, saved_source=saved_source, scan_lock=scan_lock, song_analysis=song_analysis, ws=ws))
+    history_metadata, library_dependencies, library_dependency_stamp, library_tracks, project_library_record, refresh_library_item = moved_tracks_routes.history_metadata, moved_tracks_routes.library_dependencies, moved_tracks_routes.library_dependency_stamp, moved_tracks_routes.library_tracks, moved_tracks_routes.project_library_record, moved_tracks_routes.refresh_library_item
 
-    def library_dependencies(folders):
-        found = []
-        for folder in folders:
-            try:
-                _, manifest = app.intake.read_manifest(os.path.join(ws, folder))
-                record = manifest.get('import')
-                if record and manifest['edit'] is None and manifest['source']['kind'] in ('youtube', 'local'):
-                    found.append([folder, manifest['audio']['file'], record['path'], record['library_sha256'],
-                                  artist_name(manifest['source'], record)])
-            except (OSError, ValueError, app.intake.IntakeError):
-                continue
-        return found
 
-    def library_dependency_stamp(identifier, dependencies):
-        stamps = []
-        for folder, audio, path, digest, artist in dependencies:
-            overrides = catalogue_review.overrides(identifier, digest)
-            genre = genre_labels.cache.get((overrides.get('artist') or artist).casefold(), {}).get('genre')
-            edition = listening_versions.versions.get(identifier, {})
-            if edition.get('source_sha256') != digest:
-                edition = {}
-            selected = edition.get('sha256', digest)
-            finished = os.path.join(finished_audio.directory, finished_audio.key(selected))
-            stamps.append([file_stamp(os.path.join(ws, folder, audio)), file_stamp(os.path.join(lib, path)),
-                           file_stamp(os.path.join(ws, edition['file'])) if edition else None,
-                           file_stamp(finished + '.json'), file_stamp(finished + '.flac'),
-                           file_stamp(os.path.join(ws, '.playback-' + selected + '.json')),
-                           file_stamp(library_loudness.measurement_path(loudness_directory, digest)),
-                           file_stamp(library_loudness.measurement_path(loudness_directory, selected)) if selected != digest else None,
-                           overrides, genre, edition, song_analysis.rows.get(identifier + ':' + digest)])
-        return stamps
 
-    def project_library_record(identifier, candidates):
-        try:
-            result = saved_source(identifier, candidates=candidates)
-            if result:
-                manifest = result['manifest']
-                record, source = manifest['import'], manifest['source']
-                # Songs still waiting for their finished version are listed now and play from the original until it exists (29 Nov 2026).
-                track, _ = library_record(result, allow_unfinished=True, measure_missing=False)
-                digest = record['library_sha256']
-                return track, record.get('added_at'), digest, source['kind'], catalogue_review.overrides(identifier, digest)
-        except (OSError, ValueError, ApiError, app.intake.IntakeError):
-            pass
 
-    def refresh_library_item(path):
-        if library_index is not None:
-            folder = os.path.basename(path)
-            if app.intake.ID_RE.fullmatch(folder) and (identifier := folder_source_id(folder)):
-                library_index.update({identifier: (folder,)})
 
-    def library_tracks(keep_going=None):
-        nonlocal pending_scan
-        if library_index is not None and (tracks := library_index.query()) is not None:
-            return tracks
-        if keep_going is not None:
-            return scan_library(keep_going, background=True)
-        with scan_lock:
-            leader = pending_scan is None
-            if leader:
-                pending_scan = Future()
-            scan = pending_scan
-        if leader:
-            try:
-                scan.set_result(scan_library(lambda: True))
-            except BaseException as error:
-                # Waiting requests must always be released, even when the scan ends in something other than an Exception.
-                scan.set_exception(error)
-                if not isinstance(error, Exception):
-                    raise
-            finally:
-                with scan_lock:
-                    pending_scan = None
-        try:
-            # Short wait: during a cold start the first scan is slow, and parked requests must not fill every worker (29 Nov 2026, 22:11).
-            return [track.copy() for track in scan.result(timeout=8)]
-        except FutureTimeout:
-            raise ApiError("The library is busy. Try again in a moment.", 503)
 
-    def scan_library(keep_going, *, background=False):
-        rows = []
-        sources = library_folders(ws, app.intake.ID_RE)
-        for identifier, candidates in sorted(sources.items()):
-            if background:
-                resources.yield_to_requests(lambda: not keep_going())
-            if not keep_going():
-                break
-            if projected := project_library_record(identifier, sorted(candidates)):
-                rows.append(projected[0])
-        return rows
 
-    def history_metadata(ids):
-        tracks = {}
-        for manifest in music_manifests(Path(ws), ids):
-            source, record = manifest['source'], manifest.get('import')
-            identifier = source.get('id', manifest['id'])
-            if identifier not in ids or identifier in tracks and not record:
-                continue
-            overrides = catalogue_review.overrides(identifier, record['library_sha256']) if record else {}
-            record = record or {}
-            title, artist = recording_labels(source, record)
-            artist = overrides.get('artist') or artist
-            with genre_labels.lock:
-                genre = genre_labels.cache.get(artist.casefold(), {}).get('genre')
-            album = record.get('album')
-            tracks[identifier] = dict(title=overrides.get('title') or title,
-                                      channel=artist, library_album=overrides.get('album') or (album if album != 'Selected recordings' else None) or source.get('album'),
-                                      genre=overrides.get('genre') or genre)
-        return tracks
 
 
 
