@@ -2,6 +2,12 @@ import { text as t } from "./strings.js";
 import { el, icon, starPath } from "./movie-dom.js";
 import { appendSoundChip, formatMinutes, librarySound, nominalHeight, ratingBadge, videoQualityTier } from "./movie-releases.js";
 
+/** What the server needs to search every known name of a catalogue title, or null when the title has no TMDB id. */
+export function titleIdentity(item) {
+    const id = Number(item?.ProviderIds?.Tmdb ?? item?.ProviderIds?.TMDb);
+    return Number.isInteger(id) && id > 0 ? {kind: item.Type === "Series" ? "tv" : "movie", tmdb_id: id} : null;
+}
+
 export function searchTitle(text) {
     return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
         .replace(/[^\p{L}\p{N}]+/gu, " ").trim();

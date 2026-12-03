@@ -9,7 +9,9 @@ import { releaseSeason } from "./movie-downloads-data.js";
 export function createExternalSearch(ctx) {
     const { app, session, life, preferenceViewer, call, boundedCall } = ctx;
 
-    function externalResults(term, signal, findRelease = false) {
+    function externalResults(term, signal, findRelease = false, identity = null) {
+        // A title picked from the catalogue searches by its id; typed text alone is guessed on the server.
+        const kindArgs = identity?.tmdb_id > 0 ? [identity.kind === "tv" ? "tv" : "movie", Number(identity.tmdb_id)] : [];
         const panel = el("div");
         panel.className = "movie-external";
         ctx.results.append(panel);
@@ -72,7 +74,7 @@ export function createExternalSearch(ctx) {
                         const season = /\s+(?:season\s+|s)(\d{1,3})$/i.exec(term);
                         ctx.query.value = item.kind === "tv" && season ? `${item.title} S${season[1].padStart(2, "0")}`
                             : item.kind === "tv" || !item.year ? item.title : `${item.title} ${item.year}`;
-                        ctx.startSearch(true);
+                        ctx.startSearch(true, false, {kind: item.kind, tmdb_id: item.id});
                     });
                     if (item.poster) chainImages(pick.querySelector("img"), [item.poster]);
                     row.append(pick);
@@ -101,7 +103,7 @@ export function createExternalSearch(ctx) {
         const release = buildReleaseSearch(async () => {
             stopMoreSearch();
             const [torrents, videa, youtube] = await Promise.all([
-                session.release_search_enabled ? call("MovieReleaseSearch", term).catch(() => null) : null,
+                session.release_search_enabled ? call("MovieReleaseSearch", term, ...kindArgs).catch(() => null) : null,
                 session.downloads_enabled ? call("MovieVideaSearch", term).catch(() => null) : null,
                 call("MovieFind", term).catch(() => null)
             ]);
@@ -185,7 +187,7 @@ export function createExternalSearch(ctx) {
                 ctx.searchProgress.classList.add("is-checking");
                 ctx.searchProgressText.textContent = t("Searching {0}…", plural(count, "more site"));
                 try {
-                    const reply = await call("MovieSlowReleases", term, searchId);
+                    const reply = await call("MovieSlowReleases", term, searchId, ...kindArgs);
                     if (!alive() || controller.signal.aborted || !Array.isArray(reply?.results)) return;
                     if (await release.append(reply.results, controller.signal)) {
                         hasReleases = true;

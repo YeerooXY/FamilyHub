@@ -128,7 +128,7 @@ export function createMovieSearch(ctx) {
             .map(item => ({...item, SeriesId: matches[index].Id, SeriesName: matches[index].Name})));
         return {Items: items, TotalRecordCount: items.length};
     }
-    function startSearch(findRelease = false, keepInput = false) {
+    function startSearch(findRelease = false, keepInput = false, identity = null) {
         const term = query.value.trim();
         if (!findRelease && term && term === submittedTerm) {
             if (!keepInput) submit.focus({preventScroll: true});
@@ -142,7 +142,7 @@ export function createMovieSearch(ctx) {
         searchRequest = new AbortController();
         const signal = searchRequest.signal;
         if (findRelease) {
-            ctx.externalResults(term, signal, true);
+            ctx.externalResults(term, signal, true, identity);
             return;
         }
         submittedTerm = term;

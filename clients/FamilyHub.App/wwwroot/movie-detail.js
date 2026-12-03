@@ -1,7 +1,7 @@
 import { text as t } from "./strings.js";
 import { button, el, icon, listRemovePath } from "./movie-dom.js";
 import { homeBackgrounds, titleSectionIds } from "./movie-preferences.js";
-import { playPath, preloadDetailImages, quietMotion, renderTitleFacts, seriesCardItem, titleKey } from "./movie-helpers.js";
+import { playPath, preloadDetailImages, quietMotion, renderTitleFacts, seriesCardItem, titleIdentity, titleKey } from "./movie-helpers.js";
 import { downloadPercent, sameDownloadedTitle } from "./movie-downloads-data.js";
 import { attachSeriesSeasons } from "./movie-seasons.js";
 
@@ -269,7 +269,7 @@ export function createMovieDetail(ctx) {
         if (lookup) {
             const find = button(t("Find"), () => {
                 ctx.query.value = item.Name.slice(0, ctx.query.maxLength).trimEnd();
-                ctx.startSearch(true);
+                ctx.startSearch(true, false, titleIdentity(item));
             });
             find.className = "movie-hero-play";
             find.setAttribute("aria-label", t("Find {0}", item.Name));
@@ -393,6 +393,11 @@ export function createMovieDetail(ctx) {
             if (!isSeries) view.syncContinue();
             ctx.markFavorite(favorite, ctx.isFavorite(item));
             updateDetails();
+        });
+        // A title that is not in the library may be found next: warm its source search while the page is read.
+        if (lookup && !demo && session.release_search_enabled) void Promise.resolve(details).catch(() => {}).then(() => {
+            const identity = titleIdentity(item);
+            if (identity && !signal.aborted) void ctx.boundedCall(signal, "MovieReleasePrefetch", item.Name, identity.kind, identity.tmdb_id).catch(() => {});
         });
         if (!demo) void Promise.resolve(details).catch(() => {}).then(() => ctx.loadRatings(item, signal))
             .then(found => { if (found && !signal.aborted) updateDetails(); }).catch(() => {});
