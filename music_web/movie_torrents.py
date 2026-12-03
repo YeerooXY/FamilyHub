@@ -26,18 +26,32 @@ log = logging.getLogger('music_web.movies')
 def register(app, ctx):
     allow, app, audio_items, body, cached_search, cfg, download_access, grab_lock, grab_refs, poster_key, posters_enabled, prowlarr, qb, queue_lock, releases, tmdb_get, tmdb_token, videa_seeds, youtube = ctx.allow, ctx.app, ctx.audio_items, ctx.body, ctx.cached_search, ctx.cfg, ctx.download_access, ctx.grab_lock, ctx.grab_refs, ctx.poster_key, ctx.posters_enabled, ctx.prowlarr, ctx.qb, ctx.queue_lock, ctx.releases, ctx.tmdb_get, ctx.tmdb_token, ctx.videa_seeds, ctx.youtube
     PAUSED_STATES = {'pausedDL', 'stoppedDL', 'pausedUP', 'stoppedUP'}
-    queue_cache, queue_expires = None, 0
+    queue_cache, queue_expires, queue_refreshing = None, 0, False
 
     @app.get('/api/movies/downloads')
     def movie_downloads():
-        nonlocal queue_cache, queue_expires
+        nonlocal queue_cache, queue_expires, queue_refreshing
         if not download_access():
             return jsonify(error='Downloading is not switched on for your profile.'), 403
+        # One request reads qBittorrent (up to 4 s when it is slow) without holding the lock; the others answer
+        # from the last snapshot instead of queueing behind it.
         with queue_lock:
-            if monotonic() >= queue_expires:
-                queue_cache = read_downloads(qb, cfg)
-                queue_expires = monotonic() + 3
+            refresh = monotonic() >= queue_expires and not (queue_refreshing and queue_cache is not None)
+            if refresh:
+                queue_refreshing = True
+        if refresh:
+            try:
+                fresh = read_downloads(qb, cfg)
+            except BaseException:
+                with queue_lock:
+                    queue_refreshing = False
+                raise
+            with queue_lock:
+                queue_cache, queue_expires, queue_refreshing = fresh, monotonic() + 3, False
+        with queue_lock:
             snapshot = queue_cache
+        if snapshot is None:
+            snapshot = dict(available=False, reason='The download server is unavailable.')
         jobs = [*audio_items(g.user), *youtube.items()]
         if jobs:
             snapshot = dict(available=True, items=[*jobs, *snapshot.get('items', [])])

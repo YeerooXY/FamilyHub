@@ -1312,7 +1312,7 @@ def create_app(test_config=None):
 
     def scratch_scanner():
         lower_background_priority()
-        while not index_stop.wait(cfg.get("SCRATCH_SCAN_SECONDS", 30)):
+        while not index_stop.wait(cfg.get("SCRATCH_SCAN_SECONDS", 600)):
             with suppress(OSError):
                 refresh_scratch()
 
