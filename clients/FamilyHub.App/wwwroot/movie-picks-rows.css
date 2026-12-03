@@ -51,8 +51,8 @@
     width: calc(var(--u) * 26);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: #ffffff14;
-    color: #f4c95d;
+    color: var(--slot-color);
+    background: color-mix(in srgb, var(--slot-color) 16%, #ffffff0d);
     font-weight: 800;
     font-size: calc(var(--u) * 13);
 }
@@ -86,7 +86,22 @@
 .movie-source-list[data-recommending] > li.movie-release .movie-release-pick {
     grid-column: 3 / -2; grid-row: 1; margin: 0; display: block;
 }
-.movie-source-list[data-recommending] > li.movie-release .movie-release-pick-label { font-size: calc(var(--u) * 8); letter-spacing: .03em; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-pick-label { font-size: calc(var(--u) * 8); letter-spacing: .03em; color: var(--slot-color); }
+
+/* Each slot has its colour: red for best quality, yellow for the middle ground, green for the fast budget copy.
+   A soft glow behind the row fades and drifts slowly. It animates only opacity and transform, which the compositor handles
+   without repainting, so it costs almost no CPU; the three rows start at different moments. */
+.movie-source-list[data-recommending] > li.movie-release { --slot-color: #f4c95d; isolation: isolate; }
+.movie-source-list[data-recommending] > li.movie-release[data-pick="best"] { --slot-color: var(--movie-accent, #f4c95d); --glow-delay: 0s; }
+.movie-source-list[data-recommending] > li.movie-release[data-pick="middle"] { --slot-color: #f4c95d; --glow-delay: -2s; }
+.movie-source-list[data-recommending] > li.movie-release[data-pick="budget"] { --slot-color: #5fd68a; --glow-delay: -4s; }
+.movie-source-list[data-recommending] > li.movie-release::after {
+    content: ""; position: absolute; inset: 0 -10% 0 -10%; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 130% at 14% 50%, color-mix(in srgb, var(--slot-color) 26%, transparent), transparent 70%);
+    opacity: .35; will-change: opacity, transform;
+    animation: movie-pick-glow 7s ease-in-out var(--glow-delay, 0s) infinite alternate;
+}
+@keyframes movie-pick-glow { from { opacity: .25; transform: translateX(-3%); } to { opacity: .8; transform: translateX(6%); } }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-block > .movie-release-quality {
     grid-column: 3 / -2; grid-row: 2; margin-top: calc(var(--u) * 2.5); justify-self: start; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0;
     color: #f1f4fb; font-size: min(calc(var(--u) * 24), 8.6cqw); font-weight: 800; line-height: 1.02; white-space: nowrap;
@@ -122,6 +137,8 @@
 @media (min-width: 1700px) { .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:has(:focus-visible) { --confirm-outline: 4px; } }
 @media (prefers-reduced-motion: reduce) {
     .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { transition: none; }
+    .movie-source-list[data-recommending] > li.movie-release::after { animation: none; opacity: .5; }
     .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:has(:focus-visible) { animation: none; }
 }
 body[data-effects="off"] .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { transition: none; animation: none; }
+body[data-effects="off"] .movie-source-list[data-recommending] > li.movie-release::after { animation: none; opacity: .5; }
