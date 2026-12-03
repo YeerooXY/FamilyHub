@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart Byparr when it holds too many browser processes
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/familyhub/byparr-guard.sh

@@ -53,7 +53,10 @@ class Qbittorrent:
                                          data=None if data is None else urllib.parse.urlencode(data).encode())
         try:
             with self.opener.open(request, timeout=timeout) as response:
-                return response.read(limit)
+                raw = response.read(limit + 1)
+                if len(raw) > limit:
+                    raise ValueError('The qBittorrent reply is too large.')
+                return raw
         except urllib.error.HTTPError as error:
             error.close()
             if error.code == 403 and not retry:
