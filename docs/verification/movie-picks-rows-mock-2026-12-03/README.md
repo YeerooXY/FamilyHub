@@ -20,3 +20,7 @@ The rows are built into the release list: `clients/FamilyHub.App/wwwroot/movie-p
 - `app-*.png` show the real list at Windows Chromium 1280 and 2000, Pixel 7 and iPhone 13 (WebKit). The test data has one recommended release, so these shots clone it twice to show three rows; the clones carry the same sound and size text.
 - Up and Down use the list's existing arrow handler, which skips hidden rows, so they move between the three.
 - `movies_downloads.cjs` still passes. Not checked: a TV remote, real devices, screen reader announcements.
+
+## Slot colours and glow
+
+Best quality is red (the movie accent), best middle ground yellow, budget green. The rank circle and label take the slot colour, and a soft glow behind each row fades and drifts over 7 seconds, offset per row. The glow animates opacity and transform only, so the compositor handles it without repainting. It stops for `prefers-reduced-motion` and the effects-off setting (shown at half strength, still tinted). `app-colours-chromium-1280.png` was captured with motion on (the test fixture normally forces reduced motion); the computed animation was running on all three rows with different opacities. CPU use was not measured.
