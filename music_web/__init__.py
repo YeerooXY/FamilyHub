@@ -52,7 +52,7 @@ from . import radio
 from .http_limits import body_limit
 from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
-from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes
+from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes
 
 from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
 from .scratch import scratch_size, preview_victims
@@ -178,46 +178,13 @@ def create_app(test_config=None):
     resources.changed = resource_changed
     playback_devices = PlaybackDevices(presence=resources)
     playback_diagnostics = PlaybackDiagnostics()
+    moved_diag_routes = diag_routes.register(app, SimpleNamespace(body_now=lambda: body, log=log, playback_diagnostics=playback_diagnostics))
+    job_playback_stage = moved_diag_routes.job_playback_stage
     from .activity import Activity
     app.extensions["activity"] = activity = Activity(credit=lambda user, seconds: listening_stats.add_watch(user, seconds),
                         history_paused=lambda user: bool(family_mode and profile_store.read()['preferences'].get(user, {}).get('listening_history_paused')))
 
-    def job_playback_stage(job, stage, *, once=False):
-        playback_diagnostics.record(job["owner"], job.get("play_action"), stage, once=once)
 
-    @app.route("/api/playback/diagnostics", methods=["GET", "POST"])
-    def playback_diagnostic_events():
-        if request.method == "GET":
-            return jsonify(actions=playback_diagnostics.recent(g.user))
-        data = body(limit=1024)
-        action, stage, elapsed = (data.get(key) for key in ("action", "stage", "elapsed_ms"))
-        if isinstance(stage, str) and stage in EXIT_STAGES:
-            if not record_client_exit(data):
-                raise ApiError("Invalid client exit report.")
-            return jsonify(ok=True)
-        if (not playback_diagnostics.valid(action) or not isinstance(stage, str)
-                or (stage not in CLIENT_STAGES and stage not in NATIVE_STAGES)
-                or type(elapsed) is not int or not 0 <= elapsed <= 3600000):
-            raise ApiError("Invalid playback timing.")
-        observation = None
-        if stage in NATIVE_STAGES:
-            position, reason = data.get("position_ms"), data.get("reason")
-            if type(position) is not int or not 0 <= position <= 86400000:
-                raise ApiError("Invalid playback position.")
-            observation = {"position_ms": position}
-            if native_reason(stage, reason):
-                observation["reason"] = reason
-        playback_diagnostics.record(g.user, action, "client_" + stage, client_ms=elapsed, begin=True,
-                                    observation=observation)
-        if stage in ("screen_off", "screen_on", "next_warmup_start", "next_warmup_finish", "next_warmup_failed"):
-            log.info("playback %s action=%s elapsed_ms=%d position_ms=%d", stage, action, elapsed, observation["position_ms"])
-        # Interruptions reach the server journal with their position and reason, so a stop can be explained after the
-        # in-memory timings expire (they last 30 minutes).
-        if stage in PLAYBACK_PROBLEMS and (observation or {}).get("reason") not in ("user_request", "end_of_item", "remote_control"):
-            seconds = (observation or {}).get("position_ms", 0) // 1000
-            log.warning("playback %s at %d:%02d%s", stage, seconds // 60, seconds % 60,
-                        " reason=" + observation["reason"] if observation and "reason" in observation else "")
-        return jsonify(ok=True)
     transfers = TransferResources(transfer_limit(), lambda: min(
         MAX_CACHE_BYTES - budget_cache["size"], shutil.disk_usage(ws).free - MIN_FREE_BYTES),
         resources, listener_scratch=2 * (2 << 30) + (64 << 20) + app.intake.MAX_SECONDS * 32000)
