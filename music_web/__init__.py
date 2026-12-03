@@ -3,60 +3,50 @@
 Acquisition/import reuse scripts/music-intake.py. One coordinator schedules acquisition,
 HLS and bounded beat analysis; browser decks handle playback. See docs/MOBILE_MUSIC.md.
 """
-import gzip, hashlib, hmac, importlib.util, io, json, logging, os, random, re, secrets, shutil, sys, threading, time, urllib.error, urllib.parse, urllib.request
-from collections import OrderedDict, deque
-from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout
+import hashlib, importlib.util, json, logging, os, re, secrets, shutil, threading, time, urllib.error, urllib.parse, urllib.request
+from collections import OrderedDict
 from contextlib import nullcontext, suppress
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
-from flask import Flask, Response, abort, g, jsonify, redirect, render_template, request, session, send_file
-from flask_wtf.csrf import CSRFError, CSRFProtect, generate_csrf
-from werkzeug.exceptions import HTTPException
-from werkzeug.security import check_password_hash, generate_password_hash
+from flask import Flask, Response, g, jsonify, render_template, request, session
+from flask_wtf.csrf import CSRFProtect
 from . import preparing_guard
 from .catalog_search import NoRedirect
-from .genres import GenreLabels, artist_name
+from .genres import GenreLabels
 from .playlist_preparation import PlaylistPreparation
 from .listening_stats import ListeningStats
 from .wrapped import DeezerChart
-from .playlists import PlaylistError, PlaylistStore, fetch_playlist, fetch_youtube_playlist, rank_matches, preferred_match, library_match_key, reuse_library_match
-from .profiles import ProfileConflict, ProfileError, ProfileStore
-from .state import StateWriter, migrate_state, state_path, start_backups, wait_for_write, write_json as write_state_json
-from .mixing import transition
+from .playlists import PlaylistError, PlaylistStore, fetch_playlist, fetch_youtube_playlist, preferred_match
+from .profiles import ProfileStore
+from .state import StateWriter, migrate_state, state_path, start_backups
 from .audio_profile import profile
-from . import audio_quality, better_quality, lossless_upgrade, mobile_audio
-from .lossless_album import track_number
+from . import better_quality, lossless_upgrade, mobile_audio
 from . import app_updates
 from . import profile_artwork
 from . import feedback, perf_metrics, wordle
 from .wordle_source import published_answer
 from .listening_versions import ListeningVersions
-from .catalogue_review import CatalogueReview, lookup as lookup_catalogue_metadata, register as register_catalogue_review
-from .review_confidence import DEFAULT_AUTO_RESOLUTIONS_PER_HOUR, normal, pick_equivalent, presentation_title, recording_labels
+from .catalogue_review import CatalogueReview, register as register_catalogue_review
+from .review_confidence import recording_labels
 from .source_quality import register as register_source_quality
 from .song_analysis import register as register_song_analysis
-from .finished_audio import FinishedAudio, prepare_record, activity as finished_audio_activity
-from .playlist_artwork import PlaylistArtwork, ArtworkError
-from .playback_diagnostics import (
-    PlaybackDiagnostics, CLIENT_STAGES, NATIVE_STAGES, NATIVE_REASONS, EXIT_STAGES, record_client_exit, native_reason,
-)
+from .finished_audio import FinishedAudio, prepare_record
+from .playlist_artwork import PlaylistArtwork
+from .playback_diagnostics import PlaybackDiagnostics
 from .lyrics import LyricsCache
 from .worker_activity import WorkerActivity, stage_summary
-from .resources import (ResourceGovernor, TransferResources, PROVIDERS, background_activity, background_request,
-                        enabled, transfer_limit, waiting, runtime_capacity, background_command, audio_command, lower_background_priority)
+from .resources import ResourceGovernor, TransferResources, enabled, transfer_limit, waiting, background_command, audio_command
 from . import link_playlists, playlist_match_routes, similar_songs, quick_play_routes, song_facts, song_index
 from . import home_albums, home_radio
 from . import radio
-from .http_limits import body_limit
-from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
 from . import profile_routes, auto_workers, library_index_worker, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers, stats_routes, guard_routes, error_routes, diag_routes, scratch_budget
 
-from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
+from .app_settings import REMEMBER_HOURS, MAX_JOBS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS
 from .scratch import scratch_size, preview_victims
-from .app_text import STEP_TEXT, UPLOAD_FAILURES, upload_failure, FAIL_TEXT, DONE_TEXT, HTTP_TEXT
+from .app_text import STEP_TEXT, FAIL_TEXT, DONE_TEXT, HTTP_TEXT
 from .app_errors import ApiError, AuthUnavailable
 
 
