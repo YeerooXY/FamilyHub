@@ -52,7 +52,7 @@ from . import radio
 from .http_limits import body_limit
 from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
-from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine
+from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch
 
 from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
 from .scratch import scratch_size, preview_victims
@@ -1116,175 +1116,17 @@ def create_app(test_config=None):
 
     # Keep dispatch lanes reclaimable even when all ordinary slots are doing work or finishing prepare.
     acquisition_slots = [None] * (workers + 4)
+    moved_dispatch = dispatch.register(app, SimpleNamespace(acquisition_slots=acquisition_slots, analyzing_job_now=lambda: analyzing_job, automatic_downloads=automatic_downloads, background_cap_now=lambda: background_cap, background_workers=background_workers, backlog_wake=backlog_wake, dispatch_wake=dispatch_wake, foreground_now=lambda: foreground, idle_acquisitions=idle_acquisitions, job_changed=job_changed, jobs=jobs, lock=lock, log=log, playback_devices=playback_devices, playlist_preparation_now=lambda: playlist_preparation, public=public, resources=resources, run_analysis_now=lambda: run_analysis, settle_now=lambda: settle, transfers=transfers, work_now=lambda: work, work_priority_now=lambda: work_priority, workers=workers, ws=ws))
+    enqueue_acquisition, resource_metrics, resource_queue, start, wake_dispatch = moved_dispatch.enqueue_acquisition, moved_dispatch.resource_metrics, moved_dispatch.resource_queue, moved_dispatch.start, moved_dispatch.wake_dispatch
 
 
-    def resource_queue():
-        with lock:
-            active = [slot for slot in acquisition_slots if slot]
-            sources = {j.get("source_id") for j, analyzing in active if not analyzing and j.get("source_id")}
-            background = sum(not foreground(j, analyzing) for j, analyzing in active)
-            used = len(active)
-            cap = background_cap()
-            ordered = sorted(jobs.values(), key=lambda j: (
-                work_priority(j, j["state"] == "done"), j["priority"], j["created"]))
-            for job in ordered:
-                analyzing = job["state"] == "done" and job.get("analysis_state") == "pending" and not job.get("analyzing")
-                if job["cancel"].is_set() or (job["state"] != "queued" and not analyzing):
-                    continue
-                source = job.get("source_id")
-                is_foreground = bool(foreground(job, analyzing))
-                if job.get('pending_persistence'):
-                    reason = 'saving queue'
-                elif source in sources:
-                    reason = "same source"
-                elif not is_foreground and not analyzing and job.get("url") and app.intake.YOUTUBE.until > time.monotonic():
-                    reason = "YouTube cooldown"
-                elif not is_foreground and background >= cap:
-                    reason = "presence or background capacity"
-                elif used >= (len(acquisition_slots) if is_foreground else workers):
-                    reason = "acquisition capacity"
-                else:
-                    reason = "dispatch"
-                    used += 1
-                    background += not is_foreground
-                    if source and not analyzing:
-                        sources.add(source)
-                stage = "analysis" if analyzing else "fetch" if job.get("url") else "import"
-                yield stage, reason, job.get("analysis_queued_at" if analyzing else "queued_at", time.monotonic())
-                if stage == "fetch":
-                    yield "preview", reason, job["queued_at"]
-
-    def resource_metrics():
-        with playback_devices.lock:
-            now = playback_devices.clock()
-            online = sum(now - d["at"] <= playback_devices.ONLINE_SECONDS for d in playback_devices.devices.values())
-        with transfers.transfer_condition:
-            active = transfers.active
-        with transfers.condition:
-            reserved = transfers.reserved
-        with lock:
-            acquisitions = sum(slot is not None for slot in acquisition_slots)
-        free = "unknown"
-        with suppress(OSError):
-            free = shutil.disk_usage(ws).free >> 20
-        return dict(online=online, acquisition=f"{acquisitions}/{len(acquisition_slots)}",
-                    acquisition_background_cap=background_cap(),
-                    transfer=f"{active}/{transfers.idle_capacity}", scratch_reserved_MiB=reserved >> 20,
-                    scratch_free_MiB=free, rss_MiB=runtime_capacity(rss_only=True),
-                    youtube_cooldown_s=max(0, round(app.intake.YOUTUBE.until - time.monotonic())),
-                    **playlist_preparation.backlog_counts)
-
-    logging.getLogger("music_web.resources").info("resource capacity %s acquisition=%d background=%d transfer=%d",
-                                                runtime_capacity(), workers, background_workers, transfers.capacity)
 
 
-    def drain():
-        with ThreadPoolExecutor(max_workers=len(acquisition_slots), thread_name_prefix="music-acquire") as pool, \
-                ThreadPoolExecutor(max_workers=len(acquisition_slots), thread_name_prefix="music-analysis",
-                                   initializer=lower_background_priority) as analysis_pool:
-            active, last_served = {}, {}
-            dispatch_number = 0
-            while True:
-                dispatch_wake.clear()
-                for future in list(active):
-                    if not future.done():
-                        continue
-                    with lock:
-                        job, analyzing, slot = active.pop(future)
-                        acquisition_slots[slot] = None
-                        if automatic_downloads:
-                            backlog_wake.set()
-                    if future.exception() is not None:
-                        log.warning("job %s worker failed: %s", job["id"], type(future.exception()).__name__)
-                        if analyzing:
-                            with lock:
-                                job.update(analysis_state="done", analyzing=False)
-                        else:
-                            # Terminal queue persistence must not run inside the scheduler lock.
-                            settle(job, "error", "Recording preparation failed.")
-                with lock, resources.condition:
-                    # Optional beat analysis reads a published recording and owns
-                    # its own WAV; it must not delay another listener's playback.
-                    sources = {job.get("source_id") for job, analyzing, _ in active.values()
-                               if job.get("source_id") and not analyzing}
-                    requested = {j.get("source_id") for j in jobs.values() if j["state"] == "queued"
-                                 and not j["cancel"].is_set() and foreground(j)}
-                    for job, analyzing, _ in active.values():
-                        if not analyzing:
-                            job["shared_foreground"] = bool(job.get("source_id") and job["source_id"] in requested)
-                    resources.condition.notify_all()
-                    background = sum(analyzing_job(job) for job, _, _ in active.values())
-                    extra = any(not foreground(j, a) for j, a, _ in active.values())
-                    pending = [(j, False) for j in jobs.values() if j["state"] == "queued"
-                               and not j.get('pending_persistence') and not j["cancel"].is_set() and j.get("source_id") not in sources]
-                    pending += [(j, True) for j in jobs.values() if j["state"] == "done"
-                                and j.get("analysis_state") == "pending" and not j.get("analyzing")
-                                and not j["cancel"].is_set() and j.get("source_id") not in sources]
-                    now = time.monotonic()
-                    cooldown = app.intake.YOUTUBE.until - now
-                    wall_now = time.time()
-                    cap = background_cap()
-                    wait_times = []
-                    if len(active) < workers and background < idle_acquisitions:
-                        if any(not foreground(j, a) for j, a in pending) and cap <= background:
-                            delay = resources.background_delay(background + 1)
-                            if delay is not None:
-                                wait_times.append(delay)
-                        elif cooldown > 0 and any(not foreground(j, a) and not a and j.get("url") for j, a in pending):
-                            wait_times.append(cooldown)
-                        elif cap > background and cooldown <= 0:
-                            wait_times.extend(j["retry_at"] - wall_now for j, a in pending
-                                              if not foreground(j, a) and j.get("retry_at", 0) > wall_now)
-                    pending = [(j, a) for j, a in pending
-                               if (foreground(j, a) and len(active) < len(acquisition_slots)
-                                   or (not foreground(j, a) and len(active) < workers and background < cap
-                                       and (cooldown <= 0 or a or not j.get("url"))
-                                       and (a or j.get("retry_at", 0) <= wall_now)))]
-                    if pending:
-                        job, analyzing = min(pending, key=lambda pair: (
-                            work_priority(*pair),
-                            pair[0]["priority"] + (20 if pair[1] else 0),
-                            last_served.get((pair[0]["priority"] + (20 if pair[1] else 0), pair[0]["owner"], pair[0].get("playlist_id")), -1),
-                            pair[0]["created"]))
-                        dispatch_number += 1
-                        last_served[(job["priority"] + (20 if analyzing else 0), job["owner"], job.get("playlist_id"))] = dispatch_number
-                        if analyzing:
-                            job["analyzing"] = True
-                            future = analysis_pool.submit(run_analysis, job)
-                        else:
-                            job["state"] = "running"
-                            job_changed.notify_all()
-                            future = pool.submit(work, job, job.get("url"), job.get("tmp"), job["meta"])
-                        slot = acquisition_slots.index(None)
-                        acquisition_slots[slot] = (job, analyzing)
-                        active[future] = (job, analyzing, slot)
-                        future.add_done_callback(lambda _: dispatch_wake.set())
-                        continue
-                    if not active and not any(not j["cancel"].is_set() and
-                            (j["state"] == "queued" or j.get("analysis_state") == "pending") for j in jobs.values()):
-                        app.extensions["music"].worker = None
-                        return
-                dispatch_wake.wait(min(wait_times, default=None))
 
-    def wake_dispatch():
-        with lock:
-            resources.wake()
-            thread = app.extensions["music"].__dict__.get("worker")
-            if not thread or not thread.is_alive():
-                thread = threading.Thread(target=drain, daemon=True)
-                app.extensions["music"].worker = thread
-                thread.start()
-            dispatch_wake.set()
 
-    def enqueue_acquisition(job, url, tmp):
-        with lock:
-            if "url" not in job:
-                job.update(url=url, tmp=tmp, state="queued", queued_at=time.monotonic())
-            wake_dispatch()
 
-    def start(job, url, tmp, m):
-        enqueue_acquisition(job, url, tmp)
-        return jsonify(job=public(job)), 202
+
+
 
     playlist_store = PlaylistStore(cfg)
     playlist_artwork = PlaylistArtwork(ws, resources)
