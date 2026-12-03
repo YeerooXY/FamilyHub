@@ -1,6 +1,6 @@
 """Routes and helpers moved out of create_app. Dependencies arrive in `ctx`, so every body keeps its original names."""
 from types import SimpleNamespace
-import gzip, hashlib, hmac, re, secrets, time, urllib.error, urllib.parse, urllib.request
+import gzip, hashlib, hmac, re, secrets, urllib.error, urllib.parse, urllib.request
 from collections import deque
 from flask import abort, g, redirect, request, session
 from .profiles import ProfileError
@@ -12,6 +12,7 @@ from .app_errors import ApiError
 
 
 def register(app, ctx):
+    time = ctx.time
     STREAM_SECONDS, cfg, family_mode, hits, host, is_protected_profile, library_index_now, lock, origin, password_hashes, profile_store, require_profile_passwords, resources, session_lock, sessions = ctx.STREAM_SECONDS, ctx.cfg, ctx.family_mode, ctx.hits, ctx.host, ctx.is_protected_profile, ctx.library_index_now, ctx.lock, ctx.origin, ctx.password_hashes, ctx.profile_store, ctx.require_profile_passwords, ctx.resources, ctx.session_lock, ctx.sessions
 
     def allow(key, limit, window):
