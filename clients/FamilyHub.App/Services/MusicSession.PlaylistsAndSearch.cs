@@ -27,6 +27,18 @@ public sealed partial class MusicSession
         return result.Shortcuts;
     }
 
+    /// <summary>Warms the server's lossless source lookup for an album the listener opened. Failure is silent: nothing waits on it.</summary>
+    public async Task PrewarmSongSourcesAsync(string artist, string album)
+    {
+        if (!Connected || string.IsNullOrWhiteSpace(artist) || string.IsNullOrWhiteSpace(album)) return;
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            await OnlineApi().RequestJsonAsync<object>(HttpMethod.Post, "/api/songs/sources/prewarm", new { artist, album }, timeout.Token);
+        }
+        catch (Exception) { }
+    }
+
     public async Task<MusicPlaylist> HomeAlbumAsync(string recordingId, string? albumId = null, CancellationToken cancellationToken = default)
     {
         var version = accountVersion;
