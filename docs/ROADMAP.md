@@ -12,7 +12,7 @@ One place for what ships next. Shipped work is in the GitHub releases and git ta
 
 - Quick play menu shows no tracks (investigate first: every genre or only some).
 - Wordle: a screen for administrators to choose a day's word, text and picture (today the API `PUT /api/wordle/overrides` and the files in the state folder do it). The popup, the server sources and special days shipped in 2.1.1; the sources still need a check against real words.
-- Split the biggest files into modules before they grow more: `music_web/__init__.py` (4,264 lines), `wwwroot/movies.js` (5,994), `Pages/Music.razor` (2,653), `scripts/music-intake.py` (1,487). Behaviour must not change; split one area at a time with its tests.
+- Done: no source file is over 500 lines (`tests/test_file_sizes.py` has no exceptions). New code goes in the folder of its subject; see `music_web/README.md`.
 - Bugs and small visual or functional improvements that turn up before 2.2.0 go here (the last small number of the minor version; if a minor version already shipped, the next patch number).
 
 ## 2.2.0 (build plan: [PLAN-2.2.0.md](PLAN-2.2.0.md))
