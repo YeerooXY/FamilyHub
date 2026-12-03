@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'.local/native-ui-rev
 fs.mkdirSync(out,{recursive:true});
 const read=file=>require('./css_read.cjs').readText(root,file);
 const { addNativeAppScripts } = require('./native_app_fixture.cjs');
-const css=['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css'].map(read).join('\n');
+const css=['music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css'].map(read).join('\n');
 (async()=>{
  const results=[];
  for(const [name,engine,profile] of [

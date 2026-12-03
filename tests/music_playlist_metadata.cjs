@@ -6,7 +6,7 @@ const read = file => require('./css_read.cjs').readText(root,file);
 const { addNativeAppScripts } = require('./native_app_fixture.cjs');
 const out = path.join(root,'.local/native-ui-review/playlist-updates');
 fs.mkdirSync(out,{recursive:true});
-const css = ['music_web/static/shell.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/profile-images.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css','clients/FamilyHub.App/wwwroot/home-mobile.css'].map(read).join('\n');
+const css = ['music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/profile-images.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css','clients/FamilyHub.App/wwwroot/home-mobile.css'].map(read).join('\n');
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="${name==='plus'?'M12 4v16M4 12h16':'M3 12h18'}"/></svg>`;
 const avatar = name => `<span class="profile-avatar" style="--avatar-size:24px" aria-hidden="true">${name[0]}</span>`;
 const author = name => `<span class="playlist-track-author" title="${name}"><span class="sr">Added by </span>${avatar(name)}<span>${name}</span></span>`;

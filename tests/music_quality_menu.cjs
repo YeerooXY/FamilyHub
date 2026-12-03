@@ -12,7 +12,7 @@ menu = menu
   .replace('value="@Session.PlaybackQuality"', 'value="max"')
   .replace(' disabled="@Player.Preparing"', '')
   .replace(/@foreach[\s\S]*?<\/option> }/, '<option value="classic">Paddock</option><option value="blue">Blue</option>');
-const css = ['music_web/static/shell.css', 'clients/FamilyHub.App/wwwroot/app-native.css', 'clients/FamilyHub.App/wwwroot/player-native.css', 'packages/paddock-effects/effects.css']
+const css = ['music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css', 'clients/FamilyHub.App/wwwroot/app-native.css', 'clients/FamilyHub.App/wwwroot/player-native.css', 'packages/paddock-effects/effects.css']
   .map(file => require('./css_read.cjs').readText(root,file)).join('\n');
 (async () => {
   const results = [];

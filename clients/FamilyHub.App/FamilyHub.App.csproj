@@ -43,6 +43,9 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\..\music_web\static\shell.css" Link="wwwroot\shell.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\music_web\static\shell-2.css" Link="wwwroot\shell-2.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\music_web\static\shell-3.css" Link="wwwroot\shell-3.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\music_web\static\shell-4.css" Link="wwwroot\shell-4.css" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\music_web\static\notices.css" Link="wwwroot\notices.css" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\music_web\static\notices.js" Link="wwwroot\notices.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\music_web\static\vendor\hls.light.min.js" Link="wwwroot\vendor\hls.light.min.js" CopyToOutputDirectory="PreserveNewest" />

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
 const { chromium, webkit } = require(require.resolve("playwright", { paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")] }));
 const wwwroot = path.join(__dirname, "../clients/FamilyHub.App/wwwroot");
-const shellCss = path.join(__dirname, "../music_web/static/shell.css");
+const shellDir = path.join(__dirname, "../music_web/static");
 const out = path.join(__dirname, "../docs/verification/update-screen-2026-11-23");
 // English text is the string key, so @L["Text"] renders as Text in the default language.
 const razor = fs.readFileSync(path.join(__dirname, "../clients/FamilyHub.App/Components/AppUpdate.razor"), "utf8")
@@ -17,7 +17,7 @@ const releaseNotes = `<section class="whats-new" aria-labelledby="notes-heading"
     ${Array.from({length: 12}, (_, index) => `<li>Release note ${index + 1}. Family members can resume the current download after the connection returns and see its progress from another device.</li>`).join("")}
     </ul></section>`;
 const styles = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/app-native.css"><link rel="stylesheet" href="/startup.css"><link rel="stylesheet" href="/popup-native.css"><body style="margin:0">`;
+    <link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/shell-2.css"><link rel="stylesheet" href="/shell-3.css"><link rel="stylesheet" href="/shell-4.css"><link rel="stylesheet" href="/app-native.css"><link rel="stylesheet" href="/startup.css"><link rel="stylesheet" href="/popup-native.css"><body style="margin:0">`;
 const screen = notes => `<div class="update-screen night-backdrop"><div class="update-card">${summary}${notes}</div></div>`;
 const popup = updating => `${styles}<dialog id="update-dialog" class="popup-panel update-dialog night-backdrop ${updating ? "is-updating" : ""}"
     aria-labelledby="${updating ? "update-screen-title" : "update-heading"}">
@@ -30,7 +30,7 @@ async function routeScreen(page, body) {
     await page.route("http://t.test/**", route => {
         const name = new URL(route.request().url()).pathname.slice(1);
         if (!name) return route.fulfill({ contentType: "text/html", body });
-        return route.fulfill({ path: name === "shell.css" ? shellCss : path.join(wwwroot, name) });
+        return route.fulfill({ path: /^shell(-\d)?\.css$/.test(name) ? path.join(shellDir, name) : path.join(wwwroot, name) });
     });
     await page.goto("http://t.test/");
 }
