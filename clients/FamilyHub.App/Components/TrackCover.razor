@@ -26,7 +26,7 @@
 
     protected override void OnParametersSet()
     {
-        var key = Session.Server + "\n" + Session.User + "\n" + Track?.Id + "\n" + Session.Connected;
+        var key = Session.Server + "\n" + Session.User + "\n" + Track?.Id;
         if (key == requestKey) return;
         requestKey = key; inline = false;
         cancellation?.Cancel(); cancellation?.Dispose(); cancellation = null;

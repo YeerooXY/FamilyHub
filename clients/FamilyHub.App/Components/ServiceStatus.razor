@@ -58,6 +58,8 @@
             {
                 identifier = "showServiceRecovery";
                 await module.InvokeVoidAsync(identifier, RecoveryTarget ?? FocusTarget);
+                identifier = "flashBackOnline";
+                await module.InvokeVoidAsync(identifier, card);
             }
             configured = Active;
         }

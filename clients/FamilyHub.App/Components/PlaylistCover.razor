@@ -25,7 +25,7 @@ else
 
     protected override void OnParametersSet()
     {
-        var key = Session.Server + Session.User + Playlist.Id + Playlist.CoverUrl + Playlist.CoverSha256 + Session.Connected;
+        var key = Session.Server + Session.User + Playlist.Id + Playlist.CoverUrl + Playlist.CoverSha256;
         if (key != requestKey)
         {
             requestKey = key; inline = false; fallbackKey = null;

@@ -642,6 +642,7 @@
   <data name="Magyar" xml:space="preserve"><value>Magyar</value></data>
   <data name="Mainstream score" xml:space="preserve"><value>Népszerűségi mutató</value></data>
   <data name="Mainstream score is the share of your top 10 artists and top 10 songs that appear in Deezer’s chart. Early listener marks artists you played before FamilyHub observed them enter the chart." xml:space="preserve"><value>A népszerűségi mutató azt jelzi, hogy a tíz legtöbbet hallgatott előadód és dalod mekkora része szerepel a Deezer toplistáján. A Korai hallgató azoknak az előadóknak jár, akiket már azelőtt hallgattál, hogy a FamilyHub észlelte volna a toplistás helyezésüket.</value></data>
+  <data name="Back online" xml:space="preserve"><value>Újra online</value></data>
   <data name="Manual retry" xml:space="preserve"><value>Kézi újrapróbálkozás</value></data>
   <data name="Mappings" xml:space="preserve"><value>Párosítások</value></data>
   <data name="Mark resolved" xml:space="preserve"><value>Lezárás</value></data>

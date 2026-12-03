@@ -81,18 +81,27 @@ public sealed partial class MusicSession
         var directory = Path.Combine(offline.RootDirectory, "art");
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
         var path = Path.Combine(directory, key + ".txt");
-        await artworkLoading.WaitAsync(cancellationToken);
-        try
+        // Saved covers are read without waiting for network fetches, so a slow or unreachable server never delays or hides them.
+        async Task<string?> Saved()
         {
-            if (File.Exists(path) && new FileInfo(path).Length <= 2800000)
+            if (!File.Exists(path) || new FileInfo(path).Length > 2800000) return null;
+            try
             {
                 var cached = await File.ReadAllTextAsync(path, cancellationToken);
                 EnsureCurrent(version);
-                if (cached.StartsWith("data:image/jpeg;base64,", StringComparison.Ordinal)
+                return cached.StartsWith("data:image/jpeg;base64,", StringComparison.Ordinal)
                     || cached.StartsWith("data:image/png;base64,", StringComparison.Ordinal)
-                    || cached.StartsWith("data:image/webp;base64,", StringComparison.Ordinal)) return cached;
+                    || cached.StartsWith("data:image/webp;base64,", StringComparison.Ordinal) ? cached : null;
             }
-            if (!Connected || api is null) return null;
+            catch (IOException) { return null; }
+        }
+        if (await Saved() is { } saved) return saved;
+        if (!Connected || api is null) return null;
+        await artworkLoading.WaitAsync(cancellationToken);
+        try
+        {
+            if (await Saved() is { } fetchedMeanwhile) return fetchedMeanwhile;
+            if (!Connected) return null;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             var artwork = await fetch(api, timeout.Token);
