@@ -133,6 +133,13 @@ def pick_video(rows, minutes=None):
     return picks
 
 
+def audio_picks(search, artist, album):
+    """The picks for an album from `search(query)`: FLAC releases first, and only when there are none, 320 kbps or V0.
+    Both the finder and the prewarm route search through the same cached `search`, so a prewarm saves the real search."""
+    picks = pick_audio(search(f'{artist} {album} FLAC'), artist, album)
+    return picks or pick_audio(search(f'{artist} {album} 320'), artist, album)
+
+
 def pick_audio(rows, artist, album, count=3):
     """The best albums as FLAC first; when nobody shares FLAC, 320 kbps or V0. Returns (slot, row) pairs."""
     picks = []
