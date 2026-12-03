@@ -5,7 +5,8 @@ import { appendSoundChip, formatMinutes, librarySound, nominalHeight, ratingBadg
 /** What the server needs to search every known name of a catalogue title, or null when the title has no TMDB id. */
 export function titleIdentity(item) {
     const id = Number(item?.ProviderIds?.Tmdb ?? item?.ProviderIds?.TMDb);
-    return Number.isInteger(id) && id > 0 ? {kind: item.Type === "Series" ? "tv" : "movie", tmdb_id: id} : null;
+    return Number.isInteger(id) && id > 0 ? {kind: item.Type === "Series" ? "tv" : "movie", tmdb_id: id, title: item.Name,
+        year: item.ProductionYear, poster: item.TmdbPoster, backdrop: item.TmdbBackdrop} : null;
 }
 
 export function searchTitle(text) {

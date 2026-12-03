@@ -109,6 +109,9 @@ async function openReleaseFixture(page, {shell = false, sources = fixture} = {})
                         {id: 92, kind: "movie", title: "Foreign Harbour", poster: "/movie-art/movie-alt.jpg"}
                     ]}));
                 });
+                if (method === "MovieMatches" && term === "Star Wars Episode VI Return of the Jedi") return JSON.stringify({matches: [
+                    {id: 11, kind: "movie", title: "Star Wars", year: 1977},
+                    {id: 1892, kind: "movie", title: "Return of the Jedi", year: 1983}]});
                 if (method === "MovieMatches" && term === "tmdb:tv:74")
                     return JSON.stringify({seasons: [1, 2, 3, 4, 5].map(number => ({number}))});
                 if (method === "MovieMatches") return JSON.stringify(term === "Browse releases" ? {matches:
@@ -135,6 +138,8 @@ async function openReleaseFixture(page, {shell = false, sources = fixture} = {})
                         "Ripper Street S04"
                     ].map(title => ({title}))
                 });
+                if (term === "Star Wars Episode VI Return of the Jedi") return JSON.stringify({
+                    results: [{title: "Star.Wars.Episode.VI.Return.of.the.Jedi.1983.1080p.BluRay.x264", size: 8e9, seeders: 40}]});
                 if (term === "Server picks") return JSON.stringify({
                     results: ["Alpha 1080p BluRay x264", "Beta 1080p WEB-DL", "Gamma 720p WEBRip"]
                         .map(title => ({title, size: 3e9, seeders: 50})),
@@ -302,6 +307,9 @@ async function verify(browser, name, options) {
         await result.getByRole("heading", {name:"Release 10", exact:true}).waitFor();
         await showAllReleases(page);
         assert.equal(await rows.count(), 10);
+        // A typed full title with no exact catalogue name still resolves to the film, so a download keeps its id.
+        await search("Star Wars Episode VI Return of the Jedi");
+        await page.getByRole("heading", {name: "Return of the Jedi (1983)", exact: true}).waitFor();
         // The server's recommendation wins over the app's own ranking.
         await search("Server picks");
         await result.getByRole("heading", {name: "Gamma", exact: true}).waitFor();
@@ -397,6 +405,9 @@ async function verify(browser, name, options) {
             assert.equal(await cards.nth(5).evaluate(node => getComputedStyle(node).outlineColor), "rgb(255, 255, 255)");
             await page.keyboard.press("Enter");
             assert.equal(await query.inputValue(), "Browse film 6");
+            // A picked catalogue title searches by its id, so a download keeps it.
+            assert.deepEqual(await page.evaluate(() => calls.filter(call => call[0] === "MovieReleaseSearch" && call[1] === "Browse film 6")
+                .map(call => call.slice(1))), [["Browse film 6", "movie", 55]]);
             assert.equal(await focus(submit), true);
             await page.setViewportSize({width:1280, height:850});
         }
