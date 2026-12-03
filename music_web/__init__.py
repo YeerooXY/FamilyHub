@@ -52,7 +52,7 @@ from . import radio
 from .http_limits import body_limit
 from .library_index import LibraryIndex, file_stamp, library_folders, source_id as folder_source_id
 from . import library_lite, library_loudness
-from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers
+from . import profile_routes, upgrade_routes, lyrics_routes, job_routes, transition_routes, library_add_routes, playlist_routes, library_record_routes, upload_routes, tracks_routes, replace_routes, search_routes, engine, dispatch, playlist_helpers, playback_activity_routes, job_helpers, source_helpers
 
 from .app_settings import (MAX_UPLOAD, SESSION_HOURS, REMEMBER_HOURS, MAX_JOBS, MAX_VERIFIED_SOURCES, PREVIEW_TTL, MAX_PREVIEWS, PLAYBACK_PROBLEMS, MAX_CACHE_BYTES, MIN_FREE_BYTES, DEFAULTS)
 from .scratch import scratch_size, preview_victims
@@ -149,6 +149,8 @@ def create_app(test_config=None):
     selections = {}
     saved_cache = OrderedDict()
     saved_lock = threading.RLock()
+    moved_source_helpers = source_helpers.register(app, SimpleNamespace(lib=lib, library_index_now=lambda: library_index, saved_cache=saved_cache, saved_lock=saved_lock, ws=ws))
+    saved_source = moved_source_helpers.saved_source
     library_index = None
     searches = {}
     search_cache = OrderedDict()
@@ -496,98 +498,8 @@ def create_app(test_config=None):
 
 
 
-    def source_signature(result):
-        intake = app.intake
-        path, manifest = result["item"], result["manifest"]
-        paths = [ws, path, os.path.join(path, "manifest.json"),
-                 os.path.join(path, manifest["audio"]["file"])]
-        record = manifest.get("import")
-        if record:
-            target = os.path.join(lib, *record["path"].split("/"))
-            if not intake.inside(target, lib):
-                raise intake.IntakeError("library path escaped root")
-            paths.append(lib)
-            parent = lib
-            for part in record["path"].split("/")[:-1]:
-                parent = os.path.join(parent, part)
-                paths.append(parent)
-            paths.append(target)
-        if os.path.dirname(path) != ws or not intake.inside(path, ws):
-            raise intake.IntakeError("item escaped workspace")
-        signature = []
-        for name in paths:
-            if name in (os.path.join(path, "manifest.json"), os.path.join(path, manifest["audio"]["file"])) or (record and name == target):
-                st = intake.regular_file(name, "cached audio or manifest")
-            else:
-                intake.real_dir(name, "cached directory")
-                st = os.stat(name)
-                signature.append((st.st_dev, st.st_ino))
-                continue
-            signature.append((st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns))
-        return tuple(signature)
 
-    def saved_source(source_id, imported=True, candidates=None):
-        key = (source_id, imported)
-        with saved_lock:
-            cached = saved_cache.get(key)
-        if cached:
-            result, signature = cached
-            try:
-                if source_signature(result) == signature:
-                    with saved_lock:
-                        if key in saved_cache:
-                            saved_cache.move_to_end(key)
-                    return result
-            except (OSError, app.intake.IntakeError):
-                pass
-            with saved_lock:
-                if saved_cache.get(key) is cached:
-                    del saved_cache[key]
-        # Hashing a cold song must not hold the library-wide cache mutex.
-        if candidates is None and imported and library_index is not None:
-            candidates = library_index.candidates(source_id)
-        entry = validate_source(source_id, imported, candidates)
-        with saved_lock:
-            if entry:
-                saved_cache[key] = entry
-                while len(saved_cache) > MAX_VERIFIED_SOURCES:
-                    saved_cache.popitem(last=False)
-                return entry[0]
 
-    def validate_source(source_id, imported, candidates):
-        # Manifests remain the catalogue. Never infer recording identity from a title.
-        for name in os.listdir(ws) if candidates is None else candidates:
-            if not app.intake.ID_RE.fullmatch(name) or not (name.startswith("yt-" + source_id + "-") or name == source_id and name.startswith("local-")):
-                continue
-            try:
-                path, manifest, audio = app.intake.load_item(os.path.join(ws, name))
-                if manifest["edit"] is not None or not ((manifest["source"].get("kind") == "youtube" and manifest["source"].get("id") == source_id) or (manifest["source"].get("kind") == "local" and manifest["id"] == source_id)):
-                    continue
-                record = manifest.get("import")
-                if not imported and record:
-                    continue
-                if imported:
-                    if not record:
-                        continue
-                    target = os.path.join(lib, *record["path"].split("/"))
-                    parent = os.path.dirname(target)
-                    while parent != os.path.abspath(lib):
-                        app.intake.real_dir(parent, "library directory")
-                        parent = os.path.dirname(parent)
-                    app.intake.regular_file(target, "library audio")
-                    if not app.intake.inside(target, lib):
-                        continue
-                result = {"item": path, "manifest": manifest, "existing": True}
-                signature = source_signature(result)
-                # Refuse a cache entry if any input changed during hashing.
-                _, checked, _ = app.intake.load_item(path)
-                if imported and app.intake.sha256_file(target) != record["library_sha256"]:
-                    continue
-                if checked != manifest or signature != source_signature(result):
-                    continue
-                return result, signature
-            except (app.intake.IntakeError, OSError):
-                continue
 
     listening_stats = ListeningStats(cfg, writer=state_writer)
     moved_profile_routes = profile_routes.register(app, SimpleNamespace(allow=allow, allowed=allowed, body=body, catalogue_lock=catalogue_lock, cfg=cfg, current=current, family_mode=family_mode, is_protected_profile=is_protected_profile, listener_identity=listener_identity, listening_stats=listening_stats, password_file=password_file, password_hashes=password_hashes, password_lock=password_lock, ping=lambda *a, **k: ping(*a, **k), playback_state_lock=playback_state_lock, profile_store=profile_store, require_family=require_family, resources=resources, session_lock=session_lock, sessions=sessions))
