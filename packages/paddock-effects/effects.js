@@ -223,7 +223,7 @@ class Sky {
 
 function paused() {
   const body = document.body.dataset;
-  return !moving || document.hidden || body.ambient === 'off' || body.visualPaused === 'true' || reducedMotion.matches || !!document.querySelector('dialog[open]');
+  return !moving || document.hidden || body.ambient === 'off' || body.visualPaused === 'true' || body.movieVideo === 'on' || reducedMotion.matches || !!document.querySelector('dialog[open]');
 }
 function visible(sky) {
   if (!sky.canvas.getClientRects().length || getComputedStyle(sky.host).visibility === 'hidden') return false;
@@ -298,7 +298,7 @@ new MutationObserver(records => {
     }
   }
   syncMotion();
-}).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['open', 'data-ambient', 'data-visual-paused', 'data-frame'] });
+}).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['open', 'data-ambient', 'data-visual-paused', 'data-movie-video', 'data-frame'] });
 
 
 let host;

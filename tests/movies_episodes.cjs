@@ -287,6 +287,7 @@ async function check(browser, profile, options) {
     assert.equal(JSON.parse(nextRoute).player.Id, "s2e1");
     await episodesButton.waitFor();
     assert.equal(await page.getByRole("button", { name: /^Next episode/ }).isVisible(), false, "the last episode has no Next Episode");
+    assert.equal(await page.evaluate(() => document.body.dataset.movieVideo), "on", "the star background stops while the film plays");
     await episodesButton.click();
     assert.deepEqual(await rows.allInnerTexts(), ["1. Return to Port"], "Episodes shows only the current season");
     assert.equal(await page.evaluate(() => window.movies.stepBack()), true);
@@ -294,6 +295,7 @@ async function check(browser, profile, options) {
     assert.equal(await page.evaluate(() => window.movies.stepBack()), true);
     await back.waitFor({ state: "hidden" });
     assert.equal(await page.locator(".movie-player.movie-expanded").count(), 0, "Back closes the player");
+    assert.equal(await page.evaluate(() => document.body.dataset.movieVideo), undefined, "the star background returns after the film");
     assert.equal(await episodeOpener.evaluate(node => document.activeElement === node), true);
 
     if (profile === "windows-chromium-1280" || profile === "android-pixel7-360") {

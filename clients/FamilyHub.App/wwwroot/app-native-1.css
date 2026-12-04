@@ -167,6 +167,8 @@ body .app-header { background:var(--frame-bg); }
 .sidebar>.panel-sky { opacity:.6; }
 .sidebar>:not(.panel-sky) { position:relative; z-index:1; }
 body[data-stars=off] .workspace>.panel-sky,body[data-stars=off] .sidebar>.panel-sky { visibility:hidden; }
+/* A film that covers the window plays over a plain background (the stars showed through it, 4 Dec 2026). */
+html.movie-expanded-page .panel-sky, html.movie-expanded-page #paddock-background { visibility:hidden; }
 .sidebar-top { display:flex; justify-content:flex-end; padding:0 4px 8px; }
 .sidebar-top .header-icon { color:var(--muted); }
 .workspace>main { position:relative; z-index:1; grid-area:1 / 1; overflow:auto; background:transparent; border-radius:10px; padding:24px; scroll-padding-top:76px; }

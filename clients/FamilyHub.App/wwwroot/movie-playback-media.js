@@ -406,6 +406,7 @@ export function createFullscreenControl({ host, app, player, signal }) {
         leavingPlayer = false;
         player.classList.add("movie-expanded");
         document.documentElement.classList.add("movie-expanded-page");
+        document.body.dataset.movieVideo = "on"; // the star background stops drawing under the film
         if (!nativeFullscreen) void setFullscreen(true);
         screen.orientation?.lock?.("landscape").catch(() => {});
         // The Android app turns the screen to landscape and hides the system bars; a browser ignores the call.
@@ -418,6 +419,7 @@ export function createFullscreenControl({ host, app, player, signal }) {
         await setFullscreen(false);
         player.classList.remove("movie-expanded");
         document.documentElement.classList.remove("movie-expanded-page");
+        delete document.body.dataset.movieVideo;
         screen.orientation?.unlock?.();
         Promise.resolve(app.invokeMethodAsync("MovieScreen", false)).catch(() => {});
     }
