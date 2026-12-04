@@ -97,3 +97,27 @@ class OtherArtistsTopicTests(unittest.TestCase):
         for channel in ('Artist A - Topic', 'Artist A & Artist B - Topic'):
             row = dict(id='x', title='Song', channel=channel, duration=200, kind='topic')
             self.assertTrue(rank_matches(track, [row])[0]['recommended'], channel)
+
+
+class PlainEditionTests(unittest.TestCase):
+    track = dict(title="Auld Lang Syne - The New Year's Anthem (Album Version)", artist='Mariah Carey', duration=227)
+
+    def recommended(self, title, track=None, duration=228, channel='karo kaco'):
+        row = dict(id='x', title=title, channel=channel, duration=duration, kind='audio')
+        return rank_matches(track or self.track, [row])[0]['recommended']
+
+    def test_album_version_label_does_not_block_a_match(self):
+        self.assertTrue(self.recommended("Mariah Carey - Auld Lang Syne (The New Year's Anthem)"))
+        self.assertTrue(self.recommended("Mariah Carey - Auld Lang Syne - The New Year's Anthem (Album Version)"))
+
+    def test_remaster_labels_are_plain_editions(self):
+        track = dict(title='Dynamite - 2011 Remaster', artist='Taio Cruz', duration=203)
+        self.assertTrue(self.recommended('Taio Cruz - Dynamite', track, 203))
+
+    def test_real_alterations_still_reject(self):
+        for title in ("Mariah Carey - Auld Lang Syne (The New Year's Anthem) (Remix)",
+                      "Mariah Carey - Auld Lang Syne (The New Year's Anthem) Live",
+                      "Mariah Carey - Auld Lang Syne (The New Year's Anthem) Slowed",
+                      "Mariah Carey - Auld Lang Syne (The New Year's Anthem) Karaoke"):
+            self.assertFalse(self.recommended(title), title)
+        self.assertFalse(self.recommended("Mariah Carey - Auld Lang Syne (The New Year's Anthem)", duration=300))

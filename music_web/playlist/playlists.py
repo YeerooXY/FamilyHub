@@ -116,6 +116,17 @@ def reuse_library_match(track, recordings):
                and any(close_duration(track.get('duration'), row.get(key)) for key in ('duration', 'original_duration'))]
     return matches[0] if len(matches) == 1 else None
 
+PLAIN_EDITION = re.compile(
+    r"\s*[(\[]\s*(?:\d{4}\s+)?(?:album|original|single)\s+version\s*[)\]]"
+    r"|\s*[(\[][^()\[\]]*\bremaster(?:ed)?\b[^()\[\]]*[)\]]"
+    r"|\s+-\s+(?:\d{4}\s+)?(?:remaster(?:ed)?(?:\s+\d{4})?|(?:album|original|single)\s+version)\s*$", re.I)
+
+
+def plain_edition_removed(value):
+    """Labels naming the release a song came from (Album Version, Remastered) say nothing about its content."""
+    return PLAIN_EDITION.sub("", value or "").strip()
+
+
 def matching_title(value):
     # Preserve named remixes and versions; remove only presentation/featured-credit labels.
     # Distributor metadata sometimes repeats the same edition label twice.
@@ -164,10 +175,11 @@ def rank_matches(track, candidates, search=None):
     if search is not None and not any(source_tier(row, track["artist"]) <= 2 for row in candidates):
         query = (track["artist"].split(",")[0] + " - Topic " + track["title"])[:200]
         candidates.extend(search(SimpleNamespace(query=query, limit=30, offset=0))["results"])
-    title = matching_title(track["title"])
+    wanted_title = plain_edition_removed(track["title"])
+    title = matching_title(wanted_title)
     artist = normalized(track["artist"].split(",")[0])
     variants = r"\b(remix|nightcore|slowed|cover|live|sped|speedup|spedup|8d|boosted|reverb|rebass|mashup|bootleg|edit|version|reversed|instrumental|karaoke|acoustic)\b"
-    expected_versions = set(re.findall(variants, normalized(track["title"])))
+    expected_versions = set(re.findall(variants, normalized(wanted_title)))
     ranked = []
     seen = set()
     for row in candidates:
@@ -175,7 +187,7 @@ def rank_matches(track, candidates, search=None):
             continue
         seen.add(row.get("id"))
         candidate = {k: row.get(k) for k in ("id", "url", "title", "channel", "duration", "original_duration", "kind")}
-        raw_title = row.get("title") or ""
+        raw_title = plain_edition_removed(row.get("title"))
         text = normalized(raw_title + " " + (row.get("channel") or ""))
         parts = re.split(r"\s+[-\u2013\u2014]\s+", raw_title)
         # Try artist-prefixed and bare titles without throwing away remix names after a dash.
