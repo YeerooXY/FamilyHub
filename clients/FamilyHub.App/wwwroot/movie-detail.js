@@ -158,7 +158,7 @@ export function createMovieDetail(ctx) {
             }
         }
         let updateDescription;
-        if (!isSeries && !isCollection) {
+        if (!isCollection) {
             const description = el("div");
             description.className = "movie-film-description";
             overview.id = heading.id + "-description";
