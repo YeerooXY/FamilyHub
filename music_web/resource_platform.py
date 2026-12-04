@@ -19,16 +19,37 @@ def enabled(name):
     return os.environ.get(name, "1").strip().lower() not in ("0", "false", "off", "no")
 
 
+def cgroup_cpu_cores(proc_cgroup="/proc/self/cgroup", root="/sys/fs/cgroup"):
+    """Whole cores this process may use under systemd's CPUQuota, or None when there is no limit.
+    The quota sits in the service's own cgroup, not in the root one (reading only the root file never saw it, so the
+    governor believed it had every core while the service was held to one)."""
+    limits = []
+    try:
+        for line in Path(proc_cgroup).read_text().splitlines():
+            hierarchy, _, location = line.split(":", 2)
+            if hierarchy != "0":
+                continue
+            folder = Path(root)
+            for part in [""] + [part for part in location.strip("/").split("/") if part]:
+                folder = folder / part if part else folder
+                try:
+                    quota, period = (folder / "cpu.max").read_text().split()
+                except (OSError, ValueError):
+                    continue
+                if quota != "max":
+                    limits.append(max(1, int(quota) // int(period)))
+    except (OSError, ValueError, ZeroDivisionError):
+        return None
+    return min(limits) if limits else None
+
+
 def compute_capacity():
     cores = os.cpu_count() or 1
     if hasattr(os, "sched_getaffinity"):
         cores = min(cores, len(os.sched_getaffinity(0)))
-    try:
-        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()
-        if quota != "max":
-            cores = min(cores, int(quota) // int(period))
-    except (OSError, ValueError, ZeroDivisionError):
-        pass
+    limit = cgroup_cpu_cores()
+    if limit is not None:
+        cores = min(cores, limit)
     return max(0, cores - 1)
 
 
