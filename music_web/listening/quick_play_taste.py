@@ -94,14 +94,23 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
     genres = {genre_key(genre) for genre in genres} - {"", "unsorted"}
     languages = language_filter(languages)
     seen = set(exclude)
+    # Other artists only fill in when they sing in the picked artists' language(s): Hungarian picks get Hungarian filler.
+    spoken = Counter(recording_language(track, artist_languages) for track in library if credited(track) & preferred)
+    seed_languages = {code for code, count in spoken.items() if 5 * count >= sum(spoken.values())} if explicit else set()
     pools = {style: [[], [], [], []] for style in weights}
     played = history["recordings"]
 
     def collect(track, release_year, language):
         identifier, artist, style = track.get("id"), track_artist(track), track_style(track)
-        if not identifier or identifier in seen or (votes and style not in weights):
+        if not identifier or identifier in seen:
             return
         picked = bool(credited(track) & preferred)
+        if votes and style not in weights:
+            if not picked:
+                return
+            style = next(iter(weights))  # a picked artist's untagged or off-style song is never dropped by the lock
+        if not picked and seed_languages and language not in seed_languages:
+            return
         if preferred and (only_picked or not votes) and not picked:
             return
         new = identifier not in played or track.get("saved") is False

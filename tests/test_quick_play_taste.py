@@ -65,7 +65,13 @@ class TasteSelectionTests(unittest.TestCase):
         stray = [dict(RAP[0], id="Eminem:stray", genre="Pop")]
         songs, style, _, _ = pick(["Eminem", "50 Cent"], library=LIBRARY + stray + tracks("Adele", "Pop", 100))
         self.assertEqual([genre_key(row["genre"]) for row in style], ["hiphop"])
-        self.assertEqual({genre_key(track["genre"]) for track in songs}, {"hiphop"})
+        # A picked artist's own song plays whatever its tag; every other artist stays inside the style.
+        self.assertEqual({genre_key(track["genre"]) for track in songs if track["channel"] not in ("Eminem", "50 Cent")}, {"hiphop"})
+
+    def test_untagged_songs_of_a_picked_artist_are_not_dropped_by_the_style_lock(self):
+        mixed = tracks("Sisi", "Unsorted", 20) + [dict(row, id="tagged" + row["id"]) for row in tracks("Sisi", "Hip-hop", 3)]
+        songs, _, _, _ = pick(["Sisi"], library=LIBRARY + mixed, limit=60)
+        self.assertEqual(sum(track["channel"] == "Sisi" for track in songs), 23)
 
     def test_only_picked_artists_excludes_every_other_artist(self):
         for share in (0, 30):
