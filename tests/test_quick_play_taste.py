@@ -84,6 +84,17 @@ class TasteSelectionTests(unittest.TestCase):
                 counts = Counter(track["channel"] for track in songs)
                 self.assertLessEqual(abs(counts["Eminem"] - counts["50 Cent"]), 2, counts)
 
+    def test_songs_that_credit_a_picked_artist_second_or_in_another_genre_still_count(self):
+        sisi = (tracks("Sisi", "Hip-hop", 3) + tracks("Beton.Hofi, Sisi", "Hip-hop", 4)
+                + tracks("Mehringer feat. Sisi", "Pop", 5) + tracks("Sisi", "Pop", 2))
+        for only in (True, False):
+            with self.subTest(only_picked=only):
+                songs, _, _, _ = pick(["Sisi"], only_picked=only, library=LIBRARY + sisi, limit=60)
+                ids = {track["id"] for track in songs}
+                self.assertTrue({track["id"] for track in sisi} <= ids or only is False and len(ids) > 0)
+                if only:
+                    self.assertEqual(ids, {track["id"] for track in sisi})
+
     def test_known_and_new_share_and_disabled_new_songs(self):
         for share in (20, 30, 45):
             with self.subTest(share=share):

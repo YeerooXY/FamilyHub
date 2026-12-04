@@ -1,6 +1,7 @@
 """Style-locked Quick play selection for one listener."""
 
 import math
+import re
 import random
 from collections import Counter, defaultdict
 
@@ -11,6 +12,12 @@ from ..library.song_facts import artist_key
 
 def track_artist(track):
     return artist_key(track.get("channel", ""))
+
+
+def credited(track):
+    """Every artist credited on a song, so a featured artist's songs count for her too."""
+    names = re.split(r"\s*(?:,|&| x | feat\.?\s| ft\.?\s)\s*", track.get("channel", "") or "", flags=re.I)
+    return {key for name in names if (key := artist_key(name))}
 
 
 def track_style(track):
@@ -71,16 +78,19 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
     for track in library:
         style, artist = track_style(track), track_artist(track)
         artist_styles[artist].setdefault(style, genre_label(track.get("genre")))
-        if artist in preferred and style not in ("", "unsorted"):
+        if credited(track) & preferred and style not in ("", "unsorted"):
             own_votes[artist][style] += 1
     for track in library:
         style = track_style(track)
-        if track_artist(track) in preferred and style in main_styles(own_votes[track_artist(track)]):
+        if credited(track) & preferred and style in main_styles(own_votes[track_artist(track)]):
             votes[style][genre_label(track.get("genre"))] += 1
     weights = style_weights(votes)
     styles = [{"genre": most_common_genre(votes[key]), "share": round(100 * weight, 2)}
               for key, weight in sorted(weights.items(), key=lambda item: (-item[1], item[0])) if key]
 
+    if only_picked:
+        # The listener named the artists: show the styles, but do not lock the queue to them.
+        votes, weights = defaultdict(Counter), {"": 1.0}
     genres = {genre_key(genre) for genre in genres} - {"", "unsorted"}
     languages = language_filter(languages)
     seen = set(exclude)
@@ -91,15 +101,16 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
         identifier, artist, style = track.get("id"), track_artist(track), track_style(track)
         if not identifier or identifier in seen or (votes and style not in weights):
             return
-        if preferred and (only_picked or not votes) and artist not in preferred:
+        picked = bool(credited(track) & preferred)
+        if preferred and (only_picked or not votes) and not picked:
             return
         new = identifier not in played or track.get("saved") is False
-        if new and (not new_songs or not new_artists and artist not in preferred):
+        if new and (not new_songs or not new_artists and not picked):
             return
         if not matches(track, genres=genres, languages=languages, era=era, artists=(),
                        outside_artists=True, year=release_year, language=language):
             return
-        bucket = 2 * new + (artist not in preferred)
+        bucket = 2 * new + (not picked)
         pools[style if votes else ""][bucket].append({**track, "new": new})
         seen.add(identifier)
 
