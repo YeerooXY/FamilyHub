@@ -17,7 +17,7 @@
     container-type: size;
     display: grid;
     grid-template-columns: calc(var(--u) * 26) calc(var(--u) * 5) auto auto minmax(0, 1fr) auto;
-    grid-template-rows: repeat(7, auto);
+    grid-template-rows: repeat(8, auto);
     grid-template-areas: none;
     grid-auto-flow: row;
     align-content: center;
@@ -30,7 +30,8 @@
     border: 0;
     border-radius: clamp(1rem, 2vw, 2rem);
     background: #24283e;
-    box-shadow: inset 0 0 0 1px #ffffff12;
+    border: 1px solid #a096ffb8;
+    box-shadow: 0 0 34px #8a63ff55, 0 0 80px #b767b933;
     outline: 0;
     transform: none;
     cursor: pointer;
@@ -45,7 +46,8 @@
 }
 .movie-source-list[data-recommending] > li.movie-release::before {
     content: attr(data-rank);
-    grid-area: 1 / 1 / 8 / 2;
+    z-index: 1;
+    grid-area: 1 / 1 / 9 / 2;
     display: grid;
     place-items: center;
     width: calc(var(--u) * 26);
@@ -60,7 +62,7 @@
     .movie-source-list[data-recommending] > li.movie-release::before { width: calc(var(--u) * 20); font-size: calc(var(--u) * 10); }
 }
 @media (hover: hover) and (pointer: fine) {
-    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:hover { background: #2b3050; }
+    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:hover { background: #2b3050; box-shadow: 0 0 44px #8a63ff80, 0 0 110px #b767b955; }
 }
 .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:has(:focus-visible) {
     background: #2d3358;
@@ -74,7 +76,6 @@
 /* The row's own parts sit straight in the grid; what the mock does not show stays out of sight but in the accessibility tree. */
 .movie-source-list[data-recommending] > li.movie-release :is(.movie-release-head, .movie-release-block, .movie-release-actions) { display: contents; }
 .movie-source-list[data-recommending] > li.movie-release > .movie-release-row-poster,
-.movie-source-list[data-recommending] > li.movie-release .movie-release-indexer,
 .movie-source-list[data-recommending] > li.movie-release .movie-release-file,
 .movie-source-list[data-recommending] > li.movie-release .movie-release-pick-detail,
 .movie-source-list[data-recommending] > li.movie-release .movie-release-name,
@@ -97,20 +98,34 @@
 .movie-source-list[data-recommending] > li.movie-release[data-pick="budget"] { --slot-color: #5fd68a; --glow-delay: -4s; }
 .movie-source-list[data-recommending] > li.movie-release::after {
     content: ""; position: absolute; inset: 0 -10% 0 -10%; z-index: -1; pointer-events: none;
-    background: radial-gradient(55% 130% at 14% 50%, color-mix(in srgb, var(--slot-color) 26%, transparent), transparent 70%);
+    background: radial-gradient(60% 140% at 12% 50%, #8a63ff52, transparent 70%), radial-gradient(50% 120% at 88% 60%, #b767b940, transparent 70%);
     opacity: .35; will-change: opacity, transform;
     animation: movie-pick-glow 7s ease-in-out var(--glow-delay, 0s) infinite alternate;
 }
 @keyframes movie-pick-glow { from { opacity: .25; transform: translateX(-3%); } to { opacity: .8; transform: translateX(6%); } }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-block > .movie-release-quality {
     grid-column: 3 / -2; grid-row: 2; margin-top: calc(var(--u) * 2.5); justify-self: start; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0;
-    color: #f1f4fb; font-size: min(calc(var(--u) * 24), 8.6cqw); font-weight: 800; line-height: 1.02; white-space: nowrap;
+    font-size: min(calc(var(--u) * 24), 8.6cqw); font-weight: 800; line-height: 1.02; white-space: nowrap;
+    color: #f1f4fb;
+    background: linear-gradient(100deg, #f1f4fb 0 38%, #c9b6ff 47%, #ffc2ec 53%, #f1f4fb 62% 100%) 100% 0 / 260% 100% no-repeat;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    animation: movie-pick-text-in .6s cubic-bezier(.2, .8, .2, 1) both, movie-pick-shine 6s ease-in-out var(--glow-delay, 0s) infinite;
 }
+@keyframes movie-pick-shine { 0%, 55% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@keyframes movie-pick-text-in { from { opacity: 0; transform: translateX(-.6em); } to { opacity: 1; transform: none; } }
+.movie-source-list[data-recommending] > li.movie-release :is(.movie-release-pick, .movie-release-top, .movie-release-stat, .movie-release-indexer) { animation: movie-pick-text-in .6s cubic-bezier(.2, .8, .2, 1) .12s both; }
+.movie-source-list[data-recommending] > li.movie-release[data-pick="middle"] :is(.movie-release-pick, .movie-release-top, .movie-release-stat, .movie-release-indexer) { animation-delay: .22s; }
+.movie-source-list[data-recommending] > li.movie-release[data-pick="budget"] :is(.movie-release-pick, .movie-release-top, .movie-release-stat, .movie-release-indexer) { animation-delay: .32s; }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-top {
     grid-column: 3 / -2; grid-row: 3; margin-top: calc(var(--u) * 2.5); display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2) calc(var(--u) * 3); font-size: calc(var(--u) * 8.5);
 }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-top > * { padding: .2em .7em; white-space: nowrap; font-size: 1em; }
-.movie-source-list[data-recommending] > li.movie-release .movie-release-note { grid-column: 3 / -2; grid-row: 5; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-note { grid-column: 3 / -2; grid-row: 8; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-indexer {
+    grid-column: 3 / -2; grid-row: 5; justify-self: start; margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 8.5); color: #cfd5ee; font-weight: 650;
+}
+.movie-source-list[data-recommending] > li.movie-release .movie-release-indexer-badge { width: 1.7em; height: 1.7em; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-indexer-name { color: inherit; font-size: 1em; }
 .movie-source-list[data-recommending] > li.movie-release > .movie-release-stat {
     grid-row: 4; margin-top: calc(var(--u) * 2.5); display: inline-flex; align-items: center; gap: .4em; margin-inline-end: calc(var(--u) * 4);
     font-size: calc(var(--u) * 8.5); color: #b5bddb;
@@ -120,25 +135,26 @@
 .movie-source-list[data-recommending] > li.movie-release > .movie-release-health { grid-column: 5; }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-stat-value { font-weight: 600; }
 
-/* The download button becomes the round icon; its ::after stretches over the whole row so any click or tap downloads. */
+/* The download button has no face of its own; its ::after stretches over the whole card so any click or tap opens the download screen.
+   The button stays in the page for keyboard and screen readers, and the card shows its focus ring. */
 .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release .movie-release-action {
-    grid-column: -2; grid-row: 1 / 8; position: static; display: grid; place-items: center;
-    box-sizing: border-box; justify-self: end; width: calc(var(--u) * 26); height: calc(var(--u) * 26); min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%;
-    background: linear-gradient(135deg, #7550e0, #6034cb); color: #fff;
+    grid-column: -2; grid-row: 1; position: static; display: block;
+    box-sizing: border-box; width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; border: 0; overflow: visible;
+    background: none; box-shadow: none; color: transparent; opacity: .01;
 }
-.movie-source-list[data-recommending] > li.movie-release .movie-release-action svg { width: 52%; height: 52%; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-action svg { display: none; }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-action::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.movie-source-list[data-recommending] > li.movie-release:has(.movie-release-action[aria-disabled="true"]) { cursor: default; }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-action:focus-visible { outline: 0; }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-progress { grid-column: 3 / -2; grid-row: 6; width: 100%; }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-receipt:not(.movie-visually-hidden) { grid-column: 3 / -2; grid-row: 7; font-size: calc(var(--u) * 8); }
-@media (max-width: 640px) {
-    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release .movie-release-action { width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
-}
 @media (min-width: 1700px) { .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:has(:focus-visible) { --confirm-outline: 4px; } }
 @media (prefers-reduced-motion: reduce) {
     .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { transition: none; }
     .movie-source-list[data-recommending] > li.movie-release::after { animation: none; opacity: .5; }
+    .movie-source-list[data-recommending] > li.movie-release * { animation: none !important; }
     .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:has(:focus-visible) { animation: none; }
 }
 body[data-effects="off"] .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { transition: none; animation: none; }
 body[data-effects="off"] .movie-source-list[data-recommending] > li.movie-release::after { animation: none; opacity: .5; }
+body[data-effects="off"] .movie-source-list[data-recommending] > li.movie-release * { animation: none !important; }

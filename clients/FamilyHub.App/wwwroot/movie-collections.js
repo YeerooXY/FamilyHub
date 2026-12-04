@@ -1,6 +1,5 @@
 import { text as t } from "./strings.js";
 import { button, el, icon } from "./movie-dom.js";
-import { createServiceStatus } from "./service-status.js";
 import { chainImages, lookupTitle, searchTitle, titleHue, tmdbIdOf } from "./movie-helpers.js";
 
 if (!document.querySelector('link[href*="movie-collections.css"]')) {
@@ -32,14 +31,10 @@ export function createMovieCollections(ctx) {
     shelves.className = "movie-collections-area";
     status.className = "movie-visually-hidden";
     status.setAttribute("role", "status");
-    const outage = createServiceStatus({
-        detail: t("Reconnect to load film collections."),
-        label: t("Retry film collections"),
-        retry: load,
-        focus: () => shelves.querySelector("h2") ?? browse,
-        automatic: false
-    });
-    container.append(shelves, outage.card, status);
+    container.append(shelves, status);
+    // Franchise shelves are optional: a failed load never raises a server banner. It tries again quietly, a few times.
+    let attempts = 0, retryTimer = 0;
+    signal.addEventListener("abort", () => clearTimeout(retryTimer), {once: true});
     const pending = new Set();
     let loading = false;
 
@@ -262,9 +257,9 @@ export function createMovieCollections(ctx) {
             }
             shelves.append(...groups.map(group => group.section));
             groups.forEach(group => group.update());
-            outage.clear();
+            attempts = 0;
         } catch {
-            if (ctx.active) outage.show();
+            if (ctx.active && !signal.aborted && attempts++ < 3) retryTimer = setTimeout(load, 15000 * attempts);
         } finally {
             loading = false;
         }

@@ -315,7 +315,8 @@ export function createMovieHome(ctx, homeBudget) {
     // A page key moves to the same position on the next page. Side buttons keep their own focus.
     library.addEventListener("keydown", event => {
         const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-        const page = {PageUp: -5, PageDown: 5}[event.key];
+        const pageSize = Number(getComputedStyle(event.target.closest?.(".movie-catalogue") ?? library).getPropertyValue("--movie-page-size")) || 5;
+        const page = {PageUp: -pageSize, PageDown: pageSize}[event.key];
         const details = event.target.closest?.(".movie-continue-menu-button");
         const tile = event.target.closest?.(".movie-resume-card");
         const current = details ? tile.querySelector(".movie-card") : event.target;

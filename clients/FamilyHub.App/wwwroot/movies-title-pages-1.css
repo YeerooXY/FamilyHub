@@ -107,7 +107,6 @@ body:has(.workspace [data-release-layout]) .app-header {
     background: var(--frame-bg, #05070c);
 }
 .movie-search button[type="submit"] { order: -1; }
-body:has([data-release-layout]) .header-search .movie-search :is(input, button) { min-height: 44px; }
 .movie-release-results {
     --release-outline: 2px;
     --release-edge: clamp(.75rem, 1.5vw, 2rem);
@@ -309,8 +308,6 @@ body:has([data-release-layout]) .header-search .movie-search :is(input, button) 
     .movie-release-results { --release-outline: 4px; }
     .movie-release-indexer-badge { width: 1.5em; height: 1.5em; }
     .movie-external[data-release-layout] .movie-release-alternatives > summary:focus-visible { outline-width: 4px; outline-offset: -4px; }
-    body:has([data-release-layout]) .header-search .movie-search :is(input, button) { min-height: 60px; }
-    body:has([data-release-layout]) .header-search .movie-search button { min-width: 60px; }
 }
 @media (max-width: 900px) {
     .movie-release-results { grid-template-columns: minmax(0, 1fr); align-content: start; }

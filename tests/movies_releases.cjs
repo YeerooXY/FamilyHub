@@ -219,6 +219,7 @@ async function verify(browser, name, options) {
             return !!document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest(".movie-release-action");
         }));
         assert.ok(pickHits.every(Boolean), "a click anywhere on a recommended row reaches its download button");
+        if (process.env.PICKS_SHOT) { await page.screenshot({path: path.join(process.env.PICKS_SHOT, "picks-" + name + ".png")}); }
         assert.equal(await page.getByRole("button", {name:/^Show all releases/}).count(), 1);
         await showAllReleases(page);
         assert.equal(await page.locator("#movie-release-rows").getAttribute("data-recommending"), null, "the full list uses the normal rows");
@@ -405,17 +406,18 @@ async function verify(browser, name, options) {
                         return rect.left >= left && rect.right <= right ? "full" : rect.left < right && rect.right > left ? "peek" : "hidden";
                     });
                 });
-                assert.deepEqual(edges, ["full", "full", "full", "full", "full", "peek"], `matching cards at ${width}px`);
+                const perPage = width >= 2200 ? 8 : width >= 1700 ? 6 : 5;
+                assert.deepEqual(edges, [...Array(Math.min(6, perPage)).fill("full"), ...(perPage < 6 ? ["peek"] : [])], `matching cards at ${width}px`);
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
             }
             await cards.first().press("PageDown");
-            assert.equal(await focus(cards.nth(5)), true);
-            assert.equal(await cards.nth(5).evaluate(node => getComputedStyle(node).outlineColor), "rgb(255, 255, 255)");
+            assert.equal(await focus(cards.nth(8)), true);
+            assert.equal(await cards.nth(8).evaluate(node => getComputedStyle(node).outlineColor), "rgb(255, 255, 255)");
             await page.keyboard.press("Enter");
-            assert.equal(await query.inputValue(), "Browse film 6");
+            assert.equal(await query.inputValue(), "Browse film 9");
             // A picked catalogue title searches by its id, so a download keeps it.
-            assert.deepEqual(await page.evaluate(() => calls.filter(call => call[0] === "MovieReleaseSearch" && call[1] === "Browse film 6")
-                .map(call => call.slice(1))), [["Browse film 6", "movie", 55]]);
+            assert.deepEqual(await page.evaluate(() => calls.filter(call => call[0] === "MovieReleaseSearch" && call[1] === "Browse film 9")
+                .map(call => call.slice(1))), [["Browse film 9", "movie", 58]]);
             assert.equal(await focus(submit), true);
             await page.setViewportSize({width:1280, height:850});
         }

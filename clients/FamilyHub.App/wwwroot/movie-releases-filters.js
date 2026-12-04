@@ -65,6 +65,8 @@ export function createReleaseFilters({panel, list, guide, guideButton, legendWra
         const total = recommending ? t("{0} recommended releases", count) : count === 1 ? "1 result" : count ? t("{0} results", count) : t("No results at this quality");
         const message = added ? `${added} ${added === 1 ? "result" : "results"} added. ${total}` : total;
         if (visibleCount.textContent !== message) visibleCount.textContent = message;
+        // Three picks need no heading: the count stays for screen readers only.
+        visibleCount.classList.toggle("movie-visually-hidden", recommending && count > 0);
     }
     showAllButton.addEventListener("click", () => {
         showAll = !showAll;

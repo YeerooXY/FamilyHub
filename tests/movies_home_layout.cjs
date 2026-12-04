@@ -91,16 +91,21 @@ async function checkArrowPress(page, row, next) {
     }), ["solid", "-4px", "1px"]);
 }
 
+// Posters keep a similar size on large screens: a wider window shows more per page (movies-cards.css).
+const perPage = width => width >= 3000 ? 10 : width >= 2200 ? 8 : width >= 1700 ? 6 : 5;
+
 async function checkWidth(browser, width, height) {
     const page = await browser.newPage({viewport: {width, height}});
     try {
         const {favoriteWrites} = await movieHomeFixture(page, {matches: [{id: 42, title: "Moon Signal", kind: "movie", year: 2022}]});
         const row = shelf(page, "Continue watching"), initial = await measure(row);
-        assert.equal(initial.full, 5);
+        const count = perPage(width);
+        assert.equal(initial.full, count);
         assert.deepEqual(initial.left, []);
         checkPeek(initial.right, "initial right");
-        near(initial.width, (initial.rowWidth - 6 * initial.gap) / 5.3, "card width");
-        const step = 5 * (initial.width + initial.gap);
+        near(initial.width, (initial.rowWidth - (count + 1) * initial.gap) / (count + .3), "card width");
+        assert.ok(initial.width <= 300, "poster width stays moderate: " + initial.width);
+        const step = count * (initial.width + initial.gap);
         const logo = page.locator(".movie-hero-logo");
         await logo.waitFor();
         assert.match(await page.locator(".movie-hero-art").getAttribute("src"), new RegExp(`maxWidth=${width > 1920 ? 3840 : 1920}$`));
@@ -172,11 +177,11 @@ async function checkWidth(browser, width, height) {
         const paged = await measure(row);
         near(paged.offset, step, "one page");
         near(paged.width, initial.width, "card width after scrolling");
-        assert.equal(paged.full, 5);
+        assert.equal(paged.full, count);
         checkPeek(paged.left, "paged left");
-        checkPeek(paged.right, "paged right");
-        await checkHover(row, 5, 1.08);
-        await checkHover(row, 9, 1.08);
+        if (count === 5) checkPeek(paged.right, "paged right");   // the fixture has too few titles for a third wide page
+        await checkHover(row, count, 1.08);
+        await checkHover(row, 2 * count - 1, 1.08);
         await previous.press("Space");
         await waitPage(row, 0);
 
@@ -184,7 +189,7 @@ async function checkWidth(browser, width, height) {
         await page.keyboard.press("ArrowRight");
         assert.equal(await activeIndex(row), 1);
         await page.keyboard.press("PageDown");
-        assert.equal(await activeIndex(row), 6);
+        assert.equal(await activeIndex(row), count + 1);
         await waitPage(row, step);
         await page.keyboard.press("PageUp");
         assert.equal(await activeIndex(row), 1);
@@ -222,7 +227,7 @@ async function checkWidth(browser, width, height) {
             await results.waitFor();
             const searchFirst = results.locator(".movie-shelf-lane").first();
             const resultGeometry = await measure(searchFirst);
-            assert.equal(resultGeometry.full, 5);
+            assert.equal(resultGeometry.full, count);
             checkPeek(resultGeometry.right, "search right");
             assert.equal(await row.isVisible(), false);
             await page.keyboard.press("Escape");

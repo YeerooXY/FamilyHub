@@ -156,6 +156,10 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
     --movie-peek-edge: calc(var(--movie-gap) + var(--movie-peek) * var(--movie-card-width));
     container-type: inline-size;
 }
+/* Posters keep a similar size on large screens: a wider window shows more of them per page instead of larger ones. */
+@media (min-width: 1700px) { .movie-catalogue, .movie-session-loading { --movie-page-size: 6; } }
+@media (min-width: 2200px) { .movie-catalogue, .movie-session-loading { --movie-page-size: 8; } }
+@media (min-width: 3000px) { .movie-catalogue, .movie-session-loading { --movie-page-size: 10; } }
 .movie-library .movie-shelf > h2 { padding-inline-start: var(--movie-peek-edge); }
 .movie-shelf-scroll {
     width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none;
