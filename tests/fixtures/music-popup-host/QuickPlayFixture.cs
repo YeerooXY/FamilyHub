@@ -5,6 +5,9 @@ using FamilyHub.Client.Core;
 
 internal static class QuickPlayFixture
 {
+    /// <summary>The request bodies the screen sent, in order, for the browser test to read.</summary>
+    public static readonly List<string> Requests = [];
+
     public static async Task<HttpResponseMessage?> Reply(HttpRequestMessage request, IReadOnlyList<MusicTrack> library,
         CancellationToken token)
     {
@@ -13,16 +16,20 @@ internal static class QuickPlayFixture
         switch (uri.AbsolutePath)
         {
             case "/api/quickplay/choices":
-                if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query)["include"] != "languages")
-                    throw new InvalidDataException("Quick play should request the available languages.");
                 body = new
                 {
                     artists = new[] { "North Atlas", "Glass Harbor", "Low Coast", "Red Pines", "Cold Water",
                             "Morning Tide", "Paper Planes", "West Shore" }
                         .Select(name => new { name }),
-                    close_artists = new[] { new { name = "June Echo" }, new { name = "Silver Current" } },
-                    languages = new[] { "en", "es", "hu", "ru" }
+                    close_artists = new[] { new { name = "June Echo" }, new { name = "Silver Current" } }
                 };
+                break;
+            case "/api/playlists" when request.Method == HttpMethod.Post:
+                body = new { playlist = new { id = "QuickMade0000000000000a", name = "Quick play", revision = 0, owner_id = "me", can_edit = true, tracks = Array.Empty<object>() } };
+                break;
+            case "/api/playlists/QuickMade0000000000000a" when request.Method == HttpMethod.Patch:
+                Requests.Add(await request.Content!.ReadAsStringAsync(token));
+                body = new { playlist = new { id = "QuickMade0000000000000a", name = "Quick play", revision = 1, owner_id = "me", can_edit = true, tracks = Array.Empty<object>() } };
                 break;
             case "/api/listening/summary":
                 body = new { recordings = library.Take(14).ToDictionary(track => track.Id, track => new { plays = 20 }) };
@@ -35,19 +42,17 @@ internal static class QuickPlayFixture
                 using (var json = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)))
                 {
                     var fields = json.RootElement;
-                    if (fields.TryGetProperty("reference_tracks", out _))
-                        throw new InvalidDataException("Quick play should send artist picks only.");
-                    if (fields.GetProperty("artists").GetArrayLength() == 0 && fields.GetProperty("genres").GetArrayLength() == 0)
-                        throw new InvalidDataException("Quick play should wait for a selection.");
-                    var limit = fields.GetProperty("limit").GetInt32();
-                    if (limit != 60)
+                    Requests.Add(fields.GetRawText());
+                    if (fields.TryGetProperty("genres", out _) || fields.TryGetProperty("languages", out _) || fields.TryGetProperty("era", out _))
+                        throw new InvalidDataException("Quick play is artists only.");
+                    if (fields.GetProperty("limit").GetInt32() != 60)
                         throw new InvalidDataException("Quick play should request up to 60 songs.");
                     var newSongs = fields.GetProperty("new_songs").GetBoolean();
-                    if (fields.GetProperty("not_on_server").GetBoolean() != newSongs ||
-                        (fields.GetProperty("new_share").GetInt32() > 0) != newSongs)
-                        throw new InvalidDataException("The new-song strip should own discovery.");
-                    var results = library.Take(limit)
-                        .Select((track, i) => track with { NewToListener = i % 3 == 2 })
+                    var excluded = fields.TryGetProperty("exclude", out var skip)
+                        ? skip.EnumerateArray().Select(item => item.GetString()).ToHashSet() : [];
+                    var batches = fields.TryGetProperty("batches", out var groups) ? groups.GetArrayLength() : 0;
+                    var results = library.Where(track => !excluded.Contains(track.Id)).Take(60)
+                        .Select((track, i) => track with { NewToListener = i % 3 == 2, QuickPlayBatch = batches > 0 ? i % batches : null })
                         .Where(track => newSongs || !track.NewToListener).ToArray();
                     var fresh = results.Count(track => track.NewToListener);
                     body = new { results, total = results.Length, complete = true, pending = false,

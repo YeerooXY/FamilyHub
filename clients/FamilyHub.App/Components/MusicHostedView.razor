@@ -19,5 +19,5 @@ else if (View == "Leaderboard")
     [Parameter] public string View { get; set; } = "";
     [Parameter] public string AppearanceKey { get; set; } = "";
     [Parameter] public EventCallback<string> Navigate { get; set; }
-    [Parameter] public EventCallback<List<MusicTrack>> PlayQuick { get; set; }
+    [Parameter] public EventCallback<QuickPlayLaunch> PlayQuick { get; set; }
 }

@@ -1,0 +1,32 @@
+<div class="qp-top">
+    <div class="qp-mode" role="radiogroup" aria-labelledby="qp-mode-label">
+        <span id="qp-mode-label" class="sr">@L["Quick play mode"]</span>
+        <span class="qp-mode-thumb" aria-hidden="true"></span>
+        <button type="button" role="radio" aria-checked="@(Auto ? "true" : "false")" tabindex="@(Auto ? 0 : -1)"
+                @onclick="() => AutoChanged.InvokeAsync(true)"><MusicIcon Name="sparkle" /><span>@L["From my taste"]</span></button>
+        <button type="button" role="radio" aria-checked="@(Auto ? "false" : "true")" tabindex="@(Auto ? -1 : 0)"
+                @onclick="() => AutoChanged.InvokeAsync(false)"><MusicIcon Name="settings" /><span>@L["Customize"]</span></button>
+    </div>
+    <div class="qp-options" inert="@Auto" aria-hidden="@(Auto ? "true" : null)">
+        <div class="qp-options-inner">
+            <QuickPlaySwitch Label="@L["New songs"].Value" On="NewSongs" OnChanged="NewSongsChanged" />
+            <QuickPlaySwitch Label="@L["New artists"].Value" On="NewArtists && !OnlyThese" Disabled="@(!NewSongs || OnlyThese)"
+                             OnChanged="NewArtistsChanged" Describedby="@(OnlyThese ? "qp-share-note" : null)" />
+            <QuickPlaySwitch Label="@L["Only these artists"].Value" On="OnlyThese" OnChanged="OnlyTheseChanged" />
+            <QuickPlayControls Share="Share" ShareChanged="ShareChanged" Disabled="@(!NewSongs)" Note="@(NewSongs ? null : "New songs are off.")" />
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool Auto { get; set; }
+    [Parameter] public bool NewSongs { get; set; }
+    [Parameter] public bool NewArtists { get; set; }
+    [Parameter] public bool OnlyThese { get; set; }
+    [Parameter] public int Share { get; set; }
+    [Parameter] public EventCallback<bool> AutoChanged { get; set; }
+    [Parameter] public EventCallback<bool> NewSongsChanged { get; set; }
+    [Parameter] public EventCallback<bool> NewArtistsChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnlyTheseChanged { get; set; }
+    [Parameter] public EventCallback<int> ShareChanged { get; set; }
+}

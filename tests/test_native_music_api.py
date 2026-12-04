@@ -311,6 +311,20 @@ class NativeMusicApi(Base):
         self.assertEqual(len(tracks), 205)
         self.assertEqual(len({track['id'] for track in tracks}), 205)
 
+    def test_playlist_adds_many_saved_recordings_at_once(self):
+        self.recording()
+        self.recording(SECOND, 'Second')
+        client, token = self.signed_in()
+        playlist = self.create(client, token)
+        response = self.mutate(client, token, playlist, {'add_source_ids': [FIRST, SECOND, FIRST, 'zzzzzzzzzzz']})
+        self.assertEqual(response.status_code, 200, response.json)
+        playlist = response.json['playlist']
+        self.assertEqual([track['source_id'] for track in playlist['tracks']], [FIRST, SECOND])
+        again = self.mutate(client, token, playlist, {'add_source_ids': [SECOND]}).json['playlist']
+        self.assertEqual(len(again['tracks']), 2)
+        for bad in ([], 'x', [1], ['not valid!!'], [FIRST] * 201):
+            self.assertEqual(self.mutate(client, token, again, {'add_source_ids': bad}).status_code, 400)
+
     def test_playlist_rejects_duplicates_reorder_rename_remove_and_delete(self):
         self.recording()
         self.recording(SECOND, 'Second')

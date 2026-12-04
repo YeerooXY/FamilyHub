@@ -1,9 +1,12 @@
-.quick-play { --qp-motion:220ms; --qp-ease:cubic-bezier(.2,.8,.2,1); }
+.quick-play { --qp-motion:220ms; --qp-ease:cubic-bezier(.2,.8,.2,1); --qp-stagger:24ms; }
 .qp-ghosts .qp-item { animation:qp-appear var(--qp-motion) var(--qp-ease) both; }
 .qp-item.is-settling { animation:qp-settle var(--qp-motion) var(--qp-ease) both; }
+.qp-artist-results { animation:qp-appear var(--qp-motion) var(--qp-ease) both; }
 @keyframes qp-appear { from { opacity:0; } }
 @keyframes qp-settle { from { transform:scale(.94); opacity:.65; } }
 @media (prefers-reduced-motion:reduce) {
-  .quick-play { --qp-motion:0ms; --qp-art-motion:0ms; --qp-art-grow:1; }
+  .quick-play { --qp-motion:0ms; --qp-art-motion:0ms; --qp-art-grow:1; --qp-stagger:0ms; }
+  .qp-queue-body.is-loading::before { animation:none; }
+  .qp-make.is-busy > .icon { animation:none; }
 }
-body[data-effects=off] .quick-play { --qp-motion:0ms; --qp-art-motion:0ms; --qp-art-grow:1; }
+body[data-effects=off] .quick-play { --qp-motion:0ms; --qp-art-motion:0ms; --qp-art-grow:1; --qp-stagger:0ms; }

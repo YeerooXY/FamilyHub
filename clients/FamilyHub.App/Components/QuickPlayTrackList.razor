@@ -1,10 +1,17 @@
 @inject MusicSession Session
 
 <ol class="qp-songs" data-qp-tracks>
-    @foreach (var track in Tracks)
+    @for (var index = 0; index < Tracks.Count; index++)
     {
-        <li @key="track.Id" data-song-id="@track.Id">
+        var track = Tracks[index];
+        var cover = ArtistCover?.Invoke(track);
+        <li @key="track.Id" data-song-id="@track.Id" class="@(Mixed && track.QuickPlayBatch is not null ? "has-batch" : null)"
+            style="--qp-i:@Math.Min(index, 23);@(Mixed && track.QuickPlayBatch is { } batch ? $"--qp-ring:var(--qp-batch-{batch % 4})" : null)">
             <TrackCover Track="track" />
+            @if (cover is not null)
+            {
+                <span class="qp-avatar" aria-hidden="true"><TrackCover Track="cover" /></span>
+            }
             <span class="qp-song"><strong>@track.DisplayTitle</strong>
                 <span class="song-quality-line"><small>@track.Channel</small>
                     @if (Session.RecordingQuality(track) is { Badge: { } badge } quality)
@@ -24,4 +31,7 @@
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<MusicTrack> Tracks { get; set; } = [];
+    [Parameter] public Func<MusicTrack, MusicTrack?>? ArtistCover { get; set; }
+    /// <summary>With several batches, each song's avatar ring shows the batch it came from.</summary>
+    [Parameter] public bool Mixed { get; set; }
 }

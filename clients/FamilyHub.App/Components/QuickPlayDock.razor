@@ -1,5 +1,16 @@
 <div class="qp-dock">
     <div class="qp-dock-inner">
+        <div class="qp-dock-status qp-status" role="status">
+            @if (!HasSelection) { <span id="qp-selection-hint">@L["Choose an artist to play, or switch to From my taste."]</span> }
+            else if (Failure is not null || DiscoveryDelayed)
+            {
+                @L[Failure ?? "Some new songs could not load."]
+                <button class="quiet" type="button" data-qp-retry @onclick="Retry">@L["Retry songs"]</button>
+            }
+            else if (Notice is not null) { @L[Notice] }
+            else if (Loading || Reply?.Pending == true) { @L["Finding songs…"] }
+            else if (Tracks.Count == 0) { @L["No songs match these choices. Try other artists."] }
+        </div>
         <div class="qp-transport">
             <button id="qp-play" type="button" class="primary qp-play" aria-disabled="@(CanPlay ? "false" : "true")"
                     aria-describedby="@(!HasSelection ? "qp-selection-hint" : null)" @onclick="Play">
@@ -10,29 +21,12 @@
                 <MusicIcon Name="shuffle" />
             </button>
         </div>
-        @if (!HasSelection || Failure is not null || DiscoveryDelayed || Loading || Reply?.Pending == true || Tracks.Count == 0)
-        {
-            <div class="qp-dock-status qp-status" role="status">
-                @if (!HasSelection) { <span id="qp-selection-hint">@L["Choose an artist or genre to play."]</span> }
-                else if (Failure is not null || DiscoveryDelayed)
-                {
-                    @L[Failure ?? "Some new songs could not load."]
-                    <button class="quiet" type="button" data-qp-retry @onclick="Retry">@L["Retry songs"]</button>
-                }
-                else if (Loading || Reply?.Pending == true) { @L["Finding songs…"] }
-                else { @L["No songs match these choices. Try fewer filters."] }
-            </div>
-        }
-        @if (Tracks.Count > 0)
-        {
-            <section class="qp-preview" aria-labelledby="qp-preview-title">
-                <div class="qp-preview-heading">
-                    <h2 id="qp-preview-title">@L["Upcoming songs"]</h2>
-                    <span class="qp-count">@L["{0} songs", Tracks.Count]</span>
-                </div>
-                <QuickPlayTrackList Tracks="Tracks" />
-            </section>
-        }
+        <div class="qp-dock-end">
+            <button id="qp-make-playlist" type="button" class="qp-make @(Making ? "is-busy" : null)"
+                    aria-disabled="@(CanMake ? "false" : "true")" @onclick="MakePlaylist">
+                <MusicIcon Name="playlist" /><span>@L[Making ? "Making playlist…" : "Make playlist"]</span>
+            </button>
+        </div>
     </div>
 </div>
 
@@ -41,10 +35,14 @@
     [Parameter] public bool HasSelection { get; set; }
     [Parameter] public bool Loading { get; set; }
     [Parameter] public bool DiscoveryDelayed { get; set; }
+    [Parameter] public bool Making { get; set; }
     [Parameter] public string? Failure { get; set; }
+    [Parameter] public string? Notice { get; set; }
     [Parameter] public EventCallback Play { get; set; }
     [Parameter] public EventCallback Shuffle { get; set; }
     [Parameter] public EventCallback Retry { get; set; }
+    [Parameter] public EventCallback MakePlaylist { get; set; }
     private IReadOnlyList<MusicTrack> Tracks => Reply?.Results ?? [];
     private bool CanPlay => HasSelection && Tracks.Count > 0 && !Loading && Failure is null;
+    private bool CanMake => CanPlay && !Making;
 }

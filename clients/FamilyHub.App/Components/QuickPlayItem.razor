@@ -1,5 +1,6 @@
-<button id="@Id" type="button" class="qp-item @(Ghost ? "is-ghost" : "") @(Settling ? "is-settling" : "")"
-        data-qp-item aria-pressed="@(Ghost ? null : Selected ? "true" : "false")" aria-label="@AccessibleName"
+<button id="@Id" type="button" class="qp-item @(Ghost ? "is-ghost" : "") @(Settling ? "is-settling" : "") @(Chosen is not null ? "is-chosen" : "")"
+        style="@(Chosen is { } batch ? $"--qp-ring:var(--qp-batch-{batch % 4})" : null)"
+        data-qp-item aria-pressed="@(Ghost ? null : Chosen is not null ? "true" : "false")" aria-label="@AccessibleName"
         aria-disabled="@(Blocked ? "true" : null)" @onclick="Pick">
     <span class="qp-art">
         @if (Item.Cover is not null)
@@ -14,6 +15,10 @@
         {
             <span class="qp-star" aria-hidden="true"><QuickPlayStar /></span>
         }
+        @if (Chosen is not null)
+        {
+            <span class="qp-remove" aria-hidden="true"><MusicIcon Name="close" /></span>
+        }
     </span>
     <span class="qp-item-title">@Item.Title</span>
 </button>
@@ -22,12 +27,13 @@
     [Parameter, EditorRequired] public QuickPlayPick Item { get; set; } = default!;
     [Parameter] public string? Id { get; set; }
     [Parameter] public bool Ghost { get; set; }
-    [Parameter] public bool Selected { get; set; }
+    /// <summary>The batch the artist belongs to, or null for an artist that is not chosen.</summary>
+    [Parameter] public int? Chosen { get; set; }
     [Parameter] public bool Blocked { get; set; }
     [Parameter] public bool Settling { get; set; }
     [Parameter] public EventCallback<QuickPlayPick> Choose { get; set; }
-    private string AccessibleName => Ghost
+    private string AccessibleName => Chosen is not null ? L["Remove {0}", Item.Title].Value : Ghost
         ? L[Item.New ? "Add {0}, new to you" : "Add {0}", Item.Title].Value
-        : Item.New ? L["{0}, new to you", Item.Title].Value : Item.Title;
+        : Item.New ? L["{0}, new to you", Item.Title].Value : L["Add {0}", Item.Title].Value;
     private Task Pick() => Blocked ? Task.CompletedTask : Choose.InvokeAsync(Item);
 }

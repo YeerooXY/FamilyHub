@@ -5,8 +5,8 @@
             <div id="qp-artist-items" class="qp-shelf-items" tabindex="-1">
                 @foreach (var item in Items)
                 {
-                    <QuickPlayItem @key="item.Id" Item="item" Id="@ItemId(item)" Selected="Selected.Contains(item.Id)"
-                                   Blocked="@(Selected.Count >= 30 && !Selected.Contains(item.Id))" Settling="@(item.Id == settled)" Choose="ToggleItem" />
+                    <QuickPlayItem @key="item.Id" Item="item" Id="@ItemId(item)"
+                                   Blocked="@(Selected.Count >= 30)" Settling="@(item.Id == settled)" Choose="ToggleItem" />
                 }
             </div>
             <button type="button" class="shelf-arrow is-back is-end" data-shelf="qp-artist-items" data-dir="-1"

@@ -25,13 +25,6 @@ function visibleItems(row) {
 
 function handleKey(event, screen) {
     const {target, key} = event;
-    const genres = target.closest('.qp-genre-strip');
-    if (genres) {
-        const next = key === 'ArrowRight' ? target.nextElementSibling : key === 'ArrowLeft' ? target.previousElementSibling :
-            key === 'ArrowDown' ? screen.querySelector('[data-qp-item]') : null;
-        if (next) { event.preventDefault(); next.focus(); }
-        return;
-    }
     const radio = target.closest('[role=radio]');
     if (radio && ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(key)) {
         const group = [...radio.parentElement.querySelectorAll('[role=radio]')];
@@ -42,7 +35,7 @@ function handleKey(event, screen) {
         next.focus();
         return;
     }
-    const row = target.closest('[data-qp-shelf]');
+    const row = target.closest('[data-qp-shelf], [data-qp-tray]');
     if (!row) return;
     if (key === 'Escape') {
         const close = document.getElementById('qp-cancel-artist-search');
@@ -53,9 +46,12 @@ function handleKey(event, screen) {
     const item = target.closest('[data-qp-item]');
     const index = items.indexOf(item);
     if (index < 0) return;
+    const inTray = row.matches('[data-qp-tray]');
     const next = key === 'ArrowRight' ? items[index + 1] : key === 'ArrowLeft' ? items[index - 1] :
-        key === 'ArrowDown' ? screen.querySelector('.qp-controls input:not(:disabled)') || screen.querySelector('#qp-play') :
-        key === 'ArrowUp' ? screen.querySelector('.qp-genre-strip button') : null;
+        key === 'ArrowDown' ? (inTray ? screen.querySelector('.qp-shelf [data-qp-item]') :
+            screen.querySelector('.qp-options:not([inert]) input:not(:disabled)') || screen.querySelector('#qp-play')) :
+        key === 'ArrowUp' ? (inTray ? screen.querySelector('.qp-mode [aria-checked=true]') :
+            screen.querySelector('.qp-tray [data-qp-item]') || screen.querySelector('.qp-mode [aria-checked=true]')) : null;
     if (!next) return;
     event.preventDefault();
     reveal(next);
@@ -71,7 +67,7 @@ function animateRows(screen) {
         const duration = parseFloat(css.getPropertyValue('--qp-motion'));
         const easing = css.getPropertyValue('--qp-ease').trim();
         const kept = new Set();
-        for (const list of screen.querySelectorAll('[data-qp-tracks],[data-qp-shelf]')) {
+        for (const list of screen.querySelectorAll('[data-qp-tracks],[data-qp-shelf],[data-qp-batch]')) {
             if (!list.getClientRects().length) continue;
             const children = list.matches('[data-qp-tracks]')
                 ? [...list.children].filter(row => row.getClientRects().length) : visibleItems(list);
@@ -119,7 +115,12 @@ export function bind(id, instance) {
         if (!header.hasAttribute('data-qp-artist-mode')) return;
         if (event.key === 'Escape') {
             event.preventDefault();
-            document.getElementById('qp-cancel-artist-search')?.click();
+            const cancel = document.getElementById('qp-cancel-artist-search');
+            if (cancel) cancel.click();
+            else if (event.target.value) {
+                event.target.value = '';
+                event.target.dispatchEvent(new Event('input', {bubbles:true}));
+            }
         }
         if (event.key === 'ArrowDown' && event.target.id === 'q') {
             const first = screen.querySelector('.qp-ghosts [data-qp-item]');
@@ -136,8 +137,6 @@ export function bind(id, instance) {
         if (event.target.closest('.qp-add:not([aria-disabled=true])')) focusItem('q');
         if (event.target.closest('[data-qp-retry]')) screen.querySelector('#qp-play').focus({preventScroll:true});
     });
-    const filters = screen.querySelector('#qp-filters');
-    filters.addEventListener('click', () => familyhub.showDialog('qp-filter-sheet', 'qp-filter-close', filters.id));
     animateRows(screen);
 }
 

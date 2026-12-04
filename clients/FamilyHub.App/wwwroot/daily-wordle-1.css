@@ -74,6 +74,11 @@
     align-items: center;
     min-height: 54px;
     border-bottom: 1px solid var(--dw-line);
+    /* The title stays in view when the page scrolls (an outage notice makes the puzzle taller than the window). */
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--dw-paper);
 }
 .daily-wordle .dw-header h1 {
     text-align: center;

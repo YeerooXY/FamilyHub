@@ -1,5 +1,5 @@
 .qp-shelf {
-  --qp-card:clamp(126px,12vw,172px);
+  --qp-card:clamp(96px,8.6vw,150px);
   --qp-row-gap:clamp(10px,1vw,20px);
   --qp-slot-size:var(--qp-card);
   width:100%; min-width:0;

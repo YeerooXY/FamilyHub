@@ -1,23 +1,30 @@
 <div class="qp-controls @(Disabled ? "is-disabled" : null)">
-    <label for="qp-new-share">@L["New songs"]</label>
+    <label for="qp-new-share">@L["New song odds"]</label>
     <div class="qp-share">
+        <span class="qp-share-end" aria-hidden="true"><MusicIcon Name="headphones" /></span>
         <div class="qp-range">
             <div class="qp-cells" aria-hidden="true">
                 @for (var index = 1; index <= 10; index++)
                 {
-                    <span class="@(index * 10 <= ShownShare ? "is-new" : null)"></span>
+                    <span class="@(index * 10 <= ShownShare ? "is-new" : null)" style="--qp-cell:@index"></span>
                 }
             </div>
             <input id="qp-new-share" type="range" min="0" max="100" step="10" value="@ShownShare" disabled="@Disabled"
-                   @oninput="PreviewShare" @onchange="CommitShare" aria-valuetext="@L["{0}%", ShownShare].Value" />
+                   @oninput="PreviewShare" @onchange="CommitShare" aria-valuetext="@L["{0}%", ShownShare].Value"
+                   aria-describedby="@(Note is null ? null : "qp-share-note")" />
         </div>
-        <span class="qp-share-star" aria-hidden="true"><QuickPlayStar /></span>
+        <span class="qp-share-end qp-share-star" aria-hidden="true"><QuickPlayStar /></span>
     </div>
+    @if (Note is not null)
+    {
+        <small id="qp-share-note" class="qp-share-note">@L[Note]</small>
+    }
 </div>
 
 @code {
     [Parameter] public int Share { get; set; }
     [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Note { get; set; }
     [Parameter] public EventCallback<int> ShareChanged { get; set; }
     private int? previewShare;
     private int ShownShare => previewShare ?? Share;

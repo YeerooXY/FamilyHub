@@ -672,3 +672,8 @@ The browser script covers emulated profiles. Captures, physical devices, and scr
 | Crash, Reload, and foreground recovery | never | never | never | never | never | Source check, current working tree, 26 Nov 2026 | never |
 | Server restart notice, reconnect, recovery, and outage | never | never | never | never | never | Source check, current working tree, 26 Nov 2026 | never |
 
+
+## 4 December 2026 Quick play v4
+
+Reviewed: Quick play automatic mode and Customize with batches, at 360, 1280, 1440, 1920 and 2000 px and on Pixel 7 and iPhone 13 profiles (emulated). Not yet reviewed: phone landscape (about 390 px tall), Hungarian text on screen, real devices.
+See `quick-play-v4.md`.

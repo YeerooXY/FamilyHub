@@ -2,72 +2,84 @@
 @inject MusicSession Session
 @inject IJSRuntime JS
 
-<section id="quick-play" class="quick-play" aria-labelledby="view-title">
+<section id="quick-play" class="quick-play" aria-labelledby="view-title" data-mode="@(auto ? "auto" : "custom")">
     <div class="qp-stage">
-        <section class="qp-genres" aria-labelledby="qp-genres-title">
-            <div class="qp-genre-heading">
-                <h2 id="qp-genres-title">@L["Genres"]</h2>
-                <button id="qp-filters" type="button" class="quiet" aria-haspopup="dialog" aria-controls="qp-filter-sheet">@L["More filters"]</button>
-            </div>
-            <div class="qp-genre-strip" role="group" aria-labelledby="qp-genres-title">
-                @foreach (var genre in Genres.Take(8).Concat(filters.Genres).DistinctBy(GenreNames.Key))
-                {
-                    var selected = filters.HasGenre(genre);
-                    <button @key="GenreNames.Key(genre)" type="button" class="qp-chip"
-                            aria-pressed="@(selected ? "true" : "false")"
-                            aria-disabled="@(!selected && filters.Genres.Length >= 20 ? "true" : null)"
-                            @onclick="() => ToggleGenre(genre)">@genre</button>
-                }
-            </div>
-        </section>
-        <QuickPlayShelf Items="ArtistItems" Suggestions="ArtistGhosts" Selected="artists"
-                        Toggle="ToggleArtist" Add="AddArtist" Search="SearchArtists" Module="module"
-                        LoadingSuggestions="@(!choicesReady && choicesError is null)" LoadError="@choicesError" Retry="LoadChoices" />
+        <QuickPlayOptions Auto="auto" AutoChanged="SetAuto" NewSongs="newSongs" NewArtists="newArtists" OnlyThese="onlyThese"
+                          Share="CurrentShare" NewSongsChanged="SetNewSongs" NewArtistsChanged="SetNewArtists"
+                          OnlyTheseChanged="SetOnlyThese" ShareChanged="SetShare" />
+        <div class="qp-board">
+            <QuickPlayTray Auto="auto" Batches="batches" Active="active" Preview="TopArtists" Lookup="FindArtist"
+                           Remove="RemoveArtist" Activate="Activate" RemoveBatch="RemoveBatch" AddBatch="AddBatch" />
+            <QuickPlayShelf Items="ShelfItems" Suggestions="ArtistGhosts" Selected="chosen"
+                            Toggle="ToggleArtist" Add="AddArtist" Search="SearchArtists" Module="module"
+                            LoadingSuggestions="@(!choicesReady && choicesError is null)" LoadError="@choicesError" Retry="LoadChoices" />
+        </div>
         @if (choicesError is not null || historyError is not null)
         {
             <p class="qp-status" role="status">@L["Your listening choices could not load."]
                 <button type="button" class="quiet" @onclick="LoadTaste">@L["Try again"]</button>
             </p>
         }
-        <div class="qp-bottom">
-            <QuickPlayControls Share="share" ShareChanged="SetShare" Disabled="@(!HasSelection)" />
-            <QuickPlayDock Reply="reply" HasSelection="HasSelection" Loading="loading" Failure="@failure"
-                           DiscoveryDelayed="discoveryDelayed" Play="Start" Shuffle="Reshuffle" Retry="RetryQueue" />
-        </div>
+        <section class="qp-queue" aria-labelledby="qp-queue-title">
+            <div class="qp-queue-head">
+                <h2 id="qp-queue-title">@L["Upcoming songs"]</h2>
+                @if (Tracks.Count > 0)
+                {
+                    <span class="qp-count">@L["{0} songs", Tracks.Count]</span>
+                    @if (reply?.Counts is { New: > 0 } counts)
+                    {
+                        <span class="qp-count qp-count-new"><QuickPlayStar />@L["{0} new", counts.New]</span>
+                    }
+                }
+            </div>
+            <div class="qp-queue-body @(loading || reply?.Pending == true ? "is-loading" : null)">
+                <QuickPlayTrackList Tracks="Tracks" ArtistCover="CoverFor" Mixed="@(!auto && UsedBatches.Count > 1)" />
+                @if (Tracks.Count == 0)
+                {
+                    <p class="qp-queue-empty">@L[HasSelection ? "Your songs appear here." : "Choose an artist and your songs appear here."]</p>
+                }
+            </div>
+        </section>
+        <QuickPlayDock Reply="reply" HasSelection="HasSelection" Loading="loading" Failure="@failure" Notice="@notice" Making="making"
+                       DiscoveryDelayed="discoveryDelayed" Play="Start" Shuffle="Reshuffle" Retry="RetryQueue" MakePlaylist="MakePlaylist" />
     </div>
-    <QuickPlayFilterSheet Genres="Genres" Languages="languages" Filters="filters" Changed="SetFilters" />
 </section>
 
 @code {
-    [Parameter, EditorRequired] public EventCallback<List<MusicTrack>> Play { get; set; }
+    [Parameter, EditorRequired] public EventCallback<QuickPlayLaunch> Play { get; set; }
     private readonly QuickPlayRequests queueRequest = new(), choicesRequest = new(), historyRequest = new();
-    private readonly HashSet<string> artists = new(StringComparer.Ordinal);
+    private readonly List<QuickPlayBatch> batches = [new(0)];
     private readonly List<QuickPlayPick> keptArtists = [];
+    private HashSet<string> chosen = new(StringComparer.Ordinal);
     private List<QuickPlayArtist> ranked = [], close = [];
     private ListeningSummary? history;
     private QuickPlayReply? reply;
-    private QuickPlayFilters filters = new([], [], null);
     private IJSObjectReference? module;
     private readonly string moduleInstance = Guid.NewGuid().ToString();
     private (string Server, string User) owner;
-    private string? failure, choicesError, historyError;
-    private bool loading, disposed, choicesReady, discoveryDelayed;
-    private int share = 30, seed = Random.Shared.Next(int.MaxValue);
+    private string? failure, notice, choicesError, historyError, pendingFocus;
+    private bool loading, disposed, choicesReady, discoveryDelayed, making;
+    private bool auto = true, newSongs = true, newArtists, onlyThese;
+    private int active, autoShare = 30, nextBatch = 1, seed = Random.Shared.Next(int.MaxValue);
     private List<MusicTrack>? library;
     private Dictionary<string, MusicTrack> artwork = new(StringComparer.Ordinal);
     private HashSet<string> playedArtists = new(StringComparer.Ordinal);
-    private IReadOnlyList<string> Genres { get; set; } = [];
-    private string[] languages = [];
-    private bool HasSelection => artists.Count > 0 || filters.Genres.Length > 0;
     private IReadOnlyList<MusicTrack> Tracks => reply?.Results ?? [];
+    private int CurrentShare => auto ? autoShare : batches[Math.Min(active, batches.Count - 1)].Share;
+    private List<QuickPlayBatch> UsedBatches => batches.Where(batch => batch.Artists.Count > 0).ToList();
+    // Automatic mode plays from the listening history; Customize needs at least one chosen artist.
+    private bool HasSelection => auto ? Connected : chosen.Count > 0;
     private IReadOnlyList<QuickPlayPick> ArtistItems => ranked.Select(a => MakeArtist(a.Name, false))
         .Concat(keptArtists).DistinctBy(pick => pick.Id).ToList();
+    private IReadOnlyList<QuickPlayPick> ShelfItems => ArtistItems.Where(pick => !chosen.Contains(pick.Id)).ToList();
+    private IReadOnlyList<QuickPlayPick> TopArtists => ArtistItems.Take(6).ToList();
     private IReadOnlyList<QuickPlayPick> ArtistGhosts => close.Select(a => MakeArtist(a.Name)).ToList();
 
     protected override void OnInitialized()
     {
         owner = (Session.Server, Session.User);
         _ = LoadTaste();
+        _ = RefreshQueue(0);
     }
 
     protected override void OnParametersSet()
@@ -77,34 +89,39 @@
         artwork = tracks.Where(track => track.Channel.Length > 0).GroupBy(track => ArtistId(track.Channel))
             .ToDictionary(group => group.Key, group => group.FirstOrDefault(track => track.Id.Length == 11) ?? group.First());
         UpdatePlayedArtists();
-        Genres = tracks.Select(track => GenreNames.Label(track.Genre)).GroupBy(GenreNames.Key)
-            .Where(group => group.Key != "unsorted").OrderByDescending(group => group.Count())
-            .Select(group => GenreNames.MostCommon(group)).ToList();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
-        var imported = await JS.InvokeAsync<IJSObjectReference>("import", "./quick-play.js");
-        if (disposed) { await imported.DisposeAsync(); return; }
-        module = imported;
-        await module.InvokeVoidAsync("bind", "quick-play", moduleInstance);
-        StateHasChanged();
+        if (firstRender)
+        {
+            var imported = await JS.InvokeAsync<IJSObjectReference>("import", "./quick-play.js");
+            if (disposed) { await imported.DisposeAsync(); return; }
+            module = imported;
+            await module.InvokeVoidAsync("bind", "quick-play", moduleInstance);
+            StateHasChanged();
+        }
+        if (pendingFocus is { } target && module is not null)
+        {
+            pendingFocus = null;
+            await module.InvokeVoidAsync("focusItem", target);
+        }
     }
 
     private static string ArtistId(string name) => Similarity.Artist(new MusicTrack { Channel = name });
     private MusicTrack? ArtistArtwork(string name) => artwork.GetValueOrDefault(ArtistId(name));
+    private MusicTrack? CoverFor(MusicTrack track) => ArtistArtwork(track.Channel);
+    private QuickPlayPick? FindArtist(string id) => ArtistItems.FirstOrDefault(pick => pick.Id == id);
     private QuickPlayPick MakeArtist(string name, bool? isNew = null) =>
         new(ArtistId(name), name, ArtistArtwork(name), isNew ?? !playedArtists.Contains(ArtistId(name)));
     private bool Connected => Session.Connected && Session.Api is not null && owner == (Session.Server, Session.User);
     private Task LoadTaste() => Task.WhenAll(LoadChoices(), LoadHistory());
     private Task LoadChoices() =>
-        LoadTasteData(choicesRequest, "/api/quickplay/choices?include=languages", (QuickPlayChoices result) =>
+        LoadTasteData(choicesRequest, "/api/quickplay/choices", (QuickPlayChoices result) =>
         {
             choicesReady = true;
             ranked = result.Artists;
             close = result.CloseArtists;
-            languages = result.Languages ?? [];
             UpdatePlayedArtists();
             choicesError = null;
         }, error => choicesError = error);
@@ -136,42 +153,99 @@
         if (!disposed) await InvokeAsync(StateHasChanged);
     }
 
-    private Task ToggleArtist(QuickPlayPick pick) => artists.Remove(pick.Id) ? Refresh() : AddArtist(pick);
+    // Choosing an artist leaves Automatic mode. The artist joins the active batch and focus follows it to the tray.
+    private Task ToggleArtist(QuickPlayPick pick) => AddArtist(pick);
 
     private Task AddArtist(QuickPlayPick pick)
     {
-        if (artists.Count >= 30) return Task.CompletedTask;
+        if (chosen.Count >= 30 || chosen.Contains(pick.Id)) return Task.CompletedTask;
         if (keptArtists.All(item => item.Id != pick.Id)) keptArtists.Add(pick);
-        artists.Add(pick.Id);
+        auto = false;
+        batches[Math.Min(active, batches.Count - 1)].Artists.Add(pick.Id);
+        SyncChosen();
+        pendingFocus = "qp-tray-item-" + Uri.EscapeDataString(pick.Id);
         return Refresh();
     }
 
-    private Task SetShare(int value) { share = value; return Refresh(); }
-    private async Task ToggleGenre(string genre)
+    private Task RemoveArtist(QuickPlayPick pick)
     {
-        var refresh = SetFilters(filters.ToggleGenre(genre));
-        if (!filters.HasGenre(genre) && !Genres.Take(8).Any(label => GenreNames.Key(label) == GenreNames.Key(genre)))
-            await JS.InvokeVoidAsync("familyhub.focus", "qp-filters");
-        await refresh;
-    }
-    private Task SetFilters(QuickPlayFilters value)
-    {
-        if (filters == value) return Task.CompletedTask;
-        filters = value;
+        foreach (var batch in batches) batch.Artists.Remove(pick.Id);
+        SyncChosen();
+        pendingFocus = "qp-artists-item-" + Uri.EscapeDataString(pick.Id);
         return Refresh();
     }
+
+    private void SyncChosen() => chosen = batches.SelectMany(batch => batch.Artists).ToHashSet(StringComparer.Ordinal);
+
+    private Task Activate(int index) { active = Math.Clamp(index, 0, batches.Count - 1); return Task.CompletedTask; }
+
+    private Task AddBatch()
+    {
+        if (batches.Count >= QuickPlayBatch.MaxBatches) return Task.CompletedTask;
+        batches.Add(new(nextBatch++));
+        active = batches.Count - 1;
+        return Task.CompletedTask;
+    }
+
+    private Task RemoveBatch(int index)
+    {
+        if (batches.Count < 2 || index >= batches.Count) return Task.CompletedTask;
+        batches.RemoveAt(index);
+        active = Math.Clamp(active > index ? active - 1 : active, 0, batches.Count - 1);
+        SyncChosen();
+        return Refresh();
+    }
+
+    private Task SetAuto(bool value)
+    {
+        if (auto == value) return Task.CompletedTask;
+        auto = value;
+        return Refresh();
+    }
+
+    private Task SetNewSongs(bool value) { newSongs = value; return Refresh(); }
+    private Task SetNewArtists(bool value) { newArtists = value; return Refresh(); }
+    private Task SetOnlyThese(bool value) { onlyThese = value; return Refresh(); }
+    private Task SetShare(int value)
+    {
+        if (auto) autoShare = value;
+        else batches[Math.Min(active, batches.Count - 1)].Share = value;
+        return Refresh();
+    }
+
     private Task Reshuffle() { seed = Random.Shared.Next(int.MaxValue); return Refresh(); }
 
     private Task Refresh() => RefreshQueue(250);
     private Task RetryQueue() => RefreshQueue(0, keepPreview: true);
 
+    // The request for the queue: the same body builds the first songs and every later top-up, with another seed.
+    private object Payload(int requestSeed, IReadOnlyCollection<string>? exclude, int limit)
+    {
+        var groups = UsedBatches;
+        var names = (QuickPlayBatch batch) => batch.Artists.Select(id => FindArtist(id)?.Title).OfType<string>().ToArray();
+        var share = auto ? autoShare : groups.Count == 1 ? groups[0].Share : 30;
+        var songs = auto || newSongs && share > 0;
+        var outside = auto || newArtists && !onlyThese;
+        var body = new Dictionary<string, object?>
+        {
+            ["taste"] = true, ["new_share"] = share, ["new_songs"] = auto || newSongs, ["new_artists"] = outside,
+            ["only_picked"] = !auto && onlyThese, ["limit"] = limit, ["not_on_server"] = songs && outside && groups.Count <= 1,
+            ["seed"] = requestSeed, ["artists"] = auto || groups.Count != 1 ? Array.Empty<string>() : names(groups[0]),
+        };
+        if (!auto && groups.Count > 1)
+            body["batches"] = groups.Select(batch => new { artists = names(batch), new_share = newSongs ? batch.Share : 0 }).ToArray();
+        if (!auto && groups.Count == 1 && !newSongs) body["new_share"] = 0;
+        if (exclude is { Count: > 0 }) body["exclude"] = exclude;
+        return body;
+    }
+
     private async Task RefreshQueue(int delay, bool keepPreview = false)
     {
         queueRequest.Dispose();
-        failure = null;
+        failure = notice = null;
         if (!keepPreview) reply = null;
         discoveryDelayed = loading = false;
-        if (!HasSelection) return;
+        if (!HasSelection) { if (!disposed) await InvokeAsync(StateHasChanged); return; }
         if (!Connected)
         {
             failure = "Connect to the server to use Quick play.";
@@ -179,12 +253,7 @@
         }
         loading = Tracks.Count == 0;
         var api = Session.Api!;
-        var payload = new
-        {
-            taste = true, artists = ArtistItems.Where(pick => artists.Contains(pick.Id)).Select(pick => pick.Title).ToArray(),
-            new_share = share, new_artists = true, new_songs = share > 0, limit = 60,
-            genres = filters.Genres, languages = filters.Languages, era = filters.Era, not_on_server = share > 0, seed
-        };
+        var payload = Payload(seed, null, 60);
         await queueRequest.Run(async token =>
         {
             for (var page = 0; ; page++)
@@ -245,7 +314,40 @@
             queueRequest.Dispose();
             reply = ready with { Pending = false };
         }
-        return Play.InvokeAsync(ready.Results.ToList());
+        // The player keeps asking for more songs until the listener plays something else, so the queue never ends.
+        var api = Session.Api!;
+        var feed = new QuickPlayFeed(async (exclude, round, token) =>
+        {
+            var next = await api.RequestJsonAsync<QuickPlayReply>(HttpMethod.Post, "/api/quickplay",
+                Payload(unchecked(seed + 7919 * round) & int.MaxValue, exclude, 60), token, background: true);
+            return next.Results;
+        });
+        feed.Begin(ready.Results);
+        return Play.InvokeAsync(new QuickPlayLaunch(ready.Results.ToList(), feed));
+    }
+
+    private async Task MakePlaylist()
+    {
+        if (making || reply is not { Results.Count: > 0 } ready || !Connected) return;
+        making = true;
+        notice = null;
+        try
+        {
+            var name = L["Quick play {0}", DateTime.Now.ToString("g")].Value;
+            var playlist = await Session.CreatePlaylistAsync(name);
+            var ids = ready.Results.Where(track => track.Saved).Select(track => track.Id).Take(200).ToArray();
+            if (ids.Length > 0) await Session.EditPlaylistAsync(playlist, new { add_source_ids = ids });
+            await JS.InvokeVoidAsync("FamilyHubNotices.toast", L["Playlist {0} saved with {1} songs.", name, ids.Length].Value);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            notice = "The playlist could not be saved. Try again.";
+        }
+        finally
+        {
+            making = false;
+            if (!disposed) await InvokeAsync(StateHasChanged);
+        }
     }
 
     public void Dispose()

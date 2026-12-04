@@ -301,5 +301,5 @@ public partial class Music
     }
     private void Changed() => _ = InvokeAsync(StateHasChanged);
     private void ActiveChanged() { if (Session.UiActive) Changed(); }
-    public void Dispose() { musicDisposed = true; navigationDelay?.Cancel(); CancelCatalogueVisit(); if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); CancelAlbumLookup(); CancelSearch(); Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; }
+    public void Dispose() { musicDisposed = true; quickFeed?.Stop(); navigationDelay?.Cancel(); CancelCatalogueVisit(); if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); CancelAlbumLookup(); CancelSearch(); Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; }
 }

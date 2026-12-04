@@ -259,6 +259,17 @@ def register(app, ctx):
                 if any((row.get("source_id") or (row.get("match") or {}).get("id")) == source_id for row in tracks):
                     raise ApiError("This song is already in the playlist.", 409)
                 append_saved_entry(tracks, g.user, source_id, item)
+            elif operation == {"add_source_ids"}:
+                source_ids = data["add_source_ids"]
+                if (not isinstance(source_ids, list) or not 1 <= len(source_ids) <= 200 or any(
+                        not isinstance(i, str) or not re.fullmatch(r"(?:[A-Za-z0-9_-]{11}|local-[0-9a-f]{16})", i)
+                        for i in source_ids)):
+                    raise ApiError("Invalid recording.")
+                present = {row.get("source_id") or (row.get("match") or {}).get("id") for row in tracks}
+                for source_id in dict.fromkeys(source_ids):
+                    item = saved_source(source_id)
+                    if item and source_id not in present and len(tracks) < 10000:
+                        append_saved_entry(tracks, g.user, source_id, item)
             elif operation in ({"remove_index"}, {"move_from", "move_to"}):
                 if any(type(data[key]) is not int or not 0 <= data[key] < len(tracks) for key in operation):
                     raise ApiError("Invalid playlist entry.")

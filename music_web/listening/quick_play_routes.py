@@ -16,6 +16,40 @@ from ..playlist.playlists import PlaylistError
 log = logging.getLogger(__name__)
 
 
+MAX_BATCHES = 4
+
+
+def names_of(value, api_error):
+    if not isinstance(value, list) or len(value) > 30 or any(
+            not isinstance(item, str) or not 1 <= len(item.strip()) <= 120 or any(ord(c) < 32 for c in item) for item in value):
+        raise api_error("Invalid Quick play choice.")
+    return [item.strip() for item in value]
+
+
+def pick_batches(library, history, batches, selection, taste_options, metadata, limit):
+    """One queue from several batches of artists: each batch is picked with its own new-song share, then the batches
+    are spread through the queue so no batch or artist plays in a long run."""
+    total = limit or quick_play.MAX_SONGS
+    taken = set(selection["exclude"])
+    chosen, styles, counts = [], [], dict(new=0, known=0)
+    artists = []
+    for index, batch in enumerate(batches):
+        room = total // len(batches) + (index < total % len(batches))
+        options = {**selection, **taste_options, "artists": batch["artists"], "new_share": batch["new_share"],
+                   "exclude": list(taken), "seed": selection["seed"] + index, "limit": max(1, room)}
+        songs, style, count, _ = quick_play_taste.pick(library, history, **options, **metadata)
+        for song in songs:
+            song["batch"] = index
+            taken.add(song["id"])
+        chosen.extend(songs)
+        artists.extend(batch["artists"])
+        styles.extend(row for row in style if all(row["genre"] != seen["genre"] for seen in styles))
+        counts["new"] += count["new"]
+        counts["known"] += count["known"]
+    preferred = {song_facts.artist_key(name) for name in artists}
+    return quick_play.order(chosen, preferred, selection["seed"])[:total], styles, counts
+
+
 def options(data, api_error):
     def names(key, limit, size):
         value = data.get(key, [])
@@ -43,7 +77,14 @@ def options(data, api_error):
         raise api_error("Invalid Quick play taste choice.")
     if limit is not None and (type(limit) is not int or not 1 <= limit <= quick_play.PREVIEW_LIMIT or not flags["taste"]):
         raise api_error("Invalid Quick play song limit.")
-    return dict(genres=names("genres", 20, 80), languages=names("languages", 3, 8), artists=names("artists", 30, 120),
+    raw_batches = data.get("batches", [])
+    if not isinstance(raw_batches, list) or len(raw_batches) > MAX_BATCHES or any(
+            not isinstance(batch, dict) or set(batch) - {"artists", "new_share"} or type(batch.get("new_share", 30)) is not int
+            or not 0 <= batch.get("new_share", 30) <= 100 for batch in raw_batches):
+        raise api_error("Invalid Quick play batches.")
+    batches = [dict(artists=names_of(batch.get("artists", []), api_error), new_share=batch.get("new_share", 30))
+               for batch in raw_batches]
+    return dict(batches=batches, genres=names("genres", 20, 80), languages=names("languages", 3, 8), artists=names("artists", 30, 120),
                 era=tuple(era) if era else None, seed=seed, exclude=names("exclude", 1000, 128),
                 reference_tracks=references, new_share=share, limit=limit, **flags)
 
@@ -101,13 +142,19 @@ def register(app, library_tracks, listening_history, facts, body, allow, lock, a
             languages = quick_play.library_languages(library)
         not_on_server = selection.pop("not_on_server")
         taste = selection.pop("taste")
+        batches = selection.pop("batches")
         taste_options = {key: selection.pop(key) for key in ("reference_tracks", "new_share", "new_artists", "new_songs", "only_picked")}
         metadata = dict(year=facts.year, artist_languages=languages)
         complete, details = True, {}
         if taste:
             selection.pop("outside_artists")
             history = history_for(library)
-            if limit is None:
+            if batches:
+                songs, style, counts = pick_batches(library, history, batches, selection,
+                                                    {key: value for key, value in taste_options.items() if key != "new_share"},
+                                                    metadata, limit)
+                details["pending"] = False
+            elif limit is None:
                 radio = (lambda songs: extras(library, songs, languages, selection, taste=True)) if not_on_server else None
                 songs, style, counts, complete = quick_play_taste.pick(
                     library, history, **selection, **taste_options, **metadata, extras=radio)

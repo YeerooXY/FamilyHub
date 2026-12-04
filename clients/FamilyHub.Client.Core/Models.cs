@@ -73,6 +73,7 @@ public sealed record MusicTrack : IJsonOnDeserializing
     public double? TruePeakDb { get => null; init => TruePeak ??= value; }
     [JsonPropertyName("over_peak")] public bool OverPeak { get; init; }
     [JsonPropertyName("new"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NewToListener { get; init; }
+    [JsonPropertyName("batch"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? QuickPlayBatch { get; init; }
     [JsonPropertyName("duration")] public double Duration { get; init; }
     [JsonPropertyName("original_duration")] public double? OriginalDuration { get; init; }
     [JsonPropertyName("source_start")] public double? SourceStart { get; init; }

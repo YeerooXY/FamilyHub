@@ -24,7 +24,7 @@
         <button class="search-submit" type="submit" aria-label="@L[ArtistSearch.Active ? "Show artist matches" : "Search songs"].Value" aria-disabled="@Aria(!ArtistSearch.Active && Busy)"><MusicIcon Name="search" /></button>
         <input id="q" type="search" value="@HeaderQuery" @oninput="ChangeHeaderSearch" aria-controls="@(ArtistSearch.Active ? "qp-artist-results" : null)"
                placeholder="@L[ArtistSearch.Active ? "Search artists" : "Search songs or artists"].Value" maxlength="@(ArtistSearch.Active ? 120 : 200)" autocomplete="off" />
-        @if (ArtistSearch.Active)
+        @if (ArtistSearch.Active && ArtistSearch.Query.Length > 0)
         {
             <button id="qp-cancel-artist-search" type="button" aria-label="@L["Cancel artist search"].Value"
                     @onclick="() => ArtistSearch.Cancel.InvokeAsync()"><MusicIcon Name="close" /></button>

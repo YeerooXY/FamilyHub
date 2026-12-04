@@ -66,6 +66,7 @@ app.MapGet("/api/movies/collections", () => Results.Text(MovieCollectionsFixture
 app.MapPost("/fixture/native-back", async () => await (BackNavigation.Handler?.Invoke() ?? Task.FromResult(false)));
 app.MapGet("/fixture/navigation-discovery-requests", () => Volatile.Read(ref FixtureApi.NavigationDiscoveryRequests));
 app.MapGet("/fixture/better-quality", BetterQualityFixture.Counts);
+app.MapGet("/fixture/quickplay-requests", () => QuickPlayFixture.Requests.ToArray());
 app.MapPost("/fixture/better-quality/{state}", BetterQualityFixture.State);
 app.MapPost("/fixture/better-quality-visible/{visible:bool}", BetterQualityFixture.SetVisible);
 app.MapPost("/fixture/listening-request/{show:bool}", (bool show) => FixtureApi.ListenRequest = show);

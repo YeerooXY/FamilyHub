@@ -2456,4 +2456,26 @@
   <data name="The recording changed before it could be upgraded." xml:space="preserve"><value>A felvétel a csere előtt megváltozott.</value></data>
   <data name="The matched recording could not be swapped into the library." xml:space="preserve"><value>Nem sikerült lecserélni a könyvtárban lévő felvételt.</value></data>
   <data name="The song was replaced, but some album tracks could not be imported." xml:space="preserve"><value>A dalt lecseréltük. Az album néhány dalát nem sikerült importálni.</value></data>
+  <data name="New song odds" xml:space="preserve"><value>Új dalok aránya</value></data>
+  <data name="Quick play mode" xml:space="preserve"><value>Gyorslejátszás módja</value></data>
+  <data name="From my taste" xml:space="preserve"><value>Az ízlésem szerint</value></data>
+  <data name="Customize" xml:space="preserve"><value>Testreszabás</value></data>
+  <data name="Only these artists" xml:space="preserve"><value>Csak ezek az előadók</value></data>
+  <data name="New songs are off." xml:space="preserve"><value>Az új dalok ki vannak kapcsolva.</value></data>
+  <data name="From your listening" xml:space="preserve"><value>A hallgatásod alapján</value></data>
+  <data name="Chosen artists" xml:space="preserve"><value>Kiválasztott előadók</value></data>
+  <data name="Quick play uses your listening. Choose Customize or tap an artist to pick your own." xml:space="preserve"><value>A gyorslejátszás a hallgatásod alapján játszik. Válaszd a Testreszabást, vagy koppints egy előadóra a saját választásodhoz.</value></data>
+  <data name="Batch {0}" xml:space="preserve"><value>{0}. csomag</value></data>
+  <data name="Remove batch {0}" xml:space="preserve"><value>{0}. csomag eltávolítása</value></data>
+  <data name="Tap an artist to add it here." xml:space="preserve"><value>Koppints egy előadóra, hogy ide kerüljön.</value></data>
+  <data name="Add a batch" xml:space="preserve"><value>Csomag hozzáadása</value></data>
+  <data name="{0} new" xml:space="preserve"><value>{0} új</value></data>
+  <data name="Your songs appear here." xml:space="preserve"><value>A dalaid itt jelennek meg.</value></data>
+  <data name="Choose an artist and your songs appear here." xml:space="preserve"><value>Válassz egy előadót, és itt jelennek meg a dalaid.</value></data>
+  <data name="Choose an artist to play, or switch to From my taste." xml:space="preserve"><value>Válassz egy előadót a lejátszáshoz, vagy válts az Az ízlésem szerint módra.</value></data>
+  <data name="No songs match these choices. Try other artists." xml:space="preserve"><value>Nincs dal ezekhez a választásokhoz. Próbálj más előadókat.</value></data>
+  <data name="Make playlist" xml:space="preserve"><value>Lejátszási lista készítése</value></data>
+  <data name="Making playlist…" xml:space="preserve"><value>Lista készítése…</value></data>
+  <data name="Quick play {0}" xml:space="preserve"><value>Gyorslejátszás {0}</value></data>
+  <data name="Playlist {0} saved with {1} songs." xml:space="preserve"><value>A(z) {0} lista elmentve, {1} dallal.</value></data>
 </root>

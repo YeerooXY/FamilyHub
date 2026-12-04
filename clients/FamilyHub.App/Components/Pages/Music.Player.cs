@@ -129,6 +129,7 @@ public partial class Music
     private object? playerState;
     private void PlayerChanged() => _ = InvokeAsync(async () =>
     {
+        await TopUpQuickPlay();
         var state = (Player.Current, Player.Playing, Player.Seeking, Player.PlaybackRequested, Player.Preparing, Player.CanSeek, Player.FollowingHost,
             Player.RemoteActive, Player.RemotePlaying, Player.RemoteDeviceName, Player.RemoteTrack?.Id, Player.RemotePeek, Player.Queue.Count, Player.QueueIndex, NextTrack?.Id, Player.Shuffle, Player.RepeatMode, Player.Volume, Player.AudioOutputId, Together.LocallyPaused);
         if (Equals(state, playerState)) return;
@@ -171,8 +172,26 @@ public partial class Music
         ? Session.Connected || Session.LocalPath(track) is not null ? PlayAlbum(albumPosition) : Task.CompletedTask
         : view == "Search" ? PlaySearchResult(track) :
         RunPlaybackAt(requestedAt => Player.PlayAsync(track, sequence, position, source: "library", requestedAt: requestedAt));
-    private Task PlayQuick(List<MusicTrack> tracks) =>
-        RunPlaybackAt(requestedAt => Player.PlayAsync(tracks[0], tracks, source: "quick_play", requestedAt: requestedAt));
+    private QuickPlayFeed? quickFeed;
+    private Task PlayQuick(QuickPlayLaunch launch)
+    {
+        quickFeed?.Stop();
+        quickFeed = launch.Feed;
+        var tracks = launch.Tracks;
+        return RunPlaybackAt(requestedAt => Player.PlayAsync(tracks[0], tracks, source: "quick_play", requestedAt: requestedAt));
+    }
+    // A Quick play queue never ends: when few songs are left the feed adds the next batch, and it stops as soon as
+    // the listener plays something that did not come from Quick play.
+    private async Task TopUpQuickPlay()
+    {
+        if (quickFeed is not { } feed) return;
+        if (Player.Current is not { } current || Player.FollowingHost || Player.RemoteActive) return;
+        if (!feed.Owns(current.Id)) { feed.Stop(); quickFeed = null; return; }
+        if (feed.Busy || Player.Queue.Count - Player.QueueIndex - 1 > QuickPlayFeed.LowWater) return;
+        foreach (var track in await feed.NextAsync())
+            if (!musicDisposed && ReferenceEquals(feed, quickFeed) && Player.Queue.All(queued => queued.Id != track.Id))
+                Player.AddToQueue(track, manual: false);
+    }
     private Task PlayHomeTracks((IEnumerable<MusicTrack> Tracks, long RequestedAt) play) =>
         PlayPlaylist(play.Tracks, "library", play.RequestedAt);
     private Task PlayPlaylist(IEnumerable<MusicTrack> tracks, string source, long? originalRequest = null,

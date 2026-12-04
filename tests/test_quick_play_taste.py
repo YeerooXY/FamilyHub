@@ -125,6 +125,23 @@ class TasteSelectionTests(unittest.TestCase):
         self.assertNotIn("_quick_play_language", added[0])
 
 
+class BatchTests(unittest.TestCase):
+    def test_each_batch_keeps_its_own_artists_and_style(self):
+        batches = [dict(artists=["Eminem"], new_share=0), dict(artists=["Ella Fitzgerald"], new_share=50)]
+        meta = dict(year=lambda _: None, artist_languages={})
+        selection = dict(genres=[], languages=[], era=None, exclude=[], seed=7)
+        options = dict(reference_tracks=[], new_artists=False, new_songs=True, only_picked=True)
+        songs, style, counts = quick_play_routes.pick_batches(LIBRARY, HISTORY, batches, selection, options, meta, 60)
+        self.assertEqual(len(songs), 60)
+        self.assertEqual(len({track["id"] for track in songs}), 60)
+        by_batch = {index: {track["channel"] for track in songs if track["batch"] == index} for index in (0, 1)}
+        self.assertEqual(by_batch, {0: {"Eminem"}, 1: {"Ella Fitzgerald"}})
+        self.assertEqual({genre_key(row["genre"]) for row in style}, {"hiphop", "jazz"})
+        self.assertEqual(counts["new"] + counts["known"], 60)
+        self.assertTrue(all(not track["new"] for track in songs if track["batch"] == 0))
+        self.assertTrue(all(left["channel"] != right["channel"] for left, right in zip(songs, songs[1:])))
+
+
 class TasteRouteTests(Base):
     def test_old_shape_and_taste_fields(self):
         client, token = self.signed_in()
@@ -134,6 +151,15 @@ class TasteRouteTests(Base):
         self.assertEqual(taste.status_code, 200)
         self.assertEqual(set(legacy.json), {"results", "total", "years_known", "library", "complete"})
         self.assertEqual(set(taste.json) - set(legacy.json), {"style", "counts"})
+
+    def test_batches_are_validated_and_accepted(self):
+        client, token = self.signed_in()
+        good = self.post(client, token, "/api/quickplay", json={
+            "taste": True, "limit": 20, "only_picked": True,
+            "batches": [{"artists": ["A"], "new_share": 10}, {"artists": ["B"], "new_share": 0}]})
+        self.assertEqual(good.status_code, 200)
+        for bad in ([{"artists": "A"}], [{"artists": [], "new_share": 101}], [{"artists": [], "x": 1}], [{"artists": []}] * 5, "x"):
+            self.assertEqual(self.post(client, token, "/api/quickplay", json={"taste": True, "batches": bad}).status_code, 400)
 
     def test_quick_play_scope_keeps_recordings_from_expired_events(self):
         store = self.app.extensions["listening_history"]

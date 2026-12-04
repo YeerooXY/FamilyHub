@@ -22,6 +22,13 @@ internal sealed class QuickPlayHeaderSearch
         Changed?.Invoke();
     }
 
+    public void Reset(object source)
+    {
+        if (!ReferenceEquals(owner, source) || Query.Length == 0) return;
+        Query = "";
+        Changed?.Invoke();
+    }
+
     public void Close(object source)
     {
         if (!ReferenceEquals(owner, source)) return;
