@@ -136,6 +136,12 @@ watch 4. Its "control" class held admin snapshots, while Connect used ordinary
 threads alongside phone-copy requests. Adding more ordinary threads alone would
 have retained the shared-lock problem.
 
+## CPU limit of the music service
+
+4 Dec 2026. The unit file carried `CPUQuota=100%`, left from the small development VM. The limit covers the web process and every `ffmpeg` and `yt-dlp` it starts, so one core served requests and all background work. The service was throttled in 45% of its scheduling periods (73,514 of 163,785); `/api/playlists` took up to 77 s, song preparation waited the same time, and the app looked offline although ping and the service were fine.
+
+Fixed with `systemctl set-property familyhub-music-web.service CPUQuota=600%` (persistent, stored in `/etc/systemd/system.control/familyhub-music-web.service.d/50-CPUQuota.conf`, no restart). CPU pressure dropped from about 50% to 11% within a minute. The server has 12 cores. Check the limit with `cat /sys/fs/cgroup/system.slice/familyhub-music-web.service/cpu.max` and throttling with `nr_throttled` in `cpu.stat` next to it. If `nr_throttled` climbs again, raise the quota or lower the worker caps; the resource governor's own caps are the first limit.
+
 ## Operation inventory
 
 Cost: L = small in-memory work; M = bounded file/JSON operations; H = full audio,
