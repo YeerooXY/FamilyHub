@@ -76,6 +76,14 @@ class TasteSelectionTests(unittest.TestCase):
         songs, _, _, _ = pick(only_picked=True, genres=["Jazz"], limit=20)
         self.assertGreater(len(songs), 0)
 
+    def test_picked_artists_get_equal_shares_whatever_their_catalogue_size(self):
+        from collections import Counter
+        for share in (0, 30):
+            with self.subTest(share=share):
+                songs, _, _, _ = pick(["Eminem", "50 Cent"], only_picked=True, new_share=share, limit=20)
+                counts = Counter(track["channel"] for track in songs)
+                self.assertLessEqual(abs(counts["Eminem"] - counts["50 Cent"]), 2, counts)
+
     def test_known_and_new_share_and_disabled_new_songs(self):
         for share in (20, 30, 45):
             with self.subTest(share=share):

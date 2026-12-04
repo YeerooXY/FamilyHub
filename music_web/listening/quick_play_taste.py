@@ -35,6 +35,20 @@ def style_weights(votes):
     return shares
 
 
+def take_turns(bucket):
+    """Reorders songs so artists alternate: taking the first N then gives every artist an equal share."""
+    groups = {}
+    for track in bucket:
+        groups.setdefault(track_artist(track), []).append(track)
+    turns = []
+    while groups:
+        for artist in list(groups):
+            turns.append(groups[artist].pop())
+            if not groups[artist]:
+                del groups[artist]
+    return turns
+
+
 def main_styles(own):
     """An artist's styles: those with at least a fifth of its tagged songs, so one stray tag is no style."""
     total = sum(own.values())
@@ -107,6 +121,7 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
     for buckets in pools.values():
         for bucket in buckets:
             rng.shuffle(bucket)
+            bucket[:] = take_turns(bucket)
             # Give enabled radio extras room in the new-song allocation.
             bucket.sort(key=lambda track: track.get("saved") is not False)
 
