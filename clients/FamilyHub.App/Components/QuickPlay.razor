@@ -229,7 +229,7 @@
         var body = new Dictionary<string, object?>
         {
             ["taste"] = true, ["new_share"] = share, ["new_songs"] = auto || newSongs, ["new_artists"] = outside,
-            ["only_picked"] = !auto && onlyThese, ["limit"] = limit, ["not_on_server"] = songs && outside && groups.Count <= 1,
+            ["only_picked"] = !auto && onlyThese, ["limit"] = limit, ["not_on_server"] = songs && groups.Count <= 1,
             ["seed"] = requestSeed, ["artists"] = auto || groups.Count != 1 ? Array.Empty<string>() : names(groups[0]),
         };
         if (!auto && groups.Count > 1)
@@ -302,7 +302,22 @@
         var found = (await SearchLibrary(query, token))
             .Where(track => LibrarySearch.Normalize(track.Channel).Contains(normalized, StringComparison.Ordinal))
             .Select(track => MakeArtist(track.Channel));
-        return matches.Concat(found).DistinctBy(pick => pick.Id).ToList();
+        return matches.Concat(found).Concat(await SearchIndexArtists(query, token)).DistinctBy(pick => pick.Id).ToList();
+    }
+
+    // Artists with no saved songs come from the song index, so anyone can be picked and their songs fetched as new songs.
+    private async Task<List<QuickPlayPick>> SearchIndexArtists(string query, CancellationToken token)
+    {
+        try
+        {
+            var api = Session.Api!;
+            var result = await api.RequestJsonAsync<QuickPlayIndexArtists>(HttpMethod.Get,
+                "/api/songs/artists?limit=8&q=" + Uri.EscapeDataString(query), cancellationToken: token);
+            token.ThrowIfCancellationRequested();
+            return Connected && ReferenceEquals(api, Session.Api) ? result.Results.Select(artist => MakeArtist(artist.Name)).ToList() : [];
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return []; } // the index may be unavailable: library matches still show
     }
 
     private Task Start()

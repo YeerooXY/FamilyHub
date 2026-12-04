@@ -67,6 +67,13 @@ const screenshot = (name, state) => path.join(root,
         await page.waitForFunction(() => document.getElementById('q').value === '');
         assert.equal(await page.locator('.quick-play').isVisible(), true);
 
+        // An artist with no saved songs can be found through the song index and picked.
+        await page.getByRole('button', {name: 'Add an artist'}).first().click();
+        await page.getByRole('searchbox', {name: 'Search artists'}).fill('michael bu');
+        await page.getByRole('button', {name: /Michael Bubl/}).first().waitFor({timeout: 8000});
+        await page.getByRole('searchbox', {name: 'Search artists'}).press('Escape');
+        await page.getByRole('searchbox', {name: 'Search artists'}).fill('');
+
         // Choosing an artist switches to Customize and moves focus to the chosen artist in the tray.
         await page.getByRole('button', {name: 'Add North Atlas', exact: true}).click();
         await page.getByRole('radio', {name: 'Customize', checked: true}).waitFor();

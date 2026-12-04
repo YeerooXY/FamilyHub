@@ -54,6 +54,7 @@ public sealed record QuickPlayReply(List<MusicTrack> Results, int Total, List<Qu
 internal sealed record QuickPlayArtist(string Name);
 internal sealed record QuickPlayChoices(List<QuickPlayArtist> Artists,
     [property: JsonPropertyName("close_artists")] List<QuickPlayArtist> CloseArtists);
+internal sealed record QuickPlayIndexArtists(List<QuickPlayArtist> Results);
 public sealed record QuickPlayLibraryResults(List<MusicTrack> Results);
 public sealed record QuickPlayPick(string Id, string Title, MusicTrack? Cover, bool New);
 

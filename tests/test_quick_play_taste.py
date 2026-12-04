@@ -101,6 +101,17 @@ class TasteSelectionTests(unittest.TestCase):
                 if only:
                     self.assertEqual(ids, {track["id"] for track in sisi})
 
+    def test_a_picked_artist_with_no_saved_songs_plays_from_extras(self):
+        bubble = [dict(id=f"deezer:{i}", title=f"Song {i}", channel="Michael Bublé", saved=False, duration=200, _quick_play_language="en") for i in range(12)]
+        for only in (True, False):
+            with self.subTest(only_picked=only):
+                songs, _, counts, _ = pick(["Michael Bublé"], only_picked=only, limit=20,
+                                          extras=lambda _: (bubble + [dict(row, _quick_play_language="en") for row in tracks("Nas", "Hip-hop", 3)], True))
+                self.assertEqual({track["channel"] for track in songs} - {"Nas"}, {"Michael Bublé"})
+                self.assertGreaterEqual(sum(track["channel"] == "Michael Bublé" for track in songs), 12)
+                if only:
+                    self.assertEqual({track["channel"] for track in songs}, {"Michael Bublé"})
+
     def test_known_and_new_share_and_disabled_new_songs(self):
         for share in (20, 30, 45):
             with self.subTest(share=share):

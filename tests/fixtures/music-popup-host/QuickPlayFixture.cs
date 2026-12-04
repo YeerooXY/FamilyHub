@@ -34,6 +34,9 @@ internal static class QuickPlayFixture
             case "/api/listening/summary":
                 body = new { recordings = library.Take(14).ToDictionary(track => track.Id, track => new { plays = 20 }) };
                 break;
+            case "/api/songs/artists":
+                body = new { results = new[] { new { name = "Michael Bublé" }, new { name = "Michael Jackson" } }, ready = true };
+                break;
             case "/api/library" when uri.Query.Contains("q=", StringComparison.Ordinal):
                 var term = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query)["q"].ToString();
                 body = new { results = library.Where(track => (track.Title + " " + track.Channel).Contains(term, StringComparison.OrdinalIgnoreCase)) };
