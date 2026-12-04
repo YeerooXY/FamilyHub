@@ -223,7 +223,8 @@ def register(app, ctx):
                     learning = (*key, name) if fold(name) not in known else None
                     return [dict(row, learning=learning) for row in page] if page is not None else None
 
-                alternate = pool.submit(source_details, query, user) if user is not None else None
+                # A warm-up keeps the title lookup as long as the indexer pages, so Find a minute later does not repeat it.
+                alternate = pool.submit(source_details, query, user, 300 if prefetch else 45) if user is not None else None
                 jobs = [[pool.submit(indexed_lookup, indexer, name) for name in queries] for indexer in phase_indexers]
                 groups = [[job.result() for job in group] for group in jobs]
                 metadata = alternate.result() if alternate else {}

@@ -388,8 +388,8 @@ def register(app, ctx):
             details.update(series_minutes=minutes, series_estimated=False)
         return details
 
-    def search_details(query, user):
-        results = cached_search(('titles', user, query), 45, lambda: lookup_titles(query, user))
+    def search_details(query, user, ttl=45):
+        results = cached_search(('titles', user, query), ttl, lambda: lookup_titles(query, user))
         if not results:
             return results, {}
         parsed = SEASON_QUERY.fullmatch(query)
@@ -415,8 +415,8 @@ def register(app, ctx):
             metadata.pop('hungarian_title')
         return results, metadata
 
-    def source_details(query, user):
-        return search_details(query, user)[1] if user is not None else {}
+    def source_details(query, user, ttl=45):
+        return search_details(query, user, ttl)[1] if user is not None else {}
 
     @app.post('/api/movies/request-search')
     def movie_request_search():
