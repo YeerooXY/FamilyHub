@@ -36,27 +36,7 @@
                     @if (state.State == "error" && ReportProblem.HasDelegate)
                     { <button id="report-import-problem" class="quiet" type="button" aria-haspopup="dialog" @onclick="ReportProblem">@L["Report this problem"]</button> }
                 </div>
-                @if (state.Mode != "download" && state.Recent.Any(RecentNeedsAttention))
-                {
-                    <ul class="transfer-recent" aria-label="@L["Recently checked songs"].Value">
-                    @foreach (var item in state.Recent.Where(RecentNeedsAttention))
-                    {
-                        <li @key="item.Index"><span><strong>@item.Title</strong><small>@item.Artist</small></span><span class="transfer-result @item.State">@L[StateLabel(item.State)]</span>@if (item.State is "review" or "error") { <button id="@("review-recent-" + item.Index)" class="quiet transfer-review-button" @onclick="() => OpenReview(item.Index - 1)" aria-disabled="@Aria(Working || requesting)">@L["Review"]</button> }</li>
-                    }
-                    </ul>
-                }
             </div>
-        }
-        @if (Playlist.Tracks.Count(NeedsAttention) is > 0 and var reviewCount)
-        {
-            <details class="transfer-results"><summary id="review-recordings-summary">@L["Review recordings"] <span>@L[reviewCount == 1 ? "{0} needs review" : "{0} need review", reviewCount]</span></summary><ul>
-                @for (var i = 0; i < Playlist.Tracks.Count; i++)
-                {
-                    var index = i; var track = Playlist.Tracks[i];
-                    if (!NeedsAttention(track)) continue;
-                    <li><span><strong>@track.Title</strong><small>@track.Artist</small></span><span class="transfer-result @track.State">@L[StateLabel(track.State)]</span>@if (track.State != "saved") { <button id="@("review-recording-" + index)" class="quiet transfer-review-button" @onclick="() => OpenReview(index)" aria-disabled="@Aria(Working || requesting)">@L["Review"]</button> }</li>
-                }
-            </ul></details>
         }
         <p class="sr" role="status">@(appendImport && Status?.State == "done" ? L["Playlist import finished."].Value : "")</p>
         <ServiceStatus Active="@(watchError is not null)" Detail="@L["The server can keep working while progress is unavailable."].Value"
@@ -101,9 +81,6 @@
     [Parameter] public EventCallback ReportProblem { get; set; }
     [Parameter] public RenderFragment<PlaylistTransfer>? ChildContent { get; set; }
     [Parameter] public int? InitialReviewIndex { get; set; }
-    private bool NeedsAttention(PlaylistTrack track) => track.State is "review" or "error" && !Session.OnServer(track);
-    private bool RecentNeedsAttention(TransferItem item) => item.State is "review" or "error" && item.Index > 0 && item.Index <= Playlist.Tracks.Count
-        && NeedsAttention(Playlist.Tracks[item.Index - 1]);
     private bool reviewOpen, reviewClose, reviewLoading;
     private HashSet<string> previousControls = [];
     private int reviewIndex, reviewRevision;
@@ -242,7 +219,6 @@
     private string Heading => Status?.Phase == "reading" ? "Reading playlist" : "Finding recordings";
     private string CountLabel => Status is { Total: > 0 } s ? $"{ProgressCount} / {s.Total}" : "";
     private static string Aria(bool value) => value ? "true" : "false";
-    private static string StateLabel(string state) => state switch { "saved" => "On server", "ready" => "Found", "review" => "Needs review", "error" => "Failed", "preparing" => "Purifying", _ => "Not checked" };
     private FamilyHubApi Api => Session.Connected && Session.Api is { } api ? api : throw new InvalidOperationException("Connect to import or download playlists.");
     private string Path => "/api/playlists/" + Playlist.Id;
     private string OwnerQuery => "owner_id=" + Uri.EscapeDataString(Playlist.OwnerId);
@@ -276,11 +252,7 @@
         if (hadProgress && !ShowProgress)
             await JS.InvokeVoidAsync("familyhub.restoreFocus", "transfer-progress-action", returnTo);
         hadProgress = ShowProgress;
-        var controls = Playlist.Tracks.Select((track, index) => (track, index))
-            .Where(row => NeedsAttention(row.track)).Select(row => "review-recording-" + row.index).ToHashSet();
-        if (controls.Count > 0) controls.Add("review-recordings-summary");
-        if (Status is { Mode: not "download" } status)
-            controls.UnionWith(status.Recent.Where(RecentNeedsAttention).Select(item => "review-recent-" + item.Index));
+        var controls = new HashSet<string>();
         if (CanMatch) controls.Add("transfer-match");
         foreach (var removed in previousControls.Except(controls))
             await JS.InvokeVoidAsync("familyhub.restoreFocus", removed, "playlist-transfer-progress");

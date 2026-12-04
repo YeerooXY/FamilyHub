@@ -235,13 +235,21 @@ class ResourceGovernor:
                 self.condition.wait(delay)
         return False
 
+    def background_capacity(self):
+        """Background child processes: nearly every core while nobody is browsing or listening, half of them once
+        someone is. Work already running finishes; only new work is admitted under the lower number."""
+        with self.condition:
+            if self.reservations()[0] in ("offline", "online-idle"):
+                return max(1, self.cpu_capacity - 1)
+            return max(1, min(self.cpu_capacity - 1, (self.cpu_capacity + 1) // 2))
+
     @contextmanager
     def compute(self, background, *, cost=1, start_offline=False, wait=True):
         """Reserve a child slot through reap. Scanners retry at their next idle pass."""
         priority = background if callable(background) else lambda: background
         ticket = (object(), priority)
         granted = admitted_background = False
-        background_capacity = max(1, min(self.cpu_capacity - 1, (self.cpu_capacity + 1) // 2))
+        background_capacity = self.background_capacity()
         with self.condition:
             if cost <= self.cpu_capacity:
                 if start_offline:
