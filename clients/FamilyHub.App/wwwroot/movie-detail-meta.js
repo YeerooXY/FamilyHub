@@ -1,4 +1,4 @@
-import { text as t } from "./strings.js";
+import { fixed, text as t } from "./strings.js";
 import { button, el, filmPlayPath, icon } from "./movie-dom.js";
 import { clock } from "./movie-player-ui.js";
 import { readMoviePreferences } from "./movie-preferences.js";
@@ -116,17 +116,22 @@ export function createDetailMeta(ctx) {
         };
         action.setMovie(item);
         action.className = "movie-hero-play";
-        action.setDownload = (percent, movie) => {
+        // While a file downloads, the button shows how much has arrived in gigabytes; the fill behind it is the percentage.
+        action.setDownload = (percent, movie, entry) => {
             const running = percent < 100;
             const wasRunning = action.hasAttribute("data-downloading");
             action.toggleAttribute("data-downloading", running);
             action.style.setProperty("--download-fill", percent + "%");
             if (running !== wasRunning) action.firstElementChild.replaceWith(icon(running ? downloadPath : playPath));
             if (running) {
-                const text = percent + "%";
+                const total = Number(entry?.size) / 2 ** 30, done = Math.min(1, Math.max(0, Number(entry?.progress))) * total;
+                const sized = total > 0 && Number.isFinite(done);
+                const text = sized ? t("{0} / {1} GB", fixed(done, 1), fixed(total, 1)) : percent + "%";
                 if (words.data !== text) words.data = text;
                 where.hidden = true;
-                action.setAttribute("aria-label", t("Downloading ") + Math.floor(percent / 10) * 10 + "%");
+                action.setAttribute("aria-label", sized
+                    ? t("Downloading, {0} of {1} GB", fixed(Math.floor(done), 0), fixed(total, 1))
+                    : t("Downloading ") + Math.floor(percent / 10) * 10 + "%");
             } else {
                 action.setMovie(movie || item);
             }

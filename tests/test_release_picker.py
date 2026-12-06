@@ -33,6 +33,16 @@ class VideoPicks(unittest.TestCase):
         self.assertEqual(slots['best']['title'], 'Film 1080p WEB-DL x264')
         self.assertNotEqual(slots['middle']['title'], slots['best']['title'])
 
+    def test_the_middle_ground_is_a_1080p_copy(self):
+        # Alien (1979) came back with two 4K files as best and middle; the middle should be 1080p.
+        rows = [release('Alien 1979 2160p BluRay DV DTS', 24.8, seeders=60), release('Alien 1979 2160p BluRay HDR DTS-HD MA 5.1', 23.5),
+                release('Alien 1979 1080p BluRay x264 DTS', 14), release('Alien 1979 720p BluRay', 1.9)]
+        slots = dict(picker.pick_video(rows, 117))
+        self.assertEqual(slots['middle']['title'], 'Alien 1979 1080p BluRay x264 DTS')
+        # Without a 1080p file in the usual range, any 1080p file is still preferred over 4K.
+        rows[2] = release('Alien 1979 1080p WEB-DL', 4)
+        self.assertEqual(dict(picker.pick_video(rows, 117))['middle']['title'], 'Alien 1979 1080p WEB-DL')
+
     def test_nothing_eligible_gives_no_picks(self):
         self.assertEqual(picker.pick_video([release('Film 480p DVDRip', 1), release('Film 1080p', 5, seeders=1)], 100), [])
 

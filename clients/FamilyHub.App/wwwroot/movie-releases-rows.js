@@ -231,6 +231,12 @@ export function createReleaseRows({panel, list, signal, canDownload, download, i
                 {icon, chainImages, palette, preferences, save,
                     download: (options, close) => send(selectedIdentity, options, close)});
         });
+        // A recommended card downloads from anywhere on the card. The press and the release can land on different
+        // layers of the card, which the browser reports as a click on the card itself, so the card listens too.
+        item.addEventListener("click", event => {
+            if (!list.hasAttribute("data-recommending") || event.target.closest("button, a, summary, input")) return;
+            action.click();
+        });
         const actions = document.createElement("div");
         actions.className = "movie-release-actions";
         if (youtube) actions.append(watchLink(row.url));

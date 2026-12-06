@@ -1,5 +1,5 @@
 // Release title parsing, quality, sound, ratings and download estimates.
-import { fixed, text as t } from "./strings.js";
+import { fixed, locale, text as t } from "./strings.js";
 
 export const gib = 1024 ** 3;
 // Download times assume this connection; the real speed depends on the server's line and on how many people share the file.
@@ -247,7 +247,10 @@ export const audioMarkers = {
 };
 
 export function releaseStats(row) {
-    const [level, available] = row.site ? ["ok", t("Available")] : availability(row.seeders);
+    // Torrents show how many people share the file; a site such as Videa has no seeders and is simply available.
+    const [level, availableText] = row.site ? ["ok", t("Available")] : availability(row.seeders);
+    const available = row.site || row.seeders == null ? availableText
+        : t(row.seeders === 1 ? "{0} seeder" : "{0} seeders", row.seeders.toLocaleString(locale() ?? "en"));
     const cost = (value, thresholds) => Number.isFinite(value) && value > 0
         ? `movie-release-cost movie-release-cost-${["green", "amber", "orange", "red"][thresholds.filter(limit => value > limit).length]}`
         : "";
@@ -257,6 +260,6 @@ export function releaseStats(row) {
         [t("Size"), row.size ? t("{0} GB", fixed(size, 1)) : t("Unknown"), "size", cost(size, [5, 15, 30])],
         [t("Download time"), row.seeders === 0 ? t("May never finish") : downloadTime(row.size, row.seeders) || t("Unknown"),
             "time", cost(Math.max(1, minutes), [10, 30, 60])],
-        [t("Availability"), available, "health", "", level]
+        [t(row.site ? "Availability" : "Seeders"), available, "health", "", level]
     ];
 }

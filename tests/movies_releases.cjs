@@ -217,6 +217,8 @@ async function verify(browser, name, options) {
             ["MovieReleaseSearch", "MovieFind", "MovieVideaSearch", "MovieRequestSearch"].includes(method))), []);
         assert.equal(await result.count(), 0);
         await seriesCard.press("Enter");
+        // The series page warms the search; Find opens the releases on their own page.
+        await page.getByRole("button", {name:"Find The Gentlemen", exact:true}).press("Enter");
         const heading = page.locator(".movie-release-identity h2");
         await page.getByRole("heading", {name:"The Gentlemen (2024)", exact:true}).waitFor();
         const recommended = await result.locator(".movie-release:not([hidden])").count();
@@ -236,9 +238,11 @@ async function verify(browser, name, options) {
         assert.equal(await result.getAttribute("data-recommending"), null, "the full list uses the normal rows");
         assert.equal(await page.getByText(/\d+ releases found|source did not answer/).count(), 0);
         assert.equal(await page.locator(".movie-release-rail").getByRole("img", {name:"Age rating 18"}).textContent(), "18");
-        assert.equal(await query.count(), 0);
+        // Find replaces the title page with the release page: the search field holds the searched season.
+        assert.equal(await query.inputValue(), "The Gentlemen S02");
         assert.equal(await page.getByRole("heading", {name:"In your library", exact:true}).isVisible(), false);
-        assert.equal(await focus(page.locator("h2[id^=movie-series-title]").filter({hasText: /^The Gentlemen$/})), true);
+        assert.equal(await page.locator(".movie-show-detail").count(), 0);
+        assert.equal(await page.evaluate(() => document.activeElement !== document.body), true);
         assert.deepEqual((await page.evaluate(() => calls)).filter(([method]) => method === "MovieReleaseSearch"),
             [["MovieReleaseSearch", "The Gentlemen S02", "tv", 12]]);
         const guide = page.locator(".movie-quality-guide");
@@ -259,8 +263,8 @@ async function verify(browser, name, options) {
         assert.match(text, /Season 2/);
         assert.match(text, /Size\s+16\.1 GB/);
         assert.match(text, /Download time\s+about 23 min/);
-        assert.match(text, /Availability\s+Available/);
-        assert.doesNotMatch(text, /seeder|leecher/);
+        assert.match(text, /Seeders\s+\d[\d,]* seeders/);
+        assert.doesNotMatch(text, /leecher/);
         const indexers = rows.filter({hasNot: page.locator(".movie-release-indexer-badge svg")})
             .locator(".movie-release-block .movie-release-indexer");
         assert.equal(await indexers.count(), 9);
@@ -289,7 +293,7 @@ async function verify(browser, name, options) {
         await expand.press("Space");
         await raw.waitFor({state:"hidden"});
         assert.match(await rows.filter({has:page.locator(".movie-release-block > [data-level='4k-remux']")}).innerText(),
-            /4K\s+Remux.*May never finish.*Unavailable/s);
+            /4K\s+Remux.*May never finish.*0 seeders/s);
         const action = first.getByRole("button", {name: /^Download The Gentlemen/});
         assert.equal(await action.getAttribute("aria-disabled"), "true");
         await page.screenshot({path:path.join(output, name + "-releases.png"), fullPage:true});
@@ -304,8 +308,9 @@ async function verify(browser, name, options) {
         await approved.waitFor();
         assert.equal(await focus(approved), true);
         assert.deepEqual(await page.evaluate(() => calls.at(-1)), ["MovieRequest", "tv", 12, 2]);
-        await back.press("Enter");
-        assert.equal(await focus(seriesCard), true);
+        // The release page replaced the title page; a new search brings the title cards back.
+        await search(title);
+        await seriesCard.waitFor();
         await fallback("Game of Thrones");
         await result.getByRole("heading", {name:"Trónok Harca Full HUN", exact:true}).waitFor();
         await result.getByText("Estimated: about 480p or lower (from size and length)", {exact:true}).waitFor();
@@ -330,8 +335,8 @@ async function verify(browser, name, options) {
         assert.equal(await rows.count(), 10);
         await search("Star Wars Episode VI Return of the Jedi");
         await matchingShelf.getByRole("button", {name:"Return of the Jedi (1983)", exact:true}).press("Enter");
+        await page.getByRole("button", {name: "Find Return of the Jedi", exact: true}).press("Enter");
         await page.getByRole("heading", {name: "Return of the Jedi (1983)", exact: true}).waitFor();
-        await back.press("Enter");
         await fallback("Server picks");
         await result.getByRole("heading", {name: "Gamma", exact: true}).waitFor();
         assert.equal(await page.locator('li[data-pick="best"]').count(), 1);
@@ -431,6 +436,7 @@ async function verify(browser, name, options) {
         });
         await search(title);
         await seriesCard.press("Enter");
+        await page.getByRole("button", {name:"Find The Gentlemen", exact:true}).press("Enter");
         const grab = first.getByRole("button", {name: /^Download The Gentlemen/});
         await grab.waitFor();
         await grab.focus();

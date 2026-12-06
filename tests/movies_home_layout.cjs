@@ -191,7 +191,8 @@ async function checkWidth(browser, width, height) {
             await match.press("Enter");
             await page.getByRole("heading", {name:"Moon Signal", exact:true}).waitFor();
             await page.waitForFunction(() => window.movieCalls.some(([method, term, kind, id]) =>
-                method === "MovieReleaseSearch" && term === "Moon Signal" && kind === "movie" && id === 42));
+                method === "MovieReleasePrefetch" && term === "Moon Signal" && kind === "movie" && id === 42));
+            await page.getByRole("button", {name:"Find Moon Signal", exact:true}).waitFor();
             await page.getByRole("button", {name:"Back to titles"}).press("Enter");
             await page.getByRole("button", {name:"Clear", exact:true}).click();
             await viewport(posters).evaluate(node => { node.scrollLeft = 150; });

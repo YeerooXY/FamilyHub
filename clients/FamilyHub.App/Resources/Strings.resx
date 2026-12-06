@@ -2786,4 +2786,9 @@
   <data name="This number repeats in its row, column or box." xml:space="preserve"><value>This number repeats in its row, column or box.</value></data>
   <data name="Today's puzzle, {0}" xml:space="preserve"><value>Today's puzzle, {0}</value></data>
   <data name="New puzzle, {0}" xml:space="preserve"><value>New puzzle, {0}</value></data>
+  <data name="{0} seeder" xml:space="preserve"><value>{0} seeder</value></data>
+  <data name="{0} seeders" xml:space="preserve"><value>{0} seeders</value></data>
+  <data name="Seeders" xml:space="preserve"><value>Seeders</value></data>
+  <data name="{0} / {1} GB" xml:space="preserve"><value>{0} / {1} GB</value></data>
+  <data name="Downloading, {0} of {1} GB" xml:space="preserve"><value>Downloading, {0} of {1} GB</value></data>
 </root>

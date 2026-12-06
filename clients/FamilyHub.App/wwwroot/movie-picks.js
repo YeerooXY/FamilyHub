@@ -1,4 +1,4 @@
-// Three recommended releases out of a long search result: the best quality that arrives soon, a middle ground, and a budget copy.
+// Three recommended releases out of a long search result: the best quality that arrives soon, a 1080p middle ground, and a budget copy.
 // Pure functions: the release list passes plain row objects in and draws what comes back.
 
 import { CAMERA_COPY } from "./movie-releases-metadata.js";
@@ -70,7 +70,10 @@ export function pickReleases(rows) {
         const low = sizes[Math.floor(sizes.length * .25)], high = sizes[Math.ceil(sizes.length * .75) - 1];
         middle = candidates.filter(row => row.size >= low && row.size <= high);
     }
-    take("middle", middle.sort(byScore));
+    // The middle ground is a 1080p copy: in the usual size range when one exists, otherwise any 1080p release.
+    const fullHd = row => row.height >= 1080 && row.height < 2160;
+    const middle1080 = middle.filter(fullHd);
+    take("middle", (middle1080.length ? middle1080 : candidates.some(fullHd) ? candidates.filter(fullHd) : middle).sort(byScore));
 
     // Budget: the smallest file that still looks decent.
     const floor = known.length === candidates.length

@@ -106,7 +106,7 @@
 @keyframes movie-pick-glow { from { opacity: .25; transform: translateX(-3%); } to { opacity: .8; transform: translateX(6%); } }
 .movie-source-list[data-recommending] > li.movie-release .movie-release-block > .movie-release-quality {
     grid-column: 3 / -2; grid-row: 2; margin-top: calc(var(--u) * 2.5); justify-self: start; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0;
-    font-size: min(calc(var(--u) * 24), 8.6cqw); font-weight: 800; line-height: 1.02; white-space: nowrap;
+    font-size: min(calc(var(--u) * 24), 8.6cqw); font-weight: 800; line-height: 1.02; padding-bottom: .12em; white-space: nowrap;
     color: #f1f4fb;
     background: linear-gradient(100deg, #f1f4fb 0 38%, #c9b6ff 47%, #ffc2ec 53%, #f1f4fb 62% 100%) 100% 0 / 260% 100% no-repeat;
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;

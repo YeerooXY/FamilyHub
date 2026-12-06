@@ -73,8 +73,9 @@ async function search(page, name) {
     const input = page.getByRole("searchbox", {name: "Search movies and TV"});
     await input.fill(name);
     await input.press("Enter");
-    // Search shows the title posters; the film page runs the release search.
+    // Search shows the title posters; the title page warms the release search and Find opens it on its own page.
     await page.locator("[data-movie-matches] .movie-card").first().press("Enter");
+    await page.getByRole("button", {name: "Find " + name.replace(/ S\d+$/, ""), exact: true}).click();
     const rows = page.locator(".movie-release");
     await rows.first().waitFor();
     // The page opens on its three recommendations; the checks below need every row.
@@ -233,7 +234,7 @@ async function verify(browser, profile, options) {
         const film = page.locator(".movie-film-detail"), play = film.locator(".movie-hero-play");
         assert.equal(await film.isVisible(), false);
         assert.equal(await focused(confirm), true);
-        await page.evaluate(name => { window.queue = [{name, progress: .42, state: "Downloading"}]; }, filmRelease);
+        await page.evaluate(name => { window.queue = [{name, progress: .42, size: 5 * 1024 ** 3, state: "Downloading"}]; }, filmRelease);
         pendingImages.get(held + "?visit=1")();
         await film.waitFor();
         assert.equal(await focused(play), true);
@@ -244,7 +245,9 @@ async function verify(browser, profile, options) {
         assert.deepEqual(await page.evaluate(() => requests.find(([method]) => method === "MovieDownload")),
             ["MovieDownload", "film", 1, filmRelease, true, false]);
         await page.clock.fastForward(3200);
-        await play.getByText("42%", {exact: true}).waitFor();
+        // The button shows how much has arrived: 42% of 5 GB.
+        await play.getByText("2.1 / 5.0 GB", {exact: true}).waitFor();
+        assert.equal(await play.getAttribute("aria-label"), "Downloading, 2 of 5.0 GB");
         assert.equal(await play.getAttribute("data-downloading"), "");
         assert.equal(await fits(), true);
 
@@ -280,7 +283,8 @@ async function verify(browser, profile, options) {
         assert.equal(await pendingFilm.count(), 0);
         await search(page, show + " S02");
         await page.getByText("Seasons 2 to 3", {exact: true}).waitFor();
-        await page.locator(".movie-release-action").first().click();
+        // A recommended card opens the download screen from anywhere on the card.
+        await page.locator(".movie-release").first().click();
         await confirm.press("Enter");
         const seriesPage = page.locator(".movie-show-detail");
         await seriesPage.waitFor();

@@ -99,20 +99,26 @@ async function check(browser, name, {defaultBrowserType, ...options}) {
             [["MovieTitleDetails", "movie", "42"], ["MovieRatings", "movie", "", "42"]]);
         assert.equal(await focused(film.getByRole("heading", {name: "Moon Signal", exact: true})), true);
         assert.equal(await query.isVisible(), false);
-        const panel = film.getByRole("region", {name: "Download releases"});
-        const firstRelease = panel.getByRole("list", {name: "Release results"}).getByRole("listitem").first();
-        await firstRelease.waitFor();
-        await panel.locator(".movie-search-progress.is-checking").waitFor({state: "hidden"});
+        // The title page warms the release search and offers Find; the releases open on their own page.
+        const findFilm = film.getByRole("button", {name: "Find Moon Signal", exact: true});
+        await findFilm.waitFor();
+        await page.waitForFunction(() => window.movieCalls.some(([method]) => method === "MovieReleasePrefetch"));
+        assert.equal(await page.getByRole("region", {name: "Download releases"}).count(), 0);
+        assert.equal(await releases.count(), 0);
         assert.deepEqual(await page.evaluate(() => window.movieCalls.filter(([method]) =>
             method === "MovieReleasePrefetch" || method === "MovieReleaseSearch")), [
-            ["MovieReleasePrefetch", "Moon Signal", "movie", 42],
-            ["MovieReleaseSearch", "Moon Signal", "movie", 42]
+            ["MovieReleasePrefetch", "Moon Signal", "movie", 42]
         ]);
         await capture(page, name, "title");
-        await firstRelease.scrollIntoViewIfNeeded();
+        if (options.hasTouch) await findFilm.tap(); else await findFilm.press("Enter");
+        const firstRelease = releases.getByRole("listitem").first();
+        await firstRelease.waitFor();
+        assert.equal(await film.count(), 0, `${name}: Find leaves the title page`);
+        assert.deepEqual(await page.evaluate(() => window.movieCalls.filter(([method]) => method === "MovieReleaseSearch")),
+            [["MovieReleaseSearch", "Moon Signal", "movie", 42]]);
         await capture(page, name, "downloads");
-        await back.press("Enter");
-        assert.equal(await focused(card), true);
+        await query.fill("Moon Signal");
+        await card.waitFor();
         const seriesCard = titles.getByRole("button", {name: /Moon Signal.*2020/});
         await seriesCard.press("Space");
         const seriesHeading = page.locator(".movie-show-detail").getByRole("heading", {name: "Moon Signal", exact: true});
@@ -120,7 +126,8 @@ async function check(browser, name, {defaultBrowserType, ...options}) {
         await page.waitForFunction(() => window.movieCalls.some(([method, term, kind, id]) =>
             method === "MovieReleasePrefetch" && term === "Moon Signal" && kind === "tv" && id === 43));
         await page.locator(".movie-show-detail").getByRole("img", {name: "IMDb 7.8"}).waitFor();
-        await releases.waitFor();
+        await page.locator(".movie-show-detail").getByRole("button", {name: "Find Moon Signal", exact: true}).waitFor();
+        assert.equal(await releases.count(), 0);
         assert.equal(await page.evaluate(() => window.movieCalls.some(([method, kind, imdb, id]) =>
             method === "MovieRatings" && kind === "tv" && imdb === "" && id === "43")), true);
         await back.press("Enter");

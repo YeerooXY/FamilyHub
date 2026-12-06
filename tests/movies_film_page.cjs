@@ -293,10 +293,12 @@ async function check(browser, profile, options) {
         assert.equal(await focused(owned), true);
 
         assert.equal(await missing.locator(".movie-card-find svg").count(), 1);
-        // A related title that is not in the library opens its page, which starts the release search itself.
+        // A related title that is not in the library opens its page, which warms the release search and offers Find.
         await missing.press("Space");
         await page.waitForFunction(() => window.detailCalls.some(([method, name]) =>
-            method === "MovieReleaseSearch" && name === "Outer Station 1"));
+            method === "MovieReleasePrefetch" && name === "Outer Station 1"));
+        await page.getByRole("button", {name: "Find Outer Station 1", exact: true}).waitFor();
+        assert.equal(await page.evaluate(() => window.detailCalls.some(([method]) => method === "MovieReleaseSearch")), false);
         assert.equal(await page.evaluate(() => document.activeElement !== document.body), true);
 
         if (desktop) {

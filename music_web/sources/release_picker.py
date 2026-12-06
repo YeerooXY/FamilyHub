@@ -1,6 +1,6 @@
 """Chooses the best few releases for one catalogue identity, the same way for films and songs.
 
-Video: best picture that arrives soon, a middle ground by size per hour, and the smallest decent copy.
+Video: best picture that arrives soon, a 1080p middle ground by size per hour, and the smallest decent copy.
 Audio: lossless first, then 320 kbps or V0, scored by what the release wraps around the wanted names.
 The server ranks, so the apps only draw the answer (3 Dec 2026). The video rules come from the app's former movie-picks.js.
 """
@@ -125,7 +125,10 @@ def pick_video(rows, minutes=None):
         sizes = sorted(row['size'] for row in candidates)
         low, high = sizes[math.floor(len(sizes) * .25)], sizes[math.ceil(len(sizes) * .75) - 1]
         middle = [row for row in candidates if low <= row['size'] <= high]
-    take('middle', sorted(middle, key=_by_score))
+    # The middle ground is a 1080p copy: in the usual size range when one exists, otherwise any 1080p release.
+    full_hd = [row for row in candidates if 1080 <= row['height'] < 2160]
+    middle_1080 = [row for row in middle if 1080 <= row['height'] < 2160]
+    take('middle', sorted(middle_1080 or full_hd or middle, key=_by_score))
     floor = [row for row in candidates if _per_hour(row) <= BUDGET_MAX_GB_PER_HOUR and row['seconds'] <= FAST_ENOUGH_SECONDS] if known else candidates
     decent = [row for row in floor if not row['minutes'] > 0 or
               row['size'] * 8 / (row['minutes'] * 60 * 1e6) >= (2.5 if row['height'] >= 1080 else 1.2)]

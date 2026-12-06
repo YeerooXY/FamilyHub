@@ -211,26 +211,33 @@ async function checkVidea(browser, name, options, screenshots) {
     const query = page.getByRole("searchbox");
     const title = "Most Wanted A hajsza S02E03";
     const focused = locator => locator.evaluate(node => node === document.activeElement);
-    const back = page.getByRole("button", {name: "Back to titles"});
     await query.fill(title);
     await query.press("Enter");
     const list = page.getByRole("list", {name: "Release results"});
     const match = page.locator("[data-movie-matches]").getByRole("button", {name: "Most Wanted A hajsza (2025)"});
     await match.waitFor();
     await assertPosterSearch(page);
-    await match.press("Enter");
-    const heading = page.locator("h2[id^=movie-series-title]").filter({hasText: "Most Wanted A hajsza"});
-    const panel = page.getByRole("region", {name: "Download releases"});
+    // The title page offers Find; the releases open on their own page.
+    const find = page.getByRole("button", {name: "Find Most Wanted A hajsza", exact: true});
+    const openReleases = async () => {
+        await match.press("Enter");
+        await find.waitFor();
+        assert.equal(await page.getByRole("region", {name: "Download releases"}).count(), 0);
+        await find.press("Enter");
+    };
+    const submit = page.getByRole("button", {name: "Search", exact: true});
+    await openReleases();
+    const panel = page.getByRole("region", {name: "Search results"});
     await page.waitForFunction(() => typeof window.finishVidea === "function");
     await panel.getByRole("status").filter({hasText: /^Searching…$/}).waitFor();
     assert.equal(await list.isVisible(), false);
-    assert.equal(await focused(heading), true);
+    assert.equal(await focused(submit), true);
     await page.evaluate(() => window.finishVidea());
     const cards = list.getByRole("listitem");
     await cards.last().waitFor();
     const all = page.getByRole("button", {name: /^Show all releases/});
     if (await all.isVisible()) await all.evaluate(button => button.click());
-    assert.equal(await focused(heading), true);
+    assert.equal(await focused(submit), true);
     const qualities = ["1080p", "720p"];
     assert.deepEqual(await cards.locator(".movie-release-quality").allTextContents(), qualities);
     assert.deepEqual(await cards.locator(".movie-release-health .movie-release-stat-value").allTextContents(),
@@ -257,14 +264,15 @@ async function checkVidea(browser, name, options, screenshots) {
         "MovieVideaDownload", "https://videa.hu/videok/film-animacio/fixture-ry9BOkAA4SZIAYZp", title + " HUN 1080p WEB-DL"
     ]);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-    await back.press("Enter");
-    assert.equal(await focused(match), true);
+    await query.fill(title);
+    await query.press("Enter");
+    await match.waitFor();
     await page.evaluate(async () => {
         const {saveMoviePreferences} = await import("/movies.js");
         saveMoviePreferences({server: "https://jellyfin.test/", profile: "viewer"}, {screen: "1080", audio: "hu"});
         window.finishVidea = null;
     });
-    await match.press("Enter");
+    await openReleases();
     await page.waitForFunction(() => typeof window.finishVidea === "function");
     assert.equal(await page.locator(".movie-release-alternatives").evaluateAll(nodes => nodes.filter(node => node.getBoundingClientRect().height > 0).length), 0,
         name + " an empty disclosure shows no line while the search runs");
@@ -277,7 +285,6 @@ async function checkVidea(browser, name, options, screenshots) {
     assert.equal(await cards.first().getByText("Hungarian audio listed").isVisible(), false);
     assert.deepEqual(await cards.locator(".movie-release-quality").allTextContents(), qualities);
 
-    await back.press("Enter");
     await query.fill("Most Wanted A hajsza S2");
     await query.press("Enter");
     await page.getByRole("button", {name: "Search for releases"}).press("Enter");

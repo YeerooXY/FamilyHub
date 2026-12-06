@@ -1,4 +1,4 @@
-// The three recommended releases: best quality (well shared, fast), best middle ground, budget.
+// The three recommended releases: best quality (well shared, fast), a 1080p middle ground, budget.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
@@ -26,7 +26,7 @@ const {pathToFileURL} = require('node:url');
     const picks = pickReleases(rows);
     assert.deepEqual(picks.map(pick => pick.slot), ['best', 'middle', 'budget']);
     assert.equal(picks[0].row, rows[0], 'best: highest score with at least 10 seeders');
-    assert.equal(picks[1].row, rows[1], 'middle: the best release between about 12 and 40 GB');
+    assert.equal(picks[1].row, rows[3], 'middle: the best 1080p release (no 1080p file is in the 12 to 40 GB range here)');
     assert.equal(picks[2].row, rows[4], 'budget: the smallest release above the quality floor (1.8 GB for two hours is too crushed)');
     assert.equal(new Set(picks.map(pick => pick.row)).size, 3, 'a release is never picked twice');
     for (const hidden of [rows[6], rows[7], rows[8], rows[10], rows[11]])
@@ -35,6 +35,11 @@ const {pathToFileURL} = require('node:url');
     // Too slow for "best": a 60 GB remux with 10 seeders needs more than two days, so a quicker release wins.
     const slow = [make('Film 2024 2160p REMUX HDR TrueHD Atmos', 2160, 600, 10), make('Film 2024 2160p BluRay x265 HDR', 2160, 20, 12)];
     assert.equal(pickReleases(slow)[0].row, slow[1], 'best must finish within two days');
+
+    // A 1080p file in the usual size range wins the middle over a 4K file of the same size.
+    const sized = [make('Film 2024 2160p REMUX DV TrueHD Atmos', 2160, 50, 40), make('Film 2024 2160p BluRay x265 HDR', 2160, 20, 30),
+        make('Film 2024 1080p BluRay REMUX DTS-HD MA', 1080, 25, 30), make('Film 2024 720p WEB-DL', 720, 2, 60)];
+    assert.equal(pickReleases(sized)[1].row, sized[2], 'middle: 1080p in range');
 
     // Hungarian audio raises a release.
     const dubbed = [make('Film 2024 1080p BluRay x264', 1080, 10, 20, {audio: ['hu']}), make('Film 2024 1080p BluRay x265', 1080, 10, 20)];

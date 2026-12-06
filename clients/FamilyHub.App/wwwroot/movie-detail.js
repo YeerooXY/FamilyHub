@@ -267,7 +267,21 @@ export function createMovieDetail(ctx) {
         remove.setAttribute("aria-label", ctx.removeContinueLabel);
         remove.append(icon(listRemovePath));
         remove.hidden = true;
-        if (!lookup && !demo) actions.append(playButton, remove, ...[favorite].filter(Boolean));
+        // A title outside the library offers Find: the releases open on their own page, already warmed below.
+        const findTerm = () => {
+            const season = isSeries && Number.isInteger(preferredSeason) ? ` S${String(preferredSeason).padStart(2, "0")}` : "";
+            return item.Name.slice(0, ctx.query.maxLength - season.length).trimEnd() + season;
+        };
+        if (lookup && !demo && !job) {
+            const find = button(t("Find"), () => {
+                ctx.query.value = findTerm();
+                ctx.startSearch(true, false, titleIdentity(item));
+            });
+            find.className = "movie-hero-play";
+            find.setAttribute("aria-label", t("Find {0}", item.Name));
+            find.prepend(icon("m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"));
+            actions.append(find);
+        } else if (!lookup && !demo) actions.append(playButton, remove, ...[favorite].filter(Boolean));
         view.syncContinue = () => {
             if (demo || job || lookup || signal.aborted) return;
             continuing = ctx.resumeShelf.items.find(entry => titleKey(entry) === titleKey(item));
@@ -296,7 +310,7 @@ export function createMovieDetail(ctx) {
                 percent === 100 && !localTitle && !isSeries ? t("Waiting for the library") : "";
             trackStatus.hidden = !trackStatus.textContent;
             if (!isSeries) {
-                playButton.setDownload(percent, localTitle);
+                playButton.setDownload(percent, localTitle, jobEntry);
                 if (percent === 100 && !localTitle && !lookingUp && !section.hidden) {
                     lookingUp = true;
                     void ctx.downloadedLibraryTitle(item, signal).then(found => {
@@ -357,14 +371,9 @@ export function createMovieDetail(ctx) {
             stopCastLayout = ctx.renderCast(item, cast);
         }
         updateDetails();
+        // Warm the release search while the page is read, so Find opens on ready results.
         const identity = !demo && !job && lookup && session.release_search_enabled ? titleIdentity(item) : null;
-        if (identity) {
-            const season = isSeries && Number.isInteger(preferredSeason) ? ` S${String(preferredSeason).padStart(2, "0")}` : "";
-            const term = item.Name.slice(0, ctx.query.maxLength - season.length).trimEnd() + season;
-            // The desktop detail page normally fits one viewport. Release rows extend its scrollable content.
-            section.style.height = "auto";
-            ctx.externalResults(term, signal, {identity, parent: section, heading});
-        }
+        if (identity) void ctx.boundedCall(signal, "MovieReleasePrefetch", findTerm(), identity.kind, identity.tmdb_id).catch(() => {});
         largeBackdrop.addEventListener?.("change", updateBackdrop, {signal});
         const prepareSignal = handoff?.signal ?? signal;
         const details = job || lookup ? ctx.loadDownloadMetadata(item, prepareSignal).then(detail => {
