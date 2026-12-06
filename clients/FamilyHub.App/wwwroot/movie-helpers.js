@@ -120,7 +120,7 @@ export function seriesCardItem(item) {
         BackdropImageTags: undefined, ParentThumbItemId: undefined, ParentPrimaryImageItemId: undefined };
 }
 
-// A title from TMDB that is not in the library; openSeries shows its details and a Find action.
+// A TMDB title that opens a detail page with release options for profiles with access.
 export function lookupTitle(match, type) {
     return {Name: match.title, Id: "tmdb-" + match.id, Type: type, ProductionYear: Number(match.year) || undefined,
         ProviderIds: {Tmdb: String(match.id)}, TmdbPoster: match.poster, TmdbBackdrop: match.backdrop, FamilyHubLookup: true};

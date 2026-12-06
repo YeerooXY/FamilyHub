@@ -33,12 +33,12 @@ from .wordle_rules import (
     TIME_CHECKPOINT,
     WORD_LENGTH,
     accepted_guesses,
+    allowed_guesses,
     add_clues,
     analyze_guesses,
     average,
     choose_answer,
     current_day,
-    endgame,
     feedback_groups,
     followed_hard_rules,
     grade_guess,
@@ -199,7 +199,7 @@ class WordPuzzles:
         answer = self.peek_answer(day, key)
         if not isinstance(words, list) or len(words) > 6 or len(set(words)) != len(words):
             raise self.error("Send up to six different words.")
-        allowed = accepted_guesses()
+        allowed = allowed_guesses()
         for word in words:
             if not isinstance(word, str) or not re.fullmatch("[a-z]{5}", word) or (word != answer and word not in allowed):
                 raise self.error("That word is outside the guess list.")
@@ -215,7 +215,7 @@ class WordPuzzles:
     def play(self, profile, day, word=None, expected_guesses=None, measured_ms=None):
         key = day.isoformat()
         answer = self.answer(day, key, wait=word is None)
-        if word is not None and word != answer and word not in accepted_guesses():
+        if word is not None and word != answer and word not in allowed_guesses():
             raise self.error("That word is outside the guess list.")
         done = None
         with self.activity_lock:

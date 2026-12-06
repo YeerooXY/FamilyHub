@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const {constants, setPriority} = require("node:os");
 const path = require("node:path");
 const { chromium } = require(require.resolve("playwright", {paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")]}));
-const { jellyfin, movieHomeFixture } = require("./movies_fixture.cjs");
+const { jellyfin, movieHomeFixture, checkHover, checkArrowPress } = require("./movies_fixture.cjs");
 setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
 
 const widths = [[1280, 850], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160]];
@@ -32,67 +32,17 @@ async function measure(row) {
     });
 }
 
+// Whole posters only: a page never shows a cut-off card at either side.
 function checkPeek(peek, side) {
-    assert.equal(peek.length, 1, `${side} peek count`);
-    assert.ok(peek[0] >= .10 && peek[0] <= .20, `${side} peek is ${peek[0]} of a card`);
+    assert.deepEqual(peek, [], `${side} shows no cut-off card`);
 }
 
 async function waitPage(row, target) {
     await row.page().waitForFunction(({node, target}) => Math.abs(node.scrollLeft - target) <= 1, {node: await viewport(row).elementHandle(), target});
 }
 
-async function checkHover(row, index, scale) {
-    const card = row.locator(".movie-card").nth(index);
-    await card.evaluate(node => node.closest(".movie-shelf").scrollIntoView({block: "center", inline: "nearest"}));
-    const before = await card.evaluate(node => node.closest(".movie-shelf-scroll").scrollLeft);
-    const box = await card.boundingBox();
-    await card.page().mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await card.page().waitForFunction(({card, scale}) => {
-        const matrix = getComputedStyle(card).transform;
-        return matrix !== "none" && Math.abs(new DOMMatrix(matrix).a - scale) < .002;
-    }, {card: await card.elementHandle(), scale});
-    const safe = await card.evaluate(node => {
-        const a = node.getBoundingClientRect(), frame = node.closest(".movie-shelf-scroll").getBoundingClientRect();
-        const previous = node.previousElementSibling?.getBoundingClientRect();
-        const next = node.nextElementSibling?.getBoundingClientRect();
-        const style = getComputedStyle(node);
-        return (!previous || a.left >= previous.right - 1) && (!next || a.right <= next.left + 1) &&
-            a.top >= frame.top - 1 && a.bottom <= frame.bottom + 1 && a.left >= frame.left - 1 && a.right <= frame.right + 1 &&
-            style.outlineWidth === "2px" && style.outlineColor === "rgb(255, 255, 255)";
-    });
-    assert.equal(safe, true, `card ${index + 1} grows within its shelf and clears the adjacent cards`);
-    assert.ok(Math.abs(await card.evaluate(node => node.closest(".movie-shelf-scroll").scrollLeft) - before) <= 1.5, "hovering never scrolls the row");
-    await card.page().mouse.move(0, 0);
-    await card.page().waitForFunction(card => !card.getAnimations().length, await card.elementHandle());
-}
-
-async function checkArrowPress(page, row, next) {
-    await row.locator(".movie-card").first().hover();
-    await page.waitForFunction(arrow => getComputedStyle(arrow).opacity === "1" && !arrow.getAnimations().length,
-        await next.elementHandle());
-    await next.hover();
-    assert.equal(await next.evaluate(node => getComputedStyle(node).outlineStyle), "none");
-    const before = await next.boundingBox();
-    const restingTransform = await next.evaluate(node => getComputedStyle(node).transform);
-    await page.mouse.down();
-    try {
-        assert.equal(await next.evaluate((node, transform) => getComputedStyle(node).transform === transform, restingTransform), true);
-        assert.equal(await next.evaluate(node => getComputedStyle(node).outlineStyle), "none");
-        assert.deepEqual(await next.boundingBox(), before);
-    } finally {
-        await page.mouse.move(0, 0);
-        await page.mouse.up();
-    }
-    await page.keyboard.press("Tab");
-    await next.focus();
-    assert.deepEqual(await next.evaluate(node => {
-        const {outlineStyle, outlineOffset, outlineWidth} = getComputedStyle(node);
-        return [outlineStyle, outlineOffset, outlineWidth];
-    }), ["solid", "-4px", "1px"]);
-}
-
-// Posters keep a similar size on large screens: a wider window shows more per page (movies-cards.css).
-const perPage = width => width >= 3000 ? 10 : width >= 2200 ? 8 : width >= 1700 ? 6 : 5;
+// Five posters per page at every desktop width (movies-cards.css).
+const perPage = () => 5;
 
 async function checkWidth(browser, width, height) {
     const page = await browser.newPage({viewport: {width, height}});
@@ -103,8 +53,7 @@ async function checkWidth(browser, width, height) {
         assert.equal(initial.full, count);
         assert.deepEqual(initial.left, []);
         checkPeek(initial.right, "initial right");
-        near(initial.width, (initial.rowWidth - (count + 1) * initial.gap) / (count + .3), "card width");
-        assert.ok(initial.width <= 300, "poster width stays moderate: " + initial.width);
+        near(initial.width, (initial.rowWidth - (count + 1) * initial.gap) / count, "card width");
         const step = count * (initial.width + initial.gap);
         const logo = page.locator(".movie-hero-logo");
         await logo.waitFor();
@@ -179,7 +128,7 @@ async function checkWidth(browser, width, height) {
         near(paged.width, initial.width, "card width after scrolling");
         assert.equal(paged.full, count);
         checkPeek(paged.left, "paged left");
-        if (count === 5) checkPeek(paged.right, "paged right");   // the fixture has too few titles for a third wide page
+        checkPeek(paged.right, "paged right");
         await checkHover(row, count, 1.08);
         await checkHover(row, 2 * count - 1, 1.08);
         await previous.press("Space");
@@ -236,12 +185,15 @@ async function checkWidth(browser, width, height) {
             near(await scrollLeft(row), 0, "home shelf resets after search");
 
             await query.fill("Moon Signal");
-            const find = page.getByRole("button", {name:/Find releases for Moon Signal/});
-            await find.waitFor();
+            const match = page.locator("[data-movie-matches]").getByRole("button", {name:/Moon Signal/});
+            await match.waitFor();
             await page.getByRole("status").filter({hasText:"1 title found."}).waitFor();
-            await find.press("Enter");
-            await page.waitForFunction(() => window.movieCalls.some(([method, term]) => method === "MovieReleaseSearch" && term === "Moon Signal 2022"));
-            await page.keyboard.press("Escape");
+            await match.press("Enter");
+            await page.getByRole("heading", {name:"Moon Signal", exact:true}).waitFor();
+            await page.waitForFunction(() => window.movieCalls.some(([method, term, kind, id]) =>
+                method === "MovieReleaseSearch" && term === "Moon Signal" && kind === "movie" && id === 42));
+            await page.getByRole("button", {name:"Back to titles"}).press("Enter");
+            await page.getByRole("button", {name:"Clear", exact:true}).click();
             await viewport(posters).evaluate(node => { node.scrollLeft = 150; });
             assert.ok(await scrollLeft(posters) > 0);
             const opener = row.locator(".movie-card").nth(5);
@@ -502,8 +454,6 @@ async function checkDownloads(browser) {
 
         const lastShelfCard = page.locator(".movie-browse .movie-shelf:not([hidden]) .movie-card").last();
         await lastShelfCard.press("ArrowDown");
-        // The quiet Customise button sits below the last row; the downloads tray comes after it.
-        if (await page.locator(".movie-customise-home").evaluate(node => node === document.activeElement)) await page.keyboard.press("ArrowDown");
         assert.equal(await focusIs(tray), true);
         assert.equal(await tray.evaluate(node => getComputedStyle(node).outlineWidth), "4px");
         await tray.press("Enter");

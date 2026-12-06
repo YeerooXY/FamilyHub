@@ -1,0 +1,220 @@
+@implements IDisposable
+@using System.Globalization
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+<section class="fit-page" aria-labelledby="fit-title" data-state="@StateName">
+    <h1 id="fit-title" tabindex="-1">@L["Fitness"]</h1>
+    @if (session is null || transport is null)
+    {
+        <p class="fit-empty" role="status">@L["Treadmill control is available in the Android and iPhone apps."]</p>
+    }
+    else if (active is not null)
+    {
+        // The running activity below shows its own readout and Stop button.
+    }
+    else if (session.State is TreadmillState.Ready or TreadmillState.Running)
+    {
+        <div class="fit-card" role="group" aria-label="@L["Treadmill"].Value">
+            <div class="fit-head">
+                <h2>@deviceName</h2>
+                <span class="fit-chip" data-running="@(session.State == TreadmillState.Running ? "true" : null)">@L[session.State == TreadmillState.Running ? "Running" : "Connected"]</span>
+            </div>
+            <dl class="fit-readout">
+                <div><dt>@L["Speed"]</dt><dd><b>@Number(session.Reading?.SpeedKmh)</b> km/h</dd></div>
+                <div><dt>@L["Distance"]</dt><dd><b>@DistanceValue(session.Reading?.DistanceMeters)</b> @DistanceUnit(session.Reading?.DistanceMeters)</dd></div>
+                <div><dt>@L["Time"]</dt><dd><b>@Clock(session.Reading?.ElapsedSeconds)</b></dd></div>
+                <div><dt>@L["Incline"]</dt><dd><b>@Number(session.Reading?.InclinePercent, "0")</b> %</dd></div>
+                @if (session.Reading?.HeartRate is { } heart)
+                {
+                    <div><dt>@L["Heart rate"]</dt><dd><b>@heart</b> bpm</dd></div>
+                }
+            </dl>
+            <div class="fit-control" role="group" aria-label="@L["Belt speed"].Value">
+                <span class="fit-control-label">@L["Belt speed"]</span>
+                <button type="button" id="fit-slower-5" class="fit-step" aria-label="@L["Slower by 0.5 km/h"].Value" aria-disabled="@(busy ? "true" : null)" @onclick='() => ChangeSpeed(-0.5, "fit-slower-5")'>-0.5</button>
+                <button type="button" id="fit-slower-1" class="fit-step" aria-label="@L["Slower by 0.1 km/h"].Value" aria-disabled="@(busy ? "true" : null)" @onclick='() => ChangeSpeed(-0.1, "fit-slower-1")'>-0.1</button>
+                <output class="fit-value" aria-live="polite">@Number(target) km/h</output>
+                <button type="button" id="fit-faster-1" class="fit-step" aria-label="@L["Faster by 0.1 km/h"].Value" aria-disabled="@(busy ? "true" : null)" @onclick='() => ChangeSpeed(0.1, "fit-faster-1")'>+0.1</button>
+                <button type="button" id="fit-faster-5" class="fit-step" aria-label="@L["Faster by 0.5 km/h"].Value" aria-disabled="@(busy ? "true" : null)" @onclick='() => ChangeSpeed(0.5, "fit-faster-5")'>+0.5</button>
+            </div>
+            <div class="fit-control" role="group" aria-label="@L["Incline"].Value">
+                <span class="fit-control-label">@L["Incline"]</span>
+                <button type="button" id="fit-incline-down" class="fit-step" aria-label="@L["Incline down"].Value" aria-disabled="@(busy ? "true" : null)" @onclick='() => ChangeIncline(-1, "fit-incline-down")'>-1</button>
+                <output class="fit-value" aria-live="polite">@Number(incline, "0") %</output>
+                <button type="button" id="fit-incline-up" class="fit-step" aria-label="@L["Incline up"].Value" aria-disabled="@(busy ? "true" : null)" @onclick='() => ChangeIncline(1, "fit-incline-up")'>+1</button>
+            </div>
+            <div class="fit-actions">
+                <button type="button" id="fit-run" class="fit-run" data-running="@(session.State == TreadmillState.Running ? "true" : null)"
+                        aria-disabled="@(busy ? "true" : null)" @onclick="ToggleRun">@L[session.State == TreadmillState.Running ? "Stop belt" : "Start belt"]</button>
+                <button type="button" class="fit-quiet" aria-disabled="@(busy ? "true" : null)" @onclick="DisconnectAsync">@L["Disconnect"]</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="fit-card">
+            @if (session.State == TreadmillState.Lost)
+            {
+                <p class="fit-note" role="status">@L["Connection lost"]</p>
+            }
+            <p class="fit-lead">@L["Switch the treadmill on and close other apps that are connected to it."]</p>
+            <button type="button" id="fit-scan" class="fit-run" disabled="@(scanning || session.State == TreadmillState.Connecting)" @onclick="FindAsync">
+                @L[scanning ? "Searching for treadmills" : "Find treadmill"]
+            </button>
+            @if (searched && !scanning && devices.Count == 0 && error is null)
+            {
+                <p class="fit-note" role="status">@L["No treadmill found. Switch it on, close other apps connected to it and search again."]</p>
+            }
+            @if (devices.Count > 0)
+            {
+                <ul class="fit-devices" aria-label="@L["Treadmills found"].Value">
+                    @for (var i = 0; i < devices.Count; i++)
+                    {
+                        var device = devices[i];
+                        <li>
+                            <button type="button" id="@($"fit-device-{i}")" class="fit-device" disabled="@(session.State == TreadmillState.Connecting)"
+                                    @onclick="() => ConnectAsync(device)">
+                                <span>@device.Name</span>
+                                <small>@(session.State == TreadmillState.Connecting ? L["Connecting"].Value : L["Connect"].Value)</small>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+    <p class="fit-error" role="alert" hidden="@(error is null)">@(error is null ? null : L[error].Value)</p>
+    @if (active is null or "beep") { <BeepTestView RunningChanged="SetBeep" /> }
+    @if (active is null or "lift") { <WorkoutView RunningChanged="SetLift" /> }
+    @if (active is null or "cardio") { <CardioBuilderView RunningChanged="SetCardio" /> }
+</section>
+
+@code {
+    private TreadmillSession? session;
+    private ITreadmillTransport? transport;
+    private IReadOnlyList<TreadmillDevice> devices = [];
+    private bool scanning, searched, busy;
+    private string? active;
+    private string? error, focus, deviceName;
+    private double target = 3.0, incline;
+    private CancellationTokenSource? scanCancel;
+
+    private string StateName => (session?.State ?? TreadmillState.Disconnected).ToString().ToLowerInvariant();
+
+    protected override void OnInitialized()
+    {
+        session = Services.GetService<TreadmillSession>();
+        transport = Services.GetService<ITreadmillTransport>();
+        if (session is not null) session.Changed += Changed;
+    }
+
+    private bool wasConnected;
+
+    private void Changed() => _ = InvokeAsync(() =>
+    {
+        // The run button disappears when the link drops; move focus to the search button so it never falls to the page.
+        var connected = session?.State is TreadmillState.Ready or TreadmillState.Running;
+        if (wasConnected && !connected) focus = "scan";
+        wasConnected = connected;
+        StateHasChanged();
+    });
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var next = focus;
+        if (next is null) return;
+        focus = null;
+        await JS.InvokeVoidAsync("familyhub.focus", next switch { "device" => "fit-device-0", "scan" => "fit-scan", var id => id });
+    }
+
+    private Task SetBeep(bool running) => SetActive("beep", running);
+    private Task SetLift(bool running) => SetActive("lift", running);
+    private Task SetCardio(bool running) => SetActive("cardio", running);
+    private Task SetActive(string name, bool running) { active = running ? name : null; StateHasChanged(); return Task.CompletedTask; }
+
+    private async Task FindAsync()
+    {
+        scanCancel?.Cancel(); scanCancel = new();
+        scanning = true; error = null; devices = [];
+        try { devices = await transport!.ScanAsync(TimeSpan.FromSeconds(6), scanCancel.Token); }
+        catch (TreadmillException problem) { error = problem.Message; }
+        catch (OperationCanceledException) { }
+        catch (Exception) { error = "The search for treadmills did not work. Check that Bluetooth is on and try again."; }
+        scanning = false; searched = true;
+        focus = devices.Count > 0 ? "device" : "scan";
+    }
+
+    private async Task ConnectAsync(TreadmillDevice device)
+    {
+        error = null;
+        try
+        {
+            await session!.ConnectAsync(device.Id);
+            deviceName = device.Name; devices = []; searched = false;
+            target = Math.Max(session.Speeds.MinKmh, 3.0); incline = 0;
+            focus = "fit-run";
+        }
+        catch (TreadmillException problem) { error = problem.Message; focus = "scan"; }
+        catch (Exception) { error = "Could not connect to the treadmill. Move closer, check that it is on and try again."; focus = "scan"; }
+    }
+
+    private async Task ToggleRun()
+    {
+        await Guard("fit-run", async () =>
+        {
+            if (session!.State == TreadmillState.Running) { await session.StopAsync(); return; }
+            await session.StartAsync();
+            target = await session.SetSpeedAsync(target);
+        });
+    }
+
+    private Task ChangeSpeed(double delta, string id) => Guard(id, async () =>
+    {
+        var wanted = session!.Speeds.Clamp(target + delta);
+        target = session.State == TreadmillState.Running ? await session.SetSpeedAsync(wanted) : wanted;
+    });
+
+    private Task ChangeIncline(double delta, string id) => Guard(id, async () =>
+    {
+        var wanted = session!.Inclines.Clamp(incline + delta);
+        incline = await session.SetInclineAsync(wanted);
+    });
+
+    private async Task DisconnectAsync()
+    {
+        await Guard(null, async () => { if (session!.State == TreadmillState.Running) await session.StopAsync(); await session.DisconnectAsync(); });
+        focus = "scan";
+    }
+
+    // Safari does not focus a button when it is clicked, so the control that was used is focused again afterwards.
+    private async Task Guard(string? refocus, Func<Task> action)
+    {
+        if (busy) return;
+        busy = true; error = null;
+        try { await action(); }
+        catch (TreadmillException problem) { error = problem.Message; }
+        catch (Exception) { error = "The treadmill did not respond. Check that it is on and in range."; }
+        finally
+        {
+            busy = false;
+            // The link can drop while a command is running; then the used control is gone, so focus goes to the search button.
+            var connected = session?.State is TreadmillState.Ready or TreadmillState.Running;
+            if (!connected) focus = "scan";
+            else if (refocus is not null) focus = refocus;
+        }
+    }
+
+    private static string Number(double? value, string format = "0.0") =>
+        value is { } v ? v.ToString(format, CultureInfo.InvariantCulture) : "0";
+    private static string DistanceValue(int? meters) =>
+        meters is { } m ? (m >= 1000 ? (m / 1000.0).ToString("0.00", CultureInfo.InvariantCulture) : m.ToString(CultureInfo.InvariantCulture)) : "0";
+    private static string DistanceUnit(int? meters) => meters >= 1000 ? "km" : "m";
+    private static string Clock(int? seconds) => TimeSpan.FromSeconds(seconds ?? 0).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+
+    public void Dispose()
+    {
+        scanCancel?.Cancel();
+        if (session is not null) session.Changed -= Changed;
+    }
+}

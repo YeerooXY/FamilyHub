@@ -7,12 +7,22 @@ namespace FamilyHub.App.Components;
 
 public partial class DailyWordle
 {
-    private static readonly Lazy<HashSet<string>> AllowedWords = new(() =>
+    private static HashSet<string> ReadWords(params string[] resources)
     {
-        using var stream = typeof(DailyWordle).Assembly.GetManifestResourceStream("FamilyHub.Wordle.Guesses")!;
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
-    });
+        var words = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var name in resources)
+        {
+            using var stream = typeof(DailyWordle).Assembly.GetManifestResourceStream(name)!;
+            using var reader = new StreamReader(stream);
+            words.UnionWith(reader.ReadToEnd().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        }
+        return words;
+    }
+
+    // Every accepted guess, including rare words that are never possible answers.
+    private static readonly Lazy<HashSet<string>> AllowedWords = new(() => ReadWords("FamilyHub.Wordle.Guesses", "FamilyHub.Wordle.ExtraGuesses"));
+    // The common words that count as still possible when working out luck.
+    private static readonly Lazy<HashSet<string>> CommonWords = new(() => ReadWords("FamilyHub.Wordle.Guesses"));
 
     private sealed record SavedGuesses(string Date, string[] Words, long?[]? Times = null);
     private sealed record SavedClock(string Date, int Row, long Milliseconds);
@@ -46,6 +56,7 @@ public partial class DailyWordle
 
     private void UpdateClock()
     {
+        if (practice) return;
         if (puzzle is not { Status: "playing", LocalSolution: not null } active || !liveVisible || !Session.UiActive)
         {
             PauseClock();
@@ -65,7 +76,7 @@ public partial class DailyWordle
 
     private void PublishActivity()
     {
-        if (disposed || puzzle is null) return;
+        if (disposed || puzzle is null || practice) return;
         UpdateClock();
         var playing = liveVisible && Session.UiActive && puzzle.Status == "playing";
         if (!playing && lastActivity?.Row is null) return;
@@ -148,22 +159,24 @@ public partial class DailyWordle
         var word = draft.ToLowerInvariant();
         if (word != solution && !AllowedWords.Value.Contains(word))
         {
-            message = "This word isn’t accepted. Try another.";
-            shake = true;
+            Warn("Not in word list");
             return;
         }
         UpdateClock();
         PauseClock();
         var updated = AddGuess(active, word, solution,
             clock?.Date == active.Date && clock.Row == active.Guesses.Length ? clock.Milliseconds : null);
-        var saved = new SavedGuesses(active.Date, updated.Guesses.Select(g => g.Word).ToArray(),
-            updated.Guesses.Select(g => g.ActiveMs).ToArray());
-        Preferences.Default.Set(SaveKey, JsonSerializer.Serialize(saved));
-        Preferences.Default.Remove(ClockKey);
+        if (!practice)
+        {
+            var saved = new SavedGuesses(active.Date, updated.Guesses.Select(g => g.Word).ToArray(),
+                updated.Guesses.Select(g => g.ActiveMs).ToArray());
+            Preferences.Default.Set(SaveKey, JsonSerializer.Serialize(saved));
+            Preferences.Default.Remove(ClockKey);
+        }
         clock = null;
         var keysBefore = new Dictionary<char, string>(keyboard);
         LoadPuzzle(updated);
-        if (Finished) resultRevealUntil = Environment.TickCount64 +
+        if (Finished && !practice) resultRevealUntil = Environment.TickCount64 +
             (updated.Status == "won" ? WinReviewMilliseconds : RevealMilliseconds);
         revealRow = updated.Guesses.Length - 1;
         HoldReveal(keysBefore, updated.Status);
@@ -174,7 +187,8 @@ public partial class DailyWordle
         shake = false;
         focusResult = Finished;
         StateHasChanged();
-        _ = SyncGuesses();
+        if (!practice) _ = SyncGuesses();
+        else if (Finished) _ = LoadPracticeReview();
     }
 
     private void RestoreLocalProgress(Puzzle server)

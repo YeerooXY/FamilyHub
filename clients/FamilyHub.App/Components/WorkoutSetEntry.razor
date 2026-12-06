@@ -1,0 +1,75 @@
+<section class="wk-target" aria-labelledby="wk-target">
+    <h3 id="wk-target"><span role="status">@L[Warmup ? "Warm-up {0}" : "Working set {0}", Number]
+        <strong>@L["{0} kg × {1} reps at {2} RIR", FormatKg(Target.WeightKg), Target.Reps, Target.Rir]</strong>
+    </span></h3>
+    <div class="wk-steppers">
+        <div class="wk-stepper" role="group" aria-label="@L["Weight lifted (kg)"]">
+            <button type="button" id="wk-kg-down" class="wk-button" aria-label="@L["Decrease weight by 2.5 kg"]"
+                    aria-disabled="@(kg <= 0 ? "true" : null)" aria-describedby="wk-kg" @onclick="() => StepWeight(-1)">−</button>
+            <span id="wk-kg" role="status">@L["{0} kg", FormatKg(kg)]</span>
+            <button type="button" id="wk-kg-up" class="wk-button" aria-label="@L["Increase weight by 2.5 kg"]"
+                    aria-disabled="@(kg >= WorkoutSession.MaxWeightKg ? "true" : null)" aria-describedby="wk-kg" @onclick="() => StepWeight(1)">+</button>
+        </div>
+        <div class="wk-stepper" role="group" aria-label="@L["Reps completed"]">
+            <button type="button" id="wk-reps-down" class="wk-button" aria-label="@L["Decrease reps"]"
+                    aria-disabled="@(reps <= 0 ? "true" : null)" aria-describedby="wk-reps" @onclick="() => StepReps(-1)">−</button>
+            <span id="wk-reps" role="status">@L["{0} reps", reps]</span>
+            <button type="button" id="wk-reps-up" class="wk-button" aria-label="@L["Increase reps"]"
+                    aria-disabled="@(reps >= WorkoutSession.MaxReps ? "true" : null)" aria-describedby="wk-reps wk-target" @onclick="() => StepReps(1)">+</button>
+        </div>
+    </div>
+    <fieldset class="wk-rir">
+        <legend>@L["Reps in reserve (RIR)"]</legend>
+        <div class="wk-rir-options">
+            @for (var index = 0; index <= WorkoutSession.MaxRirChoice; index++)
+            {
+                var choice = index;
+                <button type="button" id="wk-rir-@choice" class="wk-button" aria-pressed="@(rir == choice ? "true" : "false")"
+                        @onclick="() => SelectRir(choice)">@(choice == WorkoutSession.MaxRirChoice ? "5+" : choice.ToString())</button>
+            }
+        </div>
+    </fieldset>
+    <div class="wk-actions">
+        <button type="button" id="wk-log" class="wk-button wk-primary" @onclick="Log">@L[Warmup ? "Log warm-up" : "Log set"]</button>
+        @if (Warmup)
+        {
+            <button type="button" class="wk-button" id="wk-skip" @onclick="Skip">@L["Skip warm-up"]</button>
+        }
+    </div>
+</section>
+
+@code {
+    readonly LiftEngine engine = new();
+    [Parameter, EditorRequired] public SetTarget Target { get; set; } = default!;
+    [Parameter] public bool Warmup { get; set; }
+    [Parameter] public int Number { get; set; }
+    [Parameter] public EventCallback<LiftSet> Logged { get; set; }
+    [Parameter] public EventCallback Skip { get; set; }
+    [Parameter] public EventCallback<string> Refocus { get; set; }
+
+    double kg;
+    int reps, rir;
+
+    protected override void OnInitialized() => (kg, reps, rir) = (Target.WeightKg, Target.Reps, Target.Rir);
+    string FormatKg(double value) => value.ToString("0.##", Language.Culture);
+
+    Task StepWeight(int direction)
+    {
+        kg = Math.Clamp(kg + direction * engine.IncrementKg, 0, WorkoutSession.MaxWeightKg);
+        return Refocus.InvokeAsync(direction < 0 ? "wk-kg-down" : "wk-kg-up");
+    }
+
+    Task StepReps(int direction)
+    {
+        reps = Math.Clamp(reps + direction, 0, WorkoutSession.MaxReps);
+        return Refocus.InvokeAsync(direction < 0 ? "wk-reps-down" : "wk-reps-up");
+    }
+
+    Task SelectRir(int choice)
+    {
+        rir = choice;
+        return Refocus.InvokeAsync($"wk-rir-{choice}");
+    }
+
+    Task Log() => Logged.InvokeAsync(new LiftSet(kg, reps, rir));
+}

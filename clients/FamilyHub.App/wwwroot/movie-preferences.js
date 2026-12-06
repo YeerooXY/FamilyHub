@@ -49,11 +49,6 @@ export function saveMovieUi(viewer, ui) {
     try { localStorage.setItem(uiKey(viewer), JSON.stringify(ui)); } catch {}
 }
 
-// Settings asks Movies Home to open the Customise Home sheet once it has loaded.
-export function requestCustomiseHome(viewer) {
-    localStorage.setItem(uiKey(viewer) + ":open", "1");
-}
-
 const landscapeRow = (id, ui) => id === "recent" || id === "continue" && ui.resumeStyle !== "poster";
 
 export function movieLoading(kind, count = 3, ui) {

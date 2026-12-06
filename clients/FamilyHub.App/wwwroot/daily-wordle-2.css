@@ -188,3 +188,78 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 .daily-wordle .dw-special { display: flex; align-items: center; gap: .6rem; margin: .6rem auto 0; padding: .55rem .9rem; max-width: min(36rem, 100%);
     border: 1px solid #f5c24f99; border-radius: .8rem; background: #f5c24f1f; color: inherit; font-size: .9rem; line-height: 1.35; }
 .daily-wordle .dw-special svg { flex: none; width: 1.2rem; height: 1.2rem; fill: #f5c24f; stroke: #f5c24f; stroke-width: 1; stroke-linejoin: round; }
+/* The free-play button is styled like the keyboard's Enter key and is as wide as the keyboard, so it reads as part of the page. */
+.daily-wordle .dw-freeplay { display: flex; padding-bottom: clamp(3px, 1.05vw, 6px); }
+.daily-wordle .dw-freeplay button.dw-preview-again {
+    flex: 1; min-height: 0; height: clamp(40px, 5.6dvh, 48px); padding: 0 12px; border: 1px solid var(--dw-line); border-radius: 4px;
+    background: var(--dw-soft); color: var(--dw-ink); font-weight: 700; font-size: clamp(11px, 3.2vw, 13px); letter-spacing: .04em; text-transform: uppercase;
+}
+.daily-wordle .dw-freeplay button.dw-preview-again:active { filter: brightness(.86); }
+.daily-wordle .dw-freeplay button.dw-preview-again:focus-visible { outline: 3px solid var(--dw-green); outline-offset: 2px; }
+
+/* Lucky wins: the more answers were still possible, the bigger the celebration. */
+@keyframes dw-luck-glow {
+    0% { box-shadow: 0 0 0 0 var(--luck); }
+    40% { box-shadow: 0 0 20px 7px var(--luck); filter: brightness(1.3); }
+    100% { box-shadow: 0 0 10px 2px var(--luck); background-color: var(--luck-bg); border-color: var(--luck-bg); }
+}
+@keyframes dw-luck-hue { from { filter: hue-rotate(0deg) brightness(1.15); } to { filter: hue-rotate(360deg) brightness(1.15); } }
+.daily-wordle .dw-tile.dw-luck { --luck: #f5c518; --luck-bg: #c9a227; }
+.daily-wordle .dw-tile.dw-luck-2 { --luck: #ff9d3d; --luck-bg: #e07b1a; }
+.daily-wordle .dw-tile.dw-luck-3 { --luck: #ff4fd8; --luck-bg: #b13fd1; }
+.daily-wordle .dw-tile.dw-luck-4 { --luck: #4fd8ff; --luck-bg: #7a4fe0; }
+.daily-wordle .dw-tile.dw-reveal.dw-win.dw-luck {
+    animation: var(--dw-flip), dw-bounce 1s var(--dw-win-delay) ease-in-out,
+               dw-luck-glow 1.4s var(--dw-win-delay) ease-out forwards;
+}
+.daily-wordle .dw-tile.dw-reveal.dw-win.dw-luck-3 {
+    animation: var(--dw-flip), dw-bounce 1s var(--dw-win-delay) ease-in-out,
+               dw-luck-glow 1.4s var(--dw-win-delay) ease-out forwards, dw-luck-hue 2.4s var(--dw-win-delay) linear 1;
+}
+.daily-wordle .dw-tile.dw-reveal.dw-win.dw-luck-4 {
+    animation: var(--dw-flip), dw-bounce 1s var(--dw-win-delay) ease-in-out,
+               dw-luck-glow 1.4s var(--dw-win-delay) ease-out forwards, dw-luck-hue 1.6s var(--dw-win-delay) linear 3;
+}
+@media (prefers-reduced-motion: reduce) {
+    .daily-wordle .dw-tile.dw-reveal.dw-win.dw-luck,
+    .daily-wordle .dw-tile.dw-reveal.dw-win.dw-luck-3,
+    .daily-wordle .dw-tile.dw-reveal.dw-win.dw-luck-4 {
+        animation: none; background-color: var(--luck-bg); border-color: var(--luck-bg); box-shadow: 0 0 10px 2px var(--luck);
+    }
+}
+
+/* Grade badge and words-left bubble beside each guess once the board is finished. */
+@property --dw-left { syntax: "<integer>"; inherits: false; initial-value: 0; }
+@keyframes dw-bubble-in { 0% { transform: scale(0); } 55% { transform: scale(1.3); } 78% { transform: scale(.9); } 100% { transform: scale(1); } }
+@keyframes dw-count { from { --dw-left: var(--from); } to { --dw-left: var(--to); } }
+.daily-wordle .dw-board.dw-graded { width: min(calc(100% - 2 * var(--dw-grade-room, 52px)), calc(5 * var(--dw-tile) + 4 * var(--dw-gap))); }
+.daily-wordle .dw-row { position: relative; }
+.daily-wordle .dw-row-grade {
+    position: absolute; inset-block: 0; left: calc(100% + 8px); width: calc(var(--dw-grade-room, 52px) - 8px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    animation: dw-bubble-in 900ms var(--dw-grade-delay) cubic-bezier(.3, 1.35, .5, 1) backwards;
+    transform-origin: left center;
+}
+.daily-wordle .dw-row-grade .dw-left {
+    min-width: 28px; padding: 1px 6px; border-radius: 999px; background: var(--dw-soft); color: var(--dw-ink);
+    font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums;
+    --dw-left: var(--to); counter-reset: dw-left var(--dw-left); animation: dw-count 1800ms var(--dw-grade-delay) cubic-bezier(.2, .7, .2, 1) backwards;
+}
+.daily-wordle .dw-row-grade .dw-left::before { content: counter(dw-left); }
+.daily-wordle .dw-row-grade .dw-try { font-size: 10px; font-weight: 700; letter-spacing: .04em; color: var(--dw-muted); }
+@media (prefers-reduced-motion: reduce) {
+    .daily-wordle .dw-row-grade, .daily-wordle .dw-row-grade .dw-left { animation: none; --dw-left: var(--to); }
+}
+
+/* Wordle-style warnings: a few short pills over the top of the board. */
+@keyframes dw-toast-in { from { opacity: 0; transform: translateY(-6px) scale(.96); } to { opacity: 1; transform: none; } }
+.daily-wordle .dw-play-area { position: relative; }
+.daily-wordle .dw-toasts {
+    position: absolute; inset-inline: 0; top: 8px; z-index: 5; display: grid; justify-items: center; gap: 6px;
+    pointer-events: none;
+}
+.daily-wordle .dw-toast {
+    padding: 10px 16px; border-radius: 6px; background: var(--dw-ink); color: var(--dw-paper);
+    font-size: 14px; font-weight: 700; box-shadow: 0 2px 10px #0004; animation: dw-toast-in 140ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) { .daily-wordle .dw-toast { animation: none; } }

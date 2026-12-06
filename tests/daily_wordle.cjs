@@ -99,7 +99,7 @@ async function dailyPlay(name, engine, options) {
         if (capture) await panel.screenshot({path: path.join(capture, name + '-guess.png')});
         await typed('zzzzz');
         await page.keyboard.press('Enter');
-        await status.getByText('This word isn’t accepted. Try another.').waitFor();
+        await panel.locator('.dw-toast', {hasText: 'Not in word list'}).waitFor();
         assert.equal(await row(2).locator('.dw-filled').count(), 5);
         await erase();
         await typed('plate');
@@ -244,14 +244,14 @@ async function localScoring() {
             await page.keyboard.press('Enter');
         };
         await submit('zzzzz');
-        await panel.getByText(/Try another/).waitFor({timeout: 1000});
+        await panel.locator('.dw-toast', {hasText: 'Not in word list'}).waitFor({timeout: 1000});
         for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace');
         await submit('eerie');
         const started = Date.now();
         await panel.locator('.dw-row').first().locator('.dw-reveal').first().waitFor({timeout: 1000});
         assert.match(await panel.locator('.dw-row').first().getAttribute('aria-label'), /E, absent, E, absent, R, different spot, I, absent, E, right spot/);
         await submit('eerie');
-        await panel.getByText('Already guessed.', {exact: true}).waitFor({timeout: 1000});
+        await panel.locator('.dw-toast', {hasText: 'Already guessed'}).waitFor({timeout: 1000});
         assert.equal(await panel.locator('.dw-row').nth(1).locator('.dw-filled').count(), 5);
         for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace');
         await submit('crate');
@@ -403,7 +403,7 @@ async function ordinaryWinReview(name, engine, options) {
         await result.locator('.dw-grade-detail').waitFor({state: 'hidden'});
         if (options.hasTouch) {
             await best.tap();
-            await result.getByText('No other word does better from here.').waitFor();
+            await result.getByText('Solved with 5 or fewer words still possible.').waitFor();
             await best.tap();
         }
         assert(await result.evaluate(node => node.scrollWidth <= node.clientWidth));

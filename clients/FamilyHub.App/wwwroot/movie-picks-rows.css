@@ -6,15 +6,16 @@
     grid-template-rows: repeat(var(--picks, 3), minmax(0, 1fr));
     gap: clamp(.55rem, 1.4vw, 1.3rem);
     height: min(calc(100dvh - 11rem), calc(var(--picks, 3) * 17rem));
+    /* The list is the size container, so every row measures its type, columns and padding from one place. */
+    container-type: size;
     min-height: calc(var(--picks, 3) * 9.5rem);
     margin: 0;
     padding: 0;
 }
 .movie-source-list[data-recommending] > li.movie-release[hidden] { display: none; }
 .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release {
-    --u: min(1.18cqh, .62cqw);
+    --u: min(calc(1.18cqh / var(--picks, 3)), .62cqw);
     position: relative;
-    container-type: size;
     display: grid;
     grid-template-columns: calc(var(--u) * 26) calc(var(--u) * 5) auto auto minmax(0, 1fr) auto;
     grid-template-rows: repeat(8, auto);
@@ -23,9 +24,9 @@
     align-content: center;
     align-items: center;
     column-gap: 0;
-    row-gap: 0;
     margin: 0;
-    padding: 0 calc(var(--u) * 7);
+    padding: calc(var(--u) * 3.5) calc(var(--u) * 7);
+    row-gap: 0;
     overflow: hidden;
     border: 0;
     border-radius: clamp(1rem, 2vw, 2rem);
@@ -39,8 +40,8 @@
 }
 @media (max-width: 640px) {
     .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release {
-        --u: min(1cqh, .5cqw);
-        padding: 0 calc(var(--u) * 5);
+        --u: min(calc(1cqh / var(--picks, 3)), .5cqw);
+        padding: calc(var(--u) * 4) calc(var(--u) * 5);
         grid-template-columns: calc(var(--u) * 20) calc(var(--u) * 4) auto auto minmax(0, 1fr) auto;
     }
 }
@@ -158,3 +159,17 @@
 body[data-effects="off"] .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { transition: none; animation: none; }
 body[data-effects="off"] .movie-source-list[data-recommending] > li.movie-release::after { animation: none; opacity: .5; }
 body[data-effects="off"] .movie-source-list[data-recommending] > li.movie-release * { animation: none !important; }
+
+/* A wide row has room beside the quality: the file facts and the source move to a right-hand column instead of
+   stacking under it, so the card is neither empty on the right nor cramped at the top and bottom. */
+@container (min-width: 38rem) {
+    .movie-source-list[data-recommending] > li.movie-release > .movie-release-stat,
+    .movie-source-list[data-recommending] > li.movie-release .movie-release-indexer {
+        grid-column: 6; justify-self: end; margin: calc(var(--u) * 1.5) 0 0;
+    }
+    .movie-source-list[data-recommending] > li.movie-release > .movie-release-size { grid-row: 1; }
+    .movie-source-list[data-recommending] > li.movie-release > .movie-release-time { grid-row: 2; }
+    .movie-source-list[data-recommending] > li.movie-release > .movie-release-health { grid-row: 3; }
+    .movie-source-list[data-recommending] > li.movie-release .movie-release-indexer { grid-row: 4; margin-top: calc(var(--u) * 2); }
+    .movie-source-list[data-recommending] > li.movie-release .movie-release-top { grid-column: 3 / 6; }
+}

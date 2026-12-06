@@ -1,8 +1,7 @@
 import { text as t } from "./strings.js";
 import { button, el, icon } from "./movie-dom.js";
 import { createServiceStatus } from "./service-status.js";
-import { createCustomise } from "./movie-customise.js";
-import { homeRowNames, movieLoading, timeoutSignal, titleSectionNames, uiKey } from "./movie-preferences.js";
+import { movieLoading, timeoutSignal } from "./movie-preferences.js";
 import { heartPath, isShortMovie, progressOf, searchTitle, titleKey } from "./movie-helpers.js";
 import { createMovieCollections } from "./movie-collections.js";
 
@@ -242,12 +241,6 @@ export function createMovieHome(ctx, homeBudget) {
                     (document.activeElement === entryFocus || document.activeElement === document.body || host.contains(document.activeElement)))
                     browse.focus({preventScroll: true});
                 ctx.placeBrowseCards();
-                try {
-                    if (localStorage.getItem(uiKey(preferenceViewer) + ":open")) {
-                        localStorage.removeItem(uiKey(preferenceViewer) + ":open");
-                        openCustomise(customiseHome);
-                    }
-                } catch {}
                 void movieCollections.load();
                 void loadBecauseShelves();
             }
@@ -259,15 +252,6 @@ export function createMovieHome(ctx, homeBudget) {
         refreshOnFocus();
     }, {signal: life.signal});
     document.addEventListener("visibilitychange", refreshOnFocus, {signal: life.signal});
-    // Customise Home: the banner, the order and visibility of rows, and the options for Continue watching and title pages.
-    const customiseHome = button(t("Customise"), () => openCustomise(customiseHome));
-    customiseHome.className = "movie-customise-home";
-    customiseHome.setAttribute("aria-label", t("Customise Home"));
-    customiseHome.prepend(icon("M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4"));
-    const customiseBar = el("div");
-    customiseBar.className = "movie-customise-bar";
-    customiseBar.append(customiseHome);
-    browse.append(customiseBar);
     let appliedCards;
     const rowSections = () => ({
         continue: [resumeShelf.section], list: [favoriteShelf.section], recent: [recentShelf.section],
@@ -303,11 +287,8 @@ export function createMovieHome(ctx, homeBudget) {
     ctx.uiChanged = () => {
         applyHomeLayout();
         if (ctx.homeReady) renderHome();
-        ctx.customiseHooks.refresh?.();
     };
 
-    const openCustomise = createCustomise({host, life, ui: () => ctx.movieUi, currentNotice: () => ctx.uiNotice, saveUi: ctx.saveUi,
-        hooks: ctx.customiseHooks, homeRowNames, titleSectionNames});
     applyHomeLayout();
     void ctx.readServerUi().then(saved => { if (saved && ctx.active) ctx.adoptUi(saved); });
     const homeLoad = refreshHome();
@@ -352,7 +333,6 @@ export function createMovieHome(ctx, homeBudget) {
         if (viewSection.matches(".movie-person-page")) {
             groups.unshift([...viewSection.querySelectorAll(":scope > button, .movie-person-body > button:not([hidden])")]);
         }
-        if (viewSection === browse) groups.push([customiseHome]);
         if (!ctx.downloadTray.hidden) groups.push([ctx.downloadToggle]);
         const index = groups.findIndex(group => group.includes(current));
         if (index < 0) return;

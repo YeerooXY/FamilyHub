@@ -3,9 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {constants, setPriority} = require("node:os");
 const {jellyfin, homeOutput, moviePage, verifyMovieProfiles} = require("./movies_fixture.cjs");
-
 setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
-
 const output = process.argv[2] || homeOutput;
 const title = "The Gentlemen S2";
 const pack = "The.Gentlemen.S02.1080p.NF.WEB-DL.DDP5.1.ENG.Atmos.ITA.H265-TBK";
@@ -77,6 +75,7 @@ async function openReleaseFixture(page, {shell = false, sources = fixture} = {})
             invokeMethodAsync: async (method, term, ...args) => {
                 if (method === "MovieDownloads") return JSON.stringify({available:true, items:window.queueItems || []});
                 window.calls.push([method, term, ...args]);
+                const gentlemenSeason = /^The Gentlemen S0?2$/.test(term);
                 if (method === "MovieDownload") {
                     if (!window.downloadAttempt) {
                         window.downloadAttempt = 1;
@@ -84,14 +83,14 @@ async function openReleaseFixture(page, {shell = false, sources = fixture} = {})
                     }
                     return new Promise(resolve => window.confirmGrab = () => resolve(JSON.stringify({state:"sent"})));
                 }
-                if (method === "MovieFind") return JSON.stringify({results: term === "The Gentlemen S2" ? [
+                if (method === "MovieFind") return JSON.stringify({results: gentlemenSeason ? [
                     {title:"The Gentlemen trailer", url:"https://www.youtube.com/watch?v=fixture0000", label:"trailer", seconds:120}
                 ] : []});
-                if (method === "MovieRequestSearch") return JSON.stringify(term === "The Gentlemen S2" ? {season:2, title_details, results:[
+                if (method === "MovieRequestSearch") return JSON.stringify(gentlemenSeason ? {season:2, title_details, results:[
                     {kind:"tv", id:12, title:"The Gentlemen", year:"2024"}
                 ]} : {results:[]});
                 if (method === "MovieRequest") return JSON.stringify({state:"approved"});
-                if (method === "MovieVideaSearch") return JSON.stringify({results:[]});
+                if (method === "MovieVideaSearch") return JSON.stringify({results: []});
                 if (method === "MovieSourceIcon") return "";
                 if (method === "MovieSlowReleases") return new Promise(resolve => window.finishMoreSites = () => resolve(JSON.stringify({results: [
                     {title:"First result 1080p", size:2e9, seeders:12},
@@ -116,12 +115,12 @@ async function openReleaseFixture(page, {shell = false, sources = fixture} = {})
                     return JSON.stringify({seasons: [1, 2, 3, 4, 5].map(number => ({number}))});
                 if (method === "MovieMatches") return JSON.stringify(term === "Browse releases" ? {matches:
                     Array.from({length:10}, (_, i) => ({id:50 + i, kind:"movie", title:`Browse film ${i + 1}`}))
-                } : term === "The Gentlemen S2" ? {matches:[
-                    {id:1, kind:"tv", title:"The Gentlemen", year:2024, poster:"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 2 3%27%3E%3Crect width=%272%27 height=%273%27 fill=%27%23355a6e%27/%3E%3C/svg%3E", overview:""},
+                } : gentlemenSeason ? {matches:[
+                    {id:12, kind:"tv", title:"The Gentlemen", year:2024, poster:"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 2 3%27%3E%3Crect width=%272%27 height=%273%27 fill=%27%23355a6e%27/%3E%3C/svg%3E", overview:""},
                     {id:2, kind:"movie", title:"The Gentlemen", year:2019, poster:null, overview:""},
                     {id:3, kind:"movie", title:"Gentlemen Broncos", year:2009, poster:null, overview:""}]} : {matches:[]});
                 if (method !== "MovieReleaseSearch") return "";
-                if (term === "Late artwork") return JSON.stringify({results:[{title:"Late artwork 1080p AAC 2.0"}]});
+                if (term === "Late artwork releases") return JSON.stringify({results:[{title:"Late artwork 1080p AAC 2.0"}]});
                 if (term === "Slow search") return new Promise(resolve => window.finishSlow = () => resolve(JSON.stringify({results:fixture})));
                 if (term === "More sites") return JSON.stringify({slow_sources: 1, results: [
                     {title:"First result 1080p", size:2e9, seeders:2}
@@ -138,7 +137,7 @@ async function openReleaseFixture(page, {shell = false, sources = fixture} = {})
                         "Ripper Street S04"
                     ].map(title => ({title}))
                 });
-                if (term === "Star Wars Episode VI Return of the Jedi") return JSON.stringify({
+                if (term === "Return of the Jedi" || term === "Star Wars Episode VI Return of the Jedi") return JSON.stringify({
                     results: [{title: "Star.Wars.Episode.VI.Return.of.the.Jedi.1983.1080p.BluRay.x264", size: 8e9, seeders: 40}]});
                 if (term === "Server picks") return JSON.stringify({
                     results: ["Alpha 1080p BluRay x264", "Beta 1080p WEB-DL", "Gamma 720p WEBRip"]
@@ -166,7 +165,7 @@ async function openReleaseFixture(page, {shell = false, sources = fixture} = {})
                         {title:"<b>Tr&oacute;nok Harca Full HUN</b>", size:11.1 * 1024 ** 3, seeders:10},
                         {title:"R&amp;D&#39;s &lt;b&gt;copy&lt;/b&gt; 1080p", size:2e9, seeders:1}
                     ]});
-                return JSON.stringify(term === "The Gentlemen S2" ? {results:fixture, title_details, unavailable:1} : {results:[], unavailable:0});
+                return JSON.stringify(gentlemenSeason ? {results:fixture, title_details, unavailable:1} : {results:[], unavailable:0});
             }
         });
         window.movieScreen = window.startMovieFixture();
@@ -179,11 +178,17 @@ async function verify(browser, name, options) {
         await openReleaseFixture(page);
         const query = page.getByRole("searchbox");
         const focus = locator => locator.evaluate(node => node === document.activeElement);
-        const submit = page.getByRole("button", {name:"Search", exact:true});
         const result = page.getByRole("list", {name:"Release results"});
+        const matchingShelf = page.locator("[data-movie-matches]");
+        const seriesCard = matchingShelf.getByRole("button", {name:"The Gentlemen (2024)", exact:true});
+        const back = page.getByRole("button", {name:"Back to titles"});
         const search = async term => {
             await query.fill(term);
             await query.press("Enter");
+        };
+        const fallback = async term => {
+            await search(term);
+            await page.getByRole("button", {name:"Search for releases"}).press("Enter");
         };
         if (name === "chromium-1280") {
             const inputs = soundCases.map(([title]) => title);
@@ -205,30 +210,37 @@ async function verify(browser, name, options) {
             }), [{width:2560, height:1440}, {width:7680, height:4320}, "auto"]);
         }
         await search(title);
+        await seriesCard.waitFor();
+        assert.equal(await matchingShelf.locator(".movie-card").count(), 3);
+        await page.locator(".movie-search-progress.is-checking").waitFor({state:"hidden"});
+        assert.deepEqual(await page.evaluate(() => calls.filter(([method]) =>
+            ["MovieReleaseSearch", "MovieFind", "MovieVideaSearch", "MovieRequestSearch"].includes(method))), []);
+        assert.equal(await result.count(), 0);
+        await seriesCard.press("Enter");
         const heading = page.locator(".movie-release-identity h2");
         await page.getByRole("heading", {name:"The Gentlemen (2024)", exact:true}).waitFor();
-        // Only the recommended releases show at first, each with its label, and the rest wait behind a button.
-        await result.waitFor();
         const recommended = await result.locator(".movie-release:not([hidden])").count();
         assert.ok(recommended >= 1 && recommended <= 3, "at most three recommendations: " + recommended);
         assert.ok(await result.locator(".movie-release:not([hidden]) .movie-release-pick-label").first().textContent());
-        assert.equal(await page.locator("#movie-release-rows").getAttribute("data-recommending"), "", "recommendations draw as full-screen rows");
-        const pickHits = await page.evaluate(() => [...document.querySelectorAll("#movie-release-rows > li.movie-release:not([hidden])")].map(li => {
+        assert.equal(await result.getAttribute("data-recommending"), "", "recommendations draw as full-screen rows");
+        await result.locator(".movie-release:not([hidden])").first().scrollIntoViewIfNeeded();
+        const pickHits = await result.locator(".movie-release:not([hidden])").evaluateAll(nodes => nodes.map(li => {
             const box = li.getBoundingClientRect();
-            if (box.bottom > innerHeight) return true;
+            if (box.top < 0 || box.bottom > innerHeight) return true;
             return !!document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest(".movie-release-action");
         }));
         assert.ok(pickHits.every(Boolean), "a click anywhere on a recommended row reaches its download button");
         if (process.env.PICKS_SHOT) { await page.screenshot({path: path.join(process.env.PICKS_SHOT, "picks-" + name + ".png")}); }
         assert.equal(await page.getByRole("button", {name:/^Show all releases/}).count(), 1);
         await showAllReleases(page);
-        assert.equal(await page.locator("#movie-release-rows").getAttribute("data-recommending"), null, "the full list uses the normal rows");
+        assert.equal(await result.getAttribute("data-recommending"), null, "the full list uses the normal rows");
         assert.equal(await page.getByText(/\d+ releases found|source did not answer/).count(), 0);
         assert.equal(await page.locator(".movie-release-rail").getByRole("img", {name:"Age rating 18"}).textContent(), "18");
-        assert.equal(await page.getByRole("searchbox").count(), 1);
+        assert.equal(await query.count(), 0);
         assert.equal(await page.getByRole("heading", {name:"In your library", exact:true}).isVisible(), false);
-        assert.equal(await focus(submit), true);
-        assert.deepEqual((await page.evaluate(() => calls)).filter(([method]) => method === "MovieReleaseSearch"), [["MovieReleaseSearch", title]]);
+        assert.equal(await focus(page.locator("h2[id^=movie-series-title]").filter({hasText: /^The Gentlemen$/})), true);
+        assert.deepEqual((await page.evaluate(() => calls)).filter(([method]) => method === "MovieReleaseSearch"),
+            [["MovieReleaseSearch", "The Gentlemen S02", "tv", 12]]);
         const guide = page.locator(".movie-quality-guide");
         const guideToggle = page.getByRole("button", {name:"Quality guide"});
         assert.equal(await guide.getByRole("table").isVisible(), false);
@@ -239,7 +251,7 @@ async function verify(browser, name, options) {
         assert.equal(await guide.getByRole("table").isVisible(), false);
         const rows = result.getByRole("listitem");
         const first = rows.filter({has:page.getByRole("img", {name:"Sound: Dolby Atmos"})});
-        assert.equal(await rows.count(), 10);
+        assert.equal(await rows.count(), 9);
         assert.equal(await rows.first().getAttribute("data-tier"), "web");
         const text = await first.innerText();
         assert.match(text, /1080p/);
@@ -281,50 +293,50 @@ async function verify(browser, name, options) {
         const action = first.getByRole("button", {name: /^Download The Gentlemen/});
         assert.equal(await action.getAttribute("aria-disabled"), "true");
         await page.screenshot({path:path.join(output, name + "-releases.png"), fullPage:true});
-
         const otherSources = page.getByText("Other watch and download options", {exact:true});
         const trailer = rows.filter({has: page.getByRole("heading", {name:"The Gentlemen trailer"})});
-        await trailer.getByRole("link", {name:"Watch on YouTube"}).waitFor();
-        assert.equal(await trailer.locator(".movie-release-block").getByText("YouTube", {exact: true}).count(), 1);
-        assert.equal(await trailer.locator(".movie-release-indexer-badge svg").count(), 1);
-        await trailer.getByText("Shorter than the season", {exact:true}).waitFor();
         await otherSources.press("Enter");
-        assert.deepEqual((await page.evaluate(() => calls)).filter(([method]) => method === "MovieFind"), [["MovieFind", title]]);
+        assert.equal(await trailer.count(), 0);
+        assert.deepEqual((await page.evaluate(() => calls)).filter(([method]) => method === "MovieFind" || method === "MovieVideaSearch"), []);
         const request = page.getByRole("button", {name:"Request season 2: The Gentlemen (2024)"});
         await request.press("Space");
         const approved = page.getByText("Request approved");
         await approved.waitFor();
         assert.equal(await focus(approved), true);
         assert.deepEqual(await page.evaluate(() => calls.at(-1)), ["MovieRequest", "tv", 12, 2]);
-        await search("Game of Thrones");
+        await back.press("Enter");
+        assert.equal(await focus(seriesCard), true);
+        await fallback("Game of Thrones");
         await result.getByRole("heading", {name:"Trónok Harca Full HUN", exact:true}).waitFor();
         await result.getByText("Estimated: about 480p or lower (from size and length)", {exact:true}).waitFor();
         await result.getByRole("heading", {name:"R&D's copy", exact:true}).waitFor();
         await result.getByText(/unusually small for a 1080p video/).waitFor();
         assert.equal(await result.locator(".movie-release-name b").count(), 0);
-        await search("Nothing matching");
+        await fallback("Nothing matching");
         await page.getByRole("status").filter({hasText:"No watch or download options found"}).waitFor();
         assert.equal(await result.isVisible(), false);
-        await search("Unavailable");
+        await fallback("Unavailable");
         const retry = page.getByRole("button", {name:"Retry release lookup"});
         await retry.waitFor();
+        await page.waitForFunction(() => calls.some(([method, kind, eventMethod, title]) =>
+            method === "MovieEvent" && kind === "releases-error" && eventMethod === "" && title === ""));
         await page.getByRole("status").filter({hasText:"Reconnect to search for releases."}).waitFor();
         await retry.press("Enter");
         await heading.waitFor();
         assert.equal(await focus(heading), true);
-        await search("Many releases");
+        await fallback("Many releases");
         await result.getByRole("heading", {name:"Release 10", exact:true}).waitFor();
         await showAllReleases(page);
         assert.equal(await rows.count(), 10);
-        // A typed full title with no exact catalogue name still resolves to the film, so a download keeps its id.
         await search("Star Wars Episode VI Return of the Jedi");
+        await matchingShelf.getByRole("button", {name:"Return of the Jedi (1983)", exact:true}).press("Enter");
         await page.getByRole("heading", {name: "Return of the Jedi (1983)", exact: true}).waitFor();
-        // The server's recommendation wins over the app's own ranking.
-        await search("Server picks");
+        await back.press("Enter");
+        await fallback("Server picks");
         await result.getByRole("heading", {name: "Gamma", exact: true}).waitFor();
         assert.equal(await page.locator('li[data-pick="best"]').count(), 1);
         assert.match(await page.locator('li[data-pick="best"]').innerText(), /Gamma/);
-        await search("Slow search");
+        await fallback("Slow search");
         await page.waitForFunction(() => typeof finishSlow === "function");
         await page.getByRole("status").filter({hasText: /^Searching…$/}).waitFor();
         assert.equal(await page.locator(".is-checking").count(), 1);
@@ -333,9 +345,10 @@ async function verify(browser, name, options) {
         assert.equal(await page.locator(".is-checking").count(), 0);
         assert.equal(await result.count(), 0);
         assert.equal(await focus(query), true);
-        await search("More sites");
+        await fallback("More sites");
         const moreStatus = page.getByRole("status").filter({hasText: /^Searching 1 more site…$/});
         await moreStatus.waitFor();
+        assert.deepEqual(await page.evaluate(() => calls.find(([method]) => method === "MovieSlowReleases").slice(3)), ["", 0]);
         assert.equal(await page.locator(".is-checking").count(), 1);
         await showAllReleases(page);
         const fullHD = page.getByRole("button", {name:/^1080p /});
@@ -349,14 +362,14 @@ async function verify(browser, name, options) {
         assert.equal(await result.locator(".movie-release").count(), 3);
         assert.equal(await page.getByRole("button", {name:/^720p 1$/}).count(), 1);
         await moreStatus.waitFor({state:"hidden"});
-        await search("More sites");
+        await fallback("More sites");
         await moreStatus.waitFor();
         await page.getByRole("button", {name:"Clear", exact:true}).click();
         await page.waitForFunction(() => calls.some(([method]) => method === "MovieCancelSlowReleases"));
         await page.evaluate(() => finishMoreSites());
         assert.equal(await result.count(), 0);
         if (name === "chromium-1280") {
-            await search("Ripper Street");
+            await fallback("Ripper Street");
             await result.getByText("Complete series", {exact: true}).waitFor();
             const parsed = await rows.evaluateAll(nodes => Object.fromEntries(nodes.map(row => [
                 row.querySelector(".movie-release-name").textContent.replace(/^Ripper[ .]Street[ .]/, ""),
@@ -372,62 +385,52 @@ async function verify(browser, name, options) {
                 assert.equal(parsed[(tag === "HDTV" ? "S05 " : "S04 ") + tag][0], label, tag);
             assert.equal(parsed.S04[0], "Unknown quality");
         }
-        const count = await page.evaluate(() => calls.length);
+        const count = await page.evaluate(() => calls.filter(([method]) => method === "MovieReleaseSearch").length);
         await search("Catalogued Show Season 2");
         const local = page.getByRole("button", {name:"Catalogued Show", exact:true});
         await local.waitFor();
+        await page.waitForFunction(() => calls.some(([method, kind]) => method === "MovieEvent" && kind === "releases-skipped"));
         assert.equal(await page.getByRole("button", {name:"First Season", exact:true}).count(), 0);
-        assert.equal(await page.evaluate(() => calls.length), count);
+        assert.equal(await page.evaluate(() => calls.filter(([method]) => method === "MovieReleaseSearch").length), count);
         await page.screenshot({path:path.join(output, name + "-library.png"), fullPage:true});
-
         if (name === "chromium-1280") {
-            await search("Late artwork");
+            await fallback("Late artwork releases");
             const lateAction = result.getByRole("button", {name:/^Download Late artwork/});
             await lateAction.focus();
             await page.waitForFunction(() => typeof finishArtwork === "function");
             await page.evaluate(() => finishArtwork());
-            await page.locator(".movie-release-poster img[src]").waitFor();
+            await page.locator(".movie-release-row-poster img[src]").waitFor();
             assert.equal(await focus(lateAction), true);
-
             await search("Browse releases");
-            const shelf = page.locator('.movie-shelf[data-format="search"]').filter({has:page.getByRole("heading", {name:"Find releases"})});
-            const cards = shelf.locator(".movie-card");
+            const cards = matchingShelf.locator(".movie-card");
             await cards.first().waitFor();
             assert.equal(await cards.count(), 10);
             for (const width of [1280, 1920, 2560]) {
                 await page.setViewportSize({width, height:850});
-                await shelf.locator(".movie-shelf-scroll").evaluate(viewport => {
-                    viewport.scrollLeft = 0;
-                });
+                await matchingShelf.locator(".movie-shelf-scroll").evaluate(viewport => { viewport.scrollLeft = 0; });
                 const edges = await cards.evaluateAll(nodes => {
                     const {left, right} = nodes[0].closest(".movie-shelf-scroll").getBoundingClientRect();
                     return nodes.slice(0, 6).map(node => {
                         const rect = node.getBoundingClientRect();
-                        return rect.left >= left && rect.right <= right ? "full" : rect.left < right && rect.right > left ? "peek" : "hidden";
+                        return rect.left >= left && rect.right <= right ? "full" : rect.left < right - 1 && rect.right > left ? "peek" : "hidden";
                     });
                 });
-                const perPage = width >= 2200 ? 8 : width >= 1700 ? 6 : 5;
-                assert.deepEqual(edges, [...Array(Math.min(6, perPage)).fill("full"), ...(perPage < 6 ? ["peek"] : [])], `matching cards at ${width}px`);
+                // Five whole posters per page at every width; the sixth card waits off screen.
+                assert.deepEqual(edges, [...Array(5).fill("full"), "hidden"], `matching cards at ${width}px`);
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
             }
             await cards.first().press("PageDown");
-            assert.equal(await focus(cards.nth(8)), true);
-            assert.equal(await cards.nth(8).evaluate(node => getComputedStyle(node).outlineColor), "rgb(255, 255, 255)");
-            await page.keyboard.press("Enter");
-            assert.equal(await query.inputValue(), "Browse film 9");
-            // A picked catalogue title searches by its id, so a download keeps it.
-            assert.deepEqual(await page.evaluate(() => calls.filter(call => call[0] === "MovieReleaseSearch" && call[1] === "Browse film 9")
-                .map(call => call.slice(1))), [["Browse film 9", "movie", 58]]);
-            assert.equal(await focus(submit), true);
+            assert.equal(await focus(cards.nth(5)), true);
+            assert.equal(await cards.nth(5).evaluate(node => getComputedStyle(node).outlineColor), "rgb(255, 255, 255)");
             await page.setViewportSize({width:1280, height:850});
         }
-
         await page.evaluate(async () => {
             await movieScreen.close();
             movieSession.downloads_enabled = true;
             window.movieScreen = startMovieFixture();
         });
         await search(title);
+        await seriesCard.press("Enter");
         const grab = first.getByRole("button", {name: /^Download The Gentlemen/});
         await grab.waitFor();
         await grab.focus();
@@ -483,15 +486,12 @@ async function verify(browser, name, options) {
     } finally { await page.close(); }
 }
 
-// The release list shows three recommended releases; tests that check every row open the full list first.
 async function showAllReleases(page) {
     const all = page.getByRole("button", {name: /^Show all releases/});
     await all.waitFor({timeout: 3000}).catch(() => {});
     if (await all.isVisible()) await all.evaluate(button => button.click());   // a script click keeps focus where the test expects it
 }
-
 module.exports = {openReleaseFixture, fixture, pack, title, showAllReleases};
-
 if (require.main === module) (async () => {
     fs.mkdirSync(output, {recursive:true});
     await verifyMovieProfiles(verify);

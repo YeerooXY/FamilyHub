@@ -14,7 +14,7 @@
             var own = board.Id == Session.User;
             var name = own ? L["{0} (you)", board.Name].Value : board.Name;
             var label = L["{0}, {1} of 6 guesses", name, rows.Length].Value;
-            var count = own ? draft.Length : 0;
+            var count = own && !practice ? draft.Length : 0;
             var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
             <button id="@("dw-board-" + board.Id)" class="dw-family-card" @key="board.Id" type="button" title="@label"
                     aria-haspopup="dialog" aria-label="@BoardDescription(label, rows)" @onclick="() => OpenFamilyBoard(board.Id)">
@@ -85,6 +85,12 @@
             }
         </div>
         <div class="dw-play-area">
+        <div class="dw-toasts" role="status">
+            @foreach (var toast in toasts)
+            {
+                <div class="dw-toast" @key="toast.Id">@L[toast.Text]</div>
+            }
+        </div>
         <div class="dw-visually-hidden" role="status">
             @if (puzzle is not null && !familyRevealed)
             {
@@ -93,7 +99,8 @@
         </div>
         <ServiceStatus Active="syncFailed" Detail="@L["Your guesses are saved on this device."].Value"
                        RetryLabel="@L["Retry guess sync"].Value" Retry="SyncGuesses" Busy="syncing" AutoRetry="true" FocusTarget=".daily-wordle" />
-        <div class="dw-board" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
+        @{ var grades = RowGrades; var gradeStart = revealRow >= 0 ? RevealMilliseconds + 1100 : 300; }
+        <div class="dw-board @(grades.Length > 0 ? "dw-graded" : "")" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
             @for (var row = 0; row < 6; row++)
             {
                 var guess = puzzle?.Guesses.ElementAtOrDefault(row);
@@ -104,8 +111,21 @@
                     {
                         var letter = column < letters.Length ? letters[column].ToString() : "";
                         var mark = GuessMark(guess, column);
-                        <div class="dw-tile @mark @(activeRow && letter.Length > 0 ? "dw-filled" : "") @(row == revealRow ? "dw-reveal" : "") @(row == revealRow && puzzle?.Status == "won" ? "dw-win" : "")"
+                        <div class="dw-tile @mark @(activeRow && letter.Length > 0 ? "dw-filled" : "") @(row == revealRow ? "dw-reveal" : "") @(row == revealRow && puzzle?.Status == "won" ? "dw-win" : "") @(row == revealRow && puzzle?.Status == "won" && WinLuck > 0 ? "dw-luck dw-luck-" + WinLuck : "")"
                              style="--dw-delay:@(column * 300)ms;--dw-win-delay:@(RevealMilliseconds + column * 100)ms" aria-hidden="true"><span>@letter</span></div>
+                    }
+                    @if (grades.ElementAtOrDefault(row) is { } grade)
+                    {
+                        <div class="dw-row-grade" style="--dw-grade-delay:@(gradeStart + row * 520)ms;--from:@grade.From;--to:@grade.To"
+                             title="@(L[GradeName(grade.Kind) ?? ""].Value)">
+                            <span class="dw-grade-icon @grade.Kind" aria-hidden="true"></span>
+                            <span class="dw-left" aria-hidden="true"></span>
+                            @if (grade.Better is not null)
+                            {
+                                <span class="dw-try" title="@L["Suggested guess"].Value @grade.Better.ToUpperInvariant()" aria-hidden="true">@grade.Better.ToUpperInvariant()</span>
+                            }
+                            <span class="dw-visually-hidden">@GradeLabel(grade)@(grade.Better is null ? "" : ". " + L["Suggested guess"].Value + " " + grade.Better.ToUpperInvariant())</span>
+                        </div>
                     }
                 </div>
             }
@@ -113,6 +133,12 @@
         <ServiceStatus Active="@(puzzle is null && loadAttempted)" Detail="@L["Reconnect to load today's puzzle."].Value"
                        RetryLabel="@L["Retry puzzle"].Value" Retry="Reload" Busy="loading" AutoRetry="true" FocusTarget=".daily-wordle" />
         </div>
+        @if (Finished && GradesShown)
+        {
+            <div class="dw-freeplay">
+                <button id="dw-practice-open" class="dw-preview-again" type="button" aria-disabled="@(practiceLoading ? "true" : null)" @onclick="StartPractice">@L["Play a random word"]</button>
+            </div>
+        }
         <div class="dw-keyboard" role="group" aria-label="@L["On-screen keyboard"].Value">
             @for (var row = 0; row < KeyboardRows.Length; row++)
             {
@@ -174,7 +200,12 @@
                 <h2 id="dw-explanation-title">@L["About the word"]</h2>
                 <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close about the word"].Value"><MusicIcon Name="close" /></button></form>
             </header>
-            @if (puzzle is { } completed && Finished && (completed.LocalSolution is null || confirmed >= completed.Guesses.Length))
+            @if (puzzle is { LocalSolution: { } practiceWord } played && practice && Finished)
+            {
+                <WordleExplanation @key="(practiceWord, Session.Api)" Date="@WordleModels.PracticeDate" Word="@practiceWord"
+                                   IsVisible="CanFetchExplanation" Popup="true" Ready="ExplanationReady" />
+            }
+            else if (puzzle is { } completed && Finished && (completed.LocalSolution is null || confirmed >= completed.Guesses.Length))
             {
                 <WordleExplanation @key="(completed.Date, Session.Api)" Date="@completed.Date" IsVisible="CanFetchExplanation"
                                    Popup="true" Ready="ExplanationReady" />

@@ -24,6 +24,7 @@ else
         ("Wordle", "Daily Wordle", "wordle", "word", "Puzzle, family boards and stats"),
         ("Movies & TV", "Movies & TV", "film", "movies", "Browse or continue watching"),
         ("Files", "Files", "folder", "files", "Family and private folders"),
+        ("Fitness", "Fitness", "fitness", "fitness", "Treadmill and workouts"),
         ("Leaderboard", "Leaderboard", "crown", "leaderboard", "Music, movies and Wordle")
     ];
     public static string AppIcon(string route) => Apps.FirstOrDefault(app => app.Route == route).Icon ?? "home";
@@ -50,6 +51,10 @@ else
                             <span class="hub-board">
                                 @foreach (var mark in BoardMarks) { <i class="@mark"></i> }
                             </span>
+                        }
+                        else if (route == "Fitness")
+                        {
+                            <span class="hub-dial"><i></i><i></i><i></i><i></i><i></i></span>
                         }
                         else
                         {

@@ -26,9 +26,9 @@
   <data name="A file could not be uploaded. Try again." xml:space="preserve"><value>A file could not be uploaded. Try again.</value></data>
   <data name="A new daily puzzle is ready." xml:space="preserve"><value>A new daily puzzle is ready.</value></data>
   <data name="A profile with this name already exists." xml:space="preserve"><value>A profile with this name already exists.</value></data>
-  <data name="A solid guess. Another word narrowed the options more." xml:space="preserve"><value>A solid guess. Another word narrowed the options more.</value></data>
+  <data name="A solid guess. It left up to 15% of the words still possible." xml:space="preserve"><value>A solid guess. It left up to 15% of the words still possible.</value></data>
   <data name="A strong opening word. It tests common letters in useful places." xml:space="preserve"><value>A strong opening word. It tests common letters in useful places.</value></data>
-  <data name="A word that guaranteed a solve was available. This guess did not." xml:space="preserve"><value>A word that guaranteed a solve was available. This guess did not.</value></data>
+  <data name="The answer was within reach, and this guess was not it." xml:space="preserve"><value>The answer was within reach, and this guess was not it.</value></data>
   <data name="About {0} GB per hour" xml:space="preserve"><value>About {0} GB per hour</value></data>
   <data name="About {0} left" xml:space="preserve"><value>About {0} left</value></data>
   <data name="Accounts" xml:space="preserve"><value>Accounts</value></data>
@@ -61,7 +61,7 @@
   <data name="All playlists" xml:space="preserve"><value>All playlists</value></data>
   <data name="All time" xml:space="preserve"><value>All time</value></data>
   <data name="Almost done" xml:space="preserve"><value>Almost done</value></data>
-  <data name="Almost the best choice. Another word narrowed the options slightly more." xml:space="preserve"><value>Almost the best choice. Another word narrowed the options slightly more.</value></data>
+  <data name="This guess left very few words: at most 6% of those still possible." xml:space="preserve"><value>This guess left very few words: at most 6% of those still possible.</value></data>
   <data name="Alphabetical" xml:space="preserve"><value>Alphabetical</value></data>
   <data name="Already guessed." xml:space="preserve"><value>Already guessed.</value></data>
   <data name="Already requested or available" xml:space="preserve"><value>Already requested or available</value></data>
@@ -69,8 +69,8 @@
   <data name="Always backdrop" xml:space="preserve"><value>Always backdrop</value></data>
   <data name="Always preset" xml:space="preserve"><value>Always preset</value></data>
   <data name="Amber" xml:space="preserve"><value>Amber</value></data>
-  <data name="Another word had much better odds or revealed much more." xml:space="preserve"><value>Another word had much better odds or revealed much more.</value></data>
-  <data name="Another word made better use of the clues." xml:space="preserve"><value>Another word made better use of the clues.</value></data>
+  <data name="This guess left most of the words still possible." xml:space="preserve"><value>This guess left most of the words still possible.</value></data>
+  <data name="This guess left up to 35% of the words still possible. Another word would have narrowed them more." xml:space="preserve"><value>This guess left up to 35% of the words still possible. Another word would have narrowed them more.</value></data>
   <data name="Anyone with the link can download “{0}” until it expires." xml:space="preserve"><value>Anyone with the link can download “{0}” until it expires.</value></data>
   <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="Apply my change again" xml:space="preserve"><value>Apply my change again</value></data>
@@ -740,7 +740,7 @@
   <data name="No matching settings." xml:space="preserve"><value>No matching settings.</value></data>
   <data name="No matching sources found. Show more sources to check other files." xml:space="preserve"><value>No matching sources found. Show more sources to check other files.</value></data>
   <data name="No other profiles on this server." xml:space="preserve"><value>No other profiles on this server.</value></data>
-  <data name="No other word does better from here." xml:space="preserve"><value>No other word does better from here.</value></data>
+  <data name="Solved with 5 or fewer words still possible." xml:space="preserve"><value>Solved with 5 or fewer words still possible.</value></data>
   <data name="No profiles have listening history enabled." xml:space="preserve"><value>No profiles have listening history enabled.</value></data>
   <data name="No readings in this range." xml:space="preserve"><value>No readings in this range.</value></data>
   <data name="No recording choices found." xml:space="preserve"><value>No recording choices found.</value></data>
@@ -1311,8 +1311,8 @@
   <data name="This file uses over 40 GB of server space." xml:space="preserve"><value>This file uses over 40 GB of server space.</value></data>
   <data name="This folder contains files added by another profile." xml:space="preserve"><value>This folder contains files added by another profile.</value></data>
   <data name="This folder is empty." xml:space="preserve"><value>This folder is empty.</value></data>
-  <data name="This guess gave up most of your chances, or could not win on the last turn." xml:space="preserve"><value>This guess gave up most of your chances, or could not win on the last turn.</value></data>
-  <data name="This guess guarantees a solve in the guesses you have left. Only a few words do." xml:space="preserve"><value>This guess guarantees a solve in the guesses you have left. Only a few words do.</value></data>
+  <data name="This guess left almost every word still possible, or could not win on the last turn." xml:space="preserve"><value>This guess left almost every word still possible, or could not win on the last turn.</value></data>
+  <data name="Solved with 6 to 20 words still possible." xml:space="preserve"><value>Solved with 6 to 20 words still possible.</value></data>
   <data name="This is how subtitles look." xml:space="preserve"><value>This is how subtitles look.</value></data>
   <data name="This month" xml:space="preserve"><value>This month</value></data>
   <data name="This picture format cannot be shown here. Download it instead." xml:space="preserve"><value>This picture format cannot be shown here. Download it instead.</value></data>
@@ -1321,7 +1321,7 @@
   <data name="This removes the playlist’s downloaded songs from this device, including copies used by other playlists." xml:space="preserve"><value>This removes the playlist’s downloaded songs from this device, including copies used by other playlists.</value></data>
   <data name="This removes your listening history, yearly listening stats, and this device's pending events. Songs you added remain credited to you." xml:space="preserve"><value>This removes your listening history, yearly listening stats, and this device's pending events. Songs you added remain credited to you.</value></data>
   <data name="This sets the resolution limit for converted playback and flags larger downloads. Automatic uses your display’s pixel size. The projector setting allows up to 8K." xml:space="preserve"><value>This sets the resolution limit for converted playback and flags larger downloads. Automatic uses your display’s pixel size. The projector setting allows up to 8K.</value></data>
-  <data name="This word cannot be the answer, yet it guarantees a solve in the guesses you have left. No possible answer did." xml:space="preserve"><value>This word cannot be the answer, yet it guarantees a solve in the guesses you have left. No possible answer did.</value></data>
+  <data name="Solved with more than 20 words still possible. A lucky hit." xml:space="preserve"><value>Solved with more than 20 words still possible. A lucky hit.</value></data>
   <data name="This word isn’t accepted. Try another." xml:space="preserve"><value>This word isn’t accepted. Try another.</value></data>
   <data name="Three-letter language code" xml:space="preserve"><value>Three-letter language code</value></data>
   <data name="Thriller" xml:space="preserve"><value>Thriller</value></data>
@@ -1359,6 +1359,8 @@
   <data name="Trakt is not available right now." xml:space="preserve"><value>Trakt is not available right now.</value></data>
   <data name="Trakt,scrobble,watch history" xml:space="preserve"><value>Trakt,scrobble,watch history</value></data>
   <data name="Transcode" xml:space="preserve"><value>Transcode</value></data>
+  <data name="Reload programs" xml:space="preserve"><value>Reload programs</value></data>
+  <data name="Reload workouts" xml:space="preserve"><value>Reload workouts</value></data>
   <data name="Try again" xml:space="preserve"><value>Try again</value></data>
   <data name="Try saving again" xml:space="preserve"><value>Try saving again</value></data>
   <data name="Trying again in " xml:space="preserve"><value>Trying again in </value></data>
@@ -2463,4 +2465,188 @@
   <data name="Making playlist…" xml:space="preserve"><value>Making playlist…</value></data>
   <data name="Quick play {0}" xml:space="preserve"><value>Quick play {0}</value></data>
   <data name="Playlist {0} saved with {1} songs." xml:space="preserve"><value>Playlist {0} saved with {1} songs.</value></data>
+  <data name="Fitness" xml:space="preserve"><value>Fitness</value></data>
+  <data name="Treadmill and workouts" xml:space="preserve"><value>Treadmill and workouts</value></data>
+  <data name="Treadmill control is available in the Android and iPhone apps." xml:space="preserve"><value>Treadmill control is available in the Android and iPhone apps.</value></data>
+  <data name="Treadmill" xml:space="preserve"><value>Treadmill</value></data>
+  <data name="Belt speed" xml:space="preserve"><value>Belt speed</value></data>
+  <data name="Slower by 0.5 km/h" xml:space="preserve"><value>Slower by 0.5 km/h</value></data>
+  <data name="Slower by 0.1 km/h" xml:space="preserve"><value>Slower by 0.1 km/h</value></data>
+  <data name="Faster by 0.1 km/h" xml:space="preserve"><value>Faster by 0.1 km/h</value></data>
+  <data name="Faster by 0.5 km/h" xml:space="preserve"><value>Faster by 0.5 km/h</value></data>
+  <data name="Incline down" xml:space="preserve"><value>Incline down</value></data>
+  <data name="Incline up" xml:space="preserve"><value>Incline up</value></data>
+  <data name="Start belt" xml:space="preserve"><value>Start belt</value></data>
+  <data name="Stop belt" xml:space="preserve"><value>Stop belt</value></data>
+  <data name="Switch the treadmill on and close other apps that are connected to it." xml:space="preserve"><value>Switch the treadmill on and close other apps that are connected to it.</value></data>
+  <data name="Find treadmill" xml:space="preserve"><value>Find treadmill</value></data>
+  <data name="Searching for treadmills" xml:space="preserve"><value>Searching for treadmills</value></data>
+  <data name="No treadmill found. Switch it on, close other apps connected to it and search again." xml:space="preserve"><value>No treadmill found. Switch it on, close other apps connected to it and search again.</value></data>
+  <data name="Treadmills found" xml:space="preserve"><value>Treadmills found</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Connecting</value></data>
+  <data name="Connection lost" xml:space="preserve"><value>Connection lost</value></data>
+  <data name="Distance" xml:space="preserve"><value>Distance</value></data>
+  <data name="Incline" xml:space="preserve"><value>Incline</value></data>
+  <data name="Heart rate" xml:space="preserve"><value>Heart rate</value></data>
+  <data name="The search for treadmills did not work. Check that Bluetooth is on and try again." xml:space="preserve"><value>The search for treadmills did not work. Check that Bluetooth is on and try again.</value></data>
+  <data name="Could not connect to the treadmill. Move closer, check that it is on and try again." xml:space="preserve"><value>Could not connect to the treadmill. Move closer, check that it is on and try again.</value></data>
+  <data name="The treadmill did not respond. Check that it is on and in range." xml:space="preserve"><value>The treadmill did not respond. Check that it is on and in range.</value></data>
+  <data name="The treadmill did not answer. Check that it is on and in range." xml:space="preserve"><value>The treadmill did not answer. Check that it is on and in range.</value></data>
+  <data name="The treadmill refused control. Close other apps connected to it and try again." xml:space="preserve"><value>The treadmill refused control. Close other apps connected to it and try again.</value></data>
+  <data name="The treadmill did not accept that value." xml:space="preserve"><value>The treadmill did not accept that value.</value></data>
+  <data name="The treadmill does not support that action." xml:space="preserve"><value>The treadmill does not support that action.</value></data>
+  <data name="The treadmill could not do that." xml:space="preserve"><value>The treadmill could not do that.</value></data>
+  <data name="Bluetooth is not allowed for FamilyHub. Allow it in the phone settings and try again." xml:space="preserve"><value>Bluetooth is not allowed for FamilyHub. Allow it in the phone settings and try again.</value></data>
+  <data name="Turn Bluetooth on and try again." xml:space="preserve"><value>Turn Bluetooth on and try again.</value></data>
+  <data name="The treadmill was not found. Scan again." xml:space="preserve"><value>The treadmill was not found. Scan again.</value></data>
+  <data name="This device does not offer the standard treadmill controls." xml:space="preserve"><value>This device does not offer the standard treadmill controls.</value></data>
+  <data name="The treadmill is missing a control the app needs." xml:space="preserve"><value>The treadmill is missing a control the app needs.</value></data>
+  <data name="Beep test" xml:space="preserve"><value>Beep test</value></data>
+  <data name="Get ready. Level 1 starts in {0} seconds." xml:space="preserve"><value>Get ready. Level 1 starts in {0} seconds.</value></data>
+  <data name="Well done. Cooling down at a walk." xml:space="preserve"><value>Well done. Cooling down at a walk.</value></data>
+  <data name="Level {0}" xml:space="preserve"><value>Level {0}</value></data>
+  <data name="Shuttle" xml:space="preserve"><value>Shuttle</value></data>
+  <data name="Test progress" xml:space="preserve"><value>Test progress</value></data>
+  <data name="Stop test" xml:space="preserve"><value>Stop test</value></data>
+  <data name="Stopped before level 1. Nothing was saved." xml:space="preserve"><value>Stopped before level 1. Nothing was saved.</value></data>
+  <data name="Completed all {0} levels" xml:space="preserve"><value>Completed all {0} levels</value></data>
+  <data name="Level {0}, shuttle {1}" xml:space="preserve"><value>Level {0}, shuttle {1}</value></data>
+  <data name="Last speed" xml:space="preserve"><value>Last speed</value></data>
+  <data name="Ended by" xml:space="preserve"><value>Ended by</value></data>
+  <data name="Saved to your history." xml:space="preserve"><value>Saved to your history.</value></data>
+  <data name="Saved on this phone. It uploads when the server answers." xml:space="preserve"><value>Saved on this phone. It uploads when the server answers.</value></data>
+  <data name="Rung {0} of {1}. Speed rises {2} km/h each level, from {3} to {4} km/h over {5} levels, about {6} minutes." xml:space="preserve"><value>Rung {0} of {1}. Speed rises {2} km/h each level, from {3} to {4} km/h over {5} levels, about {6} minutes.</value></data>
+  <data name="Beep tests run from the Android and iPhone apps. Results appear here." xml:space="preserve"><value>Beep tests run from the Android and iPhone apps. Results appear here.</value></data>
+  <data name="The belt starts at a 4 km/h walk for 10 seconds, then level 1 begins. Pull the safety key or press Stop test at any time." xml:space="preserve"><value>The belt starts at a 4 km/h walk for 10 seconds, then level 1 begins. Pull the safety key or press Stop test at any time.</value></data>
+  <data name="Start beep test" xml:space="preserve"><value>Start beep test</value></data>
+  <data name="Connect the treadmill above, then start the test." xml:space="preserve"><value>Connect the treadmill above, then start the test.</value></data>
+  <data name="Your results" xml:space="preserve"><value>Your results</value></data>
+  <data name="Your results could not load. Check the connection and try again." xml:space="preserve"><value>Your results could not load. Check the connection and try again.</value></data>
+  <data name="Loading your results" xml:space="preserve"><value>Loading your results</value></data>
+  <data name="No beep tests yet. Your results will appear here on every device." xml:space="preserve"><value>No beep tests yet. Your results will appear here on every device.</value></data>
+  <data name="Rung {0}" xml:space="preserve"><value>Rung {0}</value></data>
+  <data name="Next time: rung {0} of {1}." xml:space="preserve"><value>Next time: rung {0} of {1}.</value></data>
+  <data name="Moving down to rung {0} of {1}." xml:space="preserve"><value>Moving down to rung {0} of {1}.</value></data>
+  <data name="Staying on rung {0} of {1}." xml:space="preserve"><value>Staying on rung {0} of {1}.</value></data>
+  <data name="You completed the test" xml:space="preserve"><value>You completed the test</value></data>
+  <data name="The safety key was pulled" xml:space="preserve"><value>The safety key was pulled</value></data>
+  <data name="The treadmill link was lost" xml:space="preserve"><value>The treadmill link was lost</value></data>
+  <data name="You stopped" xml:space="preserve"><value>You stopped</value></data>
+  <data name="Workout log" xml:space="preserve"><value>Workout log</value></data>
+  <data name="Exercise" xml:space="preserve"><value>Exercise</value></data>
+  <data name="Starting weight (kg)" xml:space="preserve"><value>Starting weight (kg)</value></data>
+  <data name="Recent exercises" xml:space="preserve"><value>Recent exercises</value></data>
+  <data name="Use last workout estimate ({0} kg)" xml:space="preserve"><value>Use last workout estimate ({0} kg)</value></data>
+  <data name="Start workout" xml:space="preserve"><value>Start workout</value></data>
+  <data name="Recent workouts" xml:space="preserve"><value>Recent workouts</value></data>
+  <data name="Workout history could not load. Check the connection and try again." xml:space="preserve"><value>Workout history could not load. Check the connection and try again.</value></data>
+  <data name="Loading workout history" xml:space="preserve"><value>Loading workout history</value></data>
+  <data name="{0} working sets" xml:space="preserve"><value>{0} working sets</value></data>
+  <data name="No workouts for this exercise." xml:space="preserve"><value>No workouts for this exercise.</value></data>
+  <data name="Finish exercise" xml:space="preserve"><value>Finish exercise</value></data>
+  <data name="Workout note (optional)" xml:space="preserve"><value>Workout note (optional)</value></data>
+  <data name="Saving workout" xml:space="preserve"><value>Saving workout</value></data>
+  <data name="Save workout" xml:space="preserve"><value>Save workout</value></data>
+  <data name="Enter an exercise name up to 60 characters." xml:space="preserve"><value>Enter an exercise name up to 60 characters.</value></data>
+  <data name="Enter a starting weight from 0 to 500 kg." xml:space="preserve"><value>Enter a starting weight from 0 to 500 kg.</value></data>
+  <data name="Could not save this workout on this device. Try again." xml:space="preserve"><value>Could not save this workout on this device. Try again.</value></data>
+  <data name="Saved on this device. Reopen Workout log online to upload it." xml:space="preserve"><value>Saved on this device. Reopen Workout log online to upload it.</value></data>
+  <data name="Warm-up {0}" xml:space="preserve"><value>Warm-up {0}</value></data>
+  <data name="Working set {0}" xml:space="preserve"><value>Working set {0}</value></data>
+  <data name="{0} kg × {1} reps at {2} RIR" xml:space="preserve"><value>{0} kg × {1} reps at {2} RIR</value></data>
+  <data name="{0} kg × {1} reps" xml:space="preserve"><value>{0} kg × {1} reps</value></data>
+  <data name="{0} kg" xml:space="preserve"><value>{0} kg</value></data>
+  <data name="{0} reps" xml:space="preserve"><value>{0} reps</value></data>
+  <data name="Weight lifted (kg)" xml:space="preserve"><value>Weight lifted (kg)</value></data>
+  <data name="Decrease weight by 2.5 kg" xml:space="preserve"><value>Decrease weight by 2.5 kg</value></data>
+  <data name="Increase weight by 2.5 kg" xml:space="preserve"><value>Increase weight by 2.5 kg</value></data>
+  <data name="Reps completed" xml:space="preserve"><value>Reps completed</value></data>
+  <data name="Decrease reps" xml:space="preserve"><value>Decrease reps</value></data>
+  <data name="Increase reps" xml:space="preserve"><value>Increase reps</value></data>
+  <data name="Reps in reserve (RIR)" xml:space="preserve"><value>Reps in reserve (RIR)</value></data>
+  <data name="Log warm-up" xml:space="preserve"><value>Log warm-up</value></data>
+  <data name="Log set" xml:space="preserve"><value>Log set</value></data>
+  <data name="Skip warm-up" xml:space="preserve"><value>Skip warm-up</value></data>
+  <data name="Warm-up plan" xml:space="preserve"><value>Warm-up plan</value></data>
+  <data name="Logged sets" xml:space="preserve"><value>Logged sets</value></data>
+  <data name="Warm-up" xml:space="preserve"><value>Warm-up</value></data>
+  <data name="Working set" xml:space="preserve"><value>Working set</value></data>
+  <data name="Cardio programs" xml:space="preserve"><value>Cardio programs</value></data>
+  <data name="New program" xml:space="preserve"><value>New program</value></data>
+  <data name="Edit program" xml:space="preserve"><value>Edit program</value></data>
+  <data name="Program name" xml:space="preserve"><value>Program name</value></data>
+  <data name="Block {0}" xml:space="preserve"><value>Block {0}</value></data>
+  <data name="Duration (seconds)" xml:space="preserve"><value>Duration (seconds)</value></data>
+  <data name="Speed (km/h)" xml:space="preserve"><value>Speed (km/h)</value></data>
+  <data name="Incline (%)" xml:space="preserve"><value>Incline (%)</value></data>
+  <data name="Move block {0} up" xml:space="preserve"><value>Move block {0} up</value></data>
+  <data name="Move block {0} down" xml:space="preserve"><value>Move block {0} down</value></data>
+  <data name="Delete block {0}" xml:space="preserve"><value>Delete block {0}</value></data>
+  <data name="Duplicate block {0}" xml:space="preserve"><value>Duplicate block {0}</value></data>
+  <data name="Move up" xml:space="preserve"><value>Move up</value></data>
+  <data name="Move down" xml:space="preserve"><value>Move down</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="Add block" xml:space="preserve"><value>Add block</value></data>
+  <data name="A program can have up to 40 blocks." xml:space="preserve"><value>A program can have up to 40 blocks.</value></data>
+  <data name="Use 10–14,400 seconds, 0.5–25 km/h in steps of 0.1, and 0–15% incline." xml:space="preserve"><value>Use 10–14,400 seconds, 0.5–25 km/h in steps of 0.1, and 0–15% incline.</value></data>
+  <data name="Speed profile" xml:space="preserve"><value>Speed profile</value></data>
+  <data name="{0} seconds at {1:0.0} km/h and {2:0.##}% incline." xml:space="preserve"><value>{0} seconds at {1:0.0} km/h and {2:0.##}% incline.</value></data>
+  <data name="{0:0.0} km/h" xml:space="preserve"><value>{0:0.0} km/h</value></data>
+  <data name="{0:0.##}%" xml:space="preserve"><value>{0:0.##}%</value></data>
+  <data name="{0:0} kcal" xml:space="preserve"><value>{0:0} kcal</value></data>
+  <data name="Estimated energy: {0:0} kcal at {1:0.##} kg" xml:space="preserve"><value>Estimated energy: {0:0} kcal at {1:0.##} kg</value></data>
+  <data name="Your weight could not load. Check the connection and try again." xml:space="preserve"><value>Your weight could not load. Check the connection and try again.</value></data>
+  <data name="Retry weight lookup" xml:space="preserve"><value>Retry weight lookup</value></data>
+  <data name="Loading your weight" xml:space="preserve"><value>Loading your weight</value></data>
+  <data name="Body weight (kg)" xml:space="preserve"><value>Body weight (kg)</value></data>
+  <data name="Save weight" xml:space="preserve"><value>Save weight</value></data>
+  <data name="Enter 20–300 kg to estimate calories for your profile." xml:space="preserve"><value>Enter 20–300 kg to estimate calories for your profile.</value></data>
+  <data name="Save program" xml:space="preserve"><value>Save program</value></data>
+  <data name="Start program" xml:space="preserve"><value>Start program</value></data>
+  <data name="The treadmill will adjust speeds or inclines to its supported settings." xml:space="preserve"><value>The treadmill will adjust speeds or inclines to its supported settings.</value></data>
+  <data name="Weight saved." xml:space="preserve"><value>Weight saved.</value></data>
+  <data name="Weight saved on this device. It will sync when the server is available." xml:space="preserve"><value>Weight saved on this device. It will sync when the server is available.</value></data>
+  <data name="Weight could not be saved. Try again." xml:space="preserve"><value>Weight could not be saved. Try again.</value></data>
+  <data name="Discard unsaved program changes?" xml:space="preserve"><value>Discard unsaved program changes?</value></data>
+  <data name="Program saved." xml:space="preserve"><value>Program saved.</value></data>
+  <data name="Program could not be saved. Try again." xml:space="preserve"><value>Program could not be saved. Try again.</value></data>
+  <data name="Program deleted." xml:space="preserve"><value>Program deleted.</value></data>
+  <data name="Program could not be deleted. Try again." xml:space="preserve"><value>Program could not be deleted. Try again.</value></data>
+  <data name="Block moved to position {0}." xml:space="preserve"><value>Block moved to position {0}.</value></data>
+  <data name="Connect the treadmill to start a program." xml:space="preserve"><value>Connect the treadmill to start a program.</value></data>
+  <data name="Save your body weight before starting a program." xml:space="preserve"><value>Save your body weight before starting a program.</value></data>
+  <data name="Cardio results support body weights from 20 to 300 kg." xml:space="preserve"><value>Cardio results support body weights from 20 to 300 kg.</value></data>
+  <data name="A cardio run can last up to 12 hours." xml:space="preserve"><value>A cardio run can last up to 12 hours.</value></data>
+  <data name="Shorten the program to keep the estimate within 20,000 kcal." xml:space="preserve"><value>Shorten the program to keep the estimate within 20,000 kcal.</value></data>
+  <data name="Saved programs" xml:space="preserve"><value>Saved programs</value></data>
+  <data name="Programs could not load. Check the connection and try again." xml:space="preserve"><value>Programs could not load. Check the connection and try again.</value></data>
+  <data name="Loading programs" xml:space="preserve"><value>Loading programs</value></data>
+  <data name="No saved programs." xml:space="preserve"><value>No saved programs.</value></data>
+  <data name="Delete program {0}?" xml:space="preserve"><value>Delete program {0}?</value></data>
+  <data name="Delete program {0}" xml:space="preserve"><value>Delete program {0}</value></data>
+  <data name="Delete program" xml:space="preserve"><value>Delete program</value></data>
+  <data name="Load program {0}" xml:space="preserve"><value>Load program {0}</value></data>
+  <data name="Load" xml:space="preserve"><value>Load</value></data>
+  <data name="The treadmill did not confirm the stop. Use the treadmill stop button or safety key." xml:space="preserve"><value>The treadmill did not confirm the stop. Use the treadmill stop button or safety key.</value></data>
+  <data name="Block {0} of {1}" xml:space="preserve"><value>Block {0} of {1}</value></data>
+  <data name="Time left in block" xml:space="preserve"><value>Time left in block</value></data>
+  <data name="Estimated calories" xml:space="preserve"><value>Estimated calories</value></data>
+  <data name="Starting the treadmill" xml:space="preserve"><value>Starting the treadmill</value></data>
+  <data name="Stop program" xml:space="preserve"><value>Stop program</value></data>
+  <data name="Retry saving result" xml:space="preserve"><value>Retry saving result</value></data>
+  <data name="Saving your result" xml:space="preserve"><value>Saving your result</value></data>
+  <data name="Program completed" xml:space="preserve"><value>Program completed</value></data>
+  <data name="Treadmill connection lost. Check the belt before stepping off." xml:space="preserve"><value>Treadmill connection lost. Check the belt before stepping off.</value></data>
+  <data name="Safety key pulled" xml:space="preserve"><value>Safety key pulled</value></data>
+  <data name="The treadmill could not run the program." xml:space="preserve"><value>The treadmill could not run the program.</value></data>
+  <data name="Program stopped" xml:space="preserve"><value>Program stopped</value></data>
+  <data name="Result saved on this device. It will sync when the server is available." xml:space="preserve"><value>Result saved on this device. It will sync when the server is available.</value></data>
+  <data name="Result could not be saved. Try again before leaving this screen." xml:space="preserve"><value>Result could not be saved. Try again before leaving this screen.</value></data>
+  <data name="Play a random word" xml:space="preserve"><value>Play a random word</value></data>
+  <data name="New word. Guess a five-letter word." xml:space="preserve"><value>New word. Guess a five-letter word.</value></data>
+  <data name="Couldn’t start a new word. Try again." xml:space="preserve"><value>Couldn’t start a new word. Try again.</value></data>
+  <data name="{0}, {1} words left" xml:space="preserve"><value>{0}, {1} words left</value></data>
+  <data name="Not enough letters" xml:space="preserve"><value>Not enough letters</value></data>
+  <data name="Not in word list" xml:space="preserve"><value>Not in word list</value></data>
+  <data name="Already guessed" xml:space="preserve"><value>Already guessed</value></data>
 </root>

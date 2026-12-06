@@ -61,8 +61,9 @@ REPORT_KINDS = {'playback-error', 'open-failed', 'progress-save-failed', 'cannot
                 'segments-unavailable', 'segment-seek-failed', 'next-episode-unavailable', 'resume-position-unavailable',
                 'parental-guide-unavailable', 'film-estimate-unavailable', 'media-usage-unavailable',
                 'person-unavailable', 'trailer-unavailable', 'chapters-unavailable', 'seek-preview-unavailable',
-                'shuffle-unavailable', 'episode-ratings-unavailable', 'movie-notification-failed', 'layout-sync-failed'}
-PROBLEMS = REPORT_KINDS - {'started', 'stopped'}
+                'shuffle-unavailable', 'episode-ratings-unavailable', 'movie-notification-failed', 'layout-sync-failed',
+                'releases-disabled', 'releases-skipped', 'releases-error'}
+PROBLEMS = REPORT_KINDS - {'started', 'stopped', 'releases-disabled'}
 REPORT_METHODS = {'', 'DirectPlay', 'DirectStream', 'Transcode'}
 HLS_ERROR_TYPES = {'networkError', 'mediaError', 'keySystemError', 'muxError', 'otherError'}
 HLS_ERROR_DETAILS = set("""

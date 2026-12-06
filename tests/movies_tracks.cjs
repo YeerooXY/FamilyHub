@@ -117,7 +117,7 @@ async function check(browser, options) {
         const { openMovies } = await import("/movies.js");
         window.movies = window.openMovieFixture(openMovies, document.querySelector("main"),
             { url: jellyfin, user: profile, device: "device", token: "fixture" },
-            { invokeMethodAsync: method => Promise.resolve(method === "MovieFind" ? '{"results":[]}' : undefined) },
+            { invokeMethodAsync: method => Promise.resolve(method === "MovieFind" ? '{"results":[]}' : method === "MovieMatches" ? '{"matches":[]}' : undefined) },
             { server: jellyfin + "/", profile });
     }, { profile, jellyfin });
     const focused = async node => page.waitForFunction(el => el === document.activeElement, await node.elementHandle());
@@ -173,7 +173,7 @@ async function check(browser, options) {
     await page.getByRole("status").filter({hasText: "1 title found."}).waitFor({state: "attached"});
     await search.fill("Éjfél");
     await search.press("Enter");
-    await page.getByText("No watch or download options found. Try another title.").waitFor();
+    await page.getByRole("status").filter({hasText: "No titles found."}).waitFor();
     await page.getByRole("button", { name: "Clear", exact: true }).press("Space");
     await focused(search);
     await two.waitFor();

@@ -17,7 +17,7 @@ import { personKeyOf } from "./movie-helpers.js";
 export { formatMovieBytes } from "./movie-player-ui.js";
 export {
     homeRowIds, homeRowNames, titleSectionIds,
-    normalizeMovieUi, readMovieUi, requestCustomiseHome,
+    normalizeMovieUi, readMovieUi,
     showMovieLoading, watchHubDownloads, movieQualityEstimates,
     shuffledEpisodes, movieScreen, readMoviePreferences, saveMoviePreferences, moviePreviewLibrary
 } from "./movie-preferences.js";

@@ -69,6 +69,8 @@
     [Parameter, EditorRequired] public string Date { get; set; } = "";
     [Parameter, EditorRequired] public Func<bool> IsVisible { get; set; } = default!;
     [Parameter] public bool InRecap { get; set; }
+    // A free-play word: the explanation is looked up by word, not by day.
+    [Parameter] public string? Word { get; set; }
     // Popup: the host shows the card in a dialog and is told when there is something to show.
     [Parameter] public bool Popup { get; set; }
     [Parameter] public EventCallback<bool> Ready { get; set; }
@@ -97,7 +99,8 @@
         var token = lifetime.Token;
         var user = Session.User;
         bool Current() => !token.IsCancellationRequested && ReferenceEquals(api, Session.Api) && user == Session.User;
-        var path = "/api/wordle/explanation?date=" + Uri.EscapeDataString(Date);
+        var path = Word is { Length: > 0 } ? "/api/wordle/explanation/word?word=" + Uri.EscapeDataString(Word)
+            : "/api/wordle/explanation?date=" + Uri.EscapeDataString(Date);
 
         for (var attempt = 0; attempt <= 10; attempt++)
         {

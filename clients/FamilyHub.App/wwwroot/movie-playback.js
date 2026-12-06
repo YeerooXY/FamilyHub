@@ -286,6 +286,14 @@ export function createMoviePlayback(ctx) {
                     void play(item, opener, retry);
                     return;
                 }
+                // A converted stream that the player rejects often plays on the next start; retry twice before showing an error.
+                const quiet = options.quietRetries ?? 0;
+                if (forceTranscode && quiet < 2 && !playlistUnavailable && !playback.started &&
+                    (code === 3 || code === 4 || type === "mediaError")) {
+                    run.recovering = true;
+                    setTimeout(() => { if (ctx.active && current === playback) void play(item, opener, {...retry, quietRetries: quiet + 1}); }, 800);
+                    return;
+                }
                 const reason = playlistUnavailable ? t("The server stream could not start.") :
                     code === 2 || type === "networkError" ? t("The video stream stopped responding.") :
                     code === 3 || code === 4 || type === "mediaError" ? t("The video stream could not be decoded.") :

@@ -62,6 +62,14 @@ public partial class DailyWordle
         if (disposed || !ready || puzzle?.Date is not { } day) return;
         explanationReady = true;
         StateHasChanged();
+        if (practice)
+        {
+            // A free-play word shows its meaning once the badges have settled, every time it ends.
+            if (!Finished) return;
+            for (var polls = 0; polls < 50 && !disposed && !GradesShown; polls++) await Task.Delay(200);
+            if (!disposed && practice && Finished && GradesShown) await OpenExplanation();
+            return;
+        }
         if (module is null || !CanFetchExplanation()) return;
         var seenKey = $"dw-explained-{Session.User}-{day}";
         try
@@ -113,6 +121,7 @@ public partial class DailyWordle
             if (finished.Status == "won" || finished.Review?.Outcome == "unlucky")
                 _ = ShowReviewAfterReveal(finished.Date, remaining, finished.Status == "won");
         }
+        if (Finished) _ = ShowGradesAfterAnimation();
         if (focusBoard) { focusBoard = false; await module!.InvokeVoidAsync("restoreBoard", surface); }
         if (focusResult && Finished) { focusResult = false; await boardFocus.FocusAsync(preventScroll: true); }
         if (familyFocus is { } target)
@@ -153,7 +162,7 @@ public partial class DailyWordle
             scheduledReset = puzzle?.NextReset;
             await module.InvokeVoidAsync("updateReset", surface, scheduledReset);
         }
-        if (puzzle is { } current && !loadingStats && statsRequestedKey != current.Date + current.Status &&
+        if (puzzle is { } current && !practice && !loadingStats && statsRequestedKey != current.Date + current.Status &&
             (!Finished || current.LocalSolution is null || confirmed >= current.Guesses.Length))
         {
             statsRequestedKey = current.Date + current.Status;
@@ -241,6 +250,9 @@ public partial class DailyWordle
     public Task RefreshToday() => InvokeAsync(async () =>
     {
         if (disposed || loading) return;
+        // A free-play word stays until it is finished, unless the day has rolled over.
+        if (practice && !(DateTimeOffset.TryParse(puzzle?.NextReset, out var reset) && reset <= DateTimeOffset.UtcNow)) return;
+        practice = false; dailySnapshot = null;
         if (syncing) return;
         if (submitting) { refreshAfterSubmit = true; return; }
         if (await ReloadAfterConflict(quiet: true)) StateHasChanged();
@@ -265,11 +277,10 @@ public partial class DailyWordle
     private async Task Submit()
     {
         if (puzzle is not { Status: "playing" } active) return;
-        if (draft.Length != 5) { message = "Enter five letters."; shake = true; return; }
+        if (draft.Length != 5) { Warn("Not enough letters"); return; }
         if (active.Guesses.Any(g => string.Equals(g.Word, draft, StringComparison.OrdinalIgnoreCase)))
         {
-            message = "Already guessed.";
-            shake = true;
+            Warn("Already guessed");
             return;
         }
         if (active.LocalSolution is { } solution && IsPuzzleWord(solution))
@@ -301,7 +312,7 @@ public partial class DailyWordle
         }
         catch (FamilyHubApiException error) when (error.StatusCode is 400 or 422)
         {
-            if (!disposed) { message = "This word isn’t accepted. Try another."; shake = true; }
+            if (!disposed) Warn("Not in word list");
         }
         catch (FamilyHubApiException error) when (error.StatusCode == 409)
         {

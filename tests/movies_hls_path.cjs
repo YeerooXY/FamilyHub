@@ -167,7 +167,7 @@ reviewMovieProfiles(async (browser, profile, options) => {
                 return body.kind === "playback-error" && body.method === method;
             });
             await video.evaluate(media => {
-                Object.defineProperty(media, "error", {value: {code: 4}});
+                Object.defineProperty(media, "error", {value: {code: 4}, configurable: true});
                 media.dispatchEvent(new Event("error"));
             });
             const report = await response;
@@ -183,7 +183,21 @@ reviewMovieProfiles(async (browser, profile, options) => {
         assert.equal(requests.length, 2);
         for (const flag of ["EnableDirectPlay", "EnableDirectStream", "AllowVideoStreamCopy", "AllowAudioStreamCopy"])
             assert.equal(requests[1][flag], false);
+        // Two quiet retries run before the error shows.
         await failPlayback("Transcode", true);
+        assert.equal(await page.getByText("The video stream could not be decoded.", {exact: true}).count(), 0, profile + ' first failure stays quiet');
+        const quietSource = await source(retrySource);
+        await page.waitForTimeout(500);
+        // Reports repeat at most once a minute, so the later failures are triggered without waiting for a report.
+        const failQuietly = () => video.evaluate(media => {
+            Object.defineProperty(media, "error", {value: {code: 4}, configurable: true});
+            media.dispatchEvent(new Event("error"));
+        });
+        await failQuietly();
+        assert.equal(await page.getByText("The video stream could not be decoded.", {exact: true}).count(), 0, profile + ' second failure stays quiet');
+        await source(quietSource);
+        await page.waitForTimeout(500);
+        await failQuietly();
         await page.getByText("The video stream could not be decoded.", {exact: true}).waitFor();
         await page.evaluate(() => window.movies.close());
         console.log("PASS", profile, "hls.js");

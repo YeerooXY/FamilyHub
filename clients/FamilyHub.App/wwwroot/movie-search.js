@@ -3,7 +3,7 @@ import { button, el, icon } from "./movie-dom.js";
 import { plural, searchPath, searchTitle } from "./movie-helpers.js";
 
 export function createMovieSearch(ctx) {
-    const { host, session, life, library, preview, call, searchLibrary, withinMovieLoad, localEpisodes } = ctx;
+    const { host, session, life, library, preview, call, boundedCall, note, searchLibrary, withinMovieLoad, localEpisodes } = ctx;
 
     const form = el("form"), query = el("input"), submit = el("button");
     form.className = "movie-search";
@@ -37,7 +37,6 @@ export function createMovieSearch(ctx) {
     ctx.searchCount = 0;
     ctx.cancelSlowSearch = undefined;
     ctx.slowSearchNumber = 0;
-    ctx.updateReleaseProgress = undefined;
 
     const requestStates = {
         pending: t("Waiting for approval"), approved: t("Request approved"), failed: t("Request needs attention"),
@@ -80,12 +79,10 @@ export function createMovieSearch(ctx) {
         searchProgressText.textContent = t("Searching…");
     }
     function stopSearchProgress() {
-        if (searchProgress.hasAttribute("data-slow")) return;
         searchProgress.classList.remove("is-checking");
         searchProgressText.textContent = "";
     }
     function announceResults(external = 0, showEmpty = false) {
-        if (results.querySelector("[data-release-layout]")) return;
         if (searchAnnouncement.textContent) return;
         const count = ctx.searchCount + external;
         searchAnnouncement.classList.toggle("movie-visually-hidden", !showEmpty || count > 0);
@@ -94,7 +91,6 @@ export function createMovieSearch(ctx) {
     function replaceSearchResults() {
         clearTimeout(searchTimer);
         searchRequest?.abort();
-        ctx.updateReleaseProgress = undefined;
         submittedTerm = undefined;
         if (results.contains(document.activeElement)) submit.focus({preventScroll: true});
         results.replaceChildren();
@@ -142,31 +138,57 @@ export function createMovieSearch(ctx) {
         searchRequest = new AbortController();
         const signal = searchRequest.signal;
         if (findRelease) {
-            ctx.externalResults(term, signal, true, identity);
+            ctx.externalResults(term, signal, {identity});
             return;
         }
         submittedTerm = term;
         startSearchProgress();
         const season = preview ? null : /^(.+?)\s+(?:season\s+|s)(\d{1,3})$/i.exec(term);
-        let searchedOtherSources = false;
-        const noMatch = () => {
-            if (preview || term.length < 2) return false;
-            if (searchedOtherSources) return true;
-            searchedOtherSources = true;
-            ctx.externalResults(term, signal);
+        const matching = !preview && term.length >= 2
+            ? boundedCall(signal, "MovieMatches", term).catch(() => ({error: true}))
+            : Promise.resolve({matches: []});
+        let titleCount;
+        const librarySettled = () => {
+            void matching.then(reply => {
+                if (!ctx.active || signal.aborted) return;
+                stopSearchProgress();
+                if (!preview && (!session.release_search_enabled || term.length < 2 || shelf.items.some(item =>
+                    season || [item.Name, item.SeriesName].some(name => name && searchTitle(name) === searchTitle(term))))) {
+                    note(session.release_search_enabled ? "releases-skipped" : "releases-disabled");
+                }
+                if (reply?.error) {
+                    if (searchAnnouncement.textContent) return;
+                    searchAnnouncement.classList.remove("movie-visually-hidden");
+                    searchAnnouncement.textContent = t("Could not search titles. Try again.");
+                    const retry = button(t("Retry title search"), () => {
+                        submittedTerm = undefined;
+                        startSearch();
+                    });
+                    results.append(retry);
+                    return;
+                }
+                const list = Array.isArray(reply?.matches) ? reply.matches : [];
+                titleCount ??= ctx.showMatchingTitles(list, signal, season && Number(season[2]), shelf.items);
+                if (!titleCount && !ctx.searchCount && shelf.failed) return;
+                announceResults(titleCount, true);
+                if (!preview && term.length >= 2 && !titleCount && !ctx.searchCount) {
+                    const fallback = button(t("Search for releases"), () => startSearch(true));
+                    results.append(fallback);
+                }
+            });
             return true;
         };
-        ctx.shelf(t("In your library"), "Movie,Series,Episode", false, results, term, signal, {
-            noMatch, format: "search",
-            match: season ? undefined : item => [item.Name, item.SeriesName].some(name => name && searchTitle(name) === searchTitle(term)),
+        const shelf = ctx.shelf(t("In your library"), "Movie,Series,Episode", false, results, term, signal, {
+            // The shelf runs noMatch on empty pages and failures. Also use it after rendering library cards.
+            noMatch: librarySettled, match: () => false, format: "search",
+            params: {fields: "MediaStreams,ProviderIds"},
             page: season ? () => findSeason(season[1], Number(season[2]), signal) : undefined
         });
     }
 
     form.onsubmit = event => {
         event.preventDefault();
-        const releaseLayout = Boolean(results.querySelector("[data-release-layout]"));
-        startSearch(releaseLayout, releaseLayout && document.activeElement === query);
+        startSearch();
     };
     query.oninput = event => {
         if (event.isComposing) return;
@@ -181,7 +203,7 @@ export function createMovieSearch(ctx) {
     toolbar.append(form);
     const catalogue = el("div");
     catalogue.className = "movie-catalogue";
-    catalogue.append(browse, searchProgress, results, searchAnnouncement);
+    catalogue.append(browse, searchProgress, searchAnnouncement, results);
     const header = document.querySelector(".app-header .header-search");
     const clearSearch = () => { query.value = ""; query.focus({preventScroll: true}); resetSearch(); };
 

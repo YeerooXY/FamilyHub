@@ -40,8 +40,8 @@ public partial class DailyWordle
         {
             var own = board.Id == Session.User;
             var rows = BoardRows(board);
-            var words = (own ? puzzle?.Guesses : board.Guesses)?.Select(guess => guess.Word).ToArray() ?? [];
-            var review = own ? puzzle?.Review ?? board.Review : board.Review;
+            var words = (own ? DailyPuzzle?.Guesses ?? board.Guesses : board.Guesses)?.Select(guess => guess.Word).ToArray() ?? [];
+            var review = own ? DailyPuzzle?.Review ?? board.Review : board.Review;
             var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
             return new WordleResults.ResultBoard(board.Id, board.Name, profile, own, rows, words, BoardTime(board), review?.HardRules == true, review?.Outcome);
         })
@@ -88,8 +88,10 @@ public partial class DailyWordle
             .Select(board => board with { Guesses = board.Guesses?.Where(ValidGuess).Take(6).ToArray() }).ToArray();
     }
 
-    private string[][] BoardRows(FamilyBoard board) => WordleModels.BoardRows(board, Session.User, puzzle);
-    private long? BoardTime(FamilyBoard board) => WordleModels.BoardTime(board, Session.User, puzzle);
+    // While a free-play word is on the board, the family boards keep showing the daily result.
+    private Puzzle? DailyPuzzle => practice ? dailySnapshot : puzzle;
+    private string[][] BoardRows(FamilyBoard board) => WordleModels.BoardRows(board, Session.User, DailyPuzzle);
+    private long? BoardTime(FamilyBoard board) => WordleModels.BoardTime(board, Session.User, DailyPuzzle);
 
     private void OpenFamilyBoard(string id, bool automatic = false)
     {

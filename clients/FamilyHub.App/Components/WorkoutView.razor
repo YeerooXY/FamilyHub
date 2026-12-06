@@ -1,0 +1,259 @@
+@implements IDisposable
+@using System.Globalization
+@using System.Security.Cryptography
+@using System.Text
+@using System.Text.Json
+@inject MusicSession Session
+@inject IJSRuntime JS
+
+<section class="wk-page" aria-labelledby="wk-title">
+    <h2 id="wk-title" tabindex="-1" @ref="heading">@L["Workout log"]</h2>
+    @if (workout is null)
+    {
+        <WorkoutExercisePicker Exercise="@exercise" ExerciseChanged="ChangeExercise" Weight="@weight" WeightChanged="ChangeWeight"
+                               InvalidField="@invalidField" Names="Names" Estimate="SuggestedWeight" Refocus="Refocus" />
+        @if (error is not null)
+        {
+            <p class="wk-error" id="wk-start-error" role="alert">@L[error]</p>
+        }
+        <button type="button" class="wk-button wk-primary" id="wk-start" @onclick="Start">@L["Start workout"]</button>
+        <WorkoutHistory Recent="Recent" ExerciseSelected="@(!string.IsNullOrWhiteSpace(exercise))"
+                        Loading="loading" LoadFailed="loadFailed" Retry="Retry" />
+    }
+    else
+    {
+        <h3 class="wk-exercise">@workout.Exercise</h3>
+        @if (workout.Target is { } target)
+        {
+            <WorkoutSetEntry @key="(workout.IsWarmup, workout.SetNumber)" Target="target" Warmup="workout.IsWarmup"
+                             Number="workout.SetNumber" Logged="Log" Skip="Skip" Refocus="Refocus" />
+            @if (workout.IsWarmup && workout.SetNumber == 1)
+            {
+                <WorkoutSetList Plan="workout.Warmups" />
+            }
+            <WorkoutSetList Sets="workout.Sets" />
+            @if (workout.Sets.Count > 0)
+            {
+                <button type="button" class="wk-button" id="wk-finish" @onclick="Finish">@L["Finish exercise"]</button>
+            }
+            else
+            {
+                <button type="button" class="wk-button" id="wk-cancel" @onclick="Done">@L["Cancel"]</button>
+            }
+        }
+        else
+        {
+            @if (saveStatus is not null)
+            {
+                <h3 id="wk-saved" tabindex="-1"><span role="status">@L[saveStatus]</span></h3>
+            }
+            <WorkoutSetList Sets="workout.Sets" />
+            @if (saveStatus is null)
+            {
+                <div class="wk-note">
+                    <label for="wk-note">@L["Workout note (optional)"]</label>
+                    <textarea id="wk-note" maxlength="200" rows="2" readonly="@saving" @bind="note" @bind:event="oninput"></textarea>
+                </div>
+                @if (error is not null)
+                {
+                    <p class="wk-error" role="alert">@L[error]</p>
+                }
+                <button type="button" id="wk-save" class="wk-button wk-primary" aria-disabled="@(saving ? "true" : null)" @onclick="Save">
+                    @L[saving ? "Saving workout" : "Save workout"]
+                </button>
+            }
+            else
+            {
+                <button type="button" class="wk-button wk-primary" id="wk-done" @onclick="Done">@L["Done"]</button>
+            }
+        }
+    }
+</section>
+
+@code {
+    [Parameter] public EventCallback<bool> RunningChanged { get; set; }
+
+    readonly Dictionary<string, LiftLog> history = [];
+    readonly SemaphoreSlim flushGate = new(1);
+    WorkoutSession? workout;
+    FitnessOutbox? outbox;
+    FamilyHubApi? api;
+    string exercise = "", weight = "", note = "", id = "";
+    string? invalidField, error, saveStatus, focus;
+    bool loading, loadFailed, saving, disposed, moving;
+    ElementReference heading;
+
+    IReadOnlyList<LiftLog> Recent => history.Values.Where(log => WorkoutRecents.Matches(log, exercise))
+        .OrderByDescending(log => log.When).ToArray();
+    IReadOnlyList<string> Names => history.Values.OrderByDescending(log => log.When).Select(log => log.Exercise.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase).Take(6).ToArray();
+    double? PreviousMax => WorkoutRecents.Estimate(Recent);
+    double? SuggestedWeight => PreviousMax is { } max ? WorkoutSession.SuggestedStart(max) : null;
+    double? StartWeight => double.TryParse(weight, NumberStyles.Float, CultureInfo.InvariantCulture, out var kg)
+        && WorkoutSession.ValidWeight(kg) ? kg : null;
+
+    protected override Task OnInitializedAsync()
+    {
+        focus = "wk-title";
+        api = Session.Api;
+        var owner = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Session.Server + "\n" + Session.User)));
+        string folder;
+        try { folder = FileSystem.AppDataDirectory; }
+        catch (Exception) { folder = Path.GetTempPath(); }
+        // Other fitness screens can flush at the same time and use an instance-local file lock.
+        outbox = new FitnessOutbox(Path.Combine(folder, $"workout-outbox-{owner}.json"));
+        return Load();
+    }
+
+    async Task Flush(CancellationToken token)
+    {
+        if (api is null) return;
+        await flushGate.WaitAsync(token);
+        try { await outbox!.FlushAsync(entry => api.SaveFitnessAsync(entry, token)); }
+        finally { flushGate.Release(); }
+    }
+
+    async Task Load()
+    {
+        loading = true;
+        try
+        {
+            foreach (var item in outbox!.Pending().Where(entry => entry.Kind == "lift"))
+                AddToHistory(new FitnessEntry(item.Id, item.Kind, item.At, JsonSerializer.Deserialize<JsonElement>(item.DataJson)));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            await Flush(timeout.Token);
+            if (api is null) throw new InvalidOperationException();
+            foreach (var entry in await api.GetFitnessAsync("lift", timeout.Token)) AddToHistory(entry);
+            loadFailed = false;
+        }
+        catch (Exception) { loadFailed = true; }
+        finally { loading = false; }
+    }
+
+    void AddToHistory(FitnessEntry entry)
+    {
+        if (WorkoutRecents.Read(entry) is { } log) history[entry.Id] = log;
+    }
+
+    async Task Retry()
+    {
+        if (loading) return;
+        loading = true;
+        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-retry"); }
+        catch (Exception) { }
+        await Load();
+        if (disposed || workout is not null || loadFailed) return;
+        try { await JS.InvokeVoidAsync("familyhub.focusIfWithin", "#wk-retry", "wk-history"); }
+        catch (Exception) { }
+    }
+
+    void ChangeExercise(string value) { exercise = value; error = invalidField = null; }
+    void ChangeWeight(string value) { weight = value; error = invalidField = null; }
+    void Refocus(string target) => focus = target;
+
+    async Task Start()
+    {
+        if (workout is not null || moving) return;
+        if (exercise.Trim().Length is < 1 or > 60 || StartWeight is not { } kg)
+        {
+            var invalidName = exercise.Trim().Length is < 1 or > 60;
+            error = invalidName ? "Enter an exercise name up to 60 characters." : "Enter a starting weight from 0 to 500 kg.";
+            focus = invalidField = invalidName ? "wk-exercise" : "wk-start-kg";
+            return;
+        }
+        var starting = new WorkoutSession(exercise, kg, PreviousMax, DateTimeOffset.UtcNow);
+        await HoldFocus();
+        workout = starting;
+        id = PendingFitness.NewId();
+        focus = "wk-reps-up";
+        await RunningChanged.InvokeAsync(true);
+    }
+
+    async Task Log(LiftSet set)
+    {
+        if (moving || workout?.Target is null) return;
+        await HoldFocus();
+        workout.Log(set.WeightKg, set.Reps, set.Rir);
+        focus = workout.IsFinished ? "wk-save" : "wk-reps-up";
+    }
+
+    async Task Skip()
+    {
+        if (moving || workout?.IsWarmup != true) return;
+        await HoldFocus();
+        if (workout.SkipWarmup()) focus = "wk-reps-up";
+    }
+
+    async Task Finish()
+    {
+        if (moving || workout is null) return;
+        await HoldFocus();
+        if (workout.Finish()) focus = "wk-save";
+    }
+
+    async Task Save()
+    {
+        if (workout is null || !workout.IsFinished || saving || saveStatus is not null) return;
+        saving = true;
+        focus = "wk-save";
+        error = null;
+        try
+        {
+            var log = workout.Result(note);
+            outbox!.Add(FitnessRecords.Lift(log, id));
+            history[id] = log;
+        }
+        catch (Exception)
+        {
+            error = "Could not save this workout on this device. Try again.";
+            saving = false;
+            return;
+        }
+
+        var status = "Saved on this device. Reopen Workout log online to upload it.";
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            await Flush(timeout.Token);
+            if (!outbox!.Pending().Any(item => item.Id == id)) status = "Saved to your history.";
+        }
+        catch (Exception) { }
+        if (disposed) return;
+        await HoldFocus();
+        saveStatus = status;
+        saving = false;
+        focus = "wk-saved";
+        await RunningChanged.InvokeAsync(false);
+    }
+
+    async Task Done()
+    {
+        if (moving || saving) return;
+        var canceling = saveStatus is null;
+        await HoldFocus();
+        if (workout is not null) exercise = workout.Exercise;
+        workout = null;
+        note = "";
+        saveStatus = null;
+        focus = "wk-start";
+        if (canceling) await RunningChanged.InvokeAsync(false);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed || focus is not { } target) return;
+        focus = null;
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); }
+        catch (Exception) { }
+    }
+
+    async Task HoldFocus()
+    {
+        moving = true;
+        try { await heading.FocusAsync(preventScroll: true); }
+        catch (Exception) { }
+        finally { moving = false; }
+    }
+
+    public void Dispose() => disposed = true;
+}

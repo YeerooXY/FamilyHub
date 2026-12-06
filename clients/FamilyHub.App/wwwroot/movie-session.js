@@ -116,7 +116,6 @@ export function createMovieSession(host, session, app, viewer) {
 
     // Customisation: this device's cached copy paints first, then the profile's saved copy on the server replaces it.
     let movieUi = readMovieUi(preferenceViewer), uiNotice = null;
-    const customiseHooks = {refresh: undefined, noticeChanged: () => {}};
     let uiSaving = Promise.resolve(), queuedUiSaves = 0, uiConflict = null;
     const applyThemeUi = () => {
         host.dataset.movieOled = String(movieUi.oled);
@@ -137,7 +136,6 @@ export function createMovieSession(host, session, app, viewer) {
     }
     function setUiNotice(text, actions = []) {
         uiNotice = text ? {text, actions} : null;
-        customiseHooks.noticeChanged();
     }
     // A failed layout save keeps the change on this device and reports why, so the server log shows the cause.
     function uiSaveFailed(reason, retry) {
@@ -297,7 +295,7 @@ export function createMovieSession(host, session, app, viewer) {
         url, request, mediaUrl, withinMovieLoad, searchLibrary, call, boundedCall,
         send, note, noteLookupFailure,
         status, shelfStatus, relatedFailures, player, library, preferenceViewer,
-        customiseHooks, adoptUi, readServerUi, saveUi,
+        adoptUi, readServerUi, saveUi,
         currentConnection, qualityFor, connectionChanged, getConnectionRevision: () => connectionRevision,
         backdropPalette: createBackdropPalette(),
         clearPlaybackNotice, showPlaybackNotice,

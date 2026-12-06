@@ -1,0 +1,270 @@
+@implements IAsyncDisposable
+@using System.Globalization
+@using System.Text.RegularExpressions
+@inject MusicSession Session
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+<section class="bt-card fit-card" aria-labelledby="bt-title" data-phase="@PhaseName">
+    <h2 id="bt-title" tabindex="-1">@L["Beep test"]</h2>
+    @if (runner is { Phase: not BeepPhase.Finished })
+    {
+        @if (runner.Phase == BeepPhase.Countdown)
+        {
+            <p class="bt-big" role="status">@L["Get ready. Level 1 starts in {0} seconds.", Math.Max(0, (int)Math.Ceiling(BeepTestRunner.CountdownSeconds - runner.PhaseSeconds))]</p>
+        }
+        else if (runner.Phase == BeepPhase.Cooldown)
+        {
+            <p class="bt-big" role="status">@L["Well done. Cooling down at a walk."]</p>
+        }
+        else if (position is { } now)
+        {
+            <p class="bt-big">@L["Level {0}", now.Level]</p>
+            <dl class="fit-readout">
+                <div><dt>@L["Shuttle"]</dt><dd><b>@L["{0} of {1}", now.ShuttleInLevel, now.ShuttlesInLevel]</b></dd></div>
+                <div><dt>@L["Speed"]</dt><dd><b>@now.SpeedKmh.ToString("0.0", CultureInfo.InvariantCulture)</b> km/h</dd></div>
+                <div><dt>@L["Time"]</dt><dd><b>@Clock(runner.ElapsedSeconds)</b></dd></div>
+                <div><dt>@L["Distance"]</dt><dd><b>@((now.TotalShuttles - 1) * 20)</b> m</dd></div>
+            </dl>
+            <progress class="bt-progress" max="@((int)runner.TotalSeconds)" value="@((int)runner.ElapsedSeconds)" aria-label="@L["Test progress"].Value"></progress>
+        }
+        <button type="button" id="bt-stop" class="fit-run" data-running="true" @onclick="Stop">@L["Stop test"]</button>
+        @if (runner.StopProblem is { } problem)
+        {
+            <p class="fit-error" role="alert">@L[problem]</p>
+        }
+    }
+    else if (finished is not null || stoppedEarly)
+    {
+        <h3 id="bt-result" tabindex="-1" class="bt-result">@(finished is null ? L["Stopped before level 1. Nothing was saved."] : finished.StoppedBy == BeepStop.Ceiling ? L["Completed all {0} levels", finished.CeilingLevel] : L["Level {0}, shuttle {1}", finished.Level, finished.ShuttleInLevel])</h3>
+        @if (finished is not null)
+        {
+            <dl class="fit-readout">
+                <div><dt>@L["Distance"]</dt><dd><b>@finished.Meters.ToString("0", CultureInfo.InvariantCulture)</b> m</dd></div>
+                <div><dt>@L["Last speed"]</dt><dd><b>@finished.LastSpeedKmh.ToString("0.0", CultureInfo.InvariantCulture)</b> km/h</dd></div>
+                <div><dt>@L["Ended by"]</dt><dd>@L[Why(finished.StoppedBy)]</dd></div>
+            </dl>
+            <p class="bt-note">@NextText</p>
+            <p class="bt-note" role="status">@L[saved ? "Saved to your history." : "Saved on this phone. It uploads when the server answers."]</p>
+        }
+        <button type="button" id="bt-done" class="fit-quiet" @onclick="Done">@L["Done"]</button>
+    }
+    else
+    {
+        var plan = NetfitLadder.Plan(progress.Rung);
+        <p class="fit-lead">@L["Rung {0} of {1}. Speed rises {2} km/h each level, from {3} to {4} km/h over {5} levels, about {6} minutes.", progress.Rung, NetfitLadder.Rungs, plan.StepKmh.ToString("0.00", CultureInfo.InvariantCulture), plan.StartKmh.ToString("0.0", CultureInfo.InvariantCulture), plan.SpeedKmh(plan.CeilingLevel).ToString("0.0", CultureInfo.InvariantCulture), plan.CeilingLevel, (int)Math.Round(new BeepTestRunner(null!, plan, "", 0, () => 0, (_, _) => Task.CompletedTask).TotalSeconds / 60)]</p>
+        @if (treadmill is null)
+        {
+            <p class="bt-note">@L["Beep tests run from the Android and iPhone apps. Results appear here."]</p>
+        }
+        else
+        {
+            <p class="bt-note">@L["The belt starts at a 4 km/h walk for 10 seconds, then level 1 begins. Pull the safety key or press Stop test at any time."]</p>
+            <button type="button" id="bt-start" class="fit-run" aria-disabled="@(Ready ? null : "true")" @onclick="Start">@L["Start beep test"]</button>
+            @if (!Ready)
+            {
+                <p class="bt-note" role="status">@L["Connect the treadmill above, then start the test."]</p>
+            }
+        }
+    }
+    @if (runner is null or { Phase: BeepPhase.Finished })
+    {
+        <h3 class="bt-history-title">@L["Your results"]</h3>
+        @if (loadFailed)
+        {
+            <p class="fit-error" role="alert">@L["Your results could not load. Check the connection and try again."]</p>
+            <button type="button" id="bt-retry" class="fit-quiet" @onclick="Retry">@L["Try again"]</button>
+        }
+        else if (!loaded)
+        {
+            <p class="bt-note" role="status">@L["Loading your results"]</p>
+        }
+        else if (history.Count == 0)
+        {
+            <p class="bt-note">@L["No beep tests yet. Your results will appear here on every device."]</p>
+        }
+        else
+        {
+            <ul class="bt-history" aria-label="@L["Your results"].Value">
+                @foreach (var row in history)
+                {
+                    <li>
+                        <b>@row.Label</b>
+                        <span>@L["Rung {0}", row.Rung]</span>
+                        <span>@row.When.ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentCulture)</span>
+                        <span>@row.Meters.ToString("0", CultureInfo.InvariantCulture) m</span>
+                        <span>@L[Why(row.StoppedBy)]</span>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    [Parameter] public EventCallback<bool> RunningChanged { get; set; }
+
+    sealed record Row(string Label, int Rung, DateTimeOffset When, double Meters, BeepStop StoppedBy);
+
+    TreadmillSession? treadmill;
+    BeepTestRunner? runner;
+    BeepAttempt? finished;
+    LadderProgress progress = new(), before = new();
+    List<Row> history = [];
+    bool loaded, loadFailed, saved, stoppedEarly;
+    string? focus;
+    CancellationTokenSource? ticks;
+    FitnessOutbox? outbox;
+    IBeepClock beepClock = new RealBeepClock();
+
+    string PhaseName => (runner?.Phase ?? (finished is not null ? BeepPhase.Finished : BeepPhase.Idle)).ToString().ToLowerInvariant();
+    bool Ready => treadmill?.State == TreadmillState.Ready;
+    BeepPosition? position => runner is { Phase: BeepPhase.Running } r ? r.Plan.At(r.ElapsedSeconds) : null;
+
+    string NextText
+    {
+        get
+        {
+            var after = NetfitLadder.After(before, finished!);
+            return after.Rung > before.Rung ? L["Next time: rung {0} of {1}.", after.Rung, NetfitLadder.Rungs]
+                : after.Rung < before.Rung ? L["Moving down to rung {0} of {1}.", after.Rung, NetfitLadder.Rungs]
+                : L["Staying on rung {0} of {1}.", after.Rung, NetfitLadder.Rungs];
+        }
+    }
+
+    static string Why(BeepStop stop) => stop switch
+    {
+        BeepStop.Ceiling => "You completed the test",
+        BeepStop.Safety => "The safety key was pulled",
+        BeepStop.Disconnected => "The treadmill link was lost",
+        _ => "You stopped"
+    };
+
+    static string Clock(double seconds) => TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+
+    FitnessOutbox Outbox => outbox ??= new FitnessOutbox(Path.Combine(DataFolder(), "fitness-outbox-" + Regex.Replace(Session.User, "[^A-Za-z0-9_-]", "_") + ".json"));
+
+    static string DataFolder()
+    {
+        try { return FileSystem.AppDataDirectory; }
+        catch (Exception) { return Path.GetTempPath(); }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        treadmill = Services.GetService<TreadmillSession>();
+        beepClock = Services.GetService<IBeepClock>() ?? beepClock;
+        if (treadmill is not null) treadmill.Changed += OnTreadmill;
+        await LoadAsync();
+    }
+
+    void OnTreadmill() => _ = InvokeAsync(StateHasChanged);
+
+    async Task LoadAsync()
+    {
+        loadFailed = false;
+        try
+        {
+            var api = Session.Api ?? throw new InvalidOperationException();
+            await Outbox.FlushAsync(entry => api.SaveFitnessAsync(entry));
+            var entries = await api.GetFitnessAsync("beep");
+            history = entries.Select(e => new Row(e.BeepLabel, e.Rung, e.When, e.Data.GetProperty("distance_m").GetDouble(), Enum.Parse<BeepStop>(e.Data.GetProperty("stopped_by").GetString()!))).ToList();
+            progress = NetfitLadder.Fold(entries.OrderBy(e => e.At).Select(e => e.ToBeepAttempt(Session.ProfileName)));
+        }
+        catch (Exception) { loadFailed = true; }
+        loaded = true;
+    }
+
+    async Task Retry() { loaded = false; await LoadAsync(); focus = loadFailed ? "bt-retry" : "bt-title"; }
+
+    async Task Start()
+    {
+        if (!Ready) return;
+        stoppedEarly = false; finished = null; saved = false; before = progress;
+        runner = new BeepTestRunner(treadmill!, NetfitLadder.Plan(progress.Rung), Session.ProfileName, progress.Rung, beepClock.Now, beepClock.WaitUntil);
+        runner.Changed += OnRunnerChanged;
+        focus = "bt-stop";
+        await RunningChanged.InvokeAsync(true);
+        StateHasChanged();
+        ticks = new();
+        _ = Tick(ticks.Token);
+        _ = RunAsync(runner);
+    }
+
+    // One update a second while a test runs: the readout shows seconds, so nothing faster is needed.
+    async Task Tick(CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            while (await timer.WaitForNextTickAsync(token)) await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    void OnRunnerChanged() => _ = InvokeAsync(async () =>
+    {
+        if (runner?.Phase == BeepPhase.Countdown)
+        {
+            await Safely(() => JS.InvokeVoidAsync("familyhub.beep.keepAwake", true).AsTask());
+            var beeps = runner.Beeps().Select(b => new[] { b.At, b.LevelStart ? 1.0 : 0.0 }).ToArray();
+            await Safely(() => JS.InvokeVoidAsync("familyhub.beep.schedule", BeepTestRunner.CountdownSeconds, beeps).AsTask());
+        }
+        StateHasChanged();
+    });
+
+    static async Task Safely(Func<Task> action) { try { await action(); } catch (Exception) { } }
+
+    async Task RunAsync(BeepTestRunner current)
+    {
+        BeepAttempt? attempt = null;
+        try { attempt = await current.RunAsync(); }
+        catch (Exception) { }
+        ticks?.Cancel();
+        await InvokeAsync(async () =>
+        {
+            await Safely(() => JS.InvokeVoidAsync("familyhub.beep.cancel").AsTask());
+            await Safely(() => JS.InvokeVoidAsync("familyhub.beep.keepAwake", false).AsTask());
+            finished = attempt; stoppedEarly = attempt is null;
+            if (attempt is not null) await SaveAsync(attempt, current.Rung);
+            runner = null;
+            focus = "bt-result";
+            await RunningChanged.InvokeAsync(false);
+            StateHasChanged();
+        });
+    }
+
+    async Task SaveAsync(BeepAttempt attempt, int rung)
+    {
+        Outbox.Add(PendingFitness.Beep(attempt, rung));
+        progress = NetfitLadder.After(before, attempt);
+        history.Insert(0, new Row($"{attempt.Level}.{attempt.ShuttleInLevel}", rung, attempt.When, attempt.Meters, attempt.StoppedBy));
+        try
+        {
+            var api = Session.Api ?? throw new InvalidOperationException();
+            await Outbox.FlushAsync(entry => api.SaveFitnessAsync(entry));
+            saved = Outbox.Pending().Count == 0;
+        }
+        catch (Exception) { saved = false; }
+    }
+
+    void Stop() => runner?.RequestStop();
+
+    void Done() { finished = null; stoppedEarly = false; focus = treadmill is null ? "bt-title" : "bt-start"; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var next = focus;
+        if (next is null) return;
+        focus = null;
+        await Safely(() => JS.InvokeVoidAsync("familyhub.focus", next).AsTask());
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (treadmill is not null) treadmill.Changed -= OnTreadmill;
+        ticks?.Cancel();
+        runner?.RequestStop();
+        await Safely(() => JS.InvokeVoidAsync("familyhub.beep.cancel").AsTask());
+    }
+}

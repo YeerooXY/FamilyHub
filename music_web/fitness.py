@@ -1,0 +1,123 @@
+"""Fitness entries stored per profile and synced across devices."""
+from contextlib import contextmanager
+import json
+import re
+import sqlite3
+import threading
+
+from flask import g, jsonify, request
+
+from .fitness_kinds import _number, clean_cardio, clean_lift, clean_program
+from .state import state_path
+
+ID = re.compile(r"[a-f0-9]{32}")
+STOPS = ("Runner", "Ceiling", "Disconnected", "Safety")
+MAX_ENTRIES = 5000
+
+
+def clean_beep(data):
+    """A beep-test attempt: level and shuttle reached, distance, why it ended and the plan that was used."""
+    keys = ("level", "shuttle", "total_shuttles", "distance_m", "stopped_by", "last_speed_kmh", "start_kmh", "step_kmh", "ceiling_level", "rung")
+    if not isinstance(data, dict) or set(data) - set(keys):
+        return None
+    ints = {"level": (1, 40), "shuttle": (0, 60), "total_shuttles": (0, 5000), "ceiling_level": (1, 40), "rung": (0, 40)}
+    floats = {"distance_m": (0, 100000), "last_speed_kmh": (0, 30), "start_kmh": (0, 30), "step_kmh": (0, 5)}
+    if data.get("stopped_by") not in STOPS:
+        return None
+    required = {key: bounds for key, bounds in ints.items() if key != "rung" or "rung" in data}
+    if any(type(data.get(key)) is not int or not low <= data[key] <= high for key, (low, high) in required.items()):
+        return None
+    if any(not _number(data.get(key), low, high) for key, (low, high) in floats.items()):
+        return None
+    return data
+
+
+def clean_weighin(data):
+    if not isinstance(data, dict) or set(data) - {"kg", "body_fat_percent"} or not _number(data.get("kg"), 20, 400):
+        return None
+    if "body_fat_percent" in data and not _number(data["body_fat_percent"], 2, 70):
+        return None
+    return data
+
+
+CLEANERS = {"beep": clean_beep, "weighin": clean_weighin, "lift": clean_lift, "program": clean_program, "cardio": clean_cardio}
+
+
+class FitnessStore:
+    def __init__(self, path):
+        self.path, self.lock = path, threading.Lock()
+        with self.connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS entries (owner TEXT NOT NULL, id TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (owner, id))")
+
+    @contextmanager
+    def connect(self):
+        """A connection that commits and is closed afterwards, so the file can be backed up or removed on Windows."""
+        db = sqlite3.connect(self.path, timeout=10)
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
+    def list(self, owner, kind=None):
+        query, args = "SELECT id, kind, at, data FROM entries WHERE owner = ?", [owner]
+        if kind:
+            query, args = query + " AND kind = ?", args + [kind]
+        with self.lock, self.connect() as db:
+            rows = db.execute(query + " ORDER BY at DESC, id LIMIT ?", args + [MAX_ENTRIES]).fetchall()
+        return [{"id": id, "kind": kind, "at": at, "data": json.loads(data)} for id, kind, at, data in rows]
+
+    def put(self, owner, id, kind, at, data):
+        """Saves an entry. Sending the same id again replaces it, so a retry from the phone never duplicates a result."""
+        with self.lock, self.connect() as db:
+            known = db.execute("SELECT kind FROM entries WHERE owner = ? AND id = ?", (owner, id)).fetchone()
+            if known and known[0] != kind:
+                return None
+            if not known and db.execute("SELECT COUNT(*) FROM entries WHERE owner = ?", (owner,)).fetchone()[0] >= MAX_ENTRIES:
+                return None
+            db.execute("INSERT OR REPLACE INTO entries VALUES (?, ?, ?, ?, ?)", (owner, id, kind, at, json.dumps(data, separators=(",", ":"))))
+        return not known
+
+    def delete(self, owner, id):
+        with self.lock, self.connect() as db:
+            return db.execute("DELETE FROM entries WHERE owner = ? AND id = ?", (owner, id)).rowcount > 0
+
+
+def register(app, cfg, require_family, body, api_error):
+    store = FitnessStore(state_path(cfg, ".fitness.sqlite3"))
+
+    @app.get("/api/fitness")
+    def fitness_list():
+        require_family()
+        kind = request.args.get("kind")
+        if kind is not None and kind not in CLEANERS:
+            raise api_error("Unknown kind of fitness result.")
+        response = jsonify(entries=store.list(g.user, kind))
+        response.cache_control.no_store = True
+        return response
+
+    @app.put("/api/fitness/<entry_id>")
+    def fitness_put(entry_id):
+        require_family()
+        if not ID.fullmatch(entry_id):
+            raise api_error("Invalid result id.")
+        data = body(limit=8192)
+        kind, at = data.get("kind"), data.get("at")
+        if not isinstance(kind, str) or kind not in CLEANERS or type(at) is not int or not 0 < at < 4102444800:
+            raise api_error("Invalid fitness result.")
+        cleaned = CLEANERS[kind](data.get("data"))
+        if cleaned is None:
+            raise api_error("Invalid fitness result.")
+        created = store.put(g.user, entry_id, kind, at, cleaned)
+        if created is None:
+            raise api_error("This result could not be saved.", 409)
+        return jsonify(ok=True), 201 if created else 200
+
+    @app.delete("/api/fitness/<entry_id>")
+    def fitness_delete(entry_id):
+        require_family()
+        if not ID.fullmatch(entry_id):
+            raise api_error("Invalid result id.")
+        if not store.delete(g.user, entry_id):
+            raise api_error("Result not found.", 404)
+        return jsonify(ok=True)

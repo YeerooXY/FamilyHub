@@ -200,15 +200,29 @@ class DailyWordTests(Base):
         self.assertEqual(result["active_ms"], 6100)
         self.assertEqual(puzzles.play("sample-a", DAY, "apple", 1, 9000), result)
 
-    def test_late_guess_grades_reward_a_probe_and_preserve_forced_answers(self):
-        candidates = ("bakes", "cakes", "lakes", "makes")
-        with patch.object(wordle_rules, "accepted_guesses", return_value=frozenset((*candidates, "climb"))):
-            self.assertEqual(wordle.grade_guess(candidates, "climb", 2), ("brilliant", None))
-            self.assertEqual(wordle.grade_guess(candidates, "bakes", 2), ("miss", "climb"))
-            hard_clues = wordle.add_clues(wordle.EMPTY_CLUES, "party", wordle.marks_for("party", "bakes"))
-            self.assertEqual(wordle.grade_guess(candidates, "bakes", 2, hard_clues), ("best", None))
-            self.assertEqual(wordle.grade_guess(candidates, "climb", 1)[0], "blunder")
-            self.assertEqual(wordle.grade_guess(("bakes",), "bakes", 1), ("best", None))
+    def test_grades_follow_the_odds_beaten_and_the_words_left(self):
+        pool = tuple(f"{a}{b}ke{c}" for a in "bcdfghjklm" for b in "aeiou" for c in "sdr")
+        grade = lambda guess, answer, turns=3, candidates=pool: wordle.grade_guess(candidates, guess, answer, turns)[0]
+        self.assertEqual(len(pool), 150)
+        self.assertEqual(grade("bakes", "bakes"), "brilliant")
+        self.assertEqual(grade("bakes", "bakes", candidates=pool[:12]), "great")
+        self.assertEqual(grade("bakes", "bakes", candidates=pool[:4]), "best")
+        # Cutting four digits of words down to single digits is brilliant even without a win.
+        big = tuple(f"{x}{y}ke{c}" for x in "bcdfghjklmnpqrstvwxyz" for y in "aeiou" for c in "bcdfghjklmnpqrstvwxyz")
+        self.assertGreaterEqual(len(big), 1000)
+        self.assertEqual(grade("bakes", "bikes", candidates=big), "brilliant")
+        # A guess that leaves almost every word is a blunder, one that leaves few is excellent.
+        self.assertEqual(grade("zzzzz", "bakes"), "blunder")
+        wide = tuple(sorted({"crane", "crate", "grate", "irate", "orate", "prate", "plate", "slate", "state", "skate"}))
+        self.assertIn(grade("crane", "slate", candidates=wide), {"inaccuracy", "mistake"})
+        self.assertEqual(wordle.grade_guess(("bakes",), "cakes", "bakes", 3), ("miss", "bakes"))
+        self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "cakes", "bakes", 1), ("miss", None))
+        self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "zzzzz", "bakes", 1), ("blunder", None))
+
+    def test_rare_words_are_accepted_but_not_counted_as_possible_answers(self):
+        self.assertIn("donut", wordle.allowed_guesses())
+        self.assertIn("phasm", wordle.allowed_guesses())
+        self.assertNotIn("donut", wordle.accepted_guesses())
 
     def test_hard_rules_inferred_from_greens_yellows_and_duplicate_counts(self):
         words = ("level", "speed", "steer")
@@ -448,6 +462,31 @@ class ChosenWordTests(Base):
         # Nothing was saved: tomorrow still has no puzzle, so the word can still change.
         self.assertEqual(self.put(a, token, {"date": tomorrow.isoformat(), "word": "crane"}).status_code, 200)
         self.assertEqual(send(a, token, {"date": tomorrow.isoformat(), "guesses": ["crane"]}).json["status"], "won")
+
+    def test_free_play_word_is_a_fresh_answer_word_for_any_member_and_saves_nothing(self):
+        from music_web.wordgame import wordle_rules
+        b, _ = self.selected("sample-b")
+        deck = set(wordle_rules.words("answers"))
+        seen = {self.go(b, "GET", "/api/wordle/random").json["word"] for _ in range(12)}
+        self.assertTrue(seen <= deck)
+        self.assertGreater(len(seen), 1)
+        self.assertEqual(self.go(b, "GET", TODAY).json["guesses"], [])
+
+    def test_free_play_review_grades_a_finished_game_and_rejects_anything_else(self):
+        from music_web.wordgame import wordle_rules
+        b, token = self.selected("sample-b")
+        answers = wordle_rules.words("answers")
+        word, other, third = answers[0], answers[1], answers[2]
+        def review(body):
+            return self.go(b, "POST", "/api/wordle/practice-review", headers={"X-CSRFToken": token}, json=body)
+        done = review({"word": word, "guesses": [other, word]})
+        self.assertEqual(done.status_code, 200)
+        self.assertEqual(len(done.json["review"]["grades"]), 2)
+        for bad in ({"word": "zzzzz", "guesses": [word]}, {"word": word, "guesses": []},
+                    {"word": word, "guesses": [other]}, {"word": word, "guesses": [word, other]},
+                    {"word": word, "guesses": [other, other, word]}, {"word": word, "guesses": ["qqqqq", word]}):
+            self.assertEqual(review(bad).status_code, 400, bad)
+        self.assertEqual(self.go(self.app.test_client(), "POST", "/api/wordle/practice-review", json={}).status_code, 401)
 
     def test_removing_the_chosen_word_restores_the_normal_one(self):
         a, token = self.administrator()

@@ -1,0 +1,61 @@
+using System.Text.Json;
+
+namespace FamilyHub.Client.Core;
+
+/// <summary>One logged set. Warmup sets are kept in the record but left out of progress calculations.</summary>
+public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup)
+{
+    public LiftSet ToLiftSet() => new(Kg, Reps, Rir);
+}
+
+/// <summary>One exercise performed in one session ("lift" entry).</summary>
+public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null)
+{
+    public IReadOnlyList<LoggedSet> Working => Sets.Where(set => !set.Warmup).ToList();
+}
+
+/// <summary>A finished cardio run ("cardio" entry).</summary>
+public sealed record CardioRun(DateTimeOffset When, string Name, int Seconds, double Kcal, double Kg, bool StoppedEarly);
+
+public static class FitnessRecords
+{
+    public static LiftLog ToLiftLog(this FitnessEntry entry) => new(entry.When, entry.Data.GetProperty("exercise").GetString()!,
+        entry.Data.GetProperty("sets").EnumerateArray().Select(set => new LoggedSet(
+            set.GetProperty("kg").GetDouble(), set.GetProperty("reps").GetInt32(), set.GetProperty("rir").GetInt32(),
+            set.GetProperty("warmup").GetBoolean())).ToList(),
+        entry.Data.TryGetProperty("note", out var note) ? note.GetString() : null);
+
+    public static CardioProgram ToCardioProgram(this FitnessEntry entry) => new(entry.Data.GetProperty("name").GetString()!,
+        entry.Data.GetProperty("blocks").EnumerateArray().Select(block => new CardioBlock(block.GetProperty("seconds").GetInt32(),
+            block.GetProperty("kmh").GetDouble(), block.GetProperty("incline").GetDouble())).ToList());
+
+    public static CardioRun ToCardioRun(this FitnessEntry entry) => new(entry.When, entry.Data.GetProperty("name").GetString()!,
+        entry.Data.GetProperty("seconds").GetInt32(), entry.Data.GetProperty("kcal").GetDouble(), entry.Data.GetProperty("kg").GetDouble(),
+        entry.Data.GetProperty("stoppedEarly").GetBoolean());
+
+    /// <summary>The same id replaces an earlier save, so a retry or a re-saved session stays one entry.</summary>
+    public static PendingFitness Lift(LiftLog log, string? id = null)
+    {
+        var data = new Dictionary<string, object>
+        {
+            ["exercise"] = log.Exercise.Trim(),
+            ["sets"] = log.Sets.Select(set => new { kg = set.Kg, reps = set.Reps, rir = set.Rir, warmup = set.Warmup }).ToList()
+        };
+        if (!string.IsNullOrWhiteSpace(log.Note)) data["note"] = log.Note.Trim();
+        return new(id ?? PendingFitness.NewId(), "lift", log.When.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
+    }
+
+    /// <summary>Pass the program's existing id when it is edited, so the server replaces it.</summary>
+    public static PendingFitness Program(CardioProgram program, DateTimeOffset created, string? id = null) => new(id ?? PendingFitness.NewId(), "program",
+        created.ToUnixTimeSeconds(), JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["name"] = program.Name.Trim(),
+            ["blocks"] = program.Blocks.Select(block => new { seconds = block.Seconds, kmh = block.SpeedKmh, incline = block.InclinePercent }).ToList()
+        }));
+
+    public static PendingFitness Cardio(CardioRun run, string? id = null) => new(id ?? PendingFitness.NewId(), "cardio", run.When.ToUnixTimeSeconds(),
+        JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["name"] = run.Name.Trim(), ["seconds"] = run.Seconds, ["kcal"] = run.Kcal, ["kg"] = run.Kg, ["stoppedEarly"] = run.StoppedEarly
+        }));
+}

@@ -1,0 +1,31 @@
+@if (Plan is { Count: > 0 })
+{
+    <section class="wk-list" aria-labelledby="wk-plan-title">
+        <h3 id="wk-plan-title">@L["Warm-up plan"]</h3>
+        <ol>
+            @foreach (var set in Plan)
+            {
+                <li>@L["{0} kg × {1} reps", FormatKg(set.WeightKg), set.Reps]</li>
+            }
+        </ol>
+    </section>
+}
+@if (Sets is { Count: > 0 })
+{
+    <section class="wk-list" aria-labelledby="wk-sets-title">
+        <h3 id="wk-sets-title">@L["Logged sets"]</h3>
+        <ol>
+            @foreach (var set in Sets)
+            {
+                <li><span>@L[set.Warmup ? "Warm-up" : "Working set"]</span>
+                    <strong>@L["{0} kg × {1} reps at {2} RIR", FormatKg(set.Kg), set.Reps, set.Rir == WorkoutSession.MaxRirChoice ? "5+" : set.Rir.ToString()]</strong></li>
+            }
+        </ol>
+    </section>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<LiftSet>? Plan { get; set; }
+    [Parameter] public IReadOnlyList<LoggedSet>? Sets { get; set; }
+    string FormatKg(double value) => value.ToString("0.##", Language.Culture);
+}

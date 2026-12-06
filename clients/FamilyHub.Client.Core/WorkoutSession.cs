@@ -1,0 +1,81 @@
+namespace FamilyHub.Client.Core;
+
+public sealed class WorkoutSession
+{
+    public const double MaxWeightKg = 500;
+    public const int MaxReps = 100;
+    public const int MaxRirChoice = 5;
+
+    readonly LiftEngine engine = new();
+    readonly double? previousMax;
+    readonly List<LoggedSet> sets = [];
+    readonly List<LiftSet> working = [];
+    readonly IReadOnlyList<LiftSet> warmups;
+    int warmupIndex;
+    SetTarget next;
+
+    public WorkoutSession(string exercise, double startKg, double? previousMax, DateTimeOffset started)
+    {
+        Exercise = exercise.Trim();
+        if (Exercise.Length is < 1 or > 60) throw new ArgumentOutOfRangeException(nameof(exercise));
+        if (!ValidWeight(startKg)) throw new ArgumentOutOfRangeException(nameof(startKg));
+        if (previousMax is { } estimate && (!double.IsFinite(estimate) || estimate < 0))
+            throw new ArgumentOutOfRangeException(nameof(previousMax));
+        Started = started;
+        this.previousMax = previousMax;
+        next = new(startKg, engine.TargetReps, engine.TargetRir);
+        warmups = engine.Warmups(startKg);
+    }
+
+    public string Exercise { get; }
+    public DateTimeOffset Started { get; }
+    public IReadOnlyList<LoggedSet> Sets => sets;
+    public IReadOnlyList<LiftSet> Warmups => warmups;
+    public bool IsWarmup => warmupIndex < warmups.Count;
+    public bool IsFinished { get; private set; }
+    public int SetNumber => IsWarmup ? warmupIndex + 1 : working.Count + 1;
+    public SetTarget? Target => IsFinished ? null : IsWarmup
+        ? new(warmups[warmupIndex].WeightKg, warmups[warmupIndex].Reps, warmups[warmupIndex].Rir)
+        : next;
+
+    public static bool ValidWeight(double kg) => double.IsFinite(kg) && kg is >= 0 and <= MaxWeightKg;
+    public static double SuggestedStart(double estimate) => Math.Min(MaxWeightKg, new LiftEngine().First(estimate).WeightKg);
+
+    public bool SkipWarmup()
+    {
+        if (IsFinished || !IsWarmup) return false;
+        warmupIndex++;
+        return true;
+    }
+
+    public bool Log(double kg, int reps, int rir)
+    {
+        if (IsFinished || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < 0 or > MaxRirChoice) return false;
+        var logged = new LoggedSet(kg, reps, rir, IsWarmup);
+        sets.Add(logged);
+        if (SkipWarmup()) return true;
+
+        var latest = logged.ToLiftSet();
+        working.Add(latest);
+        if (engine.ShouldStop(working)) return Finish();
+
+        next = engine.Next(latest, previousMax);
+        var limit = rir == 0 ? kg : MaxWeightKg;
+        next = next with { WeightKg = Math.Min(next.WeightKg, limit) };
+        return true;
+    }
+
+    public bool Finish()
+    {
+        if (sets.Count == 0) return false;
+        IsFinished = true;
+        return true;
+    }
+
+    public LiftLog Result(string? note = null)
+    {
+        if (!IsFinished) throw new InvalidOperationException("Finish the workout before saving it.");
+        if (note?.Length > 200) throw new ArgumentOutOfRangeException(nameof(note));
+        return new(Started, Exercise, sets.ToArray(), note);
+    }
+}

@@ -1,3 +1,4 @@
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { constants, setPriority } = require("node:os");
 const path = require("node:path");
@@ -111,7 +112,8 @@ async function moviePage(page, {shell = false, nested = false} = {}) {
     await page.goto(app);
 }
 
-async function movieHomeFixture(page, {preview = false, matches = [], resumeItems, nextUp = [], played = [], downloads = false} = {}) {
+async function movieHomeFixture(page, {preview = false, matches = [], resumeItems, nextUp = [], played = [],
+    downloads = false, releaseSearch = matches.length > 0, movieReplies = {}, playableFirstFilm = false} = {}) {
     await moviePage(page, {shell: true});
     const library = await page.evaluate(async () => (await import("/movies.js")).moviePreviewLibrary());
     const favoriteWrites = [], hiddenResume = new Set(), hiddenNext = new Map();
@@ -187,7 +189,12 @@ async function movieHomeFixture(page, {preview = false, matches = [], resumeItem
     library[0].OfficialRating = "PG-13";
     library[0].MediaStreams = [{Type: "Video", Height: 1080, Width: 1920}];
     library.slice(0, 18).forEach((item, i) => { item.UserData.PlayedPercentage = 10 + i; });
-    await page.evaluate(async ({preview, jellyfin, matches, downloads}) => {
+    if (playableFirstFilm) {
+        library[0].Demo = false;
+        library[0].UserData.PlayedPercentage = 0;
+        library[0].ProviderIds = {Tmdb: "44"};
+    }
+    await page.evaluate(async ({preview, jellyfin, matches, downloads, releaseSearch, movieReplies}) => {
         const {openMovies} = await import("/movies.js");
         const host = document.querySelector(".movie-library");
         const viewer = {server: jellyfin, profile: "fixture"};
@@ -196,12 +203,12 @@ async function movieHomeFixture(page, {preview = false, matches = [], resumeItem
         const bridge = {invokeMethodAsync: async (method, ...args) => {
             window.movieCalls.push([method, ...args]);
             if (method === "MovieDownloads") return JSON.stringify({available: true, items: window.queue});
-            return JSON.stringify(method === "MovieMatches" ? {matches} : {results: []});
+            return JSON.stringify(movieReplies[method] ?? (method === "MovieMatches" ? {matches} : {results: []}));
         }};
         window.movies = preview ? openMovies(host, null, bridge, viewer) :
             window.openMovieFixture(openMovies, host, {url: jellyfin, user: "u", token: "t",
-                downloads_enabled: downloads, release_search_enabled: matches.length > 0}, bridge, viewer);
-    }, {preview, jellyfin, matches, downloads});
+                downloads_enabled: downloads, release_search_enabled: releaseSearch}, bridge, viewer);
+    }, {preview, jellyfin, matches, downloads, releaseSearch, movieReplies});
     await page.locator(".app-header .movie-search input:enabled").waitFor();
     return {library, favoriteWrites};
 }
@@ -400,6 +407,56 @@ async function reviewMovieProfiles(verify) {
     }
 }
 
+async function checkHover(row, index, scale) {
+    const card = row.locator(".movie-card").nth(index);
+    await card.evaluate(node => node.closest(".movie-shelf").scrollIntoView({block: "center", inline: "nearest"}));
+    const before = await card.evaluate(node => node.closest(".movie-shelf-scroll").scrollLeft);
+    const box = await card.boundingBox();
+    await card.page().mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await card.page().waitForFunction(({card, scale}) => {
+        const matrix = getComputedStyle(card).transform;
+        return matrix !== "none" && Math.abs(new DOMMatrix(matrix).a - scale) < .002;
+    }, {card: await card.elementHandle(), scale});
+    const safe = await card.evaluate(node => {
+        const a = node.getBoundingClientRect(), frame = node.closest(".movie-shelf-scroll").getBoundingClientRect();
+        const previous = node.previousElementSibling?.getBoundingClientRect();
+        const next = node.nextElementSibling?.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return (!previous || a.left >= previous.right - 1) && (!next || a.right <= next.left + 1) &&
+            a.top >= frame.top - 1 && a.bottom <= frame.bottom + 1 && a.left >= frame.left - 1 && a.right <= frame.right + 1 &&
+            style.outlineWidth === "2px" && style.outlineColor === "rgb(255, 255, 255)";
+    });
+    assert.equal(safe, true, `card ${index + 1} grows within its shelf and clears the adjacent cards`);
+    assert.ok(Math.abs(await card.evaluate(node => node.closest(".movie-shelf-scroll").scrollLeft) - before) <= 1.5, "hovering never scrolls the row");
+    await card.page().mouse.move(0, 0);
+    await card.page().waitForFunction(card => !card.getAnimations().length, await card.elementHandle());
+}
+
+async function checkArrowPress(page, row, next) {
+    await row.locator(".movie-card").first().hover();
+    await page.waitForFunction(arrow => getComputedStyle(arrow).opacity === "1" && !arrow.getAnimations().length,
+        await next.elementHandle());
+    await next.hover();
+    assert.equal(await next.evaluate(node => getComputedStyle(node).outlineStyle), "none");
+    const before = await next.boundingBox();
+    const restingTransform = await next.evaluate(node => getComputedStyle(node).transform);
+    await page.mouse.down();
+    try {
+        assert.equal(await next.evaluate((node, transform) => getComputedStyle(node).transform === transform, restingTransform), true);
+        assert.equal(await next.evaluate(node => getComputedStyle(node).outlineStyle), "none");
+        assert.deepEqual(await next.boundingBox(), before);
+    } finally {
+        await page.mouse.move(0, 0);
+        await page.mouse.up();
+    }
+    await page.keyboard.press("Tab");
+    await next.focus();
+    assert.deepEqual(await next.evaluate(node => {
+        const {outlineStyle, outlineOffset, outlineWidth} = getComputedStyle(node);
+        return [outlineStyle, outlineOffset, outlineWidth];
+    }), ["solid", "-4px", "1px"]);
+}
+
 module.exports = { app, jellyfin, cors, chromium, output, homeOutput, playerOutput, moviePage, playMovieDetails,
     dismissPlayerTracks, useMovieBridge, verifyMovieProfiles, reviewMovieProfiles, movieFixtureHeader, movieHomeFixture,
-    movieDetailFixture, movieAssetPath, stubMovieHls };
+    movieDetailFixture, movieAssetPath, stubMovieHls, checkHover, checkArrowPress };

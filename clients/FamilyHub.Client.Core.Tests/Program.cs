@@ -719,6 +719,11 @@ checks += await CompactListChecks.RunAsync();
 checks += await PlaybackFlowChecks.RunAsync();
 checks += await ProfileImageChecks.RunAsync();
 checks += await PerformanceChecks.RunAsync();
+checks += FitnessChecks.Run();
+checks += WorkoutChecks.Run();
+checks += FitnessRecordsChecks.Run();
+checks += await TreadmillSessionChecks.RunAsync();
+checks += await CardioChecks.RunAsync();
 var quickLibrary = new List<MusicTrack>
 {
     new() { Id = "favorite", Title = "Favorite", Channel = "Artist A", Genre = "Electronic" },

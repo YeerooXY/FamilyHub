@@ -1,8 +1,8 @@
 import { text as t } from "./strings.js";
 import { button, el, icon } from "./movie-dom.js";
 import { readMoviePreferences } from "./movie-preferences.js";
-import { chainImages, detailsPath, heartPath, newTitle, progressOf, quietMotion, removePath,
-    searchPath, seriesCardItem, titleHue, titleKey } from "./movie-helpers.js";
+import { chainImages, detailsPath, heartPath, lookupTitle, newTitle, progressOf, quietMotion, removePath,
+    searchPath, searchTitle, seriesCardItem, titleHue, titleKey, tmdbAttribution, tmdbIdOf } from "./movie-helpers.js";
 
 const previewArt = ["movie-art/movie.jpg", "movie-art/movie-alt.jpg", "movie-art/episode.jpg"];
 
@@ -204,7 +204,9 @@ export function createMovieCards(ctx) {
         const continuing = format === "resume";
         const continuingEpisode = continuing && item.Type === "Episode";
         const display = continuingEpisode ? item : title;
-        const name = continuingEpisode ? item.SeriesName || title.Name : display.Name;
+        const name = continuingEpisode ? item.SeriesName || title.Name :
+            format === "search" && title.FamilyHubLookup && title.ProductionYear
+                ? `${display.Name} (${title.ProductionYear})` : display.Name;
         const episodeLabel = continuingEpisode ? [
             Number.isInteger(item.IndexNumber) && (Number.isInteger(item.ParentIndexNumber)
                 ? `S${item.ParentIndexNumber} E${item.IndexNumber}` : t("Episode {0}", item.IndexNumber)),
@@ -230,12 +232,11 @@ export function createMovieCards(ctx) {
         const artwork = cardArtwork(display, ["resume", "recent", "related"].includes(format) && !(continuing && ctx.movieUi.resumeStyle === "poster"));
         // An episode the viewer has not seen would otherwise show its still.
         if (continuingEpisode && item.FamilyHubNextUp && ctx.movieUi.spoilerBlur) artwork.dataset.spoiler = "";
-        if (findRelease) {
+        if (findRelease && format !== "search") {
             const action = el("span");
             action.className = "movie-card-find";
             action.append(icon(searchPath));
             artwork.append(action);
-            // A related title that is not in the library opens its page; search results start the search right away.
             b.setAttribute("aria-label", format === "related" ? t("{0}, not in your library", name) : t("Find releases for {0}", name));
         } else if (format === "related") {
             const check = el("span");
@@ -290,8 +291,48 @@ export function createMovieCards(ctx) {
         return tile;
     }
 
+    function showMatchingTitles(list, signal, season, libraryItems) {
+        const owned = libraryItems.map(seriesCardItem);
+        const matches = list.filter(item => typeof item?.title === "string" && item.title.trim() &&
+            ["movie", "tv"].includes(item.kind) && /^[1-9]\d{0,9}$/.test(item.id) && !owned.some(title => {
+                if (title.Type !== (item.kind === "tv" ? "Series" : "Movie")) return false;
+                const id = tmdbIdOf(title);
+                return /^[1-9]\d{0,9}$/.test(id) ? id === String(item.id) :
+                    (!title.ProductionYear || !item.year || String(title.ProductionYear) === String(item.year)) &&
+                    searchTitle(title.Name) === searchTitle(item.title);
+            }));
+        if (!matches.length) return 0;
+        const shelf = el("section");
+        shelf.className = "movie-shelf";
+        shelf.dataset.format = "search";
+        shelf.dataset.movieMatches = "";
+        shelf.append(el("h2", t("Titles")));
+        ctx.results.prepend(shelf);
+        for (let i = 0; i < matches.length; i += 10) {
+            const row = el("div");
+            row.className = "movie-cards";
+            const {lane, update} = ctx.shelfLane(row, t("matching titles, row {0}", i / 10 + 1), signal);
+            shelf.append(lane);
+            for (const match of matches.slice(i, i + 10)) {
+                const item = lookupTitle(match, match.kind === "tv" ? "Series" : "Movie");
+                item.Id = `match-${match.kind}-${match.id}`;
+                item.Overview = typeof match.overview === "string" ? match.overview : undefined;
+                if (Number.isFinite(match.runtime) && match.runtime > 0) item.RunTimeTicks = match.runtime * 6e8;
+                const pick = card(item, "search", () => ctx.openSeries(item, pick, match.kind === "tv" ? season : undefined));
+                row.append(pick);
+            }
+            update();
+        }
+        if (matches.some(item => item.poster)) {
+            const credit = el("p", t("Posters and details from TMDB. ") + tmdbAttribution);
+            credit.className = "movie-source-note movie-matches-credit";
+            shelf.append(credit);
+        }
+        return matches.length;
+    }
+
     return Object.assign(ctx, {
         removeContinueLabel, imageSource, cardArtwork, backdropSources, movieBackdrop,
-        dismissContinue, continueMenu, card
+        dismissContinue, continueMenu, card, showMatchingTitles
     });
 }

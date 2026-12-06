@@ -86,6 +86,9 @@ def search_parameters(item, library, language, movie_hash=None):
     return dict(params, **ids)
 
 
+OTHER_FORMATS = ('.ass', '.ssa', '.sub', '.idx', '.vtt', '.txt', '.zip', '.rar', '.7z')
+
+
 def release_name(value):
     return ''.join(re.findall(r'[a-z0-9]+', value.lower())) if isinstance(value, str) else ''
 
@@ -106,9 +109,10 @@ def best_file(results, stem, language):
             if not isinstance(file, dict) or type(file.get('file_id')) is not int or file['file_id'] <= 0:
                 continue
             name = file.get('file_name')
-            if not isinstance(name, str) or not name.lower().endswith('.srt'):
+            # OpenSubtitles often lists files without an extension (scary_movie_hun); the download is requested as srt.
+            if not isinstance(name, str) or not name.strip() or name.lower().endswith(OTHER_FORMATS):
                 continue
-            filename = release_name(re.sub(r'[._-]' + language + r'$', '', Path(name).stem, flags=re.I))
+            filename = release_name(re.sub(r'[._-]' + language + r'$', '', Path(name).stem if name.lower().endswith('.srt') else name, flags=re.I))
             score = (attrs.get('moviehash_match') is True, release_matches or bool(target and filename == target),
                      attrs.get('hearing_impaired') is False,
                      downloads if type(downloads) is int else 0, -file['file_id'])

@@ -26,9 +26,9 @@
   <data name="A file could not be uploaded. Try again." xml:space="preserve"><value>Egy fájlt nem sikerült feltölteni. Próbáld újra.</value></data>
   <data name="A new daily puzzle is ready." xml:space="preserve"><value>Elérhető az új napi feladvány.</value></data>
   <data name="A profile with this name already exists." xml:space="preserve"><value>Már létezik profil ezzel a névvel.</value></data>
-  <data name="A solid guess. Another word narrowed the options more." xml:space="preserve"><value>Jó tipp. Egy másik szó jobban leszűkítette volna a lehetőségeket.</value></data>
+  <data name="A solid guess. It left up to 15% of the words still possible." xml:space="preserve"><value>Jó tipp. A még lehetséges szavak legfeljebb 15%-át hagyta meg.</value></data>
   <data name="A strong opening word. It tests common letters in useful places." xml:space="preserve"><value>Erős kezdőszó. Gyakori betűket próbál ki hasznos helyeken.</value></data>
-  <data name="A word that guaranteed a solve was available. This guess did not." xml:space="preserve"><value>Volt olyan szó, amellyel biztosan megfejthetted volna a feladványt.</value></data>
+  <data name="The answer was within reach, and this guess was not it." xml:space="preserve"><value>A megoldás karnyújtásnyira volt, de ez a tipp nem az volt.</value></data>
   <data name="About {0} GB per hour" xml:space="preserve"><value>Kb. {0} GB óránként</value></data>
   <data name="About {0} left" xml:space="preserve"><value>Kb. {0} van hátra</value></data>
   <data name="Accounts" xml:space="preserve"><value>Fiókok</value></data>
@@ -61,7 +61,7 @@
   <data name="All playlists" xml:space="preserve"><value>Összes lejátszási lista</value></data>
   <data name="All time" xml:space="preserve"><value>Minden időszak</value></data>
   <data name="Almost done" xml:space="preserve"><value>Hamarosan kész</value></data>
-  <data name="Almost the best choice. Another word narrowed the options slightly more." xml:space="preserve"><value>Majdnem a legjobb tipp. Egy másik szó egy kicsivel jobban leszűkítette volna a lehetőségeket.</value></data>
+  <data name="This guess left very few words: at most 6% of those still possible." xml:space="preserve"><value>Ez a tipp nagyon kevés szót hagyott meg: a még lehetségesek legfeljebb 6%-át.</value></data>
   <data name="Alphabetical" xml:space="preserve"><value>Ábécésorrend</value></data>
   <data name="Already guessed." xml:space="preserve"><value>Ezt már tippelted.</value></data>
   <data name="Already requested or available" xml:space="preserve"><value>Már kérted, vagy már elérhető</value></data>
@@ -69,8 +69,8 @@
   <data name="Always backdrop" xml:space="preserve"><value>Mindig a háttérkép</value></data>
   <data name="Always preset" xml:space="preserve"><value>Mindig a beállított szín</value></data>
   <data name="Amber" xml:space="preserve"><value>Borostyánsárga</value></data>
-  <data name="Another word had much better odds or revealed much more." xml:space="preserve"><value>Egy másik szó sokkal nagyobb eséllyel vezetett volna megfejtéshez, vagy több információt adott volna.</value></data>
-  <data name="Another word made better use of the clues." xml:space="preserve"><value>Egy másik szó jobban kihasználta volna a nyomokat.</value></data>
+  <data name="This guess left most of the words still possible." xml:space="preserve"><value>Ez a tipp a még lehetséges szavak nagy részét meghagyta.</value></data>
+  <data name="This guess left up to 35% of the words still possible. Another word would have narrowed them more." xml:space="preserve"><value>Ez a tipp a még lehetséges szavak legfeljebb 35%-át hagyta meg. Egy másik szó jobban szűkített volna.</value></data>
   <data name="Anyone with the link can download “{0}” until it expires." xml:space="preserve"><value>A link birtokában bárki letöltheti a fájlt a lejáratig: „{0}”.</value></data>
   <data name="Appearance" xml:space="preserve"><value>Megjelenés</value></data>
   <data name="Apply my change again" xml:space="preserve"><value>Módosítás alkalmazása újra</value></data>
@@ -742,7 +742,7 @@
   <data name="No matching settings." xml:space="preserve"><value>Nincs megfelelő beállítás.</value></data>
   <data name="No matching sources found. Show more sources to check other files." xml:space="preserve"><value>Nincs megfelelő forrás. További források megjelenítésével ellenőrizhetsz más fájlokat.</value></data>
   <data name="No other profiles on this server." xml:space="preserve"><value>Nincs másik profil ezen a szerveren.</value></data>
-  <data name="No other word does better from here." xml:space="preserve"><value>Innentől ez a legjobb tipp.</value></data>
+  <data name="Solved with 5 or fewer words still possible." xml:space="preserve"><value>Megoldva úgy, hogy legfeljebb 5 szó volt még lehetséges.</value></data>
   <data name="No profiles have listening history enabled." xml:space="preserve"><value>Egyik profilnál sincsenek bekapcsolva a zenehallgatási előzmények.</value></data>
   <data name="No readings in this range." xml:space="preserve"><value>Ebben az időszakban nincs mérés.</value></data>
   <data name="No recording choices found." xml:space="preserve"><value>Nincs választható felvétel.</value></data>
@@ -1313,8 +1313,8 @@
   <data name="This file uses over 40 GB of server space." xml:space="preserve"><value>Ez a fájl több mint 40 GB helyet foglal a szerveren.</value></data>
   <data name="This folder contains files added by another profile." xml:space="preserve"><value>A mappában másik profil által hozzáadott fájlok vannak.</value></data>
   <data name="This folder is empty." xml:space="preserve"><value>Ez a mappa üres.</value></data>
-  <data name="This guess gave up most of your chances, or could not win on the last turn." xml:space="preserve"><value>Ez a tipp a legtöbb lehetőséget elvesztette, vagy az utolsó körben sem nyerhetett.</value></data>
-  <data name="This guess guarantees a solve in the guesses you have left. Only a few words do." xml:space="preserve"><value>Ezzel a tippel biztosan megfejtheted a feladványt a maradék tippekből. Kevés szóval lehet ugyanezt elérni.</value></data>
+  <data name="This guess left almost every word still possible, or could not win on the last turn." xml:space="preserve"><value>Ez a tipp szinte minden lehetséges szót meghagyott, vagy az utolsó körben nem nyerhetett.</value></data>
+  <data name="Solved with 6 to 20 words still possible." xml:space="preserve"><value>Megoldva úgy, hogy még 6–20 szó volt lehetséges.</value></data>
   <data name="This is how subtitles look." xml:space="preserve"><value>Így jelenik meg a felirat.</value></data>
   <data name="This month" xml:space="preserve"><value>Ebben a hónapban</value></data>
   <data name="This picture format cannot be shown here. Download it instead." xml:space="preserve"><value>Ez a képformátum itt nem jeleníthető meg. Töltsd le a megnyitáshoz.</value></data>
@@ -1323,7 +1323,7 @@
   <data name="This removes the playlist’s downloaded songs from this device, including copies used by other playlists." xml:space="preserve"><value>Ez eltávolítja a lista letöltött dalait erről az eszközről, köztük a más listákban is szereplő dalokat.</value></data>
   <data name="This removes your listening history, yearly listening stats, and this device's pending events. Songs you added remain credited to you." xml:space="preserve"><value>Ez törli a zenehallgatási előzményeidet, az éves statisztikáidat és az eszköz függőben lévő eseményeit. A hozzáadott daloknál megmarad a neved.</value></data>
   <data name="This sets the resolution limit for converted playback and flags larger downloads. Automatic uses your display’s pixel size. The projector setting allows up to 8K." xml:space="preserve"><value>Ez szabja meg az átkódolt lejátszás felbontási határát, és jelzi a nagyobb letöltéseket. Az automatikus mód a képernyő felbontását használja. Projektorral a felső határ 8K.</value></data>
-  <data name="This word cannot be the answer, yet it guarantees a solve in the guesses you have left. No possible answer did." xml:space="preserve"><value>Ezzel a szóval biztosan megfejtheted a feladványt a maradék tippekből. A szó nem lehet a megfejtés, és az egyik lehetséges megfejtés sem adna ilyen biztos eredményt.</value></data>
+  <data name="Solved with more than 20 words still possible. A lucky hit." xml:space="preserve"><value>Megoldva úgy, hogy még több mint 20 szó volt lehetséges. Szerencsés találat.</value></data>
   <data name="This word isn’t accepted. Try another." xml:space="preserve"><value>Ezt a szót a játék nem fogadja el. Próbálj egy másikat.</value></data>
   <data name="Three-letter language code" xml:space="preserve"><value>Hárombetűs nyelvkód</value></data>
   <data name="Thriller" xml:space="preserve"><value>Thriller</value></data>
@@ -1361,6 +1361,8 @@
   <data name="Trakt is not available right now." xml:space="preserve"><value>A Trakt jelenleg nem érhető el.</value></data>
   <data name="Trakt,scrobble,watch history" xml:space="preserve"><value>Trakt,megtekintések küldése,megtekintési előzmények</value></data>
   <data name="Transcode" xml:space="preserve"><value>Átkódolás</value></data>
+  <data name="Reload programs" xml:space="preserve"><value>Programok újratöltése</value></data>
+  <data name="Reload workouts" xml:space="preserve"><value>Edzések újratöltése</value></data>
   <data name="Try again" xml:space="preserve"><value>Próbáld újra</value></data>
   <data name="Try saving again" xml:space="preserve"><value>Mentés újra</value></data>
   <data name="Trying again in " xml:space="preserve"><value>Újrapróbálkozás ennyi idő múlva: </value></data>
@@ -2478,4 +2480,188 @@
   <data name="Making playlist…" xml:space="preserve"><value>Lista készítése…</value></data>
   <data name="Quick play {0}" xml:space="preserve"><value>Gyorslejátszás {0}</value></data>
   <data name="Playlist {0} saved with {1} songs." xml:space="preserve"><value>A(z) {0} lista elmentve, {1} dallal.</value></data>
+  <data name="Fitness" xml:space="preserve"><value>Edzés</value></data>
+  <data name="Treadmill and workouts" xml:space="preserve"><value>Futópad és edzések</value></data>
+  <data name="Treadmill control is available in the Android and iPhone apps." xml:space="preserve"><value>A futópad vezérlése az Android és iPhone alkalmazásban érhető el.</value></data>
+  <data name="Treadmill" xml:space="preserve"><value>Futópad</value></data>
+  <data name="Belt speed" xml:space="preserve"><value>Szalag sebessége</value></data>
+  <data name="Slower by 0.5 km/h" xml:space="preserve"><value>0,5 km/órával lassabb</value></data>
+  <data name="Slower by 0.1 km/h" xml:space="preserve"><value>0,1 km/órával lassabb</value></data>
+  <data name="Faster by 0.1 km/h" xml:space="preserve"><value>0,1 km/órával gyorsabb</value></data>
+  <data name="Faster by 0.5 km/h" xml:space="preserve"><value>0,5 km/órával gyorsabb</value></data>
+  <data name="Incline down" xml:space="preserve"><value>Emelkedés csökkentése</value></data>
+  <data name="Incline up" xml:space="preserve"><value>Emelkedés növelése</value></data>
+  <data name="Start belt" xml:space="preserve"><value>Szalag indítása</value></data>
+  <data name="Stop belt" xml:space="preserve"><value>Szalag leállítása</value></data>
+  <data name="Switch the treadmill on and close other apps that are connected to it." xml:space="preserve"><value>Kapcsold be a futópadot, és zárd be a hozzá csatlakozó többi alkalmazást.</value></data>
+  <data name="Find treadmill" xml:space="preserve"><value>Futópad keresése</value></data>
+  <data name="Searching for treadmills" xml:space="preserve"><value>Futópadok keresése</value></data>
+  <data name="No treadmill found. Switch it on, close other apps connected to it and search again." xml:space="preserve"><value>Nem találtam futópadot. Kapcsold be, zárd be a hozzá csatlakozó többi alkalmazást, és keress újra.</value></data>
+  <data name="Treadmills found" xml:space="preserve"><value>Talált futópadok</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Csatlakozás</value></data>
+  <data name="Connection lost" xml:space="preserve"><value>A kapcsolat megszakadt</value></data>
+  <data name="Distance" xml:space="preserve"><value>Távolság</value></data>
+  <data name="Incline" xml:space="preserve"><value>Emelkedés</value></data>
+  <data name="Heart rate" xml:space="preserve"><value>Pulzus</value></data>
+  <data name="The search for treadmills did not work. Check that Bluetooth is on and try again." xml:space="preserve"><value>A keresés nem sikerült. Ellenőrizd, hogy a Bluetooth be van kapcsolva, és próbáld újra.</value></data>
+  <data name="Could not connect to the treadmill. Move closer, check that it is on and try again." xml:space="preserve"><value>Nem sikerült csatlakozni a futópadhoz. Menj közelebb, ellenőrizd, hogy be van kapcsolva, és próbáld újra.</value></data>
+  <data name="The treadmill did not respond. Check that it is on and in range." xml:space="preserve"><value>A futópad nem válaszolt. Ellenőrizd, hogy be van kapcsolva és hatótávolságon belül van.</value></data>
+  <data name="The treadmill did not answer. Check that it is on and in range." xml:space="preserve"><value>A futópad nem válaszolt. Ellenőrizd, hogy be van kapcsolva és hatótávolságon belül van.</value></data>
+  <data name="The treadmill refused control. Close other apps connected to it and try again." xml:space="preserve"><value>A futópad elutasította a vezérlést. Zárd be a hozzá csatlakozó többi alkalmazást, és próbáld újra.</value></data>
+  <data name="The treadmill did not accept that value." xml:space="preserve"><value>A futópad nem fogadta el ezt az értéket.</value></data>
+  <data name="The treadmill does not support that action." xml:space="preserve"><value>A futópad nem támogatja ezt a műveletet.</value></data>
+  <data name="The treadmill could not do that." xml:space="preserve"><value>A futópad ezt nem tudta végrehajtani.</value></data>
+  <data name="Bluetooth is not allowed for FamilyHub. Allow it in the phone settings and try again." xml:space="preserve"><value>A FamilyHub nem használhatja a Bluetoothot. Engedélyezd a telefon beállításaiban, és próbáld újra.</value></data>
+  <data name="Turn Bluetooth on and try again." xml:space="preserve"><value>Kapcsold be a Bluetoothot, és próbáld újra.</value></data>
+  <data name="The treadmill was not found. Scan again." xml:space="preserve"><value>A futópad nem található. Keress újra.</value></data>
+  <data name="This device does not offer the standard treadmill controls." xml:space="preserve"><value>Ez az eszköz nem kínálja a szabványos futópad-vezérlést.</value></data>
+  <data name="The treadmill is missing a control the app needs." xml:space="preserve"><value>A futópadnak hiányzik egy vezérlése, amire az alkalmazásnak szüksége van.</value></data>
+  <data name="Beep test" xml:space="preserve"><value>Beep teszt</value></data>
+  <data name="Get ready. Level 1 starts in {0} seconds." xml:space="preserve"><value>Készülj! Az 1. szint {0} másodperc múlva indul.</value></data>
+  <data name="Well done. Cooling down at a walk." xml:space="preserve"><value>Szép munka. Levezetés sétatempóban.</value></data>
+  <data name="Level {0}" xml:space="preserve"><value>{0}. szint</value></data>
+  <data name="Shuttle" xml:space="preserve"><value>Oda-vissza futás</value></data>
+  <data name="Test progress" xml:space="preserve"><value>A teszt haladása</value></data>
+  <data name="Stop test" xml:space="preserve"><value>Teszt leállítása</value></data>
+  <data name="Stopped before level 1. Nothing was saved." xml:space="preserve"><value>Az 1. szint előtt leálltál. Nem mentettünk semmit.</value></data>
+  <data name="Completed all {0} levels" xml:space="preserve"><value>Mind a(z) {0} szint teljesítve</value></data>
+  <data name="Level {0}, shuttle {1}" xml:space="preserve"><value>{0}. szint, {1}. futás</value></data>
+  <data name="Last speed" xml:space="preserve"><value>Utolsó sebesség</value></data>
+  <data name="Ended by" xml:space="preserve"><value>A teszt vége</value></data>
+  <data name="Saved to your history." xml:space="preserve"><value>Elmentve az előzményeid közé.</value></data>
+  <data name="Saved on this phone. It uploads when the server answers." xml:space="preserve"><value>Elmentve a telefonon. Feltöltjük, amint a szerver válaszol.</value></data>
+  <data name="Rung {0} of {1}. Speed rises {2} km/h each level, from {3} to {4} km/h over {5} levels, about {6} minutes." xml:space="preserve"><value>{0}. fokozat / {1}. A sebesség szintenként {2} km/h-val nő, {3} km/h-ról {4} km/h-ra {5} szinten át, kb. {6} perc.</value></data>
+  <data name="Beep tests run from the Android and iPhone apps. Results appear here." xml:space="preserve"><value>A beep teszt az Android és iPhone alkalmazásból indul. Az eredmények itt jelennek meg.</value></data>
+  <data name="The belt starts at a 4 km/h walk for 10 seconds, then level 1 begins. Pull the safety key or press Stop test at any time." xml:space="preserve"><value>A szalag 10 másodpercig 4 km/h-s sétatempóban indul, utána kezdődik az 1. szint. Bármikor kihúzhatod a biztonsági kulcsot vagy megnyomhatod a Teszt leállítása gombot.</value></data>
+  <data name="Start beep test" xml:space="preserve"><value>Beep teszt indítása</value></data>
+  <data name="Connect the treadmill above, then start the test." xml:space="preserve"><value>Csatlakoztasd fent a futópadot, utána indíthatod a tesztet.</value></data>
+  <data name="Your results" xml:space="preserve"><value>Eredményeid</value></data>
+  <data name="Your results could not load. Check the connection and try again." xml:space="preserve"><value>Az eredmények nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Loading your results" xml:space="preserve"><value>Eredmények betöltése</value></data>
+  <data name="No beep tests yet. Your results will appear here on every device." xml:space="preserve"><value>Még nincs beep teszt. Az eredményeid minden eszközön itt jelennek meg.</value></data>
+  <data name="Rung {0}" xml:space="preserve"><value>{0}. fokozat</value></data>
+  <data name="Next time: rung {0} of {1}." xml:space="preserve"><value>Legközelebb: {0}. fokozat / {1}.</value></data>
+  <data name="Moving down to rung {0} of {1}." xml:space="preserve"><value>Visszalépsz a(z) {0}. fokozatra / {1}.</value></data>
+  <data name="Staying on rung {0} of {1}." xml:space="preserve"><value>Maradsz a(z) {0}. fokozaton / {1}.</value></data>
+  <data name="You completed the test" xml:space="preserve"><value>Teljesítetted a tesztet</value></data>
+  <data name="The safety key was pulled" xml:space="preserve"><value>Kihúzták a biztonsági kulcsot</value></data>
+  <data name="The treadmill link was lost" xml:space="preserve"><value>Megszakadt a kapcsolat a futópaddal</value></data>
+  <data name="You stopped" xml:space="preserve"><value>Te állítottad le</value></data>
+  <data name="Workout log" xml:space="preserve"><value>Edzésnapló</value></data>
+  <data name="Exercise" xml:space="preserve"><value>Gyakorlat</value></data>
+  <data name="Starting weight (kg)" xml:space="preserve"><value>Kezdősúly (kg)</value></data>
+  <data name="Recent exercises" xml:space="preserve"><value>Legutóbbi gyakorlatok</value></data>
+  <data name="Use last workout estimate ({0} kg)" xml:space="preserve"><value>Legutóbbi edzés becslése ({0} kg)</value></data>
+  <data name="Start workout" xml:space="preserve"><value>Edzés indítása</value></data>
+  <data name="Recent workouts" xml:space="preserve"><value>Legutóbbi edzések</value></data>
+  <data name="Workout history could not load. Check the connection and try again." xml:space="preserve"><value>Az edzéselőzmények nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Loading workout history" xml:space="preserve"><value>Edzéselőzmények betöltése</value></data>
+  <data name="{0} working sets" xml:space="preserve"><value>{0} munkasorozat</value></data>
+  <data name="No workouts for this exercise." xml:space="preserve"><value>Ehhez a gyakorlathoz még nincs edzés.</value></data>
+  <data name="Finish exercise" xml:space="preserve"><value>Gyakorlat befejezése</value></data>
+  <data name="Workout note (optional)" xml:space="preserve"><value>Edzésjegyzet (opcionális)</value></data>
+  <data name="Saving workout" xml:space="preserve"><value>Edzés mentése folyamatban</value></data>
+  <data name="Save workout" xml:space="preserve"><value>Edzés mentése</value></data>
+  <data name="Enter an exercise name up to 60 characters." xml:space="preserve"><value>Adj meg egy legfeljebb 60 karakteres gyakorlatnevet.</value></data>
+  <data name="Enter a starting weight from 0 to 500 kg." xml:space="preserve"><value>Adj meg 0 és 500 kg közötti kezdősúlyt.</value></data>
+  <data name="Could not save this workout on this device. Try again." xml:space="preserve"><value>Az edzést nem sikerült menteni ezen az eszközön. Próbáld újra.</value></data>
+  <data name="Saved on this device. Reopen Workout log online to upload it." xml:space="preserve"><value>Elmentve ezen az eszközön. A feltöltéshez nyisd meg újra az edzésnaplót, amikor a szerver elérhető.</value></data>
+  <data name="Warm-up {0}" xml:space="preserve"><value>{0}. bemelegítő sorozat</value></data>
+  <data name="Working set {0}" xml:space="preserve"><value>{0}. munkasorozat</value></data>
+  <data name="{0} kg × {1} reps at {2} RIR" xml:space="preserve"><value>{0} kg × {1} ismétlés, {2} tartalék ismétlés</value></data>
+  <data name="{0} kg × {1} reps" xml:space="preserve"><value>{0} kg × {1} ismétlés</value></data>
+  <data name="{0} kg" xml:space="preserve"><value>{0} kg</value></data>
+  <data name="{0} reps" xml:space="preserve"><value>{0} ismétlés</value></data>
+  <data name="Weight lifted (kg)" xml:space="preserve"><value>Emelt súly (kg)</value></data>
+  <data name="Decrease weight by 2.5 kg" xml:space="preserve"><value>Súly csökkentése 2,5 kg-mal</value></data>
+  <data name="Increase weight by 2.5 kg" xml:space="preserve"><value>Súly növelése 2,5 kg-mal</value></data>
+  <data name="Reps completed" xml:space="preserve"><value>Elvégzett ismétlések</value></data>
+  <data name="Decrease reps" xml:space="preserve"><value>Ismétlésszám csökkentése</value></data>
+  <data name="Increase reps" xml:space="preserve"><value>Ismétlésszám növelése</value></data>
+  <data name="Reps in reserve (RIR)" xml:space="preserve"><value>Tartalék ismétlések (RIR)</value></data>
+  <data name="Log warm-up" xml:space="preserve"><value>Bemelegítő sorozat rögzítése</value></data>
+  <data name="Log set" xml:space="preserve"><value>Sorozat rögzítése</value></data>
+  <data name="Skip warm-up" xml:space="preserve"><value>Bemelegítő sorozat kihagyása</value></data>
+  <data name="Warm-up plan" xml:space="preserve"><value>Bemelegítési terv</value></data>
+  <data name="Logged sets" xml:space="preserve"><value>Rögzített sorozatok</value></data>
+  <data name="Warm-up" xml:space="preserve"><value>Bemelegítő sorozat</value></data>
+  <data name="Working set" xml:space="preserve"><value>Munkasorozat</value></data>
+  <data name="Cardio programs" xml:space="preserve"><value>Kardióprogramok</value></data>
+  <data name="New program" xml:space="preserve"><value>Új program</value></data>
+  <data name="Edit program" xml:space="preserve"><value>Program szerkesztése</value></data>
+  <data name="Program name" xml:space="preserve"><value>Program neve</value></data>
+  <data name="Block {0}" xml:space="preserve"><value>{0}. szakasz</value></data>
+  <data name="Duration (seconds)" xml:space="preserve"><value>Időtartam (másodperc)</value></data>
+  <data name="Speed (km/h)" xml:space="preserve"><value>Sebesség (km/h)</value></data>
+  <data name="Incline (%)" xml:space="preserve"><value>Emelkedő (%)</value></data>
+  <data name="Move block {0} up" xml:space="preserve"><value>A(z) {0}. szakasz feljebb helyezése</value></data>
+  <data name="Move block {0} down" xml:space="preserve"><value>A(z) {0}. szakasz lejjebb helyezése</value></data>
+  <data name="Delete block {0}" xml:space="preserve"><value>A(z) {0}. szakasz törlése</value></data>
+  <data name="Duplicate block {0}" xml:space="preserve"><value>A(z) {0}. szakasz másolása</value></data>
+  <data name="Move up" xml:space="preserve"><value>Fel</value></data>
+  <data name="Move down" xml:space="preserve"><value>Le</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>Másolás</value></data>
+  <data name="Add block" xml:space="preserve"><value>Szakasz hozzáadása</value></data>
+  <data name="A program can have up to 40 blocks." xml:space="preserve"><value>Egy program legfeljebb 40 szakaszból állhat.</value></data>
+  <data name="Use 10–14,400 seconds, 0.5–25 km/h in steps of 0.1, and 0–15% incline." xml:space="preserve"><value>Adj meg 10–14 400 másodpercet, 0,5–25 km/h sebességet 0,1-es lépésekben, és 0–15% emelkedőt.</value></data>
+  <data name="Speed profile" xml:space="preserve"><value>Sebességprofil</value></data>
+  <data name="{0} seconds at {1:0.0} km/h and {2:0.##}% incline." xml:space="preserve"><value>{0} másodperc {1:0.0} km/h sebességgel és {2:0.##}% emelkedővel.</value></data>
+  <data name="{0:0.0} km/h" xml:space="preserve"><value>{0:0.0} km/h</value></data>
+  <data name="{0:0.##}%" xml:space="preserve"><value>{0:0.##}%</value></data>
+  <data name="{0:0} kcal" xml:space="preserve"><value>{0:0} kcal</value></data>
+  <data name="Estimated energy: {0:0} kcal at {1:0.##} kg" xml:space="preserve"><value>Becsült energiafelhasználás {1:0.##} kg testsúlynál: {0:0} kcal</value></data>
+  <data name="Your weight could not load. Check the connection and try again." xml:space="preserve"><value>A testsúly betöltése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra.</value></data>
+  <data name="Retry weight lookup" xml:space="preserve"><value>Testsúly betöltése újra</value></data>
+  <data name="Loading your weight" xml:space="preserve"><value>Testsúly betöltése</value></data>
+  <data name="Body weight (kg)" xml:space="preserve"><value>Testsúly (kg)</value></data>
+  <data name="Save weight" xml:space="preserve"><value>Testsúly mentése</value></data>
+  <data name="Enter 20–300 kg to estimate calories for your profile." xml:space="preserve"><value>Adj meg 20–300 kg közötti testsúlyt a kalóriafelhasználás becsléséhez.</value></data>
+  <data name="Save program" xml:space="preserve"><value>Program mentése</value></data>
+  <data name="Start program" xml:space="preserve"><value>Program indítása</value></data>
+  <data name="The treadmill will adjust speeds or inclines to its supported settings." xml:space="preserve"><value>A futópad a támogatott értékekhez igazítja a sebességet vagy az emelkedőt.</value></data>
+  <data name="Weight saved." xml:space="preserve"><value>Testsúly mentve.</value></data>
+  <data name="Weight saved on this device. It will sync when the server is available." xml:space="preserve"><value>A testsúly ezen az eszközön mentve. A szinkronizálás folytatódik, amikor a szerver elérhető.</value></data>
+  <data name="Weight could not be saved. Try again." xml:space="preserve"><value>A testsúly mentése nem sikerült. Próbáld újra.</value></data>
+  <data name="Discard unsaved program changes?" xml:space="preserve"><value>Elveted a program nem mentett módosításait?</value></data>
+  <data name="Program saved." xml:space="preserve"><value>Program mentve.</value></data>
+  <data name="Program could not be saved. Try again." xml:space="preserve"><value>A program mentése nem sikerült. Próbáld újra.</value></data>
+  <data name="Program deleted." xml:space="preserve"><value>Program törölve.</value></data>
+  <data name="Program could not be deleted. Try again." xml:space="preserve"><value>A program törlése nem sikerült. Próbáld újra.</value></data>
+  <data name="Block moved to position {0}." xml:space="preserve"><value>A szakasz a(z) {0}. helyre került.</value></data>
+  <data name="Connect the treadmill to start a program." xml:space="preserve"><value>A program indításához csatlakoztasd a futópadot.</value></data>
+  <data name="Save your body weight before starting a program." xml:space="preserve"><value>A program indítása előtt mentsd a testsúlyodat.</value></data>
+  <data name="Cardio results support body weights from 20 to 300 kg." xml:space="preserve"><value>A kardióeredmények 20–300 kg közötti testsúllyal rögzíthetők.</value></data>
+  <data name="A cardio run can last up to 12 hours." xml:space="preserve"><value>Egy kardióedzés legfeljebb 12 óráig tarthat.</value></data>
+  <data name="Shorten the program to keep the estimate within 20,000 kcal." xml:space="preserve"><value>Rövidítsd a programot, hogy a becslés legfeljebb 20 000 kcal legyen.</value></data>
+  <data name="Saved programs" xml:space="preserve"><value>Mentett programok</value></data>
+  <data name="Programs could not load. Check the connection and try again." xml:space="preserve"><value>A programok betöltése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra.</value></data>
+  <data name="Loading programs" xml:space="preserve"><value>Programok betöltése</value></data>
+  <data name="No saved programs." xml:space="preserve"><value>Nincs mentett program.</value></data>
+  <data name="Delete program {0}?" xml:space="preserve"><value>Törlöd ezt a programot: {0}?</value></data>
+  <data name="Delete program {0}" xml:space="preserve"><value>A(z) {0} program törlése</value></data>
+  <data name="Delete program" xml:space="preserve"><value>Program törlése</value></data>
+  <data name="Load program {0}" xml:space="preserve"><value>A(z) {0} program betöltése</value></data>
+  <data name="Load" xml:space="preserve"><value>Betöltés</value></data>
+  <data name="The treadmill did not confirm the stop. Use the treadmill stop button or safety key." xml:space="preserve"><value>A futópad nem igazolta a leállást. Használd a futópad leállítógombját vagy a biztonsági kulcsot.</value></data>
+  <data name="Block {0} of {1}" xml:space="preserve"><value>{0}. szakasz, összesen {1}</value></data>
+  <data name="Time left in block" xml:space="preserve"><value>A szakaszból hátralévő idő</value></data>
+  <data name="Estimated calories" xml:space="preserve"><value>Becsült kalóriafelhasználás</value></data>
+  <data name="Starting the treadmill" xml:space="preserve"><value>Futópad indítása</value></data>
+  <data name="Stop program" xml:space="preserve"><value>Program leállítása</value></data>
+  <data name="Retry saving result" xml:space="preserve"><value>Eredmény mentése újra</value></data>
+  <data name="Saving your result" xml:space="preserve"><value>Eredmény mentése</value></data>
+  <data name="Program completed" xml:space="preserve"><value>Program befejezve</value></data>
+  <data name="Treadmill connection lost. Check the belt before stepping off." xml:space="preserve"><value>A futópad kapcsolata megszakadt. Leszállás előtt ellenőrizd a futószalagot.</value></data>
+  <data name="Safety key pulled" xml:space="preserve"><value>Biztonsági kulcs kihúzva</value></data>
+  <data name="The treadmill could not run the program." xml:space="preserve"><value>A futópad nem tudta végrehajtani a programot.</value></data>
+  <data name="Program stopped" xml:space="preserve"><value>Program leállítva</value></data>
+  <data name="Result saved on this device. It will sync when the server is available." xml:space="preserve"><value>Az eredmény ezen az eszközön mentve. A szinkronizálás folytatódik, amikor a szerver elérhető.</value></data>
+  <data name="Result could not be saved. Try again before leaving this screen." xml:space="preserve"><value>Az eredmény mentése nem sikerült. Próbáld újra, mielőtt elhagyod ezt a képernyőt.</value></data>
+  <data name="Play a random word" xml:space="preserve"><value>Véletlen szó játszása</value></data>
+  <data name="New word. Guess a five-letter word." xml:space="preserve"><value>Új szó. Találj ki egy ötbetűs szót.</value></data>
+  <data name="Couldn’t start a new word. Try again." xml:space="preserve"><value>Nem sikerült új szót kezdeni. Próbáld újra.</value></data>
+  <data name="{0}, {1} words left" xml:space="preserve"><value>{0}, {1} szó maradt</value></data>
+  <data name="Not enough letters" xml:space="preserve"><value>Kevés betű</value></data>
+  <data name="Not in word list" xml:space="preserve"><value>Nincs a szólistán</value></data>
+  <data name="Already guessed" xml:space="preserve"><value>Már tippelted</value></data>
 </root>

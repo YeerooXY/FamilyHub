@@ -1,5 +1,7 @@
 from io import BytesIO
 import json
+import sqlite3
+from threading import Event
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -16,6 +18,7 @@ FILM = '/api/movies/index/film'
 NAMES = '/api/movies/index/names'
 STATUS = '/api/server/movie-index'
 RUN = STATUS + '/run'
+MATCHES = '/api/movies/matches'
 
 
 class FilmIndexRoutes(Base):
@@ -94,20 +97,104 @@ class FilmIndexRoutes(Base):
         with self.index.connect() as db:
             self.assertEqual(tuple(db.execute('SELECT * FROM seen').fetchone()), ('tv', 17, 1))
 
-    @patch('music_web.movie.movies.tmdb.search_with_runtime')
     @patch('music_web.movie.movie_index_build.MovieIndexBuilder.enrich')
-    def test_existing_matches_and_title_details_record_seen_ids(self, enrich, matches):
-        matches.return_value = [dict(kind='movie', id=11, title='Sample Film'), dict(kind='tv', id=12, title='Sample Show')]
+    @patch('music_web.movie.movies.urllib.request.build_opener')
+    def test_matches_fall_back_once_and_opening_title_records_seen(self, opener, enrich):
+        opener.return_value.open.side_effect = [
+            upstream_json(dict(results=[dict(media_type='movie', id=11, title='Sample Film')])),
+            upstream_json(dict(id=11, title='Sample Film')),
+        ]
         self.builder.configured = True
-        response = self.post(self.client, self.csrf, '/api/movies/matches', json={'query': 'Sample'})
-        self.assertEqual(response.status_code, 200)
-        with patch('music_web.movie.movies.urllib.request.build_opener') as opener:
-            opener.return_value.open.return_value = upstream_json(dict(id=11, title='Sample Film'))
-            self.assertEqual(self.go(self.client, 'GET', '/api/movies/title-details?kind=movie&tmdb=11').status_code, 200)
-        self.assertEqual([call.args for call in enrich.call_args_list], [('movie', 11), ('tv', 12), ('movie', 11)])
+        expected = dict(matches=[dict(kind='movie', id=11, title='Sample Film', year=None,
+                                      poster=None, backdrop=None, overview='')])
+        for term in ('Sample S02', 'sample season 2'):
+            response = self.post(self.client, self.csrf, MATCHES, json={'query': term})
+            self.assertEqual((response.status_code, response.json), (200, expected))
+        opener.return_value.open.assert_called_once()
+        request = opener.return_value.open.call_args.args[0]
+        self.assertEqual(urlsplit(request.full_url).path, '/3/search/multi')
+        self.assertEqual(parse_qs(urlsplit(request.full_url).query)['query'], ['Sample'])
+        enrich.assert_not_called()
+        self.assertEqual(self.go(self.client, 'GET', '/api/movies/title-details?kind=movie&tmdb=11').status_code, 200)
+        enrich.assert_called_once_with('movie', 11)
         with self.index.connect() as db:
             rows = db.execute('SELECT * FROM seen ORDER BY tmdb_id').fetchall()
-            self.assertEqual([tuple(row) for row in rows], [('movie', 11, 2), ('tv', 12, 1)])
+            self.assertEqual([tuple(row) for row in rows], [('movie', 11, 1)])
+
+    @patch('music_web.movie.movies.urllib.request.build_opener')
+    def test_ranked_index_hits_keep_existing_shape_without_tmdb(self, opener):
+        self.builder.configured = True
+        self.index.load_export('movie', [dict(kind='movie', id=7, title='Jedi Patrol', popularity=90)], 'test', 1)
+        index_details(self.index, 8, 'Jedi Academy', kind='tv', popularity=23)
+        self.index.add_custom('Jedi', None, 'tv', ['Jedi custom'])
+        reply = self.post(self.client, self.csrf, MATCHES, json={'query': 'JÉDI'})
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual([row['id'] for row in reply.json['matches']], [7, 8, 6])
+        self.assertEqual(reply.json['matches'][0], dict(id=7, kind='movie', title='Jedi Patrol', year=None,
+                                                       poster=None, backdrop=None, overview=''))
+        self.assertEqual(reply.json['matches'][2], dict(id=6, kind='movie', title='Return of the Jedi', year=1983,
+                                                       poster='https://image.tmdb.org/t/p/w342/poster.jpg',
+                                                       backdrop=None, overview='', runtime=120))
+        self.index.load_export('movie', [dict(kind='movie', id=i, title=f'Jedi {i}', popularity=i)
+                                         for i in range(10, 22)], 'test', 2)
+        capped = self.post(self.client, self.csrf, MATCHES, json={'query': 'Jedi'}).json['matches']
+        self.assertEqual([row['id'] for row in capped], [7, 8, 21, 20, 19, 18, 17, 16, 15, 14])
+        opener.assert_not_called()
+
+    @patch('music_web.movie.movies.urllib.request.build_opener')
+    def test_sparse_index_merges_tmdb_by_kind_and_id(self, opener):
+        opener.return_value.open.return_value = upstream_json(dict(results=[
+            dict(media_type='movie', id=6, title='Duplicate'),
+            dict(media_type='tv', id=6, name='Jedi Series'),
+            dict(media_type='tv', id=6, name='Duplicate Series'),
+        ]))
+        reply = self.post(self.client, self.csrf, MATCHES, json={'query': 'Return of the Jedi'})
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual([(row['kind'], row['id'], row['title']) for row in reply.json['matches']],
+                         [('movie', 6, 'Return of the Jedi'), ('tv', 6, 'Jedi Series')])
+        opener.return_value.open.assert_called_once()
+
+    @patch('music_web.movie.movies.urllib.request.build_opener')
+    def test_unavailable_index_uses_tmdb(self, opener):
+        opener.return_value.open.return_value = upstream_json(dict(results=[dict(media_type='movie', id=99, title='Jedi')]))
+        with patch.object(self.index, 'search', side_effect=sqlite3.OperationalError):
+            reply = self.post(self.client, self.csrf, MATCHES, json={'query': 'Jedi'})
+        self.assertEqual((reply.status_code, reply.json['matches'][0]['id']), (200, 99))
+
+    @patch('music_web.movie.movies.urllib.request.build_opener')
+    def test_tmdb_timeout_keeps_local_result(self, opener):
+        release, finished = Event(), Event()
+
+        def delayed(*args, **kwargs):
+            release.wait(5)
+            finished.set()
+            return upstream_json(dict(results=[dict(media_type='movie', id=99, title='Late Match')]))
+
+        opener.return_value.open.side_effect = delayed
+        try:
+            with patch('music_web.movie.movie_matches.TMDB_TIMEOUT', 0.05), self.assertLogs(level='INFO') as logs:
+                reply = self.post(self.client, self.csrf, MATCHES, json={'query': 'Return of the Jedi'})
+                self.assertFalse(finished.is_set())
+            self.assertEqual((reply.status_code, [row['id'] for row in reply.json['matches']]), (200, [6]))
+            self.assertTrue(any('TimeoutError' in message for message in logs.output))
+        finally:
+            release.set()
+            finished.wait(1)
+
+    @patch('music_web.movie.movies.urllib.request.build_opener')
+    def test_season_title_and_id_keep_existing_lookup_and_cache(self, opener):
+        opener.return_value.open.side_effect = [
+            upstream_json(dict(results=[dict(media_type='tv', id=42, name='Harbour Town', first_air_date='2019-01-01')])),
+            upstream_json(dict(seasons=[dict(season_number=1, episode_count=5)])),
+        ]
+        expected = dict(series_id=42, seasons=[dict(number=1, episode_count=5)])
+        with patch.object(self.index, 'search') as search, patch.object(self.builder, 'touch') as touch:
+            for term in ('tmdb:tv:title:2019:Harbour Town', 'tmdb:tv:42'):
+                reply = self.post(self.client, self.csrf, MATCHES, json={'query': term})
+                self.assertEqual((reply.status_code, reply.json), (200, expected))
+            search.assert_not_called()
+            self.assertEqual([call.args for call in touch.call_args_list], [([('tv', 42)],)] * 2)
+        self.assertEqual(opener.return_value.open.call_count, 2)
 
     @patch('music_web.movie.movie_torrents.movie_import.record_options', return_value=None)
     @patch('music_web.movie.movie_releases.urllib.request.build_opener')

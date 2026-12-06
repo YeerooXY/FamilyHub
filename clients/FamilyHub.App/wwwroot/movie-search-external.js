@@ -3,40 +3,55 @@ import { el } from "./movie-dom.js";
 import { buildReleaseSearch, formatMinutes } from "./movie-releases.js";
 import { createServiceStatus } from "./service-status.js";
 import { movieScreen, readMoviePreferences, saveMoviePreferences } from "./movie-preferences.js";
-import { chainImages, plural, searchTitle, titleHue, tmdbAttribution } from "./movie-helpers.js";
+import { chainImages, plural, searchTitle, titleHue } from "./movie-helpers.js";
 import { releaseSeason } from "./movie-downloads-data.js";
 
 export function createExternalSearch(ctx) {
-    const { app, session, life, preferenceViewer, call, boundedCall } = ctx;
+    const { app, session, preferenceViewer, call, boundedCall, note } = ctx;
+    const progressUpdates = new WeakMap();
+    ctx.updateReleaseProgress = () => progressUpdates.get(ctx.seriesView?.section ?? ctx.results)?.();
 
-    function externalResults(term, signal, findRelease = false, identity = null) {
-        // A title picked from the catalogue searches by its id; typed text alone is guessed on the server.
-        const kindArgs = identity?.tmdb_id > 0 ? [identity.kind === "tv" ? "tv" : "movie", Number(identity.tmdb_id)] : [];
+    function externalResults(term, signal, {identity, parent = ctx.results, heading} = {}) {
+        // Blazor interop requires arguments for optional C# parameters too.
+        const tmdbId = Number(identity?.tmdb_id) || 0;
+        const kind = tmdbId > 0 ? (identity.kind === "tv" ? "tv" : "movie") : "";
         const panel = el("div");
         panel.className = "movie-external";
-        ctx.results.append(panel);
-
+        parent.append(panel);
+        const focusTarget = heading ?? ctx.submit;
         const runtime = el("p"), alternate = el("p");
         runtime.className = alternate.className = "movie-web-meta";
-        // No visible heading: the results speak for themselves. The panel keeps its name for screen readers.
         panel.setAttribute("role", "region");
-        panel.setAttribute("aria-label", t("Search results"));
+        panel.setAttribute("aria-label", heading ? t("Download releases") : t("Search results"));
+        if (heading) {
+            const header = el("header");
+            header.append(el("h2", t("Download releases")));
+            panel.append(header);
+        }
         panel.append(runtime, alternate);
-        let externalCount = 0, requestCount = 0, youtubeFailed = false, hasReleases = false;
-        let releaseLookup, matchingShelf, moreSearch, emptyAfterSearch = false;
+        const progress = el("div"), progressText = el("span");
+        progress.className = "movie-search-progress";
+        progress.setAttribute("data-slow", "");
+        progressText.setAttribute("role", "status");
+        progress.append(progressText);
+        panel.append(progress);
+        const showProgress = text => {
+            progress.classList.toggle("is-checking", Boolean(text));
+            progressText.textContent = text;
+        };
+        let youtubeFailed = false, loading = true;
+        let moreSearch, emptyAfterSearch = false;
         const sourceIcons = new Map();
         function stopMoreSearch() {
             moreSearch?.abort();
             moreSearch = undefined;
             if (ctx.cancelSlowSearch !== stopMoreSearch) return;
             ctx.cancelSlowSearch = undefined;
-            ctx.searchProgress.removeAttribute("data-slow");
-            ctx.stopSearchProgress();
+            showProgress(loading && !signal.aborted ? t("Searching…") : "");
         }
         signal.addEventListener("abort", stopMoreSearch, {once: true});
-        life.signal.addEventListener("abort", stopMoreSearch, {once: true, signal});
         function showDetails(details) {
-            if (!details?.title) return;
+            if (!details?.title || heading) return;
             const duration = formatMinutes(details.runtime_minutes);
             const title = details.season == null ? details.title : `${details.title}, season ${details.season}`;
             runtime.textContent = duration ? [title, details.episode_count && plural(details.episode_count, "episode"),
@@ -50,68 +65,35 @@ export function createExternalSearch(ctx) {
         otherSources.open = true;
         otherSources.append(el("summary", t("Other watch and download options")), downloads);
         const alive = () => ctx.active && !signal.aborted && panel.isConnected;
-        function showMatchingTitles(list) {
-            if (!list.length || !alive() || findRelease) return false;
-            const libraryNames = [...ctx.results.querySelectorAll(".movie-card-name")];
-            const matches = list.filter(item => typeof item?.title === "string" && item.title.trim() && !libraryNames.some(name => {
-                const year = name.closest(".movie-card").dataset.year;
-                return (!year || !item.year || year === String(item.year)) && searchTitle(name.textContent) === searchTitle(item.title);
-            }));
-            if (!matches.length) return false;
-            const matchShelf = el("section"), credit = el("p", t("Posters and details from TMDB. ") + tmdbAttribution);
-            matchShelf.className = "movie-shelf";
-            matchShelf.dataset.format = "search";
-            credit.className = "movie-source-note movie-matches-credit";
-            matchShelf.append(el("h2", t("Find releases")));
-            for (let i = 0; i < matches.length; i += 10) {
-                const row = el("div");
-                row.className = "movie-cards";
-                const {lane, update} = ctx.shelfLane(row, t("matching titles, row {0}", i / 10 + 1), signal);
-                matchShelf.append(lane);
-                for (const item of matches.slice(i, i + 10)) {
-                    const name = item.year ? `${item.title} (${item.year})` : item.title;
-                    const pick = ctx.card({Name: name, Type: item.kind === "tv" ? "Series" : "Movie", Id: `match-${item.kind}-${item.id}`}, "search", () => {
-                        const season = /\s+(?:season\s+|s)(\d{1,3})$/i.exec(term);
-                        ctx.query.value = item.kind === "tv" && season ? `${item.title} S${season[1].padStart(2, "0")}`
-                            : item.kind === "tv" || !item.year ? item.title : `${item.title} ${item.year}`;
-                        ctx.startSearch(true, false, {kind: item.kind, tmdb_id: item.id, title: item.title, year: item.year, poster: item.poster, backdrop: item.backdrop});
-                    });
-                    if (item.poster) chainImages(pick.querySelector("img"), [item.poster]);
-                    row.append(pick);
-                }
-                update();
+        const prefetch = heading && tmdbId > 0
+            ? boundedCall(signal, "MovieReleasePrefetch", term, kind, tmdbId).catch(() => null) : null;
+        async function searchTorrents() {
+            if (!session.release_search_enabled) {
+                note("releases-disabled");
+                return null;
             }
-            externalCount = matches.length;
-            if (matches.some(item => item.poster)) matchShelf.append(credit);
-            if (panel.hasAttribute("data-release-layout")) otherSources.append(matchShelf);
-            else ctx.results.insertBefore(matchShelf, panel);
-            matchingShelf = matchShelf;
-            return true;
+            if (prefetch) await prefetch;
+            if (!alive()) return null;
+            const reply = await call("MovieReleaseSearch", term, kind, tmdbId).catch(() => null);
+            if (alive() && (reply?.error || !Array.isArray(reply?.results))) note("releases-error");
+            return reply;
         }
-        const getMatches = () => call("MovieMatches", term).then(reply => {
-            const list = Array.isArray(reply?.matches) ? reply.matches : [];
-            if (!alive()) return [];
-            release.setMatches(list);
-            return list;
-        }).catch(() => []);
-        const matchingTitles = session.release_search_enabled ?
-            getMatches().then(async list => {
-                await releaseLookup;
-                if (hasReleases) return false;
-                return showMatchingTitles(list);
-            }) : null;
         const release = buildReleaseSearch(async () => {
             stopMoreSearch();
-            const [torrents, videa, youtube] = await Promise.all([
-                session.release_search_enabled ? call("MovieReleaseSearch", term, ...kindArgs).catch(() => null) : null,
+            // Torrent rows come first. Videa and YouTube are only searched when there are none, so a title that
+            // has torrents appears at the speed of the torrent search.
+            const torrents = await searchTorrents();
+            if (!alive()) return;
+            const torrentFailed = session.release_search_enabled && (torrents?.error || !Array.isArray(torrents?.results));
+            const haveTorrents = !torrentFailed && Array.isArray(torrents?.results) && torrents.results.length > 0;
+            const [videa, youtube] = haveTorrents ? [null, null] : await Promise.all([
                 session.downloads_enabled ? call("MovieVideaSearch", term).catch(() => null) : null,
                 call("MovieFind", term).catch(() => null)
             ]);
             if (!alive()) return;
-            const torrentFailed = session.release_search_enabled && !Array.isArray(torrents?.results);
-            const videaFailed = session.downloads_enabled && !Array.isArray(videa?.results);
-            youtubeFailed = !Array.isArray(youtube?.results);
-            const videos = youtubeFailed ? [] : youtube.results.filter(item =>
+            const videaFailed = !haveTorrents && session.downloads_enabled && !Array.isArray(videa?.results);
+            youtubeFailed = !haveTorrents && !Array.isArray(youtube?.results);
+            const videos = youtubeFailed || !youtube ? [] : youtube.results.filter(item =>
                 typeof item?.title === "string" && /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(item.url));
             const ids = videos.filter(video => !video.height || !(video.duration ?? video.seconds)).map(video => video.url.slice(-11));
             const metadata = ids.length ? await boundedCall(signal, "MovieYouTubeMetadata", ids).catch(() => null) : null;
@@ -132,17 +114,15 @@ export function createExternalSearch(ctx) {
                         height: details?.height || item.height};
                 })
             ];
-            hasReleases = ranked.some(row => row.site !== "YouTube");
             if (!ranked.length && (torrentFailed || videaFailed) && !torrents?.slow_sources) {
                 if (!youtubeFailed) videoOutage.clear();
                 return {error: true};
             }
             // The title the person picked is the identity of the download, even when the server could not resolve it from text.
-            const picked = kindArgs.length ? {tmdb_id: identity.tmdb_id, kind: identity.kind, title: identity.title, year: identity.year,
-                poster: identity.poster, backdrop: identity.backdrop} : null;
-            return {results: ranked, title_details: picked ? {...picked, ...(torrents?.title_details || youtube?.title_details)}
-                    : torrents?.title_details || youtube?.title_details,
-                slow_sources: torrents?.slow_sources};
+            const picked = tmdbId > 0 ? {tmdb_id: tmdbId, kind, title: identity.title, year: identity.year,
+                ...(identity.poster && {poster: identity.poster}), ...(identity.backdrop && {backdrop: identity.backdrop})} : null;
+            const details = torrents?.title_details || youtube?.title_details;
+            return {results: ranked, title_details: picked ? {...details, ...picked} : details, slow_sources: torrents?.slow_sources};
         }, signal, session.downloads_enabled ? async (row, options, identity, opener, close) => {
             const reply = row.episodes
                 ? await call("MovieVideaSeasonDownload", row.name, row.episodes)
@@ -174,28 +154,25 @@ export function createExternalSearch(ctx) {
             return {...reply, opened};
         } : null, {
             term, screen: movieScreen(readMoviePreferences(preferenceViewer).screen), icon: ctx.icon, searchTitle, titleHue, chainImages,
-            searchButton: ctx.submit,
+            searchButton: focusTarget,
             sourceIcon: indexer => {
                 if (!sourceIcons.has(indexer)) sourceIcons.set(indexer,
                     Promise.resolve().then(() => app.invokeMethodAsync("MovieSourceIcon", indexer)).catch(() => ""));
                 return sourceIcons.get(indexer);
             },
             onSlowSources: async count => {
-                if (!alive() || ctx.seriesView || ctx.playback.isPlaying()) return;
+                if (!alive() || parent.closest("[hidden]") || ctx.playback.isPlaying()) return;
                 const controller = new AbortController();
                 moreSearch = controller;
                 ctx.cancelSlowSearch = stopMoreSearch;
                 const searchId = ++ctx.slowSearchNumber;
                 const abort = () => { void call("MovieCancelSlowReleases", searchId).catch(() => {}); };
                 controller.signal.addEventListener("abort", abort, {once: true});
-                ctx.searchProgress.setAttribute("data-slow", "");
-                ctx.searchProgress.classList.add("is-checking");
-                ctx.searchProgressText.textContent = t("Searching {0}…", plural(count, "more site"));
+                showProgress(t("Searching {0}…", plural(count, "more site")));
                 try {
-                    const reply = await call("MovieSlowReleases", term, searchId, ...kindArgs);
+                    const reply = await call("MovieSlowReleases", term, searchId, kind, tmdbId);
                     if (!alive() || controller.signal.aborted || !Array.isArray(reply?.results)) return;
                     if (await release.append(reply.results, controller.signal)) {
-                        hasReleases = true;
                         emptyAfterSearch = false;
                         message.textContent = "";
                     }
@@ -206,7 +183,7 @@ export function createExternalSearch(ctx) {
                     if (moreSearch === controller) {
                         moreSearch = undefined;
                         stopMoreSearch();
-                        if (emptyAfterSearch) message.textContent = t("No watch or download options found. Try another title.");
+                        if (emptyAfterSearch) message.textContent = emptyMessage;
                     }
                 }
             },
@@ -229,29 +206,36 @@ export function createExternalSearch(ctx) {
                 return ctx.downloadItems.find(item => typeof item?.name === "string" &&
                     searchTitle(item.name) === key && Number.isFinite(item.progress))?.progress;
             },
-            onResults: (details, visible, incremental) => {
+            onResults: (details, visible) => {
                 showDetails(details);
                 if (!youtubeFailed) videoOutage.clear();
-                const focused = document.activeElement;
-                const matchFocus = hasReleases && matchingShelf?.contains(focused);
-                if (matchFocus && !incremental) release.element.querySelector("h2").focus({preventScroll: true});
-                if (hasReleases && !incremental) matchingShelf?.remove();
+                scopeReleaseIds();
                 if (!visible || panel.hasAttribute("data-release-layout")) return;
-                const libraryShelf = ctx.results.querySelector(":scope > .movie-shelf");
-                const otherFocus = otherSources.contains(focused) || libraryShelf?.contains(focused);
-                const otherSummary = otherSources.querySelector("summary");
-                if (libraryShelf && (!incremental || !libraryShelf.contains(focused))) otherSummary.after(libraryShelf);
-                otherSources.open = Boolean(otherFocus);
+                otherSources.open = otherSources.contains(document.activeElement);
                 panel.setAttribute("data-release-layout", "");
-                ctx.searchAnnouncement.textContent = "";
-                if (!incremental && otherFocus && document.activeElement !== focused) {
-                    const next = otherSummary.getClientRects().length ? otherSummary : release.element.querySelector("h2");
-                    next.focus({preventScroll: true});
-                }
             }
         });
+        function scopeReleaseIds() {
+            if (!heading) return;
+            // A related title can open while its parent's release panel is still mounted.
+            const ids = new Map();
+            for (const node of release.element.querySelectorAll('[id^="movie-release-"]')) {
+                const id = `${heading.id}-${node.id}`;
+                ids.set(node.id, id);
+                node.id = id;
+            }
+            for (const node of release.element.querySelectorAll("[aria-controls], [aria-describedby]")) {
+                for (const attribute of ["aria-controls", "aria-describedby"]) {
+                    const value = node.getAttribute(attribute);
+                    if (ids.has(value)) node.setAttribute(attribute, ids.get(value));
+                }
+            }
+        }
+        scopeReleaseIds();
         panel.append(release.element, otherSources);
-        ctx.updateReleaseProgress = release.updateProgress;
+        progressUpdates.set(parent, release.updateProgress);
+        signal.addEventListener("abort", () => progressUpdates.delete(parent), {once: true});
+        const emptyMessage = heading ? t("No watch or download options found.") : t("No watch or download options found. Try another title.");
         const message = el("p");
         message.className = "movie-source-note";
         message.setAttribute("role", "status");
@@ -259,11 +243,11 @@ export function createExternalSearch(ctx) {
 
         const videoOutage = createServiceStatus({
             title: t("YouTube did not respond"), detail: t("Retry the video search."), label: t("Retry YouTube"),
-            retry: release.load, focus: () => release.element.querySelector("li:not([hidden]) a") || ctx.submit, automatic: true
+            retry: release.load, focus: () => release.element.querySelector("li:not([hidden]) a") || focusTarget, automatic: true
         });
         const downloadOutage = createServiceStatus({
             detail: t("Reconnect to search for download options."), label: t("Retry download lookup"),
-            retry: findDownloads, focus: () => downloads.querySelector("ul button") || ctx.submit, automatic: true
+            retry: findDownloads, focus: () => downloads.querySelector("ul button") || focusTarget, automatic: true
         });
         panel.insertBefore(videoOutage.card, otherSources);
         downloads.append(downloadOutage.card);
@@ -288,8 +272,8 @@ export function createExternalSearch(ctx) {
                 downloadOutage.show();
                 return true;
             }
-            const found = reply.results.slice(0, 12);
-            requestCount = found.length;
+            const found = (tmdbId ? reply.results.filter(item => item?.kind === kind && Number(item.id) === tmdbId)
+                : reply.results).slice(0, 12);
             showDetails(reply.title_details);
             if (found.length) {
                 const heading = el("h2", t("Download options")), rows = el("ul");
@@ -302,19 +286,16 @@ export function createExternalSearch(ctx) {
             return !!found.length;
         }
 
-        ctx.startSearchProgress();
-        releaseLookup = release.load();
-        const searches = [releaseLookup];
-        if (matchingTitles) searches.push(matchingTitles);
+        showProgress(t("Searching…"));
+        const searches = [release.load()];
         if (session.requests_enabled) searches.push(findDownloads());
         void Promise.allSettled(searches).then(states => {
             if (!alive()) return;
-            ctx.stopSearchProgress();
-            if (states.some(state => state.value) || !videoOutage.card.hidden) {
-                if (!findRelease) ctx.announceResults(externalCount || requestCount);
-            } else if (!release.element.querySelector(".movie-release")) {
+            loading = false;
+            if (!moreSearch) showProgress("");
+            if (!states.some(state => state.value) && videoOutage.card.hidden && !release.element.querySelector(".movie-release")) {
                 emptyAfterSearch = true;
-                if (!moreSearch) message.textContent = t("No watch or download options found. Try another title.");
+                if (!moreSearch) message.textContent = emptyMessage;
             }
         });
     }

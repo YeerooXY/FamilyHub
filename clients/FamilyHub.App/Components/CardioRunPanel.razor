@@ -1,0 +1,195 @@
+@implements IDisposable
+@inject IJSRuntime JS
+
+<section class="cb-panel cb-run" aria-labelledby="cb-run-title">
+    <h3 id="cb-run-title">@Program.Name</h3>
+    @if (!runner.Finished || runner.StopUnconfirmed)
+    {
+        @if (runner.StopUnconfirmed)
+        {
+            <p class="cb-error" role="alert">@L["The treadmill did not confirm the stop. Use the treadmill stop button or safety key."]</p>
+        }
+        else if (runner.Position is { } position)
+        {
+            <p class="cb-block-now" role="status">@L["Block {0} of {1}", position.Index + 1, Program.Blocks.Count]</p>
+            <dl class="cb-readout">
+                <div><dt>@L["Time left in block"]</dt><dd>@CardioProfileChart.Clock(position.SecondsLeft)</dd></div>
+                <div><dt>@L["Estimated calories"]</dt><dd>@L["{0:0} kcal", position.Kcal]</dd></div>
+                <div><dt>@L["Speed"]</dt><dd>@L["{0:0.0} km/h", position.Block.SpeedKmh]</dd></div>
+                <div><dt>@L["Incline"]</dt><dd>@L["{0:0.##}%", position.Block.InclinePercent]</dd></div>
+            </dl>
+        }
+        else
+        {
+            <p role="status">@L["Starting the treadmill"]</p>
+        }
+        <button type="button" class="cb-stop" id="cb-stop" @onclick="Stop"
+                aria-disabled="@(retryingStop ? "true" : null)">@L["Stop program"]</button>
+    }
+    @if (runner.Finished)
+    {
+        <h4 id="cb-result" tabindex="-1">@L[ResultTitle]</h4>
+        @if (runner.Result is { } result)
+        {
+            <dl class="cb-readout">
+                <div><dt>@L["Duration"]</dt><dd>@CardioProfileChart.Clock(result.Seconds)</dd></div>
+                <div><dt>@L["Estimated calories"]</dt><dd>@L["{0:0} kcal", result.Kcal]</dd></div>
+            </dl>
+            <p role="status">@L[saveMessage]</p>
+            @if (saveFailed)
+            {
+                <button type="button" id="cb-save-result" aria-disabled="@(saving ? "true" : null)" @onclick="RetrySave">@L["Retry saving result"]</button>
+            }
+        }
+        @if (!runner.StopUnconfirmed)
+        {
+            <button type="button" id="cb-done" aria-disabled="@(saving || saveFailed ? "true" : null)" @onclick="Close">@L["Done"]</button>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public CardioProgram Program { get; set; } = null!;
+    [Parameter, EditorRequired] public TreadmillSession Treadmill { get; set; } = null!;
+    [Parameter, EditorRequired] public IBeepClock Clock { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<PendingFitness, Task<bool>> SaveRun { get; set; } = null!;
+    [Parameter] public double Weight { get; set; }
+    [Parameter] public EventCallback<bool> RunningChanged { get; set; }
+    [Parameter] public EventCallback Done { get; set; }
+
+    CardioRunner runner = null!;
+    readonly CancellationTokenSource ticks = new();
+    PendingFitness? pending;
+    string saveMessage = "Saving your result";
+    string? focus = "cb-stop";
+    bool disposed, saving = true, saveFailed, retryingStop, controlsReleased;
+
+    string ResultTitle => runner.EndedBy switch
+    {
+        CardioRunner.Ending.Completed => "Program completed",
+        CardioRunner.Ending.LinkLost => "Treadmill connection lost. Check the belt before stepping off.",
+        CardioRunner.Ending.SafetyKey => "Safety key pulled",
+        CardioRunner.Ending.CommandFailed => "The treadmill could not run the program.",
+        _ => "Program stopped"
+    };
+
+    protected override void OnInitialized()
+    {
+        runner = new CardioRunner(Treadmill, Program, Weight, Clock);
+        runner.Changed += OnRunnerChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var target = focus;
+        focus = null;
+        if (target is not null) await Safely(() => JS.InvokeVoidAsync("familyhub.focus", target).AsTask());
+        if (firstRender && !disposed) _ = Run();
+    }
+
+    void OnRunnerChanged()
+    {
+        if (!disposed && !runner.Finished) _ = InvokeAsync(StateHasChanged);
+    }
+
+    async Task Run()
+    {
+        await Safely(() => RunningChanged.InvokeAsync(true));
+        if (!disposed)
+        {
+            _ = Tick(ticks.Token);
+            _ = KeepAwake(true);
+        }
+        var result = await runner.RunAsync();
+        if (!disposed)
+        {
+            ticks.Cancel();
+            focus = runner.StopUnconfirmed ? "cb-stop" : "cb-result";
+            StateHasChanged();
+        }
+        if (result is not null)
+        {
+            pending = FitnessRecords.Cardio(result);
+            await Save();
+        }
+        else saving = false;
+        await ReleaseControlsWhenSafe();
+        if (!disposed) StateHasChanged();
+    }
+
+    async Task Tick(CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            while (await timer.WaitForNextTickAsync(token)) await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    async Task Stop()
+    {
+        if (!runner.Finished) { runner.RequestStop(); focus = "cb-stop"; return; }
+        if (!runner.StopUnconfirmed || retryingStop) return;
+        retryingStop = true;
+        try
+        {
+            await runner.RetryStopAsync();
+            focus = runner.StopUnconfirmed ? "cb-stop" : "cb-result";
+            StateHasChanged();
+            await ReleaseControlsWhenSafe();
+        }
+        finally { retryingStop = false; }
+    }
+
+    async Task RetrySave()
+    {
+        if (saving || !saveFailed) return;
+        await Save();
+        focus = saveFailed ? "cb-save-result" : "cb-result";
+        await ReleaseControlsWhenSafe();
+    }
+
+    async Task Save()
+    {
+        saving = true;
+        try
+        {
+            var synced = await SaveRun(pending!);
+            saveFailed = false;
+            saveMessage = synced ? "Saved to your history." : "Result saved on this device. It will sync when the server is available.";
+        }
+        catch (Exception)
+        {
+            saveFailed = true;
+            saveMessage = "Result could not be saved. Try again before leaving this screen.";
+        }
+        finally { saving = false; }
+    }
+
+    Task Close() => saving || saveFailed || runner.StopUnconfirmed ? Task.CompletedTask : Done.InvokeAsync();
+    Task KeepAwake(bool on) => Safely(() => JS.InvokeVoidAsync("familyhub.beep.keepAwake", on).AsTask());
+
+    async Task ReleaseControlsWhenSafe()
+    {
+        if (disposed || controlsReleased || runner.StopUnconfirmed || saving || saveFailed) return;
+        controlsReleased = true;
+        await KeepAwake(false);
+        if (!disposed) await Safely(() => RunningChanged.InvokeAsync(false));
+    }
+
+    static async Task Safely(Func<Task> action)
+    {
+        try { await action(); } catch (Exception) { }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        runner.Changed -= OnRunnerChanged;
+        runner.RequestStop();
+        ticks.Cancel();
+        ticks.Dispose();
+        _ = KeepAwake(false);
+    }
+}

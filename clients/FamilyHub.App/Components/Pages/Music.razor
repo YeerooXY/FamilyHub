@@ -69,7 +69,7 @@ else
 <div class="workspace" data-app-view="@view"><main id="content" class="@(Session.ReconnectingToServer ? "server-reconnecting" : null)" tabindex="-1">
     @{ var restartBanner = Session.ServerStatusMessage;
        var searchBanner = restartBanner is null && view == "Search" && searchFailed && searchUnavailable;
-       var connectionBanner = restartBanner is null && !searchBanner && error is null && ConnectionLost && view is not ("Movies & TV" or "Files" or "Leaderboard" or "Wordle") && !ServerSettingsOpen; }
+       var connectionBanner = restartBanner is null && !searchBanner && error is null && ConnectionLost && view is not ("Movies & TV" or "Files" or "Leaderboard" or "Wordle" or "Fitness") && !ServerSettingsOpen; }
     <div class="shell-status">
     <Notice Id="server-restart-status" Level="@(Session.ReconnectingToServer ? "info" : "warning")" Message="@restartBanner" Announce="false" />
     <ServiceStatus Active="@connectionBanner"
@@ -101,7 +101,7 @@ else
         var active = slot == ActiveSlot;
         <div @key="(AppearanceKey, slot)" data-view-slot="@slot" style="@(active ? "display:contents" : "display:none")"
              inert="@(!active)" aria-hidden="@(active ? null : "true")">
-            @if (slot is "Hub" or "Wordle" or "Quick play" or "Leaderboard")
+            @if (slot is "Hub" or "Wordle" or "Quick play" or "Leaderboard" or "Fitness")
             {
                 <MusicHostedView View="@slot" AppearanceKey="@AppearanceKey" Navigate="NavigationInput.Navigate" PlayQuick="PlayQuick" />
             }

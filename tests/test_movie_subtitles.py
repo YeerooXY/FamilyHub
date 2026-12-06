@@ -106,6 +106,9 @@ class OpenSubtitlesTests(unittest.TestCase):
         matched = result(2, hearing_impaired=True)
         matched['attributes']['moviehash_match'] = True
         self.assertEqual(subtitles.best_file([result(1, 'Film', downloads=900), matched], 'Film', 'en'), 2)
+        # Files listed without an extension still count; an archive does not.
+        self.assertEqual(subtitles.best_file([result(7, 'Film', name='scary_movie_hun')], 'Film', 'en'), 7)
+        self.assertIsNone(subtitles.best_file([result(8, 'Film', name='Film.en.zip')], 'Film', 'en'))
 
     def test_expired_token_is_replaced_and_vip_api_host_is_used(self):
         vip = json.load(login())

@@ -24,6 +24,7 @@ from ..http_limits import WORDLE_PICTURE_LIMIT
 from ..movie.movie_metadata import GuideText
 from ..resources import lower_background_priority
 from ..state import state_path
+from .wordle_rules import words as word_deck
 
 try:
     from PIL import Image
@@ -351,12 +352,27 @@ def register(app, cfg, puzzles, require_family, require_admin, api_error, curren
                     result["picture"] = dict(url=url_for("wordle_explanation_picture", word=word, date=key),
                                              credit="Image: FamilyHub")
         else:
-            cached = explanations.get(word, day < today)
+            cached = explanations.get(word, True)
             if cached is None:
                 result["pending"] = True
             else:
                 result.update(cached)
         return jsonify(result)
+
+    @app.get("/api/wordle/explanation/word")
+    def wordle_explanation_word():
+        # A free-play word (any word from the answer list) belongs to no day, so any family member may ask for it.
+        require_family()
+        word = request.args.get("word", "")
+        if not re.fullmatch(r"[a-z]{5}", word) or word not in word_deck("answers"):
+            raise api_error("Choose a word from the free-play list.")
+        cached = explanations.get(word, True)
+        result = dict(date="practice", word=word, special=False, phonetic=None, meanings=[], picture=None, pending=cached is None)
+        if cached is not None:
+            result.update(cached)
+        response = jsonify(result)
+        response.cache_control.no_store = True
+        return response
 
     @app.get("/api/wordle/explanation/picture/<word>.jpg")
     def wordle_explanation_picture(word):

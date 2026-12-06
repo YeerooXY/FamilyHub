@@ -13,6 +13,8 @@
     </array>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Connect to your configured FamilyHub server to browse music and download songs.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Connect to your treadmill to show its speed and set the belt speed during a workout.</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
     <key>UIDeviceFamily</key>

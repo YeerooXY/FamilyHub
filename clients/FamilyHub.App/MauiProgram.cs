@@ -50,6 +50,10 @@ public static class MauiProgram
         builder.ConfigureLifecycleEvents(events => events.AddWindows(windows =>
             windows.OnPlatformMessage((window, args) => WindowsWindowChrome.OnPlatformMessage(window, args.MessageId, args.WParam))));
 #endif
+#if ANDROID || IOS
+        builder.Services.AddSingleton<FamilyHub.Client.Core.ITreadmillTransport, BleTreadmillTransport>();
+        builder.Services.AddSingleton(services => new FamilyHub.Client.Core.TreadmillSession(services.GetRequiredService<FamilyHub.Client.Core.ITreadmillTransport>()));
+#endif
         builder.Services.AddSingleton<ListenTogether>();
         builder.Services.AddSingleton<MainPage>();
 

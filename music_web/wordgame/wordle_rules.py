@@ -28,6 +28,16 @@ def accepted_guesses():
     return frozenset(words("guesses"))
 
 
+@lru_cache(maxsize=1)
+def extra_guesses():
+    return frozenset(words("extra_guesses"))
+
+
+def allowed_guesses():
+    # Rarer words are accepted as guesses but never counted as possible answers when grading.
+    return accepted_guesses() | extra_guesses()
+
+
 def current_day():
     return datetime.now(ZoneInfo(BUDAPEST)).date()
 
@@ -106,9 +116,9 @@ def analyze_guesses(guesses, answer):
     for index, guess in enumerate(guesses):
         before = len(candidates)
         clues = hard_history[index] if hard_history else None
-        grades.append(grade_guess(tuple(sorted(candidates)), guess, MAX_GUESSES - index, clues))
+        grades.append(grade_guess(tuple(sorted(candidates)), guess, answer, MAX_GUESSES - index, clues))
         if guess == answer:
-            if before >= 10:
+            if before > 5:
                 verdict = ("lucky", before)
             remaining.append(0)
             break
@@ -148,78 +158,31 @@ def information_baseline(candidates, clues):
     return best, information(best, sample), sample
 
 
-@lru_cache(maxsize=16)
-def endgame(candidates, turns, clues):
-    if turns == 1:
-        return dict.fromkeys(candidates, 1)
-
-    # Each bit represents an answer. A final guess can solve one answer per feedback group.
-    pool = legal_guesses(clues) | set(candidates)
-    partitions = {}
-    wins = {}
-    for word in sorted(pool):
-        groups = feedback_groups(word, candidates)
-        solved = groups.pop(("correct",) * WORD_LENGTH, 0)
-        if turns == 3:
-            partitions[word] = (solved, groups)
-        wins[word] = bool(solved) + len(groups)
-    if turns == 2:
-        return wins
-
-    splits = {word: (solved, tuple(sorted(groups.values()))) for word, (solved, groups) in partitions.items()}
-    open_splits = set(splits.values())
-
-    @lru_cache(maxsize=None)
-    def best_second(group, next_clues):
-        size = group.bit_count()
-        if size <= 2:
-            return size
-        best = 1
-        choices = (split for word, split in splits.items() if keep_clues(word, next_clues)) if next_clues else open_splits
-        for solved, branches in choices:
-            best = max(best, bool(solved & group) + sum(bool(branch & group) for branch in branches))
-            if best == size:
-                break
-        return best
-
-    for word, (solved, branches) in partitions.items():
-        wins[word] = bool(solved) + sum(
-            best_second(branch, add_clues(clues, word, marks) if clues else None)
-            for marks, branch in branches.items())
-    return wins
-
-
-def grade_guess(candidates, guess, turns, clues=None):
+def grade_guess(candidates, guess, answer, turns, clues=None):
+    """Grade a guess by what it did: a win by the odds it beat, any other guess by how many words it left."""
     count = len(candidates)
+    if guess == answer:
+        # Most solves come from 5-20 words left; more than 20 is a lucky hit.
+        return ("brilliant" if count > 20 else "great" if count > 5 else "best"), None
     if count == 1:
-        best = candidates[0]
-        return ("best", None) if guess == best else ("miss" if turns > 1 else "blunder", best)
-    if turns == 1 or (turns == 2 and count <= 256) or (turns == 3 and count <= 12):
-        wins = endgame(candidates, turns, clues)
-        best = max(wins, key=lambda word: (wins[word], word in candidates, word))
-        possible = wins.get(guess, 0)
-        if turns == 1 and possible == 0:
-            return "blunder", best
-        if possible == count and guess not in candidates and not any(wins[word] == count for word in candidates):
-            return "brilliant", None
-        if possible == count and sum(result == count for result in wins.values()) <= 3:
-            return "great", None
-        if wins[best] == count and possible / count <= 0.8:
-            return "miss", best
-        loss = (wins[best] - possible) / count
-    else:
-        best, benchmark, sample = information_baseline(candidates, clues)
-        score = information(guess, sample)
-        if turns == MAX_GUESSES and guess in BOOK_OPENERS and score >= benchmark * 0.82:
-            return "book", None
-        loss = (benchmark - score) / benchmark if benchmark else 0
-
-    if loss <= 0.000001:
-        return "best", None
-    for limit, grade in ((0.05, "excellent"), (0.15, "good"), (0.30, "inaccuracy"), (0.55, "mistake")):
-        if loss <= limit:
-            return grade, best
-    return "blunder", best
+        return ("miss" if turns > 1 else "blunder"), answer
+    marks = marks_for(guess, answer)
+    left = sum(marks_for(guess, word) == marks for word in candidates)
+    share = left / count
+    if turns == 1:
+        return ("miss" if guess in candidates else "blunder"), None
+    if count >= 1000 and left < 10:
+        return "brilliant", None
+    if turns == MAX_GUESSES and guess in BOOK_OPENERS and share > 0.06:
+        return "book", None
+    for limit, grade in ((0.06, "excellent"), (0.15, "good")):
+        if share <= limit:
+            return grade, None
+    better = information_baseline(candidates, clues)[0]
+    for limit, grade in ((0.35, "inaccuracy"), (0.6, "mistake")):
+        if share <= limit:
+            return grade, better
+    return "blunder", better
 
 
 def review(guesses, answer, guess_times=None):

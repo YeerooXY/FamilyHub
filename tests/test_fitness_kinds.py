@@ -1,0 +1,98 @@
+from tests import test_fitness
+from tests.test_fitness import API, FIRST, SECOND
+
+AT = 1796000000
+LIFT = {
+    "exercise": "  Bench press ",
+    "sets": [{"kg": 60, "reps": 8, "rir": 2, "warmup": False}, {"kg": 40.5, "reps": 10, "rir": 4, "warmup": True}],
+    "note": " felt good ",
+}
+PROGRAM = {"name": " Hills ", "blocks": [{"seconds": 300, "kmh": 5.5, "incline": 0}, {"seconds": 60, "kmh": 8, "incline": 4.5}]}
+CARDIO = {"name": " ", "seconds": 1800, "kcal": 250.5, "kg": 78.4, "stoppedEarly": False}
+
+
+class FitnessKindTests(test_fitness.FitnessTests):
+    def test_new_kinds_are_saved_and_cleaned(self):
+        owner, token = self.selected("sample-a")
+        third = "c" * 32
+        cases = ((FIRST, "lift", LIFT, {**LIFT, "exercise": "Bench press", "note": "felt good"}),
+                 (SECOND, "program", PROGRAM, {**PROGRAM, "name": "Hills"}),
+                 (third, "cardio", CARDIO, {**CARDIO, "name": ""}))
+        for entry_id, kind, data, expected in cases:
+            self.assertEqual(self.put(owner, token, entry_id, {"kind": kind, "at": AT, "data": data}).status_code, 201, kind)
+            self.assertEqual(self.go(owner, "GET", f"{API}?kind={kind}").json["entries"],
+                             [{"id": entry_id, "kind": kind, "at": AT, "data": expected}])
+        self.assertEqual(len(self.go(owner, "GET", API).json["entries"]), 3)
+
+    def test_inclusive_limits_and_missing_lift_note(self):
+        owner, token = self.selected("sample-a")
+        cases = (
+            (FIRST, "lift", {"exercise": "x", "sets": [
+                {"kg": 0, "reps": 0, "rir": 0, "warmup": True},
+                {"kg": 500, "reps": 100, "rir": 10, "warmup": False},
+            ]}),
+            (SECOND, "program", {"name": "x" * 40, "blocks": [
+                {"seconds": 10, "kmh": 0.5, "incline": 0},
+                {"seconds": 14400, "kmh": 25, "incline": 15},
+            ] * 20}),
+            ("c" * 32, "cardio", {"name": "x" * 40, "seconds": 43200, "kcal": 20000, "kg": 300, "stoppedEarly": True}),
+        )
+        for entry_id, kind, data in cases:
+            with self.subTest(kind=kind):
+                entry = {"kind": kind, "at": AT, "data": data}
+                self.assertEqual(self.put(owner, token, entry_id, entry).status_code, 201)
+                self.assertEqual(self.go(owner, "GET", f"{API}?kind={kind}").json["entries"], [{"id": entry_id, **entry}])
+
+    def test_request_limit_accepts_full_lift_with_escaped_unicode(self):
+        owner, token = self.selected("sample-a")
+        mark = "\U0001f3cb"
+        lift = {"exercise": mark * 60, "sets": LIFT["sets"] * 15, "note": mark * 200}
+        entry = {"kind": "lift", "at": AT, "data": lift}
+        self.assertEqual(self.put(owner, token, FIRST, entry).status_code, 201)
+        oversized = {**entry, "data": {**lift, "note": mark * 3000}}
+        self.assertEqual(self.put(owner, token, FIRST, oversized).status_code, 413)
+        self.assertEqual(self.go(owner, "GET", API + "?kind=lift").json["entries"][0]["data"], lift)
+
+    def test_editing_a_program_reuses_its_id(self):
+        owner, token = self.selected("sample-a")
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "program", "at": AT, "data": PROGRAM}).status_code, 201)
+        edited = {"name": "Hills 2", "blocks": [{"seconds": 600, "kmh": 6, "incline": 1}]}
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "program", "at": AT, "data": edited}).status_code, 200)
+        rejected = {**edited, "blocks": []}
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "program", "at": AT, "data": rejected}).status_code, 400)
+        entries = self.go(owner, "GET", API + "?kind=program").json["entries"]
+        self.assertEqual(entries, [{"id": FIRST, "kind": "program", "at": AT, "data": edited}])
+        self.assertEqual(self.go(owner, "DELETE", f"{API}/{FIRST}", headers={"X-CSRF-Token": token}).status_code, 200)
+        self.assertEqual(self.go(owner, "GET", API + "?kind=program").json["entries"], [])
+
+    def test_kind_mismatch_conflicts(self):
+        owner, token = self.selected("sample-a")
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "program", "at": AT, "data": PROGRAM}).status_code, 201)
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "cardio", "at": AT, "data": CARDIO}).status_code, 409)
+        self.assertEqual(self.go(owner, "GET", API).json["entries"],
+                         [{"id": FIRST, "kind": "program", "at": AT, "data": {**PROGRAM, "name": "Hills"}}])
+
+    def test_invalid_new_kinds_are_refused(self):
+        owner, token = self.selected("sample-a")
+        set_ = LIFT["sets"][0]
+
+        def bad_blocks(**change):
+            return {**PROGRAM, "blocks": [{**PROGRAM["blocks"][0], **change}]}
+
+        bad = [("lift", {**LIFT, "exercise": " "}), ("lift", {**LIFT, "exercise": "x" * 61}), ("lift", {**LIFT, "sets": []}),
+               ("lift", {**LIFT, "sets": [set_] * 31}), ("lift", {**LIFT, "sets": [{**set_, "kg": 501}]}),
+               ("lift", {**LIFT, "sets": [{**set_, "reps": 1.5}]}), ("lift", {**LIFT, "sets": [{**set_, "rir": 11}]}),
+               ("lift", {**LIFT, "sets": [{**set_, "warmup": 1}]}), ("lift", {**LIFT, "sets": [{**set_, "kg": True}]}),
+               ("lift", {**LIFT, "sets": [{"kg": 5, "reps": 5, "rir": 1}]}), ("lift", {**LIFT, "note": "n" * 201}),
+               ("lift", {**LIFT, "sets": [None]}), ("lift", {**LIFT, "note": "\ud800"}),
+               ("lift", {**LIFT, "extra": 1}), ("lift", "text"),
+               ("program", {**PROGRAM, "name": ""}), ("program", {**PROGRAM, "blocks": []}),
+               ("program", {**PROGRAM, "blocks": PROGRAM["blocks"] * 21}), ("program", bad_blocks(seconds=9)),
+               ("program", bad_blocks(kmh=0.4)), ("program", bad_blocks(incline=16)), ("program", bad_blocks(kmh=float("nan"))),
+               ("program", bad_blocks(kmh=float("inf"))), ("program", bad_blocks(kmh=10**400)), ("program", {**PROGRAM, "extra": 1}),
+               ("cardio", {**CARDIO, "seconds": 0}), ("cardio", {**CARDIO, "kcal": -1}), ("cardio", {**CARDIO, "kg": 19}),
+               ("cardio", {**CARDIO, "name": "n" * 41}), ("cardio", {**CARDIO, "stoppedEarly": "no"}),
+               ("cardio", {key: value for key, value in CARDIO.items() if key != "kg"}), ([], CARDIO)]
+        for kind, data in bad:
+            self.assertEqual(self.put(owner, token, FIRST, {"kind": kind, "at": AT, "data": data}).status_code, 400, (kind, data))
+        self.assertEqual(self.go(owner, "GET", API).json["entries"], [])

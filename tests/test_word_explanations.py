@@ -102,7 +102,7 @@ class WordExplanationTests(Base):
             THUMBNAIL: png(),
         })
 
-    def test_current_day_requires_own_win_or_loss_and_waits_for_midnight_to_fetch(self):
+    def test_current_day_requires_own_win_or_loss_and_fetches_once_the_viewer_finishes(self):
         self.apple_picture()
         player, token = self.selected("sample-b")
         other, other_token = self.administrator()
@@ -116,17 +116,15 @@ class WordExplanationTests(Base):
         self.assertEqual(self.guess(player, token, "apple", count=0).json["status"], "won")
         self.assertEqual(self.explain(other, DAY).status_code, 403)
         finished = self.explain(player, DAY).json
-        self.assertEqual((finished["word"], finished["meanings"], finished["pending"]), ("apple", [], True))
+        self.assertEqual(finished["word"], "apple")
         self.assertEqual(self.explain(player, DAY + timedelta(days=1)).status_code, 403)
-        self.fetcher.assert_not_called()
+        self.assertEqual(self.ready(player, DAY)["word"], "apple")
+        self.assertEqual(self.fetcher.call_count, 3)
 
         for count, guess in enumerate(("about", "above", "acorn", "actor", "acute", "adapt")):
             result = self.guess(other, other_token, guess, count=count)
         self.assertEqual(result.json["status"], "lost")
-        self.assertTrue(self.explain(other, DAY).json["pending"])
-        self.fetcher.assert_not_called()
-        self.day.return_value = DAY + timedelta(days=1)
-        self.assertEqual(self.ready(player, DAY)["word"], "apple")
+        self.assertEqual(self.ready(other, DAY)["word"], "apple")
         self.assertEqual(self.fetcher.call_count, 3)
 
     def test_pending_deduplicates_and_completed_cache_survives_a_new_instance(self):
@@ -169,6 +167,29 @@ class WordExplanationTests(Base):
         self.assertIn("Cookie", photo.vary)
         self.assertEqual(photo.data, reopened.cached_picture("apple")[0])
         self.assertEqual(self.go(player, "GET", url, headers={"If-None-Match": photo.headers["ETag"]}).status_code, 304)
+
+    def test_free_play_word_meaning_and_picture_need_no_finished_day_but_only_answer_words(self):
+        from music_web.wordgame import wordle_rules
+        player, _ = self.selected("sample-b")
+        word = "apple" if "apple" in wordle_rules.words("answers") else wordle_rules.words("answers")[0]
+        self.sources.update({
+            explanations.DICTIONARY + word: dictionary("noun", "A common, round fruit."),
+            explanations.WIKIPEDIA + word: {"type": "standard", "thumbnail": {"source": THUMBNAIL}},
+            THUMBNAIL: png(),
+        })
+        url = f"{EXPLANATION}/word?word={word}"
+        self.assertEqual(self.go(self.app.test_client(), "GET", url).status_code, 401)
+        for bad in ("zzzzz", "abc", "APPLE", ""):
+            self.assertEqual(self.go(player, "GET", f"{EXPLANATION}/word?word={bad}").status_code, 400, bad)
+        deadline = monotonic() + 4
+        result = self.go(player, "GET", url).json
+        while result["pending"] and monotonic() < deadline:
+            sleep(0.01)
+            result = self.go(player, "GET", url).json
+        self.assertEqual((result["word"], result["date"], result["pending"]), (word, "practice", False))
+        self.assertEqual(result["meanings"][0]["definition_en"], "A common, round fruit.")
+        self.assertEqual(result["picture"]["url"], PICTURE + word + ".jpg")
+        self.assertEqual(self.go(player, "GET", result["picture"]["url"]).status_code, 200)
 
     def test_picture_requires_tangible_noun_standard_summary_and_safe_thumbnail(self):
         player, _ = self.selected("sample-b")

@@ -1,0 +1,394 @@
+@implements IDisposable
+@using System.Collections.Concurrent
+@using System.Globalization
+@using System.Security.Cryptography
+@using System.Text
+@using System.Text.Json
+@inject MusicSession Session
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+<section class="cb-page" aria-labelledby="cb-title">
+    <h2 id="cb-title" tabindex="-1">@L["Cardio programs"]</h2>
+    @if (runProgram is not null)
+    {
+        <CardioRunPanel Program="runProgram" Weight="weight!.Value" Treadmill="treadmill!" Clock="clock"
+                        SaveRun="SaveQueuedAsync" RunningChanged="RunningChanged" Done="Done" />
+    }
+    else
+    {
+        var program = editor.Program;
+        var valid = CardioProgramEditor.ValidProgram(program);
+        var invalidBlocks = editor.Rows.Any(row => !CardioProgramEditor.ValidBlock(row.Block));
+        var runIssue = RunIssue(program, valid);
+        <section class="cb-panel" aria-labelledby="cb-editor-title">
+            <h3 id="cb-editor-title">@L[entryId is null ? "New program" : "Edit program"]</h3>
+            <label for="cb-name">
+                @L["Program name"]
+                <input id="cb-name" type="text" maxlength="40" @bind="editor.Name" @bind:event="oninput" readonly="@busy" />
+            </label>
+            @for (var index = 0; index < editor.Rows.Count; index++)
+            {
+                var row = editor.Rows[index];
+                <CardioBlockRow @key="row.Id" Row="row" Index="index" IsLast="@(index == editor.Rows.Count - 1)"
+                                CanAdd="editor.CanAdd" Busy="busy"
+                                BlockChanged="block => Update(row.Id, block)" MoveUp='() => Move(row.Id, -1, "up")'
+                                MoveDown='() => Move(row.Id, 1, "down")' Duplicate="() => Duplicate(row.Id)" Remove="() => Remove(row.Id)" />
+            }
+            <button type="button" id="cb-add" aria-disabled="@(busy || !editor.CanAdd ? "true" : null)" @onclick="Add">@L["Add block"]</button>
+            @if (!editor.CanAdd)
+            {
+                <p>@L["A program can have up to 40 blocks."]</p>
+            }
+            @if (invalidBlocks)
+            {
+                <p class="cb-error" role="status">@L["Use 10–14,400 seconds, 0.5–25 km/h in steps of 0.1, and 0–15% incline."]</p>
+            }
+            <CardioProfileChart Program="program" Weight="weight" />
+            @if (weightFailed)
+            {
+                <p class="cb-error" role="alert">@L["Your weight could not load. Check the connection and try again."]</p>
+                <button type="button" id="cb-retry-weight" aria-disabled="@(!weightLoaded ? "true" : null)" @onclick="RetryWeight">@L["Retry weight lookup"]</button>
+            }
+            else if (!weightLoaded)
+            {
+                <p role="status">@L["Loading your weight"]</p>
+            }
+            else if (weight is null)
+            {
+                <div class="cb-weight">
+                    <label for="cb-weight">@L["Body weight (kg)"]
+                        <input id="cb-weight" type="number" min="20" max="300" step="any" @bind="enteredWeight"
+                               @bind:event="oninput" readonly="@busy" />
+                    </label>
+                    <button type="button" id="cb-save-weight" aria-disabled="@(busy || EnteredKg is null ? "true" : null)" @onclick="SaveWeight">@L["Save weight"]</button>
+                    <p>@L["Enter 20–300 kg to estimate calories for your profile."]</p>
+                </div>
+            }
+            <div class="cb-actions">
+                <button type="button" id="cb-save" aria-disabled="@(busy || !programsLoaded || !valid ? "true" : null)" @onclick="SaveProgram">@L["Save program"]</button>
+                @if (entryId is not null)
+                {
+                    <button type="button" id="cb-new" aria-disabled="@(busy ? "true" : null)" @onclick="NewProgram">@L["New program"]</button>
+                }
+                @if (treadmill is not null)
+                {
+                    <button type="button" id="cb-start" class="cb-primary" aria-disabled="@(busy || !valid || runIssue is not null ? "true" : null)"
+                            aria-describedby="@(runIssue is null ? null : "cb-run-hint")" @onclick="Start">@L["Start program"]</button>
+                }
+            </div>
+            @if (runIssue is not null)
+            {
+                <p id="cb-run-hint">@L[runIssue]</p>
+            }
+            else if (valid && treadmill is not null && !CardioRunner.SupportedProgram(treadmill, program).Blocks.SequenceEqual(program.Blocks))
+            {
+                <p>@L["The treadmill will adjust speeds or inclines to its supported settings."]</p>
+            }
+            <p class="cb-message" role="status">@message</p>
+        </section>
+        <CardioProgramList Programs="programs" Loaded="programsLoaded" LoadFailed="programsFailed" Busy="busy"
+                           ConfirmId="@confirmId" Load="LoadProgram" Confirm="ConfirmDelete" Cancel="CancelDelete"
+                           Delete="DeleteProgram" Retry="RetryPrograms" />
+    }
+</section>
+
+@code {
+    [Parameter] public EventCallback<bool> RunningChanged { get; set; }
+
+    static readonly ConcurrentDictionary<string, FitnessOutbox> Outboxes = new();
+    static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
+    readonly CardioProgramEditor editor = new();
+    readonly List<FitnessEntry> programs = [];
+    TreadmillSession? treadmill;
+    TreadmillState? displayedTreadmillState;
+    IBeepClock clock = new RealBeepClock();
+    FamilyHubApi? api;
+    FitnessOutbox outbox = null!;
+    CardioProgram? runProgram, lastSaved;
+    string? entryId, confirmId, focus, message;
+    DateTimeOffset created;
+    bool busy, programsLoaded, programsFailed, weightLoaded, weightFailed, disposed;
+    string? enteredWeight;
+    double? weight;
+
+    double? EnteredKg => double.TryParse(enteredWeight, NumberStyles.Float, CultureInfo.InvariantCulture, out var kg)
+        && CardioProgramEditor.ValidRunWeight(kg) ? kg : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        api = Session.Api;
+        var owner = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Session.Server}\n{Session.User}")));
+        string folder;
+        try { folder = FileSystem.AppDataDirectory; } catch (Exception) { folder = Path.GetTempPath(); }
+        var path = Path.Combine(folder, $"cardio-outbox-{owner}.json");
+        outbox = Outboxes.GetOrAdd(path, static file => new FitnessOutbox(file));
+        treadmill = Services.GetService<TreadmillSession>();
+        displayedTreadmillState = treadmill?.State;
+        clock = Services.GetService<IBeepClock>() ?? clock;
+        if (treadmill is not null) treadmill.Changed += OnTreadmill;
+        ResetEditor();
+        await Task.WhenAll(LoadPrograms(), LoadWeight());
+        try { await FlushAsync(); } catch (Exception) { }
+    }
+
+    void OnTreadmill()
+    {
+        if (!disposed && displayedTreadmillState != treadmill?.State) _ = InvokeAsync(() =>
+        {
+            if (disposed || displayedTreadmillState == treadmill?.State) return;
+            displayedTreadmillState = treadmill?.State;
+            StateHasChanged();
+        });
+    }
+
+    FamilyHubApi Api => api ?? throw new InvalidOperationException();
+
+    async Task LoadPrograms()
+    {
+        programsLoaded = false;
+        try
+        {
+            using var timeout = new CancellationTokenSource(RequestTimeout);
+            var entries = await Api.GetFitnessAsync("program", timeout.Token);
+            programs.Clear();
+            programs.AddRange(entries);
+            programsFailed = false;
+        }
+        catch (Exception) { programsFailed = true; }
+        programsLoaded = true;
+        if (!disposed) StateHasChanged();
+    }
+
+    async Task LoadWeight()
+    {
+        weightLoaded = false;
+        try
+        {
+            var queued = outbox.Pending().Where(entry => entry.Kind == "weighin").OrderByDescending(entry => entry.At).FirstOrDefault();
+            if (queued is not null) weight = JsonSerializer.Deserialize<JsonElement>(queued.DataJson).GetProperty("kg").GetDouble();
+            using var timeout = new CancellationTokenSource(RequestTimeout);
+            var latest = (await Api.GetFitnessAsync("weighin", timeout.Token)).OrderByDescending(entry => entry.At).FirstOrDefault();
+            if (latest is not null && (queued is null || latest.At > queued.At)) weight = latest.Data.GetProperty("kg").GetDouble();
+            weightFailed = false;
+        }
+        catch (Exception) { weightFailed = weight is null; }
+        weightLoaded = true;
+        if (!disposed) StateHasChanged();
+    }
+
+    async Task RetryPrograms()
+    {
+        if (!programsLoaded) return;
+        await LoadPrograms();
+        focus = programsFailed ? "cb-retry-list" : "cb-list-title";
+    }
+
+    async Task RetryWeight()
+    {
+        if (!weightLoaded) return;
+        await LoadWeight();
+        focus = weightFailed ? "cb-retry-weight" : weight is null ? "cb-weight" : "cb-name";
+    }
+
+    async Task FlushAsync()
+    {
+        if (api is null) return;
+        using var timeout = new CancellationTokenSource(RequestTimeout);
+        await outbox.FlushAsync(entry => api.SaveFitnessAsync(entry, timeout.Token));
+    }
+
+    async Task<bool> SaveQueuedAsync(PendingFitness pending)
+    {
+        outbox.Add(pending);
+        try { await FlushAsync(); }
+        catch (Exception) { return false; }
+        return outbox.Pending().All(entry => entry.Id != pending.Id);
+    }
+
+    async Task SaveWeight()
+    {
+        if (busy || EnteredKg is not { } kg) return;
+        busy = true;
+        try
+        {
+            var synced = await SaveQueuedAsync(PendingFitness.WeighIn(kg, DateTimeOffset.UtcNow));
+            weight = kg;
+            message = L[synced ? "Weight saved." : "Weight saved on this device. It will sync when the server is available."];
+            focus = "cb-name";
+        }
+        catch (Exception) { message = L["Weight could not be saved. Try again."]; focus = "cb-save-weight"; }
+        finally { busy = false; }
+    }
+
+    void ResetEditor()
+    {
+        entryId = null;
+        created = default;
+        editor.Load(new("", [CardioProgramEditor.DefaultBlock]));
+        lastSaved = editor.Program;
+    }
+
+    async Task<bool> CanReplaceDraft()
+    {
+        var draft = editor.Program;
+        if (lastSaved is { } saved && saved.Name == draft.Name && saved.Blocks.SequenceEqual(draft.Blocks)) return true;
+        try { return await JS.InvokeAsync<bool>("confirm", L["Discard unsaved program changes?"].Value); }
+        catch (JSException) { return false; }
+    }
+
+    async Task NewProgram()
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            if (!await CanReplaceDraft()) { focus = "cb-new"; return; }
+            ResetEditor();
+            message = null;
+            focus = "cb-name";
+        }
+        finally { busy = false; }
+    }
+
+    async Task LoadProgram(FitnessEntry entry)
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            if (!await CanReplaceDraft()) { focus = $"cb-load-{entry.Id}"; return; }
+            var program = entry.ToCardioProgram();
+            editor.Load(program);
+            lastSaved = editor.Program;
+            entryId = entry.Id;
+            created = entry.When;
+            confirmId = null;
+            message = null;
+            focus = "cb-name";
+        }
+        finally { busy = false; }
+    }
+
+    async Task SaveProgram()
+    {
+        var program = editor.Program;
+        if (busy || !programsLoaded || !CardioProgramEditor.ValidProgram(program)) return;
+        busy = true;
+        entryId ??= PendingFitness.NewId();
+        if (created == default) created = DateTimeOffset.UtcNow;
+        try
+        {
+            var pending = FitnessRecords.Program(program, created, entryId);
+            using var timeout = new CancellationTokenSource(RequestTimeout);
+            await Api.SaveFitnessAsync(pending, timeout.Token);
+            programs.RemoveAll(entry => entry.Id == pending.Id);
+            programs.Insert(0, new(pending.Id, pending.Kind, pending.At, JsonSerializer.Deserialize<JsonElement>(pending.DataJson)));
+            lastSaved = program;
+            message = L["Program saved."];
+        }
+        catch (Exception) { message = L["Program could not be saved. Try again."]; }
+        finally { busy = false; focus = "cb-save"; }
+    }
+
+    void ConfirmDelete(string id)
+    {
+        if (busy) return;
+        confirmId = id;
+        focus = "cb-cancel-delete";
+    }
+
+    void CancelDelete()
+    {
+        if (busy) return;
+        focus = $"cb-delete-{confirmId}";
+        confirmId = null;
+    }
+
+    async Task DeleteProgram(FitnessEntry entry)
+    {
+        if (busy || confirmId != entry.Id) return;
+        busy = true;
+        try
+        {
+            using var timeout = new CancellationTokenSource(RequestTimeout);
+            try { await Api.DeleteFitnessAsync(entry.Id, timeout.Token); }
+            catch (FamilyHubApiException error) when (error.StatusCode == (int)System.Net.HttpStatusCode.NotFound) { }
+            var at = programs.FindIndex(program => program.Id == entry.Id);
+            if (at >= 0) programs.RemoveAt(at);
+            if (entryId == entry.Id) { entryId = null; created = default; }
+            confirmId = null;
+            focus = programs.Count == 0 ? "cb-list-title" : $"cb-load-{programs[Math.Clamp(at, 0, programs.Count - 1)].Id}";
+            message = L["Program deleted."];
+        }
+        catch (Exception) { message = L["Program could not be deleted. Try again."]; focus = "cb-confirm-delete"; }
+        finally { busy = false; }
+    }
+
+    void Add()
+    {
+        if (!busy && editor.Add(CardioProgramEditor.DefaultBlock) is { } row) focus = row.Control("duration");
+    }
+
+    void Update(int id, CardioBlock block)
+    {
+        var at = editor.IndexOf(id);
+        if (!busy && at >= 0) editor.Update(at, block);
+    }
+
+    void Move(int id, int direction, string action)
+    {
+        var at = editor.IndexOf(id);
+        if (busy || at < 0 || !editor.Move(at, direction)) return;
+        focus = editor.Rows[at + direction].Control(action);
+        message = L["Block moved to position {0}.", at + direction + 1];
+    }
+
+    void Duplicate(int id)
+    {
+        var at = editor.IndexOf(id);
+        if (!busy && at >= 0 && editor.Duplicate(at) is { } row) focus = row.Control("duration");
+    }
+
+    void Remove(int id)
+    {
+        var at = editor.IndexOf(id);
+        if (busy || at < 0) return;
+        editor.Remove(at);
+        focus = editor.Rows.Count == 0 ? "cb-add" : editor.Rows[Math.Min(at, editor.Rows.Count - 1)].Control("duration");
+    }
+
+    string? RunIssue(CardioProgram program, bool valid)
+    {
+        if (treadmill is null) return "Treadmill control is available in the Android and iPhone apps.";
+        if (treadmill.State != TreadmillState.Ready) return "Connect the treadmill to start a program.";
+        if (!weightLoaded || weight is null) return "Save your body weight before starting a program.";
+        if (!CardioProgramEditor.ValidRunWeight(weight.Value)) return "Cardio results support body weights from 20 to 300 kg.";
+        if (valid && program.TotalSeconds > CardioProgramEditor.MaxRunSeconds) return "A cardio run can last up to 12 hours.";
+        if (valid && CardioRunner.SupportedProgram(treadmill, program).Kilocalories(weight.Value) > CardioProgramEditor.MaxRunKcal)
+            return "Shorten the program to keep the estimate within 20,000 kcal.";
+        return null;
+    }
+
+    void Start()
+    {
+        var program = editor.Program;
+        if (!busy && CardioProgramEditor.ValidProgram(program) && RunIssue(program, true) is null)
+            runProgram = program;
+    }
+
+    void Done() { runProgram = null; focus = treadmill?.State == TreadmillState.Ready ? "cb-start" : "cb-title"; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focus is not { } id) return;
+        focus = null;
+        try { await JS.InvokeVoidAsync("familyhub.focus", id); } catch (Exception) { }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        if (treadmill is not null) treadmill.Changed -= OnTreadmill;
+    }
+}

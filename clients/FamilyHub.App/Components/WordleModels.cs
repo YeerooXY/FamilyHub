@@ -123,6 +123,9 @@ internal static class WordleModels
     public static int BarWidth(int count, int[] distribution) =>
         Math.Max(8, 100 * count / Math.Max(1, distribution.DefaultIfEmpty(0).Max()));
 
+    // The date the explanation response carries for a free-play word, which belongs to no day.
+    public const string PracticeDate = "practice";
+
     public static string? GradeName(string? grade) => grade switch
     {
         "brilliant" => "Brilliant", "great" => "Great", "best" => "Best", "excellent" => "Excellent", "good" => "Good",
@@ -132,16 +135,16 @@ internal static class WordleModels
 
     public static string GradeExplanation(string grade) => grade switch
     {
-        "brilliant" => "This word cannot be the answer, yet it guarantees a solve in the guesses you have left. No possible answer did.",
-        "great" => "This guess guarantees a solve in the guesses you have left. Only a few words do.",
-        "best" => "No other word does better from here.",
-        "excellent" => "Almost the best choice. Another word narrowed the options slightly more.",
-        "good" => "A solid guess. Another word narrowed the options more.",
+        "brilliant" => "Solved with more than 20 words still possible. A lucky hit.",
+        "great" => "Solved with 6 to 20 words still possible.",
+        "best" => "Solved with 5 or fewer words still possible.",
+        "excellent" => "This guess left very few words: at most 6% of those still possible.",
+        "good" => "A solid guess. It left up to 15% of the words still possible.",
         "book" => "A strong opening word. It tests common letters in useful places.",
-        "inaccuracy" => "Another word made better use of the clues.",
-        "mistake" => "Another word had much better odds or revealed much more.",
-        "blunder" => "This guess gave up most of your chances, or could not win on the last turn.",
-        "miss" => "A word that guaranteed a solve was available. This guess did not.",
+        "inaccuracy" => "This guess left up to 35% of the words still possible. Another word would have narrowed them more.",
+        "mistake" => "This guess left most of the words still possible.",
+        "blunder" => "This guess left almost every word still possible, or could not win on the last turn.",
+        "miss" => "The answer was within reach, and this guess was not it.",
         _ => ""
     };
 

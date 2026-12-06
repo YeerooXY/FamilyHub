@@ -87,7 +87,7 @@ public partial class Music
         _ = Session.RefreshCatalogueForViewAsync(view, catalogueVisit.Token);
     }
 
-    private string SwitcherApp => view is "Hub" or "Wordle" or "Movies & TV" or "Files" or "Leaderboard" ? view : "Home";
+    private string SwitcherApp => view is "Hub" or "Wordle" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" ? view : "Home";
 
     private async Task OpenAppSwitcher()
     {

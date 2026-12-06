@@ -1,0 +1,100 @@
+using static FamilyHub.App.Components.WordleModels;
+
+namespace FamilyHub.App.Components;
+
+// Grades every guess of a finished board on the device, for the daily word and for free play alike.
+// A win is graded by the odds it beat, any other guess by how many words it left (same rules as the server).
+public partial class DailyWordle
+{
+    private sealed record RowGrade(string Kind, int From, int To, string? Better = null);
+
+    private string? gradeKey, gradesTimerKey, gradesShownKey;
+    private bool GradesShown => RowGrades.Length == 0 || gradesShownKey == gradeKey;
+
+    // The badges pop in one after another; the free-play button and the meaning wait for the last count to settle.
+    private async Task ShowGradesAfterAnimation()
+    {
+        var rows = RowGrades;
+        if (rows.Length == 0 || gradesTimerKey == gradeKey) return;
+        var key = gradesTimerKey = gradeKey;
+        var wait = (revealRow >= 0 ? RevealMilliseconds + 1100 : 300) + (rows.Length - 1) * 520 + 1800 + 150;
+        try { await Task.Delay(wait, lifetime.Token); }
+        catch (OperationCanceledException) { return; }
+        await InvokeAsync(() =>
+        {
+            if (disposed || key != gradeKey) return;
+            gradesShownKey = key;
+            StateHasChanged();
+        });
+    }
+    private RowGrade[] gradeRows = [];
+
+    private RowGrade[] RowGrades
+    {
+        get
+        {
+            if (puzzle is not { Guesses.Length: > 0 } done || !Finished) return [];
+            var review = practice ? practiceReview : done.Review;
+            var key = done.Date + ":" + string.Join(",", done.Guesses.Select(g => g.Word)) + (review?.Grades is null ? "" : ":review");
+            if (key == gradeKey) return gradeRows;
+            gradeKey = key;
+            var pool = CommonWords.Value.ToList();
+            if ((done.Answer ?? done.LocalSolution) is { } answer && !CommonWords.Value.Contains(answer)) pool.Add(answer);
+            var rows = new List<RowGrade>();
+            for (var index = 0; index < done.Guesses.Length; index++)
+            {
+                var guess = done.Guesses[index];
+                var won = guess.Marks.All(mark => mark == "correct");
+                var before = pool.Count;
+                var possible = pool.Contains(guess.Word);
+                pool = pool.Where(word => MarksFor(guess.Word, word).SequenceEqual(guess.Marks)).ToList();
+                var after = won ? 0 : pool.Count;
+                var kind = GradeKind(before, after, won, possible, index == 0 && BookOpeners.Contains(guess.Word), 6 - index);
+                // The suggested word comes from the server's review, which uses the same grades.
+                var better = review?.Grades?.ElementAtOrDefault(index) is { } graded && graded.Kind == kind && IsPuzzleWord(graded.Better) ? graded.Better : null;
+                rows.Add(new(kind, before, after, better));
+            }
+            return gradeRows = rows.ToArray();
+        }
+    }
+
+    private static readonly HashSet<string> BookOpeners = ["adieu", "arise", "crate", "raise", "slate", "stare", "trace"];
+
+    private static string GradeKind(int count, int after, bool won, bool possible, bool bookOpener, int turns)
+    {
+        // Most solves come from 5-20 words left; more than 20 is a lucky hit.
+        if (won) return count > 20 ? "brilliant" : count > 5 ? "great" : "best";
+        if (count == 1) return turns > 1 ? "miss" : "blunder";
+        if (turns == 1) return possible ? "miss" : "blunder";
+        if (count >= 1000 && after < 10) return "brilliant";
+        var share = after / (double)count;
+        if (bookOpener && share > 0.06) return "book";
+        return share switch { <= 0.06 => "excellent", <= 0.15 => "good", <= 0.35 => "inaccuracy", <= 0.6 => "mistake", _ => "blunder" };
+    }
+
+    // Win celebration tiers by words left before the winning guess: 6-20, 21-100, 101-400, more.
+    private int WinLuck => puzzle is { Status: "won" } && RowGrades is { Length: > 0 } rows
+        ? rows[^1].From switch { <= 5 => 0, <= 20 => 1, <= 100 => 2, <= 400 => 3, _ => 4 } : 0;
+
+    private string GradeLabel(RowGrade grade) =>
+        L["{0}, {1} words left", L[GradeName(grade.Kind) ?? ""].Value, grade.To].Value;
+
+    private static string[] MarksFor(string guess, string answer)
+    {
+        var marks = new string[5];
+        var rest = answer.ToCharArray();
+        for (var i = 0; i < 5; i++)
+        {
+            if (guess[i] == rest[i]) { marks[i] = "correct"; rest[i] = '\0'; }
+            else marks[i] = "absent";
+        }
+        for (var i = 0; i < 5; i++)
+        {
+            if (marks[i] != "absent") continue;
+            var at = Array.IndexOf(rest, guess[i]);
+            if (at < 0) continue;
+            marks[i] = "present"; rest[at] = '\0';
+        }
+        return marks;
+    }
+}

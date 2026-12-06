@@ -138,7 +138,7 @@ async function check(browser, profile, options) {
                         peek: (frame.right - boxes[5].left) / boxes[5].width};
                 });
                 assert.equal(cards.full, 5);
-                assert.ok(cards.peek >= .1 && cards.peek <= .2, `peek is ${cards.peek}`);
+                assert.ok(cards.peek <= .01, `no cut-off sixth card, peek is ${cards.peek}`);
             }
         }
         if (desktop) {
@@ -293,12 +293,10 @@ async function check(browser, profile, options) {
         assert.equal(await focused(owned), true);
 
         assert.equal(await missing.locator(".movie-card-find svg").count(), 1);
-        // A related title that is not in the library opens its page first; Find there searches for it.
+        // A related title that is not in the library opens its page, which starts the release search itself.
         await missing.press("Space");
-        await page.getByRole("button", {name: "Find Outer Station 1", exact: true}).press("Enter");
         await page.waitForFunction(() => window.detailCalls.some(([method, name]) =>
             method === "MovieReleaseSearch" && name === "Outer Station 1"));
-        assert.equal(await page.getByRole("searchbox").inputValue(), "Outer Station 1");
         assert.equal(await page.evaluate(() => document.activeElement !== document.body), true);
 
         if (desktop) {

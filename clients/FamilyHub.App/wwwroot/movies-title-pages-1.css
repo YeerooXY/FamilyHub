@@ -2,7 +2,6 @@
 .movie-person-page .movie-shelf > h2 { padding-inline-start:0; }
 .movie-person-page .movie-shelf-scroll .movie-cards { padding-inline-start:0; padding-block:.9rem; }
 /* Cards keep a poster size on wide screens instead of filling a 2000 px column. */
-.movie-person-page .movie-shelf-scroll .movie-card { flex-basis:min(var(--movie-card-width), 13rem); width:min(var(--movie-card-width), 13rem); }
 .movie-person-page .movie-caption small { display:block; font-weight:400; }
 .movie-person-films ul {
     display:grid;

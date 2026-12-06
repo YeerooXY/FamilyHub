@@ -83,8 +83,10 @@ public sealed partial class MusicSession
         get => canWarmPlayback && !SavingMobileData;
         set => canWarmPlayback = value;
     }
+    // Android and Windows download the next song while the current one plays (Windows had no early download until 2.8.0,
+    // so every song of a new queue started cold with a buffering pause). iPhone keeps the late warm-up.
     internal bool CanCacheUpcoming =>
-#if ANDROID
+#if ANDROID || WINDOWS
         HomeConnection && !DataSaver;
 #else
         false;

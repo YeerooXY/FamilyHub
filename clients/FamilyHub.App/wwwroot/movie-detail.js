@@ -47,6 +47,7 @@ export function createMovieDetail(ctx) {
         ctx.results.getAnimations?.().forEach(animation => animation.cancel());
         ctx.results.classList.remove("movie-results-leaving");
         ctx.results.inert = false;
+        ctx.searchProgress.hidden = ctx.searchAnnouncement.hidden = false;
         ctx.toolbar.hidden = false;
         if (!fromResults) ctx.resetHomeShelves();
         const destination = fromResults ? ctx.results : ctx.browse;
@@ -221,6 +222,7 @@ export function createMovieDetail(ctx) {
             ctx.browse.classList.remove("movie-screen-entry");
             ctx.results.classList.remove("movie-screen-entry");
             ctx.toolbar.hidden = true;
+            ctx.searchProgress.hidden = ctx.searchAnnouncement.hidden = true;
             ctx.browse.hidden = true;
             if (leaving) {
                 ctx.results.inert = true;
@@ -245,8 +247,7 @@ export function createMovieDetail(ctx) {
             return;
         }
         const demo = preview || item.Demo;
-        // A title that is not in the library (an actor's other films, related titles): its page shows TMDB details,
-        // and its main action finds it in the search bar instead of playing.
+        // Catalogue matches, related titles and filmographies share this title page.
         const lookup = Boolean(item.FamilyHubLookup);
         const playButton = ctx.playAction(isSeries ? null : item, true);
         const favorite = demo || job || lookup ? null : ctx.favoriteAction(item, detailStatus, original);
@@ -266,16 +267,7 @@ export function createMovieDetail(ctx) {
         remove.setAttribute("aria-label", ctx.removeContinueLabel);
         remove.append(icon(listRemovePath));
         remove.hidden = true;
-        if (lookup) {
-            const find = button(t("Find"), () => {
-                ctx.query.value = item.Name.slice(0, ctx.query.maxLength).trimEnd();
-                ctx.startSearch(true, false, titleIdentity(item));
-            });
-            find.className = "movie-hero-play";
-            find.setAttribute("aria-label", t("Find {0}", item.Name));
-            find.prepend(icon("m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"));
-            actions.append(find);
-        } else if (!demo) actions.append(playButton, remove, ...[favorite].filter(Boolean));
+        if (!lookup && !demo) actions.append(playButton, remove, ...[favorite].filter(Boolean));
         view.syncContinue = () => {
             if (demo || job || lookup || signal.aborted) return;
             continuing = ctx.resumeShelf.items.find(entry => titleKey(entry) === titleKey(item));
@@ -365,6 +357,14 @@ export function createMovieDetail(ctx) {
             stopCastLayout = ctx.renderCast(item, cast);
         }
         updateDetails();
+        const identity = !demo && !job && lookup && session.release_search_enabled ? titleIdentity(item) : null;
+        if (identity) {
+            const season = isSeries && Number.isInteger(preferredSeason) ? ` S${String(preferredSeason).padStart(2, "0")}` : "";
+            const term = item.Name.slice(0, ctx.query.maxLength - season.length).trimEnd() + season;
+            // The desktop detail page normally fits one viewport. Release rows extend its scrollable content.
+            section.style.height = "auto";
+            ctx.externalResults(term, signal, {identity, parent: section, heading});
+        }
         largeBackdrop.addEventListener?.("change", updateBackdrop, {signal});
         const prepareSignal = handoff?.signal ?? signal;
         const details = job || lookup ? ctx.loadDownloadMetadata(item, prepareSignal).then(detail => {
@@ -394,13 +394,10 @@ export function createMovieDetail(ctx) {
             ctx.markFavorite(favorite, ctx.isFavorite(item));
             updateDetails();
         });
-        // A title that is not in the library may be found next: warm its source search while the page is read.
-        if (lookup && !demo && session.release_search_enabled) void Promise.resolve(details).catch(() => {}).then(() => {
-            const identity = titleIdentity(item);
-            if (identity && !signal.aborted) void ctx.boundedCall(signal, "MovieReleasePrefetch", item.Name, identity.kind, identity.tmdb_id).catch(() => {});
-        });
-        if (!demo) void Promise.resolve(details).catch(() => {}).then(() => ctx.loadRatings(item, signal))
-            .then(found => { if (found && !signal.aborted) updateDetails(); }).catch(() => {});
+        if (!demo) {
+            const ratings = lookup ? ctx.loadRatings(item, signal) : details.catch(() => {}).then(() => ctx.loadRatings(item, signal));
+            void ratings.then(found => { if (found && !signal.aborted) renderTitleFacts(item, facts); }).catch(() => {});
+        }
         if (!demo) ctx.attachDetailTrailer({item, actions, heading, detailStatus, details, signal});
         const reveal = async (data, mainAction) => {
             if (!staged) return;

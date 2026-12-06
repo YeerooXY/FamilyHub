@@ -73,8 +73,13 @@ async function search(page, name) {
     const input = page.getByRole("searchbox", {name: "Search movies and TV"});
     await input.fill(name);
     await input.press("Enter");
+    // Search shows the title posters; the film page runs the release search.
+    await page.locator("[data-movie-matches] .movie-card").first().press("Enter");
     const rows = page.locator(".movie-release");
     await rows.first().waitFor();
+    // The page opens on its three recommendations; the checks below need every row.
+    const showAll = page.getByRole("button", {name: /^Show all releases/});
+    if (await showAll.count()) await showAll.click();
     return rows;
 }
 

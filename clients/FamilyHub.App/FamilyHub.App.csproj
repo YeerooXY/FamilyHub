@@ -13,8 +13,8 @@
     <MauiXamlInflator>SourceGen</MauiXamlInflator>
     <ApplicationTitle>FamilyHub</ApplicationTitle>
     <ApplicationId>org.familyhub.music</ApplicationId>
-    <ApplicationDisplayVersion>2.5.5</ApplicationDisplayVersion>
-    <ApplicationVersion>144</ApplicationVersion>
+    <ApplicationDisplayVersion>2.8.4</ApplicationDisplayVersion>
+    <ApplicationVersion>151</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
     <WindowsPackageType>None</WindowsPackageType>
     <DefineConstants Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
@@ -27,6 +27,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../music_web/wordle_data/guesses.txt" LogicalName="FamilyHub.Wordle.Guesses" />
+    <EmbeddedResource Include="../../music_web/wordle_data/extra_guesses.txt" LogicalName="FamilyHub.Wordle.ExtraGuesses" />
     <AssemblyMetadata Include="FamilyHubBuild" Value="$(ApplicationVersion)" />
   </ItemGroup>
   <ItemGroup>
@@ -56,6 +57,9 @@
     <PackageReference Include="CommunityToolkit.Maui.MediaElement" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android' Or '$(TargetFramework)' == 'net10.0-ios'">
+    <PackageReference Include="Plugin.BLE" Version="3.2.1" />
   </ItemGroup>
   <Target Name="SyncSharedEffects" BeforeTargets="PrepareForBuild">
     <Copy SourceFiles="$(MSBuildProjectDirectory)/../../packages/paddock-effects/effects.css;$(MSBuildProjectDirectory)/../../packages/paddock-effects/effects.js"

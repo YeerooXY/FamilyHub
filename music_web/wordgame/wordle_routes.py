@@ -1,5 +1,6 @@
 """Daily Our Word routes."""
 import re
+import secrets
 from datetime import timedelta
 from flask import g, jsonify, request
 from . import word_explanations
@@ -68,6 +69,10 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         playing(g.user)
         return jsonify(puzzles.play(g.user, day, word.strip().lower(), expected, measured_ms))
 
+    def clean_words(data):
+        words = data.get("guesses", [])
+        return [word.strip().lower() if isinstance(word, str) else word for word in words] if isinstance(words, list) else words
+
     def require_admin():
         require_family()
         if g.user not in workspace["ADMIN_USERS"]:
@@ -83,9 +88,34 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         today = W.current_day()
         if day is None or not today < day <= today + timedelta(days=60):
             raise api_error("Choose a day after today, within the next 60 days.")
-        words = data.get("guesses", [])
-        words = [word.strip().lower() if isinstance(word, str) else word for word in words] if isinstance(words, list) else words
-        response = jsonify(puzzles.preview(day, words))
+        response = jsonify(puzzles.preview(day, clean_words(data)))
+        response.cache_control.no_store = True
+        return response
+
+    @app.get("/api/wordle/random")
+    def wordle_random():
+        # Free play after the daily word: any answer word, chosen fresh each time. Nothing is saved.
+        require_family()
+        response = jsonify(word=secrets.choice(W.words("answers")))
+        response.cache_control.no_store = True
+        return response
+
+    @app.post("/api/wordle/practice-review")
+    def wordle_practice_review():
+        # Grades a finished free-play game (suggested better words included). The word is one the family
+        # already played from /api/wordle/random, so nothing about a daily puzzle is revealed. Nothing is saved.
+        require_family()
+        data = body(limit=1024)
+        word = data.get("word")
+        guesses = clean_words(data)
+        allowed = W.allowed_guesses()
+        if (not isinstance(word, str) or word not in W.words("answers") or not isinstance(guesses, list)
+                or not 1 <= len(guesses) <= W.MAX_GUESSES or len(set(guesses)) != len(guesses)
+                or any(not isinstance(item, str) or not re.fullmatch("[a-z]{5}", item) or (item != word and item not in allowed)
+                       for item in guesses)
+                or (guesses[-1] != word and len(guesses) != W.MAX_GUESSES) or word in guesses[:-1]):
+            raise api_error("Send a finished free-play game.")
+        response = jsonify(review=W.review(guesses, word))
         response.cache_control.no_store = True
         return response
 

@@ -42,6 +42,10 @@ builder.Services.AddScoped(service => {
 builder.Services.AddScoped<ListenTogether>();
 builder.Services.AddScoped<PlaybackConnection>();
 builder.Services.AddScoped<PlaybackDevicePoll>();
+builder.Services.AddScoped<MusicPopupHost.FitnessFixture>();
+builder.Services.AddSingleton<IBeepClock>(new RealBeepClock(60));
+builder.Services.AddScoped<ITreadmillTransport>(services => services.GetRequiredService<MusicPopupHost.FitnessFixture>());
+builder.Services.AddScoped(services => new TreadmillSession(services.GetRequiredService<ITreadmillTransport>(), TimeSpan.FromMilliseconds(600)));
 typeof(Preferences).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
     .Single(f => f.FieldType == typeof(IPreferences)).SetValue(null, new MemoryPreferences());
 typeof(SecureStorage).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
@@ -98,6 +102,13 @@ app.MapPost("/fixture/server-health/{state}", (string state) => FixtureApi.Healt
 app.MapPost("/fixture/online", async (HttpRequest request) => { using var reader = new StreamReader(request.Body); FixtureApi.Online = await reader.ReadToEndAsync(); });
 app.MapGet("/fixture/online-requests", () => Volatile.Read(ref FixtureApi.OnlineRequests));
 app.MapPost("/fixture/outage/{state}", (string state) => { FixtureApi.Outage = state; });
+app.MapPost("/fixture/fitness/api/{state}", (string state) => { MusicPopupHost.FitnessStoreFixture.Fail = state == "fail"; });
+app.MapPost("/fixture/fitness/reset", () => MusicPopupHost.FitnessStoreFixture.Reset());
+app.MapPost("/fixture/fitness/mode/{mode}", (string mode) => { MusicPopupHost.FitnessFixture.Mode = mode; });
+app.MapPost("/fixture/fitness/lose", () => MusicPopupHost.FitnessFixture.Current?.Lose());
+app.MapGet("/fixture/fitness/state", () => MusicPopupHost.FitnessFixture.Current?.State);
+MusicPopupHost.WorkoutFixture.Map(app);
+MusicPopupHost.CardioFixture.Map(app);
 app.MapPost("/fixture/similar-release", () => FixtureApi.SimilarRelease.TrySetResult());
 app.MapPost("/fixture/playlist-step/{step:int}", (int step) => FixtureApi.PlaylistStep = step);
 app.MapPost("/fixture/wordle-reset/{seconds:int}", (int seconds) =>
@@ -385,6 +396,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             return betterQuality;
         if ((Startup is "quick-play" or "better-quality") && await QuickPlayFixture.Reply(request, library, token) is { } quickPlay)
             return quickPlay;
+        if (path.StartsWith("/api/fitness", StringComparison.Ordinal))
+            return await MusicPopupHost.FitnessStoreFixture.Reply(request, token);
         if (path == "/api/leaderboard")
             return await LeaderboardFixture.Reply(request.RequestUri, Startup, Outage == "on", token);
         if (path == "/api/profile/preferences" && request.Method == HttpMethod.Patch)
@@ -699,7 +712,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             art.Headers.ContentType = new("image/png");
             return new(HttpStatusCode.OK) { Content = art };
         }
-        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation" or "/api/wordle/preview")
+        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation" or "/api/wordle/explanation/word" or "/api/wordle/preview" or "/api/wordle/random" or "/api/wordle/practice-review")
         {
             var nextDay = DateTimeOffset.UtcNow >= WordleReset;
             var day = nextDay ? "2026-11-22" : "2026-11-21";
@@ -719,6 +732,9 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             {
                 Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json")
             };
+            if (path == "/api/wordle/explanation/word")
+                return Json(new { date = "practice", word = "crate", special = false, phonetic = "/kreɪt/", picture = (object?)null, pending = false,
+                    meanings = new[] { new { part_of_speech = "noun", definition_en = "A sturdy box for transporting goods.", definition_hu = "Erős láda áruk szállítására." } } });
             if (path == "/api/wordle/explanation")
             {
                 var calls = Interlocked.Increment(ref WordleExplanationCalls);
@@ -752,6 +768,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                     picture = pending ? null : word == "crate" ? (object)new { url = "/api/wordle/fixtures/crate.png", credit = "Fixture illustration" }
                         : Startup == "wordle-lunda-preview" ? new { url = "/api/wordle/fixtures/lunda.png", credit = "Image: FamilyHub" } : null });
             }
+            if (path == "/api/wordle/random") return Json(new { word = "crate" });
+            if (path == "/api/wordle/practice-review") return Json(new { review = new { remaining = new[] { 0 }, grades = new[] { new { kind = "brilliant", better = (string?)null } } } });
             if (path == "/api/wordle/preview")
             {
                 using var preview = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));

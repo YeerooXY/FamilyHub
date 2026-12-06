@@ -1,0 +1,59 @@
+@using System.Globalization
+
+<div class="wk-fields">
+    <div>
+        <label for="wk-exercise">@L["Exercise"]</label>
+        <input id="wk-exercise" type="text" maxlength="60" autocomplete="off" value="@Exercise"
+               aria-invalid="@(InvalidField == "wk-exercise" ? "true" : null)"
+               aria-describedby="@(InvalidField == "wk-exercise" ? "wk-start-error" : null)" @oninput="ChangeExercise" />
+    </div>
+    <div>
+        <label for="wk-start-kg">@L["Starting weight (kg)"]</label>
+        <input id="wk-start-kg" type="number" inputmode="decimal" min="0" max="@WorkoutSession.MaxWeightKg" step="any"
+               value="@Weight" aria-invalid="@(InvalidField == "wk-start-kg" ? "true" : null)"
+               aria-describedby="@(InvalidField == "wk-start-kg" ? "wk-start-error" : null)" @oninput="ChangeWeight" />
+    </div>
+</div>
+@if (Names.Count > 0)
+{
+    <div class="wk-picks" role="group" aria-label="@L["Recent exercises"]">
+        @for (var index = 0; index < Names.Count; index++)
+        {
+            var name = Names[index];
+            var buttonId = $"wk-recent-{index}";
+            <button type="button" class="wk-button" id="@buttonId" aria-pressed="@(string.Equals(name, Exercise.Trim(), StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
+                    @onclick="() => Pick(name, buttonId)">@name</button>
+        }
+    </div>
+}
+@if (Estimate is { } kg)
+{
+    <button type="button" id="wk-use-estimate" class="wk-button" @onclick="UseEstimate">
+        @L["Use last workout estimate ({0} kg)", kg.ToString("0.##", Language.Culture)]
+    </button>
+}
+
+@code {
+    [Parameter] public string Exercise { get; set; } = "";
+    [Parameter] public EventCallback<string> ExerciseChanged { get; set; }
+    [Parameter] public string Weight { get; set; } = "";
+    [Parameter] public EventCallback<string> WeightChanged { get; set; }
+    [Parameter] public string? InvalidField { get; set; }
+    [Parameter] public IReadOnlyList<string> Names { get; set; } = [];
+    [Parameter] public double? Estimate { get; set; }
+    [Parameter] public EventCallback<string> Refocus { get; set; }
+
+    Task ChangeExercise(ChangeEventArgs args) => ExerciseChanged.InvokeAsync(args.Value?.ToString() ?? "");
+    Task ChangeWeight(ChangeEventArgs args) => WeightChanged.InvokeAsync(args.Value?.ToString() ?? "");
+    async Task Pick(string name, string buttonId)
+    {
+        await ExerciseChanged.InvokeAsync(name);
+        await Refocus.InvokeAsync(buttonId);
+    }
+
+    async Task UseEstimate()
+    {
+        await WeightChanged.InvokeAsync(Estimate?.ToString("0.##", CultureInfo.InvariantCulture) ?? "");
+        await Refocus.InvokeAsync("wk-use-estimate");
+    }
+}

@@ -1,0 +1,40 @@
+<section class="wk-list" aria-labelledby="wk-history">
+    <h3 id="wk-history" tabindex="-1">@L["Recent workouts"]</h3>
+    @if (LoadFailed)
+    {
+        <p class="wk-error" role="alert">@L["Workout history could not load. Check the connection and try again."]</p>
+        <button type="button" class="wk-button" id="wk-retry" aria-disabled="@(Loading ? "true" : null)" @onclick="Retry">@L["Reload workouts"]</button>
+    }
+    @if (Loading)
+    {
+        <p class="wk-muted" role="status">@L["Loading workout history"]</p>
+    }
+    @if (Recent.Count > 0)
+    {
+        <ul>
+            @foreach (var log in Recent.Take(3))
+            {
+                var working = log.Working;
+                <li><time datetime="@log.When.ToString("O")">@log.When.ToLocalTime().ToString("d MMM yyyy", Language.Culture)</time>
+                    <span>@L["{0} working sets", working.Count]</span>
+                    @if (working.MaxBy(set => set.Kg) is { } heaviest)
+                    {
+                        <strong>@L["{0} kg × {1} reps", heaviest.Kg.ToString("0.##", Language.Culture), heaviest.Reps]</strong>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    else if (!Loading && !LoadFailed && ExerciseSelected)
+    {
+        <p class="wk-muted">@L["No workouts for this exercise."]</p>
+    }
+</section>
+
+@code {
+    [Parameter] public IReadOnlyList<LiftLog> Recent { get; set; } = [];
+    [Parameter] public bool ExerciseSelected { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool LoadFailed { get; set; }
+    [Parameter] public EventCallback Retry { get; set; }
+}
