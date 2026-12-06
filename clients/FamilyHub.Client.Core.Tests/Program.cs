@@ -721,6 +721,7 @@ checks += await ProfileImageChecks.RunAsync();
 checks += await PerformanceChecks.RunAsync();
 checks += FitnessChecks.Run();
 checks += WorkoutChecks.Run();
+checks += PlanChecks.Run();
 checks += FitnessRecordsChecks.Run();
 checks += await TreadmillSessionChecks.RunAsync();
 checks += await CardioChecks.RunAsync();

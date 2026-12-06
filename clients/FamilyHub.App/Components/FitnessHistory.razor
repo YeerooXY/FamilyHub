@@ -1,0 +1,48 @@
+@using System.Globalization
+
+<div class="fit-history">
+    @if (Rows.Count == 0)
+    {
+        <p class="fit-empty">@L["Finished workouts and weigh-ins appear here."]</p>
+    }
+    else
+    {
+        <ul class="fit-list">
+            @foreach (var row in Rows)
+            {
+                <li><MusicIcon Name="@row.Icon" /><div><b>@row.Title</b><small>@row.Detail</small></div><time datetime="@row.When.ToString("yyyy-MM-dd")">@row.When.ToString("d", Language.Culture)</time></li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+
+    record Row(DateTimeOffset When, string Icon, string Title, string Detail);
+
+    IReadOnlyList<Row> Rows => Entries.Select(Make).Where(row => row is not null).Select(row => row!).OrderByDescending(row => row.When).Take(60).ToList();
+
+    Row? Make(FitnessEntry entry)
+    {
+        try
+        {
+            switch (entry.Kind)
+            {
+                case "lift" when WorkoutRecents.Read(entry) is { } log:
+                    var work = log.Working;
+                    return new(entry.When, ExerciseCatalog.All.FirstOrDefault(e => e.Name.Equals(log.Exercise, StringComparison.OrdinalIgnoreCase))?.Icon ?? "fitness", log.Exercise,
+                        string.Join(", ", work.Select(set => $"{set.Kg:0.#} x {set.Reps}")));
+                case "cardio":
+                    var run = entry.ToCardioRun();
+                    return new(entry.When, "treadmill", string.IsNullOrWhiteSpace(run.Name) ? L["Treadmill run"].Value : run.Name, $"{run.Seconds / 60} min, {run.Kcal:0} kcal");
+                case "weighin":
+                    return new(entry.When, "person", L["Weigh-in"].Value, entry.Data.GetProperty("kg").GetDouble().ToString("0.0", CultureInfo.InvariantCulture) + " kg");
+                case "beep":
+                    return new(entry.When, "treadmill", L["Beep test"].Value, entry.BeepLabel);
+            }
+        }
+        catch (Exception) { }
+        return null;
+    }
+}

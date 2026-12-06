@@ -96,3 +96,18 @@ class FitnessKindTests(test_fitness.FitnessTests):
         for kind, data in bad:
             self.assertEqual(self.put(owner, token, FIRST, {"kind": kind, "at": AT, "data": data}).status_code, 400, (kind, data))
         self.assertEqual(self.go(owner, "GET", API).json["entries"], [])
+
+
+class SharedProgramTests(test_fitness.FitnessTests):
+    def test_patterns_are_shared_with_their_author_but_other_kinds_are_not(self):
+        owner, token = self.selected("sample-a")
+        other, other_token = self.selected("sample-b")
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "program", "at": AT, "data": PROGRAM}).status_code, 201)
+        self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": LIFT}).status_code, 201)
+        shared = self.go(other, "GET", API + "/shared/programs").json["entries"]
+        self.assertEqual([(entry["id"], entry["kind"], entry["author"]) for entry in shared], [(FIRST, "program", "sample-a")])
+        self.assertEqual(shared[0]["data"]["name"], "Hills")
+        # The other profile cannot change or delete the original.
+        self.assertEqual(self.put(other, other_token, FIRST, {"kind": "program", "at": AT, "data": PROGRAM}).status_code, 201)
+        self.assertEqual(self.go(owner, "GET", f"{API}?kind=program").json["entries"][0]["data"]["name"], "Hills")
+        self.assertEqual(self.go(self.app.test_client(), "GET", API + "/shared/programs").status_code, 401)

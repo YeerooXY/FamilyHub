@@ -1,0 +1,49 @@
+/* Treadmill program screen: animated two-lane preview, section cards, patterns. Scoped to .tm-page and the run panel chart. */
+.tm-page { display:grid; gap:14px; --tm-speed:#4fc9a0; --tm-incline:#f2b24a; }
+.tm-chart { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto; gap:6px 10px; padding:14px; border-radius:20px; border:1px solid var(--fit-line);
+    background:radial-gradient(120% 120% at 100% 0%,#4fc9a01c,transparent 60%),linear-gradient(160deg,#1b2d44,#101a29); }
+.tm-axis { display:grid; grid-template-rows:96px 56px; gap:6px; font-size:13px; font-weight:650; align-items:start; }
+.tm-axis .tm-speed-key { color:var(--tm-speed); } .tm-axis .tm-incline-key { color:var(--tm-incline); }
+.tm-cols { position:relative; display:flex; gap:3px; min-width:0; height:158px; }
+.tm-page .tm-col { position:relative; display:grid; grid-template-rows:96px 56px; gap:6px; flex-basis:0; flex-shrink:1; min-width:14px; padding:0; border:0; border-radius:10px; background:transparent; cursor:pointer;
+    transition:flex-grow .5s cubic-bezier(.3,.8,.3,1),background-color .25s,outline-color .25s; outline:2px solid transparent; outline-offset:2px; }
+.tm-page .tm-col:hover { background:#ffffff0d; }
+.tm-page .tm-col[data-selected="true"] { background:#ffffff14; outline-color:#ffffff55; }
+.tm-page .tm-col:focus-visible { outline:3px solid #fff; }
+.tm-lane { position:relative; display:flex; align-items:flex-end; overflow:hidden; border-radius:8px; background:#ffffff0b; }
+.tm-lane i { display:block; width:100%; border-radius:8px 8px 0 0; transition:height .5s cubic-bezier(.3,.8,.3,1); }
+.tm-speed { background:linear-gradient(180deg,#6fe0b8,#2f8f6e); } .tm-incline { background:linear-gradient(180deg,#f7c76b,#b57c20); }
+.tm-time { grid-column:2; display:flex; justify-content:space-between; color:var(--fit-muted); font-size:13px; }
+.tm-chart[data-running="true"] .tm-col { pointer-events:none; }
+.tm-playhead { position:absolute; top:-4px; bottom:-4px; left:calc(var(--tm-playhead) * 100%); width:3px; margin-left:-1.5px; border-radius:2px; background:#fff; box-shadow:0 0 12px #fff8; transition:left 1s linear; pointer-events:none; }
+.tm-suggest { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; padding:12px 14px; border-radius:18px; border:1px solid #4fc9a066; background:#4fc9a014; }
+.tm-suggest .icon { width:32px; height:32px; color:var(--fit-green); } .tm-suggest div { display:grid; min-width:0; } .tm-suggest small { color:var(--fit-muted); }
+.tm-summary { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+.tm-page label.tm-name { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; flex:1 1 100%; min-width:0; color:var(--fit-muted); font-size:14px; }
+.tm-name input { width:100%; box-sizing:border-box; min-height:48px; padding:0 14px; border-radius:14px; border:1px solid var(--fit-line); background:#0b1422; color:var(--fit-ink); font:inherit; font-size:17px; }
+.tm-page .fit-chip { display:inline-flex; align-items:center; gap:4px; min-height:48px; padding:0 16px; border-radius:24px; border:1px solid var(--fit-line); background:#ffffff12; }
+.tm-kcal b, .tm-total b { font-size:20px; } .tm-kcal b { color:var(--tm-incline); }
+.tm-difficulty { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.tm-sections { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.tm-section { display:grid; gap:10px; padding:12px 14px; border-radius:18px; border:1px solid var(--fit-line); background:#ffffff0c; animation:tm-in .35s ease both; transition:border-color .25s,background-color .25s; }
+.tm-section[data-selected="true"] { border-color:#ffffff44; background:#ffffff14; }
+.tm-section-head { display:flex; align-items:center; justify-content:space-between; gap:10px; } .tm-section-head h3 { margin:0; font-size:17px; }
+.tm-fields { display:grid; gap:8px; }
+.tm-field { display:grid; grid-template-columns:84px 48px minmax(0,1fr) 48px; align-items:center; gap:8px; }
+.tm-field-name { font-weight:650; } .tm-field[data-kind="speed"] .tm-field-name { color:var(--tm-speed); } .tm-field[data-kind="incline"] .tm-field-name { color:var(--tm-incline); }
+.tm-value { text-align:center; font-size:16px; color:var(--fit-muted); } .tm-value b { color:var(--fit-ink); font-size:22px; font-variant-numeric:tabular-nums; }
+.tm-page .fit-icon .icon { width:22px; height:22px; }
+.tm-page button.tm-add { display:inline-flex; align-items:center; justify-content:center; gap:8px; } .tm-add .icon { width:22px; height:22px; }
+.tm-saved, .tm-note { margin:0; color:var(--fit-muted); font-size:15px; }
+.tm-start { display:grid; gap:8px; } .tm-page button#tm-start { min-height:64px; font-size:20px; }
+.tm-library h3 { margin:0 0 10px; font-size:19px; } .tm-patterns li { grid-template-columns:auto minmax(0,1fr) auto; }
+.tm-row-actions { display:flex; align-items:center; gap:8px; } .tm-row-actions .fit-button { min-height:44px; padding:0 14px; } .tm-row-actions .fit-icon { width:44px; height:44px; }
+.tm-page button#tm-beep { display:inline-flex; align-items:center; justify-content:center; gap:10px; } #tm-beep .icon { width:22px; height:22px; }
+.tm-manual { border:1px solid var(--fit-line); border-radius:18px; padding:4px 14px 14px; } .tm-manual summary { min-height:48px; display:flex; align-items:center; cursor:pointer; font-weight:650; }
+.cb-run .tm-chart { margin-bottom:14px; }
+@keyframes tm-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+@media (max-width:480px) { .tm-field { grid-template-columns:70px 44px minmax(0,1fr) 44px; gap:6px; } .tm-suggest { grid-template-columns:auto minmax(0,1fr); } .tm-suggest button { grid-column:1 / -1; } }
+@media (prefers-reduced-motion:reduce) { .tm-page .tm-col, .tm-lane i, .tm-section, .tm-playhead { transition:none; animation:none; } }
+
+/* The run panel keeps its cardio styling, with the preview chart above the readout. */
+.tm-run { padding:0; max-width:none; } .tm-run .cb-run h3 { font-size:1.4rem; } .tm-run .cb-block-now { font-size:1.1rem; font-weight:650; color:var(--fit-ink); }

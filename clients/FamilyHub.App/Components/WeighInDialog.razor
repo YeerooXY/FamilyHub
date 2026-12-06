@@ -1,0 +1,38 @@
+@inject IJSRuntime JS
+
+<dialog class="fit-dialog" id="fit-weigh-dialog" @ref="dialog" aria-labelledby="fit-weigh-title" @oncancel="Cancel" @oncancel:preventDefault>
+    <h2 id="fit-weigh-title" tabindex="-1">@L["Weigh-in"]</h2>
+    <RulerPicker Id="fit-weigh-ruler" Label="@L["Weight in kilograms"].Value" Value="kg" ValueChanged="v => kg = v" Min="30" Max="220" Step="0.1" Labelled="5" Unit="kg" />
+    <div class="fit-nav">
+        <button type="button" id="fit-weigh-later" class="fit-button" @onclick="Closed">@L["Later"]</button>
+        <button type="button" id="fit-weigh-save" class="fit-button fit-primary" aria-disabled="@(saving ? "true" : null)" @onclick="Submit">@L["Save"]</button>
+    </div>
+</dialog>
+
+@code {
+    [Parameter] public double Kg { get; set; }
+    [Parameter] public EventCallback<double> Saved { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+
+    ElementReference dialog;
+    double kg;
+    bool saving;
+
+    protected override void OnInitialized() => kg = Kg;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await JS.InvokeVoidAsync("familyhub.showDialog", "fit-weigh-dialog", "fit-weigh-ruler", "fit-tile-lift"); } catch (Exception) { }
+    }
+
+    Task Cancel() => Closed.InvokeAsync();
+
+    async Task Submit()
+    {
+        if (saving) return;
+        saving = true;
+        await Saved.InvokeAsync(kg);
+        saving = false;
+    }
+}

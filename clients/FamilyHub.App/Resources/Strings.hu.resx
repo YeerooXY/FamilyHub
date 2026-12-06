@@ -2664,4 +2664,88 @@
   <data name="Not enough letters" xml:space="preserve"><value>Kevés betű</value></data>
   <data name="Not in word list" xml:space="preserve"><value>Nincs a szólistán</value></data>
   <data name="Already guessed" xml:space="preserve"><value>Már tippelted</value></data>
+  <data name="About {0} min" xml:space="preserve"><value>Kb. {0} perc</value></data>
+  <data name="Add section" xml:space="preserve"><value>Szakasz hozzáadása</value></data>
+  <data name="Age" xml:space="preserve"><value>Életkor</value></data>
+  <data name="Back to Fitness" xml:space="preserve"><value>Vissza az edzéshez</value></data>
+  <data name="Back to patterns" xml:space="preserve"><value>Vissza a mintákhoz</value></data>
+  <data name="Body weight" xml:space="preserve"><value>Testsúly</value></data>
+  <data name="Calories burned" xml:space="preserve"><value>Elégetett kalória</value></data>
+  <data name="Connect and manual control" xml:space="preserve"><value>Csatlakozás és kézi vezérlés</value></data>
+  <data name="Day" xml:space="preserve"><value>Nap</value></data>
+  <data name="Days you can lift" xml:space="preserve"><value>Napok, amikor edzhetsz</value></data>
+  <data name="Devices you can connect" xml:space="preserve"><value>Csatlakoztatható eszközök</value></data>
+  <data name="Difficulty" xml:space="preserve"><value>Nehézség</value></data>
+  <data name="Easier" xml:space="preserve"><value>Könnyebb</value></data>
+  <data name="Ends" xml:space="preserve"><value>Vége</value></data>
+  <data name="Estimated best single: {0} kg" xml:space="preserve"><value>Becsült legjobb egyetlen ismétlés: {0} kg</value></data>
+  <data name="Every run starts with a 30 second easy warm-up." xml:space="preserve"><value>Minden futás 30 másodperces könnyű bemelegítéssel indul.</value></data>
+  <data name="Faster" xml:space="preserve"><value>Gyorsabb</value></data>
+  <data name="Finished workouts and weigh-ins appear here." xml:space="preserve"><value>A befejezett edzések és mérések itt jelennek meg.</value></data>
+  <data name="Flatter" xml:space="preserve"><value>Laposabb</value></data>
+  <data name="Goal" xml:space="preserve"><value>Cél</value></data>
+  <data name="Harder" xml:space="preserve"><value>Nehezebb</value></data>
+  <data name="Height in centimetres" xml:space="preserve"><value>Magasság centiméterben</value></data>
+  <data name="How many weeks?" xml:space="preserve"><value>Hány hét?</value></data>
+  <data name="Last weigh-in {0} kg" xml:space="preserve"><value>Utolsó mérés: {0} kg</value></data>
+  <data name="Latest {0} kg" xml:space="preserve"><value>Legutóbbi: {0} kg</value></data>
+  <data name="Lift days" xml:space="preserve"><value>Edzésnapok</value></data>
+  <data name="Lift" xml:space="preserve"><value>Súlyzós edzés</value></data>
+  <data name="Loading patterns" xml:space="preserve"><value>Minták betöltése</value></data>
+  <data name="Loading your fitness data" xml:space="preserve"><value>Az edzésadatok betöltése</value></data>
+  <data name="Month" xml:space="preserve"><value>Hónap</value></data>
+  <data name="Next: {0}" xml:space="preserve"><value>Következő: {0}</value></data>
+  <data name="No weigh-in yet" xml:space="preserve"><value>Még nincs mérés</value></data>
+  <data name="OK!" xml:space="preserve"><value>Rendben!</value></data>
+  <data name="Past workouts" xml:space="preserve"><value>Korábbi edzések</value></data>
+  <data name="Pattern name" xml:space="preserve"><value>Minta neve</value></data>
+  <data name="Patterns could not load. Check the connection and try again." xml:space="preserve"><value>A minták nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Patterns" xml:space="preserve"><value>Minták</value></data>
+  <data name="Program preview" xml:space="preserve"><value>Program előnézete</value></data>
+  <data name="Program summary" xml:space="preserve"><value>Program összegzése</value></data>
+  <data name="Reload patterns" xml:space="preserve"><value>Minták újratöltése</value></data>
+  <data name="Remove pattern {0}" xml:space="preserve"><value>{0} minta eltávolítása</value></data>
+  <data name="Remove section {0}" xml:space="preserve"><value>{0}. szakasz eltávolítása</value></data>
+  <data name="Rest day" xml:space="preserve"><value>Pihenőnap</value></data>
+  <data name="Results" xml:space="preserve"><value>Eredmények</value></data>
+  <data name="Run setup again" xml:space="preserve"><value>Beállítás újrafuttatása</value></data>
+  <data name="Saved patterns appear here for everyone in the family." xml:space="preserve"><value>A mentett minták itt jelennek meg a család minden tagjának.</value></data>
+  <data name="Section {0} of {1}" xml:space="preserve"><value>{0}. szakasz / {1}</value></data>
+  <data name="Section {0}" xml:space="preserve"><value>{0}. szakasz</value></data>
+  <data name="Section {0}: {1:0.0} km/h, {2:0.#}% incline, {3}" xml:space="preserve"><value>{0}. szakasz: {1:0.0} km/h, {2:0.#}% emelkedő, {3}</value></data>
+  <data name="Setup progress" xml:space="preserve"><value>Beállítás előrehaladása</value></data>
+  <data name="Slower" xml:space="preserve"><value>Lassabb</value></data>
+  <data name="Start" xml:space="preserve"><value>Indítás</value></data>
+  <data name="Steeper" xml:space="preserve"><value>Meredekebb</value></data>
+  <data name="Suggested for your goal" xml:space="preserve"><value>A célodhoz javasolva</value></data>
+  <data name="Suggested session" xml:space="preserve"><value>Javasolt edzés</value></data>
+  <data name="Target weight in kilograms" xml:space="preserve"><value>Célsúly kilogrammban</value></data>
+  <data name="This week" xml:space="preserve"><value>Ezen a héten</value></data>
+  <data name="Time left in section" xml:space="preserve"><value>Hátralévő idő a szakaszból</value></data>
+  <data name="Time left" xml:space="preserve"><value>Hátralévő idő</value></data>
+  <data name="Treadmill minutes" xml:space="preserve"><value>Futópad percek</value></data>
+  <data name="Treadmill run" xml:space="preserve"><value>Futópados futás</value></data>
+  <data name="Use a copy of {0}" xml:space="preserve"><value>{0} másolatának használata</value></data>
+  <data name="Use a copy" xml:space="preserve"><value>Másolat használata</value></data>
+  <data name="Use pattern {0}" xml:space="preserve"><value>{0} minta használata</value></data>
+  <data name="Use" xml:space="preserve"><value>Használat</value></data>
+  <data name="Week" xml:space="preserve"><value>Hét</value></data>
+  <data name="Weeks to reach the goal" xml:space="preserve"><value>Hetek a cél eléréséig</value></data>
+  <data name="Weigh-in" xml:space="preserve"><value>Mérés</value></data>
+  <data name="Weigh-ins and finished workouts build your results." xml:space="preserve"><value>A mérések és a befejezett edzések alkotják az eredményeidet.</value></data>
+  <data name="Weigh-ins from {0:0.0} kg to {1:0.0} kg" xml:space="preserve"><value>Mérések {0:0.0} kg-tól {1:0.0} kg-ig</value></data>
+  <data name="Weight in kilograms" xml:space="preserve"><value>Súly kilogrammban</value></data>
+  <data name="Weight" xml:space="preserve"><value>Súly</value></data>
+  <data name="When were you born?" xml:space="preserve"><value>Mikor születtél?</value></data>
+  <data name="Workouts" xml:space="preserve"><value>Edzések</value></data>
+  <data name="Year" xml:space="preserve"><value>Év</value></data>
+  <data name="Your best lifts appear here after your first workout." xml:space="preserve"><value>A legjobb emeléseid az első edzésed után jelennek meg itt.</value></data>
+  <data name="Your fitness data could not load. Check your connection and try again." xml:space="preserve"><value>Az edzésadataid nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Your gender" xml:space="preserve"><value>A nemed</value></data>
+  <data name="Your goal" xml:space="preserve"><value>A célod</value></data>
+  <data name="Your height" xml:space="preserve"><value>A magasságod</value></data>
+  <data name="Your target weight" xml:space="preserve"><value>A célsúlyod</value></data>
+  <data name="Your weight" xml:space="preserve"><value>A súlyod</value></data>
+  <data name="days left" xml:space="preserve"><value>nap van hátra</value></data>
+  <data name="weeks" xml:space="preserve"><value>hét</value></data>
 </root>

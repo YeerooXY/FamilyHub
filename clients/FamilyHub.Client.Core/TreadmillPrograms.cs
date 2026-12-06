@@ -1,0 +1,62 @@
+namespace FamilyHub.Client.Core;
+
+/// <summary>Helpers for treadmill programs: the default, the 30 second warm-up, difficulty steps, names and a goal-based preset.</summary>
+public static class TreadmillPrograms
+{
+    public const int WarmupSeconds = 30;
+    public const double WarmupSpeedKmh = 3.0;
+
+    public static CardioProgram Default => new("Walk 5 km/h", [new CardioBlock(300, 5)]);
+
+    /// <summary>The program as it runs: a 30 second easy warm-up first, at most the first block's speed and never steeper than 0 percent.</summary>
+    public static CardioProgram WithWarmup(CardioProgram program)
+    {
+        if (program.Blocks.Count == 0) return program;
+        var speed = Math.Min(WarmupSpeedKmh, program.Blocks[0].SpeedKmh);
+        return program with { Blocks = [new CardioBlock(WarmupSeconds, Math.Max(0.5, speed), 0), .. program.Blocks] };
+    }
+
+    /// <summary>One small step: speeds move by about 4 percent (at least 0.1 km/h) and inclines by half a percent where the block already climbs or is fast.</summary>
+    public static CardioProgram Step(CardioProgram program, int direction)
+    {
+        var blocks = program.Blocks.Select(block =>
+        {
+            var change = Math.Max(0.1, Math.Round(block.SpeedKmh * 0.04, 1));
+            var speed = Math.Round(Math.Clamp(block.SpeedKmh + direction * change, 0.5, 25), 1);
+            var incline = block.InclinePercent;
+            if (direction > 0 && block.SpeedKmh >= 4) incline += 0.5;
+            else if (direction < 0 && incline > 0) incline -= 0.5;
+            return block with { SpeedKmh = speed, InclinePercent = Math.Clamp(incline, 0, 15) };
+        }).ToList();
+        return program with { Blocks = blocks };
+    }
+
+    /// <summary>A readable name for a program, such as "Run 8 km/h, 25 min".</summary>
+    public static string NameFor(CardioProgram program)
+    {
+        if (program.Blocks.Count == 0) return "Treadmill";
+        var peak = program.Blocks.Max(block => block.SpeedKmh);
+        var minutes = Math.Max(1, (int)Math.Round(program.TotalSeconds / 60.0));
+        var kind = peak >= 8 ? "Run" : peak >= 5.5 ? "Jog" : "Walk";
+        var steps = program.Blocks.Count > 1 ? " intervals" : "";
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{kind}{steps} {peak:0.#} km/h, {minutes} min");
+    }
+
+    /// <summary>
+    /// A suggested session for the goal, sized so its estimated energy stays within the calories the day can spare.
+    /// Losing weight gets longer steady work with hill intervals; bulking or strength days get a short easy walk.
+    /// </summary>
+    public static CardioProgram Preset(string goal, double kg, double kcalBudget)
+    {
+        var blocks = goal switch
+        {
+            "lose" or "cut" => new List<CardioBlock> { new(300, 5.5), new(120, 7, 0), new(180, 5.5, 4), new(120, 7), new(180, 5.5, 4), new(300, 5) },
+            _ => [new CardioBlock(600, 4.5, 2)]
+        };
+        var program = new CardioProgram("", blocks);
+        // Too hungry for the day: drop blocks from the end until the estimate fits (never below one block).
+        while (program.Blocks.Count > 1 && program.Kilocalories(kg) > kcalBudget)
+            program = program with { Blocks = program.Blocks.Take(program.Blocks.Count - 1).ToList() };
+        return program with { Name = NameFor(program) };
+    }
+}

@@ -46,26 +46,17 @@ async function run(name, engine, options, full) {
         page.on('pageerror', error => errors.push(error.message));
         await mode(page, 'normal');
         await page.request.post(origin + '/fixture/fitness/reset');
-
-        // The results list is independent of the treadmill: a failed load says so and offers a retry that works.
-        await page.request.post(origin + '/fixture/fitness/api/fail');
+        await page.request.post(origin + '/fixture/fitness/seed/new');
         await page.goto(origin + '/outage/fitness');
-        await page.getByRole('alert').filter({hasText: 'results could not load'}).waitFor();
-        assert.doesNotMatch(await page.getByRole('alert').filter({hasText: 'results could not load'}).innerText(), /[45][0-9]{2}|Exception/, name + ' no raw codes in the results error');
-        await page.request.post(origin + '/fixture/fitness/api/ok');
-        await page.locator('#bt-retry').click();
-        await page.getByText(/No beep tests yet/).waitFor();
-        await expectFocus(page, 'bt-title', name + ' focus after a successful retry');
-        await page.goto(origin + '/outage/fitness');
-        const heading = page.getByRole('heading', {name: 'Fitness', level: 1});
-        await heading.waitFor();
+        // The treadmill is one tile of the home screen; connecting and the belt live in its manual control.
+        await page.locator('#fit-tile-treadmill').click();
+        await page.locator('#tm-manual summary').click();
 
         // Before connecting: one clear action and a card that never stretches across a wide window.
         const scan = page.getByRole('button', {name: 'Find treadmill'});
         await scan.waitFor();
         const card = page.locator('.fit-card:not(.bt-card)');
         assert.ok((await card.boundingBox()).width <= 760, name + ' card width');
-        assert.ok((await page.locator('.bt-card').boundingBox()).width <= 760, name + ' beep card width');
         assert.equal(await noOverflow(page), true, name + ' overflow before connecting');
         await shoot(page, name, '1-find');
 
@@ -133,8 +124,19 @@ async function run(name, engine, options, full) {
         await expectFocus(page, 'fit-run', name + ' focus after stopping');
         assert.equal((await state(page)).running, false, name + ' stopped');
 
-        // Beep test: countdown walk, level speeds, a stop that saves where the runner got to, and history on the page.
+        // Beep test: its history is independent of the treadmill, so a failed load says so and a retry works.
+        await mode(page, 'normal');
+        await page.request.post(origin + '/fixture/fitness/api/fail');
+        await page.locator('#tm-beep').click();
+        await page.getByRole('alert').filter({hasText: 'results could not load'}).waitFor();
+        assert.doesNotMatch(await page.getByRole('alert').filter({hasText: 'results could not load'}).innerText(), /[45][0-9]{2}|Exception/, name + ' no raw codes in the load error');
+        await page.request.post(origin + '/fixture/fitness/api/ok');
+        await page.locator('#bt-retry').click();
+        await page.getByText(/No beep tests yet/).waitFor();
+        await expectFocus(page, 'bt-title', name + ' focus after a successful retry');
+        // Countdown walk, level speeds, a stop that saves where the runner got to, and history on the page.
         assert.equal(await page.getByText(/Rung 1 of 24/).count(), 1, name + ' starts on rung 1');
+        assert.ok((await page.locator('.bt-card').boundingBox()).width <= 760, name + ' beep card width');
         const start = page.getByRole('button', {name: 'Start beep test'});
         await start.click();
         await expectFocus(page, 'bt-stop', name + ' focus moves to Stop test');
@@ -175,6 +177,8 @@ async function run(name, engine, options, full) {
         }
 
         // Losing the connection returns to the search screen and focus never falls to the page.
+        await page.locator('#tm-beep-back').click();
+        await page.locator('#tm-manual summary').click();
         await page.getByRole('button', {name: 'Start belt'}).click();
         await page.getByRole('button', {name: 'Stop belt'}).waitFor();
         await page.request.post(origin + '/fixture/fitness/lose');

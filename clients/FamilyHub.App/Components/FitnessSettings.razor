@@ -1,0 +1,27 @@
+@using System.Globalization
+
+<div class="fit-settings">
+    @if (State.Person is { } person && State.Target is { } goal && State.Choices is { } choices)
+    {
+        var age = Nutrition.Age(person.Birth, DateOnly.FromDateTime(DateTime.Now));
+        <dl class="fit-facts">
+            <div><dt>@L["Age"]</dt><dd>@age.ToString(CultureInfo.InvariantCulture)</dd></div>
+            <div><dt>@L["Height"]</dt><dd>@person.HeightCm.ToString("0", CultureInfo.InvariantCulture) cm</dd></div>
+            <div><dt>@L["Weight"]</dt><dd>@(State.LastKg?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-") kg</dd></div>
+            <div><dt>@L["Goal"]</dt><dd>@L[GoalName(goal.Type)]</dd></div>
+            <div><dt>@L["Ends"]</dt><dd>@goal.End.ToString("d", Language.Culture)</dd></div>
+            <div><dt>@L["Lift days"]</dt><dd>@choices.Days.Count.ToString(CultureInfo.InvariantCulture)</dd></div>
+            <div><dt>@L["Devices"]</dt><dd>@(choices.Devices.Count == 0 ? "-" : string.Join(", ", choices.Devices.Select(device => L[Cap(device)].Value)))</dd></div>
+        </dl>
+        <button type="button" id="fit-redo-setup" class="fit-button" @onclick="Restart">@L["Run setup again"]</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter] public Func<PendingFitness, Task<bool>> Save { get; set; } = _ => Task.FromResult(true);
+    [Parameter] public EventCallback Restart { get; set; }
+
+    static string GoalName(string type) => type switch { "lose" => "Lose weight", "bulk" => "Gain strength and bulk", "cut" => "Cut", _ => "Get stronger" };
+    static string Cap(string value) => char.ToUpperInvariant(value[0]) + value[1..];
+}

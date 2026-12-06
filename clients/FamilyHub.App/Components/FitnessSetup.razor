@@ -1,0 +1,218 @@
+@using System.Globalization
+@inject IJSRuntime JS
+
+<div class="fit-setup" data-step="@Step">
+    <ol class="fit-phases" aria-label="@L["Setup progress"].Value">
+        @for (var phase = 0; phase < Phases.Length; phase++)
+        {
+            <li aria-current="@(phase == PhaseIndex ? "step" : null)" data-state="@(phase < PhaseIndex ? "done" : phase == PhaseIndex ? "now" : "next")">@L[Phases[phase]]</li>
+        }
+    </ol>
+    <div class="fit-step-body" @key="Step">
+        @switch (Step)
+        {
+            case "birth":
+                <h2 id="fit-step-title" tabindex="-1">@L["When were you born?"]</h2>
+                <div class="fit-birth" role="group" aria-labelledby="fit-step-title">
+                    <select id="fit-birth-year" aria-label="@L["Year"].Value" @onchange="e => SetPart(ref year, e)">
+                        <option value="">@L["Year"]</option>
+                        @for (var y = Today.Year - 10; y >= 1920; y--) { <option value="@y" selected="@(year == y)">@y</option> }
+                    </select>
+                    <select id="fit-birth-month" aria-label="@L["Month"].Value" @onchange="e => SetPart(ref month, e)">
+                        <option value="">@L["Month"]</option>
+                        @for (var m = 1; m <= 12; m++) { <option value="@m" selected="@(month == m)">@Language.Culture.DateTimeFormat.GetMonthName(m)</option> }
+                    </select>
+                    <select id="fit-birth-day" aria-label="@L["Day"].Value" @onchange="e => SetPart(ref day, e)">
+                        <option value="">@L["Day"]</option>
+                        @for (var d = 1; d <= 31; d++) { <option value="@d" selected="@(day == d)">@d</option> }
+                    </select>
+                </div>
+                break;
+            case "sex":
+                <h2 id="fit-step-title" tabindex="-1">@L["Your gender"]</h2>
+                <div class="fit-choices" role="group" aria-labelledby="fit-step-title">
+                    @foreach (var option in new[] { "female", "male", "other" })
+                    {
+                        <button type="button" id="@("fit-sex-" + option)" class="fit-choice" aria-pressed="@(sex == option ? "true" : "false")" @onclick="() => SetSex(option)">@L[Cap(option)]</button>
+                    }
+                </div>
+                break;
+            case "weight":
+                <h2 id="fit-step-title" tabindex="-1">@L["Your weight"]</h2>
+                <RulerPicker Id="fit-weight" Label="@L["Weight in kilograms"].Value" Value="weight" ValueChanged="v => weight = v" Min="30" Max="220" Step="0.1" Labelled="5" Unit="kg" />
+                break;
+            case "height":
+                <h2 id="fit-step-title" tabindex="-1">@L["Your height"]</h2>
+                <RulerPicker Id="fit-height" Label="@L["Height in centimetres"].Value" Value="height" ValueChanged="v => height = v" Min="120" Max="220" Step="1" Labelled="5" Unit="cm" Format="0" />
+                break;
+            case "devices":
+                <h2 id="fit-step-title" tabindex="-1">@L["Devices you can connect"]</h2>
+                <div class="fit-choices fit-wide" role="group" aria-labelledby="fit-step-title">
+                    @foreach (var (key, icon, label) in Devices)
+                    {
+                        <button type="button" id="@("fit-device-" + key)" class="fit-choice fit-icon-choice" aria-pressed="@(devices.Contains(key) ? "true" : "false")" @onclick="() => Toggle(devices, key)">
+                            <MusicIcon Name="@icon" /><span>@L[label]</span>
+                        </button>
+                    }
+                </div>
+                break;
+            case "days":
+                <h2 id="fit-step-title" tabindex="-1">@L["Days you can lift"]</h2>
+                <div class="fit-days" role="group" aria-labelledby="fit-step-title">
+                    @for (var day = 0; day < 7; day++)
+                    {
+                        var current = day;
+                        <button type="button" id="@("fit-day-" + day)" class="fit-choice" aria-pressed="@(days.Contains(current) ? "true" : "false")" @onclick="() => Toggle(days, current)">@DayName(day)</button>
+                    }
+                </div>
+                break;
+            case "goal":
+                <h2 id="fit-step-title" tabindex="-1">@L["Your goal"]</h2>
+                <div class="fit-choices fit-wide" role="group" aria-labelledby="fit-step-title">
+                    @foreach (var (key, label) in Goals)
+                    {
+                        <button type="button" id="@("fit-goal-" + key)" class="fit-choice" aria-pressed="@(goalType == key ? "true" : "false")" @onclick="() => SetGoal(key)">@L[label]</button>
+                    }
+                </div>
+                break;
+            case "target":
+                <h2 id="fit-step-title" tabindex="-1">@L["Your target weight"]</h2>
+                <RulerPicker Id="fit-target" Label="@L["Target weight in kilograms"].Value" Value="target" ValueChanged="v => target = v" Min="30" Max="220" Step="0.1" Labelled="5" Unit="kg" />
+                break;
+            case "time":
+                <h2 id="fit-step-title" tabindex="-1">@L["How many weeks?"]</h2>
+                <RulerPicker Id="fit-weeks" Label="@L["Weeks to reach the goal"].Value" Value="weeks" ValueChanged="v => weeks = (int)v" Min="2" Max="52" Step="1" Labelled="2" Unit="@L["weeks"].Value" Format="0" />
+                break;
+            case "done":
+                <div class="fit-done" role="status">
+                    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><path d="M36 62l16 16 32-34" /></svg>
+                    <h2 id="fit-step-title" tabindex="-1">@L["OK!"]</h2>
+                </div>
+                break;
+            default:
+                <h2 id="fit-step-title" tabindex="-1">@Group</h2>
+                <div class="fit-picks" role="group" aria-labelledby="fit-step-title">
+                    @foreach (var exercise in ExerciseCatalog.In(Group))
+                    {
+                        var id = exercise.Id;
+                        <button type="button" id="@("fit-ex-" + id)" class="fit-pick" aria-pressed="@(Chosen(Group).Contains(id) ? "true" : "false")" @onclick="() => ToggleExercise(id)">
+                            <MusicIcon Name="@exercise.Icon" /><span>@L[exercise.Name]</span>
+                        </button>
+                    }
+                </div>
+                break;
+        }
+    </div>
+    <p class="fit-error" id="fit-setup-error" tabindex="-1" role="alert" hidden="@(error is null)">@(error is null ? null : L[error].Value)</p>
+    @if (Step != "done")
+    {
+        <div class="fit-nav">
+            @if (index > 0)
+            {
+                <button type="button" id="fit-setup-back" class="fit-button" @onclick="Previous">@L["Back"]</button>
+            }
+            <button type="button" id="fit-setup-next" class="fit-button fit-primary" aria-disabled="@(saving ? "true" : null)" @onclick="Next">@L[Step == Steps[^1] ? "Finish" : "Next"]</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter] public Func<PendingFitness, Task<bool>> Save { get; set; } = _ => Task.FromResult(true);
+    [Parameter] public EventCallback Finished { get; set; }
+
+    static readonly string[] Phases = ["About you", "Training", "Goal"];
+    static readonly (string, string, string)[] Devices = [("phone", "phone", "Phone"), ("watch", "watch", "Watch"), ("strap", "heart", "Chest strap"), ("treadmill", "treadmill", "Treadmill")];
+    static readonly (string, string)[] Goals = [("lose", "Lose weight"), ("bulk", "Gain strength and bulk"), ("cut", "Cut"), ("strength", "Get stronger")];
+
+    int? year, month, day;
+    DateOnly? birth => year is { } y && month is { } m && day is { } d && d <= DateTime.DaysInMonth(y, m) ? new DateOnly(y, m, d) : null;
+    string? sex, goalType, error;
+    double weight = 70, height = 170, target = 65;
+    int weeks = 12, index;
+    bool saving;
+    readonly HashSet<string> devices = [];
+    readonly HashSet<int> days = [];
+    readonly Dictionary<string, HashSet<string>> exercises = [];
+
+    DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    IReadOnlyList<string> Steps => ["birth", "sex", "weight", "height", "devices", "days", .. MuscleGroups.All, "goal",
+        .. (goalType is "lose" or "bulk" or "cut" ? new[] { "target" } : []), "time", "done"];
+
+    string Step => Steps[Math.Min(index, Steps.Count - 1)];
+    string Group => Step;
+    int PhaseIndex => Step is "birth" or "sex" or "weight" or "height" ? 0 : Step is "goal" or "target" or "time" or "done" ? 2 : 1;
+
+    HashSet<string> Chosen(string group) => exercises.TryGetValue(group, out var set) ? set : exercises[group] = [];
+
+    static string Cap(string value) => char.ToUpperInvariant(value[0]) + value[1..];
+    string DayName(int day) => Language.Culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)((day + 1) % 7));
+
+    void SetPart(ref int? part, ChangeEventArgs args) { part = int.TryParse(args.Value?.ToString(), out var value) ? value : null; error = null; }
+    void SetSex(string value) { sex = value; error = null; }
+    void SetGoal(string value) { goalType = value; error = null; if (value == "lose") target = Math.Max(30, Math.Round(weight - 5, 1)); if (value is "bulk") target = Math.Round(weight + 4, 1); if (value == "cut") target = Math.Round(weight - 3, 1); }
+    static void Toggle<T>(HashSet<T> set, T item) { if (!set.Remove(item)) set.Add(item); }
+    void ToggleExercise(string id) { Toggle(Chosen(Group), id); error = null; }
+
+    string? Problem() => Step switch
+    {
+        "birth" when birth is not { } b || b > Today.AddYears(-10) || b < new DateOnly(1920, 1, 1) => "Enter your birth date.",
+        "sex" when sex is null => "Choose one.",
+        "days" when days.Count == 0 => "Choose at least one day.",
+        "goal" when goalType is null => "Choose your goal.",
+        _ => null
+    };
+
+    async Task Next()
+    {
+        if (saving) return;
+        error = Problem();
+        if (error is not null) { await Focus("fit-setup-error"); return; }
+        if (Step == Steps[^2]) { await Finish(); return; }
+        // At the last muscle group at least one exercise must exist across all groups.
+        if (Step == MuscleGroups.All[^1] && exercises.Values.All(set => set.Count == 0)) { error = "Choose at least one exercise."; await Focus("fit-setup-error"); return; }
+        index++;
+        await Focus("fit-step-title");
+    }
+
+    async Task Previous() { if (index > 0) index--; error = null; await Focus("fit-step-title"); }
+
+    async Task Finish()
+    {
+        saving = true;
+        var now = DateTimeOffset.UtcNow;
+        var today = Today;
+        var choices = new FitnessSetupChoices(days.OrderBy(day => day).ToList(),
+            exercises.Where(group => group.Value.Count > 0).ToDictionary(group => group.Key, group => (IReadOnlyList<string>)group.Value.OrderBy(name => name).ToList()),
+            devices.OrderBy(name => name).ToList());
+        var goal = new FitnessGoal(goalType!, today, today.AddDays(weeks * 7), weight, goalType is "lose" or "bulk" or "cut" ? target : null);
+        var plan = PlanEngine.Build(PlanEngine.MondayOf(today), choices.Days, choices.Exercises, goal.Type, new Dictionary<string, double>());
+        var saved = await Save(FitnessSetupEntries.Profile(new(birth!.Value, sex!, height), now))
+            && await Save(FitnessSetupEntries.Setup(choices, now)) && await Save(FitnessSetupEntries.Goal(goal, now))
+            && await Save(FitnessSetupEntries.Plan(plan, now)) && await Save(PendingFitness.WeighIn(weight, now));
+        saving = false;
+        if (!saved) { error = "Could not save your setup. Check your connection and try again."; await Focus("fit-setup-error"); return; }
+        index = Steps.Count - 1;
+        await Task.Delay(1900);
+        await Finished.InvokeAsync();
+    }
+
+    string? pending;
+    Task Focus(string id) { pending = id; return Task.CompletedTask; }
+
+    // Focus moves after the render, because each step is a new element.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (pending is not { } id) return;
+        pending = null;
+        try
+        {
+            await JS.InvokeVoidAsync("familyhub.focus", id);
+            // Safari can keep focus on an element that just became hidden, so the move is repeated once the step has painted.
+            await Task.Delay(80);
+            await JS.InvokeVoidAsync("familyhub.focusUnlessMoved", id);
+        }
+        catch (Exception) { }
+    }
+}

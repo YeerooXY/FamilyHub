@@ -1,0 +1,37 @@
+@using System.Globalization
+
+<div class="fit-results">
+    @if (Best.Count == 0)
+    {
+        <p class="fit-empty">@L["Your best lifts appear here after your first workout."]</p>
+    }
+    else
+    {
+        <ul class="fit-list">
+            @foreach (var (exercise, max, when) in Best)
+            {
+                <li><MusicIcon Name="@exercise.Icon" /><div><b>@exercise.Name</b><small>@L["Estimated best single: {0} kg", max.ToString("0.#", Language.Culture)]</small></div><time datetime="@when.ToString("yyyy-MM-dd")">@when.ToString("d", Language.Culture)</time></li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+
+    IReadOnlyList<(Exercise, double, DateTimeOffset)> Best
+    {
+        get
+        {
+            var logs = Entries.Where(entry => entry.Kind == "lift").Select(WorkoutRecents.Read).Where(log => log is not null).Select(log => log!).ToList();
+            var rows = new List<(Exercise, double, DateTimeOffset)>();
+            foreach (var exercise in ExerciseCatalog.All)
+            {
+                var sets = logs.Where(log => log.Exercise.Equals(exercise.Name, StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(log => log.Working.Select(set => (log.When, Max: LiftEngine.EstimatedMax(set.ToLiftSet())))).ToList();
+                if (sets.Count > 0) { var top = sets.MaxBy(item => item.Max); rows.Add((exercise, top.Max, top.When)); }
+            }
+            return rows.OrderByDescending(row => row.Item2).ToList();
+        }
+    }
+}

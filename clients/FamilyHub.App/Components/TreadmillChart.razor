@@ -1,0 +1,44 @@
+@using System.Globalization
+
+<div class="tm-chart" role="group" aria-label="@L["Program preview"].Value" data-running="@(Running ? "true" : null)" style="--tm-playhead:@Playhead.ToString("0.####", CultureInfo.InvariantCulture)">
+    <div class="tm-axis" aria-hidden="true">
+        <span class="tm-speed-key">@Peak.ToString("0.#", CultureInfo.InvariantCulture) km/h</span>
+        <span class="tm-incline-key">@InclinePeak.ToString("0.#", CultureInfo.InvariantCulture) %</span>
+    </div>
+    <div class="tm-cols">
+        @for (var index = 0; index < Program.Blocks.Count; index++)
+        {
+            var at = index;
+            var block = Program.Blocks[index];
+            <button type="button" id="@("tm-col-" + index)" class="tm-col" tabindex="@(Running ? "-1" : null)" data-selected="@(Selected == index ? "true" : null)"
+                    style="flex-grow:@block.Seconds.ToString(CultureInfo.InvariantCulture)"
+                    aria-label="@L["Section {0}: {1:0.0} km/h, {2:0.#}% incline, {3}", index + 1, block.SpeedKmh, block.InclinePercent, Clock(block.Seconds)].Value"
+                    @onclick="() => Select.InvokeAsync(at)">
+                <span class="tm-lane"><i class="tm-speed" style="height:@Pct(block.SpeedKmh, Peak)%"></i></span>
+                <span class="tm-lane tm-lane-incline"><i class="tm-incline" style="height:@Pct(block.InclinePercent, InclinePeak)%"></i></span>
+            </button>
+        }
+        @if (Running)
+        {
+            <span class="tm-playhead" aria-hidden="true"></span>
+        }
+    </div>
+    <div class="tm-time" aria-hidden="true"><span>0:00</span><span>@Clock(Program.TotalSeconds)</span></div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CardioProgram Program { get; set; } = null!;
+    [Parameter] public int Selected { get; set; } = -1;
+    [Parameter] public bool Running { get; set; }
+    [Parameter] public double Playhead { get; set; }
+    [Parameter] public EventCallback<int> Select { get; set; }
+
+    double Peak => Math.Max(8, Math.Ceiling(Program.Blocks.Max(block => block.SpeedKmh)));
+    double InclinePeak => Math.Max(4, Math.Ceiling(Program.Blocks.Max(block => block.InclinePercent)));
+
+    static string Pct(double value, double peak) => Math.Clamp(100 * value / peak, 3, 100).ToString("0.#", CultureInfo.InvariantCulture);
+
+    internal static string Clock(int seconds) => seconds >= 3600
+        ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
+        : $"{seconds / 60}:{seconds % 60:00}";
+}

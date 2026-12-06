@@ -11,10 +11,13 @@
         }
         else if (runner.Position is { } position)
         {
-            <p class="cb-block-now" role="status">@L["Block {0} of {1}", position.Index + 1, Program.Blocks.Count]</p>
+            var elapsed = Program.Blocks.Take(position.Index).Sum(block => block.Seconds) + position.Block.Seconds - position.SecondsLeft;
+            <TreadmillChart Program="Program" Selected="position.Index" Running="true" Playhead="Math.Clamp(elapsed / (double)Program.TotalSeconds, 0, 1)" />
+            <p class="cb-block-now" role="status">@(position.Index == 0 ? L["Warm-up"].Value : L["Section {0} of {1}", position.Index, Program.Blocks.Count - 1].Value)</p>
             <dl class="cb-readout">
-                <div><dt>@L["Time left in block"]</dt><dd>@CardioProfileChart.Clock(position.SecondsLeft)</dd></div>
-                <div><dt>@L["Estimated calories"]</dt><dd>@L["{0:0} kcal", position.Kcal]</dd></div>
+                <div><dt>@L["Time left in section"]</dt><dd>@TreadmillChart.Clock(position.SecondsLeft)</dd></div>
+                <div><dt>@L["Time left"]</dt><dd>@TreadmillChart.Clock(Math.Max(0, Program.TotalSeconds - elapsed))</dd></div>
+                <div><dt>@L["Calories burned"]</dt><dd>@L["{0:0} kcal", position.Kcal]</dd></div>
                 <div><dt>@L["Speed"]</dt><dd>@L["{0:0.0} km/h", position.Block.SpeedKmh]</dd></div>
                 <div><dt>@L["Incline"]</dt><dd>@L["{0:0.##}%", position.Block.InclinePercent]</dd></div>
             </dl>
@@ -32,7 +35,7 @@
         @if (runner.Result is { } result)
         {
             <dl class="cb-readout">
-                <div><dt>@L["Duration"]</dt><dd>@CardioProfileChart.Clock(result.Seconds)</dd></div>
+                <div><dt>@L["Duration"]</dt><dd>@TreadmillChart.Clock(result.Seconds)</dd></div>
                 <div><dt>@L["Estimated calories"]</dt><dd>@L["{0:0} kcal", result.Kcal]</dd></div>
             </dl>
             <p role="status">@L[saveMessage]</p>

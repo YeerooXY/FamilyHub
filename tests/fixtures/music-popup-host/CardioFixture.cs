@@ -13,8 +13,12 @@ public sealed class CardioFixture : ComponentBase
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
-        builder.OpenComponent<CardioBuilderView>(0);
+        builder.OpenElement(0, "section");
+        builder.AddAttribute(1, "class", "fit-page");
+        builder.OpenComponent<TreadmillView>(2);
+        builder.AddAttribute(3, "State", new FitnessState { LastKg = 72 });
         builder.CloseComponent();
+        builder.CloseElement();
     }
 
     public static void Map(WebApplication app)

@@ -104,6 +104,7 @@ app.MapGet("/fixture/online-requests", () => Volatile.Read(ref FixtureApi.Online
 app.MapPost("/fixture/outage/{state}", (string state) => { FixtureApi.Outage = state; });
 app.MapPost("/fixture/fitness/api/{state}", (string state) => { MusicPopupHost.FitnessStoreFixture.Fail = state == "fail"; });
 app.MapPost("/fixture/fitness/reset", () => MusicPopupHost.FitnessStoreFixture.Reset());
+app.MapPost("/fixture/fitness/seed/{weighed}", (string weighed) => MusicPopupHost.FitnessStoreFixture.SeedSetup(weighed == "old"));
 app.MapPost("/fixture/fitness/mode/{mode}", (string mode) => { MusicPopupHost.FitnessFixture.Mode = mode; });
 app.MapPost("/fixture/fitness/lose", () => MusicPopupHost.FitnessFixture.Current?.Lose());
 app.MapGet("/fixture/fitness/state", () => MusicPopupHost.FitnessFixture.Current?.State);

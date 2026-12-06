@@ -1,0 +1,59 @@
+@using System.Globalization
+
+<div class="fit-resultsum">
+    @if (Weights.Count == 0 && Week.Sessions == 0)
+    {
+        <p class="fit-empty">@L["Weigh-ins and finished workouts build your results."]</p>
+    }
+    else
+    {
+        <section class="fit-card-block" aria-labelledby="fit-week-title">
+            <h3 id="fit-week-title">@L["This week"]</h3>
+            <dl class="fit-readout">
+                <div><dt>@L["Workouts"]</dt><dd><b>@Week.Sessions</b></dd></div>
+                <div><dt>@L["Treadmill minutes"]</dt><dd><b>@Week.Minutes</b></dd></div>
+                <div><dt>@L["Calories burned"]</dt><dd><b>@Week.Kcal.ToString("0", CultureInfo.InvariantCulture)</b> kcal</dd></div>
+            </dl>
+        </section>
+        @if (Weights.Count > 0)
+        {
+            <section class="fit-card-block" aria-labelledby="fit-weight-title">
+                <h3 id="fit-weight-title">@L["Body weight"]</h3>
+                <div class="fit-bars" role="img" aria-label="@L["Weigh-ins from {0:0.0} kg to {1:0.0} kg", Weights[0].Kg, Weights[^1].Kg].Value">
+                    @foreach (var weight in Weights)
+                    {
+                        <i style="height:@Height(weight.Kg)%" title="@weight.Kg.ToString("0.0", CultureInfo.InvariantCulture) kg"></i>
+                    }
+                </div>
+                <p class="fit-note">@L["Latest {0} kg", Weights[^1].Kg.ToString("0.0", CultureInfo.InvariantCulture)]</p>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+
+    record Weigh(DateTimeOffset When, double Kg);
+    record Totals(int Sessions, int Minutes, double Kcal);
+
+    List<Weigh> Weights => Entries.Where(entry => entry.Kind == "weighin").OrderBy(entry => entry.When)
+        .Select(entry => new Weigh(entry.When, entry.Data.GetProperty("kg").GetDouble())).TakeLast(16).ToList();
+
+    Totals Week
+    {
+        get
+        {
+            var since = DateTimeOffset.UtcNow.AddDays(-7);
+            var recent = Entries.Where(entry => entry.When >= since && entry.Kind is "lift" or "cardio" or "beep").ToList();
+            var runs = recent.Where(entry => entry.Kind == "cardio").Select(entry => entry.ToCardioRun()).ToList();
+            return new(recent.Count, runs.Sum(run => run.Seconds) / 60, runs.Sum(run => run.Kcal));
+        }
+    }
+
+    string Height(double kg)
+    {
+        var low = Weights.Min(weight => weight.Kg) - 2; var high = Weights.Max(weight => weight.Kg) + 1;
+        return Math.Clamp(100 * (kg - low) / Math.Max(1, high - low), 8, 100).ToString("0", CultureInfo.InvariantCulture);
+    }
+}

@@ -8,7 +8,8 @@ public sealed record FitnessEntry(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("at")] long At,
-    [property: JsonPropertyName("data")] JsonElement Data)
+    [property: JsonPropertyName("data")] JsonElement Data,
+    [property: JsonPropertyName("author")] string? Author = null)
 {
     public DateTimeOffset When => DateTimeOffset.FromUnixTimeSeconds(At);
 
@@ -34,6 +35,10 @@ public sealed partial class FamilyHubApi
     public Task SaveFitnessAsync(PendingFitness entry, CancellationToken cancellationToken = default) =>
         RequestJsonAsync<JsonElement>(HttpMethod.Put, "/api/fitness/" + entry.Id,
             new { kind = entry.Kind, at = entry.At, data = JsonSerializer.Deserialize<JsonElement>(entry.DataJson) }, cancellationToken);
+
+    /// <summary>Every family member's saved treadmill patterns, newest first, each with its author.</summary>
+    public async Task<IReadOnlyList<FitnessEntry>> GetSharedProgramsAsync(CancellationToken cancellationToken = default) =>
+        (await RequestJsonAsync<FitnessEntries>(HttpMethod.Get, "/api/fitness/shared/programs", cancellationToken: cancellationToken)).Entries;
 
     public Task DeleteFitnessAsync(string id, CancellationToken cancellationToken = default) =>
         RequestJsonAsync<JsonElement>(HttpMethod.Delete, "/api/fitness/" + id, cancellationToken: cancellationToken);

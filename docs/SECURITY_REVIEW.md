@@ -225,6 +225,7 @@ GET /api/files/list
 POST /api/files/rename
 PUT /api/files/upload
 GET /api/fitness
+GET /api/fitness/shared/programs
 DELETE /api/fitness/<entry_id>
 PUT /api/fitness/<entry_id>
 GET /api/jobs
@@ -384,3 +385,7 @@ POST /api/wordle/recap
 PUT /api/wordle/overrides
 PUT /api/wordle/overrides/picture
 ```
+
+## Fitness profile data and shared treadmill patterns
+
+Fitness entries are private to the signed-in profile, including the new kinds `profile` (birth date, sex, height), `setup`, `goal` and `plan`. The birth date is personal data and is returned only to its owner. `GET /api/fitness/shared/programs` is the one cross-profile read: it requires a family sign-in, returns only entries of kind `program` (name and speed, incline and time blocks) with the author's profile name, and sends `Cache-Control: no-store`. Nobody can change or delete another profile's pattern; using one saves a copy under the caller's own profile.

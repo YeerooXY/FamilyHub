@@ -2649,4 +2649,88 @@
   <data name="Not enough letters" xml:space="preserve"><value>Not enough letters</value></data>
   <data name="Not in word list" xml:space="preserve"><value>Not in word list</value></data>
   <data name="Already guessed" xml:space="preserve"><value>Already guessed</value></data>
+  <data name="About {0} min" xml:space="preserve"><value>About {0} min</value></data>
+  <data name="Add section" xml:space="preserve"><value>Add section</value></data>
+  <data name="Age" xml:space="preserve"><value>Age</value></data>
+  <data name="Back to Fitness" xml:space="preserve"><value>Back to Fitness</value></data>
+  <data name="Back to patterns" xml:space="preserve"><value>Back to patterns</value></data>
+  <data name="Body weight" xml:space="preserve"><value>Body weight</value></data>
+  <data name="Calories burned" xml:space="preserve"><value>Calories burned</value></data>
+  <data name="Connect and manual control" xml:space="preserve"><value>Connect and manual control</value></data>
+  <data name="Day" xml:space="preserve"><value>Day</value></data>
+  <data name="Days you can lift" xml:space="preserve"><value>Days you can lift</value></data>
+  <data name="Devices you can connect" xml:space="preserve"><value>Devices you can connect</value></data>
+  <data name="Difficulty" xml:space="preserve"><value>Difficulty</value></data>
+  <data name="Easier" xml:space="preserve"><value>Easier</value></data>
+  <data name="Ends" xml:space="preserve"><value>Ends</value></data>
+  <data name="Estimated best single: {0} kg" xml:space="preserve"><value>Estimated best single: {0} kg</value></data>
+  <data name="Every run starts with a 30 second easy warm-up." xml:space="preserve"><value>Every run starts with a 30 second easy warm-up.</value></data>
+  <data name="Faster" xml:space="preserve"><value>Faster</value></data>
+  <data name="Finished workouts and weigh-ins appear here." xml:space="preserve"><value>Finished workouts and weigh-ins appear here.</value></data>
+  <data name="Flatter" xml:space="preserve"><value>Flatter</value></data>
+  <data name="Goal" xml:space="preserve"><value>Goal</value></data>
+  <data name="Harder" xml:space="preserve"><value>Harder</value></data>
+  <data name="Height in centimetres" xml:space="preserve"><value>Height in centimetres</value></data>
+  <data name="How many weeks?" xml:space="preserve"><value>How many weeks?</value></data>
+  <data name="Last weigh-in {0} kg" xml:space="preserve"><value>Last weigh-in {0} kg</value></data>
+  <data name="Latest {0} kg" xml:space="preserve"><value>Latest {0} kg</value></data>
+  <data name="Lift days" xml:space="preserve"><value>Lift days</value></data>
+  <data name="Lift" xml:space="preserve"><value>Lift</value></data>
+  <data name="Loading patterns" xml:space="preserve"><value>Loading patterns</value></data>
+  <data name="Loading your fitness data" xml:space="preserve"><value>Loading your fitness data</value></data>
+  <data name="Month" xml:space="preserve"><value>Month</value></data>
+  <data name="Next: {0}" xml:space="preserve"><value>Next: {0}</value></data>
+  <data name="No weigh-in yet" xml:space="preserve"><value>No weigh-in yet</value></data>
+  <data name="OK!" xml:space="preserve"><value>OK!</value></data>
+  <data name="Past workouts" xml:space="preserve"><value>Past workouts</value></data>
+  <data name="Pattern name" xml:space="preserve"><value>Pattern name</value></data>
+  <data name="Patterns could not load. Check the connection and try again." xml:space="preserve"><value>Patterns could not load. Check the connection and try again.</value></data>
+  <data name="Patterns" xml:space="preserve"><value>Patterns</value></data>
+  <data name="Program preview" xml:space="preserve"><value>Program preview</value></data>
+  <data name="Program summary" xml:space="preserve"><value>Program summary</value></data>
+  <data name="Reload patterns" xml:space="preserve"><value>Reload patterns</value></data>
+  <data name="Remove pattern {0}" xml:space="preserve"><value>Remove pattern {0}</value></data>
+  <data name="Remove section {0}" xml:space="preserve"><value>Remove section {0}</value></data>
+  <data name="Rest day" xml:space="preserve"><value>Rest day</value></data>
+  <data name="Results" xml:space="preserve"><value>Results</value></data>
+  <data name="Run setup again" xml:space="preserve"><value>Run setup again</value></data>
+  <data name="Saved patterns appear here for everyone in the family." xml:space="preserve"><value>Saved patterns appear here for everyone in the family.</value></data>
+  <data name="Section {0} of {1}" xml:space="preserve"><value>Section {0} of {1}</value></data>
+  <data name="Section {0}" xml:space="preserve"><value>Section {0}</value></data>
+  <data name="Section {0}: {1:0.0} km/h, {2:0.#}% incline, {3}" xml:space="preserve"><value>Section {0}: {1:0.0} km/h, {2:0.#}% incline, {3}</value></data>
+  <data name="Setup progress" xml:space="preserve"><value>Setup progress</value></data>
+  <data name="Slower" xml:space="preserve"><value>Slower</value></data>
+  <data name="Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Steeper" xml:space="preserve"><value>Steeper</value></data>
+  <data name="Suggested for your goal" xml:space="preserve"><value>Suggested for your goal</value></data>
+  <data name="Suggested session" xml:space="preserve"><value>Suggested session</value></data>
+  <data name="Target weight in kilograms" xml:space="preserve"><value>Target weight in kilograms</value></data>
+  <data name="This week" xml:space="preserve"><value>This week</value></data>
+  <data name="Time left in section" xml:space="preserve"><value>Time left in section</value></data>
+  <data name="Time left" xml:space="preserve"><value>Time left</value></data>
+  <data name="Treadmill minutes" xml:space="preserve"><value>Treadmill minutes</value></data>
+  <data name="Treadmill run" xml:space="preserve"><value>Treadmill run</value></data>
+  <data name="Use a copy of {0}" xml:space="preserve"><value>Use a copy of {0}</value></data>
+  <data name="Use a copy" xml:space="preserve"><value>Use a copy</value></data>
+  <data name="Use pattern {0}" xml:space="preserve"><value>Use pattern {0}</value></data>
+  <data name="Use" xml:space="preserve"><value>Use</value></data>
+  <data name="Week" xml:space="preserve"><value>Week</value></data>
+  <data name="Weeks to reach the goal" xml:space="preserve"><value>Weeks to reach the goal</value></data>
+  <data name="Weigh-in" xml:space="preserve"><value>Weigh-in</value></data>
+  <data name="Weigh-ins and finished workouts build your results." xml:space="preserve"><value>Weigh-ins and finished workouts build your results.</value></data>
+  <data name="Weigh-ins from {0:0.0} kg to {1:0.0} kg" xml:space="preserve"><value>Weigh-ins from {0:0.0} kg to {1:0.0} kg</value></data>
+  <data name="Weight in kilograms" xml:space="preserve"><value>Weight in kilograms</value></data>
+  <data name="Weight" xml:space="preserve"><value>Weight</value></data>
+  <data name="When were you born?" xml:space="preserve"><value>When were you born?</value></data>
+  <data name="Workouts" xml:space="preserve"><value>Workouts</value></data>
+  <data name="Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Your best lifts appear here after your first workout." xml:space="preserve"><value>Your best lifts appear here after your first workout.</value></data>
+  <data name="Your fitness data could not load. Check your connection and try again." xml:space="preserve"><value>Your fitness data could not load. Check your connection and try again.</value></data>
+  <data name="Your gender" xml:space="preserve"><value>Your gender</value></data>
+  <data name="Your goal" xml:space="preserve"><value>Your goal</value></data>
+  <data name="Your height" xml:space="preserve"><value>Your height</value></data>
+  <data name="Your target weight" xml:space="preserve"><value>Your target weight</value></data>
+  <data name="Your weight" xml:space="preserve"><value>Your weight</value></data>
+  <data name="days left" xml:space="preserve"><value>days left</value></data>
+  <data name="weeks" xml:space="preserve"><value>weeks</value></data>
 </root>

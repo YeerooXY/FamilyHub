@@ -1,0 +1,49 @@
+@using System.Globalization
+
+<div class="fit-home">
+    @if (State.Target is { } goal)
+    {
+        var days = GoalClock.DaysLeft(goal.End, Today);
+        <div class="fit-goal" role="group" aria-label="@L["Your goal"].Value">
+            <div class="fit-goal-main">
+                <span class="fit-goal-type">@L[GoalName(goal.Type)]</span>
+                <span class="fit-goal-days"><b>@days.ToString(CultureInfo.InvariantCulture)</b> @L["days left"]</span>
+            </div>
+            @if (Kcal is { } kcal)
+            {
+                <span class="fit-chip fit-kcal"><b>@kcal.ToString("N0", CultureInfo.InvariantCulture)</b> kcal</span>
+            }
+        </div>
+    }
+    <div class="fit-tiles">
+        @foreach (var (name, icon, label) in Tiles)
+        {
+            <button type="button" id="@("fit-tile-" + name)" class="fit-tile" @onclick='() => Open.InvokeAsync((name, "fit-tile-" + name))'>
+                <MusicIcon Name="@icon" /><span>@L[label]</span>
+            </button>
+        }
+    </div>
+    <p class="fit-last">@LastLine</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter] public EventCallback<(string Name, string Opener)> Open { get; set; }
+
+    static readonly (string, string, string)[] Tiles =
+    [
+        ("lift", "lift-bench-press", "Lift"), ("treadmill", "treadmill", "Treadmill"), ("history", "clock", "Past workouts"),
+        ("records", "trophy", "Records"), ("results", "results", "Results"), ("settings", "settings", "Settings")
+    ];
+
+    DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    int? Kcal => State is { Person: { } person, Choices: { } choices, Target: { } goal } && State.LastKg is { } kg
+        ? Nutrition.DailyKcal(goal.Type, Nutrition.MaintenanceKcal(person.Sex, kg, person.HeightCm, Nutrition.Age(person.Birth, Today), choices.Days.Count),
+            kg, goal.TargetKg, GoalClock.DaysLeft(goal.End, Today))
+        : null;
+
+    string LastLine => State.LastKg is { } kg ? L["Last weigh-in {0} kg", kg.ToString("0.0", Language.Culture)].Value : L["No weigh-in yet"].Value;
+
+    static string GoalName(string type) => type switch { "lose" => "Lose weight", "bulk" => "Bulk", "cut" => "Cut", _ => "Get stronger" };
+}

@@ -1,0 +1,64 @@
+@using System.Globalization
+@implements IDisposable
+@inject IJSRuntime JS
+
+<div class="fit-ruler" data-unit="@Unit">
+    <p class="fit-ruler-read"><b data-ruler-value>@Value.ToString(Format, CultureInfo.InvariantCulture)</b> <span>@Unit</span></p>
+    <div class="fit-ruler-wrap">
+        <div class="fit-ruler-scale" @ref="scale" id="@Id" role="slider" tabindex="0" aria-label="@Label" aria-valuemin="@Min.ToString(CultureInfo.InvariantCulture)"
+             aria-valuemax="@Max.ToString(CultureInfo.InvariantCulture)" aria-valuenow="@Value.ToString(Format, CultureInfo.InvariantCulture)" data-px="12">
+            <div class="fit-ruler-track" style="width:@(Width)px">
+                @for (var mark = Math.Ceiling(Min / Labelled) * Labelled; mark <= Max; mark += Labelled)
+                {
+                    <span style="left:@(((mark - Min) / Step * 12).ToString("0", CultureInfo.InvariantCulture))px">@mark.ToString("0", CultureInfo.InvariantCulture)</span>
+                }
+            </div>
+        </div>
+        <i class="fit-ruler-pin" aria-hidden="true"></i>
+    </div>
+</div>
+
+@code {
+    [Parameter] public double Value { get; set; }
+    [Parameter] public EventCallback<double> ValueChanged { get; set; }
+    [Parameter] public double Min { get; set; } = 30;
+    [Parameter] public double Max { get; set; } = 200;
+    [Parameter] public double Step { get; set; } = 0.1;
+    [Parameter] public double Labelled { get; set; } = 5;
+    [Parameter] public string Unit { get; set; } = "kg";
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string Id { get; set; } = "fit-ruler";
+    [Parameter] public string Format { get; set; } = "0.0";
+
+    ElementReference scale;
+    DotNetObjectReference<RulerPicker>? self;
+    double shown = double.NaN;
+    bool ready, disposed;
+
+    double Width => (Max - Min) / Step * 12 + 1;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        if (firstRender)
+        {
+            self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("familyhub.ruler.init", scale, self, Min, Max, Step, Value, Unit);
+            ready = true; shown = Value;
+        }
+        else if (ready && Math.Abs(shown - Value) > Step / 2)
+        {
+            shown = Value;
+            await JS.InvokeVoidAsync("familyhub.ruler.set", scale, Value);
+        }
+    }
+
+    [JSInvokable]
+    public async Task RulerChanged(double value)
+    {
+        shown = value;
+        await ValueChanged.InvokeAsync(value);
+    }
+
+    public void Dispose() { disposed = true; self?.Dispose(); }
+}

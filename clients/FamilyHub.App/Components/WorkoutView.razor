@@ -72,6 +72,9 @@
 
 @code {
     [Parameter] public EventCallback<bool> RunningChanged { get; set; }
+    // A planned exercise: the plan names the lift and its first weight, so the picker is skipped and the first set starts.
+    [Parameter] public string? PlannedExercise { get; set; }
+    [Parameter] public double PlannedKg { get; set; }
 
     readonly Dictionary<string, LiftLog> history = [];
     readonly SemaphoreSlim flushGate = new(1);
@@ -95,6 +98,7 @@
     protected override Task OnInitializedAsync()
     {
         focus = "wk-title";
+        if (PlannedExercise is { Length: > 0 }) { exercise = PlannedExercise; weight = PlannedKg.ToString("0.##", CultureInfo.InvariantCulture); }
         api = Session.Api;
         var owner = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Session.Server + "\n" + Session.User)));
         string folder;
@@ -239,8 +243,18 @@
         if (canceling) await RunningChanged.InvokeAsync(false);
     }
 
+    bool planned;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!planned && PlannedExercise is { Length: > 0 } && workout is null && !loading)
+        {
+            planned = true;
+            // A planned weight of 0 (no history yet) starts with the lightest weight the engine allows.
+            if (StartWeight is null) weight = "20";
+            await Start();
+            StateHasChanged();
+        }
         if (disposed || focus is not { } target) return;
         focus = null;
         try { await JS.InvokeVoidAsync("familyhub.focus", target); }

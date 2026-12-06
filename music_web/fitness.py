@@ -8,6 +8,7 @@ import threading
 from flask import g, jsonify, request
 
 from .fitness_kinds import _number, clean_cardio, clean_lift, clean_program
+from .fitness_profile import clean_goal, clean_plan, clean_profile, clean_setup
 from .state import state_path
 
 ID = re.compile(r"[a-f0-9]{32}")
@@ -40,7 +41,8 @@ def clean_weighin(data):
     return data
 
 
-CLEANERS = {"beep": clean_beep, "weighin": clean_weighin, "lift": clean_lift, "program": clean_program, "cardio": clean_cardio}
+CLEANERS = {"beep": clean_beep, "weighin": clean_weighin, "lift": clean_lift, "program": clean_program, "cardio": clean_cardio,
+            "profile": clean_profile, "setup": clean_setup, "goal": clean_goal, "plan": clean_plan}
 
 
 class FitnessStore:
@@ -66,6 +68,12 @@ class FitnessStore:
         with self.lock, self.connect() as db:
             rows = db.execute(query + " ORDER BY at DESC, id LIMIT ?", args + [MAX_ENTRIES]).fetchall()
         return [{"id": id, "kind": kind, "at": at, "data": json.loads(data)} for id, kind, at, data in rows]
+
+    def shared(self, kind, limit=200):
+        """Entries of one kind from every profile, newest first, each with its author. Used for the family's shared treadmill patterns."""
+        with self.lock, self.connect() as db:
+            rows = db.execute("SELECT owner, id, kind, at, data FROM entries WHERE kind = ? ORDER BY at DESC, id LIMIT ?", (kind, limit)).fetchall()
+        return [{"id": id, "kind": kind, "at": at, "author": owner, "data": json.loads(data)} for owner, id, kind, at, data in rows]
 
     def put(self, owner, id, kind, at, data):
         """Saves an entry. Sending the same id again replaces it, so a retry from the phone never duplicates a result."""
@@ -93,6 +101,14 @@ def register(app, cfg, require_family, body, api_error):
         if kind is not None and kind not in CLEANERS:
             raise api_error("Unknown kind of fitness result.")
         response = jsonify(entries=store.list(g.user, kind))
+        response.cache_control.no_store = True
+        return response
+
+    @app.get("/api/fitness/shared/programs")
+    def fitness_shared_programs():
+        # Treadmill patterns are shared inside the family: anyone can open one, and changing it saves a copy under their own profile.
+        require_family()
+        response = jsonify(entries=store.shared("program"))
         response.cache_control.no_store = True
         return response
 

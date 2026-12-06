@@ -1,0 +1,108 @@
+@using System.Globalization
+@inject IJSRuntime JS
+
+<div class="fit-lift">
+    @if (running is { } current)
+    {
+        <WorkoutView @key="current" PlannedExercise="@Name(current.Exercise)" PlannedKg="current.Kg" RunningChanged="Ran" />
+    }
+    else
+    {
+        <div class="fit-week" role="group" aria-label="@L["Week"].Value">
+            @for (var day = 0; day < 7; day++)
+            {
+                var chosen = day;
+                var plan = Week.Days[day];
+                <button type="button" id="@("fit-week-" + day)" class="fit-weekday" aria-pressed="@(selected == day ? "true" : "false")" data-type="@plan.TypeName"
+                        data-today="@(day == TodayIndex ? "true" : null)" @onclick="() => Select(chosen)">
+                    <span>@DayName(day)</span><i aria-hidden="true"></i>
+                </button>
+            }
+        </div>
+        @if (Today.Type == DayType.Rest)
+        {
+            <div class="fit-rest"><MusicIcon Name="moon" /><p>@L["Rest day"]</p>@if (NextDay is { } next) { <small>@L["Next: {0}", DayName(next.Day)]</small> }</div>
+        }
+        else
+        {
+            <div class="fit-day-head">
+                <span class="fit-chip" data-type="@Today.TypeName">@L[TypeLabel(Today.Type)]</span>
+                <span>@L["About {0} min", PlanEngine.Minutes(Today)]</span>
+            </div>
+            <ul class="fit-plan">
+                @foreach (var planned in Today.Items)
+                {
+                    var exercise = ExerciseCatalog.Find(planned.Exercise);
+                    <li data-done="@(done.Contains(planned.Exercise) ? "true" : null)">
+                        <MusicIcon Name="@(exercise?.Icon ?? "fitness")" />
+                        <div><b>@Name(planned.Exercise)</b>
+                            <small>@planned.Sets x @planned.Reps@(planned.Kg > 0 ? " " + planned.Kg.ToString("0.#", CultureInfo.InvariantCulture) + " kg" : "")</small></div>
+                        <span class="fit-rest-time"><MusicIcon Name="clock" />@Rest(planned.RestSeconds)</span>
+                    </li>
+                }
+            </ul>
+            @if (selected == TodayIndex)
+            {
+                <button type="button" id="fit-start-day" class="fit-button fit-primary" @onclick="StartNext">@L[done.Count == 0 ? "Start" : "Next exercise"]</button>
+            }
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+    [Parameter] public Func<PendingFitness, Task<bool>> Save { get; set; } = _ => Task.FromResult(true);
+    [Parameter] public EventCallback<bool> Running { get; set; }
+
+    readonly HashSet<string> done = [];
+    PlanItem? running;
+    int selected;
+    PlanWeek? week;
+
+    static int TodayIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
+    PlanWeek Week => week ?? State.Week!;
+    PlanDay Today => Week.Days[selected];
+    PlanDay? NextDay => Week.Days.Where(day => day.Type != DayType.Rest && day.Day > selected).FirstOrDefault() ?? Week.Days.FirstOrDefault(day => day.Type != DayType.Rest);
+
+    protected override async Task OnInitializedAsync()
+    {
+        selected = TodayIndex;
+        var monday = PlanEngine.MondayOf(DateOnly.FromDateTime(DateTime.Now));
+        if (State.Week is { } saved && saved.Monday == monday) { week = saved; return; }
+        // A new week: the plan is rebuilt from the exercises the lifter can do and what they lifted lately.
+        var logs = Entries.Where(entry => entry.Kind == "lift").Select(WorkoutRecents.Read).Where(log => log is not null).Select(log => log!).ToList();
+        var max = new Dictionary<string, double>();
+        foreach (var exercise in ExerciseCatalog.All)
+            if (WorkoutRecents.Estimate(logs.Where(log => WorkoutRecents.Matches(log, exercise.Name)).ToList()) is { } estimate) max[exercise.Id] = estimate;
+        week = PlanEngine.Build(monday, State.Choices!.Days, State.Choices.Exercises, State.Target!.Type, max);
+        State.Week = week;
+        _ = Save(FitnessSetupEntries.Plan(week, DateTimeOffset.UtcNow, State.Ids.GetValueOrDefault(FitnessState.PlanKind)));
+        await Task.CompletedTask;
+    }
+
+    void Select(int day) { selected = day; }
+
+    async Task StartNext()
+    {
+        var next = Today.Items.FirstOrDefault(item => !done.Contains(item.Exercise));
+        if (next is null) { done.Clear(); next = Today.Items[0]; }
+        // Later releases start the connected watch or strap here, before the first set.
+        running = next;
+        await Running.InvokeAsync(true);
+    }
+
+    async Task Ran(bool value)
+    {
+        if (value || running is null) return;
+        done.Add(running.Exercise);
+        running = null;
+        await Running.InvokeAsync(false);
+        try { await JS.InvokeVoidAsync("familyhub.focus", "fit-start-day"); } catch (Exception) { }
+    }
+
+    static string Name(string id) => ExerciseCatalog.Find(id)?.Name ?? id;
+    static string Rest(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+    string DayName(int day) => Language.Culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)((day + 1) % 7));
+    static string TypeLabel(DayType type) => type switch { DayType.Strength => "Strength day", DayType.Max => "Max check", _ => "Hypertrophy day" };
+}
