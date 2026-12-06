@@ -113,7 +113,10 @@ MusicPopupHost.CardioFixture.Map(app);
 app.MapPost("/fixture/similar-release", () => FixtureApi.SimilarRelease.TrySetResult());
 app.MapPost("/fixture/playlist-step/{step:int}", (int step) => FixtureApi.PlaylistStep = step);
 app.MapPost("/fixture/wordle-reset/{seconds:int}", (int seconds) =>
-    FixtureApi.WordleReset = DateTimeOffset.UtcNow.AddSeconds(Math.Max(1, seconds)));
+{
+    Volatile.Write(ref FixtureApi.WordlePracticeSaved, 0);
+    FixtureApi.WordleReset = DateTimeOffset.UtcNow.AddSeconds(Math.Max(1, seconds));
+});
 app.MapPost("/fixture/wordle-member/{count:int}/{submitted:bool}", (int count, bool submitted) =>
 {
     FixtureApi.WordleMember = (count, submitted);
@@ -326,6 +329,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     internal static string WordleActivity { get; private set; } = "{}";
     internal static int WordleRecapClaimed;
     internal static int WordleExplanationCalls;
+    internal static int WordlePracticeSaved;
     private readonly List<(string Word, string[] Marks)> wordleGuesses = [];
     private string wordleDate = "";
     public static volatile bool ListenRequest;
@@ -713,7 +717,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             art.Headers.ContentType = new("image/png");
             return new(HttpStatusCode.OK) { Content = art };
         }
-        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation" or "/api/wordle/explanation/word" or "/api/wordle/preview" or "/api/wordle/random" or "/api/wordle/practice-review")
+        if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation" or "/api/wordle/explanation/word" or "/api/wordle/preview" or "/api/wordle/random" or "/api/wordle/practice-review" or "/api/wordle/practice-stats")
         {
             var nextDay = DateTimeOffset.UtcNow >= WordleReset;
             var day = nextDay ? "2026-11-22" : "2026-11-21";
@@ -770,6 +774,12 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                         : Startup == "wordle-lunda-preview" ? new { url = "/api/wordle/fixtures/lunda.png", credit = "Image: FamilyHub" } : null });
             }
             if (path == "/api/wordle/random") return Json(new { word = "crate" });
+            if (path == "/api/wordle/practice-review") Interlocked.Increment(ref FixtureApi.WordlePracticeSaved);
+            if (path == "/api/wordle/practice-stats")
+                return Json(Volatile.Read(ref FixtureApi.WordlePracticeSaved) == 0
+                    ? new { played = 0, won = 0, current_streak = 0, best_streak = 0, distribution = new int[6], average_guesses = (double?)null, recent = Array.Empty<object>() }
+                    : new { played = 14, won = 12, current_streak = 5, best_streak = 7, distribution = new[] { 1, 2, 4, 3, 2, 0 }, average_guesses = (double?)3.4,
+                            recent = new object[] { new { word = "crate", status = "won", guesses = 1 }, new { word = "lunda", status = "lost", guesses = 6 }, new { word = "spore", status = "won", guesses = 4 } } });
             if (path == "/api/wordle/practice-review") return Json(new { review = new { remaining = new[] { 0 }, grades = new[] { new { kind = "brilliant", better = (string?)null } } } });
             if (path == "/api/wordle/preview")
             {

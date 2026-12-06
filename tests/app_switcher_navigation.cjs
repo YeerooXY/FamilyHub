@@ -25,7 +25,7 @@ async function check(page, touch) {
     await activate(page.getByRole('button', {name: 'Playlists', exact: true}));
     await page.locator('.workspace[data-app-view="Playlists"]').waitFor();
     await choose('Music', 'Home', '.home-view');
-    await choose('Daily Wordle', 'Wordle', '.daily-wordle');
+    await choose('Games', 'Games', '.games-apps');
     await choose('Movies & TV', 'Movies & TV', '.movie-browse');
 
     await activate(page.getByRole('button', {name: 'Harbour Town', exact: true}).first());

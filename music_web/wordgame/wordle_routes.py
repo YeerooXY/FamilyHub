@@ -6,12 +6,14 @@ from flask import g, jsonify, request
 from . import word_explanations
 from ..leaderboards.leaderboard_periods import PERIODS, first_day
 from ..state import state_path
+from .wordle_practice import GAME_ID as PRACTICE_GAME, PracticeGames
 
 
 def register(app, workspace, require_family, profiles, body, api_error, daily_answer=None, *, writer=None, playing=lambda user: None):
     from . import wordle as W
     answer_for = daily_answer if daily_answer is not None else lambda day: W.choose_answer(day, app.secret_key)
     puzzles = W.WordPuzzles(workspace, answer_for, api_error, writer)
+    practice = PracticeGames(workspace)
 
     @app.get("/api/wordle/today")
     def wordle_today():
@@ -94,7 +96,7 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
 
     @app.get("/api/wordle/random")
     def wordle_random():
-        # Free play after the daily word: any answer word, chosen fresh each time. Nothing is saved.
+        # Free play after the daily word: any answer word, chosen fresh each time. The finished game is saved by practice-review.
         require_family()
         response = jsonify(word=secrets.choice(W.words("answers")))
         response.cache_control.no_store = True
@@ -103,7 +105,7 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
     @app.post("/api/wordle/practice-review")
     def wordle_practice_review():
         # Grades a finished free-play game (suggested better words included). The word is one the family
-        # already played from /api/wordle/random, so nothing about a daily puzzle is revealed. Nothing is saved.
+        # already played from /api/wordle/random, so nothing about a daily puzzle is revealed.
         require_family()
         data = body(limit=1024)
         word = data.get("word")
@@ -115,7 +117,20 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
                        for item in guesses)
                 or (guesses[-1] != word and len(guesses) != W.MAX_GUESSES) or word in guesses[:-1]):
             raise api_error("Send a finished free-play game.")
+        # Clients that send a game id keep the result in the player's free-play stats; the daily stats never include it.
+        game = data.get("game")
+        if game is not None:
+            if not isinstance(game, str) or not PRACTICE_GAME.fullmatch(game):
+                raise api_error("Invalid free-play game.")
+            practice.save(g.user, game, word, guesses)
         response = jsonify(review=W.review(guesses, word))
+        response.cache_control.no_store = True
+        return response
+
+    @app.get("/api/wordle/practice-stats")
+    def wordle_practice_stats():
+        require_family()
+        response = jsonify(practice.summary(g.user))
         response.cache_control.no_store = True
         return response
 

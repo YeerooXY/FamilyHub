@@ -41,6 +41,12 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg>
                     </button>
                 }
+                @if (practice || (Finished && GradesShown))
+                {
+                    <button id="dw-practice-stats-open" class="dw-icon" type="button" aria-label="@L["Free play stats"].Value" title="@L["Free play stats"].Value" @onclick="OpenPracticeStats">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11m7 9V5m7 15v-6M3 20h18"/></svg>
+                    </button>
+                }
                 @if (explanationReady)
                 {
                     <button id="dw-explanation-open" class="dw-icon" type="button" aria-label="@L["About the word"].Value" title="@L["About the word"].Value" @onclick="OpenExplanation">
@@ -133,12 +139,11 @@
         <ServiceStatus Active="@(puzzle is null && loadAttempted)" Detail="@L["Reconnect to load today's puzzle."].Value"
                        RetryLabel="@L["Retry puzzle"].Value" Retry="Reload" Busy="loading" AutoRetry="true" FocusTarget=".daily-wordle" />
         </div>
-        @if (Finished && GradesShown)
-        {
-            <div class="dw-freeplay">
-                <button id="dw-practice-open" class="dw-preview-again" type="button" aria-disabled="@(practiceLoading ? "true" : null)" @onclick="StartPractice">@L["Play a random word"]</button>
-            </div>
-        }
+        @{ var freePlayShown = Finished && GradesShown; }
+        @* The slot is always there, so the button fades in without pushing the board or the keyboard. *@
+        <div class="dw-freeplay" data-shown="@(freePlayShown ? "true" : null)">
+            <button id="dw-practice-open" class="dw-preview-again" type="button" aria-disabled="@(practiceLoading ? "true" : null)" tabindex="@(freePlayShown ? null : "-1")" aria-hidden="@(freePlayShown ? null : "true")" @onclick="StartPractice">@L["Play a random word"]</button>
+        </div>
         <div class="dw-keyboard" role="group" aria-label="@L["On-screen keyboard"].Value">
             @for (var row = 0; row < KeyboardRows.Length; row++)
             {
@@ -178,6 +183,19 @@
             @if (resultsOpen)
             {
                 <WordleResults @ref="results" Boards="ResultBoards" />
+            }
+        </div>
+    </dialog>
+    <dialog class="dw-dialog dw-practice-dialog" aria-labelledby="dw-practice-title" @ref="practiceStatsDialog" data-dismiss-backdrop data-return-focus
+            @onclose="() => practiceStatsOpen = false">
+        <div class="dw-dialog-content">
+            <header class="dw-dialog-header">
+                <h2 id="dw-practice-title">@L["Free play stats"]</h2>
+                <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close free play stats"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (practiceStatsOpen)
+            {
+                <WordlePracticeStats @ref="practiceStats" />
             }
         </div>
     </dialog>

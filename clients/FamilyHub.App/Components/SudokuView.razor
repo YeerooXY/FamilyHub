@@ -1,0 +1,158 @@
+@using FamilyHub.Client.Core
+<section class="sudoku" aria-labelledby="sudoku-title" @ref="surface" tabindex="-1" data-solved="@(solved ? "true" : null)">
+    <div class="sd-shell">
+        <header class="sd-header">
+            <button id="sd-help-open" class="sd-icon" type="button" aria-label="@L["How to play"].Value" title="@L["How to play"].Value" @onclick="OpenHelp">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .6-1.6 1.3-1.6 2.6m0 2.5h.01"/></svg>
+            </button>
+            <h1 id="sudoku-title" tabindex="-1">@L["Sudoku"]</h1>
+            <div class="sd-actions">
+                <button id="sd-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" @onclick="OpenNew">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>
+                </button>
+                <button class="sd-icon sd-theme" type="button" aria-label="@L["Dark theme"].Value" title="@L["Dark theme"].Value" aria-pressed="false">
+                    <svg class="sd-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.1A9 9 0 0 1 10.9 3 9 9 0 1 0 21 13.1Z"/></svg>
+                    <svg class="sd-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+                </button>
+            </div>
+        </header>
+        <p class="sd-context">
+            <span class="sd-chip">@L[daily ? "Today's puzzle" : "New puzzle"]</span>
+            <span class="sd-chip sd-level-@puzzle.Level.ToString().ToLowerInvariant()">@L[LevelName(puzzle.Level)]</span>
+        </p>
+        <div class="sd-play">
+            <div class="sd-grid @(celebrate ? "sd-celebrate" : "")" role="grid" aria-label="@L["Sudoku grid"].Value" aria-readonly="@(solved ? "true" : null)">
+                @for (var row = 0; row < 9; row++)
+                {
+                    <div class="sd-row" role="row">
+                        @for (var column = 0; column < 9; column++)
+                        {
+                            var cell = row * 9 + column;
+                            var value = values[cell];
+                            var given = puzzle.Givens[cell] != '0';
+                            var isSelected = cell == selected;
+                            var related = !isSelected && Sudoku.ArePeers(cell, selected);
+                            var same = value != '0' && value == values[selected] && !isSelected;
+                            <div role="gridcell" class="sd-gridcell" aria-selected="@(isSelected ? "true" : "false")">
+                                <button type="button" data-cell="@cell" tabindex="@(isSelected ? "0" : "-1")"
+                                        class="sd-cell @(given ? "sd-given" : value != '0' ? "sd-entered" : "") @(isSelected ? "sd-selected" : related ? "sd-related" : "") @(same ? "sd-same" : "") @(conflicts[cell] && !given ? "sd-conflict" : "")"
+                                        style="--sd-wave:@((row + column) * 45)ms"
+                                        aria-label="@CellLabel(cell, row, column, given)" @onclick="() => Tap(cell)">
+                                    @if (value != '0')
+                                    {
+                                        <span class="sd-digit" aria-hidden="true">@value</span>
+                                    }
+                                    else if (notes[cell] != 0)
+                                    {
+                                        <span class="sd-notes" aria-hidden="true">
+                                            @for (var digit = 1; digit <= 9; digit++)
+                                            {
+                                                <i>@((notes[cell] & 1 << digit) != 0 ? digit.ToString() : "")</i>
+                                            }
+                                        </span>
+                                    }
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="sd-status" role="status">@announcement</div>
+        @if (solved)
+        {
+            <div class="sd-done">
+                <p class="sd-done-title">@L["Solved in {0}", Time(activeMs)]</p>
+                <p class="sd-done-note">@(Best(puzzle.Level) is { } best ? L["Best {0} time: {1}. Puzzles solved at this level: {2}.", L[LevelName(puzzle.Level)].Value, Time(best), SolvedCount(puzzle.Level)].Value : "")</p>
+                <div class="sd-done-actions">
+                    <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="sd-pad">
+                <div class="sd-tools">
+                    <button class="sd-tool" type="button" aria-disabled="@(undo.Count == 0 ? "true" : null)" @onclick="ToolUndo">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>@L["Undo"]</span>
+                    </button>
+                    <button class="sd-tool" type="button" @onclick="ToolErase">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11.4 21"/><path d="M22 21H7M5 11l9 9"/></svg><span>@L["Erase"]</span>
+                    </button>
+                    <button class="sd-tool @(noteMode ? "sd-on" : "")" type="button" aria-pressed="@(noteMode ? "true" : "false")" @onclick="ToolNotes">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>@L["Notes"]</span>
+                    </button>
+                </div>
+                <div class="sd-digits" role="group" aria-label="@L["Numbers"].Value">
+                    @for (var digit = '1'; digit <= '9'; digit++)
+                    {
+                        var key = digit;
+                        var left = Remaining(key);
+                        <button class="sd-key @(left == 0 ? "sd-used" : "")" type="button" aria-label="@L[left == 1 ? "{0}, 1 left" : "{0}, {1} left", key, left].Value" @onclick="() => Pad(key)">
+                            <span>@key</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <dialog class="sd-dialog" aria-labelledby="sd-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus @onclose="() => newOpen = false">
+        <div class="sd-dialog-content">
+            <header class="sd-dialog-header">
+                <h2 id="sd-new-title">@L["New puzzle"]</h2>
+                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (newOpen)
+            {
+                <p>@L["Today's puzzle is the same for the whole family. A new puzzle is yours alone."]</p>
+                <button class="sd-choice sd-choice-daily" type="button" @onclick="PlayDaily">
+                    <span>@L["Today's puzzle"]</span><small>@L[LevelName(Sudoku.DailyLevel(Today()))]</small>
+                </button>
+                <div class="sd-choices">
+                    @foreach (var level in Enum.GetValues<SudokuLevel>())
+                    {
+                        var choice = level;
+                        <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @onclick="() => StartNew(choice)">
+                            <span>@L[LevelName(choice)]</span>
+                            <small>@(Best(choice) is { } best ? L["Best {0}", Time(best)].Value : L["Not solved yet"].Value)</small>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    </dialog>
+    <dialog class="sd-dialog" aria-labelledby="sd-help-title" @ref="helpDialog" data-dismiss-backdrop data-return-focus>
+        <div class="sd-dialog-content">
+            <header class="sd-dialog-header">
+                <h2 id="sd-help-title">@L["How to play"]</h2>
+                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close how to play"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            <p>@L["Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once."]</p>
+            <p>@L["Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red."]</p>
+            <p>@L["Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes and Ctrl+Z undoes."]</p>
+            <p>@L["Monday and Tuesday are easy, Wednesday to Friday medium, and the weekend hard."]</p>
+        </div>
+    </dialog>
+</section>
+
+@code {
+    private void Tap(int cell) { Select(cell); }
+
+    private void Pad(char digit) { Enter(digit); }
+    private void ToolUndo() => Undo();
+    private void ToolErase() => Erase();
+    private void ToolNotes() { noteMode = !noteMode; announcement = L[noteMode ? "Notes on" : "Notes off"].Value; }
+
+    private string CellLabel(int cell, int row, int column, bool given)
+    {
+        var place = L["Row {0}, column {1}", row + 1, column + 1].Value;
+        var value = values[cell];
+        if (value != '0')
+            return given ? L["{0}: {1}, given", place, value].Value
+                : conflicts[cell] ? L["{0}: {1}, repeats", place, value].Value : L["{0}: {1}", place, value].Value;
+        if (notes[cell] == 0) return L["{0}: empty", place].Value;
+        var marked = string.Join(" ", Enumerable.Range(1, 9).Where(digit => (notes[cell] & 1 << digit) != 0));
+        return L["{0}: empty, notes {1}", place, marked].Value;
+    }
+}

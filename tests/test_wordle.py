@@ -488,6 +488,25 @@ class ChosenWordTests(Base):
             self.assertEqual(review(bad).status_code, 400, bad)
         self.assertEqual(self.go(self.app.test_client(), "POST", "/api/wordle/practice-review", json={}).status_code, 401)
 
+    def test_free_play_results_are_kept_per_profile_and_apart_from_daily_stats(self):
+        from music_web.wordgame import wordle_rules
+        b, token = self.selected("sample-b")
+        answers = wordle_rules.words("answers")
+        word, other = answers[0], answers[1]
+        def review(body):
+            return self.go(b, "POST", "/api/wordle/practice-review", headers={"X-CSRFToken": token}, json=body)
+        self.assertEqual(review({"word": word, "guesses": [other, word], "game": "a" * 32}).status_code, 200)
+        self.assertEqual(review({"word": word, "guesses": [other, word], "game": "a" * 32}).status_code, 200)
+        self.assertEqual(review({"word": word, "guesses": [word], "game": "b" * 32}).status_code, 200)
+        self.assertEqual(review({"word": word, "guesses": [word]}).status_code, 200)
+        self.assertEqual(review({"word": word, "guesses": [word], "game": "nope"}).status_code, 400)
+        stats = self.go(b, "GET", "/api/wordle/practice-stats").json
+        self.assertEqual((stats["played"], stats["won"], stats["distribution"][:2]), (2, 2, [1, 1]))
+        self.assertEqual((stats["current_streak"], stats["average_guesses"], len(stats["recent"])), (2, 1.5, 2))
+        self.assertEqual(self.go(b, "GET", "/api/wordle/stats").json["personal"]["played"], 0)
+        a, _ = self.administrator()
+        self.assertEqual(self.go(a, "GET", "/api/wordle/practice-stats").json["played"], 0)
+
     def test_removing_the_chosen_word_restores_the_normal_one(self):
         a, token = self.administrator()
         tomorrow = DAY + timedelta(days=1)

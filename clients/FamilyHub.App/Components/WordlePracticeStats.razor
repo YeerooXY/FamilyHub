@@ -1,0 +1,101 @@
+@inject MusicSession Session
+@using System.Text.Json.Serialization
+@implements IDisposable
+@* The player's own free-play results. They are kept apart from the daily word, which counts for streaks and the Leaderboard. *@
+<div class="dw-practice-stats" tabindex="-1" @ref="root" aria-busy="@(stats is null && !failed ? "true" : null)">
+    @if (failed)
+    {
+        <p role="status">@L["Free play stats could not load. Check the connection and try again."]</p>
+        <button class="dw-preview-again" type="button" @onclick="Retry">@L["Retry"]</button>
+    }
+    else if (stats is null)
+    {
+        <p role="status">@L["Loading free play stats..."]</p>
+    }
+    else if (stats.Played == 0)
+    {
+        <p>@L["Finish a random word after the daily puzzle and your free play results appear here. They never change your daily stats."]</p>
+    }
+    else
+    {
+        <dl class="dw-practice-tiles">
+            <div><dt>@L["Played"]</dt><dd>@stats.Played</dd></div>
+            <div><dt>@L["Win %"]</dt><dd>@(stats.Won * 100 / stats.Played)</dd></div>
+            <div><dt>@L["Win streak"]</dt><dd>@stats.CurrentStreak</dd></div>
+            <div><dt>@L["Best win streak"]</dt><dd>@stats.BestStreak</dd></div>
+        </dl>
+        <h3>@L["Guess distribution"]</h3>
+        <ol class="dw-practice-bars">
+            @for (var row = 0; row < stats.Distribution.Length; row++)
+            {
+                var count = stats.Distribution[row];
+                <li aria-label="@L[count == 1 ? "{0} guesses: {1} win" : "{0} guesses: {1} wins", row + 1, count].Value">
+                    <span aria-hidden="true">@(row + 1)</span>
+                    <span class="dw-practice-bar" aria-hidden="true" style="--share:@(Share(count))%"><b>@count</b></span>
+                </li>
+            }
+        </ol>
+        @if (stats.AverageGuesses is { } average)
+        {
+            <p>@L["Average guesses in a win: {0}", average.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)]</p>
+        }
+        <h3>@L["Recent words"]</h3>
+        <ul class="dw-practice-recent">
+            @foreach (var game in stats.Recent)
+            {
+                <li>
+                    <span class="dw-practice-word">@game.Word.ToUpperInvariant()</span>
+                    <span class="dw-practice-result @(game.Status)">@(game.Status == "won" ? L["{0}/6", game.Guesses].Value : L["Unsolved"].Value)</span>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private sealed record RecentGame(string Word, string Status, int Guesses);
+    private sealed record PracticeStats(int Played, int Won,
+        [property: JsonPropertyName("current_streak")] int CurrentStreak,
+        [property: JsonPropertyName("best_streak")] int BestStreak, int[] Distribution,
+        [property: JsonPropertyName("average_guesses")] double? AverageGuesses, RecentGame[] Recent);
+
+    private readonly CancellationTokenSource lifetime = new();
+    private ElementReference root;
+    private PracticeStats? stats;
+    private bool failed;
+
+    public ValueTask FocusAsync() => root.FocusAsync();
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        failed = false;
+        stats = null;
+        if (Session.Api is not { } api) { failed = true; return; }
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            var loaded = await api.RequestJsonAsync<PracticeStats>(HttpMethod.Get, "/api/wordle/practice-stats",
+                cancellationToken: timeout.Token, background: true);
+            if (loaded is not { Distribution.Length: 6, Recent: not null } || loaded.Won > loaded.Played)
+                throw new System.Text.Json.JsonException("Invalid free play stats.");
+            stats = loaded;
+        }
+        catch (Exception) when (!lifetime.IsCancellationRequested) { failed = true; }
+        catch (OperationCanceledException) { }
+    }
+
+    // The Retry button goes away while loading, so focus moves to the stats themselves.
+    private async Task Retry()
+    {
+        await Load();
+        await root.FocusAsync();
+    }
+
+    private int Share(int count) => stats is { } loaded && loaded.Distribution.Max() is > 0 and var most
+        ? Math.Max(8, count * 100 / most) : 8;
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

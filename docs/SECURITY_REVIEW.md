@@ -151,7 +151,8 @@ Existing wording flagged during the review. The introduction in `docs/FILES.md` 
 
 - `/api/wordle/random` (family members): free play after the daily word. Returns one random answer word. The game is played on the device; nothing is saved and the daily puzzle is untouched.
 - `/api/wordle/explanation/word` (family members): the meaning and picture of a free-play word, taken from the answer list only. It reveals nothing about a daily puzzle and saves nothing but the shared dictionary cache.
-- `/api/wordle/practice-review` (family members): grades a finished free-play game for the suggested better words. It takes only a word from the answer list and up to six accepted guesses, answers with the review, and saves nothing; it reveals nothing about a daily puzzle.
+- `/api/wordle/practice-review` (family members): grades a finished free-play game for the suggested better words. It takes only a word from the answer list and up to six accepted guesses, answers with the review, and reveals nothing about a daily puzzle. With a 32-character hex game id it also stores the finished game for the signed-in profile (once per id), apart from the daily results.
+- `/api/wordle/practice-stats` (family members): returns only the signed-in profile's free-play totals and last ten games.
 - `/api/wordle/preview` (administrators only): scores a practice game against a later day's answer. It saves nothing and never creates the day's puzzle, so the word stays changeable. Days after today and within 60 days only; it reveals the answer only after the practice game ends.
 - `/api/wordle/overrides`, `/api/wordle/overrides/picture` (administrators only): choose a day's word, text and picture. Pictures are converted to JPEG with a 3 MB limit.
 - `/api/wordle/explanation` and its picture (family profiles that finished that day's puzzle): the picture route also checks the day and the word.
@@ -380,6 +381,7 @@ POST /api/watch/<key>/invite
 POST /api/watch/<key>/join
 POST /api/watch/<key>/leave
 POST /api/wordle/practice-review
+GET /api/wordle/practice-stats
 POST /api/wordle/preview
 POST /api/wordle/recap
 PUT /api/wordle/overrides

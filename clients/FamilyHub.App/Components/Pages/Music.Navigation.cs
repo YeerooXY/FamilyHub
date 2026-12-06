@@ -87,7 +87,7 @@ public partial class Music
         _ = Session.RefreshCatalogueForViewAsync(view, catalogueVisit.Token);
     }
 
-    private string SwitcherApp => view is "Hub" or "Wordle" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" ? view : "Home";
+    private string SwitcherApp => view is "Hub" or "Games" or "Wordle" or "Sudoku" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" ? HubApps.AppRoute(view) : "Home";
 
     private async Task OpenAppSwitcher()
     {
@@ -137,7 +137,12 @@ public partial class Music
         var uri = new Uri(lastRoute);
         var target = uri.Fragment.TrimStart('#');
         if (target.Length == 0) target = RouteView ?? uri.AbsolutePath.Trim('/');
-        if (target is "hub" or "wordle") { view = target == "hub" ? "Hub" : "Wordle"; pendingFocus = "content"; return; }
+        if (target is "hub" or "wordle" or "games" or "sudoku")
+        {
+            view = target switch { "hub" => "Hub", "wordle" => "Wordle", "games" => "Games", _ => "Sudoku" };
+            pendingFocus = "content";
+            return;
+        }
         // The leaderboard is its own app on the Apps screen.
         if (target is "leaderboard") { view = "Leaderboard"; pendingFocus = "content"; return; }
         var section = Uri.UnescapeDataString(target).ToLowerInvariant().Replace(' ', '-') switch
@@ -216,7 +221,7 @@ public partial class Music
         if (tab == "Playlists") selectedId = "";
         profileMenu = false; error = null; playbackRetry = null; genre = "";
         if (tab == "Settings") server = Session.Server;
-        pendingFocus = tab == "Wordle" ? "daily-wordle-title" : tab == "Settings" ? "server" : "view-title";
+        pendingFocus = tab switch { "Wordle" => "daily-wordle-title", "Sudoku" => "sudoku-title", "Games" => "games-title", "Settings" => "server", _ => "view-title" };
         if (tab == "Search") ResumeSearch();
     }
     private Task GoBack() => StepHistory(false);
@@ -280,7 +285,7 @@ public partial class Music
                 pendingFocus = arrow ?? (view == "Home" && current.Album is { } previousAlbum ? previousAlbum.Opener :
                     view == "Playlists" && Selected is null && current.Playlist.Length > 0 &&
                     FilteredPlaylists().Any(playlist => PlaylistKey(playlist) == current.Playlist) ? "playlist-card-" + current.Playlist :
-                    view == "Wordle" ? "daily-wordle-title" : "view-title");
+                    view switch { "Wordle" => "daily-wordle-title", "Sudoku" => "sudoku-title", "Games" => "games-title", _ => "view-title" });
             if (view == "Album" && fullAlbum is null) _ = LoadAlbum();
         }
         finally { steppingHistory = false; }

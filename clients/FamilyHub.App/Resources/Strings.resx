@@ -2733,4 +2733,57 @@
   <data name="Your weight" xml:space="preserve"><value>Your weight</value></data>
   <data name="days left" xml:space="preserve"><value>days left</value></data>
   <data name="weeks" xml:space="preserve"><value>weeks</value></data>
+  <data name="Free play stats" xml:space="preserve"><value>Free play stats</value></data>
+  <data name="Close free play stats" xml:space="preserve"><value>Close free play stats</value></data>
+  <data name="Free play stats could not load. Check the connection and try again." xml:space="preserve"><value>Free play stats could not load. Check the connection and try again.</value></data>
+  <data name="Loading free play stats..." xml:space="preserve"><value>Loading free play stats...</value></data>
+  <data name="Finish a random word after the daily puzzle and your free play results appear here. They never change your daily stats." xml:space="preserve"><value>Finish a random word after the daily puzzle and your free play results appear here. They never change your daily stats.</value></data>
+  <data name="Win %" xml:space="preserve"><value>Win %</value></data>
+  <data name="Win streak" xml:space="preserve"><value>Win streak</value></data>
+  <data name="Best win streak" xml:space="preserve"><value>Best win streak</value></data>
+  <data name="Guess distribution" xml:space="preserve"><value>Guess distribution</value></data>
+  <data name="{0} guesses: {1} win" xml:space="preserve"><value>{0} guesses: {1} win</value></data>
+  <data name="{0} guesses: {1} wins" xml:space="preserve"><value>{0} guesses: {1} wins</value></data>
+  <data name="Average guesses in a win: {0}" xml:space="preserve"><value>Average guesses in a win: {0}</value></data>
+  <data name="Recent words" xml:space="preserve"><value>Recent words</value></data>
+  <data name="{0}/6" xml:space="preserve"><value>{0}/6</value></data>
+  <data name="Sudoku" xml:space="preserve"><value>Sudoku</value></data>
+  <data name="Games" xml:space="preserve"><value>Games</value></data>
+  <data name="Daily Wordle and Sudoku" xml:space="preserve"><value>Daily Wordle and Sudoku</value></data>
+  <data name="Guess the five-letter word in six tries" xml:space="preserve"><value>Guess the five-letter word in six tries</value></data>
+  <data name="A new family puzzle every day" xml:space="preserve"><value>A new family puzzle every day</value></data>
+  <data name="New puzzle" xml:space="preserve"><value>New puzzle</value></data>
+  <data name="Easy" xml:space="preserve"><value>Easy</value></data>
+  <data name="Hard" xml:space="preserve"><value>Hard</value></data>
+  <data name="Sudoku grid" xml:space="preserve"><value>Sudoku grid</value></data>
+  <data name="Solved in {0}" xml:space="preserve"><value>Solved in {0}</value></data>
+  <data name="Solved in {0}." xml:space="preserve"><value>Solved in {0}.</value></data>
+  <data name="Best {0} time: {1}. Puzzles solved at this level: {2}." xml:space="preserve"><value>Best {0} time: {1}. Puzzles solved at this level: {2}.</value></data>
+  <data name="Play a new puzzle" xml:space="preserve"><value>Play a new puzzle</value></data>
+  <data name="Erase" xml:space="preserve"><value>Erase</value></data>
+  <data name="Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Numbers" xml:space="preserve"><value>Numbers</value></data>
+  <data name="{0}, 1 left" xml:space="preserve"><value>{0}, 1 left</value></data>
+  <data name="{0}, {1} left" xml:space="preserve"><value>{0}, {1} left</value></data>
+  <data name="Close new puzzle" xml:space="preserve"><value>Close new puzzle</value></data>
+  <data name="Today's puzzle is the same for the whole family. A new puzzle is yours alone." xml:space="preserve"><value>Today's puzzle is the same for the whole family. A new puzzle is yours alone.</value></data>
+  <data name="Best {0}" xml:space="preserve"><value>Best {0}</value></data>
+  <data name="Not solved yet" xml:space="preserve"><value>Not solved yet</value></data>
+  <data name="Close how to play" xml:space="preserve"><value>Close how to play</value></data>
+  <data name="Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once." xml:space="preserve"><value>Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once.</value></data>
+  <data name="Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red." xml:space="preserve"><value>Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red.</value></data>
+  <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes and Ctrl+Z undoes." xml:space="preserve"><value>Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes and Ctrl+Z undoes.</value></data>
+  <data name="Monday and Tuesday are easy, Wednesday to Friday medium, and the weekend hard." xml:space="preserve"><value>Monday and Tuesday are easy, Wednesday to Friday medium, and the weekend hard.</value></data>
+  <data name="Row {0}, column {1}" xml:space="preserve"><value>Row {0}, column {1}</value></data>
+  <data name="{0}: {1}, given" xml:space="preserve"><value>{0}: {1}, given</value></data>
+  <data name="{0}: {1}, repeats" xml:space="preserve"><value>{0}: {1}, repeats</value></data>
+  <data name="{0}: {1}" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="{0}: empty" xml:space="preserve"><value>{0}: empty</value></data>
+  <data name="{0}: empty, notes {1}" xml:space="preserve"><value>{0}: empty, notes {1}</value></data>
+  <data name="Notes on" xml:space="preserve"><value>Notes on</value></data>
+  <data name="Notes off" xml:space="preserve"><value>Notes off</value></data>
+  <data name="Move undone" xml:space="preserve"><value>Move undone</value></data>
+  <data name="This number repeats in its row, column or box." xml:space="preserve"><value>This number repeats in its row, column or box.</value></data>
+  <data name="Today's puzzle, {0}" xml:space="preserve"><value>Today's puzzle, {0}</value></data>
+  <data name="New puzzle, {0}" xml:space="preserve"><value>New puzzle, {0}</value></data>
 </root>

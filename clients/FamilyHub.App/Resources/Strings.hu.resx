@@ -2748,4 +2748,57 @@
   <data name="Your weight" xml:space="preserve"><value>A súlyod</value></data>
   <data name="days left" xml:space="preserve"><value>nap van hátra</value></data>
   <data name="weeks" xml:space="preserve"><value>hét</value></data>
+  <data name="Free play stats" xml:space="preserve"><value>Véletlen szavak statisztikája</value></data>
+  <data name="Close free play stats" xml:space="preserve"><value>Véletlen szavak statisztikájának bezárása</value></data>
+  <data name="Free play stats could not load. Check the connection and try again." xml:space="preserve"><value>A véletlen szavak statisztikája nem töltődött be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Loading free play stats..." xml:space="preserve"><value>A véletlen szavak statisztikájának betöltése...</value></data>
+  <data name="Finish a random word after the daily puzzle and your free play results appear here. They never change your daily stats." xml:space="preserve"><value>Fejezz be egy véletlen szót a napi feladvány után, és az eredményeid itt jelennek meg. A napi statisztikádat nem módosítják.</value></data>
+  <data name="Win %" xml:space="preserve"><value>Nyerési %</value></data>
+  <data name="Win streak" xml:space="preserve"><value>Győzelmi sorozat</value></data>
+  <data name="Best win streak" xml:space="preserve"><value>Legjobb győzelmi sorozat</value></data>
+  <data name="Guess distribution" xml:space="preserve"><value>Tippek eloszlása</value></data>
+  <data name="{0} guesses: {1} win" xml:space="preserve"><value>{0} tipp: {1} győzelem</value></data>
+  <data name="{0} guesses: {1} wins" xml:space="preserve"><value>{0} tipp: {1} győzelem</value></data>
+  <data name="Average guesses in a win: {0}" xml:space="preserve"><value>Átlagos tippszám győzelemkor: {0}</value></data>
+  <data name="Recent words" xml:space="preserve"><value>Legutóbbi szavak</value></data>
+  <data name="{0}/6" xml:space="preserve"><value>{0}/6</value></data>
+  <data name="Sudoku" xml:space="preserve"><value>Sudoku</value></data>
+  <data name="Games" xml:space="preserve"><value>Játékok</value></data>
+  <data name="Daily Wordle and Sudoku" xml:space="preserve"><value>Napi Wordle és Sudoku</value></data>
+  <data name="Guess the five-letter word in six tries" xml:space="preserve"><value>Találd ki az ötbetűs szót hat tippből</value></data>
+  <data name="A new family puzzle every day" xml:space="preserve"><value>Minden nap új családi feladvány</value></data>
+  <data name="New puzzle" xml:space="preserve"><value>Új feladvány</value></data>
+  <data name="Easy" xml:space="preserve"><value>Könnyű</value></data>
+  <data name="Hard" xml:space="preserve"><value>Nehéz</value></data>
+  <data name="Sudoku grid" xml:space="preserve"><value>Sudoku tábla</value></data>
+  <data name="Solved in {0}" xml:space="preserve"><value>Megoldva: {0}</value></data>
+  <data name="Solved in {0}." xml:space="preserve"><value>Megoldva: {0}.</value></data>
+  <data name="Best {0} time: {1}. Puzzles solved at this level: {2}." xml:space="preserve"><value>Legjobb idő ({0}): {1}. Megoldott feladványok ezen a szinten: {2}.</value></data>
+  <data name="Play a new puzzle" xml:space="preserve"><value>Új feladvány</value></data>
+  <data name="Erase" xml:space="preserve"><value>Törlés</value></data>
+  <data name="Notes" xml:space="preserve"><value>Jegyzetek</value></data>
+  <data name="Numbers" xml:space="preserve"><value>Számok</value></data>
+  <data name="{0}, 1 left" xml:space="preserve"><value>{0}, még 1</value></data>
+  <data name="{0}, {1} left" xml:space="preserve"><value>{0}, még {1}</value></data>
+  <data name="Close new puzzle" xml:space="preserve"><value>Új feladvány bezárása</value></data>
+  <data name="Today's puzzle is the same for the whole family. A new puzzle is yours alone." xml:space="preserve"><value>A mai feladvány az egész családnak ugyanaz. Az új feladvány csak a tiéd.</value></data>
+  <data name="Best {0}" xml:space="preserve"><value>Legjobb: {0}</value></data>
+  <data name="Not solved yet" xml:space="preserve"><value>Még nincs megoldva</value></data>
+  <data name="Close how to play" xml:space="preserve"><value>Játékszabály bezárása</value></data>
+  <data name="Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once." xml:space="preserve"><value>Töltsd ki minden sort, oszlopot és 3×3-as négyzetet az 1–9 számokkal úgy, hogy mindegyik pontosan egyszer szerepeljen.</value></data>
+  <data name="Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red." xml:space="preserve"><value>Válassz egy mezőt, majd egy számot. Jegyzet módban kis jelölteket írsz helyette. Ha egy szám ismétlődik a sorában, oszlopában vagy négyzetében, pirosra vált.</value></data>
+  <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes and Ctrl+Z undoes." xml:space="preserve"><value>Billentyűzet: a nyilak mozgatnak, az 1–9 ír, a Backspace töröl, az N a jegyzeteket kapcsolja, a Ctrl+Z visszavon.</value></data>
+  <data name="Monday and Tuesday are easy, Wednesday to Friday medium, and the weekend hard." xml:space="preserve"><value>Hétfőn és kedden könnyű, szerdától péntekig közepes, hétvégén nehéz a feladvány.</value></data>
+  <data name="Row {0}, column {1}" xml:space="preserve"><value>{0}. sor, {1}. oszlop</value></data>
+  <data name="{0}: {1}, given" xml:space="preserve"><value>{0}: {1}, megadott</value></data>
+  <data name="{0}: {1}, repeats" xml:space="preserve"><value>{0}: {1}, ismétlődik</value></data>
+  <data name="{0}: {1}" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="{0}: empty" xml:space="preserve"><value>{0}: üres</value></data>
+  <data name="{0}: empty, notes {1}" xml:space="preserve"><value>{0}: üres, jegyzetek: {1}</value></data>
+  <data name="Notes on" xml:space="preserve"><value>Jegyzetek bekapcsolva</value></data>
+  <data name="Notes off" xml:space="preserve"><value>Jegyzetek kikapcsolva</value></data>
+  <data name="Move undone" xml:space="preserve"><value>Lépés visszavonva</value></data>
+  <data name="This number repeats in its row, column or box." xml:space="preserve"><value>Ez a szám ismétlődik a sorában, oszlopában vagy négyzetében.</value></data>
+  <data name="Today's puzzle, {0}" xml:space="preserve"><value>Mai feladvány, {0}</value></data>
+  <data name="New puzzle, {0}" xml:space="preserve"><value>Új feladvány, {0}</value></data>
 </root>

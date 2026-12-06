@@ -35,13 +35,13 @@ body[data-effects=off] :is(#open-hub, #app-switcher button) { transition:none; t
     #app-switcher.popup-panel[open] { --popup-enter:none; }
     :is(#open-hub, #app-switcher button) { transition:none; transform:none; }
 }
-body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) {
+body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) {
     grid-template: "header" var(--caption-height,var(--fullscreen-header-height,56px)) "main" minmax(0,1fr) / minmax(0,1fr);
 }
-body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) :is(.sidebar, .player-bar, .remote-mini, .device-strip) { display:none; }
+body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) :is(.sidebar, .player-bar, .remote-mini, .device-strip) { display:none; }
 /* Movies & TV keeps the centre column: movies.js places its search field there (docs/design/1-6-0-movies-spec.md). */
-body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Files"], [data-app-view="Leaderboard"])) .header-search { display:none; }
-body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) .sidebar-account { grid-column: -2; }
+body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"], [data-app-view="Files"], [data-app-view="Leaderboard"])) .header-search { display:none; }
+body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) .sidebar-account { grid-column: -2; }
 .movie-expanded-page body:has(.workspace[data-app-view="Movies & TV"]) { grid-template-rows: 0 minmax(0,1fr); }
 .movie-expanded-page body :is(.app-header, .skip) { display:none; }
 .workspace[data-app-view="Wordle"] { margin:0; border-radius:0; }

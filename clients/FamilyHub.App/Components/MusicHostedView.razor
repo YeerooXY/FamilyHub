@@ -2,6 +2,14 @@
 {
     <HubApps Open="Navigate" />
 }
+else if (View == "Games")
+{
+    <GamesView Open="Navigate" />
+}
+else if (View == "Sudoku")
+{
+    <SudokuView @key="AppearanceKey" />
+}
 else if (View == "Wordle")
 {
     <DailyWordle @key="AppearanceKey" />

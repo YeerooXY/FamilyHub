@@ -7,6 +7,7 @@ const capture = process.env.WORDLE_CAPTURE;
 
 async function openWordle(page, finished = false) {
     await page.goto(origin);
+    await page.getByRole('button', {name: /^Games\b/}).click();
     await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
     await page.getByRole('heading', {name: 'Wordle', exact: true}).waitFor();
     await page.getByRole('button', {name: 'Submit guess', exact: true}).waitFor();
@@ -159,8 +160,9 @@ async function privacySettings() {
         await page.getByText('Results appear when everyone has finished.', {exact: true}).waitFor();
         await page.getByRole('button', {name: 'Close settings'}).click();
         await page.locator('#open-hub').click();
-        await page.locator('#app-switcher').getByRole('button', {name: 'Daily Wordle', exact: true}).click();
+        await page.locator('#app-switcher').getByRole('button', {name: 'Games', exact: true}).click();
         await page.locator('#app-switcher').waitFor({state: 'hidden'});
+        await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         assert.equal(await page.getByRole('button', {name: /^June,/}).count(), 0);
         console.log('Wordle settings explain the shared reveal rule');
@@ -194,8 +196,9 @@ async function recapOnce() {
         await page.locator('#app-switcher').waitFor({state: 'hidden'});
         await page.getByRole('heading', {name: 'FamilyHub', exact: true}).waitFor();
         await page.locator('#open-hub').click();
-        await page.locator('#app-switcher').getByRole('button', {name: 'Daily Wordle', exact: true}).click();
+        await page.locator('#app-switcher').getByRole('button', {name: 'Games', exact: true}).click();
         await page.locator('#app-switcher').waitFor({state: 'hidden'});
+        await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.getByRole('heading', {name: 'Wordle', exact: true}).waitFor();
         assert.equal(await recap.waitFor({timeout: 1000}).then(() => true, () => false), false);
         const secondPage = await fixturePage(browser, {reducedMotion: 'reduce'});

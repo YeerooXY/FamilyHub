@@ -69,7 +69,7 @@ else
 <div class="workspace" data-app-view="@view"><main id="content" class="@(Session.ReconnectingToServer ? "server-reconnecting" : null)" tabindex="-1">
     @{ var restartBanner = Session.ServerStatusMessage;
        var searchBanner = restartBanner is null && view == "Search" && searchFailed && searchUnavailable;
-       var connectionBanner = restartBanner is null && !searchBanner && error is null && ConnectionLost && view is not ("Movies & TV" or "Files" or "Leaderboard" or "Wordle" or "Fitness") && !ServerSettingsOpen; }
+       var connectionBanner = restartBanner is null && !searchBanner && error is null && ConnectionLost && view is not ("Movies & TV" or "Files" or "Leaderboard" or "Games" or "Wordle" or "Sudoku" or "Fitness") && !ServerSettingsOpen; }
     <div class="shell-status">
     <Notice Id="server-restart-status" Level="@(Session.ReconnectingToServer ? "info" : "warning")" Message="@restartBanner" Announce="false" />
     <ServiceStatus Active="@connectionBanner"
@@ -81,7 +81,7 @@ else
         Message="@(restartBanner is not null || searchBanner || connectionBanner ? null : error ?? radioProgress ?? (!ConnectionLost && Session.DownloadingId is null && Session.MessageLevel != "success" ? Session.Message : ""))"
         ActionLabel="@(restartBanner is not null || searchBanner || connectionBanner ? null : RecoveryLabel)" Action="RetryNotice" FocusTarget="@(searchFailed ? "#view-title" : "#play")" />
     </div>
-    @if (view is not ("Album" or "Hub" or "Wordle" or "Preferences") && ActiveSlot != "PlaylistDetail")
+    @if (view is not ("Album" or "Hub" or "Games" or "Wordle" or "Sudoku" or "Preferences") && ActiveSlot != "PlaylistDetail")
     { <h1 id="view-title" class='@(view is "Home" or "Playlists" ? "sr" : null)' tabindex="-1">@NavLabel(view)</h1> }
     @if (error is not null && playbackRetry is not null)
     { <button id="report-playback-problem" class="quiet" type="button" aria-haspopup="dialog" @onclick="OpenPlaybackFeedback">@L["Report this problem"]</button> }
@@ -101,7 +101,7 @@ else
         var active = slot == ActiveSlot;
         <div @key="(AppearanceKey, slot)" data-view-slot="@slot" style="@(active ? "display:contents" : "display:none")"
              inert="@(!active)" aria-hidden="@(active ? null : "true")">
-            @if (slot is "Hub" or "Wordle" or "Quick play" or "Leaderboard" or "Fitness")
+            @if (slot is "Hub" or "Games" or "Wordle" or "Sudoku" or "Quick play" or "Leaderboard" or "Fitness")
             {
                 <MusicHostedView View="@slot" AppearanceKey="@AppearanceKey" Navigate="NavigationInput.Navigate" PlayQuick="PlayQuick" />
             }

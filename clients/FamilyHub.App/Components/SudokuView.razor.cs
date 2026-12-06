@@ -1,0 +1,287 @@
+using System.Text.Json;
+using FamilyHub.App.Services;
+using FamilyHub.Client.Core;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace FamilyHub.App.Components;
+
+// One Sudoku on the device: today's family puzzle or a new one at a chosen level. Every move is saved on the device,
+// so leaving the screen or closing the app keeps the game.
+public partial class SudokuView : IAsyncDisposable
+{
+    [Inject] private MusicSession Session { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    private sealed record Saved(string Seed, string Level, bool Daily, string Values, int[] Notes, long ActiveMs, bool Solved);
+    private sealed record Move(int Cell, char Value, int Notes);
+
+    private static readonly TimeZoneInfo Budapest = FindBudapest();
+    private ElementReference surface, newDialog, helpDialog;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<SudokuView>? receiver;
+    private bool disposed, noteMode, celebrate, newOpen, showNew, showHelp, focusGrid;
+    private SudokuPuzzle puzzle = Sudoku.Daily(Today());
+    private bool daily = true;
+    private char[] values = new char[Sudoku.Cells];
+    private int[] notes = new int[Sudoku.Cells];
+    private readonly Stack<List<Move>> undo = new();
+    private int selected = 40;
+    private long activeMs, runningSince = -1;
+    private bool solved;
+    private string announcement = "";
+
+    private bool[] conflicts = new bool[Sudoku.Cells];
+    private string Key(string seed) => $"sudoku-{Session.User}-{seed}";
+    private string CurrentKey => $"sudoku-{Session.User}-current";
+
+    protected override void OnInitialized()
+    {
+        var current = Preferences.Default.Get(CurrentKey, "");
+        if (Load(current) is { } saved && (!saved.Daily || saved.Seed == Sudoku.DailySeed(Today()))) Restore(saved);
+        else StartDaily();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        if (firstRender)
+        {
+            try
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./sudoku.js");
+                receiver = DotNetObjectReference.Create(this);
+                await module.InvokeVoidAsync("bind", surface, receiver);
+                if (await module.InvokeAsync<bool>("isVisible")) Resume();
+            }
+            catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { return; }
+        }
+        if (module is null) return;
+        try
+        {
+            if (showNew) { showNew = false; await module.InvokeVoidAsync("open", newDialog, "sd-new-open"); }
+            if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "sd-help-open"); }
+            if (focusGrid) { focusGrid = false; await module.InvokeVoidAsync("focusCell", surface, selected, true); }
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+
+    private static DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Budapest).DateTime);
+
+    private static TimeZoneInfo FindBudapest()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"); }
+        catch (Exception error) when (error is TimeZoneNotFoundException or InvalidTimeZoneException) { return TimeZoneInfo.Local; }
+    }
+
+    private Saved? Load(string seed)
+    {
+        if (seed.Length == 0) return null;
+        try
+        {
+            var saved = JsonSerializer.Deserialize<Saved>(Preferences.Default.Get(Key(seed), ""));
+            return saved is { Values.Length: Sudoku.Cells, Notes.Length: Sudoku.Cells } && Enum.TryParse<SudokuLevel>(saved.Level, out _) ? saved : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private void Restore(Saved saved)
+    {
+        var level = Enum.Parse<SudokuLevel>(saved.Level);
+        puzzle = saved.Daily ? Sudoku.Daily(DateOnly.ParseExact(saved.Seed["daily-".Length..], "yyyy-MM-dd")) : Sudoku.Generate(saved.Seed, level);
+        daily = saved.Daily;
+        values = saved.Values.ToCharArray();
+        // A saved game never changes a given, even if the save was edited.
+        for (var cell = 0; cell < Sudoku.Cells; cell++) if (puzzle.Givens[cell] != '0') values[cell] = puzzle.Givens[cell];
+        notes = saved.Notes;
+        activeMs = saved.ActiveMs;
+        solved = saved.Solved && Sudoku.IsSolved(new string(values), puzzle.Solution);
+        undo.Clear();
+        conflicts = Sudoku.Conflicts(values);
+        selected = FirstEmpty();
+    }
+
+    private void StartDaily() => Begin(Sudoku.Daily(Today()), true);
+
+    private void Begin(SudokuPuzzle next, bool isDaily)
+    {
+        if (Load(next.Seed) is { } saved && saved.Daily == isDaily) { Restore(saved); Remember(); return; }
+        puzzle = next;
+        daily = isDaily;
+        values = next.Givens.ToCharArray();
+        notes = new int[Sudoku.Cells];
+        activeMs = 0;
+        solved = false;
+        undo.Clear();
+        conflicts = new bool[Sudoku.Cells];
+        selected = FirstEmpty();
+        Save();
+    }
+
+    private int FirstEmpty() => Math.Max(0, Array.IndexOf(values, '0'));
+
+    private void Remember() => Preferences.Default.Set(CurrentKey, puzzle.Seed);
+
+    private void Save()
+    {
+        Remember();
+        Preferences.Default.Set(Key(puzzle.Seed), JsonSerializer.Serialize(new Saved(puzzle.Seed, puzzle.Level.ToString(), daily,
+            new string(values), notes, ActiveMs, solved)));
+    }
+
+    // Time counts only while the screen is open and visible.
+    private long ActiveMs => activeMs + (runningSince >= 0 ? Environment.TickCount64 - runningSince : 0);
+    private void Resume() { if (!solved && runningSince < 0) runningSince = Environment.TickCount64; }
+    private void Pause() { activeMs = ActiveMs; runningSince = -1; }
+
+    [JSInvokable]
+    public Task Visible(bool visible) => InvokeAsync(() =>
+    {
+        if (disposed) return;
+        if (visible) Resume();
+        else { Pause(); Save(); }
+    });
+
+    [JSInvokable]
+    public Task Key(string key, bool fromGrid) => InvokeAsync(() =>
+    {
+        if (disposed) return;
+        switch (key)
+        {
+            case "ArrowUp": Select(selected - 9 >= 0 ? selected - 9 : selected + 72); break;
+            case "ArrowDown": Select(selected + 9 < Sudoku.Cells ? selected + 9 : selected - 72); break;
+            case "ArrowLeft": Select(selected % 9 == 0 ? selected + 8 : selected - 1); break;
+            case "ArrowRight": Select(selected % 9 == 8 ? selected - 8 : selected + 1); break;
+            case "Backspace" or "Delete" or "0": Erase(); break;
+            case "Undo": Undo(); break;
+            case "n" or "N": noteMode = !noteMode; announcement = L[noteMode ? "Notes on" : "Notes off"].Value; break;
+            default: if (key is [>= '1' and <= '9']) Enter(key[0]); break;
+        }
+        focusGrid = fromGrid || key.StartsWith("Arrow", StringComparison.Ordinal);
+        StateHasChanged();
+    });
+
+    private void Select(int cell) { selected = cell; announcement = ""; }
+
+    private bool Locked(int cell) => solved || puzzle.Givens[cell] != '0';
+
+    private void Enter(char digit)
+    {
+        if (Locked(selected)) return;
+        var bit = 1 << (digit - '0');
+        if (noteMode)
+        {
+            if (values[selected] != '0') return;
+            Apply([new(selected, '0', notes[selected] ^ bit)]);
+            return;
+        }
+        if (values[selected] == digit) return;
+        // Placing a digit clears that digit from the notes of every cell it now rules out.
+        var moves = new List<Move> { new(selected, digit, 0) };
+        moves.AddRange(Sudoku.Peers(selected).Where(peer => (notes[peer] & bit) != 0).Select(peer => new Move(peer, values[peer], notes[peer] & ~bit)));
+        Apply(moves);
+    }
+
+    private void Erase()
+    {
+        if (Locked(selected) || values[selected] == '0' && notes[selected] == 0) return;
+        Apply([new(selected, '0', 0)]);
+    }
+
+    private void Apply(List<Move> moves)
+    {
+        undo.Push(moves.Select(move => new Move(move.Cell, values[move.Cell], notes[move.Cell])).ToList());
+        foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
+        Changed();
+    }
+
+    private void Undo()
+    {
+        if (solved || !undo.TryPop(out var moves)) return;
+        foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
+        selected = moves[0].Cell;
+        announcement = L["Move undone"].Value;
+        Changed();
+    }
+
+    private void Changed()
+    {
+        conflicts = Sudoku.Conflicts(values);
+        if (Sudoku.IsSolved(new string(values), puzzle.Solution))
+        {
+            Pause();
+            solved = celebrate = true;
+            noteMode = false;
+            RecordBest();
+            announcement = L["Solved in {0}.", Time(activeMs)].Value;
+        }
+        else if (values[selected] != '0' && conflicts[selected]) announcement = L["This number repeats in its row, column or box."].Value;
+        Save();
+    }
+
+    private int Remaining(char digit) => 9 - values.Count(value => value == digit);
+
+    // Best times per level, kept on the device.
+    private string BestKey(SudokuLevel level) => $"sudoku-{Session.User}-best-{level}";
+    private long? Best(SudokuLevel level) => Preferences.Default.Get(BestKey(level), 0L) is > 0 and var best ? best : null;
+    private void RecordBest()
+    {
+        if (Best(puzzle.Level) is not { } best || activeMs < best) Preferences.Default.Set(BestKey(puzzle.Level), activeMs);
+        var solvedCount = $"sudoku-{Session.User}-solved-{puzzle.Level}";
+        Preferences.Default.Set(solvedCount, Preferences.Default.Get(solvedCount, 0) + 1);
+    }
+    private int SolvedCount(SudokuLevel level) => Preferences.Default.Get($"sudoku-{Session.User}-solved-{level}", 0);
+
+    private static string Time(long ms)
+    {
+        var seconds = Math.Max(0, ms) / 1000;
+        return seconds >= 3600 ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}" : $"{seconds / 60}:{seconds % 60:00}";
+    }
+
+    private void OpenNew() { newOpen = true; showNew = true; }
+    private void OpenHelp() => showHelp = true;
+
+    private async Task StartNew(SudokuLevel level)
+    {
+        Pause(); Save();
+        Begin(Sudoku.Generate(Guid.NewGuid().ToString("N"), level), false);
+        await Started();
+    }
+
+    private async Task PlayDaily()
+    {
+        Pause(); Save();
+        StartDaily();
+        Remember();
+        await Started();
+    }
+
+    private async Task Started()
+    {
+        celebrate = false;
+        noteMode = false;
+        Resume();
+        announcement = L[daily ? "Today's puzzle, {0}" : "New puzzle, {0}", L[LevelName(puzzle.Level)].Value].Value;
+        StateHasChanged();
+        await Task.Yield();
+        if (module is null) return;
+        try { await module.InvokeVoidAsync("closeDialog", newDialog, surface, selected); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+
+    private static string LevelName(SudokuLevel level) => level switch { SudokuLevel.Easy => "Easy", SudokuLevel.Medium => "Medium", _ => "Hard" };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (disposed) return;
+        disposed = true;
+        Pause();
+        Save();
+        if (module is not null)
+        {
+            try { await module.InvokeVoidAsync("unbind", surface); await module.DisposeAsync(); }
+            catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+        }
+        receiver?.Dispose();
+    }
+}

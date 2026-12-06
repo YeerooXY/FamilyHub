@@ -1,15 +1,31 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using System.Text.Json;
 using static FamilyHub.App.Components.WordleModels;
 
 namespace FamilyHub.App.Components;
 
-// Free play: after the daily word, the same board plays a random word. It is played on the device,
-// nothing is saved or sent, and leaving the page returns to the daily result.
+// Free play: after the daily word, the same board plays a random word on the device. Each finished game is saved
+// to the player's free-play stats on the server, apart from the daily results; leaving the page returns to the daily result.
 public partial class DailyWordle
 {
     private bool practice, practiceLoading;
     private Puzzle? dailySnapshot;
     private GuessReview? practiceReview;
+    private string practiceGame = "";
+    private ElementReference practiceStatsDialog;
+    private WordlePracticeStats? practiceStats;
+    private bool practiceStatsOpen, showPracticeStats;
+
+    private void OpenPracticeStats() { practiceStatsOpen = true; showPracticeStats = true; }
+
+    private async Task ShowPracticeStatsDialog()
+    {
+        if (!showPracticeStats || module is null) return;
+        showPracticeStats = false;
+        await module.InvokeVoidAsync("open", practiceStatsDialog, "dw-practice-stats-open");
+        if (practiceStats is not null) await practiceStats.FocusAsync();
+    }
     private sealed record PracticeReviewReply(GuessReview? Review);
 
     private async Task StartPractice()
@@ -26,6 +42,7 @@ public partial class DailyWordle
             clock = null;
             dailySnapshot = practice ? dailySnapshot : puzzle;
             practiceReview = null;
+            practiceGame = Guid.NewGuid().ToString("N");
             practice = true;
             draft = ""; revealRow = -1; message = null; shake = false; heldKeyboard = null; keyboardReleaseAt = 0;
             announcement = "New word. Guess a five-letter word.";
@@ -43,7 +60,7 @@ public partial class DailyWordle
         }
     }
 
-    // Suggested better words for a finished free-play game; the badges already show without them.
+    // Saves a finished free-play game and fetches its suggested better words; the badges already show without them.
     private async Task LoadPracticeReview()
     {
         if (puzzle is not { Answer: var answer, LocalSolution: var solution, Guesses: { Length: > 0 } guesses } || !practice) return;
@@ -51,7 +68,8 @@ public partial class DailyWordle
         var played = guesses.Select(g => g.Word).ToArray();
         try
         {
-            var reply = await Request<PracticeReviewReply>(HttpMethod.Post, "practice-review", new { word, guesses = played });
+            // The game id saves this result once in the free-play stats, however often the review is requested.
+            var reply = await Request<PracticeReviewReply>(HttpMethod.Post, "practice-review", new { word, guesses = played, game = practiceGame });
             if (disposed || !practice || puzzle?.Guesses.Select(g => g.Word).SequenceEqual(played) != true) return;
             practiceReview = reply?.Review;
             StateHasChanged();

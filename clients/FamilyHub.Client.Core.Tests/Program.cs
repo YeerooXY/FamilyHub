@@ -723,6 +723,7 @@ checks += FitnessChecks.Run();
 checks += WorkoutChecks.Run();
 checks += PlanChecks.Run();
 checks += FitnessRecordsChecks.Run();
+checks += SudokuChecks.Run();
 checks += await TreadmillSessionChecks.RunAsync();
 checks += await CardioChecks.RunAsync();
 var quickLibrary = new List<MusicTrack>

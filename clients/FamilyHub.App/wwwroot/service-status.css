@@ -88,7 +88,7 @@ body[data-effects=off] :is(.service-status, .service-status[data-reconnecting] .
     animation-name: service-status-strip;
 }
 /* Hub, Wordle, Movies, Files and Leaderboard hide the player and navigation, so the strip sits on the window edge there (it floated 144 px up on phones, 4 Dec 2026). */
-body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) {
+body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) {
     inset-block-end: env(safe-area-inset-bottom, 0px);
 }
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[hidden] { display: none; }

@@ -21,13 +21,15 @@ else
     private static readonly (string Route, string Label, string Icon, string Art, string Note)[] Apps =
     [
         ("Home", "Music", "music", "music", "Songs, playlists and radio"),
-        ("Wordle", "Daily Wordle", "wordle", "word", "Puzzle, family boards and stats"),
+        ("Games", "Games", "wordle", "word", "Daily Wordle and Sudoku"),
         ("Movies & TV", "Movies & TV", "film", "movies", "Browse or continue watching"),
         ("Files", "Files", "folder", "files", "Family and private folders"),
         ("Fitness", "Fitness", "fitness", "fitness", "Treadmill and workouts"),
         ("Leaderboard", "Leaderboard", "crown", "leaderboard", "Music, movies and Wordle")
     ];
-    public static string AppIcon(string route) => Apps.FirstOrDefault(app => app.Route == route).Icon ?? "home";
+    // Wordle and Sudoku live inside Games, so the app switcher marks Games for them.
+    public static string AppRoute(string view) => view is "Wordle" or "Sudoku" ? "Games" : view;
+    public static string AppIcon(string route) => Apps.FirstOrDefault(app => app.Route == AppRoute(route)).Icon ?? "home";
     public static string AppLabel(string route) => Apps.FirstOrDefault(app => app.Route == route).Label ?? "FamilyHub";
 
     private readonly ElementReference[] cards = new ElementReference[Apps.Length];
@@ -46,10 +48,13 @@ else
                 else
                 {
                     <span class="hub-art" aria-hidden="true">
-                        @if (route == "Wordle")
+                        @if (route == "Games")
                         {
+                            <span class="hub-sudoku-grid hub-sudoku-behind">
+                                @foreach (var mark in GamesView.SudokuMarks) { <i class="@mark"></i> }
+                            </span>
                             <span class="hub-board">
-                                @foreach (var mark in BoardMarks) { <i class="@mark"></i> }
+                                @foreach (var mark in WordleMarks) { <i class="@mark"></i> }
                             </span>
                         }
                         else if (route == "Fitness")
@@ -157,7 +162,7 @@ else
     }
 
     // A game in progress: three guesses narrow the word, the fourth solves it, and two rows stay empty.
-    private static readonly string[] BoardMarks = "absent present absent absent absent absent correct present absent correct correct correct present absent correct correct correct correct correct correct empty empty empty empty empty empty empty empty empty empty".Split(' ');
+    public static readonly string[] WordleMarks = "absent present absent absent absent absent correct present absent correct correct correct present absent correct correct correct correct correct correct empty empty empty empty empty empty empty empty empty empty".Split(' ');
 
     // Arrow keys move between the four tiles, two by two, for a remote or a keyboard.
     private async Task MoveFocus(int from, KeyboardEventArgs e)

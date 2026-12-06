@@ -14,6 +14,7 @@ async function check(name, engine, options, admin) {
         await page.request.post(origin + '/fixture/wordle-reset/86400');
         await page.request.post(origin + '/fixture/wordle-member/-1/false');
         await page.goto(origin);
+        await page.getByRole('button', {name: /^Games\b/}).click();
         await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.getByRole('button', {name: 'Submit guess', exact: true}).waitFor();
         const panel = page.locator('.daily-wordle');

@@ -135,6 +135,7 @@ public partial class DailyWordle
             await module!.InvokeVoidAsync("open", resultsDialog, "dw-results-open");
             if (results is not null) await results.FocusAsync();
         }
+        await ShowPracticeStatsDialog();
         if (showPreview)
         {
             showPreview = false;
