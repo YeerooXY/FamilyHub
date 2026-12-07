@@ -71,9 +71,11 @@ export function pickReleases(rows) {
         middle = candidates.filter(row => row.size >= low && row.size <= high);
     }
     // The middle ground is a 1080p copy: in the usual size range when one exists, otherwise any 1080p release.
-    const fullHd = row => row.height >= 1080 && row.height < 2160;
+    // It is always a smaller file than the best quality pick; a bigger one is no middle ground.
+    const smaller = row => !picks.length || row.size < picks[0].row.size;
+    const fullHd = row => row.height >= 1080 && row.height < 2160 && smaller(row);
     const middle1080 = middle.filter(fullHd);
-    take("middle", (middle1080.length ? middle1080 : candidates.some(fullHd) ? candidates.filter(fullHd) : middle).sort(byScore));
+    take("middle", (middle1080.length ? middle1080 : candidates.some(fullHd) ? candidates.filter(fullHd) : middle.filter(smaller)).sort(byScore));
 
     // Budget: the smallest file that still looks decent.
     const floor = known.length === candidates.length

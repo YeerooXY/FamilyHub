@@ -229,9 +229,13 @@ async function verify(browser, name, options) {
         const pickHits = await result.locator(".movie-release:not([hidden])").evaluateAll(nodes => nodes.map(li => {
             const box = li.getBoundingClientRect();
             if (box.top < 0 || box.bottom > innerHeight) return true;
-            return !!document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest(".movie-release-action");
+            // Tall cards stretch the button over the card; wide cards forward a click on the card to the button.
+            return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest(".movie-release") === li;
         }));
         assert.ok(pickHits.every(Boolean), "a click anywhere on a recommended row reaches its download button");
+        const names = await result.locator(".movie-release:not([hidden]) > .movie-release-name").evaluateAll(nodes =>
+            nodes.map(node => node.getBoundingClientRect().height > 8 && getComputedStyle(node).visibility === "visible"));
+        assert.ok(names.length && names.every(Boolean), "recommended cards show the file name");
         if (process.env.PICKS_SHOT) { await page.screenshot({path: path.join(process.env.PICKS_SHOT, "picks-" + name + ".png")}); }
         assert.equal(await page.getByRole("button", {name:/^Show all releases/}).count(), 1);
         await showAllReleases(page);

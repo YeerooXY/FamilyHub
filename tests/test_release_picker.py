@@ -26,6 +26,17 @@ class VideoPicks(unittest.TestCase):
         self.assertEqual(picks[1][1]['title'], 'Film 2019 1080p BluRay x264')
         self.assertEqual(picks[2][1]['title'], 'Film 2019 720p WEBRip')
 
+    def test_the_middle_ground_is_never_bigger_than_the_best_pick(self):
+        # Scary Movie 2, 7 Dec 2026: a 9.7 GB 1080p Blu-ray was the middle ground under a 6.7 GB 1080p best pick.
+        rows = [release('Scary Movie 2 2001 1080p BluRay DDP5.1 x264', 6.7, seeders=19),
+                release('Scary Movie 2 2001 1080p BluRay x264', 9.7, seeders=60),
+                release('Scary Movie 2 2001 1080p BluRay H265 AC3', 2.0, seeders=17)]
+        picks = picker.pick_video(rows, 83)
+        best = picks[0][1]
+        self.assertEqual(best['title'], 'Scary Movie 2 2001 1080p BluRay DDP5.1 x264')
+        self.assertTrue(all(row['size'] < best['size'] for slot, row in picks if slot == 'middle'))
+        self.assertNotIn('Scary Movie 2 2001 1080p BluRay x264', [row['title'] for _, row in picks])
+
     def test_a_poorly_shared_file_is_not_the_best_and_unknown_length_uses_the_middle_by_size(self):
         rows = [release('Film 1080p BluRay x264', 8, seeders=5), release('Film 1080p WEB-DL x264', 5, seeders=30),
                 release('Film 1080p WEBRip x264', 3, seeders=30), release('Film 720p HDTV', 1, seeders=30)]

@@ -126,7 +126,10 @@ def pick_video(rows, minutes=None):
         low, high = sizes[math.floor(len(sizes) * .25)], sizes[math.ceil(len(sizes) * .75) - 1]
         middle = [row for row in candidates if low <= row['size'] <= high]
     # The middle ground is a 1080p copy: in the usual size range when one exists, otherwise any 1080p release.
-    full_hd = [row for row in candidates if 1080 <= row['height'] < 2160]
+    # It is always a smaller file than the best quality pick; a bigger one is no middle ground.
+    best_size = picks[0][1]['size'] if picks else math.inf
+    middle = [row for row in middle if row['size'] < best_size]
+    full_hd = [row for row in candidates if 1080 <= row['height'] < 2160 and row['size'] < best_size]
     middle_1080 = [row for row in middle if 1080 <= row['height'] < 2160]
     take('middle', sorted(middle_1080 or full_hd or middle, key=_by_score))
     floor = [row for row in candidates if _per_hour(row) <= BUDGET_MAX_GB_PER_HOUR and row['seconds'] <= FAST_ENOUGH_SECONDS] if known else candidates

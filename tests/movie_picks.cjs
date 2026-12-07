@@ -41,6 +41,14 @@ const {pathToFileURL} = require('node:url');
         make('Film 2024 1080p BluRay REMUX DTS-HD MA', 1080, 25, 30), make('Film 2024 720p WEB-DL', 720, 2, 60)];
     assert.equal(pickReleases(sized)[1].row, sized[2], 'middle: 1080p in range');
 
+    // The middle ground is never bigger than the best pick (Scary Movie 2: 9.7 GB middle under a 6.7 GB best).
+    const scary = [make('Scary Movie 2 2001 1080p BluRay DDP5.1', 1080, 6.7, 19, {minutes: 83}),
+        make('Scary Movie 2 2001 1080p BluRay', 1080, 9.7, 60, {minutes: 83}), make('Scary Movie 2 2001 1080p BluRay H265 AC3', 1080, 2, 17, {minutes: 83})];
+    const scaryPicks = pickReleases(scary);
+    assert.equal(scaryPicks[0].row, scary[0]);
+    assert.ok(scaryPicks.every(pick => pick.slot !== 'middle' || pick.row.size < scary[0].size), 'middle is smaller than best');
+    assert.ok(!scaryPicks.some(pick => pick.row === scary[1]), 'the bigger 1080p copy is not recommended');
+
     // Hungarian audio raises a release.
     const dubbed = [make('Film 2024 1080p BluRay x264', 1080, 10, 20, {audio: ['hu']}), make('Film 2024 1080p BluRay x265', 1080, 10, 20)];
     assert.equal(pickReleases(dubbed)[0].row, dubbed[0]);
