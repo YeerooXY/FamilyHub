@@ -6,32 +6,47 @@ public static class MuscleGroups
     public static readonly IReadOnlyList<string> All = ["chest", "back", "shoulders", "arms", "legs", "core"];
 }
 
-/// <summary>One exercise: a stable id (saved on the server), its group, its icon name and whether it trains several joints at once.</summary>
-public sealed record Exercise(string Id, string Name, string Group, bool Compound = false, bool Bodyweight = false)
+/// <summary>
+/// One exercise: a stable id (saved on the server), its group and category, and whether it trains several joints at once.
+/// Needs lists the equipment that must be owned (empty means the floor and the body are enough). Bodyweight exercises are
+/// progressed by reps and variants instead of kilograms: those that belong to a Chain are ordered by Rank, easiest first.
+/// A Hold is timed in seconds instead of counted in reps. A Pair exercise needs two dumbbells of one weight. A bench stands in for a box, except for box jumps. Variants share the drawing of their main movement (Archetype).
+/// </summary>
+public sealed record Exercise(string Id, string Name, string Group, bool Compound = false, bool Bodyweight = false,
+    string[]? Needs = null, string? Chain = null, int Rank = 0, bool Hold = false, string Category = "", string? Archetype = null, bool Pair = false)
 {
-    public string Icon => "lift-" + Id;
+    public string Icon => "lift-" + (Archetype ?? Id);
+    public IReadOnlyList<string> Required => Needs ?? [];
+    public bool Possible(IReadOnlyCollection<string>? owned) => owned is null || Required.All(need => owned.Contains(need) || need == "box" && Id != "box-jump" && owned.Contains("bench"));
 }
 
 public static class ExerciseCatalog
 {
-    public static readonly IReadOnlyList<Exercise> All =
-    [
-        new("bench-press", "Bench press", "chest", true), new("incline-press", "Incline press", "chest", true),
-        new("push-up", "Push-up", "chest", true, true), new("chest-fly", "Chest fly", "chest"),
-        new("deadlift", "Deadlift", "back", true), new("barbell-row", "Barbell row", "back", true),
-        new("pull-up", "Pull-up", "back", true, true), new("lat-pulldown", "Lat pulldown", "back", true),
-        new("overhead-press", "Overhead press", "shoulders", true), new("lateral-raise", "Lateral raise", "shoulders"),
-        new("face-pull", "Face pull", "shoulders"),
-        new("bicep-curl", "Biceps curl", "arms"), new("hammer-curl", "Hammer curl", "arms"),
-        new("tricep-extension", "Triceps extension", "arms"), new("dip", "Dip", "arms", true, true),
-        new("squat", "Squat", "legs", true), new("leg-press", "Leg press", "legs", true), new("lunge", "Lunge", "legs", true),
-        new("romanian-deadlift", "Romanian deadlift", "legs", true), new("hip-thrust", "Hip thrust", "legs", true),
-        new("calf-raise", "Calf raise", "legs"),
-        new("plank", "Plank", "core", false, true), new("crunch", "Crunch", "core", false, true),
-        new("leg-raise", "Hanging leg raise", "core", false, true)
-    ];
+    public static readonly IReadOnlyList<Exercise> All = Parse(ExerciseData.Table);
+
+    static List<Exercise> Parse(string table) => table.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(line =>
+    {
+        var part = line.Split('|');
+        var chain = part[6].Length > 0 ? part[6].Split(':') : null;
+        return new Exercise(part[2], part[3], part[0], part[5].Contains('C'), part[5].Contains('B'), part[4].Length > 0 ? part[4].Split(',') : null,
+            chain?[0], chain is null ? 0 : int.Parse(chain[1], System.Globalization.CultureInfo.InvariantCulture), part[5].Contains('H'), part[1], part[7].Length > 0 ? part[7] : null, part[5].Contains('P'));
+    }).ToList();
 
     public static Exercise? Find(string id) => All.FirstOrDefault(exercise => exercise.Id == id);
 
     public static IEnumerable<Exercise> In(string group) => All.Where(exercise => exercise.Group == group);
+
+    /// <summary>The exercises of a group that the owned equipment allows. Null means no restriction.</summary>
+    public static IEnumerable<Exercise> Available(string group, IReadOnlyCollection<string>? owned) => In(group).Where(exercise => exercise.Possible(owned));
+
+    /// <summary>The equipment that would unlock more exercises than the lifter has now, used to suggest what to add.</summary>
+    public static IReadOnlyList<(Equipment Item, int Unlocks)> Unlockable(IReadOnlyCollection<string> owned) => EquipmentCatalog.All.Where(item => !owned.Contains(item.Id))
+        .Select(item => (item, All.Count(exercise => !exercise.Possible(owned) && exercise.Possible([.. owned, item.Id])))).Where(pair => pair.Item2 > 0).OrderByDescending(pair => pair.Item2).ToList();
+
+    /// <summary>For a chain the exercise matching the lifter's level: the highest rank at or below it that the equipment allows, else the easiest allowed.</summary>
+    public static Exercise? AtLevel(string chain, int level, IReadOnlyCollection<string>? owned)
+    {
+        var options = All.Where(exercise => exercise.Chain == chain && exercise.Possible(owned)).OrderBy(exercise => exercise.Rank).ToList();
+        return options.LastOrDefault(exercise => exercise.Rank <= level) ?? options.FirstOrDefault();
+    }
 }

@@ -24,7 +24,7 @@ else if (View == "Leaderboard")
 }
 else if (View == "Fitness")
 {
-    <FitnessView @key="AppearanceKey" />
+    <FitnessView @key="AppearanceKey" Leave="LeaveFitness" />
 }
 
 @code {
@@ -32,4 +32,5 @@ else if (View == "Fitness")
     [Parameter] public string AppearanceKey { get; set; } = "";
     [Parameter] public EventCallback<string> Navigate { get; set; }
     [Parameter] public EventCallback<QuickPlayLaunch> PlayQuick { get; set; }
+    Task LeaveFitness() => Navigate.InvokeAsync("Hub");
 }

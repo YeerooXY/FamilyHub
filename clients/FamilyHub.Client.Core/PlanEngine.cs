@@ -5,13 +5,38 @@ public enum DayType { Hypertrophy, Strength, Max, Rest }
 /// <summary>One exercise in a day: sets x reps at a weight (0 means the lifter finds a first weight), with rest between sets.</summary>
 public sealed record PlanItem(string Exercise, int Sets, int Reps, double Kg, int RestSeconds);
 
-/// <summary>One day of the week (0 Monday to 6 Sunday).</summary>
-public sealed record PlanDay(int Day, DayType Type, IReadOnlyList<PlanItem> Items)
+/// <summary>One day of the week (0 Monday to 6 Sunday). Strong marks a day the lifter made harder ("Feeling strong today").</summary>
+public sealed record PlanDay(int Day, DayType Type, IReadOnlyList<PlanItem> Items, bool Strong = false)
 {
     public string TypeName => Type.ToString().ToLowerInvariant();
 }
 
 public sealed record PlanWeek(DateOnly Monday, IReadOnlyList<PlanDay> Days);
+
+/// <summary>
+/// What the lifter has: the equipment they own, the weights each can load (by exercise id or equipment id) and their answers
+/// to the strength check. Without a context every exercise is allowed and weights round to the engine's increment.
+/// </summary>
+public sealed record PlanContext(IReadOnlyCollection<string> Owned, IReadOnlyDictionary<string, WeightLadder>? Ladders = null,
+    IReadOnlyDictionary<string, int>? Strength = null, KitInventory? Kit = null, IReadOnlyCollection<string>? Favourites = null, IReadOnlyDictionary<string, int>? Earned = null)
+{
+    /// <summary>The lifter's level on a progression: the setup answer, or the level earned in logged workouts when higher.</summary>
+    public int Level(string chain) => Math.Max(StrengthCheck.Level(chain, Strength), Earned?.GetValueOrDefault(chain) ?? 0);
+
+    /// <summary>The lifter starred this exercise, so the plan and swaps prefer it.</summary>
+    public bool Favourite(Exercise exercise) => Favourites?.Contains(exercise.Id) == true;
+
+    /// <summary>Owned equipment allows the exercise, and counted dumbbells include a pair where it needs one.</summary>
+    public bool Allows(Exercise exercise) => exercise.Possible(Owned) && (Kit is null || Kit.Allows(exercise));
+
+    public WeightLadder LadderFor(Exercise exercise)
+    {
+        if (Kit?.LadderFor(exercise) is { } exact) return exact;
+        if (Ladders is not null && Ladders.TryGetValue(exercise.Id, out var own) && own.Usable) return own;
+        var kind = exercise.Required.FirstOrDefault(id => EquipmentCatalog.Find(id)?.Weighted == true) ?? "machine";
+        return Ladders is not null && Ladders.TryGetValue(kind, out var shared) && shared.Usable ? shared : EquipmentCatalog.DefaultLadder(kind);
+    }
+}
 
 /// <summary>
 /// Builds a training week from the lift days, the exercises the lifter can do and the goal. The split follows the number of
@@ -49,7 +74,7 @@ public static class PlanEngine
     }
 
     public static PlanWeek Build(DateOnly monday, IReadOnlyList<int> liftDays, IReadOnlyDictionary<string, IReadOnlyList<string>> available,
-                                 string goal, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine? engine = null)
+                                 string goal, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine? engine = null, PlanContext? context = null)
     {
         engine ??= new LiftEngine();
         var week = WeekNumber(monday);
@@ -66,8 +91,7 @@ public static class PlanEngine
             foreach (var group in split[index])
             {
                 if (!available.TryGetValue(group, out var names) || names.Count == 0) continue;
-                var pool = names.Select(ExerciseCatalog.Find).Where(exercise => exercise is not null).Select(exercise => exercise!)
-                    .OrderByDescending(exercise => exercise.Compound).ToList();
+                var pool = Pool(names, context);
                 // A max-strength day tests big lifts only.
                 if (type == DayType.Max) pool = pool.Where(exercise => exercise.Compound).ToList();
                 if (pool.Count == 0) continue;
@@ -76,12 +100,21 @@ public static class PlanEngine
                 var choices = fresh.Count > 0 ? fresh : pool;
                 var count = group is "arms" or "core" or "shoulders" ? 1 : 2;
                 if (type == DayType.Max) count = 1;
+                // The pool holds every exercise the equipment allows, so the lead pick (and every pick on a strength day) comes from the compound lifts when there are any.
+                var compounds = choices.Where(exercise => exercise.Compound).ToList();
                 for (var pick = 0; pick < Math.Min(count, choices.Count); pick++)
                 {
-                    var exercise = choices[(week + pick + index) % choices.Count];
+                    var source = compounds.Count > pick && (pick == 0 || type == DayType.Strength) ? compounds : choices;
+                    // Starred exercises are preferred: the rotation runs over them while there are any to pick from.
+                    if (source.Where(exercise => context?.Favourite(exercise) == true && items.All(item => item.Exercise != exercise.Id)).ToList() is { Count: > 0 } favourites) source = favourites;
+                    var exercise = source[(week + pick + index) % source.Count];
                     if (items.Any(item => item.Exercise == exercise.Id)) exercise = choices.First(candidate => items.All(item => item.Exercise != candidate.Id));
+                    // A second pick from the group works another region (upper chest after a flat press, rows after a pull-up).
+                    var regions = items.Select(item => ExerciseCatalog.Find(item.Exercise)).OfType<Exercise>().Where(taken => taken.Group == group).Select(ExerciseRegions.Of).ToHashSet();
+                    if (regions.Contains(ExerciseRegions.Of(exercise)))
+                        exercise = source.Concat(choices).FirstOrDefault(candidate => !regions.Contains(ExerciseRegions.Of(candidate)) && items.All(item => item.Exercise != candidate.Id)) ?? exercise;
                     used.Add(exercise.Id);
-                    items.Add(ItemFor(exercise, type, estimatedMax, engine));
+                    items.Add(ItemFor(exercise, type, estimatedMax, engine, context));
                 }
             }
             if (type == DayType.Max) items = items.Where(item => ExerciseCatalog.Find(item.Exercise)?.Compound == true).Take(3).ToList();
@@ -90,18 +123,116 @@ public static class PlanEngine
         return new(monday, plan);
     }
 
-    private static PlanItem ItemFor(Exercise exercise, DayType type, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine engine)
+    /// <summary>The exercises the lifter picked that their equipment allows. A progression (push-ups, pull-ups, squats) collapses to the variant matching their level.</summary>
+    private static List<Exercise> Pool(IReadOnlyList<string> names, PlanContext? context)
     {
+        var found = names.Select(ExerciseCatalog.Find).Where(exercise => exercise is not null).Select(exercise => exercise!).Where(exercise => context?.Allows(exercise) ?? true).ToList();
+        if (context is not null)
+            found = found.Select(exercise => exercise.Chain is { } chain ? ExerciseCatalog.AtLevel(chain, context.Level(chain), context.Owned) ?? exercise : exercise)
+                .DistinctBy(exercise => exercise.Id).ToList();
+        return found.OrderByDescending(exercise => exercise.Compound).ToList();
+    }
+
+    private static PlanItem ItemFor(Exercise exercise, DayType type, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine engine, PlanContext? context)
+    {
+        if (context is not null && exercise.Hold) return new(exercise.Id, type == DayType.Max ? 1 : 3, 30, 0, 60);
+        if (context is not null && exercise.Bodyweight)
+            return type switch
+            {
+                // Reps of 0 mean "as many as you can": the max-strength check for bodyweight work.
+                DayType.Max => new(exercise.Id, 1, 0, 0, 180),
+                DayType.Strength => new(exercise.Id, 4, 6, 0, 120),
+                _ => new(exercise.Id, 3, 12, 0, 75)
+            };
         var (sets, reps, rest, rir) = type switch
         {
             DayType.Strength => (exercise.Compound ? 5 : 3, exercise.Compound ? 5 : 8, exercise.Compound ? 180 : 90, 2),
             DayType.Max => (1, 1, 300, 0),
             _ => (exercise.Compound ? 4 : 3, exercise.Compound ? 8 : 12, exercise.Compound ? 120 : 75, 2)
         };
-        var kg = !exercise.Bodyweight && estimatedMax.TryGetValue(exercise.Id, out var max) ? engine.WeightFor(max, reps, rir) : 0;
-        return new(exercise.Id, sets, reps, kg, rest);
+        if (exercise.Bodyweight || !estimatedMax.TryGetValue(exercise.Id, out var max)) return new(exercise.Id, sets, reps, 0, rest);
+        // With equipment the weight is one the lifter can load; when the steps are far apart the reps shift to keep the effort right.
+        if (context is not null) { var pick = context.LadderFor(exercise).Pick(max, reps, rir); return new(exercise.Id, sets, type == DayType.Max ? 1 : pick.Reps, pick.Kg, rest); }
+        return new(exercise.Id, sets, reps, engine.WeightFor(max, reps, rir), rest);
     }
 
     /// <summary>Total minutes: working sets at about 45 seconds each plus the rest between them.</summary>
-    public static int Minutes(PlanDay day) => (int)Math.Round(day.Items.Sum(item => item.Sets * 45 + (item.Sets - 1) * item.RestSeconds) / 60.0);
+    /// <summary>The most exercises a day takes: a max check stays short, strength days allow a few accessories, hypertrophy days the most.</summary>
+    public static int MaxItems(DayType type) => type switch { DayType.Max => 4, DayType.Strength => 6, _ => 8 };
+
+    /// <summary>
+    /// One more exercise for a lift day, or null when the day is full or nothing fits. It comes from the groups the day already
+    /// trains, the group with the fewest exercises first, a region the day misses first, accessory work before another big lift,
+    /// and never repeats one.
+    /// </summary>
+    public static PlanItem? Extra(PlanDay day, IReadOnlyDictionary<string, IReadOnlyList<string>> available,
+                                  IReadOnlyDictionary<string, double> estimatedMax, PlanContext? context = null, LiftEngine? engine = null)
+    {
+        if (day.Type == DayType.Rest || day.Items.Count >= MaxItems(day.Type)) return null;
+        var inDay = day.Items.Select(item => ExerciseCatalog.Find(item.Exercise)).OfType<Exercise>().ToList();
+        var groups = inDay.GroupBy(exercise => exercise.Group).OrderBy(group => group.Count()).Select(group => group.Key);
+        foreach (var group in groups)
+        {
+            if (!available.TryGetValue(group, out var names)) continue;
+            var pool = Pool(names, context).Where(exercise => inDay.All(taken => taken.Id != exercise.Id)).ToList();
+            if (day.Type == DayType.Max) pool = pool.Where(exercise => exercise.Compound).ToList();
+            // A region the day does not work yet comes first.
+            var regions = inDay.Select(ExerciseRegions.Of).ToHashSet();
+            var pick = pool.OrderBy(exercise => regions.Contains(ExerciseRegions.Of(exercise))).ThenBy(exercise => context?.Favourite(exercise) == true ? 0 : 1)
+                .ThenBy(exercise => exercise.Compound).FirstOrDefault();
+            if (pick is not null) return ItemFor(pick, day.Type, estimatedMax, engine ?? new LiftEngine(), context);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// What can replace one exercise of a day: any exercise of the same group the equipment allows and the day does not have.
+    /// The same region comes first, starred exercises first within it, then the ones the lifter picked in setup, then the
+    /// group's other regions; compound lifts only on a max day. Weight machines count only when the lifter ticked them, since
+    /// gyms differ. At most <paramref name="limit"/>.
+    /// </summary>
+    public static IReadOnlyList<Exercise> Alternatives(PlanDay day, int index, IReadOnlyDictionary<string, IReadOnlyList<string>> available,
+                                                      PlanContext? context = null, int limit = int.MaxValue)
+    {
+        if (index < 0 || index >= day.Items.Count || ExerciseCatalog.Find(day.Items[index].Exercise) is not { } current) return [];
+        var picked = available.TryGetValue(current.Group, out var names) ? names.ToHashSet() : [];
+        var region = ExerciseRegions.Of(current);
+        var group = ExerciseCatalog.All.Where(exercise => exercise.Group == current.Group
+            && (!exercise.Required.Contains("machine") || picked.Contains(exercise.Id))).Select(exercise => exercise.Id).ToList();
+        return Pool(group, context)
+            .Where(exercise => day.Items.All(item => item.Exercise != exercise.Id) && (day.Type != DayType.Max || exercise.Compound))
+            .OrderBy(exercise => ExerciseRegions.Of(exercise) == region ? 0 : 1).ThenBy(exercise => context?.Favourite(exercise) == true ? 0 : 1)
+            .ThenBy(exercise => picked.Contains(exercise.Id) ? 0 : 1)
+            .ThenBy(exercise => exercise.Compound == current.Compound ? 0 : 1)
+            .Take(limit).ToList();
+    }
+
+    /// <summary>The reps left in the tank the plan aims for: none on a max check or an as-many-as-you-can set, two otherwise.</summary>
+    public static int Rir(DayType type, PlanItem item) => type == DayType.Max || item.Reps == 0 ? 0 : 2;
+
+    /// <summary>What a lift day trains, from the groups of its exercises: push, pull, legs, upper body, full body or core.</summary>
+    public static string Focus(PlanDay day)
+    {
+        var groups = day.Items.Select(item => ExerciseCatalog.Find(item.Exercise)?.Group).OfType<string>().ToHashSet();
+        bool push = groups.Contains("chest") || groups.Contains("shoulders"), pull = groups.Contains("back"), legs = groups.Contains("legs");
+        return (push, pull, legs) switch
+        {
+            (false, false, true) => "legs",
+            (true, false, false) => "push",
+            (false, true, false) => "pull",
+            (true, true, false) => "upper",
+            (false, false, false) => groups.Contains("arms") ? "arms" : "core",
+            _ => "full"
+        };
+    }
+
+    /// <summary>The break between two exercises, for moving to the next station and setting up.</summary>
+    public const int TransitionSeconds = 120;
+
+    public static int Minutes(PlanDay day) => (int)Math.Round((day.Items.Sum(item => item.Sets * 45 + (item.Sets - 1) * item.RestSeconds)
+        + Math.Max(0, day.Items.Count - 1) * TransitionSeconds) / 60.0);
+
+    /// <summary>The sets, reps, weight and rest for one exercise on a day of this type.</summary>
+    public static PlanItem Item(Exercise exercise, DayType type, IReadOnlyDictionary<string, double> estimatedMax, PlanContext? context = null) =>
+        ItemFor(exercise, type, estimatedMax, new LiftEngine(), context);
 }

@@ -53,6 +53,8 @@ public static class MauiProgram
 #if ANDROID || IOS
         builder.Services.AddSingleton<FamilyHub.Client.Core.ITreadmillTransport, BleTreadmillTransport>();
         builder.Services.AddSingleton(services => new FamilyHub.Client.Core.TreadmillSession(services.GetRequiredService<FamilyHub.Client.Core.ITreadmillTransport>()));
+        builder.Services.AddSingleton<FamilyHub.Client.Core.IHeartRateTransport, BleHeartRateTransport>();
+        builder.Services.AddSingleton(services => new FamilyHub.Client.Core.HeartRateSession(services.GetRequiredService<FamilyHub.Client.Core.IHeartRateTransport>()));
 #endif
         builder.Services.AddSingleton<ListenTogether>();
         builder.Services.AddSingleton<MainPage>();

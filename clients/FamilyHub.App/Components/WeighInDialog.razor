@@ -1,30 +1,183 @@
+@* The weigh-in: a full screen with the weight in large gradient figures, the ruler to set it, and the recent weigh-ins as
+   a line chart. Today's ruler value is the chart's last point, so the change shows while dragging; a dashed line marks the
+   goal weight when it is near the chart's range. Later closes without saving. Saving shows a green check that draws itself
+   with the weight, and closes after a moment; the first weigh-in at or past the goal shows a celebration
+   with Set a new goal instead, and stays until the lifter chooses. *@
+@using System.Globalization
 @inject IJSRuntime JS
+@implements IDisposable
 
-<dialog class="fit-dialog" id="fit-weigh-dialog" @ref="dialog" aria-labelledby="fit-weigh-title" @oncancel="Cancel" @oncancel:preventDefault>
+<dialog class="fit-dialog fit-weigh" id="fit-weigh-dialog" @ref="dialog" aria-labelledby="fit-weigh-title" @oncancel="Cancel" @oncancel:preventDefault>
+    @if (phase != "pick")
+    {
+        var goalReached = phase == "goal";
+        <div class="fit-weigh-done" data-goal="@(goalReached ? "true" : null)" role="status">
+            <svg class="fit-weigh-check" viewBox="0 0 120 120" aria-hidden="true">
+                @if (goalReached)
+                {
+                    <defs><linearGradient id="fit-weigh-ring" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3ff0e0" /><stop offset=".5" stop-color="#9a5cff" /><stop offset="1" stop-color="#ff8a3a" /></linearGradient></defs>
+                }
+                <circle class="fit-weigh-check-ring" cx="60" cy="60" r="52" pathLength="1" />
+                <path class="fit-weigh-check-mark" d="M38 62l15 15 30-32" pathLength="1" />
+            </svg>
+            <h2 id="fit-weigh-title" tabindex="-1">@L[goalReached ? "You reached your goal" : "Weight saved"]</h2>
+            <p class="fit-weigh-done-kg"><b><RollNumber Value="@Kilos(kg)" Number="kg" Enter="true" /></b> kg</p>
+            <div class="fit-weigh-nav">
+                @if (goalReached)
+                {
+                    <button type="button" id="fit-weigh-done" @onclick="Finish">@L["Done"]</button>
+                    <button type="button" id="fit-weigh-new-goal" class="fit-weigh-save" @onclick="NewGoal">@L["Set a new goal"]</button>
+                }
+                else
+                {
+                    <button type="button" id="fit-weigh-done" class="fit-weigh-save fit-weigh-wide" @onclick="Finish">@L["Done"]</button>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
     <h2 id="fit-weigh-title" tabindex="-1">@L["Weigh-in"]</h2>
-    <RulerPicker Id="fit-weigh-ruler" Label="@L["Weight in kilograms"].Value" Value="kg" ValueChanged="v => kg = v" Min="30" Max="220" Step="0.1" Labelled="5" Unit="kg" />
-    <div class="fit-nav">
-        <button type="button" id="fit-weigh-later" class="fit-button" @onclick="Closed">@L["Later"]</button>
-        <button type="button" id="fit-weigh-save" class="fit-button fit-primary" aria-disabled="@(saving ? "true" : null)" @onclick="Submit">@L["Save"]</button>
+    <RulerPicker Id="fit-weigh-ruler" Label="@L["Weight in kilograms"].Value" Value="kg" ValueChanged="v => kg = v" Min="30" Max="220" Step="0.1" Labelled="1" Unit="kg" />
+    @if (History.Count > 0)
+    {
+        var points = Points();
+        <figure class="fit-weigh-chart">
+            <svg viewBox="0 0 @W @H" role="img" aria-label="@L["Weigh-ins from {0} kg to {1} kg", Kilos(History[0].Kg), Kilos(kg)].Value">
+                <defs>
+                    <linearGradient id="fit-weigh-line" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3ff0e0" /><stop offset=".55" stop-color="#9a5cff" /><stop offset="1" stop-color="#ff8a3a" /></linearGradient>
+                    <linearGradient id="fit-weigh-fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95" /><stop offset=".55" stop-color="#fff" stop-opacity=".55" /><stop offset="1" stop-color="#fff" stop-opacity=".08" /></linearGradient>
+                    <mask id="fit-weigh-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="@W" height="@H"><rect x="0" y="@F(Top)" width="@W" height="@F(Bottom - Top)" fill="url(#fit-weigh-fade)" /></mask>
+                </defs>
+                @* The right edge is a ruler: a tick every half kilo, a longer one with its number on every labelled kilo. *@
+                <line class="fit-weigh-rule" x1="@F(Right + 14)" x2="@F(Right + 14)" y1="@F(Top)" y2="@F(Bottom)" />
+                @for (var mark = low; mark <= high + 1e-9; mark += 0.5)
+                {
+                    var major = Math.Abs(mark / LabelStep - Math.Round(mark / LabelStep)) < 1e-9;
+                    @if (major) { <line class="fit-weigh-grid" x1="@Left" x2="@F(Right + 4)" y1="@F(Y(mark))" y2="@F(Y(mark))" /> }
+                    <line class="fit-weigh-tick" x1="@F(Right + 14 - (major ? 12 : 6))" x2="@F(Right + 14)" y1="@F(Y(mark))" y2="@F(Y(mark))" />
+                    @if (major) { @Label(Right + 20, Y(mark) + 4.5, "fit-weigh-axis", Kilos(mark)) }
+                }
+                @if (Goal is { } goal && goal >= low && goal <= high)
+                {
+                    <line class="fit-weigh-goal" x1="@Left" x2="@Right" y1="@Y(goal)" y2="@Y(goal)" />
+                    @Label(Left + 2, Y(goal) - 7, "fit-weigh-goal-label", L["Goal {0} kg", Kilos(goal)].Value)
+                }
+                <path class="fit-weigh-area" mask="url(#fit-weigh-mask)" d="@($"M{F(points[0].X)},{F(Bottom)} " + string.Join(" ", points.Select(p => $"L{F(p.X)},{F(p.Y)}")) + $" L{F(points[^1].X)},{F(Bottom)} Z")" />
+                <path class="fit-weigh-path" d="@("M" + string.Join(" L", points.Take(points.Count - 1).Select(p => $"{F(p.X)},{F(p.Y)}")))" />
+                <path class="fit-weigh-today" d="@($"M{F(points[^2].X)},{F(points[^2].Y)} L{F(points[^1].X)},{F(points[^1].Y)}")" />
+                @for (var at = 0; at < points.Count - 1; at++) { <circle class="fit-weigh-dot" data-picked="@(picked == at ? "true" : null)" cx="@F(points[at].X)" cy="@F(points[at].Y)" r="@(picked == at ? 7 : 4)" /> }
+                <circle class="fit-weigh-now" cx="@F(points[^1].X)" cy="@F(points[^1].Y)" r="6" />
+                @* The days along the bottom like a ruler: a tick under each weigh-in with its day of the month, and the month's
+                   name under the first day and wherever the month changes. Today's point is named; a day already written
+                   (two weigh-ins on one day) and a day too close to Today are left unwritten. *@
+                @{ DateOnly? written = null; }
+                @for (var at = 0; at < points.Count; at++)
+                {
+                    var x = points[at].X;
+                    <line class="fit-weigh-tick" x1="@F(x)" x2="@F(x)" y1="@F(Bottom)" y2="@F(Bottom + 7)" />
+                    @if (at == points.Count - 1) { @Label(x, Bottom + 24, "fit-weigh-date fit-weigh-now-date", L["Today"].Value) }
+                    else
+                    {
+                        var day = DateOnly.FromDateTime(History[at].When.LocalDateTime);
+                        @if (day != written && points[^1].X - x > 34)
+                        {
+                            @Label(x, Bottom + 24, "fit-weigh-date", day.Day.ToString(CultureInfo.InvariantCulture))
+                            @if (written is null || written.Value.Month != day.Month) { @Label(x, Bottom + 40, "fit-weigh-month", day.ToString("MMM", Language.Culture)) }
+                            written = day;
+                        }
+                    }
+                }
+            </svg>
+            @* Each saved weigh-in is a button over its point: tapping it shows the exact weight and the date above the point. *@
+            @for (var at = 0; at < points.Count - 1; at++)
+            {
+                var index = at;
+                var item = History[at];
+                <button type="button" id="@($"fit-weigh-point-{at}")" class="fit-weigh-point" style="@Place(points[at])" aria-pressed="@(picked == at ? "true" : "false")"
+                        aria-label="@L["{0}, {1} kg", When(item.When), Kilos(item.Kg)].Value" @onclick="() => picked = picked == index ? null : index"></button>
+            }
+            @if (picked is { } shown && shown < points.Count - 1)
+            {
+                var edge = points[shown].X < W * 0.2 ? "start" : points[shown].X > W * 0.7 ? "end" : null;
+                <div class="fit-weigh-bubble" style="@Place(points[shown])" data-edge="@edge" aria-hidden="true">
+                    <b>@Kilos(History[shown].Kg) kg</b><span>@When(History[shown].When)</span>
+                </div>
+            }
+        </figure>
+    }
+    <div class="fit-weigh-nav">
+        <button type="button" id="fit-weigh-later" @onclick="Closed">@L["Later"]</button>
+        <button type="button" id="fit-weigh-save" class="fit-weigh-save" aria-disabled="@(saving ? "true" : null)" @onclick="Submit">@L["Save"]</button>
     </div>
+    <p class="fit-weigh-error" role="alert" hidden="@(error is null)">@(error is null ? null : L[error].Value)</p>
+    }
 </dialog>
 
 @code {
     [Parameter] public double Kg { get; set; }
-    [Parameter] public EventCallback<double> Saved { get; set; }
+    /// <summary>The saved weigh-ins, oldest first; the chart shows the last eight. The ruler starts at the newest.</summary>
+    [Parameter] public IReadOnlyList<(DateTimeOffset When, double Kg)> Weights { get; set; } = [];
+    /// <summary>The goal weight, drawn as a dashed line when it is near the chart's range.</summary>
+    [Parameter] public double? Goal { get; set; }
+    /// <summary>The weight the goal started from, to tell which side of the goal counts as reached.</summary>
+    [Parameter] public double? StartKg { get; set; }
+    /// <summary>Saves the weigh-in; false keeps the ruler open with an error.</summary>
+    [Parameter] public Func<double, Task<bool>> Saved { get; set; } = _ => Task.FromResult(true);
     [Parameter] public EventCallback Closed { get; set; }
+    /// <summary>Opens the goal settings, offered after the goal is reached.</summary>
+    [Parameter] public EventCallback NewGoal { get; set; }
 
+    const double W = 340, H = 344, Left = 14, Right = 288, Top = 10, Bottom = 298;
     ElementReference dialog;
-    double kg;
-    bool saving;
+    double kg, low, high;
+    bool saving, disposed;
+    string phase = "pick";
+    string? error, focusNext;
+    int? picked;
+    const int SavedMs = 2200;
 
-    protected override void OnInitialized() => kg = Kg;
+    IReadOnlyList<(DateTimeOffset When, double Kg)> History => Weights.TakeLast(8).ToList();
+
+    protected override void OnInitialized() => kg = Weights.Count > 0 ? Weights[^1].Kg : Kg;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (focusNext is { } target) { focusNext = null; try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { } }
         if (!firstRender) return;
         try { await JS.InvokeVoidAsync("familyhub.showDialog", "fit-weigh-dialog", "fit-weigh-ruler", "fit-tile-lift"); } catch (Exception) { }
     }
+
+    // The saved weigh-ins spread evenly and today's ruler value at the right edge. The range covers them with a little room,
+    // and the goal too when it is within 4 kg of it.
+    List<(double X, double Y)> Points()
+    {
+        var values = History.Select(item => item.Kg).Append(kg).ToList();
+        low = Math.Floor(values.Min() - 0.5); high = Math.Ceiling(values.Max() + 0.5);
+        if (Goal is { } goal && goal > low - 4 && goal < high + 4) { low = Math.Min(low, Math.Floor(goal - 0.5)); high = Math.Max(high, Math.Ceiling(goal + 0.5)); }
+        var step = (Right - Left) / Math.Max(1, values.Count - 1);
+        return values.Select((value, at) => (Left + at * step, Y(value))).ToList();
+    }
+
+    double Y(double value) => Bottom - (value - low) / Math.Max(0.1, high - low) * (Bottom - Top);
+
+    // Every kilo is numbered on the ruler edge while that fits; wider ranges number every second kilo.
+    double LabelStep => high - low <= 12 ? 1 : 2;
+
+    // SVG text built in a fragment, since Razor reads a <text> tag in code as its own.
+    static RenderFragment Label(double x, double y, string css, string value) => builder =>
+    {
+        builder.OpenElement(0, "text");
+        builder.AddAttribute(1, "x", F(x)); builder.AddAttribute(2, "y", F(y)); builder.AddAttribute(3, "class", css);
+        builder.AddContent(4, value);
+        builder.CloseElement();
+    };
+
+    static string F(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+    static string Place((double X, double Y) point) =>
+        $"left:{(point.X / W * 100).ToString("0.##", CultureInfo.InvariantCulture)}%;top:{(point.Y / H * 100).ToString("0.##", CultureInfo.InvariantCulture)}%";
+    string When(DateTimeOffset when) => when.LocalDateTime.ToString("d MMMM yyyy", Language.Culture);
+    string Kilos(double value) => value.ToString("0.#", Language.Culture);
 
     Task Cancel() => Closed.InvokeAsync();
 
@@ -32,7 +185,27 @@
     {
         if (saving) return;
         saving = true;
-        await Saved.InvokeAsync(kg);
+        error = null;
+        var saved = await Saved(kg);
         saving = false;
+        if (!saved) { error = "Could not save the weigh-in. Check your connection and try again."; return; }
+        phase = Reached(kg) && (Weights.Count == 0 || !Reached(Weights[^1].Kg)) ? "goal" : "saved";
+        focusNext = "fit-weigh-done";
+        if (phase == "saved") _ = CloseSoon();
     }
+
+    // The saved screen closes by itself after a moment unless the lifter already left it.
+    async Task CloseSoon()
+    {
+        await Task.Delay(SavedMs);
+        if (!disposed && phase == "saved") await InvokeAsync(Finish);
+    }
+
+    Task Finish() { phase = "closing"; return Closed.InvokeAsync(); }
+
+    // A goal below the starting weight is reached at or under it, one above at or over it.
+    bool Reached(double value) => Goal is { } goal && StartKg is { } start && Math.Abs(goal - start) >= 0.1
+        && (goal < start ? value <= goal + 1e-9 : value >= goal - 1e-9);
+
+    public void Dispose() => disposed = true;
 }

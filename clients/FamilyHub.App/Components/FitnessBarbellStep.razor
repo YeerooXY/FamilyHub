@@ -1,0 +1,16 @@
+@* The plates: how many of each size. Plates load in pairs, so the heaviest load uses every full pair that fits on the heaviest-loading bar. *@
+@using System.Globalization
+<div class="fit-kit fit-kit-barbell">
+    <div class="fit-kit-top">
+        <p class="fit-heavy"><span>@L["Heaviest load"]</span><b id="fit-heaviest" aria-live="polite"><RollNumber Value="@Heaviest.ToString("0.##", Language.Culture)" Number="Heaviest" /> kg</b></p>
+    </div>
+    <FitnessCountRows Id="fit-plates" Label="@L["Plates"].Value" Kind="plate" Weights="AllPlates" Counts="Plates" Changed="Changed" />
+</div>
+
+@code {
+    public static readonly double[] AllPlates = [1.25, 2.5, 5, 10, 15, 20, 25];
+
+    [Parameter, EditorRequired] public IReadOnlyDictionary<double, int> Plates { get; set; } = null!;
+    [Parameter] public EventCallback<KeyValuePair<double, int>> Changed { get; set; }
+    [Parameter] public double Heaviest { get; set; }
+}

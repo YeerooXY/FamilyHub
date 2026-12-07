@@ -1,0 +1,185 @@
+@* Cardio after the lifting. Closed it is one capsule with the session's length and energy and the add button; open it shows
+   where the session comes from (the plan's suggestion, a saved session or a new one), the speed and incline chart with
+   draggable handles, and four equal quadrants per stretch: when it runs, how hard it is and the heart rate to expect, − and + for its length on top, speed
+   and incline below. Every change stays within the
+   treadmill's limits and updates the energy. *@
+@using System.Globalization
+<section class="fit-cardio" id="fit-cardio" data-open="@(Open ? "true" : null)" aria-labelledby="fit-cardio-title">
+    <div class="fit-cardio-cap">
+        <button type="button" id="fit-cardio-open" class="fit-cardio-head" aria-expanded="@(Open ? "true" : "false")" aria-controls="fit-cardio-flow" @onclick="Toggled">
+            <b id="fit-cardio-title">@L["Cardio"]</b>
+            <span class="fit-cardio-meta">@L["{0} min", Minutes(Program)], @KcalRange(Program)</span>
+            <svg class="fit-cardio-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <FitnessAddButton Id="fit-cardio-add" Added="Added" Label="@L[Added ? "Remove the cardio" : "Add the cardio"].Value" Toggled="AddToggled" />
+    </div>
+    <div class="fit-cardio-flow" id="fit-cardio-flow" hidden="@(!Open)">
+        <div class="fit-sheet-tabs" role="group" aria-label="@L["Session source"].Value">
+            @foreach (var (key, label) in Tabs)
+            {
+                <button type="button" id="@($"fit-cardio-tab-{key}")" aria-pressed="@(Tab == key ? "true" : "false")" @onclick="() => Choose(key)">@L[label]</button>
+            }
+        </div>
+        @if (Tab == "saved")
+        {
+            @if (Saved.Count == 0)
+            {
+                <p class="fit-sheet-empty">@L["No saved sessions yet. Change a session and save it to keep it here."]</p>
+            }
+            else
+            {
+                <ul class="fit-sheet-saved">
+                    @foreach (var (id, saved) in Saved)
+                    {
+                        <li>
+                            <button type="button" id="@($"fit-cardio-saved-{id}")" aria-pressed="@(programId == id ? "true" : "false")" @onclick="() => Load(saved, id)">
+                                <b>@saved.Name</b><span>@L["{0} min", Minutes(saved)]</span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+        <FitnessCardioChart Program="Program" Changed="@(change => SetBlock(change.Index, change.Block))" />
+        <ol class="fit-stretches">
+            @{ var start = 0; }
+            @for (var index = 0; index < Program.Blocks.Count; index++)
+            {
+                var at = index;
+                var block = Program.Blocks[at];
+                var from = start;
+                start += block.Seconds;
+                var zone = CardioEffort.Zone(block);
+                <li role="group" data-zone="@zone" aria-label="@L["Stretch {0}", (at + 1).ToString(CultureInfo.InvariantCulture)].Value">
+                    <span class="fit-stretch-at">
+                        @Clock(from)–@Clock(from + block.Seconds)
+                        <small class="fit-stretch-effort">@L[ZoneName(zone)]@if (Age is { } age) {<text>, @L["{0} bpm", CardioEffort.HeartRate(block, age, Sex).ToString(CultureInfo.InvariantCulture)]</text>}</small>
+                    </span>
+                    @Stepper($"fit-stretch-{at}-time", "Time", Clock(block.Seconds), block.Seconds > MinStretch, block.Seconds < MaxStretch,
+                        direction => SetBlock(at, block with { Seconds = Math.Clamp(block.Seconds + direction * 30, MinStretch, MaxStretch) }))
+                    @Stepper($"fit-stretch-{at}-speed", "Speed", L["{0} km/h", block.SpeedKmh.ToString("0.0", Language.Culture)].Value,
+                        block.SpeedKmh > Speeds.MinKmh + 1e-9, block.SpeedKmh < Speeds.MaxKmh - 1e-9, direction => SetBlock(at, block with { SpeedKmh = Speeds.Clamp(block.SpeedKmh + direction * 0.5) }))
+                    @Stepper($"fit-stretch-{at}-incline", "Incline", L["{0}%", block.InclinePercent.ToString("0.#", Language.Culture)].Value,
+                        block.InclinePercent > Inclines.MinPercent + 1e-9, block.InclinePercent < Inclines.MaxPercent - 1e-9, direction => SetBlock(at, block with { InclinePercent = Inclines.Clamp(block.InclinePercent + direction) }))
+                </li>
+            }
+        </ol>
+        <div class="fit-sheet-strip-actions">
+            <button type="button" id="fit-stretch-remove" aria-disabled="@(Program.Blocks.Count <= 1 ? "true" : null)" @onclick="() => Remove(Program.Blocks.Count - 1)">@L["Remove the last stretch"]</button>
+            <button type="button" id="fit-stretch-add" aria-disabled="@(Program.Blocks.Count >= CardioProgramEditor.MaxBlocks ? "true" : null)" @onclick="AddStretch">@L["Add stretch"]</button>
+            <button type="button" id="fit-cardio-level" @onclick="LevelUp">@L["Level up"]</button>
+        </div>
+        <p class="fit-sheet-note">@L["Treadmill limits: {0} km/h, {1}% incline", Speeds.MaxKmh.ToString("0.#", Language.Culture), Inclines.MaxPercent.ToString("0.#", Language.Culture)]</p>
+        <footer class="fit-sheet-foot">
+            <div><span>@L["Energy"]</span><b>@KcalRange(Program)</b></div>
+            <div><span>@L["Distance"]</span><b>@L["{0} km", Distance]</b></div>
+            @if (Age is { } years)
+            {
+                var rates = Program.Blocks.Select(block => CardioEffort.HeartRate(block, years, Sex)).ToList();
+                <div><span>@L["Expected heart rate"]</span><b>@L["{0}–{1} bpm", rates.Min().ToString(CultureInfo.InvariantCulture), rates.Max().ToString(CultureInfo.InvariantCulture)]</b></div>
+            }
+            <button type="button" id="fit-cardio-save" class="fit-sheet-secondary" aria-disabled="@(saving ? "true" : null)" @onclick="SaveSession">@L[savedNow ? "Saved" : "Save"]</button>
+        </footer>
+        @if (error is not null) { <p class="fit-sheet-error" role="alert">@L[error]</p> }
+    </div>
+</section>
+
+@code {
+    /// <summary>Today's cardio: the plan's suggestion unless the lifter picked or changed one.</summary>
+    [Parameter, EditorRequired] public CardioProgram Program { get; set; } = null!;
+    [Parameter, EditorRequired] public CardioProgram Suggestion { get; set; } = null!;
+    [Parameter] public bool Suggested { get; set; } = true;
+    [Parameter] public IReadOnlyList<(string Id, CardioProgram Program)> Saved { get; set; } = [];
+    [Parameter] public double BodyKg { get; set; }
+    /// <summary>The lifter's age and sex, for the expected heart rate; without an age the heart rate is left out.</summary>
+    [Parameter] public int? Age { get; set; }
+    [Parameter] public string? Sex { get; set; }
+    [Parameter] public bool Added { get; set; }
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback Toggled { get; set; }
+    [Parameter] public EventCallback AddToggled { get; set; }
+    /// <summary>The session changed; null goes back to the plan's suggestion.</summary>
+    [Parameter] public EventCallback<CardioProgram?> Changed { get; set; }
+    [Parameter] public Func<PendingFitness, Task<bool>> Save { get; set; } = _ => Task.FromResult(true);
+    [Parameter] public EventCallback<(string Id, CardioProgram Program)> Stored { get; set; }
+
+    const int MinStretch = 30, MaxStretch = 1800;
+    static readonly (string, string)[] Tabs = [("suggested", "Suggested"), ("saved", "My sessions"), ("new", "New")];
+    // The treadmill's limits; a connected treadmill clamps again to what it reports when the session runs.
+    static SpeedRange Speeds => SpeedRange.Default;
+    static InclineRange Inclines => InclineRange.Default;
+
+    string? tab, programId, error;
+    bool saving, savedNow;
+    string Tab => Suggested ? "suggested" : tab ?? "new";
+    string Distance => (Program.Blocks.Sum(block => block.SpeedKmh * block.Seconds) / 3600).ToString("0.0", Language.Culture);
+
+    async Task Choose(string key)
+    {
+        tab = key;
+        programId = null;
+        if (key == "suggested") await Changed.InvokeAsync(null);
+        else if (key == "new") await Changed.InvokeAsync(TreadmillPrograms.Starter);
+        else if (Suggested) await Changed.InvokeAsync(Program);
+    }
+
+    async Task Load(CardioProgram saved, string id) { programId = id; await Edit(saved); }
+
+    async Task Edit(CardioProgram next)
+    {
+        // Changing the suggestion makes it the lifter's own session.
+        if (Suggested) tab = "new";
+        savedNow = false;
+        error = null;
+        await Changed.InvokeAsync(next);
+    }
+
+    Task SetBlock(int index, CardioBlock block) =>
+        Edit(Program with { Blocks = Program.Blocks.Select((item, at) => at == index ? block : item).ToList() });
+
+    Task AddStretch() => Program.Blocks.Count >= CardioProgramEditor.MaxBlocks ? Task.CompletedTask
+        : Edit(Program with { Blocks = [.. Program.Blocks, Program.Blocks[^1]] });
+
+    Task Remove(int index) => Program.Blocks.Count <= 1 ? Task.CompletedTask
+        : Edit(Program with { Blocks = Program.Blocks.Where((_, at) => at != index).ToList() });
+
+    Task LevelUp() => Edit(TreadmillPrograms.LevelUp(Program, Speeds, Inclines));
+
+    async Task SaveSession()
+    {
+        if (saving) return;
+        saving = true;
+        var named = Program with { Name = TreadmillPrograms.NameFor(Program) };
+        var id = programId ?? PendingFitness.NewId();
+        var ok = await Save(FitnessRecords.Program(named, DateTimeOffset.UtcNow, id));
+        saving = false;
+        if (!ok) { error = "The session could not be saved. Check your connection and try again."; return; }
+        programId = id;
+        savedNow = true;
+        await Stored.InvokeAsync((id, named));
+    }
+
+    static string ZoneName(string zone) => zone switch { "easy" => "Easy", "moderate" => "Moderate", "hard" => "Hard", _ => "Very hard" };
+
+    static int Minutes(CardioProgram program) => Math.Max(1, (int)Math.Round(program.TotalSeconds / 60.0));
+
+    string KcalRange(CardioProgram program)
+    {
+        var (low, high) = TreadmillPrograms.KcalRange(program, BodyKg);
+        return L["{0}–{1} kcal", low.ToString(CultureInfo.InvariantCulture), high.ToString(CultureInfo.InvariantCulture)].Value;
+    }
+
+    // Plain − and + around the value, as in the session panel. A limit marks the button unavailable, so focus stays.
+    RenderFragment Stepper(string id, string label, string value, bool canLower, bool canRaise, Func<int, Task> change) => __builder =>
+    {
+        <span class="fit-stretch-step" data-kind="@label.ToLowerInvariant()">
+            <button type="button" id="@(id + "-down")" class="fit-glyph" aria-label="@L["Lower {0}", L[label].Value].Value" aria-disabled="@(canLower ? null : "true")"
+                    @onclick="async () => { if (canLower) await change(-1); }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+            <output id="@id" aria-live="polite" aria-label="@($"{L[label].Value}: {value}")">@value</output>
+            <button type="button" id="@(id + "-up")" class="fit-glyph" aria-label="@L["Raise {0}", L[label].Value].Value" aria-disabled="@(canRaise ? null : "true")"
+                    @onclick="async () => { if (canRaise) await change(1); }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+        </span>
+    };
+
+    static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+}

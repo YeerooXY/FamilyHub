@@ -1,0 +1,76 @@
+@* "How did it go?" fades in over the exercise card, on the dark background: the planned weight and reps come preselected, so a set done as planned is one tap on Save. Weight
+   steps by the lifter's increment and reps by one; zero reps (a red 0) is a failed lift and fixes reps in reserve at zero. Escape returns to the set. Reps in reserve are four choices (0, 1–2, 3–4, 5+) and are left out for warm-ups. *@
+@using System.Globalization
+
+<section class="wk-ask" aria-labelledby="wk-sheet-title" @onkeydown="Key">
+        <h3 id="wk-sheet-title" tabindex="-1">@L["How did it go?"]</h3>
+
+        <div class="wk-ask-fields">
+        <div class="wk-field">
+            <span class="wk-field-name" id="wk-sheet-kg-name">@L["Weight"]</span>
+            <div class="wk-stepper" role="group" aria-labelledby="wk-sheet-kg-name">
+                <button type="button" id="wk-sheet-kg-down" class="wk-round" aria-label="@L["Decrease weight by {0} kg", Increment.ToString("0.##", Language.Culture)].Value"
+                        aria-disabled="@(kg <= 0 ? "true" : null)" @onclick="() => StepKg(-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
+                <output id="wk-sheet-kg" aria-live="polite"><RollNumber Value="@kg.ToString("0.##", Language.Culture)" Number="kg" /><small>kg</small></output>
+                <button type="button" id="wk-sheet-kg-up" class="wk-round" aria-label="@L["Increase weight by {0} kg", Increment.ToString("0.##", Language.Culture)].Value"
+                        aria-disabled="@(kg >= WorkoutSession.MaxWeightKg ? "true" : null)" @onclick="() => StepKg(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" /></svg></button>
+            </div>
+        </div>
+
+        <div class="wk-field" data-failed="@(reps == 0 ? "true" : null)">
+            <span class="wk-field-name" id="wk-sheet-reps-name">@L["Reps completed"]</span>
+            <div class="wk-stepper wk-stepper-big" role="group" aria-labelledby="wk-sheet-reps-name">
+                <button type="button" id="wk-sheet-reps-down" class="wk-round" aria-label="@L["Decrease reps"].Value"
+                        aria-disabled="@(reps <= 0 ? "true" : null)" @onclick="() => StepReps(-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
+                <output id="wk-sheet-reps" aria-live="polite"><RollNumber Value="@reps.ToString(CultureInfo.InvariantCulture)" Number="reps" />@if (reps == 0) { <span class="fit-visually-hidden">@L["Failed lift"]</span> }</output>
+                <button type="button" id="wk-sheet-reps-up" class="wk-round" aria-label="@L["Increase reps"].Value"
+                        aria-disabled="@(reps >= WorkoutSession.MaxReps ? "true" : null)" @onclick="() => StepReps(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" /></svg></button>
+            </div>
+        </div>
+
+        @if (!Warmup)
+        {
+            <WorkoutRirScale Id="wk-sheet-rir" Value="rir" Locked="reps == 0" Chosen="SetRir" />
+        }
+
+        </div>
+        <div class="wk-sheet-actions">
+            <button type="button" id="wk-sheet-save" class="wk-primary" @onclick="Save">@L["Save"]</button>
+        </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public SetTarget Target { get; set; } = default!;
+    [Parameter] public bool Warmup { get; set; }
+    [Parameter] public double Increment { get; set; } = 2.5;
+    [Parameter] public EventCallback<LiftSet> Saved { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+    [Inject] IJSRuntime JS { get; set; } = default!;
+
+    double kg;
+    int reps, rir;
+    bool focused;
+
+    protected override void OnInitialized() => (kg, reps, rir) = (Target.WeightKg, Target.Reps, WorkoutMoments.RirChoice(Target.Rir));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focused) return;
+        focused = true;
+        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-sheet-title"); } catch (Exception) { }
+    }
+
+    void StepKg(int direction) => kg = Math.Clamp(Math.Round((kg + direction * Increment) / Increment) * Increment, 0, WorkoutSession.MaxWeightKg);
+
+    void StepReps(int direction)
+    {
+        reps = Math.Clamp(reps + direction, 0, WorkoutSession.MaxReps);
+        if (reps == 0) rir = 0;
+    }
+
+    void SetRir(int choice) { if (reps > 0 || choice == 0) rir = choice; }
+
+    Task Save() => Saved.InvokeAsync(new LiftSet(kg, reps, Warmup ? 4 : reps == 0 ? 0 : rir));
+
+    Task Key(KeyboardEventArgs args) => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask;
+}

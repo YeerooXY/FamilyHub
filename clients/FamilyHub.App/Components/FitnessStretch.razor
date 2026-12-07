@@ -1,0 +1,152 @@
+@* The cool-down after a workout (concept 25 A): six stretches for the day, each side held for 30 seconds. One soft meshed card
+   with the line drawing, a ring counting down the hold, the stretch's name and side; the next stretch below; then Pause,
+   Skip and Done. The holds move on by themselves, left side then right. *@
+@implements IDisposable
+@using System.Globalization
+@inject IJSRuntime JS
+
+<div class="wk-stage st-stage" data-phase="@(Finished ? "done" : "hold")">
+    <header class="wk-top st-top">
+        <button type="button" id="st-back" class="wk-round" aria-label="@L["End stretching"].Value" @onclick="End"><MusicIcon Name="back" /></button>
+        <div class="wk-name"><h2 id="st-title" tabindex="-1"><span class="wk-title-text">@L["Stretch"]</span></h2></div>
+        <p class="st-count">@L["{0} of {1}", Current?.Number ?? stretches.Count, stretches.Count]</p>
+    </header>
+    <div class="st-body">
+        <p class="fit-visually-hidden" role="status">@Announcement</p>
+        @if (Current is { } step)
+        {
+            <article class="wk-card st-card" aria-labelledby="st-name">
+                <img class="st-figure" src="@Drawing(step.Stretch)" alt="" data-side="@step.Side" @key="@($"figure-{at}")" />
+                <div class="st-hold" @key="@($"hold-{step.Number}")">
+                    <div class="st-ring">
+                        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="st-ring-track" cx="60" cy="60" r="52" /><circle class="st-ring-arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="@((left * 100.0 / StretchPlan.HoldSeconds).ToString("0.##", CultureInfo.InvariantCulture)) 100" /></svg>
+                        <b><span class="fit-visually-hidden">@L["Time left"] </span>@Clock(left)</b>
+                    </div>
+                    <h3 id="st-name">@L[step.Stretch.Name]</h3>
+                    @if (step.Side is { } side)
+                    {
+                        <p class="st-side" @key="side">@L[side == "left" ? "Left side" : "Right side"]</p>
+                    }
+                </div>
+            </article>
+            @if (NextStretch is { } next)
+            {
+                <div class="st-next">
+                    <span class="st-thumb"><img src="@Drawing(next)" alt="" /></span>
+                    <p><small>@L["Next"]</small><b>@L[next.Name]</b></p>
+                </div>
+            }
+            <div class="st-actions">
+                <button type="button" id="st-pause" class="st-action" aria-pressed="@(paused ? "true" : "false")" @onclick="TogglePause">
+                    @if (paused)
+                    {
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                    }
+                    else
+                    {
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+                    }
+                    <span>@L[paused ? "Resume" : "Pause"]</span>
+                </button>
+                <button type="button" id="st-skip" class="st-action" @onclick="Skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l8 6-8 6zM12 6l8 6-8 6z" /></svg><span>@L["Skip"]</span></button>
+                <button type="button" id="st-done" class="st-action st-primary" @onclick="End"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span>@L["Done"]</span></button>
+            </div>
+        }
+        else
+        {
+            <article class="wk-card st-card st-finished" aria-labelledby="st-name">
+                <svg class="wk-check" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" /><path d="M38 62l15 15 30-32" /></svg>
+                <h3 id="st-name" tabindex="-1">@L["Stretching done"]</h3>
+            </article>
+            <div class="st-actions">
+                <button type="button" id="st-done" class="st-action st-primary st-wide" @onclick="End"><span>@L["Done"]</span></button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The day's focus from PlanEngine.Focus, or "cardio" after a run on its own.</summary>
+    [Parameter] public string Focus { get; set; } = "full";
+    [Parameter] public EventCallback Done { get; set; }
+
+    IReadOnlyList<Stretch> stretches = [];
+    IReadOnlyList<StretchStep> steps = [];
+    readonly CancellationTokenSource ticks = new();
+    int at, left = StretchPlan.HoldSeconds;
+    bool paused, ended;
+    string? focus = "st-pause";
+
+    StretchStep? Current => at < steps.Count ? steps[at] : null;
+    bool Finished => Current is null;
+    Stretch? NextStretch => Current is { } step && step.Number < stretches.Count ? stretches[step.Number] : null;
+    string Announcement => Current is { } step
+        ? step.Side is null ? L[step.Stretch.Name].Value : L[step.Side == "left" ? "{0}, left side" : "{0}, right side", L[step.Stretch.Name].Value].Value
+        : L["Stretching done"].Value;
+
+    static string Drawing(Stretch stretch) => $"fitness-icons/line-stretch-{stretch.Id}.webp";
+    static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+
+    protected override void OnInitialized()
+    {
+        stretches = StretchPlan.For(Focus);
+        steps = StretchPlan.Steps(stretches);
+        _ = Tick(ticks.Token);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focus is not { } target) return;
+        focus = null;
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+    }
+
+    async Task Tick(CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                if (paused || Finished) continue;
+                if (--left <= 0) MoveTo(at + 1);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    // Finishing the last hold hands focus to Done, the only control left.
+    void MoveTo(int index)
+    {
+        at = Math.Min(index, steps.Count);
+        left = StretchPlan.HoldSeconds;
+        if (Finished) focus = "st-done";
+    }
+
+    void TogglePause() { paused = !paused; focus = "st-pause"; }
+
+    // Skip moves past both sides of the stretch.
+    void Skip()
+    {
+        if (Current is not { } step) return;
+        var next = at;
+        while (next < steps.Count && steps[next].Number == step.Number) next++;
+        MoveTo(next);
+        if (!Finished) focus = "st-skip";
+    }
+
+    async Task End()
+    {
+        if (ended) return;
+        ended = true;
+        ticks.Cancel();
+        await Done.InvokeAsync();
+    }
+
+    public void Dispose()
+    {
+        ticks.Cancel();
+        ticks.Dispose();
+    }
+}

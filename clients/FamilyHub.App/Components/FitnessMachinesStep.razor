@@ -1,0 +1,26 @@
+@* The weight machines: one row per machine, in alphabetical order, with its movement drawn on the left and a check on the right. Free weights and
+   bodyweight work follow from the equipment answers, so only the machines are asked. *@
+<div class="fit-count-wrap fit-machines-wrap">
+    <ul class="fit-machines" id="fit-machines" aria-labelledby="fit-step-title">
+        @foreach (var exercise in Sorted)
+        {
+            var id = exercise.Id;
+            <li>
+                <button type="button" id="@("fit-machine-" + id)" class="fit-machine" aria-pressed="@(Chosen.Contains(id) ? "true" : "false")" @onclick="() => Toggled.InvokeAsync(id)">
+                    <img src="@($"fitness-icons/machine-{id}.webp")" alt="" draggable="false" />
+                    <span>@L[exercise.Name]</span>
+                    <i class="fit-check" aria-hidden="true"></i>
+                </button>
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Exercise> Machines { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlySet<string> Chosen { get; set; } = null!;
+    [Parameter] public EventCallback<string> Toggled { get; set; }
+
+    // Alphabetical in the reader's language.
+    IEnumerable<Exercise> Sorted => Machines.OrderBy(exercise => L[exercise.Name].Value, StringComparer.Create(Language.Culture, true));
+}

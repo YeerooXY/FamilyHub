@@ -53,6 +53,37 @@ window.familyhub = {
 
 appRecovery.registerReloadRecovery();
 
+// Moves each target from the place of its source (centre and height) to its own place, so a number appears to travel.
+familyhub.flipNumbers = pairs => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.effects === 'off') return;
+    for (const [from, to] of pairs) {
+        const source = document.getElementById(from)?.getBoundingClientRect(), target = document.getElementById(to);
+        if (!source?.height || !target) continue;
+        const end = target.getBoundingClientRect();
+        const dx = source.x + source.width / 2 - (end.x + end.width / 2), dy = source.y + source.height / 2 - (end.y + end.height / 2);
+        target.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${source.height / end.height})` }, { transform: 'none' }],
+            { duration: 650, easing: 'cubic-bezier(.2,.85,.25,1)' });
+    }
+};
+
+// A card's place on screen, so the next view can grow out of it (null when motion is off).
+familyhub.rectOf = id => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.effects === 'off') return null;
+    const box = document.getElementById(id)?.getBoundingClientRect();
+    return box?.width ? [box.x, box.y, box.width, box.height] : null;
+};
+// Grows (or shrinks) an element from a remembered place into its own, with its corners kept round.
+familyhub.morphFrom = ([x, y, width, height], id) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    const end = target.getBoundingClientRect();
+    if (!end.width || !end.height) return;
+    target.animate([
+        { transformOrigin: 'top left', transform: `translate(${x - end.x}px, ${y - end.y}px) scale(${width / end.width}, ${height / end.height})` },
+        { transformOrigin: 'top left', transform: 'none' }
+    ], { duration: 480, easing: 'cubic-bezier(.2,.85,.25,1)' });
+};
+
 familyhub.profileAvatarBounds = id => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.effects === 'off') return null;
     const bounds = document.getElementById(id)?.querySelector('.profile-avatar')?.getBoundingClientRect();
@@ -103,8 +134,9 @@ appMusicPlayer.registerSeek();
     const show = target => {
         const button = target.closest?.('button[title],button[data-tooltip],button[aria-label],.storage-state[title],.storage-state[data-tooltip],.playlist-column-label,.playlist-track-album,.playlist-track-date');
         if (!button || (!button.hasAttribute('title') && !button.dataset.tooltip && button.textContent.trim())) return;
-        // The movie player names its transport buttons itself, above the seek row (movie-player.css).
-        if (button.closest('.movie-ui-transport')) return;
+        // The movie player names its transport buttons itself, above the seek row (movie-player.css); the workout's music
+        // grab line moves under the pointer while dragged, so a tooltip would be left behind.
+        if (button.closest('.movie-ui-transport, .fit-player-handle')) return;
         if (active === button) return;
         hide(); active = button;
         if (!tip) { tip = document.createElement('div'); tip.id = 'app-control-tooltip'; tip.className = 'app-tooltip'; tip.setAttribute('role','tooltip'); document.body.append(tip); }

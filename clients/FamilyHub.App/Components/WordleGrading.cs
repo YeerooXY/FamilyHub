@@ -38,8 +38,8 @@ public partial class DailyWordle
             var key = done.Date + ":" + string.Join(",", done.Guesses.Select(g => g.Word)) + (review?.Grades is null ? "" : ":review");
             if (key == gradeKey) return gradeRows;
             gradeKey = key;
-            var pool = CommonWords.Value.ToList();
-            if ((done.Answer ?? done.LocalSolution) is { } answer && !CommonWords.Value.Contains(answer)) pool.Add(answer);
+            var pool = AllowedWords.Value.ToList();
+            if ((done.Answer ?? done.LocalSolution) is { } answer && !AllowedWords.Value.Contains(answer)) pool.Add(answer);
             var rows = new List<RowGrade>();
             for (var index = 0; index < done.Guesses.Length; index++)
             {

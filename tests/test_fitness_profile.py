@@ -20,6 +20,43 @@ class FitnessProfileTests(test_fitness.FitnessTests):
         for number, (kind, data) in enumerate((("profile", PROFILE), ("setup", SETUP), ("goal", GOAL), ("plan", PLAN))):
             self.assertEqual(self.save(kind, data, str(number) * 32).status_code, 201, kind)
 
+    def test_equipment_ladders_and_strength_are_saved(self):
+        full = {**SETUP, "equipment": ["barbell", "box"], "ladders": {"machine": [[5, 5, 60], [70, 10, 90]], "leg-press": [[10, 10, 200]]}, "strength": {"push": 0, "pull": 2}}
+        self.assertEqual(self.save("setup", full).status_code, 201)
+        owner, _ = self.selected("sample-a")
+        saved = self.go(owner, "GET", f"{API}?kind=setup").json["entries"][0]["data"]
+        self.assertEqual((saved["equipment"], saved["strength"]["push"], saved["ladders"]["machine"][1]), (["barbell", "box"], 0, [70, 10, 90]))
+        self.assertEqual(self.save("setup", {**SETUP, "equipment": []}, "e" * 32).status_code, 201)
+        bodyweight_plan = {**PLAN, "days": [{"day": 0, "type": "max", "items": [{"exercise": "push-up", "sets": 1, "reps": 0, "kg": 0, "rest_s": 180}]}]}
+        self.assertEqual(self.save("plan", bodyweight_plan, "f" * 32).status_code, 201)
+
+    def test_counted_kit_is_saved(self):
+        kit = {"bar": 20, "plates": {"1.25": 2, "20": 4}, "dumbbells": {"15": 1, "10": 2}, "bars": {"barbell": [10, 20], "ez-bar": [10]}}
+        self.assertEqual(self.save("setup", {**SETUP, "kit": kit}).status_code, 201)
+        owner, _ = self.selected("sample-a")
+        self.assertEqual(self.go(owner, "GET", f"{API}?kind=setup").json["entries"][0]["data"]["kit"], kit)
+        for bad in ({"bar": 99}, {"bar": 20, "plates": {"heavy": 2}}, {"bar": 20, "plates": {"20": 51}}, {"bar": 20, "dumbbells": {"0.1": 1}},
+                    {"bar": 20, "dumbbells": {"15": 1.5}}, {"bar": 20, "rack": 1}, {"plates": {"20": 2}}, {"bar": 20, "bars": {"pogo-stick": 10}}, {"bar": 20, "bars": {"barbell": [99]}}, {"bar": 20, "bars": {"barbell": 20}}):
+            self.assertEqual(self.save("setup", {**SETUP, "kit": bad}, "c" * 32).status_code, 400, bad)
+
+    def test_bad_equipment_is_refused(self):
+        for bad in ({"equipment": ["jetpack"]}, {"equipment": ["box", "box"]}, {"equipment": "box"}, {"strength": {"push": 9}}, {"strength": {"fly": 1}},
+                    {"ladders": {"machine": [[60, 5, 5]]}}, {"ladders": {"machine": []}}, {"ladders": {"Machine!": [[5, 5, 60]]}}, {"ladders": {"machine": [[0, 5, 60]]}}):
+            self.assertEqual(self.save("setup", {**SETUP, **bad}).status_code, 400, bad)
+
+    def test_plan_keeps_strong_day(self):
+        strong = {**PLAN, "days": [{**PLAN["days"][0], "strong": True}, PLAN["days"][1]]}
+        self.assertEqual(self.save("plan", strong).status_code, 201)
+        bad = {**PLAN, "days": [{**PLAN["days"][0], "strong": 1}, PLAN["days"][1]]}
+        self.assertEqual(self.save("plan", bad, "b" * 32).status_code, 400)
+
+    def test_setup_keeps_favourites(self):
+        self.assertEqual(self.save("setup", {**SETUP, "favourites": ["bench-press", "pull-up"]}).status_code, 201)
+        owner, _ = self.selected("sample-a")
+        self.assertEqual(self.go(owner, "GET", f"{API}?kind=setup").json["entries"][0]["data"]["favourites"], ["bench-press", "pull-up"])
+        self.assertEqual(self.save("setup", {**SETUP, "favourites": ["bench-press", "bench-press"]}, "b" * 32).status_code, 400)
+        self.assertEqual(self.save("setup", {**SETUP, "favourites": "bench-press"}, "c" * 32).status_code, 400)
+
     def test_setup_days_are_sorted(self):
         self.assertEqual(self.save("setup", SETUP).status_code, 201)
         owner, _ = self.selected("sample-a")

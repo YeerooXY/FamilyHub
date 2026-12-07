@@ -31,6 +31,55 @@ public static class TreadmillPrograms
         return program with { Blocks = blocks };
     }
 
+    /// <summary>
+    /// Each stretch with its start and phase: with three or more stretches the first warms up and the last cools down;
+    /// between them a climb is a hill, a stretch faster than the start is faster, and the rest are steady.
+    /// </summary>
+    public static IReadOnlyList<(int Start, CardioBlock Block, string Phase)> Phases(CardioProgram program)
+    {
+        var result = new List<(int, CardioBlock, string)>();
+        if (program.Blocks.Count == 0) return result;
+        var start = 0;
+        var first = program.Blocks[0].SpeedKmh;
+        for (var index = 0; index < program.Blocks.Count; index++)
+        {
+            var block = program.Blocks[index];
+            var ends = program.Blocks.Count > 2;
+            var phase = ends && index == 0 ? "warm" : ends && index == program.Blocks.Count - 1 ? "cool"
+                : block.InclinePercent > 0 ? "hill" : block.SpeedKmh > first ? "fast" : "steady";
+            result.Add((start, block, phase));
+            start += block.Seconds;
+        }
+        return result;
+    }
+
+    /// <summary>The kind of session by its top speed and shape: run, jog intervals, jog, incline walk or walk.</summary>
+    public static string Kind(CardioProgram program)
+    {
+        if (program.Blocks.Count == 0) return "walk";
+        var peak = program.Blocks.Max(block => block.SpeedKmh);
+        if (peak >= 8) return "run";
+        if (peak >= 5.5) return program.Blocks.Count > 1 ? "jog intervals" : "jog";
+        return program.Blocks.Any(block => block.InclinePercent > 0) ? "incline walk" : "walk";
+    }
+
+    /// <summary>One level harder ("Level up"), kept within what the treadmill can do.</summary>
+    public static CardioProgram LevelUp(CardioProgram program, SpeedRange speeds, InclineRange inclines)
+    {
+        var harder = Step(program, 1);
+        return harder with { Blocks = harder.Blocks.Select(block => block with { SpeedKmh = speeds.Clamp(block.SpeedKmh), InclinePercent = inclines.Clamp(block.InclinePercent) }).ToList() };
+    }
+
+    /// <summary>The energy estimate as a range, about 15 percent either side, in steps of ten.</summary>
+    public static (double Low, double High) KcalRange(CardioProgram program, double kg)
+    {
+        var kcal = program.Kilocalories(kg);
+        return (Math.Floor(kcal * 0.85 / 10) * 10, Math.Ceiling(kcal * 1.15 / 10) * 10);
+    }
+
+    /// <summary>A new session to start editing: five easy minutes, ten at a jog, five to cool down.</summary>
+    public static CardioProgram Starter => new("New session", [new CardioBlock(300, 4.5), new CardioBlock(600, 6.5), new CardioBlock(300, 4.5)]);
+
     /// <summary>A readable name for a program, such as "Run 8 km/h, 25 min".</summary>
     public static string NameFor(CardioProgram program)
     {

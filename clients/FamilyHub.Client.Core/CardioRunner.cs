@@ -95,6 +95,7 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
             startAttempted = true;
             await session.StartAsync(token);
             beltStarted = true;
+            await BeltMovingAsync(token);
 
             var seconds = 0;
             var kcal = 0.0;
@@ -110,8 +111,7 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
                 var current = new BlockState(index, applied, clock.Now(), seconds, kcal);
                 Volatile.Write(ref active, current);
                 Changed?.Invoke();
-                await clock.WaitUntil(current.StartedAt + block.Seconds, token);
-                CheckRunning(token);
+                await HoldSpeedAsync(current, speed, token);
                 seconds += block.Seconds;
                 kcal += Energy(applied, block.Seconds);
             }
@@ -145,6 +145,44 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
             Changed?.Invoke();
         }
         return Result;
+    }
+
+    /// <summary>
+    /// Some treadmills count down for a few seconds after Start and ignore speed sent meanwhile, so the first speed waits
+    /// until the belt reports movement, for up to eight seconds.
+    /// </summary>
+    async Task BeltMovingAsync(CancellationToken token)
+    {
+        var until = clock.Now() + 8;
+        while (clock.Now() < until && !(session.Reading?.SpeedKmh > 0))
+        {
+            await clock.WaitUntil(Math.Min(until, clock.Now() + 0.25), token);
+            CheckRunning(token);
+        }
+    }
+
+    /// <summary>
+    /// Waits out a block. In its first twelve seconds the speed is sent again, up to three times, when the belt reports a
+    /// different speed; after that, changes made on the treadmill's own console are left alone.
+    /// </summary>
+    async Task HoldSpeedAsync(BlockState current, double speed, CancellationToken token)
+    {
+        var end = current.StartedAt + current.Block.Seconds;
+        var lastSent = clock.Now();
+        var resent = 0;
+        while (clock.Now() < end)
+        {
+            await clock.WaitUntil(Math.Min(end, clock.Now() + 2), token);
+            CheckRunning(token);
+            var now = clock.Now();
+            if (resent < 3 && now - current.StartedAt <= 12 && now - lastSent >= 3 && now < end &&
+                session.Reading?.SpeedKmh is { } actual && Math.Abs(actual - speed) > 0.25)
+            {
+                await session.SetSpeedAsync(speed, token);
+                lastSent = clock.Now();
+                resent++;
+            }
+        }
     }
 
     void CheckRunning(CancellationToken token)

@@ -40,82 +40,197 @@ async function run(name, engine, options) {
         await page.request.post(origin + '/fixture/fitness/reset');
         await page.goto(origin + '/outage/fitness');
 
-        // Setup, phase one: about you.
-        await page.locator('#fit-birth-year').waitFor();
+        // Setup: every screen fits the window without scrolling; screens are captured as they appear.
+        await page.locator('#fit-birth-year[data-ready="true"]').waitFor();
         // The app shell draws the page title; the Fitness screens add no second one.
         assert.equal(await page.locator('.fit-page h1').count(), 0, name + ' no second page title');
-        await shoot(page, name, '1-birth');
-        await next(page);
-        await page.getByText('Enter your birth date.').waitFor();
-        await page.locator('#fit-birth-year').selectOption('1990');
-        await page.locator('#fit-birth-month').selectOption('5');
-        await page.locator('#fit-birth-day').selectOption('17');
-        await next(page);
-        await expectFocus(page, 'fit-step-title', name + ' focus on the new step');
-        await page.locator('#fit-sex-female').click();
-        await page.waitForSelector('#fit-sex-female[aria-pressed="true"]', {timeout: 3000});
-        await next(page);
-        await ruler(page, 'fit-weight', 'ArrowRight', 15);
-        await page.waitForFunction(() => document.querySelector('#fit-weight').getAttribute('aria-valuenow') === '71.5');
-        await shoot(page, name, '2-weight');
-        await next(page);
-        await ruler(page, 'fit-height', 'ArrowRight', 5);
-        await next(page);
-
-        // Phase two: devices, days, exercises per muscle group.
-        await page.locator('#fit-device-phone').click();
-        await next(page);
-        for (const day of [0, 2, 4]) await page.locator('#fit-day-' + day).click();
-        await shoot(page, name, '3-days');
-        await next(page);
-        await page.locator('#fit-ex-bench-press').waitFor();
-        await shoot(page, name, '4-exercises');
-        await page.locator('#fit-ex-bench-press').click();
-        await page.locator('#fit-ex-push-up').click();
-        await next(page);
-        for (const id of ['barbell-row', 'overhead-press', 'bicep-curl', 'squat', 'plank']) {
-            await page.locator('#fit-ex-' + id).waitFor();
-            await page.locator('#fit-ex-' + id).click();
+        const seen = [];
+        const fits = () => page.evaluate(() => {
+            const body = document.querySelector('.fit-setup'); const list = [...document.querySelectorAll('.fit-setup, .fit-step-body, .fit-picks, .fit-page')];
+            return document.documentElement.scrollHeight <= window.innerHeight + 1 && list.every(el => el.scrollHeight <= el.clientHeight + 1) && !!body;
+        });
+        for (let guard = 0; guard < 60; guard++) {
+            await page.locator('.fit-setup[data-step]').waitFor();
+            const step = await page.locator('.fit-setup').getAttribute('data-step');
+            if (step === 'done') break;
+            const kind = step.startsWith('ladder-') ? 'ladder' : step.startsWith('strength-') ? 'strength' : step;
+            assert.ok(['birth', 'sex', 'weight', 'height', 'devices', 'days', 'equipment', 'gear', 'ladder', 'machines', 'strength', 'goal', 'target', 'time'].includes(kind), name + ' known setup step ' + step);
+            if (kind === 'sex') await page.locator('#fit-sex-female').click();
+            if (kind === 'devices') await page.locator('#fit-device-phone').click();
+            if (kind === 'days') { await page.locator('#fit-days').focus(); await page.keyboard.press('ArrowDown'); }
+            if (kind === 'equipment') await page.locator('#fit-preset-gym').click();
+            if (kind === 'ladder' && await page.locator('#fit-plates-25-up').count()) { await page.locator('#fit-plates-25-up').click(); assert.match(await page.locator('#fit-heaviest').innerText(), /kg/, name + ' heaviest load shows'); }
+            if (kind === 'ladder' && await page.locator('#fit-dumbbells-15-up').count()) { await page.locator('#fit-dumbbells-15-up').click(); await page.waitForFunction(() => document.querySelector('#fit-dumbbells-15 .roll-sr')?.textContent === '1', null, {timeout: 3000}).catch(() => {}); assert.equal(await page.locator('#fit-dumbbells-15 .roll-sr').textContent(), '1', name + ' a lone dumbbell shows a count of one'); }
+            if (kind === 'strength') await page.locator('[id^="fit-strength-"]').nth(2).click();
+            if (kind === 'goal') await page.locator('#fit-goal-lose').click();
+            if (kind === 'weight') await ruler(page, 'fit-weight', 'ArrowRight', 15);
+            if (kind === 'target') await ruler(page, 'fit-target', 'ArrowLeft', 10);
+            if (kind === 'time') await ruler(page, 'fit-weeks', 'ArrowRight', 4);
+            await page.waitForTimeout(800);
+            const label = String(seen.length + 1).padStart(2, '0') + '-' + step;
+            assert.equal(await fits(), true, name + ' ' + label + ' fits one screen without scrolling');
+            assert.equal(await noOverflow(page), true, name + ' ' + label + ' fits the width');
+            if (await page.locator('.fit-picks .fit-pick').count()) {
+                const tiles = await page.locator('.fit-picks .fit-pick').evaluateAll(list => list.map(el => Math.min(el.getBoundingClientRect().width, el.getBoundingClientRect().height)));
+                assert.ok(Math.min(...tiles) >= 40, name + ' ' + label + ' tiles keep a touch size');
+            }
+            await shoot(page, name, label);
+            seen.push(kind);
             await next(page);
+            await page.waitForFunction(() => document.activeElement?.id === 'fit-step-title' || document.querySelector('.fit-setup')?.dataset.step === 'done' || document.activeElement?.id === 'fit-setup-error', null, {timeout: 4000}).catch(() => {});
         }
-        // Phase three: goal.
-        await page.locator('#fit-goal-lose').click();
-        await shoot(page, name, '5-goal');
-        await next(page);
-        await ruler(page, 'fit-target', 'ArrowLeft', 10);
-        await next(page);
-        await ruler(page, 'fit-weeks', 'ArrowRight', 4);
-        await page.waitForFunction(() => document.querySelector('#fit-weeks').getAttribute('aria-valuenow') === '16');
-        await next(page);
-        // The finish: a checkmark draws, then the home screen opens with focus on the first tile.
-        await page.getByText('OK!', {exact: true}).waitFor();
-        await shoot(page, name, '6-done');
+        for (const kind of ['birth', 'sex', 'weight', 'height', 'days', 'equipment', 'gear', 'ladder', 'strength', 'goal', 'target', 'time']) assert.ok(seen.includes(kind), name + ' visited ' + kind);
+        assert.equal(await page.locator('.player-bar:visible, .bottom-nav:visible').count(), 0, name + ' no player bar or navigation during setup');
+        // The finish: rings and a checkmark draw, Start opens the home screen.
+        await page.locator('.fit-done').waitFor();
+        await shoot(page, name, '20-done');
+        await page.locator('#fit-setup-start').click();
         await page.locator('#fit-tile-lift').waitFor({timeout: 8000});
-        await expectFocus(page, 'fit-tile-lift', name + ' focus on the first tile');
-        assert.equal(await page.locator('.fit-tile').count(), 6, name + ' six tiles');
-        await page.getByText(/days left/).waitFor();
-        await shoot(page, name, '7-home');
+        if (await page.locator('#fit-weigh-later').count()) await page.locator('#fit-weigh-later').click();
+        assert.equal(await page.locator('.fit-shortcut').count(), 6, name + ' six shortcuts');
+        await shoot(page, name, '21-home');
         assert.equal(await noOverflow(page), true, name + ' home fits the viewport');
 
-        // Lift: the day breakdown, then back to the tile that opened it.
+        // Lift: the day's plan, a favourite star when the day has exercises, then back to the tile that opened it.
         await page.locator('#fit-tile-lift').click();
-        await expectFocus(page, 'fit-screen-title', name + ' focus on the screen title');
-        assert.equal(await page.getByRole('heading', {name: 'Lift'}).count(), 1, name + ' the screen title shows once');
-        await page.locator('.fit-week').waitFor();
-        await shoot(page, name, '8-lift');
+        await expectFocus(page, 'fit-screen-title', name + ' focus on the lift title');
+        await page.waitForTimeout(600);
+        await shoot(page, name, '22-lift');
         assert.equal(await noOverflow(page), true, name + ' lift fits the viewport');
+        const star = page.locator('[id^="fit-ex-"][id$="-star"]').first();
+        if (await star.count()) {
+            await page.locator('[aria-controls="fit-ex-0-detail"]').click();
+            await star.waitFor();
+            const before = await star.getAttribute('aria-pressed');
+            await star.click();
+            await page.waitForFunction(([id, was]) => document.getElementById(id)?.getAttribute('aria-pressed') !== was, [await star.getAttribute('id'), before], {timeout: 3000}).catch(() => {});
+            assert.notEqual(await star.getAttribute('aria-pressed'), before, name + ' the star toggles a favourite');
+        }
         await page.locator('#fit-back').click();
-        await expectFocus(page, 'fit-tile-lift', name + ' back returns to the tile');
-        for (const tile of ['settings', 'results', 'records', 'history', 'treadmill']) {
+        await expectFocus(page, 'fit-tile-lift', name + ' back returns to the lift tile');
+        for (const tile of ['results', 'records', 'history', 'treadmill']) {
             await page.locator('#fit-tile-' + tile).click();
             await page.locator('#fit-back').waitFor();
             assert.equal(await noOverflow(page), true, name + ' ' + tile + ' fits the viewport');
-            if (tile === 'settings') await shoot(page, name, '9-settings');
             await page.locator('#fit-back').click();
             await expectFocus(page, 'fit-tile-' + tile, name + ' back from ' + tile);
         }
+
+        // Settings: six tiles with names only, no scrolling; each opens its own section.
+        await page.locator('#fit-tile-settings').click();
+        await expectFocus(page, 'fit-screen-title', name + ' focus on the settings title');
+        for (const tile of ['you', 'goal', 'schedule', 'equipment', 'strength', 'devices']) assert.equal(await page.locator('#fit-set-' + tile).count(), 1, name + ' settings tile ' + tile);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), name + ' settings fit without scrolling');
+        await shoot(page, name, '23-settings');
+        await page.locator('#fit-set-you').click();
+        await page.locator('.fit-setup[data-step="birth"]').waitFor();
+        await page.locator('#fit-setup-back').click();
+        await expectFocus(page, 'fit-set-you', name + ' leaving a section returns to its tile');
+        // Start over: a warning covers the tiles; Escape cancels and returns to the red pill.
+        await page.locator('#fit-set-restart').click();
+        await expectFocus(page, 'fit-set-confirm-no', name + ' the warning focuses Cancel');
+        assert.equal(await page.getByRole('alertdialog').count(), 1, name + ' the warning is an alert dialog');
+        await shoot(page, name, '24-start-over');
+        await page.keyboard.press('Escape');
+        await expectFocus(page, 'fit-set-restart', name + ' Escape returns to Start over');
+        assert.equal(await page.locator('#fit-redo-setup').count(), 0, name + ' the warning closes');
+
+        // Devices: one card size, pair a strap, disconnect it, remove it; focus always lands on a named control.
+        await page.locator('#fit-set-devices').click();
+        await expectFocus(page, 'fit-screen-title', name + ' focus on the devices title');
+        await page.locator('#fit-dev-add').click();
+        await page.locator('#fit-dev-found-fixture-strap').waitFor();
+        await shoot(page, name, '25-devices-found');
+        await page.locator('#fit-dev-found-fixture-strap').click();
+        await expectFocus(page, 'fit-dev-fixture-strap-toggle', name + ' pairing focuses the new card');
+        await page.waitForFunction(() => document.getElementById('fit-dev-fixture-strap-toggle')?.textContent.trim() === 'Disconnect', null, {timeout: 4000});
+        const heights = await page.locator('.fit-dev-list > li').evaluateAll(list => list.map(el => Math.round(el.getBoundingClientRect().height)));
+        assert.equal(new Set(heights).size, 1, name + ' device cards and Add a device share one height');
+        assert.equal(await noOverflow(page), true, name + ' devices fit the width');
+        await shoot(page, name, '26-devices');
+        await page.locator('#fit-dev-fixture-strap-toggle').click();
+        await page.waitForFunction(() => document.getElementById('fit-dev-fixture-strap-toggle')?.textContent.trim() === 'Connect', null, {timeout: 4000});
+        await expectFocus(page, 'fit-dev-fixture-strap-toggle', name + ' focus stays on Connect');
+        await page.locator('#fit-dev-fixture-strap-forget').click();
+        await expectFocus(page, 'fit-dev-add', name + ' removing the last device focuses Add a device');
+        await page.locator('#fit-back').click();
+        await expectFocus(page, 'fit-set-devices', name + ' back returns to the Devices tile');
+        await page.locator('#fit-back').click();
+        await expectFocus(page, 'fit-tile-settings', name + ' back from settings');
+
+        // Weigh-in: full screen with history, Save shows the green check and closes by itself.
+        await page.request.post(origin + '/fixture/fitness/reset');
+        await page.request.post(origin + '/fixture/fitness/seed/old');
+        for (const [days, kg] of [[33, 81.8], [26, 81.0], [19, 80.6], [12, 79.9], [5, 79.4]]) await page.request.post(origin + `/fixture/fitness/weigh/${days}/${kg}`);
+        await page.goto(origin + '/outage/fitness');
+        await page.locator('#fit-weigh-dialog').waitFor();
+        assert.equal(await noOverflow(page), true, name + ' weigh-in fits the width');
+        await shoot(page, name, '27-weigh-in');
+        await page.locator('#fit-weigh-ruler').focus();
+        for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
+        await page.locator('#fit-weigh-save').click();
+        await page.locator('#fit-weigh-done').waitFor({timeout: 4000});
+        await page.waitForTimeout(1200);
+        await shoot(page, name, '28-weigh-saved');
+        await page.locator('#fit-weigh-dialog').waitFor({state: 'detached', timeout: 5000});
+
+        // Lift: the Music choice above Start, then a workout with the floating music sheet, Finish workout and the cool-down.
+        await page.locator('#fit-tile-lift').click();
+        await expectFocus(page, 'fit-screen-title', name + ' focus on the lift title before the workout');
+        await page.locator('#fit-music').click();
+        await page.locator('#fit-music-list .fit-music-row').first().waitFor();
+        await page.locator('#fit-music-list .fit-music-row').first().click();
+        await expectFocus(page, 'fit-music', name + ' choosing music returns to the Music button');
+        await page.locator('#fit-start-day').click();
+        await page.locator('.wk-stage').waitFor();
+        await expectFocus(page, 'wk-title', name + ' the workout focuses its title');
+        await page.waitForTimeout(900);
+        await shoot(page, name, '29-workout');
+        assert.equal(await noOverflow(page), true, name + ' the workout fits the width');
+        const handle = page.locator('#fit-player-handle');
+        await handle.waitFor();
+        // The hidden state is remembered, so an earlier run may have left the player hidden: show it first.
+        if (await handle.getAttribute('aria-expanded') === 'false') {
+            await handle.click();
+            await page.waitForFunction(() => document.getElementById('fit-player-handle')?.getAttribute('aria-expanded') === 'true', null, {timeout: 3000});
+            await expectFocus(page, 'fit-player-handle', name + ' showing the player keeps focus on its line');
+        }
+        await handle.click();
+        await page.waitForFunction(() => document.getElementById('fit-player-handle')?.getAttribute('aria-expanded') === 'false', null, {timeout: 3000});
+        await expectFocus(page, 'fit-player-handle', name + ' hiding the player keeps focus on its line');
+        // Failed sets end the exercise quickly; the loop stops at Finish workout.
+        for (let i = 0; i < 40 && !(await page.locator('#wk-end').count()); i++) {
+            if (await page.locator('#wk-sheet-save').count()) {
+                while (await page.locator('#wk-sheet-reps-down').getAttribute('aria-disabled') !== 'true') await page.locator('#wk-sheet-reps-down').dispatchEvent('click');
+                await page.locator('#wk-sheet-save').dispatchEvent('click'); await page.waitForTimeout(900); continue;
+            }
+            if (await page.locator('#wk-pr-continue').count()) { await page.locator('#wk-pr-continue').dispatchEvent('click'); await page.waitForTimeout(500); continue; }
+            if (await page.locator('#wk-next').count()) { await page.locator('#wk-next').dispatchEvent('click'); await page.waitForTimeout(900); continue; }
+            await page.locator('#wk-set-done').dispatchEvent('click'); await page.waitForTimeout(700);
+        }
+        await page.locator('#wk-end').click();
+        await page.locator('.st-stage').waitFor();
+        await expectFocus(page, 'st-pause', name + ' the cool-down focuses Pause');
+        assert.match(await page.locator('.st-count').innerText(), /^1 of 6$/, name + ' six stretches');
+        assert.equal(await noOverflow(page), true, name + ' the cool-down fits the width');
+        await page.waitForTimeout(900);
+        await shoot(page, name, '30-stretch');
+        await page.locator('#st-pause').click();
+        await page.waitForFunction(() => document.getElementById('st-pause')?.getAttribute('aria-pressed') === 'true', null, {timeout: 3000}).catch(() => {});
+        assert.equal(await page.locator('#st-pause').getAttribute('aria-pressed'), 'true', name + ' Pause holds the timer');
+        await expectFocus(page, 'st-pause', name + ' focus stays on Pause');
+        await page.locator('#st-pause').click();
+        await page.waitForFunction(() => document.getElementById('st-pause')?.getAttribute('aria-pressed') === 'false', null, {timeout: 3000}).catch(() => {});
+        await page.locator('#st-skip').click();
+        await expectFocus(page, 'st-skip', name + ' focus stays on Skip');
+        await page.waitForFunction(() => document.querySelector('.st-count')?.textContent.trim() === '2 of 6', null, {timeout: 3000}).catch(() => {});
+        assert.match(await page.locator('.st-count').innerText(), /^2 of 6$/, name + ' Skip moves past both sides');
+        for (let i = 0; i < 6 && await page.locator('#st-skip').count(); i++) { await page.locator('#st-skip').click(); await page.waitForTimeout(300); }
+        await expectFocus(page, 'st-done', name + ' the last stretch hands focus to Done');
+        await page.locator('#st-done').click();
+        await expectFocus(page, 'fit-tile-lift', name + ' Done returns to the Lift tile');
         assert.deepEqual(errors, [], name + ' no page errors');
-        console.log('PASS', name, 'fitness app setup, home and screens');
+        console.log('PASS', name, 'fitness setup, home, lift, settings, devices, weigh-in, workout, music and cool-down');
     } finally {
         await browser.close();
     }

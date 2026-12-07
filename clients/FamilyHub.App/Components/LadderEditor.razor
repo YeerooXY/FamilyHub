@@ -1,0 +1,45 @@
+@using System.Globalization
+
+<div class="fit-ladder" role="group" aria-labelledby="@(Id + "-title")">
+    <h3 id="@(Id + "-title")">@Title</h3>
+    @for (var index = 0; index < Ladder.Steps.Count; index++)
+    {
+        var at = index;
+        var step = Ladder.Steps[index];
+        <div class="fit-ladder-step" data-single="@(step.Step <= 0 ? "true" : null)">
+            <Stepper Id="@($"{Id}-from-{at}")" Label="@(step.Step <= 0 ? L["Weight"].Value : L["From"].Value)" Value="@Kg(step.From)" Down="() => Change(at, step with { From = Math.Max(0.5, step.From - Jump(step)), To = Math.Max(0.5, Math.Max(step.From - Jump(step), step.To)) })"
+                     Up="() => Change(at, step with { From = step.From + Jump(step), To = Math.Max(step.To, step.From + Jump(step)) })" />
+            @if (step.Step > 0)
+            {
+                <Stepper Id="@($"{Id}-step-{at}")" Label="@L["Every"].Value" Value="@Kg(step.Step)" Down="() => Change(at, step with { Step = Next(step.Step, -1) })" Up="() => Change(at, step with { Step = Next(step.Step, 1) })" />
+                <Stepper Id="@($"{Id}-to-{at}")" Label="@L["Up to"].Value" Value="@Kg(step.To)" Down="() => Change(at, step with { To = Math.Max(step.From, step.To - step.Step) })" Up="() => Change(at, step with { To = Math.Min(500, step.To + step.Step) })" />
+            }
+            <button type="button" id="@($"{Id}-mode-{at}")" class="fit-link" @onclick="() => Change(at, step.Step <= 0 ? step with { Step = 5, To = step.From + 5 * 4 } : step with { Step = 0, To = step.From })">@L[step.Step <= 0 ? "Make a range" : "Single weight"]</button>
+            @if (Ladder.Steps.Count > 1)
+            {
+                <button type="button" id="@($"{Id}-remove-{at}")" class="fit-icon" aria-label="@L["Remove these weights"].Value" @onclick="() => Remove(at)"><MusicIcon Name="close" /></button>
+            }
+        </div>
+    }
+    <button type="button" id="@(Id + "-add")" class="fit-button" aria-disabled="@(Ladder.Steps.Count >= 8 ? "true" : null)" @onclick="Add"><MusicIcon Name="plus" />@L["Add more weights"]</button>
+    <p class="fit-ladder-list" aria-live="polite">@Preview</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public WeightLadder Ladder { get; set; } = null!;
+    [Parameter] public EventCallback<WeightLadder> Changed { get; set; }
+
+    static readonly double[] Steps = [1, 1.25, 2, 2.5, 4, 5, 10, 20];
+
+    static double Jump(LadderStep step) => step.Step > 0 ? step.Step : 1;
+    static string Kg(double value) => value.ToString("0.##", CultureInfo.InvariantCulture) + " kg";
+    static double Next(double current, int direction) { var at = Array.FindIndex(Steps, value => value >= current - 1e-9); return Steps[Math.Clamp((at < 0 ? 0 : at) + direction, 0, Steps.Length - 1)]; }
+
+    string Preview => string.Join(", ", Ladder.Weights.Take(24).Select(weight => weight.ToString("0.##", CultureInfo.InvariantCulture))) + (Ladder.Weights.Count > 24 ? ", ..." : "") + " kg";
+
+    Task Change(int index, LadderStep step) => Changed.InvokeAsync(new WeightLadder(Ladder.Steps.Select((old, at) => at == index ? step : old).ToList()));
+    Task Remove(int index) => Changed.InvokeAsync(new WeightLadder(Ladder.Steps.Where((_, at) => at != index).ToList()));
+    Task Add() { var last = Ladder.Steps[^1]; return Ladder.Steps.Count >= 8 ? Task.CompletedTask : Changed.InvokeAsync(new WeightLadder([.. Ladder.Steps, new LadderStep(last.To + Math.Max(1, last.Step), Math.Max(last.Step, 5), last.To + Math.Max(1, last.Step) + Math.Max(last.Step, 5) * 3)])); }
+}

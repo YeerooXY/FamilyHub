@@ -82,6 +82,10 @@
 @code {
     [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
     [Parameter] public EventCallback<bool> Running { get; set; }
+    /// <summary>The session to start from, such as the cardio added on the Lift screen; the default session otherwise.</summary>
+    [Parameter] public CardioProgram? Program { get; set; }
+    /// <summary>Called by Done after a run handed over from the Lift screen.</summary>
+    [Parameter] public EventCallback Finished { get; set; }
 
     static readonly ConcurrentDictionary<string, FitnessOutbox> Outboxes = new();
     static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
@@ -114,7 +118,7 @@
         outbox = Outboxes.GetOrAdd(Path.Combine(folder, $"cardio-outbox-{owner}.json"), static file => new FitnessOutbox(file));
         treadmill = Services.GetService<TreadmillSession>();
         clock = Services.GetService<IBeepClock>() ?? clock;
-        editor.Load(TreadmillPrograms.Default);
+        editor.Load(Program ?? TreadmillPrograms.Default);
         await LoadPrograms();
         try { await FlushAsync(); } catch (Exception) { }
     }
@@ -310,7 +314,12 @@
         runProgram = TreadmillPrograms.WithWarmup(program);
     }
 
-    void Done() { runProgram = null; focus = "tm-start"; }
+    // A run that followed the day's lifting goes on to the cool-down; a run on its own returns to the builder.
+    async Task Done()
+    {
+        if (Program is not null && Finished.HasDelegate) { await Finished.InvokeAsync(); return; }
+        runProgram = null; focus = "tm-start";
+    }
     void OpenBeep() { beepOpen = true; focus = "tm-beep-back"; }
     void CloseBeep() { beepOpen = false; focus = "tm-beep"; }
 

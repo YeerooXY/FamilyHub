@@ -74,13 +74,18 @@ internal static class CardioChecks
         var limited = await Run(new("Steep", [new(60, 25, 2.4)]), started);
         Check(limited.Runner.Result is { } adjusted && Math.Abs(adjusted.Kcal - new CardioProgram("Steep", [new(60, 20, 2)]).Kilocalories(80)) < 1e-8,
             "Energy uses the speed and incline the treadmill accepted");
+
+        var countdown = await Run(plan, started, ignoreFirstSpeed: true);
+        Check(countdown.Fake.Writes.Count(command => command == "029001") == 3 && countdown.Session.Reading?.SpeedKmh == 4.0,
+            "A speed the belt ignored during its countdown is sent again until the belt reports it");
+        Check(countdown.Runner.Result is { Seconds: 240, StoppedEarly: false }, "Resending the speed keeps the program's timing");
         return assertions;
     }
 
     static async Task<(CardioRunner Runner, TreadmillSession Session, FakeTreadmill Fake, FastClock Clock)> Run(
-        CardioProgram program, DateTimeOffset start, CardioRunner.Ending? interrupt = null, bool refuseStop = false, bool disconnect = false)
+        CardioProgram program, DateTimeOffset start, CardioRunner.Ending? interrupt = null, bool refuseStop = false, bool disconnect = false, bool ignoreFirstSpeed = false)
     {
-        var fake = new FakeTreadmill { RefuseStop = refuseStop };
+        var fake = new FakeTreadmill { RefuseStop = refuseStop, IgnoreFirstSpeed = ignoreFirstSpeed };
         var session = new TreadmillSession(fake);
         await session.ConnectAsync("test");
         var clock = new FastClock();
@@ -121,7 +126,10 @@ internal static class CardioChecks
     {
         public List<string> Writes { get; } = [];
         public bool RefuseStop { get; set; }
-        Action<byte[]>? status, control;
+        /// <summary>Like a treadmill counting down after Start: the first speed command is accepted but not applied.</summary>
+        public bool IgnoreFirstSpeed { get; set; }
+        bool speedIgnored;
+        Action<byte[]>? status, control, data;
 
         public event Action? ConnectionLost;
         public void Lose() => ConnectionLost?.Invoke();
@@ -136,13 +144,18 @@ internal static class CardioChecks
         {
             if (uuid == Ftms.ControlPointUuid) control = onValue;
             if (uuid == Ftms.MachineStatusUuid) status = onValue;
+            if (uuid == Ftms.TreadmillDataUuid) data = onValue;
             return Task.CompletedTask;
         }
 
-        public Task WriteControlAsync(byte[] data, CancellationToken cancel)
+        public Task WriteControlAsync(byte[] command, CancellationToken cancel)
         {
-            Writes.Add(Convert.ToHexString(data));
-            control?.Invoke([0x80, data[0], (byte)(RefuseStop && data[0] == 0x08 ? 0x05 : 0x01)]);
+            Writes.Add(Convert.ToHexString(command));
+            control?.Invoke([0x80, command[0], (byte)(RefuseStop && command[0] == 0x08 ? 0x05 : 0x01)]);
+            // The belt reports its speed: 1 km/h once started, then each speed it applies.
+            if (command[0] == 0x07) data?.Invoke([0x00, 0x00, 0x64, 0x00]);
+            if (command[0] == 0x02 && !(IgnoreFirstSpeed && !speedIgnored)) data?.Invoke([0x00, 0x00, command[1], command[2]]);
+            if (command[0] == 0x02) speedIgnored = true;
             return Task.CompletedTask;
         }
     }

@@ -11,6 +11,7 @@
             var at = index;
             var block = Program.Blocks[index];
             <button type="button" id="@("tm-col-" + index)" class="tm-col" tabindex="@(Running ? "-1" : null)" data-selected="@(Selected == index ? "true" : null)"
+                    data-zone="@(Running ? CardioEffort.Zone(block) : null)" data-past="@(Running && index < Selected ? "true" : null)"
                     style="flex-grow:@block.Seconds.ToString(CultureInfo.InvariantCulture)"
                     aria-label="@L["Section {0}: {1:0.0} km/h, {2:0.#}% incline, {3}", index + 1, block.SpeedKmh, block.InclinePercent, Clock(block.Seconds)].Value"
                     @onclick="() => Select.InvokeAsync(at)">

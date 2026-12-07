@@ -1,0 +1,140 @@
+@* A new personal record fades to a full-screen gold page between the set and the rest: a confetti burst when it opens
+   and white sparkles twinkling across the page. A gold medal, a photo slot to keep a picture with the record, the exercise, the lift in large
+   numbers and the date and time it was set. Continue sits where Set done was. *@
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+
+<section class="wk-pr" role="alertdialog" aria-modal="true" aria-labelledby="wk-pr-title" aria-describedby="wk-pr-lift">
+    <canvas id="wk-pr-confetti" class="wk-pr-confetti" aria-hidden="true"></canvas>
+    <div class="wk-pr-sparkles" aria-hidden="true">
+        @for (var at = 0; at < Sparkles.Length; at++)
+        {
+            var (x, y, size, delay) = Sparkles[at];
+            <i style="@($"left:{x}%;top:{y}%;width:{size}px;height:{size}px;animation-delay:{delay}ms")"></i>
+        }
+    </div>
+    <button type="button" id="wk-pr-share" class="wk-pr-share" aria-label="@L["Share record"].Value" title="@L["Share record"].Value"
+            aria-disabled="@(sharing ? "true" : null)" @onclick="Share">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
+    </button>
+    <div class="wk-pr-body">
+        <h2 class="wk-pr-kicker" id="wk-pr-title">@L["New personal record"]</h2>
+        <label class="wk-pr-photo" data-filled="@(photo is null ? null : "true")">
+            @if (photo is { } picture)
+            {
+                <img src="@picture" alt="@L["Photo of this record"].Value" />
+                <span class="wk-pr-photo-change"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>@L["Change photo"]</span>
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                <span>@L["Add photo"]</span>
+            }
+            <InputFile id="wk-pr-photo" class="wk-pr-photo-input" accept="image/*" capture="environment" OnChange="Picked" />
+        </label>
+        <time class="wk-pr-when" datetime="@When.ToString("yyyy-MM-ddTHH:mm")">@When.ToLocalTime().ToString("f", Language.Culture)</time>
+        @if (photoError)
+        {
+            <p class="wk-pr-error" role="alert">@L["That photo could not be opened. Try another one."]</p>
+        }
+        @if (shareError)
+        {
+            <p class="wk-pr-error" role="alert">@L["The record could not be shared. Try again."]</p>
+        }
+        <h3>@Exercise</h3>
+        <p id="wk-pr-lift" class="wk-pr-lift"><b>@Kg.ToString("0.##", Language.Culture)</b><small>kg</small> × <b>@Reps.ToString(CultureInfo.InvariantCulture)</b></p>
+    </div>
+    <button type="button" id="wk-pr-continue" class="wk-primary" @onclick="Continue">@L["Continue"]</button>
+</section>
+
+@code {
+    [Parameter] public string Exercise { get; set; } = "";
+    [Parameter] public double Kg { get; set; }
+    [Parameter] public int Reps { get; set; }
+    [Parameter] public DateTimeOffset When { get; set; } = DateTimeOffset.Now;
+    [Parameter] public EventCallback Done { get; set; }
+
+    // Fixed positions so the screen looks the same each time: left %, top %, size in px, delay in ms.
+    static readonly (int, int, int, int)[] Sparkles =
+    [
+        (8, 12, 14, 0), (22, 30, 9, 400), (35, 8, 18, 900), (52, 22, 11, 200), (68, 10, 16, 700), (84, 26, 10, 1100),
+        (90, 48, 14, 300), (76, 62, 9, 800), (60, 80, 15, 100), (42, 70, 10, 1000), (24, 84, 13, 500), (10, 60, 10, 1300),
+        (16, 44, 8, 600), (92, 8, 7, 1200), (82, 86, 12, 250), (4, 78, 6, 850), (30, 18, 10, 1500), (72, 38, 12, 1700),
+        (6, 30, 9, 1900), (94, 66, 11, 450), (56, 6, 8, 1400), (18, 70, 12, 1600), (88, 92, 9, 650), (46, 92, 13, 1800),
+        (64, 54, 7, 950), (12, 94, 10, 1150), (38, 40, 7, 1350), (96, 30, 12, 550)
+    ];
+
+    [Inject] MusicSession Session { get; set; } = default!;
+    const long MaxPhotoBytes = 15 * 1024 * 1024;
+    string? photo;
+    bool left, photoError, sharing, shareError;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-pr-continue"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.confetti", "wk-pr-confetti"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("navigator.vibrate", new[] { 120, 80, 120, 80, 300 }); } catch (Exception) { }
+    }
+
+    async Task Continue()
+    {
+        if (left) return;
+        left = true;
+        await Done.InvokeAsync();
+    }
+
+    /// <summary>Shares the record page as an image (1080 x 1920) with the photo, drawn by fitness-share.js.</summary>
+    async Task Share()
+    {
+        if (sharing) return;
+        sharing = true;
+        shareError = false;
+        try
+        {
+            var lift = $"{Kg.ToString("0.##", Language.Culture)} kg × {Reps.ToString(CultureInfo.InvariantCulture)}";
+            var url = await JS.InvokeAsync<string>("familyhub.recordCard", new
+            {
+                title = L["New personal record"].Value, exercise = Exercise, lift, when = When.ToLocalTime().ToString("f", Language.Culture), photo
+            });
+            var bytes = Convert.FromBase64String(url[(url.IndexOf(',') + 1)..]);
+            var folder = Path.Combine(Microsoft.Maui.Storage.FileSystem.CacheDirectory, "records");
+            Directory.CreateDirectory(folder);
+            var file = Path.Combine(folder, $"record-{When.ToUnixTimeSeconds()}.png");
+            await File.WriteAllBytesAsync(file, bytes);
+            await Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(new Microsoft.Maui.ApplicationModel.DataTransfer.ShareFileRequest
+            { Title = L["New personal record"].Value, File = new Microsoft.Maui.ApplicationModel.DataTransfer.ShareFile(file, "image/png") });
+        }
+        catch (Exception) { shareError = true; }
+        finally { sharing = false; }
+        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-pr-share"); } catch (Exception) { }
+    }
+
+    // The photo is resized on the phone (1280 px, smaller if the JPEG would pass 900 KB), kept on this device with the
+    // record and uploaded; a photo that could not be sent goes up the next time Records opens.
+    async Task Picked(InputFileChangeEventArgs args)
+    {
+        photoError = false;
+        try
+        {
+            var jpeg = await Shrunk(args.File, 1280);
+            if (jpeg.Length > FitnessPhotos.MaxBytes) jpeg = await Shrunk(args.File, 900);
+            var photos = FitnessLocal.Photos(Session);
+            photos.Keep(FitnessPhotos.Id(Exercise, When), jpeg);
+            photo = "data:image/jpeg;base64," + Convert.ToBase64String(jpeg);
+            if (Session.Api is { } api) _ = photos.UploadAsync((id, data) => api.SaveFitnessPhotoAsync(id, data));
+        }
+        catch (Exception) { photoError = true; }
+    }
+
+    static async Task<byte[]> Shrunk(IBrowserFile picked, int size)
+    {
+        var file = await picked.RequestImageFileAsync("image/jpeg", size, size);
+        await using var stream = file.OpenReadStream(MaxPhotoBytes);
+        using var memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        return memory.ToArray();
+    }
+
+}

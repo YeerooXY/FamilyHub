@@ -21,7 +21,7 @@ while (checkout is not null && !Directory.Exists(Path.Combine(checkout.FullName,
     checkout = checkout.Parent;
 var repo = checkout?.FullName ?? throw new InvalidOperationException("Run the fixture inside the FamilyHub checkout.");
 var feedbackDrafts = Path.Combine(repo, ".local", "popup-feedback-drafts", Guid.NewGuid().ToString("N"));
-builder.Services.AddRazorComponents().AddInteractiveServerComponents()
+builder.Services.AddRazorComponents().AddInteractiveServerComponents(options => options.DetailedErrors = true)
     .AddHubOptions(options => options.MaximumReceiveMessageSize = 256 * 1024);
 builder.Services.AddSingleton(new AppStrings(Environment.GetEnvironmentVariable("FAMILYHUB_LANGUAGE") ?? "en"));
 builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizer>(services => services.GetRequiredService<AppStrings>());
@@ -46,6 +46,8 @@ builder.Services.AddScoped<MusicPopupHost.FitnessFixture>();
 builder.Services.AddSingleton<IBeepClock>(new RealBeepClock(60));
 builder.Services.AddScoped<ITreadmillTransport>(services => services.GetRequiredService<MusicPopupHost.FitnessFixture>());
 builder.Services.AddScoped(services => new TreadmillSession(services.GetRequiredService<ITreadmillTransport>(), TimeSpan.FromMilliseconds(600)));
+builder.Services.AddScoped<IHeartRateTransport, MusicPopupHost.HeartRateFixture>();
+builder.Services.AddScoped(services => new HeartRateSession(services.GetRequiredService<IHeartRateTransport>()));
 typeof(Preferences).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
     .Single(f => f.FieldType == typeof(IPreferences)).SetValue(null, new MemoryPreferences());
 typeof(SecureStorage).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
@@ -104,7 +106,16 @@ app.MapGet("/fixture/online-requests", () => Volatile.Read(ref FixtureApi.Online
 app.MapPost("/fixture/outage/{state}", (string state) => { FixtureApi.Outage = state; });
 app.MapPost("/fixture/fitness/api/{state}", (string state) => { MusicPopupHost.FitnessStoreFixture.Fail = state == "fail"; });
 app.MapPost("/fixture/fitness/reset", () => MusicPopupHost.FitnessStoreFixture.Reset());
+// Any saved result, and a record photo, for screens that show records.
+app.MapPost("/fixture/fitness/entry/{id}", async (string id, HttpRequest request) => MusicPopupHost.FitnessStoreFixture.Put(id, await new StreamReader(request.Body).ReadToEndAsync()));
+app.MapPost("/fixture/fitness/photo/{id}", async (string id, HttpRequest request) => { using var memory = new MemoryStream(); await request.Body.CopyToAsync(memory); MusicPopupHost.FitnessStoreFixture.PutPhoto(id, memory.ToArray()); });
 app.MapPost("/fixture/fitness/seed/{weighed}", (string weighed) => MusicPopupHost.FitnessStoreFixture.SeedSetup(weighed == "old"));
+// A logged lift a number of days ago, for screens that show recent training.
+app.MapPost("/fixture/fitness/lift/{days:int}/{exercise}", (int days, string exercise) => MusicPopupHost.FitnessStoreFixture.Put("lift-" + days + "-" + exercise,
+    "{\"kind\":\"lift\",\"at\":" + DateTimeOffset.UtcNow.AddDays(-days).ToUnixTimeSeconds() + ",\"data\":{\"exercise\":\"" + exercise + "\",\"sets\":[{\"kg\":60,\"reps\":5,\"rir\":2,\"warmup\":false}]}}"));
+// A weigh-in a number of days ago, for the weigh-in chart.
+app.MapPost("/fixture/fitness/weigh/{days:int}/{kg:double}", (int days, double kg) => MusicPopupHost.FitnessStoreFixture.Put("weigh-" + days,
+    "{\"kind\":\"weighin\",\"at\":" + DateTimeOffset.UtcNow.AddDays(-days).ToUnixTimeSeconds() + ",\"data\":{\"kg\":" + kg.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}}"));
 app.MapPost("/fixture/fitness/mode/{mode}", (string mode) => { MusicPopupHost.FitnessFixture.Mode = mode; });
 app.MapPost("/fixture/fitness/lose", () => MusicPopupHost.FitnessFixture.Current?.Lose());
 app.MapGet("/fixture/fitness/state", () => MusicPopupHost.FitnessFixture.Current?.State);

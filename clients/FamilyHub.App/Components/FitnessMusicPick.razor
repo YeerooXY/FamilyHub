@@ -1,0 +1,88 @@
+@* Music for the workout, chosen on the Lift screen above Start: keep what is playing, Quick play (a mix from the library) or
+   one of the playlists. The capsule shows the choice; tapping it opens the list, and picking one closes it with focus back on
+   the capsule. Start plays the choice (FitnessLift calls StartAsync); music never blocks the workout. The choice is kept.
+   With Live set it is the music sheet's "Change music" row during a workout: no "Keep playing", and a pick plays at once. *@
+@inject MusicSession Session
+@inject MusicPlayer Player
+
+<div class="fit-music" data-open="@(open ? "true" : null)">
+    <button type="button" id="@Id" class="fit-music-head" aria-expanded="@(open ? "true" : "false")" aria-controls="@(Id)-list" @onclick="() => open = !open">
+        <svg class="fit-music-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg>
+        <b>@(Live ? L["Change music"] : L["Music"])</b>
+        <span class="fit-music-meta">@(Live ? "" : Chosen.Title)</span>
+        <svg class="fit-cardio-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
+    <ul id="@(Id)-list" class="fit-music-list" hidden="@(!open)">
+        @foreach (var choice in Choices)
+        {
+            <li @key="choice.Key">
+                <button type="button" class="fit-music-row" aria-pressed="@(choice.Key == Chosen.Key ? "true" : "false")" @onclick="() => Pick(choice)">
+                    @if (choice.Art is { } art) { <TrackCover Track="art" /> }
+                    else { <span class="fit-music-art" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4l14 8-14 8z" /></svg></span> }
+                    <span class="fit-music-text"><b>@choice.Title</b>@if (choice.Detail is { } detail) { <small>@detail</small> }</span>
+                    <svg class="fit-music-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                </button>
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    const string Key = "fitness-music";
+    [Parameter] public string Id { get; set; } = "fit-music";
+    [Parameter] public bool Live { get; set; }
+    sealed record Choice(string Key, string Title, string? Detail, MusicTrack? Art, IReadOnlyList<MusicTrack> Tracks);
+    bool open;
+    string saved = "quick";
+
+    List<Choice> Choices
+    {
+        get
+        {
+            var list = new List<Choice>();
+            if (!Live && Player.Current is { } current) list.Add(new("current", L["Keep playing"].Value, current.DisplayTitle, current, []));
+            list.Add(new("quick", L["Quick play"].Value, L["A mix from your library"].Value, null, []));
+            foreach (var playlist in Session.Playlists)
+            {
+                var tracks = playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>()
+                    .Where(track => Session.Connected || Session.LocalPath(track) is not null).ToList();
+                if (tracks.Count > 0) list.Add(new("playlist:" + playlist.Id, playlist.Name, string.Format(L["{0} songs"].Value, tracks.Count), tracks[0], tracks));
+            }
+            return list;
+        }
+    }
+
+    // A saved choice that is gone (nothing playing, a deleted playlist) falls back to Quick play.
+    Choice Chosen { get { var choices = Choices; return choices.FirstOrDefault(choice => choice.Key == saved) ?? choices.First(choice => choice.Key == "quick"); } }
+
+    protected override void OnInitialized()
+    {
+        try { saved = Preferences.Default.Get(Key, "quick"); } catch (Exception) { }
+    }
+
+    async Task Pick(Choice choice)
+    {
+        saved = choice.Key;
+        open = false;
+        try { Preferences.Default.Set(Key, saved); } catch (Exception) { }
+        StateHasChanged();
+        try { await JS.InvokeVoidAsync("familyhub.focus", Id); } catch (Exception) { }
+        if (Live) await Play(choice);
+    }
+
+    [Inject] IJSRuntime JS { get; set; } = default!;
+
+    /// <summary>Plays the chosen music as the workout starts. "Keep playing" leaves the queue as it is.</summary>
+    public async Task StartAsync()
+    {
+        await Play(Chosen);
+    }
+
+    async Task Play(Choice choice)
+    {
+        var tracks = choice.Key == "quick" ? Session.QuickPlayQueue() : choice.Tracks.ToList();
+        if (choice.Key == "current" || tracks.Count == 0) return;
+        try { await Player.PlayAsync(tracks[0], tracks, source: choice.Key == "quick" ? "auto_dj" : "library"); }
+        catch (Exception) { }
+    }
+}

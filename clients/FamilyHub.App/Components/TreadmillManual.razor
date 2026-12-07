@@ -160,7 +160,11 @@
         {
             if (session!.State == TreadmillState.Running) { await session.StopAsync(); return; }
             await session.StartAsync();
+            // Some treadmills count down after Start and ignore speed sent meanwhile; wait for the belt, then check it took.
+            for (var wait = 0; wait < 32 && !(session.Reading?.SpeedKmh > 0) && session.State == TreadmillState.Running; wait++) await Task.Delay(250);
             target = await session.SetSpeedAsync(target);
+            await Task.Delay(3000);
+            if (session.State == TreadmillState.Running && session.Reading?.SpeedKmh is { } actual && Math.Abs(actual - target) > 0.25) target = await session.SetSpeedAsync(target);
         });
     }
 

@@ -1,0 +1,128 @@
+@* The full-screen workout (concept 19 A). A top bar with back (pause, or quit and save), the day's name and the live heart
+   rate, calories and time. One meshed card for the exercise: weight and reps in large numbers, the lift's difficulty, an
+   "i" for form cues, the line drawing, the planned reps in reserve and set dots. Set done turns to the "How did it go?"
+   screen; a new personal record shows its own gold screen; then a rest ring takes the drawing's place and the numbers
+   show the next set. Space for the player stays below. *@
+@using System.Globalization
+@implements IDisposable
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+<div class="wk-stage" data-phase="@Phase" data-moment="@(cheer?.ToString().ToLowerInvariant())">
+    <header class="wk-top">
+        <button type="button" id="wk-back" class="wk-round" aria-label="@L["Pause workout"].Value" aria-haspopup="dialog" @onclick="Pause"><MusicIcon Name="back" /></button>
+        <div class="wk-name">
+            <h2 id="wk-title" tabindex="-1" data-strong="@(Strong ? "true" : null)"><span class="wk-title-text">@Title</span>@if (Strong) { <span class="wk-flame" aria-label="@L["Feeling strong"].Value" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.1-3.6 2.3-4.6.2 1.7 1 2.8 2.2 3.1C11 9 11.2 5.6 12 3z" /></svg></span> }</h2>
+            <p class="wk-time"><span class="fit-visually-hidden">@L["Workout time"] </span>@Clock(Elapsed)</p>
+        </div>
+        <dl class="wk-stats">
+            <div class="wk-stat wk-stat-kcal"><dt>@L["Calories burned"]</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.3 2.4-5.2 3.6-8.7 1.6 1.4 2.4 3 2.4 4.6 1.2-.6 2-1.9 2.2-3.6 2.3 2 4.8 4.8 4.8 7.9C18.5 18.4 16 21 12 21z" /></svg>@((int)Math.Round(Kcal))<small>kcal</small></dd></div>
+            @if (Bpm is { } bpm)
+            {
+                <div class="wk-stat wk-stat-heart"><dt>@L["Heart rate"]</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg><RollNumber Value="@bpm.ToString(CultureInfo.InvariantCulture)" Number="bpm" /><small>bpm</small></dd></div>
+            }
+        </dl>
+    </header>
+
+    @if (record is { } best)
+    {
+        <WorkoutRecord Exercise="@Workout.Exercise" Kg="best.WeightKg" Reps="best.Reps" When="recordAt" Done="RecordDone" />
+    }
+    @if (asking && Workout.Target is { } asked)
+    {
+        <WorkoutSetSheet Target="asked" Warmup="Workout.IsWarmup" Increment="Increment" Saved="Logged" Closed="CloseSheet" />
+    }
+    <article class="wk-card" data-tone="@Tone" aria-labelledby="wk-exercise" data-hidden="@(asking ? "true" : null)" inert="@asking">
+        @if (Phase == "done")
+        {
+            <div class="wk-finished">
+                <svg class="wk-check" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" /><path d="M38 62l15 15 30-32" /></svg>
+                <h3 id="wk-exercise" tabindex="-1">@Workout.Exercise</h3>
+                <p role="status">@L["{0} sets done", Workout.WorkingDone]@(SaveStatus is { } status ? ". " + L[status].Value : "")</p>
+            </div>
+            <div class="wk-actions">
+                @if (NextName is { } next)
+                {
+                    <button type="button" id="wk-next" class="wk-primary" aria-disabled="@(Saving ? "true" : null)" @onclick="Next"><span>@L["Next"]</span><b>@next</b></button>
+                }
+                <button type="button" id="wk-end" class="@(NextName is null ? "wk-primary" : "wk-quiet")" aria-disabled="@(Saving ? "true" : null)" @onclick="End">@L["Finish workout"]</button>
+            </div>
+        }
+        else if (Workout.Target is { } target)
+        {
+            var intensity = Workout.IsWarmup ? "warmup" : PrAttempt(target) ? "pr" : LiftEstimates.Intensity(target.WeightKg, BestMax ?? 0);
+            <div class="wk-card-head">
+                <h3 id="wk-exercise" tabindex="-1">@Workout.Exercise</h3>
+                <p class="wk-diff" data-intensity="@intensity">@L[DifficultyName(intensity)]</p>
+                <button type="button" id="wk-info" class="wk-round wk-info" aria-label="@L["How to do {0}", Workout.Exercise].Value" aria-haspopup="dialog" @onclick="OpenForm">i</button>
+            </div>
+            <dl class="wk-nums">
+                <div><dt>@L["Weight"]</dt><dd id="wk-num-kg"><RollNumber Value="@target.WeightKg.ToString("0.##", Language.Culture)" Number="target.WeightKg" /><small>kg</small></dd></div>
+                <div><dt>@L["Reps"]</dt><dd id="wk-num-reps"><RollNumber Value="@target.Reps.ToString(CultureInfo.InvariantCulture)" Number="target.Reps" /></dd></div>
+            </dl>
+            <div class="wk-mid">
+                @if (Phase == "rest")
+                {
+                    <button type="button" id="wk-rest" class="wk-rest" aria-pressed="@(restPausedAt is null ? "false" : "true")"
+                            aria-label="@L[restPausedAt is null ? "Pause rest, {0} left" : "Resume rest, {0} left", Clock(RestLeft)].Value" @onclick="ToggleRest">
+                        <svg viewBox="0 0 200 200" aria-hidden="true">
+                            <defs><linearGradient id="wk-rest-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7dffb0" /><stop offset=".5" stop-color="#5ad1ff" /><stop offset="1" stop-color="#c48bff" /></linearGradient></defs>
+                            <circle class="wk-rest-track" cx="100" cy="100" r="86" />
+                            <circle class="wk-rest-arc" cx="100" cy="100" r="86" pathLength="100" stroke-dasharray="@($"{RestShare * 100:0.##} 100")" />
+                        </svg>
+                        <span class="wk-rest-label">@L[restPausedAt is null ? "Rest" : "Paused"]</span>
+                        <b>@Clock(RestLeft)</b>
+                        <span class="wk-rest-hint" aria-hidden="true">@if (restPausedAt is null) { <svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" /></svg> } else { <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" /></svg> }</span>
+                    </button>
+                }
+                else
+                {
+                    @if (RestJustEnded)
+                    {
+                        <p class="wk-rest-over" role="status">@L[$"Rest over {restSaying}"]</p>
+                    }
+                    else
+                    {
+                        <img class="wk-figure" src="@Figure" alt="" draggable="false" />
+                    }
+                }
+            </div>
+            <div class="wk-foot">
+                <ol class="wk-dots" aria-label="@L[Workout.IsWarmup ? "Warm-up {0} of {1}" : "Set {0} of {1}", Workout.SetNumber, Workout.IsWarmup ? Workout.Warmups.Count : Workout.PlannedSets].Value">
+                    @for (var at = 0; at < Workout.Warmups.Count; at++) { <li data-intensity="warmup" data-done="@(at < WarmupsDone ? "true" : null)" data-now="@(Workout.IsWarmup && at == WarmupsDone ? "true" : null)"></li> }
+                    @for (var at = 0; at < Workout.PlannedSets; at++) { <li data-intensity="@DotIntensity(at, target)" data-done="@(at < Workout.WorkingDone ? "true" : null)" data-now="@(!Workout.IsWarmup && at == Workout.WorkingDone ? "true" : null)"></li> }
+                </ol>
+                @if (!Workout.IsWarmup)
+                {
+                    <p class="wk-reserve"><b>@RirText(target.Rir)</b> @L["reps in reserve"]</p>
+                }
+            </div>
+            <button type="button" id="wk-set-done" class="wk-primary wk-set-done" @onclick="Primary">@L[Phase == "rest" ? "Start set" : "Set done"]</button>
+        }
+        @if (cheer is { } moment)
+        {
+            <div class="wk-cheer" role="status" @key="cheerKey"><b>@L[CheerText(moment)]</b></div>
+        }
+    </article>
+    @if (paused)
+    {
+        <div class="wk-overlay" role="dialog" aria-modal="true" aria-labelledby="wk-paused" @onkeydown="PauseKey">
+            <div class="wk-dialog">
+                <h3 id="wk-paused">@L["Paused"]</h3>
+                <button type="button" id="wk-resume" class="wk-primary" @onclick="Resume">@L["Resume"]</button>
+                <button type="button" id="wk-quit" class="wk-quiet" @onclick="QuitWorkout">@L[Workout.Sets.Count > 0 ? "Quit and save" : "Quit"]</button>
+            </div>
+        </div>
+    }
+    @if (form)
+    {
+        <div class="wk-overlay" role="dialog" aria-modal="true" aria-labelledby="wk-form-title" @onkeydown="FormKey">
+            <div class="wk-dialog wk-form">
+                <img src="@Figure" alt="" draggable="false" />
+                <h3 id="wk-form-title">@L["How to do {0}", Workout.Exercise]</h3>
+                <ol>@foreach (var cue in ExerciseForm.Cues(ExerciseId)) { <li>@L[cue]</li> }</ol>
+                <button type="button" id="wk-form-close" class="wk-primary" @onclick="CloseForm">@L["Got it"]</button>
+            </div>
+        </div>
+    }
+</div>

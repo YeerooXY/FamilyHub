@@ -4,7 +4,17 @@ namespace FamilyHub.Client.Core;
 
 public sealed record FitnessProfile(DateOnly Birth, string Sex, double HeightCm);
 
-public sealed record FitnessSetupChoices(IReadOnlyList<int> Days, IReadOnlyDictionary<string, IReadOnlyList<string>> Exercises, IReadOnlyList<string> Devices);
+/// <summary>
+/// The lift days, the exercises chosen per muscle group and the devices to connect, plus what the lifter has: the equipment they own
+/// (an empty list means no equipment, bodyweight only), the weights each can load and their strength-check answers.
+/// </summary>
+public sealed record FitnessSetupChoices(IReadOnlyList<int> Days, IReadOnlyDictionary<string, IReadOnlyList<string>> Exercises, IReadOnlyList<string> Devices,
+    IReadOnlyList<string>? Equipment = null, IReadOnlyDictionary<string, WeightLadder>? Ladders = null, IReadOnlyDictionary<string, int>? Strength = null, KitInventory? Kit = null,
+    IReadOnlyList<string>? Favourites = null)
+{
+    /// <summary>The plan context; setups saved before equipment existed have none and keep the old behaviour.</summary>
+    public PlanContext? Context => Equipment is null ? null : new(Equipment, Ladders, Strength, Kit, Favourites);
+}
 
 public sealed record FitnessGoal(string Type, DateOnly Start, DateOnly End, double StartKg, double? TargetKg);
 
@@ -40,7 +50,12 @@ public sealed class FitnessState
                         state.Choices = new(entry.Data.GetProperty("days").EnumerateArray().Select(day => day.GetInt32()).ToList(),
                             entry.Data.GetProperty("exercises").EnumerateObject().ToDictionary(group => group.Name,
                                 group => (IReadOnlyList<string>)group.Value.EnumerateArray().Select(name => name.GetString()!).ToList()),
-                            entry.Data.GetProperty("devices").EnumerateArray().Select(name => name.GetString()!).ToList());
+                            entry.Data.GetProperty("devices").EnumerateArray().Select(name => name.GetString()!).ToList(),
+                            entry.Data.TryGetProperty("equipment", out var owned) ? owned.EnumerateArray().Select(name => name.GetString()!).ToList() : null,
+                            entry.Data.TryGetProperty("ladders", out var ladders) ? ReadLadders(ladders) : null,
+                            entry.Data.TryGetProperty("strength", out var strength) ? strength.EnumerateObject().ToDictionary(item => item.Name, item => item.Value.GetInt32()) : null,
+                            entry.Data.TryGetProperty("kit", out var kit) ? ReadKit(kit) : null,
+                            entry.Data.TryGetProperty("favourites", out var favourites) ? favourites.EnumerateArray().Select(name => name.GetString()!).ToList() : null);
                         state.Ids[SetupKind] = entry.Id; break;
                     case "goal" when state.Target is null:
                         state.Target = new(entry.Data.GetProperty("type").GetString()!, DateOnly.Parse(entry.Data.GetProperty("start").GetString()!),
@@ -59,11 +74,24 @@ public sealed class FitnessState
         return state;
     }
 
+    static Dictionary<string, WeightLadder> ReadLadders(JsonElement data) => data.EnumerateObject().ToDictionary(item => item.Name,
+        item => new WeightLadder(item.Value.EnumerateArray().Select(step => new LadderStep(step[0].GetDouble(), step[1].GetDouble(), step[2].GetDouble())).ToList()));
+
+    static KitInventory ReadKit(JsonElement data)
+    {
+        static Dictionary<double, int> Counts(JsonElement data, string name) => data.TryGetProperty(name, out var items)
+            ? items.EnumerateObject().ToDictionary(item => double.Parse(item.Name, System.Globalization.CultureInfo.InvariantCulture), item => item.Value.GetInt32()) : [];
+        var bars = data.TryGetProperty("bars", out var items)
+            ? items.EnumerateObject().SelectMany(kind => kind.Value.EnumerateArray().Select(kg => new OwnedBar(kind.Name, kg.GetDouble()))).ToList() : null;
+        return new(data.GetProperty("bar").GetDouble(), Counts(data, "plates"), Counts(data, "dumbbells"), bars);
+    }
+
     static PlanWeek ReadWeek(JsonElement data) => new(DateOnly.Parse(data.GetProperty("week").GetString()!),
         data.GetProperty("days").EnumerateArray().Select(day => new PlanDay(day.GetProperty("day").GetInt32(),
             Enum.Parse<DayType>(day.GetProperty("type").GetString()!, true),
             day.GetProperty("items").EnumerateArray().Select(item => new PlanItem(item.GetProperty("exercise").GetString()!, item.GetProperty("sets").GetInt32(),
-                item.GetProperty("reps").GetInt32(), item.GetProperty("kg").GetDouble(), item.GetProperty("rest_s").GetInt32())).ToList())).ToList());
+                item.GetProperty("reps").GetInt32(), item.GetProperty("kg").GetDouble(), item.GetProperty("rest_s").GetInt32())).ToList(),
+            day.TryGetProperty("strong", out var strong) && strong.GetBoolean())).ToList());
 }
 
 public static class FitnessSetupEntries
@@ -73,9 +101,24 @@ public static class FitnessSetupEntries
     public static PendingFitness Profile(FitnessProfile profile, DateTimeOffset when, string? id = null) => new(id ?? PendingFitness.NewId(), "profile", when.ToUnixTimeSeconds(),
         JsonSerializer.Serialize(new Dictionary<string, object> { ["birth"] = Day(profile.Birth), ["sex"] = profile.Sex, ["height_cm"] = profile.HeightCm }));
 
-    public static PendingFitness Setup(FitnessSetupChoices choices, DateTimeOffset when, string? id = null) => new(id ?? PendingFitness.NewId(), "setup", when.ToUnixTimeSeconds(),
-        JsonSerializer.Serialize(new Dictionary<string, object> { ["days"] = choices.Days.OrderBy(day => day).ToList(),
-            ["exercises"] = choices.Exercises.Where(group => group.Value.Count > 0).ToDictionary(group => group.Key, group => group.Value), ["devices"] = choices.Devices }));
+    public static PendingFitness Setup(FitnessSetupChoices choices, DateTimeOffset when, string? id = null)
+    {
+        var data = new Dictionary<string, object> { ["days"] = choices.Days.OrderBy(day => day).ToList(),
+            ["exercises"] = choices.Exercises.Where(group => group.Value.Count > 0).ToDictionary(group => group.Key, group => group.Value), ["devices"] = choices.Devices };
+        if (choices.Equipment is not null) data["equipment"] = choices.Equipment;
+        if (choices.Ladders is { Count: > 0 } ladders) data["ladders"] = ladders.ToDictionary(item => item.Key, item => item.Value.Steps.Select(step => new[] { step.From, step.Step, step.To }).ToList());
+        if (choices.Strength is { Count: > 0 } strength) data["strength"] = strength;
+        if (choices.Favourites is { Count: > 0 } favourites) data["favourites"] = favourites.Distinct().Order().ToList();
+        if (choices.Kit is { } kit)
+        {
+            static Dictionary<string, int> Counts(IReadOnlyDictionary<double, int> items) => items.Where(item => item.Value > 0)
+                .ToDictionary(item => item.Key.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), item => item.Value);
+            var saved = new Dictionary<string, object> { ["bar"] = kit.Bar, ["plates"] = Counts(kit.Plates), ["dumbbells"] = Counts(kit.Dumbbells) };
+            if (kit.Bars is { Count: > 0 } bars) saved["bars"] = bars.GroupBy(bar => bar.Id).ToDictionary(kind => kind.Key, kind => kind.Select(bar => bar.Kg).Order().ToList());
+            data["kit"] = saved;
+        }
+        return new(id ?? PendingFitness.NewId(), "setup", when.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
+    }
 
     public static PendingFitness Goal(FitnessGoal goal, DateTimeOffset when, string? id = null)
     {
@@ -88,6 +131,12 @@ public static class FitnessSetupEntries
         JsonSerializer.Serialize(new Dictionary<string, object>
         {
             ["week"] = Day(week.Monday),
-            ["days"] = week.Days.Select(day => new { day = day.Day, type = day.TypeName, items = day.Items.Select(item => new { exercise = item.Exercise, sets = item.Sets, reps = item.Reps, kg = item.Kg, rest_s = item.RestSeconds }).ToList() }).ToList()
+            ["days"] = week.Days.Select(day =>
+            {
+                var data = new Dictionary<string, object> { ["day"] = day.Day, ["type"] = day.TypeName,
+                    ["items"] = day.Items.Select(item => new { exercise = item.Exercise, sets = item.Sets, reps = item.Reps, kg = item.Kg, rest_s = item.RestSeconds }).ToList() };
+                if (day.Strong) data["strong"] = true;
+                return data;
+            }).ToList()
         }));
 }

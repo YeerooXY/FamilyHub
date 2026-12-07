@@ -27,16 +27,24 @@ def _list(value, high):
 
 
 def clean_lift(data):
-    """One exercise in one session: its sets with weight, repetitions, reps in reserve and the warm-up flag."""
-    if not _keys(data, ("exercise", "sets"), ("note",)):
+    """One exercise in one session: its sets with weight, repetitions, reps in reserve, the warm-up flag and optionally how
+    long the set took (seconds) and when it was logged (at, Unix seconds), and whether
+    the lifter marked the day as a strong one."""
+    if not _keys(data, ("exercise", "sets"), ("note", "strong")):
         return None
     exercise, sets = _text(data["exercise"], 1, 60), _list(data["sets"], 30)
     if exercise is None or sets is None:
         return None
     for item in sets:
-        if not _keys(item, ("kg", "reps", "rir", "warmup")) or type(item["warmup"]) is not bool:
+        if not _keys(item, ("kg", "reps", "rir", "warmup"), ("seconds", "at")) or type(item["warmup"]) is not bool:
             return None
         if not (_number(item["kg"], 0, 500) and _int(item["reps"], 0, 100) and _int(item["rir"], 0, 10)):
+            return None
+        # How long the set took, from its start to Set done.
+        if "seconds" in item and not _int(item["seconds"], 1, 3600):
+            return None
+        # When the set was logged, so a personal record keeps its exact time (2001 to 2100).
+        if "at" in item and not _int(item["at"], 1_000_000_000, 4_102_444_800):
             return None
     result = {"exercise": exercise, "sets": sets}
     if "note" in data:
@@ -44,6 +52,10 @@ def clean_lift(data):
         if note is None:
             return None
         result["note"] = note
+    if "strong" in data:
+        if type(data["strong"]) is not bool:
+            return None
+        result["strong"] = data["strong"]
     return result
 
 

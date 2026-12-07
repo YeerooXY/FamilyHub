@@ -1,0 +1,20 @@
+@* Where the lifter trains: three big cards that set the equipment in one tap. Single items are changed later in Settings. *@
+
+<div class="fit-rows fit-places" role="group" aria-labelledby="fit-step-title" style="--n:3">
+    @foreach (var (id, label) in Places)
+    {
+        var preset = EquipmentCatalog.Presets.First(item => item.Id == id).Items;
+        <button type="button" id="@("fit-preset-" + id)" class="fit-row fit-row-big fit-row-place" data-kind="@id"
+                aria-pressed="@(Owned.Count == preset.Length && preset.All(Owned.Contains) ? "true" : "false")" @onclick="() => Preset.InvokeAsync(preset)">
+            <span>@L[label]</span>
+            <img class="fit-place-art" src="@("fitness-icons/place-" + id + ".webp")" alt="" draggable="false" />
+        </button>
+    }
+</div>
+
+@code {
+    static readonly (string, string)[] Places = [("gym", "Gym"), ("home", "Home"), ("none", "Bodyweight only")];
+
+    [Parameter, EditorRequired] public IReadOnlySet<string> Owned { get; set; } = null!;
+    [Parameter] public EventCallback<string[]> Preset { get; set; }
+}

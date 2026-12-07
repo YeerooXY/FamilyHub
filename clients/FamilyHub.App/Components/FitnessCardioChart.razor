@@ -1,0 +1,147 @@
+@* The cardio session as two stepped lines over time: speed in white on the left scale, incline in yellow on the right scale, each stretch filled in the colour of its effort.
+   Each stretch has a handle on both lines; dragging one changes that stretch's speed or incline, with the value shown above
+   it while dragging (fitness-chart.js). The rows under the chart offer the same changes to the keyboard and screen readers,
+   so the chart itself is a picture for them. *@
+@using System.Globalization
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+<div class="fit-chart" id="fit-cardio-chart">
+    <svg viewBox="0 0 @W @H" role="img" aria-label="@L["Speed and incline over time"].Value">
+        <text class="fit-chart-unit" x="@Left" y="12">km/h</text>
+        <text class="fit-chart-unit fit-chart-inc" x="@Right" y="12" text-anchor="end">%</text>
+        @for (var tick = 0; tick <= 3; tick++)
+        {
+            var y = Y(tick / 3.0);
+            <line class="fit-chart-grid" x1="@Left" x2="@Right" y1="@F(y)" y2="@F(y)" />
+            @Label("fit-chart-tick", Left - 6, y + 4, "end", Tick(SpeedTop * tick / 3))
+            @Label("fit-chart-tick fit-chart-inc", Right + 6, y + 4, "start", Tick(InclineTop * tick / 3))
+        }
+        @foreach (var share in new[] { 0, 0.5, 1 })
+        {
+            @Label("fit-chart-tick", Left + share * (Right - Left), Bottom + 22, share == 0 ? "start" : share == 1 ? "end" : "middle", Math.Round(Total * share / 60).ToString(CultureInfo.InvariantCulture))
+        }
+        @* Each stretch is filled in the colour of its effort, so a steep walk shows as hard as a run. *@
+        @{ var from = 0; }
+        @foreach (var block in Program.Blocks)
+        {
+            var x0 = X(from); from += block.Seconds; var x1 = X(from);
+            var top = Y(block.SpeedKmh / SpeedTop);
+            <rect class="fit-chart-zone" data-zone="@CardioEffort.Zone(block)" x="@F(x0)" y="@F(top)" width="@F(Math.Max(0, x1 - x0))" height="@F(Bottom - top)" />
+            <rect class="fit-chart-zone-strip" data-zone="@CardioEffort.Zone(block)" x="@F(x0 + 1)" y="@F(Bottom + 3)" width="@F(Math.Max(0, x1 - x0 - 2))" height="5" rx="2" />
+        }
+        <path class="fit-chart-speed" d="@Step(block => block.SpeedKmh / SpeedTop)" />
+        <path class="fit-chart-incline" d="@Step(block => block.InclinePercent / InclineTop)" />
+        @for (var index = 0; index < Program.Blocks.Count; index++)
+        {
+            var block = Program.Blocks[index];
+            var x = Mid(index);
+            foreach (var kind in new[] { "incline", "speed" })
+            {
+                var y = Y(kind == "speed" ? block.SpeedKmh / SpeedTop : block.InclinePercent / InclineTop);
+                <g @key="(index, kind)" class="fit-chart-handle" data-kind="@kind" data-active="@(dragging == (index, kind) ? "true" : null)">
+                    <circle class="fit-chart-hit" data-i="@index" data-kind="@kind" cx="@F(x)" cy="@F(y)" r="20" />
+                    <circle class="fit-chart-dot" cx="@F(x)" cy="@F(y)" r="7" />
+                </g>
+            }
+        }
+        @if (dragging is { } drag && drag.Index < Program.Blocks.Count)
+        {
+            var block = Program.Blocks[drag.Index];
+            var speed = drag.Kind == "speed";
+            var text = speed ? L["{0} km/h", block.SpeedKmh.ToString("0.0", Language.Culture)].Value : L["{0}%", block.InclinePercent.ToString("0.#", Language.Culture)].Value;
+            var x = Math.Clamp(Mid(drag.Index), Left + 34, Right - 34);
+            var y = Y(speed ? block.SpeedKmh / SpeedTop : block.InclinePercent / InclineTop) - 30;
+            <g class="fit-chart-bubble" data-kind="@drag.Kind">
+                <rect x="@F(x - 34)" y="@F(Math.Max(0, y - 14))" width="68" height="24" rx="8" />
+                @Label(null, x, Math.Max(0, y - 14) + 17, "middle", text)
+            </g>
+        }
+    </svg>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CardioProgram Program { get; set; } = null!;
+    /// <summary>A stretch changed by dragging: its index and the new stretch.</summary>
+    [Parameter] public EventCallback<(int Index, CardioBlock Block)> Changed { get; set; }
+
+    const double W = 340, H = 234, Left = 30, Right = 310, Top = 26, Bottom = 196;
+    static SpeedRange Speeds => SpeedRange.Default;
+    static InclineRange Inclines => InclineRange.Default;
+    // Fixed scales, so a line never jumps while it is dragged: 15 km/h unless the session runs faster, the treadmill's full incline.
+    double SpeedTop => Program.Blocks.Any(block => block.SpeedKmh > 15) ? Math.Ceiling(Speeds.MaxKmh / 5) * 5 : 15;
+    static double InclineTop => Math.Max(5, Math.Ceiling(Inclines.MaxPercent / 5) * 5);
+    int Total => Math.Max(1, Program.TotalSeconds);
+
+    (int Index, string Kind)? dragging;
+    DotNetObjectReference<FitnessCardioChart>? self;
+    bool bound;
+
+    static double Y(double share) => Bottom - Math.Clamp(share, 0, 1) * (Bottom - Top);
+    double X(int seconds) => Left + (double)seconds / Total * (Right - Left);
+    double Mid(int index)
+    {
+        var start = Program.Blocks.Take(index).Sum(block => block.Seconds);
+        return X(start + Program.Blocks[index].Seconds / 2);
+    }
+
+    string Step(Func<CardioBlock, double> share)
+    {
+        var path = new System.Text.StringBuilder();
+        var at = 0;
+        for (var index = 0; index < Program.Blocks.Count; index++)
+        {
+            var block = Program.Blocks[index];
+            path.Append(index == 0 ? $"M{F(X(at))} {F(Y(share(block)))}" : $" V{F(Y(share(block)))}");
+            at += block.Seconds;
+            path.Append($" H{F(X(at))}");
+        }
+        return path.ToString();
+    }
+
+    /// <summary>The pointer moved to <paramref name="y"/> (chart units) while dragging a handle.</summary>
+    [JSInvokable]
+    public async Task Drag(int index, string kind, double y)
+    {
+        if (index < 0 || index >= Program.Blocks.Count) return;
+        dragging = (index, kind);
+        var share = Math.Clamp((Bottom - y) / (Bottom - Top), 0, 1);
+        var block = Program.Blocks[index];
+        var next = kind == "speed"
+            ? block with { SpeedKmh = Speeds.Clamp(Math.Round(share * SpeedTop * 2) / 2) }
+            : block with { InclinePercent = Inclines.Clamp(Math.Round(share * InclineTop)) };
+        if (next == block) { StateHasChanged(); return; }
+        await Changed.InvokeAsync((index, next));
+    }
+
+    [JSInvokable]
+    public void DragEnd() { dragging = null; StateHasChanged(); }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (bound) return;
+        self ??= DotNetObjectReference.Create(this);
+        try { await JS.InvokeVoidAsync("fitChart.bind", "fit-cardio-chart", self); bound = true; } catch (Exception) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("fitChart.unbind", "fit-cardio-chart"); } catch (Exception) { }
+        self?.Dispose();
+    }
+
+    // SVG labels, written through the builder because Razor reads a <text> tag inside code as its own text marker.
+    static RenderFragment Label(string? css, double x, double y, string anchor, string content) => builder =>
+    {
+        builder.OpenElement(0, "text");
+        if (css is not null) builder.AddAttribute(1, "class", css);
+        builder.AddAttribute(2, "x", F(x));
+        builder.AddAttribute(3, "y", F(y));
+        builder.AddAttribute(4, "text-anchor", anchor);
+        builder.AddContent(5, content);
+        builder.CloseElement();
+    };
+
+    static string Tick(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

@@ -1,0 +1,93 @@
+@* The music sheet over a workout or the treadmill: a grab line, the player bar, and below it the next songs in the queue, one
+   per row, filling the space down to the bottom edge, under a "Change music" row that offers Quick play and the playlists. Dragging the line sets the sheet's height, from the player bar alone up
+   to about half the screen (Arrow Up and Down do the same); pulling it past the bottom edge or tapping it hides the sheet and
+   leaves the line, and pulling or tapping again brings it back. Tapping a row plays that song. The screen behind never moves.
+   Hiding the sheet never stops the music; the choice and the height are kept. Drag handling: fitness-player.js. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject MusicPlayer Player
+
+<button type="button" id="fit-player-handle" class="fit-player-handle" @ref="handle" aria-expanded="@(hidden ? "false" : "true")"
+        aria-label="@L["Music player"].Value" @onclick="Toggle">
+    <span></span>
+</button>
+<section class="fit-queue" aria-label="@L["Up next"].Value">
+    <FitnessMusicPick Id="fit-music-change" Live="true" />
+    @if (Upcoming.Count == 0)
+    {
+        <p class="fit-queue-empty">@L["No songs queued."]</p>
+    }
+    else
+    {
+        <ol>
+            @foreach (var (track, position) in Upcoming)
+            {
+                <li @key="@($"{position}:{track.Id}")">
+                    <button type="button" class="fit-queue-row" @onclick="() => Play(position)">
+                        <TrackCover Track="track" />
+                        <span class="fit-queue-text"><b>@track.DisplayTitle</b><small>@track.Channel</small></span>
+                    </button>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    const string Key = "fitness-player-hidden";
+    const int MaxRows = 40;
+    ElementReference handle;
+    bool hidden;
+    string shownQueue = "";
+
+    // The songs after the current one, with their place in the queue.
+    List<(MusicTrack Track, int Position)> Upcoming => Player.Queue.Select((track, position) => (track, position))
+        .Skip(Player.QueueIndex + 1).Take(MaxRows).ToList();
+
+    // The player reports often (progress, volume); the rows redraw only when the queue or the current song changes.
+    string QueueKey => $"{Player.QueueIndex}:{Player.Queue.Count}:{(Player.QueueIndex + 1 < Player.Queue.Count ? Player.Queue[Player.QueueIndex + 1].Id : "")}";
+    void Changed()
+    {
+        if (QueueKey == shownQueue) return;
+        shownQueue = QueueKey;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    async Task Play(int position)
+    {
+        var queue = Player.Queue.ToList();
+        if (position >= queue.Count) return;
+        try { await Player.PlayAsync(queue[position], queue, position); }
+        catch (Exception) { return; }
+        // The tapped row leaves the list; focus moves to the grab line.
+        try { await handle.FocusAsync(); } catch (JSDisconnectedException) { } catch (JSException) { } catch (InvalidOperationException) { }
+    }
+
+    protected override void OnInitialized()
+    {
+        try { hidden = Preferences.Default.Get(Key, false); } catch (Exception) { }
+        shownQueue = QueueKey;
+        Player.Changed += Changed;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await JS.InvokeVoidAsync("fitPlayer.attach", handle); } catch (JSDisconnectedException) { } catch (JSException) { }
+    }
+
+    async Task Toggle()
+    {
+        hidden = !hidden;
+        try { Preferences.Default.Set(Key, hidden); } catch (Exception) { }
+        StateHasChanged();
+        // Safari does not focus a button on click; keep focus on the line so the next tap or key press reaches it.
+        try { await handle.FocusAsync(); } catch (JSDisconnectedException) { } catch (JSException) { } catch (InvalidOperationException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Player.Changed -= Changed;
+        try { await JS.InvokeVoidAsync("fitPlayer.detach"); } catch (JSDisconnectedException) { } catch (JSException) { }
+    }
+}

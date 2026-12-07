@@ -1,0 +1,15 @@
+@* Add to the session: a dashed ring with a plus; added, the ring fills white and a bold check draws in its centre. *@
+<button type="button" id="@Id" class="fit-cardio-add" aria-pressed="@(Added ? "true" : "false")" aria-label="@Label" @onclick="Toggled">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+        <circle class="fit-add-ring" cx="16" cy="16" r="14" />
+        <path class="fit-add-plus" d="M16 10v12M10 16h12" />
+        <path class="fit-add-check" d="M10 16.5l4 4 8-8.5" />
+    </svg>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public bool Added { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public EventCallback Toggled { get; set; }
+}

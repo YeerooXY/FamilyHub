@@ -34,7 +34,7 @@ def extra_guesses():
 
 
 def allowed_guesses():
-    # Rarer words are accepted as guesses but never counted as possible answers when grading.
+    # Every word the game accepts, the rarer extra words included; grading counts all of them as possible.
     return accepted_guesses() | extra_guesses()
 
 
@@ -102,13 +102,13 @@ def hard_clue_history(guesses, answer):
 
 
 def legal_guesses(clues):
-    pool = accepted_guesses()
+    pool = allowed_guesses()
     return frozenset(word for word in pool if keep_clues(word, clues)) if clues else pool
 
 
 @lru_cache(maxsize=128)
 def analyze_guesses(guesses, answer):
-    candidates = accepted_guesses() | {answer}
+    candidates = allowed_guesses() | {answer}
     remaining = []
     grades = []
     verdict = None

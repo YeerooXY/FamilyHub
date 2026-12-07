@@ -1,0 +1,14 @@
+<div class="fit-stepper" role="group" aria-label="@Label">
+    <span class="fit-stepper-label">@Label</span>
+    <button type="button" id="@(Id + "-down")" class="fit-icon" aria-label="@L["Lower {0}", Label].Value" @onclick="() => Down.InvokeAsync()"><MusicIcon Name="minus" /></button>
+    <output id="@Id" class="fit-stepper-value" aria-live="polite">@Value</output>
+    <button type="button" id="@(Id + "-up")" class="fit-icon" aria-label="@L["Raise {0}", Label].Value" @onclick="() => Up.InvokeAsync()"><MusicIcon Name="plus" /></button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public EventCallback Down { get; set; }
+    [Parameter] public EventCallback Up { get; set; }
+}

@@ -1,8 +1,10 @@
 @* Original geometric drawings on a 24 px grid. Filled playback and added-state marks are intentional.
    Non-scaling strokes keep the outline at 2 CSS px at every rendered size. *@
-<svg class="icon music-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@((MarkupString)Shapes.GetValueOrDefault(Name, Shapes["music"]))</svg>
+<svg class="icon music-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@((MarkupString)Shape)</svg>
 @code {
     [Parameter] public string Name { get; set; } = "music";
+    // Exercises and equipment without a drawing of their own show the barbell until theirs is added.
+    private string Shape => FitnessIcons.Shapes.TryGetValue(Name, out var fitness) ? fitness : Shapes.TryGetValue(Name, out var shape) ? shape : Name.StartsWith("lift-") || Name.StartsWith("equip-") ? Shapes["lift-bench-press"] : Shapes["music"];
     private static readonly Dictionary<string, string> Shapes = new()
     {
         ["fullscreen"] = "<path d='M9 4H6a2 2 0 0 0-2 2v3m11-5h3a2 2 0 0 1 2 2v3M4 15v3a2 2 0 0 0 2 2h3m11-5v3a2 2 0 0 1-2 2h-3'/>",

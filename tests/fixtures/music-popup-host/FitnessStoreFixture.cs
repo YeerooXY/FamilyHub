@@ -8,9 +8,12 @@ public static class FitnessStoreFixture
 {
     static readonly object Gate = new();
     static readonly Dictionary<string, JsonObject> Entries = [];
+    static readonly Dictionary<string, byte[]> Photos = [];
     public static volatile bool Fail;
 
-    public static void Reset() { lock (Gate) Entries.Clear(); Fail = false; }
+    public static void PutPhoto(string id, byte[] data) { lock (Gate) Photos[id] = data; }
+
+    public static void Reset() { lock (Gate) { Entries.Clear(); Photos.Clear(); } Fail = false; }
 
     /// <summary>A finished setup, so a test can start on the Fitness home screen. The weigh-in is today's, or 5 days old when asked.</summary>
     public static void SeedSetup(bool oldWeighIn)
@@ -38,6 +41,28 @@ public static class FitnessStoreFixture
         if (Fail) return new(System.Net.HttpStatusCode.ServiceUnavailable);
         var path = request.RequestUri!.AbsolutePath;
         object body;
+        // Record photos: the list of ids, one photo, or a new photo.
+        if (path.StartsWith("/api/fitness/photos", StringComparison.Ordinal))
+        {
+            var id = path.Length > "/api/fitness/photos/".Length ? path["/api/fitness/photos/".Length..] : null;
+            if (request.Method == HttpMethod.Put && id is not null)
+            {
+                var data = await request.Content!.ReadAsByteArrayAsync(token);
+                lock (Gate) Photos[id] = data;
+                return new(System.Net.HttpStatusCode.Created) { Content = new StringContent("{\"ok\":true}", System.Text.Encoding.UTF8, "application/json") };
+            }
+            if (id is null)
+            {
+                lock (Gate) body = new { ids = Photos.Keys.Order().ToList() };
+                return new(System.Net.HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(body) };
+            }
+            byte[]? photo;
+            lock (Gate) photo = Photos.GetValueOrDefault(id);
+            if (photo is null) return new(System.Net.HttpStatusCode.NotFound);
+            var reply = new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(photo) };
+            reply.Content.Headers.ContentType = new("image/jpeg");
+            return reply;
+        }
         if (request.Method == HttpMethod.Get && path.EndsWith("/shared/programs", StringComparison.Ordinal))
         {
             // Every family member's patterns, each with its author; one of them belongs to another profile.

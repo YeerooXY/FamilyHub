@@ -6,6 +6,14 @@
 @inject MusicSession Session
 @inject IJSRuntime JS
 
+@if (Item is not null && workout is not null)
+{
+    <WorkoutStage Workout="workout" ExerciseId="@Item.Exercise" Title="@DayTitle" Strong="Strong" Tone="Tone" BestMax="BestMax" HeaviestKg="HeaviestKg" RestSeconds="Item.RestSeconds"
+                  MetHour="MetHour" Started="WorkoutStarted" PausedBefore="PausedBefore" KcalBefore="KcalBefore" NextName="@NextName"
+                  Saving="saving" SaveStatus="@saveStatus" Log="LogTimed" Leave="LeaveStage" />
+}
+else
+{
 <section class="wk-page" aria-labelledby="wk-title">
     <h2 id="wk-title" tabindex="-1" @ref="heading">@L["Workout log"]</h2>
     @if (workout is null)
@@ -69,12 +77,42 @@
         }
     }
 </section>
+}
 
 @code {
+    // A planned exercise runs on the full-screen stage: the plan's reps, sets and rest, the day's name and totals so far.
+    [Parameter] public PlanItem? Item { get; set; }
+    [Parameter] public string DayTitle { get; set; } = "";
+    [Parameter] public int Tone { get; set; }
+    [Parameter] public double? BestMax { get; set; }
+    [Parameter] public double? HeaviestKg { get; set; }
+    [Parameter] public double MetHour { get; set; } = 70;
+    [Parameter] public DateTimeOffset WorkoutStarted { get; set; } = DateTimeOffset.UtcNow;
+    [Parameter] public double PausedBefore { get; set; }
+    [Parameter] public double KcalBefore { get; set; }
+    [Parameter] public string? NextName { get; set; }
+    [Parameter] public EventCallback<(string How, double Kcal, double Paused)> Leave { get; set; }
+
+    async Task LogTimed(LiftSet set, int? seconds)
+    {
+        if (workout?.Target is null) return;
+        workout.Log(set.WeightKg, set.Reps, set.Rir, seconds, DateTimeOffset.Now);
+        if (workout.IsFinished) await Save();
+    }
+
+    // Quitting saves the sets done so far; a finished exercise is already saved.
+    async Task LeaveStage((string How, double Kcal, double Paused) leaving)
+    {
+        if (workout is { IsFinished: false } current && current.Sets.Count > 0 && current.Finish()) await Save();
+        await Leave.InvokeAsync(leaving);
+    }
+
     [Parameter] public EventCallback<bool> RunningChanged { get; set; }
     // A planned exercise: the plan names the lift and its first weight, so the picker is skipped and the first set starts.
     [Parameter] public string? PlannedExercise { get; set; }
     [Parameter] public double PlannedKg { get; set; }
+    /// <summary>The lifter marked today as a strong day; the logged lift keeps the mark.</summary>
+    [Parameter] public bool Strong { get; set; }
 
     readonly Dictionary<string, LiftLog> history = [];
     readonly SemaphoreSlim flushGate = new(1);
@@ -100,12 +138,8 @@
         focus = "wk-title";
         if (PlannedExercise is { Length: > 0 }) { exercise = PlannedExercise; weight = PlannedKg.ToString("0.##", CultureInfo.InvariantCulture); }
         api = Session.Api;
-        var owner = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Session.Server + "\n" + Session.User)));
-        string folder;
-        try { folder = FileSystem.AppDataDirectory; }
-        catch (Exception) { folder = Path.GetTempPath(); }
         // Other fitness screens can flush at the same time and use an instance-local file lock.
-        outbox = new FitnessOutbox(Path.Combine(folder, $"workout-outbox-{owner}.json"));
+        outbox = new FitnessOutbox(Path.Combine(FitnessLocal.Folder(), $"workout-outbox-{FitnessLocal.Owner(Session)}.json"));
         return Load();
     }
 
@@ -165,7 +199,8 @@
             focus = invalidField = invalidName ? "wk-exercise" : "wk-start-kg";
             return;
         }
-        var starting = new WorkoutSession(exercise, kg, PreviousMax, DateTimeOffset.UtcNow);
+        var plan = Item is { } item ? new LiftEngine(TargetReps: item.Reps > 0 ? item.Reps : 8, MaxSets: item.Sets > 0 ? item.Sets : 5) : null;
+        var starting = new WorkoutSession(exercise, kg, PreviousMax, DateTimeOffset.UtcNow, plan);
         await HoldFocus();
         workout = starting;
         id = PendingFitness.NewId();
@@ -203,7 +238,7 @@
         error = null;
         try
         {
-            var log = workout.Result(note);
+            var log = workout.Result(note) with { Strong = Strong };
             outbox!.Add(FitnessRecords.Lift(log, id));
             history[id] = log;
         }
@@ -226,6 +261,7 @@
         await HoldFocus();
         saveStatus = status;
         saving = false;
+        if (Item is not null) return;
         focus = "wk-saved";
         await RunningChanged.InvokeAsync(false);
     }

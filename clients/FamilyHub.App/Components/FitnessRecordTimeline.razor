@@ -1,0 +1,111 @@
+@* One exercise's records, newest first. The current record is a black card with a glowing gold edge: the lift and the date
+   on the left, and one square slot on the right holding the record photo, or the white drawing when no photo was taken. Earlier records hang below on a gold line, one short card each. The large card grows out
+   of the card that was tapped and shrinks back into it on Back. *@
+@using System.Globalization
+@inject IJSRuntime JS
+@implements IDisposable
+
+<div class="fit-records" data-view="timeline">
+    <header class="fit-lift-top" id="fit-rec-top-tl">
+        <div class="fit-lift-titlebar">
+            <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to records"].Value" @onclick="Leave"><MusicIcon Name="back" /></button>
+            <div class="fit-lift-name"><h2 id="fit-record-title" tabindex="-1">@Exercise</h2></div>
+        </div>
+    </header>
+    @if (Records.Count > 0)
+    {
+        var current = Records[^1];
+        <article id="fit-rec-hero" class="fit-rec-hero" aria-labelledby="fit-rec-hero-lift">
+            <div class="fit-rec-hero-text">
+                <p id="fit-rec-hero-lift" class="fit-rec-lift">@Lift(current)</p>
+                <time datetime="@current.At.ToString("yyyy-MM-ddTHH:mm")">@Date(current)</time>
+            </div>
+            @if (pictures.GetValueOrDefault(Records.Count - 1) is { } photo)
+            {
+                <img class="fit-rec-hero-slot" src="@photo" alt="@L["Photo of this record"].Value" />
+            }
+            else
+            {
+                <span class="fit-rec-hero-slot" data-empty="true" aria-hidden="true">
+                    @if (Item is not null) { <img src="@FitnessExerciseCard.ArtFor(Item)" alt="" draggable="false" /> }
+                </span>
+            }
+        </article>
+        @if (Records.Count > 1)
+        {
+            <ol class="fit-rec-earlier" reversed>
+                @for (var index = Records.Count - 2; index >= 0; index--)
+                {
+                    var record = Records[index];
+                    <li class="fit-rec-card" style="--at:@(Records.Count - 2 - index)">
+                        <p class="fit-rec-lift">@Lift(record)</p>
+                        <time datetime="@record.At.ToString("yyyy-MM-ddTHH:mm")">@Date(record)</time>
+                        @Slot(index)
+                    </li>
+                }
+            </ol>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Exercise { get; set; } = "";
+    [Parameter] public Exercise? Item { get; set; }
+    [Parameter] public double[]? From { get; set; }
+    [Parameter] public IReadOnlyList<LiftRecord> Records { get; set; } = [];
+    [Parameter, EditorRequired] public RecordPhotos Photos { get; set; } = default!;
+    [Parameter] public EventCallback<double[]?> Back { get; set; }
+
+    readonly Dictionary<int, string> pictures = [];
+    bool shown;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        for (var index = 0; index < Records.Count; index++)
+            if (Records[index].Timed && await Photos.Url(Exercise, Records[index].At) is { } url) pictures[index] = url;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await Watch();
+        if (shown) return;
+        shown = true;
+        try { await JS.InvokeVoidAsync("scrollTo", 0, 0); } catch (Exception) { }
+        if (From is { } rect) { try { await JS.InvokeVoidAsync("familyhub.morphFrom", rect, "fit-rec-hero"); } catch (Exception) { } }
+        try { await JS.InvokeVoidAsync("familyhub.focus", "fit-record-title"); } catch (Exception) { }
+    }
+
+    async Task Leave()
+    {
+        double[]? rect = null;
+        try { rect = await JS.InvokeAsync<double[]?>("familyhub.rectOf", "fit-rec-hero"); } catch (Exception) { }
+        await Back.InvokeAsync(rect);
+    }
+
+    RenderFragment Lift(LiftRecord record) => __builder =>
+    {
+        <span aria-hidden="true"><b>@record.Kg.ToString("0.##", Language.Culture)</b><small>kg</small><i>×</i><b>@record.Reps.ToString(CultureInfo.InvariantCulture)</b></span>
+        <span class="fit-visually-hidden">@L["{0} kg for {1} reps", record.Kg.ToString("0.##", Language.Culture), record.Reps]</span>
+    };
+
+    // Every card keeps the same photo slot, so cards with and without a photo line up.
+    RenderFragment Slot(int index) => __builder =>
+    {
+        if (pictures.GetValueOrDefault(index) is { } photo) { <img class="fit-rec-thumb" src="@photo" alt="@L["Photo of this record"].Value" /> }
+        else { <span class="fit-rec-thumb" data-empty="true" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></span> }
+    };
+
+    string Date(LiftRecord record) => FitnessRecordList.ShortDate(record.At, Language.Culture);
+
+    bool watching;
+
+
+    // The header is clear over the gold dust until the page scrolls (fitness-lift.js marks data-scrolled).
+    async Task Watch()
+    {
+        if (watching) return;
+        try { await JS.InvokeVoidAsync("fitLift.watch", "fit-rec-top-tl"); watching = true; } catch (Exception) { }
+    }
+
+    public void Dispose() { if (watching) _ = JS.InvokeVoidAsync("fitLift.unwatch", "fit-rec-top-tl").AsTask().ContinueWith(_ => { }); }
+}

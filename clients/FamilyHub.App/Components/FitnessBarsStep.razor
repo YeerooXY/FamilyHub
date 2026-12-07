@@ -1,0 +1,52 @@
+@* The bars: one row per kind and weight ("20 kg barbell"), with how many the lifter owns, in the same rows as the plates and dumbbells. *@
+@using System.Globalization
+<div class="fit-kit fit-kit-bars">
+    <div class="fit-count-wrap">
+        <ul class="fit-count" id="fit-bars" aria-labelledby="fit-step-title">
+            @foreach (var (id, kg) in Rows)
+            {
+                var kind = id;
+                var weight = kg;
+                var row = $"fit-bar-{kind}-{FitnessCountRows.Key(weight)}";
+                var count = Bars.Count(bar => bar.Id == kind && Math.Abs(bar.Kg - weight) < 0.01);
+                var label = L[Label(kind), weight.ToString("0.#", Language.Culture)].Value;
+                <li class="fit-count-row" data-kind="bar" data-on="@(count > 0 ? "true" : null)">
+                    <FitnessBarIcon Kind="@kind" />
+                    <span class="fit-count-kg" id="@(row + "-name")">@label</span>
+                    <button type="button" id="@(row + "-down")" class="fit-round" aria-label="@L["Remove a {0}", label].Value" aria-disabled="@(count == 0 ? "true" : null)"
+                            @onclick="() => Set(kind, weight, count - 1)">&minus;</button>
+                    <output id="@row" aria-live="polite" aria-labelledby="@($"{row}-name {row}")"><RollNumber Value="@count.ToString(CultureInfo.InvariantCulture)" Number="count" /></output>
+                    <button type="button" id="@(row + "-up")" class="fit-round" aria-label="@L["Add a {0}", label].Value" aria-disabled="@(count >= MaxEach ? "true" : null)"
+                            @onclick="() => Set(kind, weight, count + 1)">+</button>
+                </li>
+            }
+        </ul>
+    </div>
+</div>
+
+@code {
+    public const int MaxEach = 6;
+
+    /// <summary>The bar weights offered for each kind, lightest first.</summary>
+    public static readonly IReadOnlyList<(string Id, double Kg)> Rows =
+    [
+        ("barbell", 10), ("barbell", 15), ("barbell", 20), ("barbell", 25),
+        ("ez-bar", 7.5), ("ez-bar", 10), ("ez-bar", 12.5),
+        ("trap-bar", 20), ("trap-bar", 25), ("trap-bar", 30),
+        ("swiss-bar", 15), ("swiss-bar", 20),
+        ("safety-bar", 20), ("safety-bar", 25), ("safety-bar", 30)
+    ];
+
+    static string Label(string kind) => kind switch
+    {
+        "ez-bar" => "{0} kg EZ curl bar", "trap-bar" => "{0} kg trap bar", "swiss-bar" => "{0} kg Swiss bar", "safety-bar" => "{0} kg safety squat bar", _ => "{0} kg barbell"
+    };
+
+    /// <summary>A kind, a weight and how many bars of that weight the lifter now owns.</summary>
+    public readonly record struct BarChange(string Id, double Kg, int Count);
+
+    [Parameter, EditorRequired] public IReadOnlyList<OwnedBar> Bars { get; set; } = null!;
+    [Parameter] public EventCallback<BarChange> Changed { get; set; }
+
+    Task Set(string kind, double kg, int count) => count is < 0 or > MaxEach ? Task.CompletedTask : Changed.InvokeAsync(new(kind, kg, count));
+}

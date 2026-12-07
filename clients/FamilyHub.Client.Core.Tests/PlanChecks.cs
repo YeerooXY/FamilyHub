@@ -40,6 +40,73 @@ internal static class PlanChecks
         Check(week0.Days.SelectMany(d => d.Items).Where(i => i.Exercise == "bench-press").All(i => i.Kg > 0 && i.Kg < 80), "Bench weight sits below the max");
         Check(week0.Days.SelectMany(d => d.Items).Where(i => i.Exercise == "push-up").All(i => i.Kg == 0), "Push-ups carry no weight");
         Check(PlanEngine.Minutes(new PlanDay(0, DayType.Hypertrophy, [new("squat", 4, 8, 60, 120)])) == 9, "Minutes add working time and rest");
+        Check(PlanEngine.Minutes(new PlanDay(0, DayType.Hypertrophy, [new("squat", 4, 8, 60, 120), new("squat", 4, 8, 60, 120)])) == 20, "Minutes count the break between exercises");
+
+        // Starting weights, energy and edits.
+        var dbBench = ExerciseCatalog.Find("dumbbell-press")!;
+        var benchMax = LiftEstimates.StartingMax(ExerciseCatalog.Find("bench-press")!, 80, "male", null);
+        Check(benchMax is > 40 and < 80, "A starting bench max sits between half and all of body weight");
+        Check(LiftEstimates.StartingMax(dbBench, 80, "male", null) < benchMax, "A dumbbell press starts lighter than the barbell press");
+        Check(LiftEstimates.StartingMax(ExerciseCatalog.Find("push-up")!, 80, "male", null) is null, "Bodyweight exercises get no starting weight");
+        Check(LiftEstimates.StartingMax(dbBench, 60, "female", null) < LiftEstimates.StartingMax(dbBench, 60, "male", null), "Starting weights follow sex");
+        var item = new PlanItem("dumbbell-press", 4, 10, 20, 90);
+        var kcal = LiftEstimates.Kcal(item, dbBench, 70);
+        Check(kcal is > 15 and < 60, "Four sets of a press burn a few dozen kcal");
+        Check(LiftEstimates.Kcal(item with { Sets = 5 }, dbBench, 70) > kcal, "More sets burn more");
+        Exercise Lift(string id) => ExerciseCatalog.Find(id)!;
+        Check(ExerciseRegions.Of(Lift("incline-press")) == "upper-chest" && ExerciseRegions.Of(Lift("dumbbell-press")) == "middle-chest"
+            && ExerciseRegions.Of(Lift("dip")) == "lower-chest" && ExerciseRegions.Of(Lift("incline-push-up")) == "middle-chest", "Chest exercises fall in upper, middle and lower");
+        Check(ExerciseRegions.Of(Lift("lateral-raise")) == "side-delts" && ExerciseRegions.Of(Lift("face-pull")) == "rear-delts" && ExerciseRegions.Of(Lift("overhead-press")) == "front-delts", "Shoulder work has three heads");
+        var chestDay = new PlanDay(0, DayType.Hypertrophy, [new("dumbbell-press", 4, 8, 20, 120), new("floor-press", 4, 8, 20, 120)]);
+        var chestOptions = new Dictionary<string, IReadOnlyList<string>> { ["chest"] = ["dumbbell-press", "floor-press", "incline-press", "chest-fly"] };
+        var swaps = PlanEngine.Alternatives(chestDay, 1, chestOptions);
+        Check(swaps.All(exercise => exercise.Id is not ("dumbbell-press" or "floor-press")), "A swap never offers an exercise the day has");
+        Check(swaps.Count > 4, "A swap lists the whole muscle group");
+        var regionOrder = swaps.Select(exercise => ExerciseRegions.Of(exercise) == "middle-chest" ? 0 : 1).ToList();
+        Check(regionOrder.SequenceEqual(regionOrder.Order()) && swaps[0].Id == "chest-fly", "A swap offers the same region first, the lifter's own picks before the rest");
+        Check(swaps.All(exercise => !exercise.Required.Contains("machine")), "A swap leaves out weight machines the lifter did not tick");
+        var everything = ExerciseCatalog.All.SelectMany(exercise => exercise.Required).Distinct().ToList();
+        var unpicked = PlanEngine.Alternatives(chestDay, 1, chestOptions, new PlanContext(everything)).Last(exercise => ExerciseRegions.Of(exercise) == "middle-chest");
+        var starred = PlanEngine.Alternatives(chestDay, 1, chestOptions, new PlanContext(everything, Favourites: [unpicked.Id]));
+        Check(starred.Count > 0 && starred[0].Id == unpicked.Id, "A starred exercise comes first in its region, before the setup picks");
+        LiftLog Log(string name, int reps) => new(DateTimeOffset.Now, name, [new LoggedSet(0, reps, 2, false)]);
+        FitnessEntry Logged(LiftLog log) => new(PendingFitness.NewId(), "lift", 0, System.Text.Json.JsonDocument.Parse(FitnessRecords.Lift(log).DataJson).RootElement);
+        var pushUp = ExerciseCatalog.Find("push-up")!;
+        var nextPush = ExerciseCatalog.All.Where(exercise => exercise.Chain == "push" && exercise.Rank > pushUp.Rank).Min(exercise => exercise.Rank);
+        Check(StrengthProgress.Earned([Logged(Log(pushUp.Name, 10))]).GetValueOrDefault("push") == pushUp.Rank, "Logging a variant earns its level");
+        Check(StrengthProgress.Earned([Logged(Log(pushUp.Name, 15))]).GetValueOrDefault("push") == nextPush, "Fifteen reps earn the next variant");
+        var answeredHigh = new PlanContext([], Strength: new Dictionary<string, int> { ["push"] = 5 }, Earned: new Dictionary<string, int> { ["push"] = 1 });
+        Check(answeredHigh.Level("push") == 5 && new PlanContext([], Earned: new Dictionary<string, int> { ["push"] = 6 }).Level("push") == 6, "The plan uses the higher of the answer and the earned level");
+        Check(HeartRateMath.Bpm([0x00, 72]) == 72 && HeartRateMath.Bpm([0x01, 0x8C, 0x00]) == 140, "Heart rate reads one byte, or two when the first flag is set");
+        Check(HeartRateMath.Bpm([0x00]) is null && HeartRateMath.Bpm([0x01, 0x8C]) is null && HeartRateMath.Bpm([0x00, 0]) is null, "A short or empty heart rate message is ignored");
+        Check(HeartRateMath.Battery([85]) == 85 && HeartRateMath.Battery([200]) is null, "Battery levels are percents");
+        Check(HeartRateMath.KindOf("Forerunner 265") == "watch" && HeartRateMath.KindOf("Polar H10 8A1B2C") == "strap", "A watch is told apart from a strap by its name");
+        var favouriteSetup = new FitnessSetupChoices([0], new Dictionary<string, IReadOnlyList<string>> { ["chest"] = ["bench-press"] }, [], [], Favourites: ["bench-press"]);
+        Check(FitnessState.From([new FitnessEntry("s", "setup", 0, System.Text.Json.JsonDocument.Parse(FitnessSetupEntries.Setup(favouriteSetup, DateTimeOffset.Now).DataJson).RootElement)]).Choices?.Favourites?.SequenceEqual(["bench-press"]) == true,
+            "Favourites survive saving and reading the setup");
+        Check(PlanEngine.Extra(chestDay, chestOptions, new Dictionary<string, double>()) is { } more && ExerciseRegions.Of(Lift(more.Exercise)) != "middle-chest",
+            "An extra exercise works a region the day misses");
+        CardioBlock Stretch(double kmh, double incline) => new(300, kmh, incline);
+        Check(CardioEffort.Zone(Stretch(3, 0)) == "easy" && CardioEffort.Zone(Stretch(6, 0)) == "moderate", "A slow walk is easy and a brisk walk moderate");
+        Check(CardioEffort.Zone(Stretch(6, 15)) == "max" && CardioEffort.Zone(Stretch(10, 0)) == "max", "A steep walk counts as hard as a run");
+        Check(CardioEffort.HeartRate(Stretch(3, 0), 30, "male") < CardioEffort.HeartRate(Stretch(6, 15), 30, "male"), "Harder stretches raise the heart rate");
+        Check(CardioEffort.HeartRate(Stretch(20, 15), 30, "male") <= CardioEffort.MaxBpm(30) && CardioEffort.MaxBpm(30) == 187, "The heart rate stays under the maximum");
+var day = new PlanDay(0, DayType.Hypertrophy, [new("bench-press", 3, 10, 60, 90), new("dumbbell-press", 4, 10, 20, 90)]);
+        Check(PlanEdits.Sets(day, 1).Items[0].Sets == 4 && PlanEdits.Sets(day, -1).Items[1].Sets == 3, "A set more goes to the exercise with fewest, a set less comes from the one with most");
+        var full = day with { Items = day.Items.Select(i => i with { Sets = 6 }).ToList() };
+        Check(PlanEdits.Sets(full, 1) == full, "Sets stop at six per exercise");
+        Check(PlanEngine.Minutes(PlanEdits.Minutes(day, 1)) >= PlanEngine.Minutes(day) + 5 && PlanEngine.Minutes(PlanEdits.Minutes(day, -1)) < PlanEngine.Minutes(day), "Minutes move by lengthening or shortening rests");
+        Check(PlanEdits.Minutes(day, -1).Items.All(i => i.RestSeconds >= 45) && PlanEdits.Minutes(PlanEdits.Minutes(PlanEdits.Minutes(day, -1), -1), -1).Items.All(i => i.RestSeconds == 45), "Rests never drop below the day's minimum");
+        var ladder = new WeightLadder([new LadderStep(2, 2, 30)]);
+        var strongDay = PlanEdits.Strong(day, true, _ => ladder);
+        Check(strongDay.Strong && strongDay.Items[0].Sets == 4 && strongDay.Items[1].Kg == 22 && strongDay.Items[0].RestSeconds == 75, "Feeling strong adds a set to big lifts, a heavier weight and less rest");
+        var strongOff = PlanEdits.Strong(strongDay, false, _ => ladder);
+        Check(!strongOff.Strong && strongOff.Items[0].Sets == 3 && strongOff.Items[0].RestSeconds == 90, "Turning feeling strong off takes the same steps back");
+        Check(LiftEstimates.Intensity(50, 100) == "warmup" && LiftEstimates.Intensity(70, 100) == "moderate" && LiftEstimates.Intensity(80, 100) == "hard" && LiftEstimates.Intensity(90, 100) == "heavy" && LiftEstimates.Intensity(84, 100) != "heavy", "Set colours follow the share of the max");
+        Check(LiftEstimates.WarmUps(new PlanItem("bench-press", 3, 5, 60, 120), null) is [(30, 8), (42, 5)], "Warm-ups ramp at half and 70 percent of the working weight");
+        Check(LiftEstimates.Record(new PlanItem("bench-press", 3, 5, 60, 120), 57.5) && !LiftEstimates.Record(new PlanItem("bench-press", 3, 5, 60, 120), 60) && !LiftEstimates.Record(new PlanItem("bench-press", 3, 5, 60, 120), null), "A record needs a logged best to beat");
+        var plan = FitnessSetupEntries.Plan(new PlanWeek(new DateOnly(2026, 12, 7), [strongDay with { Day = 0 }]), DateTimeOffset.UnixEpoch);
+        Check(plan.DataJson.Contains("\"strong\":true"), "A strong day is saved with the plan");
 
         // Energy and goal clock.
         Check(Nutrition.Age(new DateOnly(1990, 12, 7), new DateOnly(2026, 12, 6)) == 35 && Nutrition.Age(new DateOnly(1990, 12, 6), new DateOnly(2026, 12, 6)) == 36, "Age counts whole years");
@@ -66,6 +133,50 @@ internal static class PlanChecks
         Check(preset.Blocks.Count == 6 && preset.Name.Length > 0, "A weight-loss preset is a full interval session");
         Check(TreadmillPrograms.Preset("lose", 80, 80).Blocks.Count < 6, "The preset shrinks to fit the calorie budget");
         Check(TreadmillPrograms.Preset("bulk", 80, 10000).Blocks.Count == 1, "A bulk preset is one easy walk");
+        // Equipment, weight ladders, strength levels and bodyweight plans.
+        var stack = new WeightLadder([new(5, 5, 60), new(70, 10, 90)]);
+        Check(stack.Weights.SequenceEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80, 90]), "A machine stack of 5 kg steps to 60 then 10 kg to 90 lists its weights");
+        Check(stack.Nearest(64) == 60 && stack.Nearest(66) == 70, "The nearest weight is one the machine has");
+        var (near, nearReps) = stack.Pick(100, 8, 2);
+        Check(near is 70 or 80 && nearReps >= 5 && nearReps <= 12, "A far-apart pair of weights keeps the reps close to the target");
+        var (heavy, heavyReps) = new WeightLadder([new(60, 0, 60), new(70, 0, 70)]).Pick(100, 8, 2);
+        Check(heavy == 70 || heavy == 60, "A ladder of single weights works");
+        Check(new WeightLadder([new(20, 2.5, 150)]).Weights.Count == 53, "A barbell ladder counts every plate step");
+        Check(!new WeightLadder([new(10, 5, 5)]).Usable && !new WeightLadder([]).Usable, "Broken ladders are not usable");
+        var bare = new PlanContext([]);
+        var bareSetup = new Dictionary<string, IReadOnlyList<string>> { ["chest"] = ["bench-press", "push-up"], ["legs"] = ["squat", "air-squat"], ["back"] = ["pull-up", "deadlift"], ["core"] = ["plank"] };
+        var bareWeek = PlanEngine.Build(monday, [0, 2, 4], bareSetup, "bulk", new Dictionary<string, double> { ["bench-press"] = 100 }, context: bare);
+        var bareItems = bareWeek.Days.SelectMany(day => day.Items).ToList();
+        Check(bareItems.Count > 0 && bareItems.All(item => item.Kg == 0), "With no equipment nothing has a weight");
+        Check(bareItems.All(item => ExerciseCatalog.Find(item.Exercise)!.Possible([])), "With no equipment only floor exercises are planned");
+        Check(bareItems.All(item => item.Exercise != "bench-press" && item.Exercise != "deadlift" && item.Exercise != "pull-up"), "Barbell and bar exercises drop out without that equipment");
+        var beginner = PlanEngine.Build(monday, [0], bareSetup, "bulk", new Dictionary<string, double>(), context: new PlanContext([], null, new Dictionary<string, int> { ["push"] = 0, ["squat"] = 0 }));
+        Check(beginner.Days[0].Items.Any(item => item.Exercise == "wall-push-up"), "A beginner who cannot do a push-up starts on wall push-ups");
+        var stronger = PlanEngine.Build(monday, [0], bareSetup, "bulk", new Dictionary<string, double>(), context: new PlanContext(["box"], null, new Dictionary<string, int> { ["push"] = 3 }));
+        Check(stronger.Days[0].Items.Any(item => item.Exercise == "decline-push-up"), "A plyo box unlocks decline push-ups at a higher level");
+        Check(ExerciseCatalog.AtLevel("push", 4, []) is { Id: "knee-push-up" or "push-up" }, "Without a box the harder level falls back to the best floor variant");
+        Check(StrengthCheck.Level("push", new Dictionary<string, int> { ["push"] = 0 }) == 0 && StrengthCheck.Level("pull", null) == StrengthCheck.DefaultLevel, "Strength answers become levels and skipping gives the middle");
+        var gym = new PlanContext(["barbell", "bench", "dumbbell"], new Dictionary<string, WeightLadder> { ["dumbbell"] = new([new(4, 0, 4), new(8, 0, 8), new(12, 0, 12)]) });
+        var gymWeek = PlanEngine.Build(monday, [0, 2, 4], new Dictionary<string, IReadOnlyList<string>> { ["arms"] = ["bicep-curl"], ["chest"] = ["bench-press"] }, "bulk",
+            new Dictionary<string, double> { ["bicep-curl"] = 20, ["bench-press"] = 90 }, context: gym);
+        var curl = gymWeek.Days.SelectMany(day => day.Items).First(item => item.Exercise == "bicep-curl");
+        Check(curl.Kg is 4 or 8 or 12, "Dumbbell weights come from the dumbbells the lifter owns");
+        var kit = new KitInventory(20, new Dictionary<double, int> { [5] = 3, [10] = 2, [2.5] = 1 }, new Dictionary<double, int> { [15] = 1, [6] = 2 });
+        Check(kit.BarbellLoads.SequenceEqual([20, 30, 40, 50]) && kit.Heaviest == 50, "Plates load in pairs: an odd plate and a lone small plate add nothing");
+        Check(new KitInventory(20, new Dictionary<double, int> { [2.5] = 40 }, new Dictionary<double, int>()).Heaviest == 115, "A sleeve holds 19 small plates a side, not all 20 pairs");
+        Check(new KitInventory(15, new Dictionary<double, int> { [20] = 20 }, new Dictionary<double, int>()).Heaviest == 255, "A 15 kg bar has shorter sleeves: six 20 kg plates a side");
+        var lone = new PlanContext(["dumbbell", "bench"], null, null, new KitInventory(20, new Dictionary<double, int>(), new Dictionary<double, int> { [15] = 1 }));
+        var loneWeek = PlanEngine.Build(monday, [0, 2, 4], new Dictionary<string, IReadOnlyList<string>> { ["chest"] = ["dumbbell-press", "dumbbell-pullover"], ["back"] = ["dumbbell-row"] }, "bulk",
+            new Dictionary<string, double> { ["dumbbell-row"] = 40 }, context: lone);
+        var loneItems = loneWeek.Days.SelectMany(day => day.Items).ToList();
+        Check(loneItems.All(item => item.Exercise != "dumbbell-press") && loneItems.Any(item => item.Exercise == "dumbbell-pullover"), "A single dumbbell drops exercises that need a pair and keeps one-dumbbell work");
+        Check(loneItems.Where(item => item.Exercise == "dumbbell-row").All(item => item.Kg == 15), "A single dumbbell's weight is the one planned");
+        Check(KitInventory.Runs([20, 22.5, 25, 30, 40]).Steps.Count == 2, "Exact loads compress into evenly spaced runs for older apps");
+        var saved = FitnessState.From([new FitnessEntry("s", "setup", 0, System.Text.Json.JsonDocument.Parse(FitnessSetupEntries.Setup(
+            new([0], new Dictionary<string, IReadOnlyList<string>> { ["chest"] = ["floor-press"] }, [], ["dumbbell"], null, null, kit), DateTimeOffset.UnixEpoch).DataJson).RootElement)]);
+        Check(saved.Choices?.Kit is { Bar: 20 } back && back.Plates[5] == 3 && back.Dumbbells[15] == 1, "The counted kit survives saving and loading");
+        Check(ExerciseCatalog.Available("legs", []).All(exercise => exercise.Required.Count == 0) && ExerciseCatalog.Available("legs", ["barbell", "rack"]).Any(exercise => exercise.Id == "squat"), "The picker lists only what the equipment allows");
+        Check(ExerciseCatalog.Unlockable([]).First().Item.Id is "bench" or "barbell" or "dumbbell" or "machine" or "box" or "bands", "The app can suggest equipment that unlocks the most exercises");
         return checks;
     }
 

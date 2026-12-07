@@ -7,6 +7,7 @@ import threading
 
 from flask import g, jsonify, request
 
+from . import fitness_photos
 from .fitness_kinds import _number, clean_cardio, clean_lift, clean_program
 from .fitness_profile import clean_goal, clean_plan, clean_profile, clean_setup
 from .state import state_path
@@ -93,6 +94,7 @@ class FitnessStore:
 
 def register(app, cfg, require_family, body, api_error):
     store = FitnessStore(state_path(cfg, ".fitness.sqlite3"))
+    fitness_photos.register(app, store, require_family, api_error)
 
     @app.get("/api/fitness")
     def fitness_list():

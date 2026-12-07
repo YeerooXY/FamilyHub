@@ -1,0 +1,83 @@
+/* Weigh-in: a full screen over Fitness, black, with the title at the top, the weight, the ruler and the trend chart in the
+   middle, and two pill buttons (Later dark, Save white) at the bottom. */
+.fit-page dialog.fit-weigh { position:fixed; inset:0; width:100%; height:100dvh; max-width:none; max-height:none; margin:0; padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+    border:0; border-radius:0; background:#000; color:#fff; overflow-y:auto; animation:fit-weigh-rise .32s cubic-bezier(.2,.8,.2,1) both; }
+.fit-page dialog.fit-weigh[open] { display:flex; flex-direction:column; }
+.fit-page dialog.fit-weigh > * { width:100%; max-width:560px; margin-inline:auto; }
+.fit-page dialog.fit-weigh::backdrop { background:#000; }
+@keyframes fit-weigh-rise { from { transform:translateY(8%); opacity:0; } }
+.fit-weigh h2 { margin:8px auto 0; font-size:clamp(30px, 8.5vw, 38px); font-weight:800; text-align:center; }
+.fit-weigh h2:focus { outline:none; }
+/* The weight in large figures with the meshed teal, violet and orange gradient. */
+.fit-weigh .fit-ruler { margin-top:auto; }
+.fit-weigh .fit-ruler-read { margin:0 0 6px; color:#9a9aa3; }
+.fit-weigh .fit-ruler-read b { font-size:clamp(68px, 20vw, 96px); font-weight:800; background:linear-gradient(100deg, #3ff0e0 0%, #4fa8ff 30%, #9a5cff 58%, #ff6ad0 78%, #ff9a3a 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+/* The ruler's ticks and labels take the same gradient: it multiplies over the light marks and leaves the black dark. */
+.fit-weigh .fit-ruler-scale { background:#000; border:0; border-radius:0; height:84px; }
+.fit-weigh .fit-ruler-wrap::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, #3ff0e0, #9a5cff 50%, #ff8a3a); mix-blend-mode:multiply; pointer-events:none; }
+.fit-weigh .fit-ruler-pin { z-index:1; width:4px; background:#fff; box-shadow:0 0 10px #fff, 0 0 22px #7fd8ff; }
+
+.fit-weigh-chart { margin:28px auto 0; padding:0; }
+.fit-weigh-chart svg { display:block; width:100%; height:auto; overflow:visible; }
+.fit-weigh-grid { stroke:#ffffff12; stroke-width:1; }
+.fit-weigh-rule, .fit-weigh-tick { stroke:#ffffff70; stroke-width:1.5; stroke-linecap:round; }
+.fit-weigh-goal { stroke:#ffffffb0; stroke-width:1.5; stroke-dasharray:5 5; }
+.fit-weigh-area { fill:url(#fit-weigh-line); }
+.fit-weigh-path, .fit-weigh-today { fill:none; stroke:url(#fit-weigh-line); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.fit-weigh-today { stroke:#ff8a3a; stroke-dasharray:2 6; }
+.fit-weigh-dot { fill:#000; stroke:#c9b8ff; stroke-width:2; }
+.fit-weigh-now { fill:#ff8a3a; stroke:#fff; stroke-width:2; filter:drop-shadow(0 0 6px #ff8a3a); }
+.fit-weigh-axis { fill:#d8d8e0; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
+.fit-weigh-date { fill:#e6e6ee; font-size:14px; font-weight:700; text-anchor:middle; font-variant-numeric:tabular-nums; }
+.fit-weigh-month { fill:#9a9aa3; font-size:12px; font-weight:600; text-anchor:middle; }
+.fit-weigh-now-date { fill:#ff9a4a; }
+.fit-weigh-end { text-anchor:end; }
+.fit-weigh-goal-label { fill:#e6e6ee; font-size:12px; font-weight:600; }
+
+.fit-weigh-nav { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:auto; padding-top:28px; }
+.fit-page .fit-weigh-nav button { min-height:56px; border:0; border-radius:999px; background:#1c1c22; color:#fff; font:inherit; font-size:17px; font-weight:700; cursor:pointer; }
+.fit-page .fit-weigh-nav button.fit-weigh-save { background:#fff; color:#000; }
+.fit-page .fit-weigh-nav button[aria-disabled="true"] { opacity:.5; cursor:default; }
+.fit-page .fit-weigh-nav button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+@media (prefers-reduced-motion: reduce) { .fit-page dialog.fit-weigh { animation:none; } }
+
+/* After saving: a green ring and check that draw themselves, and the weight. Reaching the goal
+   swaps green for the meshed gradient, a breathing glow and a gradient title. */
+.fit-weigh-error { margin:12px 0 0; color:#ff8a8a; text-align:center; }
+.fit-weigh-done { display:flex; flex-direction:column; align-items:center; flex:1; min-height:0; text-align:center; }
+.fit-weigh-check { width:min(56vw, 220px); height:auto; margin-top:auto; overflow:visible; }
+.fit-weigh-check-ring, .fit-weigh-check-mark { fill:none; stroke:#34d27b; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; }
+.fit-weigh-check-ring { stroke-width:6; animation:fit-weigh-draw .55s cubic-bezier(.4,0,.2,1) forwards; }
+.fit-weigh-check-mark { stroke-width:9; animation:fit-weigh-draw .35s cubic-bezier(.4,0,.2,1) .45s forwards; }
+.fit-weigh-check { filter:drop-shadow(0 0 18px #34d27b88); animation:fit-weigh-pop .5s cubic-bezier(.2,1.4,.4,1) .75s both; }
+@keyframes fit-weigh-draw { to { stroke-dashoffset:0; } }
+@keyframes fit-weigh-pop { 0% { transform:scale(1); } 45% { transform:scale(1.08); } 100% { transform:scale(1); } }
+.fit-weigh-done h2 { margin:28px 0 6px; }
+.fit-weigh-done-kg { margin:0; color:#9a9aa3; font-size:22px; }
+.fit-weigh-done-kg b { color:#fff; font-size:clamp(48px, 14vw, 64px); font-weight:800; font-variant-numeric:tabular-nums; }
+.fit-weigh-done .fit-weigh-nav { width:100%; }
+.fit-page .fit-weigh-nav button.fit-weigh-wide { grid-column:1 / -1; }
+
+.fit-weigh-done[data-goal] .fit-weigh-check-ring, .fit-weigh-done[data-goal] .fit-weigh-check-mark { stroke:url(#fit-weigh-ring); }
+.fit-weigh-done[data-goal] .fit-weigh-check { width:min(66vw, 260px); filter:drop-shadow(0 0 22px #9a5cffaa); animation:fit-weigh-pop .5s cubic-bezier(.2,1.4,.4,1) .75s both, fit-weigh-glow 2.4s ease-in-out 1.3s infinite; }
+@keyframes fit-weigh-glow { 50% { filter:drop-shadow(0 0 34px #ff6ad0cc) drop-shadow(0 0 60px #3ff0e066); } }
+.fit-weigh-done[data-goal] h2 { font-size:clamp(32px, 9vw, 42px); background:linear-gradient(100deg, #3ff0e0, #9a5cff 50%, #ff8a3a); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+    .fit-weigh-check-ring, .fit-weigh-check-mark { animation:none; stroke-dashoffset:0; }
+    .fit-weigh-check, .fit-weigh-done[data-goal] .fit-weigh-check { animation:none; }
+}
+
+/* Tapping a point: a 44 px invisible button centred on it, and a bubble above the point with the weight and the date. */
+.fit-weigh-chart { position:relative; }
+.fit-page button.fit-weigh-point { position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; }
+.fit-page button.fit-weigh-point:focus-visible { outline:2px solid #fff; outline-offset:-8px; }
+.fit-weigh-dot[data-picked] { fill:#fff; stroke:#fff; filter:drop-shadow(0 0 8px #c9b8ff); }
+.fit-weigh-bubble { position:absolute; z-index:2; display:grid; gap:2px; padding:8px 12px; border-radius:14px; background:#fff; color:#000; text-align:center; white-space:nowrap;
+    transform:translate(-50%, calc(-100% - 16px)); box-shadow:0 6px 20px #0008; pointer-events:none; animation:fit-weigh-bubble .18s ease-out both; }
+.fit-weigh-bubble[data-edge="start"] { transform:translate(-14px, calc(-100% - 16px)); }
+.fit-weigh-bubble[data-edge="end"] { transform:translate(calc(-100% + 14px), calc(-100% - 16px)); }
+.fit-weigh-bubble b { font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; }
+.fit-weigh-bubble span { color:#55555e; font-size:13px; font-weight:600; }
+@keyframes fit-weigh-bubble { from { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .fit-weigh-bubble { animation:none; } }

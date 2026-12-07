@@ -1,0 +1,11 @@
+@* The dumbbells: how many of each weight. Two of one weight make a pair; a single one allows one-arm exercises only. *@
+<div class="fit-kit fit-kit-dumbbell">
+    <FitnessCountRows Id="fit-dumbbells" Label="@L["Your dumbbells"].Value" Kind="dumbbell" Weights="AllWeights" Counts="Dumbbells" Changed="Changed" />
+</div>
+
+@code {
+    public static readonly double[] AllWeights = [1, 2, 2.5, 3, 4, 5, 6, 7, 7.5, 8, 9, 10, 12, 12.5, 14, 15, 16, 17.5, 18, 20, 22, 22.5, 24, 25, 26, 27.5, 28, 30, 32, 32.5, 34, 35, 36, 37.5, 40, 42.5, 45, 47.5, 50];
+
+    [Parameter, EditorRequired] public IReadOnlyDictionary<double, int> Dumbbells { get; set; } = null!;
+    [Parameter] public EventCallback<KeyValuePair<double, int>> Changed { get; set; }
+}

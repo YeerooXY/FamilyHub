@@ -227,6 +227,10 @@ POST /api/files/rename
 PUT /api/files/upload
 GET /api/fitness
 GET /api/fitness/shared/programs
+GET /api/fitness/photos
+GET /api/fitness/photos/<photo_id>
+PUT /api/fitness/photos/<photo_id>
+DELETE /api/fitness/photos/<photo_id>
 DELETE /api/fitness/<entry_id>
 PUT /api/fitness/<entry_id>
 GET /api/jobs
@@ -391,3 +395,5 @@ PUT /api/wordle/overrides/picture
 ## Fitness profile data and shared treadmill patterns
 
 Fitness entries are private to the signed-in profile, including the new kinds `profile` (birth date, sex, height), `setup`, `goal` and `plan`. The birth date is personal data and is returned only to its owner. `GET /api/fitness/shared/programs` is the one cross-profile read: it requires a family sign-in, returns only entries of kind `program` (name and speed, incline and time blocks) with the author's profile name, and sends `Cache-Control: no-store`. Nobody can change or delete another profile's pattern; using one saves a copy under the caller's own profile.
+
+Personal-record photos (`/api/fitness/photos`) are private to the signed-in profile: every query is keyed by the caller's profile, ids must be 32 hexadecimal characters, uploads must be JPEG and at most 900 KB, each profile keeps a bounded number, and photo responses are `private` with `Vary: Cookie` (the list is `no-store`). Changes go through the same CSRF and origin checks as every other write.

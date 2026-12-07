@@ -4,6 +4,7 @@
 @using FamilyHub.App.Components.Pages
 @using FamilyHub.App.Services
 @inject MusicSession Session
+@inject MusicPlayer Player
 
 <div class="workspace" data-app-view="@(Screen == "wordle" ? "Wordle" : null)">
     <main id="content" tabindex="-1">
@@ -80,9 +81,29 @@
         }
     </main>
 </div>
+@if (Screen == "fitness")
+{
+    @* Stand-in for the music player (MusicPlayerBar), so the workout's player handle can be checked. *@
+    <style>.fixture-player { display:none; } body:has(.fit-page[data-player]) .fixture-player { display:grid; padding:12px 16px; }</style>
+    <footer class="player-bar fixture-player" style="grid-template-columns:48px minmax(0,1fr) 44px; align-items:center; gap:12px; background:#161616; color:#fff;">
+        <span style="width:48px; height:48px; border-radius:8px; background:linear-gradient(135deg,#ff5f6d,#7b2ff7);"></span>
+        <span><b>Fixture song</b><br /><small>Fixture artist</small></span>
+        <button type="button" aria-label="Pause" style="width:44px; height:44px; border-radius:50%; border:0; background:#fff;"></button>
+    </footer>
+}
 
 @code {
     [Parameter] public string Screen { get; set; } = "";
+    // Fitness: a queue playing the first library song, so the workout's music sheet has rows to show.
+    protected override void OnInitialized()
+    {
+        if (Screen != "fitness" || Player.Queue.Count > 0) return;
+        var type = typeof(MusicPlayer);
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        ((List<FamilyHub.Client.Core.MusicTrack>)type.GetField("queue", flags)!.GetValue(Player)!).AddRange(Session.Library.Take(14));
+        type.GetField("index", flags)!.SetValue(Player, 0);
+        type.GetProperty("Current")!.SetValue(Player, Session.Library[0]);
+    }
     private AddSongs? add;
     private SongPlaylistPicker? picker;
     private UploadSongs? upload;

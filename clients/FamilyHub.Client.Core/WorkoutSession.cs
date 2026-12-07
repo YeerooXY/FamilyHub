@@ -6,7 +6,7 @@ public sealed class WorkoutSession
     public const int MaxReps = 100;
     public const int MaxRirChoice = 5;
 
-    readonly LiftEngine engine = new();
+    readonly LiftEngine engine;
     readonly double? previousMax;
     readonly List<LoggedSet> sets = [];
     readonly List<LiftSet> working = [];
@@ -14,8 +14,10 @@ public sealed class WorkoutSession
     int warmupIndex;
     SetTarget next;
 
-    public WorkoutSession(string exercise, double startKg, double? previousMax, DateTimeOffset started)
+    /// <param name="plan">The day's plan for this exercise (reps and number of sets); the default engine otherwise.</param>
+    public WorkoutSession(string exercise, double startKg, double? previousMax, DateTimeOffset started, LiftEngine? plan = null)
     {
+        engine = plan ?? new();
         Exercise = exercise.Trim();
         if (Exercise.Length is < 1 or > 60) throw new ArgumentOutOfRangeException(nameof(exercise));
         if (!ValidWeight(startKg)) throw new ArgumentOutOfRangeException(nameof(startKg));
@@ -48,10 +50,14 @@ public sealed class WorkoutSession
         return true;
     }
 
-    public bool Log(double kg, int reps, int rir)
+    public int PlannedSets => engine.MaxSets;
+    /// <summary>Working sets logged so far.</summary>
+    public int WorkingDone => working.Count;
+
+    public bool Log(double kg, int reps, int rir, int? seconds = null, DateTimeOffset? at = null)
     {
         if (IsFinished || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < 0 or > MaxRirChoice) return false;
-        var logged = new LoggedSet(kg, reps, rir, IsWarmup);
+        var logged = new LoggedSet(kg, reps, reps == 0 ? 0 : rir, IsWarmup, seconds is > 0 ? Math.Min(seconds.Value, 3600) : null, at);
         sets.Add(logged);
         if (SkipWarmup()) return true;
 

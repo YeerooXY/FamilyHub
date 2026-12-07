@@ -2753,8 +2753,6 @@
   <data name="Guess the five-letter word in six tries" xml:space="preserve"><value>Guess the five-letter word in six tries</value></data>
   <data name="A new family puzzle every day" xml:space="preserve"><value>A new family puzzle every day</value></data>
   <data name="New puzzle" xml:space="preserve"><value>New puzzle</value></data>
-  <data name="Easy" xml:space="preserve"><value>Easy</value></data>
-  <data name="Hard" xml:space="preserve"><value>Hard</value></data>
   <data name="Sudoku grid" xml:space="preserve"><value>Sudoku grid</value></data>
   <data name="Solved in {0}" xml:space="preserve"><value>Solved in {0}</value></data>
   <data name="Solved in {0}." xml:space="preserve"><value>Solved in {0}.</value></data>
@@ -2791,4 +2789,1403 @@
   <data name="Seeders" xml:space="preserve"><value>Seeders</value></data>
   <data name="{0} / {1} GB" xml:space="preserve"><value>{0} / {1} GB</value></data>
   <data name="Downloading, {0} of {1} GB" xml:space="preserve"><value>Downloading, {0} of {1} GB</value></data>
+  <data name="A few are fine" xml:space="preserve"><value>A few are fine</value></data>
+  <data name="A rough guess is fine. Pick the lowest answer if you are unsure." xml:space="preserve"><value>A rough guess is fine. Pick the lowest answer if you are unsure.</value></data>
+  <data name="Ab wheel" xml:space="preserve"><value>Ab wheel</value></data>
+  <data name="Ab wheel rollout" xml:space="preserve"><value>Ab wheel rollout</value></data>
+  <data name="Abs" xml:space="preserve"><value>Abs</value></data>
+  <data name="Add more weights" xml:space="preserve"><value>Add more weights</value></data>
+  <data name="Adding {0} unlocks {1} more exercises." xml:space="preserve"><value>Adding {0} unlocks {1} more exercises.</value></data>
+  <data name="Archer push-up" xml:space="preserve"><value>Archer push-up</value></data>
+  <data name="Arms" xml:space="preserve"><value>Arms</value></data>
+  <data name="Arnold press" xml:space="preserve"><value>Arnold press</value></data>
+  <data name="Assisted pull-up machine" xml:space="preserve"><value>Assisted pull-up machine</value></data>
+  <data name="Back extension" xml:space="preserve"><value>Back extension</value></data>
+  <data name="Band Pallof press" xml:space="preserve"><value>Band Pallof press</value></data>
+  <data name="Band chest press" xml:space="preserve"><value>Band chest press</value></data>
+  <data name="Band curl" xml:space="preserve"><value>Band curl</value></data>
+  <data name="Band face pull" xml:space="preserve"><value>Band face pull</value></data>
+  <data name="Band lateral raise" xml:space="preserve"><value>Band lateral raise</value></data>
+  <data name="Band pull-apart" xml:space="preserve"><value>Band pull-apart</value></data>
+  <data name="Band pulldown" xml:space="preserve"><value>Band pulldown</value></data>
+  <data name="Band pushdown" xml:space="preserve"><value>Band pushdown</value></data>
+  <data name="Band row" xml:space="preserve"><value>Band row</value></data>
+  <data name="Band-assisted pull-up" xml:space="preserve"><value>Band-assisted pull-up</value></data>
+  <data name="Banded lateral walk" xml:space="preserve"><value>Banded lateral walk</value></data>
+  <data name="Bands" xml:space="preserve"><value>Bands</value></data>
+  <data name="Barbell" xml:space="preserve"><value>Barbell</value></data>
+  <data name="Barbell curl" xml:space="preserve"><value>Barbell curl</value></data>
+  <data name="Barbell hip thrust" xml:space="preserve"><value>Barbell hip thrust</value></data>
+  <data name="Barbell row" xml:space="preserve"><value>Barbell row</value></data>
+  <data name="Barbell shrug" xml:space="preserve"><value>Barbell shrug</value></data>
+  <data name="Barbell squat" xml:space="preserve"><value>Barbell squat</value></data>
+  <data name="Bench" xml:space="preserve"><value>Bench</value></data>
+  <data name="Bench dip" xml:space="preserve"><value>Bench dip</value></data>
+  <data name="Bench press" xml:space="preserve"><value>Bench press</value></data>
+  <data name="Biceps" xml:space="preserve"><value>Biceps</value></data>
+  <data name="Bicycle crunch" xml:space="preserve"><value>Bicycle crunch</value></data>
+  <data name="Bird dog" xml:space="preserve"><value>Bird dog</value></data>
+  <data name="Bodyweight" xml:space="preserve"><value>Bodyweight</value></data>
+  <data name="Bodyweight squat" xml:space="preserve"><value>Bodyweight squat</value></data>
+  <data name="Box jump" xml:space="preserve"><value>Box jump</value></data>
+  <data name="Bulgarian split squat" xml:space="preserve"><value>Bulgarian split squat</value></data>
+  <data name="Burpee" xml:space="preserve"><value>Burpee</value></data>
+  <data name="Cable crunch" xml:space="preserve"><value>Cable crunch</value></data>
+  <data name="Cable curl" xml:space="preserve"><value>Cable curl</value></data>
+  <data name="Cable fly" xml:space="preserve"><value>Cable fly</value></data>
+  <data name="Cable glute kickback" xml:space="preserve"><value>Cable glute kickback</value></data>
+  <data name="Cable lat pulldown" xml:space="preserve"><value>Cable lat pulldown</value></data>
+  <data name="Cable lateral raise" xml:space="preserve"><value>Cable lateral raise</value></data>
+  <data name="Cable pull-through" xml:space="preserve"><value>Cable pull-through</value></data>
+  <data name="Cable wood chop" xml:space="preserve"><value>Cable wood chop</value></data>
+  <data name="Cables" xml:space="preserve"><value>Cables</value></data>
+  <data name="Calf raise" xml:space="preserve"><value>Calf raise</value></data>
+  <data name="Calves" xml:space="preserve"><value>Calves</value></data>
+  <data name="Carry" xml:space="preserve"><value>Carry</value></data>
+  <data name="Chest" xml:space="preserve"><value>Chest</value></data>
+  <data name="Chest-supported row" xml:space="preserve"><value>Chest-supported row</value></data>
+  <data name="Chin-up" xml:space="preserve"><value>Chin-up</value></data>
+  <data name="Close-grip bench press" xml:space="preserve"><value>Close-grip bench press</value></data>
+  <data name="Close-grip pulldown" xml:space="preserve"><value>Close-grip pulldown</value></data>
+  <data name="Concentration curl" xml:space="preserve"><value>Concentration curl</value></data>
+  <data name="Conditioning" xml:space="preserve"><value>Conditioning</value></data>
+  <data name="Core" xml:space="preserve"><value>Core</value></data>
+  <data name="Crunch" xml:space="preserve"><value>Crunch</value></data>
+  <data name="Dead bug" xml:space="preserve"><value>Dead bug</value></data>
+  <data name="Dead hang" xml:space="preserve"><value>Dead hang</value></data>
+  <data name="Deadlift" xml:space="preserve"><value>Deadlift</value></data>
+  <data name="Decline barbell press" xml:space="preserve"><value>Decline barbell press</value></data>
+  <data name="Decline dumbbell press" xml:space="preserve"><value>Decline dumbbell press</value></data>
+  <data name="Decline push-up" xml:space="preserve"><value>Decline push-up</value></data>
+  <data name="Diamond push-up" xml:space="preserve"><value>Diamond push-up</value></data>
+  <data name="Dip bars" xml:space="preserve"><value>Dip bars</value></data>
+  <data name="Donkey kick" xml:space="preserve"><value>Donkey kick</value></data>
+  <data name="Dumbbell Romanian deadlift" xml:space="preserve"><value>Dumbbell Romanian deadlift</value></data>
+  <data name="Dumbbell bench press" xml:space="preserve"><value>Dumbbell bench press</value></data>
+  <data name="Dumbbell calf raise" xml:space="preserve"><value>Dumbbell calf raise</value></data>
+  <data name="Dumbbell curl" xml:space="preserve"><value>Dumbbell curl</value></data>
+  <data name="Dumbbell floor press" xml:space="preserve"><value>Dumbbell floor press</value></data>
+  <data name="Dumbbell fly" xml:space="preserve"><value>Dumbbell fly</value></data>
+  <data name="Dumbbell hip thrust" xml:space="preserve"><value>Dumbbell hip thrust</value></data>
+  <data name="Dumbbell lunge" xml:space="preserve"><value>Dumbbell lunge</value></data>
+  <data name="Dumbbell pullover" xml:space="preserve"><value>Dumbbell pullover</value></data>
+  <data name="Dumbbell row" xml:space="preserve"><value>Dumbbell row</value></data>
+  <data name="Dumbbell shoulder press" xml:space="preserve"><value>Dumbbell shoulder press</value></data>
+  <data name="Dumbbell shrug" xml:space="preserve"><value>Dumbbell shrug</value></data>
+  <data name="Dumbbell side bend" xml:space="preserve"><value>Dumbbell side bend</value></data>
+  <data name="Dumbbells" xml:space="preserve"><value>Dumbbells</value></data>
+  <data name="EZ bar curl" xml:space="preserve"><value>EZ bar curl</value></data>
+  <data name="EZ curl bar" xml:space="preserve"><value>EZ curl bar</value></data>
+  <data name="Every" xml:space="preserve"><value>Every</value></data>
+  <data name="Face pull" xml:space="preserve"><value>Face pull</value></data>
+  <data name="Farmer carry" xml:space="preserve"><value>Farmer carry</value></data>
+  <data name="Flutter kick" xml:space="preserve"><value>Flutter kick</value></data>
+  <data name="Fly" xml:space="preserve"><value>Fly</value></data>
+  <data name="Forearms" xml:space="preserve"><value>Forearms</value></data>
+  <data name="From" xml:space="preserve"><value>From</value></data>
+  <data name="Front raise" xml:space="preserve"><value>Front raise</value></data>
+  <data name="Front squat" xml:space="preserve"><value>Front squat</value></data>
+  <data name="Full gym" xml:space="preserve"><value>Full gym</value></data>
+  <data name="Glute bridge" xml:space="preserve"><value>Glute bridge</value></data>
+  <data name="Glutes" xml:space="preserve"><value>Glutes</value></data>
+  <data name="Goblet squat" xml:space="preserve"><value>Goblet squat</value></data>
+  <data name="Good morning" xml:space="preserve"><value>Good morning</value></data>
+  <data name="Hack squat" xml:space="preserve"><value>Hack squat</value></data>
+  <data name="Hammer curl" xml:space="preserve"><value>Hammer curl</value></data>
+  <data name="Hamstrings" xml:space="preserve"><value>Hamstrings</value></data>
+  <data name="Hanging knee raise" xml:space="preserve"><value>Hanging knee raise</value></data>
+  <data name="Hanging leg raise" xml:space="preserve"><value>Hanging leg raise</value></data>
+  <data name="Hard without support" xml:space="preserve"><value>Hard without support</value></data>
+  <data name="High-to-low cable fly" xml:space="preserve"><value>High-to-low cable fly</value></data>
+  <data name="Hinge" xml:space="preserve"><value>Hinge</value></data>
+  <data name="Hip abduction machine" xml:space="preserve"><value>Hip abduction machine</value></data>
+  <data name="Hip adduction machine" xml:space="preserve"><value>Hip adduction machine</value></data>
+  <data name="Hollow hold" xml:space="preserve"><value>Hollow hold</value></data>
+  <data name="Home basics" xml:space="preserve"><value>Home basics</value></data>
+  <data name="How do bodyweight squats feel?" xml:space="preserve"><value>How do bodyweight squats feel?</value></data>
+  <data name="How long can you hold a plank?" xml:space="preserve"><value>How long can you hold a plank?</value></data>
+  <data name="How many pull-ups can you do?" xml:space="preserve"><value>How many pull-ups can you do?</value></data>
+  <data name="How many push-ups can you do?" xml:space="preserve"><value>How many push-ups can you do?</value></data>
+  <data name="Incline barbell press" xml:space="preserve"><value>Incline barbell press</value></data>
+  <data name="Incline dumbbell curl" xml:space="preserve"><value>Incline dumbbell curl</value></data>
+  <data name="Incline dumbbell fly" xml:space="preserve"><value>Incline dumbbell fly</value></data>
+  <data name="Incline dumbbell press" xml:space="preserve"><value>Incline dumbbell press</value></data>
+  <data name="Incline machine press" xml:space="preserve"><value>Incline machine press</value></data>
+  <data name="Incline push-up" xml:space="preserve"><value>Incline push-up</value></data>
+  <data name="Jump rope" xml:space="preserve"><value>Jump rope</value></data>
+  <data name="Jump squat" xml:space="preserve"><value>Jump squat</value></data>
+  <data name="Kettlebell deadlift" xml:space="preserve"><value>Kettlebell deadlift</value></data>
+  <data name="Kettlebell goblet squat" xml:space="preserve"><value>Kettlebell goblet squat</value></data>
+  <data name="Kettlebell press" xml:space="preserve"><value>Kettlebell press</value></data>
+  <data name="Kettlebell swing" xml:space="preserve"><value>Kettlebell swing</value></data>
+  <data name="Kettlebells" xml:space="preserve"><value>Kettlebells</value></data>
+  <data name="Knee push-up" xml:space="preserve"><value>Knee push-up</value></data>
+  <data name="Lat pulldown" xml:space="preserve"><value>Lat pulldown</value></data>
+  <data name="Lateral raise" xml:space="preserve"><value>Lateral raise</value></data>
+  <data name="Leg curl" xml:space="preserve"><value>Leg curl</value></data>
+  <data name="Leg extension" xml:space="preserve"><value>Leg extension</value></data>
+  <data name="Leg press" xml:space="preserve"><value>Leg press</value></data>
+  <data name="Legs" xml:space="preserve"><value>Legs</value></data>
+  <data name="Low-to-high cable fly" xml:space="preserve"><value>Low-to-high cable fly</value></data>
+  <data name="Lower {0}" xml:space="preserve"><value>Lower {0}</value></data>
+  <data name="Lying leg raise" xml:space="preserve"><value>Lying leg raise</value></data>
+  <data name="Machine chest press" xml:space="preserve"><value>Machine chest press</value></data>
+  <data name="Machine crunch" xml:space="preserve"><value>Machine crunch</value></data>
+  <data name="Machine lateral raise" xml:space="preserve"><value>Machine lateral raise</value></data>
+  <data name="Machine row" xml:space="preserve"><value>Machine row</value></data>
+  <data name="Machine shoulder press" xml:space="preserve"><value>Machine shoulder press</value></data>
+  <data name="Machines" xml:space="preserve"><value>Machines</value></data>
+  <data name="Mat" xml:space="preserve"><value>Mat</value></data>
+  <data name="Med ball" xml:space="preserve"><value>Med ball</value></data>
+  <data name="Medicine ball slam" xml:space="preserve"><value>Medicine ball slam</value></data>
+  <data name="More than 25" xml:space="preserve"><value>More than 25</value></data>
+  <data name="More than 25 are fine" xml:space="preserve"><value>More than 25 are fine</value></data>
+  <data name="Mountain climber" xml:space="preserve"><value>Mountain climber</value></data>
+  <data name="No equipment" xml:space="preserve"><value>No equipment</value></data>
+  <data name="Not yet" xml:space="preserve"><value>Not yet</value></data>
+  <data name="Over 45 seconds" xml:space="preserve"><value>Over 45 seconds</value></data>
+  <data name="Overhead cable extension" xml:space="preserve"><value>Overhead cable extension</value></data>
+  <data name="Overhead press" xml:space="preserve"><value>Overhead press</value></data>
+  <data name="Overhead triceps extension" xml:space="preserve"><value>Overhead triceps extension</value></data>
+  <data name="Pallof press" xml:space="preserve"><value>Pallof press</value></data>
+  <data name="Parallel bar dip" xml:space="preserve"><value>Parallel bar dip</value></data>
+  <data name="Pec deck" xml:space="preserve"><value>Pec deck</value></data>
+  <data name="Pendlay row" xml:space="preserve"><value>Pendlay row</value></data>
+  <data name="Pike push-up" xml:space="preserve"><value>Pike push-up</value></data>
+  <data name="Pistol squat" xml:space="preserve"><value>Pistol squat</value></data>
+  <data name="Plank" xml:space="preserve"><value>Plank</value></data>
+  <data name="Plate front raise" xml:space="preserve"><value>Plate front raise</value></data>
+  <data name="Plates" xml:space="preserve"><value>Plates</value></data>
+  <data name="Plyo box" xml:space="preserve"><value>Plyo box</value></data>
+  <data name="Preacher curl" xml:space="preserve"><value>Preacher curl</value></data>
+  <data name="Press" xml:space="preserve"><value>Press</value></data>
+  <data name="Pull-up" xml:space="preserve"><value>Pull-up</value></data>
+  <data name="Pull-up bar" xml:space="preserve"><value>Pull-up bar</value></data>
+  <data name="Push press" xml:space="preserve"><value>Push press</value></data>
+  <data name="Push-up" xml:space="preserve"><value>Push-up</value></data>
+  <data name="Quads" xml:space="preserve"><value>Quads</value></data>
+  <data name="Quick picks" xml:space="preserve"><value>Quick picks</value></data>
+  <data name="Rack" xml:space="preserve"><value>Rack</value></data>
+  <data name="Rack pull" xml:space="preserve"><value>Rack pull</value></data>
+  <data name="Raise" xml:space="preserve"><value>Raise</value></data>
+  <data name="Raise {0}" xml:space="preserve"><value>Raise {0}</value></data>
+  <data name="Rear" xml:space="preserve"><value>Rear</value></data>
+  <data name="Rear delt fly" xml:space="preserve"><value>Rear delt fly</value></data>
+  <data name="Remove these weights" xml:space="preserve"><value>Remove these weights</value></data>
+  <data name="Reverse crunch" xml:space="preserve"><value>Reverse crunch</value></data>
+  <data name="Reverse curl" xml:space="preserve"><value>Reverse curl</value></data>
+  <data name="Reverse lunge" xml:space="preserve"><value>Reverse lunge</value></data>
+  <data name="Reverse pec deck" xml:space="preserve"><value>Reverse pec deck</value></data>
+  <data name="Ring push-up" xml:space="preserve"><value>Ring push-up</value></data>
+  <data name="Ring row" xml:space="preserve"><value>Ring row</value></data>
+  <data name="Rings" xml:space="preserve"><value>Rings</value></data>
+  <data name="Romanian deadlift" xml:space="preserve"><value>Romanian deadlift</value></data>
+  <data name="Rotation" xml:space="preserve"><value>Rotation</value></data>
+  <data name="Row" xml:space="preserve"><value>Row</value></data>
+  <data name="Russian twist" xml:space="preserve"><value>Russian twist</value></data>
+  <data name="Seated cable row" xml:space="preserve"><value>Seated cable row</value></data>
+  <data name="Seated calf raise" xml:space="preserve"><value>Seated calf raise</value></data>
+  <data name="Shoulders" xml:space="preserve"><value>Shoulders</value></data>
+  <data name="Side plank" xml:space="preserve"><value>Side plank</value></data>
+  <data name="Single-arm cable row" xml:space="preserve"><value>Single-arm cable row</value></data>
+  <data name="Single-leg glute bridge" xml:space="preserve"><value>Single-leg glute bridge</value></data>
+  <data name="Sit to stand" xml:space="preserve"><value>Sit to stand</value></data>
+  <data name="Sit-up" xml:space="preserve"><value>Sit-up</value></data>
+  <data name="Skull crusher" xml:space="preserve"><value>Skull crusher</value></data>
+  <data name="Smith" xml:space="preserve"><value>Smith</value></data>
+  <data name="Smith machine bench press" xml:space="preserve"><value>Smith machine bench press</value></data>
+  <data name="Smith machine incline press" xml:space="preserve"><value>Smith machine incline press</value></data>
+  <data name="Smith machine shoulder press" xml:space="preserve"><value>Smith machine shoulder press</value></data>
+  <data name="Smith machine squat" xml:space="preserve"><value>Smith machine squat</value></data>
+  <data name="Split squat" xml:space="preserve"><value>Split squat</value></data>
+  <data name="Stability" xml:space="preserve"><value>Stability</value></data>
+  <data name="Standing calf raise machine" xml:space="preserve"><value>Standing calf raise machine</value></data>
+  <data name="Step-up" xml:space="preserve"><value>Step-up</value></data>
+  <data name="Straight-arm pulldown" xml:space="preserve"><value>Straight-arm pulldown</value></data>
+  <data name="Suitcase carry" xml:space="preserve"><value>Suitcase carry</value></data>
+  <data name="Superman" xml:space="preserve"><value>Superman</value></data>
+  <data name="T-bar row" xml:space="preserve"><value>T-bar row</value></data>
+  <data name="Toes to bar" xml:space="preserve"><value>Toes to bar</value></data>
+  <data name="Trap bar" xml:space="preserve"><value>Trap bar</value></data>
+  <data name="Trap bar deadlift" xml:space="preserve"><value>Trap bar deadlift</value></data>
+  <data name="Traps" xml:space="preserve"><value>Traps</value></data>
+  <data name="Triceps" xml:space="preserve"><value>Triceps</value></data>
+  <data name="Triceps kickback" xml:space="preserve"><value>Triceps kickback</value></data>
+  <data name="Triceps pushdown" xml:space="preserve"><value>Triceps pushdown</value></data>
+  <data name="Under 15 seconds" xml:space="preserve"><value>Under 15 seconds</value></data>
+  <data name="Up to" xml:space="preserve"><value>Up to</value></data>
+  <data name="Upright row" xml:space="preserve"><value>Upright row</value></data>
+  <data name="V-up" xml:space="preserve"><value>V-up</value></data>
+  <data name="Vertical" xml:space="preserve"><value>Vertical</value></data>
+  <data name="Wall push-up" xml:space="preserve"><value>Wall push-up</value></data>
+  <data name="Wall sit" xml:space="preserve"><value>Wall sit</value></data>
+  <data name="Weights you can load" xml:space="preserve"><value>Weights you can load</value></data>
+  <data name="Wrist curl" xml:space="preserve"><value>Wrist curl</value></data>
+  <data name="Your equipment" xml:space="preserve"><value>Your equipment</value></data>
+  <data name="Equipment saved" xml:space="preserve"><value>Equipment saved</value></data>
+  <data name="Save equipment" xml:space="preserve"><value>Save equipment</value></data>
+  <data name="Single weight" xml:space="preserve"><value>Single weight</value></data>
+  <data name="How many days a week?" xml:space="preserve"><value>How many days a week?</value></data>
+  <data name="Daily target" xml:space="preserve"><value>Daily target</value></data>
+  <data name="Back to apps" xml:space="preserve"><value>Back to apps</value></data>
+  <data name="Current weight" xml:space="preserve"><value>Current weight</value></data>
+  <data name="{0} kg a week" xml:space="preserve"><value>{0} kg a week</value></data>
+  <data name="Pace" xml:space="preserve"><value>Pace</value></data>
+  <data name="Maintain" xml:space="preserve"><value>Maintain</value></data>
+  <data name="Gain strength" xml:space="preserve"><value>Gain strength</value></data>
+  <data name="Bulk" xml:space="preserve"><value>Bulk</value></data>
+  <data name="Days a week" xml:space="preserve"><value>Days a week</value></data>
+  <data name="days a week" xml:space="preserve"><value>days a week</value></data>
+  <data name="Where do you train?" xml:space="preserve"><value>Where do you train?</value></data>
+  <data name="Gym" xml:space="preserve"><value>Gym</value></data>
+  <data name="Bodyweight only" xml:space="preserve"><value>Bodyweight only</value></data>
+  <data name="Wall bars" xml:space="preserve"><value>Wall bars</value></data>
+  <data name="Yoga ball" xml:space="preserve"><value>Yoga ball</value></data>
+  <data name="Foam roller" xml:space="preserve"><value>Foam roller</value></data>
+  <data name="Suspension trainer" xml:space="preserve"><value>Suspension trainer</value></data>
+  <data name="Battle ropes" xml:space="preserve"><value>Battle ropes</value></data>
+  <data name="Your dumbbells" xml:space="preserve"><value>Your dumbbells</value></data>
+  <data name="Bar weight" xml:space="preserve"><value>Bar weight</value></data>
+  <data name="Heaviest load" xml:space="preserve"><value>Heaviest load</value></data>
+  <data name="Remove a {0} kg plate" xml:space="preserve"><value>Remove a {0} kg plate</value></data>
+  <data name="Add a {0} kg plate" xml:space="preserve"><value>Add a {0} kg plate</value></data>
+  <data name="Remove a {0} kg dumbbell" xml:space="preserve"><value>Remove a {0} kg dumbbell</value></data>
+  <data name="Add a {0} kg dumbbell" xml:space="preserve"><value>Add a {0} kg dumbbell</value></data>
+  <data name="Add at least one dumbbell." xml:space="preserve"><value>Add at least one dumbbell.</value></data>
+  <data name="Equipment" xml:space="preserve"><value>Equipment</value></data>
+  <data name="What equipment do you have?" xml:space="preserve"><value>What equipment do you have?</value></data>
+  <data name="What dumbbells are available?" xml:space="preserve"><value>What dumbbells are available?</value></data>
+  <data name="What bars are available?" xml:space="preserve"><value>What bars are available?</value></data>
+  <data name="What plates are available?" xml:space="preserve"><value>What plates are available?</value></data>
+  <data name="Swiss bar" xml:space="preserve"><value>Swiss bar</value></data>
+  <data name="Safety squat bar" xml:space="preserve"><value>Safety squat bar</value></data>
+  <data name="Add a {0}" xml:space="preserve"><value>Add a {0}</value></data>
+  <data name="{0} kg barbell" xml:space="preserve"><value>{0} kg barbell</value></data>
+  <data name="{0} kg EZ curl bar" xml:space="preserve"><value>{0} kg EZ curl bar</value></data>
+  <data name="{0} kg trap bar" xml:space="preserve"><value>{0} kg trap bar</value></data>
+  <data name="{0} kg Swiss bar" xml:space="preserve"><value>{0} kg Swiss bar</value></data>
+  <data name="{0} kg safety squat bar" xml:space="preserve"><value>{0} kg safety squat bar</value></data>
+  <data name="Remove a {0}" xml:space="preserve"><value>Remove a {0}</value></data>
+  <data name="26 to 50" xml:space="preserve"><value>26 to 50</value></data>
+  <data name="More than 50" xml:space="preserve"><value>More than 50</value></data>
+  <data name="6 to 12" xml:space="preserve"><value>6 to 12</value></data>
+  <data name="13 to 20" xml:space="preserve"><value>13 to 20</value></data>
+  <data name="More than 20" xml:space="preserve"><value>More than 20</value></data>
+  <data name="How many bodyweight squats can you do?" xml:space="preserve"><value>How many bodyweight squats can you do?</value></data>
+  <data name="Not without support" xml:space="preserve"><value>Not without support</value></data>
+  <data name="1 to 10" xml:space="preserve"><value>1 to 10</value></data>
+  <data name="11 to 25" xml:space="preserve"><value>11 to 25</value></data>
+  <data name="45 seconds to 2 minutes" xml:space="preserve"><value>45 seconds to 2 minutes</value></data>
+  <data name="2 to 4 minutes" xml:space="preserve"><value>2 to 4 minutes</value></data>
+  <data name="Over 4 minutes" xml:space="preserve"><value>Over 4 minutes</value></data>
+  <data name="1 to 5" xml:space="preserve"><value>1 to 5</value></data>
+  <data name="6 to 15" xml:space="preserve"><value>6 to 15</value></data>
+  <data name="16 to 25" xml:space="preserve"><value>16 to 25</value></data>
+  <data name="15 to 45 seconds" xml:space="preserve"><value>15 to 45 seconds</value></data>
+  <data name="Which machines are available?" xml:space="preserve"><value>Which machines are available?</value></data>
+  <data name="Seated dumbbell press" xml:space="preserve"><value>Seated dumbbell press</value></data>
+  <data name="Landmine press" xml:space="preserve"><value>Landmine press</value></data>
+  <data name="Lying lateral raise" xml:space="preserve"><value>Lying lateral raise</value></data>
+  <data name="Incline Y raise" xml:space="preserve"><value>Incline Y raise</value></data>
+  <data name="Cuban press" xml:space="preserve"><value>Cuban press</value></data>
+  <data name="Zottman curl" xml:space="preserve"><value>Zottman curl</value></data>
+  <data name="Spider curl" xml:space="preserve"><value>Spider curl</value></data>
+  <data name="Biceps curl machine" xml:space="preserve"><value>Biceps curl machine</value></data>
+  <data name="Dumbbell skull crusher" xml:space="preserve"><value>Dumbbell skull crusher</value></data>
+  <data name="Triceps extension machine" xml:space="preserve"><value>Triceps extension machine</value></data>
+  <data name="Reverse wrist curl" xml:space="preserve"><value>Reverse wrist curl</value></data>
+  <data name="Barbell wrist curl" xml:space="preserve"><value>Barbell wrist curl</value></data>
+  <data name="Dumbbell reverse curl" xml:space="preserve"><value>Dumbbell reverse curl</value></data>
+  <data name="Plate pinch hold" xml:space="preserve"><value>Plate pinch hold</value></data>
+  <data name="Seated leg curl" xml:space="preserve"><value>Seated leg curl</value></data>
+  <data name="Hip thrust machine" xml:space="preserve"><value>Hip thrust machine</value></data>
+  <data name="Glute kickback machine" xml:space="preserve"><value>Glute kickback machine</value></data>
+  <data name="Knee raise station" xml:space="preserve"><value>Knee raise station</value></data>
+  <data name="Your plan is ready" xml:space="preserve"><value>Your plan is ready</value></data>
+  <data name="First workout today" xml:space="preserve"><value>First workout today</value></data>
+  <data name="First workout tomorrow" xml:space="preserve"><value>First workout tomorrow</value></data>
+  <data name="First workout on {0}" xml:space="preserve"><value>First workout on {0}</value></data>
+  <data name="Recover and come back fresh" xml:space="preserve"><value>Recover and come back fresh</value></data>
+  <data name="See the plan" xml:space="preserve"><value>See the plan</value></data>
+  <data name="Days left" xml:space="preserve"><value>Days left</value></data>
+  <data name="Fitness sections" xml:space="preserve"><value>Fitness sections</value></data>
+  <data name="{0} exercises, about {1} min" xml:space="preserve"><value>{0} exercises, about {1} min</value></data>
+  <data name="Your plan for today is ready" xml:space="preserve"><value>Your plan for today is ready</value></data>
+  <data name="Next workout tomorrow" xml:space="preserve"><value>Next workout tomorrow</value></data>
+  <data name="Next workout on {0}" xml:space="preserve"><value>Next workout on {0}</value></data>
+  <data name="Could not save your equipment. Check your connection and try again." xml:space="preserve"><value>Could not save your equipment. Check your connection and try again.</value></data>
+  <data name="Strength day" xml:space="preserve"><value>Strength day</value></data>
+  <data name="Hypertrophy day" xml:space="preserve"><value>Hypertrophy day</value></data>
+  <data name="Max check" xml:space="preserve"><value>Max check</value></data>
+  <data name="Muscles" xml:space="preserve"><value>Muscles</value></data>
+  <data name="Last 3 days" xml:space="preserve"><value>Last 3 days</value></data>
+  <data name="Find a weight" xml:space="preserve"><value>Find a weight</value></data>
+  <data name="{0} x {1} s" xml:space="preserve"><value>{0} x {1} s</value></data>
+  <data name="{0} x as many as you can" xml:space="preserve"><value>{0} x as many as you can</value></data>
+  <data name="Next exercise" xml:space="preserve"><value>Next exercise</value></data>
+  <data name="Back (muscles)" xml:space="preserve"><value>Back</value></data>
+  <data name="Exercises" xml:space="preserve"><value>Exercises</value></data>
+  <data name="Minutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="Sets" xml:space="preserve"><value>Sets</value></data>
+  <data name="Reps" xml:space="preserve"><value>Reps</value></data>
+  <data name="Reps in reserve" xml:space="preserve"><value>Reps in reserve</value></data>
+  <data name="Rest" xml:space="preserve"><value>Rest</value></data>
+  <data name="Strength" xml:space="preserve"><value>Strength</value></data>
+  <data name="Hypertrophy" xml:space="preserve"><value>Hypertrophy</value></data>
+  <data name="Leg day" xml:space="preserve"><value>Leg day</value></data>
+  <data name="Push day" xml:space="preserve"><value>Push day</value></data>
+  <data name="Pull day" xml:space="preserve"><value>Pull day</value></data>
+  <data name="Upper body day" xml:space="preserve"><value>Upper body day</value></data>
+  <data name="Arm day" xml:space="preserve"><value>Arm day</value></data>
+  <data name="Core day" xml:space="preserve"><value>Core day</value></data>
+  <data name="Full body day" xml:space="preserve"><value>Full body day</value></data>
+  <data name="{0} sets" xml:space="preserve"><value>{0} sets</value></data>
+  <data name="As many as you can" xml:space="preserve"><value>As many as you can</value></data>
+  <data name="Session length" xml:space="preserve"><value>Session length</value></data>
+  <data name="Remove an exercise" xml:space="preserve"><value>Remove an exercise</value></data>
+  <data name="Add an exercise" xml:space="preserve"><value>Add an exercise</value></data>
+  <data name="{0} exercises" xml:space="preserve"><value>{0} exercises</value></data>
+  <data name="kcal" xml:space="preserve"><value>kcal</value></data>
+  <data name="Set" xml:space="preserve"><value>Set</value></data>
+  <data name="Seconds" xml:space="preserve"><value>Seconds</value></data>
+  <data name="rest" xml:space="preserve"><value>rest</value></data>
+  <data name="before the next exercise" xml:space="preserve"><value>before the next exercise</value></data>
+  <data name="Weights are estimated from your setup until you log this exercise." xml:space="preserve"><value>Weights are estimated from your setup until you log this exercise.</value></data>
+  <data name="Change {0}" xml:space="preserve"><value>Change {0}</value></data>
+  <data name="Start cardio" xml:space="preserve"><value>Start cardio</value></data>
+  <data name="Cardio added: {0} min {1}" xml:space="preserve"><value>Cardio added: {0} min {1}</value></data>
+  <data name="Cardio suggested: {0} min {1}" xml:space="preserve"><value>Cardio suggested: {0} min {1}</value></data>
+  <data name="run" xml:space="preserve"><value>run</value></data>
+  <data name="jog intervals" xml:space="preserve"><value>jog intervals</value></data>
+  <data name="jog" xml:space="preserve"><value>jog</value></data>
+  <data name="incline walk" xml:space="preserve"><value>incline walk</value></data>
+  <data name="walk" xml:space="preserve"><value>walk</value></data>
+  <data name="Remove the cardio" xml:space="preserve"><value>Remove the cardio</value></data>
+  <data name="Add the cardio" xml:space="preserve"><value>Add the cardio</value></data>
+  <data name="{0} km/h" xml:space="preserve"><value>{0} km/h</value></data>
+  <data name="{0}% incline" xml:space="preserve"><value>{0}% incline</value></data>
+  <data name="About {0} kcal" xml:space="preserve"><value>About {0} kcal</value></data>
+  <data name="TBD" xml:space="preserve"><value>TBD</value></data>
+  <data name="Change the session" xml:space="preserve"><value>Change the session</value></data>
+  <data name="Energy" xml:space="preserve"><value>Energy</value></data>
+  <data name="{0} km" xml:space="preserve"><value>{0} km</value></data>
+  <data name="{0}–{1} kcal" xml:space="preserve"><value>{0}–{1} kcal</value></data>
+  <data name="Cool-down" xml:space="preserve"><value>Cool-down</value></data>
+  <data name="Hill" xml:space="preserve"><value>Hill</value></data>
+  <data name="Steady" xml:space="preserve"><value>Steady</value></data>
+  <data name="Feeling strong" xml:space="preserve"><value>Feeling strong</value></data>
+  <data name="Change session" xml:space="preserve"><value>Change session</value></data>
+  <data name="Cardio: {0} min {1}" xml:space="preserve"><value>Cardio: {0} min {1}</value></data>
+  <data name="Cardio" xml:space="preserve"><value>Cardio</value></data>
+  <data name="Session source" xml:space="preserve"><value>Session source</value></data>
+  <data name="Suggested" xml:space="preserve"><value>Suggested</value></data>
+  <data name="My sessions" xml:space="preserve"><value>My sessions</value></data>
+  <data name="No saved sessions yet. Change a session and save it to keep it here." xml:space="preserve"><value>No saved sessions yet. Change a session and save it to keep it here.</value></data>
+  <data name="Stretches" xml:space="preserve"><value>Stretches</value></data>
+  <data name="Stretch {0}: {1}, {2}" xml:space="preserve"><value>Stretch {0}: {1}, {2}</value></data>
+  <data name="Add stretch" xml:space="preserve"><value>Add stretch</value></data>
+  <data name="Remove stretch" xml:space="preserve"><value>Remove stretch</value></data>
+  <data name="Stretch {0}" xml:space="preserve"><value>Stretch {0}</value></data>
+  <data name="Treadmill limits: {0} km/h, {1}% incline" xml:space="preserve"><value>Treadmill limits: {0} km/h, {1}% incline</value></data>
+  <data name="Level up" xml:space="preserve"><value>Level up</value></data>
+  <data name="Use this session" xml:space="preserve"><value>Use this session</value></data>
+  <data name="The session could not be saved. Check your connection and try again." xml:space="preserve"><value>The session could not be saved. Check your connection and try again.</value></data>
+  <data name="Warm-up set" xml:space="preserve"><value>Warm-up set</value></data>
+  <data name="a new personal record" xml:space="preserve"><value>a new personal record</value></data>
+  <data name="Speed and incline over time" xml:space="preserve">
+    <value>Speed and incline over time</value>
+  </data>
+  <data name="Add cardio to the session" xml:space="preserve">
+    <value>Add cardio to the session</value>
+  </data>
+  <data name="Remove the cardio from the session" xml:space="preserve">
+    <value>Remove the cardio from the session</value>
+  </data>
+  <data name="Remove the last stretch" xml:space="preserve">
+    <value>Remove the last stretch</value>
+  </data>
+  <data name="Easy" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="Moderate" xml:space="preserve">
+    <value>Moderate</value>
+  </data>
+  <data name="Hard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+  <data name="Very hard" xml:space="preserve">
+    <value>Very hard</value>
+  </data>
+  <data name="{0} bpm" xml:space="preserve">
+    <value>{0} bpm</value>
+  </data>
+  <data name="{0}–{1} bpm" xml:space="preserve">
+    <value>{0}–{1} bpm</value>
+  </data>
+  <data name="Expected heart rate" xml:space="preserve">
+    <value>Expected heart rate</value>
+  </data>
+  <data name="{0} sets, {1}" xml:space="preserve">
+    <value>{0} sets, {1}</value>
+  </data>
+  <data name="Swap" xml:space="preserve">
+    <value>Swap</value>
+  </data>
+  <data name="Swap {0} for" xml:space="preserve">
+    <value>Swap {0} for</value>
+  </data>
+  <data name="No other exercise for this muscle fits your equipment." xml:space="preserve">
+    <value>No other exercise for this muscle fits your equipment.</value>
+  </data>
+  <data name="Workout" xml:space="preserve">
+    <value>Workout</value>
+  </data>
+  <data name="{0} kcal" xml:space="preserve">
+    <value>{0} kcal</value>
+  </data>
+  <data name="{0} from the workout, {1} from cardio" xml:space="preserve">
+    <value>{0} from the workout, {1} from cardio</value>
+  </data>
+  <data name="Upper chest" xml:space="preserve">
+    <value>Upper chest</value>
+  </data>
+  <data name="Middle chest" xml:space="preserve">
+    <value>Middle chest</value>
+  </data>
+  <data name="Lower chest" xml:space="preserve">
+    <value>Lower chest</value>
+  </data>
+  <data name="Front shoulders" xml:space="preserve">
+    <value>Front shoulders</value>
+  </data>
+  <data name="Side shoulders" xml:space="preserve">
+    <value>Side shoulders</value>
+  </data>
+  <data name="Rear shoulders" xml:space="preserve">
+    <value>Rear shoulders</value>
+  </data>
+  <data name="Lats" xml:space="preserve">
+    <value>Lats</value>
+  </data>
+  <data name="Middle back" xml:space="preserve">
+    <value>Middle back</value>
+  </data>
+  <data name="Lower back" xml:space="preserve">
+    <value>Lower back</value>
+  </data>
+  <data name="Obliques" xml:space="preserve">
+    <value>Obliques</value>
+  </data>
+  <data name="Core stability" xml:space="preserve">
+    <value>Core stability</value>
+  </data>
+  <data name="Carries" xml:space="preserve">
+    <value>Carries</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Could not save your changes. Check your connection and try again." xml:space="preserve">
+    <value>Could not save your changes. Check your connection and try again.</value>
+  </data>
+  <data name="Run the whole setup again? Your workouts and weigh-ins stay saved." xml:space="preserve">
+    <value>Run the whole setup again? Your workouts and weigh-ins stay saved.</value>
+  </data>
+  <data name="Favourite" xml:space="preserve">
+    <value>Favourite</value>
+  </data>
+  <data name="Favourite {0}" xml:space="preserve">
+    <value>Favourite {0}</value>
+  </data>
+  <data name="Weigh-ins from {0} kg to {1} kg" xml:space="preserve">
+    <value>Weigh-ins from {0} kg to {1} kg</value>
+  </data>
+  <data name="Goal {0} kg" xml:space="preserve">
+    <value>Goal {0} kg</value>
+  </data>
+  <data name="Weight saved" xml:space="preserve">
+    <value>Weight saved</value>
+  </data>
+  <data name="You reached your goal" xml:space="preserve">
+    <value>You reached your goal</value>
+  </data>
+  <data name="Set a new goal" xml:space="preserve">
+    <value>Set a new goal</value>
+  </data>
+  <data name="Could not save the weigh-in. Check your connection and try again." xml:space="preserve">
+    <value>Could not save the weigh-in. Check your connection and try again.</value>
+  </data>
+  <data name="{0}, {1} kg" xml:space="preserve">
+    <value>{0}, {1} kg</value>
+  </data>
+  <data name="Back to settings" xml:space="preserve">
+    <value>Back to settings</value>
+  </data>
+  <data name="Heart rate strap" xml:space="preserve">
+    <value>Heart rate strap</value>
+  </data>
+  <data name="Watch" xml:space="preserve">
+    <value>Watch</value>
+  </data>
+  <data name="Not connected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="Add a device" xml:space="preserve">
+    <value>Add a device</value>
+  </data>
+  <data name="Looking for devices nearby" xml:space="preserve">
+    <value>Looking for devices nearby</value>
+  </data>
+  <data name="No devices found. Wake the device or put the strap on, then try again." xml:space="preserve">
+    <value>No devices found. Wake the device or put the strap on, then try again.</value>
+  </data>
+  <data name="Bluetooth devices connect in the phone app." xml:space="preserve">
+    <value>Bluetooth devices connect in the phone app.</value>
+  </data>
+  <data name="Could not connect. Check that the device is on and nearby, then try again." xml:space="preserve">
+    <value>Could not connect. Check that the device is on and nearby, then try again.</value>
+  </data>
+  <data name="Plant your feet and squeeze your shoulder blades together." xml:space="preserve">
+    <value>Plant your feet and squeeze your shoulder blades together.</value>
+  </data>
+  <data name="Lower the weight to the middle of your chest with elbows about 45° from your body." xml:space="preserve">
+    <value>Lower the weight to the middle of your chest with elbows about 45° from your body.</value>
+  </data>
+  <data name="Press up and slightly back until your arms are straight." xml:space="preserve">
+    <value>Press up and slightly back until your arms are straight.</value>
+  </data>
+  <data name="Set the bench to 30–45° and keep your shoulder blades pinned." xml:space="preserve">
+    <value>Set the bench to 30–45° and keep your shoulder blades pinned.</value>
+  </data>
+  <data name="Lower to your upper chest, just below the collarbones." xml:space="preserve">
+    <value>Lower to your upper chest, just below the collarbones.</value>
+  </data>
+  <data name="Press straight up over your shoulders." xml:space="preserve">
+    <value>Press straight up over your shoulders.</value>
+  </data>
+  <data name="Hook your legs in and keep your back on the bench." xml:space="preserve">
+    <value>Hook your legs in and keep your back on the bench.</value>
+  </data>
+  <data name="Lower to your lower chest with control." xml:space="preserve">
+    <value>Lower to your lower chest with control.</value>
+  </data>
+  <data name="Press up until your arms are straight, without bouncing." xml:space="preserve">
+    <value>Press up until your arms are straight, without bouncing.</value>
+  </data>
+  <data name="Set the seat so the handles line up with your mid-chest." xml:space="preserve">
+    <value>Set the seat so the handles line up with your mid-chest.</value>
+  </data>
+  <data name="Keep your back against the pad and shoulders down." xml:space="preserve">
+    <value>Keep your back against the pad and shoulders down.</value>
+  </data>
+  <data name="Press out smoothly and return slowly." xml:space="preserve">
+    <value>Press out smoothly and return slowly.</value>
+  </data>
+  <data name="Keep a slight bend in your elbows the whole time." xml:space="preserve">
+    <value>Keep a slight bend in your elbows the whole time.</value>
+  </data>
+  <data name="Open your arms wide until you feel a stretch across the chest." xml:space="preserve">
+    <value>Open your arms wide until you feel a stretch across the chest.</value>
+  </data>
+  <data name="Bring the weights together over your chest as if hugging a tree." xml:space="preserve">
+    <value>Bring the weights together over your chest as if hugging a tree.</value>
+  </data>
+  <data name="Step forward with a staggered stance and a slight lean." xml:space="preserve">
+    <value>Step forward with a staggered stance and a slight lean.</value>
+  </data>
+  <data name="Keep your elbows softly bent and fixed." xml:space="preserve">
+    <value>Keep your elbows softly bent and fixed.</value>
+  </data>
+  <data name="Sweep the handles together in front of your chest, then open slowly." xml:space="preserve">
+    <value>Sweep the handles together in front of your chest, then open slowly.</value>
+  </data>
+  <data name="Set the seat so your elbows are at shoulder height." xml:space="preserve">
+    <value>Set the seat so your elbows are at shoulder height.</value>
+  </data>
+  <data name="Keep your back flat against the pad." xml:space="preserve">
+    <value>Keep your back flat against the pad.</value>
+  </data>
+  <data name="Squeeze the arms together, pause, then return slowly." xml:space="preserve">
+    <value>Squeeze the arms together, pause, then return slowly.</value>
+  </data>
+  <data name="Lie across or along the bench with your hips stable." xml:space="preserve">
+    <value>Lie across or along the bench with your hips stable.</value>
+  </data>
+  <data name="Lower the weight behind your head with slightly bent arms." xml:space="preserve">
+    <value>Lower the weight behind your head with slightly bent arms.</value>
+  </data>
+  <data name="Pull it back over your chest using your chest and lats." xml:space="preserve">
+    <value>Pull it back over your chest using your chest and lats.</value>
+  </data>
+  <data name="Place your hands on the wall or bench just wider than your shoulders." xml:space="preserve">
+    <value>Place your hands on the wall or bench just wider than your shoulders.</value>
+  </data>
+  <data name="Keep a straight line from head to heels." xml:space="preserve">
+    <value>Keep a straight line from head to heels.</value>
+  </data>
+  <data name="Lower your chest to the edge, then push away." xml:space="preserve">
+    <value>Lower your chest to the edge, then push away.</value>
+  </data>
+  <data name="Hands under your shoulders, body in one straight line." xml:space="preserve">
+    <value>Hands under your shoulders, body in one straight line.</value>
+  </data>
+  <data name="Lower your chest to just above the floor, elbows at about 45°." xml:space="preserve">
+    <value>Lower your chest to just above the floor, elbows at about 45°.</value>
+  </data>
+  <data name="Push the floor away and keep your hips level." xml:space="preserve">
+    <value>Push the floor away and keep your hips level.</value>
+  </data>
+  <data name="Start with straight arms and shoulders pulled down." xml:space="preserve">
+    <value>Start with straight arms and shoulders pulled down.</value>
+  </data>
+  <data name="Lean slightly forward and lower until your upper arms are level." xml:space="preserve">
+    <value>Lean slightly forward and lower until your upper arms are level.</value>
+  </data>
+  <data name="Press back up without shrugging." xml:space="preserve">
+    <value>Press back up without shrugging.</value>
+  </data>
+  <data name="Hang with straight arms and engage your shoulders." xml:space="preserve">
+    <value>Hang with straight arms and engage your shoulders.</value>
+  </data>
+  <data name="Pull your chest toward the bar, elbows down and back." xml:space="preserve">
+    <value>Pull your chest toward the bar, elbows down and back.</value>
+  </data>
+  <data name="Lower all the way with control." xml:space="preserve">
+    <value>Lower all the way with control.</value>
+  </data>
+  <data name="Grip just wider than shoulders and lock your thighs under the pad." xml:space="preserve">
+    <value>Grip just wider than shoulders and lock your thighs under the pad.</value>
+  </data>
+  <data name="Lean back slightly and pull the bar to your upper chest." xml:space="preserve">
+    <value>Lean back slightly and pull the bar to your upper chest.</value>
+  </data>
+  <data name="Let the bar rise slowly until your arms are straight." xml:space="preserve">
+    <value>Let the bar rise slowly until your arms are straight.</value>
+  </data>
+  <data name="Stand tall with a slight hip hinge and soft elbows." xml:space="preserve">
+    <value>Stand tall with a slight hip hinge and soft elbows.</value>
+  </data>
+  <data name="Sweep the bar down to your thighs using your lats." xml:space="preserve">
+    <value>Sweep the bar down to your thighs using your lats.</value>
+  </data>
+  <data name="Return to eye level slowly." xml:space="preserve">
+    <value>Return to eye level slowly.</value>
+  </data>
+  <data name="Hinge at the hips with a flat back, bar under your shoulders." xml:space="preserve">
+    <value>Hinge at the hips with a flat back, bar under your shoulders.</value>
+  </data>
+  <data name="Pull the bar to your lower ribs, elbows close to your body." xml:space="preserve">
+    <value>Pull the bar to your lower ribs, elbows close to your body.</value>
+  </data>
+  <data name="Lower it with control without standing up." xml:space="preserve">
+    <value>Lower it with control without standing up.</value>
+  </data>
+  <data name="Support yourself with one hand and keep your back flat." xml:space="preserve">
+    <value>Support yourself with one hand and keep your back flat.</value>
+  </data>
+  <data name="Pull the weight toward your hip, not your shoulder." xml:space="preserve">
+    <value>Pull the weight toward your hip, not your shoulder.</value>
+  </data>
+  <data name="Lower until your arm is straight, without twisting." xml:space="preserve">
+    <value>Lower until your arm is straight, without twisting.</value>
+  </data>
+  <data name="Sit tall with your chest up and knees slightly bent." xml:space="preserve">
+    <value>Sit tall with your chest up and knees slightly bent.</value>
+  </data>
+  <data name="Pull the handle to your stomach and squeeze your shoulder blades." xml:space="preserve">
+    <value>Pull the handle to your stomach and squeeze your shoulder blades.</value>
+  </data>
+  <data name="Let your arms extend fully without rounding your back." xml:space="preserve">
+    <value>Let your arms extend fully without rounding your back.</value>
+  </data>
+  <data name="Hang under the rings or bar with a straight body." xml:space="preserve">
+    <value>Hang under the rings or bar with a straight body.</value>
+  </data>
+  <data name="Pull your chest up to your hands." xml:space="preserve">
+    <value>Pull your chest up to your hands.</value>
+  </data>
+  <data name="Lower slowly and keep your hips from sagging." xml:space="preserve">
+    <value>Lower slowly and keep your hips from sagging.</value>
+  </data>
+  <data name="Bar over the middle of your feet, shins close to it." xml:space="preserve">
+    <value>Bar over the middle of your feet, shins close to it.</value>
+  </data>
+  <data name="Brace your core and keep your back flat as you push the floor away." xml:space="preserve">
+    <value>Brace your core and keep your back flat as you push the floor away.</value>
+  </data>
+  <data name="Stand tall at the top, then lower the bar along your legs." xml:space="preserve">
+    <value>Stand tall at the top, then lower the bar along your legs.</value>
+  </data>
+  <data name="Rest the bar on your upper back and soften your knees." xml:space="preserve">
+    <value>Rest the bar on your upper back and soften your knees.</value>
+  </data>
+  <data name="Push your hips back with a flat back until you feel your hamstrings." xml:space="preserve">
+    <value>Push your hips back with a flat back until you feel your hamstrings.</value>
+  </data>
+  <data name="Drive your hips forward to stand up." xml:space="preserve">
+    <value>Drive your hips forward to stand up.</value>
+  </data>
+  <data name="Set the pad just below your hips." xml:space="preserve">
+    <value>Set the pad just below your hips.</value>
+  </data>
+  <data name="Lower your upper body with a flat back." xml:space="preserve">
+    <value>Lower your upper body with a flat back.</value>
+  </data>
+  <data name="Rise until your body is in a straight line, no further." xml:space="preserve">
+    <value>Rise until your body is in a straight line, no further.</value>
+  </data>
+  <data name="Lie face down with arms stretched ahead." xml:space="preserve">
+    <value>Lie face down with arms stretched ahead.</value>
+  </data>
+  <data name="Lift your arms, chest and legs a few centimetres." xml:space="preserve">
+    <value>Lift your arms, chest and legs a few centimetres.</value>
+  </data>
+  <data name="Hold briefly, keep your neck long, then lower." xml:space="preserve">
+    <value>Hold briefly, keep your neck long, then lower.</value>
+  </data>
+  <data name="Stand tall holding the weights at your sides." xml:space="preserve">
+    <value>Stand tall holding the weights at your sides.</value>
+  </data>
+  <data name="Lift your shoulders straight up toward your ears." xml:space="preserve">
+    <value>Lift your shoulders straight up toward your ears.</value>
+  </data>
+  <data name="Pause at the top and lower slowly, without rolling." xml:space="preserve">
+    <value>Pause at the top and lower slowly, without rolling.</value>
+  </data>
+  <data name="Start with the weight at your shoulders and your glutes tight." xml:space="preserve">
+    <value>Start with the weight at your shoulders and your glutes tight.</value>
+  </data>
+  <data name="Press straight up, moving your head back out of the way." xml:space="preserve">
+    <value>Press straight up, moving your head back out of the way.</value>
+  </data>
+  <data name="Finish with the weight over your head, ribs down." xml:space="preserve">
+    <value>Finish with the weight over your head, ribs down.</value>
+  </data>
+  <data name="Form an upside-down V with hips high." xml:space="preserve">
+    <value>Form an upside-down V with hips high.</value>
+  </data>
+  <data name="Lower your head toward the floor between your hands." xml:space="preserve">
+    <value>Lower your head toward the floor between your hands.</value>
+  </data>
+  <data name="Press back up through your shoulders." xml:space="preserve">
+    <value>Press back up through your shoulders.</value>
+  </data>
+  <data name="Stand tall with a slight bend in your elbows." xml:space="preserve">
+    <value>Stand tall with a slight bend in your elbows.</value>
+  </data>
+  <data name="Raise your arms out to the sides up to shoulder height." xml:space="preserve">
+    <value>Raise your arms out to the sides up to shoulder height.</value>
+  </data>
+  <data name="Lower slowly without swinging." xml:space="preserve">
+    <value>Lower slowly without swinging.</value>
+  </data>
+  <data name="Stand tall with the weight in front of your thighs." xml:space="preserve">
+    <value>Stand tall with the weight in front of your thighs.</value>
+  </data>
+  <data name="Raise it straight ahead to shoulder height." xml:space="preserve">
+    <value>Raise it straight ahead to shoulder height.</value>
+  </data>
+  <data name="Lower slowly and keep your torso still." xml:space="preserve">
+    <value>Lower slowly and keep your torso still.</value>
+  </data>
+  <data name="Hinge forward with a flat back or lie chest-down on a bench." xml:space="preserve">
+    <value>Hinge forward with a flat back or lie chest-down on a bench.</value>
+  </data>
+  <data name="Open your arms out to the sides, leading with your elbows." xml:space="preserve">
+    <value>Open your arms out to the sides, leading with your elbows.</value>
+  </data>
+  <data name="Squeeze your upper back, then lower slowly." xml:space="preserve">
+    <value>Squeeze your upper back, then lower slowly.</value>
+  </data>
+  <data name="Set the rope at head height and step back." xml:space="preserve">
+    <value>Set the rope at head height and step back.</value>
+  </data>
+  <data name="Pull the rope toward your face, hands ending beside your ears." xml:space="preserve">
+    <value>Pull the rope toward your face, hands ending beside your ears.</value>
+  </data>
+  <data name="Keep your elbows high and return slowly." xml:space="preserve">
+    <value>Keep your elbows high and return slowly.</value>
+  </data>
+  <data name="Hold the weight in front of your thighs with a shoulder-width grip." xml:space="preserve">
+    <value>Hold the weight in front of your thighs with a shoulder-width grip.</value>
+  </data>
+  <data name="Pull it up along your body, elbows leading." xml:space="preserve">
+    <value>Pull it up along your body, elbows leading.</value>
+  </data>
+  <data name="Stop at chest height and lower slowly." xml:space="preserve">
+    <value>Stop at chest height and lower slowly.</value>
+  </data>
+  <data name="Keep your elbows at your sides." xml:space="preserve">
+    <value>Keep your elbows at your sides.</value>
+  </data>
+  <data name="Curl the weight up without swinging your body." xml:space="preserve">
+    <value>Curl the weight up without swinging your body.</value>
+  </data>
+  <data name="Lower all the way until your arms are straight." xml:space="preserve">
+    <value>Lower all the way until your arms are straight.</value>
+  </data>
+  <data name="Hold the weights with palms facing each other." xml:space="preserve">
+    <value>Hold the weights with palms facing each other.</value>
+  </data>
+  <data name="Curl up with your elbows fixed at your sides." xml:space="preserve">
+    <value>Curl up with your elbows fixed at your sides.</value>
+  </data>
+  <data name="Lower slowly to full length." xml:space="preserve">
+    <value>Lower slowly to full length.</value>
+  </data>
+  <data name="Rest the backs of your upper arms on the pad." xml:space="preserve">
+    <value>Rest the backs of your upper arms on the pad.</value>
+  </data>
+  <data name="Curl the weight up without lifting your elbows." xml:space="preserve">
+    <value>Curl the weight up without lifting your elbows.</value>
+  </data>
+  <data name="Lower until your arms are almost straight." xml:space="preserve">
+    <value>Lower until your arms are almost straight.</value>
+  </data>
+  <data name="Stand close to the cable with your elbows at your sides." xml:space="preserve">
+    <value>Stand close to the cable with your elbows at your sides.</value>
+  </data>
+  <data name="Curl the handle up to your shoulders." xml:space="preserve">
+    <value>Curl the handle up to your shoulders.</value>
+  </data>
+  <data name="Lower slowly against the pull of the cable." xml:space="preserve">
+    <value>Lower slowly against the pull of the cable.</value>
+  </data>
+  <data name="Hold the weight overhead with your elbows pointing up." xml:space="preserve">
+    <value>Hold the weight overhead with your elbows pointing up.</value>
+  </data>
+  <data name="Lower it behind your head by bending only at the elbows." xml:space="preserve">
+    <value>Lower it behind your head by bending only at the elbows.</value>
+  </data>
+  <data name="Straighten your arms fully." xml:space="preserve">
+    <value>Straighten your arms fully.</value>
+  </data>
+  <data name="Lie on the bench with the weight above your shoulders." xml:space="preserve">
+    <value>Lie on the bench with the weight above your shoulders.</value>
+  </data>
+  <data name="Bend your elbows to lower the weight toward your forehead." xml:space="preserve">
+    <value>Bend your elbows to lower the weight toward your forehead.</value>
+  </data>
+  <data name="Extend your arms without moving your upper arms." xml:space="preserve">
+    <value>Extend your arms without moving your upper arms.</value>
+  </data>
+  <data name="Stand tall with your elbows tucked at your sides." xml:space="preserve">
+    <value>Stand tall with your elbows tucked at your sides.</value>
+  </data>
+  <data name="Push the handle down until your arms are straight." xml:space="preserve">
+    <value>Push the handle down until your arms are straight.</value>
+  </data>
+  <data name="Let it rise to chest height without moving your elbows." xml:space="preserve">
+    <value>Let it rise to chest height without moving your elbows.</value>
+  </data>
+  <data name="Hinge forward with your upper arm parallel to the floor." xml:space="preserve">
+    <value>Hinge forward with your upper arm parallel to the floor.</value>
+  </data>
+  <data name="Straighten your arm back behind you." xml:space="preserve">
+    <value>Straighten your arm back behind you.</value>
+  </data>
+  <data name="Return slowly, keeping your upper arm still." xml:space="preserve">
+    <value>Return slowly, keeping your upper arm still.</value>
+  </data>
+  <data name="Hands on the bench edge behind you, fingers forward." xml:space="preserve">
+    <value>Hands on the bench edge behind you, fingers forward.</value>
+  </data>
+  <data name="Lower your hips until your elbows bend to about 90°." xml:space="preserve">
+    <value>Lower your hips until your elbows bend to about 90°.</value>
+  </data>
+  <data name="Press back up, keeping your back close to the bench." xml:space="preserve">
+    <value>Press back up, keeping your back close to the bench.</value>
+  </data>
+  <data name="Rest your forearms on your thighs or a bench." xml:space="preserve">
+    <value>Rest your forearms on your thighs or a bench.</value>
+  </data>
+  <data name="Let the weight roll down to your fingertips." xml:space="preserve">
+    <value>Let the weight roll down to your fingertips.</value>
+  </data>
+  <data name="Curl your wrists up as far as they go." xml:space="preserve">
+    <value>Curl your wrists up as far as they go.</value>
+  </data>
+  <data name="Pick up the weights with a flat back." xml:space="preserve">
+    <value>Pick up the weights with a flat back.</value>
+  </data>
+  <data name="Stand tall with shoulders down and core braced." xml:space="preserve">
+    <value>Stand tall with shoulders down and core braced.</value>
+  </data>
+  <data name="Walk with short, steady steps." xml:space="preserve">
+    <value>Walk with short, steady steps.</value>
+  </data>
+  <data name="Feet shoulder-width apart, brace your core." xml:space="preserve">
+    <value>Feet shoulder-width apart, brace your core.</value>
+  </data>
+  <data name="Sit down between your heels, knees following your toes." xml:space="preserve">
+    <value>Sit down between your heels, knees following your toes.</value>
+  </data>
+  <data name="Drive up through your whole foot, chest up." xml:space="preserve">
+    <value>Drive up through your whole foot, chest up.</value>
+  </data>
+  <data name="Hold the weight at your chest, elbows down." xml:space="preserve">
+    <value>Hold the weight at your chest, elbows down.</value>
+  </data>
+  <data name="Squat down between your knees with your chest up." xml:space="preserve">
+    <value>Squat down between your knees with your chest up.</value>
+  </data>
+  <data name="Stand up by pushing through your whole foot." xml:space="preserve">
+    <value>Stand up by pushing through your whole foot.</value>
+  </data>
+  <data name="Feet shoulder-width on the platform, back flat on the seat." xml:space="preserve">
+    <value>Feet shoulder-width on the platform, back flat on the seat.</value>
+  </data>
+  <data name="Lower until your knees bend to about 90°." xml:space="preserve">
+    <value>Lower until your knees bend to about 90°.</value>
+  </data>
+  <data name="Press up without locking your knees." xml:space="preserve">
+    <value>Press up without locking your knees.</value>
+  </data>
+  <data name="Line your knees up with the machine&#x27;s pivot." xml:space="preserve">
+    <value>Line your knees up with the machine's pivot.</value>
+  </data>
+  <data name="Straighten your legs fully." xml:space="preserve">
+    <value>Straighten your legs fully.</value>
+  </data>
+  <data name="Lower slowly back to the start." xml:space="preserve">
+    <value>Lower slowly back to the start.</value>
+  </data>
+  <data name="Take a long step and keep your torso upright." xml:space="preserve">
+    <value>Take a long step and keep your torso upright.</value>
+  </data>
+  <data name="Lower until both knees bend to about 90°." xml:space="preserve">
+    <value>Lower until both knees bend to about 90°.</value>
+  </data>
+  <data name="Push through the front heel to come back up." xml:space="preserve">
+    <value>Push through the front heel to come back up.</value>
+  </data>
+  <data name="Place your whole foot on the box or bench." xml:space="preserve">
+    <value>Place your whole foot on the box or bench.</value>
+  </data>
+  <data name="Push through that heel to stand up on top." xml:space="preserve">
+    <value>Push through that heel to stand up on top.</value>
+  </data>
+  <data name="Step down slowly with control." xml:space="preserve">
+    <value>Step down slowly with control.</value>
+  </data>
+  <data name="Stand close to the box, feet hip-width apart." xml:space="preserve">
+    <value>Stand close to the box, feet hip-width apart.</value>
+  </data>
+  <data name="Swing your arms and jump up, landing softly with bent knees." xml:space="preserve">
+    <value>Swing your arms and jump up, landing softly with bent knees.</value>
+  </data>
+  <data name="Step down, do not jump down." xml:space="preserve">
+    <value>Step down, do not jump down.</value>
+  </data>
+  <data name="Feet shoulder-width apart, arms forward for balance." xml:space="preserve">
+    <value>Feet shoulder-width apart, arms forward for balance.</value>
+  </data>
+  <data name="Sit back and down as if onto a chair." xml:space="preserve">
+    <value>Sit back and down as if onto a chair.</value>
+  </data>
+  <data name="Stand up tall, squeezing your glutes at the top." xml:space="preserve">
+    <value>Stand up tall, squeezing your glutes at the top.</value>
+  </data>
+  <data name="Stand in a long split stance, back foot raised if the exercise asks for it." xml:space="preserve">
+    <value>Stand in a long split stance, back foot raised if the exercise asks for it.</value>
+  </data>
+  <data name="Lower straight down until your front thigh is level." xml:space="preserve">
+    <value>Lower straight down until your front thigh is level.</value>
+  </data>
+  <data name="Drive up through your front foot." xml:space="preserve">
+    <value>Drive up through your front foot.</value>
+  </data>
+  <data name="Lean your back flat against the wall." xml:space="preserve">
+    <value>Lean your back flat against the wall.</value>
+  </data>
+  <data name="Slide down until your knees bend to about 90°." xml:space="preserve">
+    <value>Slide down until your knees bend to about 90°.</value>
+  </data>
+  <data name="Keep your weight in your heels and breathe steadily." xml:space="preserve">
+    <value>Keep your weight in your heels and breathe steadily.</value>
+  </data>
+  <data name="Stand tall with soft knees, weight against your thighs." xml:space="preserve">
+    <value>Stand tall with soft knees, weight against your thighs.</value>
+  </data>
+  <data name="Push your hips back and slide the weight down your legs, back flat." xml:space="preserve">
+    <value>Push your hips back and slide the weight down your legs, back flat.</value>
+  </data>
+  <data name="Stop when you feel your hamstrings, then drive your hips forward." xml:space="preserve">
+    <value>Stop when you feel your hamstrings, then drive your hips forward.</value>
+  </data>
+  <data name="Set the pad just above your heels." xml:space="preserve">
+    <value>Set the pad just above your heels.</value>
+  </data>
+  <data name="Curl your heels toward your glutes." xml:space="preserve">
+    <value>Curl your heels toward your glutes.</value>
+  </data>
+  <data name="Lower slowly without letting the weight drop." xml:space="preserve">
+    <value>Lower slowly without letting the weight drop.</value>
+  </data>
+  <data name="Hinge at the hips and hike the kettlebell back between your legs." xml:space="preserve">
+    <value>Hinge at the hips and hike the kettlebell back between your legs.</value>
+  </data>
+  <data name="Snap your hips forward to swing it to chest height." xml:space="preserve">
+    <value>Snap your hips forward to swing it to chest height.</value>
+  </data>
+  <data name="Let it fall back and hinge again, back flat." xml:space="preserve">
+    <value>Let it fall back and hinge again, back flat.</value>
+  </data>
+  <data name="Rest your upper back on the bench, weight over your hips." xml:space="preserve">
+    <value>Rest your upper back on the bench, weight over your hips.</value>
+  </data>
+  <data name="Drive through your heels until your hips are level with your knees." xml:space="preserve">
+    <value>Drive through your heels until your hips are level with your knees.</value>
+  </data>
+  <data name="Squeeze your glutes at the top, then lower slowly." xml:space="preserve">
+    <value>Squeeze your glutes at the top, then lower slowly.</value>
+  </data>
+  <data name="Brace your core and keep your hips square." xml:space="preserve">
+    <value>Brace your core and keep your hips square.</value>
+  </data>
+  <data name="Push your leg back using your glute, not your lower back." xml:space="preserve">
+    <value>Push your leg back using your glute, not your lower back.</value>
+  </data>
+  <data name="Return slowly with control." xml:space="preserve">
+    <value>Return slowly with control.</value>
+  </data>
+  <data name="Lie on your back, knees bent, feet flat." xml:space="preserve">
+    <value>Lie on your back, knees bent, feet flat.</value>
+  </data>
+  <data name="Push through your heels and lift your hips." xml:space="preserve">
+    <value>Push through your heels and lift your hips.</value>
+  </data>
+  <data name="Squeeze your glutes at the top, then lower." xml:space="preserve">
+    <value>Squeeze your glutes at the top, then lower.</value>
+  </data>
+  <data name="Sit tall with your back against the pad." xml:space="preserve">
+    <value>Sit tall with your back against the pad.</value>
+  </data>
+  <data name="Push your knees out (or in) against the pads with control." xml:space="preserve">
+    <value>Push your knees out (or in) against the pads with control.</value>
+  </data>
+  <data name="Return slowly without letting the weights touch." xml:space="preserve">
+    <value>Return slowly without letting the weights touch.</value>
+  </data>
+  <data name="Stand on the balls of your feet, heels free." xml:space="preserve">
+    <value>Stand on the balls of your feet, heels free.</value>
+  </data>
+  <data name="Rise up as high as you can." xml:space="preserve">
+    <value>Rise up as high as you can.</value>
+  </data>
+  <data name="Lower your heels slowly below the step." xml:space="preserve">
+    <value>Lower your heels slowly below the step.</value>
+  </data>
+  <data name="Lie on your back with knees bent and hands by your head." xml:space="preserve">
+    <value>Lie on your back with knees bent and hands by your head.</value>
+  </data>
+  <data name="Curl your shoulders off the floor using your abs." xml:space="preserve">
+    <value>Curl your shoulders off the floor using your abs.</value>
+  </data>
+  <data name="Lower slowly without pulling on your neck." xml:space="preserve">
+    <value>Lower slowly without pulling on your neck.</value>
+  </data>
+  <data name="Lie on your back with your feet anchored or flat." xml:space="preserve">
+    <value>Lie on your back with your feet anchored or flat.</value>
+  </data>
+  <data name="Sit up all the way, leading with your chest." xml:space="preserve">
+    <value>Sit up all the way, leading with your chest.</value>
+  </data>
+  <data name="Lower back down with control." xml:space="preserve">
+    <value>Lower back down with control.</value>
+  </data>
+  <data name="Lift your shoulders and legs off the floor." xml:space="preserve">
+    <value>Lift your shoulders and legs off the floor.</value>
+  </data>
+  <data name="Bring one elbow toward the opposite knee as the other leg extends." xml:space="preserve">
+    <value>Bring one elbow toward the opposite knee as the other leg extends.</value>
+  </data>
+  <data name="Switch sides slowly and keep your lower back down." xml:space="preserve">
+    <value>Switch sides slowly and keep your lower back down.</value>
+  </data>
+  <data name="Keep your lower back pressed down, or hang still from the bar." xml:space="preserve">
+    <value>Keep your lower back pressed down, or hang still from the bar.</value>
+  </data>
+  <data name="Raise your legs using your abs, not momentum." xml:space="preserve">
+    <value>Raise your legs using your abs, not momentum.</value>
+  </data>
+  <data name="Lower slowly without arching your back." xml:space="preserve">
+    <value>Lower slowly without arching your back.</value>
+  </data>
+  <data name="Kneel with the wheel under your shoulders." xml:space="preserve">
+    <value>Kneel with the wheel under your shoulders.</value>
+  </data>
+  <data name="Roll forward slowly, keeping your back from sagging." xml:space="preserve">
+    <value>Roll forward slowly, keeping your back from sagging.</value>
+  </data>
+  <data name="Pull back with your abs to the start." xml:space="preserve">
+    <value>Pull back with your abs to the start.</value>
+  </data>
+  <data name="Lie on your back with arms up and knees over hips." xml:space="preserve">
+    <value>Lie on your back with arms up and knees over hips.</value>
+  </data>
+  <data name="Press your lower back into the floor." xml:space="preserve">
+    <value>Press your lower back into the floor.</value>
+  </data>
+  <data name="Extend the opposite arm and leg slowly, then switch." xml:space="preserve">
+    <value>Extend the opposite arm and leg slowly, then switch.</value>
+  </data>
+  <data name="Elbows under your shoulders, body in one straight line." xml:space="preserve">
+    <value>Elbows under your shoulders, body in one straight line.</value>
+  </data>
+  <data name="Squeeze your glutes and brace your core." xml:space="preserve">
+    <value>Squeeze your glutes and brace your core.</value>
+  </data>
+  <data name="Breathe steadily and keep your hips level." xml:space="preserve">
+    <value>Breathe steadily and keep your hips level.</value>
+  </data>
+  <data name="Elbow under your shoulder, feet stacked." xml:space="preserve">
+    <value>Elbow under your shoulder, feet stacked.</value>
+  </data>
+  <data name="Lift your hips into a straight line." xml:space="preserve">
+    <value>Lift your hips into a straight line.</value>
+  </data>
+  <data name="Hold without letting your hips drop." xml:space="preserve">
+    <value>Hold without letting your hips drop.</value>
+  </data>
+  <data name="Start in a high plank with hands under shoulders." xml:space="preserve">
+    <value>Start in a high plank with hands under shoulders.</value>
+  </data>
+  <data name="Drive one knee toward your chest, then switch quickly." xml:space="preserve">
+    <value>Drive one knee toward your chest, then switch quickly.</value>
+  </data>
+  <data name="Keep your hips low and level." xml:space="preserve">
+    <value>Keep your hips low and level.</value>
+  </data>
+  <data name="Stand side-on to the cable, handle at your chest." xml:space="preserve">
+    <value>Stand side-on to the cable, handle at your chest.</value>
+  </data>
+  <data name="Press the handle straight out without letting it pull you round." xml:space="preserve">
+    <value>Press the handle straight out without letting it pull you round.</value>
+  </data>
+  <data name="Hold, then bring it back to your chest." xml:space="preserve">
+    <value>Hold, then bring it back to your chest.</value>
+  </data>
+  <data name="Sit with knees bent and lean back slightly." xml:space="preserve">
+    <value>Sit with knees bent and lean back slightly.</value>
+  </data>
+  <data name="Rotate your torso to bring the weight beside one hip." xml:space="preserve">
+    <value>Rotate your torso to bring the weight beside one hip.</value>
+  </data>
+  <data name="Turn to the other side with control." xml:space="preserve">
+    <value>Turn to the other side with control.</value>
+  </data>
+  <data name="Stand side-on with the cable high, arms straight." xml:space="preserve">
+    <value>Stand side-on with the cable high, arms straight.</value>
+  </data>
+  <data name="Pull diagonally across your body to the opposite hip, turning your torso." xml:space="preserve">
+    <value>Pull diagonally across your body to the opposite hip, turning your torso.</value>
+  </data>
+  <data name="Return slowly along the same line." xml:space="preserve">
+    <value>Return slowly along the same line.</value>
+  </data>
+  <data name="Lift the ball overhead onto your toes." xml:space="preserve">
+    <value>Lift the ball overhead onto your toes.</value>
+  </data>
+  <data name="Slam it down in front of you, bending at the hips." xml:space="preserve">
+    <value>Slam it down in front of you, bending at the hips.</value>
+  </data>
+  <data name="Squat to pick it up with a flat back." xml:space="preserve">
+    <value>Squat to pick it up with a flat back.</value>
+  </data>
+  <data name="Squat down and place your hands on the floor." xml:space="preserve">
+    <value>Squat down and place your hands on the floor.</value>
+  </data>
+  <data name="Jump your feet back to a plank, then forward again." xml:space="preserve">
+    <value>Jump your feet back to a plank, then forward again.</value>
+  </data>
+  <data name="Jump up with your arms overhead." xml:space="preserve">
+    <value>Jump up with your arms overhead.</value>
+  </data>
+  <data name="Keep your elbows close and turn the rope with your wrists." xml:space="preserve">
+    <value>Keep your elbows close and turn the rope with your wrists.</value>
+  </data>
+  <data name="Jump just high enough to clear the rope." xml:space="preserve">
+    <value>Jump just high enough to clear the rope.</value>
+  </data>
+  <data name="Land softly on the balls of your feet." xml:space="preserve">
+    <value>Land softly on the balls of your feet.</value>
+  </data>
+  <data name="Pause workout" xml:space="preserve">
+    <value>Pause workout</value>
+  </data>
+  <data name="Workout time" xml:space="preserve">
+    <value>Workout time</value>
+  </data>
+  <data name="{0} sets done" xml:space="preserve">
+    <value>{0} sets done</value>
+  </data>
+  <data name="Finish workout" xml:space="preserve">
+    <value>Finish workout</value>
+  </data>
+  <data name="How to do {0}" xml:space="preserve">
+    <value>How to do {0}</value>
+  </data>
+  <data name="Heavy" xml:space="preserve">
+    <value>Heavy</value>
+  </data>
+  <data name="Rest {0}" xml:space="preserve">
+    <value>Rest {0}</value>
+  </data>
+  <data name="Warm-up {0} of {1}" xml:space="preserve">
+    <value>Warm-up {0} of {1}</value>
+  </data>
+  <data name="Set {0} of {1}" xml:space="preserve">
+    <value>Set {0} of {1}</value>
+  </data>
+  <data name="{0} in reserve" xml:space="preserve">
+    <value>{0} in reserve</value>
+  </data>
+  <data name="Start set" xml:space="preserve">
+    <value>Start set</value>
+  </data>
+  <data name="Set done" xml:space="preserve">
+    <value>Set done</value>
+  </data>
+  <data name="Quit and save" xml:space="preserve">
+    <value>Quit and save</value>
+  </data>
+  <data name="Quit" xml:space="preserve">
+    <value>Quit</value>
+  </data>
+  <data name="Got it" xml:space="preserve">
+    <value>Got it</value>
+  </data>
+  <data name="New personal record!" xml:space="preserve">
+    <value>New personal record!</value>
+  </data>
+  <data name="Better than planned!" xml:space="preserve">
+    <value>Better than planned!</value>
+  </data>
+  <data name="Heavy lift done!" xml:space="preserve">
+    <value>Heavy lift done!</value>
+  </data>
+  <data name="How did it go?" xml:space="preserve">
+    <value>How did it go?</value>
+  </data>
+  <data name="Decrease weight by {0} kg" xml:space="preserve">
+    <value>Decrease weight by {0} kg</value>
+  </data>
+  <data name="Increase weight by {0} kg" xml:space="preserve">
+    <value>Increase weight by {0} kg</value>
+  </data>
+  <data name="Failed lift" xml:space="preserve">
+    <value>Failed lift</value>
+  </data>
+  <data name="Reps left in reserve" xml:space="preserve">
+    <value>Reps left in reserve</value>
+  </data>
+  <data name="Back to the set" xml:space="preserve">
+    <value>Back to the set</value>
+  </data>
+  <data name="PR" xml:space="preserve"><value>PR</value></data>
+  <data name="In reserve" xml:space="preserve"><value>In reserve</value></data>
+  <data name="Photo of this record" xml:space="preserve"><value>Photo of this record</value></data>
+  <data name="Change photo" xml:space="preserve"><value>Change photo</value></data>
+  <data name="Add photo" xml:space="preserve"><value>Add photo</value></data>
+  <data name="That photo could not be opened. Try another one." xml:space="preserve"><value>That photo could not be opened. Try another one.</value></data>
+  <data name="New personal record" xml:space="preserve"><value>New personal record</value></data>
+  <data name="reps in reserve" xml:space="preserve"><value>reps in reserve</value></data>
+  <data name="Rest over" xml:space="preserve"><value>Rest over</value></data>
+  <data name="Pause rest, {0} left" xml:space="preserve"><value>Pause rest, {0} left</value></data>
+  <data name="Resume rest, {0} left" xml:space="preserve"><value>Resume rest, {0} left</value></data>
+  <data name="Share record" xml:space="preserve"><value>Share record</value></data>
+  <data name="The record could not be shared. Try again." xml:space="preserve"><value>The record could not be shared. Try again.</value></data>
+  <data name="Rest over 1" xml:space="preserve"><value>Light weight, baby!</value></data>
+  <data name="Rest over 2" xml:space="preserve"><value>Let's get this money!</value></data>
+  <data name="Rest over 3" xml:space="preserve"><value>Yeah buddy!</value></data>
+  <data name="Rest over 4" xml:space="preserve"><value>Ain't nothin' but a peanut!</value></data>
+  <data name="Rest over 5" xml:space="preserve"><value>Back under the bar!</value></data>
+  <data name="Rest over 6" xml:space="preserve"><value>Chalk up, it's go time!</value></data>
+  <data name="Rest over 7" xml:space="preserve"><value>Rest is for the weak. Kidding, it's over.</value></data>
+  <data name="Rest over 8" xml:space="preserve"><value>The bar misses you.</value></data>
+  <data name="Show exercises not done yet" xml:space="preserve">
+    <value>Show exercises not done yet</value>
+  </data>
+  <data name="Not done yet" xml:space="preserve">
+    <value>Not done yet</value>
+  </data>
+  <data name="Your records appear here after your first workout." xml:space="preserve">
+    <value>Your records appear here after your first workout.</value>
+  </data>
+  <data name="Back to records" xml:space="preserve">
+    <value>Back to records</value>
+  </data>
+  <data name="{0} kg for {1} reps" xml:space="preserve">
+    <value>{0} kg for {1} reps</value>
+  </data>
+  <data name="Music player" xml:space="preserve">
+    <value>Music player</value>
+  </data>
+  <data name="Up next" xml:space="preserve">
+    <value>Up next</value>
+  </data>
+  <data name="Keep playing" xml:space="preserve">
+    <value>Keep playing</value>
+  </data>
+  <data name="A mix from your library" xml:space="preserve">
+    <value>A mix from your library</value>
+  </data>
+  <data name="Change music" xml:space="preserve">
+    <value>Change music</value>
+  </data>
+  <data name="Stretch" xml:space="preserve">
+    <value>Stretch</value>
+  </data>
+  <data name="End stretching" xml:space="preserve">
+    <value>End stretching</value>
+  </data>
+  <data name="Left side" xml:space="preserve">
+    <value>Left side</value>
+  </data>
+  <data name="Right side" xml:space="preserve">
+    <value>Right side</value>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="Stretching done" xml:space="preserve">
+    <value>Stretching done</value>
+  </data>
+  <data name="{0}, left side" xml:space="preserve">
+    <value>{0}, left side</value>
+  </data>
+  <data name="{0}, right side" xml:space="preserve">
+    <value>{0}, right side</value>
+  </data>
+  <data name="Quad stretch" xml:space="preserve">
+    <value>Quad stretch</value>
+  </data>
+  <data name="Hamstring stretch" xml:space="preserve">
+    <value>Hamstring stretch</value>
+  </data>
+  <data name="Hip flexor stretch" xml:space="preserve">
+    <value>Hip flexor stretch</value>
+  </data>
+  <data name="Glute stretch" xml:space="preserve">
+    <value>Glute stretch</value>
+  </data>
+  <data name="Calf stretch" xml:space="preserve">
+    <value>Calf stretch</value>
+  </data>
+  <data name="Chest opener" xml:space="preserve">
+    <value>Chest opener</value>
+  </data>
+  <data name="Shoulder stretch" xml:space="preserve">
+    <value>Shoulder stretch</value>
+  </data>
+  <data name="Triceps stretch" xml:space="preserve">
+    <value>Triceps stretch</value>
+  </data>
+  <data name="Child's pose" xml:space="preserve">
+    <value>Child's pose</value>
+  </data>
 </root>

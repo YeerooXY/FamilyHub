@@ -1,0 +1,26 @@
+@* Reps in reserve on "How did it go?": four steps (0, 1–2, 3–4, 5+) with a thumb that slides to the chosen step and
+   recoils. Locked keeps it at 0 for a failed lift. *@
+<div class="wk-rir-scale" role="radiogroup" aria-labelledby="@(Id + "-name")">
+    <span class="wk-rir-name" id="@(Id + "-name")">@L["Reps left in reserve"]</span>
+    <div class="wk-rir-steps" style="@($"--at:{Index}")">
+        <span class="wk-rir-thumb" aria-hidden="true"></span>
+        @foreach (var (value, label) in WorkoutMoments.RirChoices)
+        {
+            var step = value;
+            var on = WorkoutMoments.RirChoice(Value) == step;
+            <button type="button" id="@($"{Id}-{step}")" role="radio" aria-checked="@(on ? "true" : "false")"
+                    aria-disabled="@(Locked && step != 0 ? "true" : null)" @onclick="() => Pick(step)">@label</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Id { get; set; } = "wk-rir";
+    [Parameter] public int Value { get; set; }
+    [Parameter] public bool Locked { get; set; }
+    [Parameter] public EventCallback<int> Chosen { get; set; }
+
+    int Index => Math.Max(0, WorkoutMoments.RirChoices.ToList().FindIndex(choice => choice.Rir == WorkoutMoments.RirChoice(Value)));
+
+    Task Pick(int step) => Locked && step != 0 ? Task.CompletedTask : Chosen.InvokeAsync(step);
+}

@@ -1,0 +1,18 @@
+@* One strength question as coloured cards, easiest first, coloured teal to red, with a violet sixth card for elite answers. Each card shows the movement that answer starts on, as a white line drawing. *@
+<div class="fit-rows fit-levels" role="group" aria-labelledby="fit-step-title" style="@($"--n:{Question.Options.Count}")">
+    @for (var index = 0; index < Question.Options.Count; index++)
+    {
+        var at = index;
+        <button type="button" id="@("fit-strength-" + Question.Chain + "-" + at)" class="fit-row fit-row-big fit-row-level" data-level="@at"
+                aria-pressed="@(Answer == at ? "true" : "false")" @onclick="() => Chosen.InvokeAsync(at)">
+            <span>@L[Question.Options[at]]</span>
+            <img class="fit-level-art" src="@($"fitness-icons/strength-{Question.Chain}-{at}.webp")" alt="" draggable="false" />
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public StrengthQuestion Question { get; set; } = null!;
+    [Parameter] public int? Answer { get; set; }
+    [Parameter] public EventCallback<int> Chosen { get; set; }
+}

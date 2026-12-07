@@ -1,0 +1,66 @@
+@* Counted weights: one row per plate size or dumbbell weight, with how many the lifter owns. Rows they own glow. *@
+@using System.Globalization
+<div class="fit-count-wrap">
+    <ul class="fit-count" id="@Id" aria-label="@Label">
+        @foreach (var kg in Weights)
+        {
+            var weight = kg;
+            var key = Key(weight);
+            var count = Counts.TryGetValue(weight, out var owned) ? owned : 0;
+            <li class="fit-count-row" data-kind="@Kind" data-kg="@key" data-on="@(count > 0 ? "true" : null)">
+                @if (Kind == "dumbbell")
+                {
+                    var (x, length, head, width, bar) = Bell(weight);
+                    <svg class="fit-count-mark fit-bell" viewBox="0 0 52 30" aria-hidden="true">
+                        <path d="@Outline(x, length, head, width, bar)" />
+                    </svg>
+                }
+                else
+                {
+                    <i class="fit-count-mark" aria-hidden="true"></i>
+                }
+                <span class="fit-count-kg" id="@($"{Id}-{key}-name")">@Show(weight) kg</span>
+                <button type="button" id="@($"{Id}-{key}-down")" class="fit-round" aria-label="@L[RemoveKey, Show(weight)].Value" aria-disabled="@(count == 0 ? "true" : null)" @onclick="() => Change(weight, -1)">&minus;</button>
+                <output id="@($"{Id}-{key}")" aria-live="polite" aria-labelledby="@($"{Id}-{key}-name {Id}-{key}")"><RollNumber Value="@count.ToString(CultureInfo.InvariantCulture)" Number="count" /></output>
+                <button type="button" id="@($"{Id}-{key}-up")" class="fit-round" aria-label="@L[AddKey, Show(weight)].Value" aria-disabled="@(count >= Max ? "true" : null)" @onclick="() => Change(weight, 1)">+</button>
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    public const int Max = 50;
+    public static string Key(double weight) => weight.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', '-');
+    string Show(double weight) => weight.ToString("0.##", Language.Culture);
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Kind { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<double> Weights { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyDictionary<double, int> Counts { get; set; } = null!;
+    [Parameter] public EventCallback<KeyValuePair<double, int>> Changed { get; set; }
+
+    // Dumbbell icons grow with the weight (square root, so the light end still differs visibly): longer handles, taller and wider heads.
+    (double X, double Length, double Head, double Width, double Bar) Bell(double weight)
+    {
+        var t = Weights.Count > 1 ? Math.Sqrt((weight - Weights[0]) / (Weights[^1] - Weights[0])) : .5;
+        var length = 24 + 24 * t;
+        return ((52 - length) / 2, length, 9 + 18 * t, 5 + 7 * t, 3 + 2 * t);
+    }
+    // One outline around the whole silhouette, so no line crosses where the handle meets a head.
+    static string Outline(double x, double length, double head, double width, double bar)
+    {
+        double top = 15 - head / 2, bottom = 15 + head / 2, barTop = 15 - bar / 2, barBottom = 15 + bar / 2, right = x + length;
+        return $"M{F(x)} {F(top)}H{F(x + width)}V{F(barTop)}H{F(right - width)}V{F(top)}H{F(right)}V{F(bottom)}H{F(right - width)}V{F(barBottom)}H{F(x + width)}V{F(bottom)}H{F(x)}Z";
+    }
+    static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    string RemoveKey => Kind == "plate" ? "Remove a {0} kg plate" : "Remove a {0} kg dumbbell";
+    string AddKey => Kind == "plate" ? "Add a {0} kg plate" : "Add a {0} kg dumbbell";
+
+    Task Change(double weight, int delta)
+    {
+        var count = (Counts.TryGetValue(weight, out var owned) ? owned : 0) + delta;
+        return count is < 0 or > Max ? Task.CompletedTask : Changed.InvokeAsync(new(weight, count));
+    }
+}

@@ -1,37 +1,145 @@
+@* Records: every exercise in alphabetical order as a black card with a gold edge, its white drawing and its best lift (the heaviest weight and
+   the most reps done at it); record photos show only in the timeline. Exercises not done yet are grey,
+   or hidden with the eye button in the header. A card opens its timeline: the card grows into the current record, and Back shrinks it again. *@
 @using System.Globalization
+@inject MusicSession Session
+@inject IJSRuntime JS
+@implements IDisposable
 
-<div class="fit-results">
-    @if (Best.Count == 0)
-    {
-        <p class="fit-empty">@L["Your best lifts appear here after your first workout."]</p>
-    }
-    else
-    {
-        <ul class="fit-list">
-            @foreach (var (exercise, max, when) in Best)
+@if (opened is { } open)
+{
+    <FitnessRecordTimeline Exercise="@open.Name" Item="open.Exercise" From="from" Records="LiftRecords.Timeline(logs, open.Name)" Photos="photos" Back="CloseTimeline" />
+}
+else
+{
+    <div class="fit-records" data-enter="@(returning ? null : "true")">
+        <header class="fit-lift-top" id="fit-rec-top">
+            <div class="fit-lift-titlebar">
+                <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+                <div class="fit-lift-name"><h2 id="fit-screen-title" tabindex="-1">@L["Records"]</h2></div>
+                @* Mirrors the back arrow: shows or hides the exercises not done yet. *@
+                <button type="button" id="fit-rec-all" class="fit-rec-filter" aria-pressed="@(showAll ? "true" : "false")" aria-label="@L["Show exercises not done yet"].Value"
+                        title="@L["Show exercises not done yet"].Value" @onclick="ShowAll">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />
+                        @if (!showAll) { <path d="M4 4l16 16" /> }
+                    </svg>
+                </button>
+            </div>
+        </header>
+        @if (done.Count == 0)
+        {
+            <p class="fit-empty">@L["Your records appear here after your first workout."]</p>
+        }
+        <ul class="fit-rec-list">
+            @foreach (var (name, exercise, best) in rows)
             {
-                <li><MusicIcon Name="@exercise.Icon" /><div><b>@exercise.Name</b><small>@L["Estimated best single: {0} kg", max.ToString("0.#", Language.Culture)]</small></div><time datetime="@when.ToString("yyyy-MM-dd")">@when.ToString("d", Language.Culture)</time></li>
+                if (best is null && !showAll) continue;
+                var id = "fit-rec-" + Slug(name);
+                <li>
+                    @if (best is { } top)
+                    {
+                        <button type="button" id="@id" class="fit-rec-card" @onclick="() => Open(name, exercise, id)">
+                            <span class="fit-rec-name">@name</span>
+                            <span class="fit-rec-lift">@Lift(top)</span>
+                            <time datetime="@top.At.ToString("yyyy-MM-dd")">@ShortDate(top.At, Language.Culture)</time>
+                            @if (exercise is not null) { <img class="fit-rec-art" src="@FitnessExerciseCard.ArtFor(exercise)" alt="" draggable="false" /> }
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="fit-rec-card" data-idle="true">
+                            <span class="fit-rec-name">@name</span>
+                            <small>@L["Not done yet"]</small>
+                            @if (exercise is not null) { <img class="fit-rec-art" src="@FitnessExerciseCard.ArtFor(exercise)" alt="" draggable="false" /> }
+                        </div>
+                    }
+                </li>
             }
         </ul>
-    }
-</div>
+    </div>
+}
 
 @code {
     [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+    [Parameter] public EventCallback Back { get; set; }
 
-    IReadOnlyList<(Exercise, double, DateTimeOffset)> Best
+    const string ShowAllKey = "fitness-records-show-all";
+    IReadOnlyList<LiftLog> logs = [];
+    IReadOnlyList<(string Name, Exercise? Exercise, LiftRecord? Best)> rows = [];
+    IReadOnlyList<string> done = [];
+    RecordPhotos photos = default!;
+    (string Name, Exercise? Exercise)? opened;
+    double[]? from, back;
+    string? opener, focus;
+    bool showAll, returning;
+
+    protected override void OnInitialized()
     {
-        get
-        {
-            var logs = Entries.Where(entry => entry.Kind == "lift").Select(WorkoutRecents.Read).Where(log => log is not null).Select(log => log!).ToList();
-            var rows = new List<(Exercise, double, DateTimeOffset)>();
-            foreach (var exercise in ExerciseCatalog.All)
-            {
-                var sets = logs.Where(log => log.Exercise.Equals(exercise.Name, StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(log => log.Working.Select(set => (log.When, Max: LiftEngine.EstimatedMax(set.ToLiftSet())))).ToList();
-                if (sets.Count > 0) { var top = sets.MaxBy(item => item.Max); rows.Add((exercise, top.Max, top.When)); }
-            }
-            return rows.OrderByDescending(row => row.Item2).ToList();
-        }
+        photos = new(Session);
+        try { showAll = Preferences.Default.Get(ShowAllKey, false); } catch (Exception) { }
     }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        logs = Entries.Where(entry => entry.Kind == "lift").Select(WorkoutRecents.Read).OfType<LiftLog>().ToList();
+        rows = LiftRecords.All(logs, StringComparer.Create(Language.Culture, true));
+        done = rows.Where(row => row.Best is not null).Select(row => row.Name).ToList();
+        await photos.Sync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await Watch();
+        if (back is { } rect && opener is { } card)
+        {
+            back = null;
+            try { await JS.InvokeVoidAsync("familyhub.morphFrom", rect, card); } catch (Exception) { }
+        }
+        if (focus is not { } target) return;
+        focus = null;
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+    }
+
+    RenderFragment Lift(LiftRecord record) => __builder =>
+    {
+        <span aria-hidden="true"><b>@record.Kg.ToString("0.##", Language.Culture)</b><small>kg</small><i>×</i><b>@record.Reps.ToString(CultureInfo.InvariantCulture)</b></span>
+        <span class="fit-visually-hidden">@L["{0} kg for {1} reps", record.Kg.ToString("0.##", Language.Culture), record.Reps]</span>
+    };
+
+    /// <summary>"Dec 5" this year, the short date for other years.</summary>
+    public static string ShortDate(DateTimeOffset at, CultureInfo culture)
+    {
+        var local = at.ToLocalTime();
+        return local.Year == DateTime.Now.Year ? local.ToString(culture.DateTimeFormat.MonthDayPattern.Replace("MMMM", "MMM"), culture) : local.ToString("d", culture);
+    }
+
+    static string Slug(string name) => new(name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+
+    void ShowAll()
+    {
+        showAll = !showAll;
+        try { Preferences.Default.Set(ShowAllKey, showAll); } catch (Exception) { }
+    }
+
+    async Task Open(string name, Exercise? exercise, string card)
+    {
+        if (watching) { watching = false; try { await JS.InvokeVoidAsync("fitLift.unwatch", "fit-rec-top"); } catch (Exception) { } }
+        try { from = await JS.InvokeAsync<double[]?>("familyhub.rectOf", card); } catch (Exception) { from = null; }
+        (opened, opener, returning) = ((name, exercise), card, false);
+    }
+
+    void CloseTimeline(double[]? rect) => (opened, back, focus, returning) = (null, rect, opener, true);
+
+    bool watching;
+
+
+    // The header is clear over the gold dust until the page scrolls (fitness-lift.js marks data-scrolled).
+    async Task Watch()
+    {
+        if (watching || opened is not null) return;
+        try { await JS.InvokeVoidAsync("fitLift.watch", "fit-rec-top"); watching = true; } catch (Exception) { }
+    }
+
+    public void Dispose() { if (watching) _ = JS.InvokeVoidAsync("fitLift.unwatch", "fit-rec-top").AsTask().ContinueWith(_ => { }); }
 }

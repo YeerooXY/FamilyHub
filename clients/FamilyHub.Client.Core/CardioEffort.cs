@@ -1,0 +1,31 @@
+namespace FamilyHub.Client.Core;
+
+/// <summary>
+/// How hard one treadmill stretch is and the heart rate to expect on it. Effort comes from the stretch's metabolic
+/// equivalents (ACSM walking and running equations, <see cref="CardioProgram.Met"/>), so a steep walk counts as hard as a
+/// run. The heart rate puts that effort on the person's heart rate reserve: maximum from Tanaka (208 − 0.7 × age), the
+/// fitness ceiling from age (men 18 − 0.15 × age METs, Morris 1993; women 14.7 − 0.13 × age, Gulati 2005), and the share of
+/// the oxygen reserve taken as the share of the heart rate reserve (Swain). An estimate until a strap measures it.
+/// </summary>
+public static class CardioEffort
+{
+    /// <summary>Resting heart rate used until one is measured.</summary>
+    public const int RestingBpm = 70;
+
+    /// <summary>easy (under 3 METs), moderate (under 6), hard (under 9) or max.</summary>
+    public static string Zone(CardioBlock block) => CardioProgram.Met(block.SpeedKmh, block.InclinePercent) switch
+    {
+        < 3 => "easy", < 6 => "moderate", < 9 => "hard", _ => "max"
+    };
+
+    public static int MaxBpm(int age) => (int)Math.Round(208 - 0.7 * age);
+
+    /// <summary>The expected heart rate on a stretch, to the nearest 5 beats, never above the maximum.</summary>
+    public static int HeartRate(CardioBlock block, int age, string? sex)
+    {
+        var ceiling = Math.Max(6, sex == "female" ? 14.7 - 0.13 * age : 18 - 0.15 * age);
+        var share = Math.Clamp((CardioProgram.Met(block.SpeedKmh, block.InclinePercent) - 1) / (ceiling - 1), 0, 1);
+        var bpm = RestingBpm + share * (MaxBpm(age) - RestingBpm);
+        return (int)(Math.Round(bpm / 5) * 5);
+    }
+}

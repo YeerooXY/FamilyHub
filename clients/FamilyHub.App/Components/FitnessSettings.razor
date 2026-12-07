@@ -1,27 +1,66 @@
-@using System.Globalization
+@* Fitness settings: six coloured tiles (You, Goal, Schedule, Equipment, Strength, Devices).
+   A tile opens its own part of the setup, filled with what is saved. The tiles fill the screen without scrolling. Start over is
+   a red button in the You tile; it first shows a warning over the tiles, with Cancel. *@
 
 <div class="fit-settings">
-    @if (State.Person is { } person && State.Target is { } goal && State.Choices is { } choices)
+    <div class="fit-lift-titlebar">
+        <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+        <div class="fit-lift-name"><h2 id="fit-screen-title" tabindex="-1">@L["Settings"]</h2></div>
+    </div>
+    @if (State.Ready)
     {
-        var age = Nutrition.Age(person.Birth, DateOnly.FromDateTime(DateTime.Now));
-        <dl class="fit-facts">
-            <div><dt>@L["Age"]</dt><dd>@age.ToString(CultureInfo.InvariantCulture)</dd></div>
-            <div><dt>@L["Height"]</dt><dd>@person.HeightCm.ToString("0", CultureInfo.InvariantCulture) cm</dd></div>
-            <div><dt>@L["Weight"]</dt><dd>@(State.LastKg?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-") kg</dd></div>
-            <div><dt>@L["Goal"]</dt><dd>@L[GoalName(goal.Type)]</dd></div>
-            <div><dt>@L["Ends"]</dt><dd>@goal.End.ToString("d", Language.Culture)</dd></div>
-            <div><dt>@L["Lift days"]</dt><dd>@choices.Days.Count.ToString(CultureInfo.InvariantCulture)</dd></div>
-            <div><dt>@L["Devices"]</dt><dd>@(choices.Devices.Count == 0 ? "-" : string.Join(", ", choices.Devices.Select(device => L[Cap(device)].Value)))</dd></div>
-        </dl>
-        <button type="button" id="fit-redo-setup" class="fit-button" @onclick="Restart">@L["Run setup again"]</button>
+        <div class="fit-set-area">
+        <ul class="fit-set-grid" inert="@confirming">
+            @Tile("you", 0, "You", "<circle cx='12' cy='7' r='4'/><path d='M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8'/>")
+            @Tile("goal", 1, "Goal", "<circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='5'/><circle cx='12' cy='12' r='1.5'/><path d='M12 12l8-8M17 4h3v3'/>")
+            @Tile("schedule", 2, "Schedule", "<rect x='3' y='5' width='18' height='16' rx='3'/><path d='M3 10h18M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2'/>")
+            @Tile("equipment", 3, "Equipment", "<path d='M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'/>")
+            @Tile("strength", 4, "Strength", "<path d='M5 20V14M10 20V10M15 20V6M20 20V3'/>")
+            @Tile("devices", 5, "Devices", "<rect x='7' y='6' width='10' height='12' rx='3'/><path d='M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10.5c-.8-1-2.5-.6-2.5.7 0 1.3 2.5 2.8 2.5 2.8s2.5-1.5 2.5-2.8c0-1.3-1.7-1.7-2.5-.7z'/>")
+        </ul>
+        @if (confirming)
+        {
+            <div class="fit-set-confirm" role="alertdialog" aria-modal="true" aria-labelledby="fit-set-confirm-text" @onkeydown="Escape">
+                <p id="fit-set-confirm-text">@L["Run the whole setup again? Your workouts and weigh-ins stay saved."]</p>
+                <button type="button" id="fit-set-confirm-no" @onclick="Cancel">@L["Cancel"]</button>
+                <button type="button" id="fit-redo-setup" class="fit-set-danger" @onclick="Restart">@L["Start over"]</button>
+            </div>
+        }
+        </div>
     }
 </div>
 
 @code {
     [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
-    [Parameter] public Func<PendingFitness, Task<bool>> Save { get; set; } = _ => Task.FromResult(true);
+    /// <summary>Opens one part of the setup: you, goal, schedule, equipment, strength or devices.</summary>
+    [Parameter] public EventCallback<string> Open { get; set; }
+    [Parameter] public EventCallback Back { get; set; }
     [Parameter] public EventCallback Restart { get; set; }
+    [Inject] IJSRuntime JS { get; set; } = default!;
 
-    static string GoalName(string type) => type switch { "lose" => "Lose weight", "bulk" => "Gain strength and bulk", "cut" => "Cut", _ => "Get stronger" };
-    static string Cap(string value) => char.ToUpperInvariant(value[0]) + value[1..];
+    bool confirming;
+    string? focusNext;
+
+    void Ask() { confirming = true; focusNext = "fit-set-confirm-no"; }
+    void Cancel() { confirming = false; focusNext = "fit-set-restart"; }
+    void Escape(KeyboardEventArgs args) { if (args.Key == "Escape") Cancel(); }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusNext is not { } target) return;
+        focusNext = null;
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+    }
+
+    // One tile: the name as live text over a meshed colour, with a large outline drawing. The values show inside each part.
+    RenderFragment Tile(string key, int tone, string name, string art) => __builder =>
+    {
+        <li>
+            <button type="button" id="@($"fit-set-{key}")" class="fit-set-tile" data-tone="@tone" @onclick="() => Open.InvokeAsync(key)">
+                <b>@L[name]</b>
+                <svg viewBox="0 0 24 24" aria-hidden="true">@((MarkupString)art)</svg>
+            </button>
+            @if (key == "you") { <button type="button" id="fit-set-restart" class="fit-set-restart" @onclick="Ask">@L["Start over"]</button> }
+        </li>
+    };
 }

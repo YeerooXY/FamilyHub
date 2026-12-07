@@ -21,6 +21,29 @@ public static class WorkoutRecents
         }
     }
 
+    /// <summary>The estimated best lift per exercise id from the logged workouts, for planning a week.</summary>
+    public static Dictionary<string, double> Maxes(IEnumerable<FitnessEntry> entries)
+    {
+        var logs = entries.Where(entry => entry.Kind == "lift").Select(Read).Where(log => log is not null).Select(log => log!).ToList();
+        var max = new Dictionary<string, double>();
+        foreach (var exercise in ExerciseCatalog.All)
+            if (Estimate(logs.Where(log => Matches(log, exercise.Name)).ToList()) is { } estimate) max[exercise.Id] = estimate;
+        return max;
+    }
+
+    /// <summary>The heaviest weight lifted for at least one rep in a working set, per exercise id. A personal record beats it.</summary>
+    public static Dictionary<string, double> Heaviest(IEnumerable<FitnessEntry> entries)
+    {
+        var logs = entries.Where(entry => entry.Kind == "lift").Select(Read).Where(log => log is not null).Select(log => log!).ToList();
+        var heaviest = new Dictionary<string, double>();
+        foreach (var exercise in ExerciseCatalog.All)
+        {
+            var lifted = logs.Where(log => Matches(log, exercise.Name)).SelectMany(log => log.Working).Where(set => set.Reps > 0).Select(set => set.Kg).ToList();
+            if (lifted.Count > 0) heaviest[exercise.Id] = lifted.Max();
+        }
+        return heaviest;
+    }
+
     public static bool Matches(LiftLog log, string exercise) =>
         string.Equals(log.Exercise.Trim(), exercise.Trim(), StringComparison.OrdinalIgnoreCase);
 

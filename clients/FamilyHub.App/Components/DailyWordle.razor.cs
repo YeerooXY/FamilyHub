@@ -19,10 +19,8 @@ public partial class DailyWordle
         return words;
     }
 
-    // Every accepted guess, including rare words that are never possible answers.
+    // Every accepted guess, the extra words included. Grading counts all of them as still possible, as the server does.
     private static readonly Lazy<HashSet<string>> AllowedWords = new(() => ReadWords("FamilyHub.Wordle.Guesses", "FamilyHub.Wordle.ExtraGuesses"));
-    // The common words that count as still possible when working out luck.
-    private static readonly Lazy<HashSet<string>> CommonWords = new(() => ReadWords("FamilyHub.Wordle.Guesses"));
 
     private sealed record SavedGuesses(string Date, string[] Words, long?[]? Times = null);
     private sealed record SavedClock(string Date, int Row, long Milliseconds);

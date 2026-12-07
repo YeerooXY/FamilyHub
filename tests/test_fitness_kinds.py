@@ -43,6 +43,25 @@ class FitnessKindTests(test_fitness.FitnessTests):
                 self.assertEqual(self.put(owner, token, entry_id, entry).status_code, 201)
                 self.assertEqual(self.go(owner, "GET", f"{API}?kind={kind}").json["entries"], [{"id": entry_id, **entry}])
 
+    def test_lift_keeps_strong_day_flag(self):
+        owner, token = self.selected("sample-a")
+        lift = {"exercise": "Bench press", "sets": [{"kg": 60, "reps": 5, "rir": 2, "warmup": False}], "strong": True}
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "lift", "at": AT, "data": lift}).status_code, 201)
+        self.assertEqual(self.go(owner, "GET", f"{API}?kind=lift").json["entries"][0]["data"]["strong"], True)
+        self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {**lift, "strong": "yes"}}).status_code, 400)
+
+    def test_lift_keeps_set_seconds(self):
+        owner, token = self.selected("sample-a")
+        timed = {"kg": 60, "reps": 0, "rir": 0, "warmup": False, "seconds": 42, "at": 1796000000}
+        lift = {"exercise": "Bench press", "sets": [timed]}
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "lift", "at": AT, "data": lift}).status_code, 201)
+        kept = self.go(owner, "GET", f"{API}?kind=lift").json["entries"][0]["data"]["sets"][0]
+        self.assertEqual((kept["seconds"], kept["at"]), (42, 1796000000))
+        for bad in (0, 3601, 4.5, "42"):
+            self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {"exercise": "Bench press", "sets": [{**timed, "seconds": bad}]}}).status_code, 400)
+        for bad in (5, 4_200_000_000, 1.5e9, "1796000000"):
+            self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {"exercise": "Bench press", "sets": [{**timed, "at": bad}]}}).status_code, 400)
+
     def test_request_limit_accepts_full_lift_with_escaped_unicode(self):
         owner, token = self.selected("sample-a")
         mark = "\U0001f3cb"

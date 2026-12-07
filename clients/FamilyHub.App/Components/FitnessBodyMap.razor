@@ -1,0 +1,125 @@
+@* A front and a back figure built from muscle shapes. Muscles trained today glow violet; muscles trained in the last few days
+   are teal, so the lifter sees what is fresh and what still recovers. The text below names both, for every reader. *@
+<div class="fit-body" role="group" aria-label="@L["Muscles"].Value">
+    <div class="fit-body-figures" aria-hidden="true">
+        @foreach (var (side, shapes) in new[] { ("front", Front), ("back", Back) })
+        {
+            <svg class="fit-body-figure" viewBox="0 0 200 410" data-side="@side">
+                <defs>
+                    <radialGradient id="@($"fit-light-{side}")" cx="50%" cy="28%" r="75%">
+                        <stop offset="0" stop-color="#fff" stop-opacity=".16" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+                    </radialGradient>
+                </defs>
+                @* Each side is drawn as the left half and mirrored, so the figure stays symmetric. *@
+                @foreach (var mirror in new[] { "", "translate(200 0) scale(-1 1)" })
+                {
+                    <g transform="@(mirror == "" ? null : mirror)">
+                        <path class="fit-body-part" d="@Silhouette" />
+                        @foreach (var (muscle, path) in shapes)
+                        {
+                            <path class="@Class(muscle)" d="@path" />
+                        }
+                        <path class="fit-body-light" d="@Silhouette" fill="@($"url(#fit-light-{side})")" />
+                    </g>
+                }
+            </svg>
+        }
+    </div>
+    <dl class="fit-body-legend">
+        @if (Today.Count > 0)
+        {
+            <div data-key="today"><dt>@L["Today"]</dt><dd>@Groups(TodayGroups)</dd></div>
+        }
+        @if (RecentGroups.Count > 0)
+        {
+            <div data-key="recent"><dt>@L["Last 3 days"]</dt><dd>@Groups(RecentGroups)</dd></div>
+        }
+    </dl>
+</div>
+
+@code {
+    /// <summary>The exercise ids planned for the shown day.</summary>
+    [Parameter] public IReadOnlyList<string> Planned { get; set; } = [];
+    /// <summary>The exercises logged lately, by catalogue id.</summary>
+    [Parameter] public IReadOnlyList<string> Recent { get; set; } = [];
+
+    IReadOnlyList<Exercise> PlannedExercises => Planned.Select(ExerciseCatalog.Find).OfType<Exercise>().ToList();
+    IReadOnlyList<Exercise> RecentExercises => Recent.Select(ExerciseCatalog.Find).OfType<Exercise>().ToList();
+    HashSet<string> Today => PlannedExercises.SelectMany(Muscles).ToHashSet();
+    HashSet<string> Lately => RecentExercises.SelectMany(Muscles).ToHashSet();
+    IReadOnlyList<string> TodayGroups => PlannedExercises.Select(exercise => exercise.Group).Distinct().ToList();
+    IReadOnlyList<string> RecentGroups => RecentExercises.Select(exercise => exercise.Group).Distinct().ToList();
+
+    string Class(string muscle) => Today.Contains(muscle) ? "fit-muscle is-today" : Lately.Contains(muscle) ? "fit-muscle is-recent" : "fit-muscle";
+    // "Back" alone is the Back button's text, so the muscle group has its own key.
+    string Groups(IReadOnlyList<string> groups) => string.Join(", ", groups.Select(group => L[group == "back" ? "Back (muscles)" : char.ToUpperInvariant(group[0]) + group[1..]].Value));
+
+    // The muscles an exercise mainly works, from its group and kind of movement.
+    static IEnumerable<string> Muscles(Exercise exercise) => (exercise.Group, exercise.Category) switch
+    {
+        ("chest", _) => ["chest"],
+        ("back", "hinge") => ["lower-back", "glutes", "hamstrings"],
+        ("back", "traps") => ["traps"],
+        ("back", _) => ["lats", "traps"],
+        ("shoulders", "rear") => ["delts", "traps"],
+        ("shoulders", _) => ["delts"],
+        ("arms", var part) => [part],
+        ("legs", "quads") => ["quads", "glutes"],
+        ("legs", var part) => [part],
+        ("core", "rotation") => ["obliques"],
+        ("core", "carry") => ["forearms", "traps", "abs"],
+        _ => ["abs", "obliques"]
+    };
+
+    // The left half of the body (head to feet) on a 200 x 410 grid; the muscles sit on it with thin gaps between them.
+    const string Silhouette = "M100 8C88 8 82 18 82 32C82 42 86 50 90 54L90 64C80 68 64 68 54 74C44 80 40 92 40 104C38 124 36 140 36 152"
+        + "C34 172 30 194 28 214C26 222 25 232 30 236C35 240 38 234 38 228C42 212 46 192 50 172C52 160 54 150 56 138C57 126 58 114 60 106"
+        + "C64 124 68 150 70 176C70 192 66 204 66 220C64 250 66 280 72 302C70 326 70 352 74 382C72 390 70 398 80 400C88 400 89 394 88 386"
+        + "C90 356 94 326 94 302C96 280 97 256 97 236L100 232Z";
+
+    // Muscle shapes for the left half, keyed by the muscle an exercise works. Forearms and the knees down share both sides' outlines.
+    static readonly (string, string)[] Arms =
+    [
+        ("forearms", "M44 156C38 170 34 190 31 212C34 214 37 214 39 212C43 194 48 176 53 160C50 154 46 154 44 156Z"),
+        ("forearms", "M39 154C35 166 32 184 30 204C32 186 35 170 41 157Z")
+    ];
+
+    static readonly (string, string)[] Front =
+    [
+        .. Arms,
+        ("traps", "M90 63C82 66 70 68 60 72C72 73 84 72 92 70Z"),
+        ("delts", "M58 75C46 79 42 90 42 104C43 113 46 117 50 119C52 106 57 92 66 81C64 77 61 75 58 75Z"),
+        ("chest", "M99 79C88 75 74 76 67 83C61 91 59 100 61 110C67 122 83 126 99 120Z"),
+        ("biceps", "M51 118C45 126 43 140 46 150C49 154 53 152 55 146C58 134 58 122 55 116Z"),
+        ("triceps", "M42 116C39 128 38 140 39 150C41 146 43 134 46 122Z"),
+        ("abs", "M99 126L88 128C86 134 86 140 87 144L99 144Z"),
+        ("abs", "M99 147L87 147C86 153 86 159 87 165L99 165Z"),
+        ("abs", "M99 168L87 168C86 174 86 180 88 186L99 186Z"),
+        ("abs", "M99 189L88 189C88 200 92 212 99 224Z"),
+        ("obliques", "M84 127C76 125 67 119 63 113C65 131 68 150 70 172C70 186 72 196 76 204C80 198 83 192 85 186C83 166 83 146 84 127Z"),
+        ("quads", "M73 220C67 240 67 268 70 292C74 300 78 298 80 290C77 262 78 240 84 226C80 222 77 220 73 220Z"),
+        ("quads", "M88 226C81 240 79 262 81 289C84 294 88 290 90 284C92 262 92 242 88 226Z"),
+        ("quads", "M92 262C88 276 87 290 88 300C93 302 95 296 95 288C95 278 94 268 92 262Z"),
+        ("quads", "M95 228C92 238 91 249 92 260C94 250 95 240 96 232Z"),
+        ("calves", "M76 312C72 330 72 350 74 372C76 372 78 370 79 366C80 348 80 328 80 312Z"),
+        ("calves", "M87 312C91 330 91 348 88 366C85 350 84 330 84 314Z")
+    ];
+
+    static readonly (string, string)[] Back =
+    [
+        .. Arms,
+        ("traps", "M99 52C96 58 93 62 90 64C80 68 66 70 58 74C70 80 84 90 92 110C96 122 98 136 99 150Z"),
+        ("delts", "M58 75C46 79 42 90 42 104C43 113 46 117 50 119C54 106 60 94 69 83C66 79 62 76 58 75Z"),
+        ("lats", "M70 86C64 93 61 100 62 107C70 112 80 112 87 106C84 97 78 89 70 86Z"),
+        ("lats", "M62 112C64 130 68 150 72 172C78 178 86 182 95 184C94 164 92 140 90 116C82 116 70 116 62 112Z"),
+        ("lower-back", "M99 153C94 155 93 161 93 170C93 184 94 198 99 206Z"),
+        ("triceps", "M44 112C40 124 40 138 43 148C46 146 48 136 48 124Z"),
+        ("triceps", "M50 114C49 128 49 140 47 150C52 152 55 146 56 136C57 126 56 118 50 114Z"),
+        ("glutes", "M70 196C66 202 66 210 68 214C74 206 82 202 90 200C84 196 76 194 70 196Z"),
+        ("glutes", "M98 204C86 200 74 204 69 214C65 226 66 240 74 248C84 254 94 250 98 244Z"),
+        ("hamstrings", "M72 254C68 268 68 284 72 298C76 300 80 296 82 290C82 276 81 262 80 254C78 252 74 252 72 254Z"),
+        ("hamstrings", "M84 256C84 270 84 286 86 298C90 300 94 296 95 288C96 274 96 262 95 254C92 256 88 256 84 256Z"),
+        ("calves", "M74 308C70 320 70 336 74 348C78 350 80 344 81 334C82 322 80 312 78 308Z"),
+        ("calves", "M84 308C82 320 82 334 84 346C88 352 93 346 94 334C94 322 92 312 88 308Z")
+    ];
+}

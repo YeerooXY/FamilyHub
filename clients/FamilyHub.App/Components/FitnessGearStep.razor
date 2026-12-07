@@ -1,0 +1,25 @@
+@* All the equipment in one smooth list, in alphabetical order of the shown names: every item is a coloured card with its picture, tapped on or off. The place chosen before decides what starts ticked. The leg press is asked with the machines. *@
+<div class="fit-gear-wrap"><div class="fit-gear" id="fit-gear" role="group" aria-labelledby="fit-step-title">
+    @foreach (var item in EquipmentCatalog.All.Where(entry => entry.Id != "legpress").OrderBy(entry => L[entry.Name].Value, StringComparer.Create(Language.Culture, true)))
+    {
+        var id = item.Id;
+        <button type="button" id="@("fit-equip-" + id)" class="fit-row fit-row-big fit-row-gear" data-kind="@Kind(id)" aria-pressed="@(Owned.Contains(id) ? "true" : "false")" @onclick="() => Toggle.InvokeAsync(id)">
+            <span>@L[item.Name]</span>
+            <img class="fit-gear-art" src="@("fitness-icons/" + item.Icon + ".webp")" alt="" draggable="false" />
+        </button>
+    }
+</div></div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlySet<string> Owned { get; set; } = null!;
+    [Parameter] public EventCallback<string> Toggle { get; set; }
+
+    /// <summary>The colour family of a card: weights, machines, bars and straps, or small gear.</summary>
+    static string Kind(string id) => id switch
+    {
+        "barbell" or "dumbbell" or "kettlebell" or "ez-bar" or "trap-bar" or "plates" or "bench" or "rack" => "weights",
+        "smith" or "cable" or "machine" or "legpress" => "machines",
+        "pullup-bar" or "dip-bars" or "rings" or "wallbars" or "suspension" => "bars",
+        _ => "small"
+    };
+}

@@ -1,0 +1,154 @@
+@* One planned exercise. Closed it shows the name, the set count and the drawing; open, the same coloured card grows to list
+   every set in one row (weight, reps, reps in reserve), with the rest between sets drawn as a white bar whose thickness
+   follows the rest time. Weights are coloured by how hard they are (teal warm-ups to red heavy sets) and a set that would
+   beat the lifter's best carries a PR badge. A weight shows as TBD until the lifter has logged the exercise.
+   Under the sets, Swap offers other exercises for the same muscle (the same region first) and Remove drops it from the day. *@
+@using System.Globalization
+<li class="fit-ex" data-tone="@Tone" data-done="@(Done ? "true" : null)" data-open="@(Open ? "true" : null)">
+    <button type="button" id="@Id" class="fit-row fit-row-big fit-row-level fit-ex-card" data-level="@Tone"
+            aria-expanded="@(Open ? "true" : "false")" aria-controls="@(Id + "-detail")" @onclick="Toggled">
+        <span><b>@L[Exercise.Name]</b><small>@L["{0} sets, {1}", Item.Sets.ToString(CultureInfo.InvariantCulture), L[ExerciseRegions.Name(ExerciseRegions.Of(Exercise))].Value]</small></span>
+        <img class="fit-level-art" src="@ArtFor(Exercise)" alt="" draggable="false" />
+    </button>
+    <div class="fit-ex-detail" id="@(Id + "-detail")" hidden="@(!Open)">
+        <table class="fit-sets">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Set"]</th>
+                    @if (Weighted) { <th scope="col">kg</th> }
+                    <th scope="col">@L[Exercise.Hold ? "Seconds" : "Reps"]</th>
+                    @if (!Exercise.Hold) { <th scope="col"><abbr title="@L["Reps in reserve"].Value">RIR</abbr></th> }
+                </tr>
+            </thead>
+            <tbody>
+                @for (var warm = 0; warm < WarmUps.Count; warm++)
+                {
+                    var (warmKg, warmReps) = WarmUps[warm];
+                    <tr data-kind="warmup">
+                        <th scope="row"><span class="fit-set-no" data-warm="true" aria-hidden="true">W</span><span class="fit-sr">@L["Warm-up set"]</span></th>
+                        @if (Weighted) { <td><span class="fit-kg" data-intensity="warmup" data-soft="@(Logged ? null : "true")">@KgText(warmKg)</span></td> }
+                        <td>@warmReps.ToString(CultureInfo.InvariantCulture)</td>
+                        @if (!Exercise.Hold) { <td>–</td> }
+                    </tr>
+                    <tr class="fit-rest-row" data-kind="set">
+                        <td colspan="@Columns"><span class="fit-rest-bar" style="--rest:60">1:00<span class="fit-rest-word">@L["rest"]</span></span></td>
+                    </tr>
+                }
+                @for (var set = 1; set <= Item.Sets; set++)
+                {
+                    var record = set == Item.Sets && LiftEstimates.Record(Item, HeaviestKg);
+                    <tr data-record="@(record ? "true" : null)">
+                        <th scope="row"><span class="fit-set-no">@set</span></th>
+                        @if (Weighted)
+                        {
+                            <td>
+                                <span class="fit-kg" data-intensity="@LiftEstimates.Intensity(Item.Kg, Max ?? 0)" data-soft="@(Logged ? null : "true")">@Kg</span>
+                                @if (record) { <span class="fit-pr">PR<span class="fit-sr">, @L["a new personal record"]</span></span> }
+                            </td>
+                        }
+                        <td>@Reps</td>
+                        @if (!Exercise.Hold) { <td>@Rir</td> }
+                    </tr>
+                    @if (set < Item.Sets || !Last)
+                    {
+                        var between = set < Item.Sets ? Item.RestSeconds : PlanEngine.TransitionSeconds;
+                        <tr class="fit-rest-row" data-kind="@(set < Item.Sets ? "set" : "next")">
+                            <td colspan="@Columns">
+                                <span class="fit-rest-bar" style="@($"--rest:{between}")">
+                                    @Clock(between)<span class="fit-rest-word">@(set < Item.Sets ? L["rest"].Value : L["before the next exercise"].Value)</span>
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+        <div class="fit-ex-actions">
+            <button type="button" id="@(Id + "-star")" class="fit-ex-action fit-ex-star" aria-pressed="@(Favourite ? "true" : "false")"
+                    aria-label="@L["Favourite {0}", L[Exercise.Name].Value].Value" title="@L["Favourite"].Value" @onclick="() => FavouriteToggled.InvokeAsync()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" /></svg>
+            </button>
+            <button type="button" id="@(Id + "-swap")" class="fit-ex-action" aria-expanded="@(swapping ? "true" : "false")" aria-controls="@(Id + "-swaps")" @onclick="() => swapping = !swapping">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>@L["Swap"]
+            </button>
+            <button type="button" id="@(Id + "-remove")" class="fit-ex-action" aria-disabled="@(CanRemove ? null : "true")" @onclick="Remove">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>@L["Remove"]
+            </button>
+        </div>
+        @if (swapping)
+        {
+            <div id="@(Id + "-swaps")" class="fit-ex-swaps" role="group" aria-label="@L["Swap {0} for", L[Exercise.Name].Value].Value">
+                @if (Alternatives.Count == 0)
+                {
+                    <p>@L["No other exercise for this muscle fits your equipment."]</p>
+                }
+                @foreach (var option in Alternatives)
+                {
+                    <button type="button" id="@($"{Id}-swap-{option.Id}")" @onclick="() => Swapped.InvokeAsync(option)">
+                        <img src="@ArtFor(option)" alt="" draggable="false" />
+                        <span><b>@L[option.Name]</b><small>@L[ExerciseRegions.Name(ExerciseRegions.Of(option))]</small></span>
+                        @if (Favourites.Contains(option.Id)) { <i class="fit-ex-starred" role="img" aria-label="@L["Favourite"].Value"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" /></svg></i> }
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</li>
+
+@code {
+    [Parameter, EditorRequired] public int Index { get; set; }
+    [Parameter, EditorRequired] public PlanItem Item { get; set; } = null!;
+    [Parameter, EditorRequired] public Exercise Exercise { get; set; } = null!;
+    [Parameter] public DayType Type { get; set; }
+    /// <summary>The card colour, unique within the day.</summary>
+    [Parameter] public int Tone { get; set; }
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public bool Done { get; set; }
+    [Parameter] public bool Last { get; set; }
+    /// <summary>The lifter has logged this exercise, so its weight is known.</summary>
+    [Parameter] public bool Logged { get; set; }
+    [Parameter] public EventCallback Toggled { get; set; }
+    /// <summary>Ramp-up sets before the working sets (only the day's first heavy lift has them).</summary>
+    [Parameter] public IReadOnlyList<(double Kg, int Reps)> WarmUps { get; set; } = [];
+    /// <summary>The estimated one-rep max, which sets each weight's colour.</summary>
+    [Parameter] public double? Max { get; set; }
+    /// <summary>The best max from logged lifts; a planned set above it is a new record.</summary>
+    [Parameter] public double? BestMax { get; set; }
+    /// <summary>The heaviest weight logged for this exercise; a planned weight above it is a personal record.</summary>
+    [Parameter] public double? HeaviestKg { get; set; }
+    /// <summary>What can replace this exercise, the same region first.</summary>
+    [Parameter] public IReadOnlyList<Exercise> Alternatives { get; set; } = [];
+    [Parameter] public EventCallback<Exercise> Swapped { get; set; }
+    /// <summary>False for the day's only exercise.</summary>
+    [Parameter] public bool CanRemove { get; set; } = true;
+    [Parameter] public EventCallback Removed { get; set; }
+    /// <summary>The lifter starred this exercise; starred ones come first in the plan and in swaps.</summary>
+    [Parameter] public bool Favourite { get; set; }
+    [Parameter] public IReadOnlyCollection<string> Favourites { get; set; } = [];
+    [Parameter] public EventCallback FavouriteToggled { get; set; }
+
+    bool swapping;
+
+    async Task Remove() { if (CanRemove) await Removed.InvokeAsync(); }
+
+    string Id => $"fit-ex-{Index}";
+    bool Weighted => !Exercise.Bodyweight && !Exercise.Hold;
+    int Columns => 2 + (Weighted ? 1 : 0) + (Exercise.Hold ? 0 : 1);
+    string Kg => KgText(Item.Kg);
+    string KgText(double kg) => Logged && kg > 0 ? kg.ToString("0.#", Language.Culture) : L["TBD"].Value;
+    string Reps => Item.Reps == 0 ? L["Max"].Value : Item.Reps.ToString(CultureInfo.InvariantCulture);
+    string Rir => PlanEngine.Rir(Type, Item).ToString(CultureInfo.InvariantCulture);
+    static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+
+    // Machines have their own drawings from the machine question; the rest share one drawing per movement, in a dumbbell
+    // version where the movement's main drawing shows a barbell. The floor press has its own, without a bench.
+    static readonly HashSet<string> DumbbellArt = ["bench-press", "incline-press", "overhead-press", "skull-crusher", "romanian-deadlift", "hip-thrust"];
+    public static string ArtFor(Exercise exercise)
+    {
+        if (exercise.Required.Any(need => need is "machine" or "legpress")) return $"fitness-icons/machine-{exercise.Id}.webp";
+        if (exercise.Id == "floor-press") return "fitness-icons/line-floor-press.webp";
+        var movement = exercise.Icon["lift-".Length..];
+        return DumbbellArt.Contains(movement) && exercise.Required.Contains("dumbbell")
+            ? $"fitness-icons/line-{movement}-dumbbell.webp" : $"fitness-icons/line-{movement}.webp";
+    }
+}

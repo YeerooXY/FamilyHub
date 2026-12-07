@@ -2721,7 +2721,7 @@
   <data name="Suggested session" xml:space="preserve"><value>Javasolt edzés</value></data>
   <data name="Target weight in kilograms" xml:space="preserve"><value>Célsúly kilogrammban</value></data>
   <data name="This week" xml:space="preserve"><value>Ezen a héten</value></data>
-  <data name="Time left in section" xml:space="preserve"><value>Hátralévő idő a szakaszból</value></data>
+  <data name="Time left in section" xml:space="preserve"><value>Szakaszból hátra</value></data>
   <data name="Time left" xml:space="preserve"><value>Hátralévő idő</value></data>
   <data name="Treadmill minutes" xml:space="preserve"><value>Futópad percek</value></data>
   <data name="Treadmill run" xml:space="preserve"><value>Futópados futás</value></data>
@@ -2768,8 +2768,6 @@
   <data name="Guess the five-letter word in six tries" xml:space="preserve"><value>Találd ki az ötbetűs szót hat tippből</value></data>
   <data name="A new family puzzle every day" xml:space="preserve"><value>Minden nap új családi feladvány</value></data>
   <data name="New puzzle" xml:space="preserve"><value>Új feladvány</value></data>
-  <data name="Easy" xml:space="preserve"><value>Könnyű</value></data>
-  <data name="Hard" xml:space="preserve"><value>Nehéz</value></data>
   <data name="Sudoku grid" xml:space="preserve"><value>Sudoku tábla</value></data>
   <data name="Solved in {0}" xml:space="preserve"><value>Megoldva: {0}</value></data>
   <data name="Solved in {0}." xml:space="preserve"><value>Megoldva: {0}.</value></data>
@@ -2806,4 +2804,1403 @@
   <data name="Seeders" xml:space="preserve"><value>Seederek</value></data>
   <data name="{0} / {1} GB" xml:space="preserve"><value>{0} / {1} GB</value></data>
   <data name="Downloading, {0} of {1} GB" xml:space="preserve"><value>Letöltés: {0} / {1} GB</value></data>
+  <data name="A few are fine" xml:space="preserve"><value>Néhány is jó</value></data>
+  <data name="A rough guess is fine. Pick the lowest answer if you are unsure." xml:space="preserve"><value>Elég egy durva tipp. Ha bizonytalan vagy, válaszd a legalacsonyabbat.</value></data>
+  <data name="Ab wheel" xml:space="preserve"><value>Hasizomkerék</value></data>
+  <data name="Ab wheel rollout" xml:space="preserve"><value>Hasizomkerék gurítás</value></data>
+  <data name="Abs" xml:space="preserve"><value>Has</value></data>
+  <data name="Add more weights" xml:space="preserve"><value>Több súly hozzáadása</value></data>
+  <data name="Adding {0} unlocks {1} more exercises." xml:space="preserve"><value>A(z) {0} még {1} gyakorlatot nyit meg.</value></data>
+  <data name="Archer push-up" xml:space="preserve"><value>Íjász fekvőtámasz</value></data>
+  <data name="Arms" xml:space="preserve"><value>Kar</value></data>
+  <data name="Arnold press" xml:space="preserve"><value>Arnold nyomás</value></data>
+  <data name="Assisted pull-up machine" xml:space="preserve"><value>Segített húzódzkodó gép</value></data>
+  <data name="Back extension" xml:space="preserve"><value>Hátnyújtás</value></data>
+  <data name="Band Pallof press" xml:space="preserve"><value>Gumis Pallof nyomás</value></data>
+  <data name="Band chest press" xml:space="preserve"><value>Gumis mellnyomás</value></data>
+  <data name="Band curl" xml:space="preserve"><value>Gumis bicepszhajlítás</value></data>
+  <data name="Band face pull" xml:space="preserve"><value>Gumis arc húzás</value></data>
+  <data name="Band lateral raise" xml:space="preserve"><value>Gumis oldalemelés</value></data>
+  <data name="Band pull-apart" xml:space="preserve"><value>Gumi széthúzás</value></data>
+  <data name="Band pulldown" xml:space="preserve"><value>Gumis lehúzás</value></data>
+  <data name="Band pushdown" xml:space="preserve"><value>Gumis tricepsz lenyomás</value></data>
+  <data name="Band row" xml:space="preserve"><value>Gumis evezés</value></data>
+  <data name="Band-assisted pull-up" xml:space="preserve"><value>Gumival segített húzódzkodás</value></data>
+  <data name="Banded lateral walk" xml:space="preserve"><value>Gumis oldalirányú séta</value></data>
+  <data name="Bands" xml:space="preserve"><value>Gumik</value></data>
+  <data name="Barbell" xml:space="preserve"><value>Rúd</value></data>
+  <data name="Barbell curl" xml:space="preserve"><value>Rudas bicepszhajlítás</value></data>
+  <data name="Barbell hip thrust" xml:space="preserve"><value>Rudas csípőemelés</value></data>
+  <data name="Barbell row" xml:space="preserve"><value>Rudas evezés</value></data>
+  <data name="Barbell shrug" xml:space="preserve"><value>Rudas vállvonás</value></data>
+  <data name="Barbell squat" xml:space="preserve"><value>Rudas guggolás</value></data>
+  <data name="Bench" xml:space="preserve"><value>Pad</value></data>
+  <data name="Bench dip" xml:space="preserve"><value>Padon tolódzkodás</value></data>
+  <data name="Bench press" xml:space="preserve"><value>Fekvenyomás</value></data>
+  <data name="Biceps" xml:space="preserve"><value>Bicepsz</value></data>
+  <data name="Bicycle crunch" xml:space="preserve"><value>Biciklis felülés</value></data>
+  <data name="Bird dog" xml:space="preserve"><value>Madár-kutya</value></data>
+  <data name="Bodyweight" xml:space="preserve"><value>Testsúly</value></data>
+  <data name="Bodyweight squat" xml:space="preserve"><value>Testsúlyos guggolás</value></data>
+  <data name="Box jump" xml:space="preserve"><value>Dobozugrás</value></data>
+  <data name="Bulgarian split squat" xml:space="preserve"><value>Bolgár kitörés</value></data>
+  <data name="Burpee" xml:space="preserve"><value>Burpee</value></data>
+  <data name="Cable crunch" xml:space="preserve"><value>Csigás felülés</value></data>
+  <data name="Cable curl" xml:space="preserve"><value>Csigás bicepszhajlítás</value></data>
+  <data name="Cable fly" xml:space="preserve"><value>Csigás keresztezés</value></data>
+  <data name="Cable glute kickback" xml:space="preserve"><value>Csigás farizomrúgás</value></data>
+  <data name="Cable lat pulldown" xml:space="preserve"><value>Csigás hátlehúzás</value></data>
+  <data name="Cable lateral raise" xml:space="preserve"><value>Csigás oldalemelés</value></data>
+  <data name="Cable pull-through" xml:space="preserve"><value>Csigás áthúzás</value></data>
+  <data name="Cable wood chop" xml:space="preserve"><value>Csigás favágás</value></data>
+  <data name="Cables" xml:space="preserve"><value>Csigák</value></data>
+  <data name="Calf raise" xml:space="preserve"><value>Vádliemelés</value></data>
+  <data name="Calves" xml:space="preserve"><value>Vádli</value></data>
+  <data name="Carry" xml:space="preserve"><value>Cipelés</value></data>
+  <data name="Chest" xml:space="preserve"><value>Mell</value></data>
+  <data name="Chest-supported row" xml:space="preserve"><value>Mellkas-támaszos evezés</value></data>
+  <data name="Chin-up" xml:space="preserve"><value>Fogás alatti húzódzkodás</value></data>
+  <data name="Close-grip bench press" xml:space="preserve"><value>Szűk fogású fekvenyomás</value></data>
+  <data name="Close-grip pulldown" xml:space="preserve"><value>Szűk fogású lehúzás</value></data>
+  <data name="Concentration curl" xml:space="preserve"><value>Koncentrált hajlítás</value></data>
+  <data name="Conditioning" xml:space="preserve"><value>Kondíció</value></data>
+  <data name="Core" xml:space="preserve"><value>Törzs</value></data>
+  <data name="Crunch" xml:space="preserve"><value>Felülés</value></data>
+  <data name="Dead bug" xml:space="preserve"><value>Döglött bogár</value></data>
+  <data name="Dead hang" xml:space="preserve"><value>Lógás a rúdon</value></data>
+  <data name="Deadlift" xml:space="preserve"><value>Felhúzás</value></data>
+  <data name="Decline barbell press" xml:space="preserve"><value>Lejtős rudas nyomás</value></data>
+  <data name="Decline dumbbell press" xml:space="preserve"><value>Lejtős kézisúlyzós nyomás</value></data>
+  <data name="Decline push-up" xml:space="preserve"><value>Lejtős fekvőtámasz</value></data>
+  <data name="Diamond push-up" xml:space="preserve"><value>Gyémánt fekvőtámasz</value></data>
+  <data name="Dip bars" xml:space="preserve"><value>Tolódzkodó korlát</value></data>
+  <data name="Donkey kick" xml:space="preserve"><value>Szamárrúgás</value></data>
+  <data name="Dumbbell Romanian deadlift" xml:space="preserve"><value>Kézisúlyzós román felhúzás</value></data>
+  <data name="Dumbbell bench press" xml:space="preserve"><value>Kézisúlyzós fekvenyomás</value></data>
+  <data name="Dumbbell calf raise" xml:space="preserve"><value>Kézisúlyzós vádliemelés</value></data>
+  <data name="Dumbbell curl" xml:space="preserve"><value>Kézisúlyzós bicepszhajlítás</value></data>
+  <data name="Dumbbell floor press" xml:space="preserve"><value>Kézisúlyzós padlónyomás</value></data>
+  <data name="Dumbbell fly" xml:space="preserve"><value>Kézisúlyzós keresztezés</value></data>
+  <data name="Dumbbell hip thrust" xml:space="preserve"><value>Kézisúlyzós csípőemelés</value></data>
+  <data name="Dumbbell lunge" xml:space="preserve"><value>Kézisúlyzós kitörés</value></data>
+  <data name="Dumbbell pullover" xml:space="preserve"><value>Kézisúlyzós áthúzás</value></data>
+  <data name="Dumbbell row" xml:space="preserve"><value>Kézisúlyzós evezés</value></data>
+  <data name="Dumbbell shoulder press" xml:space="preserve"><value>Kézisúlyzós vállnyomás</value></data>
+  <data name="Dumbbell shrug" xml:space="preserve"><value>Kézisúlyzós vállvonás</value></data>
+  <data name="Dumbbell side bend" xml:space="preserve"><value>Kézisúlyzós oldalhajlítás</value></data>
+  <data name="Dumbbells" xml:space="preserve"><value>Kézisúlyzók</value></data>
+  <data name="EZ bar curl" xml:space="preserve"><value>EZ rudas bicepszhajlítás</value></data>
+  <data name="EZ curl bar" xml:space="preserve"><value>EZ rúd</value></data>
+  <data name="Every" xml:space="preserve"><value>Minden</value></data>
+  <data name="Face pull" xml:space="preserve"><value>Arc húzás</value></data>
+  <data name="Farmer carry" xml:space="preserve"><value>Farmer séta</value></data>
+  <data name="Flutter kick" xml:space="preserve"><value>Lábkalimpálás</value></data>
+  <data name="Fly" xml:space="preserve"><value>Keresztezés</value></data>
+  <data name="Forearms" xml:space="preserve"><value>Alkar</value></data>
+  <data name="From" xml:space="preserve"><value>Ettől</value></data>
+  <data name="Front raise" xml:space="preserve"><value>Elsőemelés</value></data>
+  <data name="Front squat" xml:space="preserve"><value>Mellső guggolás</value></data>
+  <data name="Full gym" xml:space="preserve"><value>Teljes edzőterem</value></data>
+  <data name="Glute bridge" xml:space="preserve"><value>Farizomhíd</value></data>
+  <data name="Glutes" xml:space="preserve"><value>Farizom</value></data>
+  <data name="Goblet squat" xml:space="preserve"><value>Kehely guggolás</value></data>
+  <data name="Good morning" xml:space="preserve"><value>Jó reggelt hajlás</value></data>
+  <data name="Hack squat" xml:space="preserve"><value>Hack guggolás</value></data>
+  <data name="Hammer curl" xml:space="preserve"><value>Kalapács hajlítás</value></data>
+  <data name="Hamstrings" xml:space="preserve"><value>Combhajlító</value></data>
+  <data name="Hanging knee raise" xml:space="preserve"><value>Függő térdemelés</value></data>
+  <data name="Hanging leg raise" xml:space="preserve"><value>Függő lábemelés</value></data>
+  <data name="Hard without support" xml:space="preserve"><value>Támasz nélkül nehéz</value></data>
+  <data name="High-to-low cable fly" xml:space="preserve"><value>Csigás keresztezés felülről</value></data>
+  <data name="Hinge" xml:space="preserve"><value>Csípőhajlítás</value></data>
+  <data name="Hip abduction machine" xml:space="preserve"><value>Csípőtávolító gép</value></data>
+  <data name="Hip adduction machine" xml:space="preserve"><value>Csípőközelítő gép</value></data>
+  <data name="Hollow hold" xml:space="preserve"><value>Üreges tartás</value></data>
+  <data name="Home basics" xml:space="preserve"><value>Otthoni alapok</value></data>
+  <data name="How do bodyweight squats feel?" xml:space="preserve"><value>Milyen a testsúlyos guggolás?</value></data>
+  <data name="How long can you hold a plank?" xml:space="preserve"><value>Meddig bírod a plankot?</value></data>
+  <data name="How many pull-ups can you do?" xml:space="preserve"><value>Hány húzódzkodást bírsz?</value></data>
+  <data name="How many push-ups can you do?" xml:space="preserve"><value>Hány fekvőtámaszt bírsz?</value></data>
+  <data name="Incline barbell press" xml:space="preserve"><value>Emelt rudas nyomás</value></data>
+  <data name="Incline dumbbell curl" xml:space="preserve"><value>Emelt kézisúlyzós hajlítás</value></data>
+  <data name="Incline dumbbell fly" xml:space="preserve"><value>Emelt kézisúlyzós keresztezés</value></data>
+  <data name="Incline dumbbell press" xml:space="preserve"><value>Emelt kézisúlyzós nyomás</value></data>
+  <data name="Incline machine press" xml:space="preserve"><value>Emelt gépes nyomás</value></data>
+  <data name="Incline push-up" xml:space="preserve"><value>Emelt fekvőtámasz</value></data>
+  <data name="Jump rope" xml:space="preserve"><value>Ugrókötél</value></data>
+  <data name="Jump squat" xml:space="preserve"><value>Ugró guggolás</value></data>
+  <data name="Kettlebell deadlift" xml:space="preserve"><value>Kettlebell felhúzás</value></data>
+  <data name="Kettlebell goblet squat" xml:space="preserve"><value>Kettlebell kehely guggolás</value></data>
+  <data name="Kettlebell press" xml:space="preserve"><value>Kettlebell nyomás</value></data>
+  <data name="Kettlebell swing" xml:space="preserve"><value>Kettlebell lendítés</value></data>
+  <data name="Kettlebells" xml:space="preserve"><value>Kettlebellek</value></data>
+  <data name="Knee push-up" xml:space="preserve"><value>Térdelő fekvőtámasz</value></data>
+  <data name="Lat pulldown" xml:space="preserve"><value>Hátlehúzás</value></data>
+  <data name="Lateral raise" xml:space="preserve"><value>Oldalemelés</value></data>
+  <data name="Leg curl" xml:space="preserve"><value>Lábhajlítás</value></data>
+  <data name="Leg extension" xml:space="preserve"><value>Lábnyújtás</value></data>
+  <data name="Leg press" xml:space="preserve"><value>Lábtoló</value></data>
+  <data name="Legs" xml:space="preserve"><value>Láb</value></data>
+  <data name="Low-to-high cable fly" xml:space="preserve"><value>Csigás keresztezés alulról</value></data>
+  <data name="Lower {0}" xml:space="preserve"><value>{0} csökkentése</value></data>
+  <data name="Lying leg raise" xml:space="preserve"><value>Fekvő lábemelés</value></data>
+  <data name="Machine chest press" xml:space="preserve"><value>Gépes mellnyomás</value></data>
+  <data name="Machine crunch" xml:space="preserve"><value>Gépes felülés</value></data>
+  <data name="Machine lateral raise" xml:space="preserve"><value>Gépes oldalemelés</value></data>
+  <data name="Machine row" xml:space="preserve"><value>Gépes evezés</value></data>
+  <data name="Machine shoulder press" xml:space="preserve"><value>Gépes vállnyomás</value></data>
+  <data name="Machines" xml:space="preserve"><value>Gépek</value></data>
+  <data name="Mat" xml:space="preserve"><value>Szőnyeg</value></data>
+  <data name="Med ball" xml:space="preserve"><value>Medicinlabda</value></data>
+  <data name="Medicine ball slam" xml:space="preserve"><value>Medicinlabda csapás</value></data>
+  <data name="More than 25" xml:space="preserve"><value>25 fölött</value></data>
+  <data name="More than 25 are fine" xml:space="preserve"><value>25 fölött is jó</value></data>
+  <data name="Mountain climber" xml:space="preserve"><value>Hegymászó</value></data>
+  <data name="No equipment" xml:space="preserve"><value>Nincs eszköz</value></data>
+  <data name="Not yet" xml:space="preserve"><value>Még nem megy</value></data>
+  <data name="Over 45 seconds" xml:space="preserve"><value>45 másodperc fölött</value></data>
+  <data name="Overhead cable extension" xml:space="preserve"><value>Csigás fej feletti nyújtás</value></data>
+  <data name="Overhead press" xml:space="preserve"><value>Vállnyomás rúddal</value></data>
+  <data name="Overhead triceps extension" xml:space="preserve"><value>Fej feletti tricepsznyújtás</value></data>
+  <data name="Pallof press" xml:space="preserve"><value>Pallof nyomás</value></data>
+  <data name="Parallel bar dip" xml:space="preserve"><value>Korlát tolódzkodás</value></data>
+  <data name="Pec deck" xml:space="preserve"><value>Pillangó gép</value></data>
+  <data name="Pendlay row" xml:space="preserve"><value>Pendlay evezés</value></data>
+  <data name="Pike push-up" xml:space="preserve"><value>Csuklóra támaszkodó fekvőtámasz</value></data>
+  <data name="Pistol squat" xml:space="preserve"><value>Pisztoly guggolás</value></data>
+  <data name="Plank" xml:space="preserve"><value>Plank</value></data>
+  <data name="Plate front raise" xml:space="preserve"><value>Tárcsás elsőemelés</value></data>
+  <data name="Plates" xml:space="preserve"><value>Tárcsák</value></data>
+  <data name="Plyo box" xml:space="preserve"><value>Ugródoboz</value></data>
+  <data name="Preacher curl" xml:space="preserve"><value>Pados bicepszhajlítás</value></data>
+  <data name="Press" xml:space="preserve"><value>Nyomás</value></data>
+  <data name="Pull-up" xml:space="preserve"><value>Húzódzkodás</value></data>
+  <data name="Pull-up bar" xml:space="preserve"><value>Húzódzkodó rúd</value></data>
+  <data name="Push press" xml:space="preserve"><value>Lendítéses nyomás</value></data>
+  <data name="Push-up" xml:space="preserve"><value>Fekvőtámasz</value></data>
+  <data name="Quads" xml:space="preserve"><value>Combfeszítő</value></data>
+  <data name="Quick picks" xml:space="preserve"><value>Gyors választás</value></data>
+  <data name="Rack" xml:space="preserve"><value>Állvány</value></data>
+  <data name="Rack pull" xml:space="preserve"><value>Állványos felhúzás</value></data>
+  <data name="Raise" xml:space="preserve"><value>Növelés</value></data>
+  <data name="Raise {0}" xml:space="preserve"><value>{0} növelése</value></data>
+  <data name="Rear" xml:space="preserve"><value>Hátsó váll</value></data>
+  <data name="Rear delt fly" xml:space="preserve"><value>Hátsó vállemelés</value></data>
+  <data name="Remove these weights" xml:space="preserve"><value>Súlyok törlése</value></data>
+  <data name="Reverse crunch" xml:space="preserve"><value>Fordított felülés</value></data>
+  <data name="Reverse curl" xml:space="preserve"><value>Fordított hajlítás</value></data>
+  <data name="Reverse lunge" xml:space="preserve"><value>Hátra kitörés</value></data>
+  <data name="Reverse pec deck" xml:space="preserve"><value>Fordított pillangó</value></data>
+  <data name="Ring push-up" xml:space="preserve"><value>Gyűrűs fekvőtámasz</value></data>
+  <data name="Ring row" xml:space="preserve"><value>Gyűrűs evezés</value></data>
+  <data name="Rings" xml:space="preserve"><value>Gyűrűk</value></data>
+  <data name="Romanian deadlift" xml:space="preserve"><value>Román felhúzás</value></data>
+  <data name="Rotation" xml:space="preserve"><value>Forgatás</value></data>
+  <data name="Row" xml:space="preserve"><value>Evezés</value></data>
+  <data name="Russian twist" xml:space="preserve"><value>Orosz csavarás</value></data>
+  <data name="Seated cable row" xml:space="preserve"><value>Ülő csigás evezés</value></data>
+  <data name="Seated calf raise" xml:space="preserve"><value>Ülő vádliemelés</value></data>
+  <data name="Shoulders" xml:space="preserve"><value>Váll</value></data>
+  <data name="Side plank" xml:space="preserve"><value>Oldalsó plank</value></data>
+  <data name="Single-arm cable row" xml:space="preserve"><value>Egykaros csigás evezés</value></data>
+  <data name="Single-leg glute bridge" xml:space="preserve"><value>Egylábas farizomhíd</value></data>
+  <data name="Sit to stand" xml:space="preserve"><value>Felállás székről</value></data>
+  <data name="Sit-up" xml:space="preserve"><value>Hasprés</value></data>
+  <data name="Skull crusher" xml:space="preserve"><value>Koponyatörő</value></data>
+  <data name="Smith" xml:space="preserve"><value>Smith gép</value></data>
+  <data name="Smith machine bench press" xml:space="preserve"><value>Smith gépes fekvenyomás</value></data>
+  <data name="Smith machine incline press" xml:space="preserve"><value>Smith gépes emelt nyomás</value></data>
+  <data name="Smith machine shoulder press" xml:space="preserve"><value>Smith gépes vállnyomás</value></data>
+  <data name="Smith machine squat" xml:space="preserve"><value>Smith gépes guggolás</value></data>
+  <data name="Split squat" xml:space="preserve"><value>Kitörés helyben</value></data>
+  <data name="Stability" xml:space="preserve"><value>Stabilitás</value></data>
+  <data name="Standing calf raise machine" xml:space="preserve"><value>Álló vádligép</value></data>
+  <data name="Step-up" xml:space="preserve"><value>Fellépés</value></data>
+  <data name="Straight-arm pulldown" xml:space="preserve"><value>Nyújtott karos lehúzás</value></data>
+  <data name="Suitcase carry" xml:space="preserve"><value>Bőrönd cipelés</value></data>
+  <data name="Superman" xml:space="preserve"><value>Superman</value></data>
+  <data name="T-bar row" xml:space="preserve"><value>T-rudas evezés</value></data>
+  <data name="Toes to bar" xml:space="preserve"><value>Lábujj a rúdhoz</value></data>
+  <data name="Trap bar" xml:space="preserve"><value>Hatszögletű rúd</value></data>
+  <data name="Trap bar deadlift" xml:space="preserve"><value>Hatszögletű rudas felhúzás</value></data>
+  <data name="Traps" xml:space="preserve"><value>Csuklyás</value></data>
+  <data name="Triceps" xml:space="preserve"><value>Tricepsz</value></data>
+  <data name="Triceps kickback" xml:space="preserve"><value>Tricepsz hátraemelés</value></data>
+  <data name="Triceps pushdown" xml:space="preserve"><value>Tricepsz lenyomás</value></data>
+  <data name="Under 15 seconds" xml:space="preserve"><value>15 másodperc alatt</value></data>
+  <data name="Up to" xml:space="preserve"><value>Eddig</value></data>
+  <data name="Upright row" xml:space="preserve"><value>Felhúzás állva</value></data>
+  <data name="V-up" xml:space="preserve"><value>V-felülés</value></data>
+  <data name="Vertical" xml:space="preserve"><value>Függőleges</value></data>
+  <data name="Wall push-up" xml:space="preserve"><value>Fali fekvőtámasz</value></data>
+  <data name="Wall sit" xml:space="preserve"><value>Fali ülés</value></data>
+  <data name="Weights you can load" xml:space="preserve"><value>Betölthető súlyok</value></data>
+  <data name="Wrist curl" xml:space="preserve"><value>Csuklóhajlítás</value></data>
+  <data name="Your equipment" xml:space="preserve"><value>Az eszközeid</value></data>
+  <data name="Equipment saved" xml:space="preserve"><value>Eszközök mentve</value></data>
+  <data name="Save equipment" xml:space="preserve"><value>Eszközök mentése</value></data>
+  <data name="Single weight" xml:space="preserve"><value>Egy súly</value></data>
+  <data name="How many days a week?" xml:space="preserve"><value>Hány napot edzel hetente?</value></data>
+  <data name="Daily target" xml:space="preserve"><value>Napi cél</value></data>
+  <data name="Back to apps" xml:space="preserve"><value>Vissza az appokhoz</value></data>
+  <data name="Current weight" xml:space="preserve"><value>Jelenlegi súly</value></data>
+  <data name="{0} kg a week" xml:space="preserve"><value>{0} kg hetente</value></data>
+  <data name="Pace" xml:space="preserve"><value>Tempó</value></data>
+  <data name="Maintain" xml:space="preserve"><value>Szinten tartás</value></data>
+  <data name="Gain strength" xml:space="preserve"><value>Erő növelése</value></data>
+  <data name="Bulk" xml:space="preserve"><value>Tömegnövelés</value></data>
+  <data name="Days a week" xml:space="preserve"><value>Napok hetente</value></data>
+  <data name="days a week" xml:space="preserve"><value>nap hetente</value></data>
+  <data name="Where do you train?" xml:space="preserve"><value>Hol edzel?</value></data>
+  <data name="Gym" xml:space="preserve"><value>Edzőterem</value></data>
+  <data name="Bodyweight only" xml:space="preserve"><value>Csak testsúly</value></data>
+  <data name="Wall bars" xml:space="preserve"><value>Bordásfal</value></data>
+  <data name="Yoga ball" xml:space="preserve"><value>Jógalabda</value></data>
+  <data name="Foam roller" xml:space="preserve"><value>Henger</value></data>
+  <data name="Suspension trainer" xml:space="preserve"><value>Függesztett edző (TRX)</value></data>
+  <data name="Battle ropes" xml:space="preserve"><value>Battle rope kötél</value></data>
+  <data name="Your dumbbells" xml:space="preserve"><value>A kézisúlyzóid</value></data>
+  <data name="Bar weight" xml:space="preserve"><value>Rúd súlya</value></data>
+  <data name="Heaviest load" xml:space="preserve"><value>Legnagyobb teher</value></data>
+  <data name="Remove a {0} kg plate" xml:space="preserve"><value>Egy {0} kg-os tárcsa el</value></data>
+  <data name="Add a {0} kg plate" xml:space="preserve"><value>Egy {0} kg-os tárcsa hozzá</value></data>
+  <data name="Remove a {0} kg dumbbell" xml:space="preserve"><value>Egy {0} kg-os kézisúlyzó el</value></data>
+  <data name="Add a {0} kg dumbbell" xml:space="preserve"><value>Egy {0} kg-os kézisúlyzó hozzá</value></data>
+  <data name="Add at least one dumbbell." xml:space="preserve"><value>Adj meg legalább egy kézisúlyzót.</value></data>
+  <data name="Equipment" xml:space="preserve"><value>Felszerelés</value></data>
+  <data name="What equipment do you have?" xml:space="preserve"><value>Milyen felszerelésed van?</value></data>
+  <data name="What dumbbells are available?" xml:space="preserve"><value>Milyen kézisúlyzók vannak?</value></data>
+  <data name="What bars are available?" xml:space="preserve"><value>Milyen rudak vannak?</value></data>
+  <data name="What plates are available?" xml:space="preserve"><value>Milyen tárcsák vannak?</value></data>
+  <data name="Swiss bar" xml:space="preserve"><value>Svájci rúd</value></data>
+  <data name="Safety squat bar" xml:space="preserve"><value>Biztonsági guggolórúd</value></data>
+  <data name="Add a {0}" xml:space="preserve"><value>{0} hozzáadása</value></data>
+  <data name="{0} kg barbell" xml:space="preserve"><value>{0} kg-os olimpiai rúd</value></data>
+  <data name="{0} kg EZ curl bar" xml:space="preserve"><value>{0} kg-os EZ rúd</value></data>
+  <data name="{0} kg trap bar" xml:space="preserve"><value>{0} kg-os hatszögletű rúd</value></data>
+  <data name="{0} kg Swiss bar" xml:space="preserve"><value>{0} kg-os svájci rúd</value></data>
+  <data name="{0} kg safety squat bar" xml:space="preserve"><value>{0} kg-os biztonsági guggolórúd</value></data>
+  <data name="Remove a {0}" xml:space="preserve"><value>{0} eltávolítása</value></data>
+  <data name="26 to 50" xml:space="preserve"><value>26–50</value></data>
+  <data name="More than 50" xml:space="preserve"><value>Több mint 50</value></data>
+  <data name="6 to 12" xml:space="preserve"><value>6–12</value></data>
+  <data name="13 to 20" xml:space="preserve"><value>13–20</value></data>
+  <data name="More than 20" xml:space="preserve"><value>Több mint 20</value></data>
+  <data name="How many bodyweight squats can you do?" xml:space="preserve"><value>Hány guggolást tudsz saját testsúllyal?</value></data>
+  <data name="Not without support" xml:space="preserve"><value>Támasz nélkül nem</value></data>
+  <data name="1 to 10" xml:space="preserve"><value>1–10</value></data>
+  <data name="11 to 25" xml:space="preserve"><value>11–25</value></data>
+  <data name="45 seconds to 2 minutes" xml:space="preserve"><value>45 másodperc – 2 perc</value></data>
+  <data name="2 to 4 minutes" xml:space="preserve"><value>2–4 perc</value></data>
+  <data name="Over 4 minutes" xml:space="preserve"><value>Több mint 4 perc</value></data>
+  <data name="1 to 5" xml:space="preserve"><value>1–5</value></data>
+  <data name="6 to 15" xml:space="preserve"><value>6–15</value></data>
+  <data name="16 to 25" xml:space="preserve"><value>16–25</value></data>
+  <data name="15 to 45 seconds" xml:space="preserve"><value>15–45 másodperc</value></data>
+  <data name="Which machines are available?" xml:space="preserve"><value>Milyen gépek érhetők el?</value></data>
+  <data name="Seated dumbbell press" xml:space="preserve"><value>Ülő súlyzós vállból nyomás</value></data>
+  <data name="Landmine press" xml:space="preserve"><value>Landmine nyomás</value></data>
+  <data name="Lying lateral raise" xml:space="preserve"><value>Fekvő oldalemelés</value></data>
+  <data name="Incline Y raise" xml:space="preserve"><value>Ferde padon Y-emelés</value></data>
+  <data name="Cuban press" xml:space="preserve"><value>Kubai nyomás</value></data>
+  <data name="Zottman curl" xml:space="preserve"><value>Zottman bicepszhajlítás</value></data>
+  <data name="Spider curl" xml:space="preserve"><value>Pók bicepszhajlítás</value></data>
+  <data name="Biceps curl machine" xml:space="preserve"><value>Bicepszgép</value></data>
+  <data name="Dumbbell skull crusher" xml:space="preserve"><value>Kézisúlyzós homlokra engedés</value></data>
+  <data name="Triceps extension machine" xml:space="preserve"><value>Tricepszgép</value></data>
+  <data name="Reverse wrist curl" xml:space="preserve"><value>Fordított csuklóhajlítás</value></data>
+  <data name="Barbell wrist curl" xml:space="preserve"><value>Rúddal csuklóhajlítás</value></data>
+  <data name="Dumbbell reverse curl" xml:space="preserve"><value>Kézisúlyzós fordított bicepszhajlítás</value></data>
+  <data name="Plate pinch hold" xml:space="preserve"><value>Tárcsacsippentés tartás</value></data>
+  <data name="Seated leg curl" xml:space="preserve"><value>Ülő lábhajlítás</value></data>
+  <data name="Hip thrust machine" xml:space="preserve"><value>Csípőtolás gép</value></data>
+  <data name="Glute kickback machine" xml:space="preserve"><value>Farizom hátrarúgó gép</value></data>
+  <data name="Knee raise station" xml:space="preserve"><value>Térdemelő állvány</value></data>
+  <data name="Your plan is ready" xml:space="preserve"><value>Kész a terved</value></data>
+  <data name="First workout today" xml:space="preserve"><value>Az első edzés ma</value></data>
+  <data name="First workout tomorrow" xml:space="preserve"><value>Az első edzés holnap</value></data>
+  <data name="First workout on {0}" xml:space="preserve"><value>Az első edzés: {0}</value></data>
+  <data name="Recover and come back fresh" xml:space="preserve"><value>Pihenj, és gyere vissza frissen</value></data>
+  <data name="See the plan" xml:space="preserve"><value>A terv megnyitása</value></data>
+  <data name="Days left" xml:space="preserve"><value>Hátralévő napok</value></data>
+  <data name="Fitness sections" xml:space="preserve"><value>Fitnesz részei</value></data>
+  <data name="{0} exercises, about {1} min" xml:space="preserve"><value>{0} gyakorlat, kb. {1} perc</value></data>
+  <data name="Your plan for today is ready" xml:space="preserve"><value>Kész a mai terved</value></data>
+  <data name="Next workout tomorrow" xml:space="preserve"><value>Következő edzés holnap</value></data>
+  <data name="Next workout on {0}" xml:space="preserve"><value>Következő edzés: {0}</value></data>
+  <data name="Could not save your equipment. Check your connection and try again." xml:space="preserve"><value>Nem sikerült menteni az eszközeidet. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Strength day" xml:space="preserve"><value>Erőnap</value></data>
+  <data name="Hypertrophy day" xml:space="preserve"><value>Izomépítő nap</value></data>
+  <data name="Max check" xml:space="preserve"><value>Maximum mérés</value></data>
+  <data name="Muscles" xml:space="preserve"><value>Izmok</value></data>
+  <data name="Last 3 days" xml:space="preserve"><value>Elmúlt 3 nap</value></data>
+  <data name="Find a weight" xml:space="preserve"><value>Keress súlyt</value></data>
+  <data name="{0} x {1} s" xml:space="preserve"><value>{0} x {1} mp</value></data>
+  <data name="{0} x as many as you can" xml:space="preserve"><value>{0} x ahány csak megy</value></data>
+  <data name="Next exercise" xml:space="preserve"><value>Következő gyakorlat</value></data>
+  <data name="Back (muscles)" xml:space="preserve"><value>Hát</value></data>
+  <data name="Exercises" xml:space="preserve"><value>Gyakorlat</value></data>
+  <data name="Minutes" xml:space="preserve"><value>Perc</value></data>
+  <data name="Sets" xml:space="preserve"><value>Sorozat</value></data>
+  <data name="Reps" xml:space="preserve"><value>Ismétlés</value></data>
+  <data name="Reps in reserve" xml:space="preserve"><value>Tartalék ismétlés</value></data>
+  <data name="Rest" xml:space="preserve"><value>Pihenő</value></data>
+  <data name="Strength" xml:space="preserve"><value>Erő</value></data>
+  <data name="Hypertrophy" xml:space="preserve"><value>Izomépítés</value></data>
+  <data name="Leg day" xml:space="preserve"><value>Lábnap</value></data>
+  <data name="Push day" xml:space="preserve"><value>Toló nap</value></data>
+  <data name="Pull day" xml:space="preserve"><value>Húzó nap</value></data>
+  <data name="Upper body day" xml:space="preserve"><value>Felsőtest nap</value></data>
+  <data name="Arm day" xml:space="preserve"><value>Karnap</value></data>
+  <data name="Core day" xml:space="preserve"><value>Törzsnap</value></data>
+  <data name="Full body day" xml:space="preserve"><value>Teljes test nap</value></data>
+  <data name="{0} sets" xml:space="preserve"><value>{0} sorozat</value></data>
+  <data name="As many as you can" xml:space="preserve"><value>Ahány csak megy</value></data>
+  <data name="Session length" xml:space="preserve"><value>Edzés hossza</value></data>
+  <data name="Remove an exercise" xml:space="preserve"><value>Gyakorlat elvétele</value></data>
+  <data name="Add an exercise" xml:space="preserve"><value>Gyakorlat hozzáadása</value></data>
+  <data name="{0} exercises" xml:space="preserve"><value>{0} gyakorlat</value></data>
+  <data name="kcal" xml:space="preserve"><value>kcal</value></data>
+  <data name="Set" xml:space="preserve"><value>Sorozat</value></data>
+  <data name="Seconds" xml:space="preserve"><value>Másodperc</value></data>
+  <data name="rest" xml:space="preserve"><value>pihenő</value></data>
+  <data name="before the next exercise" xml:space="preserve"><value>a következő gyakorlat előtt</value></data>
+  <data name="Weights are estimated from your setup until you log this exercise." xml:space="preserve"><value>A súlyok a beállításaidból becsültek, amíg nem rögzítesz edzést ezzel a gyakorlattal.</value></data>
+  <data name="Change {0}" xml:space="preserve"><value>{0} módosítása</value></data>
+  <data name="Start cardio" xml:space="preserve"><value>Kardió indítása</value></data>
+  <data name="Cardio added: {0} min {1}" xml:space="preserve"><value>Kardió hozzáadva: {0} perc {1}</value></data>
+  <data name="Cardio suggested: {0} min {1}" xml:space="preserve"><value>Javasolt kardió: {0} perc {1}</value></data>
+  <data name="run" xml:space="preserve"><value>futás</value></data>
+  <data name="jog intervals" xml:space="preserve"><value>kocogás intervallumokkal</value></data>
+  <data name="jog" xml:space="preserve"><value>kocogás</value></data>
+  <data name="incline walk" xml:space="preserve"><value>emelkedős séta</value></data>
+  <data name="walk" xml:space="preserve"><value>séta</value></data>
+  <data name="Remove the cardio" xml:space="preserve"><value>Kardió eltávolítása</value></data>
+  <data name="Add the cardio" xml:space="preserve"><value>Kardió hozzáadása</value></data>
+  <data name="{0} km/h" xml:space="preserve"><value>{0} km/h</value></data>
+  <data name="{0}% incline" xml:space="preserve"><value>{0}% emelkedő</value></data>
+  <data name="About {0} kcal" xml:space="preserve"><value>Körülbelül {0} kcal</value></data>
+  <data name="TBD" xml:space="preserve"><value>Később</value></data>
+  <data name="Change the session" xml:space="preserve"><value>Edzés módosítása</value></data>
+  <data name="Energy" xml:space="preserve"><value>Energia</value></data>
+  <data name="{0} km" xml:space="preserve"><value>{0} km</value></data>
+  <data name="{0}–{1} kcal" xml:space="preserve"><value>{0}–{1} kcal</value></data>
+  <data name="Cool-down" xml:space="preserve"><value>Levezetés</value></data>
+  <data name="Hill" xml:space="preserve"><value>Emelkedő</value></data>
+  <data name="Steady" xml:space="preserve"><value>Egyenletes</value></data>
+  <data name="Feeling strong" xml:space="preserve"><value>Erősnek érzem magam</value></data>
+  <data name="Change session" xml:space="preserve"><value>Edzés cseréje</value></data>
+  <data name="Cardio: {0} min {1}" xml:space="preserve"><value>Kardió: {0} perc {1}</value></data>
+  <data name="Cardio" xml:space="preserve"><value>Kardió</value></data>
+  <data name="Session source" xml:space="preserve"><value>Edzés forrása</value></data>
+  <data name="Suggested" xml:space="preserve"><value>Javasolt</value></data>
+  <data name="My sessions" xml:space="preserve"><value>Saját edzések</value></data>
+  <data name="No saved sessions yet. Change a session and save it to keep it here." xml:space="preserve"><value>Még nincs mentett edzésed. Módosíts egy edzést, és mentsd el, hogy itt megmaradjon.</value></data>
+  <data name="Stretches" xml:space="preserve"><value>Szakaszok</value></data>
+  <data name="Stretch {0}: {1}, {2}" xml:space="preserve"><value>{0}. szakasz: {1}, {2}</value></data>
+  <data name="Add stretch" xml:space="preserve"><value>Szakasz hozzáadása</value></data>
+  <data name="Remove stretch" xml:space="preserve"><value>Szakasz törlése</value></data>
+  <data name="Stretch {0}" xml:space="preserve"><value>{0}. szakasz</value></data>
+  <data name="Treadmill limits: {0} km/h, {1}% incline" xml:space="preserve"><value>A futópad határai: {0} km/h, {1}% emelkedő</value></data>
+  <data name="Level up" xml:space="preserve"><value>Szintlépés</value></data>
+  <data name="Use this session" xml:space="preserve"><value>Ezt használom</value></data>
+  <data name="The session could not be saved. Check your connection and try again." xml:space="preserve"><value>Az edzést nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Warm-up set" xml:space="preserve"><value>Bemelegítő sorozat</value></data>
+  <data name="a new personal record" xml:space="preserve"><value>új egyéni csúcs</value></data>
+  <data name="Speed and incline over time" xml:space="preserve">
+    <value>Sebesség és emelkedő az idő függvényében</value>
+  </data>
+  <data name="Add cardio to the session" xml:space="preserve">
+    <value>Kardió hozzáadása az edzéshez</value>
+  </data>
+  <data name="Remove the cardio from the session" xml:space="preserve">
+    <value>Kardió eltávolítása az edzésből</value>
+  </data>
+  <data name="Remove the last stretch" xml:space="preserve">
+    <value>Utolsó szakasz törlése</value>
+  </data>
+  <data name="Easy" xml:space="preserve">
+    <value>Könnyű</value>
+  </data>
+  <data name="Moderate" xml:space="preserve">
+    <value>Közepes</value>
+  </data>
+  <data name="Hard" xml:space="preserve">
+    <value>Nehéz</value>
+  </data>
+  <data name="Very hard" xml:space="preserve">
+    <value>Nagyon nehéz</value>
+  </data>
+  <data name="{0} bpm" xml:space="preserve">
+    <value>{0} bpm</value>
+  </data>
+  <data name="{0}–{1} bpm" xml:space="preserve">
+    <value>{0}–{1} bpm</value>
+  </data>
+  <data name="Expected heart rate" xml:space="preserve">
+    <value>Várható pulzus</value>
+  </data>
+  <data name="{0} sets, {1}" xml:space="preserve">
+    <value>{0} sorozat, {1}</value>
+  </data>
+  <data name="Swap" xml:space="preserve">
+    <value>Csere</value>
+  </data>
+  <data name="Swap {0} for" xml:space="preserve">
+    <value>{0} cseréje erre</value>
+  </data>
+  <data name="No other exercise for this muscle fits your equipment." xml:space="preserve">
+    <value>Ehhez az izomhoz nincs más gyakorlat a felszereléseddel.</value>
+  </data>
+  <data name="Workout" xml:space="preserve">
+    <value>Edzés</value>
+  </data>
+  <data name="{0} kcal" xml:space="preserve">
+    <value>{0} kcal</value>
+  </data>
+  <data name="{0} from the workout, {1} from cardio" xml:space="preserve">
+    <value>{0} az edzésből, {1} a kardióból</value>
+  </data>
+  <data name="Upper chest" xml:space="preserve">
+    <value>Felső mell</value>
+  </data>
+  <data name="Middle chest" xml:space="preserve">
+    <value>Középső mell</value>
+  </data>
+  <data name="Lower chest" xml:space="preserve">
+    <value>Alsó mell</value>
+  </data>
+  <data name="Front shoulders" xml:space="preserve">
+    <value>Elülső váll</value>
+  </data>
+  <data name="Side shoulders" xml:space="preserve">
+    <value>Oldalsó váll</value>
+  </data>
+  <data name="Rear shoulders" xml:space="preserve">
+    <value>Hátsó váll</value>
+  </data>
+  <data name="Lats" xml:space="preserve">
+    <value>Széles hátizom</value>
+  </data>
+  <data name="Middle back" xml:space="preserve">
+    <value>Középső hát</value>
+  </data>
+  <data name="Lower back" xml:space="preserve">
+    <value>Alsó hát</value>
+  </data>
+  <data name="Obliques" xml:space="preserve">
+    <value>Ferde hasizom</value>
+  </data>
+  <data name="Core stability" xml:space="preserve">
+    <value>Törzsstabilitás</value>
+  </data>
+  <data name="Carries" xml:space="preserve">
+    <value>Cipelés</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>Egyéb</value>
+  </data>
+  <data name="Schedule" xml:space="preserve">
+    <value>Beosztás</value>
+  </data>
+  <data name="Could not save your changes. Check your connection and try again." xml:space="preserve">
+    <value>A módosítások mentése nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.</value>
+  </data>
+  <data name="Run the whole setup again? Your workouts and weigh-ins stay saved." xml:space="preserve">
+    <value>Újra végigmész a beállításon? Az edzéseid és méréseid megmaradnak.</value>
+  </data>
+  <data name="Favourite" xml:space="preserve">
+    <value>Kedvenc</value>
+  </data>
+  <data name="Favourite {0}" xml:space="preserve">
+    <value>{0} kedvencnek jelölése</value>
+  </data>
+  <data name="Weigh-ins from {0} kg to {1} kg" xml:space="preserve">
+    <value>Mérések {0} kg-tól {1} kg-ig</value>
+  </data>
+  <data name="Goal {0} kg" xml:space="preserve">
+    <value>Cél: {0} kg</value>
+  </data>
+  <data name="Weight saved" xml:space="preserve">
+    <value>Súly elmentve</value>
+  </data>
+  <data name="You reached your goal" xml:space="preserve">
+    <value>Elérted a célodat</value>
+  </data>
+  <data name="Set a new goal" xml:space="preserve">
+    <value>Új cél beállítása</value>
+  </data>
+  <data name="Could not save the weigh-in. Check your connection and try again." xml:space="preserve">
+    <value>A mérést nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.</value>
+  </data>
+  <data name="{0}, {1} kg" xml:space="preserve">
+    <value>{0}, {1} kg</value>
+  </data>
+  <data name="Back to settings" xml:space="preserve">
+    <value>Vissza a beállításokhoz</value>
+  </data>
+  <data name="Heart rate strap" xml:space="preserve">
+    <value>Pulzusmérő öv</value>
+  </data>
+  <data name="Watch" xml:space="preserve">
+    <value>Óra</value>
+  </data>
+  <data name="Not connected" xml:space="preserve">
+    <value>Nincs csatlakoztatva</value>
+  </data>
+  <data name="Add a device" xml:space="preserve">
+    <value>Eszköz hozzáadása</value>
+  </data>
+  <data name="Looking for devices nearby" xml:space="preserve">
+    <value>Közeli eszközök keresése</value>
+  </data>
+  <data name="No devices found. Wake the device or put the strap on, then try again." xml:space="preserve">
+    <value>Nem található eszköz. Ébreszd fel az eszközt, vagy vedd fel az övet, és próbáld újra.</value>
+  </data>
+  <data name="Bluetooth devices connect in the phone app." xml:space="preserve">
+    <value>A Bluetooth-eszközök a telefonos alkalmazásban csatlakoznak.</value>
+  </data>
+  <data name="Could not connect. Check that the device is on and nearby, then try again." xml:space="preserve">
+    <value>Nem sikerült csatlakozni. Ellenőrizd, hogy az eszköz be van-e kapcsolva és közel van-e, majd próbáld újra.</value>
+  </data>
+  <data name="Plant your feet and squeeze your shoulder blades together." xml:space="preserve">
+    <value>Támaszd le a lábad, és húzd össze a lapockáidat.</value>
+  </data>
+  <data name="Lower the weight to the middle of your chest with elbows about 45° from your body." xml:space="preserve">
+    <value>Engedd a súlyt a mellkasod közepére, a könyököd kb. 45°-ban álljon a törzsedtől.</value>
+  </data>
+  <data name="Press up and slightly back until your arms are straight." xml:space="preserve">
+    <value>Nyomd fel és kissé hátra, amíg a karod kinyúlik.</value>
+  </data>
+  <data name="Set the bench to 30–45° and keep your shoulder blades pinned." xml:space="preserve">
+    <value>Állítsd a padot 30–45°-ra, a lapockáid maradjanak összehúzva.</value>
+  </data>
+  <data name="Lower to your upper chest, just below the collarbones." xml:space="preserve">
+    <value>Engedd a felső mellkasodra, közvetlenül a kulcscsont alá.</value>
+  </data>
+  <data name="Press straight up over your shoulders." xml:space="preserve">
+    <value>Nyomd egyenesen fel a vállad fölé.</value>
+  </data>
+  <data name="Hook your legs in and keep your back on the bench." xml:space="preserve">
+    <value>Akaszd be a lábad, a hátad maradjon a padon.</value>
+  </data>
+  <data name="Lower to your lower chest with control." xml:space="preserve">
+    <value>Kontrolláltan engedd az alsó mellkasodra.</value>
+  </data>
+  <data name="Press up until your arms are straight, without bouncing." xml:space="preserve">
+    <value>Nyomd fel, amíg a karod kinyúlik, rugózás nélkül.</value>
+  </data>
+  <data name="Set the seat so the handles line up with your mid-chest." xml:space="preserve">
+    <value>Állítsd az ülést úgy, hogy a fogantyúk a mellkasod közepével egy vonalban legyenek.</value>
+  </data>
+  <data name="Keep your back against the pad and shoulders down." xml:space="preserve">
+    <value>A hátad maradjon a háttámlán, a vállad lent.</value>
+  </data>
+  <data name="Press out smoothly and return slowly." xml:space="preserve">
+    <value>Egyenletesen told ki, és lassan engedd vissza.</value>
+  </data>
+  <data name="Keep a slight bend in your elbows the whole time." xml:space="preserve">
+    <value>Végig maradjon egy kis hajlítás a könyöködben.</value>
+  </data>
+  <data name="Open your arms wide until you feel a stretch across the chest." xml:space="preserve">
+    <value>Nyisd szét a karod, amíg nyújtást érzel a mellkasodban.</value>
+  </data>
+  <data name="Bring the weights together over your chest as if hugging a tree." xml:space="preserve">
+    <value>Hozd össze a súlyokat a mellkasod fölött, mintha egy fát ölelnél.</value>
+  </data>
+  <data name="Step forward with a staggered stance and a slight lean." xml:space="preserve">
+    <value>Lépj előre terpeszben, kicsit előredőlve.</value>
+  </data>
+  <data name="Keep your elbows softly bent and fixed." xml:space="preserve">
+    <value>A könyököd enyhén hajlítva és rögzítve maradjon.</value>
+  </data>
+  <data name="Sweep the handles together in front of your chest, then open slowly." xml:space="preserve">
+    <value>Húzd össze a fogantyúkat a mellkasod előtt, majd lassan nyisd vissza.</value>
+  </data>
+  <data name="Set the seat so your elbows are at shoulder height." xml:space="preserve">
+    <value>Állítsd az ülést úgy, hogy a könyököd vállmagasságban legyen.</value>
+  </data>
+  <data name="Keep your back flat against the pad." xml:space="preserve">
+    <value>A hátad simuljon a háttámlához.</value>
+  </data>
+  <data name="Squeeze the arms together, pause, then return slowly." xml:space="preserve">
+    <value>Szorítsd össze a karokat, tarts egy pillanatig, majd lassan engedd vissza.</value>
+  </data>
+  <data name="Lie across or along the bench with your hips stable." xml:space="preserve">
+    <value>Feküdj keresztben vagy hosszában a padon, stabil csípővel.</value>
+  </data>
+  <data name="Lower the weight behind your head with slightly bent arms." xml:space="preserve">
+    <value>Enyhén hajlított karral engedd a súlyt a fejed mögé.</value>
+  </data>
+  <data name="Pull it back over your chest using your chest and lats." xml:space="preserve">
+    <value>Húzd vissza a mellkasod fölé a mell- és a hátizmaiddal.</value>
+  </data>
+  <data name="Place your hands on the wall or bench just wider than your shoulders." xml:space="preserve">
+    <value>Tedd a kezed a falra vagy a padra, kicsit vállszélességen túl.</value>
+  </data>
+  <data name="Keep a straight line from head to heels." xml:space="preserve">
+    <value>Fejtől sarokig maradj egy egyenesben.</value>
+  </data>
+  <data name="Lower your chest to the edge, then push away." xml:space="preserve">
+    <value>Engedd a mellkasod a széléig, majd told el magad.</value>
+  </data>
+  <data name="Hands under your shoulders, body in one straight line." xml:space="preserve">
+    <value>A kezed a vállad alatt, a tested egy egyenes vonalban.</value>
+  </data>
+  <data name="Lower your chest to just above the floor, elbows at about 45°." xml:space="preserve">
+    <value>Engedd a mellkasod közvetlenül a talaj fölé, a könyököd kb. 45°-ban.</value>
+  </data>
+  <data name="Push the floor away and keep your hips level." xml:space="preserve">
+    <value>Told el a talajt, a csípőd maradjon egy vonalban.</value>
+  </data>
+  <data name="Start with straight arms and shoulders pulled down." xml:space="preserve">
+    <value>Nyújtott karral indulj, a vállad húzd lefelé.</value>
+  </data>
+  <data name="Lean slightly forward and lower until your upper arms are level." xml:space="preserve">
+    <value>Dőlj kicsit előre, és ereszkedj, amíg a felkarod vízszintes.</value>
+  </data>
+  <data name="Press back up without shrugging." xml:space="preserve">
+    <value>Nyomd fel magad vállvonogatás nélkül.</value>
+  </data>
+  <data name="Hang with straight arms and engage your shoulders." xml:space="preserve">
+    <value>Lógj nyújtott karral, és feszítsd meg a vállad.</value>
+  </data>
+  <data name="Pull your chest toward the bar, elbows down and back." xml:space="preserve">
+    <value>Húzd a mellkasod a rúd felé, a könyököd lefelé és hátra.</value>
+  </data>
+  <data name="Lower all the way with control." xml:space="preserve">
+    <value>Kontrolláltan engedd le magad teljesen.</value>
+  </data>
+  <data name="Grip just wider than shoulders and lock your thighs under the pad." xml:space="preserve">
+    <value>Fogd kicsit vállszélesség fölött, a combod rögzítsd a párna alatt.</value>
+  </data>
+  <data name="Lean back slightly and pull the bar to your upper chest." xml:space="preserve">
+    <value>Dőlj kicsit hátra, és húzd a rudat a felső mellkasodhoz.</value>
+  </data>
+  <data name="Let the bar rise slowly until your arms are straight." xml:space="preserve">
+    <value>Lassan engedd fel a rudat, amíg a karod kinyúlik.</value>
+  </data>
+  <data name="Stand tall with a slight hip hinge and soft elbows." xml:space="preserve">
+    <value>Állj egyenesen, kicsit csípőből előredőlve, enyhén hajlított könyökkel.</value>
+  </data>
+  <data name="Sweep the bar down to your thighs using your lats." xml:space="preserve">
+    <value>A hátizmaiddal húzd le a rudat a combodig.</value>
+  </data>
+  <data name="Return to eye level slowly." xml:space="preserve">
+    <value>Lassan engedd vissza szemmagasságig.</value>
+  </data>
+  <data name="Hinge at the hips with a flat back, bar under your shoulders." xml:space="preserve">
+    <value>Dőlj előre csípőből egyenes háttal, a rúd a vállad alatt.</value>
+  </data>
+  <data name="Pull the bar to your lower ribs, elbows close to your body." xml:space="preserve">
+    <value>Húzd a rudat az alsó bordáidhoz, a könyököd a tested mellett.</value>
+  </data>
+  <data name="Lower it with control without standing up." xml:space="preserve">
+    <value>Kontrolláltan engedd le, közben ne egyenesedj fel.</value>
+  </data>
+  <data name="Support yourself with one hand and keep your back flat." xml:space="preserve">
+    <value>Támaszkodj az egyik kezeddel, a hátad legyen egyenes.</value>
+  </data>
+  <data name="Pull the weight toward your hip, not your shoulder." xml:space="preserve">
+    <value>Húzd a súlyt a csípőd felé, ne a vállad felé.</value>
+  </data>
+  <data name="Lower until your arm is straight, without twisting." xml:space="preserve">
+    <value>Engedd le, amíg a karod kinyúlik, csavarás nélkül.</value>
+  </data>
+  <data name="Sit tall with your chest up and knees slightly bent." xml:space="preserve">
+    <value>Ülj egyenesen, kihúzott mellkassal, enyhén hajlított térddel.</value>
+  </data>
+  <data name="Pull the handle to your stomach and squeeze your shoulder blades." xml:space="preserve">
+    <value>Húzd a fogantyút a hasadhoz, és szorítsd össze a lapockáidat.</value>
+  </data>
+  <data name="Let your arms extend fully without rounding your back." xml:space="preserve">
+    <value>Engedd ki teljesen a karod, közben ne görbítsd a hátad.</value>
+  </data>
+  <data name="Hang under the rings or bar with a straight body." xml:space="preserve">
+    <value>Függj a gyűrű vagy a rúd alatt egyenes testtel.</value>
+  </data>
+  <data name="Pull your chest up to your hands." xml:space="preserve">
+    <value>Húzd fel a mellkasod a kezedig.</value>
+  </data>
+  <data name="Lower slowly and keep your hips from sagging." xml:space="preserve">
+    <value>Lassan engedd le, a csípőd ne essen be.</value>
+  </data>
+  <data name="Bar over the middle of your feet, shins close to it." xml:space="preserve">
+    <value>A rúd a lábfejed közepe fölött, a sípcsontod közel hozzá.</value>
+  </data>
+  <data name="Brace your core and keep your back flat as you push the floor away." xml:space="preserve">
+    <value>Feszítsd meg a törzsed, és egyenes háttal told el a talajt.</value>
+  </data>
+  <data name="Stand tall at the top, then lower the bar along your legs." xml:space="preserve">
+    <value>Fent állj ki egyenesen, majd a lábad mentén engedd le a rudat.</value>
+  </data>
+  <data name="Rest the bar on your upper back and soften your knees." xml:space="preserve">
+    <value>Tedd a rudat a felső hátadra, a térded enyhén hajlítsd.</value>
+  </data>
+  <data name="Push your hips back with a flat back until you feel your hamstrings." xml:space="preserve">
+    <value>Told hátra a csípőd egyenes háttal, amíg a combhajlítódban érzed.</value>
+  </data>
+  <data name="Drive your hips forward to stand up." xml:space="preserve">
+    <value>Told előre a csípőd, és állj fel.</value>
+  </data>
+  <data name="Set the pad just below your hips." xml:space="preserve">
+    <value>Állítsd a párnát közvetlenül a csípőd alá.</value>
+  </data>
+  <data name="Lower your upper body with a flat back." xml:space="preserve">
+    <value>Egyenes háttal engedd le a felsőtested.</value>
+  </data>
+  <data name="Rise until your body is in a straight line, no further." xml:space="preserve">
+    <value>Emelkedj fel, amíg a tested egyenes, ne tovább.</value>
+  </data>
+  <data name="Lie face down with arms stretched ahead." xml:space="preserve">
+    <value>Feküdj hasra, a karodat nyújtsd előre.</value>
+  </data>
+  <data name="Lift your arms, chest and legs a few centimetres." xml:space="preserve">
+    <value>Emeld meg néhány centiméterre a karod, a mellkasod és a lábad.</value>
+  </data>
+  <data name="Hold briefly, keep your neck long, then lower." xml:space="preserve">
+    <value>Tartsd meg röviden, a nyakad maradjon hosszú, majd engedd le.</value>
+  </data>
+  <data name="Stand tall holding the weights at your sides." xml:space="preserve">
+    <value>Állj egyenesen, a súlyokat tartsd a tested mellett.</value>
+  </data>
+  <data name="Lift your shoulders straight up toward your ears." xml:space="preserve">
+    <value>Emeld a vállad egyenesen fel a füled felé.</value>
+  </data>
+  <data name="Pause at the top and lower slowly, without rolling." xml:space="preserve">
+    <value>Fent tarts egy pillanatig, majd lassan engedd le, körzés nélkül.</value>
+  </data>
+  <data name="Start with the weight at your shoulders and your glutes tight." xml:space="preserve">
+    <value>A súly a vállad előtt, a farizmod feszes.</value>
+  </data>
+  <data name="Press straight up, moving your head back out of the way." xml:space="preserve">
+    <value>Nyomd egyenesen fel, a fejed húzd hátra az útból.</value>
+  </data>
+  <data name="Finish with the weight over your head, ribs down." xml:space="preserve">
+    <value>Fejed fölött fejezd be, a bordáid maradjanak lent.</value>
+  </data>
+  <data name="Form an upside-down V with hips high." xml:space="preserve">
+    <value>Formálj fordított V-t, magasan tartott csípővel.</value>
+  </data>
+  <data name="Lower your head toward the floor between your hands." xml:space="preserve">
+    <value>Engedd a fejed a talaj felé a két kezed közé.</value>
+  </data>
+  <data name="Press back up through your shoulders." xml:space="preserve">
+    <value>Nyomd vissza magad a vállad erejével.</value>
+  </data>
+  <data name="Stand tall with a slight bend in your elbows." xml:space="preserve">
+    <value>Állj egyenesen, enyhén hajlított könyökkel.</value>
+  </data>
+  <data name="Raise your arms out to the sides up to shoulder height." xml:space="preserve">
+    <value>Emeld oldalra a karod vállmagasságig.</value>
+  </data>
+  <data name="Lower slowly without swinging." xml:space="preserve">
+    <value>Lassan engedd le, lendítés nélkül.</value>
+  </data>
+  <data name="Stand tall with the weight in front of your thighs." xml:space="preserve">
+    <value>Állj egyenesen, a súly a combod előtt.</value>
+  </data>
+  <data name="Raise it straight ahead to shoulder height." xml:space="preserve">
+    <value>Emeld egyenesen előre vállmagasságig.</value>
+  </data>
+  <data name="Lower slowly and keep your torso still." xml:space="preserve">
+    <value>Lassan engedd le, a törzsed maradjon mozdulatlan.</value>
+  </data>
+  <data name="Hinge forward with a flat back or lie chest-down on a bench." xml:space="preserve">
+    <value>Dőlj előre egyenes háttal, vagy feküdj hasra egy padon.</value>
+  </data>
+  <data name="Open your arms out to the sides, leading with your elbows." xml:space="preserve">
+    <value>Nyisd oldalra a karod, a könyököd vezessen.</value>
+  </data>
+  <data name="Squeeze your upper back, then lower slowly." xml:space="preserve">
+    <value>Szorítsd meg a felső hátad, majd lassan engedd vissza.</value>
+  </data>
+  <data name="Set the rope at head height and step back." xml:space="preserve">
+    <value>Állítsd a kötelet fejmagasságba, és lépj hátra.</value>
+  </data>
+  <data name="Pull the rope toward your face, hands ending beside your ears." xml:space="preserve">
+    <value>Húzd a kötelet az arcod felé, a kezed a füled mellett álljon meg.</value>
+  </data>
+  <data name="Keep your elbows high and return slowly." xml:space="preserve">
+    <value>Tartsd magasan a könyököd, és lassan engedd vissza.</value>
+  </data>
+  <data name="Hold the weight in front of your thighs with a shoulder-width grip." xml:space="preserve">
+    <value>Vállszélességű fogással tartsd a súlyt a combod előtt.</value>
+  </data>
+  <data name="Pull it up along your body, elbows leading." xml:space="preserve">
+    <value>Húzd fel a tested mentén, a könyököd vezessen.</value>
+  </data>
+  <data name="Stop at chest height and lower slowly." xml:space="preserve">
+    <value>Mellkasmagasságban állj meg, és lassan engedd le.</value>
+  </data>
+  <data name="Keep your elbows at your sides." xml:space="preserve">
+    <value>A könyököd maradjon a tested mellett.</value>
+  </data>
+  <data name="Curl the weight up without swinging your body." xml:space="preserve">
+    <value>Hajlítsd fel a súlyt, a tested ne lendüljön.</value>
+  </data>
+  <data name="Lower all the way until your arms are straight." xml:space="preserve">
+    <value>Engedd le teljesen, amíg a karod kinyúlik.</value>
+  </data>
+  <data name="Hold the weights with palms facing each other." xml:space="preserve">
+    <value>Fogd a súlyokat úgy, hogy a tenyered egymás felé nézzen.</value>
+  </data>
+  <data name="Curl up with your elbows fixed at your sides." xml:space="preserve">
+    <value>Hajlítsd fel, a könyököd maradjon a tested mellett.</value>
+  </data>
+  <data name="Lower slowly to full length." xml:space="preserve">
+    <value>Lassan engedd le teljesen.</value>
+  </data>
+  <data name="Rest the backs of your upper arms on the pad." xml:space="preserve">
+    <value>Támaszd a felkarod hátsó részét a párnára.</value>
+  </data>
+  <data name="Curl the weight up without lifting your elbows." xml:space="preserve">
+    <value>Hajlítsd fel a súlyt, a könyököd ne emelkedjen fel.</value>
+  </data>
+  <data name="Lower until your arms are almost straight." xml:space="preserve">
+    <value>Engedd le, amíg a karod majdnem kinyúlik.</value>
+  </data>
+  <data name="Stand close to the cable with your elbows at your sides." xml:space="preserve">
+    <value>Állj közel a csigához, a könyököd a tested mellett.</value>
+  </data>
+  <data name="Curl the handle up to your shoulders." xml:space="preserve">
+    <value>Hajlítsd a fogantyút a vállad felé.</value>
+  </data>
+  <data name="Lower slowly against the pull of the cable." xml:space="preserve">
+    <value>Lassan engedd vissza a csiga húzása ellen.</value>
+  </data>
+  <data name="Hold the weight overhead with your elbows pointing up." xml:space="preserve">
+    <value>Tartsd a súlyt a fejed fölött, a könyököd felfelé mutasson.</value>
+  </data>
+  <data name="Lower it behind your head by bending only at the elbows." xml:space="preserve">
+    <value>Engedd a fejed mögé, csak a könyöködet hajlítva.</value>
+  </data>
+  <data name="Straighten your arms fully." xml:space="preserve">
+    <value>Nyújtsd ki teljesen a karod.</value>
+  </data>
+  <data name="Lie on the bench with the weight above your shoulders." xml:space="preserve">
+    <value>Feküdj a padra, a súly a vállad fölött.</value>
+  </data>
+  <data name="Bend your elbows to lower the weight toward your forehead." xml:space="preserve">
+    <value>Hajlítsd a könyököd, és engedd a súlyt a homlokod felé.</value>
+  </data>
+  <data name="Extend your arms without moving your upper arms." xml:space="preserve">
+    <value>Nyújtsd ki a karod, a felkarod ne mozduljon.</value>
+  </data>
+  <data name="Stand tall with your elbows tucked at your sides." xml:space="preserve">
+    <value>Állj egyenesen, a könyököd a tested mellett.</value>
+  </data>
+  <data name="Push the handle down until your arms are straight." xml:space="preserve">
+    <value>Nyomd le a fogantyút, amíg a karod kinyúlik.</value>
+  </data>
+  <data name="Let it rise to chest height without moving your elbows." xml:space="preserve">
+    <value>Engedd vissza mellkasmagasságig, a könyököd ne mozduljon.</value>
+  </data>
+  <data name="Hinge forward with your upper arm parallel to the floor." xml:space="preserve">
+    <value>Dőlj előre, a felkarod legyen párhuzamos a talajjal.</value>
+  </data>
+  <data name="Straighten your arm back behind you." xml:space="preserve">
+    <value>Nyújtsd ki hátra a karod.</value>
+  </data>
+  <data name="Return slowly, keeping your upper arm still." xml:space="preserve">
+    <value>Lassan engedd vissza, a felkarod maradjon mozdulatlan.</value>
+  </data>
+  <data name="Hands on the bench edge behind you, fingers forward." xml:space="preserve">
+    <value>A kezed a pad szélén mögötted, ujjakkal előre.</value>
+  </data>
+  <data name="Lower your hips until your elbows bend to about 90°." xml:space="preserve">
+    <value>Engedd le a csípőd, amíg a könyököd kb. 90°-ban hajlik.</value>
+  </data>
+  <data name="Press back up, keeping your back close to the bench." xml:space="preserve">
+    <value>Nyomd fel magad, a hátad maradjon közel a padhoz.</value>
+  </data>
+  <data name="Rest your forearms on your thighs or a bench." xml:space="preserve">
+    <value>Támaszd az alkarod a combodra vagy egy padra.</value>
+  </data>
+  <data name="Let the weight roll down to your fingertips." xml:space="preserve">
+    <value>Engedd a súlyt az ujjbegyeid felé gördülni.</value>
+  </data>
+  <data name="Curl your wrists up as far as they go." xml:space="preserve">
+    <value>Hajlítsd fel a csuklód, ameddig csak lehet.</value>
+  </data>
+  <data name="Pick up the weights with a flat back." xml:space="preserve">
+    <value>Egyenes háttal emeld fel a súlyokat.</value>
+  </data>
+  <data name="Stand tall with shoulders down and core braced." xml:space="preserve">
+    <value>Állj egyenesen, a vállad lent, a törzsed feszes.</value>
+  </data>
+  <data name="Walk with short, steady steps." xml:space="preserve">
+    <value>Rövid, egyenletes lépésekkel sétálj.</value>
+  </data>
+  <data name="Feet shoulder-width apart, brace your core." xml:space="preserve">
+    <value>Vállszélességű terpesz, feszítsd meg a törzsed.</value>
+  </data>
+  <data name="Sit down between your heels, knees following your toes." xml:space="preserve">
+    <value>Ülj le a sarkad közé, a térded kövesse a lábujjad irányát.</value>
+  </data>
+  <data name="Drive up through your whole foot, chest up." xml:space="preserve">
+    <value>Az egész talpadon told fel magad, kihúzott mellkassal.</value>
+  </data>
+  <data name="Hold the weight at your chest, elbows down." xml:space="preserve">
+    <value>Tartsd a súlyt a mellkasod előtt, a könyököd lefelé.</value>
+  </data>
+  <data name="Squat down between your knees with your chest up." xml:space="preserve">
+    <value>Guggolj le a térded közé, kihúzott mellkassal.</value>
+  </data>
+  <data name="Stand up by pushing through your whole foot." xml:space="preserve">
+    <value>Az egész talpadon tolva állj fel.</value>
+  </data>
+  <data name="Feet shoulder-width on the platform, back flat on the seat." xml:space="preserve">
+    <value>Vállszélességű talp a lapon, a hátad simul az ülésre.</value>
+  </data>
+  <data name="Lower until your knees bend to about 90°." xml:space="preserve">
+    <value>Engedd le, amíg a térded kb. 90°-ban hajlik.</value>
+  </data>
+  <data name="Press up without locking your knees." xml:space="preserve">
+    <value>Nyomd fel, de ne feszítsd ki teljesen a térded.</value>
+  </data>
+  <data name="Line your knees up with the machine&#x27;s pivot." xml:space="preserve">
+    <value>A térded legyen egy vonalban a gép forgáspontjával.</value>
+  </data>
+  <data name="Straighten your legs fully." xml:space="preserve">
+    <value>Nyújtsd ki teljesen a lábad.</value>
+  </data>
+  <data name="Lower slowly back to the start." xml:space="preserve">
+    <value>Lassan engedd vissza a kiinduló helyzetbe.</value>
+  </data>
+  <data name="Take a long step and keep your torso upright." xml:space="preserve">
+    <value>Lépj nagyot, a törzsed maradjon egyenes.</value>
+  </data>
+  <data name="Lower until both knees bend to about 90°." xml:space="preserve">
+    <value>Ereszkedj, amíg mindkét térded kb. 90°-ban hajlik.</value>
+  </data>
+  <data name="Push through the front heel to come back up." xml:space="preserve">
+    <value>Az elülső sarkadon tolva gyere vissza.</value>
+  </data>
+  <data name="Place your whole foot on the box or bench." xml:space="preserve">
+    <value>Tedd az egész talpad a dobozra vagy a padra.</value>
+  </data>
+  <data name="Push through that heel to stand up on top." xml:space="preserve">
+    <value>Azon a sarkon tolva állj fel a tetejére.</value>
+  </data>
+  <data name="Step down slowly with control." xml:space="preserve">
+    <value>Lassan, kontrolláltan lépj le.</value>
+  </data>
+  <data name="Stand close to the box, feet hip-width apart." xml:space="preserve">
+    <value>Állj közel a dobozhoz, csípőszélességű terpeszben.</value>
+  </data>
+  <data name="Swing your arms and jump up, landing softly with bent knees." xml:space="preserve">
+    <value>Lendítsd a karod, ugorj fel, és hajlított térddel puhán érkezz.</value>
+  </data>
+  <data name="Step down, do not jump down." xml:space="preserve">
+    <value>Lelépj, ne ugorj le.</value>
+  </data>
+  <data name="Feet shoulder-width apart, arms forward for balance." xml:space="preserve">
+    <value>Vállszélességű terpesz, a karod előre az egyensúlyért.</value>
+  </data>
+  <data name="Sit back and down as if onto a chair." xml:space="preserve">
+    <value>Ülj hátra és le, mintha egy székre ülnél.</value>
+  </data>
+  <data name="Stand up tall, squeezing your glutes at the top." xml:space="preserve">
+    <value>Állj fel egyenesen, és fent szorítsd meg a farizmod.</value>
+  </data>
+  <data name="Stand in a long split stance, back foot raised if the exercise asks for it." xml:space="preserve">
+    <value>Állj hosszú terpeszben, a hátsó lábad legyen megemelve, ha a gyakorlat azt kéri.</value>
+  </data>
+  <data name="Lower straight down until your front thigh is level." xml:space="preserve">
+    <value>Ereszkedj egyenesen le, amíg az elülső combod vízszintes.</value>
+  </data>
+  <data name="Drive up through your front foot." xml:space="preserve">
+    <value>Az elülső talpadon told fel magad.</value>
+  </data>
+  <data name="Lean your back flat against the wall." xml:space="preserve">
+    <value>Simítsd a hátad a falhoz.</value>
+  </data>
+  <data name="Slide down until your knees bend to about 90°." xml:space="preserve">
+    <value>Csússz le, amíg a térded kb. 90°-ban hajlik.</value>
+  </data>
+  <data name="Keep your weight in your heels and breathe steadily." xml:space="preserve">
+    <value>A testsúlyod a sarkadon legyen, és egyenletesen lélegezz.</value>
+  </data>
+  <data name="Stand tall with soft knees, weight against your thighs." xml:space="preserve">
+    <value>Állj egyenesen, enyhén hajlított térddel, a súly a combodnál.</value>
+  </data>
+  <data name="Push your hips back and slide the weight down your legs, back flat." xml:space="preserve">
+    <value>Told hátra a csípőd, és egyenes háttal csúsztasd le a súlyt a lábad mentén.</value>
+  </data>
+  <data name="Stop when you feel your hamstrings, then drive your hips forward." xml:space="preserve">
+    <value>Állj meg, amikor a combhajlítódban érzed, majd told előre a csípőd.</value>
+  </data>
+  <data name="Set the pad just above your heels." xml:space="preserve">
+    <value>Állítsd a párnát közvetlenül a sarkad fölé.</value>
+  </data>
+  <data name="Curl your heels toward your glutes." xml:space="preserve">
+    <value>Húzd a sarkad a farizmod felé.</value>
+  </data>
+  <data name="Lower slowly without letting the weight drop." xml:space="preserve">
+    <value>Lassan engedd vissza, ne ejtsd a súlyt.</value>
+  </data>
+  <data name="Hinge at the hips and hike the kettlebell back between your legs." xml:space="preserve">
+    <value>Dőlj előre csípőből, és lendítsd hátra a kettlebellt a lábad közé.</value>
+  </data>
+  <data name="Snap your hips forward to swing it to chest height." xml:space="preserve">
+    <value>Told előre erősen a csípőd, és lendítsd mellkasmagasságig.</value>
+  </data>
+  <data name="Let it fall back and hinge again, back flat." xml:space="preserve">
+    <value>Hagyd visszaesni, és egyenes háttal dőlj újra előre.</value>
+  </data>
+  <data name="Rest your upper back on the bench, weight over your hips." xml:space="preserve">
+    <value>Támaszd a felső hátad a padra, a súly a csípődön.</value>
+  </data>
+  <data name="Drive through your heels until your hips are level with your knees." xml:space="preserve">
+    <value>A sarkadon tolva emeld a csípőd, amíg egy vonalba kerül a térdeddel.</value>
+  </data>
+  <data name="Squeeze your glutes at the top, then lower slowly." xml:space="preserve">
+    <value>Fent szorítsd meg a farizmod, majd lassan engedd le.</value>
+  </data>
+  <data name="Brace your core and keep your hips square." xml:space="preserve">
+    <value>Feszítsd meg a törzsed, a csípőd maradjon egyenesen.</value>
+  </data>
+  <data name="Push your leg back using your glute, not your lower back." xml:space="preserve">
+    <value>A farizmoddal told hátra a lábad, ne a derekaddal.</value>
+  </data>
+  <data name="Return slowly with control." xml:space="preserve">
+    <value>Lassan, kontrolláltan engedd vissza.</value>
+  </data>
+  <data name="Lie on your back, knees bent, feet flat." xml:space="preserve">
+    <value>Feküdj a hátadra, hajlított térddel, a talpad a földön.</value>
+  </data>
+  <data name="Push through your heels and lift your hips." xml:space="preserve">
+    <value>A sarkadon tolva emeld meg a csípőd.</value>
+  </data>
+  <data name="Squeeze your glutes at the top, then lower." xml:space="preserve">
+    <value>Fent szorítsd meg a farizmod, majd engedd le.</value>
+  </data>
+  <data name="Sit tall with your back against the pad." xml:space="preserve">
+    <value>Ülj egyenesen, a hátad a háttámlán.</value>
+  </data>
+  <data name="Push your knees out (or in) against the pads with control." xml:space="preserve">
+    <value>Kontrolláltan told kifelé (vagy befelé) a térded a párnák ellen.</value>
+  </data>
+  <data name="Return slowly without letting the weights touch." xml:space="preserve">
+    <value>Lassan engedd vissza, a súlyok ne érjenek össze.</value>
+  </data>
+  <data name="Stand on the balls of your feet, heels free." xml:space="preserve">
+    <value>Állj a lábujjpárnádra, a sarkad lógjon szabadon.</value>
+  </data>
+  <data name="Rise up as high as you can." xml:space="preserve">
+    <value>Emelkedj fel, amilyen magasra csak tudsz.</value>
+  </data>
+  <data name="Lower your heels slowly below the step." xml:space="preserve">
+    <value>Lassan engedd a sarkad a lépcső szintje alá.</value>
+  </data>
+  <data name="Lie on your back with knees bent and hands by your head." xml:space="preserve">
+    <value>Feküdj a hátadra, hajlított térddel, a kezed a fejed mellett.</value>
+  </data>
+  <data name="Curl your shoulders off the floor using your abs." xml:space="preserve">
+    <value>A hasizmoddal emeld el a vállad a talajtól.</value>
+  </data>
+  <data name="Lower slowly without pulling on your neck." xml:space="preserve">
+    <value>Lassan engedd vissza, közben ne húzd a nyakad.</value>
+  </data>
+  <data name="Lie on your back with your feet anchored or flat." xml:space="preserve">
+    <value>Feküdj a hátadra, a lábad legyen rögzítve vagy a talajon.</value>
+  </data>
+  <data name="Sit up all the way, leading with your chest." xml:space="preserve">
+    <value>Ülj fel teljesen, a mellkasod vezessen.</value>
+  </data>
+  <data name="Lower back down with control." xml:space="preserve">
+    <value>Kontrolláltan engedd vissza magad.</value>
+  </data>
+  <data name="Lift your shoulders and legs off the floor." xml:space="preserve">
+    <value>Emeld el a vállad és a lábad a talajtól.</value>
+  </data>
+  <data name="Bring one elbow toward the opposite knee as the other leg extends." xml:space="preserve">
+    <value>Vidd az egyik könyököd a szemközti térded felé, közben a másik lábad nyújtsd ki.</value>
+  </data>
+  <data name="Switch sides slowly and keep your lower back down." xml:space="preserve">
+    <value>Lassan válts oldalt, a derekad maradjon a talajon.</value>
+  </data>
+  <data name="Keep your lower back pressed down, or hang still from the bar." xml:space="preserve">
+    <value>A derekad nyomd a talajba, vagy lógj mozdulatlanul a rúdon.</value>
+  </data>
+  <data name="Raise your legs using your abs, not momentum." xml:space="preserve">
+    <value>A hasizmoddal emeld a lábad, ne lendülettel.</value>
+  </data>
+  <data name="Lower slowly without arching your back." xml:space="preserve">
+    <value>Lassan engedd le, közben ne homoríts.</value>
+  </data>
+  <data name="Kneel with the wheel under your shoulders." xml:space="preserve">
+    <value>Térdelj, a kerék a vállad alatt.</value>
+  </data>
+  <data name="Roll forward slowly, keeping your back from sagging." xml:space="preserve">
+    <value>Gurulj lassan előre, a hátad ne essen be.</value>
+  </data>
+  <data name="Pull back with your abs to the start." xml:space="preserve">
+    <value>A hasizmoddal húzd vissza magad a kiindulásig.</value>
+  </data>
+  <data name="Lie on your back with arms up and knees over hips." xml:space="preserve">
+    <value>Feküdj a hátadra, a karod felfelé, a térded a csípőd fölött.</value>
+  </data>
+  <data name="Press your lower back into the floor." xml:space="preserve">
+    <value>Nyomd a derekad a talajba.</value>
+  </data>
+  <data name="Extend the opposite arm and leg slowly, then switch." xml:space="preserve">
+    <value>Lassan nyújtsd ki az ellentétes kart és lábat, majd válts.</value>
+  </data>
+  <data name="Elbows under your shoulders, body in one straight line." xml:space="preserve">
+    <value>A könyököd a vállad alatt, a tested egy egyenes vonalban.</value>
+  </data>
+  <data name="Squeeze your glutes and brace your core." xml:space="preserve">
+    <value>Szorítsd meg a farizmod, és feszítsd meg a törzsed.</value>
+  </data>
+  <data name="Breathe steadily and keep your hips level." xml:space="preserve">
+    <value>Lélegezz egyenletesen, a csípőd maradjon egy vonalban.</value>
+  </data>
+  <data name="Elbow under your shoulder, feet stacked." xml:space="preserve">
+    <value>A könyököd a vállad alatt, a lábfejed egymáson.</value>
+  </data>
+  <data name="Lift your hips into a straight line." xml:space="preserve">
+    <value>Emeld a csípőd egy egyenes vonalba.</value>
+  </data>
+  <data name="Hold without letting your hips drop." xml:space="preserve">
+    <value>Tartsd meg úgy, hogy a csípőd ne essen le.</value>
+  </data>
+  <data name="Start in a high plank with hands under shoulders." xml:space="preserve">
+    <value>Indulj magas plankből, a kezed a vállad alatt.</value>
+  </data>
+  <data name="Drive one knee toward your chest, then switch quickly." xml:space="preserve">
+    <value>Húzd az egyik térded a mellkasod felé, majd gyorsan válts.</value>
+  </data>
+  <data name="Keep your hips low and level." xml:space="preserve">
+    <value>A csípőd maradjon alacsonyan és egy vonalban.</value>
+  </data>
+  <data name="Stand side-on to the cable, handle at your chest." xml:space="preserve">
+    <value>Állj oldalt a csigának, a fogantyú a mellkasodnál.</value>
+  </data>
+  <data name="Press the handle straight out without letting it pull you round." xml:space="preserve">
+    <value>Told ki egyenesen a fogantyút, és ne hagyd, hogy elfordítson.</value>
+  </data>
+  <data name="Hold, then bring it back to your chest." xml:space="preserve">
+    <value>Tartsd meg, majd hozd vissza a mellkasodhoz.</value>
+  </data>
+  <data name="Sit with knees bent and lean back slightly." xml:space="preserve">
+    <value>Ülj hajlított térddel, és dőlj kicsit hátra.</value>
+  </data>
+  <data name="Rotate your torso to bring the weight beside one hip." xml:space="preserve">
+    <value>Fordítsd el a törzsed, és vidd a súlyt az egyik csípőd mellé.</value>
+  </data>
+  <data name="Turn to the other side with control." xml:space="preserve">
+    <value>Kontrolláltan fordulj a másik oldalra.</value>
+  </data>
+  <data name="Stand side-on with the cable high, arms straight." xml:space="preserve">
+    <value>Állj oldalt, a csiga fent, a karod nyújtva.</value>
+  </data>
+  <data name="Pull diagonally across your body to the opposite hip, turning your torso." xml:space="preserve">
+    <value>Húzd átlósan a tested előtt a szemközti csípődig, a törzsedet fordítva.</value>
+  </data>
+  <data name="Return slowly along the same line." xml:space="preserve">
+    <value>Lassan engedd vissza ugyanazon a vonalon.</value>
+  </data>
+  <data name="Lift the ball overhead onto your toes." xml:space="preserve">
+    <value>Emeld a labdát a fejed fölé, lábujjhegyre emelkedve.</value>
+  </data>
+  <data name="Slam it down in front of you, bending at the hips." xml:space="preserve">
+    <value>Csapd le magad elé, csípőből előrehajolva.</value>
+  </data>
+  <data name="Squat to pick it up with a flat back." xml:space="preserve">
+    <value>Egyenes háttal guggolj le érte.</value>
+  </data>
+  <data name="Squat down and place your hands on the floor." xml:space="preserve">
+    <value>Guggolj le, és tedd a kezed a talajra.</value>
+  </data>
+  <data name="Jump your feet back to a plank, then forward again." xml:space="preserve">
+    <value>Ugorj hátra plankbe, majd vissza előre.</value>
+  </data>
+  <data name="Jump up with your arms overhead." xml:space="preserve">
+    <value>Ugorj fel, a karodat nyújtsd a fejed fölé.</value>
+  </data>
+  <data name="Keep your elbows close and turn the rope with your wrists." xml:space="preserve">
+    <value>A könyököd maradjon a tested mellett, a kötelet a csuklóddal forgasd.</value>
+  </data>
+  <data name="Jump just high enough to clear the rope." xml:space="preserve">
+    <value>Csak annyira ugorj magasra, hogy átférjen a kötél.</value>
+  </data>
+  <data name="Land softly on the balls of your feet." xml:space="preserve">
+    <value>Puhán érkezz a lábujjpárnádra.</value>
+  </data>
+  <data name="Pause workout" xml:space="preserve">
+    <value>Edzés szüneteltetése</value>
+  </data>
+  <data name="Workout time" xml:space="preserve">
+    <value>Edzésidő</value>
+  </data>
+  <data name="{0} sets done" xml:space="preserve">
+    <value>{0} sorozat kész</value>
+  </data>
+  <data name="Finish workout" xml:space="preserve">
+    <value>Edzés befejezése</value>
+  </data>
+  <data name="How to do {0}" xml:space="preserve">
+    <value>{0}: helyes kivitelezés</value>
+  </data>
+  <data name="Heavy" xml:space="preserve">
+    <value>Nagyon nehéz</value>
+  </data>
+  <data name="Rest {0}" xml:space="preserve">
+    <value>Pihenő: {0}</value>
+  </data>
+  <data name="Warm-up {0} of {1}" xml:space="preserve">
+    <value>Bemelegítés: {0}/{1}</value>
+  </data>
+  <data name="Set {0} of {1}" xml:space="preserve">
+    <value>Sorozat: {0}/{1}</value>
+  </data>
+  <data name="{0} in reserve" xml:space="preserve">
+    <value>{0} tartalék</value>
+  </data>
+  <data name="Start set" xml:space="preserve">
+    <value>Sorozat indítása</value>
+  </data>
+  <data name="Set done" xml:space="preserve">
+    <value>Sorozat kész</value>
+  </data>
+  <data name="Quit and save" xml:space="preserve">
+    <value>Kilépés és mentés</value>
+  </data>
+  <data name="Quit" xml:space="preserve">
+    <value>Kilépés</value>
+  </data>
+  <data name="Got it" xml:space="preserve">
+    <value>Értem</value>
+  </data>
+  <data name="New personal record!" xml:space="preserve">
+    <value>Új egyéni csúcs!</value>
+  </data>
+  <data name="Better than planned!" xml:space="preserve">
+    <value>Jobb lett a tervezettnél!</value>
+  </data>
+  <data name="Heavy lift done!" xml:space="preserve">
+    <value>Megvan a nehéz emelés!</value>
+  </data>
+  <data name="How did it go?" xml:space="preserve">
+    <value>Hogy sikerült?</value>
+  </data>
+  <data name="Decrease weight by {0} kg" xml:space="preserve">
+    <value>Súly csökkentése {0} kg-mal</value>
+  </data>
+  <data name="Increase weight by {0} kg" xml:space="preserve">
+    <value>Súly növelése {0} kg-mal</value>
+  </data>
+  <data name="Failed lift" xml:space="preserve">
+    <value>Sikertelen emelés</value>
+  </data>
+  <data name="Reps left in reserve" xml:space="preserve">
+    <value>Tartalékban maradt ismétlés</value>
+  </data>
+  <data name="Back to the set" xml:space="preserve">
+    <value>Vissza a sorozathoz</value>
+  </data>
+  <data name="PR" xml:space="preserve"><value>PR</value></data>
+  <data name="In reserve" xml:space="preserve"><value>Tartalék</value></data>
+  <data name="Photo of this record" xml:space="preserve"><value>A rekord fotója</value></data>
+  <data name="Change photo" xml:space="preserve"><value>Fotó cseréje</value></data>
+  <data name="Add photo" xml:space="preserve"><value>Fotó hozzáadása</value></data>
+  <data name="That photo could not be opened. Try another one." xml:space="preserve"><value>Ezt a fotót nem sikerült megnyitni. Próbálj másikat.</value></data>
+  <data name="New personal record" xml:space="preserve"><value>Új egyéni rekord</value></data>
+  <data name="reps in reserve" xml:space="preserve"><value>ismétlés tartalékban</value></data>
+  <data name="Rest over" xml:space="preserve"><value>Vége a pihenőnek</value></data>
+  <data name="Pause rest, {0} left" xml:space="preserve"><value>Pihenő szüneteltetése, {0} van hátra</value></data>
+  <data name="Resume rest, {0} left" xml:space="preserve"><value>Pihenő folytatása, {0} van hátra</value></data>
+  <data name="Share record" xml:space="preserve"><value>Rekord megosztása</value></data>
+  <data name="The record could not be shared. Try again." xml:space="preserve"><value>A rekordot nem sikerült megosztani. Próbáld újra.</value></data>
+  <data name="Rest over 1" xml:space="preserve"><value>Vége a lacafacának!</value></data>
+  <data name="Rest over 2" xml:space="preserve"><value>Irány a vas!</value></data>
+  <data name="Rest over 3" xml:space="preserve"><value>Nincs kecmec!</value></data>
+  <data name="Rest over 4" xml:space="preserve"><value>Gyerünk, gyúrjunk!</value></data>
+  <data name="Rest over 5" xml:space="preserve"><value>Most jön a java!</value></data>
+  <data name="Rest over 6" xml:space="preserve"><value>Fel a súllyal, bajnok!</value></data>
+  <data name="Rest over 7" xml:space="preserve"><value>Elég a lazsából!</value></data>
+  <data name="Rest over 8" xml:space="preserve"><value>A rúd már vár!</value></data>
+  <data name="Show exercises not done yet" xml:space="preserve">
+    <value>Még el nem végzett gyakorlatok</value>
+  </data>
+  <data name="Not done yet" xml:space="preserve">
+    <value>Még nem csináltad</value>
+  </data>
+  <data name="Your records appear here after your first workout." xml:space="preserve">
+    <value>A rekordjaid az első edzésed után jelennek meg itt.</value>
+  </data>
+  <data name="Back to records" xml:space="preserve">
+    <value>Vissza a rekordokhoz</value>
+  </data>
+  <data name="{0} kg for {1} reps" xml:space="preserve">
+    <value>{0} kg, {1} ismétlés</value>
+  </data>
+  <data name="Music player" xml:space="preserve">
+    <value>Zenelejátszó</value>
+  </data>
+  <data name="Up next" xml:space="preserve">
+    <value>Következik</value>
+  </data>
+  <data name="Keep playing" xml:space="preserve">
+    <value>Folytatás</value>
+  </data>
+  <data name="A mix from your library" xml:space="preserve">
+    <value>Válogatás a könyvtáradból</value>
+  </data>
+  <data name="Change music" xml:space="preserve">
+    <value>Zene váltása</value>
+  </data>
+  <data name="Stretch" xml:space="preserve">
+    <value>Nyújtás</value>
+  </data>
+  <data name="End stretching" xml:space="preserve">
+    <value>Nyújtás befejezése</value>
+  </data>
+  <data name="Left side" xml:space="preserve">
+    <value>Bal oldal</value>
+  </data>
+  <data name="Right side" xml:space="preserve">
+    <value>Jobb oldal</value>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Kihagyás</value>
+  </data>
+  <data name="Stretching done" xml:space="preserve">
+    <value>Kész a nyújtás</value>
+  </data>
+  <data name="{0}, left side" xml:space="preserve">
+    <value>{0}, bal oldal</value>
+  </data>
+  <data name="{0}, right side" xml:space="preserve">
+    <value>{0}, jobb oldal</value>
+  </data>
+  <data name="Quad stretch" xml:space="preserve">
+    <value>Combfeszítő nyújtása</value>
+  </data>
+  <data name="Hamstring stretch" xml:space="preserve">
+    <value>Hátsó comb nyújtása</value>
+  </data>
+  <data name="Hip flexor stretch" xml:space="preserve">
+    <value>Csípőhajlító nyújtása</value>
+  </data>
+  <data name="Glute stretch" xml:space="preserve">
+    <value>Farizom nyújtása</value>
+  </data>
+  <data name="Calf stretch" xml:space="preserve">
+    <value>Vádli nyújtása</value>
+  </data>
+  <data name="Chest opener" xml:space="preserve">
+    <value>Mellkasnyitás</value>
+  </data>
+  <data name="Shoulder stretch" xml:space="preserve">
+    <value>Váll nyújtása</value>
+  </data>
+  <data name="Triceps stretch" xml:space="preserve">
+    <value>Tricepsz nyújtása</value>
+  </data>
+  <data name="Child's pose" xml:space="preserve">
+    <value>Gyermekpóz</value>
+  </data>
 </root>

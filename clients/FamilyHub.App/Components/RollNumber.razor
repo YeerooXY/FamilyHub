@@ -1,0 +1,33 @@
+@* A number whose changed digits roll in: up when the value grows, down when it shrinks. Unchanged digits stay still.
+   Each character is keyed by its place from the right, so only the places that changed become new elements, and only
+   those carry the entry animation. The first render shows the number still, unless Enter is set: then every digit rolls in,
+   left to right, one after another. Screen readers get the whole value once. *@
+<span class="roll" data-dir="@direction" aria-hidden="true">@foreach (var (character, key) in Places)
+    {
+        <span @key="key" class="@((char.IsDigit(character) ? "roll-d" : "roll-s") + (fresh.Contains(key) ? " roll-in" : ""))" style="@(entering ? $"animation-delay:{(Value.Length - 1 - int.Parse(key[..key.IndexOf(':')])) * 70}ms" : null)">@character</span>
+    }</span><span class="roll-sr">@Value</span>
+
+@code {
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter, EditorRequired] public double Number { get; set; }
+    /// <summary>Roll every digit in when the number first appears, for a value revealed on a new screen.</summary>
+    [Parameter] public bool Enter { get; set; }
+
+    string direction = "up";
+    double? last;
+    HashSet<string>? shown;
+    HashSet<string> fresh = [];
+    bool entering;
+
+    IEnumerable<(char, string)> Places => Value.Select((character, index) => (character, $"{Value.Length - 1 - index}:{character}"));
+
+    protected override void OnParametersSet()
+    {
+        if (last is { } before && Number != before) direction = Number < before ? "down" : "up";
+        last = Number;
+        var keys = Places.Select(place => place.Item2).ToHashSet();
+        entering = shown is null && Enter;
+        fresh = shown is null ? (Enter ? keys : []) : keys.Except(shown).ToHashSet();
+        shown = keys;
+    }
+}

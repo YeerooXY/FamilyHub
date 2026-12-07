@@ -2,7 +2,7 @@
 @inject MusicSession Session
 @inject IJSRuntime JS
 
-<section class="fit-page" aria-labelledby="view-title" data-screen="@(state?.Ready == true ? screen : "setup")">
+<section class="fit-page" aria-labelledby="view-title" data-screen="@(state?.Ready == true && !Editing ? screen : "setup")" data-player="@(running || screen is "treadmill" or "stretch" ? "true" : null)">
     @if (loading)
     {
         <p class="fit-empty" role="status">@L["Loading your fitness data"]</p>
@@ -16,35 +16,45 @@
     }
     else if (state is { Ready: false })
     {
-        <FitnessSetup State="state" Save="SaveAsync" Finished="SetupFinished" />
+        <FitnessSetup State="state" Save="SaveAsync" Finished="SetupFinished" Exit="Leave" />
     }
     else if (state is not null)
     {
-        @if (screen != "home" && !running)
+        @if (screen is not ("home" or "lift" or "settings" or "devices" or "records" or "stretch") && !Editing && !running)
         {
             <div class="fit-bar">
-                <button type="button" id="fit-back" class="fit-icon" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+                <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
                 <h2 id="fit-screen-title" tabindex="-1">@ScreenTitle</h2>
             </div>
         }
         @switch (screen)
         {
-            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Running="SetRunning" /> break;
-            case "treadmill": <TreadmillView State="state" Running="SetRunning" /> break;
+            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Running="SetRunning" Stretch="OpenStretch" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" /> break;
+            case "treadmill": <TreadmillView State="state" Running="SetRunning" Program="cardioFromLift" Finished='() => OpenStretch("cardio")' /> break;
+            case "stretch": <FitnessStretch Focus="@stretchFocus" Done="StretchDone" /> break;
             case "history": <FitnessHistory Entries="entries" /> break;
-            case "settings": <FitnessSettings State="state" Save="SaveAsync" Restart="Restart" /> break;
+            case "devices": <FitnessDevices Back='() => { screen = "settings"; focus = "fit-set-devices"; }' /> break;
+            case "settings": <FitnessSettings State="state" Open="OpenSection" Back="Back" Restart="Restart" /> break;
             case "results": <FitnessResults Entries="entries" /> break;
-            case "records": <FitnessRecordList Entries="entries" /> break;
-            default: <FitnessHome State="state" Open="Open" /> break;
+            case "records": <FitnessRecordList Entries="entries" Back="Back" /> break;
+            case "equipment": <FitnessSetup State="state" Entries="entries" Section="equipment" Save="SaveAsync" Finished="EquipmentSaved" Exit="Back" /> break;
+            case var edit when edit.StartsWith("edit-"):
+                <FitnessSetup State="state" Entries="entries" Section="@edit[5..]" Save="SaveAsync" Finished="SectionSaved" Exit="BackToSettings" />
+                break;
+            default: <FitnessHome State="state" Entries="entries" Open="Open" /> break;
         }
         @if (weighInOpen)
         {
-            <WeighInDialog Kg="state.LastKg ?? state.Target!.StartKg" Saved="WeighedIn" Closed="CloseWeighIn" />
+            <WeighInDialog Kg="state.LastKg ?? state.Target!.StartKg" Goal="state.Target?.TargetKg" StartKg="state.Target?.StartKg" Saved="WeighedIn" Closed="CloseWeighIn"
+                           NewGoal='() => { weighInOpen = false; screen = "edit-goal"; focus = "fit-step-title"; }'
+                           Weights="@(entries.Where(entry => entry.Kind == "weighin").OrderBy(entry => entry.When).Select(entry => (entry.When, entry.Data.GetProperty("kg").GetDouble())).ToList())" />
         }
     }
+    @if (running || screen is "treadmill" or "stretch") { <FitnessPlayerHandle /> }
 </section>
 
 @code {
+    [Parameter] public EventCallback Leave { get; set; }
     IReadOnlyList<FitnessEntry> entries = [];
     FitnessState? state;
     string screen = "home";
@@ -84,11 +94,39 @@
         catch (Exception) { return false; }
     }
 
-    void Open((string Name, string Opener) tile) { screen = tile.Name; opener = tile.Opener; focus = "fit-screen-title"; }
+    void Open((string Name, string Opener) tile) { screen = tile.Name; opener = tile.Opener; focus = "fit-screen-title"; cardioFromLift = null; }
+    // The cardio added on the Lift screen, handed to the treadmill when the lifting is done.
+    CardioProgram? cardioFromLift;
 
     void Back() { screen = "home"; focus = opener ?? "fit-tile-lift"; }
 
-    Task SetRunning(bool value) { running = value; if (!value) focus = "fit-screen-title"; return Task.CompletedTask; }
+    // The cool-down follows a finished workout, or the cardio that ended it; it focuses its own Pause button.
+    string stretchFocus = "full";
+    void OpenStretch(string day) { stretchFocus = day; screen = "stretch"; focus = null; cardioFromLift = null; }
+    void StretchDone() { screen = "home"; focus = "fit-tile-lift"; }
+
+    // A finished treadmill run keeps its result on screen and its own focus; Done returns to the builder.
+    Task SetRunning(bool value) { running = value; if (!value && screen != "treadmill") focus = "fit-screen-title"; return Task.CompletedTask; }
+
+    bool Editing => screen == "equipment" || screen.StartsWith("edit-");
+
+    // A Settings tile opens its part of the setup; saving or going back returns to Settings with focus on that tile.
+    // Devices has its own screen for pairing; the other tiles open their setup steps.
+    void OpenSection(string section) { screen = section == "devices" ? "devices" : "edit-" + section; focus = section == "devices" ? "fit-screen-title" : "fit-step-title"; }
+    void BackToSettings() { var tile = "fit-set-" + screen[5..]; screen = "settings"; focus = tile; }
+
+    async Task SectionSaved()
+    {
+        var tile = "fit-set-" + screen[5..];
+        await Load();
+        screen = "settings"; focus = tile;
+    }
+
+    async Task EquipmentSaved()
+    {
+        await Load();
+        screen = "home"; focus = "fit-tile-equipment";
+    }
 
     async Task SetupFinished()
     {
@@ -103,10 +141,13 @@
         await Task.CompletedTask;
     }
 
-    async Task WeighedIn(double kg)
+    // Saving keeps the weigh-in open: it shows its confirmation and closes itself.
+    async Task<bool> WeighedIn(double kg)
     {
         var entry = PendingFitness.WeighIn(kg, DateTimeOffset.UtcNow);
-        if (await SaveAsync(entry) && state is not null) { state.LastKg = kg; state.LastWeighIn = DateOnly.FromDateTime(DateTime.Now); weighInOpen = false; focus = opener ?? "fit-tile-lift"; }
+        if (!await SaveAsync(entry) || state is null) return false;
+        state.LastKg = kg; state.LastWeighIn = DateOnly.FromDateTime(DateTime.Now);
+        return true;
     }
 
     void CloseWeighIn() { weighInOpen = false; focus = opener ?? "fit-tile-lift"; }

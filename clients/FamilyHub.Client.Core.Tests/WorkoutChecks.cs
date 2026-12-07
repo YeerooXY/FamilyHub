@@ -57,6 +57,66 @@ internal static class WorkoutChecks
             Check(steady.Log(27.5, 8, 2) && steady.IsFinished == (index == engine.MaxSets - 1), "The engine enforces its working-set limit");
         Check(WorkoutRecents.Read(new FitnessEntry("bad", "lift", 0, data.RootElement.GetProperty("sets"))) is null,
             "Invalid history rows do not prevent other workouts from loading");
+        // The day's plan sets the reps and number of sets; a set can carry its duration; zero reps is a failed lift.
+        var planned = new WorkoutSession(exercise, 60, null, started, new LiftEngine(TargetReps: 5, MaxSets: 3));
+        while (planned.SkipWarmup()) { }
+        Check(planned.Target == new SetTarget(60, 5, 2) && planned.PlannedSets == 3, "A planned exercise uses the plan's reps and sets");
+        Check(planned.Log(60, 0, 3, 35) && planned.Sets[^1] == new LoggedSet(60, 0, 0, false, 35) && planned.WorkingDone == 1,
+            "A failed lift keeps its time and no reps in reserve");
+        var timed = FitnessRecords.Lift(new LiftLog(started, exercise, [new LoggedSet(60, 5, 1, false, 41, started.AddMinutes(3)), new LoggedSet(40, 6, 4, true)]));
+        var read = new FitnessEntry("t", "lift", started.ToUnixTimeSeconds(), JsonSerializer.Deserialize<JsonElement>(timed.DataJson)).ToLiftLog();
+        Check(read.Sets[0].Seconds == 41 && read.Sets[1].Seconds is null && !timed.DataJson.Contains("\"seconds\":null"), "Set times round-trip and stay out of untimed sets");
+        Check(read.Sets[0].At == started.AddMinutes(3) && read.Sets[1].At is null && !timed.DataJson.Contains("\"at\":null"),
+            "Each set keeps the time it was logged, so records are timestamped");
+        Check(WorkoutMoments.RirChoice(2) == 1 && WorkoutMoments.RirChoice(4) == 3 && WorkoutMoments.RirChoice(7) == 5 && WorkoutMoments.RirChoice(0) == 0,
+            "RIR falls into 0, 1–2, 3–4 and 5+");
+        var aim = new SetTarget(80, 8, 2);
+        Check(WorkoutMoments.Of(aim, new(80, 8, 2), false, 120, 100) == WorkoutMoments.Moment.None, "A set done as planned below the heavy range is not celebrated");
+        Check(WorkoutMoments.Of(aim, new(80, 10, 1), false, 120, 100) == WorkoutMoments.Moment.Beat, "More reps than planned is celebrated");
+        Check(WorkoutMoments.Of(aim, new(100, 8, 2), false, 140, 97.5) == WorkoutMoments.Moment.Record, "Lifting more than the heaviest weight is a record");
+        Check(WorkoutMoments.Of(new(85, 3, 0), new(85, 3, 0), false, 93, 90) != WorkoutMoments.Moment.Record, "More reps at a lighter weight is not a record (85 x 3 after 90 x 1)");
+        Check(WorkoutMoments.Of(new(105, 2, 1), new(105, 2, 1), false, 118, 110) == WorkoutMoments.Moment.Heavy, "A heavy set done as planned is celebrated");
+        Check(WorkoutMoments.Of(aim, new(80, 0, 0), false, 50, 50) == WorkoutMoments.Moment.None && WorkoutMoments.Of(aim, new(80, 12, 2), true, 50, 50) == WorkoutMoments.Moment.None,
+            "Failed lifts and warm-ups are not celebrated");
+        Check(ExerciseCatalog.All.All(item => ExerciseForm.Cues(item.Id).Count == 3), "Every exercise has three form cues");
+        var photoAt = DateTimeOffset.FromUnixTimeSeconds(1796000123);
+        Check(FitnessPhotos.Id("Bench press", photoAt) == FitnessPhotos.Id(" bench PRESS", photoAt.AddMilliseconds(400)) && FitnessPhotos.Id("Bench press", photoAt).Length == 32
+            && FitnessPhotos.Id("Bench press", photoAt) != FitnessPhotos.Id("Bench press", photoAt.AddSeconds(1)), "A record photo id follows the exercise and the second it was logged");
+        var photoFolder = Path.Combine(Path.GetTempPath(), "fh-photo-check-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var photos = new FitnessPhotos(photoFolder);
+            byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, .. new byte[20], 0xFF, 0xD9];
+            var id = FitnessPhotos.Id("Bench press", photoAt);
+            photos.Keep(id, jpeg);
+            var sent = new List<string>();
+            var failed = !photos.UploadAsync((_, _) => throw new HttpRequestException()).GetAwaiter().GetResult();
+            Check(failed && photos.Pending().SequenceEqual([id]), "A photo that could not be sent waits on the phone");
+            Check(photos.UploadAsync((key, _) => { sent.Add(key); return Task.CompletedTask; }).GetAwaiter().GetResult() && sent.SequenceEqual([id])
+                && photos.Pending().Count == 0 && photos.Read(id)!.SequenceEqual(jpeg), "A sent photo stays on the phone and leaves the queue");
+            Check(!FitnessPhotos.IsJpeg([1, 2, 3]) && !FitnessPhotos.IsJpeg(new byte[FitnessPhotos.MaxBytes + 1]), "Only small JPEG photos are kept");
+        }
+        finally { try { Directory.Delete(photoFolder, true); } catch (IOException) { } }
+        LoggedSet At(double kg, int reps, int minute, bool warmup = false) => new(kg, reps, 2, warmup, null, started.AddMinutes(minute));
+        List<LiftLog> recordLogs =
+        [
+            new(started, "Bench press", [At(40, 10, 0, true), At(80, 5, 1), At(85, 3, 2), At(85, 4, 3), At(90, 0, 4)]),
+            new(started.AddDays(3), "bench press ", [At(90, 1, 4320), At(85, 3, 4321), At(90, 2, 4322)]),
+            new(started.AddDays(5), "Squat", [At(100, 5, 7200)]),
+        ];
+        var timeline = LiftRecords.Timeline(recordLogs, "Bench press");
+        Check(timeline.Select(item => (item.Kg, item.Reps, item.BeatKg)).SequenceEqual([(80.0, 5, (double?)null), (85.0, 3, 80.0), (90.0, 1, 85.0)]),
+            "The record timeline keeps each heavier weight; warm-ups, failed lifts and more reps at the same weight are left out");
+        Check(LiftRecords.Best(recordLogs, "Bench press") is { Kg: 90, Reps: 2 } && LiftRecords.Best(recordLogs, "Deadlift") is null,
+            "The best lift is the heaviest weight with the most reps done at it");
+        var everything = LiftRecords.All(recordLogs, StringComparer.OrdinalIgnoreCase);
+        Check(everything.Count >= ExerciseCatalog.All.Count && everything.Select(row => row.Name).SequenceEqual(everything.Select(row => row.Name).Order(StringComparer.OrdinalIgnoreCase))
+            && everything.Count(row => row.Best is not null) == 2, "Records list every exercise once, in alphabetical order");
+        foreach (var focus in new[] { "legs", "push", "pull", "upper", "arms", "core", "full", "cardio" })
+            Check(StretchPlan.For(focus) is { Count: 6 } chosen && chosen.Distinct().Count() == 6, "Every day focus gets six different stretches");
+        var holds = StretchPlan.Steps(StretchPlan.For("legs"));
+        Check(holds.Count == 11 && holds[0] == new StretchStep(StretchPlan.All[0], "left", 1) && holds[1].Side == "right" && holds[^1] is { Side: null, Number: 6 },
+            "Stretches with sides hold left then right; the count follows stretches, not holds");
         return checks;
     }
 }

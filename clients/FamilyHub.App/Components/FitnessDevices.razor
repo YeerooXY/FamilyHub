@@ -1,0 +1,173 @@
+@* Devices: a card per paired device (heart rate strap, watch, treadmill) in its own meshed colour, with a line drawing, the
+   connection state, the battery level when the device reports one, and Connect or Disconnect. A connected strap or watch
+   shows the live heart rate with a beating pulse line. Below the cards a grey dashed row with a plus looks for devices
+   nearby; it is the only row before anything is paired. Paired devices are remembered on this phone. *@
+@using System.Globalization
+@implements IDisposable
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+<div class="fit-devices">
+    <div class="fit-lift-titlebar">
+        <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to settings"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+        <div class="fit-lift-name"><h2 id="fit-screen-title" tabindex="-1">@L["Devices"]</h2></div>
+    </div>
+    <ul class="fit-dev-list">
+        @foreach (var device in paired)
+        {
+            var state = StateOf(device);
+            var key = device.Id;
+            <li class="fit-dev-card" data-tone="@Tone(device.Kind)" data-state="@state">
+                <span class="fit-dev-pic" aria-hidden="true"><img src="@($"fitness-icons/device-card-{device.Kind}.webp")" alt="" draggable="false" /></span>
+                <b class="fit-dev-name" id="@($"fit-dev-{key}-name")">@device.Name</b>
+                <span class="fit-visually-hidden">@L[StateName(state)]</span>
+                <button type="button" id="@($"fit-dev-{key}-forget")" class="fit-dev-forget" aria-label="@L["Remove {0}", device.Name].Value" title="@L["Remove"].Value" @onclick="() => Forget(device)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>
+                </button>
+                <button type="button" id="@($"fit-dev-{key}-toggle")" class="fit-dev-toggle" aria-disabled="@(state == "connecting" ? "true" : null)" @onclick="() => Toggle(device)">
+                    @L[state == "connected" ? "Disconnect" : state == "connecting" ? "Connecting" : "Connect"]
+                </button>
+            </li>
+        }
+        <li>
+            <button type="button" id="fit-dev-add" class="fit-dev-add" aria-expanded="@(scanning || found is not null ? "true" : "false")" aria-controls="fit-dev-found" @onclick="Scan">
+                <span class="fit-dev-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span>@L["Add a device"]
+            </button>
+        </li>
+    </ul>
+    <div id="fit-dev-found" class="fit-dev-found" hidden="@(!scanning && found is null)">
+        <p class="fit-dev-scan" role="status">@(scanning ? L["Looking for devices nearby"] : found is { Count: 0 } ? L["No devices found. Wake the device or put the strap on, then try again."] : null)</p>
+        @if (found is { Count: > 0 })
+        {
+            <ul>
+                @foreach (var item in found)
+                {
+                    <li>
+                        <button type="button" id="@($"fit-dev-found-{item.Id}")" @onclick="() => Pair(item)">
+                            <img src="@($"fitness-icons/device-card-{item.Kind}.webp")" alt="" draggable="false" /><span><b>@item.Name</b><small>@L[KindName(item.Kind)]</small></span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+    <p class="fit-dev-error" role="alert" hidden="@(error is null)">@(error is null ? null : L[error].Value)</p>
+</div>
+
+@code {
+    [Parameter] public EventCallback Back { get; set; }
+
+    /// <summary>A device paired on this phone.</summary>
+    public sealed record Paired(string Kind, string Id, string Name);
+
+    const string Key = "fitness-devices";
+    List<Paired> paired = [];
+    List<Paired>? found;
+    HeartRateSession? heart;
+    TreadmillSession? treadmill;
+    ITreadmillTransport? treadmillTransport;
+    bool scanning, disposed;
+    string? error, focusNext;
+
+    protected override async Task OnInitializedAsync()
+    {
+        heart = Services.GetService<HeartRateSession>();
+        treadmill = Services.GetService<TreadmillSession>();
+        treadmillTransport = Services.GetService<ITreadmillTransport>();
+        if (heart is not null) heart.Changed += Refresh;
+        if (treadmill is not null) treadmill.Changed += Refresh;
+        try { paired = System.Text.Json.JsonSerializer.Deserialize<List<Paired>>(Preferences.Default.Get(Key, "[]")) ?? []; } catch (System.Text.Json.JsonException) { paired = []; }
+        // Opening the screen reconnects the heart rate source used last, quietly.
+        if (heart is { State: HeartRateState.Disconnected } && paired.LastOrDefault(item => item.Kind != "treadmill") is { } last)
+            try { await heart.ConnectAsync(last.Id); } catch (Exception) { }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusNext is not { } target) return;
+        focusNext = null;
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+    }
+
+    void Refresh() { if (!disposed) _ = InvokeAsync(StateHasChanged); }
+
+    string StateOf(Paired device) => device.Kind == "treadmill"
+        ? treadmill?.State switch { TreadmillState.Ready or TreadmillState.Running => "connected", TreadmillState.Connecting => "connecting", _ => "off" }
+        : heart?.DeviceId != device.Id ? "off"
+        : heart.State switch { HeartRateState.Connected => "connected", HeartRateState.Connecting => "connecting", HeartRateState.Lost => "lost", _ => "off" };
+
+    async Task Scan()
+    {
+        if (scanning) return;
+        if (heart is null) { error = "Bluetooth devices connect in the phone app."; return; }
+        scanning = true; error = null; found = null;
+        try
+        {
+            var near = new List<Paired>();
+            foreach (var item in await heart.Transport.ScanAsync(TimeSpan.FromSeconds(6), CancellationToken.None))
+                near.Add(new(HeartRateMath.KindOf(item.Name), item.Id, item.Name));
+            if (treadmillTransport is not null)
+                try { foreach (var item in await treadmillTransport.ScanAsync(TimeSpan.FromSeconds(3), CancellationToken.None)) near.Add(new("treadmill", item.Id, item.Name)); }
+                catch (TreadmillException) { }
+            found = near.Where(item => paired.All(known => known.Id != item.Id)).ToList();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or TreadmillException) { error = ex.Message; found = null; }
+        finally { scanning = false; }
+    }
+
+    async Task Pair(Paired item)
+    {
+        paired = [.. paired.Where(known => known.Id != item.Id), item];
+        Store();
+        found = null;
+        focusNext = $"fit-dev-{item.Id}-toggle";
+        await Connect(item);
+    }
+
+    async Task Toggle(Paired device)
+    {
+        var state = StateOf(device);
+        if (state == "connecting") return;
+        // Set before waiting: Safari does not focus a clicked button, and focus must not drop to the page meanwhile.
+        focusNext = $"fit-dev-{device.Id}-toggle";
+        if (state == "connected") { await (device.Kind == "treadmill" ? treadmill!.DisconnectAsync() : heart!.DisconnectAsync()); return; }
+        await Connect(device);
+    }
+
+    async Task Connect(Paired device)
+    {
+        error = null;
+        try
+        {
+            if (device.Kind != "treadmill") { if (heart is not null) await heart.ConnectAsync(device.Id); return; }
+            if (treadmill is null || treadmillTransport is null) return;
+            // The treadmill link needs a fresh scan before it connects.
+            await treadmillTransport.ScanAsync(TimeSpan.FromSeconds(3), CancellationToken.None);
+            await treadmill.ConnectAsync(device.Id);
+        }
+        catch (Exception) { error = "Could not connect. Check that the device is on and nearby, then try again."; }
+    }
+
+    async Task Forget(Paired device)
+    {
+        var at = paired.IndexOf(device);
+        if (StateOf(device) == "connected") await (device.Kind == "treadmill" ? treadmill!.DisconnectAsync() : heart!.DisconnectAsync());
+        paired.Remove(device);
+        Store();
+        // Focus moves to the card that took its place, or to Add a device.
+        focusNext = at < paired.Count ? $"fit-dev-{paired[at].Id}-forget" : at > 0 ? $"fit-dev-{paired[at - 1].Id}-forget" : "fit-dev-add";
+    }
+
+    void Store() => Preferences.Default.Set(Key, System.Text.Json.JsonSerializer.Serialize(paired));
+
+    static int Tone(string kind) => kind switch { "watch" => 5, "treadmill" => 3, _ => 0 };
+    static string KindName(string kind) => kind switch { "watch" => "Watch", "treadmill" => "Treadmill", _ => "Heart rate strap" };
+    static string StateName(string state) => state switch { "connected" => "Connected", "connecting" => "Connecting", "lost" => "Connection lost", _ => "Not connected" };
+
+    public void Dispose()
+    {
+        disposed = true;
+        if (heart is not null) heart.Changed -= Refresh;
+        if (treadmill is not null) treadmill.Changed -= Refresh;
+    }
+}

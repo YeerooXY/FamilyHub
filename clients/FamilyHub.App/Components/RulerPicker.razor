@@ -2,21 +2,48 @@
 @implements IDisposable
 @inject IJSRuntime JS
 
-<div class="fit-ruler" data-unit="@Unit">
-    <p class="fit-ruler-read"><b data-ruler-value>@Value.ToString(Format, CultureInfo.InvariantCulture)</b> <span>@Unit</span></p>
-    <div class="fit-ruler-wrap">
-        <div class="fit-ruler-scale" @ref="scale" id="@Id" role="slider" tabindex="0" aria-label="@Label" aria-valuemin="@Min.ToString(CultureInfo.InvariantCulture)"
-             aria-valuemax="@Max.ToString(CultureInfo.InvariantCulture)" aria-valuenow="@Value.ToString(Format, CultureInfo.InvariantCulture)" data-px="12">
-            <div class="fit-ruler-track" style="width:@(Width)px">
-                @for (var mark = Math.Ceiling(Min / Labelled) * Labelled; mark <= Max; mark += Labelled)
-                {
-                    <span style="left:@(((mark - Min) / Step * 12).ToString("0", CultureInfo.InvariantCulture))px">@mark.ToString("0", CultureInfo.InvariantCulture)</span>
-                }
-            </div>
+@if (Vertical)
+{
+    <div class="fit-ruler" data-unit="@Unit" data-vertical="true" data-accent="@(Accent ? "true" : null)">
+        <div class="fit-ruler-side">
+            <p class="fit-ruler-read"><b data-ruler-value>@Value.ToString(Format, CultureInfo.InvariantCulture)</b> <span>@Unit</span></p>
+            @if (ReferenceText is not null)
+            {
+                <p class="fit-ruler-ref" id="@(Id + "-ref")"><span>@ReferenceLabel</span><b>@ReferenceText</b></p>
+            }
         </div>
-        <i class="fit-ruler-pin" aria-hidden="true"></i>
+        <div class="fit-ruler-wrap">
+            <div class="fit-ruler-scale" @ref="scale" id="@Id" role="slider" tabindex="0" aria-orientation="vertical" aria-label="@Label" aria-valuemin="@Min.ToString(CultureInfo.InvariantCulture)"
+                 aria-valuemax="@Max.ToString(CultureInfo.InvariantCulture)" aria-valuenow="@Value.ToString(Format, CultureInfo.InvariantCulture)" data-px="@Px.ToString(CultureInfo.InvariantCulture)">
+                <div class="fit-ruler-track" style="height:@(Length.ToString("0", CultureInfo.InvariantCulture))px;--minor:@((Tick / Step * Px).ToString("0.##", CultureInfo.InvariantCulture))px;--major:@((Labelled / Step * Px).ToString("0.##", CultureInfo.InvariantCulture))px">
+                    @for (var mark = Math.Floor(Max / Labelled) * Labelled; mark >= Min; mark -= Labelled)
+                    {
+                        <span style="top:@(((Max - mark) / Step * Px).ToString("0", CultureInfo.InvariantCulture))px">@mark.ToString("0", CultureInfo.InvariantCulture)</span>
+                    }
+                </div>
+            </div>
+            <i class="fit-ruler-pin" aria-hidden="true"></i>
+        </div>
     </div>
-</div>
+}
+else
+{
+    <div class="fit-ruler" data-unit="@Unit">
+        <p class="fit-ruler-read"><b data-ruler-value>@Value.ToString(Format, CultureInfo.InvariantCulture)</b> <span>@Unit</span></p>
+        <div class="fit-ruler-wrap">
+            <div class="fit-ruler-scale" @ref="scale" id="@Id" role="slider" tabindex="0" aria-label="@Label" aria-valuemin="@Min.ToString(CultureInfo.InvariantCulture)"
+                 aria-valuemax="@Max.ToString(CultureInfo.InvariantCulture)" aria-valuenow="@Value.ToString(Format, CultureInfo.InvariantCulture)" data-px="12">
+                <div class="fit-ruler-track" style="width:@(Width)px">
+                    @for (var mark = Math.Ceiling(Min / Labelled) * Labelled; mark <= Max; mark += Labelled)
+                    {
+                        <span style="left:@(((mark - Min) / Step * 12).ToString("0", CultureInfo.InvariantCulture))px">@mark.ToString("0", CultureInfo.InvariantCulture)</span>
+                    }
+                </div>
+            </div>
+            <i class="fit-ruler-pin" aria-hidden="true"></i>
+        </div>
+    </div>
+}
 
 @code {
     [Parameter] public double Value { get; set; }
@@ -29,6 +56,18 @@
     [Parameter] public string Label { get; set; } = "";
     [Parameter] public string Id { get; set; } = "fit-ruler";
     [Parameter] public string Format { get; set; } = "0.0";
+    /// <summary>A vertical ruler fills the height next to a large number; the horizontal one is for small dialogs.</summary>
+    [Parameter] public bool Vertical { get; set; }
+    /// <summary>Distance between the fine ticks of a vertical ruler, in the ruler's unit.</summary>
+    [Parameter] public double Tick { get; set; } = 1;
+    /// <summary>A line under the number that gives something to compare with, such as the last weigh-in.</summary>
+    /// <summary>Colours the number: the value we want to reach.</summary>
+    [Parameter] public bool Accent { get; set; }
+    [Parameter] public string? ReferenceLabel { get; set; }
+    [Parameter] public string? ReferenceText { get; set; }
+
+    double Px => Vertical ? Math.Max(4, 40 * Step) : 12;
+    double Length => (Max - Min) / Step * Px + 1;
 
     ElementReference scale;
     DotNetObjectReference<RulerPicker>? self;
@@ -43,7 +82,7 @@
         if (firstRender)
         {
             self = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("familyhub.ruler.init", scale, self, Min, Max, Step, Value, Unit);
+            await JS.InvokeVoidAsync("familyhub.ruler.init", scale, self, Min, Max, Step, Value, Unit, Vertical);
             ready = true; shown = Value;
         }
         else if (ready && Math.Abs(shown - Value) > Step / 2)

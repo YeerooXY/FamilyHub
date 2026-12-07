@@ -1,5 +1,5 @@
 /* Treadmill program screen: animated two-lane preview, section cards, patterns. Scoped to .tm-page and the run panel chart. */
-.tm-page { display:grid; gap:14px; --tm-speed:#4fc9a0; --tm-incline:#f2b24a; }
+.tm-page { display:grid; gap:14px; --tm-speed:#4fd1c5; --tm-incline:#ffbd58; }
 .tm-chart { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto; gap:6px 10px; padding:14px; border-radius:20px; border:1px solid var(--fit-line);
     background:radial-gradient(120% 120% at 100% 0%,#4fc9a01c,transparent 60%),linear-gradient(160deg,#1b2d44,#101a29); }
 .tm-axis { display:grid; grid-template-rows:96px 56px; gap:6px; font-size:13px; font-weight:650; align-items:start; }

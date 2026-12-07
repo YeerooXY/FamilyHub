@@ -1,0 +1,169 @@
+namespace FamilyHub.Client.Core;
+
+/// <summary>
+/// Starting weights and energy for lifting before (and alongside) logged sessions. A starting max comes from body weight, sex
+/// and the strength-check answers; a logged lift always replaces it. Energy comes from body weight, the time under load and
+/// the rest, plus the mechanical work of the weight moved. Both are estimates and get better as the lifter logs.
+/// </summary>
+public static class LiftEstimates
+{
+    // Share of the intermediate level reached at each strength level (0 = beginner, 5 = elite).
+    static readonly double[] LevelScale = [0.45, 0.6, 0.75, 1.0, 1.2, 1.4];
+
+    /// <summary>The estimated one-rep max for an exercise, or null for bodyweight and timed work.</summary>
+    public static double? StartingMax(Exercise exercise, double bodyKg, string sex, IReadOnlyDictionary<string, int>? strength)
+    {
+        if (exercise.Bodyweight || exercise.Hold || bodyKg <= 0) return null;
+        var chain = exercise.Group switch
+        {
+            "legs" => "squat", "back" => "pull", "core" => "plank",
+            "arms" => exercise.Category is "biceps" or "forearms" ? "pull" : "push", _ => "push"
+        };
+        var level = Math.Clamp(StrengthCheck.Level(chain, strength), 0, LevelScale.Length - 1);
+        // An intermediate lifter's max as a share of body weight, by the kind of movement.
+        var ratio = (exercise.Group, exercise.Category) switch
+        {
+            ("legs", "quads") => 1.0, ("legs", "glutes") => 1.0, ("legs", "hamstrings") => 0.5, ("legs", "calves") => 0.8,
+            ("back", "hinge") => 1.2, ("back", "traps") => 1.0, ("back", _) => 0.6,
+            ("chest", "press") => 0.75, ("chest", "fly") => 0.25, ("chest", _) => 0.5,
+            ("shoulders", "press") => 0.45, ("shoulders", _) => 0.12,
+            ("arms", "forearms") => 0.2, ("arms", _) => 0.3,
+            _ => 0.3
+        };
+        if (!exercise.Compound && exercise.Group is "legs" or "chest" or "back") ratio *= 0.6;
+        // Dumbbells and kettlebells are loaded per hand.
+        if (exercise.Required.Any(need => need is "dumbbell" or "kettlebell")) ratio *= 0.4;
+        var sexScale = sex == "female" ? exercise.Group == "legs" ? 0.8 : 0.6 : 1.0;
+        return Math.Round(bodyKg * ratio * LevelScale[level] * sexScale, 1);
+    }
+
+    /// <summary>Logged maxes, with a starting estimate for every exercise that has none yet.</summary>
+    public static Dictionary<string, double> Maxes(IEnumerable<FitnessEntry> entries, FitnessState state)
+    {
+        var maxes = WorkoutRecents.Maxes(entries);
+        if (state.Person is not { } person || BodyKg(state) is not { } kg) return maxes;
+        foreach (var exercise in ExerciseCatalog.All)
+            if (!maxes.ContainsKey(exercise.Id) && StartingMax(exercise, kg, person.Sex, state.Choices?.Strength) is { } max)
+                maxes[exercise.Id] = max;
+        return maxes;
+    }
+
+    /// <summary>
+    /// How hard a weight is for the lifter, by its share of the estimated one-rep max: under 60 percent is a warm-up, under
+    /// 78 moderate (most hypertrophy work), under 88 hard (strength sets) and from 88 heavy (near-max singles and doubles).
+    /// </summary>
+    public static string Intensity(double kg, double max) => max <= 0 || kg <= 0 ? "moderate" : (kg / max) switch
+    {
+        < 0.6 => "warmup", < 0.78 => "moderate", < 0.88 => "hard", _ => "heavy"
+    };
+
+    /// <summary>Two ramp-up sets before the first heavy lift of the day: about half the working weight for 8, then 70 percent for 5.</summary>
+    public static IReadOnlyList<(double Kg, int Reps)> WarmUps(PlanItem item, WeightLadder? ladder)
+    {
+        if (item.Kg <= 0) return [];
+        double Snap(double kg) => ladder is { Weights.Count: > 0 } known ? known.Nearest(kg) : Math.Round(kg * 2) / 2;
+        return [(Snap(item.Kg * 0.5), 8), (Snap(item.Kg * 0.7), 5)];
+    }
+
+    /// <summary>A planned set is a personal record when its weight is above the heaviest weight ever lifted for the exercise.</summary>
+    public static bool Record(PlanItem item, double? heaviestKg) => heaviestKg is { } best && item.Kg > best + 1e-9 && item.Reps > 0;
+
+    public static double? BodyKg(FitnessState state) => state.LastKg ?? state.Target?.StartKg;
+
+    /// <summary>
+    /// Energy of one MET-hour for this person. The textbook MET (1 kcal per kg per hour) overstates resting energy for women,
+    /// older and heavier people, so the MET is corrected to the person's own resting rate (Mifflin-St Jeor), as Kozey and
+    /// colleagues (2010) recommend. Falls back to body weight when the profile is missing.
+    /// </summary>
+    public static double MetHourKcal(FitnessState state, DateOnly today)
+    {
+        var kg = BodyKg(state) ?? 70;
+        return state.Person is { } person ? Nutrition.RestingKcal(person.Sex, kg, person.HeightCm, Nutrition.Age(person.Birth, today)) / 24 : kg;
+    }
+
+    /// <summary>
+    /// Energy for one planned exercise from the Compendium of Physical Activities, whose lifting values are measured over
+    /// whole sessions with their rests: 5 MET for big multi-joint lifts (vigorous), 3.5 MET for smaller ones (moderate),
+    /// across the working time (about three seconds a rep; holds count their seconds) and the rest between sets.
+    /// <paramref name="calibration"/> scales the result once measured sessions (a watch or strap) show how far off it is
+    /// for this lifter.
+    /// </summary>
+    public static double Kcal(PlanItem item, Exercise exercise, double metHourKcal, double calibration = 1)
+    {
+        var reps = item.Reps == 0 ? 10 : item.Reps;
+        var working = item.Sets * (exercise.Hold ? item.Reps : Math.Max(20, reps * 3));
+        var resting = Math.Max(0, item.Sets - 1) * item.RestSeconds;
+        var met = exercise.Compound ? 5.0 : 3.5;
+        return metHourKcal * met * (working + resting) / 3600.0 * calibration;
+    }
+}
+
+/// <summary>
+/// Changes to the whole session, kept within what suits the day: one set more or fewer goes to the exercise with the fewest
+/// (or comes from the one with the most), and five minutes more or fewer lengthens or shortens the rests. Each returns the
+/// day unchanged when it has reached its limit.
+/// </summary>
+public static class PlanEdits
+{
+    public static (int Min, int Max) SetRange(DayType type) => type == DayType.Max ? (1, 3) : (1, 6);
+
+    public static (int Min, int Max) RestRange(DayType type) => type switch
+    {
+        DayType.Max => (120, 300), DayType.Strength => (90, 300), _ => (45, 180)
+    };
+
+    public const int RestStep = 15, MinuteStep = 5;
+
+    public static PlanDay Sets(PlanDay day, int direction)
+    {
+        var (min, max) = SetRange(day.Type);
+        var open = day.Items.Select((item, index) => (item, index)).Where(pair => direction > 0 ? pair.item.Sets < max : pair.item.Sets > min).ToList();
+        if (open.Count == 0) return day;
+        // More sets go to the earliest exercise with the fewest; fewer come from the latest with the most.
+        var (_, at) = direction > 0 ? open.MinBy(pair => pair.item.Sets) : open.OrderByDescending(pair => pair.item.Sets).ThenByDescending(pair => pair.index).First();
+        return day with { Items = day.Items.Select((item, index) => index == at ? item with { Sets = item.Sets + Math.Sign(direction) } : item).ToList() };
+    }
+
+    /// <summary>
+    /// "Feeling strong today": one more set on each big lift, the next loadable weight at least 5 percent heavier and 15
+    /// seconds less rest, each within the day's limits. Turning it off takes the same steps back.
+    /// </summary>
+    public static PlanDay Strong(PlanDay day, bool on, Func<Exercise, WeightLadder?> ladder)
+    {
+        if (day.Strong == on || day.Type == DayType.Rest) return day;
+        var direction = on ? 1 : -1;
+        var (setMin, setMax) = SetRange(day.Type);
+        var (restMin, restMax) = RestRange(day.Type);
+        var items = day.Items.Select(item =>
+        {
+            if (ExerciseCatalog.Find(item.Exercise) is not { } exercise) return item;
+            var sets = exercise.Compound ? Math.Clamp(item.Sets + direction, setMin, setMax) : item.Sets;
+            var rest = Math.Clamp(item.RestSeconds - direction * RestStep, restMin, restMax);
+            var kg = item.Kg;
+            if (kg > 0)
+            {
+                var target = on ? kg * 1.05 : kg / 1.05;
+                var weights = ladder(exercise)?.Weights ?? [];
+                kg = weights.Count == 0 ? Math.Round(target * 2) / 2
+                    : on ? weights.Where(weight => weight >= target - 1e-9).DefaultIfEmpty(weights[^1]).Min()
+                         : weights.Where(weight => weight <= target + 1e-9).DefaultIfEmpty(weights[0]).Max();
+            }
+            return item with { Sets = sets, RestSeconds = rest, Kg = kg };
+        }).ToList();
+        return day with { Items = items, Strong = on };
+    }
+
+    public static PlanDay Minutes(PlanDay day, int direction)
+    {
+        var (min, max) = RestRange(day.Type);
+        var target = PlanEngine.Minutes(day) + Math.Sign(direction) * MinuteStep;
+        var current = day;
+        while (direction > 0 ? PlanEngine.Minutes(current) < target : PlanEngine.Minutes(current) > target)
+        {
+            var next = current with { Items = current.Items.Select(item => item with { RestSeconds = Math.Clamp(item.RestSeconds + Math.Sign(direction) * RestStep, min, max) }).ToList() };
+            if (next.Items.SequenceEqual(current.Items)) break;
+            current = next;
+        }
+        return current;
+    }
+}

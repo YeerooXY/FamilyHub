@@ -12,7 +12,8 @@ public partial class Music
     private string? pendingFocus, pendingReveal;
     private CancellationTokenSource? navigationDelay, catalogueVisit;
     private (string View, FamilyHubApi? Api)? catalogueVisitKey;
-    private static readonly string[] RetainableViews = ["Home", "Library", "Playlists", "Search"];
+    // Fitness stays loaded while another view is open, so a treadmill program keeps running when the player opens the queue.
+    private static readonly string[] RetainableViews = ["Home", "Library", "Playlists", "Search", "Fitness"];
     private readonly List<string> recentViews = [];
     private string? recentProfile;
     private NavigationEvents? navigationEvents;

@@ -1,0 +1,42 @@
+@* A bar drawn as one black silhouette with a single white outline: every shape is painted wide in white first, then
+   in black on top, so only the outer edge stays white and no line crosses where two parts meet. *@
+<svg class="fit-count-mark fit-bell fit-bar-icon" viewBox="0 0 64 30" aria-hidden="true">
+    @foreach (var (layer, tube, extra) in new[] { ("fit-bar-edge", 5.4, 1.7), ("fit-bar-fill", 2.0, 0.0) })
+    {
+        <g class="@layer">
+            @foreach (var line in Tubes)
+            {
+                <path d="@line" style="@($"fill:none;stroke-width:{F(tube)}px")" stroke-linejoin="round" stroke-linecap="round" />
+            }
+            @foreach (var (x, y, w, h) in Blocks)
+            {
+                <rect x="@F(x - extra)" y="@F(y - extra)" width="@F(w + 2 * extra)" height="@F(h + 2 * extra)" rx="@F(1.5 + extra)" />
+            }
+        </g>
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Kind { get; set; } = "";
+
+    static string F(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    // Sleeves at both ends, shared by every bar.
+    static readonly (double, double, double, double)[] Sleeves = [(2, 11.5, 8, 7), (54, 11.5, 8, 7)];
+
+    string[] Tubes => Kind switch
+    {
+        "ez-bar" => ["M10 15H19L23 11L27 19L32 11L37 19L41 11L45 15H54"],
+        "trap-bar" => ["M10 15H16L21 5H43L48 15L43 25H21L16 15", "M48 15H54", "M27 5V25", "M37 5V25"],
+        "swiss-bar" => ["M10 15H16V7H48V23H16V15", "M48 15H54", "M25 7V23", "M32 7V23", "M39 7V23"],
+        "safety-bar" => ["M10 15H54", "M26 15L22 26", "M38 15L42 26"],
+        _ => ["M10 15H54"]
+    };
+
+    (double, double, double, double)[] Blocks => Kind switch
+    {
+        "safety-bar" => [.. Sleeves, (26, 9.5, 12, 11)],
+        "barbell" => [.. Sleeves, (10, 9, 3, 12), (51, 9, 3, 12)],
+        _ => Sleeves
+    };
+}

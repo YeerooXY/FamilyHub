@@ -159,14 +159,18 @@ class DailyWordTests(Base):
             self.assertEqual(snapshot["family"][0]["active_ms"], 12000)
 
     def test_remaining_words_and_luck_use_cumulative_duplicate_letter_marks(self):
-        with patch.object(wordle_rules, "accepted_guesses", return_value=frozenset({"alley", "ample", "angle", "apply"})):
+        with patch.object(wordle_rules, "accepted_guesses", return_value=frozenset({"alley", "ample", "angle", "apply"})),                 patch.object(wordle_rules, "extra_guesses", return_value=frozenset()):
             self.assertEqual(wordle.review(("alley", "angle", "apple"), "apple")["remaining"], (3, 2, 0))
+        # The extra words count as possible words too, so a rare word that fits the clues is still left.
+        with patch.object(wordle_rules, "accepted_guesses", return_value=frozenset({"alley", "ample", "angle", "apply"})),                 patch.object(wordle_rules, "extra_guesses", return_value=frozenset({"apqle"})):
+            wordle_rules.analyze_guesses.cache_clear()
+            self.assertEqual(wordle.review(("alley", "angle", "apple"), "apple")["remaining"], (4, 3, 0))
         lucky = wordle.review(("apple",), "apple")
         self.assertEqual(lucky["remaining"], (0,))
         self.assertEqual(lucky["outcome"], "lucky")
-        self.assertEqual(lucky["final_options"], len(wordle.accepted_guesses() | {"apple"}))
+        self.assertEqual(lucky["final_options"], len(wordle.allowed_guesses() | {"apple"}))
         words = ("frost", "shine", "chord", "whisk", "sight", "ample")
-        with patch.object(wordle_rules, "accepted_guesses", return_value=frozenset(words)):
+        with patch.object(wordle_rules, "accepted_guesses", return_value=frozenset(words)),                 patch.object(wordle_rules, "extra_guesses", return_value=frozenset()):
             unlucky = wordle.review(words, "apple")
             self.assertEqual((unlucky["outcome"], unlucky["final_options"], unlucky["remaining"][-1]),
                              ("unlucky", 2, 1))

@@ -9,4 +9,4 @@ permitted affixes, excluded forbidden and compound-only entries, verified
 the answer pool, and sorted and deduplicated the accepted guesses.
 
 extra_guesses.txt holds further five-letter words from dwyl/english-words (words_alpha.txt, public domain),
-added on 6 December 2026. They are accepted as guesses and never count as possible answers.
+added on 6 December 2026. They are accepted as guesses and, since 8 December 2026, graded as possible words; they are never chosen as answers.

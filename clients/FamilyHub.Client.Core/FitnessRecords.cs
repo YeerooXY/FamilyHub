@@ -2,14 +2,17 @@ using System.Text.Json;
 
 namespace FamilyHub.Client.Core;
 
-/// <summary>One logged set. Warmup sets are kept in the record but left out of progress calculations.</summary>
-public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup)
+/// <summary>
+/// One logged set. Warmup sets are kept in the record but left out of progress calculations. Seconds is how long the set
+/// took when it was timed and At is when it was logged, so a record carries its exact date and time; zero reps is a failed lift.
+/// </summary>
+public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup, int? Seconds = null, DateTimeOffset? At = null)
 {
     public LiftSet ToLiftSet() => new(Kg, Reps, Rir);
 }
 
 /// <summary>One exercise performed in one session ("lift" entry).</summary>
-public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null)
+public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false)
 {
     public IReadOnlyList<LoggedSet> Working => Sets.Where(set => !set.Warmup).ToList();
 }
@@ -22,8 +25,11 @@ public static class FitnessRecords
     public static LiftLog ToLiftLog(this FitnessEntry entry) => new(entry.When, entry.Data.GetProperty("exercise").GetString()!,
         entry.Data.GetProperty("sets").EnumerateArray().Select(set => new LoggedSet(
             set.GetProperty("kg").GetDouble(), set.GetProperty("reps").GetInt32(), set.GetProperty("rir").GetInt32(),
-            set.GetProperty("warmup").GetBoolean())).ToList(),
-        entry.Data.TryGetProperty("note", out var note) ? note.GetString() : null);
+            set.GetProperty("warmup").GetBoolean(),
+            set.TryGetProperty("seconds", out var seconds) ? seconds.GetInt32() : null,
+            set.TryGetProperty("at", out var at) ? DateTimeOffset.FromUnixTimeSeconds(at.GetInt64()) : null)).ToList(),
+        entry.Data.TryGetProperty("note", out var note) ? note.GetString() : null,
+        entry.Data.TryGetProperty("strong", out var strong) && strong.GetBoolean());
 
     public static CardioProgram ToCardioProgram(this FitnessEntry entry) => new(entry.Data.GetProperty("name").GetString()!,
         entry.Data.GetProperty("blocks").EnumerateArray().Select(block => new CardioBlock(block.GetProperty("seconds").GetInt32(),
@@ -39,10 +45,19 @@ public static class FitnessRecords
         var data = new Dictionary<string, object>
         {
             ["exercise"] = log.Exercise.Trim(),
-            ["sets"] = log.Sets.Select(set => new { kg = set.Kg, reps = set.Reps, rir = set.Rir, warmup = set.Warmup }).ToList()
+            ["sets"] = log.Sets.Select(SetData).ToList()
         };
         if (!string.IsNullOrWhiteSpace(log.Note)) data["note"] = log.Note.Trim();
+        if (log.Strong) data["strong"] = true;
         return new(id ?? PendingFitness.NewId(), "lift", log.When.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
+    }
+
+    static Dictionary<string, object> SetData(LoggedSet set)
+    {
+        var data = new Dictionary<string, object> { ["kg"] = set.Kg, ["reps"] = set.Reps, ["rir"] = set.Rir, ["warmup"] = set.Warmup };
+        if (set.Seconds is { } seconds) data["seconds"] = Math.Clamp(seconds, 1, 3600);
+        if (set.At is { } at) data["at"] = at.ToUnixTimeSeconds();
+        return data;
     }
 
     /// <summary>Pass the program's existing id when it is edited, so the server replaces it.</summary>

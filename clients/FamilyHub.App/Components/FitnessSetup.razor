@@ -2,116 +2,147 @@
 @inject IJSRuntime JS
 
 <div class="fit-setup" data-step="@Step">
-    <ol class="fit-phases" aria-label="@L["Setup progress"].Value">
-        @for (var phase = 0; phase < Phases.Length; phase++)
-        {
-            <li aria-current="@(phase == PhaseIndex ? "step" : null)" data-state="@(phase < PhaseIndex ? "done" : phase == PhaseIndex ? "now" : "next")">@L[Phases[phase]]</li>
-        }
-    </ol>
-    <div class="fit-step-body" @key="Step">
+    <header class="fit-top" hidden="@(Step == "done")">
+        <div class="fit-back-row"><span class="fit-section" id="fit-section">@L[Phases[PhaseOf(Step)]]</span></div>
+        <div class="fit-progress" role="progressbar" aria-label="@L["Setup progress"].Value" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent"><i style="width:@(Percent)%"></i></div>
+    </header>
+    <div class="fit-step-body" @key="Step" data-leaving="@(leaving ? "true" : null)">
         @switch (Step)
         {
             case "birth":
                 <h2 id="fit-step-title" tabindex="-1">@L["When were you born?"]</h2>
-                <div class="fit-birth" role="group" aria-labelledby="fit-step-title">
-                    <select id="fit-birth-year" aria-label="@L["Year"].Value" @onchange="e => SetPart(ref year, e)">
-                        <option value="">@L["Year"]</option>
-                        @for (var y = Today.Year - 10; y >= 1920; y--) { <option value="@y" selected="@(year == y)">@y</option> }
-                    </select>
-                    <select id="fit-birth-month" aria-label="@L["Month"].Value" @onchange="e => SetPart(ref month, e)">
-                        <option value="">@L["Month"]</option>
-                        @for (var m = 1; m <= 12; m++) { <option value="@m" selected="@(month == m)">@Language.Culture.DateTimeFormat.GetMonthName(m)</option> }
-                    </select>
-                    <select id="fit-birth-day" aria-label="@L["Day"].Value" @onchange="e => SetPart(ref day, e)">
-                        <option value="">@L["Day"]</option>
-                        @for (var d = 1; d <= 31; d++) { <option value="@d" selected="@(day == d)">@d</option> }
-                    </select>
+                <div class="fit-wheels" role="group" aria-labelledby="fit-step-title">
+                    <WheelPicker Id="fit-birth-year" Label="@L["Year"].Value" Options="Years" Index="Math.Max(0, Years.IndexOf((year ?? Today.Year - 30).ToString()))" IndexChanged="i => SetYear(int.Parse(Years[i]))" />
+                    <WheelPicker Id="fit-birth-month" Label="@L["Month"].Value" Options="Months" Index="(month ?? 6) - 1" IndexChanged="i => { month = i + 1; ClampDay(); }" />
+                    <WheelPicker Id="fit-birth-day" Label="@L["Day"].Value" Options="DayNumbers" Index="Math.Min((day ?? 15), DayNumbers.Count) - 1" IndexChanged="i => day = i + 1" />
+                    <i class="fit-wheel-band" aria-hidden="true"></i>
                 </div>
                 break;
             case "sex":
                 <h2 id="fit-step-title" tabindex="-1">@L["Your gender"]</h2>
-                <div class="fit-choices" role="group" aria-labelledby="fit-step-title">
+                <div class="fit-rows" role="group" aria-labelledby="fit-step-title" style="--n:3">
                     @foreach (var option in new[] { "female", "male", "other" })
                     {
-                        <button type="button" id="@("fit-sex-" + option)" class="fit-choice" aria-pressed="@(sex == option ? "true" : "false")" @onclick="() => SetSex(option)">@L[Cap(option)]</button>
+                        <button type="button" id="@("fit-sex-" + option)" class="fit-row fit-row-big" data-kind="@option" aria-pressed="@(sex == option ? "true" : "false")" @onclick="() => SetSex(option)">
+                            <span>@L[Cap(option)]</span>
+                            <svg class="fit-symbol" viewBox="0 0 24 24" aria-hidden="true">@((MarkupString)Symbol(option))</svg>
+                        </button>
                     }
                 </div>
                 break;
             case "weight":
                 <h2 id="fit-step-title" tabindex="-1">@L["Your weight"]</h2>
-                <RulerPicker Id="fit-weight" Label="@L["Weight in kilograms"].Value" Value="weight" ValueChanged="v => weight = v" Min="30" Max="220" Step="0.1" Labelled="5" Unit="kg" />
+                <RulerPicker Id="fit-weight" Label="@L["Weight in kilograms"].Value" Value="weight" ValueChanged="v => weight = v" Min="30" Max="220" Step="0.1" Labelled="5" Unit="kg" Vertical="true" Tick="1" />
                 break;
             case "height":
                 <h2 id="fit-step-title" tabindex="-1">@L["Your height"]</h2>
-                <RulerPicker Id="fit-height" Label="@L["Height in centimetres"].Value" Value="height" ValueChanged="v => height = v" Min="120" Max="220" Step="1" Labelled="5" Unit="cm" Format="0" />
+                <RulerPicker Id="fit-height" Label="@L["Height in centimetres"].Value" Value="height" ValueChanged="v => height = v" Min="120" Max="220" Step="1" Labelled="5" Unit="cm" Format="0" Vertical="true" Tick="1" />
                 break;
             case "devices":
                 <h2 id="fit-step-title" tabindex="-1">@L["Devices you can connect"]</h2>
-                <div class="fit-choices fit-wide" role="group" aria-labelledby="fit-step-title">
+                <div class="fit-rows" role="group" aria-labelledby="fit-step-title">
                     @foreach (var (key, icon, label) in Devices)
                     {
-                        <button type="button" id="@("fit-device-" + key)" class="fit-choice fit-icon-choice" aria-pressed="@(devices.Contains(key) ? "true" : "false")" @onclick="() => Toggle(devices, key)">
-                            <MusicIcon Name="@icon" /><span>@L[label]</span>
+                        <button type="button" id="@("fit-device-" + key)" class="fit-row" aria-pressed="@(devices.Contains(key) ? "true" : "false")" @onclick="() => Toggle(devices, key)">
+                            <FitnessArt Name="@icon" /><span>@L[label]</span><i class="fit-radio" aria-hidden="true"></i>
                         </button>
                     }
                 </div>
                 break;
             case "days":
-                <h2 id="fit-step-title" tabindex="-1">@L["Days you can lift"]</h2>
-                <div class="fit-days" role="group" aria-labelledby="fit-step-title">
-                    @for (var day = 0; day < 7; day++)
-                    {
-                        var current = day;
-                        <button type="button" id="@("fit-day-" + day)" class="fit-choice" aria-pressed="@(days.Contains(current) ? "true" : "false")" @onclick="() => Toggle(days, current)">@DayName(day)</button>
-                    }
+                <h2 id="fit-step-title" tabindex="-1">@L["How many days a week?"]</h2>
+                <div class="fit-wheels fit-days-wheel" data-curve="0.62" role="group" aria-labelledby="fit-step-title">
+                    <i class="fit-wheel-band" aria-hidden="true"></i>
+                    <WheelPicker Id="fit-days" Label="@L["Days a week"].Value" Options="DayCounts" Index="perWeek - 1" IndexChanged="i => perWeek = i + 1" />
+                    <span class="fit-days-unit" aria-hidden="true">@L["days a week"]</span>
                 </div>
+                <ol class="fit-week" id="fit-days-hint" aria-label="@string.Join(", ", WeekDays(perWeek).Select(DayName))">
+                    @for (var weekday = 0; weekday < 7; weekday++)
+                    {
+                        <li data-on="@(WeekDays(perWeek).Contains(weekday) ? "true" : null)" aria-hidden="true"><i></i><span>@DayName(weekday)</span></li>
+                    }
+                </ol>
+                break;
+            case "equipment":
+                <h2 id="fit-step-title" class="fit-one" tabindex="-1">@L["Where do you train?"]</h2>
+                <FitnessPlaceStep Owned="owned" Preset="UsePreset" />
+                break;
+            case "gear":
+                <h2 id="fit-step-title" tabindex="-1">@L["What equipment do you have?"]</h2>
+                <FitnessGearStep Owned="owned" Toggle="ToggleEquipment" />
+                break;
+            case "ladder-bars":
+                <h2 id="fit-step-title" tabindex="-1">@L["What bars are available?"]</h2>
+                <FitnessBarsStep Bars="bars" Changed="SetBar" />
+                break;
+            case "ladder-plates":
+                <h2 id="fit-step-title" tabindex="-1">@L["What plates are available?"]</h2>
+                <FitnessBarbellStep Plates="plates" Changed="SetPlate" Heaviest="Heaviest" />
+                break;
+            case "ladder-dumbbell":
+                <h2 id="fit-step-title" tabindex="-1">@L["What dumbbells are available?"]</h2>
+                <FitnessDumbbellStep Dumbbells="dumbbells" Changed="SetDumbbell" />
+                break;
+            case var step when step.StartsWith("ladder-"):
+                var kind = step[7..];
+                <h2 id="fit-step-title" tabindex="-1">@L[kind == "leg-press" ? "Leg machine weights" : LadderTitle(kind)]</h2>
+                <LadderEditor Id="@("fit-ladder-" + kind)" Title="@L["Weights you can load"].Value" Ladder="LadderFor(kind)" Changed="ladder => SetLadder(kind, ladder)" />
+                break;
+            case var step when step.StartsWith("strength-"):
+                var question = StrengthCheck.Questions.First(item => item.Chain == step[9..]);
+                <h2 id="fit-step-title" tabindex="-1">@L[question.Title]</h2>
+                <FitnessStrengthStep Question="question" Answer="strength.TryGetValue(question.Chain, out var answer) ? answer : null" Chosen="value => Answer(question.Chain, value)" />
                 break;
             case "goal":
-                <h2 id="fit-step-title" tabindex="-1">@L["Your goal"]</h2>
-                <div class="fit-choices fit-wide" role="group" aria-labelledby="fit-step-title">
-                    @foreach (var (key, label) in Goals)
+                <h2 id="fit-step-title" class="fit-center" tabindex="-1">@L["Your goal"]</h2>
+                <div class="fit-rows" role="group" aria-labelledby="fit-step-title" style="--n:5">
+                    @foreach (var (key, label, symbol) in Goals)
                     {
-                        <button type="button" id="@("fit-goal-" + key)" class="fit-choice" aria-pressed="@(goalType == key ? "true" : "false")" @onclick="() => SetGoal(key)">@L[label]</button>
+                        <button type="button" id="@("fit-goal-" + key)" class="fit-row fit-row-big fit-row-goal" data-kind="@key" aria-pressed="@(goalType == key ? "true" : "false")" @onclick="() => SetGoal(key)">
+                            <span>@L[label]</span>
+                            <svg class="fit-goal-art" viewBox="0 0 24 24" aria-hidden="true">@((MarkupString)symbol)</svg>
+                        </button>
                     }
                 </div>
                 break;
             case "target":
                 <h2 id="fit-step-title" tabindex="-1">@L["Your target weight"]</h2>
-                <RulerPicker Id="fit-target" Label="@L["Target weight in kilograms"].Value" Value="target" ValueChanged="v => target = v" Min="30" Max="220" Step="0.1" Labelled="5" Unit="kg" />
+                <RulerPicker Id="fit-target" Label="@L["Target weight in kilograms"].Value" Value="target" ValueChanged="v => target = v" Min="@TargetMin" Max="@TargetMax" Step="0.1" Labelled="5" Unit="kg" Vertical="true" Tick="1" Accent="true"
+                             ReferenceLabel="@L["Current weight"].Value" ReferenceText="@(weight.ToString("0.0", Language.Culture) + " kg")" />
                 break;
             case "time":
                 <h2 id="fit-step-title" tabindex="-1">@L["How many weeks?"]</h2>
-                <RulerPicker Id="fit-weeks" Label="@L["Weeks to reach the goal"].Value" Value="weeks" ValueChanged="v => weeks = (int)v" Min="2" Max="52" Step="1" Labelled="2" Unit="@L["weeks"].Value" Format="0" />
+                <RulerPicker Id="fit-weeks" Label="@L["Weeks to reach the goal"].Value" Value="weeks" ValueChanged="v => weeks = (int)v" Min="2" Max="52" Step="1" Labelled="4" Unit="@L["weeks"].Value" Format="0" Vertical="true" Tick="1" Accent="true"
+                             ReferenceLabel="@(Pace is null ? null : L["Pace"].Value)" ReferenceText="@Pace" />
                 break;
             case "done":
                 <div class="fit-done" role="status">
-                    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><path d="M36 62l16 16 32-34" /></svg>
-                    <h2 id="fit-step-title" tabindex="-1">@L["OK!"]</h2>
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="fit-ring-outer" cx="60" cy="60" r="54" /><circle class="fit-ring-mid" cx="60" cy="60" r="43" /><circle class="fit-ring-inner" cx="60" cy="60" r="32" />
+                        <path d="M47 61l9 9 18-19" />
+                    </svg>
+                    <h2 id="fit-step-title" tabindex="-1">@L["Your plan is ready"]</h2>
+                    <p class="fit-done-next">@FirstWorkout</p>
                 </div>
                 break;
-            default:
-                <h2 id="fit-step-title" tabindex="-1">@Group</h2>
-                <div class="fit-picks" role="group" aria-labelledby="fit-step-title">
-                    @foreach (var exercise in ExerciseCatalog.In(Group))
-                    {
-                        var id = exercise.Id;
-                        <button type="button" id="@("fit-ex-" + id)" class="fit-pick" aria-pressed="@(Chosen(Group).Contains(id) ? "true" : "false")" @onclick="() => ToggleExercise(id)">
-                            <MusicIcon Name="@exercise.Icon" /><span>@L[exercise.Name]</span>
-                        </button>
-                    }
-                </div>
+            case "machines":
+                <h2 id="fit-step-title" tabindex="-1">@L["Which machines are available?"]</h2>
+                <FitnessMachinesStep Machines="MachineExercises" Chosen="machines" Toggled="ToggleMachine" />
                 break;
         }
     </div>
     <p class="fit-error" id="fit-setup-error" tabindex="-1" role="alert" hidden="@(error is null)">@(error is null ? null : L[error].Value)</p>
-    @if (Step != "done")
+    @if (Step == "done")
+    {
+        <div class="fit-nav fit-nav-done">
+            <button type="button" id="fit-setup-start" class="fit-pill" @onclick="() => Finished.InvokeAsync()">@L["Start"]</button>
+        </div>
+    }
+    else
     {
         <div class="fit-nav">
-            @if (index > 0)
-            {
-                <button type="button" id="fit-setup-back" class="fit-button" @onclick="Previous">@L["Back"]</button>
-            }
-            <button type="button" id="fit-setup-next" class="fit-button fit-primary" aria-disabled="@(saving ? "true" : null)" @onclick="Next">@L[Step == Steps[^1] ? "Finish" : "Next"]</button>
+            <button type="button" id="fit-setup-back" class="fit-pill fit-pill-back" aria-disabled="@(saving ? "true" : null)" @onclick="Previous">@L["Back"]</button>
+            <button type="button" id="fit-setup-next" class="fit-pill" aria-disabled="@(saving ? "true" : null)" @onclick="Next">@L[Step != Steps[^2] ? "Continue" : Editing ? "Save" : "Finish"]</button>
         </div>
     }
 </div>
@@ -120,82 +151,261 @@
     [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
     [Parameter] public Func<PendingFitness, Task<bool>> Save { get; set; } = _ => Task.FromResult(true);
     [Parameter] public EventCallback Finished { get; set; }
+    [Parameter] public EventCallback Exit { get; set; }
 
-    static readonly string[] Phases = ["About you", "Training", "Goal"];
-    static readonly (string, string, string)[] Devices = [("phone", "phone", "Phone"), ("watch", "watch", "Watch"), ("strap", "heart", "Chest strap"), ("treadmill", "treadmill", "Treadmill")];
-    static readonly (string, string)[] Goals = [("lose", "Lose weight"), ("bulk", "Gain strength and bulk"), ("cut", "Cut"), ("strength", "Get stronger")];
+    static readonly (string, string, string)[] Devices = [("phone", "device-phone", "Phone"), ("watch", "device-watch", "Watch"), ("strap", "device-strap", "Chest strap"), ("treadmill", "device-treadmill", "Treadmill")];
+    // The goals in the order they are listed; each has its own colour (see fitness-setup.css) and a faint drawing.
+    // Outline drawings in white, one per goal (24 px grid, rounded caps and joins).
+    static readonly (string, string, string)[] Goals =
+    [
+        ("lose", "Lose weight", "<path d='M22 17l-8.5-8.5-5 5L2 7'/><path d='M16 17h6v-6'/>"),
+        ("cut", "Cut", "<path d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z'/>"),
+        ("strength", "Gain strength", "<rect x='1.5' y='8.5' width='3' height='7' rx='1'/><rect x='4.5' y='5.5' width='3.5' height='13' rx='1.2'/><rect x='16' y='5.5' width='3.5' height='13' rx='1.2'/><rect x='19.5' y='8.5' width='3' height='7' rx='1'/><path d='M8 12h8'/>"),
+        ("bulk", "Bulk", "<path d='M12.41 13.02A5 5 0 0 1 22 15c0 3.87-4 7-9 7-4.08 0-8.15-.82-10.37-2.46-.43-.32-.63-.83-.62-1.36C2.12 12.72 2.63 2 10 2a3 3 0 0 1 3 3 2 2 0 0 1-2 2c-1.1 0-1.64-.44-2-1'/><path d='M15 14a5 5 0 0 0-7.58 2'/><path d='M9.96 6.83C8.02 7.98 9.5 13 8 15'/>"),
+        ("maintain", "Maintain", "<path d='m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/><path d='m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/><path d='M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2'/>")
+    ];
 
-    int? year, month, day;
-    DateOnly? birth => year is { } y && month is { } m && day is { } d && d <= DateTime.DaysInMonth(y, m) ? new DateOnly(y, m, d) : null;
+    int? year = null, month = 6, day = 15;
+    List<string> Years => Enumerable.Range(1920, Today.Year - 10 - 1920 + 1).Reverse().Select(y => y.ToString(CultureInfo.InvariantCulture)).ToList();
+    IReadOnlyList<string> Months => Enumerable.Range(1, 12).Select(m => Language.Culture.DateTimeFormat.GetMonthName(m)).ToList();
+    IReadOnlyList<string> DayNumbers => Enumerable.Range(1, DateTime.DaysInMonth(year ?? Today.Year - 30, month ?? 6)).Select(d => d.ToString(CultureInfo.InvariantCulture)).ToList();
+    void SetYear(int value) { year = value; ClampDay(); }
+    void ClampDay() { if (day > DayNumbers.Count) day = DayNumbers.Count; error = null; }
+    DateOnly? birth => new DateOnly(year ?? Today.Year - 30, month ?? 6, Math.Min(day ?? 15, DateTime.DaysInMonth(year ?? Today.Year - 30, month ?? 6)));
     string? sex, goalType, error;
     double weight = 70, height = 170, target = 65;
     int weeks = 12, index;
-    bool saving;
+    bool saving, leaving;
     readonly HashSet<string> devices = [];
-    readonly HashSet<int> days = [];
-    readonly Dictionary<string, HashSet<string>> exercises = [];
+    static readonly string[] Phases = ["About you", "Training", "Goal", "Equipment"];
+    static readonly List<string> DayCounts = ["1", "2", "3", "4", "5", "6", "7"];
+    static int PhaseOf(string step) => step is "equipment" or "gear" or "machines" || step.StartsWith("ladder-") ? 3 : step is "birth" or "sex" or "weight" or "height" ? 0 : step is "goal" or "target" or "time" or "done" ? 2 : 1;
+    int perWeek = 3;
+    // The lift days follow from the count, spread over the week with rest days between them. Settings can change them later.
+    // The first lift day from today on: today, tomorrow, or the weekday's name.
+    string FirstWorkout
+    {
+        get
+        {
+            var days = WeekDays(perWeek);
+            var ahead = Enumerable.Range(0, 7).First(offset => days.Contains(((int)Today.AddDays(offset).DayOfWeek + 6) % 7));
+            return ahead switch
+            {
+                0 => L["First workout today"].Value,
+                1 => L["First workout tomorrow"].Value,
+                _ => L["First workout on {0}", Language.Culture.DateTimeFormat.GetDayName(Today.AddDays(ahead).DayOfWeek)].Value
+            };
+        }
+    }
+
+    static IReadOnlyList<int> WeekDays(int count) => count switch { 1 => [0], 2 => [0, 3], 3 => [0, 2, 4], 4 => [0, 1, 3, 4], 5 => [0, 1, 2, 3, 4], 6 => [0, 1, 2, 3, 4, 5], _ => [0, 1, 2, 3, 4, 5, 6] };
+    int Percent => Steps.Count < 2 ? 0 : (int)Math.Round(100.0 * (index + 1) / (Steps.Count - 1));
+    readonly HashSet<string> machines = [];
+    readonly HashSet<string> owned = [];
+    readonly Dictionary<string, WeightLadder> ladders = [];
+    readonly Dictionary<string, int> strength = [];
+
+    // The counted kit: the bars and their weights, how many plates of each size and how many dumbbells of each weight.
+    // A gym starts full; a home starts small. The barbell's weight also sets the plate loads older app versions read.
+    readonly List<OwnedBar> bars = [];
+    bool barsChanged;
+    double barKg => bars.Where(bar => bar.Id == "barbell").Select(bar => bar.Kg).DefaultIfEmpty(20).Max();
+    readonly Dictionary<double, int> plates = new() { [1.25] = 2, [2.5] = 2, [5] = 2, [10] = 2 };
+    readonly Dictionary<double, int> dumbbells = [];
+    KitInventory Kit => new(barKg, plates, dumbbells, bars);
+    double Heaviest => bars.Select(bar => Kit.LoadsFor(bar.Id)![^1]).DefaultIfEmpty(Kit.Heaviest).Max();
+
+    protected override void OnInitialized() { if (Editing) LoadSaved(); RebuildKit(); }
+
+    // Setting how many bars of one kind and weight are owned. The kind stays in the equipment while any bar of it is left, so the exercises follow.
+    void SetBar(FitnessBarsStep.BarChange change)
+    {
+        barsChanged = true;
+        bars.RemoveAll(bar => bar.Id == change.Id && Math.Abs(bar.Kg - change.Kg) < 0.01);
+        for (var n = 0; n < change.Count; n++) bars.Add(new(change.Id, change.Kg));
+        if (EquipmentCatalog.Find(change.Id) is not null) { if (bars.Any(bar => bar.Id == change.Id)) owned.Add(change.Id); else owned.Remove(change.Id); }
+        RebuildKit(); error = null;
+    }
+
+    void SyncBars()
+    {
+        foreach (var (id, _, kg) in KitInventory.BarKinds.Where(kind => EquipmentCatalog.Find(kind.Id) is not null))
+            if (!owned.Contains(id)) bars.RemoveAll(bar => bar.Id == id);
+            else if (!bars.Any(bar => bar.Id == id)) bars.Add(new(id, kg));
+    }
+    void SetPlate(KeyValuePair<double, int> change) { plates[change.Key] = change.Value; RebuildKit(); error = null; }
+    void SetDumbbell(KeyValuePair<double, int> change) { dumbbells[change.Key] = change.Value; RebuildKit(); error = null; }
+
+    void FillKit(bool gym)
+    {
+        plates.Clear(); dumbbells.Clear(); bars.Clear(); SyncBars();
+        if (gym)
+        {
+            foreach (var (kg, count) in new[] { (1.25, 4), (2.5, 4), (5, 4), (10, 4), (15, 2), (20, 6), (25, 4) }) plates[kg] = count;
+            for (var kg = 2; kg <= 40; kg += 2) dumbbells[kg] = 2;
+        }
+        else foreach (var kg in new[] { 1.25, 2.5, 5, 10 }) plates[kg] = 2;
+        RebuildKit();
+    }
+
+    // The saved ladders let older app versions plan with these weights; this version reads the counted kit.
+    void RebuildKit()
+    {
+        var kit = Kit;
+        ladders["barbell"] = KitInventory.Runs(kit.BarbellLoads);
+        var sizes = plates.Where(plate => plate.Value > 0).Select(plate => plate.Key).Order().ToList();
+        if (sizes.Count > 0) ladders["plates"] = KitInventory.Exact(sizes); else ladders.Remove("plates");
+        var bells = kit.Pairs.Count > 0 ? kit.Pairs : kit.Singles;
+        if (bells.Count > 0) ladders["dumbbell"] = KitInventory.Runs(bells); else ladders.Remove("dumbbell");
+    }
 
     DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
-    IReadOnlyList<string> Steps => ["birth", "sex", "weight", "height", "devices", "days", .. MuscleGroups.All, "goal",
-        .. (goalType is "lose" or "bulk" or "cut" ? new[] { "target" } : []), "time", "done"];
+    // Only the bars, their plates and the dumbbells ask for weights; every other machine or tool starts from sensible defaults.
+    // The bars screen stays once shown, even when every bar is switched off on it.
+    IEnumerable<string> LadderSteps => [
+        .. (barsChanged || owned.Overlaps(["barbell", "ez-bar", "trap-bar"]) ? new[] { "ladder-bars" } : []),
+        .. (bars.Count > 0 ? new[] { "ladder-plates" } : []),
+        .. (owned.Contains("dumbbell") ? new[] { "ladder-dumbbell" } : [])];
+    static string LadderTitle(string key) => key switch { "barbell" => "Barbell weights", "dumbbell" => "Dumbbell weights", "kettlebell" => "Kettlebell weights", "cable" => "Cable weights", _ => "Machine weights" };
+
+    // The order: who you are, what you have, how strong you are, then the goal; the exercises follow from the equipment and the machines.
+    List<string> Steps => Editing ? SectionSteps : ["birth", "sex", "weight", "height", "days", "equipment", "gear", .. LadderSteps, .. (owned.Contains("machine") ? new[] { "machines" } : []),
+        .. StrengthSteps,
+        "goal",
+        .. (goalType is not null ? new[] { "target" } : []), "time", "done"];
 
     string Step => Steps[Math.Min(index, Steps.Count - 1)];
-    string Group => Step;
-    int PhaseIndex => Step is "birth" or "sex" or "weight" or "height" ? 0 : Step is "goal" or "target" or "time" or "done" ? 2 : 1;
+    // Free weights, bands and bodyweight follow from the equipment answers; only the weight machines differ from gym to gym, so those are asked one by one.
+    // Leg press counts as one of the machines; ticking it owns the leg press, so its weights and older app versions follow.
+    IReadOnlyList<Exercise> MachineExercises => ExerciseCatalog.All.Where(exercise => IsMachine(exercise) && exercise.Possible([.. owned, "machine", "legpress"])).ToList();
+    static bool IsMachine(Exercise exercise) => exercise.Required.Contains("machine") || exercise.Required.Contains("legpress");
+    // A progression (push-ups, pull-ups, squats) shows once, as the variant that suits the lifter's level.
+    IEnumerable<Exercise> Picks(string group) => ExerciseCatalog.Available(group, owned)
+        .Select(exercise => exercise.Chain is { } chain ? ExerciseCatalog.AtLevel(chain, StrengthCheck.Level(chain, strength), owned)! : exercise).DistinctBy(exercise => exercise.Id);
 
-    HashSet<string> Chosen(string group) => exercises.TryGetValue(group, out var set) ? set : exercises[group] = [];
+    WeightLadder LadderFor(string key) => ladders.TryGetValue(key, out var ladder) ? ladder : ladders[key] = key == "leg-press" ? new([new(10, 10, 200)]) : EquipmentCatalog.DefaultLadder(key);
+    void SetLadder(string key, WeightLadder ladder) { ladders[key] = ladder; error = null; }
+    void Answer(string chain, int value) { strength[chain] = value; error = null; }
+    void UsePreset(string[] items) { owned.Clear(); machines.Clear(); foreach (var item in items.Where(item => item != "legpress")) owned.Add(item); FillKit(items.Contains("machine")); error = null; }
+    void ToggleEquipment(string id)
+    {
+        Toggle(owned, id);
+        if (id == "machine" && !owned.Contains(id)) { machines.Clear(); owned.Remove("legpress"); }
+        SyncBars(); RebuildKit(); error = null;
+    }
+
+
+    static string Symbol(string option) => option switch
+    {
+        "female" => "<circle cx='12' cy='9' r='5.5'/><path d='M12 14.5V22M8 18.5h8'/>",
+        "male" => "<circle cx='10' cy='14' r='5.5'/><path d='M14 10 21 3M15 3h6v6'/>",
+        _ => "<circle cx='11' cy='11' r='4.5'/><path d='m14.5 7.5 6.5-6.5M16 1h5v5M11 15.5V22M8 19h6'/>"
+    };
 
     static string Cap(string value) => char.ToUpperInvariant(value[0]) + value[1..];
     string DayName(int day) => Language.Culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)((day + 1) % 7));
 
-    void SetPart(ref int? part, ChangeEventArgs args) { part = int.TryParse(args.Value?.ToString(), out var value) ? value : null; error = null; }
     void SetSex(string value) { sex = value; error = null; }
-    void SetGoal(string value) { goalType = value; error = null; if (value == "lose") target = Math.Max(30, Math.Round(weight - 5, 1)); if (value is "bulk") target = Math.Round(weight + 4, 1); if (value == "cut") target = Math.Round(weight - 3, 1); }
+    void SetGoal(string value) { goalType = value; error = null; target = DefaultTarget(value); }
+
+    // A cut or weight loss can only go down from here, a bulk only up; getting stronger may go either way.
+    double TargetMin => goalType == "bulk" ? Math.Round(weight, 1) : 30;
+    double TargetMax => goalType is "lose" or "cut" ? Math.Round(weight, 1) : 220;
+    double HeightM => Math.Max(1.2, height / 100);
+    double WeightAt(double bmi) => bmi * HeightM * HeightM;
+    // Losing aims at a healthy BMI of about 22 but never more than a tenth of the body weight; a cut takes off a small slice; a bulk adds about 5 %.
+    double DefaultTarget(string type) => Math.Round(type switch
+    {
+        "lose" => weight - Math.Clamp(weight - WeightAt(22), 2, weight * 0.10),
+        "cut" => weight - Math.Max(2, weight * 0.04),
+        "bulk" => weight + Math.Max(2, weight * 0.05),
+        _ => weight
+    }, 1);
+    // Weeks follow from the distance and a pace that is neither too quick nor too slow: 0.7 % of body weight per week down, 0.25 % up.
+    int SuggestedWeeks() => goalType switch
+    {
+        "lose" or "cut" => (int)Math.Clamp(Math.Round(Math.Abs(weight - target) / (weight * 0.007)), 4, 52),
+        "bulk" => (int)Math.Clamp(Math.Round(Math.Abs(target - weight) / (weight * 0.0025)), 8, 52),
+        _ => 12
+    };
+    string? Pace => Math.Abs(target - weight) < 0.05 ? null : L["{0} kg a week", (Math.Abs(target - weight) / weeks).ToString("0.0", Language.Culture)].Value;
     static void Toggle<T>(HashSet<T> set, T item) { if (!set.Remove(item)) set.Add(item); }
-    void ToggleExercise(string id) { Toggle(Chosen(Group), id); error = null; }
+    void ToggleMachine(string id)
+    {
+        Toggle(machines, id);
+        if (machines.Contains("leg-press")) owned.Add("legpress"); else owned.Remove("legpress");
+        error = null;
+    }
 
     string? Problem() => Step switch
     {
         "birth" when birth is not { } b || b > Today.AddYears(-10) || b < new DateOnly(1920, 1, 1) => "Enter your birth date.",
         "sex" when sex is null => "Choose one.",
-        "days" when days.Count == 0 => "Choose at least one day.",
         "goal" when goalType is null => "Choose your goal.",
+        "ladder-dumbbell" when !dumbbells.Values.Any(count => count > 0) => "Add at least one dumbbell.",
+        var ladderStep when ladderStep is not ("ladder-dumbbell" or "ladder-bars" or "ladder-plates") && ladderStep.StartsWith("ladder-") && !LadderFor(ladderStep[7..]).Usable => "Check your weights: each row needs a start, a step and an end.",
         _ => null
     };
 
     async Task Next()
     {
-        if (saving) return;
+        if (saving || leaving) return;
         error = Problem();
         if (error is not null) { await Focus("fit-setup-error"); return; }
-        if (Step == Steps[^2]) { await Finish(); return; }
-        // At the last muscle group at least one exercise must exist across all groups.
-        if (Step == MuscleGroups.All[^1] && exercises.Values.All(set => set.Count == 0)) { error = "Choose at least one exercise."; await Focus("fit-setup-error"); return; }
+        if (Step == Steps[^2]) { await (Editing ? SaveSection() : Finish()); return; }
+        // A changed goal starts from its default target; the same goal keeps the one saved.
+        if (Step == "goal" && goalType != savedGoal) target = DefaultTarget(goalType!);
+        if (Step == "target") weeks = SuggestedWeeks();
+        await Leave();
         index++;
         await Focus("fit-step-title");
     }
 
-    async Task Previous() { if (index > 0) index--; error = null; await Focus("fit-step-title"); }
+    // The screen fades out before the next one fades in; the header and the Continue button stay where they are.
+    async Task Leave()
+    {
+        leaving = true;
+        StateHasChanged();
+        await Task.Delay(150);
+        leaving = false;
+    }
+
+    async Task Previous() { if (leaving || saving) return; if (index == 0) { await Exit.InvokeAsync(); return; } await Leave(); index--; error = null; await Focus("fit-step-title"); }
 
     async Task Finish()
     {
         saving = true;
         var now = DateTimeOffset.UtcNow;
         var today = Today;
-        var choices = new FitnessSetupChoices(days.OrderBy(day => day).ToList(),
-            exercises.Where(group => group.Value.Count > 0).ToDictionary(group => group.Key, group => (IReadOnlyList<string>)group.Value.OrderBy(name => name).ToList()),
-            devices.OrderBy(name => name).ToList());
-        var goal = new FitnessGoal(goalType!, today, today.AddDays(weeks * 7), weight, goalType is "lose" or "bulk" or "cut" ? target : null);
-        var plan = PlanEngine.Build(PlanEngine.MondayOf(today), choices.Days, choices.Exercises, goal.Type, new Dictionary<string, double>());
+        var choices = ChoicesNow(WeekDays(perWeek));
+        var goal = new FitnessGoal(goalType!, today, today.AddDays(weeks * 7), weight, target);
+        var plan = PlanEngine.Build(PlanEngine.MondayOf(today), choices.Days, choices.Exercises, goal.Type, LiftEstimates.Maxes([], new FitnessState { Person = new(birth!.Value, sex!, height), Choices = choices, Target = goal, LastKg = weight }), context: choices.Context);
         var saved = await Save(FitnessSetupEntries.Profile(new(birth!.Value, sex!, height), now))
             && await Save(FitnessSetupEntries.Setup(choices, now)) && await Save(FitnessSetupEntries.Goal(goal, now))
             && await Save(FitnessSetupEntries.Plan(plan, now)) && await Save(PendingFitness.WeighIn(weight, now));
         saving = false;
         if (!saved) { error = "Could not save your setup. Check your connection and try again."; await Focus("fit-setup-error"); return; }
         index = Steps.Count - 1;
-        await Task.Delay(1900);
-        await Finished.InvokeAsync();
+        await Focus("fit-step-title");
+    }
+
+    // Everything chosen so far: the equipment, the machines ticked and every exercise those allow.
+    FitnessSetupChoices ChoicesNow(IReadOnlyList<int> days) => new(days.ToList(),
+            MuscleGroups.All.Select(group => (group, ids: Picks(group).Where(exercise => !IsMachine(exercise) || machines.Contains(exercise.Id)).Select(exercise => exercise.Id).Order().ToList()))
+                .Where(item => item.ids.Count > 0).ToDictionary(item => item.group, item => (IReadOnlyList<string>)item.ids),
+            devices.OrderBy(name => name).ToList(), owned.OrderBy(name => name).ToList(), LaddersToSave(), strength.ToDictionary(item => item.Key, item => item.Value), KitToSave());
+
+    KitInventory? KitToSave() => bars.Count > 0 || owned.Contains("dumbbell")
+        ? new(barKg, bars.Count > 0 ? plates.Where(plate => plate.Value > 0).ToDictionary() : [], owned.Contains("dumbbell") ? dumbbells.Where(item => item.Value > 0).ToDictionary() : [],
+            bars.Count > 0 ? bars.ToList() : null) : null;
+
+    // Only weights of equipment the lifter owns are saved; the leg machine weights apply to each leg machine exercise.
+    Dictionary<string, WeightLadder> LaddersToSave()
+    {
+        var saved = ladders.Where(item => owned.Contains(item.Key) || (item.Key == "plates" && owned.Contains("barbell")) || (item.Key == "leg-press" && owned.Contains("machine"))).ToDictionary(item => item.Key, item => item.Value);
+        if (saved.TryGetValue("leg-press", out var legs)) saved["leg-curl"] = legs;
+        return saved;
     }
 
     string? pending;

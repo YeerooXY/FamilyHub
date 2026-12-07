@@ -1,0 +1,50 @@
+@implements IDisposable
+@inject IJSRuntime JS
+
+<ul class="fit-wheel" @ref="wheel" id="@Id" role="spinbutton" tabindex="0" aria-label="@Label" aria-valuemin="0" aria-valuemax="@(Options.Count - 1)"
+    aria-valuenow="@Index" aria-valuetext="@Current" data-count="@Options.Count">
+    @for (var item = 0; item < Options.Count; item++)
+    {
+        <li aria-hidden="true" data-now="@(item == Index ? "true" : null)">@Options[item]</li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<string> Options { get; set; } = [];
+    [Parameter] public int Index { get; set; }
+    [Parameter] public EventCallback<int> IndexChanged { get; set; }
+
+    ElementReference wheel;
+    DotNetObjectReference<WheelPicker>? self;
+    int shown = -1, count = -1;
+    bool ready, disposed;
+
+    string Current => Index >= 0 && Index < Options.Count ? Options[Index] : "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        if (firstRender)
+        {
+            self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("familyhub.wheel.init", wheel, self, Index);
+            ready = true; shown = Index; count = Options.Count;
+        }
+        else if (ready && (shown != Index || count != Options.Count))
+        {
+            shown = Index; count = Options.Count;
+            await JS.InvokeVoidAsync("familyhub.wheel.set", wheel, Index);
+        }
+    }
+
+    [JSInvokable]
+    public async Task WheelChanged(int index)
+    {
+        shown = index;
+        await IndexChanged.InvokeAsync(index);
+    }
+
+    public void Dispose() { disposed = true; self?.Dispose(); }
+}

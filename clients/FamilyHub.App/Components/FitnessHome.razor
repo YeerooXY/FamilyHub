@@ -1,49 +1,124 @@
+@* Home: today's workout first, then the goal as three closing rings, then the other sections as small shortcuts. *@
 @using System.Globalization
 
 <div class="fit-home">
+    <section class="fit-today" aria-labelledby="fit-today-title" data-rest="@(TodayPlan is null ? "true" : null)">
+        <span class="fit-today-label">@L[TodayPlan is null ? "Rest day" : "Today"]</span>
+        <h2 id="fit-today-title">@L[TodayPlan is { } plan ? DayLabel(plan.Type) : "Recover and come back fresh"]</h2>
+        <p class="fit-today-sub">@Summary</p>
+        @if (FirstExercise is { } first)
+        {
+            <FitnessArt Name="@first.Icon" />
+        }
+        <button type="button" id="fit-tile-lift" class="fit-pill" @onclick='() => Open.InvokeAsync(("lift", "fit-tile-lift"))'>@L[TodayPlan is null ? "See the plan" : "Start workout"]</button>
+    </section>
+
     @if (State.Target is { } goal)
     {
         var days = GoalClock.DaysLeft(goal.End, Today);
-        <div class="fit-goal" role="group" aria-label="@L["Your goal"].Value">
-            <div class="fit-goal-main">
-                <span class="fit-goal-type">@L[GoalName(goal.Type)]</span>
-                <span class="fit-goal-days"><b>@days.ToString(CultureInfo.InvariantCulture)</b> @L["days left"]</span>
+        <section class="fit-goal" aria-labelledby="fit-goal-name">
+            <svg class="fit-rings" viewBox="0 0 120 120" aria-hidden="true">
+                @foreach (var (ring, radius, share) in Rings(goal))
+                {
+                    var length = 2 * Math.PI * radius;
+                    <circle class="@("fit-ring-track " + ring)" cx="60" cy="60" r="@F(radius)" />
+                    <circle class="@("fit-ring " + ring)" cx="60" cy="60" r="@F(radius)" style="@($"stroke-dasharray:{F(length)};--len:{F(length)};--off:{F(length * (1 - share))}")" />
+                }
+            </svg>
+            <div class="fit-goal-facts">
+                <h3 id="fit-goal-name">@L[GoalName(goal.Type)]</h3>
+                <dl class="fit-stats">
+                    <div id="fit-stat-days" data-ring="time"><dt>@L["Days left"]</dt><dd><b>@days.ToString(CultureInfo.InvariantCulture)</b></dd></div>
+                    @if (State.LastKg is { } kg)
+                    {
+                        <div id="fit-stat-weight" data-ring="weight"><dt>@L["Weight"]</dt><dd><b>@kg.ToString("0.0", Language.Culture)</b> kg</dd></div>
+                    }
+                    <div id="fit-stat-week" data-ring="week"><dt>@L["This week"]</dt><dd><b>@L["{0} of {1}", DoneThisWeek.ToString(CultureInfo.InvariantCulture), Planned.ToString(CultureInfo.InvariantCulture)]</b></dd></div>
+                    @if (Kcal is { } kcal)
+                    {
+                        <div id="fit-stat-kcal"><dt>@L["Daily target"]</dt><dd><b>@kcal.ToString("N0", Language.Culture)</b> kcal</dd></div>
+                    }
+                </dl>
             </div>
-            @if (Kcal is { } kcal)
-            {
-                <span class="fit-chip fit-kcal"><b>@kcal.ToString("N0", CultureInfo.InvariantCulture)</b> kcal</span>
-            }
-        </div>
+        </section>
     }
-    <div class="fit-tiles">
-        @foreach (var (name, icon, label) in Tiles)
+
+    <nav class="fit-shortcuts" aria-label="@L["Fitness sections"].Value">
+        @foreach (var (name, label, icon) in Shortcuts)
         {
-            <button type="button" id="@("fit-tile-" + name)" class="fit-tile" @onclick='() => Open.InvokeAsync((name, "fit-tile-" + name))'>
-                <MusicIcon Name="@icon" /><span>@L[label]</span>
+            <button type="button" id="@("fit-tile-" + name)" class="fit-shortcut" @onclick='() => Open.InvokeAsync((name, "fit-tile-" + name))'>
+                <svg viewBox="0 0 24 24" aria-hidden="true">@((MarkupString)icon)</svg><span>@L[label]</span>
             </button>
         }
-    </div>
-    <p class="fit-last">@LastLine</p>
+    </nav>
 </div>
 
 @code {
     [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
     [Parameter] public EventCallback<(string Name, string Opener)> Open { get; set; }
 
-    static readonly (string, string, string)[] Tiles =
+    // White outline icons on the 24 px grid, rounded caps and joins.
+    static readonly (string, string, string)[] Shortcuts =
     [
-        ("lift", "lift-bench-press", "Lift"), ("treadmill", "treadmill", "Treadmill"), ("history", "clock", "Past workouts"),
-        ("records", "trophy", "Records"), ("results", "results", "Results"), ("settings", "settings", "Settings")
+        ("treadmill", "Treadmill", "<rect x='2.5' y='16.5' width='16' height='4' rx='2'/><path d='M16.5 16.5 14.5 5M12 5h6.5'/><circle cx='9' cy='5.5' r='1.6'/><path d='M8.5 8 7.5 12.5l2.5 2M7.8 10.5 5 12M8.5 8.5l2.5 1.5'/>"),
+        ("history", "Past workouts", "<path d='M3 12a9 9 0 1 0 3-6.7L3 8'/><path d='M3 3v5h5M12 7v5l3 2'/>"),
+        ("records", "Records", "<path d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z'/><path d='M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4'/>"),
+        ("results", "Results", "<path d='M4 20h16M7 16v-4M12 16V7M17 16v-7'/>"),
+        ("equipment", "Equipment", "<path d='M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'/>"),
+        ("settings", "Settings", "<path d='M4 7h10M18 7h2M4 17h4M12 17h8'/><circle cx='16' cy='7' r='2'/><circle cx='10' cy='17' r='2'/>")
     ];
 
     DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+    static int TodayIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
+    static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    // This week's plan, once the lift screen has built it; before that the saved lift days decide.
+    PlanWeek? Week => State.Week is { } week && week.Monday == PlanEngine.MondayOf(Today) ? week : null;
+    PlanDay? TodayPlan => Week is { } week ? week.Days.FirstOrDefault(day => day.Day == TodayIndex && day.Type != DayType.Rest)
+        : State.Choices?.Days.Contains(TodayIndex) == true ? new PlanDay(TodayIndex, DayType.Hypertrophy, []) : null;
+    Exercise? FirstExercise => TodayPlan?.Items.Select(item => ExerciseCatalog.Find(item.Exercise)).FirstOrDefault(exercise => exercise is not null);
+    int Planned => State.Choices?.Days.Count ?? 0;
+    // A lift entry is one exercise, so a workout is a day with at least one logged exercise.
+    int DoneThisWeek => Entries.Where(entry => entry.Kind == "lift").Select(entry => DateOnly.FromDateTime(entry.When.LocalDateTime))
+        .Where(day => day >= PlanEngine.MondayOf(Today)).Distinct().Count();
+
+    // Today: how many exercises and roughly how long, estimated the same way as on the lift screen. A rest day names the next lift day.
+    string Summary
+    {
+        get
+        {
+            if (TodayPlan is { Items.Count: > 0 } plan)
+            {
+                return L["{0} exercises, about {1} min", plan.Items.Count.ToString(CultureInfo.InvariantCulture), PlanEngine.Minutes(plan).ToString(CultureInfo.InvariantCulture)].Value;
+            }
+            if (TodayPlan is not null) return L["Your plan for today is ready"].Value;
+            var next = Enumerable.Range(1, 7).FirstOrDefault(offset => State.Choices?.Days.Contains((TodayIndex + offset) % 7) == true);
+            return next switch
+            {
+                0 => "",
+                1 => L["Next workout tomorrow"].Value,
+                _ => L["Next workout on {0}", Language.Culture.DateTimeFormat.GetDayName(DateTime.Now.AddDays(next).DayOfWeek)].Value
+            };
+        }
+    }
+
+    // Outer: time into the goal. Middle: weight moved toward the target (full when there is none). Inner: this week's workouts.
+    IEnumerable<(string, double, double)> Rings(FitnessGoal goal)
+    {
+        var total = Math.Max(1, goal.End.DayNumber - goal.Start.DayNumber);
+        yield return ("fit-ring-time", 54, Math.Clamp((Today.DayNumber - goal.Start.DayNumber) / (double)total, 0, 1));
+        var weight = goal.TargetKg is { } target && Math.Abs(target - goal.StartKg) > 0.05 && State.LastKg is { } kg
+            ? Math.Clamp((kg - goal.StartKg) / (target - goal.StartKg), 0, 1) : 1;
+        yield return ("fit-ring-weight", 41, weight);
+        yield return ("fit-ring-week", 28, Planned == 0 ? 0 : Math.Min(1, DoneThisWeek / (double)Planned));
+    }
 
     int? Kcal => State is { Person: { } person, Choices: { } choices, Target: { } goal } && State.LastKg is { } kg
         ? Nutrition.DailyKcal(goal.Type, Nutrition.MaintenanceKcal(person.Sex, kg, person.HeightCm, Nutrition.Age(person.Birth, Today), choices.Days.Count),
             kg, goal.TargetKg, GoalClock.DaysLeft(goal.End, Today))
         : null;
 
-    string LastLine => State.LastKg is { } kg ? L["Last weigh-in {0} kg", kg.ToString("0.0", Language.Culture)].Value : L["No weigh-in yet"].Value;
-
-    static string GoalName(string type) => type switch { "lose" => "Lose weight", "bulk" => "Bulk", "cut" => "Cut", _ => "Get stronger" };
+    static string DayLabel(DayType type) => type switch { DayType.Strength => "Strength day", DayType.Max => "Max check", _ => "Hypertrophy day" };
+    static string GoalName(string type) => type switch { "lose" => "Lose weight", "bulk" => "Bulk", "cut" => "Cut", "maintain" => "Maintain", _ => "Gain strength" };
 }

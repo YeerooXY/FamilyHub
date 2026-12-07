@@ -47,3 +47,22 @@ class FitnessTests(Base):
         self.assertEqual(self.put(owner, token, "short", {"kind": "weighin", "at": 1796000000, "data": {"kg": 70}}).status_code, 400)
         self.assertEqual(self.put(owner, token, FIRST, {"kind": "weighin", "at": 1796000000, "data": {"kg": 70}}).status_code, 201)
         self.assertEqual(self.put(owner, token, FIRST, {"kind": "beep", "at": 1796000000, "data": BEEP}).status_code, 409)
+
+    def test_record_photos_are_private_to_each_profile(self):
+        owner, token = self.selected("sample-a")
+        other, other_token = self.selected("sample-b")
+        photo, path = b"\xff\xd8\xff\xe0" + b"\x00" * 64 + b"\xff\xd9", f"{API}/photos/{FIRST}"
+        send = lambda client, key, data, at=path: self.go(client, "PUT", at, data=data, headers={"X-CSRF-Token": key, "Content-Type": "image/jpeg"})
+        self.assertEqual(send(owner, token, photo).status_code, 201)
+        self.assertEqual(send(owner, token, photo).status_code, 200)
+        self.assertEqual(self.go(owner, "GET", f"{API}/photos").json["ids"], [FIRST])
+        fetched = self.go(owner, "GET", path)
+        self.assertEqual((fetched.status_code, fetched.data, fetched.mimetype), (200, photo, "image/jpeg"))
+        self.assertEqual(self.go(other, "GET", f"{API}/photos").json["ids"], [])
+        self.assertEqual(self.go(other, "GET", path).status_code, 404)
+        self.assertEqual(send(owner, token, b"GIF89a" + b"\x00" * 64).status_code, 400)
+        self.assertEqual(send(owner, token, photo, f"{API}/photos/short").status_code, 400)
+        self.assertEqual(send(owner, token, b"\xff\xd8\xff" + b"\x00" * (900 * 1024) + b"\xff\xd9").status_code, 413)
+        self.assertEqual(self.go(other, "DELETE", path, headers={"X-CSRF-Token": other_token}).status_code, 404)
+        self.assertEqual(self.go(owner, "DELETE", path, headers={"X-CSRF-Token": token}).status_code, 200)
+        self.assertEqual(self.go(owner, "GET", path).status_code, 404)
