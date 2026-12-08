@@ -12,7 +12,7 @@ else if (View == "Sudoku")
 }
 else if (View == "Wordle")
 {
-    <DailyWordle @key="AppearanceKey" />
+    <AreaStyles Area="wordle"><DailyWordle @key="AppearanceKey" /></AreaStyles>
 }
 else if (View == "Quick play")
 {
@@ -24,7 +24,7 @@ else if (View == "Leaderboard")
 }
 else if (View == "Fitness")
 {
-    <FitnessView @key="AppearanceKey" Leave="LeaveFitness" />
+    <AreaStyles Area="fitness"><FitnessView @key="AppearanceKey" Leave="LeaveFitness" /></AreaStyles>
 }
 
 @code {

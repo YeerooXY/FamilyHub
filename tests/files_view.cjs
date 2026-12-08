@@ -9,7 +9,9 @@ const app = "http://familyhub.test";
 const wwwroot = path.join(__dirname, "../clients/FamilyHub.App/wwwroot");
 const sharedStatic = path.join(__dirname, "../music_web/static");
 const captures = path.join(__dirname, "../docs/verification/files-tiles-2026-11-23");
-const styles = fs.readFileSync(path.join(wwwroot, "index.html"), "utf8").match(/<link rel="stylesheet"[^>]*>/g).join("");
+// The startup page's styles plus the Files area's, which area-loader.js adds when Files opens.
+const styles = fs.readFileSync(path.join(wwwroot, "index.html"), "utf8").match(/<link rel="stylesheet"[^>]*>/g).join("")
+    + '<link rel="stylesheet" href="files.css">';
 
 async function check(browser, label, profile, capture = true) {
     const page = await browser.newPage({ ...profile, locale: "en-GB", timezoneId: "UTC", reducedMotion: "reduce" });

@@ -112,11 +112,11 @@ else
             }
             else if (slot == "Movies & TV")
             {
-                <MoviesView @key="AppearanceKey" @ref="moviesView" InitialRoute="@movieRoute" KeepInitialFocus="@keepMovieInitialFocus" NavigationChanged="MovieNavigationChanged" />
+                <AreaStyles Area="movies"><MoviesView @key="AppearanceKey" @ref="moviesView" InitialRoute="@movieRoute" KeepInitialFocus="@keepMovieInitialFocus" NavigationChanged="MovieNavigationChanged" /></AreaStyles>
             }
             else if (slot == "Files")
             {
-                <FilesView @key="AppearanceKey" @ref="filesView" />
+                <AreaStyles Area="files"><FilesView @key="AppearanceKey" @ref="filesView" /></AreaStyles>
             }
             else if (slot == "Album" && selectedAlbum is { } album)
             {

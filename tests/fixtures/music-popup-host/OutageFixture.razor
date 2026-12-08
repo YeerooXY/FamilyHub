@@ -11,10 +11,10 @@
         @switch (Screen)
         {
             case "movies":
-                <MoviesView />
+                <AreaStyles Area="movies"><MoviesView /></AreaStyles>
                 break;
             case "files":
-                <FilesView />
+                <AreaStyles Area="files"><FilesView /></AreaStyles>
                 break;
             case "movie-health":
                 <MoviesServerStatus />
@@ -27,7 +27,7 @@
                 break;
             case "fitness":
                 @* The app hosts Fitness in a view slot (Music.razor) with display:contents; the fixture matches it. *@
-                <div data-view-slot="Fitness" style="display:contents"><FitnessView /></div>
+                <div data-view-slot="Fitness" style="display:contents"><AreaStyles Area="fitness"><FitnessView /></AreaStyles></div>
                 break;
             case "leaderboard":
                 <h1 id="view-title" tabindex="-1">Leaderboard</h1>
@@ -40,7 +40,7 @@
                 <ArtistMappings />
                 break;
             case "wordle":
-                <DailyWordle />
+                <AreaStyles Area="wordle"><DailyWordle /></AreaStyles>
                 break;
             case "wordle-settings":
                 <WordleSettings />
