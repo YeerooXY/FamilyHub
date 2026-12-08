@@ -32,4 +32,4 @@
 .music-activity h3 { margin:var(--fh-space-3) 0 var(--fh-space-2); }
 .music-activity .quality-job { align-items:center; }
 .quality-job .library-addition-copy > span { display:block; color:var(--muted); }
-.quality-job > .icon { width:20px; height:20px; flex:none; }
+.quality-job > .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); flex:none; }

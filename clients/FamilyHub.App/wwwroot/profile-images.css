@@ -42,7 +42,7 @@
 .password-field input { width:100%; min-height:48px; margin:0; padding:0 48px 0 var(--fh-space-3); border:1px solid color-mix(in srgb, var(--fh-ink) 18%, transparent); border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--fh-ink) 5%, transparent); color:var(--ink); font-size:var(--fh-text-md); }
 
 .password-eye { position:absolute; right:2px; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:var(--fh-radius-md); background:transparent; color:var(--muted); }
-.password-eye svg { width:22px; height:22px; }
+.password-eye svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 .password-eye[aria-pressed=true] { color:var(--ink); }
 .password-actions { display:grid; justify-items:stretch; gap:var(--fh-space-1); margin-top:var(--fh-space-2); }
 .password-actions button { min-height:var(--fh-target); }

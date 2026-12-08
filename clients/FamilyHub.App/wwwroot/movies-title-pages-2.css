@@ -192,7 +192,7 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     font-size: 1.2em;
     font-variant-numeric: tabular-nums;
 }
-.movie-hero-play[data-downloading] svg { grid-column: 1; grid-row: 1; place-self: center; inline-size: 1.1rem; block-size: 1.1rem; padding: 0; }
+.movie-hero-play[data-downloading] svg { grid-column: 1; grid-row: 1; place-self: center; inline-size: var(--fh-icon-md); block-size: var(--fh-icon-md); padding: 0; }
 .movie-hero-play[data-downloading]::before {
     content: "";
     grid-column: 1;

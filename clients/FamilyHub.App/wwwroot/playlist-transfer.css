@@ -1,7 +1,7 @@
 .playlist-transfer { margin-top:var(--fh-space-4); outline:none; }
 .playlist-server-count { display:inline-block; padding:3px var(--fh-space-2); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-ink) 7%, transparent); color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
 .playlist-action-bar .playlist-download { display:inline-flex; align-items:center; justify-content:center; width:48px; min-width:48px; height:48px; min-height:48px; border-radius:50%; padding:0; }
-.playlist-action-bar .playlist-download>.icon { width:24px; height:24px; flex:none; }
+.playlist-action-bar .playlist-download>.icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); flex:none; }
 .playlist-action-bar .playlist-download>.download-activity { width:32px; height:32px; }
 .playlist-action-bar .playlist-download.is-active { opacity:1; border-color:color-mix(in srgb,var(--accent-blue) 40%,transparent); }
 .playlist-download.is-active>.icon { color:var(--accent-blue); }
@@ -23,7 +23,7 @@
 }
 .transfer-actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--fh-space-2); }
 .transfer-actions button { display:inline-flex; align-items:center; gap:var(--fh-space-2); min-height:var(--fh-target); }
-.transfer-actions .icon { width:18px; height:18px; }
+.transfer-actions .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .transfer-status { margin-top:var(--fh-space-4); padding:var(--fh-space-4); max-width:760px; }
 .transfer-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-4); font-size:var(--fh-text-sm); }
 .transfer-heading>span { color:var(--muted); font-variant-numeric:tabular-nums; }
@@ -68,4 +68,4 @@
 .transfer-candidate>div>span { display:block; margin-top:var(--fh-space-1); color:var(--muted); font-size:var(--fh-text-xs); }
 .transfer-candidate-actions { display:flex; justify-content:flex-end; gap:var(--fh-space-2); margin-top:var(--fh-space-3); }
 .transfer-candidate-actions button { display:inline-flex; align-items:center; gap:var(--fh-space-2); min-height:var(--fh-target); }
-.transfer-review-dialog .icon { width:18px; height:18px; }
+.transfer-review-dialog .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }

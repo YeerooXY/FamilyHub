@@ -80,7 +80,7 @@
 .fit-page button.fit-mm-add { display:flex; align-items:center; justify-content:center; flex:none; gap:var(--fh-space-1); min-height:var(--fh-target); padding:0 var(--fh-space-3) 0 var(--fh-space-2); border:1.5px solid #4fd1c5; border-radius:var(--fh-radius-pill); background:none; color:#4fd1c5; font:inherit; font-size:var(--fh-text-sm); font-weight:700; cursor:pointer; }
 .fit-page button.fit-mm-add:hover { background:#4fd1c51f; }
 .fit-page button.fit-mm-add[data-added], .fit-page button.fit-mm-add[data-added]:hover { background:#4fd1c5; color:#04211e; }
-.fit-mm-add svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.fit-mm-add svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
 .fit-page button.fit-mm-more { width:100%; min-height:var(--fh-target); margin-top:var(--fh-space-2); border:0; border-radius:var(--fh-radius-lg); background:none; color:#4fd1c5; font:inherit; font-weight:700; cursor:pointer; }
 .fit-page button.fit-mm-more:hover { background:color-mix(in srgb, var(--fh-ink) 5%, transparent); }
 .fit-mm-none { margin:0; color:var(--fh-muted); }
@@ -92,7 +92,7 @@
 .fit-page button.fit-mm-region { display:grid; grid-template-columns:minmax(0,1fr) auto 20px; align-items:center; gap:var(--fh-space-2); width:100%; min-height:64px; padding:var(--fh-space-3) var(--fh-space-4) var(--fh-space-3); border:0; border-radius:var(--fh-radius-lg); background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
 .fit-page button.fit-mm-region:hover { background:color-mix(in srgb, var(--fh-ink) 5%, transparent); }
 .fit-mm-region > span { color:var(--fh-muted); font-size:var(--fh-text-md); }
-.fit-mm-region .icon { width:20px; height:20px; color:var(--fh-muted); transition:transform .2s; }
+.fit-mm-region .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); color:var(--fh-muted); transition:transform .2s; }
 .fit-mm-region[aria-expanded="true"] .icon { transform:rotate(180deg); }
 .fit-mm-region .fit-mm-bar { grid-column:1 / -1; }
 .fit-mm-regions ul { padding:0 var(--fh-space-1) var(--fh-space-2); }
@@ -129,15 +129,15 @@
 .fit-page button.fit-map-tile { display:grid; grid-template-columns:46px minmax(0,1fr) 20px; align-items:center; flex:none; gap:var(--fh-space-3); min-height:66px; padding:var(--fh-space-2) var(--fh-space-4) var(--fh-space-2) var(--fh-space-3); border:0; border-radius:var(--fh-radius-xl); background:var(--fit-card,var(--fh-surface)); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; transition:transform .15s,background-color .2s; }
 .fit-page button.fit-map-tile:hover { background:var(--fh-raised); } .fit-page button.fit-map-tile:active { transform:scale(.98); }
 .fit-map-tile > i { display:grid; place-items:center; width:46px; height:46px; border-radius:var(--fh-radius-lg); background:linear-gradient(150deg,#8ee06a57,#8ee06a24); }
-.fit-map-tile > i svg { width:26px; height:26px; fill:none; stroke:#8ee06a; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.fit-map-tile > i svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:#8ee06a; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .fit-map-tile span { display:grid; gap:1px; min-width:0; }
 .fit-map-tile b { font-size:var(--fh-text-lead); }
 .fit-map-tile small { color:var(--fh-muted); font-size:var(--fh-text-sm); }
-.fit-map-tile .icon { width:20px; height:20px; color:var(--fh-muted); transform:scaleX(-1); }
+.fit-map-tile .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); color:var(--fh-muted); transform:scaleX(-1); }
 /* Short windows, with the rest of the home screen (fitness-home.css). */
 @media (max-height:860px) {
     .fit-page button.fit-map-tile { grid-template-columns:36px minmax(0,1fr) 20px; min-height:var(--fh-control-lg); padding:var(--fh-space-2) var(--fh-space-4); line-height:1.2; }
-    .fit-map-tile > i { width:36px; height:36px; border-radius:var(--fh-radius-md); } .fit-map-tile > i svg { width:22px; height:22px; }
+    .fit-map-tile > i { width:36px; height:36px; border-radius:var(--fh-radius-md); } .fit-map-tile > i svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 }
 
 @media (min-width:721px) {

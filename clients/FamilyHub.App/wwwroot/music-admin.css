@@ -45,7 +45,7 @@
   min-height:var(--fh-target);
   padding:0 var(--fh-space-3);
 }
-.artist-mappings .music-icon { width:18px; height:18px; flex:none; }
+.artist-mappings .music-icon { width:var(--fh-icon-md); height:var(--fh-icon-md); flex:none; }
 .artist-mapping-panel {
   padding:16px var(--mapping-inline-padding);
   min-width:0;
@@ -95,6 +95,6 @@
 .server-work-mappings { padding:0 var(--fh-space-4); }
 .server-work-mappings > summary { display:flex; align-items:center; gap:var(--fh-space-2); min-height:48px; list-style:none; font-weight:700; cursor:pointer; }
 .server-work-mappings > summary::-webkit-details-marker { display:none; }
-.server-work-mappings > summary > .icon { width:18px; height:18px; transform:rotate(-90deg); }
+.server-work-mappings > summary > .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); transform:rotate(-90deg); }
 .server-work-mappings[open] > summary > .icon { transform:none; }
 .server-work-mappings > .artist-mappings { padding:var(--fh-space-1) 0 var(--fh-space-4); }

@@ -15,7 +15,7 @@
   white-space:nowrap; box-shadow:none; transition:color var(--qp-motion) ease;
 }
 .quick-play .qp-mode > button[aria-checked=true] { color:#221507; }
-.qp-mode > button > .icon { width:18px; height:18px; }
+.qp-mode > button > .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .qp-options { display:grid; grid-template-columns:0fr; flex:1; min-width:0; opacity:0; transform:translateX(-14px);
   transition:grid-template-columns var(--qp-motion) var(--qp-ease), opacity var(--qp-motion) ease, transform var(--qp-motion) var(--qp-ease); }
 .quick-play[data-mode=custom] .qp-options { grid-template-columns:1fr; opacity:1; transform:none; }
@@ -47,7 +47,7 @@
 .qp-cells > .is-new { background:var(--qp-amber); transform:scaleY(1.25); transition-delay:calc(var(--qp-cell) * var(--qp-stagger,14ms)); }
 .qp-share-end { display:grid; place-items:center; color:var(--muted); }
 .qp-share-star { color:var(--qp-amber); }
-.qp-share-end .icon { width:20px; height:20px; }
+.qp-share-end .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .quick-play .qp-range > input {
   appearance:none; width:100%; min-width:0; min-height:var(--qp-target); margin:0; padding:0; border:0;
   background:transparent; color:var(--qp-amber); cursor:pointer;

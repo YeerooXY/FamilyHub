@@ -15,14 +15,14 @@
 
 .create-playlist-screen .create-link :is(input,textarea) { margin:0; }
 .create-playlist-screen .entry-error:empty { display:none; }
-.create-link-icon { position:absolute; left:16px; display:grid; place-items:center; width:28px; height:28px; color:var(--muted); pointer-events:none; }
-.create-link-icon .icon,.create-link-icon .site-icon { width:26px; height:26px; }
+.create-link-icon { position:absolute; left:16px; display:grid; place-items:center; width:var(--fh-icon-xl); height:var(--fh-icon-xl); color:var(--muted); pointer-events:none; }
+.create-link-icon .icon,.create-link-icon .site-icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 .create-playlist-screen .create-link-with-paste input { padding-inline-start:84px; }
 .create-playlist-screen .create-link-paste { position:absolute; inset-inline-start:7px; min-height:42px; padding:0 var(--fh-space-3); border-radius:var(--fh-radius-xl); font-size:var(--fh-text-sm); }
 .create-clipboard-preview { display:block; padding-inline:var(--fh-space-2); color:var(--muted); font-size:var(--fh-text-sm); overflow-wrap:anywhere; white-space:pre-wrap; }
 .create-clipboard-preview:empty { display:none; }
 .create-link-clear { position:absolute; right:8px; display:grid; place-items:center; width:40px; height:40px; min-height:40px; padding:0; border:0; border-radius:50%; background:transparent; }
-.create-link-clear .icon { width:18px; height:18px; }
+.create-link-clear .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .create-link.is-unknown input { border-color:#e36a6a88; }
 .create-link-status { margin:-4px 0 0 var(--fh-space-4); font-size:var(--fh-text-sm); color:var(--muted); }
 .create-link-status:empty { display:none; }
@@ -34,7 +34,7 @@
   transition:background-color .2s ease,color .2s ease,transform .25s cubic-bezier(.2,.8,.2,1),max-width .32s cubic-bezier(.2,.8,.2,1),padding .32s cubic-bezier(.2,.8,.2,1),margin .32s cubic-bezier(.2,.8,.2,1),opacity .2s ease; }
 .create-sites li.is-detected { color:var(--ink); background:color-mix(in srgb, var(--fh-ink) 12%, transparent); transform:scale(1.04); }
 .create-sites li.is-hidden { max-width:0; margin-right:0; padding-left:0; padding-right:0; opacity:0; transform:scale(.6); }
-.create-site-icon .site-icon { display:block; width:26px; height:26px; }
+.create-site-icon .site-icon { display:block; width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 
 /* Folding section: grid rows animate from the content's height to zero. The form's 24px gap
    is taken back with a negative margin so nothing is left behind. */

@@ -22,7 +22,7 @@ body[data-view=leaderboard] #view-title { max-width:none; }
     color:var(--ink);
 }
 .lb-screen button { min-height:var(--lb-target); min-width:var(--lb-target); }
-.lb-screen .icon { width:20px; height:20px; flex:none; }
+.lb-screen .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); flex:none; }
 .lb-rail,.lb-online {
     display:grid;
     gap:var(--fh-space-2);

@@ -10,7 +10,7 @@ main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-dir
 .fit-back-row { position:relative; height:44px; display:flex; align-items:center; }
 .fit-section { position:absolute; inset:0; display:grid; align-items:center; line-height:1; text-align:center; font-size:var(--fh-text-lg); font-weight:700; color:var(--fh-ink); pointer-events:none; }
 .fit-page button.fit-back { display:flex; align-items:center; justify-content:flex-start; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; background:none; color:var(--fh-ink); cursor:pointer; border-radius:var(--fh-radius-md); }
-.fit-page button.fit-back svg { width:12px; height:20px; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.fit-page button.fit-back svg { width:12px; height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
 .fit-page button.fit-back:hover { background:color-mix(in srgb, var(--fh-ink) 8%, transparent); }
 .fit-progress { height:4px; border-radius:2px; background:color-mix(in srgb, var(--fh-ink) 12%, transparent); overflow:hidden; }
 .fit-progress i { display:block; height:100%; border-radius:2px; background:var(--fh-accent); transition:width .4s ease; }
@@ -99,11 +99,11 @@ main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-dir
 .fit-ladder-step { display:grid; gap:var(--fh-space-1); padding:var(--fh-space-2) var(--fh-space-3); border-radius:var(--fh-radius-xl); border:2px solid var(--fit-edge); background:var(--fit-card); }
 .fit-stepper { display:grid; grid-template-columns:64px 44px minmax(0,1fr) 44px; align-items:center; gap:var(--fh-space-2); }
 .fit-stepper-label { color:var(--fit-muted); font-size:var(--fh-text-sm); } .fit-stepper-value { text-align:center; font-size:var(--fh-text-lg); font-weight:700; font-variant-numeric:tabular-nums; }
-.fit-page .fit-stepper button.fit-icon { width:var(--fh-target); height:var(--fh-target); } .fit-page .fit-stepper .icon { width:20px; height:20px; }
+.fit-page .fit-stepper button.fit-icon { width:var(--fh-target); height:var(--fh-target); } .fit-page .fit-stepper .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .fit-ladder-list { margin:0; text-align:center; color:var(--fit-muted); font-size:var(--fh-text-sm); overflow-wrap:anywhere; }
 .fit-page button.fit-link { justify-self:start; background:none; border:0; padding:var(--fh-space-1) 0; color:var(--accent); font:inherit; font-size:var(--fh-text-sm); cursor:pointer; }
 .fit-ladder .fit-button { display:inline-flex; align-items:center; justify-content:center; gap:var(--fh-space-2); min-height:var(--fh-target); border-radius:var(--fh-radius-pill); border:2px dashed var(--fit-edge); background:transparent; }
-.fit-ladder .fit-button .icon { width:20px; height:20px; }
+.fit-ladder .fit-button .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .fit-ladder-step .fit-icon { justify-self:end; width:40px; height:40px; }
 @media (min-width:700px) { .fit-setup { max-width:620px; width:100%; margin-inline:auto; } .fit-picks { --cols:4; } .fit-count { --cols:4; } }
 @media (prefers-reduced-motion:reduce) { .fit-step-body, .fit-step-body[data-leaving] { animation:none; } .fit-progress i, .fit-page button.fit-pill, .fit-pick .fit-art { transition:none; } }
@@ -253,7 +253,7 @@ main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-dir
 .fit-count output, .fit-heavy b { position:relative; }
 /* Bars: each row shows its own weight, or None when the bar is not owned. */
 .fit-count-row[data-kind="bar"] { grid-template-columns:58px 1fr 36px 2.4em 36px; }
-.fit-count-row[data-kind="bar"] .fit-bar-icon { width:58px; height:28px; aspect-ratio:auto; border-radius:0; background:none; box-shadow:none; overflow:visible; opacity:1; filter:drop-shadow(0 0 3px color-mix(in srgb, var(--fh-ink) 80%, transparent)) drop-shadow(0 0 7px color-mix(in srgb, var(--fh-ink) 40%, transparent)); }
+.fit-count-row[data-kind="bar"] .fit-bar-icon { width:58px; height:var(--fh-icon-xl); aspect-ratio:auto; border-radius:0; background:none; box-shadow:none; overflow:visible; opacity:1; filter:drop-shadow(0 0 3px color-mix(in srgb, var(--fh-ink) 80%, transparent)) drop-shadow(0 0 7px color-mix(in srgb, var(--fh-ink) 40%, transparent)); }
 .fit-page .fit-count-row[data-kind="bar"] button.fit-round { width:36px; }
 .fit-bar-edge path { stroke:var(--fh-ink); } .fit-bar-edge rect { fill:var(--fh-ink); stroke:none; }
 .fit-bar-fill path { stroke:var(--fh-bg); } .fit-bar-fill rect { fill:var(--fh-bg); stroke:none; }
@@ -263,7 +263,7 @@ main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-dir
 .fit-kit-bars .fit-count { grid-auto-rows:max(46px, calc((100cqh - 6 * 6px) / 7)); gap:var(--fh-space-1); padding:var(--fh-space-1); }
 .fit-kit-bars .fit-count { padding-bottom:var(--fh-space-5); mask-image:linear-gradient(var(--fh-bg) calc(100% - 30px), transparent); -webkit-mask-image:linear-gradient(var(--fh-bg) calc(100% - 30px), transparent); }
 .fit-count-row[data-kind="bar"] .fit-count-kg { margin-left:0; } .fit-count-row[data-kind="bar"] { grid-template-columns:50px 1fr 36px 2.2em 36px; gap:var(--fh-space-1); padding-left:var(--fh-space-3); }
-.fit-count-row[data-kind="bar"] .fit-bar-icon { width:50px; height:24px; }
+.fit-count-row[data-kind="bar"] .fit-bar-icon { width:50px; height:var(--fh-icon-lg); }
 .fit-count-row[data-kind="bar"] .fit-count-kg { margin-left:var(--fh-space-2); font-size:clamp(14px,4.1vw,18px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fit-count-row[data-kind="bar"] .fit-count-kg { line-height:1.35; }
 /* Strength cards: like the goal cards, coloured from easy to elite, with the starting movement drawn on the right. */

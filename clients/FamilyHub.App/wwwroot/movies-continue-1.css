@@ -39,7 +39,7 @@
     transition-duration: var(--movie-arrow-out, 220ms);
 }
 .movie-library .movie-shelf-lane .movie-shelf-arrow:active { transform: none; }
-.movie-shelf-arrow svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.movie-shelf-arrow svg { width: var(--fh-icon-lg); height: var(--fh-icon-lg); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: none), (pointer: coarse), (max-width: 600px) {
     .movie-library .movie-shelf-lane .movie-shelf-arrow { display: none; }
     .movie-shelf-scroll { scroll-snap-type: x mandatory; }

@@ -188,7 +188,7 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
     display: grid; place-items: center; width: var(--movie-target); height: var(--movie-target);
     padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--fh-surface) 75%, transparent); color: var(--fh-ink);
 }
-.movie-continue-menu-button svg { width: 1.35rem; height: 1.35rem; stroke-width: 3; }
+.movie-continue-menu-button svg { width: var(--fh-icon-lg); height: var(--fh-icon-lg); stroke-width: 3; }
 .movie-library .movie-hero-more svg { stroke-width: 3; }
 /* Mouse: the options button shows only while the card is hovered or focused, so the artwork stays whole. */
 @media (hover: hover) and (pointer: fine) {
@@ -200,7 +200,7 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
         inset-block-start: 0; inset-inline-end: 0;
         background: radial-gradient(circle at 62% 38%, color-mix(in srgb, var(--fh-surface) 80%, transparent) 0 .9rem, transparent calc(.9rem + 1px));
     }
-    .movie-library button.movie-continue-menu-button svg { width: 1.05rem; height: 1.05rem; translate: 11% -11%; }
+    .movie-library button.movie-continue-menu-button svg { width: var(--fh-icon-sm); height: var(--fh-icon-sm); translate: 11% -11%; }
 }
 /* Continue watching: the whole tile grows, so the card and its options button move together
    and hovering the button keeps the card raised. */
@@ -228,10 +228,10 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
     inline-size: max-content;
     max-inline-size: calc(100vw - 16px);
     padding: var(--fh-space-1);
-    border: 1px solid color-mix(in srgb, var(--fh-ink) 19%, transparent);
-    border-radius: var(--fh-radius-md);
-    background: var(--fh-raised);
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--fh-bg) 60%, transparent);
+    border: 0;
+    border-radius: var(--popup-radius);
+    background: var(--popup-surface);
+    box-shadow: var(--popup-shadow);
 }
 .movie-library .movie-continue-menu button {
     display: flex;
@@ -291,9 +291,9 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
     position: absolute; inset-block-start: .35rem; inset-inline-end: .35rem; display: grid; place-items: center;
     min-width: 1.65rem; height: 1.65rem; border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-surface) 93%, transparent); color: #e0ccff;
 }
-.movie-card-heart svg { fill: currentColor; width: 16px; height: 16px; }
+.movie-card-heart svg { fill: currentColor; width: var(--fh-icon-sm); height: var(--fh-icon-sm); }
 .movie-card-owned { background: var(--fh-ink); color: var(--fh-raised); }
-.movie-card-owned svg { width: 16px; height: 16px; }
+.movie-card-owned svg { width: var(--fh-icon-sm); height: var(--fh-icon-sm); }
 .movie-card-new { inset-inline: .35rem auto; padding-inline: var(--fh-space-2); font-weight: 700; font-size: var(--fh-text-xs); background: #b88af7; color: var(--fh-raised); }
 .movie-shelf-scroll .movie-caption { padding: var(--fh-space-1) var(--fh-space-2) var(--fh-space-1); }
 .movie-shelf-scroll .movie-card-name { min-height: 0; }

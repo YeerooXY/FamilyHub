@@ -26,7 +26,7 @@
 .qp-batch .qp-item .qp-art { border-color:var(--qp-ring); border-width:3px; box-shadow:0 0 0 0 transparent, 0 4px 14px color-mix(in srgb,var(--qp-ring) 30%,transparent); }
 .qp-batch .qp-item[aria-pressed=true] .qp-art > :is(.cover,.qp-art-letter) { opacity:1; }
 .qp-batch .qp-item .qp-star { inset:-2px -2px auto auto; width:22px; height:22px; }
-.qp-batch .qp-item .qp-star > .icon { width:14px; height:14px; }
+.qp-batch .qp-item .qp-star > .icon { width:var(--fh-icon-sm); height:var(--fh-icon-sm); }
 .qp-remove {
   position:absolute; inset:-3px auto auto -3px; display:grid; place-items:center; width:22px; height:22px; border-radius:50%;
   background:var(--fh-raised); color:var(--ink); opacity:0; transform:scale(.6); transition:opacity var(--qp-motion) ease, transform var(--qp-motion) var(--qp-ease);
@@ -44,7 +44,7 @@
   transition:color var(--qp-motion) ease, background-color var(--qp-motion) ease;
 }
 .qp-add-batch:hover { color:var(--ink); background:var(--fh-raised-2); }
-.qp-add-batch > .icon { width:18px; height:18px; }
+.qp-add-batch > .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .qp-tray.is-auto .qp-status { margin:var(--fh-space-1) 0 0; max-width:34ch; }
 .qp-board .qp-shelf { padding-inline-start:var(--fh-space-3); }
 @keyframes qp-pop { from { transform:scale(.5); opacity:0; } 60% { transform:scale(1.07); opacity:1; } }

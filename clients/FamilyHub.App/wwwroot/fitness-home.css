@@ -4,7 +4,7 @@
 .fit-page .fit-bar { display:flex; align-items:center; gap:var(--fh-space-2); margin:0 0 var(--fh-space-3); }
 .fit-page .fit-bar h2 { margin:0; font-size:clamp(22px,3vw,30px); letter-spacing:-.01em; }
 .fit-page button.fit-icon { display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); flex:none; border-radius:50%; border:1px solid var(--fit-line); background:color-mix(in srgb, var(--fh-ink) 7%, transparent); color:var(--fit-ink); cursor:pointer; }
-.fit-page button.fit-icon .icon { width:24px; height:24px; }
+.fit-page button.fit-icon .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 .fit-page button.fit-icon:hover { background:color-mix(in srgb, var(--fh-ink) 13%, transparent); }
 .fit-page button.fit-button { min-height:var(--fh-control-lg); padding:0 var(--fh-space-5); border-radius:var(--fh-radius-lg); border:1px solid var(--fit-line); background:color-mix(in srgb, var(--fh-ink) 8%, transparent); color:var(--fit-ink); font:inherit; font-weight:650; cursor:pointer; }
 .fit-page button.fit-button:hover:not([aria-disabled="true"]) { background:color-mix(in srgb, var(--fh-ink) 14%, transparent); }
@@ -75,7 +75,7 @@
 .fit-plan li b, .fit-list li b { overflow-wrap:anywhere; }
 .fit-plan small, .fit-list small { color:var(--fit-muted); font-size:var(--fh-text-md); }
 .fit-rest-time { display:flex; align-items:center; gap:var(--fh-space-1); color:var(--fit-muted); font-variant-numeric:tabular-nums; }
-.fit-rest-time .icon { width:16px; height:16px; }
+.fit-rest-time .icon { width:var(--fh-icon-sm); height:var(--fh-icon-sm); }
 .fit-rest { display:grid; justify-items:center; gap:var(--fh-space-1); padding:36px 0; color:var(--fit-muted); }
 .fit-rest .icon { width:48px; height:48px; color:var(--fit-green); }
 .fit-rest p { margin:0; font-size:var(--fh-text-lg); color:var(--fit-ink); }
@@ -167,7 +167,7 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 .fit-page button.fit-shortcut:hover { background:var(--fh-raised); } .fit-page button.fit-shortcut:active { transform:scale(.97); }
 /* Each shortcut has its own colour: the icon sits on a tinted rounded square. */
 .fit-shortcut i { display:grid; place-items:center; width:46px; height:46px; border-radius:var(--fh-radius-lg); background:linear-gradient(150deg,color-mix(in srgb,var(--tone) 34%,transparent),color-mix(in srgb,var(--tone) 14%,transparent)); }
-.fit-shortcut svg { width:26px; height:26px; fill:none; stroke:var(--tone); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.fit-shortcut svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:var(--tone); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 #fit-tile-treadmill { --tone:#4fd1c5; } #fit-tile-history { --tone:#b48cff; } #fit-tile-records { --tone:#ffbd58; }
 #fit-tile-results { --tone:#ff7aa8; } #fit-tile-equipment { --tone:#7fb2ff; } #fit-tile-settings { --tone:#c9d6e8; }
 @media (prefers-reduced-motion:reduce) { .fit-page button.fit-shortcut { transition:none; } }
@@ -184,7 +184,7 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
     .fit-home .fit-stats { row-gap:var(--fh-space-1); }
     .fit-shortcuts { gap:var(--fh-space-2); }
     .fit-page button.fit-shortcut { gap:var(--fh-space-1); min-height:72px; padding:var(--fh-space-2) var(--fh-space-1); }
-    .fit-shortcut i { width:36px; height:36px; border-radius:var(--fh-radius-md); } .fit-shortcut svg { width:22px; height:22px; }
+    .fit-shortcut i { width:36px; height:36px; border-radius:var(--fh-radius-md); } .fit-shortcut svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 }
 /* Past workouts and Results rise in, one row or card after another. */
 .fit-list li, .fit-resultsum > * { animation:fit-row-in .4s cubic-bezier(.2,.8,.2,1) both; }

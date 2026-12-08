@@ -3,7 +3,7 @@
 
 /* Flame: a dashed ring when off. On, it fills with fire and the day's name burns: a moving fire gradient with a warm glow. */
 .fit-page button.fit-flame { display:grid; place-items:center; flex:none; width:var(--fh-target); height:var(--fh-target); padding:0; border:2px dashed color-mix(in srgb, var(--fh-ink) 50%, transparent); border-radius:50%; background:none; color:var(--fh-ink); cursor:pointer; transition:background .3s, border-color .3s, box-shadow .3s, transform .2s; }
-.fit-flame svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; transition:fill .3s; }
+.fit-flame svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; transition:fill .3s; }
 .fit-page button.fit-flame[aria-pressed="true"] { border:2px solid #ffb35c; background:radial-gradient(circle at 50% 70%, #ffd36b 0%, #ff8a2e 45%, #e8333a 100%); box-shadow:0 0 0 3px #ff6a2e33, 0 0 18px #ff6a2ecc, 0 0 36px #ff3d3d66; animation:fit-ignite .5s ease; }
 .fit-flame[aria-pressed="true"] svg { fill:var(--fh-ink); stroke:var(--fh-ink); }
 .fit-lift-titlebar h2[data-strong] { background:linear-gradient(100deg, var(--fh-ink) 0%, #ffd36b 18%, #ff8a2e 36%, #ff3d3d 52%, #ff8a2e 68%, #ffd36b 84%, var(--fh-ink) 100%); background-size:240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 10px #ff6a2e88); animation:fit-fire 3.2s linear infinite, fit-ignite .5s ease; }
@@ -101,9 +101,9 @@
 .fit-page button.fit-ex-star[aria-pressed="true"] { background:var(--fh-accent); color:var(--fh-on-accent); }
 .fit-page button.fit-ex-star[aria-pressed="true"] svg { fill:#ffc83a; stroke:var(--fh-bg); }
 .fit-page .fit-ex-swaps button:has(.fit-ex-starred) { grid-template-columns:72px 1fr 22px; }
-.fit-ex-starred svg { width:20px; height:20px; fill:#ffc83a; stroke:#ffc83a; stroke-width:1.5; stroke-linejoin:round; }
+.fit-ex-starred svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:#ffc83a; stroke:#ffc83a; stroke-width:1.5; stroke-linejoin:round; }
 .fit-page button.fit-ex-action { width:100%; display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); min-height:var(--fh-target); border:1.5px solid color-mix(in srgb, var(--fh-ink) 50%, transparent); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-bg) 18%, transparent); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); font-weight:700; cursor:pointer; }
-.fit-ex-action svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.fit-ex-action svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .fit-page button.fit-ex-action[aria-expanded="true"] { background:var(--fh-accent); color:var(--fh-on-accent); }
 .fit-page button.fit-ex-action[aria-disabled="true"] { opacity:.4; cursor:default; }
 .fit-ex-swaps { display:grid; gap:var(--fh-space-2); margin-top:var(--fh-space-2); animation:fit-ex-open .22s ease both; }

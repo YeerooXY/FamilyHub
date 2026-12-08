@@ -16,7 +16,7 @@
 .fit-page button.fit-music-row:hover { background:color-mix(in srgb, var(--fh-ink) 7%, transparent); transform:none; }
 .fit-music-row .cover, .fit-music-art { width:44px; height:44px; border-radius:var(--fh-radius-md); overflow:hidden; }
 .fit-music-art { display:grid; place-items:center; background:linear-gradient(135deg,#ff5f6d,#7b2ff7); }
-.fit-music-art svg { width:20px; height:20px; fill:var(--fh-ink); }
+.fit-music-art svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:var(--fh-ink); }
 .fit-music-text { display:grid; gap:2px; min-width:0; }
 .fit-music-text b, .fit-music-text small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .fit-music-text b { font-size:var(--fh-text-md); font-weight:700; }

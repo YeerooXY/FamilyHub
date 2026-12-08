@@ -1,24 +1,24 @@
 :root {
-  --popup-surface:var(--fh-surface);
-  --popup-radius:8px;
-  --popup-control-radius:8px;
+  --popup-surface:var(--fh-raised);
+  --popup-radius:var(--fh-radius-md);
+  --popup-control-radius:var(--fh-radius-sm);
   --popup-shadow:0 16px 48px color-mix(in srgb, var(--fh-bg) 67%, transparent);
   --popup-backdrop:transparent;
   --popup-ease:cubic-bezier(.2,.8,.2,1);
   --popup-enter:popup-side-in .2s var(--popup-ease);
   --popup-exit-x:16px;
   --popup-exit-y:0px;
-  --popup-gutter:16px;
-  --popup-edge:8px;
+  --popup-gutter:var(--fh-space-4);
+  --popup-edge:var(--fh-space-2);
   --popup-header-height:64px;
-  --popup-heading-size:16px;
+  --popup-heading-size:var(--fh-text-lead);
   --popup-close-size:32px;
-  --popup-close-icon:16px;
+  --popup-close-icon:var(--fh-icon-sm);
   --popup-player-bottom:calc(var(--player-height) + 8px);
-  --menu-icon-size:20px;
-  --menu-gap:12px;
-  --menu-row-height:44px;
-  --menu-row-size:14px;
+  --menu-icon-size:var(--fh-icon-md);
+  --menu-gap:var(--fh-space-3);
+  --menu-row-height:var(--fh-target);
+  --menu-row-size:var(--fh-text-md);
 }
 @media(min-width:721px) {
   body:has(#device-strip) { --popup-player-bottom:calc(var(--player-height) + 32px); }
@@ -313,7 +313,7 @@
 #profile-menu.popup-panel[open] {
   --popup-backdrop:transparent;
   --popup-header-height:52px;
-  --popup-heading-size:16px;
+  --popup-heading-size:var(--fh-text-lead);
   inset:var(--popup-anchor-top,64px) var(--popup-anchor-right,8px) auto auto;
   width:264px;
   max-width:calc(100vw - var(--popup-anchor-right,8px) - 8px);

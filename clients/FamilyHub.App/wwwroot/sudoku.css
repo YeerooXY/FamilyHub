@@ -51,7 +51,7 @@
 .sudoku button { appearance:none; border:0; border-radius:var(--fh-radius-sm); color:inherit; background:transparent; padding:0; font:inherit; touch-action:manipulation; cursor:pointer; }
 .sudoku button[aria-disabled="true"] { cursor:default; opacity:.45; }
 
-.sudoku svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.sudoku svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 .sudoku .sd-shell { width:min(100%,520px); height:calc(100cqh - var(--sd-bottom)); margin-inline:auto; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto auto; }
 .sudoku .sd-header { display:grid; grid-template-columns:88px 1fr 88px; align-items:center; min-height:54px; border-bottom:1px solid var(--sd-line); }

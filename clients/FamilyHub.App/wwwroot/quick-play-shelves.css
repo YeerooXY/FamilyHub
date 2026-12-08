@@ -20,7 +20,7 @@
   top:calc(14px + (var(--qp-card) - var(--qp-target)) / 2);
   width:var(--qp-target); height:var(--qp-target); min-height:var(--qp-target);
 }
-.quick-play .qp-shelf .shelf-arrow > .icon { width:20px; height:20px; }
+.quick-play .qp-shelf .shelf-arrow > .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .quick-play :is(.qp-item,.qp-add) {
   min-width:0; padding:0; border:0; color:var(--ink); background:transparent; text-align:center;
 }
@@ -52,9 +52,9 @@
   display:grid; place-items:center; flex:none; width:24px; height:24px;
   border-radius:50%; background:var(--fh-raised); color:var(--qp-amber);
 }
-.qp-star > .icon { width:16px; height:16px; margin:0; }
+.qp-star > .icon { width:var(--fh-icon-sm); height:var(--fh-icon-sm); margin:0; }
 .qp-item .qp-star { position:absolute; inset:7% 7% auto auto; width:32px; height:32px; }
-.qp-item .qp-star > .icon { width:20px; height:20px; }
+.qp-item .qp-star > .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .qp-slot {
   position:relative; z-index:1; flex:0 0 var(--qp-card); min-width:0;
   margin-block-start:var(--fh-space-3); border-radius:var(--fh-radius-pill);

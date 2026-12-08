@@ -1,7 +1,7 @@
 .app-header .brand.hub-launcher {
     width: 56px; height: 44px; padding: 0; display: grid; place-items: center;
 }
-.hub-launcher .icon { width:24px; height:24px; flex:none; }
+.hub-launcher .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); flex:none; }
 body[data-effects=off] #open-hub { transition:none; transform:none; }
 @media (prefers-reduced-motion:reduce) { #open-hub { transition:none; transform:none; } }
 body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) {
@@ -96,7 +96,7 @@ body .workspace[data-app-view="Preferences"] { grid-area:main; }
         justify-content: flex-start;
         padding-inline-start: var(--fh-space-4);
     }
-    .sidebar #music-navigation .nav-button > .icon { width: 22px; flex: none; }
+    .sidebar #music-navigation .nav-button > .icon { width: var(--fh-icon-lg); flex: none; }
 }
 
 /* The Wordle tile: a live board of a game in progress. It carries no letters, so it stays text-free artwork. */
