@@ -22,12 +22,12 @@ public static class WorkoutRecents
     }
 
     /// <summary>The estimated best lift per exercise id from the logged workouts, for planning a week.</summary>
-    public static Dictionary<string, double> Maxes(IEnumerable<FitnessEntry> entries)
+    public static Dictionary<string, double> Maxes(IEnumerable<FitnessEntry> entries, DateTimeOffset? now = null)
     {
         var logs = entries.Where(entry => entry.Kind == "lift").Select(Read).Where(log => log is not null).Select(log => log!).ToList();
         var max = new Dictionary<string, double>();
         foreach (var exercise in ExerciseCatalog.All)
-            if (Estimate(logs.Where(log => Matches(log, exercise.Name)).ToList()) is { } estimate) max[exercise.Id] = estimate;
+            if (LiftProgression.Estimate(logs.Where(log => Matches(log, exercise.Name)), now ?? DateTimeOffset.UtcNow) is { } estimate) max[exercise.Id] = estimate;
         return max;
     }
 

@@ -195,7 +195,12 @@
             return PlanEngine.Item(exercise, type, maxes, context) with { Sets = item.Sets, RestSeconds = item.RestSeconds };
         }
         week = current with { Days = current.Days.Select(day => day with { Items = day.Items.Select(item => Fill(item, day.Type)).ToList() }).ToList() };
-        if (filled || !ReferenceEquals(current, State.Week)) Store();
+        // Today and the days after it take their weights from the sessions logged before them (LiftProgression).
+        var lifts = Entries.Where(entry => entry.Kind == "lift").Select(WorkoutRecents.Read).OfType<LiftLog>().ToList();
+        var progressed = LiftProgression.Refresh(week, TodayIndex, lifts, context, DateTimeOffset.Now);
+        var changed = !progressed.Days.SelectMany(day => day.Items).SequenceEqual(week.Days.SelectMany(day => day.Items));
+        week = progressed;
+        if (filled || changed || !ReferenceEquals(current, State.Week)) Store();
     }
 
     void Replace(int index, PlanItem item) => SetToday([.. Today.Items.Take(index), item, .. Today.Items.Skip(index + 1)]);

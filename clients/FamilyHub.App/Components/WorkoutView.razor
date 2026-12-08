@@ -128,7 +128,7 @@ else
         .OrderByDescending(log => log.When).ToArray();
     IReadOnlyList<string> Names => history.Values.OrderByDescending(log => log.When).Select(log => log.Exercise.Trim())
         .Distinct(StringComparer.OrdinalIgnoreCase).Take(6).ToArray();
-    double? PreviousMax => WorkoutRecents.Estimate(Recent);
+    double? PreviousMax => LiftProgression.Estimate(Recent, DateTimeOffset.UtcNow);
     double? SuggestedWeight => PreviousMax is { } max ? WorkoutSession.SuggestedStart(max) : null;
     double? StartWeight => double.TryParse(weight, NumberStyles.Float, CultureInfo.InvariantCulture, out var kg)
         && WorkoutSession.ValidWeight(kg) ? kg : null;

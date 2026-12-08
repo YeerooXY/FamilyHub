@@ -726,6 +726,7 @@ checks += FitnessRecordsChecks.Run();
 checks += SudokuChecks.Run();
 checks += await TreadmillSessionChecks.RunAsync();
 checks += await CardioChecks.RunAsync();
+checks += LiftSimulationChecks.Run();
 var quickLibrary = new List<MusicTrack>
 {
     new() { Id = "favorite", Title = "Favorite", Channel = "Artist A", Genre = "Electronic" },

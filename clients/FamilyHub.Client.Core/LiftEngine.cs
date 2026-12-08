@@ -14,7 +14,7 @@ public sealed record SetTarget(double WeightKg, int Reps, int Rir);
 /// </summary>
 public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, int TargetRir = 2, int MaxSets = 5)
 {
-    public static double EstimatedMax(LiftSet set) => set.WeightKg * (1 + (set.Reps + Math.Max(0, set.Rir)) / 30.0);
+    public static double EstimatedMax(LiftSet set) => set.WeightKg * (1 + (set.Reps + LiftProgression.Reserve(set.Rir)) / 30.0);
 
     /// <summary>The estimate after a set. A previous estimate (from earlier sessions) counts for 30 percent, the set just done for 70.</summary>
     public static double Blend(LiftSet latest, double? previousMax) =>
@@ -24,9 +24,19 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
 
     public double WeightFor(double max, int reps, int rir) => Round(max / (1 + (reps + rir) / 30.0));
 
-    /// <summary>The next set after the one just logged. First sets of the day start from the estimated max of earlier sessions.</summary>
-    public SetTarget Next(LiftSet latest, double? previousMax = null) =>
-        new(WeightFor(Blend(latest, previousMax), TargetReps, TargetRir), TargetReps, TargetRir);
+    /// <summary>
+    /// The next set after the one just logged. A set that hits the goal (target reps with at least 1 rep left) keeps its weight,
+    /// one with 2 reps or 2 reps in reserve to spare moves up one step, and a missed set follows the estimate, never heavier.
+    /// </summary>
+    public SetTarget Next(LiftSet latest, double? previousMax = null)
+    {
+        var reserve = LiftProgression.Reserve(latest.Rir);
+        var estimated = WeightFor(Blend(latest, previousMax), TargetReps, TargetRir);
+        var weight = latest.Reps < TargetReps ? Math.Min(estimated, latest.WeightKg)
+            : latest.Reps >= TargetReps + 2 || reserve >= TargetRir + 2 ? Round(latest.WeightKg + IncrementKg)
+            : reserve >= 1 ? latest.WeightKg : Math.Min(estimated, latest.WeightKg);
+        return new(weight, TargetReps, TargetRir);
+    }
 
     public SetTarget First(double max) => new(WeightFor(max, TargetReps, TargetRir), TargetReps, TargetRir);
 
