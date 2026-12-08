@@ -45,8 +45,6 @@
 }
 .qp-add-batch:hover { color:var(--ink); background:var(--fh-raised-2); }
 .qp-add-batch > .icon { width:18px; height:18px; }
-.qp-preview-chip { display:grid; gap:4px; flex:0 0 var(--qp-chip); width:var(--qp-chip); text-align:center; opacity:.8; font-size:.8125em; }
-.qp-preview-chip .qp-art { border-width:2px; }
 .qp-tray.is-auto .qp-status { margin:6px 0 0; max-width:34ch; }
 .qp-board .qp-shelf { padding-inline-start:14px; }
 @keyframes qp-pop { from { transform:scale(.5); opacity:0; } 60% { transform:scale(1.07); opacity:1; } }
@@ -57,8 +55,6 @@
   .qp-board { grid-template-columns:minmax(0,1fr); --qp-chip:clamp(56px,16vw,76px); }
   .qp-tray { max-width:none; max-height:none; overflow:visible; padding:8px 0; border-inline-end:0; border-block-end:1px solid var(--qp-edge); }
   .qp-board .qp-shelf { --qp-card:clamp(84px,26vw,120px); padding-inline-start:0; }
-  .qp-tray.is-auto .qp-batch-chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
-  .qp-tray.is-auto .qp-preview-chip { flex:0 0 var(--qp-chip); }
   .qp-queue { display:block; flex:none; min-height:0; }
   .qp-queue-body { overflow:visible; }
 }

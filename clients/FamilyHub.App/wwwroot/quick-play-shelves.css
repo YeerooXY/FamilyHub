@@ -68,7 +68,3 @@
 .qp-artist-results { grid-column:1 / -1; min-width:0; --qp-card:clamp(66px,12vw,110px); }
 .qp-artist-results .qp-status:empty { display:none; }
 #search-form[data-qp-artist-mode] { border-color:#ffbd58; }
-@media (max-width:720px) {
-  .qp-shelf { --qp-card:clamp(104px,37vw,180px); --qp-slot-size:60px; }
-  .qp-slot { margin-block-start:calc(14px + (var(--qp-card) - var(--qp-slot-size)) / 2); }
-}

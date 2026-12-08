@@ -8,19 +8,8 @@
     </div>
     @if (Auto)
     {
+        @* The artists themselves show once, in the Artists row below (owner, 8 Dec 2026: they appeared in two places). *@
         <div class="qp-batch is-preview">
-            <div class="qp-batch-chips">
-                @foreach (var artist in Preview)
-                {
-                    <span @key="artist.Id" class="qp-preview-chip" title="@artist.Title">
-                        <span class="qp-art">
-                            @if (artist.Cover is not null) { <TrackCover Track="artist.Cover" /> }
-                            else { <span class="qp-art-letter" aria-hidden="true">@artist.Title.FirstOrDefault()</span> }
-                        </span>
-                        <span class="qp-item-title">@artist.Title</span>
-                    </span>
-                }
-            </div>
             <p class="qp-status">@L["Quick play uses your listening. Choose Customize or tap an artist to pick your own."]</p>
         </div>
     }
@@ -76,7 +65,6 @@
     [Parameter] public bool Auto { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<QuickPlayBatch> Batches { get; set; } = [];
     [Parameter] public int Active { get; set; }
-    [Parameter] public IReadOnlyList<QuickPlayPick> Preview { get; set; } = [];
     [Parameter, EditorRequired] public Func<string, QuickPlayPick?> Lookup { get; set; } = default!;
     [Parameter] public EventCallback<QuickPlayPick> Remove { get; set; }
     [Parameter] public EventCallback<int> Activate { get; set; }

@@ -8,7 +8,7 @@
                           Share="CurrentShare" NewSongsChanged="SetNewSongs" NewArtistsChanged="SetNewArtists"
                           OnlyTheseChanged="SetOnlyThese" ShareChanged="SetShare" />
         <div class="qp-board">
-            <QuickPlayTray Auto="auto" Batches="batches" Active="active" Preview="TopArtists" Lookup="FindArtist"
+            <QuickPlayTray Auto="auto" Batches="batches" Active="active" Lookup="FindArtist"
                            Remove="RemoveArtist" Activate="Activate" RemoveBatch="RemoveBatch" AddBatch="AddBatch" />
             <QuickPlayShelf Items="ShelfItems" Suggestions="ArtistGhosts" Selected="chosen"
                             Toggle="ToggleArtist" Add="AddArtist" Search="SearchArtists" Module="module"
@@ -72,7 +72,6 @@
     private IReadOnlyList<QuickPlayPick> ArtistItems => ranked.Select(a => MakeArtist(a.Name, false))
         .Concat(keptArtists).DistinctBy(pick => pick.Id).ToList();
     private IReadOnlyList<QuickPlayPick> ShelfItems => ArtistItems.Where(pick => !chosen.Contains(pick.Id)).ToList();
-    private IReadOnlyList<QuickPlayPick> TopArtists => ArtistItems.Take(6).ToList();
     private IReadOnlyList<QuickPlayPick> ArtistGhosts => close.Select(a => MakeArtist(a.Name)).ToList();
 
     protected override void OnInitialized()
