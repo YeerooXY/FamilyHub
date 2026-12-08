@@ -10,7 +10,7 @@
   "sizes": 0
  },
  "clients/FamilyHub.App/wwwroot/app-native-1.css": {
-  "colours": 52,
+  "colours": 49,
   "radii": 17,
   "sizes": 26
  },
@@ -55,7 +55,7 @@
   "sizes": 4
  },
  "clients/FamilyHub.App/wwwroot/files.css": {
-  "colours": 68,
+  "colours": 3,
   "radii": 23,
   "sizes": 16
  },
@@ -125,9 +125,9 @@
   "sizes": 29
  },
  "clients/FamilyHub.App/wwwroot/hub.css": {
-  "colours": 42,
-  "radii": 4,
-  "sizes": 5
+  "colours": 35,
+  "radii": 3,
+  "sizes": 4
  },
  "clients/FamilyHub.App/wwwroot/leaderboard.css": {
   "colours": 3,
@@ -225,7 +225,7 @@
   "sizes": 0
  },
  "clients/FamilyHub.App/wwwroot/quick-play-dock.css": {
-  "colours": 15,
+  "colours": 13,
   "radii": 6,
   "sizes": 2
  },
@@ -237,7 +237,7 @@
  "clients/FamilyHub.App/wwwroot/quick-play-tray.css": {
   "colours": 7,
   "radii": 4,
-  "sizes": 5
+  "sizes": 4
  },
  "clients/FamilyHub.App/wwwroot/server-stats.css": {
   "colours": 42,
