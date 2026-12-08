@@ -21,7 +21,6 @@ html body .workspace:has(.fit-records:not([inert] *)), html body .workspace:has(
 .fit-page button.fit-rec-filter:hover { background:none; transform:none; }
 .fit-rec-filter svg { pointer-events:none; width:clamp(26px,7.5vw,32px); height:clamp(26px,7.5vw,32px); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .fit-page button.fit-rec-filter[aria-pressed="true"] { color:var(--rec-gold); filter:drop-shadow(0 0 8px #e2b04a99); }
-.fit-page button.fit-rec-filter:focus-visible { outline:3px solid var(--fh-ink); outline-offset:2px; }
 .fit-rec-list, .fit-rec-earlier { display:grid; margin:0; padding:0; list-style:none; }
 .fit-rec-list { gap:12px; }
 :root { --rec-gold:#e2b04a; --rec-gold-soft:#e2b04a66; }
@@ -33,7 +32,6 @@ html body .workspace:has(.fit-records:not([inert] *)), html body .workspace:has(
 .fit-records button.fit-rec-card { cursor:pointer; transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
 .fit-records button.fit-rec-card:hover { border-color:var(--rec-gold); box-shadow:0 0 18px #e2b04a33; }
 .fit-records button.fit-rec-card:active { transform:scale(.98); }
-.fit-records button.fit-rec-card:focus-visible { outline:3px solid var(--fh-ink); outline-offset:3px; }
 .fit-rec-name { max-width:58%; font-size:20px; font-weight:800; line-height:1.1; overflow-wrap:anywhere; }
 .fit-rec-card time, .fit-rec-hero time { color:var(--rec-gold); font-size:15px; font-weight:700; }
 .fit-rec-card small { color:var(--fh-faint); font-size:14px; font-weight:700; }

@@ -40,7 +40,6 @@
 .fit-set-confirm p { grid-column:1 / -1; margin:0; color:var(--fh-ink); font-size:18px; font-weight:600; line-height:1.35; text-align:center; }
 .fit-page .fit-set-confirm button { min-height:48px; border:0; border-radius:999px; background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:16px; font-weight:700; cursor:pointer; }
 .fit-page .fit-set-confirm button.fit-set-danger { background:#d6303c; color:var(--fh-ink); }
-.fit-page :is(button.fit-set-restart, .fit-set-confirm button):focus-visible { outline:2px solid var(--fh-ink); outline-offset:2px; }
 /* Settings fits the window: the shell's bottom reserve for the (hidden) player is dropped on this screen. */
 .workspace>main:has(.fit-settings:not([inert] *)) { padding-bottom:0; }
 .fit-page .fit-settings { padding-bottom:0; }

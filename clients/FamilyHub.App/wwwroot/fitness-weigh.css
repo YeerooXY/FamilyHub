@@ -10,7 +10,7 @@
 .fit-weigh h2:focus { outline:none; }
 /* The weight in large figures with the meshed teal, violet and orange gradient. */
 .fit-weigh .fit-ruler { margin-top:auto; }
-.fit-weigh .fit-ruler-read { margin:0 0 6px; color:#9a9aa3; }
+.fit-weigh .fit-ruler-read { margin:0 0 6px; color:var(--fh-faint); }
 .fit-weigh .fit-ruler-read b { font-size:clamp(68px, 20vw, 96px); font-weight:800; background:linear-gradient(100deg, #3ff0e0 0%, #4fa8ff 30%, #9a5cff 58%, #ff6ad0 78%, #ff9a3a 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
 /* The ruler's ticks and labels take the same gradient: it multiplies over the light marks and leaves the black dark. */
 .fit-weigh .fit-ruler-scale { background:var(--fh-bg); border:0; border-radius:0; height:84px; }
@@ -27,18 +27,17 @@
 .fit-weigh-today { stroke:#ff8a3a; stroke-dasharray:2 6; }
 .fit-weigh-dot { fill:var(--fh-bg); stroke:#c9b8ff; stroke-width:2; }
 .fit-weigh-now { fill:#ff8a3a; stroke:var(--fh-ink); stroke-width:2; filter:drop-shadow(0 0 6px #ff8a3a); }
-.fit-weigh-axis { fill:#d8d8e0; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
-.fit-weigh-date { fill:#e6e6ee; font-size:14px; font-weight:700; text-anchor:middle; font-variant-numeric:tabular-nums; }
-.fit-weigh-month { fill:#9a9aa3; font-size:12px; font-weight:600; text-anchor:middle; }
+.fit-weigh-axis { fill:var(--fh-ink); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
+.fit-weigh-date { fill:var(--fh-ink); font-size:14px; font-weight:700; text-anchor:middle; font-variant-numeric:tabular-nums; }
+.fit-weigh-month { fill:var(--fh-faint); font-size:12px; font-weight:600; text-anchor:middle; }
 .fit-weigh-now-date { fill:#ff9a4a; }
 .fit-weigh-end { text-anchor:end; }
-.fit-weigh-goal-label { fill:#e6e6ee; font-size:12px; font-weight:600; }
+.fit-weigh-goal-label { fill:var(--fh-ink); font-size:12px; font-weight:600; }
 
 .fit-weigh-nav { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:auto; padding-top:28px; }
 .fit-page .fit-weigh-nav button { min-height:56px; border:0; border-radius:999px; background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:17px; font-weight:700; cursor:pointer; }
-.fit-page .fit-weigh-nav button.fit-weigh-save { background:var(--fh-ink); color:var(--fh-bg); }
+.fit-page .fit-weigh-nav button.fit-weigh-save { background:var(--fh-accent); color:var(--fh-on-accent); }
 .fit-page .fit-weigh-nav button[aria-disabled="true"] { opacity:.5; cursor:default; }
-.fit-page .fit-weigh-nav button:focus-visible { outline:2px solid var(--fh-ink); outline-offset:3px; }
 @media (prefers-reduced-motion: reduce) { .fit-page dialog.fit-weigh { animation:none; } }
 
 /* After saving: a green ring and check that draw themselves, and the weight. Reaching the goal
@@ -53,7 +52,7 @@
 @keyframes fit-weigh-draw { to { stroke-dashoffset:0; } }
 @keyframes fit-weigh-pop { 0% { transform:scale(1); } 45% { transform:scale(1.08); } 100% { transform:scale(1); } }
 .fit-weigh-done h2 { margin:28px 0 6px; }
-.fit-weigh-done-kg { margin:0; color:#9a9aa3; font-size:22px; }
+.fit-weigh-done-kg { margin:0; color:var(--fh-faint); font-size:22px; }
 .fit-weigh-done-kg b { color:var(--fh-ink); font-size:clamp(48px, 14vw, 64px); font-weight:800; font-variant-numeric:tabular-nums; }
 .fit-weigh-done .fit-weigh-nav { width:100%; }
 .fit-page .fit-weigh-nav button.fit-weigh-wide { grid-column:1 / -1; }
@@ -71,7 +70,6 @@
 /* Tapping a point: a 44 px invisible button centred on it, and a bubble above the point with the weight and the date. */
 .fit-weigh-chart { position:relative; }
 .fit-page button.fit-weigh-point { position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; }
-.fit-page button.fit-weigh-point:focus-visible { outline:2px solid var(--fh-ink); outline-offset:-8px; }
 .fit-weigh-dot[data-picked] { fill:var(--fh-ink); stroke:var(--fh-ink); filter:drop-shadow(0 0 8px #c9b8ff); }
 .fit-weigh-bubble { position:absolute; z-index:2; display:grid; gap:2px; padding:8px 12px; border-radius:14px; background:var(--fh-ink); color:var(--fh-bg); text-align:center; white-space:nowrap;
     transform:translate(-50%, calc(-100% - 16px)); box-shadow:0 6px 20px color-mix(in srgb, var(--fh-bg) 53%, transparent); pointer-events:none; animation:fit-weigh-bubble .18s ease-out both; }

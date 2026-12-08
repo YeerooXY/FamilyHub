@@ -35,7 +35,7 @@
   "sizes": 1
  },
  "clients/FamilyHub.App/wwwroot/cardio.css": {
-  "colours": 23,
+  "colours": 13,
   "radii": 5,
   "sizes": 5
  },
@@ -60,17 +60,17 @@
   "sizes": 16
  },
  "clients/FamilyHub.App/wwwroot/fitness-cardio.css": {
-  "colours": 40,
+  "colours": 30,
   "radii": 10,
   "sizes": 25
  },
  "clients/FamilyHub.App/wwwroot/fitness-devices.css": {
-  "colours": 2,
+  "colours": 1,
   "radii": 6,
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/fitness-home.css": {
-  "colours": 47,
+  "colours": 29,
   "radii": 18,
   "sizes": 30
  },
@@ -80,7 +80,7 @@
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/fitness-muscle.css": {
-  "colours": 43,
+  "colours": 37,
   "radii": 17,
   "sizes": 24
  },
@@ -95,7 +95,7 @@
   "sizes": 12
  },
  "clients/FamilyHub.App/wwwroot/fitness-setup.css": {
-  "colours": 93,
+  "colours": 79,
   "radii": 19,
   "sizes": 43
  },
@@ -105,17 +105,17 @@
   "sizes": 9
  },
  "clients/FamilyHub.App/wwwroot/fitness-weigh.css": {
-  "colours": 31,
+  "colours": 25,
   "radii": 2,
   "sizes": 12
  },
  "clients/FamilyHub.App/wwwroot/fitness-workout.css": {
-  "colours": 63,
+  "colours": 61,
   "radii": 19,
   "sizes": 41
  },
  "clients/FamilyHub.App/wwwroot/fitness.css": {
-  "colours": 38,
+  "colours": 16,
   "radii": 12,
   "sizes": 15
  },
@@ -265,7 +265,7 @@
   "sizes": 14
  },
  "clients/FamilyHub.App/wwwroot/treadmill.css": {
-  "colours": 31,
+  "colours": 23,
   "radii": 23,
   "sizes": 25
  },
@@ -275,7 +275,7 @@
   "sizes": 0
  },
  "clients/FamilyHub.App/wwwroot/workout.css": {
-  "colours": 17,
+  "colours": 5,
   "radii": 5,
   "sizes": 6
  }

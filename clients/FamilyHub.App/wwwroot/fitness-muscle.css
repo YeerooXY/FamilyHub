@@ -2,8 +2,8 @@
 
 /* Colour keys. Neighbouring tiers differ in lightness as well as hue, and the rank is always written next to the colour. */
 .fit-page [data-fill] { --fill:#4a4a55; }
-.fit-page [data-fill="tier-0"] { --fill:#9a9284; } .fit-page [data-fill="tier-1"] { --fill:#b5532e; } .fit-page [data-fill="tier-2"] { --fill:#e39a4a; }
-.fit-page [data-fill="tier-3"] { --fill:#5f7bd0; } .fit-page [data-fill="tier-4"] { --fill:#3fc3cf; } .fit-page [data-fill="tier-5"] { --fill:#dfe6ef; }
+.fit-page [data-fill="tier-0"] { --fill:var(--fh-faint); } .fit-page [data-fill="tier-1"] { --fill:#b5532e; } .fit-page [data-fill="tier-2"] { --fill:#e39a4a; }
+.fit-page [data-fill="tier-3"] { --fill:#5f7bd0; } .fit-page [data-fill="tier-4"] { --fill:#3fc3cf; } .fit-page [data-fill="tier-5"] { --fill:var(--fh-ink); }
 .fit-page [data-fill="tier-6"] { --fill:#ffd23f; } .fit-page [data-fill="tier-7"] { --fill:#a56bff; }
 .fit-page [data-fill="tier-8"] { --fill:#ff6fb5; }
 .fit-page [data-fill="fresh"] { --fill:#4fd1c5; } .fit-page [data-fill="recent"] { --fill:#ffbd58; } .fit-page [data-fill="stale"] { --fill:#cf3f78; }
@@ -15,7 +15,7 @@
 /* A hairline in the same colour closes the seam between the mirrored halves. */
 .fit-fig-skin { fill:var(--fh-raised-2); stroke:var(--fh-raised-2); stroke-width:1; }
 .fit-fig-head { fill:var(--fh-raised-2); stroke:var(--fh-raised-2); stroke-width:.6; } .fit-fig-light + .fit-fig-head { fill:#4a4a55; stroke:#4a4a55; }
-.fit-fig-part { fill:#3a3a44; }
+.fit-fig-part { fill:var(--fh-raised-2); }
 .fit-fig-light { pointer-events:none; }
 .fit-fig-shape { fill:var(--fill); transition:fill .3s; }
 .fit-fig-hit { fill:none; stroke:transparent; stroke-linejoin:round; pointer-events:stroke; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -24,7 +24,7 @@
 @media (hover:hover) { .fit-fig[data-pick] .fit-fig-muscle:hover .fit-fig-shape { stroke:color-mix(in srgb, var(--fh-ink) 70%, transparent); stroke-width:2; } }
 /* One button per muscle, on the muscle, for the keyboard and screen readers. Taps go to the drawing below. */
 .fit-page .fit-fig-list button { position:absolute; width:34px; height:34px; min-height:0; margin:-17px 0 0 -17px; padding:0; border:0; border-radius:50%; background:none; pointer-events:none; }
-.fit-page .fit-fig-list button:focus-visible { outline:3px solid var(--fh-ink); outline-offset:0; box-shadow:0 0 0 6px color-mix(in srgb, var(--fh-bg) 80%, transparent); }
+.fit-page .fit-fig-list button:focus-visible { box-shadow:0 0 0 6px color-mix(in srgb, var(--fh-bg) 80%, transparent); }
 
 /* Small front and back figures for a day or one exercise. */
 .fit-page .fit-body .fit-body-figures { display:flex; gap:6px; }
@@ -65,7 +65,7 @@
 .fit-page .fit-mm-switches button.fit-seg { min-height:44px; padding:0 14px; font-size:14px; white-space:nowrap; }
 .fit-page .fit-mm-switches button.fit-seg[aria-pressed="true"], .fit-page .fit-mm-switches button.fit-seg[aria-pressed="true"]:hover { background:#4fd1c5; color:#04211e; }
 
-.fit-mm-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; margin:0; padding:0; list-style:none; color:#c9c9d2; font-size:13px; }
+.fit-mm-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; margin:0; padding:0; list-style:none; color:var(--fh-muted); font-size:13px; }
 .fit-mm-legend li { display:flex; align-items:center; gap:6px; }
 
 .fit-mm-lists { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:26px; }
@@ -91,7 +91,7 @@
 .fit-mm-regions > li { border-radius:20px; background:var(--fh-surface); }
 .fit-page button.fit-mm-region { display:grid; grid-template-columns:minmax(0,1fr) auto 20px; align-items:center; gap:10px; width:100%; min-height:64px; padding:12px 16px 14px; border:0; border-radius:20px; background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
 .fit-page button.fit-mm-region:hover { background:color-mix(in srgb, var(--fh-ink) 5%, transparent); }
-.fit-mm-region > span { color:#c9c9d2; font-size:15px; }
+.fit-mm-region > span { color:var(--fh-muted); font-size:15px; }
 .fit-mm-region .icon { width:20px; height:20px; color:var(--fh-muted); transition:transform .2s; }
 .fit-mm-region[aria-expanded="true"] .icon { transform:rotate(180deg); }
 .fit-mm-region .fit-mm-bar { grid-column:1 / -1; }
@@ -105,7 +105,7 @@
 .fit-mm-sheet h3 { margin:18px 0 8px; font-size:17px; }
 .fit-mm-sheet-rank { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:18px; background:color-mix(in srgb, var(--fh-ink) 5%, transparent); }
 .fit-mm-sheet-rank > b { flex:1; font-size:20px; }
-.fit-mm-sheet-rank > span:last-child:not(.fit-mm-badge) { color:#c9c9d2; font-size:15px; }
+.fit-mm-sheet-rank > span:last-child:not(.fit-mm-badge) { color:var(--fh-muted); font-size:15px; }
 .fit-mm-sheet .fit-mm-badge { width:40px; height:43px; } .fit-mm-sheet .fit-mm-badge b { font-size:14px; }
 .fit-mm-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0 0; }
 .fit-mm-facts > div { padding:10px 14px; border-radius:18px; background:color-mix(in srgb, var(--fh-ink) 5%, transparent); }

@@ -34,8 +34,6 @@
 .st-action svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 .st-action[aria-pressed="true"] svg { fill:currentColor; }
 .st-action svg path[d^="M4 6"] { fill:currentColor; }
-.fit-page .st-stage button:focus-visible { outline:3px solid var(--fh-ink); outline-offset:3px; }
-
 .wk-stage .st-finished { grid-template-columns:minmax(0,1fr); justify-items:center; gap:14px; padding:36px 20px; text-align:center; }
 .st-finished h3 { margin:0; font-size:26px; font-weight:800; }
 .st-hold h3, .st-side { animation:st-text .4s ease both; }

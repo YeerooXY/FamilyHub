@@ -4,7 +4,6 @@
 .fit-page button.fit-music-head { display:grid; grid-template-columns:24px auto minmax(0,1fr) 22px; align-items:center; gap:12px; min-height:56px; padding:0 18px;
     border:0; border-radius:28px; background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
 .fit-page button.fit-music-head:hover { background:none; transform:none; }
-.fit-page button.fit-music-head:focus-visible { outline:2px solid var(--fh-ink); outline-offset:-2px; }
 .fit-music-head b { font-size:22px; font-weight:800; }
 .fit-music-note { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .fit-music-meta { font-size:14px; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -15,7 +14,6 @@
 .fit-page button.fit-music-row { display:grid; grid-template-columns:44px minmax(0,1fr) 22px; align-items:center; gap:12px; width:100%; min-height:56px; padding:6px 10px;
     border:0; border-radius:14px; background:none; color:var(--fh-ink); text-align:left; cursor:pointer; }
 .fit-page button.fit-music-row:hover { background:color-mix(in srgb, var(--fh-ink) 7%, transparent); transform:none; }
-.fit-page button.fit-music-row:focus-visible { outline:2px solid var(--fh-ink); outline-offset:-2px; }
 .fit-music-row .cover, .fit-music-art { width:44px; height:44px; border-radius:8px; overflow:hidden; }
 .fit-music-art { display:grid; place-items:center; background:linear-gradient(135deg,#ff5f6d,#7b2ff7); }
 .fit-music-art svg { width:20px; height:20px; fill:var(--fh-ink); }

@@ -1,9 +1,9 @@
 .wk-page {
     --wk-ink:var(--fh-ink);
-    --wk-muted:#b2bfd2;
-    --wk-line:#aabed145;
-    --wk-accent:#6fe0b8;
-    --wk-field:#0b1422;
+    --wk-muted:var(--fh-muted);
+    --wk-line:color-mix(in srgb, var(--fh-ink) 20%, transparent);
+    --wk-accent:var(--fh-accent);
+    --wk-field:var(--fh-raised);
     display:grid;
     gap:16px;
     width:100%;
@@ -13,7 +13,7 @@
     box-sizing:border-box;
     border:1px solid var(--wk-line);
     border-radius:20px;
-    background:linear-gradient(160deg,#172b3b,#101a29 75%);
+    background:linear-gradient(160deg,var(--fh-raised-2),var(--fh-raised) 75%);
     color:var(--wk-ink);
     color-scheme:dark;
 }
@@ -38,7 +38,6 @@
     font-size:16px;
 }
 .wk-page textarea { resize:vertical; }
-.wk-page :is(button,input,textarea,h2,h3):focus-visible { outline:3px solid #91baff; outline-offset:3px; }
 .wk-page :is(.wk-picks,.wk-actions) { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .wk-page button.wk-button {
     box-sizing:border-box;
@@ -49,13 +48,13 @@
     border:1px solid var(--wk-line);
     border-radius:10px;
     color:var(--wk-ink);
-    background:#203247;
+    background:var(--fh-raised-2);
     font:inherit;
     overflow-wrap:anywhere;
     cursor:pointer;
 }
-.wk-page button.wk-button:hover { background:#2b425b; }
-.wk-page button.wk-button[aria-pressed="true"] { border-color:var(--wk-accent); background:#164340; color:#d5fff0; }
+.wk-page button.wk-button:hover { background:var(--fh-raised-2); }
+.wk-page button.wk-button[aria-pressed="true"] { border-color:var(--wk-accent); background:color-mix(in srgb, var(--fh-accent) 18%, transparent); color:var(--fh-ink); }
 .wk-page button.wk-primary, .wk-page button.wk-primary:hover {
     min-height:48px;
     border-color:var(--wk-accent);
@@ -63,7 +62,7 @@
     color:#06231a;
     font-weight:700;
 }
-.wk-page button.wk-button[aria-disabled="true"] { background:#192536; color:var(--wk-muted); cursor:default; }
+.wk-page button.wk-button[aria-disabled="true"] { background:var(--fh-raised-2); color:var(--wk-muted); cursor:default; }
 .wk-page .wk-target {
     display:grid;
     gap:14px;

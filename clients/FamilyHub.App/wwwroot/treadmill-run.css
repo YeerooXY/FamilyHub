@@ -51,9 +51,8 @@
 .cb-page .tm-stage button.tm-stop, .cb-page .tm-stage button.tm-stop:hover, .cb-page .tm-stage button.tm-done, .cb-page .tm-stage button.tm-done:hover {
     display:flex; align-items:center; justify-content:center; gap:12px; flex:none; width:100%; min-height:58px; margin-top:auto; padding:0 20px; border:0; border-radius:999px;
     color:var(--fh-ink); background:#ff3b45; font-size:20px; font-weight:800; transform:none; box-shadow:0 8px 24px #ff3b4540; }
-.cb-page .tm-stage button.tm-done, .cb-page .tm-stage button.tm-done:hover { color:var(--fh-bg); background:var(--fh-ink); box-shadow:none; }
+.cb-page .tm-stage button.tm-done, .cb-page .tm-stage button.tm-done:hover { color:var(--fh-on-accent); background:var(--fh-accent); box-shadow:none; }
 .cb-page .tm-stage button.tm-quiet { min-height:48px; border-radius:999px; background:color-mix(in srgb, var(--fh-ink) 12%, transparent); border:0; font-weight:700; }
-.cb-page .tm-stage button:focus-visible { outline:3px solid var(--fh-ink); outline-offset:3px; }
 .tm-stop-mark { width:16px; height:16px; border-radius:3px; background:var(--fh-ink); }
 .tm-alert { padding:16px; border-radius:20px; background:#3a0d14; color:#ffd3da; font-weight:700; }
 
