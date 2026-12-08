@@ -127,7 +127,12 @@ internal sealed class PlaybackService : Service
             {
                 if (wifiLock is null && ApplicationContext?.GetSystemService(WifiService) is WifiManager wifi)
                 {
-                    var mode = OperatingSystem.IsAndroidVersionAtLeast(29) ? WifiMode.FullLowLatency : WifiMode.FullHighPerf;
+                    // High-performance mode keeps Wi-Fi awake with the screen off up to Android 13; low-latency mode only works
+                    // while the screen is on (8 Dec 2026: the phone lost its route about two minutes after locking). Android 14
+                    // ignores high-performance mode, so there the low-latency lock is the only one left.
+#pragma warning disable CA1422
+                    var mode = OperatingSystem.IsAndroidVersionAtLeast(34) ? WifiMode.FullLowLatency : WifiMode.FullHighPerf;
+#pragma warning restore CA1422
                     wifiLock = wifi.CreateWifiLock(mode, "FamilyHub:Playback");
                     wifiLock?.SetReferenceCounted(false);
                 }

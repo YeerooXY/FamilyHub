@@ -172,10 +172,37 @@ public sealed partial class MusicPlayer
             if (Autoplay && RepeatMode == "one" && !FollowingHost && Current is { } repeated)
                 await PlayCoreAsync(repeated, queue, index, true, true, background: true);
             else if (Autoplay && (index + 1 < queue.Count || RepeatMode == "all" && !FollowingHost))
-                await NextCoreAsync(background: true);
+                await NextWhenServerAnswersAsync();
             else { waitingForNext = Autoplay && !FollowingHost; PlaybackRequested = false; deck?.SetPlaying(false); Changed?.Invoke(); }
         }
         catch (Exception) { session.SetMessage("The next song could not start. Choose a song from the queue.", "error"); }
+    }
+
+    // The next song needs the server but the connection dropped (8 Dec 2026: the phone lost its route after the screen locked
+    // and the queue stopped between songs). Wait for the server and start the same song, unless the listener chose something else.
+    private async Task NextWhenServerAnswersAsync()
+    {
+        try { await NextCoreAsync(background: true); }
+        catch (Exception error) when (IsPlaybackOpenFailure(error) && !session.Connected)
+        {
+            var version = requestVersion;
+            if (!await WaitForServerAsync(version)) throw;
+            await NextCoreAsync(background: true);
+        }
+    }
+
+    /// <summary>Tries to reconnect every 5 to 30 seconds for up to five minutes. False when the listener moved on or the server stayed away.</summary>
+    private async Task<bool> WaitForServerAsync(long version)
+    {
+        var until = Environment.TickCount64 + 300_000;
+        for (var attempt = 0; Environment.TickCount64 < until; attempt++)
+        {
+            await Task.Delay(Math.Min(30_000, 5_000 << Math.Min(attempt, 3)));
+            if (version != requestVersion || FollowingHost) return false;
+            if (!session.Connected) await session.RefreshLibraryAutomaticallyAsync();
+            if (session.Connected) return version == requestVersion;
+        }
+        return false;
     }
 
     private void MarkStream(IAudioDeck target, string source) { if (MusicSession.IsStream(source)) streamedDecks[target] = source; else streamedDecks.Remove(target); }

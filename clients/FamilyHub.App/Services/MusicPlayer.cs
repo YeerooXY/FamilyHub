@@ -26,6 +26,7 @@ public sealed partial class MusicPlayer(MusicSession session)
     private long retryUpcomingAt;
     private double? resumePosition;
     private bool resumeStartPending;
+    private long? resumeWaitTraced;
     private MusicTrack? preparedTrack;
     private long lastProgressNotice;
     private (bool Playing, bool Opening, bool Requested, double Duration) lastDeckTransport;

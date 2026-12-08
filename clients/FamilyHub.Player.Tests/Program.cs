@@ -896,6 +896,7 @@ namespace FamilyHub.App.Services
         public void QueueListeningEvent(MusicTrack track, DateTimeOffset started, double seconds, double duration, double position, string outcome, string source, string owner)
         { if (seconds > 0) Events.Add((track.Id, outcome, seconds, source)); }
         public bool Connected => true;
+        public Task RefreshLibraryAutomaticallyAsync(bool delayFirstRetry = false) => Task.CompletedTask;
         public int LocalPlays { get; private set; }
         public void MarkLocalPlayback() => LocalPlays++;
         public void InvalidateListeningBaseline() { }

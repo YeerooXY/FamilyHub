@@ -98,7 +98,10 @@ internal static class CardioChecks
         Check(HeartRateControl.Next(easy, 30, 6, 7, 178, 5, 12) == 6 && HeartRateControl.Next(easy, 30, 6, 7, 178, 5, 3) is null,
             "Close to the maximum the belt slows by 1 km/h at once, at most every 10 seconds");
         Check(HeartRateControl.Next(easy, 30, 6, 7.2, null, 300, 60) == 6 && HeartRateControl.Next(easy, 30, 6, 6, null, 300, 60) is null,
-            "Without a fresh heart rate the belt returns to the planned speed");
+            "Without a fresh heart rate a belt above the plan returns to it");
+        Check(HeartRateControl.Next(easy, 30, 6, 4.8, null, 300, 60) is null && HeartRateControl.Next(easy, 30, 6, 4.8, 12, 300, 60) is null
+              && HeartRateControl.Next(easy, 30, 6, 4.8, 255, 300, 60) is null,
+            "A lost or unbelievable reading never speeds up a belt the controller slowed");
 
         var plan = new CardioProgram("Easy hold", [new CardioBlock(300, 6)]);
         var low = await Run(plan, started, target: easy, heart: _ => 110);

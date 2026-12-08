@@ -11,14 +11,21 @@ public sealed partial class MusicPlayer
 
     private async Task ApplyResumePositionAsync()
     {
-        if (resumePosition is not { } position || !sourceReady || preparing || Seeking
-            || deck is not { } owner || owner.Opening || owner.Duration <= 0) return;
+        if (resumePosition is not { } position || !sourceReady || preparing || Seeking || deck is not { } owner) return;
+        if (owner.Opening)
+        {
+            // Once per attempt: the server log then shows why a reopened stream has not resumed yet (8 Dec 2026, a stall at 3:11).
+            if (resumeStartPending && resumeWaitTraced != requestVersion) { resumeWaitTraced = requestVersion; TracePlayback(owner, "resume_waiting", position, "opening"); }
+            return;
+        }
+        // A reopened stream can report no length for a while; the library's length bounds the seek until it does.
+        var length = owner.Duration > 0 ? owner.Duration : Current?.Duration ?? 0;
         var version = requestVersion;
-        TracePlayback(owner, "resume_seek", position);
+        TracePlayback(owner, "resume_seek", position, owner.Duration > 0 ? null : "length_unknown");
         try
         {
-            if (position > owner.Duration + .5) throw new InvalidOperationException("The saved position is outside this audio source.");
-            await SeekDeckAsync(Math.Clamp(position, 0, Math.Max(0, owner.Duration - .25)), confirm: true);
+            if (length > 0 && position > length + .5) throw new InvalidOperationException("The saved position is outside this audio source.");
+            await SeekDeckAsync(length > 0 ? Math.Clamp(position, 0, Math.Max(0, length - .25)) : Math.Max(0, position), confirm: true);
             if (version != requestVersion || !ReferenceEquals(deck, owner) || !sourceReady) return;
             TracePlayback(owner, "resume_applied", owner.SeekPosition);
         }

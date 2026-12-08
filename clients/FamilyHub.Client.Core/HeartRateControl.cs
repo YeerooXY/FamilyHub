@@ -6,8 +6,9 @@ public sealed record HeartRateTarget(string Zone, int Low, int High);
 /// <summary>
 /// Holds the runner in a heart rate band by changing the belt speed; the incline stays as planned. Each section starts at
 /// its planned speed. After the heart has had time to respond the speed moves by a small step at most every 20 seconds,
-/// staying between half and 1.3 times the plan. A heart rate close to the maximum slows the belt by 1 km/h at once, and
-/// without a fresh heart rate the belt goes back to the planned speed.
+/// staying between half and 1.3 times the plan. A heart rate close to the maximum slows the belt by 1 km/h at once.
+/// Without a fresh, believable reading the belt never speeds up: a belt above the plan comes back down to it, and a belt
+/// the controller slowed stays slowed, because a strap that slips or drops out must not undo a slow-down.
 /// </summary>
 public static class HeartRateControl
 {
@@ -16,6 +17,9 @@ public static class HeartRateControl
     public const double SettleSeconds = 45, IntervalSeconds = 20, DropIntervalSeconds = 10;
 
     public static readonly string[] Zones = ["easy", "moderate", "hard"];
+
+    /// <summary>Readings outside this range come from a slipping strap or a bad contact, not from a heart, and are ignored.</summary>
+    public const int MinBelievableBpm = 40, MaxBelievableBpm = 220;
 
     /// <summary>The band for a zone as a share of the heart rate reserve (Karvonen): easy 50 to 60 percent, moderate 60 to 70,
     /// hard 70 to 85. Null for an unknown zone.</summary>
@@ -49,7 +53,8 @@ public static class HeartRateControl
             return Math.Abs(next - current) < 0.05 ? null : next;
         }
 
-        if (bpm is not { } rate) return Changed(planned);
+        if (bpm is not { } rate || rate is < MinBelievableBpm or > MaxBelievableBpm)
+            return current > planned + 0.05 ? Changed(planned) : null;
         if (rate >= Ceiling(age)) return sinceChange >= DropIntervalSeconds ? Changed(current - DropKmh) : null;
         if (inSection < SettleSeconds || sinceChange < IntervalSeconds) return null;
         if (rate < target.Low) return Changed(current + StepKmh);
