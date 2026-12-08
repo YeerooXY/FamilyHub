@@ -45,7 +45,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     overflow: auto;
     color-scheme: dark;
     color: var(--fh-ink);
-    background: #141725e8;
+    background: color-mix(in srgb, var(--fh-raised) 91%, transparent);
     border: 1px solid #a096ffb8;
     border-radius: clamp(1rem, 2vw, 2rem);
     box-shadow: 0 0 70px color-mix(in srgb, var(--fh-accent) 40%, transparent), 0 2.5rem 5rem color-mix(in srgb, var(--fh-bg) 60%, transparent);
@@ -66,7 +66,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     grid-template-columns: clamp(4rem, 13vw, 12.5rem) minmax(0, 1fr);
     overflow: hidden;
     border-radius: clamp(.75rem, 1.2vw, 1.375rem);
-    background: #24283e;
+    background: var(--fh-raised-2);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fh-ink) 7%, transparent);
 }
 .movie-confirm-summary .movie-confirm-poster { aspect-ratio: auto; min-height: clamp(8rem, 14vw, 16.875rem); border-radius: 0; }
@@ -77,7 +77,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
 .movie-confirm-year { font-size: .7em; color: #cdd3ea; }
 .movie-confirm-info .movie-age-rating { margin: 0; }
 .movie-confirm-line { font-size: clamp(.85rem, 1.72vw, 1.375rem); }
-.movie-confirm-line .movie-chip:not(.movie-age-rating, .movie-release-quality) { padding: .26em .7em; background-color: #343b5c; font-size: .9em; }
+.movie-confirm-line .movie-chip:not(.movie-age-rating, .movie-release-quality) { padding: .26em .7em; background-color: var(--fh-raised-2); font-size: .9em; }
 .movie-release-cost-green { color: #61e49d; }
 .movie-release-cost-amber { color: #ffd568; }
 .movie-release-cost-orange { color: #ffa55f; }
@@ -92,7 +92,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     margin: 0;
     padding-inline: clamp(.6rem, 1.2vw, 1.375rem);
     border-radius: clamp(.65rem, .95vw, 1.125rem);
-    background: #242840;
+    background: var(--fh-raised-2);
     color: inherit;
     font-size: clamp(.95rem, 1.875vw, 1.5rem);
     line-height: 1.18;
@@ -156,7 +156,7 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     min-height: var(--confirm-target);
     padding: .45em;
     color: var(--fh-ink);
-    background: #303653;
+    background: var(--fh-raised-2);
     border: 0;
     border-radius: clamp(.7rem, 1.04vw, 1.25rem);
     font: inherit;
@@ -178,7 +178,7 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
 }
 .movie-results-leaving { position: absolute; inset-inline: 0; z-index: 2; pointer-events: none; }
 .movie-catalogue:has(> .movie-results-leaving) { position: relative; }
-.movie-download-tracks { margin: .25rem 0; color: #d4cde8; font-size: .9em; }
+.movie-download-tracks { margin: .25rem 0; color: var(--fh-muted); font-size: .9em; }
 .movie-library .movie-title-actions button.movie-hero-play[data-downloading] {
     display: inline-grid;
     grid-template-columns: auto 1fr;
@@ -186,7 +186,7 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     min-width: min(100%, 10rem);
     justify-items: center;
     color: var(--fh-ink);
-    background: linear-gradient(#6940ca, #6940ca) left / var(--download-fill) 100% no-repeat #30294a;
+    background: linear-gradient(color-mix(in srgb, var(--fh-accent) 45%, var(--fh-raised)), color-mix(in srgb, var(--fh-accent) 45%, var(--fh-raised))) left / var(--download-fill) 100% no-repeat var(--fh-line);
     transition: background-size 230ms ease-out;
     opacity: 1;
     font-size: 1.2em;
@@ -208,7 +208,7 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
 }
 .movie-library .movie-season-pills button[data-downloading] {
     position: relative;
-    background: linear-gradient(#6744c1, #6744c1) bottom / 100% var(--download-fill) no-repeat #30294a;
+    background: linear-gradient(color-mix(in srgb, var(--fh-accent) 45%, var(--fh-raised)), color-mix(in srgb, var(--fh-accent) 45%, var(--fh-raised))) bottom / 100% var(--download-fill) no-repeat var(--fh-line);
     transition: background-size 230ms ease-out;
 }
 .movie-season-pills button[data-downloading]::after {
@@ -246,13 +246,13 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     width: 1.15em;
     aspect-ratio: 1;
     margin-inline: .4em;
-    border: 2px solid #7b67ac;
+    border: 2px solid var(--fh-faint);
     border-top-color: #e1d3ff;
     border-radius: 50%;
     animation: movie-download-spin 1.3s linear infinite;
 }
 .movie-season [data-episode-state="downloading"] .movie-episode-still {
-    background: linear-gradient(110deg, #24273b 25%, #3b3456 49%, #24273b 72%) 100% 0 / 240% 100%;
+    background: linear-gradient(110deg, var(--fh-raised) 25%, var(--fh-raised-2) 49%, var(--fh-raised) 72%) 100% 0 / 240% 100%;
     animation: movie-download-shimmer 1.6s ease-in-out infinite;
 }
 .movie-season [data-episode-state="downloading"] .movie-episode-still img { visibility: hidden; }

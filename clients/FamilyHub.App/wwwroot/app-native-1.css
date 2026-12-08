@@ -29,7 +29,7 @@ main>h2 { margin-top:28px; }
 .entry-name small { color:var(--muted); }
 .playlist-entries button .icon { width:18px; height:18px; }
 section[aria-label="Similar recordings"] { margin-top:28px; }
-.download-progress { position:absolute; top:-44px; inset-inline:0; height:44px; display:flex; align-items:center; gap:12px; padding:0 16px; background:#111b2b; font-size:12px; }
+.download-progress { position:absolute; top:-44px; inset-inline:0; height:44px; display:flex; align-items:center; gap:12px; padding:0 16px; background:var(--fh-raised); font-size:12px; }
 .download-progress progress { margin:0; flex:1; }
 .download-progress button { font-size:12px; min-height:32px; }
 #blazor-error-ui { position:fixed; inset:auto 0 0; padding-bottom:env(safe-area-inset-bottom); background:var(--notice-surface); z-index:10000; }
@@ -120,7 +120,7 @@ body:has(.app-header.app-fullscreen) { padding-top:0; }
 .home-button .icon { width:25px; height:25px; }
 .header-search #search-form { max-width:none; margin:0; align-self:center; }
 #profile-toggle { display:flex; width:auto; max-width:100%; height:44px; align-items:center; gap:8px; padding:4px 10px 4px 4px; border-radius:24px; background:color-mix(in srgb, var(--fh-ink) 5%, transparent); }
-#profile-toggle .avatar { width:36px; height:36px; border:5px solid #07101f; }
+#profile-toggle .avatar { width:36px; height:36px; border:5px solid var(--fh-surface); }
 #profile-toggle .profile-label { overflow:hidden; text-overflow:ellipsis; max-width:130px; color:var(--ink); }
 #profile-toggle>.icon { width:14px; height:14px; flex-shrink:0; }
 .profile-menu-name { display:block; padding:8px 12px; color:var(--ink); }
@@ -154,7 +154,7 @@ body.native-titlebar .app-header {
 }
 
 /* Panel skies use the shared renderer; content stays above the decorative layer. */
-:root { --frame-bg:var(--fh-bg); --panel-bg:var(--fh-surface); --panel-hue:#263346; }
+:root { --frame-bg:var(--fh-bg); --panel-bg:var(--fh-surface); --panel-hue:var(--fh-raised-2); }
 body .app-header { background:var(--frame-bg); }
 #profile-toggle .avatar { border-color:var(--frame-bg); }
 .workspace,.sidebar {
@@ -311,7 +311,7 @@ body[data-navigation=compact] .sidebar-top .library-title { display:none; }
 .playlist-card>.cover { width:100%; height:auto; aspect-ratio:1; border-radius:10px; }
 .playlist-card strong { font-size:17px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .playlist-card>span:not(.cover) { color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
-.generated-cover { display:grid; place-items:center; background:linear-gradient(140deg,color-mix(in srgb,var(--accent-blue) 65%,var(--fh-raised-2)),#1c2136); }
+.generated-cover { display:grid; place-items:center; background:linear-gradient(140deg,color-mix(in srgb,var(--accent-blue) 65%,var(--fh-raised-2)),var(--fh-raised-2)); }
 .generated-cover .icon { width:38%; height:38%; color:var(--on-accent,var(--fh-ink)); }
 .playlist-back { display:inline-flex; align-items:center; gap:6px; margin-bottom:16px; }
 .playlist-back .icon { width:18px; height:18px; }

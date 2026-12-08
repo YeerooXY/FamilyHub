@@ -22,7 +22,7 @@
     transform:perspective(900px) rotateY(-12deg) rotateX(5deg) rotate(4deg); transition:transform .3s cubic-bezier(.2,.7,.2,1); }
 .hub-sudoku-grid i { border-radius:20%; }
 .hub-sudoku-grid i:nth-child(6n+3) { margin-right:calc(var(--art) * -.012); }
-.hub-sudoku-grid .given { background:linear-gradient(150deg,#e9edf5,#b9c2d3); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 53%, transparent), 0 calc(var(--art) * .015) 0 color-mix(in srgb, var(--fh-bg) 47%, transparent); }
+.hub-sudoku-grid .given { background:linear-gradient(150deg,var(--fh-ink),var(--fh-muted)); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 53%, transparent), 0 calc(var(--art) * .015) 0 color-mix(in srgb, var(--fh-bg) 47%, transparent); }
 .hub-sudoku-grid .empty { background:color-mix(in srgb, var(--fh-ink) 5%, transparent); box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--fh-ink) 19%, transparent); }
 .hub-sudoku-grid .related { background:#6f9fe040; box-shadow:inset 0 0 0 2px #6f9fe066; }
 .hub-sudoku-grid .picked { background:linear-gradient(150deg,#78c47d,#3f8a4a); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 33%, transparent), 0 0 calc(var(--art) * .06) #78c47d99; }
@@ -36,14 +36,14 @@
 @media (prefers-reduced-motion:reduce) { .hub-sudoku-grid { transition:none; } }
 
 .sudoku {
-    --sd-paper:var(--fh-ink); --sd-ink:var(--fh-surface); --sd-muted:#54575c; --sd-line:#d3d6da; --sd-soft:var(--fh-ink); --sd-key:var(--fh-faint);
+    --sd-paper:var(--fh-ink); --sd-ink:var(--fh-surface); --sd-muted:#54575c; --sd-line:var(--fh-muted); --sd-soft:var(--fh-ink); --sd-key:var(--fh-faint);
     --sd-green:#538d4e; --sd-yellow:#c9b458; --sd-entered:#2f6db5; --sd-pick:#f6e7a3; --sd-related:var(--fh-ink); --sd-same:#d7e8d2;
     --sd-error:#b3261e; --sd-error-soft:#fbe3e1; --sd-bottom:max(8px, env(safe-area-inset-bottom));
     color-scheme:light; background:var(--sd-paper); color:var(--sd-ink); font:14px var(--fh-font);
     min-height:100%; box-sizing:border-box; padding:0 clamp(8px,2.5vw,20px) var(--sd-bottom); outline:none;
 }
 .sudoku[data-theme="dark"] {
-    --sd-paper:var(--fh-surface); --sd-ink:var(--fh-ink); --sd-muted:var(--fh-muted); --sd-line:#3a3a3c; --sd-soft:var(--fh-raised-2); --sd-key:#565758;
+    --sd-paper:var(--fh-surface); --sd-ink:var(--fh-ink); --sd-muted:var(--fh-muted); --sd-line:var(--fh-line); --sd-soft:var(--fh-raised-2); --sd-key:#565758;
     --sd-entered:#8db8f2; --sd-pick:#5b5022; --sd-related:var(--fh-raised); --sd-same:#26402a; --sd-error:#ffb4ab; --sd-error-soft:#4a1f1c;
     color-scheme:dark;
 }

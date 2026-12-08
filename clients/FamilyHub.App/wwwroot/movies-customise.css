@@ -17,7 +17,7 @@
     background: color-mix(in srgb, var(--fh-bg) 73%, transparent); pointer-events: none; animation: movie-pause-in 220ms ease-out;
 }
 .movie-ui .movie-pause-screen[hidden], .movie-ui .movie-ui-fast[hidden] { display: none !important; }
-.movie-pause-kicker { margin: 0 0 .35rem; color: #c9cde0; }
+.movie-pause-kicker { margin: 0 0 .35rem; color: var(--fh-muted); }
 .movie-pause-title { margin: 0 0 .75rem; font-size: clamp(1.5rem, 4vw, 3rem); }
 .movie-pause-description {
     margin: 0; max-width: 46rem; font-size: clamp(1rem, 1.6vw, 1.4rem); line-height: 1.5;

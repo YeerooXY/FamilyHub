@@ -7,7 +7,7 @@
         radial-gradient(4px 4px at 78% 22%, #f6d4ffa0 45%, transparent 70%),
         radial-gradient(2px 2px at 90% 58%, color-mix(in srgb, var(--fh-ink) 50%, transparent) 45%, transparent 70%),
         radial-gradient(2px 2px at 8% 56%, color-mix(in srgb, var(--fh-ink) 38%, transparent) 45%, transparent 70%),
-        radial-gradient(ellipse at 50% 46%, #1a2340 0, var(--fh-surface) 52%, var(--fh-bg) 100%); }
+        radial-gradient(ellipse at 50% 46%, var(--fh-raised-2) 0, var(--fh-surface) 52%, var(--fh-bg) 100%); }
 .startup-screen, .night-backdrop { background:var(--night-backdrop); }
 .startup-screen {
     position:fixed; inset:0; z-index:100; display:grid; place-items:center; margin:0; overflow:hidden;
@@ -26,7 +26,7 @@
 /* Align the dark window with the cut-out in the shared house mark and the flight SVG. */
 .startup-window {
     position:absolute; left:50%; top:var(--window-center); width:12.52%; aspect-ratio:1; transform:translate(-50%, -50%);
-    border-radius:18.33%; background:#14183a; box-shadow:inset 0 0 .65rem #080c24;
+    border-radius:18.33%; background:var(--fh-raised-2); box-shadow:inset 0 0 .65rem var(--fh-surface);
 }
 .startup-flight { position:absolute; inset:0; display:block; width:100%; height:100%; }
 .startup-trails path { fill:none; stroke-width:1.8; stroke-linecap:round; opacity:0; }
@@ -164,17 +164,17 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
 .scene-music span:nth-child(2) { animation-delay:-.4s; } .scene-music span:nth-child(3) { animation-delay:-.8s; } .scene-music span:nth-child(4) { animation-delay:-.2s; } .scene-music span:nth-child(5) { animation-delay:-.6s; }
 @keyframes update-bar { from { transform:scaleY(.25); } to { transform:scaleY(1); } }
 .scene-wordle { display:flex; gap:.4rem; }
-.scene-wordle span { width:2.6rem; height:2.6rem; border-radius:.3rem; background:#3a3a3c; animation:update-tile 3s ease-in-out infinite both; animation-delay:var(--d); }
+.scene-wordle span { width:2.6rem; height:2.6rem; border-radius:.3rem; background:var(--fh-raised-2); animation:update-tile 3s ease-in-out infinite both; animation-delay:var(--d); }
 @keyframes update-tile {
-    0%, 10% { transform:rotateX(0); background:#3a3a3c; }
-    24% { transform:rotateX(90deg); background:#3a3a3c; }
+    0%, 10% { transform:rotateX(0); background:var(--fh-raised-2); }
+    24% { transform:rotateX(90deg); background:var(--fh-raised-2); }
     25% { transform:rotateX(90deg); background:var(--c); }
     40%, 100% { transform:rotateX(0); background:var(--c); }
 }
 .scene-files svg, .scene-movies svg { width:6.5rem; height:4.9rem; overflow:visible; }
 .folder-back { fill:#6f8fd8; } .folder-front { fill:var(--fh-accent); } .folder-page { fill:var(--fh-ink); animation:update-page 3s ease-in-out infinite both; }
 @keyframes update-page { 0%, 12% { transform:translateY(-30px); opacity:0; } 45%, 80% { transform:translateY(0); opacity:1; } 100% { transform:translateY(0); opacity:1; } }
-.screen { fill:#1c2233; stroke:var(--fh-accent); stroke-width:3; } .play { fill:var(--fh-accent-2); transform-origin:51px 36px; animation:update-play 3s ease-in-out infinite both; }
+.screen { fill:var(--fh-raised-2); stroke:var(--fh-accent); stroke-width:3; } .play { fill:var(--fh-accent-2); transform-origin:51px 36px; animation:update-play 3s ease-in-out infinite both; }
 @keyframes update-play { 0%, 100% { transform:scale(.85); } 50% { transform:scale(1.1); } }
 @media(prefers-reduced-motion:reduce) {
     .update-stage { height:auto; display:flex; justify-content:center; gap:1.1rem; flex-wrap:wrap; }

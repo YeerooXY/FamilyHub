@@ -28,7 +28,7 @@ html[data-device=tv] [data-spoiler] img { opacity: 0; }
 
 /* Replace large-area gradients, sky canvas, translucent glass panels, and masks with matching opaque colors. */
 html[data-device=tv] :is(body, body[data-theme=gamer], .startup-screen, .night-backdrop, .workspace, .workspace > main) {
-    background: var(--frame-bg, #07101f);
+    background: var(--frame-bg, var(--fh-surface));
     background-image: none;
 }
 html[data-device=tv] .panel-sky { display: none !important; }
@@ -57,7 +57,7 @@ html[data-device=tv] :is(
     .movie-download-confirm,
     .home-card-save::before
 ) {
-    background: var(--surface, #101b2e);
+    background: var(--surface, var(--fh-raised));
     background-image: none;
 }
 html[data-device=tv] .song-row {
@@ -65,7 +65,7 @@ html[data-device=tv] .song-row {
     background-image: none;
 }
 html[data-device=tv] .song-row:is(:hover, :focus-within, .is-playing) {
-    background: var(--surface, #101b2e);
+    background: var(--surface, var(--fh-raised));
 }
 html[data-device=tv] :is(.glass-panel, .playlist-card, .home-shortcut, .song-row) {
     border-color: rgba(255, 255, 255, .14);
@@ -89,7 +89,7 @@ html[data-device=tv] :is(
     .files-name,
     .files-empty
 ) {
-    background: var(--surface, #101b2e);
+    background: var(--surface, var(--fh-raised));
     background-image: none;
 }
 html[data-device=tv] .movie-series[data-title-background="blurred"] > .movie-hero-art {
@@ -102,10 +102,10 @@ html[data-device=tv] .hub-grid .hub-card {
     background-image: none;
     border-color: rgba(255, 255, 255, .16);
 }
-html[data-device=tv] .hub-grid .hub-music { background: #1a3748; }
+html[data-device=tv] .hub-grid .hub-music { background: var(--fh-raised-2); }
 html[data-device=tv] .hub-grid .hub-word { background: #203f2c; }
-html[data-device=tv] .hub-grid .hub-movies { background: #3d2a4b; }
-html[data-device=tv] .hub-grid .hub-files { background: #233c50; }
+html[data-device=tv] .hub-grid .hub-movies { background: var(--fh-raised-2); }
+html[data-device=tv] .hub-grid .hub-files { background: var(--fh-raised-2); }
 html[data-device=tv] .hub-grid .hub-leaderboard { background: #463218; }
 html[data-device=tv] .hub-grid .hub-card::after { display: none; }
 html[data-device=tv] .hub-image { transform: none !important; }

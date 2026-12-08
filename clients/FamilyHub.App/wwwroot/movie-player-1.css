@@ -61,7 +61,7 @@
 .movie-ui .movie-next-still > .movie-art { aspect-ratio: 16 / 9; border-radius: .5rem; }
 .movie-ui .movie-next-details { display: grid; min-width: 0; gap: .35rem; }
 .movie-ui :is(.movie-next-number, .movie-next-title, .movie-next-overview) { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.movie-ui :is(.movie-next-number, .movie-next-overview) { color: #d4d1db; font-size: .82em; }
+.movie-ui :is(.movie-next-number, .movie-next-overview) { color: var(--fh-muted); font-size: .82em; }
 .movie-ui .movie-next-title { font-size: 1.06em; }
 .movie-ui :is(.movie-next-number, .movie-next-overview):empty { display: none; }
 .movie-library .movie-ui .movie-next-card button {
@@ -80,7 +80,7 @@
     color: var(--fh-surface);
     font-weight: 700;
 }
-.movie-library .movie-ui .movie-next-primary:hover { background: #dedbe9; }
+.movie-library .movie-ui .movie-next-primary:hover { background: var(--fh-ink); }
 .movie-library .movie-ui .movie-next-dismiss { background: transparent; color: var(--fh-ink); }
 .movie-library .movie-ui .movie-next-dismiss:hover { background: var(--fh-raised-2); }
 @property --movie-next-turn { syntax: '<angle>'; inherits: false; initial-value: 1turn; }
@@ -91,7 +91,7 @@
     height: 1.8em;
     border-radius: 50%;
     background: radial-gradient(circle closest-side, var(--fh-ink) 80%, transparent 83%),
-        conic-gradient(var(--fh-surface) var(--movie-next-turn), #c7c3d2 0);
+        conic-gradient(var(--fh-surface) var(--movie-next-turn), var(--fh-muted) 0);
     transition: --movie-next-turn .22s ease-out;
     font-variant-numeric: tabular-nums;
 }
@@ -113,7 +113,7 @@
 .movie-guide-categories { display: grid; gap: .2em; margin: 0; padding: 0; list-style: none; }
 .movie-guide-category { display: flex; align-items: center; justify-content: space-between; gap: .75em; font-size: .85em; }
 .movie-guide-marks { display: flex; gap: .22em; }
-.movie-guide-marks > span { width: .48em; height: .48em; border: 1px solid #c9c5d0; border-radius: 50%; }
+.movie-guide-marks > span { width: .48em; height: .48em; border: 1px solid var(--fh-muted); border-radius: 50%; }
 .movie-guide-marks > .is-filled { background: var(--fh-ink); }
 .movie-ui :is(.movie-next-card, .movie-next-still, .movie-next-count, .movie-parental-guide)[hidden],
 .movie-ui :is(.movie-guide-badge, .movie-guide-categories):empty { display: none; }
@@ -320,7 +320,7 @@ body[data-effects="off"] .movie-library .movie-ui .movie-ui-transport :is(.movie
     overflow-wrap:anywhere;
 }
 .movie-ui .movie-chapter img { width:100%; aspect-ratio:16 / 9; object-fit:cover; border-radius:.35rem; }
-.movie-ui .movie-chapter > span { color:#eee; font-size:.8em; }
+.movie-ui .movie-chapter > span { color:var(--fh-ink); font-size:.8em; }
 @media (min-width:1920px) {
     .movie-library .movie-ui :is(.movie-seek, .movie-chapter) { min-height:60px; }
 }

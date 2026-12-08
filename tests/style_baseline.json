@@ -10,17 +10,17 @@
   "sizes": 0
  },
  "clients/FamilyHub.App/wwwroot/app-native-1.css": {
-  "colours": 8,
+  "colours": 4,
   "radii": 17,
   "sizes": 26
  },
  "clients/FamilyHub.App/wwwroot/app-native-2.css": {
-  "colours": 15,
+  "colours": 12,
   "radii": 18,
   "sizes": 26
  },
  "clients/FamilyHub.App/wwwroot/app-native-3.css": {
-  "colours": 20,
+  "colours": 19,
   "radii": 22,
   "sizes": 34
  },
@@ -145,37 +145,37 @@
   "sizes": 2
  },
  "clients/FamilyHub.App/wwwroot/movie-player-2.css": {
-  "colours": 14,
+  "colours": 6,
   "radii": 12,
   "sizes": 8
  },
  "clients/FamilyHub.App/wwwroot/movies-base.css": {
-  "colours": 2,
+  "colours": 0,
   "radii": 7,
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/movies-cards.css": {
-  "colours": 11,
+  "colours": 3,
   "radii": 15,
   "sizes": 3
  },
  "clients/FamilyHub.App/wwwroot/movies-continue-1.css": {
-  "colours": 10,
+  "colours": 3,
   "radii": 9,
   "sizes": 10
  },
  "clients/FamilyHub.App/wwwroot/movies-customise.css": {
-  "colours": 2,
+  "colours": 1,
   "radii": 2,
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/movies-playback.css": {
-  "colours": 8,
+  "colours": 3,
   "radii": 14,
   "sizes": 11
  },
  "clients/FamilyHub.App/wwwroot/movies-search.css": {
-  "colours": 42,
+  "colours": 40,
   "radii": 18,
   "sizes": 14
  },
@@ -185,12 +185,12 @@
   "sizes": 2
  },
  "clients/FamilyHub.App/wwwroot/movies-title-actions.css": {
-  "colours": 16,
+  "colours": 15,
   "radii": 3,
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/movies-title-pages-1.css": {
-  "colours": 16,
+  "colours": 11,
   "radii": 10,
   "sizes": 10
  },
@@ -250,7 +250,7 @@
   "sizes": 2
  },
  "clients/FamilyHub.App/wwwroot/startup.css": {
-  "colours": 18,
+  "colours": 11,
   "radii": 9,
   "sizes": 4
  },
@@ -260,7 +260,7 @@
   "sizes": 27
  },
  "clients/FamilyHub.App/wwwroot/sudoku.css": {
-  "colours": 27,
+  "colours": 23,
   "radii": 9,
   "sizes": 14
  },
@@ -270,7 +270,7 @@
   "sizes": 25
  },
  "clients/FamilyHub.App/wwwroot/tv-remote.css": {
-  "colours": 16,
+  "colours": 9,
   "radii": 0,
   "sizes": 0
  },

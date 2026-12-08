@@ -90,7 +90,7 @@ body.sidebar-resizing,body.sidebar-resizing * { cursor:ew-resize !important; use
 #song-playlist-dialog .picker-create input { flex:1; min-width:0; height:44px; margin:0; padding:8px 0; border:0; border-radius:0; background:transparent; box-shadow:none; outline:none; }
 #song-playlist-dialog .picker-create:focus-within::after { height:2px; }
 .picker-confirm { width:44px; height:44px; flex:0 0 44px; }
-.volume-meter { position:relative; display:block; flex:1 1 96px; min-width:70px; max-width:140px; height:32px; color:#e9e9ee; transition:color .18s ease; }
+.volume-meter { position:relative; display:block; flex:1 1 96px; min-width:70px; max-width:140px; height:32px; color:var(--fh-ink); transition:color .18s ease; }
 .volume-bars { position:absolute; inset:9px 0; background:color-mix(in srgb, var(--fh-ink) 14%, transparent); mask:repeating-linear-gradient(90deg,var(--fh-bg) 0 2px,transparent 2px 5px); border-radius:2px; pointer-events:none; }
 .volume-bars > span { display:block; width:var(--volume-level); height:100%; background:currentColor; transition:width .14s ease-out,background-color .18s ease; }
 .player-tools .volume-meter #volume { position:absolute; inset:0; width:100%; max-width:none; height:32px; margin:0; opacity:0; cursor:pointer; }

@@ -155,7 +155,7 @@ body:has(.workspace [data-release-layout]) .app-header {
     border-radius: .55rem;
     background: color-mix(in srgb, var(--fh-ink) 5%, transparent);
 }
-.movie-library .movie-release-legend .movie-release-tier[aria-pressed="true"] { border-color: #bda9ff; background: #392d5c; }
+.movie-library .movie-release-legend .movie-release-tier[aria-pressed="true"] { border-color: #bda9ff; background: var(--fh-raised-2); }
 .movie-releases .movie-release-icon {
     justify-content: center;
     flex: none;
@@ -235,11 +235,11 @@ body:has(.workspace [data-release-layout]) .app-header {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: #c0bdcb;
+    color: var(--fh-muted);
     font-size: .78em;
 }
 .movie-release-stat { display: grid; align-content: center; gap: .15rem; line-height: 1.2; }
-.movie-release-stat-label { font-size: .78em; color: #c0bdcb; }
+.movie-release-stat-label { font-size: .78em; color: var(--fh-muted); }
 .movie-release-stat-value { font-weight: 650; }
 .movie-release-health .movie-release-stat-value { display: flex; align-items: center; gap: .3rem; }
 .movie-release-health .movie-release-stat-value::before { width: .65rem; height: .65rem; }
@@ -267,7 +267,7 @@ body:has(.workspace [data-release-layout]) .app-header {
     color: var(--fh-ink);
     line-height: 1.15;
 }
-.movie-library .movie-release-content .movie-release-action[aria-disabled="true"] { background: #332a4a; opacity: 1; }
+.movie-library .movie-release-content .movie-release-action[aria-disabled="true"] { background: var(--fh-raised-2); opacity: 1; }
 .movie-library .movie-release-content :is(.movie-release-action, .movie-release-actions > a) { white-space: nowrap; }
 .movie-library .movie-release-content .movie-release-actions > a { box-sizing: border-box; padding-inline: .75rem; }
 .movie-release-progress { width: 100%; height: .55rem; accent-color: #b79cff; }
@@ -285,7 +285,7 @@ body:has(.workspace [data-release-layout]) .app-header {
 }
 .movie-release-disclosure > div { min-height: 0; overflow: hidden; }
 .movie-release-name { grid-column: 1 / -1; }
-.movie-release-name > div > div { margin-block-start: .45rem; padding: .5rem; background: color-mix(in srgb, var(--fh-ink) 3%, transparent); color: #cdc9da; overflow-wrap: anywhere; }
+.movie-release-name > div > div { margin-block-start: .45rem; padding: .5rem; background: color-mix(in srgb, var(--fh-ink) 3%, transparent); color: var(--fh-muted); overflow-wrap: anywhere; }
 .movie-release-file svg { transition: transform 200ms ease-out; }
 .movie-release-file[aria-expanded="true"] svg { transform: rotate(180deg); }
 @media (min-width: 1600px) {

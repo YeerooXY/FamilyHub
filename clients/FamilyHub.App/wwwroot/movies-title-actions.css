@@ -109,7 +109,7 @@ html[data-movie-play="accent"] {
     padding: 0;
     border: 0;
     background: transparent;
-    color: #d8dded;
+    color: var(--fh-ink);
 }
 .movie-library .movie-title-actions .movie-continue-remove::before {
     content: "";

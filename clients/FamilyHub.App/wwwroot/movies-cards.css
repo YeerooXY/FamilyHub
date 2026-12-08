@@ -1,5 +1,5 @@
 /* Episode pictures come from TMDB through the server. A hatched tile with a caption marks a missing picture. */
-.movie-episode-still { flex: none; width: 7.5rem; aspect-ratio: 16 / 9; border-radius: .5rem; overflow: hidden; background: linear-gradient(135deg, #2b3350, #1a2033); position: relative; }
+.movie-episode-still { flex: none; width: 7.5rem; aspect-ratio: 16 / 9; border-radius: .5rem; overflow: hidden; background: linear-gradient(135deg, var(--fh-raised-2), var(--fh-raised)); position: relative; }
 .movie-episode-still img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .movie-visually-hidden {
@@ -16,7 +16,7 @@
 .movie-loading .movie-shelf-scroll, .movie-loading .movie-season-pills { overflow: hidden; }
 .movie-loading-block {
     border-radius: .35rem;
-    background: #31394a;
+    background: var(--fh-raised-2);
     animation: service-status-pulse 1.5s ease-in-out infinite alternate;
 }
 .movie-loading .movie-art { border-radius: .7rem .7rem 0 0; }
@@ -31,7 +31,7 @@
 .movie-library :is(.movie-toolbar, .movie-series, .movie-season-list, .movie-season, .movie-hero, .movie-shelf, .movie-library-empty)[hidden] { display: none; }
 .movie-library .movie-hero { grid-template-columns: minmax(0, 1fr); }
 .movie-library .movie-hero, .movie-hero-slide {
-    background: linear-gradient(125deg, var(--movie-hero-start, #302052), var(--movie-hero-end, #121126));
+    background: linear-gradient(125deg, var(--movie-hero-start, var(--fh-raised-2)), var(--movie-hero-end, var(--fh-raised)));
 }
 .movie-hero-slide {
     position: relative;
@@ -285,15 +285,15 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
 .movie-card-collection .movie-art { border: 4px double #c5b8ed8c; }
 .movie-card-collection .movie-art::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    box-shadow: inset 0 -5px var(--fh-surface), inset 0 -8px #8580a6;
+    box-shadow: inset 0 -5px var(--fh-surface), inset 0 -8px var(--fh-faint);
 }
 :is(.movie-card-new, .movie-card-heart, .movie-card-find) {
     position: absolute; inset-block-start: .35rem; inset-inline-end: .35rem; display: grid; place-items: center;
     min-width: 1.65rem; height: 1.65rem; border-radius: 999px; background: color-mix(in srgb, var(--fh-surface) 93%, transparent); color: #e0ccff;
 }
 .movie-card-heart svg { fill: currentColor; width: 16px; height: 16px; }
-.movie-card-owned { background: var(--fh-ink); color: #151726; }
+.movie-card-owned { background: var(--fh-ink); color: var(--fh-raised); }
 .movie-card-owned svg { width: 16px; height: 16px; }
-.movie-card-new { inset-inline: .35rem auto; padding-inline: .45rem; font-weight: 700; font-size: .75rem; background: #b88af7; color: #180d28; }
+.movie-card-new { inset-inline: .35rem auto; padding-inline: .45rem; font-weight: 700; font-size: .75rem; background: #b88af7; color: var(--fh-raised); }
 .movie-shelf-scroll .movie-caption { padding: .3rem .6rem .35rem; }
 .movie-shelf-scroll .movie-card-name { min-height: 0; }

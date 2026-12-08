@@ -181,7 +181,7 @@
     --quality-bg: linear-gradient(135deg, #fff1b4, #dfaa79 28%, #fff0ae 49%, #ee9ab6 78%, #e991ba);
     --quality-glow: 0 0 .75rem #ffba7b70;
     --quality-border: #ffe2b6;
-    --quality-color: #27172a;
+    --quality-color: var(--fh-raised);
 }
 .movie-release-quality:is([data-level="4k-bluray"], [data-level="4k-web"]) {
     --quality-bg: linear-gradient(155deg, #8f62c7 0%, #6743b2 27%, #672a98 71%, #94318e);
@@ -236,7 +236,7 @@ li.movie-release[data-tier="4k-bluray"] { border-color: #ba7bcb66; }
 .movie-search-progress.is-checking { display: flex; align-items: center; gap: .6rem; padding: .5rem 1rem; }
 .movie-search-progress.is-checking::before { content: ""; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--fh-ink) 18%, transparent); border-top-color: var(--focus, var(--fh-accent)); animation: movie-spin 1.8s linear infinite; }
 /* The first wait has nothing else on screen: one large spinner in the middle. Later "more sites" checks stay small beside the results. */
-.movie-search-progress.is-checking:not([data-slow]) { flex-direction: column; justify-content: center; gap: 1rem; padding: clamp(2.5rem, 12vh, 6rem) 1rem; color: var(--muted, #aab); }
+.movie-search-progress.is-checking:not([data-slow]) { flex-direction: column; justify-content: center; gap: 1rem; padding: clamp(2.5rem, 12vh, 6rem) 1rem; color: var(--muted, var(--fh-muted)); }
 .movie-search-progress.is-checking:not([data-slow])::before { width: 4.5rem; height: 4.5rem; border-width: 5px; }
 @keyframes movie-spin { to { transform: rotate(360deg); } }
 @keyframes movie-arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

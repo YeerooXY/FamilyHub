@@ -237,7 +237,7 @@ body:has(.workspace > main :is(.movie-film-detail, .movie-show-detail):not([hidd
     box-sizing: border-box;
     margin-inline: auto;
     padding: .35rem .45rem .35rem .8rem;
-    background: #202433;
+    background: var(--fh-raised-2);
     border: 1px solid color-mix(in srgb, var(--fh-ink) 28%, transparent);
     border-radius: .8rem;
     color: var(--fh-ink);
