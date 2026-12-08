@@ -1,0 +1,46 @@
+/* Phones: one bottom row instead of the top bar (owner, 8 Dec 2026). The header's FamilyHub home button sits at the left
+   end of the bottom row and the profile picture (with the update button beside it) at the right end; the app's own
+   sections fill the middle. The top row keeps only the search field, on the screens that search: Search, Quick play's
+   artist search and Movies. Fitness stays full screen. Loaded last; base rules use :where so screens that hide the
+   header (Preferences, the expanded movie page) still win. */
+@media (max-width: 720px) {
+  :where(body:not(.native-titlebar)) .app-header,
+  :where(body:not(.native-titlebar)) :is(.app-header > .header-start, .app-header > .sidebar-account) { display: contents; }
+  :where(body:not(.native-titlebar)) :is(.view-history, .home-button, #app-fullscreen-toggle) { display: none; }
+
+  :where(body:not(.native-titlebar)) :is(#open-hub, .sidebar-account > .app-update, #profile-toggle) {
+    position: fixed; z-index: 30; bottom: calc(11px + env(safe-area-inset-bottom));
+  }
+  :where(body:not(.native-titlebar)) #open-hub { left: 8px; width: 48px; height: 44px; }
+  :where(body:not(.native-titlebar)) #profile-toggle { right: 8px; }
+  :where(body:not(.native-titlebar)) .sidebar-account > .app-update { right: 60px; }
+
+  /* The search field is the top row on screens that search; elsewhere the row is empty and collapses. */
+  :where(body:not(.native-titlebar)) .header-search { grid-area: header; padding: 8px 12px 4px; }
+  :where(body:not(:has(.workspace:is([data-app-view="Search"], [data-app-view="Quick play"], [data-app-view="Movies & TV"])))) .header-search { display: none; }
+
+  /* Music screens: the bottom row is the music navigation, leaving room at both ends. */
+  html body:not(.native-titlebar) { grid-template-rows: auto minmax(0, 1fr) var(--player-height) calc(66px + env(safe-area-inset-bottom)); }
+  html body:not(.native-titlebar) .sidebar #music-navigation { padding-inline: 56px; }
+  html body:not(.native-titlebar):has(.sidebar-account > .app-update) .sidebar #music-navigation { padding-inline-end: 108px; }
+
+  /* Hub and full-screen apps: the bottom row holds only the two ends, on the shared surface. */
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"],
+      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) {
+    grid-template: "header" auto "main" minmax(0, 1fr) "sidebar" calc(66px + env(safe-area-inset-bottom)) / minmax(0, 1fr);
+  }
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"],
+      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) .sidebar {
+    display: flex; grid-area: sidebar; background: var(--fh-surface);
+  }
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"],
+      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) #music-navigation { visibility: hidden; }
+
+  /* The profile menu opens upward from the picture in the bottom row. */
+  html body:not(.native-titlebar) #profile-menu.popup-panel[open] {
+    inset: auto 8px calc(74px + env(safe-area-inset-bottom)) auto; max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
+  }
+
+  /* Fitness keeps the whole screen; its own back control leaves it. */
+  html body:has(.workspace[data-app-view="Fitness"]) :is(#open-hub, .sidebar-account) { display: none; }
+}

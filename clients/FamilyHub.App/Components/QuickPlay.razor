@@ -120,8 +120,8 @@
         LoadTasteData(choicesRequest, "/api/quickplay/choices", (QuickPlayChoices result) =>
         {
             choicesReady = true;
-            ranked = result.Artists;
-            close = result.CloseArtists;
+            ranked = result.Artists ?? [];
+            close = result.CloseArtists ?? [];
             UpdatePlayedArtists();
             choicesError = null;
         }, error => choicesError = error);
@@ -134,9 +134,10 @@
 
     private void UpdatePlayedArtists()
     {
+        // Any part can be missing while it loads, or absent from an older server's answer; opening the screen must not fail.
         playedArtists = ranked.Select(artist => ArtistId(artist.Name))
-            .Concat((history?.Artists.Keys.AsEnumerable() ?? []).Select(ArtistId)).Concat(
-            (library ?? []).Where(track => history?.Recordings.ContainsKey(track.Id) == true)
+            .Concat((history?.Artists?.Keys.AsEnumerable() ?? []).Select(ArtistId)).Concat(
+            (library ?? []).Where(track => history?.Recordings?.ContainsKey(track.Id) == true)
                 .Select(track => ArtistId(track.Channel))).ToHashSet(StringComparer.Ordinal);
     }
 
