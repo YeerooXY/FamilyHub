@@ -42,7 +42,7 @@
 .fit-page .fit-set-confirm button.fit-set-danger { background:#d6303c; color:#fff; }
 .fit-page :is(button.fit-set-restart, .fit-set-confirm button):focus-visible { outline:2px solid #fff; outline-offset:2px; }
 /* Settings fits the window: the shell's bottom reserve for the (hidden) player is dropped on this screen. */
-.workspace>main:has(.fit-settings) { padding-bottom:0; }
+.workspace>main:has(.fit-settings:not([inert] *)) { padding-bottom:0; }
 .fit-page .fit-settings { padding-bottom:0; }
 /* Text for screen readers only. */
 .fit-page .fit-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

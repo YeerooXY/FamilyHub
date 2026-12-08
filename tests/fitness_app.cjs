@@ -49,12 +49,26 @@ async function run(name, engine, options) {
             const body = document.querySelector('.fit-setup'); const list = [...document.querySelectorAll('.fit-setup, .fit-step-body, .fit-picks, .fit-page')];
             return document.documentElement.scrollHeight <= window.innerHeight + 1 && list.every(el => el.scrollHeight <= el.clientHeight + 1) && !!body;
         });
+        // The progress bar only moves forward, and answers on a page never move it (ticking a barbell added steps in 3.0.0).
+        const progress = () => page.locator('.fit-progress').getAttribute('aria-valuenow').then(Number);
+        let lastProgress = 0, backTried = false;
         for (let guard = 0; guard < 60; guard++) {
             await page.locator('.fit-setup[data-step]').waitFor();
             const step = await page.locator('.fit-setup').getAttribute('data-step');
             if (step === 'done') break;
             const kind = step.startsWith('ladder-') ? 'ladder' : step.startsWith('strength-') ? 'strength' : step;
             assert.ok(['birth', 'sex', 'weight', 'height', 'devices', 'days', 'equipment', 'gear', 'ladder', 'machines', 'strength', 'goal', 'target', 'time'].includes(kind), name + ' known setup step ' + step);
+            // Android Back (fitnessBack) steps back one question and stays in Fitness; it left the whole setup in 3.0.0.
+            if (kind === 'sex' && !backTried) {
+                backTried = true;
+                assert.equal(await page.evaluate(() => window.fitnessBack()), true, name + ' Back is handled inside Fitness');
+                await page.locator('.fit-setup[data-step="birth"]').waitFor({timeout: 4000});
+                await next(page);
+                await page.locator('.fit-setup[data-step="sex"]').waitFor({timeout: 4000});
+            }
+            const opened = await progress();
+            assert.ok(opened >= lastProgress, name + ' ' + step + ' progress moves forward (' + lastProgress + ' to ' + opened + ')');
+            lastProgress = opened;
             if (kind === 'sex') await page.locator('#fit-sex-female').click();
             if (kind === 'devices') await page.locator('#fit-device-phone').click();
             if (kind === 'days') { await page.locator('#fit-days').focus(); await page.keyboard.press('ArrowDown'); }
@@ -67,8 +81,12 @@ async function run(name, engine, options) {
             if (kind === 'target') await ruler(page, 'fit-target', 'ArrowLeft', 10);
             if (kind === 'time') await ruler(page, 'fit-weeks', 'ArrowRight', 4);
             await page.waitForTimeout(800);
+            assert.equal(await progress(), opened, name + ' ' + step + ' answers keep the progress bar still');
             const label = String(seen.length + 1).padStart(2, '0') + '-' + step;
             assert.equal(await fits(), true, name + ' ' + label + ' fits one screen without scrolling');
+            // The step fills the window: Continue sits on the bottom edge (it collapsed mid-screen inside the app's view slot in 3.0.0).
+            const gap = await page.evaluate(() => document.querySelector('main').getBoundingClientRect().bottom - document.querySelector('#fit-setup-next').getBoundingClientRect().bottom);
+            assert.ok(gap < 60, name + ' ' + label + ' Continue on the bottom edge (' + Math.round(gap) + ' px above)');
             assert.equal(await noOverflow(page), true, name + ' ' + label + ' fits the width');
             if (await page.locator('.fit-picks .fit-pick').count()) {
                 const tiles = await page.locator('.fit-picks .fit-pick').evaluateAll(list => list.map(el => Math.min(el.getBoundingClientRect().width, el.getBoundingClientRect().height)));

@@ -1,9 +1,9 @@
 /* Fitness setup: one question per screen on solid black. A small back button and a thin progress line sit at the top,
    the question is left aligned, the answers fill the height, and one white Next button sits at the bottom edge. */
-.workspace[data-app-view="Fitness"], .workspace[data-app-view="Fitness"] > main, body:has(.fit-page), main:has(> .fit-page), .workspace:has(.fit-page) { background:#000 !important; background-image:none !important; }
+.workspace[data-app-view="Fitness"], .workspace[data-app-view="Fitness"] > main, body:has(.fit-page:not([inert] *)), main:has(.fit-page:not([inert] *)), .workspace:has(.fit-page:not([inert] *)) { background:#000 !important; background-image:none !important; }
 .workspace[data-app-view="Fitness"] :is(.fit-page)::before, .workspace[data-app-view="Fitness"]::before, .workspace[data-app-view="Fitness"]::after { content:none; display:none; }
 .fit-page { --fit-card:#0f0f12; --fit-edge:#ffffff1f; --fit-accent-setup:#b48cff; }
-main:has(> .fit-page[data-screen="setup"]) { display:flex; flex-direction:column; overflow:hidden; padding:0 !important; min-height:0; }
+main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-direction:column; overflow:hidden; padding:0 !important; min-height:0; }
 .fit-page[data-screen="setup"] { flex:1; height:auto; min-height:0; box-sizing:border-box; display:flex; flex-direction:column; padding:max(10px,env(safe-area-inset-top)) clamp(16px,5vw,28px) 0; overflow:hidden; background:#000; }
 .fit-setup { --accent:var(--fit-accent-setup); display:flex; flex-direction:column; flex:1; min-height:0; gap:0; }
 .fit-top { display:grid; gap:19px; flex:none; }

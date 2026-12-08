@@ -26,7 +26,8 @@
                 <ServerStats />
                 break;
             case "fitness":
-                <FitnessView />
+                @* The app hosts Fitness in a view slot (Music.razor) with display:contents; the fixture matches it. *@
+                <div data-view-slot="Fitness" style="display:contents"><FitnessView /></div>
                 break;
             case "leaderboard":
                 <h1 id="view-title" tabindex="-1">Leaderboard</h1>

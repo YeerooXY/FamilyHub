@@ -2,7 +2,7 @@
    summary bar, suggested cardio, the muscle map, exercise cards that open into one row per set, and a sticky start button. */
 .fit-lift { display:grid; gap:16px; }
 /* The scroll area keeps room for the player bar, which Fitness hides; sticky parts would stop short of the edges. */
-main:has(.fit-lift-top) { padding-top:0; padding-bottom:0; }
+main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
 
 .fit-lift-top { position:sticky; top:0; z-index:5; padding:8px 0 4px; background:#000; }
 /* The handle and the panel hang below the header, out of the flow, so the header keeps one height while it hides and shows them. */

@@ -48,8 +48,8 @@ body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-ap
 .workspace[data-app-view="Wordle"] > main { padding:0; }
 /* Fitness is a full-screen app like Wordle and Files: no player bar, navigation or song search around it. During a workout
    (a running exercise or the treadmill) the player comes back under it, so music can be changed mid-set; navigation stays hidden. */
-body:has(.fit-page[data-player]) { grid-template: "header" var(--caption-height,var(--fullscreen-header-height,56px)) "main" minmax(0,1fr) "player" auto / minmax(0,1fr); }
-body:has(.fit-page[data-player]) .player-bar { display:grid; grid-area:player; }
+body:has(.fit-page[data-player]:not([inert] *)) { grid-template: "header" var(--caption-height,var(--fullscreen-header-height,56px)) "main" minmax(0,1fr) "player" auto / minmax(0,1fr); }
+body:has(.fit-page[data-player]:not([inert] *)) .player-bar { display:grid; grid-area:player; }
 .workspace[data-app-view="Fitness"] { margin:0; border-radius:0; }
 .workspace[data-app-view="Fitness"] #view-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 body:has(.workspace[data-app-view="Preferences"]) {

@@ -5,16 +5,16 @@
 .fit-records .fit-lift-titlebar h2 { font-size:clamp(28px,8.5vw,44px); overflow-wrap:anywhere; }
 /* Fitness screens with their own back arrow and title (Lift, Settings, Devices, Records) hide the app header and collapse its
    row, like the workout stage, so the title sits at the top of the screen. Fitness home keeps the header for the Hub. */
-body:has(.fit-lift-titlebar):not(:has(.fit-page[data-player])) { grid-template: "header" var(--caption-height, 0px) "main" minmax(0,1fr) / minmax(0,1fr); }
-body:has(.fit-lift-titlebar) .app-header { display:none; }
+body:has(.fit-lift-titlebar:not([inert] *)):not(:has(.fit-page[data-player])) { grid-template: "header" var(--caption-height, 0px) "main" minmax(0,1fr) / minmax(0,1fr); }
+body:has(.fit-lift-titlebar:not([inert] *)) .app-header { display:none; }
 
 /* Gold dust across the top of the screen. The sticky header shows the same fixed image, so cards scroll under it unseen. */
 /* Gold dust below the header. The header is the standard opaque Lift header with its fade (fitness-lift.css). */
 /* fitness-setup.css forces every Fitness layer black with !important; Records overrides it with more specific selectors. */
-html body:has(.fit-records) { background:linear-gradient(#0000 0, #0000 220px, #000 460px), url("fitness-icons/pr-bg.webp") center 56px / 100% auto no-repeat, #000 !important; }
+html body:has(.fit-records:not([inert] *)) { background:linear-gradient(#0000 0, #0000 220px, #000 460px), url("fitness-icons/pr-bg.webp") center 56px / 100% auto no-repeat, #000 !important; }
 /* A band of open space under the header shows the light before the first card. */
 .fit-records .fit-lift-top + * { margin-top:clamp(44px,13vw,64px); }
-html body .workspace:has(.fit-records), html body .workspace:has(.fit-records) > main, html body .fit-page:has(.fit-records) { background:transparent !important; }
+html body .workspace:has(.fit-records:not([inert] *)), html body .workspace:has(.fit-records:not([inert] *)) > main, html body .fit-page:has(.fit-records:not([inert] *)) { background:transparent !important; }
 
 .fit-page button.fit-rec-filter { position:absolute; z-index:2; right:-6px; top:0; bottom:0; margin:auto 0; display:grid; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:50%;
     background:none; color:#fff; cursor:pointer; transition:color .2s ease, filter .2s ease; }

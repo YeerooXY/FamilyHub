@@ -166,6 +166,7 @@ public partial class Music
         if (appSwitcherOpen && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false, "app-switcher")) return true;
         if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return true;
         if (await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false)) return true;
+        if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return true;
         if (EntryScreen)
         {
             if (protectedProfile is not null && view != "Settings") { ClosePasswordCard(); StateHasChanged(); return true; }

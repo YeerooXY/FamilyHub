@@ -1,10 +1,10 @@
 /* The full-screen workout (WorkoutStage) and "How did it go?" (WorkoutSetSheet). The app header is hidden and its row
    collapsed while a set runs; the player keeps its row below the stage. Card colours come from fitness-mesh.css data-tone. */
-body:has(.wk-stage), body:has(.fit-page[data-player] .wk-stage) { grid-template: "header" var(--caption-height, 0px) "main" minmax(0,1fr) "player" auto / minmax(0,1fr); }
-body:has(.wk-stage) .app-header { display:none; }
+body:has(.wk-stage:not([inert] *)), body:has(.fit-page[data-player] .wk-stage:not([inert] *)) { grid-template: "header" var(--caption-height, 0px) "main" minmax(0,1fr) "player" auto / minmax(0,1fr); }
+body:has(.wk-stage:not([inert] *)) .app-header { display:none; }
 /* Every wrapper between the workspace and the stage stretches, so the card reaches the player (or the window's edge). */
-.workspace > main:has(.wk-stage) { display:flex; flex-direction:column; padding:0; overflow:hidden; }
-main .fit-page:has(.wk-stage) { flex:1; display:flex; flex-direction:column; min-height:0; padding:0; }
+.workspace > main:has(.wk-stage:not([inert] *)) { display:flex; flex-direction:column; padding:0; overflow:hidden; }
+main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direction:column; min-height:0; padding:0; }
 .fit-page .fit-lift:has(> .wk-stage) { flex:1; display:flex; flex-direction:column; min-height:0; }
 .fit-lift > .wk-stage { flex:1; height:auto; min-height:0; }
 .wk-stage { position:relative; display:grid; grid-template-rows:auto minmax(0,1fr); gap:10px; width:100%; max-width:560px; height:100%;
@@ -183,7 +183,7 @@ main .fit-page:has(.wk-stage) { flex:1; display:flex; flex-direction:column; min
 .wk-sheet-actions { display:grid; }
 /* A new personal record: a full-screen black page with gold light, flakes and sparkles. Continue sits where Set done was. */
 /* The workspace transform would make it a containing block and keep the page from covering the window. */
-body:has(.wk-pr) .workspace { transform:none; animation:none; }
+body:has(.wk-pr:not([inert] *)) .workspace { transform:none; animation:none; }
 .wk-pr { --pr-bg:url("fitness-icons/pr-bg.webp"); position:fixed; inset:0; z-index:1000; display:grid; grid-template-rows:minmax(0,1fr) auto; overflow:hidden; color:#fff; text-align:center;
     padding:max(20px, env(safe-area-inset-top)) max(40px, calc(50% - 240px)) max(28px, env(safe-area-inset-bottom));
     background:linear-gradient(180deg, #0000 40%, #000000b3 100%), var(--pr-bg) center / cover no-repeat, #000;
@@ -252,12 +252,12 @@ body:has(.wk-pr) .workspace { transform:none; animation:none; }
    the screen. While dragged below its lowest point the bar moves down by --fit-player-drop. Hidden, everything slides below the
    edge and the line stays at the bottom, brighter. The startup animation's leftover transform is cleared so fixed positioning
    follows the window. */
-body:has(.fit-page[data-player]) .workspace { transform:none; animation:none; }
-body:has(.fit-page[data-player]) .player-bar, .fit-page .fit-queue { position:fixed; left:8px; right:8px; z-index:30; max-width:960px; margin:0 auto;
+body:has(.fit-page[data-player]:not([inert] *)) .workspace { transform:none; animation:none; }
+body:has(.fit-page[data-player]:not([inert] *)) .player-bar, .fit-page .fit-queue { position:fixed; left:8px; right:8px; z-index:30; max-width:960px; margin:0 auto;
     transition:bottom .32s cubic-bezier(.2,.85,.25,1), height .32s cubic-bezier(.2,.85,.25,1), opacity .25s ease, transform .32s cubic-bezier(.2,.85,.25,1), border-radius .2s ease; }
-body:has(.fit-page[data-player]) .player-bar { bottom:calc(var(--fit-player-lift, 0px) + var(--fit-player-drop, 0px) + 8px + env(safe-area-inset-bottom));
+body:has(.fit-page[data-player]:not([inert] *)) .player-bar { bottom:calc(var(--fit-player-lift, 0px) + var(--fit-player-drop, 0px) + 8px + env(safe-area-inset-bottom));
     border-radius:16px; box-shadow:0 12px 32px #000c; }
-:root[data-fit-rows] body:has(.fit-page[data-player]) .player-bar { border-radius:16px 16px 0 0; }
+:root[data-fit-rows] body:has(.fit-page[data-player]:not([inert] *)) .player-bar { border-radius:16px 16px 0 0; }
 .fit-page .fit-queue { bottom:calc(8px + env(safe-area-inset-bottom)); height:var(--fit-player-lift, 0px); overflow:auto; overscroll-behavior:contain;
     border-radius:0 0 16px 16px; background:var(--frame-bg, #161616); box-shadow:0 12px 32px #000c; }
 :root:not([data-fit-rows]) .fit-page .fit-queue { visibility:hidden; }
@@ -272,10 +272,10 @@ body:has(.fit-page[data-player]) .player-bar { bottom:calc(var(--fit-player-lift
 .fit-queue-text b { font-size:15px; font-weight:700; }
 .fit-queue-text small { font-size:13px; color:#ffffffa6; }
 .fit-queue-empty { margin:0; padding:16px; border-top:1px solid #ffffff14; color:#ffffffa6; text-align:center; }
-body:has(#fit-player-handle[aria-expanded="false"]) .player-bar, body:has(#fit-player-handle[aria-expanded="false"]) .fit-page .fit-queue {
+body:has(#fit-player-handle[aria-expanded="false"]:not([inert] *)) .player-bar, body:has(#fit-player-handle[aria-expanded="false"]:not([inert] *)) .fit-page .fit-queue {
     opacity:0; visibility:hidden; transform:translateY(calc(100% + var(--fit-player-lift, 0px) + 24px));
     transition:bottom .32s cubic-bezier(.2,.85,.25,1), opacity .2s ease, transform .32s cubic-bezier(.2,.85,.25,1), visibility 0s .32s; }
-:root[data-fit-pull] body:has(#fit-player-handle[aria-expanded="false"]) .player-bar { opacity:1; visibility:visible; transform:none; }
+:root[data-fit-pull] body:has(#fit-player-handle[aria-expanded="false"]:not([inert] *)) .player-bar { opacity:1; visibility:visible; transform:none; }
 :root[data-fit-pull] body .player-bar, :root[data-fit-pull] .fit-page .fit-queue, :root[data-fit-pull] .fit-page button.fit-player-handle { transition:none; }
 .fit-page button.fit-player-handle { position:fixed; left:0; right:0; z-index:31; bottom:calc(var(--fit-player-lift, 0px) + var(--fit-player-drop, 0px) + var(--fit-player-h, 0px) + 8px + env(safe-area-inset-bottom));
     display:grid; place-items:center; width:96px; height:26px; min-height:0; margin:0 auto; padding:6px 0 0; border:0; border-radius:16px 16px 0 0; background:#000;
@@ -286,6 +286,6 @@ body:has(#fit-player-handle[aria-expanded="false"]) .player-bar, body:has(#fit-p
 .fit-page button.fit-player-handle[aria-expanded="false"] span { width:56px; background:#fff; }
 .fit-page button.fit-player-handle:focus-visible { outline:2px solid #fff; outline-offset:2px; border-radius:8px; }
 @media (prefers-reduced-motion: reduce) {
-    body:has(.fit-page[data-player]) .player-bar, body:has(#fit-player-handle) .player-bar, .fit-page .fit-queue, .fit-page button.fit-player-handle, .fit-player-handle span { transition:none; }
+    body:has(.fit-page[data-player]:not([inert] *)) .player-bar, body:has(#fit-player-handle:not([inert] *)) .player-bar, .fit-page .fit-queue, .fit-page button.fit-player-handle, .fit-player-handle span { transition:none; }
 }
 :root[data-fit-pull] .fit-page button.fit-player-handle[aria-expanded="false"] { bottom:calc(var(--fit-player-lift, 0px) + var(--fit-player-drop, 0px) + var(--fit-player-h, 0px) + 8px + env(safe-area-inset-bottom)); }

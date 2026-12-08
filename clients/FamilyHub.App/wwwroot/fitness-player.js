@@ -84,3 +84,17 @@ window.fitPlayer = (() => {
         detach() { stop?.(); }
     };
 })();
+
+// Android Back inside Fitness presses the open screen's own back control (a setup step, End stretching, the workout's pause),
+// so Back steps one screen at a time. A running treadmill program ignores Back; the Fitness home has no back control, so
+// Back there leaves Fitness as before. Returns true when Fitness handled Back.
+window.fitnessBack = () => {
+    const page = [...document.querySelectorAll('.fit-page')].find(el => !el.closest('[inert]'));
+    if (!page) return false;
+    if (page.querySelector('.tm-stage[data-phase="run"]')) return true;
+    const control = ['#fit-setup-back', '#wk-back', '#st-back', '#fit-back'].map(id => page.querySelector(id))
+        .find(el => el && el.offsetParent !== null && el.getAttribute('aria-disabled') !== 'true');
+    if (!control) return false;
+    control.click();
+    return true;
+};
