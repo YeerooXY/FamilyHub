@@ -417,6 +417,7 @@ $('signin-form').addEventListener('submit', async event => {
   const {status, data} = await api('/api/profile/select', {method: 'POST',
     body: JSON.stringify({profile_id: $('profile').value, password: $('password').value})}).catch(() => ({status: 0, data: null}));
   $('password').value = '';
+  $('password').dispatchEvent(new Event('input'));
   submit.removeAttribute('aria-disabled');
   if (status === 200) {
     csrf = data?.csrf_token || csrf;

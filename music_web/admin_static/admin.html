@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>FamilyHub admin</title>
+<link rel="stylesheet" href="/admin/tokens.css">
+<link rel="stylesheet" href="/admin/components.css">
 <link rel="stylesheet" href="/admin/admin.css">
 <link rel="stylesheet" href="/admin/service-status.css">
 </head>
@@ -12,13 +14,13 @@
 <main>
   <h1 id="page-title" tabindex="-1">FamilyHub admin</h1>
   <section id="signin" aria-label="Sign in" hidden>
-    <form id="signin-form" novalidate>
+    <form id="signin-form" class="signin-card" novalidate>
       <label for="profile">Profile</label>
       <select id="profile"></select>
       <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="current-password">
+      <div class="pw-field"><input id="password" type="password" autocomplete="current-password"><span class="pw-dots" aria-hidden="true"></span></div>
       <p id="signin-error" role="alert"></p>
-      <button type="submit" id="signin-submit">Sign in</button>
+      <button type="submit" id="signin-submit" class="primary">Sign in</button>
     </form>
     <div id="signin-outage"></div>
   </section>
@@ -133,6 +135,7 @@
     </dialog>
   </section>
 </main>
+<script type="module" src="/admin/admin-password.js"></script>
 <script type="module" src="/admin/admin.js"></script>
 </body>
 </html>
