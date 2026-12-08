@@ -101,7 +101,7 @@ body:has(.workspace [data-release-layout]) .app-header {
 }
 .movie-search button[type="submit"] { order: -1; }
 .movie-release-results {
-    --release-outline: 2px;
+   
     --release-edge: clamp(.75rem, 1.5vw, 2rem);
     display: grid;
     grid-template-columns: clamp(13rem, 18vw, 20rem) minmax(0, 1fr);
@@ -289,7 +289,6 @@ body:has(.workspace [data-release-layout]) .app-header {
 .movie-release-file svg { transition: transform 200ms ease-out; }
 .movie-release-file[aria-expanded="true"] svg { transform: rotate(180deg); }
 @media (min-width: 1600px) {
-    .movie-release-results { --release-outline: 4px; }
     .movie-release-indexer-badge { width: 1.5em; height: 1.5em; }
 }
 @media (max-width: 900px) {

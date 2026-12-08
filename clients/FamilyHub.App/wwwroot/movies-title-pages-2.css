@@ -37,7 +37,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     --movie-hero-start: var(--fh-accent);
     --movie-hero-end: #b767b9;
     --confirm-target: 44px;
-    --confirm-outline: 2px;
+   
     box-sizing: border-box;
     width: min(65rem, calc(100% - 2rem));
     max-height: calc(100% - 2rem);
@@ -165,7 +165,7 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
 }
 .movie-download-confirm .movie-confirm-buttons button[type="submit"] { background: linear-gradient(135deg, #7550e0, #6034cb); }
 @media (min-width: 1600px) {
-    .movie-download-confirm { --confirm-target: clamp(60px, 4vw, 76px); --confirm-outline: 4px; }
+    .movie-download-confirm { --confirm-target: clamp(60px, 4vw, 76px); }
 }
 
 .movie-library .movie-download-entry { animation: movie-download-fade 230ms ease-out both; }

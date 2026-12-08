@@ -103,10 +103,6 @@ body:has(.workspace > main :is(.movie-film-detail, .movie-show-detail):not([hidd
 .movie-library button.movie-title-retry { background: transparent; }
 .movie-library :is(.movie-title-retry, .movie-playback-notice)[hidden] { display: none; }
 .movie-cast li { border-radius: .45rem; }
-.movie-library :is(.movie-film-detail, .movie-show-detail, .movie-playback-notice) { --movie-detail-outline: 2px; }
-@media (min-width: 1600px) {
-    .movie-library :is(.movie-film-detail, .movie-show-detail, .movie-playback-notice) { --movie-detail-outline: 4px; }
-}
 @media (min-width: 1280px) and (min-height: 720px) {
     body:has(> .app-header ~ main :is(.movie-film-detail, .movie-show-detail):not([hidden])):not(.movie-expanded-page body) {
         --movie-header-icon-left: 18px;

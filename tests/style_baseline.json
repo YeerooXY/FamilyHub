@@ -24,11 +24,6 @@
   "radii": 22,
   "sizes": 34
  },
- "clients/FamilyHub.App/wwwroot/app.css": {
-  "colours": 9,
-  "radii": 0,
-  "sizes": 0
- },
  "clients/FamilyHub.App/wwwroot/better-quality.css": {
   "colours": 0,
   "radii": 1,
