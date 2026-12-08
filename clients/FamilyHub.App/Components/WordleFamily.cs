@@ -143,7 +143,7 @@ public partial class DailyWordle
                 if (revealChanged) await LoadStats();
             }
         }
-        catch (Exception error) when (IsRequestError(error)) { }
+        catch (Exception error) when (IsRequestError(error)) { Session.Report("wordle", "family_load_failed", error); }
         finally { fetchingFamily = false; }
     }
 
@@ -177,7 +177,7 @@ public partial class DailyWordle
             };
             statsError = false;
         }
-        catch (Exception error) when (IsRequestError(error)) { statsError = !disposed; }
+        catch (Exception error) when (IsRequestError(error)) { Session.Report("wordle", "stats_load_failed", error); statsError = !disposed; }
         finally { loadingStats = false; if (!disposed) StateHasChanged(); }
         if (!statsError) await ShowRecap();
     }

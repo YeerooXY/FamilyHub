@@ -83,7 +83,7 @@
                 throw new System.Text.Json.JsonException("Invalid free play stats.");
             stats = loaded;
         }
-        catch (Exception) when (!lifetime.IsCancellationRequested) { failed = true; }
+        catch (Exception reportError) when (!lifetime.IsCancellationRequested) { Session.Report("wordle", "practice_stats_failed", reportError); failed = true; }
         catch (OperationCanceledException) { }
     }
 

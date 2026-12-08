@@ -120,7 +120,7 @@
             await Session.Api!.SaveFitnessAsync(entry);
             return true;
         }
-        catch (Exception) { return false; }
+        catch (Exception reportError) { Session.Report("fitness", "save_failed", reportError); return false; }
         finally { saving--; saves++; }
     }
     int saving, saves;

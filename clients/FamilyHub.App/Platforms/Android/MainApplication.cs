@@ -16,6 +16,7 @@ public class MainApplication : MauiApplication
 	public override void OnCreate()
 	{
 		AndroidExitDiagnostics.Start(this);
+		AndroidNetworkLog.Start(this);
 		base.OnCreate();
 	}
 }

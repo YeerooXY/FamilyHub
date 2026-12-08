@@ -171,7 +171,7 @@
             history = entries.Select(e => new Row(e.BeepLabel, e.Rung, e.When, e.Data.GetProperty("distance_m").GetDouble(), Enum.Parse<BeepStop>(e.Data.GetProperty("stopped_by").GetString()!))).ToList();
             progress = NetfitLadder.Fold(entries.OrderBy(e => e.At).Select(e => e.ToBeepAttempt(Session.ProfileName)));
         }
-        catch (Exception) { loadFailed = true; }
+        catch (Exception reportError) { Session.Report("fitness", "beep_load_failed", reportError); loadFailed = true; }
         loaded = true;
     }
 
@@ -219,7 +219,7 @@
     {
         BeepAttempt? attempt = null;
         try { attempt = await current.RunAsync(); }
-        catch (Exception) { }
+        catch (Exception reportError) { Session.Report("fitness", "beep_run_failed", reportError); }
         ticks?.Cancel();
         await InvokeAsync(async () =>
         {
@@ -245,7 +245,7 @@
             await Outbox.FlushAsync(entry => api.SaveFitnessAsync(entry));
             saved = Outbox.Pending().Count == 0;
         }
-        catch (Exception) { saved = false; }
+        catch (Exception reportError) { Session.Report("fitness", "beep_save_failed", reportError); saved = false; }
     }
 
     void Stop() => runner?.RequestStop();

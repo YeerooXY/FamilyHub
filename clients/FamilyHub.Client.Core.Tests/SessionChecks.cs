@@ -578,3 +578,7 @@ internal sealed class DeviceInfo
     public string Name => "Test device";
     public string Model => "Test";
 }
+internal static class AppInfo
+{
+    public static string VersionString => "0.0.0";
+}

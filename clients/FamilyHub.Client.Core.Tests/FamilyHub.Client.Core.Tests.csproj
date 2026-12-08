@@ -12,6 +12,7 @@
     <Compile Include="../FamilyHub.App/Services/MusicSession.Downloads.cs" Link="MusicSession.Downloads.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.PlaybackMedia.cs" Link="MusicSession.PlaybackMedia.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.Diagnostics.cs" Link="MusicSession.Diagnostics.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicSession.Reports.cs" Link="MusicSession.Reports.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.Artwork.cs" Link="MusicSession.Artwork.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.PlaylistsAndSearch.cs" Link="MusicSession.PlaylistsAndSearch.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.MovieNotifications.cs" Link="MusicSession.MovieNotifications.cs" /></ItemGroup>

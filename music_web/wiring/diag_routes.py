@@ -4,6 +4,7 @@ from flask import g, jsonify, request
 from ..listening.playback_diagnostics import (
     CLIENT_STAGES, NATIVE_STAGES, EXIT_STAGES, record_client_exit, valid_playback_reason,
 )
+from ..listening import app_reports
 from .app_settings import PLAYBACK_PROBLEMS
 from .app_errors import ApiError
 
@@ -48,6 +49,18 @@ def register(app, ctx):
             seconds = observation.get("position_ms", 0) // 1000
             log.warning("playback %s at %d:%02d%s action=%s", stage, seconds // 60, seconds % 60,
                         " reason=" + observation["reason"] if "reason" in observation else "", action[:8])
+        return jsonify(ok=True)
+
+    reports = app_reports.AppReports()
+
+    @app.route("/api/app/reports", methods=["GET", "POST"])
+    def app_report_events():
+        if request.method == "GET":
+            return jsonify(reports=reports.recent(g.user))
+        report = app_reports.parse(body_now()(limit=1024))
+        if report is None:
+            raise ApiError("Invalid app report.")
+        reports.record(g.user, report)
         return jsonify(ok=True)
 
     return SimpleNamespace(job_playback_stage=job_playback_stage)

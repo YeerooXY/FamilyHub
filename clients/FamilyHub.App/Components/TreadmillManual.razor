@@ -1,5 +1,6 @@
 @implements IDisposable
 @using System.Globalization
+@inject FamilyHub.App.Services.MusicSession Session
 @inject IServiceProvider Services
 @inject IJSRuntime JS
 
@@ -133,9 +134,9 @@
         scanCancel?.Cancel(); scanCancel = new();
         scanning = true; error = null; devices = [];
         try { devices = await transport!.ScanAsync(TimeSpan.FromSeconds(6), scanCancel.Token); }
-        catch (TreadmillException problem) { error = problem.Message; }
+        catch (TreadmillException problem) { Session.Report("treadmill", "search_failed", problem); error = problem.Message; }
         catch (OperationCanceledException) { }
-        catch (Exception) { error = "The search for treadmills did not work. Check that Bluetooth is on and try again."; }
+        catch (Exception reportError) { Session.Report("treadmill", "search_failed", reportError); error = "The search for treadmills did not work. Check that Bluetooth is on and try again."; }
         scanning = false; searched = true;
         focus = devices.Count > 0 ? "device" : "scan";
     }
@@ -192,8 +193,8 @@
         if (busy) return;
         busy = true; error = null;
         try { await action(); }
-        catch (TreadmillException problem) { error = problem.Message; }
-        catch (Exception) { error = "The treadmill did not respond. Check that it is on and in range."; }
+        catch (TreadmillException problem) { Session.Report("treadmill", "command_failed", problem); error = problem.Message; }
+        catch (Exception reportError) { Session.Report("treadmill", "command_failed", reportError); error = "The treadmill did not respond. Check that it is on and in range."; }
         finally
         {
             busy = false;

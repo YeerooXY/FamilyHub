@@ -1,4 +1,5 @@
 @implements IDisposable
+@inject FamilyHub.App.Services.MusicSession Session
 @inject IJSRuntime JS
 @inject IServiceProvider Services
 
@@ -207,8 +208,9 @@
             saveFailed = false;
             saveMessage = synced ? "Saved to your history." : "Result saved on this device. It will sync when the server is available.";
         }
-        catch (Exception)
+        catch (Exception reportError)
         {
+            Session.Report("treadmill", "run_save_failed", reportError);
             saveFailed = true;
             saveMessage = "Result could not be saved. Try again before leaving this screen.";
         }

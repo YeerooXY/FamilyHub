@@ -46,8 +46,9 @@
             message = "";
             failed = false;
         }
-        catch (Exception) when (!closed.IsCancellationRequested)
+        catch (Exception reportError) when (!closed.IsCancellationRequested)
         {
+            Session.Report("files", "open_failed", reportError);
             failed = true;
         }
         catch (OperationCanceledException) { }
@@ -71,7 +72,7 @@
             var (status, body) = await api.FilesRequestAsync(verb, url, json, closed.Token);
             return Reply(status, body);
         }
-        catch (Exception) { return Reply(0, ""); }
+        catch (Exception reportError) { Session.Report("files", "request_failed", reportError); return Reply(0, ""); }
     }
 
     private static string ErrorText(string body, string fallback)
@@ -100,7 +101,7 @@
         if (Session.Api is not { } api) return System.Text.Json.JsonSerializer.Serialize(new { uploaded, errors = new[] { L["Sign in again to upload."].Value } });
         IEnumerable<Microsoft.Maui.Storage.FileResult>? picks = null;
         try { picks = await Microsoft.Maui.Storage.FilePicker.Default.PickMultipleAsync(); }
-        catch (Exception) { errors.Add(L["The file picker could not open."].Value); }
+        catch (Exception reportError) { Session.Report("files", "picker_failed", reportError); errors.Add(L["The file picker could not open."].Value); }
         foreach (var pick in picks ?? [])
         {
             string? copy = null;
@@ -128,7 +129,7 @@
                 finally { if (!ReferenceEquals(source, stream)) await source.DisposeAsync(); }
             }
             catch (OperationCanceledException) { break; }
-            catch (Exception) { errors.Add(L["{0}: the upload did not finish.", pick.FileName].Value); }
+            catch (Exception reportError) { Session.Report("files", "upload_failed", reportError); errors.Add(L["{0}: the upload did not finish.", pick.FileName].Value); }
             finally { if (copy is not null) { try { File.Delete(copy); } catch (IOException) { } } }
         }
         return System.Text.Json.JsonSerializer.Serialize(new { uploaded, errors });
@@ -160,7 +161,7 @@
 #endif
         }
         catch (OperationCanceledException) { return ""; }
-        catch (Exception) { return L["Could not download {0}. Check the connection and try again.", name].Value; }
+        catch (Exception reportError) { Session.Report("files", "download_failed", reportError); return L["Could not download {0}. Check the connection and try again.", name].Value; }
     }
 
     // Previews and thumbnails: the bytes come through the signed-in session and reach the page as a data address.
@@ -177,7 +178,7 @@
             if (bytes.LongLength > limit) return "";
             return "data:" + MimeFor(path) + ";base64," + Convert.ToBase64String(bytes);
         }
-        catch (Exception) { return ""; }
+        catch (Exception reportError) { Session.Report("files", "preview_failed", reportError); return ""; }
     }
 
     private static string MimeFor(string path) => Path.GetExtension(path).ToLowerInvariant() switch
@@ -195,14 +196,14 @@
     public async Task<bool> FilesCopy(string text)
     {
         try { await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(text); return true; }
-        catch (Exception) { return false; }
+        catch (Exception reportError) { Session.Report("files", "copy_failed", reportError); return false; }
     }
 
     [JSInvokable]
     public async Task FilesShare(string text)
     {
         try { await Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(new Microsoft.Maui.ApplicationModel.DataTransfer.ShareTextRequest { Text = text, Title = L["FamilyHub file link"].Value }); }
-        catch (Exception) { }
+        catch (Exception reportError) { Session.Report("files", "share_failed", reportError); }
     }
 
     public async ValueTask DisposeAsync()

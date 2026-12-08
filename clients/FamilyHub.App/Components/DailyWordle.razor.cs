@@ -97,7 +97,7 @@ public partial class DailyWordle
         {
             pendingActivity = null;
             try { await Request<JsonElement>(HttpMethod.Put, "activity", ActivityPayload(activity)); }
-            catch (Exception error) when (IsRequestError(error)) { }
+            catch (Exception error) when (IsRequestError(error)) { Session.Report("wordle", "activity_failed", error); }
         }
     }
 
@@ -111,7 +111,7 @@ public partial class DailyWordle
             await api.RequestJsonAsync<JsonElement>(HttpMethod.Put, "/api/wordle/activity",
                 ActivityPayload(new Activity(activity.Date, null, 0)), timeout.Token, background: true);
         }
-        catch (Exception error) when (IsRequestError(error)) { }
+        catch (Exception error) when (IsRequestError(error)) { Session.Report("wordle", "activity_failed", error); }
     }
 
     private async Task ShowReviewAfterReveal(string date, long remaining, bool won)
@@ -251,9 +251,9 @@ public partial class DailyWordle
         catch (FamilyHubApiException error) when (error.StatusCode is 400 or 409 or 422)
         {
             try { await ResolveSyncConflict(); syncFailed = false; }
-            catch (Exception failure) when (IsRequestError(failure)) { syncFailed = true; }
+            catch (Exception failure) when (IsRequestError(failure)) { Session.Report("wordle", "sync_failed", failure); syncFailed = true; }
         }
-        catch (Exception error) when (IsRequestError(error)) { syncFailed = true; }
+        catch (Exception error) when (IsRequestError(error)) { Session.Report("wordle", "sync_failed", error); syncFailed = true; }
         finally
         {
             syncing = false;

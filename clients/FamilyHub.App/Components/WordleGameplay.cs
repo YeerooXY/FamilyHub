@@ -184,6 +184,7 @@ public partial class DailyWordle
         }
         catch (Exception error) when (IsRequestError(error))
         {
+            Session.Report("wordle", "puzzle_load_failed", error);
             if (!disposed && puzzle is not null) message = "The puzzle could not update.";
         }
         finally { loading = false; loadAttempted = true; }
@@ -334,6 +335,7 @@ public partial class DailyWordle
         }
         catch (Exception error) when (IsRequestError(error))
         {
+            Session.Report("wordle", "guess_failed", error);
             if (!disposed) message = "Couldn’t check that guess. Press Enter to retry.";
         }
         finally
@@ -377,6 +379,7 @@ public partial class DailyWordle
         }
         catch (Exception error) when (IsRequestError(error))
         {
+            Session.Report("wordle", "refresh_failed", error);
             if (!quiet && !disposed) message = "Couldn’t refresh the puzzle. Press Enter to retry.";
             return false;
         }

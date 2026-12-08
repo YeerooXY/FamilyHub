@@ -25,7 +25,7 @@ public sealed class RecordPhotos(MusicSession session)
             await store.UploadAsync((id, data) => api.SaveFitnessPhotoAsync(id, data, timeout.Token));
             online = [.. await api.GetFitnessPhotoIdsAsync(timeout.Token)];
         }
-        catch (Exception) { }
+        catch (Exception reportError) { session.Report("fitness", "photo_sync_failed", reportError); }
     }
 
     /// <summary>The photo for the record set at this second, as a data URL, or null when there is none.</summary>
@@ -37,7 +37,7 @@ public sealed class RecordPhotos(MusicSession session)
         if (data is null && online.Contains(id) && session.Api is { } api)
         {
             try { data = await api.GetFitnessPhotoAsync(id); store.Cache(id, data); }
-            catch (Exception) { }
+            catch (Exception reportError) { session.Report("fitness", "photo_load_failed", reportError); }
         }
         return urls[id] = data is null ? null : "data:image/jpeg;base64," + Convert.ToBase64String(data);
     }

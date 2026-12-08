@@ -51,6 +51,7 @@ public partial class DailyWordle
         }
         catch (Exception error) when (IsRequestError(error))
         {
+            Session.Report("wordle", "practice_start_failed", error);
             if (!disposed) message = "Couldn’t start a new word. Try again.";
         }
         finally
@@ -74,6 +75,6 @@ public partial class DailyWordle
             practiceReview = reply?.Review;
             StateHasChanged();
         }
-        catch (Exception error) when (IsRequestError(error)) { }
+        catch (Exception error) when (IsRequestError(error)) { Session.Report("wordle", "practice_review_failed", error); }
     }
 }

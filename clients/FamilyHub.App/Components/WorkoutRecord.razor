@@ -106,7 +106,7 @@
             await Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(new Microsoft.Maui.ApplicationModel.DataTransfer.ShareFileRequest
             { Title = L["New personal record"].Value, File = new Microsoft.Maui.ApplicationModel.DataTransfer.ShareFile(file, "image/png") });
         }
-        catch (Exception) { shareError = true; }
+        catch (Exception reportError) { Session.Report("fitness", "share_failed", reportError); shareError = true; }
         finally { sharing = false; }
         try { await JS.InvokeVoidAsync("familyhub.focus", "wk-pr-share"); } catch (Exception) { }
     }
@@ -125,7 +125,7 @@
             photo = "data:image/jpeg;base64," + Convert.ToBase64String(jpeg);
             if (Session.Api is { } api) _ = photos.UploadAsync((id, data) => api.SaveFitnessPhotoAsync(id, data));
         }
-        catch (Exception) { photoError = true; }
+        catch (Exception reportError) { Session.Report("fitness", "photo_failed", reportError); photoError = true; }
     }
 
     static async Task<byte[]> Shrunk(IBrowserFile picked, int size)

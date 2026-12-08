@@ -10,7 +10,7 @@ public sealed partial class MusicSession
 {
     private const string PlaybackDiagnosticsPath = "/api/playback/diagnostics";
     private readonly Func<Uri, FamilyHubApi> createApi;
-    public MusicSession() : this(origin => new FamilyHubApi(origin)) { }
+    public MusicSession() : this(origin => new FamilyHubApi(origin)) => AttachPlatformReports();
     internal MusicSession(Func<Uri, FamilyHubApi> createApi) => this.createApi = createApi;
     public event Action? Changed;
     public FamilyHubApi? Api { get; private set; }

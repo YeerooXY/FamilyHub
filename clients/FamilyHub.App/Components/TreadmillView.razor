@@ -145,7 +145,7 @@
         clock = Services.GetService<IBeepClock>() ?? clock;
         editor.Load(Program ?? TreadmillPrograms.Default);
         await LoadPrograms();
-        try { await FlushAsync(); } catch (Exception) { }
+        try { await FlushAsync(); } catch (Exception reportError) { Session.Report("treadmill", "flush_failed", reportError); }
     }
 
     FamilyHubApi Api => Session.Api ?? throw new InvalidOperationException();
@@ -164,7 +164,7 @@
             familyPrograms = all.Where(entry => !own.Contains(entry.Id)).ToList();
             programsFailed = false;
         }
-        catch (Exception) { programsFailed = true; }
+        catch (Exception reportError) { Session.Report("treadmill", "programs_load_failed", reportError); programsFailed = true; }
         programsLoaded = true;
         if (!disposed) StateHasChanged();
     }
@@ -186,7 +186,7 @@
     {
         outbox.Add(pending);
         try { await FlushAsync(); }
-        catch (Exception) { return false; }
+        catch (Exception reportError) { Session.Report("treadmill", "save_failed", reportError); return false; }
         return outbox.Pending().All(entry => entry.Id != pending.Id);
     }
 
@@ -221,7 +221,7 @@
             programs.Insert(0, new(pending.Id, pending.Kind, pending.At, JsonSerializer.Deserialize<JsonElement>(pending.DataJson)));
             saveState = "Saved";
         }
-        catch (Exception) { saveState = "The pattern could not be saved yet. It tries again after your next change."; }
+        catch (Exception reportError) { Session.Report("treadmill", "program_save_failed", reportError); saveState = "The pattern could not be saved yet. It tries again after your next change."; }
         if (!disposed) StateHasChanged();
     }
 

@@ -16,6 +16,7 @@
     <Compile Include="../FamilyHub.App/Services/MusicPlayer.CrossfadeAndWarmup.cs" Link="MusicPlayer.CrossfadeAndWarmup.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicPlayer.RemoteAndSync.cs" Link="MusicPlayer.RemoteAndSync.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicPlayer.Telemetry.cs" Link="MusicPlayer.Telemetry.cs" />
+    <Compile Include="../FamilyHub.App/Services/MusicPlayer.KeepCurrent.cs" Link="MusicPlayer.KeepCurrent.cs" />
     <Compile Include="../FamilyHub.App/Services/IAudioDeck.cs" Link="IAudioDeck.cs" />
     <Compile Include="../FamilyHub.App/Services/DeckCrossfade.cs" Link="DeckCrossfade.cs" />
     <Compile Include="../FamilyHub.Client.Core/CrossfadeEnvelope.cs" Link="CrossfadeEnvelope.cs" />

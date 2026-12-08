@@ -164,7 +164,7 @@ else
             foreach (var entry in await api.GetFitnessAsync("lift", timeout.Token)) AddToHistory(entry);
             loadFailed = false;
         }
-        catch (Exception) { loadFailed = true; }
+        catch (Exception reportError) { Session.Report("fitness", "load_failed", reportError); loadFailed = true; }
         finally { loading = false; }
     }
 
@@ -242,8 +242,9 @@ else
             outbox!.Add(FitnessRecords.Lift(log, id));
             history[id] = log;
         }
-        catch (Exception)
+        catch (Exception reportError)
         {
+            Session.Report("fitness", "local_save_failed", reportError);
             error = "Could not save this workout on this device. Try again.";
             saving = false;
             return;
@@ -256,7 +257,7 @@ else
             await Flush(timeout.Token);
             if (!outbox!.Pending().Any(item => item.Id == id)) status = "Saved to your history.";
         }
-        catch (Exception) { }
+        catch (Exception reportError) { Session.Report("fitness", "sync_failed", reportError); }
         if (disposed) return;
         await HoldFocus();
         saveStatus = status;

@@ -4,6 +4,7 @@
    nearby; it is the only row before anything is paired. Paired devices are remembered on this phone. *@
 @using System.Globalization
 @implements IDisposable
+@inject FamilyHub.App.Services.MusicSession Session
 @inject IServiceProvider Services
 @inject IJSRuntime JS
 
@@ -79,7 +80,7 @@
         try { paired = System.Text.Json.JsonSerializer.Deserialize<List<Paired>>(Preferences.Default.Get(Key, "[]")) ?? []; } catch (System.Text.Json.JsonException) { paired = []; }
         // Opening the screen reconnects the heart rate source used last, quietly.
         if (heart is { State: HeartRateState.Disconnected } && paired.LastOrDefault(item => item.Kind != "treadmill") is { } last)
-            try { await heart.ConnectAsync(last.Id); } catch (Exception) { }
+            try { await heart.ConnectAsync(last.Id); } catch (Exception reportError) { Session.Report("fitness", "heart_reconnect_failed", reportError); }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -111,7 +112,7 @@
                 catch (TreadmillException) { }
             found = near.Where(item => paired.All(known => known.Id != item.Id)).ToList();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or TreadmillException) { error = ex.Message; found = null; }
+        catch (Exception ex) when (ex is InvalidOperationException or TreadmillException) { Session.Report("fitness", "device_search_failed", ex); error = ex.Message; found = null; }
         finally { scanning = false; }
     }
 
@@ -145,7 +146,7 @@
             await treadmillTransport.ScanAsync(TimeSpan.FromSeconds(3), CancellationToken.None);
             await treadmill.ConnectAsync(device.Id);
         }
-        catch (Exception) { error = "Could not connect. Check that the device is on and nearby, then try again."; }
+        catch (Exception reportError) { Session.Report("fitness", "device_connect_failed", reportError); error = "Could not connect. Check that the device is on and nearby, then try again."; }
     }
 
     async Task Forget(Paired device)

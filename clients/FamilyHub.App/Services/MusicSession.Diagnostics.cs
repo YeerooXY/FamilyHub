@@ -116,6 +116,7 @@ public sealed partial class MusicSession
 
     internal void FlushPlaybackDiagnostics()
     {
+        FlushAppReports();
         if (!Connected || Api is not { } api || string.IsNullOrEmpty(User) || string.IsNullOrEmpty(Server)) return;
         var key = PlaybackDiagnosticKey;
         PlaybackDiagnosticQueue queue;

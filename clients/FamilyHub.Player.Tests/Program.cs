@@ -327,6 +327,23 @@ for (var run = 0; run < 100; run++)
         "Play after a terminal failure restarted the song at zero");
 }
 {
+    // 8 Dec 2026: a locked phone lost its route and recovery kept reopening the stream until the song was skipped.
+    var session = new MusicSession { Stream = true, HomeConnection = true };
+    var primary = new WindowsAudioPlayer { StreamDuration = 180, LocalDuration = 180 };
+    var player = new MusicPlayer(session);
+    player.AttachDecks(primary, null);
+    var song = tracks[0] with { Duration = 180, Saved = true };
+    await player.PlayAsync(song);
+    primary.Tick(40);
+    for (var i = 0; i < 200 && !session.UpcomingDownloads.Any(d => d.Track.Id == song.Id); i++) await Task.Delay(10);
+    Check(session.UpcomingDownloads.Any(d => d.Track.Id == song.Id), "The streaming song was not kept whole on Wi-Fi");
+    session.CachedPaths[song.Id] = "kept-whole";
+    primary.RaiseFailed(resetPosition: true);
+    for (var i = 0; i < 500 && !(primary.Playing && primary.Path == "kept-whole"); i++) await Task.Delay(10);
+    Check(primary.Path == "kept-whole" && primary.Playing && primary.StartedAt == 40,
+        "Stream recovery reopened the stream instead of the whole copy kept on the device");
+}
+{
     var session = new MusicSession { Stream = true };
     session.StreamErrors.Enqueue(new FamilyHubApiException(503) { RetryAfter = TimeSpan.FromMilliseconds(550) });
     session.StreamErrors.Enqueue(new FamilyHubApiException(409));
@@ -933,10 +950,11 @@ namespace FamilyHub.App.Services
         public Task<string?> GetKeptPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false) =>
             Task.FromResult(Delay || Stream ? null : FailPlayback ? "fail" : "fixture");
         public int CacheReads { get; private set; }
+        public Dictionary<string, string> CachedPaths { get; } = [];
         public Task<string?> GetCachedPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false)
         {
             CacheReads++;
-            return Task.FromResult<string?>(null);
+            return Task.FromResult(CachedPaths.TryGetValue(track.Id, out var cached) ? cached : null);
         }
         public Task<MusicTrack> EnsureServerRecordingAsync(MusicTrack track, CancellationToken token, bool allowPreview = false,
             bool background = false, bool prefetch = false, string? action = null, bool fallback = false)

@@ -49,6 +49,7 @@ public sealed partial class MusicPlayer
 
     private void WarmNext()
     {
+        KeepCurrent();
         if (receivingHandoff) return;
         if (RepeatMode == "one" || standby is null || blending || warming || !PlaybackRequested || index + 1 >= queue.Count) return;
         if (warmupFailures >= 2 || warmupFailures > 0 && Position < warmupRetryPosition) return;

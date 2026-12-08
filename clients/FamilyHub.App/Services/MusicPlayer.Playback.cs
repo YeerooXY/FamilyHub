@@ -197,8 +197,14 @@ public sealed partial class MusicPlayer
     {
         var path = await session.GetKeptPlaybackPathAsync(track, token, background);
         if (path is not null) { Report(action, "kept_download"); return path; }
-        // Reopen the same stream edition so the native seek still uses the same timeline.
-        if (retrySource is not null) return retrySource;
+        if (retrySource is not null)
+        {
+            // A whole copy of this song kept while it streamed survives a lost connection; otherwise reopen the same stream
+            // edition so the native seek still uses the same timeline.
+            path = await session.GetCachedPlaybackPathAsync(track, token, background);
+            if (path is not null) { Report(action, "cache_hit"); return path; }
+            return retrySource;
+        }
         if (!directStream || !session.Connected || !session.CanStream)
         {
             if (!fallback || !session.Connected)

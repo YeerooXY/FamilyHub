@@ -1,3 +1,4 @@
+@inject FamilyHub.App.Services.MusicSession Session
 @using System.Globalization
 
 <div class="fit-history">
@@ -42,7 +43,7 @@
                     return new(entry.When, "treadmill", L["Beep test"].Value, entry.BeepLabel);
             }
         }
-        catch (Exception) { }
+        catch (Exception reportError) { Session.Report("fitness", "history_load_failed", reportError); }
         return null;
     }
 }
