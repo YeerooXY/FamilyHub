@@ -115,8 +115,14 @@ ${shelf('home-albums-shelf', 'Albums for you', albums.map((title,i) => `<div cla
    await page.locator('#trim-test').evaluate(node=>node.focus({focusVisible:true}));
    // Focus is a soft accent glow, never an outline box (owner, 8 Dec 2026).
    await page.waitForTimeout(250);
-   const trimFocus = await page.locator('#trim-test').evaluate(node=>{const s=getComputedStyle(node);return [s.outlineStyle,s.boxShadow];});
-   assert.equal(trimFocus[0],'none',name+': focus outline'); assert.match(trimFocus[1],/rgb/,name+': focus glow');
+   const trimFocus = await page.locator('#trim-test').evaluate(node => {
+    const style = getComputedStyle(node);
+    return {outline: style.outlineStyle, shadow: style.boxShadow, background: style.backgroundColor, focused: node.matches(':focus-visible')};
+   });
+   assert.equal(trimFocus.outline, 'none', name + ': focus outline');
+   assert(trimFocus.focused, name + ': keyboard focus');
+   if (profile.isMobile) assert.notEqual(trimFocus.background, 'rgba(0, 0, 0, 0)', name + ': focused menu tint');
+   else assert.match(trimFocus.shadow, /rgb/, name + ': focus glow');
    await page.keyboard.press('Tab');
    assert.equal(await page.evaluate(()=>document.activeElement.id),'report-song');
    await page.keyboard.press('Shift+Tab');
