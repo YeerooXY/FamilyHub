@@ -135,62 +135,62 @@
   "sizes": 1
  },
  "clients/FamilyHub.App/wwwroot/movie-collections.css": {
-  "colours": 30,
+  "colours": 8,
   "radii": 5,
   "sizes": 8
  },
  "clients/FamilyHub.App/wwwroot/movie-picks-rows.css": {
-  "colours": 28,
+  "colours": 16,
   "radii": 3,
   "sizes": 17
  },
  "clients/FamilyHub.App/wwwroot/movie-player-2.css": {
-  "colours": 46,
+  "colours": 20,
   "radii": 12,
   "sizes": 8
  },
  "clients/FamilyHub.App/wwwroot/movies-base.css": {
-  "colours": 29,
+  "colours": 4,
   "radii": 7,
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/movies-cards.css": {
-  "colours": 50,
+  "colours": 20,
   "radii": 15,
   "sizes": 3
  },
  "clients/FamilyHub.App/wwwroot/movies-continue-1.css": {
-  "colours": 54,
+  "colours": 20,
   "radii": 9,
   "sizes": 10
  },
  "clients/FamilyHub.App/wwwroot/movies-customise.css": {
-  "colours": 13,
+  "colours": 2,
   "radii": 2,
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/movies-playback.css": {
-  "colours": 46,
+  "colours": 14,
   "radii": 14,
   "sizes": 11
  },
  "clients/FamilyHub.App/wwwroot/movies-search.css": {
-  "colours": 107,
+  "colours": 49,
   "radii": 18,
   "sizes": 14
  },
  "clients/FamilyHub.App/wwwroot/movies-show-phone.css": {
-  "colours": 5,
+  "colours": 0,
   "radii": 0,
   "sizes": 2
  },
  "clients/FamilyHub.App/wwwroot/movies-title-actions.css": {
-  "colours": 38,
+  "colours": 18,
   "radii": 3,
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/movies-title-pages-1.css": {
-  "colours": 36,
+  "colours": 21,
   "radii": 10,
   "sizes": 10
  },
@@ -270,7 +270,7 @@
   "sizes": 25
  },
  "clients/FamilyHub.App/wwwroot/tv-remote.css": {
-  "colours": 21,
+  "colours": 19,
   "radii": 0,
   "sizes": 0
  },

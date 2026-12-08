@@ -6,15 +6,15 @@
 .movie-series[data-title-background="blurred"] > .movie-hero-art { filter: blur(26px); transform: scale(1.12); }
 .movie-series[data-title-background="plain"] > .movie-hero-art { display: none; }
 /* OLED black: the app, Home, title pages and the player use true black. */
-[data-movie-oled="true"] { --movie-edge: #000; --panel-bg: #000; background: #000; }
-[data-movie-oled="true"] :is(.movie-player, .movie-ui, .movie-hero, .movie-series) { background-color: #000; }
-[data-movie-oled="true"] :is(.movie-hero-slide, .movie-series) { --movie-hero-start: #000 !important; --movie-hero-end: #000 !important; }
-[data-movie-oled="true"] .movie-shelf-scroll .movie-card { background: #000; }
-[data-movie-oled="true"] .movie-audio-dialog { background: #000; border-color: #ffffff4d; }
+[data-movie-oled="true"] { --movie-edge: var(--fh-bg); --panel-bg: var(--fh-bg); background: var(--fh-bg); }
+[data-movie-oled="true"] :is(.movie-player, .movie-ui, .movie-hero, .movie-series) { background-color: var(--fh-bg); }
+[data-movie-oled="true"] :is(.movie-hero-slide, .movie-series) { --movie-hero-start: var(--fh-bg) !important; --movie-hero-end: var(--fh-bg) !important; }
+[data-movie-oled="true"] .movie-shelf-scroll .movie-card { background: var(--fh-bg); }
+[data-movie-oled="true"] .movie-audio-dialog { background: var(--fh-bg); border-color: color-mix(in srgb, var(--fh-ink) 30%, transparent); }
 /* Player: the pause screen and the 2x speed badge. */
 .movie-ui .movie-pause-screen {
     position: absolute !important; inset: 0; z-index: 1; display: grid; align-content: center; padding: 14% 10%;
-    background: #000b; pointer-events: none; animation: movie-pause-in 220ms ease-out;
+    background: color-mix(in srgb, var(--fh-bg) 73%, transparent); pointer-events: none; animation: movie-pause-in 220ms ease-out;
 }
 .movie-ui .movie-pause-screen[hidden], .movie-ui .movie-ui-fast[hidden] { display: none !important; }
 .movie-pause-kicker { margin: 0 0 .35rem; color: #c9cde0; }
@@ -25,7 +25,7 @@
 }
 .movie-ui .movie-ui-fast {
     position: absolute !important; z-index: 2; top: max(4rem, calc(env(safe-area-inset-top) + 3rem)); left: 50%; translate: -50% 0;
-    padding: .35rem .85rem; border-radius: 999px; background: #000e; font-weight: 650; pointer-events: none;
+    padding: .35rem .85rem; border-radius: 999px; background: color-mix(in srgb, var(--fh-bg) 93%, transparent); font-weight: 650; pointer-events: none;
 }
 @keyframes movie-pause-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .movie-ui .movie-pause-screen { animation: none; } }

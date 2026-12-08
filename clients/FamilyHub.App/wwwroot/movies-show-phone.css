@@ -2,7 +2,7 @@
    actions across the full width, then the synopsis cut to three lines with a read-more control. Wider screens keep the
    full synopsis and no control. */
 .movie-library .movie-show-info .movie-description-more:not([hidden]) { display: none; }
-.movie-library .movie-show-info .movie-film-description { border-inline-start: 2px solid #ffb84d; padding-inline-start: .9rem; color: #f1f4fb; font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.5; }
+.movie-library .movie-show-info .movie-film-description { border-inline-start: 2px solid var(--fh-warning); padding-inline-start: .9rem; color: var(--fh-ink); font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.5; }
 @media (max-width: 720px) and (orientation: portrait) {
     .movie-show-info .movie-title-intro {
         grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
@@ -24,11 +24,11 @@
         display: block; max-height: 4.5em; max-height: 3lh; overflow: hidden;
     }
     .movie-library .movie-show-info .movie-film-description[data-expanded] .movie-film-overview { max-height: var(--movie-description-height, none); }
-    .movie-library .movie-show-info .movie-film-overview { font-size: 1rem; line-height: 1.5; color: #f1f4fb; transition: max-height 230ms ease-out; }
+    .movie-library .movie-show-info .movie-film-overview { font-size: 1rem; line-height: 1.5; color: var(--fh-ink); transition: max-height 230ms ease-out; }
     .movie-library .movie-show-info .movie-film-description .movie-description-more:not([hidden]) { display: grid; opacity: 1; }
     .movie-library .movie-show-info .movie-film-description:not([data-expanded]):has(.movie-description-more:not([hidden])) .movie-film-overview {
-        -webkit-mask-image: linear-gradient(#000 calc(100% - 1.9em), transparent);
-        mask-image: linear-gradient(#000 calc(100% - 1.9em), transparent);
+        -webkit-mask-image: linear-gradient(var(--fh-bg) calc(100% - 1.9em), transparent);
+        mask-image: linear-gradient(var(--fh-bg) calc(100% - 1.9em), transparent);
     }
 }
 @media (prefers-reduced-motion: reduce) { .movie-library .movie-show-info .movie-film-overview { transition: none; } }

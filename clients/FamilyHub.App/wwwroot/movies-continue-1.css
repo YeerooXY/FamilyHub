@@ -16,7 +16,7 @@
     border-radius: 50%;
     border: 0;
     background: #10141bee;
-    color: #fff;
+    color: var(--fh-ink);
 
     opacity: 0;
     pointer-events: none;
@@ -54,7 +54,7 @@
     .movie-library .movie-hero-actions .movie-hero-play { padding-inline: .7rem; }
     .movie-shelf-scroll .movie-caption { padding-inline: .3rem; font-size: .78rem; }
     .movie-shelf-scroll .movie-art::before { font-size: 1.65rem; }
-    :is(.movie-hero, .movie-hero-slide)::after { background: linear-gradient(0deg, #0b0d12 0%, #0b0d12a6 58%, #0b0d1233); }
+    :is(.movie-hero, .movie-hero-slide)::after { background: linear-gradient(0deg, var(--fh-surface) 0%, color-mix(in srgb, var(--fh-surface) 65%, transparent) 58%, color-mix(in srgb, var(--fh-surface) 20%, transparent)); }
 }
 @media (prefers-reduced-motion: reduce) {
     .movie-library .movie-shelf-scroll .movie-card { --movie-grow: 1; transition: none; }
@@ -76,14 +76,14 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-card:is(:hove
 .movie-season-picker:not([data-overflow="true"]) { grid-template-columns: minmax(0, 1fr); }
 .movie-season-pills { position: relative; display: flex; align-items: center; gap: .65rem; padding: .5rem; overflow-x: auto; scrollbar-width: none; }
 .movie-season-pills button { flex: none; white-space: nowrap; }
-.movie-library .movie-season-pills button { border: 0; border-radius: 999px; background: transparent; color: #e4e8f1; }
-.movie-library .movie-season-pills [aria-pressed="true"] { background: #ffffff19; color: #fff; }
+.movie-library .movie-season-pills button { border: 0; border-radius: 999px; background: transparent; color: var(--fh-ink); }
+.movie-library .movie-season-pills [aria-pressed="true"] { background: color-mix(in srgb, var(--fh-ink) 10%, transparent); color: var(--fh-ink); }
 .movie-season-outline {
     position: absolute;
     z-index: 1;
     inset: .5rem auto .5rem 0;
     pointer-events: none;
-    border: 2px solid #fff;
+    border: 2px solid var(--fh-ink);
     border-radius: 999px;
     box-sizing: border-box;
     transition: transform 220ms ease-out, width 220ms ease-out;
@@ -100,7 +100,7 @@ body[data-effects="off"] .movie-library .movie-toolbar .movie-search { transitio
     --movie-hero-control: var(--movie-target);
     position: relative;
     isolation: isolate;
-    color: #fff;
+    color: var(--fh-ink);
 }
 .movie-title-text {
     display: grid;
@@ -110,13 +110,13 @@ body[data-effects="off"] .movie-library .movie-toolbar .movie-search { transitio
 }
 .movie-title-text > p[hidden], .movie-title-text > p:empty,
 .movie-title-text > div:empty, .movie-title-actions > [hidden] { display: none; }
-.movie-title-text > p { color: #e4e8f1; line-height: 1.5; }
+.movie-title-text > p { color: var(--fh-ink); line-height: 1.5; }
 .movie-title-facts { display: flex; flex-wrap: wrap; align-items: center; font-weight: 600; }
-:is(.movie-title-facts, .movie-hero-meta) { gap: .35em .7em; color: #e4e8f1; }
+:is(.movie-title-facts, .movie-hero-meta) { gap: .35em .7em; color: var(--fh-ink); }
 :is(.movie-title-facts, .movie-hero-meta) .movie-chip:is(.movie-release-quality, .movie-sound-chip) {
     color: #f5f5fa;
     background: transparent;
-    border: 1.5px solid #ffffffb8;
+    border: 1.5px solid color-mix(in srgb, var(--fh-ink) 72%, transparent);
     border-radius: .3em;
     padding: .15em .42em;
     font-size: .78em;
@@ -125,7 +125,7 @@ body[data-effects="off"] .movie-library .movie-toolbar .movie-search { transitio
 .movie-library .movie-film-detail {
     padding-block: 1rem;
     box-sizing: border-box;
-    background: #0b0d12;
+    background: var(--fh-surface);
 }
 .movie-library .movie-collection-detail { max-width: 100rem; }
 .movie-film-detail .movie-series-header {
@@ -155,7 +155,7 @@ body.native-titlebar { --movie-header-icon-left: calc(32px + var(--window-contro
     inset: 0;
     z-index: -1;
     background: linear-gradient(90deg, #070a12f2, #070a12ba 42%, #070a121f 88%),
-        linear-gradient(0deg, #0b0d12 3%, #0b0d12d9 28%, transparent 72%);
+        linear-gradient(0deg, var(--fh-surface) 3%, color-mix(in srgb, var(--fh-surface) 85%, transparent) 28%, transparent 72%);
 }
 .movie-film-detail:has(> .movie-hero-art[data-loading])::before {
     content: "";
@@ -189,7 +189,7 @@ body.native-titlebar { --movie-header-icon-left: calc(32px + var(--window-contro
 .movie-title-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 .movie-library .movie-title-actions .movie-continue-remove {
     display: grid; place-items: center; width: var(--movie-hero-control); padding: 0;
-    border: 0; background: #ffffff20; color: #fff;
+    border: 0; background: color-mix(in srgb, var(--fh-ink) 13%, transparent); color: var(--fh-ink);
 }
 .movie-library .movie-title-actions .movie-continue-remove[hidden] { display: none; }
 /* "Resume S1 E3" stays on one line: the episode follows the verb in the same weight family, a little lighter. */
@@ -218,7 +218,7 @@ body.native-titlebar { --movie-header-icon-left: calc(32px + var(--window-contro
     max-height: 4.5em;
     max-height: 3lh;
     overflow: hidden;
-    color: #e4e8f1;
+    color: var(--fh-ink);
     line-height: 1.5;
     transition: max-height 230ms ease-out;
 }
@@ -232,7 +232,7 @@ body.native-titlebar { --movie-header-icon-left: calc(32px + var(--window-contro
     padding: 0;
     border: 0;
     background: transparent;
-    color: #fff;
+    color: var(--fh-ink);
     transition: opacity 150ms ease-out;
 }
 .movie-library .movie-film-description button[hidden] { display: none; }
@@ -292,7 +292,7 @@ body[data-effects="off"] .movie-library .movie-film-description :is(p, button, s
     border-radius: 50%;
     overflow: hidden;
     background: hsl(var(--art-hue) 35% 29%);
-    color: #fff;
+    color: var(--fh-ink);
     font-weight: 700;
 }
 .movie-cast-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -304,7 +304,7 @@ body[data-effects="off"] .movie-library .movie-film-description :is(p, button, s
     .movie-film-detail .movie-title-intro { grid-template-columns: minmax(0, 28%) minmax(0, 1fr); }
     .movie-film-detail::after {
         background: linear-gradient(90deg, #070a12e6, #070a1299),
-            linear-gradient(0deg, #0b0d12 8%, #0b0d12d9 55%, transparent);
+            linear-gradient(0deg, var(--fh-surface) 8%, color-mix(in srgb, var(--fh-surface) 85%, transparent) 55%, transparent);
     }
 }
 @media (max-width: 480px) {
@@ -339,7 +339,7 @@ body[data-effects="off"] .movie-library .movie-show-detail :is(.movie-season-pil
 .movie-library .movie-season { background: transparent; border: 0; padding: 0; }
 .movie-season-header:has(> button:not([hidden])) { margin-bottom: .8rem; }
 .movie-library .movie-season-header > button { min-height: var(--movie-target); }
-.movie-season li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; border-top: 1px solid #ffffff29; padding: .5rem 0; }
+.movie-season li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; border-top: 1px solid color-mix(in srgb, var(--fh-ink) 16%, transparent); padding: .5rem 0; }
 .movie-library .movie-season .movie-episode-body {
     position: relative;
     flex: 1;
@@ -355,7 +355,7 @@ body[data-effects="off"] .movie-library .movie-show-detail :is(.movie-season-pil
     white-space: normal;
     overflow-wrap: anywhere;
 }
-.movie-library button.movie-episode-body { background: #1c212d; color: #fff; }
+.movie-library button.movie-episode-body { background: #1c212d; color: var(--fh-ink); }
 .movie-episode-body .movie-episode-still { width: 100%; }
 .movie-episode-still img:not([src]) { display: none; }
 .movie-episode-text { display: grid; gap: .2rem; }
@@ -376,11 +376,11 @@ body[data-effects="off"] .movie-library .movie-show-detail :is(.movie-season-pil
 .movie-episode-overview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .movie-episode-text progress {
     appearance: none; width: 100%; height: .4rem; border: 0; border-radius: 1rem;
-    overflow: hidden; background: #ffffff26; color: #46c46e;
+    overflow: hidden; background: color-mix(in srgb, var(--fh-ink) 15%, transparent); color: var(--fh-success);
 }
 .movie-episode-text progress::-webkit-progress-bar { background: transparent; }
-.movie-episode-text progress::-webkit-progress-value { background: #46c46e; }
-.movie-episode-text progress::-moz-progress-bar { background: #46c46e; }
+.movie-episode-text progress::-webkit-progress-value { background: var(--fh-success); }
+.movie-episode-text progress::-moz-progress-bar { background: var(--fh-success); }
 .movie-season-list[data-season-switch] { position: relative; }
 .movie-season-list[data-season-switch]:has(> .movie-episode-loading) > .movie-season { visibility: hidden; }
 .movie-season-list[data-season-switch] > .movie-episode-loading { position: absolute; inset: 0; overflow: hidden; }
@@ -398,8 +398,8 @@ body[data-effects="off"] .movie-library .movie-show-detail :is(.movie-season-pil
     box-sizing: border-box;
     min-width: 0;
     padding: .65rem .85rem;
-    border: 1px solid #ffffff24;
-    border-inline-start: 2px solid #98abed;
+    border: 1px solid color-mix(in srgb, var(--fh-ink) 14%, transparent);
+    border-inline-start: 2px solid var(--fh-accent);
     border-radius: .75rem;
     background: #191c2a;
     overflow-wrap: anywhere;

@@ -27,8 +27,8 @@
 .movie-collection-count {
     font-size: .82em;
     font-weight: 500;
-    color: #b0b8d4;
-    border: 1px solid #ffffff40;
+    color: var(--fh-muted);
+    border: 1px solid color-mix(in srgb, var(--fh-ink) 25%, transparent);
     border-radius: 999px;
     padding: .18em .65em;
 }
@@ -42,19 +42,19 @@
 }
 .movie-collection-sort-btn {
     padding: .2em .65em;
-    border: 1px solid #ffffff26;
+    border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
     border-radius: 999px;
     background: transparent;
-    color: #b0b8d4;
+    color: var(--fh-muted);
     font: inherit;
     font-size: .82em;
     cursor: pointer;
     min-height: 44px;
 }
 .movie-collection-sort-btn[aria-pressed="true"] {
-    background: #263449;
+    background: var(--fh-raised-2);
     color: #f2f7ff;
-    border-color: #ffffff40;
+    border-color: color-mix(in srgb, var(--fh-ink) 25%, transparent);
 }
 @media (max-width: 600px) {
     .movie-collection-sort { margin-inline-start: 0; }
@@ -78,9 +78,9 @@
     padding: .18em .55em;
     max-inline-size: calc(100% - .7rem);
     box-sizing: border-box;
-    border: 1px solid #98abed;
+    border: 1px solid var(--fh-accent);
     border-radius: 999px;
-    background: #0b0d12;
+    background: var(--fh-surface);
     color: #b8c8f0;
     font-size: .72rem;
     font-weight: 600;
@@ -91,8 +91,8 @@
 
 /* Downloading / requested state: badge turns solid */
 .movie-collection-card:not([data-collection-state="missing"]) .movie-collection-request-badge {
-    background: #263449;
-    border-color: #98abedcc;
+    background: var(--fh-raised-2);
+    border-color: color-mix(in srgb, var(--fh-accent) 80%, transparent);
     color: #d4ddff;
 }
 .movie-collection-card :is(.movie-collection-request-badge, .movie-card-owned)[hidden] { display: none; }
@@ -106,16 +106,16 @@
     max-width: min(22rem, calc(100vw - 2rem));
     width: 100%;
     padding: 1.25rem 1.5rem 1.5rem;
-    border: 1px solid #ffffff26;
+    border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
     border-radius: 1rem;
     background: #1a1d28;
-    color: #fff;
-    box-shadow: 0 1.5rem 3rem #0009;
+    color: var(--fh-ink);
+    box-shadow: 0 1.5rem 3rem color-mix(in srgb, var(--fh-bg) 60%, transparent);
 }
 .movie-collection-sheet-feedback { margin: 0 0 .75rem; color: #e4e9ff; }
 .movie-collection-sheet-feedback:empty { margin: 0; }
 .movie-collection-sheet::backdrop {
-    background: #0009;
+    background: color-mix(in srgb, var(--fh-bg) 60%, transparent);
 }
 .movie-collection-sheet h3 {
     margin: 0 0 .5rem;
@@ -123,7 +123,7 @@
 }
 .movie-collection-sheet-name {
     margin: 0 0 1.1rem;
-    color: #b0b8d4;
+    color: var(--fh-muted);
     font-size: .95rem;
 }
 .movie-collection-sheet-actions {
@@ -134,22 +134,22 @@
 .movie-collection-sheet-cancel,
 .movie-collection-sheet-confirm {
     padding: .5rem 1.1rem;
-    border: 1px solid #ffffff26;
+    border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
     border-radius: .6rem;
     background: transparent;
-    color: #fff;
+    color: var(--fh-ink);
     font: inherit;
     font-size: .93rem;
     cursor: pointer;
     min-height: 44px;
 }
 .movie-collection-sheet-confirm {
-    background: #98abed;
-    color: #0b0d12;
+    background: var(--fh-accent);
+    color: var(--fh-surface);
     border-color: transparent;
     font-weight: 700;
 }
-.movie-collection-sheet-cancel:hover { background: #ffffff17; }
+.movie-collection-sheet-cancel:hover { background: color-mix(in srgb, var(--fh-ink) 9%, transparent); }
 .movie-collection-sheet-confirm:hover { background: #afc0f8; }
 .movie-collection-sheet button[aria-disabled="true"] { opacity: .6; cursor: default; }
 

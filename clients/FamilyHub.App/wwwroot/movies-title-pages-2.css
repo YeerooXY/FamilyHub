@@ -34,7 +34,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
 }
 
 .movie-download-confirm {
-    --movie-hero-start: #8a63ff;
+    --movie-hero-start: var(--fh-accent);
     --movie-hero-end: #b767b9;
     --confirm-target: 44px;
     --confirm-outline: 2px;
@@ -44,13 +44,13 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     padding: clamp(.8rem, 1.8vw, 2.125rem);
     overflow: auto;
     color-scheme: dark;
-    color: #f1f4fb;
+    color: var(--fh-ink);
     background: #141725e8;
     border: 1px solid #a096ffb8;
     border-radius: clamp(1rem, 2vw, 2rem);
-    box-shadow: 0 0 70px #8a63ff66, 0 2.5rem 5rem #0009;
+    box-shadow: 0 0 70px color-mix(in srgb, var(--fh-accent) 40%, transparent), 0 2.5rem 5rem color-mix(in srgb, var(--fh-bg) 60%, transparent);
     box-shadow: 0 0 60px color-mix(in srgb, var(--movie-hero-start) 50%, transparent),
-        0 0 140px color-mix(in srgb, var(--movie-hero-end) 42%, transparent), 0 2.5rem 5rem #0009;
+        0 0 140px color-mix(in srgb, var(--movie-hero-end) 42%, transparent), 0 2.5rem 5rem color-mix(in srgb, var(--fh-bg) 60%, transparent);
 }
 .movie-download-confirm[open] { animation: movie-confirm-in 450ms ease-out both; }
 .movie-confirm-form { margin: 0; }
@@ -67,7 +67,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     overflow: hidden;
     border-radius: clamp(.75rem, 1.2vw, 1.375rem);
     background: #24283e;
-    box-shadow: inset 0 0 0 1px #ffffff12;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fh-ink) 7%, transparent);
 }
 .movie-confirm-summary .movie-confirm-poster { aspect-ratio: auto; min-height: clamp(8rem, 14vw, 16.875rem); border-radius: 0; }
 .movie-confirm-poster img { position: absolute; inset: 0; }
@@ -98,7 +98,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     line-height: 1.18;
 }
 .movie-confirm-option:has(input:not(:disabled)) { cursor: pointer; }
-.movie-confirm-option small { display: block; margin-top: .15em; color: #b5bddb; font-size: .72em; }
+.movie-confirm-option small { display: block; margin-top: .15em; color: var(--fh-muted); font-size: .72em; }
 .movie-download-confirm .movie-icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .movie-download-confirm .movie-confirm-option > :is(input, .movie-confirm-switch) {
     appearance: none;
@@ -110,7 +110,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     border: 0;
     margin: 0;
     padding: 0;
-    color: #fff;
+    color: var(--fh-ink);
     background: transparent;
     font: inherit;
     cursor: inherit;
@@ -155,7 +155,7 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     min-width: 0;
     min-height: var(--confirm-target);
     padding: .45em;
-    color: #fff;
+    color: var(--fh-ink);
     background: #303653;
     border: 0;
     border-radius: clamp(.7rem, 1.04vw, 1.25rem);
@@ -185,7 +185,7 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     gap: .65rem;
     min-width: min(100%, 10rem);
     justify-items: center;
-    color: #fff;
+    color: var(--fh-ink);
     background: linear-gradient(#6940ca, #6940ca) left / var(--download-fill) 100% no-repeat #30294a;
     transition: background-size 230ms ease-out;
     opacity: 1;
@@ -202,8 +202,8 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     inline-size: 1.9rem;
     block-size: 1.9rem;
     border-radius: 50%;
-    border: 2px solid #ffffff48;
-    border-top-color: #fff;
+    border: 2px solid color-mix(in srgb, var(--fh-ink) 28%, transparent);
+    border-top-color: var(--fh-ink);
     animation: movie-download-spin 1.3s linear infinite;
 }
 .movie-library .movie-season-pills button[data-downloading] {

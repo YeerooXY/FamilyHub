@@ -120,8 +120,8 @@ body:has(.workspace [data-release-layout]) .app-header {
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-gutter: stable;
-    border-inline-end: 1px solid #ffffff24;
-    background: #14151c;
+    border-inline-end: 1px solid color-mix(in srgb, var(--fh-ink) 14%, transparent);
+    background: var(--fh-surface);
 }
 @supports (height: 1cqh) {
     .workspace > main [data-release-layout] .movie-release-results { min-height: 100cqh; }
@@ -147,13 +147,13 @@ body:has(.workspace [data-release-layout]) .app-header {
     text-align: start;
     line-height: 1.2;
 }
-.movie-release-tier-count { margin-inline-start: auto; padding: .2rem .4rem; border-radius: 1rem; background: #ffffff19; }
+.movie-release-tier-count { margin-inline-start: auto; padding: .2rem .4rem; border-radius: 1rem; background: color-mix(in srgb, var(--fh-ink) 10%, transparent); }
 .movie-library .movie-release-legend .movie-release-tier {
     min-width: var(--movie-target);
     min-height: var(--movie-target);
     border: 1px solid transparent;
     border-radius: .55rem;
-    background: #ffffff0c;
+    background: color-mix(in srgb, var(--fh-ink) 5%, transparent);
 }
 .movie-library .movie-release-legend .movie-release-tier[aria-pressed="true"] { border-color: #bda9ff; background: #392d5c; }
 .movie-releases .movie-release-icon {
@@ -174,7 +174,7 @@ body:has(.workspace [data-release-layout]) .app-header {
     height: .8rem;
     border-radius: 50%;
     background: var(--quality-bg, currentColor);
-    border: 1px solid #ffffff2c;
+    border: 1px solid color-mix(in srgb, var(--fh-ink) 17%, transparent);
 }
 .movie-release-content { min-width: 0; width: 100%; max-width: 104rem; box-sizing: border-box; padding: var(--release-edge); }
 .movie-external .movie-release-count { margin: 0 0 .5rem; }
@@ -209,7 +209,7 @@ body:has(.workspace [data-release-layout]) .app-header {
     gap: .35rem;
 }
 .movie-release-block > .movie-release-quality { box-sizing: border-box; max-inline-size: 100%; font-weight: 750; font-size: .85em; white-space: nowrap; }
-.movie-release-source { background: #ffffff12; border-radius: .35rem; }
+.movie-release-source { background: color-mix(in srgb, var(--fh-ink) 7%, transparent); border-radius: .35rem; }
 .movie-release-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem .15rem; }
 .movie-release-head > :not(button) { grid-column: 1; }
 .movie-release-head > .movie-release-file { grid-area: 1 / 2 / span 2; }
@@ -224,7 +224,7 @@ body:has(.workspace [data-release-layout]) .app-header {
     width: 1.25em;
     height: 1.25em;
     border-radius: 50%;
-    color: #fff;
+    color: var(--fh-ink);
     background-color: var(--movie-source-color, transparent);
 }
 .movie-release-indexer-monogram { font-size: .62em; font-weight: 750; line-height: 1; }
@@ -264,7 +264,7 @@ body:has(.workspace [data-release-layout]) .app-header {
     min-height: var(--movie-target);
     padding: .3rem clamp(.35rem, 1vw, .9rem);
     background: #613bd5;
-    color: #fff;
+    color: var(--fh-ink);
     line-height: 1.15;
 }
 .movie-library .movie-release-content .movie-release-action[aria-disabled="true"] { background: #332a4a; opacity: 1; }
@@ -285,7 +285,7 @@ body:has(.workspace [data-release-layout]) .app-header {
 }
 .movie-release-disclosure > div { min-height: 0; overflow: hidden; }
 .movie-release-name { grid-column: 1 / -1; }
-.movie-release-name > div > div { margin-block-start: .45rem; padding: .5rem; background: #ffffff08; color: #cdc9da; overflow-wrap: anywhere; }
+.movie-release-name > div > div { margin-block-start: .45rem; padding: .5rem; background: color-mix(in srgb, var(--fh-ink) 3%, transparent); color: #cdc9da; overflow-wrap: anywhere; }
 .movie-release-file svg { transition: transform 200ms ease-out; }
 .movie-release-file[aria-expanded="true"] svg { transform: rotate(180deg); }
 @media (min-width: 1600px) {
@@ -299,7 +299,7 @@ body:has(.workspace [data-release-layout]) .app-header {
         max-height: none;
         overflow: visible;
         border-inline-end: 0;
-        border-bottom: 1px solid #ffffff24;
+        border-bottom: 1px solid color-mix(in srgb, var(--fh-ink) 14%, transparent);
     }
     .movie-release-identity { grid-template-columns: 3rem minmax(0, 1fr); align-items: center; }
     .movie-release-identity .movie-art { width: 100%; }
