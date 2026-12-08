@@ -174,11 +174,13 @@ async function check(browser, profileName, profile, reduced, engineName) {
             await page.locator('#profile-menu-close').waitFor({state: 'hidden'});
         }
 
+        const openSettings = async () => {
+            const profile = page.locator('#profile-toggle');
+            if (await profile.getAttribute('aria-expanded') !== 'true') await profile.click();
+            await page.locator('#profile-menu[open] #open-settings').press('Enter');
+        };
         // Administrators reach Server in Settings.
-        await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
-        await page.getByRole('button', {name: 'Settings', exact: true}).waitFor();
-        await page.waitForTimeout(600);
-        await page.getByRole('button', {name: 'Settings', exact: true}).press('Enter');
+        await openSettings();
         await page.getByRole('heading', {name: 'Settings', level: 1, exact: true}).waitFor();
         await page.getByRole('button', {name: 'Server', exact: true}).press('Enter');
         await page.getByRole('region', {name: 'Server settings', exact: true}).waitFor();
@@ -189,8 +191,7 @@ async function check(browser, profileName, profile, reduced, engineName) {
         await start(page, 'none');
         await page.locator('.hub-card.hub-music').click();
         await page.locator('.workspace[data-app-view="Home"]').waitFor();
-        await page.locator('#profile-toggle').click();
-        await page.locator('#profile-menu[open] #open-settings').press('Enter');
+        await openSettings();
         await page.getByRole('heading', {name: 'Settings', level: 1, exact: true}).waitFor();
         assert.equal(await page.getByRole('button', {name: 'Server', exact: true}).count(), 0, name + ' no Server section without admin rights');
         assert.deepEqual(pageErrors, [], name + ' page errors');

@@ -278,6 +278,7 @@
 .player-bar .player-tools:not(.popup-menu)>button.quiet>.icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 .player-bar .player-tools:not(.popup-menu)>button.quiet:hover,.player-bar .player-tools:not(.popup-menu)>button.quiet:active { background:transparent; box-shadow:none; transform:none!important; filter:none; }
 .player-bar .player-tools:not(.popup-menu)>button.quiet:hover:not([aria-disabled=true]),.player-bar .player-tools:not(.popup-menu)>button.quiet:focus-visible { color:var(--ink); }
+.player-bar .player-tools:not(.popup-menu)>button.quiet:focus-visible { box-shadow:0 0 24px color-mix(in srgb,var(--fh-accent) 50%,transparent); }
 .player-bar .player-tools:not(.popup-menu)>button.quiet:is(:hover,:focus-visible):not([aria-disabled=true]) .icon [stroke-width] { stroke-width:2.2; }
 .player-bar .player-tools:not(.popup-menu)>button.quiet[aria-pressed=true],.player-bar .player-tools>button.is-remote { color:var(--accent-blue); }
 

@@ -35,6 +35,7 @@
   }
   html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"],
       [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) #music-navigation { visibility: hidden; }
+  html body:not(.native-titlebar) .workspace[data-app-view="Wordle"] { grid-area: main; }
 
   /* The profile menu opens upward from the picture in the bottom row. */
   html body:not(.native-titlebar) #profile-menu.popup-panel[open] {

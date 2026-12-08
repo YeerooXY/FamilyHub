@@ -88,10 +88,10 @@ async function run(name, engine, options, full) {
         await stop.waitFor();
         await expectFocus(page, 'fit-run', name + ' focus stays on the run button');
         await page.getByText('Running', {exact: true}).waitFor();
+        await page.locator('.fit-readout dd b').first().filter({hasText: '3.0'}).waitFor();
         let now = await state(page);
         assert.equal(now.running, true, name + ' started');
         assert.deepEqual(now.writes.slice(0, 3), ['00', '07', '022C01'], name + ' request control, start, 3.0 km/h');
-        await page.locator('.fit-readout dd b').first().filter({hasText: '3.0'}).waitFor();
 
         // Speed and incline steps send exact values and the readout follows.
         await page.getByRole('button', {name: 'Faster by 0.1 km/h'}).click();
@@ -145,7 +145,7 @@ async function run(name, engine, options, full) {
         await expectFocus(page, 'bt-stop', name + ' focus moves to Stop test');
         assert.equal(await page.getByRole('button', {name: 'Start belt'}).count(), 0, name + ' treadmill controls hide during the test');
         await page.getByText(/Get ready\. Level 1 starts in/).waitFor();
-        await page.getByText('Level 3', {exact: true}).waitFor({timeout: 20000});
+        await page.locator('.bt-big').filter({hasText: /^Level [3-9]$/}).waitFor({timeout: 20000});
         assert.equal(await noOverflow(page), true, name + ' overflow during the test');
         assert.ok((await page.locator('#bt-stop').boundingBox()).height >= 44, name + ' Stop test target');
         await shoot(page, name, '6-test-running');
@@ -181,7 +181,8 @@ async function run(name, engine, options, full) {
 
         // Losing the connection returns to the search screen and focus never falls to the page.
         await page.locator('#tm-beep-back').click();
-        await page.locator('#tm-manual summary').click();
+        const connect = page.locator('#tm-tab-connect');
+        if (await connect.getAttribute('aria-expanded') !== 'true') await connect.click();
         await page.getByRole('button', {name: 'Start belt'}).click();
         await page.getByRole('button', {name: 'Stop belt'}).waitFor();
         await page.request.post(origin + '/fixture/fitness/lose');

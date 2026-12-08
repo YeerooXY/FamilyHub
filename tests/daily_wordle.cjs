@@ -46,7 +46,11 @@ async function dailyPlay(name, engine, options) {
         assert.equal(await keyboard.locator('.dw-key').count(), 28);
         const checkKeyboard = async () => {
             const bounds = await keyboard.boundingBox();
-            const bottomGap = await page.evaluate(() => innerHeight) - bounds.y - bounds.height;
+            const bottomEdge = await page.evaluate(() => {
+                const sidebar = document.querySelector('.sidebar');
+                return sidebar?.getClientRects().length ? sidebar.getBoundingClientRect().top : innerHeight;
+            });
+            const bottomGap = bottomEdge - bounds.y - bounds.height;
             assert(bottomGap >= 0 && bottomGap <= 20, name + ' keyboard gap ' + bottomGap);
             assert.deepEqual(await keyboard.getByRole('button', {name: 'Q', exact: true})
                 .evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]),
