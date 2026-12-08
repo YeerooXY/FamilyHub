@@ -115,6 +115,20 @@ async function run(name, engine, options, index) {
         assert.equal(await seconds(), held, name + ' releasing the hold adds nothing more');
         await page.locator('.tm-saved', {hasText: /^Saved$/}).waitFor({timeout: 6000});
 
+        // Heart rate target: four zone buttons with bands; the pressed one keeps focus and lights the tool button.
+        await page.locator('#tm-tab-heart').click();
+        await page.locator('#tm-panel-heart:not([hidden])').waitFor({timeout: 5000});
+        assert.equal(await page.locator('#tm-heart-off').getAttribute('aria-pressed'), 'true', name + ' heart rate target starts off');
+        assert.match(await page.locator('#tm-heart-easy').innerText(), /\d+.\d+ bpm/, name + ' each zone shows its band');
+        await page.locator('#tm-heart-easy').click();
+        await page.locator('#tm-heart-easy[aria-pressed="true"]').waitFor({timeout: 5000});
+        await page.locator('#tm-tab-heart[data-on]').waitFor({timeout: 5000});
+        await page.waitForFunction(() => document.activeElement?.id === 'tm-heart-easy', null, {timeout: 5000});
+        await page.locator('#tm-heart-off').click();
+        await page.locator('#tm-tab-heart:not([data-on])').waitFor({timeout: 5000});
+        await page.locator('#tm-tab-heart').click();
+        await page.locator('#tm-panel-heart[hidden]').waitFor({state: 'attached', timeout: 5000});
+
         // A family pattern opens as a copy; changing it saves under this profile and leaves the original alone.
         await page.locator('#tm-tab-patterns').click();
         await page.locator('#tm-tab-patterns[aria-expanded="true"]').waitFor({timeout: 5000});

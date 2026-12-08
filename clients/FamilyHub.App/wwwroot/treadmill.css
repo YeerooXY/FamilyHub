@@ -75,7 +75,7 @@ main:has(.fit-page[data-screen="treadmill"] .tm-board:not([inert] *)) { padding-
 .tm-page .tm-add-card button { display:grid; place-content:center; justify-items:center; gap:8px; border:1.5px dashed #ffffff2e; border-radius:20px; background:none; color:#c9c9d2; font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
 .tm-page .tm-add-card button:hover:not([aria-disabled="true"]) { border-color:#ffffff5a; color:var(--fit-ink); } .tm-add-card .icon { width:26px; height:26px; }
 .tm-note { margin:0; color:#9a9aa6; font-size:14px; }
-.tm-start { display:grid; grid-template-columns:minmax(0,1fr) repeat(3,52px); gap:8px; } .tm-page button#tm-start { min-height:56px; font-size:19px; border-radius:18px; }
+.tm-start { display:grid; grid-template-columns:minmax(0,1fr) repeat(4,48px); gap:8px; } .tm-page button#tm-start { min-height:56px; font-size:19px; border-radius:18px; }
 .tm-page button.tm-tool { display:grid; place-items:center; padding:0; border:0; border-radius:16px; background:var(--fit-card); color:#c9c9d2; cursor:pointer; }
 .tm-page button.tm-tool .icon { width:22px; height:22px; } .tm-page button.tm-tool:hover { background:#1a1a20; color:var(--fit-ink); }
 .tm-page button.tm-tool[aria-expanded="true"] { background:#ffffff1c; color:var(--fit-ink); }
@@ -84,3 +84,17 @@ main:has(.fit-page[data-screen="treadmill"] .tm-board:not([inert] *)) { padding-
 .tm-row-actions { display:flex; align-items:center; gap:8px; } .tm-row-actions .fit-button { min-height:44px; padding:0 14px; } .tm-row-actions .fit-icon { width:44px; height:44px; }
 .tm-page .tm-glyph:focus-visible, .tm-page .tm-effort:focus-visible, @media (max-width:380px) { .tm-field { grid-template-columns:54px 44px minmax(0,1fr) 44px; } }
 @media (prefers-reduced-motion:reduce) { .tm-page .tm-col, .tm-lane i, .tm-section, .tm-playhead, .tm-panel, .tm-zone { transition:none; animation:none; } }
+/* Heart rate target: a lit tool button while a zone is on, a row of four zone buttons, and the band during a run. */
+.tm-page button.tm-tool[data-on] { color:#ff7a9a; }
+.tm-heart h3 { margin:0 0 10px; font-size:16px; }
+.tm-heart-zones { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:3px; border-radius:16px; background:#ffffff10; }
+.tm-page button.tm-heart-zone { display:grid; gap:2px; justify-items:center; min-height:56px; padding:6px 4px; border:0; border-radius:13px; background:none; color:var(--fit-ink); font:inherit; cursor:pointer; transition:background .2s, color .2s; }
+.tm-heart-zone b { font-size:14px; } .tm-heart-zone small { color:#9a9aa6; font-size:11px; line-height:1.2; text-align:center; }
+.tm-page button.tm-heart-zone[aria-pressed="true"] { background:#ff5c7a26; color:#ffd1db; }
+.tm-page button.tm-heart-zone[aria-pressed="true"] small { color:#ffb3c2; }
+.tm-page button.tm-heart-zone:focus-visible { outline:3px solid var(--fit-ink); outline-offset:2px; }
+.tm-heart .tm-note { margin:10px 0 0; }
+.tm-hold { display:flex; align-items:center; gap:8px; margin:0; padding:10px 14px; border-radius:14px; background:#ffffff0d; color:#c9c9d2; font-size:14px; }
+.tm-hold .icon { width:20px; height:20px; color:#ff7a9a; flex:none; } .tm-hold span { flex:1; min-width:0; }
+.tm-hold b { color:var(--fit-ink); font-variant-numeric:tabular-nums; white-space:nowrap; } .tm-hold[data-in] .icon { color:#4fd1c5; }
+@media (prefers-reduced-motion: reduce) { .tm-page button.tm-heart-zone { transition:none; } }

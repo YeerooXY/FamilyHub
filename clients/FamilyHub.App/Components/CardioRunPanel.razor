@@ -41,6 +41,12 @@
                         <small>@L["Time left in section"]</small>
                     </div>
                 </article>
+                @if (Target is { } band)
+                {
+                    <p class="tm-hold" data-in="@(Bpm is { } now && now >= band.Low && now <= band.High ? "true" : null)">
+                        <MusicIcon Name="pulse" /><span>@L["Holding {0} to {1} bpm", band.Low, band.High]</span><b>@(Bpm is { } live ? L["{0} bpm", live] : L["No heart rate"])</b>
+                    </p>
+                }
                 <p class="tm-total"><span>@L["Time left"]</span> <b>@TreadmillChart.Clock(Math.Max(0, Program.TotalSeconds - Elapsed))</b></p>
                 <TreadmillChart Program="Program" Selected="position.Index" Running="true" Playhead="Math.Clamp(Elapsed / (double)Program.TotalSeconds, 0, 1)" />
             }
@@ -84,6 +90,8 @@
     [Parameter] public double Weight { get; set; }
     [Parameter] public int? Age { get; set; }
     [Parameter] public string? Sex { get; set; }
+    /// <summary>The heart rate band the belt speed follows, or null for the planned speeds.</summary>
+    [Parameter] public HeartRateTarget? Target { get; set; }
     [Parameter] public EventCallback<bool> RunningChanged { get; set; }
     [Parameter] public EventCallback Done { get; set; }
 
@@ -109,7 +117,13 @@
 
     protected override void OnInitialized()
     {
-        runner = new CardioRunner(Treadmill, Program, Weight, Clock);
+        var heart = Services.GetService(typeof(HeartRateSession)) as HeartRateSession;
+        runner = new CardioRunner(Treadmill, Program, Weight, Clock)
+        {
+            Target = Target, Age = Age ?? 35,
+            // A reading older than 10 seconds counts as none, so the belt returns to the plan.
+            HeartRate = () => heart is { State: HeartRateState.Connected, Bpm: { } bpm } && Environment.TickCount64 - heart.ReadAt <= 10_000 ? bpm : null
+        };
         runner.Changed += OnRunnerChanged;
     }
 

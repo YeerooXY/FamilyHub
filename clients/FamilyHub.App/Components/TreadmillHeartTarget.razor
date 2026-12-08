@@ -1,0 +1,30 @@
+@* The heart rate target for treadmill runs: Off, or a band the belt speed follows (HeartRateControl). *@
+<div class="tm-heart">
+    <h3 id="tm-heart-title">@L["Heart rate target"]</h3>
+    <div class="tm-heart-zones" role="group" aria-labelledby="tm-heart-title">
+        @foreach (var zone in Options)
+        {
+            var band = HeartRateControl.Target(zone, Age);
+            <button type="button" id="@("tm-heart-" + (zone ?? "off"))" class="tm-heart-zone" data-zone="@zone" aria-pressed="@(zone == Zone ? "true" : "false")"
+                    @onclick="() => ZoneChanged.InvokeAsync(zone)">
+                <b>@L[Name(zone)]</b>
+                <small>@(band is null ? L["Planned speeds"].Value : L["{0} to {1} bpm", band.Low, band.High].Value)</small>
+            </button>
+        }
+    </div>
+    <p class="tm-note">@L["The belt speed changes to keep your heart rate in the band. Incline stays as planned."]</p>
+    @if (!HasWatch)
+    {
+        <p class="tm-note">@L["Connect a watch or chest strap in Settings, Devices. Until it sends a heart rate, the planned speeds run."]</p>
+    }
+</div>
+
+@code {
+    static readonly string?[] Options = [null, .. HeartRateControl.Zones];
+    [Parameter] public string? Zone { get; set; }
+    [Parameter] public EventCallback<string?> ZoneChanged { get; set; }
+    [Parameter] public int Age { get; set; }
+    [Parameter] public bool HasWatch { get; set; }
+
+    static string Name(string? zone) => zone switch { "easy" => "Easy", "moderate" => "Moderate", "hard" => "Hard", _ => "Off" };
+}

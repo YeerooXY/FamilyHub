@@ -4216,4 +4216,11 @@
   <data name="Repeat less" xml:space="preserve"><value>Kevesebb ismétlés</value></data>
   <data name="Stop repeating" xml:space="preserve"><value>Ismétlés vége</value></data>
   <data name="Sections {0} and {1} repeat" xml:space="preserve"><value>A(z) {0}. és {1}. szakasz ismétlődik</value></data>
+  <data name="Heart rate target" xml:space="preserve"><value>Pulzuscél</value></data>
+  <data name="Planned speeds" xml:space="preserve"><value>Tervezett sebesség</value></data>
+  <data name="{0} to {1} bpm" xml:space="preserve"><value>{0}–{1} bpm</value></data>
+  <data name="The belt speed changes to keep your heart rate in the band. Incline stays as planned." xml:space="preserve"><value>A futószalag sebessége úgy változik, hogy a pulzusod a sávban maradjon. Az emelkedő a terv szerint marad.</value></data>
+  <data name="Connect a watch or chest strap in Settings, Devices. Until it sends a heart rate, the planned speeds run." xml:space="preserve"><value>Csatlakoztass órát vagy mellkaspántot a Beállítások, Eszközök részben. Amíg nem küld pulzust, a tervezett sebesség fut.</value></data>
+  <data name="Holding {0} to {1} bpm" xml:space="preserve"><value>Cél: {0}–{1} bpm</value></data>
+  <data name="No heart rate" xml:space="preserve"><value>Nincs pulzus</value></data>
 </root>

@@ -6,7 +6,10 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
     public enum Ending { Completed, User, SafetyKey, LinkLost, CommandFailed }
 
     sealed record StopSignal(Ending Reason, double At);
-    sealed record BlockState(int Index, CardioBlock Block, double StartedAt, int PreviousSeconds, double PreviousKcal);
+    /// <summary>The running section. Block holds the speed now; SegmentAt is when that speed began (heart rate control can
+    /// change it mid-section) and SegmentKcal the energy spent in the section before then.</summary>
+    sealed record BlockState(int Index, CardioBlock Block, double StartedAt, int PreviousSeconds, double PreviousKcal,
+        double SegmentAt, double SegmentKcal = 0);
 
     readonly CancellationTokenSource stop = new();
     StopSignal? signal;
@@ -18,6 +21,12 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
     public bool StopUnconfirmed { get; private set; }
     public CardioRun? Result { get; private set; }
     public bool Finished { get; private set; }
+
+    /// <summary>With a target, the belt speed follows the heart rate (<see cref="HeartRateControl"/>). HeartRate returns the
+    /// latest reading, or null when there is no fresh one.</summary>
+    public HeartRateTarget? Target { get; init; }
+    public Func<int?>? HeartRate { get; init; }
+    public int Age { get; init; } = 30;
 
     public static CardioProgram SupportedProgram(TreadmillSession session, CardioProgram program)
     {
@@ -42,7 +51,7 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
             if (Volatile.Read(ref active) is not { } current) return null;
             var elapsed = BlockSeconds(current);
             return (current.Index, current.Block, (int)Math.Ceiling(current.Block.Seconds - elapsed),
-                current.PreviousKcal + Energy(current.Block, elapsed));
+                current.PreviousKcal + BlockKcal(current, elapsed));
         }
     }
 
@@ -69,6 +78,9 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
 
     double BlockSeconds(BlockState block) =>
         Math.Clamp((Volatile.Read(ref signal)?.At ?? clock.Now()) - block.StartedAt, 0, block.Block.Seconds);
+
+    double BlockKcal(BlockState block, double elapsed) =>
+        block.SegmentKcal + Energy(block.Block, Math.Max(0, elapsed - (block.SegmentAt - block.StartedAt)));
 
     double Energy(CardioBlock block, double seconds) =>
         CardioProgram.Met(block.SpeedKmh, block.InclinePercent) * kg * seconds / 3600;
@@ -108,12 +120,13 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
                 var incline = await session.SetInclineAsync(block.InclinePercent, token);
                 CheckRunning(token);
                 var applied = block with { SpeedKmh = speed, InclinePercent = incline };
-                var current = new BlockState(index, applied, clock.Now(), seconds, kcal);
+                var startedAt = clock.Now();
+                var current = new BlockState(index, applied, startedAt, seconds, kcal, startedAt);
                 Volatile.Write(ref active, current);
                 Changed?.Invoke();
-                await HoldSpeedAsync(current, speed, token);
+                await HoldSpeedAsync(current, block.SpeedKmh, speed, token);
                 seconds += block.Seconds;
-                kcal += Energy(applied, block.Seconds);
+                kcal += BlockKcal(Volatile.Read(ref active)!, block.Seconds);
             }
             Request(Ending.Completed);
         }
@@ -129,7 +142,7 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
             {
                 var elapsed = EndedBy == Ending.Completed ? block.Block.Seconds : BlockSeconds(block);
                 Result = new(when, program.Name.Trim(), Math.Max(1, (int)Math.Floor(block.PreviousSeconds + elapsed)),
-                    Math.Min(CardioProgramEditor.MaxRunKcal, block.PreviousKcal + Energy(block.Block, elapsed)), kg, EndedBy != Ending.Completed);
+                    Math.Min(CardioProgramEditor.MaxRunKcal, block.PreviousKcal + BlockKcal(block, elapsed)), kg, EndedBy != Ending.Completed);
             }
             else if (beltStarted)
             {
@@ -163,19 +176,36 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
 
     /// <summary>
     /// Waits out a block. In its first twelve seconds the speed is sent again, up to three times, when the belt reports a
-    /// different speed; after that, changes made on the treadmill's own console are left alone.
+    /// different speed; after that, changes made on the treadmill's own console are left alone. With a heart rate target
+    /// the speed follows the heart rate instead (<see cref="HeartRateControl.Next"/>).
     /// </summary>
-    async Task HoldSpeedAsync(BlockState current, double speed, CancellationToken token)
+    async Task HoldSpeedAsync(BlockState current, double planned, double speed, CancellationToken token)
     {
         var end = current.StartedAt + current.Block.Seconds;
         var lastSent = clock.Now();
+        var lastChange = lastSent;
         var resent = 0;
         while (clock.Now() < end)
         {
             await clock.WaitUntil(Math.Min(end, clock.Now() + 2), token);
             CheckRunning(token);
             var now = clock.Now();
-            if (resent < 3 && now - current.StartedAt <= 12 && now - lastSent >= 3 && now < end &&
+            if (now >= end) break;
+            if (Target is { } target &&
+                HeartRateControl.Next(target, Age, planned, speed, HeartRate?.Invoke(), now - current.StartedAt, now - lastChange) is { } next)
+            {
+                var applied = await session.SetSpeedAsync(next, token);
+                CheckRunning(token);
+                now = clock.Now();
+                lastSent = lastChange = now;
+                var before = Volatile.Read(ref active)!;
+                var segment = before.SegmentKcal + Energy(before.Block, now - before.SegmentAt);
+                Volatile.Write(ref active, before with { Block = before.Block with { SpeedKmh = applied }, SegmentAt = now, SegmentKcal = segment });
+                speed = applied;
+                Changed?.Invoke();
+                continue;
+            }
+            if (resent < 3 && now - current.StartedAt <= 12 && now - lastSent >= 3 &&
                 session.Reading?.SpeedKmh is { } actual && Math.Abs(actual - speed) > 0.25)
             {
                 await session.SetSpeedAsync(speed, token);

@@ -79,17 +79,49 @@ internal static class CardioChecks
         Check(countdown.Fake.Writes.Count(command => command == "029001") == 3 && countdown.Session.Reading?.SpeedKmh == 4.0,
             "A speed the belt ignored during its countdown is sent again until the belt reports it");
         Check(countdown.Runner.Result is { Seconds: 240, StoppedEarly: false }, "Resending the speed keeps the program's timing");
+        await HeartRateChecks(Check, started);
         return assertions;
     }
 
+    // Heart rate control: the rules on their own, then a run on the fake treadmill.
+    static async Task HeartRateChecks(Action<bool, string> Check, DateTimeOffset started)
+    {
+        var easy = HeartRateControl.Target("easy", 30)!;
+        Check(easy is { Low: 129, High: 140 } && HeartRateControl.Target("hard", 30) is { Low: 152, High: 169 } && HeartRateControl.Target("off", 30) is null,
+            "Heart rate bands come from the reserve: easy 129 to 140 and hard 152 to 169 bpm at 30");
+        Check(HeartRateControl.Next(easy, 30, 6, 6, 100, 30, 30) is null, "No change before the heart has settled into the section");
+        Check(HeartRateControl.Next(easy, 30, 6, 6, 100, 50, 50) == 6.3 && HeartRateControl.Next(easy, 30, 6, 6, 150, 50, 50) == 5.7
+            && HeartRateControl.Next(easy, 30, 6, 6, 135, 50, 50) is null, "Below the band the belt speeds up a step, above it slows, inside it holds");
+        Check(HeartRateControl.Next(easy, 30, 6, 6.3, 100, 60, 10) is null, "Changes wait 20 seconds for the heart to respond");
+        Check(HeartRateControl.Next(easy, 30, 6, 7.8, 100, 300, 60) is null && HeartRateControl.Next(easy, 30, 6, 3, 160, 300, 60) is null,
+            "The speed stays between half and 1.3 times the plan");
+        Check(HeartRateControl.Next(easy, 30, 6, 7, 178, 5, 12) == 6 && HeartRateControl.Next(easy, 30, 6, 7, 178, 5, 3) is null,
+            "Close to the maximum the belt slows by 1 km/h at once, at most every 10 seconds");
+        Check(HeartRateControl.Next(easy, 30, 6, 7.2, null, 300, 60) == 6 && HeartRateControl.Next(easy, 30, 6, 6, null, 300, 60) is null,
+            "Without a fresh heart rate the belt returns to the planned speed");
+
+        var plan = new CardioProgram("Easy hold", [new CardioBlock(300, 6)]);
+        var low = await Run(plan, started, target: easy, heart: _ => 110);
+        var speeds = low.Fake.Writes.Where(command => command.StartsWith("02", StringComparison.Ordinal))
+            .Select(command => Convert.ToInt32(command[4..6] + command[2..4], 16) / 100.0).ToList();
+        Check(speeds.First() == 6 && speeds.Last() == 7.8 && speeds.Zip(speeds.Skip(1)).All(pair => pair.Second - pair.First <= 0.31),
+            "A low heart rate raises the belt in small steps up to 1.3 times the plan: " + string.Join(",", speeds));
+        Check(low.Runner.Result is { Seconds: 300, StoppedEarly: false } result && result.Kcal > plan.Kilocalories(80, 300) + 1,
+            "Calories follow the faster belt");
+        var steady = await Run(plan, started, target: easy, heart: _ => 135);
+        Check(steady.Fake.Writes.Count(command => command.StartsWith("02", StringComparison.Ordinal)) == 1
+              && Math.Abs(steady.Runner.Result!.Kcal - plan.Kilocalories(80, 300)) < 1e-8, "Inside the band the planned speed holds");
+    }
+
     static async Task<(CardioRunner Runner, TreadmillSession Session, FakeTreadmill Fake, FastClock Clock)> Run(
-        CardioProgram program, DateTimeOffset start, CardioRunner.Ending? interrupt = null, bool refuseStop = false, bool disconnect = false, bool ignoreFirstSpeed = false)
+        CardioProgram program, DateTimeOffset start, CardioRunner.Ending? interrupt = null, bool refuseStop = false, bool disconnect = false, bool ignoreFirstSpeed = false,
+        HeartRateTarget? target = null, Func<double, int?>? heart = null)
     {
         var fake = new FakeTreadmill { RefuseStop = refuseStop, IgnoreFirstSpeed = ignoreFirstSpeed };
         var session = new TreadmillSession(fake);
         await session.ConnectAsync("test");
         var clock = new FastClock();
-        var runner = new CardioRunner(session, program, 80, clock, () => start);
+        var runner = new CardioRunner(session, program, 80, clock, () => start) { Target = target, HeartRate = heart is null ? null : () => heart(clock.Now()), Age = 30 };
         if (interrupt is not null)
         {
             clock.Interrupt = async () =>

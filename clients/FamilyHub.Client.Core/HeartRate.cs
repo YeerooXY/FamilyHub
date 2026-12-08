@@ -51,6 +51,8 @@ public sealed class HeartRateSession(IHeartRateTransport transport)
     public string? DeviceId { get; private set; }
     public int? Bpm { get; private set; }
     public int? Battery { get; private set; }
+    /// <summary>When the latest heart rate arrived, in Environment.TickCount64 milliseconds.</summary>
+    public long ReadAt { get; private set; }
     public event Action? Changed;
     bool listening;
 
@@ -65,7 +67,7 @@ public sealed class HeartRateSession(IHeartRateTransport transport)
         Set(HeartRateState.Connecting);
         try
         {
-            await transport.ConnectAsync(deviceId, bpm => { if (DeviceId == deviceId) { Bpm = bpm; Changed?.Invoke(); } }, cancel);
+            await transport.ConnectAsync(deviceId, bpm => { if (DeviceId == deviceId) { Bpm = bpm; ReadAt = Environment.TickCount64; Changed?.Invoke(); } }, cancel);
             Battery = await transport.BatteryAsync(cancel);
             Set(HeartRateState.Connected);
         }

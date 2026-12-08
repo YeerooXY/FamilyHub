@@ -4201,4 +4201,11 @@
   <data name="Repeat less" xml:space="preserve"><value>Repeat less</value></data>
   <data name="Stop repeating" xml:space="preserve"><value>Stop repeating</value></data>
   <data name="Sections {0} and {1} repeat" xml:space="preserve"><value>Sections {0} and {1} repeat</value></data>
+  <data name="Heart rate target" xml:space="preserve"><value>Heart rate target</value></data>
+  <data name="Planned speeds" xml:space="preserve"><value>Planned speeds</value></data>
+  <data name="{0} to {1} bpm" xml:space="preserve"><value>{0} to {1} bpm</value></data>
+  <data name="The belt speed changes to keep your heart rate in the band. Incline stays as planned." xml:space="preserve"><value>The belt speed changes to keep your heart rate in the band. Incline stays as planned.</value></data>
+  <data name="Connect a watch or chest strap in Settings, Devices. Until it sends a heart rate, the planned speeds run." xml:space="preserve"><value>Connect a watch or chest strap in Settings, Devices. Until it sends a heart rate, the planned speeds run.</value></data>
+  <data name="Holding {0} to {1} bpm" xml:space="preserve"><value>Holding {0} to {1} bpm</value></data>
+  <data name="No heart rate" xml:space="preserve"><value>No heart rate</value></data>
 </root>
