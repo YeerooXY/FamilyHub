@@ -170,7 +170,7 @@
 .movie-chip.movie-rating-chip { display: inline-flex; gap: .3em; align-items: center; }
 .movie-external .movie-release-title { margin: 0; font-size: 1.2rem; line-height: 1.25; font-weight: 700; color: var(--fh-ink); }
 .movie-release .movie-release-note { color: color-mix(in srgb, var(--fh-ink) 72%, transparent); font-size: .9rem; }
-.movie-library .movie-release .movie-release-action { justify-self: start; min-height: 46px; padding: 0 1.5rem; border: 0; border-radius: .75rem; background: linear-gradient(135deg, #89b4ff, #f19cda); color: var(--fh-surface); font: inherit; font-weight: 700; cursor: pointer; }
+.movie-library .movie-release .movie-release-action { justify-self: start; min-height: 46px; padding: 0 1.5rem; border: 0; border-radius: .75rem; background: linear-gradient(135deg, var(--fh-accent), var(--fh-accent-2)); color: var(--fh-surface); font: inherit; font-weight: 700; cursor: pointer; }
 .movie-library .movie-release .movie-release-action[aria-disabled="true"] { background: color-mix(in srgb, var(--fh-ink) 12%, transparent); color: color-mix(in srgb, var(--fh-ink) 80%, transparent); cursor: not-allowed; }
 
 .movie-quality-guide > div > div { padding: .7rem .8rem; background: color-mix(in srgb, var(--fh-ink) 3%, transparent); border-radius: .75rem; }

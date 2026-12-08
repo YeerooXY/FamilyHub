@@ -170,12 +170,12 @@
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/movies-playback.css": {
-  "colours": 9,
+  "colours": 8,
   "radii": 14,
   "sizes": 11
  },
  "clients/FamilyHub.App/wwwroot/movies-search.css": {
-  "colours": 44,
+  "colours": 42,
   "radii": 18,
   "sizes": 14
  },
@@ -250,7 +250,7 @@
   "sizes": 2
  },
  "clients/FamilyHub.App/wwwroot/startup.css": {
-  "colours": 26,
+  "colours": 18,
   "radii": 9,
   "sizes": 4
  },
