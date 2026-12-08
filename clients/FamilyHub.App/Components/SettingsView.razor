@@ -52,7 +52,7 @@
     @if (Section == "general")
     {
         <section class="settings-panel glass-panel" aria-labelledby="general-settings-heading">
-            <h2 id="general-settings-heading">@L["General"]</h2>
+            <h2 id="general-settings-heading" class="sr">@L["General"]</h2>
             <div class="setting-row">
                 <label for="settings-language">@L["Language"]</label>
                 <select id="settings-language" value="@Language.Preference" @onchange="SetLanguage">
@@ -70,7 +70,7 @@
     else if (Section == "appearance")
     {
         <section class="settings-panel glass-panel" aria-labelledby="appearance-settings-heading">
-            <h2 id="appearance-settings-heading">@L["Appearance"]</h2>
+            <h2 id="appearance-settings-heading" class="sr">@L["Appearance"]</h2>
             <fieldset id="appearance-theme" class="fh-swatches">
                 <legend>@L["Accent colour"]</legend>
                 @foreach (var option in Themes)
@@ -86,7 +86,7 @@
     else if (Section == "about")
     {
         <section class="settings-panel glass-panel" aria-labelledby="connection-settings-heading">
-            <h2 id="connection-settings-heading">@L["Server and updates"]</h2>
+            <h2 id="connection-settings-heading" class="sr">@L["Server and updates"]</h2>
             <div class="setting-row"><span>@L["Server"] <span class="settings-connection-state">@L[Session.Connected ? "Connected" : "Offline"]</span></span><button id="settings-change-server" @onclick='() => Navigate.InvokeAsync("Settings")'>@L["Change server"]</button></div>
             <div class="setting-row"><span>@L["Installed version"]</span><span id="installed-app-version">@L["{0} (build {1}), {2}", AppUpdater.CurrentVersion, AppUpdater.CurrentBuild, AppUpdater.PlatformDisplay]</span></div>
             <div class="setting-row"><span>@L["Latest release"]</span><span id="settings-update-status" role="status">@L[UpdateStatus]</span></div>
@@ -145,7 +145,7 @@
     else if (Section == "storage")
     {
         <section class="settings-panel glass-panel" aria-labelledby="storage-settings-heading">
-            <h2 id="storage-settings-heading">@L["Storage and downloads"]</h2>
+            <h2 id="storage-settings-heading" class="sr">@L["Storage and downloads"]</h2>
             <div class="setting-row"><label for="downloads-quality">@L["Downloads"]</label><select id="downloads-quality" value="@Session.DownloadQuality" @onchange="SetDownloadQuality" disabled="@Player.Preparing"><option value="low">@L["Low"]</option><option value="normal">@L["Normal"]</option><option value="high">@L["High"]</option><option value="max">@L["Max"]</option></select></div>
             <p class="setting-help">@L["Max uses the original file, lossless when available. Downloaded songs always play from the device."]</p>
             <div class="setting-row"><label for="cache-limit">@L["Music cache"]</label><select id="cache-limit" value="@Session.CacheLimitGb" @onchange="SetMusicCacheLimit"><option value="1">@L["1 GB"]</option><option value="3">@L["3 GB"]</option><option value="5">@L["5 GB"]</option><option value="10">@L["10 GB"]</option></select></div>

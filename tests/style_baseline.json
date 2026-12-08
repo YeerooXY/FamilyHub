@@ -15,8 +15,8 @@
   "sizes": 26
  },
  "clients/FamilyHub.App/wwwroot/app-native-2.css": {
-  "colours": 60,
-  "radii": 22,
+  "colours": 49,
+  "radii": 18,
   "sizes": 26
  },
  "clients/FamilyHub.App/wwwroot/app-native-3.css": {
@@ -217,7 +217,7 @@
  "clients/FamilyHub.App/wwwroot/profile-images.css": {
   "colours": 11,
   "radii": 5,
-  "sizes": 9
+  "sizes": 8
  },
  "clients/FamilyHub.App/wwwroot/quick-play-controls.css": {
   "colours": 13,

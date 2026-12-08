@@ -94,20 +94,20 @@ select option { background:#12141a; color:#f3f4f7; }
 .settings-shell {
  display:grid; grid-template: auto minmax(0,1fr) / clamp(184px,23vw,244px) minmax(0,1fr);
  flex:1; min-height:0; width:min(1120px,100%); margin-inline:auto;
- border:1px solid color-mix(in srgb,var(--accent-blue,#89b4ff) 25%,#313442); border-radius:18px;
- background:color-mix(in srgb,var(--frame-a,#89b4ff) 8%,#13151e);
+ /* Neutral surfaces like the Songs page (8 Dec 2026): no frame, no tinted navy. */
+ border:0; border-radius:var(--fh-radius-lg); background:var(--fh-surface);
 }
 /* The admin Server section is a dashboard: give it the width the standalone Server page had. */
 .settings-shell:has(.server-work-page) { width:min(1760px,100%); }
 .settings-header {
  grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:12px;
- padding:12px clamp(12px,2.4vw,28px); border-bottom:1px solid #ffffff1a;
+ padding:12px clamp(12px,2.4vw,28px); border-bottom:1px solid var(--fh-line);
 }
 .settings-header #view-title { width:auto; margin:0; }
 .settings-search {
  display:flex; align-items:center; gap:8px; min-width:0; width:min(100%,520px);
- min-height:44px; padding-inline:12px 4px; border:1px solid var(--border); border-radius:12px;
- background:var(--panel-bg);
+ min-height:44px; padding-inline:12px 4px; border:1px solid transparent; border-radius:var(--fh-radius-pill);
+ background:var(--fh-raised-2);
 }
 .settings-shell .settings-search input {
  flex:1; min-width:0; min-height:44px; margin:0; padding:0 4px;
@@ -124,25 +124,26 @@ select option { background:#12141a; color:#f3f4f7; }
 .settings-search-result strong, .settings-search-result small { display:block; }
 .settings-search-result small { color:var(--muted); }
 .settings-search-alias { display:inline-block; margin-inline-start:.65rem; }
-.settings-search-result mark { background:transparent; color:var(--lilac); font-weight:700; }
+.settings-search-result mark { background:transparent; color:var(--fh-accent); font-weight:700; }
 #settings-exit { display:grid; place-items:center; width:44px; min-height:44px; flex:none; border-radius:10px; }
-#settings-exit:hover { background:#ffffff12; }
+#settings-exit:hover { background:var(--fh-raised-2); }
 .settings-shell .icon { flex:none; }
 #settings-exit .icon, .settings-sections .icon { width:24px; height:24px; }
 .settings-back, .settings-chevron { display:none; }
 .settings-sections, .settings-page { min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; }
 .settings-sections {
  display:flex; flex-direction:column; gap:4px; padding:12px;
- border-inline-end:1px solid #ffffff1a; border-end-start-radius:inherit; background:#ffffff06;
+ border-inline-end:1px solid var(--fh-line); border-end-start-radius:inherit; background:transparent;
 }
 .settings-sections button {
  display:flex; align-items:center; gap:10px; flex:none; min-height:48px; padding:8px 10px;
- border:1px solid transparent; border-inline-start-width:3px; border-radius:8px; text-align:start;
+ border:0; border-radius:var(--fh-radius-md); text-align:start;
  color:var(--ink); overflow-wrap:anywhere;
 }
-.settings-sections button[aria-current=true] {
- border-inline-start-color:var(--accent-blue); background:color-mix(in srgb,var(--accent-blue) 22%,#1c202b);
-}
+.settings-sections button:hover { background:var(--fh-raised); }
+.settings-sections button[aria-current=true] { background:color-mix(in srgb,var(--fh-accent) 16%,var(--fh-raised)); color:var(--fh-ink); }
+/* Panels are plain raised cards inside the shell; the glass gradient and frame belong to other screens. */
+.settings-page .settings-panel.glass-panel { border:0; border-radius:var(--fh-radius-lg); background:var(--fh-raised); box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
 
 .settings-page {
  display:grid; align-content:start; gap:16px; padding:clamp(12px,2.4vw,28px);
@@ -174,7 +175,7 @@ select option { background:#12141a; color:#f3f4f7; }
     
 }
 .setting-row>label { margin:0; color:var(--ink); font-weight:600; font-size:14px; }
-.settings-page .setting-row select,.settings-page .setting-row button { width:100%; height:44px; min-height:44px; margin:0; padding:0 42px 0 16px; border:1px solid #ffffff24; border-radius:12px; background-color:#ffffff06; color:var(--ink); font:inherit; font-size:14px; }
+.settings-page .setting-row select,.settings-page .setting-row button { width:100%; height:44px; min-height:44px; margin:0; padding:0 42px 0 16px; border:1px solid transparent; border-radius:var(--fh-radius-md); background-color:var(--fh-raised-2); color:var(--fh-ink); font:inherit; font-size:14px; }
 .settings-page .setting-row button { height:auto; padding:8px 16px; }
 .settings-page .setting-toggle { display:flex; align-items:center; justify-content:flex-start; gap:14px; min-height:44px; width:fit-content; margin:12px 0 0; padding:0; border:0; font-size:14px; }
 .settings-page .setting-toggle input { appearance:auto; width:20px; height:20px; flex:0 0 20px; margin:0; accent-color:var(--accent-blue); }
