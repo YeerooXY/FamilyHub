@@ -39,7 +39,8 @@ async function check(browser, options, profile, mobile) {
         // Releases that are not in the library join the queue behind the library songs.
         await page.locator('#show-queue').click();
         if (mobile) await page.locator('#player-queue').tap();
-        await page.getByRole('heading', {name: 'Queue', exact: true}).waitFor();
+        // Phones hide the Queue title and show the now-playing rail instead (shell-3.css), so wait for the screen itself.
+        await page.locator('.workspace[data-app-view="Queue"] #content').waitFor();
         await page.locator('main').getByRole('button', {name: 'Play Online Release'}).waitFor();
         if (mobile) await page.getByRole('button', {name: 'Search', exact: true}).first().click();
 

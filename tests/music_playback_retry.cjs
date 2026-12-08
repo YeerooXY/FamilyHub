@@ -1,4 +1,5 @@
 // Generate authenticated markup with tests/music_browser_fixture.py first.
+const { readStatic, staticFulfill } = require('./web_static.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -44,7 +45,7 @@ async function check([name, engine, profile]) {
             const request = route.request(), pathname = new URL(request.url()).pathname;
             if (pathname === '/') return route.fulfill({ path: path.join(fixture, 'index.html') });
             if (pathname === '/login') return route.fulfill({ path: path.join(fixture, 'login.html') });
-            if (pathname.startsWith('/static/')) return route.fulfill({ path: path.join(root, 'music_web', pathname.slice(1)) });
+            if (pathname.startsWith('/static/')) return route.fulfill(staticFulfill(path.join(root, 'music_web', pathname.slice(1))));
             if (pathname === '/fixture/audio.flac') return route.fulfill({ body: tone, contentType: 'audio/flac' });
             if (pathname.startsWith('/fixture/hls/')) {
                 const mime = { '.m3u8': 'application/vnd.apple.mpegurl', '.mp4': 'video/mp4', '.m4s': 'video/mp4' };

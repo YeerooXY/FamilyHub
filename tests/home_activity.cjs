@@ -167,7 +167,10 @@ async function check(browser, profileName, profile, reduced, engineName) {
         // The Music navigation no longer has Leaderboard or Server.
         await openApp('Music');
         await page.locator('.home-view').waitFor();
-        if (phone) await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
+        if (phone) {
+            await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
+            await page.locator('#profile-menu[open]').waitFor();
+        }
         for (const label of ['Leaderboard', 'Server', 'Server work']) assert.equal(await page.getByRole('button', {name: label, exact: true}).count(), 0, name + ' ' + label);
         if (phone) {
             await page.keyboard.press('Escape');

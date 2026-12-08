@@ -1,4 +1,5 @@
 // Render the web fixture with tests/music_browser_fixture.py before running this test.
+const { readStatic, staticFulfill } = require('./web_static.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -91,7 +92,7 @@ async function web(page, name, profile) {
   await page.route(origin + '/**', async route => {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname === '/') return route.fulfill({ path: path.join(root, '.local/music-browser/index.html') });
-    if (pathname.startsWith('/static/')) return route.fulfill({ path: path.join(root, 'music_web', pathname) });
+    if (pathname.startsWith('/static/')) return route.fulfill(staticFulfill(path.join(root, 'music_web', pathname)));
     if (pathname === '/api/search') {
       const { query } = route.request().postDataJSON();
       if (rejectSearch) return route.fulfill({ status: 503, json: { error: 'HTTP 503 Service Unavailable' } });

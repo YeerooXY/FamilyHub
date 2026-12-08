@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { jellyfin, cors, output, moviePage, playMovieDetails, verifyMovieProfiles } = require("./movies_fixture.cjs");
+const { jellyfin, cors, output, moviePage, playMovieDetails, verifyMovieProfiles, focusLook } = require("./movies_fixture.cjs");
 
 const clip = fs.readFileSync(path.join(__dirname, "fixtures/movie-subtitles.mp4"));
 
@@ -250,7 +250,7 @@ async function verify(browser, profile, options) {
         await page.keyboard.press("Tab");
         assert.equal(await focused(resync), true);
         if (profile.endsWith("-2000"))
-            assert.equal(await resync.evaluate(node => getComputedStyle(node).outlineWidth), "4px");
+            assert.deepEqual(await resync.evaluate(focusLook), {outline: false, glow: true}, "TV resync focus glows");
         await page.keyboard.press("Shift+Tab");
         assert.equal(await focused(english), true);
         await page.keyboard.press("Tab");

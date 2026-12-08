@@ -46,7 +46,9 @@ runWithFixture(async () => {
                 await page.locator('#open-hub').click();
                 await page.locator('.hub-card.hub-movies').click();
                 await page.locator('.workspace[data-app-view="Movies & TV"] .movie-library').waitFor({state:'attached'});
-                assert.equal(await page.locator('.sidebar').isVisible(), false);
+                // Phones keep one bottom row in every app (home button, app sections, profile); desktop hides the music sidebar.
+                assert.equal(await page.locator('.sidebar').isVisible(), !!options.isMobile);
+                if (options.isMobile) assert.equal(await page.locator('#music-navigation').isVisible(), false);
                 assert.equal(await page.locator('#open-hub').isVisible(), true);
                 console.log(engine.name() + ' Hub navigation, library paging and filter restoration passed');
             } finally { await browser.close(); }

@@ -20,7 +20,7 @@ async function checkNavigation(browser, profile, name) {
         document.querySelector('.workspace')?.dataset.appView === view && document.activeElement?.id === 'view-title', view);
     await page.locator('.hub-grid .hub-music').click();
     await expectView('Home');
-    await page.locator('#home-radio-daily').waitFor();
+    await page.locator('#open-quick-play').waitFor();
     const library = '#open-library';
     const playlists = '#music-navigation button[aria-label="Playlists"]';
     const search = '#music-navigation button[aria-label="Search"]';
@@ -90,7 +90,7 @@ async function checkNavigation(browser, profile, name) {
     await page.screenshot({path: path.join(screenshots, name + '.png')});
     await page.locator('#open-home').click();
     await expectView('Home');
-    await page.locator('#home-radio-daily').waitFor();
+    await page.locator('#open-quick-play').waitFor();
     console.log(name + ' passed');
 }
 

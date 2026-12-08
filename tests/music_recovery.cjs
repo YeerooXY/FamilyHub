@@ -1,4 +1,5 @@
 // Real browser/decks and synthetic HLS; controlled API states, no injected transition plan.
+const { readStatic, staticFulfill } = require('./web_static.cjs');
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.resolve(__dirname, '..'), fixture = path.join(root, '.local/music-browser');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE ||
@@ -27,7 +28,7 @@ function job(t, priority=0) {
    const request=route.request(), p=new URL(request.url()).pathname;
    const mime={'.js':'text/javascript','.css':'text/css','.m3u8':'application/vnd.apple.mpegurl','.mp4':'video/mp4','.m4s':'video/mp4'};
    if(p==='/')return route.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(fixture,'index.html'))});
-   if(p.startsWith('/static/'))return route.fulfill({contentType:mime[path.extname(p)],body:fs.readFileSync(path.join(root,'music_web',p))});
+   if(p.startsWith('/static/'))return route.fulfill({contentType:mime[path.extname(p)],body:readStatic(path.join(root,'music_web',p))});
    if(p.includes('/media/')) {
     let body=fs.readFileSync(path.join(fixture,'hls',path.basename(p)));
     if(p.endsWith('index.m3u8')) {

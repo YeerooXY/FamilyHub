@@ -1,4 +1,4 @@
-const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || require.resolve('playwright', {paths: [require('node:path').resolve(__dirname, '..'), require('node:path').resolve(__dirname, '../../agent-dock')]}));
 const fs = require('fs');
 const assert = require('assert/strict');
 (async () => {

@@ -21,11 +21,16 @@ async function audit(engine, options, phone = false) {
         const url = dialog.getByRole('textbox', {name: 'YouTube recording link'});
         const queue = dialog.getByRole('button', {name: 'Queue replacement', exact: true});
 
+        // Settings > Server is shown to server administrators only.
+        await page.request.post(origin + '/fixture/startup/health-admin');
         await page.goto(origin);
-        await page.getByRole('button', {name: 'Music', exact: true}).click();
-        await page.locator('#home-radio-daily').waitFor();
-        if (phone) await target('profile-toggle').tap();
-        await page.getByRole('button', {name: 'Server work', exact: true}).first().click();
+        await page.locator('.hub-card.hub-music').click();
+        await page.locator('#open-quick-play').waitFor();
+        // Song reports live in Settings > Server (the Music navigation no longer has Server work).
+        await page.locator('#profile-toggle').click();
+        await page.locator('#profile-menu[open] #open-settings').press('Enter');
+        await page.getByRole('button', {name: 'Server', exact: true}).press('Enter');
+        await page.getByRole('region', {name: 'Server settings', exact: true}).waitFor();
         await category('Song reports').click();
         const report = page.getByRole('button', {name: 'Choose a recording for First Light'});
         await report.focus();

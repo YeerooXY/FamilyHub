@@ -11,7 +11,7 @@ async function check(name, engine, profile) {
         const page = await browser.newPage({...profile, reducedMotion: 'reduce'});
         await page.request.post(origin + '/fixture/startup/none');
         await page.goto(origin);
-        await page.getByRole('button', {name: 'Music', exact: false}).first().click();
+        await page.locator('.hub-card.hub-music').click();
         await page.locator('#music-navigation').getByRole('button', {name: 'Playlists', exact: true}).click();
         await page.locator('#create-playlist').press('Enter');
         const dialog = page.getByRole('dialog', {name: 'Create playlist'});

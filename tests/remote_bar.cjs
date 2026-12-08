@@ -7,7 +7,7 @@ const { addNativeAppScripts } = require("./native_app_fixture.cjs");
 const { chromium, webkit } = require(require.resolve("playwright", { paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")] }));
 const wwwroot = path.join(__dirname, "../clients/FamilyHub.App/wwwroot");
 const icon = '<svg class="icon" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
-const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/player-native.css">
+const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/components.css"><link rel="stylesheet" href="/player-native.css">
 <style>body{margin:0;background:#000;color:#fff;font:14px system-ui}.frame{position:fixed;left:0;right:0;bottom:0;height:var(--player-height);display:grid;grid-template-columns:1fr}.frame>.remote-mini{grid-area:1/1}
 .cover{display:block;background:#345}.icon{fill:none;stroke:currentColor;stroke-width:2}</style>
 <div id="app" class="frame"><div id="remote-now-playing" class="remote-mini" role="group">

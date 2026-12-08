@@ -1,5 +1,6 @@
 /* Browser composition/keyboard/player checks with synthetic media and controlled API responses.
    Backend acquisition/ownership is exercised separately by the Python suite. */
+const { readStatic, staticFulfill } = require('./web_static.cjs');
 const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const fs = require('fs');
 const path = require('path');
@@ -31,7 +32,7 @@ async function check(name, engine, contextOptions) {
     if (p === '/login') return route.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(out, 'login.html')) });
     if (p.startsWith('/static/')) {
       const file = path.join(root, 'music_web', p.slice(1));
-      return route.fulfill({ contentType: mime[path.extname(file)], body: fs.readFileSync(file) });
+      return route.fulfill({ contentType: mime[path.extname(file)], body: readStatic(file) });
     }
     if (p.includes('/media/')) {
       const file = path.join(out, 'hls', path.basename(p));

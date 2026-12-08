@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { mkdir, readFile } = require('node:fs/promises');
 const path = require('node:path');
-const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || require.resolve('playwright', {paths: [path.resolve(__dirname, '..'), path.resolve(__dirname, '../../agent-dock')]}));
 
 const origin = process.env.FAMILYHUB_TEST_ORIGIN;
 const imagePath = process.env.FAMILYHUB_TEST_PROFILE_IMAGE;

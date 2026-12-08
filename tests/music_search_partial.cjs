@@ -1,4 +1,5 @@
 // Run tests/music_browser_fixture.py first, or set FAMILYHUB_WEB_FIXTURE to a local family-mode server.
+const { readStatic, staticFulfill } = require('./web_static.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -20,7 +21,7 @@ async function verify(browserType, profile, name) {
       await page.route(origin + '/**', route => {
         const pathname = new URL(route.request().url()).pathname;
         if (pathname === '/') return route.fulfill({ path: path.join(root, '.local/music-browser/index.html') });
-        if (pathname.startsWith('/static/')) return route.fulfill({ path: path.join(root, 'music_web', pathname) });
+        if (pathname.startsWith('/static/')) return route.fulfill(staticFulfill(path.join(root, 'music_web', pathname)));
         return route.fulfill({ json: { results: [], playlists: [], items: [], jobs: [] } });
       });
     }

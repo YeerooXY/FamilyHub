@@ -34,7 +34,8 @@ async function check(browser, options, scenario, mobile) {
         assert.ok((await page.request.post(origin + '/fixture/similar-release')).ok());
         await page.locator('#show-queue').click();
         if (mobile) await page.locator('#player-queue').tap();
-        await page.getByRole('heading', {name: 'Queue', exact: true}).waitFor();
+        // Phones hide the Queue title and show the now-playing rail instead (shell-3.css), so wait for the screen itself.
+        await page.locator('.workspace[data-app-view="Queue"] #content').waitFor();
         const queue = page.locator('main');
         if (scenario === 'preparing') await queue.getByRole('button', {name: 'Play Local Match'}).waitFor();
         if (scenario === 'error') {
@@ -111,7 +112,11 @@ async function checkPlaylist(browser, options, width, profile) {
         // The queue sheet is a desktop surface here; phones open the expanded player first and are covered by the Home check below.
         if (width > 720) {
             await page.locator('#show-queue').click();
-            await page.getByRole('heading', {name: 'Queue', exact: true}).waitFor();
+            // The song opens the expanded player; its queue button opens the Queue screen.
+            await page.locator('.workspace[data-app-view="Queue"] #content').waitFor({timeout: 2500}).catch(async () => {
+                await page.locator('#player-queue').click();
+                await page.locator('.workspace[data-app-view="Queue"] #content').waitFor();
+            });
         }
         assert.equal(await page.getByRole('button', {name: 'Play Second Track'}).count(), 0);
         assert.ok((await page.request.post(origin + '/fixture/playlist-step/1')).ok());
@@ -175,12 +180,13 @@ async function checkHome(browser, options, width, profile) {
         await page.locator('.playlist-back').filter({hasText: 'Home'}).click();
         await page.waitForFunction(id => document.activeElement.id === id, opener);
         await page.locator('#show-queue').click();
-        const queueHeading = page.getByRole('heading', {name: 'Queue', exact: true});
+        const queueHeading = page.locator('.workspace[data-app-view="Queue"] #content');
         await queueHeading.waitFor({timeout: 2500}).catch(async () => {
             if (await page.locator('#player-queue').isVisible()) await page.locator('#player-queue').click();
             else await page.locator('#show-queue').click();
         });
-        await page.getByRole('heading', {name: 'Queue', exact: true}).waitFor();
+        // Phones hide the Queue title and show the now-playing rail instead (shell-3.css), so wait for the screen itself.
+        await page.locator('.workspace[data-app-view="Queue"] #content').waitFor();
         await page.getByRole('button', {name: 'Play Album Finale', exact: true}).waitFor();
         assert.equal(await page.locator('main .song-primary').last().getAttribute('aria-label'), 'Play Album Finale');
 

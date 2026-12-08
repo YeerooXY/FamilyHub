@@ -229,8 +229,9 @@ async function check(browser, profile, options) {
         const outline = async () => {
             await page.waitForFunction(({row, target}) => {
                 const css = getComputedStyle(row);
-                return css.outlineWidth === (target === 60 ? "4px" : "2px") &&
-                    css.outlineColor === "rgb(255, 255, 255)" && css.transform === "none";
+                // Focus look (owner, 8 Dec 2026): a glow, no outline box.
+                return (css.outlineStyle === "none" || parseFloat(css.outlineWidth) === 0) &&
+                    (css.boxShadow !== "none" || css.filter.includes("drop-shadow")) && css.transform === "none";
             }, {row: await first.elementHandle(), target});
         };
         await outline();

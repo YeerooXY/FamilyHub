@@ -509,8 +509,21 @@ async function render(browser, label, options) {
         const episode = seriesView.getByRole("button", {name, exact: true});
         await episode.waitFor();
         assert.deepEqual(await episode.locator("progress").evaluate(node =>
-            [node.value, node.getAttribute("aria-hidden"), getComputedStyle(node).color]),
-        [expected, "true", "rgb(70, 196, 110)"]);
+            [node.value, node.getAttribute("aria-hidden"), (() => {
+                // Chromium does not compute styles for ::-webkit-progress-value, so read the fill rule that applies.
+                const fills = [];
+                const walk = rules => { for (const rule of rules) {
+                    if (rule.styleSheet) walk(rule.styleSheet.cssRules);
+                    else if (rule.cssRules && !rule.selectorText) walk(rule.cssRules);
+                    else for (const part of (rule.selectorText || "").split(",")) {
+                        const base = part.trim().replace(/::-webkit-progress-value$/, "");
+                        if (base !== part.trim() && node.matches(base)) fills.push(rule.style.background || rule.style.backgroundColor);
+                    }
+                } };
+                for (const sheet of document.styleSheets) try { walk(sheet.cssRules); } catch {}
+                return fills.at(-1);
+            })()]),
+        [expected, "true", "var(--fh-success)"], "watched episode bars fill with the success green");
     }
     await seriesView.getByText("36 min", {exact:true}).waitFor();
     assert.equal(await seriesView.locator('[data-episode="1"] .movie-episode-number').textContent(), "1. ");

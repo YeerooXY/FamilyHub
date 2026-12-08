@@ -65,7 +65,7 @@ async function check(browser, name, {defaultBrowserType, ...options}) {
         assert.equal(at.visible, true, `${name}: search field visible`);
         assert.equal(at.inHeader, true, `${name}: search field inside the top bar`);
         assert.ok(at.width >= 150 && at.height >= 36, `${name}: search field size ${at.width}x${at.height}`);
-        assert.equal(at.background, "rgb(5, 5, 8)", `${name}: black field`);
+        assert.equal(at.background, "rgb(42, 42, 42)", `${name}: shared raised search field (--fh-raised-2)`);
         assert.equal(at.title, false, `${name}: no Movies & TV title text`);
         const phone = (options.viewport?.width ?? 1280) <= 720;
         // Phones keep the launcher and avatar columns, so the field is centred in its own column.

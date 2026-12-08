@@ -54,7 +54,7 @@ async function seekPixels(page, input) {
         blackBottom: blackBottom(png),
         thumb: pixel(thumbX, centerY(box) + 3),
         fill: pixel(box.x + box.width * fillPosition / 2, centerY(box)),
-        trackEdge: pixel(box.x + box.width * .9, centerY(box) - 2),
+        trackEdge: pixel(box.x + box.width * .9, centerY(box) - 1),
         aboveTrack: pixel(box.x + box.width * .9, centerY(box) - 3)
     };
 }
@@ -136,7 +136,7 @@ async function seekPixels(page, input) {
                 closeTo(rect.x + rect.width / 2, expectedX, 'tooltip centre');
                 const gap = centerY(box) - 2 - (rect.y + rect.height);
                 closeTo(gap, 9, 'tooltip gap');
-                assert.equal(rect.height, 26);
+                assert.equal(rect.height, 22, "tooltip uses the shared space-1 padding and text-xs size");
                 return gap;
             };
             const gap = await measureTip(pointerX);

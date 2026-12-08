@@ -11,7 +11,7 @@ async function checkSeek() {
     try {
         await page.request.post(origin + '/fixture/startup/seek-localized');
         await page.goto(origin);
-        await page.getByRole('button', {name: 'Music', exact: true}).click();
+        await page.locator('.hub-card.hub-music').click();
         await page.locator('#open-library').click();
         await page.locator('.song-row').filter({hasText: 'First Light'}).locator('.song-primary').click();
         const seek = page.getByRole('slider', {name: 'Playback position'});

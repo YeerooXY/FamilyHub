@@ -1,4 +1,5 @@
 // Generate the media under .local/music-browser with tests/music_browser_fixture.py.
+const { readStatic, staticFulfill } = require('./web_static.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -92,7 +93,7 @@ async function run() {
                     return route.fulfill({ status: response.status, contentType: response.headers.get('Content-Type'),
                         body: await response.text() });
                 }
-                if (p.startsWith('/static/')) return route.fulfill({ path: path.join(root, 'music_web', p.slice(1)) });
+                if (p.startsWith('/static/')) return route.fulfill(staticFulfill(path.join(root, 'music_web', p.slice(1))));
                 if (p === '/fixture/tone.flac') {
                     const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers().range);
                     const headers = { 'Accept-Ranges': 'bytes' };

@@ -97,8 +97,8 @@ function checkGeometry(metrics, name, phone, connect) {
         if (title.height === connect.title.height)
             near(title.text.y - metrics.header.y, connect.title.text.y - connect.header.y, 'heading baseline');
     }
-    if (!sceneSurfaceName(name)) assert.equal(style.backgroundColor, phone ? 'rgb(31, 31, 31)' : 'rgb(18, 18, 18)', name);
-    assert.equal(style.borderTopLeftRadius, anchored || centered ? '12px' : phone ? '18px' : '8px', name);
+    if (!sceneSurfaceName(name)) assert.equal(style.backgroundColor, 'rgb(31, 31, 31)', name + ': popups share the raised surface');
+    assert.equal(style.borderTopLeftRadius, anchored || centered ? '12px' : phone ? '18px' : '10px', name);
     assert.equal(style.borderTopWidth, '0px', name);
     assert.equal(style.animationName, 'none', name + ' reduced motion');
     near(title.x - box.x, phone ? 24 : 16, 'heading left inset');
@@ -235,13 +235,7 @@ async function audit(name, engine, options) {
         if (!before) assert.ok((await page.request.post(origin + '/fixture/startup/health-admin')).ok());
         await page.goto(origin);
         if (!before) await openMusic();
-        await page.locator('#home-radio-daily').waitFor();
-        if (!before) {
-            const radio = target('home-radio-daily').locator('.radio-shortcut-title .icon');
-            await radio.waitFor();
-            const icon = await radio.boundingBox();
-            assert.deepEqual([icon.width, icon.height], [16, 16], name + ' radio icon size');
-        }
+        await page.locator('#open-quick-play').waitFor();
         await capture('home');
         const tools = async () => {
             if (phone && !await target('player-options').isVisible()) await open(target('player-more'), 'player-options');

@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const {constants, setPriority} = require("node:os");
 const path = require("node:path");
 const { chromium } = require(require.resolve("playwright", {paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")]}));
-const { jellyfin, movieHomeFixture, checkHover, checkArrowPress } = require("./movies_fixture.cjs");
+const { jellyfin, movieHomeFixture, checkHover, checkArrowPress, focusLook } = require("./movies_fixture.cjs");
 setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
 
 const widths = [[1280, 850], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160]];
@@ -13,7 +13,11 @@ const viewport = row => row.locator(".movie-shelf-scroll");
 const scrollLeft = row => viewport(row).evaluate(node => node.scrollLeft);
 const activeIndex = row => row.locator(".movie-card").evaluateAll(cards => cards.indexOf(document.activeElement));
 const heroFillSelector = '.movie-hero-pager [aria-current="true"] .movie-hero-dot-fill';
-const fillScale = fill => fill.evaluate(node => node.getBoundingClientRect().width / node.offsetWidth);
+// The fill's own scale, without the dot's focus grow: compare painted and layout widths relative to the dot.
+const fillScale = fill => fill.evaluate(node => {
+    const dot = node.parentElement;
+    return (node.getBoundingClientRect().width / dot.getBoundingClientRect().width) / (node.offsetWidth / dot.offsetWidth);
+});
 
 async function measure(row) {
     return viewport(row).evaluate(node => {
@@ -366,7 +370,8 @@ async function checkQuiet(browser, reducedMotion) {
         await dots.nth(1).press("Enter");
         assert.equal(await dots.nth(1).getAttribute("aria-current"), "true");
         assert.deepEqual(await pager.locator(".movie-hero-dot").evaluateAll(nodes => nodes.slice(0, 2).map(node => [
-            node.getBoundingClientRect().width, node.getAnimations().length
+            // Layout width: the focused dot also grows by the shared focus scale.
+            node.offsetWidth, node.getAnimations().length
         ])), [[4, 0], [28, 0]]);
         assert.equal(await focusIs(dots.nth(1)), true);
         assert.equal(await fillScale(fill), 1);
@@ -456,7 +461,7 @@ async function checkDownloads(browser) {
         const lastShelfCard = page.locator(".movie-browse .movie-shelf:not([hidden]) .movie-card").last();
         await lastShelfCard.press("ArrowDown");
         assert.equal(await focusIs(tray), true);
-        assert.equal(await tray.evaluate(node => getComputedStyle(node).outlineWidth), "4px");
+        assert.deepEqual(await tray.evaluate(focusLook), {outline: false, glow: true}, "TV tray focus glows");
         await tray.press("Enter");
         assert.equal(await focusIs(panel.getByRole("button", {name: "Close"})), true);
         assert.equal(await panel.evaluate(node => node.getAnimations({subtree: true}).length), 0);

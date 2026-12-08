@@ -1,7 +1,7 @@
 // Desktop volume, mute, sound mode and persistence. Phones and televisions use hardware volume.
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { movieAssetPath } = require("./movies_fixture.cjs");
+const { movieAssetPath, focusLook } = require("./movies_fixture.cjs");
 const { chromium } = require(require.resolve("playwright", { paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")] }));
 const wwwroot = path.join(__dirname, "../clients/FamilyHub.App/wwwroot");
 const app = "http://t.test";
@@ -22,7 +22,7 @@ const app = "http://t.test";
         await page.route(app + "/**", route => {
             const n = new URL(route.request().url()).pathname.slice(1);
             return n ? route.fulfill({ path: movieAssetPath(n) })
-                : route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/movies.css"><main class="movie-library"><section class="movie-player movie-expanded"><video></video></section></main>' });
+                : route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/components.css"><link rel="stylesheet" href="/movies.css"><main class="movie-library"><section class="movie-player movie-expanded"><video></video></section></main>' });
         });
         await page.goto(app + "/");
         await page.evaluate(async () => {
@@ -94,9 +94,9 @@ const app = "http://t.test";
                 const original = page.getByRole("radio", { name: "Original", exact: true });
                 const find = page.getByRole("button", { name: "Find English audio" });
                 for (const control of [close, original, find]) {
-                    assert.deepEqual(await control.evaluate(node => [
-                        document.activeElement === node, node.matches(":focus-visible"), getComputedStyle(node).outlineWidth
-                    ]), [true, true, "4px"], await control.getAttribute("aria-label"));
+                    assert.deepEqual(await control.evaluate(node => [document.activeElement === node, node.matches(":focus-visible")]),
+                        [true, true], await control.getAttribute("aria-label"));
+                    assert.deepEqual(await control.evaluate(focusLook), {outline: false, glow: true}, await control.getAttribute("aria-label"));
                     await page.keyboard.press("Tab");
                 }
             }

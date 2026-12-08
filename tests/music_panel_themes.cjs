@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'.local/native-ui-rev
 fs.mkdirSync(out,{recursive:true});
 const read=file=>require('./css_read.cjs').readText(root,file);
 const { addNativeAppScripts } = require('./native_app_fixture.cjs');
-const css=['music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css'].map(read).join('\n');
+const css=['clients/FamilyHub.App/wwwroot/tokens.css','clients/FamilyHub.App/wwwroot/components.css','music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','packages/paddock-effects/effects.css'].map(read).join('\n');
 (async()=>{
  const results=[];
  for(const [name,engine,profile] of [
@@ -16,7 +16,7 @@ const css=['music_web/static/shell.css','music_web/static/shell-2.css','music_we
   const browser=await engine.launch({headless:true});
   try{
    const page=await browser.newPage(profile),errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.route('https://panels.test/**',route=>route.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><body id="app"><header class="app-header"><button id="profile-toggle">Profile</button><select id="theme" aria-label="Theme"></select></header><aside class="sidebar"><nav><button id="library">Library</button></nav></aside><div class="workspace"><main id="content" tabindex="-1"><h1>Library</h1><button id="play-song">Play song</button><div style="height:1800px"></div><button id="last-song">Last song</button></main></div><footer class="player-bar">Player</footer></body>`}));
+   await page.route('https://panels.test/**',route=>route.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><body><div id="app"><header class="app-header"><button id="profile-toggle">Profile</button><select id="theme" aria-label="Theme"></select></header><aside class="sidebar"><nav><button id="library">Library</button></nav></aside><div class="workspace"><main id="content" tabindex="-1"><h1>Library</h1><button id="play-song">Play song</button><div style="height:1800px"></div><button id="last-song">Last song</button></main></div><footer class="player-bar">Player</footer></div></body>`}));
    await page.goto('https://panels.test/');
    await page.addScriptTag({content:read('packages/paddock-effects/effects.js')});
    await addNativeAppScripts(page);

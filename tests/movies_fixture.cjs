@@ -424,12 +424,22 @@ async function checkHover(row, index, scale) {
         const style = getComputedStyle(node);
         return (!previous || a.left >= previous.right - 1) && (!next || a.right <= next.left + 1) &&
             a.top >= frame.top - 1 && a.bottom <= frame.bottom + 1 && a.left >= frame.left - 1 && a.right <= frame.right + 1 &&
-            style.outlineWidth === "2px" && style.outlineColor === "rgb(255, 255, 255)";
+            (style.outlineStyle === "none" || parseFloat(style.outlineWidth) === 0);
     });
     assert.equal(safe, true, `card ${index + 1} grows within its shelf and clears the adjacent cards`);
     assert.ok(Math.abs(await card.evaluate(node => node.closest(".movie-shelf-scroll").scrollLeft) - before) <= 1.5, "hovering never scrolls the row");
     await card.page().mouse.move(0, 0);
     await card.page().waitForFunction(card => !card.getAnimations().length, await card.elementHandle());
+}
+
+// Focus look (owner, 8 Dec 2026): no outline box; the control grows and gains a soft glow.
+// Self-contained so Playwright can pass it to evaluate().
+function focusLook(node) {
+    const style = getComputedStyle(node);
+    return {
+        outline: style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0,
+        glow: style.boxShadow !== "none" || style.filter.includes("drop-shadow")
+    };
 }
 
 async function checkArrowPress(page, row, next) {
@@ -451,12 +461,9 @@ async function checkArrowPress(page, row, next) {
     }
     await page.keyboard.press("Tab");
     await next.focus();
-    assert.deepEqual(await next.evaluate(node => {
-        const {outlineStyle, outlineOffset, outlineWidth} = getComputedStyle(node);
-        return [outlineStyle, outlineOffset, outlineWidth];
-    }), ["solid", "-4px", "1px"]);
+    assert.deepEqual(await next.evaluate(focusLook), {outline: false, glow: true}, "focused arrow glows without an outline");
 }
 
 module.exports = { app, jellyfin, cors, chromium, output, homeOutput, playerOutput, moviePage, playMovieDetails,
     dismissPlayerTracks, useMovieBridge, verifyMovieProfiles, reviewMovieProfiles, movieFixtureHeader, movieHomeFixture,
-    movieDetailFixture, movieAssetPath, stubMovieHls, checkHover, checkArrowPress };
+    movieDetailFixture, movieAssetPath, stubMovieHls, checkHover, checkArrowPress, focusLook };

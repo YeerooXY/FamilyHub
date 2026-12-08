@@ -1,8 +1,10 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const source = require('fs').readdirSync(require('path').join(__dirname, '../music_web/static/app')).sort().map(name => fs.readFileSync(require('path').join(__dirname, '../music_web/static/app', name), 'utf8')).join('');
 const pure = source.slice(source.indexOf('function related('), source.indexOf('async function advance('));
-const context = { artistName: t => (t?.channel || t?.artist || "").toLocaleLowerCase(), currentJob: { analysis: { reliable: true, bpm: 120 } }, prepared: new Map(), history: [], skipped: [] };
-vm.createContext(context); vm.runInContext(pure, context);
+const context = { artistName: t => (t?.channel || t?.artist || "").toLocaleLowerCase(), currentJob: { analysis: { reliable: true, bpm: 120 } }, prepared: new Map(), history: [], skipped: [], listeningHistory: { affinity: () => 0, recent: () => false } };
+const keyStart = source.indexOf('function sourceKey(');
+const sourceKeyFn = source.slice(keyStart, source.indexOf('\n}', keyStart) + 2);
+vm.createContext(context); vm.runInContext(sourceKeyFn + ';' + pure, context);
 const tracks = Array.from({ length: 10 }, (_, i) => ({ url: `source${i}`, channel: i < 5 ? 'Seed artist' : 'Other artist' }));
 const randomized = context.shuffled(tracks, () => .23);
 assert.equal(new Set(randomized.map((r) => r.url)).size, tracks.length);

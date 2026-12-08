@@ -248,7 +248,8 @@ async function check(browser, options) {
     await group("Audio track").waitFor();
     await focused(checkedIn("Audio track"));
     assert.equal(await subtitle.inputValue(), "-1");
-    assert.deepEqual(await preferences("viewer-a"), { audio: "hu", backupAudio: "none", subtitles: "hu", dataSaver: "auto", screen: "auto" });
+    // The viewer picked Off above, and their own subtitle pick becomes their preference.
+    assert.deepEqual(await preferences("viewer-a"), { audio: "hu", backupAudio: "none", subtitles: "off", dataSaver: "auto", screen: "auto" });
     await closePlayer(twoPlay, two);
     const onePlay = await playMovieDetails(page, one, "One language");
     await openTracks();
@@ -278,7 +279,7 @@ async function check(browser, options) {
     assert.equal(await subtitle.inputValue(), "-1");
     await page.reload();
     await open("viewer-a");
-    assert.deepEqual(await preferences("viewer-a"), { audio: "hu", backupAudio: "none", subtitles: "hu", dataSaver: "auto", screen: "auto" });
+    assert.deepEqual(await preferences("viewer-a"), { audio: "hu", backupAudio: "none", subtitles: "off", dataSaver: "auto", screen: "auto" });
 
     // The library card predates the position saved on another device.
     savedPosition = 180;

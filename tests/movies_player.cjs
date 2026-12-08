@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { jellyfin, cors, moviePage, playMovieDetails, verifyMovieProfiles } = require("./movies_fixture.cjs");
+const { jellyfin, cors, moviePage, playMovieDetails, verifyMovieProfiles, focusLook } = require("./movies_fixture.cjs");
 const output = process.argv[2] || path.join(__dirname, "../.local/movies-1-5-2-2026-11-25");
 
 async function verify(browser, profile, options) {
@@ -88,14 +88,14 @@ async function verify(browser, profile, options) {
             assert.equal(control.stroke, "2px");
         }
         const gradient = await page.locator(".movie-ui-bottom").evaluate(node => getComputedStyle(node).backgroundImage);
-        assert.match(gradient, /rgba\(0, 0, 0, 0\.93\d*\).*rgb\(0, 0, 0\) 90%/);
+        assert.match(gradient, /(rgba\(0, 0, 0, 0\.93\d*\)|color\(srgb 0 0 0 \/ 0\.93\d*\)).*rgb\(0, 0, 0\) 90%/);
 
         await page.getByRole("slider", {name: "Seek"}).focus();
         await page.keyboard.press("Tab");
         assert.equal(await focused(button("Play")), true);
         await page.keyboard.press("Tab");
         assert.equal(await focused(rewind), true);
-        assert.equal(await rewind.evaluate(node => getComputedStyle(node).outlineStyle), "solid");
+        assert.deepEqual(await rewind.evaluate(focusLook), {outline: false, glow: true}, "focused player button glows");
         await page.keyboard.press("Shift+Tab");
         assert.equal(await focused(button("Play")), true);
         await page.keyboard.press("Shift+Tab");
