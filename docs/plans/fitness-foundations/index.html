@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness foundations</title>
+<meta name="claude:search" content="A plan for the data and rules a fitness coaching app needs before it adds more calculations. Lists what the app knows about a person, their capacity, training load, recovery, energy, goals and surroundings, with what exists, what is missing and a build order. Reads like an architecture review or product roadmap on a dark page.">
+<style>
+  :root { color-scheme: dark; --teal:#4fd1c5; --amber:#ffbd58; --red:#ff7a8a; --muted:#9fb0b4; --card:#0e1416; --line:#1f2a2d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#000; color:#e8eef0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.6rem; margin:0 0 6px; }
+  h2 { font-size:1.25rem; margin:36px 0 10px; color:var(--teal); }
+  h3 { font-size:1.02rem; margin:0 0 4px; }
+  p { margin:0 0 12px; }
+  .intro { color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 16px; margin:0 0 10px; }
+  .card p { margin:4px 0 0; color:#c4d0d3; font-size:15px; }
+  .row { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:baseline; }
+  .tag { display:inline-block; padding:1px 10px; border-radius:999px; font-size:13px; font-weight:600; white-space:nowrap; }
+  .have { background:#4fd1c526; color:var(--teal); }
+  .part { background:#ffbd5826; color:var(--amber); }
+  .miss { background:#ff7a8a26; color:var(--red); }
+  .queued { background:#a78bfa26; color:#c4b5fd; }
+  ol.rules { padding-left:22px; margin:0; }
+  ol.rules li { margin:0 0 10px; }
+  ol.rules b { color:#fff; }
+  .phase { border-left:3px solid var(--teal); }
+  .phase h3 span { color:var(--muted); font-weight:500; font-size:14px; }
+  ul { margin:6px 0 0; padding-left:20px; }
+  li { margin:2px 0; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
+  code { font-size:14px; color:#d7e3e6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fitness foundations</h1>
+  <p class="intro">Everything the coach needs to know or account for, what the app has today, and the order to build it so each new calculation stands on the same base. Checked against the code on 8 December 2026.</p>
+  <div class="legend"><span class="tag have">Have</span><span class="tag part">Partly</span><span class="tag miss">Missing</span><span class="tag queued">Queued</span></div>
+
+  <h2>The main change: one picture of the person</h2>
+  <p>Today each calculator reads the person separately. Calories, starting weights, ranks and treadmill effort each apply sex and age in their own way, and they already disagree (women's legs are 80 percent in one place and 75 in another). Body weight is the last weigh-in, so one heavy morning moves every number.</p>
+  <p>The fix is one <b>Athlete</b> record, rebuilt from the logged entries, that every calculator reads. Each value in it says where it came from (asked, tested or logged), when, and how sure it is.</p>
+
+  <h2>Rules for every calculation</h2>
+  <div class="card">
+    <ol class="rules">
+      <li><b>One source.</b> Calculators take the Athlete record and today's date. They never read settings or raw entries themselves.</li>
+      <li><b>Every estimate has a source, a date and a confidence.</b> A guess from setup answers gives way to a test, a test gives way to logged sessions, and old data counts less over time, as lift maxes already do after 3 weeks.</li>
+      <li><b>One constants file with sources.</b> Sex and age scaling, standards, zones and caps are defined once, with the study they come from, so a change applies everywhere.</li>
+      <li><b>Safety limits apply last.</b> The calorie floor, the deficit cap, weekly load growth, joint exclusions, heart rate ceilings and age rules form one final pass that no calculator can skip.</li>
+      <li><b>Every suggestion explains itself.</b> "27.5 kg: you made 8 reps with 1 to 2 in reserve" or "Walking today: your knees are flagged." The same text helps the user and testing.</li>
+      <li><b>Simulated people run in the tests.</b> A fixed set of people (below) runs 30 weeks through the real code on every check, so a change to one formula shows its effect on everyone.</li>
+      <li><b>Missing data never breaks a screen.</b> Each value has a sensible default and says it is estimated.</li>
+    </ol>
+  </div>
+
+  <h2>1. The person</h2>
+  <div class="card"><div class="row"><h3>Age, sex, height</h3><span class="tag have">Have</span></div>
+    <p>"Other" sex uses a midpoint for calories and men's numbers elsewhere. Decide one rule, such as the average of both, and apply it everywhere. Set a minimum age: under 16 needs different rules (no maximum-effort testing, growth-safe loads).</p></div>
+  <div class="card"><div class="row"><h3>Body weight trend</h3><span class="tag part">Partly</span></div>
+    <p>Only the last weigh-in. Add a smoothed trend (a moving average across weigh-ins) and use it for calories, standards and goal progress. Daily swings of 1 to 2 kg from water should not change the plan.</p></div>
+  <div class="card"><div class="row"><h3>Body shape</h3><span class="tag miss">Missing</span></div>
+    <p>An optional waist measurement (waist-to-height ratio) and body fat estimate. They separate a muscular 90 kg person from an untrained one where BMI cannot, and give lean mass for protein and calorie formulas.</p></div>
+  <div class="card"><div class="row"><h3>Health screen</h3><span class="tag miss">Missing</span></div>
+    <p>A short PAR-Q+ style check at setup: heart conditions, chest pain on exertion, dizziness, high blood pressure, diabetes, pregnancy or recent birth, and medicines that slow the heart (beta blockers make heart rate zones wrong). A "yes" recommends a doctor's clearance and switches to gentler defaults. It is the standard pre-exercise screen and costs little.</p></div>
+  <div class="card"><div class="row"><h3>Joints and aches</h3><span class="tag queued">Queued</span></div>
+    <p>In the follow-up task: affected areas, joint load per exercise, a "This hurts" button.</p></div>
+  <div class="card"><div class="row"><h3>Resting and maximum heart rate</h3><span class="tag part">Partly</span></div>
+    <p>Resting heart rate is fixed at 70 and maximum comes from age. Measure resting heart rate from the strap (lowest calm reading before a session) or a watch, and learn the real maximum from hard sessions. Zones become personal.</p></div>
+  <div class="card"><div class="row"><h3>Training experience</h3><span class="tag miss">Missing</span></div>
+    <p>Years of regular training. Beginners gain fast and can add weight each session; experienced lifters need weekly or monthly steps. It sets how quickly progression expects gains.</p></div>
+
+  <h2>2. Capacity: what they can do</h2>
+  <div class="card"><div class="row"><h3>Strength per lift and per muscle</h3><span class="tag have">Have</span></div>
+    <p>Estimated maxes that fade after time off, muscle scores and ranks. Bodyweight ladders by level. Weight steps are a fixed 2.5 kg; percentage steps are queued.</p></div>
+  <div class="card"><div class="row"><h3>Cardio fitness</h3><span class="tag queued">Queued</span></div>
+    <p>The jogging question, the walk test and the beginner path are in the running task. Store the result as a fitness estimate (VO2max) with a date, updated by sessions with heart rate.</p></div>
+  <div class="card"><div class="row"><h3>Mobility</h3><span class="tag miss">Missing</span></div>
+    <p>Later: a few simple checks (deep squat, overhead reach, toe touch) that steer exercise choice and the stretch plan.</p></div>
+
+  <h2>3. Training load and recovery</h2>
+  <div class="card"><div class="row"><h3>Weekly load</h3><span class="tag part">Partly</span></div>
+    <p>Hard sets per muscle this week exist. Add cardio load (minutes times effort) and one total, and keep growth under about 10 percent a week (acute to chronic load ratio), which is where injury risk rises.</p></div>
+  <div class="card"><div class="row"><h3>Recovery check-in</h3><span class="tag miss">Missing</span></div>
+    <p>One optional tap before a session: sleep, soreness, energy (and illness). A bad day gets a lighter session instead of a missed one. A watch's sleep and resting heart rate can fill it in.</p></div>
+  <div class="card"><div class="row"><h3>Deloads and breaks</h3><span class="tag part">Partly</span></div>
+    <p>Two misses back off by 10 percent and breaks lower the weights. Add a planned lighter week every 4 to 8 weeks or when several lifts stall together, and the same return rules for cardio after time off.</p></div>
+  <div class="card"><div class="row"><h3>Session order and overlap</h3><span class="tag miss">Missing</span></div>
+    <p>Hard leg cardio the day before heavy squats, or long runs before lifting, cost strength. The plan should spread them and put lifting first on shared days.</p></div>
+
+  <h2>4. Energy and food</h2>
+  <div class="card"><div class="row"><h3>Calorie target</h3><span class="tag have">Have</span></div>
+    <p>Mifflin-St Jeor resting energy times an activity factor, deficit 300 to 750 kcal. Add a calorie floor (about 1200 for women, 1500 for men), the 1 percent a week cap (queued), and the goal check (queued).</p></div>
+  <div class="card"><div class="row"><h3>Adaptive maintenance</h3><span class="tag miss">Missing</span></div>
+    <p>Formulas miss by 10 to 15 percent for many people. Compare the weight trend with the target each few weeks and correct maintenance from what really happened. It works even without food logging by assuming the target was eaten, and gets better with logging.</p></div>
+  <div class="card"><div class="row"><h3>Protein</h3><span class="tag miss">Missing</span></div>
+    <p>About 1.6 to 2.2 g per kg, based on goal or lean weight for heavier people. It is the most useful single food target during weight loss.</p></div>
+  <div class="card"><div class="row"><h3>Exercise energy counted once</h3><span class="tag part">Partly</span></div>
+    <p>The activity factor already includes training, and treadmill sessions show their own calories. Decide whether session calories add to the day's food or not, and apply it in one place.</p></div>
+
+  <h2>5. Goals and time</h2>
+  <div class="card"><div class="row"><h3>Goal, target and date</h3><span class="tag have">Have</span></div>
+    <p>Goal check and BMI suggestions are queued. Add goal pairs (lose fat and get stronger), checkpoints, and replanning when the trend is ahead of or behind schedule.</p></div>
+  <div class="card"><div class="row"><h3>Time per session</h3><span class="tag miss">Missing</span></div>
+    <p>Lift days exist, minutes per session do not. A 30-minute limit should shape the plan (fewer exercises, supersets, shorter rests).</p></div>
+
+  <h2>6. Surroundings and devices</h2>
+  <div class="card"><div class="row"><h3>Equipment and treadmill limits</h3><span class="tag have">Have</span></div>
+    <p>Owned kit, dumbbell and plate counts, treadmill speed and incline range.</p></div>
+  <div class="card"><div class="row"><h3>Phone and watch health data</h3><span class="tag miss">Missing</span></div>
+    <p>Health Connect on Android and HealthKit on iPhone give steps, sleep, resting heart rate and weight from scales. Daily steps change calorie needs more than most formula details. Read only, with the user's permission.</p></div>
+  <div class="card"><div class="row"><h3>Units</h3><span class="tag part">Partly</span></div>
+    <p>Kilograms and km/h throughout. Pounds and miles would be needed for a public release.</p></div>
+
+  <h2>7. Habits and preferences</h2>
+  <div class="card"><div class="row"><h3>Favourites and swaps</h3><span class="tag have">Have</span></div>
+    <p>Add disliked exercises and learn from swaps the user keeps making.</p></div>
+  <div class="card"><div class="row"><h3>Adherence</h3><span class="tag miss">Missing</span></div>
+    <p>If someone finishes two of four planned sessions, plan three shorter ones. Completion rate decides plan size, not the setup answer alone.</p></div>
+
+  <h2>8. Data, privacy and trust</h2>
+  <div class="card"><div class="row"><h3>Health data handling</h3><span class="tag part">Partly</span></div>
+    <p>Health answers, joints and heart data are sensitive. Keep them per account, offer export and delete, and never include them in error reports. Needed before a free public release.</p></div>
+  <div class="card"><div class="row"><h3>Formula versions</h3><span class="tag miss">Missing</span></div>
+    <p>When a formula changes, past results should not jump silently. Store the version with saved estimates and recompute openly.</p></div>
+
+  <h2>Test people</h2>
+  <div class="card">
+    <ul>
+      <li>Man, 100 kg, 166 cm, 30, treadmill only, cannot do a push-up, wants 70 kg in 30 weeks.</li>
+      <li>Woman, 60 kg, 165 cm, 28, gym member, intermediate lifter.</li>
+      <li>Man, 70 kg, 178 cm, 35, regular runner, home dumbbells.</li>
+      <li>Woman, 85 kg, 160 cm, 55, sore knees, beta blockers.</li>
+      <li>Man, 60 kg, 180 cm, 20, underweight, wants to build muscle.</li>
+      <li>Man, 62 kg, 170 cm, 60, back to training after 10 years.</li>
+    </ul>
+    <p>Each runs 30 weeks with realistic misses, illness and a break. The checks assert safe calories, gradual load, sensible exercise choices and believable progress.</p>
+  </div>
+
+  <h2>Build order</h2>
+  <p class="intro">Difficulty from 1 (small) to 5 (large).</p>
+  <div class="card phase"><h3>Phase 1: the base <span>difficulty 3</span></h3>
+    <ul><li>Athlete record with source, date and confidence per value</li><li>Constants file with sources; fix the 0.8 / 0.75 mismatch</li><li>Weight trend</li><li>Safety pass</li><li>Test people in the simulations</li></ul>
+    <p>Do this before more calculators, and move the running task's work onto it when it lands.</p></div>
+  <div class="card phase"><h3>Phase 2: safety and fit <span>difficulty 3</span></h3>
+    <ul><li>Health screen, joints, resting heart rate</li><li>Goal check, BMI suggestions, calorie floor, 1 percent cap</li><li>Percentage weight steps</li><li>Beginner cardio path (running task)</li></ul></div>
+  <div class="card phase"><h3>Phase 3: load and recovery <span>difficulty 4</span></h3>
+    <ul><li>Weekly load and ramp limit across lifting and cardio</li><li>Recovery check-in and lighter days</li><li>Planned deloads, session overlap rules</li><li>Adaptive maintenance, protein target</li></ul></div>
+  <div class="card phase"><h3>Phase 4: outside data and habits <span>difficulty 4</span></h3>
+    <ul><li>Health Connect and HealthKit (steps, sleep, resting heart rate, scale weight)</li><li>Training experience, time per session</li><li>Adherence-based plan size, learned dislikes</li><li>Explanations shown in the app, formula versions, export and delete</li></ul></div>
+</main>
+</body>
+</html>
