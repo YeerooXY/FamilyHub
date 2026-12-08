@@ -9,17 +9,17 @@
   flex-wrap:wrap;
   align-items:center;
   justify-content:space-between;
-  gap:12px 20px;
+  gap:var(--fh-space-3) var(--fh-space-4);
 }
 .music-admin-heading h1,.music-admin-heading h2,.music-admin-heading p { margin:0; }
-.music-admin-heading p { margin-top:6px; }
+.music-admin-heading p { margin-top:var(--fh-space-1); }
 .music-admin-count {
   display:inline-flex;
   align-items:center;
   justify-content:center;
   min-width:28px;
   min-height:25px;
-  padding:2px 8px;
+  padding:2px var(--fh-space-2);
   border:1px solid color-mix(in srgb, var(--fh-ink) 17%, transparent);
   border-radius:var(--fh-radius-pill);
   background:color-mix(in srgb, var(--fh-ink) 6%, transparent);
@@ -29,61 +29,61 @@
   line-height:1.2;
   font-variant-numeric:tabular-nums;
 }
-.artist-mappings { display:grid; gap:16px; --mapping-inline-padding:20px; }
+.artist-mappings { display:grid; gap:var(--fh-space-4); --mapping-inline-padding:20px; }
 .artist-mappings > .music-admin-heading,.artist-mapping-feedback { padding-inline:calc(var(--mapping-inline-padding) + 1px); }
 .artist-mapping-actions {
   display:flex;
   flex-wrap:wrap;
   align-items:center;
-  gap:8px;
+  gap:var(--fh-space-2);
 }
 .artist-mappings button:is(.primary,.quiet) {
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  gap:6px;
+  gap:var(--fh-space-1);
   min-height:44px;
-  padding:0 12px;
+  padding:0 var(--fh-space-3);
 }
 .artist-mappings .music-icon { width:18px; height:18px; flex:none; }
 .artist-mapping-panel {
   padding:16px var(--mapping-inline-padding);
   min-width:0;
 }
-.artist-mapping-panel h2 { display:flex; align-items:center; gap:8px; font-size:var(--fh-text-lead); }
+.artist-mapping-panel h2 { display:flex; align-items:center; gap:var(--fh-space-2); font-size:var(--fh-text-lead); }
 .artist-mapping-search { position:relative; max-width:100%; }
 .artist-mapping-search .music-icon { position:absolute; top:13px; inset-inline-start:12px; pointer-events:none; }
 .artist-mapping-search input { width:260px; max-width:100%; padding-inline-start:38px; }
-.artist-mapping-list { list-style:none; padding:0; margin:12px 0 0; }
+.artist-mapping-list { list-style:none; padding:0; margin:var(--fh-space-3) 0 0; }
 .artist-mapping-list:empty,.artist-mapping-feedback:empty { display:none; }
 .artist-mapping-feedback { margin:0; min-height:0; }
-.artist-mapping-row { border-top:1px solid color-mix(in srgb, var(--fh-ink) 9%, transparent); padding:10px 0; }
+.artist-mapping-row { border-top:1px solid color-mix(in srgb, var(--fh-ink) 9%, transparent); padding:var(--fh-space-2) 0; }
 .artist-mapping-row:last-child { padding-bottom:0; }
-.artist-mapping-main { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; }
+.artist-mapping-main { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-3); }
 .artist-mapping-copy { min-width:0; overflow-wrap:anywhere; }
-.artist-mapping-copy > div { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+.artist-mapping-copy > div { display:flex; flex-wrap:wrap; align-items:center; gap:var(--fh-space-1) var(--fh-space-2); }
 .artist-mapping-status { min-height:22px; }
 .artist-mapping-editor {
   display:flex;
   flex-wrap:wrap;
   align-items:end;
-  gap:12px;
-  margin-top:12px;
-  padding:12px;
+  gap:var(--fh-space-3);
+  margin-top:var(--fh-space-3);
+  padding:var(--fh-space-3);
   border:1px solid color-mix(in srgb, var(--fh-ink) 14%, transparent);
   border-radius:var(--fh-radius-md);
   background:color-mix(in srgb, var(--fh-ink) 3%, transparent);
 }
 .artist-mapping-editor > div:not(.artist-mapping-actions) { flex:1 1 180px; min-width:0; }
 .artist-mapping-editor label { display:block; }
-.artist-mapping-editor label { margin-bottom:4px; }
+.artist-mapping-editor label { margin-bottom:var(--fh-space-1); }
 .artist-mapping-editor small { overflow-wrap:anywhere; }
 .artist-mapping-editor input { width:100%; }
 .artist-mapping-editor :is(small,.artist-mapping-feedback) { flex:1 0 100%; }
 
 @media(max-width:720px) {
   .artist-mappings { --mapping-inline-padding:12px; }
-  .artist-mapping-panel { padding-block:12px; }
+  .artist-mapping-panel { padding-block:var(--fh-space-3); }
   .artist-mapping-search,.artist-mapping-search input { width:100%; }
   .artist-mapping-editor .artist-mapping-actions { margin-inline-start:auto; }
 }
@@ -91,10 +91,10 @@
   .artist-mappings button { transition:none; }
 }
 
-.server-work-page { display:grid; gap:24px; width:100%; max-width:var(--stats-page-width,1100px); margin-inline:auto; }
-.server-work-mappings { padding:0 16px; }
-.server-work-mappings > summary { display:flex; align-items:center; gap:8px; min-height:48px; list-style:none; font-weight:700; cursor:pointer; }
+.server-work-page { display:grid; gap:var(--fh-space-5); width:100%; max-width:var(--stats-page-width,1100px); margin-inline:auto; }
+.server-work-mappings { padding:0 var(--fh-space-4); }
+.server-work-mappings > summary { display:flex; align-items:center; gap:var(--fh-space-2); min-height:48px; list-style:none; font-weight:700; cursor:pointer; }
 .server-work-mappings > summary::-webkit-details-marker { display:none; }
 .server-work-mappings > summary > .icon { width:18px; height:18px; transform:rotate(-90deg); }
 .server-work-mappings[open] > summary > .icon { transform:none; }
-.server-work-mappings > .artist-mappings { padding:4px 0 16px; }
+.server-work-mappings > .artist-mappings { padding:var(--fh-space-1) 0 var(--fh-space-4); }

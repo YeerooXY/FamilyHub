@@ -2,266 +2,319 @@
  "clients/FamilyHub.App/Components/AppUpdate.razor": {
   "colours": 5,
   "radii": 0,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/Components/StartupSplash.razor": {
   "colours": 10,
   "radii": 0,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/app-native-1.css": {
   "colours": 4,
   "radii": 2,
-  "sizes": 5
+  "sizes": 5,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/app-native-2.css": {
   "colours": 12,
   "radii": 2,
-  "sizes": 4
+  "sizes": 4,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/app-native-3.css": {
   "colours": 19,
   "radii": 3,
-  "sizes": 2
+  "sizes": 2,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/cardio.css": {
   "colours": 13,
   "radii": 0,
-  "sizes": 1
+  "sizes": 1,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/create-playlist.css": {
   "colours": 3,
   "radii": 0,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/daily-wordle-1.css": {
   "colours": 12,
   "radii": 1,
-  "sizes": 6
+  "sizes": 6,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/feedback.css": {
   "colours": 2,
   "radii": 0,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/files.css": {
   "colours": 3,
   "radii": 2,
-  "sizes": 13
+  "sizes": 13,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-cardio.css": {
   "colours": 30,
   "radii": 1,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-devices.css": {
   "colours": 1,
   "radii": 0,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-home.css": {
   "colours": 29,
   "radii": 2,
-  "sizes": 4
+  "sizes": 4,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-mesh.css": {
   "colours": 34,
   "radii": 0,
-  "sizes": 1
+  "sizes": 1,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-muscle.css": {
   "colours": 37,
   "radii": 2,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-music.css": {
   "colours": 2,
   "radii": 0,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-records.css": {
   "colours": 11,
   "radii": 0,
-  "sizes": 2
+  "sizes": 2,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-setup.css": {
   "colours": 79,
   "radii": 3,
-  "sizes": 18
+  "sizes": 18,
+  "spacing": 1
  },
  "clients/FamilyHub.App/wwwroot/fitness-stretch.css": {
   "colours": 8,
   "radii": 0,
-  "sizes": 2
+  "sizes": 2,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-weigh.css": {
   "colours": 25,
   "radii": 0,
-  "sizes": 4
+  "sizes": 4,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness-workout.css": {
   "colours": 61,
   "radii": 5,
-  "sizes": 7
+  "sizes": 7,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness.css": {
   "colours": 16,
   "radii": 1,
-  "sizes": 7
+  "sizes": 7,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/home-mobile.css": {
   "colours": 4,
   "radii": 0,
-  "sizes": 3
+  "sizes": 3,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/hub.css": {
   "colours": 16,
   "radii": 3,
-  "sizes": 4
+  "sizes": 4,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/leaderboard.css": {
   "colours": 3,
   "radii": 1,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movie-collections.css": {
   "colours": 6,
   "radii": 0,
-  "sizes": 3
+  "sizes": 3,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movie-picks-rows.css": {
   "colours": 0,
   "radii": 0,
-  "sizes": 2
+  "sizes": 2,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movie-player-2.css": {
   "colours": 6,
   "radii": 2,
-  "sizes": 1
+  "sizes": 1,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movies-base.css": {
   "colours": 0,
   "radii": 2,
-  "sizes": 5
+  "sizes": 5,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movies-cards.css": {
   "colours": 3,
   "radii": 2,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movies-continue-1.css": {
   "colours": 3,
   "radii": 1,
-  "sizes": 8
+  "sizes": 8,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movies-customise.css": {
   "colours": 1,
   "radii": 0,
-  "sizes": 2
+  "sizes": 2,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movies-playback.css": {
   "colours": 3,
   "radii": 0,
-  "sizes": 3
+  "sizes": 3,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movies-search.css": {
   "colours": 40,
   "radii": 0,
-  "sizes": 1
+  "sizes": 1,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movies-show-phone.css": {
   "colours": 0,
   "radii": 0,
-  "sizes": 1
+  "sizes": 1,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movies-title-actions.css": {
   "colours": 15,
   "radii": 0,
-  "sizes": 2
+  "sizes": 2,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/movies-title-pages-1.css": {
   "colours": 11,
   "radii": 0,
-  "sizes": 8
+  "sizes": 8,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/player-native.css": {
   "colours": 9,
   "radii": 9,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/playlist-transfer.css": {
   "colours": 5,
   "radii": 0,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/popup-native.css": {
   "colours": 2,
   "radii": 1,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/profile-images.css": {
   "colours": 3,
   "radii": 0,
-  "sizes": 2
+  "sizes": 2,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/quick-play-controls.css": {
   "colours": 3,
   "radii": 1,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/quick-play-dock.css": {
   "colours": 5,
   "radii": 1,
-  "sizes": 1
+  "sizes": 1,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/quick-play-shelves.css": {
   "colours": 1,
   "radii": 0,
-  "sizes": 3
+  "sizes": 3,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/quick-play-tray.css": {
   "colours": 0,
   "radii": 1,
-  "sizes": 4
+  "sizes": 4,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/server-stats.css": {
   "colours": 11,
   "radii": 4,
-  "sizes": 10
+  "sizes": 10,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/service-status.css": {
   "colours": 3,
   "radii": 0,
-  "sizes": 1
+  "sizes": 1,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/startup.css": {
   "colours": 11,
   "radii": 6,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/stats-pages.css": {
   "colours": 9,
   "radii": 1,
-  "sizes": 1
+  "sizes": 1,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/sudoku.css": {
   "colours": 23,
   "radii": 2,
-  "sizes": 4
+  "sizes": 4,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/treadmill.css": {
   "colours": 23,
   "radii": 2,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 1
  },
  "clients/FamilyHub.App/wwwroot/tv-remote.css": {
   "colours": 9,
   "radii": 0,
-  "sizes": 0
+  "sizes": 0,
+  "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/workout.css": {
   "colours": 5,
   "radii": 0,
-  "sizes": 3
+  "sizes": 3,
+  "spacing": 0
  }
 }

@@ -31,8 +31,8 @@ html[data-movie-play="accent"] {
 }
 .movie-library .movie-title-actions .movie-hero-play {
     --movie-hero-control: calc(var(--movie-target) * 1.2);
-    padding: 0 1.6rem 0 1.25rem;
-    gap: .5rem;
+    padding: 0 var(--fh-space-5) 0 var(--fh-space-4);
+    gap: var(--fh-space-2);
     border-radius: var(--fh-radius-pill);
     background: var(--movie-play-fill);
     color: var(--movie-play-ink);
@@ -51,10 +51,10 @@ html[data-movie-play="accent"] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: .5rem;
+    gap: var(--fh-space-2);
     box-sizing: border-box;
     height: var(--movie-hero-control);
-    padding: 0 1.1rem;
+    padding: 0 var(--fh-space-4);
     border: 1.5px solid color-mix(in srgb, var(--fh-warning) 84%, transparent);
     border-radius: var(--fh-radius-pill);
     background: color-mix(in srgb, var(--fh-warning) 8%, transparent);
@@ -69,10 +69,10 @@ html[data-movie-play="accent"] {
 .movie-library .movie-title-actions .movie-title-shuffle {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
+    gap: var(--fh-space-2);
     box-sizing: border-box;
     height: var(--movie-hero-control);
-    padding: 0 1.1rem;
+    padding: 0 var(--fh-space-4);
     border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
     border-radius: var(--fh-radius-pill);
     background: color-mix(in srgb, var(--fh-ink) 7%, transparent);
@@ -136,14 +136,14 @@ html[data-movie-play="accent"] {
 .movie-library .movie-title-facts .movie-rating-metacritic .movie-icon { color: #55d68a; }
 
 /* Description: slightly larger and brighter, with a thin amber line on its left. */
-.movie-library .movie-film-detail .movie-film-description { border-inline-start: 2px solid var(--fh-warning); padding-inline-start: .9rem; }
+.movie-library .movie-film-detail .movie-film-description { border-inline-start: 2px solid var(--fh-warning); padding-inline-start: var(--fh-space-4); }
 .movie-library .movie-film-detail .movie-film-overview { color: var(--fh-ink); font-size: clamp(1.05rem, 1.45vw, 1.25rem); }
 .movie-library .movie-show-info .movie-title-text > p:not([role]) {
     color: var(--fh-ink);
     font-size: clamp(1.05rem, 1.4vw, 1.2rem);
     line-height: 1.5;
     border-inline-start: 2px solid var(--fh-warning);
-    padding-inline-start: .9rem;
+    padding-inline-start: var(--fh-space-4);
 }
 /* A short fade at the end of text that is cut off (the read-more control is showing). */
 .movie-library .movie-film-detail .movie-film-description:not([data-expanded]):has(.movie-description-more:not([hidden])) .movie-film-overview {

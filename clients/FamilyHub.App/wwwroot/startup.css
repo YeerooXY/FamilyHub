@@ -108,23 +108,23 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
             max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
     color:var(--fh-ink); text-align:center; animation:startup-stage-in .25s ease-out both;
 }
-.update-card { display:grid; align-items:center; justify-items:center; gap:1rem; width:min(26rem, 100%); }
-.update-summary { display:grid; justify-items:center; gap:.5rem; width:100%; min-width:0; }
+.update-card { display:grid; align-items:center; justify-items:center; gap:var(--fh-space-4); width:min(26rem, 100%); }
+.update-summary { display:grid; justify-items:center; gap:var(--fh-space-2); width:100%; min-width:0; }
 .update-disc { width:clamp(3rem, 14dvh, 92px); height:clamp(3rem, 14dvh, 92px); margin-bottom:clamp(.25rem, 2dvh, 1.25rem); }
 .update-disc img { display:block; width:100%; height:100%; object-fit:contain; }
 .update-card h2 { margin:0; font-size:var(--fh-text-xl); font-weight:650; outline:none; }
 .update-versions { margin:0; color:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-variant-numeric:tabular-nums; }
-.update-line { position:relative; width:100%; height:4px; margin:1.5rem 0 .5rem; border-radius:2px; background:color-mix(in srgb, var(--fh-ink) 25%, transparent); }
+.update-line { position:relative; width:100%; height:4px; margin:var(--fh-space-5) 0 var(--fh-space-2); border-radius:2px; background:color-mix(in srgb, var(--fh-ink) 25%, transparent); }
 .update-line-fill { position:absolute; inset:0 auto 0 0; border-radius:2px; background:linear-gradient(90deg, var(--fh-accent), var(--fh-accent-2)); transition:width .25s ease; }
 .update-line-thumb { position:absolute; top:50%; width:1.1rem; height:1.1rem; margin:-.55rem 0 0 -.55rem; border-radius:50%; background:var(--fh-accent-2); box-shadow:0 0 14px #f19cda80; transition:left .25s ease; }
 .update-status { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .update-card .update-status { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); }
 .app-update:has(+ .update-screen) { visibility:hidden; }
 
-.whats-new { margin:12px 0 0; padding:12px 14px; min-width:0; max-width:420px; border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--fh-ink) 5%, transparent); text-align:left; }
-.whats-new h3 { margin:0 0 6px; font-size:var(--fh-text-md); }
+.whats-new { margin:var(--fh-space-3) 0 0; padding:var(--fh-space-3) var(--fh-space-3); min-width:0; max-width:420px; border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--fh-ink) 5%, transparent); text-align:left; }
+.whats-new h3 { margin:0 0 var(--fh-space-1); font-size:var(--fh-text-md); }
 .whats-new ul {
-    margin:0; padding:0 4px .8rem 18px; display:grid; gap:4px; max-height:min(12rem, 32dvh); overflow:auto;
+    margin:0; padding:0 var(--fh-space-1) var(--fh-space-3) var(--fh-space-4); display:grid; gap:var(--fh-space-1); max-height:min(12rem, 32dvh); overflow:auto;
     overscroll-behavior:contain; font-size:var(--fh-text-md); color:color-mix(in srgb, var(--fh-ink) 85%, transparent); overflow-wrap:anywhere;
     -webkit-mask-image:linear-gradient(var(--fh-bg) calc(100% - .8rem), transparent);
     mask-image:linear-gradient(var(--fh-bg) calc(100% - .8rem), transparent);
@@ -135,7 +135,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
     .update-card:has(> .whats-new) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(1rem, 4dvw, 2rem); width:min(48rem, 100%); }
     .update-card .update-disc { width:clamp(2rem, 12dvh, 3.5rem); height:clamp(2rem, 12dvh, 3.5rem); margin:0; }
     .update-card .update-stage { margin-top:0; }
-    .update-card .update-line { margin:.5rem 0; }
+    .update-card .update-line { margin:var(--fh-space-2) 0; }
     .update-card .whats-new ul { max-height:min(15rem, 55dvh); }
 }
 @media (orientation:landscape) and (max-height:550px) and (prefers-reduced-motion:no-preference) {
@@ -151,19 +151,19 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
 
 /* What FamilyHub offers, one scene at a time while the update downloads: each fades and slides in as the last leaves.
    The scenes are drawn in CSS and SVG with no baked-in lettering; every loop is 3 s so the inner motion restarts with its scene. */
-.update-stage { position:relative; width:100%; height:clamp(6.5rem, 18dvh, 9.5rem); margin-top:.75rem; }
-.update-scene { position:absolute; inset:0; display:grid; justify-items:center; align-content:center; gap:.7rem; opacity:0; animation:update-scene 12s ease-in-out infinite both; animation-delay:calc(var(--i) * 3s); }
+.update-stage { position:relative; width:100%; height:clamp(6.5rem, 18dvh, 9.5rem); margin-top:var(--fh-space-3); }
+.update-scene { position:absolute; inset:0; display:grid; justify-items:center; align-content:center; gap:var(--fh-space-3); opacity:0; animation:update-scene 12s ease-in-out infinite both; animation-delay:calc(var(--i) * 3s); }
 .update-scene b { font-size:var(--fh-text-md); font-weight:600; letter-spacing:.04em; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); }
 @keyframes update-scene {
     0% { opacity:0; transform:translateX(28px) scale(.96); }
     5%, 21% { opacity:1; transform:translateX(0) scale(1); }
     26%, 100% { opacity:0; transform:translateX(-28px) scale(.96); }
 }
-.scene-music { display:flex; align-items:flex-end; gap:.4rem; height:4.5rem; }
+.scene-music { display:flex; align-items:flex-end; gap:var(--fh-space-2); height:4.5rem; }
 .scene-music span { width:.7rem; height:100%; border-radius:var(--fh-radius-sm); background:linear-gradient(180deg, var(--fh-accent-2), var(--fh-accent)); transform-origin:bottom; animation:update-bar 1.2s ease-in-out infinite alternate; }
 .scene-music span:nth-child(2) { animation-delay:-.4s; } .scene-music span:nth-child(3) { animation-delay:-.8s; } .scene-music span:nth-child(4) { animation-delay:-.2s; } .scene-music span:nth-child(5) { animation-delay:-.6s; }
 @keyframes update-bar { from { transform:scaleY(.25); } to { transform:scaleY(1); } }
-.scene-wordle { display:flex; gap:.4rem; }
+.scene-wordle { display:flex; gap:var(--fh-space-2); }
 .scene-wordle span { width:2.6rem; height:2.6rem; border-radius:var(--fh-radius-sm); background:var(--fh-raised-2); animation:update-tile 3s ease-in-out infinite both; animation-delay:var(--d); }
 @keyframes update-tile {
     0%, 10% { transform:rotateX(0); background:var(--fh-raised-2); }
@@ -177,7 +177,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
 .screen { fill:var(--fh-raised-2); stroke:var(--fh-accent); stroke-width:3; } .play { fill:var(--fh-accent-2); transform-origin:51px 36px; animation:update-play 3s ease-in-out infinite both; }
 @keyframes update-play { 0%, 100% { transform:scale(.85); } 50% { transform:scale(1.1); } }
 @media(prefers-reduced-motion:reduce) {
-    .update-stage { height:auto; display:flex; justify-content:center; gap:1.1rem; flex-wrap:wrap; }
+    .update-stage { height:auto; display:flex; justify-content:center; gap:var(--fh-space-4); flex-wrap:wrap; }
     .update-scene { position:static; opacity:1; animation:none; transform:none; }
     .scene-music span, .scene-wordle span, .folder-page, .play { animation:none; }
     .scene-wordle span { background:var(--c); } .scene-music span { transform:scaleY(.7); }
@@ -192,7 +192,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
 .app-update button.is-morphing { min-height:6px; height:6px; padding:0; border:0; border-radius:3px; background:color-mix(in srgb, var(--fh-ink) 25%, transparent); pointer-events:none; }
 .app-update button.is-morphing .update-btn-label, .app-update button.is-morphing .icon { opacity:0; }
 .app-update button.is-morphing .update-line-fill { opacity:1; }
-.app-update .update-stage { height:8rem; margin:1rem 0 .25rem; animation:update-stage-in .45s ease-out both; }
+.app-update .update-stage { height:8rem; margin:var(--fh-space-4) 0 var(--fh-space-1); animation:update-stage-in .45s ease-out both; }
 @keyframes update-stage-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
 @media(prefers-reduced-motion:reduce) {
     .app-update button, .app-update button .update-line-fill, .app-update button .update-btn-label, .app-update button .icon { transition:none; }
@@ -200,7 +200,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
 }
 .popup-panel.update-dialog .dialog-heading { background:transparent; }
 /* Later is a full-width quiet text button under Download; shell.css's button.quiet has no padding, which drew a 32 px circle. */
-.popup-panel.update-dialog #update-later { display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; margin-top:8px; padding:0 16px; color:var(--muted, var(--fh-muted)); }
+.popup-panel.update-dialog #update-later { display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; margin-top:var(--fh-space-2); padding:0 var(--fh-space-4); color:var(--muted, var(--fh-muted)); }
 .popup-panel.update-dialog #update-later:hover { color:var(--fh-ink); background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
 
 /* While the update downloads the popup becomes the whole screen: no Later, no close, no scrollbars from the sliding scenes. */

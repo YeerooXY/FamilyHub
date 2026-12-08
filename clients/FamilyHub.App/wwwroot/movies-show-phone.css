@@ -2,14 +2,14 @@
    actions across the full width, then the synopsis cut to three lines with a read-more control. Wider screens keep the
    full synopsis and no control. */
 .movie-library .movie-show-info .movie-description-more:not([hidden]) { display: none; }
-.movie-library .movie-show-info .movie-film-description { border-inline-start: 2px solid var(--fh-warning); padding-inline-start: .9rem; color: var(--fh-ink); font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.5; }
+.movie-library .movie-show-info .movie-film-description { border-inline-start: 2px solid var(--fh-warning); padding-inline-start: var(--fh-space-4); color: var(--fh-ink); font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.5; }
 @media (max-width: 720px) and (orientation: portrait) {
     .movie-show-info .movie-title-intro {
         grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
         grid-template-areas: "art title" "art facts" "actions actions" "overview overview" "status status";
         grid-template-rows: auto 1fr auto auto auto;
         align-items: start;
-        gap: .6rem 1rem;
+        gap: var(--fh-space-2) var(--fh-space-4);
     }
     .movie-show-info .movie-title-text { display: contents; }
     .movie-show-info .movie-title-intro > .movie-art { grid-area: art; }

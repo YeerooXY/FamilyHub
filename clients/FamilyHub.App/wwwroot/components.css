@@ -26,7 +26,7 @@
 
 /* Chips: filters and single choices. aria-pressed=true marks the chosen one. */
 .fh-chip {
-  display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 0;
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--fh-space-3); border: 0;
   border-radius: var(--fh-radius-pill); background: var(--fh-raised-2); color: var(--fh-ink);
   font: inherit; font-size: var(--fh-text-sm); font-weight: var(--fh-weight-medium); cursor: pointer;
 }

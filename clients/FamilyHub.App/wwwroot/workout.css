@@ -5,7 +5,7 @@
     --wk-accent:var(--fh-accent);
     --wk-field:var(--fh-raised);
     display:grid;
-    gap:16px;
+    gap:var(--fh-space-4);
     width:100%;
     max-width:704px;
     margin-inline:auto;
@@ -21,15 +21,15 @@
 .wk-page h2 { font-size:clamp(22px,3vw,30px); }
 .wk-page h3 { font-size:var(--fh-text-lead); }
 .wk-page .wk-exercise { font-size:clamp(20px,2.5vw,25px); overflow-wrap:anywhere; }
-.wk-page :is(.wk-fields,.wk-steppers) { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; }
-.wk-page :is(.wk-fields > div,.wk-note) { display:grid; gap:6px; min-width:0; }
+.wk-page :is(.wk-fields,.wk-steppers) { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:var(--fh-space-3); }
+.wk-page :is(.wk-fields > div,.wk-note) { display:grid; gap:var(--fh-space-1); min-width:0; }
 .wk-page label, .wk-page legend { color:var(--wk-muted); font-size:var(--fh-text-sm); }
 .wk-page :is(input,textarea) {
     box-sizing:border-box;
     width:100%;
     min-width:0;
     min-height:44px;
-    padding:8px 12px;
+    padding:var(--fh-space-2) var(--fh-space-3);
     border:1px solid var(--wk-line);
     border-radius:var(--fh-radius-md);
     background:var(--wk-field);
@@ -38,13 +38,13 @@
     font-size:var(--fh-text-md);
 }
 .wk-page textarea { resize:vertical; }
-.wk-page :is(.wk-picks,.wk-actions) { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.wk-page :is(.wk-picks,.wk-actions) { display:flex; flex-wrap:wrap; gap:var(--fh-space-2); align-items:center; }
 .wk-page button.wk-button {
     box-sizing:border-box;
     min-height:44px;
     min-width:44px;
     max-width:100%;
-    padding:8px 12px;
+    padding:var(--fh-space-2) var(--fh-space-3);
     border:1px solid var(--wk-line);
     border-radius:var(--fh-radius-md);
     color:var(--wk-ink);
@@ -65,7 +65,7 @@
 .wk-page button.wk-button[aria-disabled="true"] { background:var(--fh-raised-2); color:var(--wk-muted); cursor:default; }
 .wk-page .wk-target {
     display:grid;
-    gap:14px;
+    gap:var(--fh-space-3);
     min-width:0;
     padding:clamp(12px,2vw,18px);
     border:1px solid var(--wk-line);
@@ -73,26 +73,26 @@
     background:var(--wk-field);
 }
 .wk-page .wk-target h3 { color:var(--wk-muted); }
-.wk-page .wk-target h3 strong { display:block; margin-top:4px; color:var(--wk-ink); font-size:clamp(18px,2.6vw,25px); }
+.wk-page .wk-target h3 strong { display:block; margin-top:var(--fh-space-1); color:var(--wk-ink); font-size:clamp(18px,2.6vw,25px); }
 .wk-page .wk-steppers { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.wk-page .wk-stepper { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:6px; align-items:center; text-align:center; }
+.wk-page .wk-stepper { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:var(--fh-space-1); align-items:center; text-align:center; }
 .wk-page .wk-stepper span { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .wk-page .wk-rir { margin:0; padding:0; min-width:0; border:0; }
-.wk-page .wk-rir-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:6px; margin-top:6px; }
-.wk-page .wk-list { display:grid; gap:8px; }
+.wk-page .wk-rir-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:var(--fh-space-1); margin-top:var(--fh-space-1); }
+.wk-page .wk-list { display:grid; gap:var(--fh-space-2); }
 .wk-page .wk-list :is(ul,ol) { margin:0; padding:0; list-style:none; }
 .wk-page .wk-list li {
     display:flex;
     flex-wrap:wrap;
     align-items:center;
     justify-content:space-between;
-    gap:4px 12px;
-    padding:8px 0;
+    gap:var(--fh-space-1) var(--fh-space-3);
+    padding:var(--fh-space-2) 0;
     border-bottom:1px solid var(--wk-line);
     overflow-wrap:anywhere;
 }
 .wk-page .wk-list li :is(time,span), .wk-page .wk-muted { color:var(--wk-muted); }
-.wk-page .wk-error { color:#ffd3da; background:#3a1520; padding:10px 12px; border-radius:var(--fh-radius-md); }
+.wk-page .wk-error { color:#ffd3da; background:#3a1520; padding:var(--fh-space-2) var(--fh-space-3); border-radius:var(--fh-radius-md); }
 @media (max-width:520px) {
     .wk-page :is(.wk-fields,.wk-steppers) { grid-template-columns:minmax(0,1fr); }
 }

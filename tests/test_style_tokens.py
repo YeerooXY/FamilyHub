@@ -1,6 +1,6 @@
 """Styles use the tokens in clients/FamilyHub.App/wwwroot/tokens.css (8 Dec 2026, docs/plans/ui-foundation).
 
-Each app stylesheet and Razor file may not gain raw colours, raw text sizes or raw corner radii. Files that already have
+Each app stylesheet and Razor file may not gain raw colours, raw text sizes, raw corner radii or raw spacing. Files that already have
 them keep a ceiling in tests/style_baseline.json that only goes down: after moving a file onto the tokens, run
     python tests/test_style_tokens.py --lower
 to record the lower counts. New files start at zero. Spotify's brand green is never allowed (owner, 8 Dec 2026).
@@ -20,6 +20,7 @@ SKIPPED = ('/bin/', '/obj/', '/_framework/', '/lib/')
 
 COLOUR = re.compile(r'#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(', re.I)
 SIZE = re.compile(r'font-size\s*:\s*([^;}"]+)', re.I)
+SPACE = re.compile(r'(?<![\w-])(?:padding|margin|gap|row-gap|column-gap)(?:-[a-z-]+)?\s*:\s*([^;}"]+)', re.I)
 RADIUS = re.compile(r'border-(?:top-|bottom-)?(?:left-|right-)?radius\s*:\s*([^;}"]+)', re.I)
 RAW_NUMBER = re.compile(r'(?<![\w-])\d*\.?\d+(?:px|rem|em|pt|vw|vh|%)?(?![\w-])')
 BANNED = re.compile(r'#1ed760\b', re.I)
@@ -44,6 +45,13 @@ def raw_values(value):
     return [number for number in RAW_NUMBER.findall(outside) if number not in ('0', '50%', '100%')]
 
 
+def spacing_values(value):
+    if '(' in value:
+        return []
+    return [n for n in raw_values(value) if (m := re.fullmatch(r'(\d*\.?\d+)(px|rem)', n))
+            and 3.5 <= float(m.group(1)) * (16 if m.group(2) == 'rem' else 1) <= 34]
+
+
 def counts(text):
     text = strip_comments(text)
     if text.lstrip().startswith('@') or '<' in text:
@@ -53,6 +61,8 @@ def counts(text):
         'colours': len(COLOUR.findall(text)),
         'sizes': sum(1 for value in SIZE.findall(text) if raw_values(value)),
         'radii': sum(1 for value in RADIUS.findall(text) if raw_values(value)),
+        # Spacing (8 Dec 2026): 1-3 px hairlines and large layout offsets for icons stay allowed.
+        'spacing': sum(1 for value in SPACE.findall(text) if spacing_values(value)),
     }
 
 
@@ -106,7 +116,7 @@ def lower():
             if any(kept.values()) and (ROOT / name).is_file():
                 new[name] = kept
     BASELINE.write_text(json.dumps(new, indent=1, sort_keys=True) + '\n', encoding='utf-8')
-    total = {kind: sum(entry.get(kind, 0) for entry in new.values()) for kind in ('colours', 'sizes', 'radii')}
+    total = {kind: sum(entry.get(kind, 0) for entry in new.values()) for kind in ('colours', 'sizes', 'radii', 'spacing')}
     print(f'{len(new)} files with raw values; totals {total}')
 
 

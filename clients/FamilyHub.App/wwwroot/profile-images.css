@@ -1,50 +1,50 @@
 .profile-avatar { display:inline-grid; place-items:center; width:var(--avatar-size,40px); height:var(--avatar-size,40px); flex-shrink:0; overflow:hidden; border-radius:50%; color:var(--fh-surface); background:var(--avatar-color,#a9bff3); font-size:calc(var(--avatar-size,40px) * .38); font-weight:750; line-height:1; }
 .profile-avatar img { display:block; width:100%; height:100%; object-fit:cover; }
-.profile-name-form>label { display:block; margin:0 0 6px; }
-#profile-settings-heading { margin-bottom:16px; }
-.profile-picture-editor { display:grid; grid-template-columns:auto minmax(0,440px); align-items:start; column-gap:20px; }
+.profile-name-form>label { display:block; margin:0 0 var(--fh-space-1); }
+#profile-settings-heading { margin-bottom:var(--fh-space-4); }
+.profile-picture-editor { display:grid; grid-template-columns:auto minmax(0,440px); align-items:start; column-gap:var(--fh-space-4); }
 .profile-picture-editor .profile-picture-input { position:relative; display:flex; flex-direction:column; align-items:center; justify-items:center; gap:var(--fh-space-2); margin:0; border-radius:var(--fh-radius-md); text-align:center; cursor:pointer; }
 .profile-picture-input input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:inherit; }
 
 .profile-picture-input:has(input:disabled) { cursor:default; }
 /* A secondary pill, like the other Settings buttons, instead of a small text link (8 Dec 2026). */
-.profile-picture-caption { padding:6px 14px; border-radius:var(--fh-radius-pill); background:var(--fh-raised-2); color:var(--fh-ink); font-size:var(--fh-text-xs); font-weight:var(--fh-weight-bold); line-height:1.3; white-space:nowrap; }
+.profile-picture-caption { padding:var(--fh-space-1) var(--fh-space-3); border-radius:var(--fh-radius-pill); background:var(--fh-raised-2); color:var(--fh-ink); font-size:var(--fh-text-xs); font-weight:var(--fh-weight-bold); line-height:1.3; white-space:nowrap; }
 .profile-picture-input:hover:not(:has(input:disabled)) .profile-picture-caption { background:color-mix(in srgb, var(--fh-accent) 22%, var(--fh-raised-2)); }
 .profile-picture-input:has(input:focus-visible) .profile-picture-caption { box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
 .profile-picture-input:has(input:disabled) .profile-picture-caption { color:var(--muted); }
 .profile-display-form { min-width:0; margin:0; }
-.profile-display-form>label { display:block; margin:0 0 8px; color:var(--ink); font-size:var(--fh-text-sm); font-weight:650; }
-.profile-name-fields { display:flex; flex-wrap:wrap; gap:8px; }
+.profile-display-form>label { display:block; margin:0 0 var(--fh-space-2); color:var(--ink); font-size:var(--fh-text-sm); font-weight:650; }
+.profile-name-fields { display:flex; flex-wrap:wrap; gap:var(--fh-space-2); }
 .profile-name-fields > :is(input, button) { min-height:48px; }
-.profile-name-fields>input { flex:1 1 136px; min-width:0; margin:0; padding:0 12px; border:1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent); border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--fh-ink) 3%, transparent); color:var(--ink); font-size:var(--fh-text-md); }
-.profile-name-fields>button { flex:none; margin:0; padding:0 15px; border:1px solid transparent; border-radius:var(--fh-radius-md); background:var(--accent-blue); color:var(--on-accent,var(--fh-surface)); }
+.profile-name-fields>input { flex:1 1 136px; min-width:0; margin:0; padding:0 var(--fh-space-3); border:1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent); border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--fh-ink) 3%, transparent); color:var(--ink); font-size:var(--fh-text-md); }
+.profile-name-fields>button { flex:none; margin:0; padding:0 var(--fh-space-4); border:1px solid transparent; border-radius:var(--fh-radius-md); background:var(--accent-blue); color:var(--on-accent,var(--fh-surface)); }
 .profile-name-fields>button[aria-disabled=true] { opacity:1; border-color:color-mix(in srgb, var(--fh-ink) 13%, transparent); background:color-mix(in srgb, var(--fh-ink) 3%, transparent); color:var(--muted); }
-.profile-picture-editor .fh-notice:not([hidden]) { margin:8px 0 0; padding:0; border:0; background:transparent; font-size:var(--fh-text-sm); box-shadow:none; --notice-gap:6px; --notice-icon-size:16px; }
+.profile-picture-editor .fh-notice:not([hidden]) { margin:var(--fh-space-2) 0 0; padding:0; border:0; background:transparent; font-size:var(--fh-text-sm); box-shadow:none; --notice-gap:6px; --notice-icon-size:16px; }
 .profile-picture-editor>.fh-notice { grid-column:1 / -1; }
-@media(max-width:480px) { .profile-picture-editor { grid-template-columns:auto minmax(0,1fr); column-gap:12px; } }
+@media(max-width:480px) { .profile-picture-editor { grid-template-columns:auto minmax(0,1fr); column-gap:var(--fh-space-3); } }
 .profile-stage { display:grid; place-items:center; isolation:isolate; }
 .profile-choices, .profile-password-card { grid-area:1 / 1; }
 .profile-choices { width:100%; transition:opacity 180ms ease, visibility 0s; }
 .profile-choices[inert] { opacity:0; visibility:hidden; transition-delay:0s, 180ms; }
 .profile-choice.is-selected { visibility:hidden; }
-.profile-password-card { display:grid; justify-items:center; gap:24px; width:min(100%,340px); margin:0; padding:8px 0; z-index:1; scroll-margin-bottom:24px; }
-.profile-sign-in-identity { display:grid; justify-items:center; gap:16px; }
+.profile-password-card { display:grid; justify-items:center; gap:var(--fh-space-5); width:min(100%,340px); margin:0; padding:var(--fh-space-2) 0; z-index:1; scroll-margin-bottom:24px; }
+.profile-sign-in-identity { display:grid; justify-items:center; gap:var(--fh-space-4); }
 .profile-sign-in-identity .profile-avatar { box-shadow:0 0 48px #93a9eb20; }
 .profile-sign-in-identity h1 { margin:0; font-size:clamp(24px, 4vw, 34px); line-height:1.15; overflow-wrap:anywhere; }
-.profile-password-card .profile-sign-in-fields { display:grid; gap:8px; width:100%; text-align:left; }
+.profile-password-card .profile-sign-in-fields { display:grid; gap:var(--fh-space-2); width:100%; text-align:left; }
 .profile-sign-in-identity h1, .profile-sign-in-fields { animation:profile-sign-in-enter 230ms ease both; }
 @keyframes profile-sign-in-enter { from { opacity:0; translate:0 7px; } to { opacity:1; translate:0 0; } }
 .profile-choices:not([inert]) { transition-delay:0s; }
 .profile-password-card p { margin:0; color:var(--muted); font-size:var(--fh-text-sm); line-height:1.4; }
 .profile-password-card .password-hint { color:var(--warning,#f0c36a); }
-.profile-password-card label { margin-top:6px; font-size:var(--fh-text-sm); font-weight:650; }
+.profile-password-card label { margin-top:var(--fh-space-1); font-size:var(--fh-text-sm); font-weight:650; }
 .password-field { position:relative; display:flex; align-items:center; }
-.password-field input { width:100%; min-height:48px; margin:0; padding:0 48px 0 14px; border:1px solid color-mix(in srgb, var(--fh-ink) 18%, transparent); border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--fh-ink) 5%, transparent); color:var(--ink); font-size:var(--fh-text-md); }
+.password-field input { width:100%; min-height:48px; margin:0; padding:0 48px 0 var(--fh-space-3); border:1px solid color-mix(in srgb, var(--fh-ink) 18%, transparent); border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--fh-ink) 5%, transparent); color:var(--ink); font-size:var(--fh-text-md); }
 
 .password-eye { position:absolute; right:2px; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:var(--fh-radius-md); background:transparent; color:var(--muted); }
 .password-eye svg { width:22px; height:22px; }
 .password-eye[aria-pressed=true] { color:var(--ink); }
-.password-actions { display:grid; justify-items:stretch; gap:4px; margin-top:8px; }
+.password-actions { display:grid; justify-items:stretch; gap:var(--fh-space-1); margin-top:var(--fh-space-2); }
 .password-actions button { min-height:44px; }
 .profile-sign-in-fields .fh-notice:not([hidden]) { position:static; margin:0; }
 body[data-effects=off] .profile-choices { transition:none; }

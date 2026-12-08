@@ -30,7 +30,7 @@
 }
 .service-status p { margin: 0; }
 .service-status-timing { font-size: .875em; min-block-size: 1.35em; }
-.service-status-actions { display: flex; flex-wrap: wrap; gap: .5rem; min-inline-size: 0; }
+.service-status-actions { display: flex; flex-wrap: wrap; gap: var(--fh-space-2); min-inline-size: 0; }
 .service-status-actions > :is(button, a) {
     display: inline-flex;
     align-items: center;
@@ -39,7 +39,7 @@
     min-block-size: 44px;
     min-inline-size: 44px;
     max-inline-size: 100%;
-    padding: .4rem .75rem;
+    padding: var(--fh-space-2) var(--fh-space-3);
     white-space: normal;
 }
 
@@ -75,7 +75,7 @@ body[data-effects=off] :is(.service-status, .service-status[data-reconnecting] .
     inset: auto 0 calc(var(--player-height, 0px) + env(safe-area-inset-bottom, 0px)) 0;
     z-index: 40;
     grid-template-columns: .75rem minmax(0, 1fr) auto;
-    gap: 0 .6rem;
+    gap: 0 var(--fh-space-2);
     block-size: 32px;
     max-inline-size: none;
     min-block-size: 0;
@@ -95,7 +95,7 @@ body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-ap
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-copy {
     display: flex;
     align-items: center;
-    gap: .5rem;
+    gap: var(--fh-space-2);
     min-inline-size: 0;
     white-space: nowrap;
 }
@@ -117,7 +117,7 @@ body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-ap
     position: relative;
     min-block-size: 24px;
     min-inline-size: 0;
-    padding: 0 .65rem;
+    padding: 0 var(--fh-space-3);
     line-height: 22px;
     white-space: nowrap;
 }

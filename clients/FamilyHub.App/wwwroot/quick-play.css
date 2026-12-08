@@ -34,8 +34,8 @@ body:has(.workspace[data-app-view="Quick play"]):not(:has(#now-add-playlist,#rem
 
 .quick-play :is(button,input)[aria-disabled=true] { opacity:.62; cursor:default; }
 .quick-play .quiet { min-height:var(--qp-target); }
-.qp-status { margin:.25rem 0; color:var(--muted); font-size:.875em; }
-.home-section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.qp-status { margin:var(--fh-space-1) 0; color:var(--muted); font-size:.875em; }
+.home-section-head { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); }
 @media (min-width:1920px) {
   .quick-play { --qp-target:60px; --qp-focus:4px; --qp-label-size:16px; font-size:var(--fh-text-lead); }
 }

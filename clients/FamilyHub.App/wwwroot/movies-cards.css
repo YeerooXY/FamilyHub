@@ -44,14 +44,14 @@
     --movie-hero-control: 44px;
 }
 .movie-hero-slide[inert] { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.movie-hero:has(.movie-hero-pager:not([hidden])) .movie-hero-slide { padding-bottom: .9rem; }
+.movie-hero:has(.movie-hero-pager:not([hidden])) .movie-hero-slide { padding-bottom: var(--fh-space-4); }
 :is(.movie-hero, .movie-hero-slide)::after { background: linear-gradient(90deg, color-mix(in srgb, var(--fh-surface) 95%, transparent) 0%, color-mix(in srgb, var(--fh-surface) 61%, transparent) 36%, transparent 75%), linear-gradient(0deg, var(--fh-surface), transparent 55%); }
 .movie-hero-logo { display: block; max-width: min(100%, 23rem); height: clamp(3rem, 8vh, 7rem); object-fit: contain; object-position: left center; }
 .movie-hero-logo[hidden], .movie-favorite-status:empty { display: none; }
 .movie-preview-label {
     width: fit-content;
     margin: 0 var(--movie-peek-edge) .55rem auto;
-    padding: .25rem .65rem;
+    padding: var(--fh-space-1) var(--fh-space-3);
     border: 1px solid color-mix(in srgb, var(--fh-ink) 16%, transparent);
     border-radius: var(--fh-radius-pill);
     background: var(--fh-raised);
@@ -59,14 +59,14 @@
     font-size: var(--fh-text-sm);
     font-weight: 600;
 }
-.movie-favorite-status { margin: .5rem 0; }
+.movie-favorite-status { margin: var(--fh-space-2) 0; }
 .movie-hero-title { overflow-wrap: anywhere; color: var(--fh-ink); }
 .movie-hero-body { min-width: 0; padding: clamp(1rem, 2.8vw, 2.75rem) var(--movie-peek-edge); }
 .movie-library .movie-series button {
     min-width: var(--movie-target);
     min-height: var(--movie-target);
 }
-.movie-hero-controls { display: grid; gap: .35rem; justify-self: start; max-width: 100%; }
+.movie-hero-controls { display: grid; gap: var(--fh-space-1); justify-self: start; max-width: 100%; }
 .movie-library .movie-hero-actions button {
     height: var(--movie-hero-control);
     min-height: var(--movie-hero-control);
@@ -74,7 +74,7 @@
     transition: filter 180ms ease-out;
 }
 .movie-library .movie-hero-actions .movie-hero-play {
-    padding: 0 1.1rem;
+    padding: 0 var(--fh-space-4);
     background: var(--fh-ink);
     box-shadow: 0 2px 10px color-mix(in srgb, var(--fh-bg) 27%, transparent);
 }
@@ -93,9 +93,9 @@
     filter: brightness(1.08);
 }
 .movie-library .movie-hero-favorite[aria-pressed="true"] svg { fill: currentColor; }
-.movie-hero-progress { position: relative; inset: auto; height: 3px; margin-top: .85rem; border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-ink) 21%, transparent); }
+.movie-hero-progress { position: relative; inset: auto; height: 3px; margin-top: var(--fh-space-3); border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-ink) 21%, transparent); }
 .movie-hero-progress > span { border-radius: inherit; background: var(--fh-ink); box-shadow: 0 0 6px color-mix(in srgb, var(--fh-ink) 53%, transparent); }
-.movie-hero-time { margin: .45rem 0 0; color: color-mix(in srgb, var(--fh-ink) 79%, transparent); font-size: var(--fh-text-sm); }
+.movie-hero-time { margin: var(--fh-space-2) 0 0; color: color-mix(in srgb, var(--fh-ink) 79%, transparent); font-size: var(--fh-text-sm); }
 .movie-hero-pager {
     position: absolute;
     inset-inline-end: var(--movie-peek-edge);
@@ -227,7 +227,7 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
     box-sizing: border-box;
     inline-size: max-content;
     max-inline-size: calc(100vw - 16px);
-    padding: .25rem;
+    padding: var(--fh-space-1);
     border: 1px solid color-mix(in srgb, var(--fh-ink) 19%, transparent);
     border-radius: var(--fh-radius-md);
     background: var(--fh-raised);
@@ -236,10 +236,10 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
 .movie-library .movie-continue-menu button {
     display: flex;
     align-items: center;
-    gap: .55rem;
+    gap: var(--fh-space-2);
     inline-size: 100%;
     min-block-size: var(--movie-target);
-    padding: .35rem .6rem;
+    padding: var(--fh-space-1) var(--fh-space-2);
     border: 0;
     border-radius: var(--fh-radius-sm);
     background: transparent;
@@ -294,6 +294,6 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
 .movie-card-heart svg { fill: currentColor; width: 16px; height: 16px; }
 .movie-card-owned { background: var(--fh-ink); color: var(--fh-raised); }
 .movie-card-owned svg { width: 16px; height: 16px; }
-.movie-card-new { inset-inline: .35rem auto; padding-inline: .45rem; font-weight: 700; font-size: var(--fh-text-xs); background: #b88af7; color: var(--fh-raised); }
-.movie-shelf-scroll .movie-caption { padding: .3rem .6rem .35rem; }
+.movie-card-new { inset-inline: .35rem auto; padding-inline: var(--fh-space-2); font-weight: 700; font-size: var(--fh-text-xs); background: #b88af7; color: var(--fh-raised); }
+.movie-shelf-scroll .movie-caption { padding: var(--fh-space-1) var(--fh-space-2) var(--fh-space-1); }
 .movie-shelf-scroll .movie-card-name { min-height: 0; }

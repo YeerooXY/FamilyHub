@@ -4,10 +4,10 @@
   --qp-slot-size:var(--qp-card);
   width:100%; min-width:0;
 }
-.qp-shelf h2 { margin:.3rem 0 .1rem; font-size:1.05em; }
+.qp-shelf h2 { margin:var(--fh-space-1) 0 .1rem; font-size:1.05em; }
 .qp-shelf-row {
   position:relative; display:grid; grid-template-columns:minmax(0,1fr) var(--qp-slot-size);
-  align-items:start; gap:var(--qp-row-gap); padding:0 7px;
+  align-items:start; gap:var(--qp-row-gap); padding:0 var(--fh-space-2);
 }
 .qp-shelf-row:not(:has(.qp-shelf-items > .qp-item)) { grid-template-columns:var(--qp-slot-size) minmax(0,1fr); }
 .qp-shelf-row:not(:has(.qp-shelf-items > .qp-item)) .shelf-frame { display:none; }
@@ -15,7 +15,7 @@
   display:flex; gap:var(--qp-row-gap); min-width:0; overflow-x:auto; scrollbar-width:thin;
   overscroll-behavior-inline:contain; scroll-padding-inline:7px;
 }
-.qp-shelf-items,.qp-ghosts { padding:14px; }
+.qp-shelf-items,.qp-ghosts { padding:var(--fh-space-3); }
 .quick-play .qp-shelf .shelf-arrow {
   top:calc(14px + (var(--qp-card) - var(--qp-target)) / 2);
   width:var(--qp-target); height:var(--qp-target); min-height:var(--qp-target);
@@ -25,7 +25,7 @@
   min-width:0; padding:0; border:0; color:var(--ink); background:transparent; text-align:center;
 }
 .quick-play .qp-item {
-  position:relative; display:grid; align-content:start; gap:6px; flex:0 0 var(--qp-card);
+  position:relative; display:grid; align-content:start; gap:var(--fh-space-1); flex:0 0 var(--qp-card);
   width:var(--qp-card); border-radius:0; box-shadow:none;
 }
 .quick-play .qp-item:is(:hover,:active,:focus-visible) { box-shadow:none; filter:none; background:transparent; border-color:transparent;
@@ -47,7 +47,7 @@
 .qp-item.is-ghost .qp-art { border-style:dashed; }
 .qp-item.is-ghost .qp-art > :is(.cover,.qp-art-letter) { opacity:.48; }
 .qp-item[aria-pressed=true] .qp-art { border-color:var(--qp-amber); }
-.qp-item-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-inline:4px; font-weight:600; }
+.qp-item-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-inline:var(--fh-space-1); font-weight:600; }
 .qp-star {
   display:grid; place-items:center; flex:none; width:24px; height:24px;
   border-radius:50%; background:var(--fh-raised); color:var(--qp-amber);
@@ -57,7 +57,7 @@
 .qp-item .qp-star > .icon { width:20px; height:20px; }
 .qp-slot {
   position:relative; z-index:1; flex:0 0 var(--qp-card); min-width:0;
-  margin-block-start:14px; border-radius:var(--fh-radius-pill);
+  margin-block-start:var(--fh-space-3); border-radius:var(--fh-radius-pill);
 }
 /* The add tile is a filled circle; hover grows it with a soft accent glow, never a border (owner, 8 Dec 2026). */
 .quick-play .qp-add { border:0; background:var(--fh-raised-2); font-weight:300; font-size:clamp(2rem,4vw,4rem);

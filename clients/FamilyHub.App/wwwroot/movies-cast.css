@@ -4,14 +4,14 @@
     grid-template-rows: repeat(2, auto);
     grid-auto-flow: column;
     grid-auto-columns: clamp(5.25rem, 9vw, 9.5rem);
-    gap: .85rem .75rem;
+    gap: var(--fh-space-3) var(--fh-space-3);
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     scroll-padding-inline: .25rem;
     scrollbar-width: thin;
-    padding: .25rem .25rem .6rem;
+    padding: var(--fh-space-1) var(--fh-space-1) var(--fh-space-2);
 }
 .movie-show-info .movie-cast li { scroll-snap-align: start; min-width: 0; }
 @media (prefers-reduced-motion: no-preference) {
