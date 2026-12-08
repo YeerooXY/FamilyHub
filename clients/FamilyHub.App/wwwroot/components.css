@@ -123,3 +123,15 @@
     box-shadow: 0 0 40px color-mix(in srgb, var(--fh-accent) 70%, transparent);
   }
 }
+
+/* Spinner (owner, 8 Dec 2026: one shared spinner for every wait). A faint ring with an accent arc, one turn in 0.9 s.
+   Size with --fh-spinner-size. Screens that draw their own spinner element use the same ring, colours and speed. */
+.fh-spinner {
+  --fh-spinner-size: 24px;
+  display: inline-block; flex: none; box-sizing: border-box; width: var(--fh-spinner-size); height: var(--fh-spinner-size);
+  border: max(2px, calc(var(--fh-spinner-size) / 12)) solid color-mix(in srgb, var(--fh-ink) 18%, transparent);
+  border-top-color: var(--fh-accent); border-radius: 50%; animation: fh-spin .9s linear infinite;
+}
+@keyframes fh-spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { .fh-spinner { animation: none; } }
+body[data-effects="off"] .fh-spinner { animation: none; }

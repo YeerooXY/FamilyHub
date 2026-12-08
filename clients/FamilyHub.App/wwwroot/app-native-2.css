@@ -9,7 +9,8 @@
 .artwork-play .icon { width:var(--fh-icon-xl); height:var(--fh-icon-xl); color:var(--fh-ink); }
 .song-row:hover .artwork-play,.song-primary:focus-visible .artwork-play { opacity:1; transform:scale(1); }
 .song-row .song-text strong { font-size:var(--fh-text-md); line-height:1.4; }
-.song-row .song-text small { font-size:var(--fh-text-xs); line-height:1.5; margin-top:var(--fh-space-1); }
+.song-row .song-text small { font-size:var(--fh-text-sm); line-height:1.4; margin-top:2px; color:var(--fh-muted); }
+.song-row .song-text small.album-track-status { display:block; color:var(--fh-warning); font-weight:var(--fh-weight-medium); }
 .song-row .storage-state { display:grid; place-items:center; width:28px; height:44px; }
 .song-row .storage-state .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 .song-row .storage-state[aria-label="On this device"] { color:#91ddb8; }
@@ -52,7 +53,7 @@ body[data-view=search] .workspace>main { display:flex; flex-direction:column; ov
  .row-actions { grid-column:2; grid-row:1; }
  .song-row:not(.has-playlist-columns) .storage-state { grid-column:3; grid-row:1; }
  .song-row .song-text strong { font-size:var(--fh-text-md); }
- .artwork-play { opacity:1; background:color-mix(in srgb, var(--fh-bg) 20%, transparent); }
+ /* Phones show the plain cover: an always-on play or search mark sat on the letter tiles and read as a broken glyph (8 Dec 2026). */
  .artwork-play .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
  .player-tools { width:96px; }
 }
@@ -69,7 +70,7 @@ select option { background:var(--fh-surface); color:var(--fh-ink); }
 .song-row:hover,.song-row:focus-within { background:color-mix(in srgb, var(--fh-ink) 2%, transparent); }
 .song-row.is-current { background:color-mix(in srgb,var(--accent-blue) 4%,transparent); }
 .player-tools { max-width:none; }
-.glass-panel { background:linear-gradient(135deg,color-mix(in srgb, var(--fh-surface) 79%, transparent),color-mix(in srgb, var(--fh-surface) 85%, transparent)); border-color:color-mix(in srgb, var(--fh-ink) 7%, transparent); }
+
 
 .sidebar>#sidebar-resize { position:absolute; top:0; bottom:0; right:0; width:8px; z-index:6; cursor:col-resize; touch-action:none; }
 #sidebar-resize:hover::after,#sidebar-resize:focus-visible::after { content:""; position:absolute; top:12px; bottom:12px; left:4px; width:2px; background:var(--accent-blue); border-radius:2px; }

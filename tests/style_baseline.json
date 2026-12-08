@@ -227,12 +227,6 @@
   "sizes": 0,
   "spacing": 0
  },
- "clients/FamilyHub.App/wwwroot/playlist-transfer.css": {
-  "colours": 5,
-  "radii": 0,
-  "sizes": 0,
-  "spacing": 0
- },
  "clients/FamilyHub.App/wwwroot/popup-native.css": {
   "colours": 2,
   "radii": 1,

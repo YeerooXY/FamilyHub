@@ -103,12 +103,13 @@ body[data-effects="off"] .movie-ui > .movie-sheet-tracks { animation: none; }
     background: transparent;
 }
 .movie-track-spinner {
-    width: 1rem;
-    height: 1rem;
-    border: 2px solid color-mix(in srgb, var(--fh-ink) 25%, transparent);
-    border-top-color: currentColor;
+    box-sizing: border-box;
+    width: var(--fh-icon-sm);
+    height: var(--fh-icon-sm);
+    border: 2px solid color-mix(in srgb, var(--fh-ink) 18%, transparent);
+    border-top-color: var(--fh-accent);
     border-radius: 50%;
-    animation: movie-spin .9s linear infinite;
+    animation: fh-spin .9s linear infinite;
 }
 body[data-effects="off"] .movie-track-spinner { animation: none; }
 .movie-sheet-tracks .movie-track-icon[aria-disabled="true"] { opacity: .65; }

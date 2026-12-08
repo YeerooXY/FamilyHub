@@ -173,12 +173,12 @@ html[data-device=tv] .qp-item:is(:hover, :focus-visible) .qp-art {
 
     /* Allow only a single visible loading spinner on TV when active. */
     html[data-device=tv] body:not([data-effects=off]) .movie-ui-spinner:not([hidden]) {
-        animation: movie-spin .8s linear infinite !important;
-        will-change: transform !important;
+        animation: fh-spin .9s linear infinite !important;
+        will-change: rotate !important;
     }
     html[data-device=tv] body:not([data-effects=off]) .movie-search-progress.is-checking:not([hidden])::before {
-        animation: movie-spin .8s linear infinite !important;
-        will-change: transform !important;
+        animation: fh-spin .9s linear infinite !important;
+        will-change: rotate !important;
     }
 }
 

@@ -43,9 +43,8 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
 .movie-ui-action[hidden] { display: none; }
 
 .movie-ui-center { position: absolute !important; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 1; }
-.movie-ui-spinner { width: 4rem; height: 4rem; border: .3rem solid color-mix(in srgb, var(--fh-ink) 25%, transparent); border-top-color: var(--fh-ink); border-radius: 50%; animation: movie-spin .9s linear infinite; }
+.movie-ui-spinner { box-sizing: border-box; width: 64px; height: 64px; border: 5px solid color-mix(in srgb, var(--fh-ink) 18%, transparent); border-top-color: var(--fh-accent); border-radius: 50%; animation: fh-spin .9s linear infinite; }
 .movie-ui-spinner[hidden] { display: none; }
-@keyframes movie-spin { to { transform: rotate(360deg); } }
 .movie-ui-message { position: absolute !important; left: 50%; top: 18%; transform: translateX(-50%); display: grid; gap: var(--fh-space-2); width: max-content; max-width: min(32rem, 86%); pointer-events: none; }
 .movie-ui-line { margin: 0; padding: var(--fh-space-2) var(--fh-space-4); border-radius: var(--fh-radius-md); background: color-mix(in srgb, var(--fh-bg) 87%, transparent); text-align: center; }
 .movie-ui-line:empty { display: none; }

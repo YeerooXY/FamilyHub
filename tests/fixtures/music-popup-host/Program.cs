@@ -229,6 +229,11 @@ static MusicSession MakeSession(string repo)
         Tracks = library.Skip(i * 2).Take(4).Select(t => new PlaylistTrack {
             Title = t.Title, Artist = t.Channel, SourceId = t.Id, State = "saved", Duration = t.Duration, Album = t.LibraryAlbum, AddedBy = "fixture", AddedAt = "2026-11-17T18:00:00Z"
         }).Concat(i == 7 ? [new PlaylistTrack { Title = "Station Lights", Artist = "North Atlas", State = "review" }] : [])
+          // Songs the server does not have yet, as a playlist import leaves them (8 Dec 2026 visual check).
+          .Concat(i == 0 && FixtureApi.Startup == "missing-songs"
+              ? [new PlaylistTrack { Title = "Harbour Lights (Live at the Pier, 2019 Remaster)", Artist = "Glass Harbor", Album = "Pier Sessions", AddedBy = "fixture", AddedAt = "2026-11-17T18:00:00Z" },
+                 new PlaylistTrack { Title = "Tide", Artist = "June Echo" }]
+              : [])
           .Concat(i == 0 && FixtureApi.Startup == "paging"
               ? Enumerable.Range(1, 121).Select(n => new PlaylistTrack { Title = $"Paging song {n:D3}", Artist = "North Atlas" })
               : []).ToList()

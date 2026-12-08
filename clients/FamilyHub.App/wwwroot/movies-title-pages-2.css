@@ -204,7 +204,7 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     border-radius: 50%;
     border: 2px solid color-mix(in srgb, var(--fh-ink) 28%, transparent);
     border-top-color: var(--fh-ink);
-    animation: movie-download-spin 1.3s linear infinite;
+    animation: fh-spin .9s linear infinite;
 }
 .movie-library .movie-season-pills button[data-downloading] {
     position: relative;
@@ -246,10 +246,10 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     width: 1.15em;
     aspect-ratio: 1;
     margin-inline: .4em;
-    border: 2px solid var(--fh-faint);
-    border-top-color: #e1d3ff;
+    border: 2px solid color-mix(in srgb, var(--fh-ink) 18%, transparent);
+    border-top-color: var(--fh-accent);
     border-radius: 50%;
-    animation: movie-download-spin 1.3s linear infinite;
+    animation: fh-spin .9s linear infinite;
 }
 .movie-season [data-episode-state="downloading"] .movie-episode-still {
     background: linear-gradient(110deg, var(--fh-raised) 25%, var(--fh-raised-2) 49%, var(--fh-raised) 72%) 100% 0 / 240% 100%;
@@ -257,12 +257,12 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
 }
 .movie-season [data-episode-state="downloading"] .movie-episode-still img { visibility: hidden; }
 @keyframes movie-download-shimmer { to { background-position: -60% 0; } }
-@keyframes movie-download-spin { to { transform: rotate(1turn); } }
 .hub-movies .hub-download-ring {
-    border: 2px solid #b7a0ef65;
-    border-top-color: #d8c6ff;
+    box-sizing: border-box;
+    border: 2px solid color-mix(in srgb, var(--fh-ink) 18%, transparent);
+    border-top-color: var(--fh-accent);
     border-radius: 50%;
-    animation: movie-download-spin 1.3s linear infinite;
+    animation: fh-spin .9s linear infinite;
 }
 .hub-movies .hub-download-ring { display: inline-block; width: 1rem; height: 1rem; vertical-align: middle; margin-inline-start: .4em; }
 .hub-movies .hub-download-ring[hidden] { display: none; }

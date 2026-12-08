@@ -272,7 +272,7 @@ body[data-theme] .song-primary.is-current strong,body[data-theme] .song-playing 
 body[data-theme] #shuffle-toggle[aria-pressed=true] { color:var(--accent-blue); background:color-mix(in srgb,var(--accent-blue) 12%,transparent); }
 
 /* The shared Paddock palette supplies glass tint, focus and motion accents. */
-.glass-panel { background:linear-gradient(135deg,color-mix(in srgb,var(--frame-a) 14%,color-mix(in srgb, var(--fh-raised) 85%, transparent)),color-mix(in srgb, var(--fh-surface) 80%, transparent)); border:1px solid color-mix(in srgb,var(--accent-blue) 22%,color-mix(in srgb, var(--fh-ink) 7%, transparent)); box-shadow:inset 0 1px color-mix(in srgb, var(--fh-ink) 3%, transparent),0 12px 32px color-mix(in srgb, var(--fh-bg) 20%, transparent); border-radius:var(--fh-radius-lg); -webkit-backdrop-filter:blur(18px) saturate(115%); backdrop-filter:blur(18px) saturate(115%); }
+.glass-panel { background:var(--fh-surface); border:0; border-radius:var(--fh-radius-lg); box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; } /* one frame for panels (8 Dec 2026) */
 .library-title { flex:1; min-width:0; padding:0; min-height:44px; font-size:var(--fh-text-sm); font-weight:700; border:0; text-align:left; background:transparent; white-space:nowrap; }
 .library-title[aria-current=page] { color:var(--ink); }
 body[data-navigation=compact] .sidebar-top .library-title { display:none; }
