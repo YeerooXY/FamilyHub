@@ -4310,4 +4310,5 @@
   <data name="Ice" xml:space="preserve"><value>Jégkék</value></data>
   <data name="Cyan" xml:space="preserve"><value>Cián</value></data>
   <data name="Rainbow" xml:space="preserve"><value>Szivárvány</value></data>
+  <data name="Play button colour" xml:space="preserve"><value>Lejátszás gomb színe</value></data>
 </root>

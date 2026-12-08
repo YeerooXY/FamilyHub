@@ -164,3 +164,6 @@ body[data-effects="off"] .movie-hero-slide .movie-hero-trailer { display:none; }
     font-weight: 700;
 }
 .movie-hero-play svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Movies pages sit on plain black (owner, 8 Dec 2026). */
+.workspace[data-app-view="Movies & TV"] { background: var(--fh-bg); }

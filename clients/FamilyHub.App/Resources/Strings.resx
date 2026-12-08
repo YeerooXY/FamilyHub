@@ -4295,4 +4295,5 @@
   <data name="Ice" xml:space="preserve"><value>Ice</value></data>
   <data name="Cyan" xml:space="preserve"><value>Cyan</value></data>
   <data name="Rainbow" xml:space="preserve"><value>Rainbow</value></data>
+  <data name="Play button colour" xml:space="preserve"><value>Play button colour</value></data>
 </root>

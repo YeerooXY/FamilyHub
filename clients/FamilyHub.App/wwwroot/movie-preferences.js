@@ -176,6 +176,7 @@ function normalizeMoviePreferences(prefs) {
         ...(["preset", "backdrop"].includes(prefs?.backgroundStyle) ? {backgroundStyle: prefs.backgroundStyle} : {}),
         ...(prefs?.layoutPreview === true ? {layoutPreview: true} : {}),
         ...(prefs?.ratings === false ? {ratings: false} : {}),
+        ...(prefs?.playColour === "accent" ? {playColour: "accent"} : {}),
         ...(prefs?.chapterMarks === false ? {chapterMarks: false} : {}),
         ...(prefs?.seekPictures === false ? {seekPictures: false} : {}),
         ...(Object.prototype.hasOwnProperty.call(homeBackgrounds, prefs?.homeBackground) ? {homeBackground: prefs.homeBackground} : {})
@@ -205,17 +206,23 @@ export function movieScreen(choice) {
     return {width: Math.round(limit * 16 / 9), height: limit};
 }
 
+// The Play button follows the listener's choice: gold (Movies' own) or the app accent. CSS reads the attribute.
+function applyMovieLook(prefs) {
+    document.documentElement.dataset.moviePlay = prefs.playColour === "accent" ? "accent" : "gold";
+    return prefs;
+}
+
 export function readMoviePreferences(viewer) {
     try {
-        return normalizeMoviePreferences(JSON.parse(localStorage.getItem(preferencesKey(viewer))));
+        return applyMovieLook(normalizeMoviePreferences(JSON.parse(localStorage.getItem(preferencesKey(viewer)))));
     } catch {
-        return normalizeMoviePreferences();
+        return applyMovieLook(normalizeMoviePreferences());
     }
 }
 
 export function saveMoviePreferences(viewer, prefs) {
     try {
-        localStorage.setItem(preferencesKey(viewer), JSON.stringify(normalizeMoviePreferences(prefs)));
+        localStorage.setItem(preferencesKey(viewer), JSON.stringify(applyMovieLook(normalizeMoviePreferences(prefs))));
         return true;
     } catch {
         return false;

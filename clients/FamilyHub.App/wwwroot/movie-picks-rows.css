@@ -1,218 +1,136 @@
-/* Recommended releases (design: design/movie-picks-rows).
+/* Recommended releases: up to three cards above "Show all releases" (design: design/movie-picks-rows).
    Active only while the list shows the recommendations: movie-releases-filters.js sets data-recommending and --picks on the list.
-   Narrow windows: up to three tall cards that fill the screen, each sizing its type from its own height and width.
-   Wide windows (1400 px and up): the cards use the release row layout at a larger size, with the file name underneath.
+   Rebuilt on the shared tokens on 8 Dec 2026 (owner: the old full-screen cards with height-scaled type looked out of place):
+   a raised card with normal type sizes, a rank badge in the slot's colour, and the file name on one line.
    A click or tap anywhere on a card downloads it. */
 
-/* The card frame, slot colours, glow and focus are the same at every width. */
-.movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release {
-    position: relative;
-    overflow: hidden;
-    border-radius: clamp(1rem, 2vw, 2rem);
-    background: #24283e;
-    border: 1px solid #a096ffb8;
-    box-shadow: 0 0 34px color-mix(in srgb, var(--fh-accent) 33%, transparent), 0 0 80px #b767b933;
-
-    transform: none;
-    cursor: pointer;
-    transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s ease, background-color .2s ease;
+.movie-library .movie-release-content .movie-source-list[data-recommending] {
+    display: grid; gap: var(--fh-space-3); margin: 0; padding: var(--fh-space-1) 0;
 }
 .movie-source-list[data-recommending] > li.movie-release[hidden] { display: none; }
+
+/* Slot colours carry meaning: the best copy takes the accent, the middle ground amber, the fast budget copy green. */
+.movie-source-list[data-recommending] > li.movie-release { --slot-color: var(--fh-warning); }
+.movie-source-list[data-recommending] > li.movie-release[data-pick="best"] { --slot-color: var(--movie-accent, var(--fh-accent)); }
+.movie-source-list[data-recommending] > li.movie-release[data-pick="budget"] { --slot-color: var(--fh-success); }
+
+.movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--fh-target) minmax(0, 1fr) auto;
+    grid-template-areas: none;
+    grid-auto-flow: row;
+    align-items: center;
+    gap: var(--fh-space-1) var(--fh-space-4);
+    margin: 0;
+    padding: var(--fh-space-4);
+    border: 0;
+    border-radius: var(--fh-radius-lg);
+    background: var(--fh-raised);
+    box-shadow: none;
+    color: var(--fh-ink);
+    font-size: var(--fh-text-md);
+    cursor: pointer;
+    transition: background-color var(--fh-fast) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease), scale var(--fh-medium) var(--fh-ease);
+}
 @media (hover: hover) and (pointer: fine) {
-    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:hover { background: #2b3050; box-shadow: 0 0 44px color-mix(in srgb, var(--fh-accent) 50%, transparent), 0 0 110px #b767b955; }
+    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:hover { background: var(--fh-raised-2); }
 }
+/* Focus: the card grows a little and glows; no ring (owner, 8 Dec 2026). */
 .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:has(:focus-visible) {
-    background: #2d3358;
-    transform: scale(1.015);
-    box-shadow: 0 0 0 var(--confirm-outline, 3px) var(--fh-ink), 0 0 50px color-mix(in srgb, var(--fh-accent) 55%, transparent), 0 0 120px #b767b959;
-    animation: movie-pick-in 450ms ease-out;
+    background: color-mix(in srgb, var(--fh-accent) 12%, var(--fh-raised));
+    scale: 1.01;
+    box-shadow: 0 0 24px color-mix(in srgb, var(--fh-accent) 45%, transparent);
 }
-.movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:active { transform: scale(.985); }
-@keyframes movie-pick-in { 0% { transform: scale(.97); } 56% { transform: scale(1.026); } 79% { transform: scale(1.011); } 100% { transform: scale(1.015); } }
 .movie-source-list[data-recommending] > li.movie-release:has(.movie-release-action[aria-disabled="true"]) { cursor: default; }
-.movie-source-list[data-recommending] > li.movie-release .movie-release-pick-label { color: var(--slot-color); }
 
-/* Each slot has its colour: red for best quality, yellow for the middle ground, green for the fast budget copy.
-   A soft glow behind the card fades and drifts slowly. It animates only opacity and transform, which the compositor handles
-   without repainting, so it costs almost no CPU; the three cards start at different moments. */
-.movie-source-list[data-recommending] > li.movie-release { --slot-color: #f4c95d; isolation: isolate; }
-.movie-source-list[data-recommending] > li.movie-release[data-pick="best"] { --slot-color: var(--movie-accent, #f4c95d); --glow-delay: 0s; }
-.movie-source-list[data-recommending] > li.movie-release[data-pick="middle"] { --slot-color: #f4c95d; --glow-delay: -2s; }
-.movie-source-list[data-recommending] > li.movie-release[data-pick="budget"] { --slot-color: #5fd68a; --glow-delay: -4s; }
-.movie-source-list[data-recommending] > li.movie-release::after {
-    content: ""; position: absolute; inset: 0 -10% 0 -10%; z-index: -1; pointer-events: none;
-    background: radial-gradient(60% 140% at 12% 50%, color-mix(in srgb, var(--fh-accent) 32%, transparent), transparent 70%), radial-gradient(50% 120% at 88% 60%, #b767b940, transparent 70%);
-    opacity: .35; will-change: opacity, transform;
-    animation: movie-pick-glow 7s ease-in-out var(--glow-delay, 0s) infinite alternate;
-}
-@keyframes movie-pick-glow { from { opacity: .25; transform: translateX(-3%); } to { opacity: .8; transform: translateX(6%); } }
-@keyframes movie-pick-text-in { from { opacity: 0; transform: translateX(-.6em); } to { opacity: 1; transform: none; } }
-.movie-source-list[data-recommending] > li.movie-release :is(.movie-release-pick, .movie-release-top, .movie-release-stat, .movie-release-indexer) { animation: movie-pick-text-in .6s cubic-bezier(.2, .8, .2, 1) .12s both; }
-.movie-source-list[data-recommending] > li.movie-release[data-pick="middle"] :is(.movie-release-pick, .movie-release-top, .movie-release-stat, .movie-release-indexer) { animation-delay: .22s; }
-.movie-source-list[data-recommending] > li.movie-release[data-pick="budget"] :is(.movie-release-pick, .movie-release-top, .movie-release-stat, .movie-release-indexer) { animation-delay: .32s; }
-@media (min-width: 1700px) { .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:has(:focus-visible) { --confirm-outline: 4px; } }
-
-/* Narrow windows: tall cards that fill the screen. */
-@media (max-width: 1399.98px) {
-    .movie-library .movie-release-content .movie-source-list[data-recommending] {
-        display: grid;
-        grid-template-rows: repeat(var(--picks, 3), minmax(0, 1fr));
-        gap: clamp(.55rem, 1.4vw, 1.3rem);
-        height: min(calc(100dvh - 11rem), calc(var(--picks, 3) * 17rem));
-        /* The list is the size container, so every card measures its type, columns and padding from one place. */
-        container-type: size;
-        min-height: calc(var(--picks, 3) * 9.5rem);
-        margin: 0;
-        padding: 0;
-    }
-    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release {
-        --u: min(calc(1.18cqh / var(--picks, 3)), .62cqw);
-        display: grid;
-        grid-template-columns: calc(var(--u) * 26) calc(var(--u) * 5) auto auto minmax(0, 1fr) auto;
-        grid-template-rows: repeat(8, auto);
-        grid-template-areas: none;
-        grid-auto-flow: row;
-        align-content: center;
-        align-items: center;
-        column-gap: 0;
-        margin: 0;
-        padding: calc(var(--u) * 3.5) calc(var(--u) * 7);
-        row-gap: 0;
-    }
-    .movie-source-list[data-recommending] > li.movie-release::before {
-        content: attr(data-rank);
-        z-index: 1;
-        grid-area: 1 / 1 / 9 / 2;
-        display: grid;
-        place-items: center;
-        width: calc(var(--u) * 26);
-        aspect-ratio: 1;
-        border-radius: 50%;
-        color: var(--slot-color);
-        background: color-mix(in srgb, var(--slot-color) 16%, color-mix(in srgb, var(--fh-ink) 5%, transparent));
-        font-weight: 800;
-        font-size: calc(var(--u) * 13);
-    }
-
-    /* The card's own parts sit straight in the grid; what the design does not show stays out of sight but in the accessibility tree. */
-    .movie-source-list[data-recommending] > li.movie-release :is(.movie-release-head, .movie-release-block, .movie-release-actions) { display: contents; }
-    .movie-source-list[data-recommending] > li.movie-release > .movie-release-row-poster,
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-file,
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-pick-detail,
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-stat-label { display: none; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-title,
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-action-label {
-        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-    }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-pick {
-        grid-column: 3 / -2; grid-row: 1; margin: 0; display: block;
-    }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-pick-label { font-size: calc(var(--u) * 8); letter-spacing: .03em; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-block > .movie-release-quality {
-        grid-column: 3 / -2; grid-row: 2; margin-top: calc(var(--u) * 2.5); justify-self: start; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0;
-        font-size: min(calc(var(--u) * 24), 8.6cqw); font-weight: 800; line-height: 1.02; padding-bottom: .12em; white-space: nowrap;
-        color: var(--fh-ink);
-        background: linear-gradient(100deg, var(--fh-ink) 0 38%, #c9b6ff 47%, #ffc2ec 53%, var(--fh-ink) 62% 100%) 100% 0 / 260% 100% no-repeat;
-        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-        animation: movie-pick-text-in .6s cubic-bezier(.2, .8, .2, 1) both, movie-pick-shine 6s ease-in-out var(--glow-delay, 0s) infinite;
-    }
-    @keyframes movie-pick-shine { 0%, 55% { background-position: 100% 0; } 100% { background-position: 0 0; } }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-top {
-        grid-column: 3 / -2; grid-row: 3; margin-top: calc(var(--u) * 2.5); display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2) calc(var(--u) * 3); font-size: calc(var(--u) * 8.5);
-    }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-top > * { padding: .2em .7em; white-space: nowrap; font-size: 1em; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-note { grid-column: 3 / -2; grid-row: 8; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-indexer {
-        grid-column: 3 / -2; grid-row: 5; justify-self: start; margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 8.5); color: #cfd5ee; font-weight: 650;
-    }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-indexer-badge { width: 1.7em; height: 1.7em; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-indexer-name { color: inherit; font-size: 1em; }
-    .movie-source-list[data-recommending] > li.movie-release > .movie-release-stat {
-        grid-row: 4; margin-top: calc(var(--u) * 2.5); display: inline-flex; align-items: center; gap: .4em; margin-inline-end: calc(var(--u) * 4);
-        font-size: calc(var(--u) * 8.5); color: var(--fh-muted);
-    }
-    .movie-source-list[data-recommending] > li.movie-release > .movie-release-size { grid-column: 3; }
-    .movie-source-list[data-recommending] > li.movie-release > .movie-release-time { grid-column: 4; }
-    .movie-source-list[data-recommending] > li.movie-release > .movie-release-health { grid-column: 5; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-stat-value { font-weight: 600; }
-
-    /* The file name sits at the bottom of the card, always open. */
-    .movie-source-list[data-recommending] > li.movie-release > .movie-release-name {
-        grid-column: 3 / -1; grid-row: 9; grid-template-rows: 1fr; visibility: visible; transition: none;
-        font-size: calc(var(--u) * 6.5); color: var(--fh-muted);
-    }
-    .movie-source-list[data-recommending] > li.movie-release > .movie-release-name > div > div {
-        margin-block-start: calc(var(--u) * 2.5); padding: 0; background: none; color: inherit;
-        overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    }
-
-    /* The download button has no face of its own; its ::after stretches over the whole card so any click or tap opens the download screen.
-       The button stays in the page for keyboard and screen readers, and the card shows its focus ring. */
-    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release .movie-release-action {
-        grid-column: -2; grid-row: 1; position: static; display: block;
-        box-sizing: border-box; width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; border: 0; overflow: visible;
-        background: none; box-shadow: none; color: transparent; opacity: .01;
-    }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-action svg { display: none; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-action::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-progress { grid-column: 3 / -2; grid-row: 6; width: 100%; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-receipt:not(.movie-visually-hidden) { grid-column: 3 / -2; grid-row: 7; font-size: calc(var(--u) * 8); }
-
-    /* A wide card has room beside the quality: the file facts and the source move to a right-hand column instead of
-       stacking under it, so the card is neither empty on the right nor cramped at the top and bottom. */
-    @container (min-width: 38rem) {
-        .movie-source-list[data-recommending] > li.movie-release > .movie-release-stat,
-        .movie-source-list[data-recommending] > li.movie-release .movie-release-indexer {
-            grid-column: 6; justify-self: end; margin: calc(var(--u) * 1.5) 0 0;
-        }
-        .movie-source-list[data-recommending] > li.movie-release > .movie-release-size { grid-row: 1; }
-        .movie-source-list[data-recommending] > li.movie-release > .movie-release-time { grid-row: 2; }
-        .movie-source-list[data-recommending] > li.movie-release > .movie-release-health { grid-row: 3; }
-        .movie-source-list[data-recommending] > li.movie-release .movie-release-indexer { grid-row: 4; margin-top: calc(var(--u) * 2); }
-        .movie-source-list[data-recommending] > li.movie-release .movie-release-top { grid-column: 3 / 6; }
-        .movie-source-list[data-recommending] > li.movie-release > .movie-release-name { grid-column: 3 / 6; grid-row: 4 / 6; align-self: end; margin-inline-end: calc(var(--u) * 6); }
-    }
-    /* A phone card is too narrow for three facts on one line: the seeders get their own line, under them the source. */
-    @container (max-width: 37.99rem) {
-        .movie-source-list[data-recommending] > li.movie-release > .movie-release-health { grid-column: 3 / -2; grid-row: 5; }
-        .movie-source-list[data-recommending] > li.movie-release .movie-release-indexer { grid-row: 10; }
-        .movie-source-list[data-recommending] > li.movie-release > .movie-release-name { grid-row: 11; }
-    }
+/* Rank badge */
+.movie-source-list[data-recommending] > li.movie-release::before {
+    content: attr(data-rank);
+    grid-column: 1; grid-row: 1 / span 6; align-self: start;
+    display: grid; place-items: center; width: var(--fh-target); aspect-ratio: 1; border-radius: 50%;
+    background: color-mix(in srgb, var(--slot-color) 18%, transparent); color: var(--slot-color);
+    font-size: var(--fh-text-lg); font-weight: var(--fh-weight-bold);
 }
 
-/* Wide windows: the release row layout, larger, with the slot name over the title and the file name underneath. */
-@media (min-width: 1400px) {
-    .movie-library .movie-release-content .movie-source-list[data-recommending] { display: grid; gap: 1.1rem; margin: 0; padding: .5rem 0; }
-    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release {
-        --release-poster-height: clamp(7rem, 7vw, 9rem);
-        margin: 0;
-        padding: 1.1rem 1.4rem;
-        row-gap: .2rem;
-        border-radius: 1.25rem;
-        font-size: clamp(1.05rem, .9vw, 1.3rem);
-    }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-pick { margin-bottom: .2rem; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-pick-label { font-size: .95em; letter-spacing: .04em; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-pick-detail { display: none; }
-    .movie-external .movie-source-list[data-recommending] > li.movie-release .movie-release-head .movie-release-title { font-size: 1.35em; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-block > .movie-release-quality { font-size: 1.05em; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-stat-value { font-size: 1.15em; white-space: nowrap; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-stat-label { white-space: nowrap; }
-    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release .movie-release-action { min-height: 3.4rem; font-size: 1.05em; }
-    /* The file name is always shown, so its toggle goes. */
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-file { display: none; }
-    .movie-source-list[data-recommending] > li.movie-release > .movie-release-name { grid-template-rows: 1fr; visibility: visible; transition: none; }
-    .movie-source-list[data-recommending] > li.movie-release > .movie-release-name > div > div {
-        margin-block-start: .7rem; padding: .55rem .8rem; border-radius: .6rem; background: color-mix(in srgb, var(--fh-bg) 20%, transparent); color: #cfd5ee; font-size: .9em;
-    }
+/* The card's own parts sit straight in the grid; what the card does not show stays in the accessibility tree. */
+.movie-source-list[data-recommending] > li.movie-release :is(.movie-release-head, .movie-release-block, .movie-release-actions) { display: contents; }
+.movie-source-list[data-recommending] > li.movie-release > .movie-release-row-poster,
+.movie-source-list[data-recommending] > li.movie-release .movie-release-file,
+.movie-source-list[data-recommending] > li.movie-release .movie-release-pick-detail,
+.movie-source-list[data-recommending] > li.movie-release .movie-release-stat-label { display: none; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-title,
+.movie-source-list[data-recommending] > li.movie-release .movie-release-action-label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Left column: slot name, quality, tags, source, file name. Right column: size, time, seeders. */
+.movie-source-list[data-recommending] > li.movie-release .movie-release-pick { grid-column: 2; grid-row: 1; margin: 0; display: block; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-pick-label {
+    color: var(--slot-color); font-size: var(--fh-text-xs); font-weight: var(--fh-weight-bold); letter-spacing: .04em; text-transform: uppercase;
+}
+.movie-source-list[data-recommending] > li.movie-release .movie-release-block > .movie-release-quality {
+    grid-column: 2; grid-row: 2; justify-self: start; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    color: var(--fh-ink); font-size: var(--fh-text-lg); font-weight: var(--fh-weight-bold); line-height: 1.2;
+}
+.movie-source-list[data-recommending] > li.movie-release .movie-release-top {
+    grid-column: 2; grid-row: 3; display: flex; flex-wrap: wrap; gap: var(--fh-space-1) var(--fh-space-2); font-size: var(--fh-text-sm);
+}
+.movie-source-list[data-recommending] > li.movie-release .movie-release-top > * {
+    padding: 2px var(--fh-space-2); border: 0; border-radius: var(--fh-radius-pill); background: var(--fh-raised-2); color: var(--fh-ink); font-size: 1em; white-space: nowrap;
+}
+.movie-source-list[data-recommending] > li.movie-release .movie-release-indexer {
+    grid-column: 2; grid-row: 4; justify-self: start; display: inline-flex; align-items: center; gap: var(--fh-space-2);
+    color: var(--fh-muted); font-size: var(--fh-text-sm); font-weight: var(--fh-weight-medium);
+}
+.movie-source-list[data-recommending] > li.movie-release .movie-release-indexer-badge { width: 1.6em; height: 1.6em; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-indexer-name { color: inherit; font-size: 1em; }
+.movie-source-list[data-recommending] > li.movie-release > .movie-release-name {
+    grid-column: 2 / -1; grid-row: 5; grid-template-rows: 1fr; visibility: visible; transition: none; min-width: 0;
+    color: var(--fh-faint); font-size: var(--fh-text-xs);
+}
+.movie-source-list[data-recommending] > li.movie-release > .movie-release-name > div > div {
+    margin: 0; padding: 0; background: none; color: inherit; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.movie-source-list[data-recommending] > li.movie-release > .movie-release-stat {
+    grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: var(--fh-space-1); margin: 0;
+    color: var(--fh-muted); font-size: var(--fh-text-sm); white-space: nowrap;
+}
+.movie-source-list[data-recommending] > li.movie-release > .movie-release-size { grid-row: 1; }
+.movie-source-list[data-recommending] > li.movie-release > .movie-release-time { grid-row: 2; }
+.movie-source-list[data-recommending] > li.movie-release > .movie-release-health { grid-row: 3; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-stat-value { color: var(--fh-ink); font-weight: var(--fh-weight-medium); }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-note { grid-column: 2 / -1; grid-row: 8; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-progress { grid-column: 2 / -1; grid-row: 6; width: 100%; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-receipt:not(.movie-visually-hidden) { grid-column: 2 / -1; grid-row: 7; font-size: var(--fh-text-sm); }
+
+/* The download button has no face of its own; its ::after stretches over the whole card so any click or tap opens the
+   download screen. The button stays in the page for keyboard and screen readers, and the card shows its focus. */
+.movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release .movie-release-action {
+    grid-column: -2; grid-row: 1; position: static; display: block;
+    box-sizing: border-box; width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; border: 0; overflow: visible;
+    background: none; box-shadow: none; color: transparent; opacity: .01; scale: none;
+}
+.movie-source-list[data-recommending] > li.movie-release .movie-release-action svg { display: none; }
+.movie-source-list[data-recommending] > li.movie-release .movie-release-action::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+
+/* Phones: the facts move under the quality as one wrapping line, so nothing is cut off. */
+@media (max-width: 600px) {
+    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { grid-template-columns: var(--fh-target) minmax(0, 1fr); }
+    .movie-source-list[data-recommending] > li.movie-release > .movie-release-stat { grid-column: 2; grid-row: auto; justify-self: start; display: inline-flex; }
+    .movie-source-list[data-recommending] > li.movie-release > .movie-release-name { grid-column: 2; grid-row: auto; }
+    .movie-source-list[data-recommending] > li.movie-release .movie-release-indexer { grid-row: auto; }
+}
+
+/* Television: larger type and targets so the cards read from across the room. */
+@media (min-width: 1700px) {
+    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { font-size: var(--fh-text-lg); padding: var(--fh-space-5); }
+    .movie-source-list[data-recommending] > li.movie-release .movie-release-block > .movie-release-quality { font-size: var(--fh-text-xl); }
+    .movie-source-list[data-recommending] > li.movie-release :is(.movie-release-top, .movie-release-indexer, .movie-release-stat) { font-size: var(--fh-text-md); }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { transition: none; }
-    .movie-source-list[data-recommending] > li.movie-release::after { animation: none; opacity: .5; }
-    .movie-source-list[data-recommending] > li.movie-release * { animation: none !important; }
-    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:has(:focus-visible) { animation: none; }
+    .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release:has(:focus-visible) { scale: none; }
 }
-body[data-effects="off"] .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { transition: none; animation: none; }
-body[data-effects="off"] .movie-source-list[data-recommending] > li.movie-release::after { animation: none; opacity: .5; }
-body[data-effects="off"] .movie-source-list[data-recommending] > li.movie-release * { animation: none !important; }
+body[data-effects="off"] .movie-library .movie-release-content .movie-source-list[data-recommending] > li.movie-release { transition: none; }

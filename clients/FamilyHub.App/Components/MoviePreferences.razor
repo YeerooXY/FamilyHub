@@ -116,6 +116,13 @@ else
         </select>
     </div>
     <div class="setting-row">
+        <label for="movie-play-colour">@L["Play button colour"]</label>
+        <select id="movie-play-colour" @bind="preferences.PlayColour" @bind:after="Save" disabled="@(!ready)">
+            <option value="gold">@L["Gold"]</option>
+            <option value="accent">@L["Accent colour"]</option>
+        </select>
+    </div>
+    <div class="setting-row">
         <label for="movie-layout-preview">@L["Layout preview"]</label>
         <input id="movie-layout-preview" type="checkbox" role="switch" @bind="preferences.LayoutPreview" @bind:after="Save"
                disabled="@(!ready)" aria-describedby="movie-layout-preview-help" />
@@ -167,6 +174,7 @@ else
         public string Screen { get; set; } = "auto";
         public string HomeBackground { get; set; } = "auto";
         public string BackgroundStyle { get; set; } = "auto";
+        public string PlayColour { get; set; } = "gold";
         public bool LayoutPreview { get; set; }
         public bool AutoSkipIntro { get; set; }
         public bool AutoSkipRecap { get; set; }

@@ -172,7 +172,8 @@ body.native-titlebar { --movie-header-icon-left: calc(32px + var(--window-contro
     position: absolute;
     z-index: -2;
     inset: 0;
-    background: radial-gradient(ellipse at 75% 20%, var(--movie-hero-start), transparent 70%), var(--movie-hero-end);
+    /* Black pages like the Songs page (owner, 8 Dec 2026); the title's colour stays as a faint glow at the top. */
+    background: radial-gradient(ellipse at 75% 20%, color-mix(in srgb, var(--movie-hero-start) 45%, transparent), transparent 70%), var(--fh-bg);
 }
 .movie-film-detail .movie-title-intro {
     grid-template-columns: clamp(7rem, 14vw, 14rem) minmax(0, 1fr);
@@ -252,14 +253,14 @@ body.native-titlebar { --movie-header-icon-left: calc(32px + var(--window-contro
 }
 body[data-effects="off"] .movie-library .movie-film-description :is(p, button, svg) { transition: none; }
 .movie-show-detail {
-    background: radial-gradient(ellipse at 75% 0, var(--movie-hero-start), transparent 75%), var(--movie-hero-end);
+    background: radial-gradient(ellipse at 75% 0, color-mix(in srgb, var(--movie-hero-start) 45%, transparent), transparent 75%), var(--fh-bg);
 }
 .movie-show-detail > .movie-title-back { margin-block-start: .5rem; }
 .movie-show-columns {
     display: grid;
     grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
     grid-template-areas: "episodes info";
-    background: #0e101cd9;
+    background: color-mix(in srgb, var(--fh-bg) 70%, transparent);
     border-radius: inherit;
 }
 .movie-show-info, .movie-show-episodes { min-width: 0; padding: clamp(.85rem, 1.9vw, 2rem); }
@@ -357,7 +358,7 @@ body[data-effects="off"] .movie-library .movie-show-detail :is(.movie-season-pil
     white-space: normal;
     overflow-wrap: anywhere;
 }
-.movie-library button.movie-episode-body { background: #1c212d; color: var(--fh-ink); }
+.movie-library button.movie-episode-body { background: var(--fh-raised); color: var(--fh-ink); }
 .movie-episode-body .movie-episode-still { width: 100%; }
 .movie-episode-still img:not([src]) { display: none; }
 .movie-episode-text { display: grid; gap: .2rem; }
@@ -386,7 +387,7 @@ body[data-effects="off"] .movie-library .movie-show-detail :is(.movie-season-pil
 .movie-season-list[data-season-switch] { position: relative; }
 .movie-season-list[data-season-switch]:has(> .movie-episode-loading) > .movie-season { visibility: hidden; }
 .movie-season-list[data-season-switch] > .movie-episode-loading { position: absolute; inset: 0; overflow: hidden; }
-.movie-episode-loading .movie-episode-body { border-radius: .6rem; background: #1c212d; }
+.movie-episode-loading .movie-episode-body { border-radius: .6rem; background: var(--fh-raised); }
 .movie-episode-loading .movie-episode-text { gap: .3rem; }
 .movie-episode-loading .movie-loading-progress { height: .4rem; margin-block-start: .2rem; border-radius: 1rem; }
 .movie-episode-loading .movie-loading-block {

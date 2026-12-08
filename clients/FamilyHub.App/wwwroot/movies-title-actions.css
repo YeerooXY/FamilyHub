@@ -17,17 +17,28 @@
 
 .movie-library .movie-title-intro .movie-art { box-shadow: 0 1rem 2.4rem color-mix(in srgb, var(--fh-bg) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--fh-ink) 8%, transparent); }
 
-/* Resume: the hero action. A larger amber-to-gold pill, a dark filled play triangle and a soft amber glow. */
+/* Resume: the hero action. A larger pill with a filled play triangle and a soft glow. Gold is Movies' own look; Settings
+   can switch it to the app accent (owner, 8 Dec 2026), and movie-preferences.js sets data-movie-play. */
+html {
+    --movie-play-fill: linear-gradient(135deg, #ffb13b 0%, #ffd766 100%);
+    --movie-play-ink: #1a1204;
+    --movie-play-glow: var(--fh-warning);
+}
+html[data-movie-play="accent"] {
+    --movie-play-fill: var(--fh-accent);
+    --movie-play-ink: var(--fh-on-accent);
+    --movie-play-glow: var(--fh-accent);
+}
 .movie-library .movie-title-actions .movie-hero-play {
     --movie-hero-control: calc(var(--movie-target) * 1.2);
     padding: 0 1.6rem 0 1.25rem;
     gap: .5rem;
     border-radius: 999px;
-    background: linear-gradient(135deg, #ffb13b 0%, #ffd766 100%);
-    color: #1a1204;
+    background: var(--movie-play-fill);
+    color: var(--movie-play-ink);
     font-size: 1.05rem;
     font-weight: 700;
-    box-shadow: 0 0 1.5rem color-mix(in srgb, var(--fh-warning) 44%, transparent), 0 .35rem 1rem color-mix(in srgb, var(--fh-bg) 40%, transparent);
+    box-shadow: 0 0 1.5rem color-mix(in srgb, var(--movie-play-glow) 44%, transparent), 0 .35rem 1rem color-mix(in srgb, var(--fh-bg) 40%, transparent);
 }
 .movie-library .movie-title-actions .movie-hero-play > svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
 .movie-library .movie-title-actions .movie-hero-play .movie-continue-position:not([hidden]) { font-weight: 700; opacity: 1; }

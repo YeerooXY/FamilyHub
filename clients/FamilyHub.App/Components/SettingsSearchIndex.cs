@@ -50,6 +50,7 @@ internal static class SettingsSearchIndex
         new("movies", "Picture previews when seeking", "#movie-seek-pictures", "trickplay,thumbnail,scrubbing,timeline"),
         new("movies", "Preset colour", "#movie-home-background", "background,color,palette"),
         new("movies", "Layout preview", "#movie-layout-preview", "demo,example titles"),
+        new("movies", "Play button colour", "#movie-play-colour", "gold,accent,resume"),
         new("movies", "Ratings on title pages", "#movie-ratings", "IMDb,Rotten Tomatoes,Metacritic,TMDB,episode scores"),
         new("movies", "New episode available", "#movie-notify-episodes", "notifications,alerts,new releases,continue watching"),
         new("movies", "Download ready", "#movie-notify-downloads", "notifications,alerts,requested titles"),
