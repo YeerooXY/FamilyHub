@@ -260,8 +260,8 @@
   "sizes": 27
  },
  "clients/FamilyHub.App/wwwroot/sudoku.css": {
-  "colours": 64,
-  "radii": 10,
+  "colours": 61,
+  "radii": 9,
   "sizes": 14
  },
  "clients/FamilyHub.App/wwwroot/treadmill.css": {
