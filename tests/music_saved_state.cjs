@@ -1,5 +1,5 @@
 // Real browser/decks and synthetic HLS; controlled API states, no injected transition plan.
-const {chromium} = require('C:/Users/you/Projects/agent-dock/node_modules/playwright');
+const {chromium} = require(require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.resolve(__dirname, '..'), fixture = path.join(root, '.local/music-browser');
 const tracks = Array.from({length: 5}, (_, i) => ({id: String(i+1).padStart(11,'0'), url:`https://www.youtube.com/watch?v=${String(i+1).padStart(11,'0')}`, title:`Track ${i+1}`, channel:'Test artist', saved:true, duration:40}));

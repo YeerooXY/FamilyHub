@@ -1,4 +1,4 @@
-const {chromium,webkit,devices}=require('C:/Users/you/Projects/agent-dock/node_modules/playwright');
+const {chromium,webkit,devices}=require(require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert');
 const root=path.resolve(__dirname,'../.local/edge-review'),shots=path.join(root,'verification');fs.mkdirSync(shots,{recursive:true});
 const server=http.createServer((req,res)=>{

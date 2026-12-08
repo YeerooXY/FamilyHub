@@ -1,6 +1,6 @@
 /* Browser composition/keyboard/player checks with synthetic media and controlled API responses.
    Backend acquisition/ownership is exercised separately by the Python suite. */
-const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || 'C:/Users/you/Projects/agent-dock/node_modules/playwright');
+const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');

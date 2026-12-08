@@ -1,5 +1,5 @@
 // Isolated import controls with the real playlist markup and event handlers.
-const {chromium}=require('C:/Users/you/Projects/agent-dock/node_modules/playwright');
+const {chromium}=require(require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const fs=require('fs'), path=require('path'), assert=require('assert');
 const root=path.resolve(__dirname,'..');
 (async()=>{

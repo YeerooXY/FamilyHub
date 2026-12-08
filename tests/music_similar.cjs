@@ -1,4 +1,4 @@
-const {chromium,webkit}=require('C:/Users/you/Projects/agent-dock/node_modules/playwright');
+const {chromium,webkit}=require(require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const track=(id,title,channel,genre,saved=false)=>({id,url:'https://www.youtube.com/watch?v='+id,title,channel,genre,duration:180,saved});

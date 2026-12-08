@@ -1,5 +1,5 @@
 // Actual rendered chooser and shared-playlist controls, with keyboard navigation.
-const {chromium}=require('C:/Users/you/Projects/agent-dock/node_modules/playwright');
+const {chromium}=require(require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const {execFileSync}=require('child_process');
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.resolve(__dirname,'..');

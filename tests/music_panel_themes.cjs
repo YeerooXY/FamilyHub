@@ -1,4 +1,4 @@
-const {chromium,webkit,devices} = require('C:/Users/you/Projects/agent-dock/node_modules/playwright');
+const {chromium,webkit,devices} = require(require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'.local/native-ui-review/panel-profiles');
 fs.mkdirSync(out,{recursive:true});
