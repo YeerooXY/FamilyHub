@@ -33,7 +33,7 @@
                 }
             </div>
             <div class="qp-queue-body @(loading || reply?.Pending == true ? "is-loading" : null)">
-                <QuickPlayTrackList Tracks="Tracks" ArtistCover="CoverFor" Mixed="@(!auto && UsedBatches.Count > 1)" />
+                <QuickPlayTrackList Tracks="Tracks" ArtistCover="CoverFor" Choose="StartAt" Mixed="@(!auto && UsedBatches.Count > 1)" />
                 @if (Tracks.Count == 0)
                 {
                     <p class="qp-queue-empty">@L[HasSelection ? "Your songs appear here." : "Choose an artist and your songs appear here."]</p>
@@ -320,7 +320,10 @@
         catch (Exception) { return []; } // the index may be unavailable: library matches still show
     }
 
-    private Task Start()
+    private Task Start() => StartAt(0);
+
+    // A tapped song starts the queue there; the songs after it and the endless feed follow (owner, 8 Dec 2026).
+    private Task StartAt(int from)
     {
         if (!HasSelection || reply is not { Results.Count: > 0 } ready || !Connected || loading || failure is not null)
             return Task.CompletedTask;
@@ -338,7 +341,7 @@
             return next.Results;
         });
         feed.Begin(ready.Results);
-        return Play.InvokeAsync(new QuickPlayLaunch(ready.Results.ToList(), feed));
+        return Play.InvokeAsync(new QuickPlayLaunch(ready.Results.Skip(Math.Clamp(from, 0, ready.Results.Count - 1)).ToList(), feed));
     }
 
     private async Task MakePlaylist()

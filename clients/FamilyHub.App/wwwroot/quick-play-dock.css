@@ -26,6 +26,10 @@
   transition:background var(--qp-motion) ease;
 }
 .qp-songs li:hover { background:#ffffff15; }
+/* The whole row plays from that song: one button stretched over the row. Focus tints the row like other song lists. */
+.qp-row-play { position:absolute; inset:0; z-index:1; padding:0; border:0; border-radius:inherit; background:transparent; cursor:pointer; }
+.quick-play .qp-row-play:focus-visible { scale:none; box-shadow:none; }
+.qp-songs li:has(> .qp-row-play:focus-visible) { background:color-mix(in srgb, var(--fh-accent) 16%, transparent); }
 .qp-songs li > .cover { flex:none; width:48px; height:48px; border-radius:6px; }
 .qp-avatar {
   position:absolute; inset:auto auto 4px 44px; width:26px; height:26px; border-radius:50%; overflow:hidden;

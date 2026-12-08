@@ -7,6 +7,11 @@
         var cover = ArtistCover?.Invoke(track);
         <li @key="track.Id" data-song-id="@track.Id" class="@(Mixed && track.QuickPlayBatch is not null ? "has-batch" : null)"
             style="--qp-i:@Math.Min(index, 23);@(Mixed && track.QuickPlayBatch is { } batch ? $"--qp-ring:var(--qp-batch-{batch % 4})" : null)">
+            @if (Choose.HasDelegate)
+            {
+                var position = index;
+                <button type="button" class="qp-row-play" aria-label="@L["Play {0}", track.DisplayTitle].Value" @onclick="() => Choose.InvokeAsync(position)"></button>
+            }
             <TrackCover Track="track" />
             @if (cover is not null)
             {
@@ -34,4 +39,6 @@
     [Parameter] public Func<MusicTrack, MusicTrack?>? ArtistCover { get; set; }
     /// <summary>With several batches, each song's avatar ring shows the batch it came from.</summary>
     [Parameter] public bool Mixed { get; set; }
+    /// <summary>Plays from the chosen position; the songs after it follow.</summary>
+    [Parameter] public EventCallback<int> Choose { get; set; }
 }
