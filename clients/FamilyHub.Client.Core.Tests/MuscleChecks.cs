@@ -72,6 +72,14 @@ internal static class MuscleChecks
         // A muscle last trained two weeks ago is flagged as stale.
         var stale = MuscleMap.Gaps(MuscleMap.States([Lift("standing-calf-raise", 100, 10, daysAgo: 14), Lift("squat", 100, 8)], 80, "male", now), now);
         Check(stale.Any(gap => gap.Muscle == "calves" && gap.Kind == "stale") && !stale.Any(gap => gap.Muscle == "quads" && gap.Kind == "stale"), "calves untrained for 14 days are flagged");
+
+        // Ranks: the standard is Steel III, half of it Copper, twice it Titan; every muscle has a size; overall needs 60 percent of the body.
+        Check(MuscleRank.Of(50).Label == "Steel III" && MuscleRank.Of(25).Label == "Copper II" && MuscleRank.Of(100).Label == "Titan"
+              && MuscleRank.Of(0).Label == "Stone III" && MuscleRank.Of(49.9).Label == "Iron I", "tiers and divisions follow the share of the standard");
+        Check(MuscleMap.All.All(muscle => MuscleRank.Size.ContainsKey(muscle.Id)), "every muscle has a size for the overall rank");
+        Check(MuscleRank.Overall(states).Rank?.Tier == 4, "a balanced intermediate ranks Steel overall");
+        Check(MuscleRank.Overall(MuscleMap.States(push, 80, "male", now)) is { Rank: null, Scored: < 0.6 }, "a push-only lifter has no overall rank until more is tested");
+        Check(MuscleRank.Region(states, "legs")?.Tier == 4 && MuscleRank.Region(MuscleMap.States(push, 80, "male", now), "legs") is null, "regions rank from their scored muscles");
         return checks;
     }
 }
