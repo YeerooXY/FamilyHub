@@ -1,0 +1,82 @@
+/* Shared FamilyHub controls (8 Dec 2026, docs/plans/ui-foundation). Built only from tokens.css. Screens move onto these
+   classes area by area; a screen keeps its own identity element (Wordle tiles, Fitness mesh cards, movie posters) on top.
+   The global button rules in app-native-1.css still add hover brightness and press scale. */
+
+/* Buttons: primary (one per view), secondary, quiet and danger. Pills with a 44 px touch target. */
+.fh-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--fh-space-2);
+  min-height: var(--fh-target); padding: 0 var(--fh-space-4); border: 0; border-radius: var(--fh-radius-pill);
+  font: inherit; font-size: var(--fh-text-sm); font-weight: var(--fh-weight-bold); line-height: 1.2;
+  background: transparent; color: var(--fh-ink); cursor: pointer; white-space: nowrap;
+}
+.fh-btn.fh-primary { background: var(--fh-accent); color: var(--fh-on-accent); }
+.fh-btn.fh-secondary { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fh-ink) 35%, transparent); }
+.fh-btn.fh-quiet { color: var(--fh-muted); }
+.fh-btn.fh-quiet:hover { color: var(--fh-ink); }
+.fh-btn.fh-danger { color: var(--fh-danger); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fh-danger) 45%, transparent); }
+.fh-btn[aria-disabled=true] { cursor: default; }
+
+/* Icon-only button: a 44 px circle; the accessible name comes from aria-label. */
+.fh-icon-btn {
+  display: inline-grid; place-items: center; width: var(--fh-target); height: var(--fh-target); padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--fh-muted); cursor: pointer;
+}
+.fh-icon-btn:hover { color: var(--fh-ink); }
+.fh-icon-btn svg { width: 24px; height: 24px; }
+
+/* Chips: filters and single choices. aria-pressed=true marks the chosen one. */
+.fh-chip {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 0;
+  border-radius: var(--fh-radius-pill); background: var(--fh-raised-2); color: var(--fh-ink);
+  font: inherit; font-size: var(--fh-text-sm); font-weight: var(--fh-weight-medium); cursor: pointer;
+}
+.fh-chip[aria-pressed=true] { background: var(--fh-accent); color: var(--fh-on-accent); }
+
+/* List rows: artwork, title with a secondary line, and trailing actions that stay level with the title. */
+.fh-row {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: var(--fh-space-3); align-items: center;
+  padding: var(--fh-space-2); border-radius: var(--fh-radius-md); color: var(--fh-ink);
+}
+.fh-row:hover { background: var(--fh-raised); }
+.fh-row-art { width: 48px; height: 48px; border-radius: var(--fh-radius-sm); object-fit: cover; background: var(--fh-raised-2); }
+.fh-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fh-weight-medium); }
+.fh-row-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fh-muted); font-size: var(--fh-text-sm); }
+
+/* Stepper: minus, value, plus. The value is an output element so changes are announced. */
+.fh-stepper {
+  display: inline-flex; align-items: center; gap: var(--fh-space-3); padding: var(--fh-space-1);
+  border-radius: var(--fh-radius-pill); background: var(--fh-raised);
+}
+.fh-stepper > button {
+  display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%;
+  background: var(--fh-raised-2); color: var(--fh-ink); font-size: var(--fh-text-lg); cursor: pointer;
+}
+.fh-stepper > output { min-width: 56px; text-align: center; font-weight: var(--fh-weight-bold); font-variant-numeric: tabular-nums; }
+
+/* Sheets and dialogs: one surface, a grab line on phones, a title, a short body and actions. */
+.fh-sheet {
+  background: var(--fh-raised); color: var(--fh-ink); border: 0;
+  border-radius: var(--fh-radius-lg); padding: var(--fh-space-4);
+}
+.fh-sheet-grab { width: 36px; height: 4px; margin: 0 auto var(--fh-space-3); border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-ink) 25%, transparent); }
+.fh-sheet-title { margin: 0 0 var(--fh-space-1); font-size: var(--fh-text-md); font-weight: var(--fh-weight-bold); }
+.fh-sheet-body { margin: 0 0 var(--fh-space-4); color: var(--fh-muted); font-size: var(--fh-text-sm); }
+.fh-actions { display: flex; flex-wrap: wrap; gap: var(--fh-space-2); align-items: center; }
+
+/* Cards and section headings */
+.fh-card { background: var(--fh-surface); border-radius: var(--fh-radius-lg); padding: var(--fh-space-4); }
+.fh-section-title { margin: 0 0 var(--fh-space-3); font-size: var(--fh-text-lg); font-weight: var(--fh-weight-bold); }
+.fh-empty { display: grid; justify-items: center; gap: var(--fh-space-2); padding: var(--fh-space-6) var(--fh-space-4); text-align: center; color: var(--fh-muted); }
+.fh-empty strong { color: var(--fh-ink); font-size: var(--fh-text-md); }
+
+/* One focus ring for every shared control */
+:is(.fh-btn, .fh-icon-btn, .fh-chip, .fh-stepper > button, .fh-row):focus-visible {
+  outline: var(--fh-ring) solid var(--fh-focus); outline-offset: var(--fh-ring-offset);
+}
+
+/* Television width: larger targets and a 4 px ring */
+@media (min-width: 1900px) and (pointer: coarse), (min-width: 1900px) and (hover: none) {
+  .fh-btn, .fh-icon-btn { min-height: var(--fh-target-tv); }
+  .fh-icon-btn { width: var(--fh-target-tv); }
+  :is(.fh-btn, .fh-icon-btn, .fh-chip, .fh-stepper > button, .fh-row):focus-visible { outline-width: 4px; }
+}

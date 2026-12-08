@@ -1,5 +1,5 @@
 /* Compact native player; shared shell supplies icons, colours and playback states. */
-:root { --player-height:80px; --spotify-green:#1ed760; }
+:root { --player-height:80px; }
 .player-bar,.remote-mini,.device-strip { --frame-bg:#000; }
 .player-bar {
   grid-template-columns:minmax(220px,1fr) minmax(200px,2fr) minmax(260px,.8fr);
@@ -116,13 +116,13 @@
   z-index:8;
 }
 .seek-control:is(.is-dragging,.is-hovering):has(input:enabled) {
-  --seek-fill:var(--accent-blue,#1ed760);
+  --seek-fill:var(--fh-accent);
   --seek-thumb:#fff;
   --seek-tooltip-visibility:visible;
 }
 @media(hover:hover) {
   .seek-control:not(.is-touch-interaction):has(input:enabled:focus) {
-    --seek-fill:var(--accent-blue,#1ed760);
+    --seek-fill:var(--fh-accent);
     --seek-thumb:#fff;
     --seek-tooltip-visibility:visible;
   }
@@ -132,7 +132,7 @@
 .now-playing-group #show-queue { flex:1; min-width:0; }
 #now-add-playlist { display:grid; place-items:center; flex:0 0 44px; width:44px; height:44px; padding:14px; color:#a7a7a7; background:transparent; box-shadow:none; }
 #now-add-playlist .icon { width:16px; height:16px; }
-#now-add-playlist.is-added { color:var(--spotify-green); }
+#now-add-playlist.is-added { color:var(--fh-accent); }
 #now-add-playlist:is(:hover,:active):not([aria-disabled=true]) { background:transparent; box-shadow:none; transform:none!important; }
 #now-add-playlist:not(.is-added):hover { color:#fff; }
 @media(min-width:721px) {
@@ -158,22 +158,22 @@
    Phone: #1f1f1f sheet, radius 18, 40x4 handle; 24 px bold title; the current device in a #2a2a2a
    card (radius 16, 9 px inset) with a 28 px bold name, green 16 px song line and a 14 px volume track;
    64 px device rows with 18 px names; a 74 px #2a2a2a Bluetooth button (radius 4, 18 px inset). */
-#connect-device.is-remote { color:#1ed760; }
+#connect-device.is-remote { color:var(--fh-accent); }
 .connect-body { display:flex; flex-direction:column; flex:1; min-height:100%; padding-bottom:8px; }
 .connect-devices,.connect-outputs { display:grid; gap:0; padding:0 8px; }
-.connect-current { display:grid; grid-template-columns:24px minmax(0,1fr); grid-template-areas:"icon text" "volume volume"; align-items:center; column-gap:16px; min-height:64px; padding:10px 16px; border-radius:8px; background:#1f1f1f; color:#1ed760; }
-.connect-current-icon { grid-area:icon; display:grid; place-items:center; color:#1ed760; }
+.connect-current { display:grid; grid-template-columns:24px minmax(0,1fr); grid-template-areas:"icon text" "volume volume"; align-items:center; column-gap:16px; min-height:64px; padding:10px 16px; border-radius:8px; background:#1f1f1f; color:var(--fh-accent); }
+.connect-current-icon { grid-area:icon; display:grid; place-items:center; color:var(--fh-accent); }
 .connect-current-icon .icon { width:24px; height:24px; }
 .connect-current-text { grid-area:text; display:grid; gap:2px; min-width:0; }
-.connect-current-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; font-weight:400; line-height:1.4; color:#1ed760; }
-.connect-current-song { display:flex; align-items:center; gap:6px; min-width:0; font-size:13px; color:#1ed760; }
+.connect-current-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; font-weight:400; line-height:1.4; color:var(--fh-accent); }
+.connect-current-song { display:flex; align-items:center; gap:6px; min-width:0; font-size:13px; color:var(--fh-accent); }
 .connect-current-song>span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .connect-volume { grid-area:volume; display:grid; grid-template-columns:16px minmax(0,1fr) 16px; align-items:center; gap:12px; margin-top:10px; color:#b3b3b3; }
 .connect-volume .icon { width:16px; height:16px; }
 .connect-volume input[type=range] { appearance:none; -webkit-appearance:none; width:100%; height:24px; margin:0; padding:0; border:0; background:transparent; box-shadow:none; cursor:pointer; }
-.connect-volume input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:3px; background:linear-gradient(90deg,var(--spotify-green) var(--volume-level),#404040 var(--volume-level)); }
+.connect-volume input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:3px; background:linear-gradient(90deg,var(--fh-accent) var(--volume-level),#404040 var(--volume-level)); }
 .connect-volume input[type=range]::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:4px; height:14px; margin-top:-4px; border:0; border-radius:2px; background:#fff; }
-.connect-volume input[type=range]::-moz-range-track { height:6px; border-radius:3px; background:linear-gradient(90deg,var(--spotify-green) var(--volume-level),#404040 var(--volume-level)); }
+.connect-volume input[type=range]::-moz-range-track { height:6px; border-radius:3px; background:linear-gradient(90deg,var(--fh-accent) var(--volume-level),#404040 var(--volume-level)); }
 .connect-volume input[type=range]::-moz-range-thumb { width:4px; height:14px; border:0; border-radius:2px; background:#fff; }
 .connect-volume input[type=range]:focus-visible { outline:2px solid #fff; outline-offset:2px; border-radius:4px; }
 .device-option { display:flex; align-items:center; gap:16px; width:100%; min-height:56px; padding:8px 16px; border:0; border-radius:8px; text-align:left; color:#fff; background:transparent; }
@@ -185,14 +185,14 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 .device-text strong,.device-text small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .device-text strong { font-size:16px; font-weight:700; line-height:1.4; }
 .device-text small { font-size:13px; color:#b3b3b3; }
-.device-text small.is-playing { display:flex; align-items:center; gap:6px; color:#1ed760; }
+.device-text small.is-playing { display:flex; align-items:center; gap:6px; color:var(--fh-accent); }
 .device-text small.is-playing>span:last-child { overflow:hidden; text-overflow:ellipsis; }
 .connect-empty { margin:8px 16px 0; font-size:13px; line-height:1.5; color:#b3b3b3; }
 .connect-outputs { margin-top:16px; }
 .connect-outputs h3 { margin:0; padding:8px 16px; font-size:13px; font-weight:700; color:#b3b3b3; }
 .audio-output-option { display:flex; align-items:center; gap:16px; width:100%; min-height:48px; padding:8px 16px; border:0; border-radius:8px; text-align:left; font-size:14px; color:#fff; background:transparent; }
 .audio-output-option:hover { background:#1f1f1f; }
-.audio-output-option[aria-pressed=true] { color:#1ed760; }
+.audio-output-option[aria-pressed=true] { color:var(--fh-accent); }
 .audio-output-option .icon { width:24px; height:24px; flex-shrink:0; }
 .connect-error { margin:12px 24px 0; font-size:13px; line-height:1.5; color:#f3727f; }
 .connect-spacer { flex:1; min-height:24px; }
@@ -206,7 +206,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 .connect-bluetooth:hover { background:#1f1f1f; transform:none; }
 .connect-bluetooth .icon { width:24px; height:24px; flex-shrink:0; }
 .device-playing { display:flex; align-items:flex-end; gap:2px; width:13px; height:12px; flex-shrink:0; }
-.device-playing span { width:3px; height:100%; border-radius:1px; background:#1ed760; animation:device-eq 1s ease-in-out infinite; transform-origin:bottom; }
+.device-playing span { width:3px; height:100%; border-radius:1px; background:var(--fh-accent); animation:device-eq 1s ease-in-out infinite; transform-origin:bottom; }
 .device-playing span:nth-child(2) { animation-delay:-.4s; }.device-playing span:nth-child(3) { animation-delay:-.7s; }
 @keyframes device-eq { 0%,100% { transform:scaleY(.35); } 50% { transform:scaleY(1); } }
 @media(max-width:720px) {
@@ -220,7 +220,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
  .connect-current-song .device-playing span { width:4px; }
  .connect-current-icon { flex-direction:column; align-self:start; gap:6px; }
  .connect-current-icon .icon { width:40px; height:40px; }
- .connect-current-icon::after { content:""; width:56px; height:4px; border-radius:2px; background:#1ed760; }
+ .connect-current-icon::after { content:""; width:56px; height:4px; border-radius:2px; background:var(--fh-accent); }
  .connect-volume { grid-template-columns:24px minmax(0,1fr) 24px; gap:16px; margin-top:24px; }
  .connect-volume .icon { width:20px; height:20px; }
  .connect-volume input[type=range] { height:44px; }
@@ -285,7 +285,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 }
 
 /* Music on another device of this profile. Spotify's desktop "Playing on" line, measured at 1x: a
-   24 px #1ed760 line flush under a 72 px player bar, the full window width, with a 16 px speaker icon
+   24 px accent line flush under a 72 px player bar, the full window width, with a 16 px speaker icon
    and 14 px bold black text right-aligned 16 px from the edge. On phones the same line is the last
    row of the mini player card, above the tabs.
    .device-strip: this device is the remote for the other one (its own player bar shows that song).
@@ -309,13 +309,13 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 .remote-mini-step:hover:not([aria-disabled=true]) { color:#fff; }
 .remote-mini-step .icon { width:16px; height:16px; }
 .remote-mini-here { grid-area:here; display:flex; align-items:center; gap:8px; padding:0; border:0; color:#fff; background:transparent; font-weight:700; }
-.remote-mini-here .icon { width:18px; height:18px; flex-shrink:0; color:#1ed760; }
+.remote-mini-here .icon { width:18px; height:18px; flex-shrink:0; color:var(--fh-accent); }
 .remote-mini-progress { position:absolute; inset:auto 0 0 0; height:3px; overflow:hidden; background:#ffffff26; }
 .remote-mini-progress span { display:block; height:100%; background:#fff; }
 .remote-mini-progress span.is-running { animation:remote-mini-fill var(--seconds) linear forwards; }
 @keyframes remote-mini-fill { from { width:calc(var(--from) * 1%); } to { width:100%; } }
 @media(min-width:721px) {
- .device-strip,.remote-mini-line { justify-content:flex-end; height:24px; padding:0 16px; font-size:14px; font-weight:700; line-height:24px; color:#1ed760; background:var(--frame-bg); }
+ .device-strip,.remote-mini-line { justify-content:flex-end; height:24px; padding:0 16px; font-size:14px; font-weight:700; line-height:24px; color:var(--fh-accent); background:var(--frame-bg); }
  /* The "Playing on" strip sits on top of the player bar, in the player row, which grows by its 24 px. */
  body:has(#device-strip) { --player-height:104px; }
  .device-strip { position:relative; z-index:4; grid-column:1 / -1; grid-row:3; align-self:start; margin:0 -8px; }
@@ -342,7 +342,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
  /* One card above the tabs: 72 px mini player row plus a 28-32 px device row. */
  body:has(#device-strip) { --player-height:104px; }
  body:has(#remote-now-playing) { --player-height:100px; }
- .device-strip,.remote-mini-line { padding:0 14px; font-size:13px; color:#1ed760; }
+ .device-strip,.remote-mini-line { padding:0 14px; font-size:13px; color:var(--fh-accent); }
  .device-strip { grid-area:player; align-self:start; position:relative; z-index:3; height:32px; margin:0 8px; padding-top:4px; border-radius:10px 10px 0 0;
    background:var(--frame-bg); box-shadow:0 8px 24px #0008; }
  body:has(#device-strip) .player-bar:not(.is-expanded) { align-self:end; border-radius:0 0 10px 10px; box-shadow:none; }

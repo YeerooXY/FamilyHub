@@ -1,0 +1,65 @@
+/* FamilyHub tokens (8 Dec 2026, docs/plans/ui-foundation). The one place for colours, text sizes, weights, spacing,
+   corners and motion. Screens use these variables; tests/test_style_tokens.py blocks new raw values elsewhere.
+   Declared on body as well as :root so the accent follows the theme the person picked (body[data-theme] sets --accent).
+   Backgrounds and text stay the same in every theme; only the accent changes. */
+:root, body {
+  /* Surfaces, darkest to lightest */
+  --fh-bg: #000;
+  --fh-surface: #121212;
+  --fh-raised: #1f1f1f;
+  --fh-raised-2: #2a2a2a;
+  --fh-line: #ffffff1f;
+  --fh-scrim: #000000b8;
+
+  /* Text */
+  --fh-ink: #fff;
+  --fh-muted: #b3b3b3;
+  --fh-faint: #8a8a8a;
+
+  /* Accent from the person's theme, with the classic theme as the fallback */
+  --fh-accent: var(--accent, #89b4ff);
+  --fh-accent-2: var(--accent-2, #f19cda);
+  --fh-on-accent: var(--on-accent, #10111b);
+  --fh-focus: var(--focus, var(--fh-accent));
+
+  /* Meaning */
+  --fh-danger: #ff6b6b;
+  --fh-warning: #ffc861;
+  --fh-success: #4fd18b;
+
+  /* Text sizes and weights */
+  --fh-text-xs: 12px;
+  --fh-text-sm: 13px;
+  --fh-text-md: 15px;
+  --fh-text-lg: 20px;
+  --fh-text-xl: 28px;
+  --fh-weight-regular: 400;
+  --fh-weight-medium: 600;
+  --fh-weight-bold: 700;
+
+  /* Spacing */
+  --fh-space-1: 4px;
+  --fh-space-2: 8px;
+  --fh-space-3: 12px;
+  --fh-space-4: 16px;
+  --fh-space-5: 24px;
+  --fh-space-6: 32px;
+
+  /* Corners */
+  --fh-radius-sm: 6px;
+  --fh-radius-md: 10px;
+  --fh-radius-lg: 16px;
+  --fh-radius-pill: 999px;
+
+  /* Touch and focus */
+  --fh-target: 44px;
+  --fh-target-tv: 60px;
+  --fh-ring: 2px;
+  --fh-ring-offset: 3px;
+
+  /* Motion */
+  --fh-ease: cubic-bezier(.2, .7, .2, 1);
+  --fh-fast: 120ms;
+  --fh-medium: 200ms;
+  --fh-slow: 320ms;
+}
