@@ -15,7 +15,7 @@
         <div class="playlist-identity">
         @if (selected.CanEdit)
         {
-            <label class="playlist-image-picker" title="@L["Choose playlist image"].Value"><PlaylistCover Playlist="selected" /><span class="image-picker-caption">@L["Choose image"]</span><InputFile id="playlist-image" OnChange="ChoosePlaylistImage" accept="image/jpeg,image/png" aria-label="@L["Choose playlist image"].Value" /></label>
+            <label class="playlist-image-picker" title="@L["Choose playlist image"].Value"><PlaylistCover Playlist="selected" /><span class="image-picker-caption"><MusicIcon Name="image" />@L["Choose image"]</span><InputFile id="playlist-image" OnChange="ChoosePlaylistImage" accept="image/jpeg,image/png" aria-label="@L["Choose playlist image"].Value" /></label>
         }
         else { <PlaylistCover Playlist="selected" /> }
         <div class="playlist-heading">

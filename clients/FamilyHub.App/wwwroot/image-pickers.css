@@ -1,0 +1,64 @@
+/* Image pickers (8 Dec 2026): one design for every place that chooses a picture or file.
+   Over a picture: a dark pill at the bottom centre with an image icon; pointers see it on hover or focus, touch screens always.
+   Empty targets (feedback screenshots, the record photo, song files): a raised card with a dashed edge, an icon and a label.
+   Keyboard focus grows the frame slightly and adds the accent glow; hover only lightens the fill, never changes the edge.
+   The record photo keeps the gold of its celebration screen. */
+
+/* Frames around an existing picture */
+html body :is(.playlist-image-picker, .details-cover) {
+  border-radius: var(--fh-radius-md); overflow: hidden;
+  transition: scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease);
+}
+html body :is(.playlist-image-picker, .details-cover, .wk-pr-photo):has(input:focus-visible),
+html body .profile-picture-input:has(input:focus-visible) .profile-avatar {
+  scale: 1.02; box-shadow: 0 0 24px color-mix(in srgb, var(--fh-accent) 50%, transparent);
+}
+
+/* The change pill */
+html body :is(.image-picker-caption, .details-cover-caption, .wk-pr-photo-change) {
+  position: absolute; inset: auto auto var(--fh-space-2) 50%; translate: -50% 0;
+  display: inline-flex; align-items: center; gap: var(--fh-space-1);
+  width: max-content; max-width: calc(100% - var(--fh-space-4)); padding: var(--fh-space-1) var(--fh-space-3);
+  border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-bg) 72%, transparent); color: var(--fh-ink);
+  font-size: var(--fh-text-xs); font-weight: var(--fh-weight-bold); line-height: 1.3; white-space: nowrap; text-align: center;
+  pointer-events: none; opacity: 0; transition: opacity var(--fh-fast) var(--fh-ease);
+}
+html body :is(.image-picker-caption, .details-cover-caption, .wk-pr-photo-change) :is(.icon, svg) { width: var(--fh-icon-sm); height: var(--fh-icon-sm); flex: none; }
+html body :is(.playlist-image-picker, .details-cover):is(:hover, :focus-within) :is(.image-picker-caption, .details-cover-caption),
+html body .wk-pr-photo-change { opacity: 1; }
+@media (hover: none) { html body :is(.image-picker-caption, .details-cover-caption) { opacity: 1; } }
+/* The profile picture's pill sits under the round avatar and is always shown. */
+html body .profile-picture-caption { padding: var(--fh-space-1) var(--fh-space-3); font-size: var(--fh-text-xs); }
+html body .profile-picture-input .profile-avatar { transition: scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease); }
+html body .profile-picture-input:has(input:focus-visible) .profile-picture-caption { box-shadow: none; }
+
+/* Empty targets */
+html body :is(.feedback-screen .feedback-drop, .wk-pr label.wk-pr-photo:not([data-filled])) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--fh-space-2);
+  border-width: 2px; border-style: dashed; border-radius: var(--fh-radius-lg); font-size: var(--fh-text-md); font-weight: var(--fh-weight-medium);
+  transition: background-color var(--fh-fast) var(--fh-ease), scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease);
+}
+html body .feedback-screen .feedback-drop { min-height: 96px; padding: var(--fh-space-4); border-color: color-mix(in srgb, var(--fh-ink) 24%, transparent); background: var(--fh-raised); color: var(--fh-ink); }
+html body .feedback-screen .feedback-drop > .icon { width: var(--fh-icon-lg); height: var(--fh-icon-lg); color: var(--fh-accent); }
+html body .feedback-screen .feedback-drop:has(input:focus-visible) { scale: 1.02; box-shadow: 0 0 24px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  html body .feedback-screen .feedback-drop:hover { background: var(--fh-raised-2); }
+  html body .wk-pr label.wk-pr-photo:not([data-filled]):hover { background: color-mix(in srgb, var(--fh-bg) 70%, transparent); }
+}
+/* Record photo: same shape; its gold colours stay in fitness-workout.css with the celebration screen. */
+html body .wk-pr label.wk-pr-photo[data-filled] { border: 0; border-radius: var(--fh-radius-lg); }
+html body .wk-pr label.wk-pr-photo > svg { width: var(--fh-icon-xl); height: var(--fh-icon-xl); }
+
+/* Song and folder choices on Create playlist: no edge, the shared radius and focus. */
+html body .create-files > .create-file-choice { border: 0; border-radius: var(--fh-radius-md); transition: background-color var(--fh-fast) var(--fh-ease), scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease); }
+html body .create-files > .create-file-choice:not(.illustrated-file-choices > *) { background-color: var(--fh-raised); }
+html body .create-files > .create-file-choice:is(:focus-visible, :has(input:focus-visible)) { scale: 1.02; box-shadow: 0 0 24px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  html body :is(.playlist-image-picker, .details-cover, .wk-pr-photo, .feedback-drop, .create-file-choice):has(input:focus-visible),
+  html body .profile-picture-input:has(input:focus-visible) .profile-avatar,
+  html body .create-files > .create-file-choice:focus-visible { scale: none; }
+  html body :is(.playlist-image-picker, .details-cover, .image-picker-caption, .details-cover-caption, .feedback-drop, .wk-pr-photo, .create-file-choice, .profile-picture-input .profile-avatar) { transition: none; }
+}
+/* The details dialog draws its cover as .cover; fill the frame like the playlist page does. */
+html body .details-cover > :is(.cover, img) { width: 100%; height: 100%; }
