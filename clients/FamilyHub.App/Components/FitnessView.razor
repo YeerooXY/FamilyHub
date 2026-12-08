@@ -20,7 +20,7 @@
     }
     else if (state is not null)
     {
-        @if (screen is not ("home" or "lift" or "settings" or "devices" or "records" or "stretch" or "treadmill") && !Editing && !running)
+        @if (screen is not ("home" or "lift" or "settings" or "devices" or "records" or "stretch" or "treadmill" or "muscles") && !Editing && !running)
         {
             <div class="fit-bar">
                 <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
@@ -32,6 +32,7 @@
             case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Running="SetRunning" Stretch="OpenStretch" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" /> break;
             case "treadmill": <TreadmillView State="state" Running="SetRunning" Program="cardioFromLift" Finished='() => OpenStretch("cardio")' Back="Back" /> break;
             case "stretch": <FitnessStretch Focus="@stretchFocus" Done="StretchDone" /> break;
+            case "muscles": <FitnessMuscleMap State="state" Entries="entries" Save="SaveAsync" Back="Back" Lift="OpenTest" /> break;
             case "history": <FitnessHistory Entries="entries" /> break;
             case "devices": <FitnessDevices Back='() => { screen = "settings"; focus = "fit-set-devices"; }' /> break;
             case "settings": <FitnessSettings State="state" Open="OpenSection" Back="Back" Restart="Restart" /> break;
@@ -41,7 +42,7 @@
             case var edit when edit.StartsWith("edit-"):
                 <FitnessSetup State="state" Entries="entries" Section="@edit[5..]" Save="SaveAsync" Finished="SectionSaved" Exit="BackToSettings" />
                 break;
-            default: <FitnessHome State="state" Entries="entries" Open="Open" /> break;
+            default: <FitnessHome State="state" Entries="entries" Open="OpenTile" /> break;
         }
         @if (weighInOpen)
         {
@@ -96,7 +97,10 @@
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var before = saves;
             var loaded = await Session.Api!.GetFitnessAsync(null, timeout.Token);
+            // A save during a quiet refresh is newer than what it loaded, such as an exercise just added to the plan.
+            if (quiet && refreshed && (saving > 0 || saves != before)) return;
             lock (Recent) Recent[Profile] = loaded;
             // The first refresh after opening decides the weigh-in again; later ones keep the screen and any open dialog as they are.
             if (quiet && refreshed) { entries = loaded; state = FitnessState.From(entries); }
@@ -110,19 +114,34 @@
     // One entry kind per part; the same id replaces it on the server.
     async Task<bool> SaveAsync(PendingFitness entry)
     {
+        saving++;
         try
         {
             await Session.Api!.SaveFitnessAsync(entry);
             return true;
         }
         catch (Exception) { return false; }
+        finally { saving--; saves++; }
     }
+    int saving, saves;
 
-    void Open((string Name, string Opener) tile) { screen = tile.Name; opener = tile.Opener; focus = "fit-screen-title"; cardioFromLift = null; }
+    void Open((string Name, string Opener) tile) { screen = tile.Name; opener = tile.Opener; focus = "fit-screen-title"; cardioFromLift = null; testing = false; }
+
+    // The muscle map shows at once and takes in the sets logged since Fitness opened.
+    Task OpenTile((string Name, string Opener) tile) { Open(tile); return tile.Name == "muscles" ? Load() : Task.CompletedTask; }
+
+    // A strength test runs in today's workout; Back from there returns to the muscle map.
+    bool testing;
+    void OpenTest() { screen = "lift"; focus = "fit-screen-title"; testing = true; }
     // The cardio added on the Lift screen, handed to the treadmill when the lifting is done.
     CardioProgram? cardioFromLift;
 
-    void Back() { screen = "home"; focus = opener ?? "fit-tile-lift"; }
+    Task Back()
+    {
+        if (testing && screen == "lift") return OpenTile(("muscles", "fit-tile-muscles"));
+        screen = "home"; focus = opener ?? "fit-tile-lift";
+        return Task.CompletedTask;
+    }
 
     // The cool-down follows a finished workout, or the cardio that ended it; it focuses its own Pause button.
     string stretchFocus = "full";

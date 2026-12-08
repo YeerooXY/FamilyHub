@@ -1,0 +1,13 @@
+@* A rank badge: a hexagon in the tier's colour with the division as a roman numeral, or a crown for the top tier. The rank's name is always written next to it. *@
+<span class="fit-mm-badge" data-fill="@(Rank is null ? "none" : $"tier-{Rank.Tier}")" aria-hidden="true">
+    <svg viewBox="0 0 48 52">
+        <path class="fit-mm-badge-edge" d="M24 2 45 14v24L24 50 3 38V14z" />
+        <path class="fit-mm-badge-face" d="M24 8 40 17v18L24 44 8 35V17z" />
+        @if (Rank is not null && FitnessMuscleText.Division(Rank) == "") { <path class="fit-mm-badge-crown" d="M14 20l5 5 5-8 5 8 5-5-2 13H16z" /> }
+    </svg>
+    <b>@(Rank is null ? "" : FitnessMuscleText.Division(Rank))</b>
+</span>
+
+@code {
+    [Parameter] public Rank? Rank { get; set; }
+}

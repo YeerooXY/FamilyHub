@@ -181,11 +181,9 @@
         heaviest = WorkoutRecents.Heaviest(Entries);
         maxes = LiftEstimates.Maxes(Entries, State);
         earned = StrengthProgress.Earned(Entries);
-        var monday = PlanEngine.MondayOf(DateOnly.FromDateTime(DateTime.Now));
         var context = Context;
         // A new week is rebuilt from the exercises the lifter can do, what they lifted lately and estimates for the rest.
-        var current = State.Week is { } saved && saved.Monday == monday ? saved
-            : PlanEngine.Build(monday, State.Choices.Days, State.Choices.Exercises, State.Target!.Type, maxes, context: context);
+        var current = MusclePlan.Current(State, DateOnly.FromDateTime(DateTime.Now), maxes, context);
         // Plans saved before the estimates have weighted exercises without a weight: fill those from the estimates.
         var filled = false;
         PlanItem Fill(PlanItem item, DayType type)

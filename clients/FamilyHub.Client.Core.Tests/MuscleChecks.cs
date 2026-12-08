@@ -73,13 +73,54 @@ internal static class MuscleChecks
         var stale = MuscleMap.Gaps(MuscleMap.States([Lift("standing-calf-raise", 100, 10, daysAgo: 14), Lift("squat", 100, 8)], 80, "male", now), now);
         Check(stale.Any(gap => gap.Muscle == "calves" && gap.Kind == "stale") && !stale.Any(gap => gap.Muscle == "quads" && gap.Kind == "stale"), "calves untrained for 14 days are flagged");
 
-        // Ranks: the standard is Steel III, half of it Copper, twice it Titan; every muscle has a size; overall needs 60 percent of the body.
-        Check(MuscleRank.Of(50).Label == "Steel III" && MuscleRank.Of(25).Label == "Copper II" && MuscleRank.Of(100).Label == "Titan"
+        // Ranks: the standard is Steel III, half of it Copper, 1.8 times it Titan II, twice it Diamond; every muscle has a size; overall needs 60 percent of the body.
+        Check(MuscleRank.Of(50).Label == "Steel III" && MuscleRank.Of(25).Label == "Copper II" && MuscleRank.Of(100).Label == "Diamond" && MuscleRank.Of(90).Label == "Titan II"
               && MuscleRank.Of(0).Label == "Stone III" && MuscleRank.Of(49.9).Label == "Iron I", "tiers and divisions follow the share of the standard");
         Check(MuscleMap.All.All(muscle => MuscleRank.Size.ContainsKey(muscle.Id)), "every muscle has a size for the overall rank");
         Check(MuscleRank.Overall(states).Rank?.Tier == 4, "a balanced intermediate ranks Steel overall");
         Check(MuscleRank.Overall(MuscleMap.States(push, 80, "male", now)) is { Rank: null, Scored: < 0.6 }, "a push-only lifter has no overall rank until more is tested");
         Check(MuscleRank.Region(states, "legs")?.Tier == 4 && MuscleRank.Region(MuscleMap.States(push, 80, "male", now), "legs") is null, "regions rank from their scored muscles");
-        return checks;
+
+        // Freshness goes by calendar days where the lifter is: three days fresh, then a few days, stale from ten, never without data.
+        Check(MuscleView.Freshness(null, now) == "never" && MuscleView.Days(null, now) is null, "an untrained muscle has no freshness");
+        Check(MuscleView.Freshness(now, now) == "fresh" && MuscleView.Freshness(now.AddDays(-3), now) == "fresh" && MuscleView.Freshness(now.AddDays(-4), now) == "recent"
+              && MuscleView.Freshness(now.AddDays(-9), now) == "recent" && MuscleView.Freshness(now.AddDays(-10), now) == "stale", "freshness changes at four and ten days");
+        Check(MuscleView.Days(now.AddHours(-19), now) == 1 && MuscleView.Days(now.AddHours(1), now) == 0, "last night is yesterday and a clock ahead is today");
+        Check(MuscleView.Days(new DateTimeOffset(2026, 12, 7, 23, 30, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 8, 2, 0, 0, TimeSpan.FromHours(1))) == 0, "days count in the lifter's time zone");
+
+        // Main targets and helpers by share; every exercise has a main target and no muscle is both.
+        foreach (var exercise in ExerciseCatalog.All)
+            Check(MuscleView.Primary(exercise.Id).Count > 0 && !MuscleView.Primary(exercise.Id).Intersect(MuscleView.Secondary(exercise.Id)).Any(), exercise.Id + " splits into main and helping muscles");
+        Check(MuscleView.Primary("bench-press").SequenceEqual(["chest-mid"]) && MuscleView.Secondary("bench-press").Take(2).SequenceEqual(["triceps", "delt-front"]), "the bench press targets the middle chest, helped by triceps and front delts");
+        Check(MuscleView.Primary("barbell-row").SequenceEqual(["lats", "traps-mid", "rhomboids"]) && !MuscleView.Secondary("barbell-row").Contains("brachialis"), "a row targets the whole upper back and traces are left out");
+        Check(MuscleView.Primary("no-such-lift").Count == 0 && MuscleView.Trained(["no-such-lift"]).Count == 0, "an unknown exercise works no muscle");
+        Check(MuscleView.Trained(["bench-press", "leg-curl"]).SetEquals(["chest-mid", "delt-front", "triceps", "hamstrings"]), "a day's trained muscles use the share that counts as trained");
+
+        // Suggestions fit the lifter: owned equipment, ticked machines and their own step of a progression.
+        var home = new PlanContext(["dumbbell", "bench"]);
+        Check(MuscleMap.All.SelectMany(muscle => MusclePlan.Suggested(muscle.Id, home, [])).All(home.Allows), "suggestions only use owned equipment");
+        Check(MuscleMap.All.SelectMany(muscle => MusclePlan.Suggested(muscle.Id, new(["dumbbell", "bench", "machine"]), [], 99)).All(exercise => !exercise.Required.Contains("machine")), "unticked machines are not suggested");
+        Check(MuscleMap.All.All(muscle => MusclePlan.Suggested(muscle.Id, home, [], 99).Where(exercise => exercise.Chain is not null).GroupBy(exercise => exercise.Chain).All(chain => chain.Count() == 1)), "one step of each progression");
+        Check(MusclePlan.Test("chest-mid", home, []) is { } chestTest && MuscleMap.Work[chestTest.Id].Standard > 0 && home.Allows(chestTest), "the test lift is scored and fits the equipment");
+
+        // Adding: the next workout with room, a max check for big lifts only, today when no workout is left, and nothing when full.
+        var curl = ExerciseCatalog.Find("bicep-curl")!;
+        var squat = ExerciseCatalog.Find("squat")!;
+        PlanItem Item(string id) => new(id, 3, 10, 0, 60);
+        PlanWeek Week(params PlanDay[] lifts) => new(new DateOnly(2026, 12, 7), Enumerable.Range(0, 7).Select(day => lifts.FirstOrDefault(lift => lift.Day == day) ?? new PlanDay(day, DayType.Rest, [])).ToList());
+        var week = Week(new(1, DayType.Max, [Item("bench-press")]), new(3, DayType.Hypertrophy, [Item("barbell-row")]));
+        Check(MusclePlan.DayFor(week, 0, squat) == 1 && MusclePlan.DayFor(week, 0, curl) == 3 && MusclePlan.DayFor(week, 5, curl) == 5, "an exercise goes to the next workout that suits it");
+        var full = Week(new PlanDay(2, DayType.Hypertrophy, ExerciseCatalog.All.Take(PlanEngine.MaxItems(DayType.Hypertrophy)).Select(exercise => Item(exercise.Id)).ToList()));
+        Check(MusclePlan.DayFor(full, 0, curl) is null, "a full week has no day for another exercise");
+        var none = new Dictionary<string, double>();
+        var added = MusclePlan.Add(week, 3, curl, none, null);
+        Check(MusclePlan.Planned(added, 0, "bicep-curl")?.Day == 3 && added.Days[3].Items.Count == 2 && MusclePlan.Planned(added, 4, "bicep-curl") is null
+              && MusclePlan.Add(added, 3, curl, none, null).Days[3].Items.Count == 2, "an exercise is added once and found from its day on");
+        var rest = MusclePlan.Add(week, 5, curl, none, null);
+        Check(rest.Days[5] is { Type: DayType.Hypertrophy, Items.Count: 1 } && MusclePlan.Remove(rest, 5, "bicep-curl").Days[5].Type == DayType.Rest, "a rest day becomes a workout and turns back when emptied");
+        Check(MusclePlan.Add(week, 1, curl, none, null, first: true).Days[1].Items[0] is { Exercise: "bicep-curl", Reps: > 1 }, "a small lift on a max check comes first with normal sets");
+        var moved = MusclePlan.Add(added, 3, curl, none, null, first: true).Days[3].Items;
+        Check(moved.Select(item => item.Exercise).SequenceEqual(["bicep-curl", "barbell-row"]) && moved[0] == added.Days[3].Items[1], "a test already in the workout moves first with its sets unchanged");
+        return checks + MuscleDrawingChecks.Run();
     }
 }

@@ -4208,4 +4208,82 @@
   <data name="Connect a watch or chest strap in Settings, Devices. Until it sends a heart rate, the planned speeds run." xml:space="preserve"><value>Connect a watch or chest strap in Settings, Devices. Until it sends a heart rate, the planned speeds run.</value></data>
   <data name="Holding {0} to {1} bpm" xml:space="preserve"><value>Holding {0} to {1} bpm</value></data>
   <data name="No heart rate" xml:space="preserve"><value>No heart rate</value></data>
+  <data name="Muscle map" xml:space="preserve"><value>Muscle map</value></data>
+  <data name="Front delts" xml:space="preserve"><value>Front delts</value></data>
+  <data name="Side delts" xml:space="preserve"><value>Side delts</value></data>
+  <data name="Rear delts" xml:space="preserve"><value>Rear delts</value></data>
+  <data name="Rotator cuff" xml:space="preserve"><value>Rotator cuff</value></data>
+  <data name="Upper traps" xml:space="preserve"><value>Upper traps</value></data>
+  <data name="Middle traps" xml:space="preserve"><value>Middle traps</value></data>
+  <data name="Rhomboids" xml:space="preserve"><value>Rhomboids</value></data>
+  <data name="Brachialis" xml:space="preserve"><value>Brachialis</value></data>
+  <data name="Forearm flexors" xml:space="preserve"><value>Forearm flexors</value></data>
+  <data name="Forearm extensors" xml:space="preserve"><value>Forearm extensors</value></data>
+  <data name="Side glutes" xml:space="preserve"><value>Side glutes</value></data>
+  <data name="Inner thighs" xml:space="preserve"><value>Inner thighs</value></data>
+  <data name="Stone" xml:space="preserve"><value>Stone</value></data>
+  <data name="Copper" xml:space="preserve"><value>Copper</value></data>
+  <data name="Bronze" xml:space="preserve"><value>Bronze</value></data>
+  <data name="Iron" xml:space="preserve"><value>Iron</value></data>
+  <data name="Steel" xml:space="preserve"><value>Steel</value></data>
+  <data name="Silver" xml:space="preserve"><value>Silver</value></data>
+  <data name="Gold" xml:space="preserve"><value>Gold</value></data>
+  <data name="Titan" xml:space="preserve"><value>Titan</value></data>
+  <data name="Diamond" xml:space="preserve"><value>Diamond</value></data>
+  <data name="Stone {0}" xml:space="preserve"><value>Stone {0}</value></data>
+  <data name="Copper {0}" xml:space="preserve"><value>Copper {0}</value></data>
+  <data name="Bronze {0}" xml:space="preserve"><value>Bronze {0}</value></data>
+  <data name="Iron {0}" xml:space="preserve"><value>Iron {0}</value></data>
+  <data name="Steel {0}" xml:space="preserve"><value>Steel {0}</value></data>
+  <data name="Silver {0}" xml:space="preserve"><value>Silver {0}</value></data>
+  <data name="Gold {0}" xml:space="preserve"><value>Gold {0}</value></data>
+  <data name="Titan {0}" xml:space="preserve"><value>Titan {0}</value></data>
+  <data name="Not tested" xml:space="preserve"><value>Not tested</value></data>
+  <data name="Overall rank" xml:space="preserve"><value>Overall rank</value></data>
+  <data name="Overall rank: {0}" xml:space="preserve"><value>Overall rank: {0}</value></data>
+  <data name="{0}% of your body tested" xml:space="preserve"><value>{0}% of your body tested</value></data>
+  <data name="Test another {0}% to get an overall rank" xml:space="preserve"><value>Test another {0}% to get an overall rank</value></data>
+  <data name="Colour the body by" xml:space="preserve"><value>Colour the body by</value></data>
+  <data name="Colours" xml:space="preserve"><value>Colours</value></data>
+  <data name="Last trained" xml:space="preserve"><value>Last trained</value></data>
+  <data name="Side of the body" xml:space="preserve"><value>Side of the body</value></data>
+  <data name="Front" xml:space="preserve"><value>Front</value></data>
+  <data name="Back (body)" xml:space="preserve"><value>Back</value></data>
+  <data name="Muscles, front view" xml:space="preserve"><value>Muscles, front view</value></data>
+  <data name="Muscles, back view" xml:space="preserve"><value>Muscles, back view</value></data>
+  <data name="0 to 3 days" xml:space="preserve"><value>0 to 3 days</value></data>
+  <data name="4 to 9 days" xml:space="preserve"><value>4 to 9 days</value></data>
+  <data name="10 days or more" xml:space="preserve"><value>10 days or more</value></data>
+  <data name="Not trained yet" xml:space="preserve"><value>Not trained yet</value></data>
+  <data name="Yesterday" xml:space="preserve"><value>Yesterday</value></data>
+  <data name="Gaps" xml:space="preserve"><value>Gaps</value></data>
+  <data name="No gaps. Every muscle is tested and was trained in the last 10 days." xml:space="preserve"><value>No gaps. Every muscle is tested and was trained in the last 10 days.</value></data>
+  <data name="No strength data yet" xml:space="preserve"><value>No strength data yet</value></data>
+  <data name="Behind {0}" xml:space="preserve"><value>Behind {0}</value></data>
+  <data name="Behind your overall level" xml:space="preserve"><value>Behind your overall level</value></data>
+  <data name="Not trained for {0} days" xml:space="preserve"><value>Not trained for {0} days</value></data>
+  <data name="{0}. {1}" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="{0}. Last trained: {1}" xml:space="preserve"><value>{0}. Last trained: {1}</value></data>
+  <data name="Suggested: {0}" xml:space="preserve"><value>Suggested: {0}</value></data>
+  <data name="Add exercise" xml:space="preserve"><value>Add exercise</value></data>
+  <data name="Add exercise: {0} for {1}" xml:space="preserve"><value>Add exercise: {0} for {1}</value></data>
+  <data name="Added: {0} for {1}. Remove from the plan" xml:space="preserve"><value>Added: {0} for {1}. Remove from the plan</value></data>
+  <data name="Show all {0}" xml:space="preserve"><value>Show all {0}</value></data>
+  <data name="Regions" xml:space="preserve"><value>Regions</value></data>
+  <data name="{0} of 100 points" xml:space="preserve"><value>{0} of 100 points</value></data>
+  <data name="Hard sets this week" xml:space="preserve"><value>Hard sets this week</value></data>
+  <data name="Suggested exercises" xml:space="preserve"><value>Suggested exercises</value></data>
+  <data name="No exercise for this muscle fits your equipment." xml:space="preserve"><value>No exercise for this muscle fits your equipment.</value></data>
+  <data name="{0}% of the work" xml:space="preserve"><value>{0}% of the work</value></data>
+  <data name="Add {0} to the plan" xml:space="preserve"><value>Add {0} to the plan</value></data>
+  <data name="Remove {0} from the plan" xml:space="preserve"><value>Remove {0} from the plan</value></data>
+  <data name="{0} removed from the plan" xml:space="preserve"><value>{0} removed from the plan</value></data>
+  <data name="In today’s workout" xml:space="preserve"><value>In today’s workout</value></data>
+  <data name="In the workout on {0}" xml:space="preserve"><value>In the workout on {0}</value></data>
+  <data name="Test strength" xml:space="preserve"><value>Test strength</value></data>
+  <data name="Puts {0} first in today’s workout and opens it." xml:space="preserve"><value>Puts {0} first in today’s workout and opens it.</value></data>
+  <data name="This week’s workouts are full. Remove an exercise from one, then add this one." xml:space="preserve"><value>This week’s workouts are full. Remove an exercise from one, then add this one.</value></data>
+  <data name="Could not save the plan. Check your connection and try again." xml:space="preserve"><value>Could not save the plan. Check your connection and try again.</value></data>
+  <data name="Main muscles" xml:space="preserve"><value>Main muscles</value></data>
+  <data name="Also works" xml:space="preserve"><value>Also works</value></data>
 </root>

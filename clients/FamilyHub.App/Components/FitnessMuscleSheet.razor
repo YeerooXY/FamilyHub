@@ -1,0 +1,115 @@
+@* One muscle: rank and score, last trained, hard sets this week, why it is flagged and exercises for it. The app's shared sheet
+   (familyhub.showDialog) moves focus in and back, closes on Escape, the close button and a downward swipe. *@
+@using System.Globalization
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@{ var muscle = State?.Muscle.Id; }
+<dialog id="@DialogId" class="popup-panel animated-dialog fit-mm-sheet" aria-labelledby="fit-mm-sheet-title" data-return-focus="fit-screen-title"
+        @onclose="() => muscle is null || show || opening ? Task.CompletedTask : Closed.InvokeAsync(muscle)">
+    @if (State is { } state)
+    {
+        var name = FitnessMuscleText.Name(L, state.Muscle.Id);
+        var rank = state.Score is { } score ? MuscleRank.Of(score) : null;
+        <div class="dialog-heading">
+            <h2 id="fit-mm-sheet-title" tabindex="-1">@name</h2>
+            <button type="button" id="fit-mm-sheet-close" aria-label="@L["Close {0}", name].Value" data-popup-close><MusicIcon Name="close" /></button>
+        </div>
+        <div class="fit-mm-sheet-rank">
+            <FitnessMuscleBadge Rank="rank" />
+            <b>@FitnessMuscleText.RankName(L, rank)</b>
+            @if (rank is not null) { <span>@L["{0} of 100 points", Math.Round(rank.Score).ToString(CultureInfo.InvariantCulture)]</span> }
+        </div>
+        <dl class="fit-mm-facts">
+            <div><dt>@L["Last trained"]</dt><dd><i class="fit-mm-dot" data-fill="@MuscleView.Freshness(state.LastTrained, Now)" aria-hidden="true"></i>@FitnessMuscleText.Ago(L, state.LastTrained, Now)</dd></div>
+            <div><dt>@L["Hard sets this week"]</dt><dd>@Math.Round(state.WeekSets, MidpointRounding.AwayFromZero).ToString("0", Language.Culture)</dd></div>
+        </dl>
+        @if (Gaps.Count > 0)
+        {
+            <ul class="fit-mm-why" aria-label="@L["Gaps"].Value">
+                @foreach (var gap in Gaps) { <li>@FitnessMuscleText.Reason(L, gap, state, Now)</li> }
+            </ul>
+        }
+        @if (state.Score is null && Test is { } test)
+        {
+            <div class="fit-mm-test">
+                <button type="button" id="fit-mm-test" class="fit-pill" aria-describedby="fit-mm-test-note" aria-disabled="@(Busy ? "true" : null)" @onclick="() => Tested.InvokeAsync(test)">@L["Test strength"]</button>
+                <p id="fit-mm-test-note">@L["Puts {0} first in today’s workout and opens it.", L[test.Name].Value]</p>
+            </div>
+        }
+        <h3>@L["Suggested exercises"]</h3>
+        @if (Suggestions.Count == 0)
+        {
+            <p class="fit-mm-none">@L["No exercise for this muscle fits your equipment."]</p>
+        }
+        <ul class="fit-mm-suggest">
+            @foreach (var exercise in Suggestions)
+            {
+                var planned = Planned(exercise.Id);
+                <li>
+                    <img src="@FitnessExerciseCard.ArtFor(exercise)" alt="" draggable="false" />
+                    <span><b>@L[exercise.Name]</b><small>@(planned ?? L["{0}% of the work", MuscleMap.Work[exercise.Id].Shares[state.Muscle.Id]].Value)</small></span>
+                    <FitnessAddButton Id="@("fit-mm-add-" + exercise.Id)" Added="planned is not null" Busy="Busy" Toggled="() => Toggled.InvokeAsync(exercise)"
+                                      Label="@L[planned is null ? "Add {0} to the plan" : "Remove {0} from the plan", L[exercise.Name].Value].Value" />
+                </li>
+            }
+        </ul>
+        <p class="fit-mm-error" role="alert" hidden="@(Error is null)">@Error</p>
+        <p class="fit-sr" role="status">@Status</p>
+    }
+</dialog>
+
+@code {
+    /// <summary>The muscle to show; null while the sheet is closed.</summary>
+    [Parameter] public MuscleState? State { get; set; }
+    [Parameter] public IReadOnlyList<MuscleGap> Gaps { get; set; } = [];
+    [Parameter] public IReadOnlyList<Exercise> Suggestions { get; set; } = [];
+    /// <summary>The lift that measures the muscle, offered while it has no score.</summary>
+    [Parameter] public Exercise? Test { get; set; }
+    /// <summary>When an exercise is planned ("In today’s workout"), or null when it is not.</summary>
+    [Parameter] public Func<string, string?> Planned { get; set; } = _ => null;
+    [Parameter] public DateTimeOffset Now { get; set; }
+    /// <summary>The control that opened the sheet; focus returns to it.</summary>
+    [Parameter] public string Opener { get; set; } = "";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public EventCallback<Exercise> Toggled { get; set; }
+    [Parameter] public EventCallback<Exercise> Tested { get; set; }
+    /// <summary>The sheet closed, with the muscle it showed.</summary>
+    [Parameter] public EventCallback<string> Closed { get; set; }
+
+    /// <summary>Counts every opening, so the same muscle chosen again right after a close opens the sheet again.</summary>
+    [Parameter] public int Opened { get; set; }
+
+    public const string DialogId = "fit-mm-sheet";
+    string? shown;
+    int opened;
+    // A close that arrives while the sheet reopens belongs to the earlier opening and is ignored.
+    bool show, opening;
+
+    // Noted here and not after the render: a close and the next tap can both arrive before the first of them has rendered.
+    protected override void OnParametersSet()
+    {
+        if (State?.Muscle.Id == shown && Opened == opened) return;
+        shown = State?.Muscle.Id;
+        opened = Opened;
+        show = shown is not null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!show) return;
+        show = false;
+        opening = true;
+        try { await JS.InvokeVoidAsync("familyhub.showDialog", DialogId, "fit-mm-sheet-title", Opener); } catch (Exception) { }
+        finally { opening = false; }
+    }
+
+    // A screen change that skipped the close leaves no modal dialog behind.
+    public async ValueTask DisposeAsync()
+    {
+        if (shown is null) return;
+        try { await JS.InvokeVoidAsync("familyhub.closeDialog", DialogId); } catch (Exception) { }
+    }
+}

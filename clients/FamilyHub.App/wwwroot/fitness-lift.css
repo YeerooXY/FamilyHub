@@ -1,5 +1,6 @@
+@import url("fitness-muscle.css");   /* the body drawing, the Muscle map screen and its button on the Fitness home */
 /* Lift: a sticky header with the day's focus beside the back arrow and a handle that opens the session controls, one
-   summary bar, suggested cardio, the muscle map, exercise cards that open into one row per set, and a sticky start button. */
+   summary bar, suggested cardio, the muscles worked, exercise cards that open into one row per set, and a sticky start button. */
 .fit-lift { display:grid; gap:16px; }
 /* The scroll area keeps room for the player bar, which Fitness hides; sticky parts would stop short of the edges. */
 main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
@@ -45,14 +46,6 @@ main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
 [data-heat] dt { color:#ffbd58b3; }
 
 .fit-body { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:14px; padding:16px 16px; border-radius:24px; background:var(--fit-card,#141417); }
-.fit-body-figures { display:flex; gap:4px; }
-.fit-body-figure { width:min(23vw,100px); height:auto; }
-.fit-body-light { pointer-events:none; mix-blend-mode:screen; }
-.fit-body-part { fill:#1f1f25; }
-.fit-muscle { fill:#3d3d48; stroke:#101013; stroke-width:1.2; stroke-linejoin:round; transition:fill .3s; }
-.fit-muscle.is-recent { fill:#2ee6b8; }
-.fit-muscle.is-today { fill:#a16bff; }
-.fit-muscle.is-today { filter:drop-shadow(0 0 2px #a16bff88); }
 .fit-body-legend { display:grid; gap:10px; margin:0; }
 .fit-body-legend dt { color:var(--fit-muted,#9a9aa3); font-size:13px; }
 .fit-body-legend dt::before { content:""; display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; vertical-align:1px; }
@@ -108,7 +101,6 @@ main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
 .fit-lift-start .fit-pill { width:100%; min-height:56px; background:#fff; color:#000; }
 @keyframes fit-ex-open { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce) {
-    .fit-muscle { transition:none; }
     .fit-lift .fit-ex-detail, .fit-sum-panel { animation:none; }
     .fit-page button.fit-handle, .fit-lift .fit-plan li.fit-ex { transition:none; }
 }

@@ -2,7 +2,7 @@
    every set in one row (weight, reps, reps in reserve), with the rest between sets drawn as a white bar whose thickness
    follows the rest time. Weights are coloured by how hard they are (teal warm-ups to red heavy sets) and a set that would
    beat the lifter's best carries a PR badge. A weight shows as TBD until the lifter has logged the exercise.
-   Under the sets, Swap offers other exercises for the same muscle (the same region first) and Remove drops it from the day. *@
+   Under the sets, the body shows the muscles it works, Swap offers other exercises for the same muscle (the same region first) and Remove drops it from the day. *@
 @using System.Globalization
 <li class="fit-ex" data-tone="@Tone" data-done="@(Done ? "true" : null)" data-open="@(Open ? "true" : null)">
     <button type="button" id="@Id" class="fit-row fit-row-big fit-row-level fit-ex-card" data-level="@Tone"
@@ -63,6 +63,7 @@
                 }
             </tbody>
         </table>
+        @if (Open) { <FitnessBodyMap Works="@Exercise.Id" /> }
         <div class="fit-ex-actions">
             <button type="button" id="@(Id + "-star")" class="fit-ex-action fit-ex-star" aria-pressed="@(Favourite ? "true" : "false")"
                     aria-label="@L["Favourite {0}", L[Exercise.Name].Value].Value" title="@L["Favourite"].Value" @onclick="() => FavouriteToggled.InvokeAsync()">

@@ -1,0 +1,264 @@
+@* Muscle map: the overall rank, the body coloured by strength or by days since training, then the gaps to fix and every region
+   with its muscles. A muscle opens a sheet (FitnessMuscleSheet). Added exercises go into this week's plan, as on the Lift screen. *@
+@using System.Globalization
+@inject IJSRuntime JS
+
+<div class="fit-mm">
+    <header class="fit-lift-top">
+        <div class="fit-lift-titlebar">
+            <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+            <div class="fit-lift-name"><h2 id="fit-screen-title" tabindex="-1">@L["Muscle map"]</h2></div>
+        </div>
+    </header>
+
+    <div class="fit-mm-main">
+        <div class="fit-mm-rank" id="fit-mm-rank">
+            <FitnessMuscleBadge Rank="overall.Rank" />
+            @if (overall.Rank is { } rank)
+            {
+                <p><small>@L["Overall rank"]</small><b>@FitnessMuscleText.RankName(L, rank)</b></p>
+            }
+            else
+            {
+                <p>
+                    <b>@L["{0}% of your body tested", Percent(overall.Scored)]</b>
+                    <small>@L["Test another {0}% to get an overall rank", Math.Max(1, Percent(MuscleRank.OverallCoverage) - Percent(overall.Scored))]</small>
+                    <i class="fit-mm-bar" aria-hidden="true"><i style="@Width(overall.Scored)"></i></i>
+                </p>
+            }
+        </div>
+
+        <div class="fit-mm-switches">
+            <div class="fit-presets" role="group" aria-label="@L["Colour the body by"].Value">
+                @Segment("fit-mm-strength", "Strength", !byDays, () => byDays = false)
+                @Segment("fit-mm-trained", "Last trained", byDays, () => byDays = true)
+            </div>
+            <div class="fit-presets" role="group" aria-label="@L["Side of the body"].Value">
+                @Segment("fit-mm-front", "Front", front, () => front = true)
+                @Segment("fit-mm-back", "Back (body)", !front, () => front = false)
+            </div>
+        </div>
+
+        <FitnessMuscleFigure @key='"figure-" + front' Front="front" Fill="Fill" Label="Spoken" Selected="@picked" Picked='muscle => Pick(muscle, "fit-mm-" + muscle)' />
+
+        <ul class="fit-mm-legend" aria-label="@L["Colours"].Value">
+            @foreach (var (key, label) in byDays ? DayKeys : TierKeys)
+            {
+                <li @key='"legend-" + key'><i class="fit-mm-dot" data-fill="@key" aria-hidden="true"></i>@L[label]</li>
+            }
+        </ul>
+    </div>
+
+    <div class="fit-mm-lists">
+        <section aria-labelledby="fit-mm-gaps-title">
+            <h3 id="fit-mm-gaps-title">@L["Gaps"]</h3>
+            @if (gapRows.Count == 0)
+            {
+                <p class="fit-mm-none">@L["No gaps. Every muscle is tested and was trained in the last 10 days."]</p>
+            }
+            <ul class="fit-mm-gaps">
+                @foreach (var gap in allGaps ? gapRows : gapRows.Take(ShownGaps))
+                {
+                    var muscle = gap.Muscle;
+                    var state = byId[muscle];
+                    var name = FitnessMuscleText.Name(L, muscle);
+                    var exercise = Suggested(muscle, 1).FirstOrDefault();
+                    var planned = exercise is null ? null : PlannedText(exercise.Id);
+                    <li @key='"gap-" + muscle'>
+                        <button type="button" id="@("fit-mm-gap-" + muscle)" class="fit-mm-row" aria-haspopup="dialog" @onclick='() => Pick(muscle, "fit-mm-gap-" + muscle)'>
+                            <i class="fit-mm-dot" data-fill="@(TierKey(state) ?? "none")" aria-hidden="true"></i>
+                            <span><b>@name</b><small>@(RankOf(state) is { } level ? L["{0}. {1}", FitnessMuscleText.RankName(L, level), FitnessMuscleText.Reason(L, gap, state, now)].Value : FitnessMuscleText.Reason(L, gap, state, now))</small>
+                                @if (exercise is not null) { <small>@(planned is null ? L["Suggested: {0}", L[exercise.Name].Value].Value : L["{0}: {1}", L[exercise.Name].Value, planned].Value)</small> }
+                            </span>
+                        </button>
+                        @if (exercise is not null)
+                        {
+                            <button type="button" id="@("fit-mm-gap-add-" + muscle)" class="fit-mm-add" data-added="@(planned is null ? null : "true")" aria-disabled="@(saving ? "true" : null)"
+                                    aria-label="@L[planned is null ? "Add exercise: {0} for {1}" : "Added: {0} for {1}. Remove from the plan", L[exercise.Name].Value, name].Value" @onclick='() => Toggle(exercise, "fit-mm-gap-add-" + muscle)'>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@(planned is null ? "M12 5v14M5 12h14" : "m5 12.5 4.5 4.5L19 7.5")" /></svg>@L[planned is null ? "Add exercise" : "Added"]
+                            </button>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (gapRows.Count > ShownGaps)
+            {
+                <button type="button" id="fit-mm-gaps-all" class="fit-mm-more" aria-expanded="@(allGaps ? "true" : "false")" @onclick="() => allGaps = !allGaps">@(allGaps ? L["Show less"].Value : L["Show all {0}", gapRows.Count].Value)</button>
+            }
+            <p class="fit-mm-error" role="alert" hidden="@(error is null || picked is not null)">@(picked is null ? error : null)</p>
+            <p class="fit-sr" role="status">@(picked is null ? status : null)</p>
+        </section>
+
+        <section aria-labelledby="fit-mm-regions-title">
+            <h3 id="fit-mm-regions-title">@L["Regions"]</h3>
+            <ul class="fit-mm-regions">
+                @foreach (var region in Regions)
+                {
+                    var regionRank = MuscleRank.Region(states, region);
+                    var open = openRegion == region;
+                    var id = "fit-mm-region-" + region;
+                    <li @key='"region-" + region'>
+                        <button type="button" id="@id" class="fit-mm-region" aria-expanded="@(open ? "true" : "false")" aria-controls="@(id + "-list")" @onclick="() => openRegion = open ? null : region">
+                            <b>@FitnessMuscleText.Region(L, region)</b>
+                            <span>@FitnessMuscleText.RankName(L, regionRank)</span>
+                            <MusicIcon Name="chevron-down" />
+                            <i class="fit-mm-bar" data-fill="@(regionRank is null ? "none" : $"tier-{regionRank.Tier}")" aria-hidden="true"><i style="@Width((regionRank?.Score ?? 0) / 100)"></i></i>
+                        </button>
+                        <ul id="@(id + "-list")" hidden="@(!open)">
+                            @foreach (var state in states.Where(state => state.Muscle.Region == region))
+                            {
+                                var row = "fit-mm-in-" + state.Muscle.Id;
+                                <li @key='"muscle-" + state.Muscle.Id'>
+                                    <button type="button" id="@row" class="fit-mm-row" aria-haspopup="dialog" @onclick="() => Pick(state.Muscle.Id, row)">
+                                        <i class="fit-mm-dot" data-fill="@(TierKey(state) ?? "none")" aria-hidden="true"></i>
+                                        <span><b>@FitnessMuscleText.Name(L, state.Muscle.Id)</b><small>@L[state.LastTrained is null ? "{0}. {1}" : "{0}. Last trained: {1}", FitnessMuscleText.RankName(L, RankOf(state)), FitnessMuscleText.Ago(L, state.LastTrained, now)]</small></span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+
+    <FitnessMuscleSheet State="@(picked is null ? null : byId[picked])" Gaps="@(picked is null ? [] : gaps.Where(gap => gap.Muscle == picked).ToList())"
+                        Suggestions="@(picked is null ? [] : Suggested(picked, 3))" Test="@(picked is null ? null : MusclePlan.Test(picked, context, machines))"
+                        Planned="PlannedText" Now="now" Opener="@opener" Opened="opens" Busy="saving" Error="@error" Status="@status"
+                        Toggled='choice => Toggle(choice, "fit-mm-add-" + choice.Id)' Tested="TestNow" Closed="SheetClosed" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+    [Parameter] public Func<PendingFitness, Task<bool>> Save { get; set; } = _ => Task.FromResult(true);
+    [Parameter] public EventCallback Back { get; set; }
+    /// <summary>Opens today's workout for a strength test.</summary>
+    [Parameter] public EventCallback Lift { get; set; }
+
+    const int ShownGaps = 4;
+    static readonly string[] Regions = ["chest", "shoulders", "back", "arms", "core", "legs"];
+    static readonly (string Key, string Label)[] DayKeys = [("fresh", "0 to 3 days"), ("recent", "4 to 9 days"), ("stale", "10 days or more"), ("never", "Not trained yet")];
+    static readonly (string Key, string Label)[] TierKeys = [("none", "Not tested"), .. MuscleRank.Tiers.Select((tier, at) => ($"tier-{at}", tier))];
+
+    DateTimeOffset now;
+    IReadOnlyList<MuscleState> states = [];
+    Dictionary<string, MuscleState> byId = [];
+    IReadOnlyList<MuscleGap> gaps = [], gapRows = [];
+    (Rank? Rank, double Scored) overall;
+    Dictionary<string, double> maxes = [];
+    PlanContext? context;
+    HashSet<string> machines = [];
+    PlanWeek week = null!;
+    bool byDays, front = true, allGaps, saving;
+    string? openRegion, picked, error, status;
+    string opener = "fit-screen-title";
+    int opens;
+
+    static int TodayIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
+
+    // Runs when Fitness renders, not on taps here. A weigh-in changes State in place, so everything is read again.
+    protected override void OnParametersSet()
+    {
+        now = DateTimeOffset.Now;
+        var logs = Entries.Select(WorkoutRecents.Read).OfType<LiftLog>().ToList();
+        states = MuscleMap.States(logs, LiftEstimates.BodyKg(State) ?? 70, State.Person?.Sex, now);
+        byId = states.ToDictionary(state => state.Muscle.Id);
+        gaps = MuscleMap.Gaps(states, now);
+        // A muscle can have several gaps; the list shows the most important one and the sheet all of them.
+        gapRows = gaps.DistinctBy(gap => gap.Muscle).ToList();
+        overall = MuscleRank.Overall(states);
+        maxes = LiftEstimates.Maxes(Entries, State);
+        context = State.Choices?.Context.WithProgress(Entries);
+        machines = State.Choices?.Exercises.Values.SelectMany(ids => ids).ToHashSet() ?? [];
+        week = MusclePlan.Current(State, DateOnly.FromDateTime(DateTime.Now), maxes, context);
+    }
+
+    static int Percent(double share) => (int)Math.Round(share * 100);
+    static string Width(double share) => string.Create(CultureInfo.InvariantCulture, $"width:{Math.Clamp(share, 0, 1) * 100:0.#}%");
+    static Rank? RankOf(MuscleState state) => state.Score is { } score ? MuscleRank.Of(score) : null;
+    static string? TierKey(MuscleState state) => RankOf(state) is { } rank ? $"tier-{rank.Tier}" : null;
+
+    string? Fill(string muscle) => byDays ? MuscleView.Freshness(byId[muscle].LastTrained, now) : TierKey(byId[muscle]);
+    string Spoken(string muscle) => L["{0}: {1}", FitnessMuscleText.Name(L, muscle),
+        byDays ? FitnessMuscleText.Ago(L, byId[muscle].LastTrained, now) : FitnessMuscleText.RankName(L, RankOf(byId[muscle]))].Value;
+
+    RenderFragment Segment(string id, string label, bool on, Action choose) => __builder =>
+    {
+        <button type="button" id="@id" class="fit-seg" aria-pressed="@(on ? "true" : "false")" @onclick="choose">@L[label]</button>
+    };
+
+    IReadOnlyList<Exercise> Suggested(string muscle, int limit) => MusclePlan.Suggested(muscle, context, machines, limit);
+
+    string? PlannedText(string exercise) => MusclePlan.Planned(week, TodayIndex, exercise) is { } day
+        ? day.Day == TodayIndex ? L["In today’s workout"].Value : L["In the workout on {0}", DayName(day.Day)].Value : null;
+    string DayName(int day) => Language.Culture.DateTimeFormat.GetDayName((DayOfWeek)((day + 1) % 7));
+
+    // A muscle chosen from a list turns the body to the side that shows it.
+    void Pick(string muscle, string control)
+    {
+        picked = muscle;
+        opener = control;
+        opens++;
+        error = status = null;
+        if (MuscleShapes.On(front).All(shape => shape.Muscle != muscle)) front = !front;
+    }
+
+    // The sheet names the muscle it closed for, so a late close never clears one chosen since.
+    async Task SheetClosed(string muscle)
+    {
+        if (picked != muscle) return;
+        picked = error = status = null;
+        await Call("familyhub.retainFocus", opener);
+    }
+
+    async Task Call(string function, string id)
+    {
+        try { await JS.InvokeVoidAsync(function, id); } catch (Exception) { }
+    }
+
+    async Task Toggle(Exercise exercise, string control)
+    {
+        if (saving) return;
+        // Safari does not focus a button on click. Focusing it before the save never pulls focus back from where the user went since.
+        _ = Call("familyhub.focus", control);
+        error = status = null;
+        var name = L[exercise.Name].Value;
+        if (MusclePlan.Planned(week, TodayIndex, exercise.Id) is { } day)
+        {
+            if (await Store(MusclePlan.Remove(week, day.Day, exercise.Id))) status = L["{0} removed from the plan", name].Value;
+        }
+        else if (MusclePlan.DayFor(week, TodayIndex, exercise) is not { } at)
+            error = L["This week’s workouts are full. Remove an exercise from one, then add this one."].Value;
+        else if (await Store(MusclePlan.Add(week, at, exercise, maxes, context)))
+            status = L["{0}: {1}", name, PlannedText(exercise.Id) ?? ""].Value;
+    }
+
+    // The test comes first in today's workout, while the muscle is rested. One logged set is enough for a score.
+    async Task TestNow(Exercise exercise)
+    {
+        if (saving) return;
+        _ = Call("familyhub.focus", "fit-mm-test");
+        error = status = null;
+        var ready = State.Week?.Monday == week.Monday && week.Days[TodayIndex].Items.FirstOrDefault()?.Exercise == exercise.Id;
+        if (!ready && !await Store(MusclePlan.Add(week, TodayIndex, exercise, maxes, context, first: true))) return;
+        // The open sheet closes before its screen goes.
+        await Call("familyhub.closeDialog", FitnessMuscleSheet.DialogId);
+        await Lift.InvokeAsync();
+    }
+
+    // The same plan entry as the Lift screen. A failed save puts the plan back, so the buttons never claim an exercise that is not saved.
+    async Task<bool> Store(PlanWeek next)
+    {
+        var (before, shown) = (State.Week, week);
+        saving = true;
+        State.Week = week = next;
+        if (!State.Ids.TryGetValue(FitnessState.PlanKind, out var id)) State.Ids[FitnessState.PlanKind] = id = PendingFitness.NewId();
+        var saved = await Save(FitnessSetupEntries.Plan(next, DateTimeOffset.UtcNow, id));
+        saving = false;
+        if (saved) return true;
+        (State.Week, week) = (before, shown);
+        error = L["Could not save the plan. Check your connection and try again."].Value;
+        return false;
+    }
+}

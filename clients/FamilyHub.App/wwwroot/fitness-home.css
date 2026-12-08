@@ -174,6 +174,19 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 @media (prefers-reduced-motion:reduce) { .fit-page button.fit-shortcut { transition:none; } }
 .fit-shortcut span { line-height:1.15; }
 @media (prefers-reduced-motion:reduce) { .fit-ring { animation:none; } }
+/* Short windows, such as a phone with 760 px under its bars: everything below today's card is tighter, so the card keeps its whole
+   text. A window too short even for that scrolls instead of cutting the card. */
+@media (max-height:860px) {
+    .fit-home { gap:8px; }
+    .fit-home .fit-today { gap:4px; min-height:150px; min-height:fit-content; padding:14px 18px; }
+    .fit-today-sub { margin-bottom:6px; }
+    .fit-home .fit-goal { padding:12px 16px; line-height:1.2; }
+    .fit-goal-facts { gap:4px; }
+    .fit-home .fit-stats { row-gap:6px; }
+    .fit-shortcuts { gap:8px; }
+    .fit-page button.fit-shortcut { gap:4px; min-height:72px; padding:8px 4px; }
+    .fit-shortcut i { width:36px; height:36px; border-radius:12px; } .fit-shortcut svg { width:22px; height:22px; }
+}
 /* Past workouts and Results rise in, one row or card after another. */
 .fit-list li, .fit-resultsum > * { animation:fit-row-in .4s cubic-bezier(.2,.8,.2,1) both; }
 .fit-list li:nth-child(2), .fit-resultsum > :nth-child(2) { animation-delay:.04s; } .fit-list li:nth-child(3), .fit-resultsum > :nth-child(3) { animation-delay:.08s; }

@@ -4223,4 +4223,82 @@
   <data name="Connect a watch or chest strap in Settings, Devices. Until it sends a heart rate, the planned speeds run." xml:space="preserve"><value>Csatlakoztass órát vagy mellkaspántot a Beállítások, Eszközök részben. Amíg nem küld pulzust, a tervezett sebesség fut.</value></data>
   <data name="Holding {0} to {1} bpm" xml:space="preserve"><value>Cél: {0}–{1} bpm</value></data>
   <data name="No heart rate" xml:space="preserve"><value>Nincs pulzus</value></data>
+  <data name="Muscle map" xml:space="preserve"><value>Izomtérkép</value></data>
+  <data name="Front delts" xml:space="preserve"><value>Elülső deltaizom</value></data>
+  <data name="Side delts" xml:space="preserve"><value>Oldalsó deltaizom</value></data>
+  <data name="Rear delts" xml:space="preserve"><value>Hátsó deltaizom</value></data>
+  <data name="Rotator cuff" xml:space="preserve"><value>Rotátorköpeny</value></data>
+  <data name="Upper traps" xml:space="preserve"><value>Felső csuklyásizom</value></data>
+  <data name="Middle traps" xml:space="preserve"><value>Középső csuklyásizom</value></data>
+  <data name="Rhomboids" xml:space="preserve"><value>Rombuszizom</value></data>
+  <data name="Brachialis" xml:space="preserve"><value>Mély karhajlító</value></data>
+  <data name="Forearm flexors" xml:space="preserve"><value>Alkarhajlítók</value></data>
+  <data name="Forearm extensors" xml:space="preserve"><value>Alkarfeszítők</value></data>
+  <data name="Side glutes" xml:space="preserve"><value>Oldalsó farizom</value></data>
+  <data name="Inner thighs" xml:space="preserve"><value>Belső comb</value></data>
+  <data name="Stone" xml:space="preserve"><value>Kő</value></data>
+  <data name="Copper" xml:space="preserve"><value>Réz</value></data>
+  <data name="Bronze" xml:space="preserve"><value>Bronz</value></data>
+  <data name="Iron" xml:space="preserve"><value>Vas</value></data>
+  <data name="Steel" xml:space="preserve"><value>Acél</value></data>
+  <data name="Silver" xml:space="preserve"><value>Ezüst</value></data>
+  <data name="Gold" xml:space="preserve"><value>Arany</value></data>
+  <data name="Titan" xml:space="preserve"><value>Titán</value></data>
+  <data name="Diamond" xml:space="preserve"><value>Gyémánt</value></data>
+  <data name="Stone {0}" xml:space="preserve"><value>Kő {0}</value></data>
+  <data name="Copper {0}" xml:space="preserve"><value>Réz {0}</value></data>
+  <data name="Bronze {0}" xml:space="preserve"><value>Bronz {0}</value></data>
+  <data name="Iron {0}" xml:space="preserve"><value>Vas {0}</value></data>
+  <data name="Steel {0}" xml:space="preserve"><value>Acél {0}</value></data>
+  <data name="Silver {0}" xml:space="preserve"><value>Ezüst {0}</value></data>
+  <data name="Gold {0}" xml:space="preserve"><value>Arany {0}</value></data>
+  <data name="Titan {0}" xml:space="preserve"><value>Titán {0}</value></data>
+  <data name="Not tested" xml:space="preserve"><value>Nincs tesztelve</value></data>
+  <data name="Overall rank" xml:space="preserve"><value>Összesített rang</value></data>
+  <data name="Overall rank: {0}" xml:space="preserve"><value>Összesített rang: {0}</value></data>
+  <data name="{0}% of your body tested" xml:space="preserve"><value>A tested {0}%-a tesztelve</value></data>
+  <data name="Test another {0}% to get an overall rank" xml:space="preserve"><value>Az összesített ranghoz még {0}% tesztelése kell</value></data>
+  <data name="Colour the body by" xml:space="preserve"><value>A test színezése</value></data>
+  <data name="Colours" xml:space="preserve"><value>Színek</value></data>
+  <data name="Last trained" xml:space="preserve"><value>Utolsó edzés</value></data>
+  <data name="Side of the body" xml:space="preserve"><value>A test oldala</value></data>
+  <data name="Front" xml:space="preserve"><value>Elöl</value></data>
+  <data name="Back (body)" xml:space="preserve"><value>Hátul</value></data>
+  <data name="Muscles, front view" xml:space="preserve"><value>Izmok elölnézetben</value></data>
+  <data name="Muscles, back view" xml:space="preserve"><value>Izmok hátulnézetben</value></data>
+  <data name="0 to 3 days" xml:space="preserve"><value>0–3 napja</value></data>
+  <data name="4 to 9 days" xml:space="preserve"><value>4–9 napja</value></data>
+  <data name="10 days or more" xml:space="preserve"><value>Legalább 10 napja</value></data>
+  <data name="Not trained yet" xml:space="preserve"><value>Még nem edzetted</value></data>
+  <data name="Yesterday" xml:space="preserve"><value>Tegnap</value></data>
+  <data name="Gaps" xml:space="preserve"><value>Hiányosságok</value></data>
+  <data name="No gaps. Every muscle is tested and was trained in the last 10 days." xml:space="preserve"><value>Nincs hiányosság. Minden izmot teszteltél, és az elmúlt 10 napban meg is edzettél.</value></data>
+  <data name="No strength data yet" xml:space="preserve"><value>Még nincs erőadat</value></data>
+  <data name="Behind {0}" xml:space="preserve"><value>Gyengébb, mint a párja: {0}</value></data>
+  <data name="Behind your overall level" xml:space="preserve"><value>Az általános szinted alatt van</value></data>
+  <data name="Not trained for {0} days" xml:space="preserve"><value>{0} napja nem edzetted</value></data>
+  <data name="{0}. {1}" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="{0}. Last trained: {1}" xml:space="preserve"><value>{0}. Utolsó edzés: {1}</value></data>
+  <data name="Suggested: {0}" xml:space="preserve"><value>Javaslat: {0}</value></data>
+  <data name="Add exercise" xml:space="preserve"><value>Hozzáadás</value></data>
+  <data name="Add exercise: {0} for {1}" xml:space="preserve"><value>Hozzáadás: {0}, izom: {1}</value></data>
+  <data name="Added: {0} for {1}. Remove from the plan" xml:space="preserve"><value>Hozzáadva: {0}, izom: {1}. Eltávolítás a tervből</value></data>
+  <data name="Show all {0}" xml:space="preserve"><value>Összes megjelenítése ({0})</value></data>
+  <data name="Regions" xml:space="preserve"><value>Testrészek</value></data>
+  <data name="{0} of 100 points" xml:space="preserve"><value>{0} pont a 100-ból</value></data>
+  <data name="Hard sets this week" xml:space="preserve"><value>Kemény sorozatok a héten</value></data>
+  <data name="Suggested exercises" xml:space="preserve"><value>Javasolt gyakorlatok</value></data>
+  <data name="No exercise for this muscle fits your equipment." xml:space="preserve"><value>Ehhez az izomhoz nincs a felszerelésedhez illő gyakorlat.</value></data>
+  <data name="{0}% of the work" xml:space="preserve"><value>A munka {0}%-a</value></data>
+  <data name="Add {0} to the plan" xml:space="preserve"><value>Hozzáadás a tervhez: {0}</value></data>
+  <data name="Remove {0} from the plan" xml:space="preserve"><value>Eltávolítás a tervből: {0}</value></data>
+  <data name="{0} removed from the plan" xml:space="preserve"><value>Eltávolítva a tervből: {0}</value></data>
+  <data name="In today’s workout" xml:space="preserve"><value>A mai edzésben</value></data>
+  <data name="In the workout on {0}" xml:space="preserve"><value>Az edzés napja: {0}</value></data>
+  <data name="Test strength" xml:space="preserve"><value>Erő tesztelése</value></data>
+  <data name="Puts {0} first in today’s workout and opens it." xml:space="preserve"><value>A mai edzés elejére teszi és megnyitja az edzést: {0}.</value></data>
+  <data name="This week’s workouts are full. Remove an exercise from one, then add this one." xml:space="preserve"><value>Az e heti edzések megteltek. Vegyél ki egy gyakorlatot az egyikből, aztán add hozzá ezt.</value></data>
+  <data name="Could not save the plan. Check your connection and try again." xml:space="preserve"><value>A tervet nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Main muscles" xml:space="preserve"><value>Fő izmok</value></data>
+  <data name="Also works" xml:space="preserve"><value>Segítő izmok</value></data>
 </root>

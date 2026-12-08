@@ -119,14 +119,14 @@ public static class MuscleMap
         return gaps;
     }
 
-    /// <summary>Exercises that work a muscle most, of those the equipment allows: scored lifts first, so one set also measures it.</summary>
-    public static IReadOnlyList<Exercise> Suggestions(string muscle, IReadOnlyCollection<string>? owned, int limit = 3) =>
-        ExerciseCatalog.All.Where(exercise => exercise.Possible(owned) && Work.TryGetValue(exercise.Id, out var work) && work.Shares.GetValueOrDefault(muscle) >= 20)
+    /// <summary>Exercises that work a muscle most, of those the equipment and <paramref name="fits"/> allow: scored lifts first, so one set also measures it.</summary>
+    public static IReadOnlyList<Exercise> Suggestions(string muscle, IReadOnlyCollection<string>? owned, int limit = 3, Func<Exercise, bool>? fits = null) =>
+        ExerciseCatalog.All.Where(exercise => exercise.Possible(owned) && Work.TryGetValue(exercise.Id, out var work) && work.Shares.GetValueOrDefault(muscle) >= 20 && fits?.Invoke(exercise) != false)
             .OrderByDescending(exercise => Work[exercise.Id].Standard > 0)
             .ThenByDescending(exercise => Work[exercise.Id].Shares[muscle])
             .Take(limit).ToList();
 
     /// <summary>The exercise that measures an untested muscle best: the scored lift with the largest share of it.</summary>
-    public static Exercise? TestFor(string muscle, IReadOnlyCollection<string>? owned) =>
-        Suggestions(muscle, owned, int.MaxValue).FirstOrDefault(exercise => Work[exercise.Id].Standard > 0);
+    public static Exercise? TestFor(string muscle, IReadOnlyCollection<string>? owned, Func<Exercise, bool>? fits = null) =>
+        Suggestions(muscle, owned, int.MaxValue, fits).FirstOrDefault(exercise => Work[exercise.Id].Standard > 0);
 }

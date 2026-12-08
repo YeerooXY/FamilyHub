@@ -1,0 +1,67 @@
+namespace FamilyHub.Client.Core;
+
+/// <summary>Puts exercises for a muscle into this week's plan. Days count from 0 (Monday), as in <see cref="PlanDay"/>.</summary>
+public static class MusclePlan
+{
+    /// <summary>This week's saved plan, or a new one from the setup when the saved plan is from another week.</summary>
+    public static PlanWeek Current(FitnessState state, DateOnly today, IReadOnlyDictionary<string, double> maxes, PlanContext? context)
+    {
+        var monday = PlanEngine.MondayOf(today);
+        return state.Week is { } saved && saved.Monday == monday ? saved
+            : PlanEngine.Build(monday, state.Choices!.Days, state.Choices.Exercises, state.Target!.Type, maxes, context: context);
+    }
+
+    /// <summary>Exercises for a muscle that the lifter can do, scored lifts first.</summary>
+    public static IReadOnlyList<Exercise> Suggested(string muscle, PlanContext? context, IReadOnlyCollection<string> picked, int limit = 3) =>
+        MuscleMap.Suggestions(muscle, context?.Owned, limit, Fits(context, picked));
+
+    /// <summary>The lift that measures a muscle best, of those the lifter can do.</summary>
+    public static Exercise? Test(string muscle, PlanContext? context, IReadOnlyCollection<string> picked) =>
+        MuscleMap.TestFor(muscle, context?.Owned, Fits(context, picked));
+
+    // As in the plan: counted weights must allow the exercise, a progression offers only the variant at the lifter's level and a
+    // weight machine must be ticked in setup.
+    static Func<Exercise, bool>? Fits(PlanContext? context, IReadOnlyCollection<string> picked) => context is null ? null : exercise =>
+        context.Allows(exercise) && (!exercise.Required.Contains("machine") || picked.Contains(exercise.Id))
+        && (exercise.Chain is not { } chain || ExerciseCatalog.AtLevel(chain, context.Level(chain), context.Owned)?.Id == exercise.Id);
+
+    /// <summary>The day, today or later this week, that already has the exercise.</summary>
+    public static PlanDay? Planned(PlanWeek week, int today, string exercise) =>
+        week.Days.FirstOrDefault(day => day.Day >= today && day.Items.Any(item => item.Exercise == exercise));
+
+    /// <summary>
+    /// The day a new exercise goes to: the next workout with room, where a max check takes big lifts only. With no workout left
+    /// this week it is today; null when every workout left is full.
+    /// </summary>
+    public static int? DayFor(PlanWeek week, int today, Exercise exercise)
+    {
+        var left = week.Days.Where(day => day.Day >= today && day.Type != DayType.Rest).ToList();
+        return left.Count == 0 ? today
+            : left.FirstOrDefault(day => day.Items.Count < PlanEngine.MaxItems(day.Type) && (day.Type != DayType.Max || exercise.Compound))?.Day;
+    }
+
+    /// <summary>
+    /// The week with the exercise on that day, last or <paramref name="first"/>. One already there keeps its sets, and its place
+    /// unless it goes first. A rest day becomes a hypertrophy day.
+    /// </summary>
+    public static PlanWeek Add(PlanWeek week, int at, Exercise exercise, IReadOnlyDictionary<string, double> maxes, PlanContext? context, bool first = false) =>
+        Change(week, at, day =>
+        {
+            if (day.Items.FirstOrDefault(item => item.Exercise == exercise.Id) is { } present)
+                return first ? day with { Items = [present, .. day.Items.Where(item => item != present)] } : day;
+            var type = day.Type == DayType.Rest ? DayType.Hypertrophy : day.Type;
+            // A single heavy rep is for big lifts; a small one on a max check gets normal sets.
+            var item = PlanEngine.Item(exercise, type == DayType.Max && !exercise.Compound ? DayType.Hypertrophy : type, maxes, context);
+            return day with { Type = type, Items = first ? [item, .. day.Items] : [.. day.Items, item] };
+        });
+
+    /// <summary>The week without the exercise on that day. A day left empty is a rest day, as when the plan is built.</summary>
+    public static PlanWeek Remove(PlanWeek week, int at, string exercise) => Change(week, at, day =>
+    {
+        var items = day.Items.Where(item => item.Exercise != exercise).ToList();
+        return day with { Type = items.Count == 0 ? DayType.Rest : day.Type, Items = items };
+    });
+
+    static PlanWeek Change(PlanWeek week, int at, Func<PlanDay, PlanDay> change) =>
+        week with { Days = week.Days.Select(day => day.Day == at ? change(day) : day).ToList() };
+}

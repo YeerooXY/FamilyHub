@@ -127,7 +127,7 @@ async function run(name, engine, options) {
             await page.setViewportSize({width: viewport.width, height});
             await page.waitForTimeout(300);
             const homeFit = await page.evaluate(() => {
-                const scrolls = [document.scrollingElement, document.querySelector('main'), document.querySelector('.fit-page')].map(el => el.scrollHeight - el.clientHeight);
+                const scrolls = [document.scrollingElement, document.querySelector('.workspace'), document.querySelector('main'), document.querySelector('.fit-page')].map(el => el.scrollHeight - el.clientHeight);
                 return {scrolls, bottom: Math.round(document.querySelector('.fit-shortcuts').getBoundingClientRect().bottom), height: innerHeight};
             });
             assert.ok(homeFit.scrolls.every(extra => extra <= 1) && homeFit.bottom <= homeFit.height, name + ' home fits without scrolling ' + JSON.stringify(homeFit));
@@ -151,7 +151,7 @@ async function run(name, engine, options) {
         }
         await page.locator('#fit-back').click();
         await expectFocus(page, 'fit-tile-lift', name + ' back returns to the lift tile');
-        for (const tile of ['results', 'records', 'history', 'treadmill']) {
+        for (const tile of ['muscles', 'results','records', 'history', 'treadmill']) {
             await page.locator('#fit-tile-' + tile).click();
             await page.locator('#fit-back').waitFor();
             assert.equal(await noOverflow(page), true, name + ' ' + tile + ' fits the viewport');

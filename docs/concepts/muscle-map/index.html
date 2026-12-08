@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muscle map concepts</title>
+<meta name="claude:search" content="Three phone screen concepts and the built screens for a fitness app muscle map, shown on a dark page. Each concept shows an anatomical body coloured by strength rank or training freshness, with rank badges, gap lists and suggested exercises. Similar to a design review board or mockup gallery.">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #000; color: #e8eef0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .intro { color: #9fb0b4; margin: 0 0 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; }
+  article { background: #0e1416; border: 1px solid #1f2a2d; border-radius: 20px; padding: 16px; min-width: 0; }
+  h2 { font-size: 1.15rem; margin: 0 0 6px; color: #4fd1c5; }
+  p { margin: 0 0 12px; color: #c4d0d3; }
+  img { display: block; width: 100%; height: auto; border-radius: 14px; background: #050808; }
+  .mix { margin-top: 28px; background: #12100a; border-color: #3a2f14; }
+  .mix h2 { color: #ffbd58; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Muscle map concepts</h1>
+  <p class="intro">Three directions for the new Fitness screen. Pick one, or the mix at the bottom.</p>
+  <div class="grid">
+    <article>
+      <h2>A: Overview</h2>
+      <p>Front and back side by side, the overall rank at the top, and a Gaps list with an Add exercise button on each row.</p>
+      <img src="a-overview.png" alt="Concept A: overall rank Steel II above front and back bodies coloured by tier, and a Gaps card listing rear delts, lower chest and hamstrings">
+    </article>
+    <article>
+      <h2>B: Tap a muscle</h2>
+      <p>One large body with a Front/Back switch. Tapping a muscle opens a sheet with its rank, last trained, sets this week and suggested exercises.</p>
+      <img src="b-detail.png" alt="Concept B: front body with the upper chest highlighted in teal, and a sheet showing Titan I, last trained 9 days ago, 4 sets this week and two suggested exercises">
+    </article>
+    <article>
+      <h2>C: Freshness</h2>
+      <p>A Strength / Last trained switch, the body coloured by days since trained, a bar per region and an insight with a Test strength button.</p>
+      <img src="c-freshness.png" alt="Concept C: body coloured by days since trained, region bars for chest, shoulders, back, arms, core and legs, and a Rear delts behind front delts insight with a Test strength button">
+    </article>
+  </div>
+  <article class="mix">
+    <h2>Recommended mix</h2>
+    <p>B's large tappable body and muscle sheet as the main view, A's rank badge and Gaps list below it, and C's Strength / Last trained switch on top. The same body then lights up each exercise's muscles in workouts and exercise lists.</p>
+    <p>The final body is our own vector drawing with 25 tappable muscles and one fixed colour per tier.</p>
+  </article>
+  <h1 style="margin-top:40px">Built screens</h1>
+  <p class="intro">The muscle map as built, on an emulated iPhone (390 x 760) with test data.</p>
+  <div class="grid">
+    <article>
+      <h2>Strength, front</h2>
+      <p>Body coloured by rank tier; untested muscles grey.</p>
+      <img src="built-02-strength-front.jpg" alt="Built screen: Strength, front" loading="lazy">
+    </article>
+    <article>
+      <h2>Strength, back</h2>
+      <p>Back view with lats, lower back, glutes and hamstrings.</p>
+      <img src="built-03-strength-back.jpg" alt="Built screen: Strength, back" loading="lazy">
+    </article>
+    <article>
+      <h2>Last trained</h2>
+      <p>Colours by days since each muscle was trained.</p>
+      <img src="built-05-trained-front.jpg" alt="Built screen: Last trained" loading="lazy">
+    </article>
+    <article>
+      <h2>Muscle sheet</h2>
+      <p>Rank, points, last trained, sets this week and exercises to add.</p>
+      <img src="built-06-sheet-scored.jpg" alt="Built screen: Muscle sheet" loading="lazy">
+    </article>
+    <article>
+      <h2>Untested muscle</h2>
+      <p>Test strength puts the test exercise first in today's workout.</p>
+      <img src="built-10-sheet-untested.jpg" alt="Built screen: Untested muscle" loading="lazy">
+    </article>
+    <article>
+      <h2>Gaps</h2>
+      <p>Muscles to fix, each with Add exercise.</p>
+      <img src="built-08-gaps.jpg" alt="Built screen: Gaps" loading="lazy">
+    </article>
+    <article>
+      <h2>Overall rank</h2>
+      <p>Shows once 60% of the body is tested.</p>
+      <img src="built-12-overall-rank.jpg" alt="Built screen: Overall rank" loading="lazy">
+    </article>
+    <article>
+      <h2>Exercise card</h2>
+      <p>Main muscles in amber, helping muscles in teal.</p>
+      <img src="built-11-exercise-card.jpg" alt="Built screen: Exercise card" loading="lazy">
+    </article>
+  </div>
+</main>
+</body>
+</html>

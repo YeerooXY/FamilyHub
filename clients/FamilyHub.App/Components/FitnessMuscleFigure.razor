@@ -1,0 +1,95 @@
+@* One view of the body (MuscleShapes), each muscle filled by the key Fill gives it. With Picked the muscles take taps, with some
+   room around the small ones, and each has a button on it for the keyboard and screen readers; focus returns there after the sheet. *@
+@using System.Globalization
+<div class="fit-fig" data-side="@(Front ? "front" : "back")" data-pick="@(Picked.HasDelegate ? "true" : null)">
+    <svg viewBox="@($"0 0 {MuscleShapes.Width} {MuscleShapes.Height}")" aria-hidden="true">
+        <defs>
+            <radialGradient id="@(uid + "-light")" cx=".42" cy=".3" r=".78">
+                <stop offset="0" stop-color="#fff" stop-opacity=".24" /><stop offset=".5" stop-color="#fff" stop-opacity="0" />
+                <stop offset=".5" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity=".42" />
+            </radialGradient>
+            <radialGradient id="@(uid + "-head")" cx="1" cy=".3" r="1.1">
+                <stop offset="0" stop-color="#fff" stop-opacity=".16" /><stop offset=".5" stop-color="#fff" stop-opacity="0" />
+                <stop offset=".5" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity=".4" />
+            </radialGradient>
+        </defs>
+        @foreach (var mirror in Halves)
+        {
+            <g transform="@mirror">
+                <path class="fit-fig-skin" d="@MuscleShapes.Silhouette" />
+                @foreach (var path in Front ? MuscleShapes.FrontHead : MuscleShapes.BackHead)
+                {
+                    <path class="fit-fig-head" d="@path" /><path class="fit-fig-light" d="@path" fill="@Head" />
+                }
+                @foreach (var path in Front ? MuscleShapes.FrontDetails : MuscleShapes.BackDetails)
+                {
+                    <path class="fit-fig-part" d="@path" /><path class="fit-fig-light" d="@path" fill="@Light" />
+                }
+            </g>
+        }
+        @if (Picked.HasDelegate)
+        {
+            // Below the muscles, so the extra room never covers a neighbour.
+            foreach (var mirror in Halves)
+            {
+                <g transform="@mirror">
+                    @foreach (var shape in MuscleShapes.On(Front))
+                    {
+                        <path class="fit-fig-hit" d="@shape.Path" stroke-width="@(2 * MuscleShapes.TapMargin)" @onclick="() => Pick(shape.Muscle)" />
+                    }
+                </g>
+            }
+        }
+        @foreach (var muscle in Muscles)
+        {
+            <g class="fit-fig-muscle" data-muscle="@muscle.Key" data-fill="@(Fill(muscle.Key) ?? "none")" data-selected="@(Selected == muscle.Key ? "true" : null)" @onclick="() => Pick(muscle.Key)">
+                @foreach (var mirror in Halves)
+                {
+                    <g transform="@mirror">
+                        @foreach (var shape in muscle)
+                        {
+                            <path class="fit-fig-shape" d="@shape.Path" /><path class="fit-fig-light" d="@shape.Path" fill="@Light" />
+                        }
+                    </g>
+                }
+            </g>
+        }
+    </svg>
+    @if (Picked.HasDelegate)
+    {
+        <div class="fit-fig-list" role="group" aria-label="@L[Front ? "Muscles, front view" : "Muscles, back view"].Value">
+            @foreach (var muscle in Muscles)
+            {
+                <button type="button" id="@("fit-mm-" + muscle.Key)" style="@Place(muscle.Key)" aria-haspopup="dialog" aria-label="@Label(muscle.Key)" @onclick="() => Pick(muscle.Key)"></button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public bool Front { get; set; } = true;
+    /// <summary>The colour key of a muscle (data-fill in fitness-muscle.css), or null for the neutral grey.</summary>
+    [Parameter] public Func<string, string?> Fill { get; set; } = _ => null;
+    /// <summary>The spoken name of a muscle's button.</summary>
+    [Parameter] public Func<string, string> Label { get; set; } = id => id;
+    [Parameter] public string? Selected { get; set; }
+    [Parameter] public EventCallback<string> Picked { get; set; }
+
+    static readonly string?[] Halves = [null, $"translate({MuscleShapes.Width} 0) scale(-1 1)"];
+    static readonly ILookup<bool, IGrouping<string, MuscleShape>> Sides = new[] { true, false }
+        .SelectMany(front => MuscleShapes.On(front).GroupBy(shape => shape.Muscle).Select(muscle => (front, muscle))).ToLookup(pair => pair.front, pair => pair.muscle);
+    IEnumerable<IGrouping<string, MuscleShape>> Muscles => Sides[Front];
+
+    // Several figures share a page, and a gradient in a hidden one cannot be used by the others.
+    readonly string uid = "fit-fig-" + Guid.NewGuid().ToString("N")[..8];
+    string Light => $"url(#{uid}-light)";
+    string Head => $"url(#{uid}-head)";
+
+    Task Pick(string muscle) => Picked.InvokeAsync(muscle);
+
+    string Place(string muscle)
+    {
+        var (x, y) = MuscleShapes.Spot(muscle, Front);
+        return string.Create(CultureInfo.InvariantCulture, $"left:{x / MuscleShapes.Width * 100:0.##}%;top:{y / MuscleShapes.Height * 100:0.##}%");
+    }
+}
