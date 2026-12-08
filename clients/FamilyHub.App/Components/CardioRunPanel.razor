@@ -29,7 +29,7 @@
             else if (runner.Position is { } position)
             {
                 var left = position.SecondsLeft / (double)Math.Max(1, position.Block.Seconds);
-                <article class="wk-card tm-card" data-zone="@CardioEffort.Zone(position.Block)" aria-labelledby="tm-now">
+                <article class="wk-card tm-card" data-zone="@(Age is { } age ? CardioEffort.Zone(position.Block, age, Sex) : CardioEffort.Zone(position.Block))" aria-labelledby="tm-now">
                     <p class="tm-now" id="tm-now" role="status" @key="position.Index">@(position.Index == 0 ? L["Warm-up"].Value : L["Section {0} of {1}", position.Index, Program.Blocks.Count - 1].Value)</p>
                     <dl class="tm-live">
                         <div><dt>@L["Speed"]</dt><dd><b><RollNumber Value="@position.Block.SpeedKmh.ToString("0.0", Language.Culture)" Number="position.Block.SpeedKmh" /></b><small>km/h</small></dd></div>
@@ -82,6 +82,8 @@
     [Parameter, EditorRequired] public IBeepClock Clock { get; set; } = null!;
     [Parameter, EditorRequired] public Func<PendingFitness, Task<bool>> SaveRun { get; set; } = null!;
     [Parameter] public double Weight { get; set; }
+    [Parameter] public int? Age { get; set; }
+    [Parameter] public string? Sex { get; set; }
     [Parameter] public EventCallback<bool> RunningChanged { get; set; }
     [Parameter] public EventCallback Done { get; set; }
 

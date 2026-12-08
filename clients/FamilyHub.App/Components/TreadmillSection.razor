@@ -46,7 +46,11 @@
     /// <summary>"start" or "end" when the card is half of a repeated pair.</summary>
     [Parameter] public string? Pair { get; set; }
 
-    string Zone => CardioEffort.Zone(Block);
+    /// <summary>With the person's age and sex the effort is their own (share of their reserve); without, a fixed scale.</summary>
+    [Parameter] public int? Age { get; set; }
+    [Parameter] public string? Sex { get; set; }
+
+    string Zone => Age is { } age ? CardioEffort.Zone(Block, age, Sex) : CardioEffort.Zone(Block);
     string ZoneName => Zone switch { "easy" => "Easy", "moderate" => "Moderate", "hard" => "Hard", _ => "Max" };
 
     Task Change(CardioBlock block, string control) => Busy ? Task.CompletedTask : Changed.InvokeAsync((block, control + Index));

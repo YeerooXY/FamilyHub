@@ -27,6 +27,42 @@ internal static class HistoryChecks
         Check(ListeningRecommendations.Rank(candidates, null, [], now).Count == candidates.Length, "Offline ranking requires summaries");
 
         Check(ListeningRecommendations.Rank([Track("seed", "B"), Track("z", "B"), Track("a", "A")], null, ["seed"], now)[0].Id == "z", "Offline migration lost local artist seeds");
+
+        // The fast ranking orders songs exactly as the original one-song-at-a-time scan did.
+        static List<MusicTrack> SlowRank(List<(MusicTrack Track, string Artist, double Score)> remaining)
+        {
+            var result = new List<MusicTrack>(); var used = new Dictionary<string, int>(); string? previous = null; var run = 0;
+            while (remaining.Count > 0)
+            {
+                var varied = remaining.Where(t => run < 2 || t.Artist != previous).ToList();
+                var next = (varied.Count > 0 ? varied : remaining).MaxBy(t => t.Score - 4 * used.GetValueOrDefault(t.Artist));
+                remaining.Remove(next); result.Add(next.Track);
+                used[next.Artist] = used.GetValueOrDefault(next.Artist) + 1;
+                run = next.Artist == previous ? run + 1 : 1; previous = next.Artist;
+            }
+            return result;
+        }
+        for (var seed = 1; seed <= 40; seed++)
+        {
+            var random = new Random(seed);
+            var artistCount = random.Next(1, 8);
+            var library = Enumerable.Range(0, random.Next(1, 60)).Select(i => new MusicTrack { Id = "t" + i, Channel = "Artist " + random.Next(artistCount), Genre = random.Next(2) == 0 ? "Pop" : "Rock", Duration = 100 }).ToList();
+            var taste = new ListeningSummary
+            {
+                Artists = Enumerable.Range(0, artistCount).Where(_ => random.Next(3) > 0).ToDictionary(a => "Artist " + a, _ => new ListeningCounts { Completes = random.Next(4), Score = random.Next(0, 12) }),
+                Genres = new() { ["Pop"] = new() { Score = random.Next(0, 6) } }
+            };
+            var fast = ListeningRecommendations.Rank(library, taste, [], now);
+            var slow = SlowRank(library.Select(t => (Track: t, Artist: Similarity.Artist(t),
+                    Score: (taste.Artists.Where(p => Similarity.Artist(new MusicTrack { Channel = p.Key }) == Similarity.Artist(t)).Sum(p => p.Value.Score + Math.Log2(1 + p.Value.Completes)))
+                        + (GenreNames.Key(t.Genre) == GenreNames.Key("Pop") ? taste.Genres["Pop"].Score : 0)))
+                .OrderByDescending(t => t.Score).ThenBy(t => t.Track.Id, StringComparer.Ordinal).ToList());
+            Check(fast.Select(t => t.Id).SequenceEqual(slow.Select(t => t.Id)), $"Fast ranking differs from the original (seed {seed})");
+        }
+        var big = Enumerable.Range(0, 6000).Select(i => new MusicTrack { Id = "big" + i, Channel = "Band " + (i % 400), Genre = "Pop", Duration = 100 }).ToList();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Check(ListeningRecommendations.Rank(big, summary, [], now).Count == 6000, "A 6000 song library ranks every song");
+        Check(clock.ElapsedMilliseconds < 400, $"Ranking 6000 songs took {clock.ElapsedMilliseconds} ms; it runs on the phone's main thread");
         var online = true; var acknowledge = false; var posts = 0; var summaries = 0; var clears = 0;
         var uploaded = new List<ListeningEvent>();
         var batchSizes = new List<int>();

@@ -335,10 +335,12 @@
         if (next is null) { done.Clear(); next = Today.Items[0]; }
         // Later releases start the connected watch or strap here, before the first set.
         // The chosen music starts with the first exercise of the workout.
-        if (workoutStarted is null && music is not null) await music.StartAsync();
+        // The first exercise shows at once; the music starts alongside and never holds the workout up.
+        var startMusic = workoutStarted is null ? music : null;
         running = next;
         workoutStarted ??= DateTimeOffset.UtcNow;
         await Running.InvokeAsync(true);
+        if (startMusic is not null) _ = startMusic.StartAsync();
     }
 
     FitnessMusicPick? music;

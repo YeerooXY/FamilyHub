@@ -89,6 +89,10 @@ internal static class PlanChecks
         CardioBlock Stretch(double kmh, double incline) => new(300, kmh, incline);
         Check(CardioEffort.Zone(Stretch(3, 0)) == "easy" && CardioEffort.Zone(Stretch(6, 0)) == "moderate", "A slow walk is easy and a brisk walk moderate");
         Check(CardioEffort.Zone(Stretch(6, 15)) == "max" && CardioEffort.Zone(Stretch(10, 0)) == "max", "A steep walk counts as hard as a run");
+        Check(CardioEffort.Zone(Stretch(5, 0), 30, "male") == "easy" && CardioEffort.Zone(Stretch(8, 0), 30, "male") == "hard"
+            && CardioEffort.Zone(Stretch(12, 0), 30, "male") == "max", "Personal effort: a 5 km/h walk is easy, an 8 km/h jog hard and 12 km/h max for a 30 year old man");
+        Check(CardioEffort.Zone(Stretch(6, 2), 65, "female") == "hard" && CardioEffort.Zone(Stretch(6, 2), 30, "male") == "easy",
+            "The same brisk uphill walk is hard for a 65 year old woman and easy for a 30 year old man");
         Check(CardioEffort.HeartRate(Stretch(3, 0), 30, "male") < CardioEffort.HeartRate(Stretch(6, 15), 30, "male"), "Harder stretches raise the heart rate");
         Check(CardioEffort.HeartRate(Stretch(20, 15), 30, "male") <= CardioEffort.MaxBpm(30) && CardioEffort.MaxBpm(30) == 187, "The heart rate stays under the maximum");
 var day = new PlanDay(0, DayType.Hypertrophy, [new("bench-press", 3, 10, 60, 90), new("dumbbell-press", 4, 10, 20, 90)]);

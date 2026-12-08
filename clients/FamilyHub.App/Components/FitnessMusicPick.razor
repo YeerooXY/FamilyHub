@@ -80,9 +80,12 @@
 
     async Task Play(Choice choice)
     {
-        var tracks = choice.Key == "quick" ? Session.QuickPlayQueue() : choice.Tracks.ToList();
-        if (choice.Key == "current" || tracks.Count == 0) return;
-        try { await Player.PlayAsync(tracks[0], tracks, source: choice.Key == "quick" ? "auto_dj" : "library"); }
-        catch (Exception) { }
+        if (choice.Key == "current") return;
+        try
+        {
+            var tracks = choice.Key == "quick" ? Session.QuickPlayQueue() : choice.Tracks.ToList();
+            if (tracks.Count > 0) await Player.PlayAsync(tracks[0], tracks, source: choice.Key == "quick" ? "auto_dj" : "library");
+        }
+        catch (Exception) { } // Music never stops the workout.
     }
 }

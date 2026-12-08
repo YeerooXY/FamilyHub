@@ -12,7 +12,7 @@
     @if (runProgram is not null)
     {
         <div class="cb-page tm-run">
-            <CardioRunPanel Program="runProgram" Weight="Kg" Treadmill="treadmill!" Clock="clock"
+            <CardioRunPanel Program="runProgram" Weight="Kg" Age="Age" Sex="@State.Person?.Sex" Treadmill="treadmill!" Clock="clock"
                             SaveRun="SaveQueuedAsync" RunningChanged="Running" Done="Done" />
         </div>
     }
@@ -58,7 +58,7 @@
                 var at = index;
                 <TreadmillSection @key="row.Id" Block="row.Block" Index="index" Selected="selected == index" Busy="busy"
                                   CanRemove="editor.Rows.Count > 1" Changed="change => Update(row.Id, change)" Remove="() => Remove(row.Id, at)"
-                                  CanLink="editor.CanLink(index)" Link="() => Link(row.Id)"
+                                  CanLink="editor.CanLink(index)" Link="() => Link(row.Id)" Age="Age" Sex="@State.Person?.Sex"
                                   Pair="@(row.Block.Repeats > 1 ? "start" : editor.SecondOfPair(index) ? "end" : null)" />
                 @if (row.Block.Repeats > 1 && index + 1 < editor.Rows.Count)
                 {
@@ -125,6 +125,7 @@
     bool busy, programsLoaded, programsFailed, disposed, beepOpen, dirty;
 
     double Kg => State.LastKg ?? 70;
+    int? Age => State.Person is { } person ? Nutrition.Age(person.Birth, DateOnly.FromDateTime(DateTime.Now)) : null;
 
     string Title(CardioProgram program) => string.IsNullOrWhiteSpace(typedName) ? TreadmillPrograms.NameFor(program) : typedName!;
     CardioProgram Named(CardioProgram program) => program with { Name = Title(program) };

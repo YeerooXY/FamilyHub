@@ -18,14 +18,26 @@ public static class CardioEffort
         < 3 => "easy", < 6 => "moderate", < 9 => "hard", _ => "max"
     };
 
+    /// <summary>The person's own effort on a stretch, by the share of their oxygen reserve it takes (ACSM intensity bands):
+    /// easy under 40 percent, moderate under 60, hard under 85, max from there. The same pace is easier for a fitter person.</summary>
+    public static string Zone(CardioBlock block, int age, string? sex) => Reserve(block, age, sex) switch
+    {
+        < 0.40 => "easy", < 0.60 => "moderate", < 0.85 => "hard", _ => "max"
+    };
+
+    /// <summary>The share of the oxygen reserve a stretch takes, from 0 to 1, with the fitness ceiling from age and sex.</summary>
+    public static double Reserve(CardioBlock block, int age, string? sex)
+    {
+        var ceiling = Math.Max(6, sex == "female" ? 14.7 - 0.13 * age : 18 - 0.15 * age);
+        return Math.Clamp((CardioProgram.Met(block.SpeedKmh, block.InclinePercent) - 1) / (ceiling - 1), 0, 1);
+    }
+
     public static int MaxBpm(int age) => (int)Math.Round(208 - 0.7 * age);
 
     /// <summary>The expected heart rate on a stretch, to the nearest 5 beats, never above the maximum.</summary>
     public static int HeartRate(CardioBlock block, int age, string? sex)
     {
-        var ceiling = Math.Max(6, sex == "female" ? 14.7 - 0.13 * age : 18 - 0.15 * age);
-        var share = Math.Clamp((CardioProgram.Met(block.SpeedKmh, block.InclinePercent) - 1) / (ceiling - 1), 0, 1);
-        var bpm = RestingBpm + share * (MaxBpm(age) - RestingBpm);
+        var bpm = RestingBpm + Reserve(block, age, sex) * (MaxBpm(age) - RestingBpm);
         return (int)(Math.Round(bpm / 5) * 5);
     }
 }

@@ -63,17 +63,41 @@ public static class ListeningRecommendations
             .Select(t => (Track: t, Artist: Similarity.Artist(t), Score: artists.GetValueOrDefault(Similarity.Artist(t))
                 + genres.GetValueOrDefault(GenreNames.Key(t.Genre))))
             .OrderByDescending(t => t.Score).ThenBy(t => t.Track.Id, StringComparer.Ordinal).ToList();
-        var result = new List<MusicTrack>();
-        var used = new Dictionary<string, int>();
-        string? previous = null; var run = 0;
-        while (remaining.Count > 0)
+        // Each step takes the best song after a penalty of 4 per song already taken from its artist, and avoids a third
+        // song in a row by one artist while another artist is left. The penalty is the same for all of an artist's songs,
+        // so only the next song of each artist competes; ties go to the earlier song in the sorted order. This keeps the
+        // whole library (thousands of songs) to a few milliseconds on a phone's main thread.
+        var queues = new List<(string Artist, Queue<(MusicTrack Track, double Score, int Order)> Songs)>();
+        var byArtist = new Dictionary<string, int>();
+        for (var order = 0; order < remaining.Count; order++)
         {
-            var varied = remaining.Where(t => run < 2 || t.Artist != previous).ToList();
-            var next = (varied.Count > 0 ? varied : remaining).MaxBy(t => t.Score - 4 * used.GetValueOrDefault(t.Artist));
-            remaining.Remove(next); result.Add(next.Track);
-            used[next.Artist] = used.GetValueOrDefault(next.Artist) + 1;
-            run = next.Artist == previous ? run + 1 : 1; previous = next.Artist;
+            var (track, artist, score) = remaining[order];
+            if (!byArtist.TryGetValue(artist, out var at)) { byArtist[artist] = at = queues.Count; queues.Add((artist, new())); }
+            queues[at].Songs.Enqueue((track, score, order));
+        }
+        var result = new List<MusicTrack>(remaining.Count);
+        var used = new int[queues.Count];
+        var previous = -1; var run = 0;
+        while (result.Count < remaining.Count)
+        {
+            int best = -1, fallback = -1;
+            double bestKey = 0, fallbackKey = 0;
+            for (var at = 0; at < queues.Count; at++)
+            {
+                if (queues[at].Songs.Count == 0) continue;
+                var head = queues[at].Songs.Peek();
+                var key = head.Score - 4 * used[at];
+                if (Better(at, key, fallback, fallbackKey)) { fallback = at; fallbackKey = key; }
+                if ((run < 2 || at != previous) && Better(at, key, best, bestKey)) { best = at; bestKey = key; }
+            }
+            var chosen = best >= 0 ? best : fallback;
+            result.Add(queues[chosen].Songs.Dequeue().Track);
+            used[chosen]++;
+            run = chosen == previous ? run + 1 : 1; previous = chosen;
         }
         return result;
+
+        bool Better(int at, double key, int other, double otherKey) =>
+            other < 0 || key > otherKey || key == otherKey && queues[at].Songs.Peek().Order < queues[other].Songs.Peek().Order;
     }
 }
