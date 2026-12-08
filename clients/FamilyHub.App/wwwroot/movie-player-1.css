@@ -160,6 +160,9 @@ body[data-effects="off"] .movie-next-count { background: none; }
     box-shadow: none;
 }
 .movie-library .movie-ui :is(.movie-ui-action, .movie-ui-skip, .movie-ui-play, .movie-sheet-close)[hidden] { display: none; }
+.movie-library .movie-ui :is(.movie-ui-action, .movie-ui-skip, .movie-ui-play, .movie-sheet-close):focus-visible {
+    box-shadow: 0 0 24px color-mix(in srgb, var(--fh-accent) 50%, transparent);
+}
 .movie-ui .movie-ui-transport .movie-icon { width: var(--fh-icon-lg); height: var(--fh-icon-lg); }
 .movie-ui :is(.movie-ui-play, .movie-ui-skip) .movie-icon { overflow: visible; }
 .movie-ui .movie-ui-play .movie-icon { fill: currentColor; }

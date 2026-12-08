@@ -168,6 +168,8 @@ Existing wording flagged during the review. The introduction in `docs/FILES.md` 
 
 ## Complete route inventory
 
+The authenticated `/api/app/reports` route records app failures (saving, syncing, devices, the treadmill) for the signed-in profile: POST bodies are limited to 1 KB and parsed against an allow-list, and GET returns only that profile's recent reports.
+
 The authenticated POST to `/api/playback/diagnostics` accepts the `client_exit` stage. It logs allow-listed Android exit reasons and importance, relative timings, and up to three managed method names with the exception type. The existing request limits and CSRF checks apply.
 
 The existing `POST /api/movies/library` route forwards the exact `UserItems/{itemId}/HideFromResume` action with the grant's Jellyfin viewer and `hide=true`. Continue watching dismissals are stored under the issuing FamilyHub profile. Next Up writes stay local and match a series and its current episode. The route inventory is unchanged.
@@ -182,6 +184,7 @@ The following rules are registered with family mode enabled. Feature flags and p
 GET /
 GET /admin
 GET /admin/<name>
+GET,POST /api/app/reports
 GET /api/activity/online
 GET /api/activity/stats
 GET /api/admin/discovery

@@ -154,7 +154,7 @@ async function check(browser, profile, options) {
                 return {x: (card.left + frame.right) / 2, y: card.top + 10};
             });
             await page.mouse.move(point.x, point.y);
-            await page.waitForFunction(card => getComputedStyle(card).outlineColor === "rgba(0, 0, 0, 0)", await peek.elementHandle());
+            await page.waitForFunction(card => getComputedStyle(card).boxShadow === "none", await peek.elementHandle());
             await page.mouse.click(point.x, point.y);
             await page.waitForFunction(card => card.tabIndex === 0, await peek.elementHandle());
             assert.equal(await film.isVisible(), true);
@@ -172,19 +172,14 @@ async function check(browser, profile, options) {
             await viewport.evaluate(node => { node.dispatchEvent(new WheelEvent("wheel")); node.scrollLeft = 0; });
             await page.waitForFunction(card => card.tabIndex === -1, await peek.elementHandle());
             const cast = film.locator(".movie-cast button").first();
-            const checkOutline = async (target, width) => {
-                await page.waitForFunction(({node, width}) => {
-                    const style = getComputedStyle(node);
-                    return style.outlineStyle === "solid" && style.outlineWidth === width && style.outlineColor === "rgb(255, 255, 255)";
-                }, {node: await target.elementHandle(), width}, {polling: 100});
+            const checkFocusGlow = async target => {
+                await page.waitForFunction(node => node.matches(":focus-visible") &&
+                    getComputedStyle(node).boxShadow !== "none", await target.elementHandle(), {polling: 100});
             };
             for (const target of [owned, play, cast]) {
-                await target.hover();
-                await checkOutline(target, "4px");
-                await page.mouse.move(0, 0);
                 await page.keyboard.press("Tab");
                 await target.focus();
-                await checkOutline(target, "4px");
+                await checkFocusGlow(target);
             }
             const back = film.getByRole("button", {name: "Back to titles"});
             for (const target of [back, favorite, nextPage]) assert.equal(await target.getAttribute("title"), null);
@@ -201,7 +196,7 @@ async function check(browser, profile, options) {
             await heading.focus();
             await page.keyboard.press("Shift+Tab");
             assert.equal(await focused(back), true);
-            await checkOutline(back, "4px");
+            await checkFocusGlow(back);
             await nextPage.click();
             const range = page.getByText(/^Showing titles \d+ to \d+ of \d+\.$/);
             await range.waitFor({state: "attached"});
@@ -213,9 +208,9 @@ async function check(browser, profile, options) {
                 return host.scrollHeight > host.clientHeight;
             }), true);
             await page.setViewportSize({width: 1280, height: 720});
-            await play.hover();
-            await checkOutline(play, "2px");
-            await page.mouse.move(0, 0);
+            await page.keyboard.press("Tab");
+            await play.focus();
+            await checkFocusGlow(play);
             await page.clock.install();
             await play.press("Enter");
             const notice = page.locator(".movie-playback-notice");

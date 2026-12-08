@@ -199,7 +199,7 @@
     {
         if (disposed || focus is not { } target) return;
         focus = null;
-        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focusVisible", target); } catch (Exception) { }
     }
 
     public void Dispose() => disposed = true;

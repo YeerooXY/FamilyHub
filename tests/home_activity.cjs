@@ -52,15 +52,14 @@ async function check(browser, profileName, profile, reduced, engineName) {
         await start(page, 'health-admin');
         const online = page.getByRole('region', {name: 'Online now', exact: true});
         const board = page.locator('.leaderboard-page');
-        const switcher = page.locator('#app-switcher');
+        const ART = {'Music': 'music', 'Games': 'word', 'Movies & TV': 'movies', 'Files': 'files', 'Leaderboard': 'leaderboard'};
         const openApp = async label => {
             if (await page.locator('#lb-online-sheet[open]').count()) {
                 await page.keyboard.press('Escape');
                 await page.locator('#lb-online-sheet[open]').waitFor({state: 'hidden'});
             }
-            await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
-            await switcher.getByRole('button', {name: label, exact: true}).click();
-            await switcher.waitFor({state: 'hidden'});
+            await page.locator('#open-hub').click();
+            if (label !== 'FamilyHub home') await page.locator(`.hub-card.hub-${ART[label]}`).click();
             if (phone && label === 'Leaderboard') await board.getByRole('button', {name: 'Online now', exact: true}).click();
         };
         assert.equal(await online.count(), 0, name + ' no Online now on the hub');

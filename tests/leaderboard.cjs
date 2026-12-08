@@ -118,7 +118,8 @@ async function check(name, engine, profile) {
             assert(await focused(periodButton('Monthly')));
             await page.keyboard.press('ArrowDown');
             assert(await focused(rows.first()));
-            assert.equal(await rows.first().evaluate(node => getComputedStyle(node).outlineWidth), '4px');
+            await page.waitForFunction(node => getComputedStyle(node).boxShadow !== 'none',
+                await rows.first().elementHandle());
             assert((await periodButton('Monthly').boundingBox()).height >= 60);
             await page.keyboard.press('ArrowDown');
             assert(await focused(rows.nth(1)));

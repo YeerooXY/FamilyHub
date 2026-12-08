@@ -595,10 +595,9 @@ async function audit(name, engine, options) {
 
         if (before) await nav('Leaderboard');
         else {
-            // The leaderboard is its own app, opened from the app switcher.
+            // The leaderboard is its own app, opened from the Hub (the home button goes there).
             await select(target('open-hub'));
-            await select(target('app-switcher').getByRole('button', {name: 'Leaderboard', exact: true}));
-            await target('app-switcher').waitFor({state: 'hidden'});
+            await select(page.locator('.hub-card.hub-leaderboard'));
         }
         if (before) {
             await page.locator('.leaderboard-page[aria-busy=false]').waitFor();
@@ -611,8 +610,6 @@ async function audit(name, engine, options) {
         }
         if (!before) {
             await select(target('open-hub'));
-            await select(target('switcher-hub'));
-            await target('app-switcher').waitFor({state: 'hidden'});
             await page.locator('.hub-apps').waitFor();
             assert.equal(await page.locator('.hub-apps .online-now').count(), 0, 'Online now lives on the leaderboard, not on the hub');
         }

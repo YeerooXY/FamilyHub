@@ -2,12 +2,12 @@
     --dw-bottom: max(8px, env(safe-area-inset-bottom));
     --dw-board-space: 300px;
     --dw-paper: var(--fh-ink);
-    --dw-ink: var(--fh-surface);
+    --dw-ink: #121213;
     --dw-muted: #54575c;
     --dw-line: #d3d6da;
     --dw-filled: #72767b;
-    --dw-key: var(--fh-faint);
-    --dw-soft: var(--fh-ink);
+    --dw-key: #818384;
+    --dw-soft: #f0f1f2;
     --dw-green: #538d4e;
     --dw-yellow: #b59f3b;
     --dw-gray: #3a3a3c;
@@ -23,12 +23,12 @@
 }
 
 .daily-wordle[data-theme="dark"] {
-    --dw-paper: var(--fh-surface);
-    --dw-ink: var(--fh-ink);
-    --dw-muted: var(--fh-muted);
+    --dw-paper: #121213;
+    --dw-ink: #f8f8f8;
+    --dw-muted: #b5b5ba;
     --dw-line: #3a3a3c;
-    --dw-filled: var(--fh-faint);
-    --dw-soft: var(--fh-raised-2);
+    --dw-filled: #828286;
+    --dw-soft: #262628;
     --dw-error: #ffb4b4;
     color-scheme: dark;
 }

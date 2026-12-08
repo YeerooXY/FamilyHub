@@ -12,7 +12,7 @@
     <ServiceStatus Active="@(Embedded ? !Offline && error is not null : Offline || error is not null || Refreshing && reconnecting)"
                    Title="@(needsSignIn ? "Session expired" : "Can't reach your server")"
                    Detail="@(data is null ? "Reconnect to load server statistics." : "Showing the last loaded statistics.")"
-                   RetryLabel="Retry server work"
+                   RetryLabel="@L["Retry server work"].Value"
                    Retry="RefreshNow" Busy="Refreshing" AutoRetry="@(!needsSignIn)" FocusTarget="#server-stats-refresh" />
     <Notice Message="@(fetching && data is null && !Offline && error is null ? "Loading server statistics…" : null)" />
     <ServerWorkDetails Data="data" Offline="Offline" Error="@error" Refreshing="Refreshing"

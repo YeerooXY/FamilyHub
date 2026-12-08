@@ -43,13 +43,12 @@ runWithFixture(async () => {
                 await end.scrollIntoViewIfNeeded();
                 await count(125);
                 assert.equal(await end.count(), 0);
-                await page.getByRole('button', {name:'Switch apps'}).click();
-                await page.locator('#app-switcher').getByRole('button', {name:'Movies & TV',exact:true}).click();
-                await page.locator('#app-switcher').waitFor({state:'hidden'});
+                await page.locator('#open-hub').click();
+                await page.locator('.hub-card.hub-movies').click();
                 await page.locator('.workspace[data-app-view="Movies & TV"] .movie-library').waitFor({state:'attached'});
                 assert.equal(await page.locator('.sidebar').isVisible(), false);
-                assert.equal(await page.getByRole('button',{name:'Switch apps'}).isVisible(), true);
-                console.log(engine.name() + ' Hub switcher, library paging and filter restoration passed');
+                assert.equal(await page.locator('#open-hub').isVisible(), true);
+                console.log(engine.name() + ' Hub navigation, library paging and filter restoration passed');
             } finally { await browser.close(); }
         }
     } finally { await fetch(origin + '/fixture/startup/none', {method: 'POST', redirect: 'error'}); }

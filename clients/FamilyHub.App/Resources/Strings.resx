@@ -4296,4 +4296,29 @@
   <data name="Cyan" xml:space="preserve"><value>Cyan</value></data>
   <data name="Rainbow" xml:space="preserve"><value>Rainbow</value></data>
   <data name="Play button colour" xml:space="preserve"><value>Play button colour</value></data>
+  <data name="30 artists selected." xml:space="preserve"><value>30 artists selected.</value></data>
+  <data name="AI upscaled" xml:space="preserve"><value>AI upscaled</value></data>
+  <data name="Add a song" xml:space="preserve"><value>Add a song</value></data>
+  <data name="Could not search titles. Try again." xml:space="preserve"><value>Could not search titles. Try again.</value></data>
+  <data name="Download releases" xml:space="preserve"><value>Download releases</value></data>
+  <data name="More filters" xml:space="preserve"><value>More filters</value></data>
+  <data name="New songs" xml:space="preserve"><value>New songs</value></data>
+  <data name="No matches." xml:space="preserve"><value>No matches.</value></data>
+  <data name="No songs in the queue." xml:space="preserve"><value>No songs in the queue.</value></data>
+  <data name="No watch or download options found." xml:space="preserve"><value>No watch or download options found.</value></data>
+  <data name="Open full queue" xml:space="preserve"><value>Open full queue</value></data>
+  <data name="Retry title search" xml:space="preserve"><value>Retry title search</value></data>
+  <data name="Search artists" xml:space="preserve"><value>Search artists</value></data>
+  <data name="Search for releases" xml:space="preserve"><value>Search for releases</value></data>
+  <data name="Share of new songs" xml:space="preserve"><value>Share of new songs</value></data>
+  <data name="Show all releases ({0})" xml:space="preserve"><value>Show all releases ({0})</value></data>
+  <data name="Show recommended only" xml:space="preserve"><value>Show recommended only</value></data>
+  <data name="The server could not load Quick play." xml:space="preserve"><value>The server could not load Quick play.</value></data>
+  <data name="Turn on New songs to change the share." xml:space="preserve"><value>Turn on New songs to change the share.</value></data>
+  <data name="Upcoming songs" xml:space="preserve"><value>Upcoming songs</value></data>
+  <data name="Upscaled from a lower resolution. The picture retains the source detail and may show artifacts." xml:space="preserve"><value>Upscaled from a lower resolution. The picture retains the source detail and may show artifacts.</value></data>
+  <data name="Your listening choices could not load." xml:space="preserve"><value>Your listening choices could not load.</value></data>
+  <data name="{0:00}s" xml:space="preserve"><value>{0:00}s</value></data>
+  <data name="{0} by {1}" xml:space="preserve"><value>{0} by {1}</value></data>
+  <data name="{0} recommended releases" xml:space="preserve"><value>{0} recommended releases</value></data>
 </root>

@@ -47,7 +47,10 @@ async function run(name, engine, options) {
         const seen = [];
         const fits = () => page.evaluate(() => {
             const body = document.querySelector('.fit-setup'); const list = [...document.querySelectorAll('.fit-setup, .fit-step-body, .fit-picks, .fit-page')];
-            return document.documentElement.scrollHeight <= window.innerHeight + 1 && list.every(el => el.scrollHeight <= el.clientHeight + 1) && !!body;
+            // Name what scrolls, so a failure says where the extra height is.
+            const extra = [[document.documentElement, document.documentElement.scrollHeight - window.innerHeight],
+                ...list.map(el => [el, el.scrollHeight - el.clientHeight])].filter(([, over]) => over > 1);
+            return body && !extra.length ? true : extra.map(([el, over]) => (el.className || el.tagName) + ' +' + over + 'px').join(', ') || 'no setup screen';
         });
         // The progress bar only moves forward, and answers on a page never move it (ticking a barbell added steps in 3.0.0).
         const progress = () => page.locator('.fit-progress').getAttribute('aria-valuenow').then(Number);

@@ -14,16 +14,15 @@ const profiles = [
     ['iphone13', devices['iPhone 13']],
 ];
 
-// Server is an admin-only section of Settings. The switcher opens the leaderboard.
+// Server is an admin-only section of Settings. The Hub opens the leaderboard.
 async function openMusicSection(page, name) {
     await page.getByRole('button', {name: /^Music\b/}).click();
     if (name === 'Leaderboard') {
         assert.equal(await page.getByRole('button', {name: 'Leaderboard', exact: true}).count(), 0);
         assert.equal(await page.getByRole('button', {name: 'Server', exact: true}).count(), 0);
-        // The leaderboard is its own app, opened from the app switcher.
-        await page.getByRole('button', {name: 'Switch apps', exact: true}).click();
-        await page.locator('#app-switcher').getByRole('button', {name: 'Leaderboard', exact: true}).click();
-        await page.locator('#app-switcher').waitFor({state: 'hidden'});
+        // The leaderboard is its own app, opened from the Hub (the home button goes there).
+        await page.locator('#open-hub').click();
+        await page.locator('.hub-card.hub-leaderboard').click();
         await page.getByRole('group', {name: 'Leaderboard period'}).waitFor();
         return;
     }

@@ -57,7 +57,7 @@ async function checkNavigation(browser, profile, name) {
         check();
     });
 
-    const burst = ['#open-home', library, playlists, search, library, '#open-home', search, playlists, library, '#switcher-hub'];
+    const burst = ['#open-home', library, playlists, search, library, '#open-home', search, playlists, library, '#open-hub'];
     await page.evaluate(async selectors => {
         for (const selector of selectors) {
             document.querySelector(selector).click();

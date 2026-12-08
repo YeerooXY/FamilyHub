@@ -29,7 +29,7 @@ async function check(name, engine, options) {
         assert.equal(await panel.getByRole('button', {name: /^Zaza,/}).count(), 0, name + ' a profile still playing stays hidden');
         // Today on the Leaderboard stays private even when the puzzle shows another finished board.
         await page.locator('#open-hub').click();
-        await page.locator('#app-switcher').getByRole('button', {name: 'Leaderboard', exact: true}).click();
+        await page.locator('.hub-card.hub-leaderboard').click();
         const leaderboard = page.locator('.leaderboard-page');
         await leaderboard.getByRole('button', {name: 'Today', exact: true}).click();
         await leaderboard.getByText('Results appear when everyone has finished.', {exact: true}).waitFor();

@@ -98,6 +98,9 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     line-height: 1.18;
 }
 .movie-confirm-option:has(input:not(:disabled)) { cursor: pointer; }
+.movie-download-confirm .movie-confirm-option:has(input:focus-visible) {
+    box-shadow: 0 0 24px color-mix(in srgb, var(--fh-accent) 50%, transparent);
+}
 .movie-confirm-option small { display: block; margin-top: .15em; color: var(--fh-muted); font-size: .72em; }
 .movie-download-confirm .movie-icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .movie-download-confirm .movie-confirm-option > :is(input, .movie-confirm-switch) {

@@ -173,7 +173,7 @@ export function releaseQuality(title, height, size, length) {
 
 export function upscaleWarning() {
     const warning = chip("movie-chip movie-release-warning", t("AI upscaled"));
-    warning.title = t("Stretched up from a lower resolution. It adds no real detail, can look artificial, and is not true 4K.");
+    warning.title = t("Upscaled from a lower resolution. The picture retains the source detail and may show artifacts.");
     return warning;
 }
 

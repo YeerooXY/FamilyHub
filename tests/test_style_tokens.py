@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 BASELINE = Path(__file__).with_name('style_baseline.json')
 APP = 'clients/FamilyHub.App/'
 EXEMPT = {APP + 'wwwroot/tokens.css'}
+# Signature looks keep their own palettes (owner, 8 Dec 2026): Wordle's tile and key greys (daily-wordle-1.css) and the
+# leaderboard podium metals. Their baselines hold those colours; never snap them to the shared greys.
 SKIPPED = ('/bin/', '/obj/', '/_framework/', '/lib/')
 
 COLOUR = re.compile(r'#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(', re.I)

@@ -198,17 +198,8 @@ async function verify(browser, profile, options) {
         }
         await sound.press("Tab");
         await page.keyboard.press("Shift+Tab");
-        const outline = await soundRow.evaluate(node => {
-            const style = getComputedStyle(node);
-            return {declared: style.getPropertyValue("--confirm-outline").trim(), style: style.outlineStyle,
-                color: style.outlineColor, width: parseFloat(style.outlineWidth), pixel: 1 / devicePixelRatio};
-        });
-        const expectedWidth = viewport.width >= 1600 ? 4 : 2;
-        assert.equal(outline.declared, `${expectedWidth}px`);
-        assert.equal(outline.style, "solid");
-        assert.equal(outline.color, "rgb(255, 255, 255)");
-        // Browsers can snap the computed outline to physical pixels at fractional scale.
-        assert.ok(Math.abs(outline.width - expectedWidth) < outline.pixel, `${profile} switch focus outline: ${outline.width}px`);
+        await page.waitForFunction(node => getComputedStyle(node).boxShadow !== "none",
+            await soundRow.elementHandle());
         await confirm.focus();
         for (const action of [cancel, subs, sound, confirm]) {
             await page.keyboard.press("Shift+Tab");

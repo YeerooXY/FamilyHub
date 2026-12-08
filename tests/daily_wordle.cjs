@@ -138,7 +138,7 @@ async function dailyPlay(name, engine, options) {
         await member.waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.activeElement?.id === 'dw-board-june');
         await page.locator('#open-hub').click();
-        await page.locator('#app-switcher').getByRole('button', {name: 'Leaderboard', exact: true}).click();
+        await page.locator('.hub-card.hub-leaderboard').click();
         const leaderboard = page.locator('.leaderboard-page');
         await leaderboard.getByRole('button', {name: 'Today', exact: true}).click();
         await leaderboard.locator('#lb-results[data-period=today] .lb-ranking-row').filter({hasText: 'June'}).waitFor();
@@ -160,8 +160,7 @@ async function privacySettings() {
         await page.getByText('Results appear when everyone has finished.', {exact: true}).waitFor();
         await page.getByRole('button', {name: 'Close settings'}).click();
         await page.locator('#open-hub').click();
-        await page.locator('#app-switcher').getByRole('button', {name: 'Games', exact: true}).click();
-        await page.locator('#app-switcher').waitFor({state: 'hidden'});
+        await page.locator('.hub-card.hub-word').click();
         await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         assert.equal(await page.getByRole('button', {name: /^June,/}).count(), 0);
@@ -192,12 +191,9 @@ async function recapOnce() {
         assert(await page.evaluate(() => document.activeElement !== document.body), 'closing the recap keeps focus on the page');
         // The same day shows it once: leaving and coming back does not open it again.
         await page.locator('#open-hub').click();
-        await page.locator('#switcher-hub').click();
-        await page.locator('#app-switcher').waitFor({state: 'hidden'});
         await page.getByRole('heading', {name: 'FamilyHub', exact: true}).waitFor();
         await page.locator('#open-hub').click();
-        await page.locator('#app-switcher').getByRole('button', {name: 'Games', exact: true}).click();
-        await page.locator('#app-switcher').waitFor({state: 'hidden'});
+        await page.locator('.hub-card.hub-word').click();
         await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.getByRole('heading', {name: 'Wordle', exact: true}).waitFor();
         assert.equal(await recap.waitFor({timeout: 1000}).then(() => true, () => false), false);

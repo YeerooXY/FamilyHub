@@ -48,9 +48,9 @@ async function run(name, engine, options, full) {
         await page.request.post(origin + '/fixture/fitness/reset');
         await page.request.post(origin + '/fixture/fitness/seed/new');
         await page.goto(origin + '/outage/fitness');
-        // The treadmill is one tile of the home screen; connecting and the belt live in its manual control.
+        // The treadmill connection controls open from the workout toolbar.
         await page.locator('#fit-tile-treadmill').click();
-        await page.locator('#tm-manual summary').click();
+        await page.locator('#tm-tab-connect').click();
 
         // Before connecting: one clear action and a card that never stretches across a wide window.
         const scan = page.getByRole('button', {name: 'Find treadmill'});

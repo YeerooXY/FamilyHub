@@ -76,7 +76,7 @@ main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-dir
 .fit-wheel li[data-now="true"] { color:var(--fh-ink); font-weight:700; }
 /* Vertical ruler: the big number at the left, a ruler down the right edge with a white needle at the middle. */
 .fit-ruler[data-vertical] { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 124px; gap:var(--fh-space-1); align-items:stretch; margin-block:0 !important; }
-.fit-ruler[data-vertical] .fit-ruler-side { display:grid; align-content:center; justify-items:start; gap:var(--fh-space-5); min-width:0; }
+.fit-ruler[data-vertical] .fit-ruler-side { display:grid; align-content:center; justify-items:start; gap:var(--fh-space-4); min-width:0; }
 .fit-ruler[data-vertical] .fit-ruler-read { margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--fh-space-1) var(--fh-space-2); text-align:left; font-size:var(--fh-text-xl); color:var(--fh-muted); }
 .fit-ruler[data-vertical] .fit-ruler-read b { font-size:clamp(64px,20vw,104px); letter-spacing:-.04em; }
 .fit-ruler-ref { margin:0; display:grid; gap:2px; }

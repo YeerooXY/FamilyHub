@@ -189,7 +189,10 @@ async function check(browser, label, profile, capture = true) {
         assert.equal(await active(), "Open folder Trips");
     }
     if (profile.viewport.width >= 1600) {
-        assert.equal(await first.evaluate((n) => getComputedStyle(n).outlineWidth), "4px");
+        // Television focus is the larger grow and glow, never an outline (owner, 8 Dec 2026).
+        const tvFocus = await first.evaluate((n) => [getComputedStyle(n).outlineStyle, getComputedStyle(n).boxShadow]);
+        assert.equal(tvFocus[0], "none");
+        assert.notEqual(tvFocus[1], "none");
         assert.equal((await page.getByRole("button", { name: "Upload files", exact: true }).boundingBox()).height, 60);
     }
     await page.mouse.move(0, 0);
@@ -340,7 +343,10 @@ async function check(browser, label, profile, capture = true) {
     await page.getByRole("menuitem", { name: "Share link" }).click();
     const share = page.getByRole("dialog", { name: "Share link" });
     assert.equal(await share.getByRole("combobox").evaluate((node) => node === document.activeElement), true);
-    assert.match(await share.getByRole("button", { name: "Create link" }).evaluate((node) => getComputedStyle(node).backgroundImage), /^linear-gradient/);
+    // Primary buttons are a solid accent fill (interface pass, 8 Dec 2026).
+    const createFill = await share.getByRole("button", { name: "Create link" }).evaluate((node) => [getComputedStyle(node).backgroundImage, getComputedStyle(node).backgroundColor]);
+    assert.equal(createFill[0], "none");
+    assert.notEqual(createFill[1], "rgba(0, 0, 0, 0)");
     await noScroll("share dialog");
     if (label === "iphone-13") await screenshot("share-link");
     await page.getByLabel("Password (optional)").fill("abc");

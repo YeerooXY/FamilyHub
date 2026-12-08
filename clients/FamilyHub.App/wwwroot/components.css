@@ -104,7 +104,7 @@
   box-shadow: 0 0 18px color-mix(in srgb, var(--fh-accent) 35%, transparent);
 }
 /* Sliders: the track glows; the grow would shift the thumb under the pointer */
-:where(input[type=range]):focus-visible { scale: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--fh-accent) 85%, transparent)); }
+:where(input[type=range], [role=slider], .fit-ruler-scale):focus-visible { scale: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--fh-accent) 85%, transparent)); }
 .fh-icon-btn:focus-visible { color: var(--fh-accent); }
 .fh-swatch:has(input:focus-visible)::before { scale: 1.22; box-shadow: 0 0 24px color-mix(in srgb, var(--swatch-glow, var(--fh-accent)) 70%, transparent); }
 .fh-swatch > input:focus-visible { scale: none; box-shadow: none; }

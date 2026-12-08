@@ -20,8 +20,8 @@ async function check(browser, label, options) {
         assert.ok(fixture.collections.some(group => group.items.length === 1), "Fixture sends a single-title group");
         assert.ok((await page.request.post(new URL("/fixture/startup/movies-collections", origin).href)).ok());
         await page.goto(origin.href);
-        await page.getByRole("button", {name: "Switch apps"}).click();
-        await page.locator("#app-switcher").getByRole("button", {name: "Movies & TV", exact: true}).click();
+        await page.locator("#open-hub").click();
+        await page.locator(".hub-card.hub-movies").click();
 
         const shelf = page.locator(".movie-collection-group").filter({
             has: page.getByRole("heading", {name: "Star Wars Collection", exact: true})
@@ -74,7 +74,7 @@ async function check(browser, label, options) {
             assert.ok(await second.evaluate(node => node.contains(document.activeElement)));
             await page.keyboard.press("ArrowUp");
             assert.ok(await shelf.evaluate(node => node.contains(document.activeElement)));
-            assert.equal(await page.evaluate(() => getComputedStyle(document.activeElement).outlineWidth), "4px");
+            await page.waitForFunction(() => getComputedStyle(document.activeElement).boxShadow !== "none");
         }
         if (options.reducedMotion === "reduce") {
             await wars.focus();

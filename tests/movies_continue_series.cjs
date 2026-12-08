@@ -98,13 +98,14 @@ const episode = (series, SeriesName, IndexNumber, day, percent) => ({
         const remove = menu.getByRole("menuitem", {name: "Remove from Continue watching"});
         const info = menu.getByRole("menuitem", {name: "More info"});
         const focused = node => node.evaluate(element => element === document.activeElement);
-        for (const [width, target, outline] of [[1280, 44, "2px"], [1920, 60, "4px"], [2000, 60, "4px"], [390, 44, "2px"]]) {
+        for (const [width, target] of [[1280, 44], [1920, 60], [2000, 60], [390, 44]]) {
             await page.setViewportSize({width, height: 1080});
             await filmCard.scrollIntoViewIfNeeded();
             await filmCard.press("ArrowUp");
             assert.deepEqual(await details.evaluate(node =>
-                [node === document.activeElement, node.offsetWidth, node.offsetHeight, getComputedStyle(node).outlineWidth]),
-            [true, target, target, outline]);
+                [node === document.activeElement, node.offsetWidth, node.offsetHeight]),
+            [true, target, target]);
+            await page.waitForFunction(node => getComputedStyle(node).boxShadow !== "none", await details.elementHandle());
             assert.equal(await details.getAttribute("title"), null);
             await page.waitForFunction(node => getComputedStyle(node).transform === "none", await filmCard.elementHandle());
             assert.equal(await details.evaluate(node => {

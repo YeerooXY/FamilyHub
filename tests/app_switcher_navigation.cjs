@@ -4,14 +4,15 @@ const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
 
+// Apps open from the Hub: the top-left FamilyHub button goes straight there (owner, 8 Dec 2026; the switcher popup is gone).
+const ART = {'Music': 'music', 'Games': 'word', 'Movies & TV': 'movies', 'Files': 'files', 'Fitness': 'fitness', 'Leaderboard': 'leaderboard'};
 async function check(page, touch) {
-    const panel = page.locator('#app-switcher');
-    const opener = page.getByRole('button', {name: 'Switch apps', exact: true});
+    const opener = page.locator('#open-hub');
     const activate = control => touch ? control.tap() : control.click();
     const choose = async (app, title, screen) => {
         await activate(opener);
-        await activate(panel.getByRole('button', {name: app, exact: true}));
-        await panel.waitFor({state: 'hidden'});
+        await page.locator('.hub-apps').waitFor();
+        if (ART[app]) await activate(page.locator(`.hub-card.hub-${ART[app]}`));
         const heading = page.getByRole('heading', {name: title, exact: true, level: 1});
         await heading.waitFor();
         await page.locator(screen).waitFor();
@@ -31,13 +32,6 @@ async function check(page, touch) {
     await activate(page.getByRole('button', {name: 'Harbour Town', exact: true}).first());
     const detail = page.getByRole('region', {name: 'Harbour Town', exact: true});
     await detail.waitFor();
-    if (!touch) {
-        await activate(opener);
-        await panel.waitFor();
-        await page.goBack();
-        await panel.waitFor({state: 'hidden'});
-        assert.equal(await detail.isVisible(), true);
-    }
     await choose('Movies & TV', 'Movies & TV', '.movie-browse');
     // The home hero shares the film's name, so check the detail view by its class.
     await page.locator('.movie-series').waitFor({state: 'detached'});
@@ -64,7 +58,7 @@ runWithFixture(async () => {
             const browser = await engine.launch({headless: true});
             try {
                 await check(await fixturePage(browser, options), options.hasTouch);
-                console.log(`${name}: switcher navigation passed`);
+                console.log(`${name}: home navigation passed`);
             } finally { await browser.close(); }
         }
     } finally {

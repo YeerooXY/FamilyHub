@@ -183,7 +183,7 @@ async function verify(browser, name, profile) {
     await noOverflow();
     await navigate('Home');
     await page.locator('#open-quick-play').click();
-    await page.getByRole('button', {name: 'Rock', exact: true}).click();
+    // Quick play starts in automatic mode with no genre buttons; its first songs already show their quality.
     await page.locator('[data-qp-tracks] .song-quality').first().waitFor();
     await noOverflow();
     const search = page.locator('#q');

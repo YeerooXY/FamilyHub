@@ -198,7 +198,7 @@ async function check(browser, name, options) {
         if (page.viewportSize().width === 2000) {
             await page.setViewportSize({width: 1920, height: 1080});
             assert((await closeInfo.boundingBox()).height >= 60);
-            assert.equal(await closeInfo.evaluate(el => getComputedStyle(el).outlineWidth), "4px");
+            await page.waitForFunction(el => getComputedStyle(el).boxShadow !== "none", await closeInfo.elementHandle());
             await page.setViewportSize(options.viewport);
         }
         await page.locator(".movie-ui").evaluate(node => node.classList.add("movie-idle"));

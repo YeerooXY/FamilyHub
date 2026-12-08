@@ -2314,7 +2314,7 @@
   <data name="Your listening choices could not load." xml:space="preserve"><value>A zenehallgatási előzmények nem töltődtek be.</value></data>
   <data name="The server could not load Quick play." xml:space="preserve"><value>A Gyorslejátszás nem töltődött be.</value></data>
   <data name="30 artists selected." xml:space="preserve"><value>30 előadó kiválasztva.</value></data>
-  <data name="{0}s" xml:space="preserve"><value>{0}–{1:00}</value></data>
+  <data name="{0}s" xml:space="preserve"><value>{0} mp</value></data>
   <data name="Artist suggestions" xml:space="preserve"><value>Előadójavaslatok</value></data>
   <data name="Artists outside my picks" xml:space="preserve"><value>Más előadók is</value></data>
   <data name="Songs not on the server yet" xml:space="preserve"><value>A szerveren még nem lévő dalok</value></data>
@@ -4311,4 +4311,14 @@
   <data name="Cyan" xml:space="preserve"><value>Cián</value></data>
   <data name="Rainbow" xml:space="preserve"><value>Szivárvány</value></data>
   <data name="Play button colour" xml:space="preserve"><value>Lejátszás gomb színe</value></data>
+  <data name="Show recommended only" xml:space="preserve"><value>Csak az ajánlottak</value></data>
+  <data name="Show all releases ({0})" xml:space="preserve"><value>Összes kiadás megjelenítése ({0})</value></data>
+  <data name="{0} recommended releases" xml:space="preserve"><value>{0} ajánlott kiadás</value></data>
+  <data name="AI upscaled" xml:space="preserve"><value>MI-vel felskálázva</value></data>
+  <data name="Upscaled from a lower resolution. The picture retains the source detail and may show artifacts." xml:space="preserve"><value>Kisebb felbontásból felskálázva. A kép megőrzi a forrás részletességét, és képhibák jelenhetnek meg.</value></data>
+  <data name="Download releases" xml:space="preserve"><value>Letölthető kiadások</value></data>
+  <data name="No watch or download options found." xml:space="preserve"><value>Nincs megtekinthető vagy letölthető kiadás.</value></data>
+  <data name="Could not search titles. Try again." xml:space="preserve"><value>A keresés sikertelen. Próbáld újra.</value></data>
+  <data name="Retry title search" xml:space="preserve"><value>Keresés újra</value></data>
+  <data name="Search for releases" xml:space="preserve"><value>Kiadások keresése</value></data>
 </root>
