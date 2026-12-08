@@ -126,6 +126,21 @@ var day = new PlanDay(0, DayType.Hypertrophy, [new("bench-press", 3, 10, 60, 90)
         var hard = TreadmillPrograms.Step(walk, 1);
         Check(hard.Blocks[0].SpeedKmh == 5.2 && hard.Blocks[0].InclinePercent == 0.5, "Harder adds a small speed and incline step");
         Check(TreadmillPrograms.Step(hard, -1).Blocks[0] == walk.Blocks[0], "Easier undoes harder");
+        var rounds = new CardioProgram("Rounds", [new CardioBlock(300, 4), new CardioBlock(120, 6, 0, 3), new CardioBlock(60, 10), new CardioBlock(300, 4)]);
+        var (run, sources) = TreadmillPrograms.Expand(rounds);
+        Check(run.Blocks.Count == 8 && run.TotalSeconds == 300 + 3 * 180 + 300 && run.Blocks.All(block => block.Repeats == 1)
+            && sources.SequenceEqual([0, 1, 2, 1, 2, 1, 2, 3]), "A repeated pair is written out once per round, in order");
+        var stored = FitnessRecords.Program(rounds, DateTimeOffset.FromUnixTimeSeconds(1796000000));
+        Check(stored.DataJson.Contains("\"repeats\":3") && stored.DataJson.Split("repeats").Length == 2
+            && new FitnessEntry("p", "program", 1796000000, System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(stored.DataJson)).ToCardioProgram().Blocks.SequenceEqual(rounds.Blocks),
+            "Only linked sections save their repeats, and reading them back gives the same program");
+        var pairs = new CardioProgramEditor();
+        pairs.Load(rounds);
+        Check(!pairs.CanLink(1) && !pairs.CanLink(2) && pairs.CanLink(0) == false && pairs.SecondOfPair(2), "A section in a pair, or next to one, cannot start another");
+        pairs.Remove(2);
+        Check(pairs.Program.Blocks.All(block => block.Repeats == 1), "Removing half of a pair unlinks the other half");
+        Check(pairs.SetRepeats(1, 4) && pairs.Program.Blocks[1].Repeats == 4 && !pairs.SetRepeats(2, 2) && pairs.SetRepeats(1, 1) && pairs.CanLink(1),
+            "Linking sets the rounds, the last section cannot link, and 1 unlinks");
         var shaped = TreadmillPrograms.Step(new CardioProgram("x", [new CardioBlock(300, 4), new CardioBlock(600, 9, 1), new CardioBlock(300, 4)]), 1).Blocks;
         Check(shaped[0] == new CardioBlock(300, 4) && shaped[2] == new CardioBlock(300, 4) && shaped[1].SpeedKmh > 9, "Harder raises the work and leaves the warm-up and cool-down");
         Check(TreadmillPrograms.Step(new CardioProgram("x", [new CardioBlock(60, 25, 15)]), 1).Blocks[0] == new CardioBlock(60, 25, 15), "Difficulty stays inside the treadmill limits");

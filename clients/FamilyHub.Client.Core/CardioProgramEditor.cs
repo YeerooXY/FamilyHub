@@ -25,6 +25,31 @@ public sealed class CardioProgramEditor
         Name = program.Name;
         rows.Clear();
         foreach (var block in program.Blocks) Add(block);
+        Normalize();
+    }
+
+    /// <summary>A section can be linked to the next one when neither belongs to a repeated pair yet.</summary>
+    public bool CanLink(int index) => index >= 0 && index + 1 < rows.Count && rows[index].Block.Repeats <= 1 && rows[index + 1].Block.Repeats <= 1 && !SecondOfPair(index);
+    public bool SecondOfPair(int index) => index > 0 && rows[index - 1].Block.Repeats > 1;
+
+    /// <summary>Sets how many times a section and the next one alternate; 1 unlinks them.</summary>
+    public bool SetRepeats(int index, int repeats)
+    {
+        if (index < 0 || index + 1 >= rows.Count || repeats is < 1 or > TreadmillPrograms.MaxRepeats) return false;
+        if (rows[index].Block.Repeats <= 1 && !CanLink(index)) return false;
+        rows[index] = rows[index] with { Block = rows[index].Block with { Repeats = repeats } };
+        return true;
+    }
+
+    // A link needs a next section and cannot start on the second half of another pair.
+    void Normalize()
+    {
+        for (var index = 0; index < rows.Count; index++)
+        {
+            var linked = rows[index].Block.Repeats > 1;
+            if (linked && (index + 1 >= rows.Count || SecondOfPair(index))) rows[index] = rows[index] with { Block = rows[index].Block with { Repeats = 1 } };
+            else if (linked && rows[index + 1].Block.Repeats > 1) rows[index + 1] = rows[index + 1] with { Block = rows[index + 1].Block with { Repeats = 1 } };
+        }
     }
 
     public Row? Add(CardioBlock block)
@@ -50,17 +75,25 @@ public sealed class CardioProgramEditor
         var row = rows[index];
         rows.RemoveAt(index);
         rows.Insert(target, row);
+        Normalize();
         return true;
     }
 
-    public void Update(int index, CardioBlock block) => rows[index] = rows[index] with { Block = block };
-    public void Remove(int index) => rows.RemoveAt(index);
+    // Editing a section keeps its link; removing one ends the pair it belonged to.
+    public void Update(int index, CardioBlock block) => rows[index] = rows[index] with { Block = block with { Repeats = rows[index].Block.Repeats } };
+    public void Remove(int index)
+    {
+        if (SecondOfPair(index)) rows[index - 1] = rows[index - 1] with { Block = rows[index - 1].Block with { Repeats = 1 } };
+        rows.RemoveAt(index);
+        Normalize();
+    }
 
     public static bool ValidBlock(CardioBlock block) =>
         block.Seconds is >= 10 and <= 14400 &&
         block.SpeedKmh is >= 0.5 and <= 25 &&
         Math.Abs(block.SpeedKmh * 10 - Math.Round(block.SpeedKmh * 10)) < 1e-8 &&
-        block.InclinePercent is >= 0 and <= 15;
+        block.InclinePercent is >= 0 and <= 15 &&
+        block.Repeats is >= 1 and <= TreadmillPrograms.MaxRepeats;
 
     public static bool ValidProgram(CardioProgram program) =>
         program.Name.Trim().Length is >= 1 and <= 40 &&

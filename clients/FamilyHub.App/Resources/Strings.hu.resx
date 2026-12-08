@@ -4211,4 +4211,9 @@
   <data name="More" xml:space="preserve"><value>Továbbiak</value></data>
   <data name="Saving" xml:space="preserve"><value>Mentés</value></data>
   <data name="Connect the treadmill to start." xml:space="preserve"><value>Indításhoz csatlakoztasd a futópadot.</value></data>
+  <data name="Repeat with the next section" xml:space="preserve"><value>Ismétlés a következő szakasszal</value></data>
+  <data name="Repeat more" xml:space="preserve"><value>Több ismétlés</value></data>
+  <data name="Repeat less" xml:space="preserve"><value>Kevesebb ismétlés</value></data>
+  <data name="Stop repeating" xml:space="preserve"><value>Ismétlés vége</value></data>
+  <data name="Sections {0} and {1} repeat" xml:space="preserve"><value>A(z) {0}. és {1}. szakasz ismétlődik</value></data>
 </root>

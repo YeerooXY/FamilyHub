@@ -1,10 +1,15 @@
 @using System.Globalization
 
 @* One section card in the sideways list. Its effort (easy to max) is shown beside the title; holding + or - repeats (fitness-player.js). *@
-<li class="tm-section" id="@("tm-section-" + Index)" data-selected="@(Selected ? "true" : null)" data-zone="@Zone">
+<li class="tm-section" id="@("tm-section-" + Index)" data-selected="@(Selected ? "true" : null)" data-zone="@Zone" data-pair="@Pair">
     <div class="tm-section-head">
         <h3 id="@("tm-section-title-" + Index)" tabindex="-1">@L["Section {0}", Index + 1]</h3>
         <span class="tm-zone" id="@("tm-zone-" + Index)">@L[ZoneName]</span>
+        @if (CanLink)
+        {
+            <button type="button" id="@("tm-link-" + Index)" class="tm-glyph tm-link" aria-disabled="@(Busy ? "true" : null)"
+                    aria-label="@L["Repeat with the next section"].Value" title="@L["Repeat with the next section"].Value" @onclick="() => Link.InvokeAsync()"><MusicIcon Name="repeat" /></button>
+        }
         <button type="button" id="@("tm-remove-" + Index)" class="tm-glyph tm-remove" aria-disabled="@(Busy || !CanRemove ? "true" : null)"
                 aria-label="@L["Remove section {0}", Index + 1].Value" @onclick="() => Remove.InvokeAsync()"><MusicIcon Name="close" /></button>
     </div>
@@ -36,6 +41,10 @@
     [Parameter] public bool CanRemove { get; set; }
     [Parameter] public EventCallback<(CardioBlock Block, string Control)> Changed { get; set; }
     [Parameter] public EventCallback Remove { get; set; }
+    [Parameter] public bool CanLink { get; set; }
+    [Parameter] public EventCallback Link { get; set; }
+    /// <summary>"start" or "end" when the card is half of a repeated pair.</summary>
+    [Parameter] public string? Pair { get; set; }
 
     string Zone => CardioEffort.Zone(Block);
     string ZoneName => Zone switch { "easy" => "Easy", "moderate" => "Moderate", "hard" => "Hard", _ => "Max" };

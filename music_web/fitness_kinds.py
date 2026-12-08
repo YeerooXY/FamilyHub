@@ -67,9 +67,12 @@ def clean_program(data):
     if name is None or blocks is None:
         return None
     for block in blocks:
-        if not _keys(block, ("seconds", "kmh", "incline")):
+        if not _keys(block, ("seconds", "kmh", "incline"), ("repeats",)):
             return None
         if not (_int(block["seconds"], 10, 14400) and _number(block["kmh"], 0.5, 25) and _number(block["incline"], 0, 15)):
+            return None
+        # A section with repeats alternates with the next one, so the last section cannot carry it.
+        if "repeats" in block and (not _int(block["repeats"], 2, 20) or block is blocks[-1]):
             return None
     return {"name": name, "blocks": blocks}
 

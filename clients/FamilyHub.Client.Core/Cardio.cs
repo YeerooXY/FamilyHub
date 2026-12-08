@@ -1,7 +1,8 @@
 namespace FamilyHub.Client.Core;
 
-/// <summary>One stretch of a cardio program: how long, how fast and how steep.</summary>
-public sealed record CardioBlock(int Seconds, double SpeedKmh, double InclinePercent = 0);
+/// <summary>One stretch of a cardio program: how long, how fast and how steep. Repeats above 1 means this stretch and the next
+/// alternate that many times (2 minutes easy, 1 minute hard, six times); TreadmillPrograms.Expand turns it into the run.</summary>
+public sealed record CardioBlock(int Seconds, double SpeedKmh, double InclinePercent = 0, int Repeats = 1);
 
 /// <summary>A cardio program built from blocks, for example walking, running, then walking again.</summary>
 public sealed record CardioProgram(string Name, IReadOnlyList<CardioBlock> Blocks)

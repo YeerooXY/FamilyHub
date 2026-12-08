@@ -33,7 +33,8 @@ public static class FitnessRecords
 
     public static CardioProgram ToCardioProgram(this FitnessEntry entry) => new(entry.Data.GetProperty("name").GetString()!,
         entry.Data.GetProperty("blocks").EnumerateArray().Select(block => new CardioBlock(block.GetProperty("seconds").GetInt32(),
-            block.GetProperty("kmh").GetDouble(), block.GetProperty("incline").GetDouble())).ToList());
+            block.GetProperty("kmh").GetDouble(), block.GetProperty("incline").GetDouble(),
+            block.TryGetProperty("repeats", out var repeats) ? repeats.GetInt32() : 1)).ToList());
 
     public static CardioRun ToCardioRun(this FitnessEntry entry) => new(entry.When, entry.Data.GetProperty("name").GetString()!,
         entry.Data.GetProperty("seconds").GetInt32(), entry.Data.GetProperty("kcal").GetDouble(), entry.Data.GetProperty("kg").GetDouble(),
@@ -65,7 +66,9 @@ public static class FitnessRecords
         created.ToUnixTimeSeconds(), JsonSerializer.Serialize(new Dictionary<string, object>
         {
             ["name"] = program.Name.Trim(),
-            ["blocks"] = program.Blocks.Select(block => new { seconds = block.Seconds, kmh = block.SpeedKmh, incline = block.InclinePercent }).ToList()
+            ["blocks"] = program.Blocks.Select(block => block.Repeats > 1
+                ? new Dictionary<string, object> { ["seconds"] = block.Seconds, ["kmh"] = block.SpeedKmh, ["incline"] = block.InclinePercent, ["repeats"] = block.Repeats }
+                : new Dictionary<string, object> { ["seconds"] = block.Seconds, ["kmh"] = block.SpeedKmh, ["incline"] = block.InclinePercent }).ToList()
         }));
 
     public static PendingFitness Cardio(CardioRun run, string? id = null) => new(id ?? PendingFitness.NewId(), "cardio", run.When.ToUnixTimeSeconds(),

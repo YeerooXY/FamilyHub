@@ -8,6 +8,30 @@ public static class TreadmillPrograms
 
     public static CardioProgram Default => new("Walk 5 km/h", [new CardioBlock(300, 5)]);
 
+    public const int MaxRepeats = 20;
+
+    /// <summary>The sections as they run: a linked pair is written out once per repeat. Sources gives each run section's place in the program.</summary>
+    public static (CardioProgram Program, IReadOnlyList<int> Sources) Expand(CardioProgram program)
+    {
+        var blocks = new List<CardioBlock>(); var sources = new List<int>();
+        for (var index = 0; index < program.Blocks.Count; index++)
+        {
+            var block = program.Blocks[index];
+            if (block.Repeats > 1 && index + 1 < program.Blocks.Count)
+            {
+                var next = program.Blocks[index + 1] with { Repeats = 1 };
+                for (var round = 0; round < block.Repeats; round++)
+                {
+                    blocks.Add(block with { Repeats = 1 }); sources.Add(index);
+                    blocks.Add(next); sources.Add(index + 1);
+                }
+                index++;
+            }
+            else { blocks.Add(block with { Repeats = 1 }); sources.Add(index); }
+        }
+        return (program with { Blocks = blocks }, sources);
+    }
+
     /// <summary>The program as it runs: a 30 second easy warm-up first, at most the first block's speed and never steeper than 0 percent.</summary>
     public static CardioProgram WithWarmup(CardioProgram program)
     {

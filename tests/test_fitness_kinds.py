@@ -43,6 +43,17 @@ class FitnessKindTests(test_fitness.FitnessTests):
                 self.assertEqual(self.put(owner, token, entry_id, entry).status_code, 201)
                 self.assertEqual(self.go(owner, "GET", f"{API}?kind={kind}").json["entries"], [{"id": entry_id, **entry}])
 
+    def test_program_keeps_repeated_pairs(self):
+        owner, token = self.selected("sample-a")
+        easy, hard = {"seconds": 120, "kmh": 6, "incline": 0}, {"seconds": 60, "kmh": 10, "incline": 1}
+        program = {"name": "Six rounds", "blocks": [{**easy, "repeats": 6}, hard]}
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "program", "at": AT, "data": program}).status_code, 201)
+        self.assertEqual(self.go(owner, "GET", f"{API}?kind=program").json["entries"][0]["data"], program)
+        for bad in ({"name": "x", "blocks": [easy, {**hard, "repeats": 2}]}, {"name": "x", "blocks": [{**easy, "repeats": 1}, hard]},
+                    {"name": "x", "blocks": [{**easy, "repeats": 21}, hard]}, {"name": "x", "blocks": [{**easy, "repeats": "6"}, hard]}):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.put(owner, token, SECOND, {"kind": "program", "at": AT, "data": bad}).status_code, 400)
+
     def test_lift_keeps_strong_day_flag(self):
         owner, token = self.selected("sample-a")
         lift = {"exercise": "Bench press", "sets": [{"kg": 60, "reps": 5, "rir": 2, "warmup": False}], "strong": True}

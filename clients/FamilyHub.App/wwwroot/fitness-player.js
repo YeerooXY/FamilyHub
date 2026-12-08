@@ -131,7 +131,7 @@ window.fitnessBack = () => {
 
 // Treadmill sections scroll sideways: after a change moves focus, bring the whole card into view, not just the focused button.
 window.fitnessShowSection = function (id) {
-    const card = document.getElementById(id)?.closest('.tm-section, .tm-add-card');
+    const card = document.getElementById(id)?.closest('.tm-section, .tm-add-card, .tm-repeat');
     const list = card?.parentElement;
     if (!card || !list) return;
     const left = card.offsetLeft, right = left + card.offsetWidth;

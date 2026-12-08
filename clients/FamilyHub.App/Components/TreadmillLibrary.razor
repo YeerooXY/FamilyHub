@@ -66,5 +66,5 @@
     [Parameter] public EventCallback<FitnessEntry> Delete { get; set; }
     [Parameter] public EventCallback Retry { get; set; }
 
-    static string Summary(CardioProgram program) => $"{program.Blocks.Count} x, {Math.Max(1, program.TotalSeconds / 60)} min";
+    static string Summary(CardioProgram program) => $"{program.Blocks.Count} x, {Math.Max(1, TreadmillPrograms.Expand(program).Program.TotalSeconds / 60)} min";
 }

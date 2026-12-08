@@ -4196,4 +4196,9 @@
   <data name="More" xml:space="preserve"><value>More</value></data>
   <data name="Saving" xml:space="preserve"><value>Saving</value></data>
   <data name="Connect the treadmill to start." xml:space="preserve"><value>Connect the treadmill to start.</value></data>
+  <data name="Repeat with the next section" xml:space="preserve"><value>Repeat with the next section</value></data>
+  <data name="Repeat more" xml:space="preserve"><value>Repeat more</value></data>
+  <data name="Repeat less" xml:space="preserve"><value>Repeat less</value></data>
+  <data name="Stop repeating" xml:space="preserve"><value>Stop repeating</value></data>
+  <data name="Sections {0} and {1} repeat" xml:space="preserve"><value>Sections {0} and {1} repeat</value></data>
 </root>

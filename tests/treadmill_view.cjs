@@ -68,6 +68,23 @@ async function run(name, engine, options, index) {
             return card.left >= list.left - 1 && card.right <= list.right + 1; }, null, {timeout: 3000});
         await check(page, name, 'builder');
 
+        // Linking two sections repeats them: the chart gets a column per round and the time adds up; the last minus unlinks.
+        const total = async () => { const [m, sec] = (await text(page, 'tm-total')).split(':').map(Number); return m * 60 + sec; };
+        const single = await total();
+        await press(page, 'tm-link-0');
+        await focus(page, 'tm-repeat-more-0');
+        await shows(page, 'tm-repeat-count-0', /2/);
+        assert.equal(await page.locator('.tm-col').count(), 4, name + ' a pair repeated twice draws four columns');
+        assert.equal(await total(), single * 2, name + ' the time counts every round');
+        assert.equal(await page.locator('#tm-link-1').count(), 0, name + ' the second card of a pair cannot link again');
+        await press(page, 'tm-repeat-more-0');
+        await shows(page, 'tm-repeat-count-0', /3/);
+        await press(page, 'tm-repeat-less-0'); await shows(page, 'tm-repeat-count-0', /2/);
+        await press(page, 'tm-repeat-less-0');
+        await focus(page, 'tm-link-0');
+        assert.equal(await page.locator('.tm-repeat').count(), 0, name + ' the last minus unlinks the pair');
+        assert.equal(await page.locator('.tm-col').count(), 2);
+
         // Harder and easier step the whole program, then removing a section keeps focus on a section.
         const before = await text(page, 'tm-section-0');
         await press(page, 'tm-harder'); await focus(page, 'tm-harder');

@@ -10,11 +10,12 @@
         {
             var at = index;
             var block = Program.Blocks[index];
-            <button type="button" id="@("tm-col-" + index)" class="tm-col" tabindex="@(Running ? "-1" : null)" data-selected="@(Selected == index ? "true" : null)"
+            var source = Sources is { } map && index < map.Count ? map[index] : index;
+            <button type="button" id="@("tm-col-" + index)" class="tm-col" tabindex="@(Running ? "-1" : null)" data-selected="@(Selected == source ? "true" : null)"
                     data-zone="@(Running ? CardioEffort.Zone(block) : null)" data-past="@(Running && index < Selected ? "true" : null)"
                     style="flex-grow:@block.Seconds.ToString(CultureInfo.InvariantCulture)"
-                    aria-label="@L["Section {0}: {1:0.0} km/h, {2:0.#}% incline, {3}", index + 1, block.SpeedKmh, block.InclinePercent, Clock(block.Seconds)].Value"
-                    @onclick="() => Select.InvokeAsync(at)">
+                    aria-label="@L["Section {0}: {1:0.0} km/h, {2:0.#}% incline, {3}", source + 1, block.SpeedKmh, block.InclinePercent, Clock(block.Seconds)].Value"
+                    @onclick="() => Select.InvokeAsync(Sources is { } map && at < map.Count ? map[at] : at)">
                 <span class="tm-lane"><i class="tm-speed" style="height:@Pct(block.SpeedKmh, Peak)%"></i></span>
                 <span class="tm-lane tm-lane-incline"><i class="tm-incline" style="height:@Pct(block.InclinePercent, InclinePeak)%"></i></span>
             </button>
@@ -30,6 +31,8 @@
 @code {
     [Parameter, EditorRequired] public CardioProgram Program { get; set; } = null!;
     [Parameter] public int Selected { get; set; } = -1;
+    /// <summary>For each column, the program section it comes from (a repeated pair has a column per round). Null when they match.</summary>
+    [Parameter] public IReadOnlyList<int>? Sources { get; set; }
     [Parameter] public bool Running { get; set; }
     [Parameter] public double Playhead { get; set; }
     [Parameter] public EventCallback<int> Select { get; set; }

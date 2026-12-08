@@ -155,6 +155,18 @@ async function run(name, engine, options) {
             await page.locator('#fit-tile-' + tile).click();
             await page.locator('#fit-back').waitFor();
             assert.equal(await noOverflow(page), true, name + ' ' + tile + ' fits the viewport');
+            if (tile === 'treadmill') {
+                // The treadmill builder fits the window without scrolling, also at a real phone's 760 px.
+                await page.locator('.tm-board').waitFor();
+                const viewport = page.viewportSize();
+                for (const height of viewport.width < 500 ? [viewport.height, 760] : [viewport.height]) {
+                    await page.setViewportSize({width: viewport.width, height}); await page.waitForTimeout(300);
+                    const extra = await page.evaluate(() => [document.scrollingElement, document.querySelector('main'), document.querySelector('.fit-page')].map(el => el.scrollHeight - el.clientHeight));
+                    assert.ok(extra.every(value => value <= 1), name + ` treadmill fits ${height} px without scrolling ` + JSON.stringify(extra));
+                }
+                await page.setViewportSize(viewport);
+                await shoot(page, name, '22-treadmill');
+            }
             await page.locator('#fit-back').click();
             await expectFocus(page, 'fit-tile-' + tile, name + ' back from ' + tile);
         }

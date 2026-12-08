@@ -20,7 +20,7 @@
     }
     else if (state is not null)
     {
-        @if (screen is not ("home" or "lift" or "settings" or "devices" or "records" or "stretch") && !Editing && !running)
+        @if (screen is not ("home" or "lift" or "settings" or "devices" or "records" or "stretch" or "treadmill") && !Editing && !running)
         {
             <div class="fit-bar">
                 <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
@@ -30,7 +30,7 @@
         @switch (screen)
         {
             case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Running="SetRunning" Stretch="OpenStretch" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" /> break;
-            case "treadmill": <TreadmillView State="state" Running="SetRunning" Program="cardioFromLift" Finished='() => OpenStretch("cardio")' /> break;
+            case "treadmill": <TreadmillView State="state" Running="SetRunning" Program="cardioFromLift" Finished='() => OpenStretch("cardio")' Back="Back" /> break;
             case "stretch": <FitnessStretch Focus="@stretchFocus" Done="StretchDone" /> break;
             case "history": <FitnessHistory Entries="entries" /> break;
             case "devices": <FitnessDevices Back='() => { screen = "settings"; focus = "fit-set-devices"; }' /> break;
