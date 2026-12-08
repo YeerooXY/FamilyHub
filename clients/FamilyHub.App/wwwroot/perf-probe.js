@@ -7,10 +7,15 @@ let lastView, input, startMetrics, observer, longTasks, abort, frameId = 0;
 let watchStartup = false;
 
 const rounded = value => Math.round(value * 10) / 10;
+// The app imports this module after its first screen has rendered, so this is the time to the first screen.
+const firstScreenMs = rounded(performance.now());
 
 function captureStartup() {
     watchStartup = false;
-    startMetrics = {to_home_ms: rounded(performance.now()), js_kb: 0, css_kb: 0, js_files: 0, css_files: 0};
+    startMetrics = {to_home_ms: rounded(performance.now()), js_kb: 0, css_kb: 0, js_files: 0, css_files: 0,
+        first_screen_ms: firstScreenMs, origin_ms: Math.round(performance.timeOrigin)};
+    const page = performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd;
+    if (Number.isFinite(page) && page > 0) startMetrics.page_ms = rounded(page);
     for (const entry of performance.getEntriesByType('resource')) {
         const type = /^[^?#]*\.(m?js|css)(?:[?#]|$)/i.exec(entry.name)?.[1].toLowerCase();
         if (!type) continue;

@@ -47,7 +47,14 @@
         await InvokeAsync(async () =>
         {
             if (disposed || module is not { } probe || !Reporter.Enabled) return;
-            try { result = await probe.InvokeAsync<PerformanceProbeBatch>("flush"); }
+            try
+            {
+                result = await probe.InvokeAsync<PerformanceProbeBatch>("flush");
+                if (result?.Start is { OriginMs: { } origin } start)
+                    result = result with { Start = start with { OriginMs = null,
+                        NativeMs = AppLaunch.StartedAtUnixMs() is { } launched && origin - launched is >= 0 and <= 600_000
+                            ? Math.Round(origin - launched) : null } };
+            }
             catch (Exception error) when (PlaybackInterop.IsUnavailable(error)) { }
         });
         return result;

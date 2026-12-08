@@ -17,7 +17,14 @@ public sealed record PerformanceStart(
     [property: JsonPropertyName("js_kb"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? JsKb = null,
     [property: JsonPropertyName("css_kb"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? CssKb = null,
     [property: JsonPropertyName("js_files"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? JsFiles = null,
-    [property: JsonPropertyName("css_files"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? CssFiles = null);
+    [property: JsonPropertyName("css_files"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? CssFiles = null,
+    // Startup phases (8 Dec 2026): the app process starting to the page starting (native), the page parsed (page), the
+    // first app screen drawn (first_screen). Times after native count from the page start, like to_home_ms.
+    [property: JsonPropertyName("native_ms"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? NativeMs = null,
+    [property: JsonPropertyName("page_ms"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? PageMs = null,
+    [property: JsonPropertyName("first_screen_ms"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? FirstScreenMs = null,
+    // The page start as Unix milliseconds; read from the probe to work out native_ms and never sent to the server.
+    [property: JsonPropertyName("origin_ms"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? OriginMs = null);
 
 public sealed record PerformanceMemory(
     [property: JsonPropertyName("heap_mb"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? HeapMb = null,
