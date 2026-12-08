@@ -27,10 +27,10 @@ public sealed partial class MusicPlayer
 
     public static long PlaybackTimestamp() => Stopwatch.GetTimestamp();
 
-    private void Report(PlayAction? action, string stage)
+    private void Report(PlayAction? action, string stage, string? reason = null)
     {
         if (action is not null && action.Stages.Add(stage))
-            session.ReportPlaybackStage(action.Id, stage, stage == "play" ? 0 : (long)Stopwatch.GetElapsedTime(action.Started).TotalMilliseconds);
+            session.ReportPlaybackStage(action.Id, stage, stage == "play" ? 0 : (long)Stopwatch.GetElapsedTime(action.Started).TotalMilliseconds, reason);
     }
 
     private PlayAction BeginPlayback(long? requestedAt = null)

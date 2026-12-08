@@ -1,4 +1,5 @@
 """Short-lived playback timings keyed by random client action IDs."""
+from datetime import datetime, timedelta, timezone
 import logging
 import re
 import threading
@@ -6,6 +7,7 @@ import time
 from collections import OrderedDict
 
 log = logging.getLogger("music_web.playback")
+UNIX_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 CLIENT_STAGES = frozenset({
     "kept_download", "cache_hit", "cache_miss",
@@ -93,6 +95,12 @@ MEDIA3_ERRORS = frozenset("ERROR_CODE_" + name for name in """
     DRM_LICENSE_EXPIRED
 """.split())
 
+LOAD_FAILURE_STAGES = frozenset({"failed", "stream_failed", "next_warmup_failed"})
+LOAD_FAILURE_REASONS = frozenset({
+    "timeout", "cancelled", "offline", "server_busy", "not_found", "unauthorized", "changed",
+    "server_error", "network", "storage_denied", "invalid_data", "io", "player",
+})
+
 NATIVE_REASONS = {
     "native_error": MEDIA3_ERRORS,
     "native_paused": frozenset({
@@ -100,21 +108,19 @@ NATIVE_REASONS = {
         "end_of_item", "suppressed_too_long", "other",
     }),
     "native_suppressed": frozenset({"transient_audio_focus_loss", "unsuitable_audio_output", "other"}),
-    "next_warmup_failed": frozenset({
-        "timeout", "cancelled", "server_busy", "not_found", "unauthorized", "changed", "server_error", "network",
-        "storage_denied", "invalid_data", "io", "player",
-    }),
 }
 
 
-def native_reason(stage, reason):
+def valid_playback_reason(stage, reason):
     """True for a known cause, or for an exception type name sent as exception:<Type> (never a message)."""
     if not isinstance(reason, str):
         return False
     if reason in NATIVE_REASONS.get(stage, ()):
         return True
-    return (stage == "next_warmup_failed" and reason.startswith("exception:")
-            and EXCEPTION_TYPE.fullmatch(reason[10:]) is not None)
+    return stage in LOAD_FAILURE_STAGES and (
+        reason in LOAD_FAILURE_REASONS
+        or reason.startswith("exception:") and EXCEPTION_TYPE.fullmatch(reason[10:]) is not None
+    )
 
 
 class PlaybackDiagnostics:
@@ -130,7 +136,8 @@ class PlaybackDiagnostics:
         while self.actions and next(iter(self.actions.values()))[1] <= now - 1800:
             self.actions.popitem(last=False)
 
-    def record(self, owner, action, stage, *, client_ms=None, begin=False, observation=None, once=False):
+    def record(self, owner, action, stage, *, client_ms=None, begin=False, observation=None,
+               occurred_at_ms=None, once=False):
         if not self.valid(action):
             return
         with self.lock:
@@ -155,9 +162,12 @@ class PlaybackDiagnostics:
             else:
                 event["client_ms"] = client_ms
             # One line per stage in the server log, so slow starts can be read without the phone's screenshots.
-            # Only the random action id (first 8 characters), the stage and the timing: no profile or song names.
-            log.info("playback action=%s stage=%s %s", action[:8], stage,
-                     f"server_ms={event['server_ms']}" if "server_ms" in event else f"client_ms={client_ms}")
+            timing = f"server_ms={event['server_ms']}" if "server_ms" in event else f"client_ms={client_ms}"
+            details = [timing, *(f"{key}={value}" for key, value in (observation or {}).items())]
+            if occurred_at_ms is not None:
+                occurred = UNIX_EPOCH + timedelta(milliseconds=occurred_at_ms)
+                details.append(f"occurred_at={occurred.isoformat(timespec='milliseconds')}")
+            log.info("playback action=%s stage=%s %s", action[:8], stage, " ".join(details))
             if observation is not None:
                 recent_observations = [key for key in events if isinstance(key, tuple)]
                 event.update(observation)

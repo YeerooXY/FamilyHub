@@ -6,6 +6,8 @@ namespace FamilyHub.App.Services;
 
 public sealed partial class MusicPlayer
 {
+    private sealed class PlaybackOfflineException() : InvalidOperationException(
+        "This song is not downloaded on this device. Connect to play it.") { }
 
     private async Task ApplyResumePositionAsync()
     {
@@ -159,14 +161,14 @@ public sealed partial class MusicPlayer
         catch (OperationCanceledException error)
         {
             if (version != requestVersion) { Report(action, "cancelled"); return; }
-            if (retrySource is null) Report(action, "failed");
+            if (retrySource is null) Report(action, "failed", "timeout");
             sourceReady = false; Restore();
             throw new InvalidOperationException("The server took too long to prepare this song. Try playing it again.", error);
         }
-        catch
+        catch (Exception error)
         {
             if (version != requestVersion) return;
-            if (retrySource is null) Report(action, "failed");
+            if (retrySource is null) Report(action, "failed", FailureReason(error));
             sourceReady = false; Restore(); throw;
         }
         finally
@@ -199,7 +201,7 @@ public sealed partial class MusicPlayer
                 Report(action, "cache_miss");
             }
         }
-        if (!session.Connected) throw new InvalidOperationException("This song is not downloaded on this device. Connect to play it.");
+        if (!session.Connected) throw new PlaybackOfflineException();
         async Task<T> OpenWithRetry<T>(Func<Task<T>> open, Func<Task<MusicTrack>>? refreshRecording = null)
         {
             var refresh = false;
@@ -235,7 +237,7 @@ public sealed partial class MusicPlayer
             catch (Exception error) when (!fallback && !directStream && error is (InvalidDataException or HttpRequestException
                 or FamilyHubApiException { StatusCode: not (503 or 409) }))
             {
-                Report(action, "stream_failed");
+                Report(action, "stream_failed", FailureReason(error));
                 if (action is not null) action.Fallback = true;
                 Report(action, "fallback");
                 await OpenWithRetry(RefreshRecording);
