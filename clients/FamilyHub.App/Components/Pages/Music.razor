@@ -58,10 +58,10 @@ else if (EntryScreen)
 }
 else
 {
-<MusicHeader SwitcherApp="@SwitcherApp" AppSwitcherOpen="appSwitcherOpen" CanBack="viewHistory.CanBack" CanForward="viewHistory.CanForward"
+<MusicHeader SwitcherApp="@SwitcherApp" CanBack="viewHistory.CanBack" CanForward="viewHistory.CanForward"
              Query="@query" Searching="searching" Busy="busy" StartupUpdate="startupUpdate" SupportsAppFullscreen="SupportsAppFullscreen"
              AppFullscreen="AppFullscreen" CurrentProfile="CurrentProfile" ProfileName="@Session.ProfileName" ProfileMenu="profileMenu"
-             OpenAppSwitcher="OpenAppSwitcher" AppSwitcherClosed="() => appSwitcherOpen = false" SwitchApp="SwitchApp"
+             OpenHub="OpenHub"
              StepHistory="forward => StepHistory(forward, true)" Navigate="NavigationInput.Navigate" Search="Search" SearchInput="SearchInput" ClearSearch="ClearSearch"
              ShowAvailableUpdate="ShowAvailableUpdate" ToggleAppFullscreen="ToggleAppFullscreen" OpenProfileMenu="OpenProfileMenu"
              ProfileMenuClosed="() => profileMenu = false" SwitchProfile="SwitchProfile" OpenSettings="OpenSettings" OpenProfileFeedback="OpenProfileFeedback" />

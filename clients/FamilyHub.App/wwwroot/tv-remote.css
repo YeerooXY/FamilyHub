@@ -73,7 +73,7 @@ html[data-device=tv] .song-row:is(:hover, :focus-within, .is-playing) {
 html[data-device=tv] :is(.glass-panel, .playlist-card, .home-shortcut, .song-row) {
     border-color: rgba(255, 255, 255, .14);
 }
-html[data-device=tv] :is(.popup-panel, #app-switcher.popup-panel[open], #profile-menu, .files-menu, .movie-continue-menu) {
+html[data-device=tv] :is(.popup-panel, #profile-menu, .files-menu, .movie-continue-menu) {
     background: var(--popup-surface, #121212);
     background-image: none;
 }

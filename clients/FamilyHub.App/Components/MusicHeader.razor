@@ -6,11 +6,7 @@
 <a class="skip" href="#content">@L["Skip to content"]</a>
 <header class="app-header @(AppFullscreen ? "app-fullscreen" : "")">
     <div class="header-start">
-        <button id="open-hub" type="button" class="brand hub-launcher" @onclick="OpenAppSwitcher" aria-label="@L["Switch apps"].Value" aria-describedby="current-app" title="@L["Switch apps"].Value" aria-haspopup="dialog" aria-controls="app-switcher" aria-expanded="@Aria(AppSwitcherOpen)"><MusicIcon Name="@(AppSwitcherOpen ? "apps" : HubApps.AppIcon(SwitcherApp))" /><span id="current-app" hidden>@L[HubApps.AppLabel(SwitcherApp)]</span></button>
-        <dialog id="app-switcher" class="popup-panel" aria-label="@L["Switch apps"].Value" data-popup-anchor="open-hub" @onclose="AppSwitcherClosed">
-            <HubApps Current="@SwitcherApp" Open="SwitchApp" />
-            <button id="switcher-hub" type="button" @onclick='() => SwitchApp.InvokeAsync("Hub")'><MusicIcon Name="home" /> @L["FamilyHub home"]</button>
-        </dialog>
+        <button id="open-hub" type="button" class="brand hub-launcher" @onclick="OpenHub" aria-label="@L["FamilyHub home"].Value" aria-describedby="current-app" title="@L["FamilyHub home"].Value"><MusicIcon Name="@HubApps.AppIcon(SwitcherApp)" /><span id="current-app" hidden>@L[HubApps.AppLabel(SwitcherApp)]</span></button>
         <nav class="view-history" aria-label="@L["View history"].Value">
             <button id="header-back" class="header-icon header-history" @onclick="() => StepHistory.InvokeAsync(false)" aria-label="@L["Go back"].Value" title="@L["Go back"].Value" aria-disabled="@Aria(!CanBack)"><MusicIcon Name="back" /></button>
             <button id="header-forward" class="header-icon header-history" @onclick="() => StepHistory.InvokeAsync(true)" aria-label="@L["Go forward"].Value" title="@L["Go forward"].Value" aria-disabled="@Aria(!CanForward)"><MusicIcon Name="forward" /></button>
@@ -76,7 +72,6 @@
         await JS.InvokeVoidAsync("familyhub.focus", "qp-artist-results");
     }
     [Parameter] public string SwitcherApp { get; set; } = "";
-    [Parameter] public bool AppSwitcherOpen { get; set; }
     [Parameter] public bool CanBack { get; set; }
     [Parameter] public bool CanForward { get; set; }
     [Parameter] public string Query { get; set; } = "";
@@ -88,9 +83,8 @@
     [Parameter] public ListenerProfile CurrentProfile { get; set; } = null!;
     [Parameter] public string ProfileName { get; set; } = "";
     [Parameter] public bool ProfileMenu { get; set; }
-    [Parameter] public EventCallback OpenAppSwitcher { get; set; }
-    [Parameter] public EventCallback AppSwitcherClosed { get; set; }
-    [Parameter] public EventCallback<string> SwitchApp { get; set; }
+    // The top-left button goes straight to the FamilyHub home screen (owner, 8 Dec 2026: the app switcher popup was in the way).
+    [Parameter] public EventCallback OpenHub { get; set; }
     [Parameter] public EventCallback<bool> StepHistory { get; set; }
     [Parameter] public EventCallback<string> Navigate { get; set; }
     [Parameter] public EventCallback Search { get; set; }
@@ -108,11 +102,11 @@
     private string FullscreenLabel => L[AppFullscreen ? "Exit full screen (F11)" : "Full screen (F11)"].Value;
 
     private readonly record struct RenderInputs(string Language, string Server, bool Connected, string App, string Query, string ProfileName,
-        ListenerProfile Profile, AppRelease? Release, bool SwitcherOpen, bool CanBack, bool CanForward,
+        ListenerProfile Profile, AppRelease? Release, bool CanBack, bool CanForward,
         bool Searching, bool Busy, bool FullscreenAvailable, bool Fullscreen, bool ProfileMenuOpen, bool ArtistMode);
 
     private RenderInputs? renderedInputs;
-    private RenderInputs Inputs => new(Language.Language, Session.Server, Session.Connected, SwitcherApp, HeaderQuery, ProfileName, CurrentProfile, StartupUpdate, AppSwitcherOpen, CanBack, CanForward,
+    private RenderInputs Inputs => new(Language.Language, Session.Server, Session.Connected, SwitcherApp, HeaderQuery, ProfileName, CurrentProfile, StartupUpdate, CanBack, CanForward,
             Searching, Busy, SupportsAppFullscreen, AppFullscreen, ProfileMenu, ArtistSearch.Active);
 
     protected override bool ShouldRender() => renderedInputs != Inputs;

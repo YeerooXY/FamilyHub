@@ -8,7 +8,6 @@ namespace FamilyHub.App.Components.Pages;
 public partial class Music
 {
     private string view = "Hub";
-    private bool appSwitcherOpen;
     private string? pendingFocus, pendingReveal;
     private CancellationTokenSource? navigationDelay, catalogueVisit;
     private (string View, FamilyHubApi? Api)? catalogueVisitKey;
@@ -90,30 +89,7 @@ public partial class Music
 
     private string SwitcherApp => view is "Hub" or "Games" or "Wordle" or "Sudoku" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" ? HubApps.AppRoute(view) : "Home";
 
-    private async Task OpenAppSwitcher()
-    {
-        appSwitcherOpen = true;
-        await JS.InvokeVoidAsync("familyhub.showDialog", "app-switcher", "switcher-app-0", "open-hub");
-    }
-
-    private async Task SwitchApp(string app)
-    {
-        await JS.InvokeVoidAsync("familyhub.closeDialog", "app-switcher", "content");
-        appSwitcherOpen = false;
-        var alreadyOnApp = view == app;
-        if (!await QueueNavigation(app) || view != app) return;
-        if (!alreadyOnApp) return;
-
-        renderedView = null;
-        if (app == "Movies & TV" && moviesView is not null)
-        {
-            if (movieRoute is not null) viewHistory.LeaveDetail(CurrentRoute, new(app));
-            movieRoute = null;
-            keepMovieInitialFocus = false;
-            await moviesView.RestoreNavigation(null, keepFocus: true, showHome: true);
-        }
-        else if (app == "Files" && filesView is not null) await filesView.ShowHome();
-    }
+    private async Task OpenHub() => await QueueNavigation("Hub");
 
     private static readonly HashSet<string> LibraryViews = ["Library", "Playlists", "Downloads"];
     private sealed record ViewRoute(string Tab, string Playlist = "",
@@ -163,7 +139,6 @@ public partial class Music
     private async Task<bool> StepBack()
     {
         navigationDelay?.Cancel();
-        if (appSwitcherOpen && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false, "app-switcher")) return true;
         if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return true;
         if (await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false)) return true;
         if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return true;
@@ -246,7 +221,6 @@ public partial class Music
     {
         navigationDelay?.Cancel();
         if (steppingHistory) return;
-        if (header && !forward && appSwitcherOpen && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false, "app-switcher")) return;
         if (header && !forward && view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
         var current = CurrentRoute;
         ViewRoute destination;

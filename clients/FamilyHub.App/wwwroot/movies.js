@@ -76,7 +76,6 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
                 awaitingRelease = false;
                 return;
             }
-            if (window.familyhub?.closeTopLayer?.("app-switcher")) return;
             if (!await stepBack() && ctx.active) await ctx.publishNavigation("browser-back");
         }, {signal: ctx.life.signal});
     }

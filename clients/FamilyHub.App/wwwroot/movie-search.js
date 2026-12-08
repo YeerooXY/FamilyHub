@@ -212,7 +212,6 @@ export function createMovieSearch(ctx) {
         library.append(catalogue);
         const headerBack = document.getElementById("header-back");
         headerBack?.addEventListener("click", event => {
-            if (document.getElementById("app-switcher")?.open) return;
             if (preview && ctx.seriesView) {
                 event.stopPropagation();
                 ctx.closeSeries();

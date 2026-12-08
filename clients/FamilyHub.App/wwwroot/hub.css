@@ -1,39 +1,9 @@
 .app-header .brand.hub-launcher {
     width: 56px; height: 44px; padding: 0; display: grid; place-items: center;
 }
-.hub-launcher .icon, #app-switcher .icon { width:24px; height:24px; flex:none; }
-.app-header .hub-launcher[aria-expanded=true] { background:color-mix(in srgb, var(--accent-blue) 24%, var(--frame-bg)); }
-#app-switcher.popup-panel[open] {
-    --popup-anchor-left:8px;
-    --popup-backdrop:transparent;
-    --popup-radius:16px;
-    --popup-enter:popup-fade-in .16s var(--popup-ease);
-    inset:var(--popup-anchor-top,64px) auto auto var(--popup-anchor-left);
-    width:248px;
-    max-width:calc(100vw - var(--popup-anchor-left) - 8px);
-    min-height:0;
-    max-height:calc(100dvh - var(--popup-anchor-top,64px) - max(8px,env(safe-area-inset-bottom)));
-    padding:10px;
-    border:1px solid color-mix(in srgb,var(--accent-blue,#89b4ff) 35%,#26293a);
-    background:color-mix(in srgb,var(--frame-a,#89b4ff) 12%,#171922);
-}
-.switcher-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-#app-switcher button {
-    display:flex; align-items:center; justify-content:center; gap:6px;
-    min-width:0; min-height:44px; padding:8px 4px; border:1px solid #ffffff20; border-radius:10px;
-    background:#ffffff08; color:inherit; font-size:13px; text-align:center; overflow-wrap:anywhere;
-}
-#app-switcher .switcher-grid button { flex-direction:column; min-height:68px; }
-#app-switcher button:hover, #app-switcher button[aria-current=true] {
-    background:color-mix(in srgb,var(--accent-blue) 27%,#171922);
-}
-#app-switcher #switcher-hub { width:100%; margin-top:8px; }
-body[data-effects=off] #app-switcher.popup-panel[open] { --popup-enter:none; }
-body[data-effects=off] :is(#open-hub, #app-switcher button) { transition:none; transform:none; }
-@media (prefers-reduced-motion:reduce) {
-    #app-switcher.popup-panel[open] { --popup-enter:none; }
-    :is(#open-hub, #app-switcher button) { transition:none; transform:none; }
-}
+.hub-launcher .icon { width:24px; height:24px; flex:none; }
+body[data-effects=off] #open-hub { transition:none; transform:none; }
+@media (prefers-reduced-motion:reduce) { #open-hub { transition:none; transform:none; } }
 body:has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) {
     grid-template: "header" var(--caption-height,var(--fullscreen-header-height,56px)) "main" minmax(0,1fr) / minmax(0,1fr);
 }
