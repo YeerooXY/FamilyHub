@@ -10,17 +10,17 @@
   "sizes": 0
  },
  "clients/FamilyHub.App/wwwroot/app-native-1.css": {
-  "colours": 55,
+  "colours": 52,
   "radii": 17,
   "sizes": 26
  },
  "clients/FamilyHub.App/wwwroot/app-native-2.css": {
-  "colours": 63,
+  "colours": 60,
   "radii": 22,
   "sizes": 26
  },
  "clients/FamilyHub.App/wwwroot/app-native-3.css": {
-  "colours": 55,
+  "colours": 52,
   "radii": 22,
   "sizes": 34
  },
@@ -40,7 +40,7 @@
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/create-playlist.css": {
-  "colours": 25,
+  "colours": 21,
   "radii": 8,
   "sizes": 13
  },
@@ -50,7 +50,7 @@
   "sizes": 13
  },
  "clients/FamilyHub.App/wwwroot/feedback.css": {
-  "colours": 14,
+  "colours": 13,
   "radii": 7,
   "sizes": 4
  },
@@ -120,19 +120,19 @@
   "sizes": 15
  },
  "clients/FamilyHub.App/wwwroot/home-mobile.css": {
-  "colours": 65,
-  "radii": 17,
+  "colours": 53,
+  "radii": 16,
   "sizes": 29
  },
  "clients/FamilyHub.App/wwwroot/hub.css": {
-  "colours": 44,
+  "colours": 42,
   "radii": 4,
   "sizes": 5
  },
  "clients/FamilyHub.App/wwwroot/leaderboard.css": {
-  "colours": 33,
-  "radii": 12,
-  "sizes": 8
+  "colours": 3,
+  "radii": 1,
+  "sizes": 1
  },
  "clients/FamilyHub.App/wwwroot/movie-collections.css": {
   "colours": 30,
@@ -200,7 +200,7 @@
   "sizes": 2
  },
  "clients/FamilyHub.App/wwwroot/player-native.css": {
-  "colours": 61,
+  "colours": 59,
   "radii": 28,
   "sizes": 33
  },
@@ -210,7 +210,7 @@
   "sizes": 12
  },
  "clients/FamilyHub.App/wwwroot/popup-native.css": {
-  "colours": 18,
+  "colours": 16,
   "radii": 2,
   "sizes": 1
  },
@@ -235,7 +235,7 @@
   "sizes": 3
  },
  "clients/FamilyHub.App/wwwroot/quick-play-tray.css": {
-  "colours": 8,
+  "colours": 7,
   "radii": 4,
   "sizes": 5
  },
@@ -250,7 +250,7 @@
   "sizes": 2
  },
  "clients/FamilyHub.App/wwwroot/startup.css": {
-  "colours": 67,
+  "colours": 66,
   "radii": 9,
   "sizes": 4
  },
@@ -261,7 +261,7 @@
  },
  "clients/FamilyHub.App/wwwroot/sudoku.css": {
   "colours": 64,
-  "radii": 11,
+  "radii": 10,
   "sizes": 14
  },
  "clients/FamilyHub.App/wwwroot/treadmill.css": {

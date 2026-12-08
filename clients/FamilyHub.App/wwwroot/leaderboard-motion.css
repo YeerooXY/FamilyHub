@@ -1,4 +1,4 @@
-.lb-screen { --lb-motion:220ms cubic-bezier(.2,.8,.2,1); }
+.lb-screen { --lb-motion:var(--fh-medium) var(--fh-ease); }
 .lb-results-content { animation:lb-arrive var(--lb-motion); transition:opacity var(--lb-motion); }
 .lb-results-content[data-loading=true] { opacity:.24; }
 .lb-results-content[inert] { pointer-events:none; }
