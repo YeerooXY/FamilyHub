@@ -41,7 +41,8 @@
 .qp-dock {
   position:sticky; bottom:0; z-index:3; flex:none; min-width:0;
   margin-inline:calc(var(--qp-inset) * -1); padding:14px var(--qp-inset) max(12px,env(safe-area-inset-bottom));
-  background:linear-gradient(to top,#080b10 72%,#080b1000); backdrop-filter:blur(6px);
+  /* A solid bar: the fading, blurred band read as an unexplained shape (owner, 8 Dec 2026). */
+  background:var(--fh-bg); box-shadow:0 -1px 0 color-mix(in srgb, var(--fh-ink) 8%, transparent);
 }
 .qp-dock-inner { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px; min-width:0; }
 .qp-transport { display:flex; justify-content:center; align-items:center; gap:10px; }
