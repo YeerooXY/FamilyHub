@@ -126,6 +126,8 @@ var day = new PlanDay(0, DayType.Hypertrophy, [new("bench-press", 3, 10, 60, 90)
         var hard = TreadmillPrograms.Step(walk, 1);
         Check(hard.Blocks[0].SpeedKmh == 5.2 && hard.Blocks[0].InclinePercent == 0.5, "Harder adds a small speed and incline step");
         Check(TreadmillPrograms.Step(hard, -1).Blocks[0] == walk.Blocks[0], "Easier undoes harder");
+        var shaped = TreadmillPrograms.Step(new CardioProgram("x", [new CardioBlock(300, 4), new CardioBlock(600, 9, 1), new CardioBlock(300, 4)]), 1).Blocks;
+        Check(shaped[0] == new CardioBlock(300, 4) && shaped[2] == new CardioBlock(300, 4) && shaped[1].SpeedKmh > 9, "Harder raises the work and leaves the warm-up and cool-down");
         Check(TreadmillPrograms.Step(new CardioProgram("x", [new CardioBlock(60, 25, 15)]), 1).Blocks[0] == new CardioBlock(60, 25, 15), "Difficulty stays inside the treadmill limits");
         Check(TreadmillPrograms.Step(new CardioProgram("x", [new CardioBlock(60, 0.5, 0)]), -1).Blocks[0].SpeedKmh == 0.5, "Easier stops at the lowest speed");
         Check(TreadmillPrograms.NameFor(walk) == "Walk 5 km/h, 5 min" && TreadmillPrograms.NameFor(new CardioProgram("", [new CardioBlock(900, 9), new CardioBlock(600, 5)])) == "Run intervals 9 km/h, 25 min", "Names describe the program");

@@ -4205,4 +4205,10 @@
   </data>
   <data name="Training days" xml:space="preserve"><value>Edzésnapok</value></data>
   <data name="Tap a day to train on it or rest." xml:space="preserve"><value>Koppints egy napra, hogy edzés- vagy pihenőnap legyen.</value></data>
+  <data name="Program" xml:space="preserve"><value>Program</value></data>
+  <data name="Calories" xml:space="preserve"><value>Kalória</value></data>
+  <data name="Sections" xml:space="preserve"><value>Szakaszok</value></data>
+  <data name="More" xml:space="preserve"><value>Továbbiak</value></data>
+  <data name="Saving" xml:space="preserve"><value>Mentés</value></data>
+  <data name="Connect the treadmill to start." xml:space="preserve"><value>Indításhoz csatlakoztasd a futópadot.</value></data>
 </root>

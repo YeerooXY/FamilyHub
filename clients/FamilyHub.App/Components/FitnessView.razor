@@ -67,19 +67,43 @@
         "results" => L["Results"].Value, "records" => L["Records"].Value, _ => ""
     };
 
-    protected override Task OnInitializedAsync() => Load();
+    // The last loaded data per profile, so reopening Fitness shows it at once while a fresh copy loads behind it.
+    static readonly Dictionary<string, IReadOnlyList<FitnessEntry>> Recent = [];
+    bool refreshed;
+    string Profile => $"{Session.Server}|{Session.User}";
+
+    protected override Task OnInitializedAsync()
+    {
+        lock (Recent)
+        {
+            if (Recent.TryGetValue(Profile, out var known)) Show(known);
+        }
+        return Load();
+    }
+
+    void Show(IReadOnlyList<FitnessEntry> loaded)
+    {
+        entries = loaded;
+        state = FitnessState.From(entries);
+        weighInOpen = state.Ready && GoalClock.WeighInDue(state.LastWeighIn, DateOnly.FromDateTime(DateTime.Now));
+        loading = false; loadFailed = false;
+    }
 
     async Task Load()
     {
-        loading = true; loadFailed = false;
+        var quiet = state is not null;
+        if (!quiet) { loading = true; loadFailed = false; }
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            entries = await Session.Api!.GetFitnessAsync(null, timeout.Token);
-            state = FitnessState.From(entries);
-            weighInOpen = state.Ready && GoalClock.WeighInDue(state.LastWeighIn, DateOnly.FromDateTime(DateTime.Now));
+            var loaded = await Session.Api!.GetFitnessAsync(null, timeout.Token);
+            lock (Recent) Recent[Profile] = loaded;
+            // The first refresh after opening decides the weigh-in again; later ones keep the screen and any open dialog as they are.
+            if (quiet && refreshed) { entries = loaded; state = FitnessState.From(entries); }
+            else Show(loaded);
+            refreshed = true;
         }
-        catch (Exception) { loadFailed = true; focus = "fit-retry"; }
+        catch (Exception) { if (!quiet) { loadFailed = true; focus = "fit-retry"; } }
         finally { loading = false; }
     }
 

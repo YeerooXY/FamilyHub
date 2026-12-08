@@ -4190,4 +4190,10 @@
   </data>
   <data name="Training days" xml:space="preserve"><value>Training days</value></data>
   <data name="Tap a day to train on it or rest." xml:space="preserve"><value>Tap a day to train on it or rest.</value></data>
+  <data name="Program" xml:space="preserve"><value>Program</value></data>
+  <data name="Calories" xml:space="preserve"><value>Calories</value></data>
+  <data name="Sections" xml:space="preserve"><value>Sections</value></data>
+  <data name="More" xml:space="preserve"><value>More</value></data>
+  <data name="Saving" xml:space="preserve"><value>Saving</value></data>
+  <data name="Connect the treadmill to start." xml:space="preserve"><value>Connect the treadmill to start.</value></data>
 </root>

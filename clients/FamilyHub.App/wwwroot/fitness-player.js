@@ -98,3 +98,43 @@ window.fitnessBack = () => {
     control.click();
     return true;
 };
+
+// Holding a + or - button ([data-hold]) repeats it: the first repeat after 400 ms, then faster down to every 60 ms.
+// The click the browser sends when the finger lifts is dropped if the hold already repeated, so the count stays exact.
+(function () {
+    let timer = 0, held = null, repeated = false;
+    const stop = () => { clearTimeout(timer); timer = 0; if (held) held.removeAttribute('data-holding'); held = null; };
+    const tick = delay => {
+        if (!held || !held.isConnected || held.getAttribute('aria-disabled') === 'true') { stop(); return; }
+        repeated = true;
+        held.click();
+        timer = setTimeout(() => tick(Math.max(60, delay * 0.82)), delay);
+    };
+    document.addEventListener('pointerdown', event => {
+        const button = event.button === 0 && event.target.closest && event.target.closest('button[data-hold]');
+        if (!button || button.getAttribute('aria-disabled') === 'true') return;
+        stop();
+        held = button; repeated = false;
+        button.setAttribute('data-holding', '');
+        timer = setTimeout(() => tick(180), 400);
+    }, true);
+    for (const name of ['pointerup', 'pointercancel']) window.addEventListener(name, stop, true);
+    window.addEventListener('blur', event => { if (event.target === window) stop(); });
+    document.addEventListener('pointerleave', event => { if (event.target === held) stop(); }, true);
+    document.addEventListener('contextmenu', event => { if (event.target.closest && event.target.closest('button[data-hold]')) event.preventDefault(); }, true);
+    document.addEventListener('click', event => {
+        if (!repeated || !event.isTrusted || !(event.target.closest && event.target.closest('button[data-hold]'))) return;
+        repeated = false;
+        event.stopImmediatePropagation(); event.preventDefault();
+    }, true);
+})();
+
+// Treadmill sections scroll sideways: after a change moves focus, bring the whole card into view, not just the focused button.
+window.fitnessShowSection = function (id) {
+    const card = document.getElementById(id)?.closest('.tm-section, .tm-add-card');
+    const list = card?.parentElement;
+    if (!card || !list) return;
+    const left = card.offsetLeft, right = left + card.offsetWidth;
+    if (left < list.scrollLeft || right > list.scrollLeft + list.clientWidth)
+        list.scrollTo({ left: Math.max(0, Math.min(left, right - list.clientWidth)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+};

@@ -1,30 +1,30 @@
 @using System.Globalization
 
-<li class="tm-section" id="@("tm-section-" + Index)" data-selected="@(Selected ? "true" : null)">
+@* One section card in the sideways list. Its effort (easy to max) is shown beside the title; holding + or - repeats (fitness-player.js). *@
+<li class="tm-section" id="@("tm-section-" + Index)" data-selected="@(Selected ? "true" : null)" data-zone="@Zone">
     <div class="tm-section-head">
         <h3 id="@("tm-section-title-" + Index)" tabindex="-1">@L["Section {0}", Index + 1]</h3>
-        <button type="button" id="@("tm-remove-" + Index)" class="fit-icon tm-remove" aria-disabled="@(Busy || !CanRemove ? "true" : null)"
+        <span class="tm-zone" id="@("tm-zone-" + Index)">@L[ZoneName]</span>
+        <button type="button" id="@("tm-remove-" + Index)" class="tm-glyph tm-remove" aria-disabled="@(Busy || !CanRemove ? "true" : null)"
                 aria-label="@L["Remove section {0}", Index + 1].Value" @onclick="() => Remove.InvokeAsync()"><MusicIcon Name="close" /></button>
     </div>
-    <div class="tm-fields">
-        <div class="tm-field" role="group" aria-label="@L["Speed"].Value" data-kind="speed">
-            <span class="tm-field-name">@L["Speed"]</span>
-            <button type="button" id="@("tm-speed-down-" + Index)" class="fit-icon" aria-label="@L["Slower"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { SpeedKmh = Math.Round(Math.Max(0.5, Block.SpeedKmh - 0.5), 1) }, "tm-speed-down-")'><MusicIcon Name="minus" /></button>
-            <output class="tm-value" aria-live="polite"><b>@Block.SpeedKmh.ToString("0.0", CultureInfo.InvariantCulture)</b> km/h</output>
-            <button type="button" id="@("tm-speed-up-" + Index)" class="fit-icon" aria-label="@L["Faster"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { SpeedKmh = Math.Round(Math.Min(25, Block.SpeedKmh + 0.5), 1) }, "tm-speed-up-")'><MusicIcon Name="plus" /></button>
-        </div>
-        <div class="tm-field" role="group" aria-label="@L["Incline"].Value" data-kind="incline">
-            <span class="tm-field-name">@L["Incline"]</span>
-            <button type="button" id="@("tm-incline-down-" + Index)" class="fit-icon" aria-label="@L["Flatter"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { InclinePercent = Math.Max(0, Block.InclinePercent - 0.5) }, "tm-incline-down-")'><MusicIcon Name="minus" /></button>
-            <output class="tm-value" aria-live="polite"><b>@Block.InclinePercent.ToString("0.#", CultureInfo.InvariantCulture)</b> %</output>
-            <button type="button" id="@("tm-incline-up-" + Index)" class="fit-icon" aria-label="@L["Steeper"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { InclinePercent = Math.Min(15, Block.InclinePercent + 0.5) }, "tm-incline-up-")'><MusicIcon Name="plus" /></button>
-        </div>
-        <div class="tm-field" role="group" aria-label="@L["Time"].Value" data-kind="time">
-            <span class="tm-field-name">@L["Time"]</span>
-            <button type="button" id="@("tm-time-down-" + Index)" class="fit-icon" aria-label="@L["Shorter"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { Seconds = Math.Max(30, Block.Seconds - 30) }, "tm-time-down-")'><MusicIcon Name="minus" /></button>
-            <output class="tm-value" aria-live="polite"><b>@TreadmillChart.Clock(Block.Seconds)</b></output>
-            <button type="button" id="@("tm-time-up-" + Index)" class="fit-icon" aria-label="@L["Longer"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { Seconds = Math.Min(14400, Block.Seconds + 30) }, "tm-time-up-")'><MusicIcon Name="plus" /></button>
-        </div>
+    <div class="tm-field" role="group" aria-label="@L["Speed"].Value" data-kind="speed">
+        <span class="tm-field-name">@L["Speed"]</span>
+        <button type="button" id="@("tm-speed-down-" + Index)" class="tm-glyph" data-hold aria-label="@L["Slower"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { SpeedKmh = Math.Round(Math.Max(0.5, Block.SpeedKmh - 0.5), 1) }, "tm-speed-down-")'><MusicIcon Name="minus" /></button>
+        <output class="tm-value" aria-live="polite"><b>@Block.SpeedKmh.ToString("0.0", CultureInfo.InvariantCulture)</b> km/h</output>
+        <button type="button" id="@("tm-speed-up-" + Index)" class="tm-glyph" data-hold aria-label="@L["Faster"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { SpeedKmh = Math.Round(Math.Min(25, Block.SpeedKmh + 0.5), 1) }, "tm-speed-up-")'><MusicIcon Name="plus" /></button>
+    </div>
+    <div class="tm-field" role="group" aria-label="@L["Incline"].Value" data-kind="incline">
+        <span class="tm-field-name">@L["Incline"]</span>
+        <button type="button" id="@("tm-incline-down-" + Index)" class="tm-glyph" data-hold aria-label="@L["Flatter"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { InclinePercent = Math.Max(0, Block.InclinePercent - 0.5) }, "tm-incline-down-")'><MusicIcon Name="minus" /></button>
+        <output class="tm-value" aria-live="polite"><b>@Block.InclinePercent.ToString("0.#", CultureInfo.InvariantCulture)</b> %</output>
+        <button type="button" id="@("tm-incline-up-" + Index)" class="tm-glyph" data-hold aria-label="@L["Steeper"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { InclinePercent = Math.Min(15, Block.InclinePercent + 0.5) }, "tm-incline-up-")'><MusicIcon Name="plus" /></button>
+    </div>
+    <div class="tm-field" role="group" aria-label="@L["Time"].Value" data-kind="time">
+        <span class="tm-field-name">@L["Time"]</span>
+        <button type="button" id="@("tm-time-down-" + Index)" class="tm-glyph" data-hold aria-label="@L["Shorter"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { Seconds = Math.Max(30, Block.Seconds - 30) }, "tm-time-down-")'><MusicIcon Name="minus" /></button>
+        <output class="tm-value" aria-live="polite"><b>@TreadmillChart.Clock(Block.Seconds)</b></output>
+        <button type="button" id="@("tm-time-up-" + Index)" class="tm-glyph" data-hold aria-label="@L["Longer"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { Seconds = Math.Min(14400, Block.Seconds + 30) }, "tm-time-up-")'><MusicIcon Name="plus" /></button>
     </div>
 </li>
 
@@ -36,6 +36,9 @@
     [Parameter] public bool CanRemove { get; set; }
     [Parameter] public EventCallback<(CardioBlock Block, string Control)> Changed { get; set; }
     [Parameter] public EventCallback Remove { get; set; }
+
+    string Zone => CardioEffort.Zone(Block);
+    string ZoneName => Zone switch { "easy" => "Easy", "moderate" => "Moderate", "hard" => "Hard", _ => "Max" };
 
     Task Change(CardioBlock block, string control) => Busy ? Task.CompletedTask : Changed.InvokeAsync((block, control + Index));
 }

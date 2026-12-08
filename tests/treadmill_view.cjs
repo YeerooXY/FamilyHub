@@ -42,11 +42,11 @@ async function run(name, engine, options, index) {
         await page.goto(origin + '/outage/cardio');
         await page.locator('.tm-chart').waitFor();
 
-        // The default is 5 km/h for 5 minutes, with the burn estimate and the family patterns visible.
+        // The default is 5 km/h for 5 minutes, with the burn estimate; the family patterns load behind the Patterns button.
         assert.equal(await page.locator('.tm-section').count(), 1, name + ' one section by default');
         assert.match(await text(page, 'tm-section-0'), /5\.0\s*km\/h/);
         assert.match(await text(page, 'tm-section-0'), /5:00/);
-        await page.getByText('Sam hills').waitFor();
+        await page.getByText('Sam hills').waitFor({state: 'attached'});
         assert.match(await text(page, 'tm-kcal'), /^\d+\s*kcal$/);
         const first = Number((await text(page, 'tm-kcal')).replace(/\D/g, ''));
 
@@ -63,6 +63,9 @@ async function run(name, engine, options, index) {
         await shows(page, 'tm-section-1', /1\s*%/);
         await press(page, 'tm-time-up-1');
         await shows(page, 'tm-section-1', /5:30/);
+        // The edited card is fully in view in the sideways list, labels included.
+        await page.waitForFunction(() => { const card = document.getElementById('tm-section-1').getBoundingClientRect(), list = document.querySelector('.tm-sections').getBoundingClientRect();
+            return card.left >= list.left - 1 && card.right <= list.right + 1; }, null, {timeout: 3000});
         await check(page, name, 'builder');
 
         // Harder and easier step the whole program, then removing a section keeps focus on a section.
@@ -77,11 +80,28 @@ async function run(name, engine, options, index) {
         assert.equal(await page.locator('#tm-remove-0').getAttribute('aria-disabled'), 'true', name + ' the last section cannot be removed');
 
         // The pattern is saved on its own after a pause.
-        await page.getByText('Saved as a pattern.').waitFor({timeout: 6000});
+        await page.locator('.tm-saved', {hasText: /^Saved$/}).waitFor({timeout: 6000});
         const [saved] = await entries(page, 'program');
         assert.equal(saved.data.blocks[0].kmh, 5.5);
 
+        // Each section names its effort, and holding + repeats until the finger lifts, with no extra step on release.
+        assert.match(await text(page, 'tm-zone-0'), /^(Easy|Moderate|Hard|Max)$/, name + ' the section shows its effort');
+        const seconds = async () => { const [m, s] = (await page.locator('#tm-section-0 [data-kind="time"] b').innerText()).split(':').map(Number); return m * 60 + s; };
+        const startTime = await seconds();
+        const box = await page.locator('#tm-time-up-0').boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down(); await page.waitForTimeout(1300); await page.mouse.up();
+        await page.waitForTimeout(400);
+        const held = await seconds();
+        assert.ok(held - startTime >= 30 * 4, name + ` holding + repeats (${startTime} to ${held})`);
+        await page.waitForTimeout(500);
+        assert.equal(await seconds(), held, name + ' releasing the hold adds nothing more');
+        await page.locator('.tm-saved', {hasText: /^Saved$/}).waitFor({timeout: 6000});
+
         // A family pattern opens as a copy; changing it saves under this profile and leaves the original alone.
+        await page.locator('#tm-tab-patterns').click();
+        await page.locator('#tm-tab-patterns[aria-expanded="true"]').waitFor({timeout: 5000});
+        await page.locator('#tm-panel-patterns:not([hidden])').waitFor({timeout: 5000});
         await press(page, 'tm-use-ffffffffffffffffffffffffffffffff');
         await focus(page, 'tm-name');
         assert.equal(await page.locator('.tm-section').count(), 2);
@@ -105,6 +125,8 @@ async function run(name, engine, options, index) {
 
         // Removing one of your own patterns asks first and moves focus to the next pattern.
         const ids = (await entries(page, 'program')).map(item => item.id);
+        if (await page.locator('#tm-tab-patterns').getAttribute('aria-expanded') !== 'true') await page.locator('#tm-tab-patterns').click();
+        await page.locator('#tm-panel-patterns:not([hidden])').waitFor({timeout: 5000});
         await page.locator('#tm-delete-' + ids[0]).scrollIntoViewIfNeeded();
         await page.locator('#tm-delete-' + ids[0]).click();
         await focus(page, 'tm-cancel-delete');

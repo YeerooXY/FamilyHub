@@ -16,11 +16,14 @@ public static class TreadmillPrograms
         return program with { Blocks = [new CardioBlock(WarmupSeconds, Math.Max(0.5, speed), 0), .. program.Blocks] };
     }
 
-    /// <summary>One small step: speeds move by about 4 percent (at least 0.1 km/h) and inclines by half a percent where the block already climbs or is fast.</summary>
+    /// <summary>One small step: speeds move by about 4 percent (at least 0.1 km/h) and inclines by half a percent where the block already climbs or is fast.
+    /// With three or more sections the first and last are the warm-up and cool-down, and they stay as they are.</summary>
     public static CardioProgram Step(CardioProgram program, int direction)
     {
-        var blocks = program.Blocks.Select(block =>
+        var last = program.Blocks.Count - 1;
+        var blocks = program.Blocks.Select((block, index) =>
         {
+            if (last >= 2 && (index == 0 || index == last)) return block;
             var change = Math.Max(0.1, Math.Round(block.SpeedKmh * 0.04, 1));
             var speed = Math.Round(Math.Clamp(block.SpeedKmh + direction * change, 0.5, 25), 1);
             var incline = block.InclinePercent;

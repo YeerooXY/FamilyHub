@@ -120,6 +120,19 @@ async function run(name, engine, options) {
         assert.equal(await page.locator('.fit-shortcut').count(), 6, name + ' six shortcuts');
         await shoot(page, name, '21-home');
         assert.equal(await noOverflow(page), true, name + ' home fits the viewport');
+        // Home never scrolls: nothing on it reaches past the window, and the shortcuts end above the bottom edge.
+        // Phones are checked again at 760 px, the height left on a 6.4 inch Android phone under its status and navigation bars.
+        const viewport = page.viewportSize();
+        for (const height of viewport.width < 500 ? [viewport.height, 760] : [viewport.height]) {
+            await page.setViewportSize({width: viewport.width, height});
+            await page.waitForTimeout(300);
+            const homeFit = await page.evaluate(() => {
+                const scrolls = [document.scrollingElement, document.querySelector('main'), document.querySelector('.fit-page')].map(el => el.scrollHeight - el.clientHeight);
+                return {scrolls, bottom: Math.round(document.querySelector('.fit-shortcuts').getBoundingClientRect().bottom), height: innerHeight};
+            });
+            assert.ok(homeFit.scrolls.every(extra => extra <= 1) && homeFit.bottom <= homeFit.height, name + ' home fits without scrolling ' + JSON.stringify(homeFit));
+        }
+        await page.setViewportSize(viewport);
 
         // Lift: the day's plan, a favourite star when the day has exercises, then back to the tile that opened it.
         await page.locator('#fit-tile-lift').click();
