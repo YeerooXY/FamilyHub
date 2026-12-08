@@ -97,7 +97,7 @@ body:has(.workspace [data-release-layout]) .app-header {
     height: auto;
     min-height: var(--caption-height, 56px);
     padding-block: max(5px, env(safe-area-inset-top)) 5px;
-    background: var(--frame-bg, #05070c);
+    background: var(--frame-bg, var(--fh-bg));
 }
 .movie-search button[type="submit"] { order: -1; }
 .movie-release-results {
@@ -106,8 +106,8 @@ body:has(.workspace [data-release-layout]) .app-header {
     display: grid;
     grid-template-columns: clamp(13rem, 18vw, 20rem) minmax(0, 1fr);
     min-height: calc(100dvh - var(--caption-height, 56px));
-    background: #0c0d13;
-    color: #f8f6ff;
+    background: var(--fh-surface);
+    color: var(--fh-ink);
 }
 .movie-release-rail {
     position: sticky;
@@ -188,7 +188,7 @@ body:has(.workspace [data-release-layout]) .app-header {
     padding: .55rem;
     margin: 0 0 .5rem;
     border-radius: .85rem;
-    background: linear-gradient(145deg, #1b1b24, #13141b);
+    background: linear-gradient(145deg, var(--fh-raised), var(--fh-surface));
 
  
     transform: none;

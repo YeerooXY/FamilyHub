@@ -15,7 +15,7 @@
     padding: 0;
     border-radius: 50%;
     border: 0;
-    background: #10141bee;
+    background: color-mix(in srgb, var(--fh-surface) 93%, transparent);
     color: var(--fh-ink);
 
     opacity: 0;
@@ -116,7 +116,7 @@ body[data-effects="off"] .movie-library .movie-toolbar .movie-search { transitio
 .movie-title-facts { display: flex; flex-wrap: wrap; align-items: center; font-weight: 600; }
 :is(.movie-title-facts, .movie-hero-meta) { gap: .35em .7em; color: var(--fh-ink); }
 :is(.movie-title-facts, .movie-hero-meta) .movie-chip:is(.movie-release-quality, .movie-sound-chip) {
-    color: #f5f5fa;
+    color: var(--fh-ink);
     background: transparent;
     border: 1.5px solid color-mix(in srgb, var(--fh-ink) 72%, transparent);
     border-radius: .3em;
@@ -156,7 +156,7 @@ body.native-titlebar { --movie-header-icon-left: calc(32px + var(--window-contro
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(90deg, #070a12f2, #070a12ba 42%, #070a121f 88%),
+    background: linear-gradient(90deg, color-mix(in srgb, var(--fh-surface) 95%, transparent), color-mix(in srgb, var(--fh-surface) 73%, transparent) 42%, color-mix(in srgb, var(--fh-surface) 12%, transparent) 88%),
         linear-gradient(0deg, var(--fh-surface) 3%, color-mix(in srgb, var(--fh-surface) 85%, transparent) 28%, transparent 72%);
 }
 .movie-film-detail:has(> .movie-hero-art[data-loading])::before {
@@ -306,7 +306,7 @@ body[data-effects="off"] .movie-library .movie-film-description :is(p, button, s
     .movie-show-info .movie-title-intro { grid-template-columns: minmax(0, 30%) minmax(0, 1fr); }
     .movie-film-detail .movie-title-intro { grid-template-columns: minmax(0, 28%) minmax(0, 1fr); }
     .movie-film-detail::after {
-        background: linear-gradient(90deg, #070a12e6, #070a1299),
+        background: linear-gradient(90deg, color-mix(in srgb, var(--fh-surface) 90%, transparent), color-mix(in srgb, var(--fh-surface) 60%, transparent)),
             linear-gradient(0deg, var(--fh-surface) 8%, color-mix(in srgb, var(--fh-surface) 85%, transparent) 55%, transparent);
     }
 }

@@ -33,7 +33,7 @@
 .qp-songs li > .cover { flex:none; width:48px; height:48px; border-radius:6px; }
 .qp-avatar {
   position:absolute; inset:auto auto 4px 44px; width:26px; height:26px; border-radius:50%; overflow:hidden;
-  border:2px solid var(--qp-ring,#0e131b); background:#0e131b;
+  border:2px solid var(--qp-ring,var(--fh-surface)); background:var(--fh-surface);
 }
 .qp-avatar > .cover { width:100%; height:100%; border-radius:50%; }
 .qp-avatar .cover-letter { font-size:.7rem; }

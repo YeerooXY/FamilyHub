@@ -1,5 +1,5 @@
 /* Fitness: treadmill connection and controls. Colours are local to the screen. */
-.fit-page { --fit-ink:#f3f5fa; --fit-muted:#b2bfd2; --fit-line:#aabed12c; --fit-panel:#152234; --fit-accent:#4fc9a0; --fit-stop:#e5536a; --fit-target:48px;
+.fit-page { --fit-ink:var(--fh-ink); --fit-muted:#b2bfd2; --fit-line:#aabed12c; --fit-panel:#152234; --fit-accent:#4fc9a0; --fit-stop:#e5536a; --fit-target:48px;
     width:100%; max-width:760px; margin-inline:auto; padding:clamp(12px,2vw,28px); color:var(--fit-ink); }
 .fit-page h1 { margin:0 0 16px; font-size:clamp(26px,3vw,38px); letter-spacing:-.02em; }
 .fit-page h1:focus-visible, .fit-page :is(button):focus-visible { outline:3px solid #91baff; outline-offset:3px; }

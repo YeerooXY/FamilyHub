@@ -10,7 +10,7 @@
 .qp-batch {
   --qp-ring:var(--qp-batch-0);
   display:grid; gap:6px; min-width:calc(var(--qp-chip) + 20px); padding:10px; border:2px solid color-mix(in srgb,var(--qp-ring) 42%,transparent);
-  border-radius:20px; background:color-mix(in srgb,var(--qp-ring) 7%,#0e131b);
+  border-radius:20px; background:color-mix(in srgb,var(--qp-ring) 7%,var(--fh-surface));
   transition:border-color var(--qp-motion) ease, box-shadow var(--qp-motion) ease, background var(--qp-motion) ease;
   animation:qp-batch-in var(--qp-motion) var(--qp-ease) both;
 }
@@ -18,7 +18,7 @@
 .qp-batch.is-preview { --qp-ring:color-mix(in srgb, var(--fh-ink) 25%, transparent); border-style:dashed; background:color-mix(in srgb, var(--fh-ink) 3%, transparent); }
 .qp-batch-head { display:flex; align-items:center; justify-content:space-between; gap:6px; }
 .quick-play .qp-batch-name { min-height:32px; padding:0 8px; border:0; border-radius:999px; background:color-mix(in srgb,var(--qp-ring) 22%,transparent); color:var(--ink); font-weight:700; font-size:.875em; }
-.quick-play .qp-batch-name[aria-pressed=true] { background:var(--qp-ring); color:#17120a; }
+.quick-play .qp-batch-name[aria-pressed=true] { background:var(--qp-ring); color:var(--fh-surface); }
 .quick-play .qp-batch-remove { display:grid; place-items:center; width:32px; min-height:32px; height:32px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--muted); }
 .qp-batch-remove:hover { color:var(--ink); background:color-mix(in srgb, var(--fh-ink) 9%, transparent); }
 .qp-batch-chips { display:flex; flex-wrap:wrap; gap:8px; }
@@ -29,7 +29,7 @@
 .qp-batch .qp-item .qp-star > .icon { width:14px; height:14px; }
 .qp-remove {
   position:absolute; inset:-3px auto auto -3px; display:grid; place-items:center; width:22px; height:22px; border-radius:50%;
-  background:#151922; color:var(--ink); opacity:0; transform:scale(.6); transition:opacity var(--qp-motion) ease, transform var(--qp-motion) var(--qp-ease);
+  background:var(--fh-raised); color:var(--ink); opacity:0; transform:scale(.6); transition:opacity var(--qp-motion) ease, transform var(--qp-motion) var(--qp-ease);
 }
 .qp-remove > .icon { width:12px; height:12px; }
 .qp-item:is(:hover,:focus-visible) .qp-remove { opacity:1; transform:none; }

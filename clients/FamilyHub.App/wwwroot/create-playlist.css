@@ -4,14 +4,14 @@
 .create-playlist-form { display:grid; align-content:start; gap:24px; max-width:none; margin:0; }
 .create-playlist-form .create-field { display:grid; gap:8px; margin:0; }
 .create-field>span,.create-section h3 { margin:0; font-size:14px; font-weight:700; color:var(--muted); }
-.create-playlist-screen .create-field :is(input,select) { height:52px; margin:0; padding:0 20px; border:1px solid transparent; border-radius:14px; font-size:17px; background:#242424; }
+.create-playlist-screen .create-field :is(input,select) { height:52px; margin:0; padding:0 20px; border:1px solid transparent; border-radius:14px; font-size:17px; background:var(--fh-raised); }
 .create-field :is(input,select):disabled { opacity:.6; }
 .create-section { display:grid; gap:12px; }
 
 /* The link field matches the header search: a dark pill with an icon on the left. */
 .create-link { position:relative; display:flex; align-items:center; }
-.create-link :is(input,textarea) { width:100%; height:56px; padding:0 54px 0 58px; border:1px solid transparent; border-radius:28px; font-family:inherit; font-size:16px; background:#242424; transition:border-color .18s ease,background-color .18s ease; }
-.create-link :is(input,textarea):hover { background:#2a2a2a; }
+.create-link :is(input,textarea) { width:100%; height:56px; padding:0 54px 0 58px; border:1px solid transparent; border-radius:28px; font-family:inherit; font-size:16px; background:var(--fh-raised); transition:border-color .18s ease,background-color .18s ease; }
+.create-link :is(input,textarea):hover { background:var(--fh-raised-2); }
 
 .create-playlist-screen .create-link :is(input,textarea) { margin:0; }
 .create-playlist-screen .entry-error:empty { display:none; }
@@ -62,8 +62,8 @@
     min-height:132px;
     align-content:center;
     color:var(--fh-ink);
-    background-color:#15191e;
-    background-image:linear-gradient(90deg,#0d1016e8,#0d10168c 47%,#0d101610 82%),var(--choice-art);
+    background-color:var(--fh-raised);
+    background-image:linear-gradient(90deg,color-mix(in srgb, var(--fh-surface) 91%, transparent),color-mix(in srgb, var(--fh-surface) 55%, transparent) 47%,color-mix(in srgb, var(--fh-surface) 6%, transparent) 82%),var(--choice-art);
     background-size:cover;
     background-position:center;
 }

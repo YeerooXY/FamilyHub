@@ -54,7 +54,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
 }
 .movie-download-confirm[open] { animation: movie-confirm-in 450ms ease-out both; }
 .movie-confirm-form { margin: 0; }
-.movie-download-confirm::backdrop { background: #080a13a8; backdrop-filter: blur(10px); }
+.movie-download-confirm::backdrop { background: color-mix(in srgb, var(--fh-surface) 66%, transparent); backdrop-filter: blur(10px); }
 @keyframes movie-confirm-in {
     0% { transform: scale(.92); opacity: .55; }
     56% { transform: scale(1.017); }

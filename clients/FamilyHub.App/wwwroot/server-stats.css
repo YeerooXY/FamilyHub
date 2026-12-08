@@ -15,7 +15,7 @@
 .health-tiles,.health-charts { display:grid; gap:12px; align-items:start; }
 .health-tiles { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); align-items:stretch; }
 .health-charts { grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); }
-.health-tile { min-width:0; padding:16px; border:1px solid var(--border,color-mix(in srgb, var(--fh-ink) 14%, transparent)); border-radius:16px; background:var(--panel-bg,#17191f); overflow-wrap:anywhere; }
+.health-tile { min-width:0; padding:16px; border:1px solid var(--border,color-mix(in srgb, var(--fh-ink) 14%, transparent)); border-radius:16px; background:var(--panel-bg,var(--fh-raised)); overflow-wrap:anywhere; }
 .health-tile h3 { margin:0 0 8px; font-size:1.05em; }
 .health-tile h3:not(:first-child) { margin-top:12px; }
 .health-tile p { margin:4px 0 0; color:var(--muted); }

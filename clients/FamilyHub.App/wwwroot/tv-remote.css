@@ -71,7 +71,7 @@ html[data-device=tv] :is(.glass-panel, .playlist-card, .home-shortcut, .song-row
     border-color: rgba(255, 255, 255, .14);
 }
 html[data-device=tv] :is(.popup-panel, #profile-menu, .files-menu, .movie-continue-menu) {
-    background: var(--popup-surface, #121212);
+    background: var(--popup-surface, var(--fh-surface));
     background-image: none;
 }
 html[data-device=tv] .movie-download-confirm::backdrop { background: rgba(0, 0, 0, .78); }
@@ -111,13 +111,13 @@ html[data-device=tv] .hub-grid .hub-card::after { display: none; }
 html[data-device=tv] .hub-image { transform: none !important; }
 html[data-device=tv] .hub-board {
     transform: none !important;
-    background: #17181c;
+    background: var(--fh-raised);
     background-image: none;
 }
 html[data-device=tv] .hub-board .correct { background: #4f9b58; background-image: none; }
 html[data-device=tv] .hub-board .present { background: #c9a738; background-image: none; }
 html[data-device=tv] .hub-board .absent { background: #4b4e55; background-image: none; }
-html[data-device=tv] .hub-board .empty { background: #20232a; background-image: none; border: 2px solid #595e6a; }
+html[data-device=tv] .hub-board .empty { background: var(--fh-raised); background-image: none; border: 2px solid #595e6a; }
 
 /* No transform movement on focus, hover, or active. Focus is the shared grow (the scale property) and glow from components.css. */
 html[data-device=tv] :is(

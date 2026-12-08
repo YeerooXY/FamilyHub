@@ -27,7 +27,7 @@ html body .workspace:has(.fit-records:not([inert] *)), html body .workspace:has(
 :root { --rec-gold:#e2b04a; --rec-gold-soft:#e2b04a66; }
 
 /* A card: black, a hairline gold edge, the name, the lift and a gold short date on the left, the white drawing on the right. */
-.fit-page .fit-records .fit-rec-card, .fit-page .fit-records button.fit-rec-card:hover, .fit-rec-hero { background:linear-gradient(160deg,#161310 0%,#0a0a0a 60%); }
+.fit-page .fit-records .fit-rec-card, .fit-page .fit-records button.fit-rec-card:hover, .fit-rec-hero { background:linear-gradient(160deg,var(--fh-surface) 0%,var(--fh-surface) 60%); }
 .fit-records .fit-rec-card { position:relative; isolation:isolate; display:grid; align-content:center; justify-items:start; gap:2px; width:100%; min-height:104px; margin:0;
     padding:14px 20px; border:1px solid var(--rec-gold-soft); border-radius:22px; overflow:hidden; color:var(--fh-ink); font:inherit; text-align:left; box-sizing:border-box; }
 .fit-records button.fit-rec-card { cursor:pointer; transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
@@ -36,7 +36,7 @@ html body .workspace:has(.fit-records:not([inert] *)), html body .workspace:has(
 .fit-records button.fit-rec-card:focus-visible { outline:3px solid var(--fh-ink); outline-offset:3px; }
 .fit-rec-name { max-width:58%; font-size:20px; font-weight:800; line-height:1.1; overflow-wrap:anywhere; }
 .fit-rec-card time, .fit-rec-hero time { color:var(--rec-gold); font-size:15px; font-weight:700; }
-.fit-rec-card small { color:#8e8e93; font-size:14px; font-weight:700; }
+.fit-rec-card small { color:var(--fh-faint); font-size:14px; font-weight:700; }
 .fit-rec-lift { margin:0; line-height:1.05; white-space:nowrap; }
 .fit-rec-lift b { font-size:30px; font-weight:900; letter-spacing:-.02em; }
 .fit-rec-lift small { margin:0 3px 0 2px; color:var(--fh-ink); font-size:16px; font-weight:800; }
@@ -45,8 +45,8 @@ html body .workspace:has(.fit-records:not([inert] *)), html body .workspace:has(
 .fit-rec-thumb { position:absolute; top:12px; right:12px; width:46px; height:46px; border:1.5px solid var(--rec-gold); border-radius:12px; object-fit:cover; box-shadow:0 4px 14px color-mix(in srgb, var(--fh-bg) 67%, transparent); box-sizing:border-box; }
 .fit-rec-thumb[data-empty] { display:grid; place-items:center; border:1px dashed #e2b04a59; background:color-mix(in srgb, var(--fh-ink) 2%, transparent); box-shadow:none; color:#e2b04a73; }
 .fit-rec-thumb[data-empty] svg { width:42%; height:42%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; }
-.fit-page .fit-records .fit-rec-card[data-idle] { background:#0d0d0d; border-color:color-mix(in srgb, var(--fh-ink) 12%, transparent); }
-.fit-rec-card[data-idle] .fit-rec-name { color:#8e8e93; }
+.fit-page .fit-records .fit-rec-card[data-idle] { background:var(--fh-surface); border-color:color-mix(in srgb, var(--fh-ink) 12%, transparent); }
+.fit-rec-card[data-idle] .fit-rec-name { color:var(--fh-faint); }
 .fit-rec-card[data-idle] .fit-rec-art { opacity:.3; }
 
 /* The current record: the lift and date on the left, one square slot on the right (the photo, or the drawing). */

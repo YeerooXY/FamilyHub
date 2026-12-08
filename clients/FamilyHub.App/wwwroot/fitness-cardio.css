@@ -80,12 +80,12 @@
 .fit-page button.fit-glyph svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
 
 /* Source choice, saved sessions and the footer. */
-.fit-sheet-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; border-radius:14px; background:#1c1c22; }
+.fit-sheet-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; border-radius:14px; background:var(--fh-raised); }
 .fit-page .fit-sheet-tabs button { min-height:40px; white-space:nowrap; border:0; border-radius:10px; background:none; color:#c9c9d1; font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
 .fit-page .fit-sheet-tabs button[aria-pressed="true"] { background:#3a3a44; color:var(--fh-ink); }
 .fit-sheet-empty { margin:0; color:#9a9aa3; font-size:15px; }
 .fit-sheet-saved { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
-.fit-page .fit-sheet-saved button { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:52px; padding:0 16px; border:2px solid transparent; border-radius:16px; background:#1c1c22; color:var(--fh-ink); font:inherit; font-size:15px; cursor:pointer; }
+.fit-page .fit-sheet-saved button { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:52px; padding:0 16px; border:2px solid transparent; border-radius:16px; background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:15px; cursor:pointer; }
 .fit-sheet-saved span { color:#9a9aa3; }
 .fit-page .fit-sheet-saved button[aria-pressed="true"] { border-color:var(--fh-ink); box-shadow:0 0 0 1px var(--fh-ink), 0 0 12px color-mix(in srgb, var(--fh-ink) 80%, transparent), 0 0 30px color-mix(in srgb, var(--fh-ink) 40%, transparent); }
 .fit-sheet-strip-actions { display:flex; gap:8px; }

@@ -195,7 +195,7 @@ playlist-page-end { display:block; height:1px; }
 .upload-status { display:grid; gap:12px; margin:20px 0; font-size:13px; }.upload-status>div>span,.upload-status>small { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }.upload-status progress { width:100%; height:6px; accent-color:var(--accent-blue); }
 @media(max-width:480px) { .upload-open span { display:none; }.upload-choice { min-height:132px; padding:16px 8px; }.upload-choice strong { font-size:13px; }.upload-choice small { font-size:12px; } }
 @media(prefers-reduced-motion:reduce) { .upload-choice { transition:none; }.upload-choice:active { transform:none; } }
-.session-invite { display:grid; gap:8px; margin:18px 0; }.session-invite select { min-height:44px; background:color-mix(in srgb, var(--fh-ink) 4%, transparent); border:1px solid color-mix(in srgb, var(--fh-ink) 13%, transparent); border-radius:8px; padding:10px; color:var(--text); }.session-invite select option { background:#1b202a; }
+.session-invite { display:grid; gap:8px; margin:18px 0; }.session-invite select { min-height:44px; background:color-mix(in srgb, var(--fh-ink) 4%, transparent); border:1px solid color-mix(in srgb, var(--fh-ink) 13%, transparent); border-radius:8px; padding:10px; color:var(--text); }.session-invite select option { background:var(--fh-raised); }
 
 /* Playlist identity and actions share the active app theme. */
 .playlist-hero { align-items:flex-end; gap:24px; padding:28px; margin-bottom:0; }
@@ -208,7 +208,7 @@ playlist-page-end { display:block; height:1px; }
 .playlist-summary .profile-image { flex-shrink:0; }
 .playlist-description { margin:0; }
 .playlist-action-bar { display:flex; align-items:center; flex-wrap:wrap; gap:16px; padding:24px 0 6px; }
-.playlist-action-bar .playlist-play { border:0; border-radius:50%; width:56px; height:56px; min-width:56px; padding:16px; background:var(--accent-blue); color:var(--on-accent,#10111b); }
+.playlist-action-bar .playlist-play { border:0; border-radius:50%; width:56px; height:56px; min-width:56px; padding:16px; background:var(--accent-blue); color:var(--on-accent,var(--fh-surface)); }
 .playlist-action-bar .playlist-play:hover { background:var(--accent-blue); filter:brightness(1.08); }
 .playlist-action-bar>.quiet,.playlist-privacy { display:grid; place-items:center; width:44px; height:44px; padding:10px; color:var(--muted); }
 .playlist-action-bar .icon { width:24px; height:24px; }
@@ -235,7 +235,7 @@ playlist-page-end { display:block; height:1px; }
  .playlist-action-bar { gap:8px; padding-top:18px; }
  .playlist-action-bar .playlist-add-song { margin-left:0; }
 }
-.playlist-hero { display:block; background:linear-gradient(180deg,rgb(var(--playlist-tint,80 90 120) / .24),rgb(var(--playlist-tint,80 90 120) / .035) 100%),linear-gradient(135deg,color-mix(in srgb,var(--frame-a) 14%,#1c202ad9),#11151dcc); }
+.playlist-hero { display:block; background:linear-gradient(180deg,rgb(var(--playlist-tint,80 90 120) / .24),rgb(var(--playlist-tint,80 90 120) / .035) 100%),linear-gradient(135deg,color-mix(in srgb,var(--frame-a) 14%,color-mix(in srgb, var(--fh-raised) 85%, transparent)),color-mix(in srgb, var(--fh-surface) 80%, transparent)); }
 .playlist-identity { display:flex; align-items:flex-end; gap:24px; }
 .playlist-identity>.cover,.playlist-identity>.playlist-image-picker { width:clamp(168px,18vw,232px); height:clamp(168px,18vw,232px); flex-shrink:0; border-radius:8px; }
 .playlist-hero .playlist-action-bar { padding:24px 0 0; }
@@ -251,7 +251,7 @@ input:not([type=range]),textarea,[contenteditable=true],[contenteditable=true] *
 /* Downloaded view: kept songs and the playback cache are counted separately. */
 .device-sizes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:min(100%,392px); margin:0 0 16px; }
 .device-sizes > button { display:grid; gap:4px; min-height:62px; padding:8px 12px; border-radius:8px; text-align:start; }
-.device-sizes > button[aria-pressed=true] { border-color:var(--accent-blue); background:color-mix(in srgb,var(--accent-blue) 16%,#242424); }
+.device-sizes > button[aria-pressed=true] { border-color:var(--accent-blue); background:color-mix(in srgb,var(--accent-blue) 16%,var(--fh-raised)); }
 .device-sizes strong { font-size:14px; }
 .device-size { color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
 .playback-cache-note { margin:0 0 16px; }
@@ -279,12 +279,12 @@ body::before { content:""; position:fixed; inset:0 0 auto; z-index:1000; height:
 @media(min-width:721px) {
  .playlist-hero.glass-panel { margin:-24px -24px 0; padding:0; border:0; border-radius:10px 10px 0 0; background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
  .device-download-progress ~ .playlist-hero.glass-panel,.shell-status:has(> :not([hidden])) ~ .playlist-hero.glass-panel { margin-top:0; }
- .playlist-band { padding:20px 24px 28px; border-radius:10px 10px 0 0; background:linear-gradient(180deg,color-mix(in srgb,rgb(var(--playlist-tint,80 90 120)) 88%,#0b0d14),color-mix(in srgb,rgb(var(--playlist-tint,80 90 120)) 64%,#0b0d14)); }
+ .playlist-band { padding:20px 24px 28px; border-radius:10px 10px 0 0; background:linear-gradient(180deg,color-mix(in srgb,rgb(var(--playlist-tint,80 90 120)) 88%,var(--fh-surface)),color-mix(in srgb,rgb(var(--playlist-tint,80 90 120)) 64%,var(--fh-surface))); }
  .playlist-band .playlist-back { margin-bottom:20px; }
- .playlist-hero .playlist-action-bar { padding:24px 24px 40px; background:linear-gradient(180deg,color-mix(in srgb,rgb(var(--playlist-tint,80 90 120)) 30%,#0b0d14f2),transparent); }
+ .playlist-hero .playlist-action-bar { padding:24px 24px 40px; background:linear-gradient(180deg,color-mix(in srgb,rgb(var(--playlist-tint,80 90 120)) 30%,color-mix(in srgb, var(--fh-surface) 95%, transparent)),transparent); }
  .playlist-heading .playlist-kind,.playlist-summary { color:color-mix(in srgb, var(--fh-ink) 85%, transparent); }
  .playlist-column-headings { margin-top:0; color:var(--ink); font-weight:700; background:transparent; container-type:scroll-state; }
- .playlist-column-headings::before { content:''; position:absolute; inset:0 -24px; z-index:-1; background:color-mix(in srgb,rgb(var(--playlist-tint,80 90 120)) 20%,#0b0d14); opacity:0; transition:opacity .15s; }
+ .playlist-column-headings::before { content:''; position:absolute; inset:0 -24px; z-index:-1; background:color-mix(in srgb,rgb(var(--playlist-tint,80 90 120)) 20%,var(--fh-surface)); opacity:0; transition:opacity .15s; }
  @container scroll-state(stuck: top) { .playlist-column-headings::before { opacity:1; } }
 }
 

@@ -56,9 +56,9 @@
 .qp-range input::-webkit-slider-runnable-track { background:transparent; }
 .qp-range input::-moz-range-track { background:transparent; }
 .qp-range input::-webkit-slider-thumb {
-  appearance:none; width:14px; height:22px; border:1px solid #121212; border-radius:6px; background:var(--fh-ink); box-shadow:0 2px 8px color-mix(in srgb, var(--fh-bg) 53%, transparent);
+  appearance:none; width:14px; height:22px; border:1px solid var(--fh-surface); border-radius:6px; background:var(--fh-ink); box-shadow:0 2px 8px color-mix(in srgb, var(--fh-bg) 53%, transparent);
 }
-.qp-range input::-moz-range-thumb { width:12px; height:20px; border:1px solid #121212; border-radius:6px; background:var(--fh-ink); }
+.qp-range input::-moz-range-thumb { width:12px; height:20px; border:1px solid var(--fh-surface); border-radius:6px; background:var(--fh-ink); }
 @media (max-width:1180px) {
   .qp-top { flex-direction:column; align-items:stretch; gap:0; }
   .qp-mode { align-self:flex-start; }

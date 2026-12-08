@@ -50,7 +50,7 @@
 .qp-item-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-inline:4px; font-weight:600; }
 .qp-star {
   display:grid; place-items:center; flex:none; width:24px; height:24px;
-  border-radius:50%; background:#151922; color:var(--qp-amber);
+  border-radius:50%; background:var(--fh-raised); color:var(--qp-amber);
 }
 .qp-star > .icon { width:16px; height:16px; margin:0; }
 .qp-item .qp-star { position:absolute; inset:7% 7% auto auto; width:32px; height:32px; }

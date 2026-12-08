@@ -57,7 +57,7 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
 .movie-sheet {
     position: absolute !important; z-index: 3; right: max(1rem, env(safe-area-inset-right)); bottom: 7.5rem;
     width: min(26rem, calc(100% - 2rem)); max-height: min(60vh, calc(100% - 10rem)); overflow: auto; padding: 1rem;
-    border: 1px solid color-mix(in srgb, var(--fh-ink) 18%, transparent); border-radius: .9rem; background: #16171c;
+    border: 1px solid color-mix(in srgb, var(--fh-ink) 18%, transparent); border-radius: .9rem; background: var(--fh-surface);
 }
 .movie-sheet[hidden] { display: none; }
 .movie-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
@@ -66,7 +66,7 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
 .movie-sheet-body { display: grid; gap: .5rem; }
 .movie-sheet p[role="status"] { margin: 0; color: color-mix(in srgb, var(--fh-ink) 70%, transparent); }
 .movie-sheet p[role="status"]:empty { display: none; }
-.movie-library .movie-episode { position: relative; display: block; width: 100%; min-height: 48px; padding: .75rem .9rem; border: 1px solid transparent; border-radius: .6rem; background: #23252c; text-align: start; overflow: hidden; }
+.movie-library .movie-episode { position: relative; display: block; width: 100%; min-height: 48px; padding: .75rem .9rem; border: 1px solid transparent; border-radius: .6rem; background: var(--fh-raised-2); text-align: start; overflow: hidden; }
 .movie-episode[aria-current="true"] { border-color: var(--movie-accent); }
 .movie-episode .movie-progress { position: absolute; inset: auto 0 0; }
 
@@ -142,7 +142,7 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
     padding: .65rem;
     border: 1px solid #555168;
     border-radius: .85rem;
-    background: #1b1828;
+    background: var(--fh-raised);
     box-shadow: 0 .6rem 1.75rem color-mix(in srgb, var(--fh-bg) 60%, transparent);
 }
 .movie-downloads-header { display: flex; align-items: center; justify-content: space-between; gap: .65rem; padding-inline-start: .4rem; }
@@ -157,7 +157,7 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
     min-height: 36px; padding: .4rem .85rem; border: 0; border-radius: 999px;
     font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
 }
-.movie-downloads .movie-download-audio-actions > button:first-child { background: #f3f4f8; color: var(--fh-raised); }
+.movie-downloads .movie-download-audio-actions > button:first-child { background: var(--fh-ink); color: var(--fh-raised); }
 .movie-downloads .movie-download-audio-actions > button:last-child { background: color-mix(in srgb, var(--fh-ink) 12%, transparent); color: var(--fh-ink); }
 .movie-downloads .movie-download-audio-actions > button:is(:hover, :focus-visible) { filter: brightness(1.1); }
 .movie-library .movie-downloads li button {
@@ -217,7 +217,7 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
     color: inherit;
 }
 :is(.movie-library, .header-search) .movie-search button[hidden] { display: none; }
-:is(.movie-library, .header-search) .movie-search button:hover { background: #8882; }
+:is(.movie-library, .header-search) .movie-search button:hover { background: color-mix(in srgb, var(--fh-faint) 13%, transparent); }
 .movie-search svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Television width (1920 px CSS on a webOS set): larger type, targets and focus ring for a remote at three metres. */

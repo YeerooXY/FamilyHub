@@ -16,7 +16,7 @@
 /* Home */
 .fit-home { display:grid; gap:16px; }
 .fit-goal { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border-radius:20px; border:1px solid var(--fit-line);
-    background:radial-gradient(120% 120% at 100% 0%,#4fc9a024,transparent 60%),linear-gradient(160deg,#151d29,#0d131b); }
+    background:radial-gradient(120% 120% at 100% 0%,#4fc9a024,transparent 60%),linear-gradient(160deg,#151d29,var(--fh-surface)); }
 .fit-goal-main { display:grid; gap:2px; min-width:0; }
 .fit-goal-type { font-size:19px; font-weight:700; }
 .fit-goal-days { color:var(--fit-muted); }
@@ -26,7 +26,7 @@
 .fit-tile:nth-child(1) { --tile:var(--fit-amber); } .fit-tile:nth-child(2) { --tile:var(--fit-teal); } .fit-tile:nth-child(3) { --tile:var(--fit-violet); }
 .fit-tile:nth-child(4) { --tile:var(--fit-pink); } .fit-tile:nth-child(5) { --tile:#7fb2ff; } .fit-tile:nth-child(6) { --tile:#c9d6e8; }
 .fit-page button.fit-tile { display:grid; justify-items:center; align-content:center; gap:10px; min-height:clamp(112px,26vw,150px); padding:14px; border-radius:22px; border:1px solid var(--fit-line);
-    background:linear-gradient(160deg,#151d29,#0d131b 90%); color:var(--fit-ink); font:inherit; font-size:18px; font-weight:650; cursor:pointer; box-shadow:0 10px 24px color-mix(in srgb, var(--fh-bg) 27%, transparent); }
+    background:linear-gradient(160deg,#151d29,var(--fh-surface) 90%); color:var(--fit-ink); font:inherit; font-size:18px; font-weight:650; cursor:pointer; box-shadow:0 10px 24px color-mix(in srgb, var(--fh-bg) 27%, transparent); }
 .fit-page button.fit-tile .icon { width:40px; height:40px; color:var(--tile,var(--fit-green)); }
 .fit-page button.fit-tile:hover { border-color:color-mix(in srgb,var(--tile,#4fd1c5) 60%,transparent); background:linear-gradient(160deg,#1a2331,#0f1620 90%); }
 .fit-page button.fit-tile:active { transform:scale(.98); }
@@ -90,7 +90,7 @@
 .fit-facts dd { margin:4px 0 0; font-size:20px; font-weight:650; overflow-wrap:anywhere; }
 
 /* Weigh-in dialog */
-.fit-page dialog.fit-dialog { width:min(92vw,440px); padding:22px; border-radius:24px; border:1px solid var(--fit-line); background:#0d131b; color:var(--fit-ink); }
+.fit-page dialog.fit-dialog { width:min(92vw,440px); padding:22px; border-radius:24px; border:1px solid var(--fit-line); background:var(--fh-surface); color:var(--fit-ink); }
 .fit-page dialog.fit-dialog::backdrop { background:color-mix(in srgb, var(--fh-bg) 67%, transparent); }
 .fit-dialog h2 { margin:0 0 14px; text-align:center; }
 .fit-dialog .fit-nav { margin-top:16px; }
@@ -103,7 +103,7 @@
 
 /* Results */
 .fit-resultsum { display:grid; gap:14px; }
-.fit-card-block { display:grid; gap:12px; padding:16px; border-radius:20px; border:1px solid var(--fit-line); background:linear-gradient(160deg,#151d29,#0d131b); }
+.fit-card-block { display:grid; gap:12px; padding:16px; border-radius:20px; border:1px solid var(--fit-line); background:linear-gradient(160deg,#151d29,var(--fh-surface)); }
 .fit-card-block h3 { margin:0; font-size:18px; }
 .fit-bars { display:flex; align-items:flex-end; gap:6px; height:140px; }
 .fit-bars i { flex:1; min-width:6px; border-radius:6px 6px 0 0; background:linear-gradient(180deg,#6fe0b8,#2f8f6e); animation:fit-bar-in .5s ease both; }
@@ -111,7 +111,7 @@
 @media (prefers-reduced-motion:reduce) { .fit-bars i { animation:none; } }
 
 /* Home, top bars and lists on solid black, matching the setup. */
-.fit-page { background:var(--fh-bg); --fit-card:#0f0f12; --fit-line:color-mix(in srgb, var(--fh-ink) 11%, transparent); }
+.fit-page { background:var(--fh-bg); --fit-card:var(--fh-surface); --fit-line:color-mix(in srgb, var(--fh-ink) 11%, transparent); }
 /* Home fills the window without scrolling: the window's main area stops scrolling and today's card takes the spare height. */
 main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-direction:column; overflow:hidden; min-height:0; padding-bottom:max(12px,env(safe-area-inset-bottom)) !important; }
 .fit-page[data-screen="home"] { flex:1; min-height:0; display:flex; flex-direction:column; box-sizing:border-box; overflow-y:auto; scrollbar-width:none; }
@@ -140,7 +140,7 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 /* Home: today's workout, the goal rings and the section shortcuts. */
 .fit-home .fit-today { position:relative; isolation:isolate; overflow:hidden; display:grid; gap:6px; justify-items:start; align-content:end; flex:1 1 auto; min-height:150px; max-height:380px; padding:18px 20px 16px; border-radius:28px;
   background:linear-gradient(135deg,#8a4dff 0%,#5b2fd6 55%,#2a1670 100%); }
-.fit-today[data-rest] { background:linear-gradient(135deg,#2c2c34 0%,#18181d 100%); }
+.fit-today[data-rest] { background:linear-gradient(135deg,var(--fh-raised-2) 0%,var(--fh-raised) 100%); }
 .fit-today-label { color:color-mix(in srgb, var(--fh-ink) 75%, transparent); font-size:15px; font-weight:600; }
 .fit-today h2 { margin:0; max-width:62%; font-size:clamp(26px,7.4vw,34px); line-height:1.05; }
 .fit-today-sub { margin:0 0 10px; max-width:62%; color:color-mix(in srgb, var(--fh-ink) 82%, transparent); font-size:15px; }
@@ -164,8 +164,8 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 .fit-home .fit-stats [data-ring] dt::before { display:inline-block; }
 .fit-stats [data-ring="time"] dt::before { background:#a16bff; } .fit-stats [data-ring="weight"] dt::before { background:#2ee6b8; } .fit-stats [data-ring="week"] dt::before { background:var(--fh-ink); }
 .fit-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-.fit-page button.fit-shortcut { display:grid; justify-items:center; align-content:center; gap:6px; min-height:86px; padding:10px 6px; border-radius:22px; border:0; background:var(--fit-card,#141417); color:var(--fh-ink); font-size:14px; font-weight:600; text-align:center; transition:transform .15s,background-color .2s; }
-.fit-page button.fit-shortcut:hover { background:#1a1a20; } .fit-page button.fit-shortcut:active { transform:scale(.97); }
+.fit-page button.fit-shortcut { display:grid; justify-items:center; align-content:center; gap:6px; min-height:86px; padding:10px 6px; border-radius:22px; border:0; background:var(--fit-card,var(--fh-surface)); color:var(--fh-ink); font-size:14px; font-weight:600; text-align:center; transition:transform .15s,background-color .2s; }
+.fit-page button.fit-shortcut:hover { background:var(--fh-raised); } .fit-page button.fit-shortcut:active { transform:scale(.97); }
 /* Each shortcut has its own colour: the icon sits on a tinted rounded square. */
 .fit-shortcut i { display:grid; place-items:center; width:46px; height:46px; border-radius:15px; background:linear-gradient(150deg,color-mix(in srgb,var(--tone) 34%,transparent),color-mix(in srgb,var(--tone) 14%,transparent)); }
 .fit-shortcut svg { width:26px; height:26px; fill:none; stroke:var(--tone); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }

@@ -53,7 +53,7 @@
 }
 .movie-collection-sort-btn[aria-pressed="true"] {
     background: var(--fh-raised-2);
-    color: #f2f7ff;
+    color: var(--fh-ink);
     border-color: color-mix(in srgb, var(--fh-ink) 25%, transparent);
 }
 @media (max-width: 600px) {
@@ -108,7 +108,7 @@
     padding: 1.25rem 1.5rem 1.5rem;
     border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
     border-radius: 1rem;
-    background: #1a1d28;
+    background: var(--fh-raised);
     color: var(--fh-ink);
     box-shadow: 0 1.5rem 3rem color-mix(in srgb, var(--fh-bg) 60%, transparent);
 }

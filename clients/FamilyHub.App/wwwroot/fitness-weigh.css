@@ -35,7 +35,7 @@
 .fit-weigh-goal-label { fill:#e6e6ee; font-size:12px; font-weight:600; }
 
 .fit-weigh-nav { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:auto; padding-top:28px; }
-.fit-page .fit-weigh-nav button { min-height:56px; border:0; border-radius:999px; background:#1c1c22; color:var(--fh-ink); font:inherit; font-size:17px; font-weight:700; cursor:pointer; }
+.fit-page .fit-weigh-nav button { min-height:56px; border:0; border-radius:999px; background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:17px; font-weight:700; cursor:pointer; }
 .fit-page .fit-weigh-nav button.fit-weigh-save { background:var(--fh-ink); color:var(--fh-bg); }
 .fit-page .fit-weigh-nav button[aria-disabled="true"] { opacity:.5; cursor:default; }
 .fit-page .fit-weigh-nav button:focus-visible { outline:2px solid var(--fh-ink); outline-offset:3px; }

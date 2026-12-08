@@ -1,6 +1,6 @@
 /* The workout's music choice on the Lift screen (FitnessMusicPick): a dark capsule like Cardio that opens a list of
    choices, each with its cover, a title and a detail line; the chosen one has a tick. */
-.fit-music { display:grid; gap:8px; border-radius:28px; background:#161616; }
+.fit-music { display:grid; gap:8px; border-radius:28px; background:var(--fh-surface); }
 .fit-page button.fit-music-head { display:grid; grid-template-columns:24px auto minmax(0,1fr) 22px; align-items:center; gap:12px; min-height:56px; padding:0 18px;
     border:0; border-radius:28px; background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
 .fit-page button.fit-music-head:hover { background:none; transform:none; }

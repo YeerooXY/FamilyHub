@@ -1,5 +1,5 @@
 :root {
-  --popup-surface:#121212;
+  --popup-surface:var(--fh-surface);
   --popup-radius:8px;
   --popup-control-radius:8px;
   --popup-shadow:0 16px 48px color-mix(in srgb, var(--fh-bg) 67%, transparent);
@@ -45,7 +45,7 @@
   box-shadow:var(--popup-shadow);
   color:var(--fh-ink);
   --ink:var(--fh-ink);
-  --muted:#b3b3b3;
+  --muted:var(--fh-muted);
   animation:var(--popup-enter);
 }
 .popup-panel::backdrop { background:var(--popup-backdrop); }
@@ -85,7 +85,7 @@
   padding:0;
   border:0;
   border-radius:50%;
-  color:#b3b3b3;
+  color:var(--fh-muted);
   background:transparent;
   box-shadow:none;
   transform:none;
@@ -201,7 +201,7 @@
 
 @media(max-width:720px) {
   :root {
-    --popup-surface:#1f1f1f;
+    --popup-surface:var(--fh-raised);
     --popup-radius:18px 18px 0 0;
     --popup-shadow:0 -12px 40px color-mix(in srgb, var(--fh-bg) 67%, transparent);
     --popup-backdrop:color-mix(in srgb, var(--fh-bg) 67%, transparent);

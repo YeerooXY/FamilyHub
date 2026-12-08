@@ -1,5 +1,5 @@
 .cb-page {
-    --cb-ink: #f3f5fa;
+    --cb-ink: var(--fh-ink);
     --cb-muted: #b2bfd2;
     --cb-line: #62758d;
     --cb-surface: #162538;

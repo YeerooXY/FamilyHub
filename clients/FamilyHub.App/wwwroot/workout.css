@@ -1,5 +1,5 @@
 .wk-page {
-    --wk-ink:#f3f5fa;
+    --wk-ink:var(--fh-ink);
     --wk-muted:#b2bfd2;
     --wk-line:#aabed145;
     --wk-accent:#6fe0b8;

@@ -42,7 +42,7 @@
 
 .tm-total { display:flex; justify-content:center; align-items:baseline; gap:8px; margin:0; color:var(--fh-ink); font-size:17px; font-weight:700; }
 .tm-total b { font-size:22px; font-weight:900; font-variant-numeric:tabular-nums; }
-.tm-stage .tm-chart { padding:12px 12px 8px; border:0; background:#111114; }
+.tm-stage .tm-chart { padding:12px 12px 8px; border:0; background:var(--fh-surface); }
 .tm-stage .tm-col[data-zone] .tm-speed { background:var(--zone); }
 .tm-stage .tm-col { transition:opacity .6s ease, background .6s ease; }
 .tm-stage .tm-col[data-past] { opacity:.45; }

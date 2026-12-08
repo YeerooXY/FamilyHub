@@ -105,8 +105,8 @@
   transform:translateX(-50%);
   padding:6px 9px;
   border-radius:6px;
-  background:#282828;
-  color:#f5f5f5;
+  background:var(--fh-raised-2);
+  color:var(--fh-ink);
   font-size:12px;
   line-height:14px;
   box-shadow:0 4px 12px color-mix(in srgb, var(--fh-bg) 33%, transparent);
@@ -130,7 +130,7 @@
 
 .now-playing-group { display:flex; align-items:center; min-width:0; }
 .now-playing-group #show-queue { flex:1; min-width:0; }
-#now-add-playlist { display:grid; place-items:center; flex:0 0 44px; width:44px; height:44px; padding:14px; color:#a7a7a7; background:transparent; box-shadow:none; }
+#now-add-playlist { display:grid; place-items:center; flex:0 0 44px; width:44px; height:44px; padding:14px; color:var(--fh-muted); background:transparent; box-shadow:none; }
 #now-add-playlist .icon { width:16px; height:16px; }
 #now-add-playlist.is-added { color:var(--fh-accent); }
 #now-add-playlist:is(:hover,:active):not([aria-disabled=true]) { background:transparent; box-shadow:none; transform:none!important; }
@@ -152,23 +152,23 @@
 
 .player-tools:not(.popup-menu) #connect-device { display:grid; place-items:center; width:44px; height:44px; min-width:44px; padding:10px; }
 /* Connect, measured from Spotify (desktop panel at 1x; phone sheet at 2.625x, divided down to CSS px).
-   Desktop: 282 px panel, #121212, radius 8; 64 px header with a 16 px bold title; the current device
-   in a 64 px #1f1f1f row (radius 8, 8 px side inset) with a green 24 px icon and green label; other
+   Desktop: 282 px panel, var(--fh-surface), radius 8; 64 px header with a 16 px bold title; the current device
+   in a 64 px var(--fh-raised) row (radius 8, 8 px side inset) with a green 24 px icon and green label; other
    devices in 56 px rows with 24 px icons and bold 16 px names; 56 px help rows at the bottom.
-   Phone: #1f1f1f sheet, radius 18, 40x4 handle; 24 px bold title; the current device in a #2a2a2a
+   Phone: var(--fh-raised) sheet, radius 18, 40x4 handle; 24 px bold title; the current device in a var(--fh-raised-2)
    card (radius 16, 9 px inset) with a 28 px bold name, green 16 px song line and a 14 px volume track;
-   64 px device rows with 18 px names; a 74 px #2a2a2a Bluetooth button (radius 4, 18 px inset). */
+   64 px device rows with 18 px names; a 74 px var(--fh-raised-2) Bluetooth button (radius 4, 18 px inset). */
 #connect-device.is-remote { color:var(--fh-accent); }
 .connect-body { display:flex; flex-direction:column; flex:1; min-height:100%; padding-bottom:8px; }
 .connect-devices,.connect-outputs { display:grid; gap:0; padding:0 8px; }
-.connect-current { display:grid; grid-template-columns:24px minmax(0,1fr); grid-template-areas:"icon text" "volume volume"; align-items:center; column-gap:16px; min-height:64px; padding:10px 16px; border-radius:8px; background:#1f1f1f; color:var(--fh-accent); }
+.connect-current { display:grid; grid-template-columns:24px minmax(0,1fr); grid-template-areas:"icon text" "volume volume"; align-items:center; column-gap:16px; min-height:64px; padding:10px 16px; border-radius:8px; background:var(--fh-raised); color:var(--fh-accent); }
 .connect-current-icon { grid-area:icon; display:grid; place-items:center; color:var(--fh-accent); }
 .connect-current-icon .icon { width:24px; height:24px; }
 .connect-current-text { grid-area:text; display:grid; gap:2px; min-width:0; }
 .connect-current-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; font-weight:400; line-height:1.4; color:var(--fh-accent); }
 .connect-current-song { display:flex; align-items:center; gap:6px; min-width:0; font-size:13px; color:var(--fh-accent); }
 .connect-current-song>span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.connect-volume { grid-area:volume; display:grid; grid-template-columns:16px minmax(0,1fr) 16px; align-items:center; gap:12px; margin-top:10px; color:#b3b3b3; }
+.connect-volume { grid-area:volume; display:grid; grid-template-columns:16px minmax(0,1fr) 16px; align-items:center; gap:12px; margin-top:10px; color:var(--fh-muted); }
 .connect-volume .icon { width:16px; height:16px; }
 .connect-volume input[type=range] { appearance:none; -webkit-appearance:none; width:100%; height:24px; margin:0; padding:0; border:0; background:transparent; box-shadow:none; cursor:pointer; }
 .connect-volume input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:3px; background:linear-gradient(90deg,var(--fh-accent) var(--volume-level),#404040 var(--volume-level)); }
@@ -177,33 +177,33 @@
 .connect-volume input[type=range]::-moz-range-thumb { width:4px; height:14px; border:0; border-radius:2px; background:var(--fh-ink); }
 .connect-volume input[type=range]:focus-visible { border-radius:4px; }
 .device-option { display:flex; align-items:center; gap:16px; width:100%; min-height:56px; padding:8px 16px; border:0; border-radius:8px; text-align:left; color:var(--fh-ink); background:transparent; }
-button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-visible { background:#1f1f1f; transform:none; }
+button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-visible { background:var(--fh-raised); transform:none; }
 
 .device-icon { display:grid; place-items:center; width:24px; height:24px; flex-shrink:0; }
 .device-icon .icon { width:24px; height:24px; }
 .device-text { display:grid; gap:2px; min-width:0; flex:1; }
 .device-text strong,.device-text small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .device-text strong { font-size:16px; font-weight:700; line-height:1.4; }
-.device-text small { font-size:13px; color:#b3b3b3; }
+.device-text small { font-size:13px; color:var(--fh-muted); }
 .device-text small.is-playing { display:flex; align-items:center; gap:6px; color:var(--fh-accent); }
 .device-text small.is-playing>span:last-child { overflow:hidden; text-overflow:ellipsis; }
-.connect-empty { margin:8px 16px 0; font-size:13px; line-height:1.5; color:#b3b3b3; }
+.connect-empty { margin:8px 16px 0; font-size:13px; line-height:1.5; color:var(--fh-muted); }
 .connect-outputs { margin-top:16px; }
-.connect-outputs h3 { margin:0; padding:8px 16px; font-size:13px; font-weight:700; color:#b3b3b3; }
+.connect-outputs h3 { margin:0; padding:8px 16px; font-size:13px; font-weight:700; color:var(--fh-muted); }
 .audio-output-option { display:flex; align-items:center; gap:16px; width:100%; min-height:48px; padding:8px 16px; border:0; border-radius:8px; text-align:left; font-size:14px; color:var(--fh-ink); background:transparent; }
-.audio-output-option:hover { background:#1f1f1f; }
+.audio-output-option:hover { background:var(--fh-raised); }
 .audio-output-option[aria-pressed=true] { color:var(--fh-accent); }
 .audio-output-option .icon { width:24px; height:24px; flex-shrink:0; }
 .connect-error { margin:12px 24px 0; font-size:13px; line-height:1.5; color:#f3727f; }
 .connect-spacer { flex:1; min-height:24px; }
 .connect-help { display:grid; padding:0 8px; }
 .connect-help-row { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:56px; padding:0 12px; border:0; border-radius:8px; text-align:left; font-size:15px; font-weight:700; color:var(--fh-ink); background:transparent; }
-.connect-help-row:hover { background:#1f1f1f; transform:none; }
-.connect-help-row .icon { width:16px; height:16px; flex-shrink:0; color:#b3b3b3; transition:transform .2s ease; }
+.connect-help-row:hover { background:var(--fh-raised); transform:none; }
+.connect-help-row .icon { width:16px; height:16px; flex-shrink:0; color:var(--fh-muted); transition:transform .2s ease; }
 .connect-help-row[aria-expanded=true] .icon { transform:rotate(180deg); }
-.connect-help-text { margin:0 12px 8px; font-size:14px; line-height:1.5; color:#b3b3b3; }
+.connect-help-text { margin:0 12px 8px; font-size:14px; line-height:1.5; color:var(--fh-muted); }
 .connect-bluetooth { display:flex; align-items:center; gap:16px; margin:0 8px; min-height:56px; padding:0 12px; border:0; border-radius:8px; font-size:15px; font-weight:700; color:var(--fh-ink); background:transparent; }
-.connect-bluetooth:hover { background:#1f1f1f; transform:none; }
+.connect-bluetooth:hover { background:var(--fh-raised); transform:none; }
 .connect-bluetooth .icon { width:24px; height:24px; flex-shrink:0; }
 .device-playing { display:flex; align-items:flex-end; gap:2px; width:13px; height:12px; flex-shrink:0; }
 .device-playing span { width:3px; height:100%; border-radius:1px; background:var(--fh-accent); animation:device-eq 1s ease-in-out infinite; transform-origin:bottom; }
@@ -212,7 +212,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 @media(max-width:720px) {
  .connect-body { padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
  .connect-devices,.connect-outputs,.connect-help { padding:0 9px; }
- .connect-current { grid-template-columns:minmax(0,1fr) 56px; grid-template-areas:"text icon" "volume volume"; column-gap:12px; min-height:0; padding:22px 18px 18px; border-radius:16px; background:#2a2a2a; margin-bottom:8px; }
+ .connect-current { grid-template-columns:minmax(0,1fr) 56px; grid-template-areas:"text icon" "volume volume"; column-gap:12px; min-height:0; padding:22px 18px 18px; border-radius:16px; background:var(--fh-raised-2); margin-bottom:8px; }
  .connect-current-name { font-size:28px; font-weight:700; line-height:1.2; color:var(--fh-ink); }
  .connect-current-text { gap:8px; }
  .connect-current-song { font-size:16px; gap:8px; }
@@ -234,8 +234,8 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
  .audio-output-option { min-height:56px; padding:8px 19px; font-size:16px; }
  .connect-help-row { min-height:56px; padding:0 19px; font-size:16px; }
  .connect-help-text { margin:0 19px 8px; }
- .connect-bluetooth { flex-direction:column; justify-content:center; gap:8px; min-height:74px; margin:8px 18px 0; border-radius:4px; font-size:16px; font-weight:400; background:#2a2a2a; }
- .connect-bluetooth:hover { background:#333; }
+ .connect-bluetooth { flex-direction:column; justify-content:center; gap:8px; min-height:74px; margin:8px 18px 0; border-radius:4px; font-size:16px; font-weight:400; background:var(--fh-raised-2); }
+ .connect-bluetooth:hover { background:var(--fh-raised-2); }
 }
 /* The dialog sits inside the player bar's tools: keep that bar's hover zoom, 24 px sheet icons and
    110 px input cap from reaching the panel. */
@@ -250,7 +250,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 
 @media(min-width:901px) { .player-bar { grid-template-columns:minmax(180px,1fr) minmax(240px,2fr) minmax(300px,1fr); }.player-tools { max-width:360px; } }
 @media(min-width:721px) and (max-width:900px) { .player-tools>input { display:none; } }
-.player-bar .seek-row > span { color:#a7a7a7; font-size:11px; }
+.player-bar .seek-row > span { color:var(--fh-muted); font-size:11px; }
 .player-bar button:focus:not(:focus-visible),.player-bar input:focus:not(:focus-visible) { box-shadow:none; }
 
 
@@ -267,7 +267,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 
 .seek-control:has(input:focus-visible) { border-radius:5px; }
 /* One tooltip treatment for icon controls, independent of native title rendering. */
-.app-tooltip { position:fixed; z-index:2147483647; pointer-events:none; padding:6px 9px; border:0; border-radius:6px; background:#282828; color:#f5f5f5; font:500 12px/14px var(--fh-font); box-shadow:0 4px 12px color-mix(in srgb, var(--fh-bg) 33%, transparent); white-space:nowrap; opacity:0; transform:translateY(3px); transition:opacity .12s ease,transform .12s ease; }
+.app-tooltip { position:fixed; z-index:2147483647; pointer-events:none; padding:6px 9px; border:0; border-radius:6px; background:var(--fh-raised-2); color:var(--fh-ink); font:500 12px/14px var(--fh-font); box-shadow:0 4px 12px color-mix(in srgb, var(--fh-bg) 33%, transparent); white-space:nowrap; opacity:0; transform:translateY(3px); transition:opacity .12s ease,transform .12s ease; }
 .app-tooltip.is-visible { opacity:1; transform:none; }
 @media(prefers-reduced-motion:reduce) { .app-tooltip { transition:none; } }
 .player-bar .seek-row { display:grid; grid-template-columns:36px minmax(0,1fr) 36px; align-items:center; width:94%; max-width:840px; margin:0 auto; gap:8px; direction:ltr; }
@@ -300,12 +300,12 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 .remote-mini-main .cover { flex-shrink:0; }
 .remote-mini-copy { display:grid; gap:2px; min-width:0; }
 .remote-mini-copy strong,.remote-mini-copy small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.remote-mini-copy small { color:#b3b3b3; }
+.remote-mini-copy small { color:var(--fh-muted); }
 .remote-mini-toggle { grid-area:toggle; display:grid; place-items:center; padding:0; border:0; border-radius:50%; color:var(--fh-bg); background:var(--fh-ink); }
 .remote-mini-toggle:hover:not([aria-disabled=true]) { background:var(--fh-ink); transform:scale(1.04); }
 .remote-mini-line { grid-area:line; }
 .remote-mini-buttons { display:flex; align-items:center; justify-content:center; gap:16px; }
-.remote-mini-step { display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:50%; color:#b3b3b3; background:transparent; }
+.remote-mini-step { display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:50%; color:var(--fh-muted); background:transparent; }
 .remote-mini-step:hover:not([aria-disabled=true]) { color:var(--fh-ink); }
 .remote-mini-step .icon { width:16px; height:16px; }
 .remote-mini-here { grid-area:here; display:flex; align-items:center; gap:8px; padding:0; border:0; color:var(--fh-ink); background:transparent; font-weight:700; }
@@ -334,7 +334,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
  .remote-mini-toggle { grid-area:auto; width:32px; height:32px; min-height:32px; }
  .remote-mini-toggle .icon { width:16px; height:16px; }
  .remote-mini-seek { display:grid; grid-template-columns:40px minmax(0,1fr) 40px; align-items:center; column-gap:8px; width:94%; max-width:840px; }
- .remote-clock { font-size:11px; line-height:16px; color:#b3b3b3; font-variant-numeric:tabular-nums; }
+ .remote-clock { font-size:11px; line-height:16px; color:var(--fh-muted); font-variant-numeric:tabular-nums; }
  .remote-clock:first-child { text-align:right; }
  .remote-mini-progress { position:relative; inset:auto; height:4px; border-radius:2px; }
 }

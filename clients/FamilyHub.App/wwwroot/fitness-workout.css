@@ -21,11 +21,11 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-flame { display:grid; place-items:center; flex:none; width:28px; height:28px; border-radius:50%; background:radial-gradient(circle at 50% 70%, #ffd36b 0%, #ff8a2e 45%, #e8333a 100%);
     box-shadow:0 0 12px #ff6a2ecc; }
 .wk-flame svg { width:16px; height:16px; fill:var(--fh-ink); stroke:var(--fh-ink); stroke-width:2; stroke-linejoin:round; }
-.wk-time { margin:0; color:#b9b9c2; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; }
+.wk-time { margin:0; color:var(--fh-muted); font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; }
 .wk-stats { grid-column:3; display:grid; justify-items:end; gap:4px; margin:7px 0 0; }
-.wk-stat { display:flex; align-items:center; min-height:30px; padding:0 10px; border-radius:999px; background:#16161b; }
+.wk-stat { display:flex; align-items:center; min-height:30px; padding:0 10px; border-radius:999px; background:var(--fh-surface); }
 .wk-stat dt { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-.wk-stat dd small { color:#b9b9c2; font-size:12px; font-weight:700; }
+.wk-stat dd small { color:var(--fh-muted); font-size:12px; font-weight:700; }
 .wk-stat dd { display:flex; align-items:center; gap:6px; margin:0; font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; }
 .wk-stat svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .wk-stat-heart svg { fill:#ff4d6d; stroke:#ff4d6d; animation:wk-beat 1s ease-in-out infinite; }
@@ -94,7 +94,7 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-reserve b { color:var(--fh-ink); font-size:17px; font-weight:900; }
 /* Reps in reserve: a four-step scale on "How did it go?". */
 .wk-rir-scale { display:grid; gap:8px; }
-.wk-rir-name { color:#b9b9c2; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; text-align:center; }
+.wk-rir-name { color:var(--fh-muted); font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; text-align:center; }
 .wk-rir-steps { display:grid; grid-template-columns:repeat(4, 1fr); border-radius:999px; }
 .wk-dots { display:flex; align-items:center; gap:9px; margin:0; padding:0; list-style:none; }
 /* Each dot is coloured by how hard its set is; done sets are solid, coming sets faint, the current one ringed. */
@@ -144,7 +144,7 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 
 /* Dialogs over the stage: pause, form cues and the set sheet. */
 .wk-overlay { position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:20px; background:color-mix(in srgb, var(--fh-bg) 73%, transparent); animation:wk-fade .2s ease both; }
-.wk-dialog { display:grid; gap:12px; width:min(380px, 100%); padding:22px; border-radius:28px; background:#16161b; box-shadow:0 20px 60px color-mix(in srgb, var(--fh-bg) 80%, transparent); animation:wk-rise .3s cubic-bezier(.2,.8,.2,1) both; }
+.wk-dialog { display:grid; gap:12px; width:min(380px, 100%); padding:22px; border-radius:28px; background:var(--fh-surface); box-shadow:0 20px 60px color-mix(in srgb, var(--fh-bg) 80%, transparent); animation:wk-rise .3s cubic-bezier(.2,.8,.2,1) both; }
 .wk-dialog h3 { margin:0 0 4px; font-size:24px; font-weight:800; text-align:center; }
 .wk-form img { width:100%; max-height:150px; object-fit:contain; mix-blend-mode:screen; filter:brightness(1.5); }
 .wk-form ol { display:grid; gap:10px; margin:0; padding-left:22px; font-size:16px; line-height:1.4; }
@@ -163,13 +163,13 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-ask .wk-sheet-actions { animation:wk-fade-in .35s .7s ease both; }
 .wk-ask h3 { margin:0; font-size:38px; font-weight:900; text-align:center; }
 .wk-field { display:grid; gap:8px; margin:0; padding:0; border:0; min-width:0; }
-.wk-field-name { padding:0; color:#b9b9c2; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; text-align:center; }
+.wk-field-name { padding:0; color:var(--fh-muted); font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; text-align:center; }
 .wk-stepper { display:grid; grid-template-columns:56px minmax(150px, auto) 56px; justify-content:center; align-items:center; gap:4px; }
 .wk-stage .wk-ask .wk-stepper button.wk-round { width:56px; height:56px; background:none; }
 .wk-ask .wk-stepper button.wk-round svg { width:30px; height:30px; stroke-width:2.6; }
 .wk-ask .wk-stepper button[aria-disabled="true"] { opacity:.35; }
 .wk-stepper output { text-align:center; font-size:40px; font-weight:900; font-variant-numeric:tabular-nums; }
-.wk-stepper output small { margin-left:4px; font-size:18px; color:#b9b9c2; }
+.wk-stepper output small { margin-left:4px; font-size:18px; color:var(--fh-muted); }
 .wk-stepper-big output { min-height:80px; display:grid; place-items:center; font-size:72px; line-height:1; }
 .wk-field[data-failed] output { color:#ff5a5a; text-shadow:0 0 18px #ff3d3d66; transition:color .3s; }
 .wk-ask .wk-rir-steps { position:relative; gap:0; padding:5px; background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
@@ -259,7 +259,7 @@ body:has(.fit-page[data-player]:not([inert] *)) .player-bar { bottom:calc(var(--
     border-radius:16px; box-shadow:0 12px 32px color-mix(in srgb, var(--fh-bg) 80%, transparent); }
 :root[data-fit-rows] body:has(.fit-page[data-player]:not([inert] *)) .player-bar { border-radius:16px 16px 0 0; }
 .fit-page .fit-queue { bottom:calc(8px + env(safe-area-inset-bottom)); height:var(--fit-player-lift, 0px); overflow:auto; overscroll-behavior:contain;
-    border-radius:0 0 16px 16px; background:var(--frame-bg, #161616); box-shadow:0 12px 32px color-mix(in srgb, var(--fh-bg) 80%, transparent); }
+    border-radius:0 0 16px 16px; background:var(--frame-bg, var(--fh-surface)); box-shadow:0 12px 32px color-mix(in srgb, var(--fh-bg) 80%, transparent); }
 :root:not([data-fit-rows]) .fit-page .fit-queue { visibility:hidden; }
 .fit-queue ol { display:grid; margin:0; padding:4px 8px 8px; list-style:none; border-top:1px solid color-mix(in srgb, var(--fh-ink) 8%, transparent); }
 .fit-page button.fit-queue-row { display:grid; grid-template-columns:44px minmax(0,1fr); align-items:center; gap:12px; width:100%; min-height:56px; padding:6px 8px;

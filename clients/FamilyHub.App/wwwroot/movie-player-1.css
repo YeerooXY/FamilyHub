@@ -38,7 +38,7 @@
     pointer-events: auto;
     transition: none;
 }
-.movie-library .movie-ui .movie-segment-skip.is-visible:hover { background: #2c303c; }
+.movie-library .movie-ui .movie-segment-skip.is-visible:hover { background: var(--fh-raised-2); }
 .movie-ui .movie-next-card {
     --movie-next-bottom: calc(var(--movie-overlay-bottom) + var(--movie-target) + .65rem);
     position: absolute;
@@ -82,7 +82,7 @@
 }
 .movie-library .movie-ui .movie-next-primary:hover { background: #dedbe9; }
 .movie-library .movie-ui .movie-next-dismiss { background: transparent; color: var(--fh-ink); }
-.movie-library .movie-ui .movie-next-dismiss:hover { background: #2c303c; }
+.movie-library .movie-ui .movie-next-dismiss:hover { background: var(--fh-raised-2); }
 @property --movie-next-turn { syntax: '<angle>'; inherits: false; initial-value: 1turn; }
 .movie-next-count {
     display: grid;
@@ -106,7 +106,7 @@
     max-width: calc(100% - 1.5rem);
     padding: .6em .8em;
     border-radius: .65rem;
-    background: #101116ed;
+    background: color-mix(in srgb, var(--fh-surface) 93%, transparent);
     pointer-events: none;
 }
 .movie-guide-badge .movie-age-rating { min-width: 2.3em; min-height: 2.3em; font-size: 1em; }

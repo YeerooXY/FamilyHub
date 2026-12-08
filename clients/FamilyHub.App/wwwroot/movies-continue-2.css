@@ -82,7 +82,7 @@ body:has(.workspace > main :is(.movie-film-detail, .movie-show-detail):not([hidd
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(90deg, #070a12ed, #070a127a 68%, #070a1240);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--fh-surface) 93%, transparent), color-mix(in srgb, var(--fh-surface) 48%, transparent) 68%, color-mix(in srgb, var(--fh-surface) 25%, transparent));
 }
 .movie-related-header {
     display: flex;

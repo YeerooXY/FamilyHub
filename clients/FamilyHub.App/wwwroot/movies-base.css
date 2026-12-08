@@ -77,7 +77,7 @@
     padding: .15em .65em;
     border-radius: 1rem;
     background: var(--fh-raised-2);
-    color: #f2f7ff;
+    color: var(--fh-ink);
     font-size: .85em;
 }
 .movie-chip[hidden] { display: none; }
@@ -91,7 +91,7 @@
     width: 1.8rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: #10141b;
+    background: var(--fh-surface);
     color: var(--fh-ink);
 }
 .movie-download-badge[hidden], .movie-art > .movie-download-progress[hidden] { display: none; }
