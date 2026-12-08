@@ -10,14 +10,14 @@
 .qp-batch {
   --qp-ring:var(--qp-batch-0);
   display:grid; gap:6px; min-width:calc(var(--qp-chip) + 20px); padding:10px; border:2px solid color-mix(in srgb,var(--qp-ring) 42%,transparent);
-  border-radius:20px; background:color-mix(in srgb,var(--qp-ring) 7%,var(--fh-surface));
+  border-radius:var(--fh-radius-lg); background:color-mix(in srgb,var(--qp-ring) 7%,var(--fh-surface));
   transition:border-color var(--qp-motion) ease, box-shadow var(--qp-motion) ease, background var(--qp-motion) ease;
   animation:qp-batch-in var(--qp-motion) var(--qp-ease) both;
 }
 .qp-batch.is-active { border-color:var(--qp-ring); box-shadow:0 0 0 1px var(--qp-ring), 0 8px 28px color-mix(in srgb,var(--qp-ring) 28%,transparent); }
 .qp-batch.is-preview { --qp-ring:color-mix(in srgb, var(--fh-ink) 25%, transparent); border-style:dashed; background:color-mix(in srgb, var(--fh-ink) 3%, transparent); }
 .qp-batch-head { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-.quick-play .qp-batch-name { min-height:32px; padding:0 8px; border:0; border-radius:999px; background:color-mix(in srgb,var(--qp-ring) 22%,transparent); color:var(--ink); font-weight:700; font-size:.875em; }
+.quick-play .qp-batch-name { min-height:32px; padding:0 8px; border:0; border-radius:var(--fh-radius-pill); background:color-mix(in srgb,var(--qp-ring) 22%,transparent); color:var(--ink); font-weight:700; font-size:.875em; }
 .quick-play .qp-batch-name[aria-pressed=true] { background:var(--qp-ring); color:var(--fh-surface); }
 .quick-play .qp-batch-remove { display:grid; place-items:center; width:32px; min-height:32px; height:32px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--muted); }
 .qp-batch-remove:hover { color:var(--ink); background:color-mix(in srgb, var(--fh-ink) 9%, transparent); }
@@ -40,7 +40,7 @@
 .qp-meter > .is-new { background:var(--qp-ring); }
 .quick-play .qp-add-batch {
   display:inline-flex; align-items:center; gap:6px; align-self:center; min-height:var(--qp-target); padding:0 14px;
-  border:0; border-radius:999px; background:var(--fh-raised); color:var(--muted); font-size:var(--qp-label-size);
+  border:0; border-radius:var(--fh-radius-pill); background:var(--fh-raised); color:var(--muted); font-size:var(--qp-label-size);
   transition:color var(--qp-motion) ease, background-color var(--qp-motion) ease;
 }
 .qp-add-batch:hover { color:var(--ink); background:var(--fh-raised-2); }

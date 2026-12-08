@@ -245,7 +245,7 @@ body[data-view=leaderboard] #view-title { max-width:none; }
     .lb-values { padding:8px 12px 12px; }
 }
 @media (min-width:1920px) {
-    .lb-screen.leaderboard-page { --lb-target:var(--fh-target-tv); --lb-stage:290px; font-size:1.15rem; }
+    .lb-screen.leaderboard-page { --lb-target:var(--fh-target-tv); --lb-stage:290px; font-size:var(--fh-text-lead); }
     .lb-screen :is(.lb-plaque, .lb-personal tr) { min-height:60px; }
     .lb-screen .lb-personal tbody th { height:60px; }
     .lb-podium,.lb-placeholder { width:min(100%,680px); }

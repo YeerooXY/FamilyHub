@@ -37,7 +37,7 @@ body:has(.workspace[data-app-view="Quick play"]):not(:has(#now-add-playlist,#rem
 .qp-status { margin:.25rem 0; color:var(--muted); font-size:.875em; }
 .home-section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 @media (min-width:1920px) {
-  .quick-play { --qp-target:60px; --qp-focus:4px; --qp-label-size:16px; font-size:1.125rem; }
+  .quick-play { --qp-target:60px; --qp-focus:4px; --qp-label-size:16px; font-size:var(--fh-text-lead); }
 }
 @media (min-width:721px) {
   body:has(.workspace[data-app-view="Quick play"]) .sidebar { display:none; }

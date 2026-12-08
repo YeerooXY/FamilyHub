@@ -112,7 +112,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
 .update-summary { display:grid; justify-items:center; gap:.5rem; width:100%; min-width:0; }
 .update-disc { width:clamp(3rem, 14dvh, 92px); height:clamp(3rem, 14dvh, 92px); margin-bottom:clamp(.25rem, 2dvh, 1.25rem); }
 .update-disc img { display:block; width:100%; height:100%; object-fit:contain; }
-.update-card h2 { margin:0; font-size:1.5rem; font-weight:650; outline:none; }
+.update-card h2 { margin:0; font-size:var(--fh-text-xl); font-weight:650; outline:none; }
 .update-versions { margin:0; color:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-variant-numeric:tabular-nums; }
 .update-line { position:relative; width:100%; height:4px; margin:1.5rem 0 .5rem; border-radius:2px; background:color-mix(in srgb, var(--fh-ink) 25%, transparent); }
 .update-line-fill { position:absolute; inset:0 auto 0 0; border-radius:2px; background:linear-gradient(90deg, var(--fh-accent), var(--fh-accent-2)); transition:width .25s ease; }
@@ -121,11 +121,11 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
 .update-card .update-status { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); }
 .app-update:has(+ .update-screen) { visibility:hidden; }
 
-.whats-new { margin:12px 0 0; padding:12px 14px; min-width:0; max-width:420px; border-radius:12px; background:color-mix(in srgb, var(--fh-ink) 5%, transparent); text-align:left; }
-.whats-new h3 { margin:0 0 6px; font-size:.95rem; }
+.whats-new { margin:12px 0 0; padding:12px 14px; min-width:0; max-width:420px; border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--fh-ink) 5%, transparent); text-align:left; }
+.whats-new h3 { margin:0 0 6px; font-size:var(--fh-text-md); }
 .whats-new ul {
     margin:0; padding:0 4px .8rem 18px; display:grid; gap:4px; max-height:min(12rem, 32dvh); overflow:auto;
-    overscroll-behavior:contain; font-size:.9rem; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); overflow-wrap:anywhere;
+    overscroll-behavior:contain; font-size:var(--fh-text-md); color:color-mix(in srgb, var(--fh-ink) 85%, transparent); overflow-wrap:anywhere;
     -webkit-mask-image:linear-gradient(var(--fh-bg) calc(100% - .8rem), transparent);
     mask-image:linear-gradient(var(--fh-bg) calc(100% - .8rem), transparent);
 }
@@ -153,18 +153,18 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
    The scenes are drawn in CSS and SVG with no baked-in lettering; every loop is 3 s so the inner motion restarts with its scene. */
 .update-stage { position:relative; width:100%; height:clamp(6.5rem, 18dvh, 9.5rem); margin-top:.75rem; }
 .update-scene { position:absolute; inset:0; display:grid; justify-items:center; align-content:center; gap:.7rem; opacity:0; animation:update-scene 12s ease-in-out infinite both; animation-delay:calc(var(--i) * 3s); }
-.update-scene b { font-size:.95rem; font-weight:600; letter-spacing:.04em; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); }
+.update-scene b { font-size:var(--fh-text-md); font-weight:600; letter-spacing:.04em; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); }
 @keyframes update-scene {
     0% { opacity:0; transform:translateX(28px) scale(.96); }
     5%, 21% { opacity:1; transform:translateX(0) scale(1); }
     26%, 100% { opacity:0; transform:translateX(-28px) scale(.96); }
 }
 .scene-music { display:flex; align-items:flex-end; gap:.4rem; height:4.5rem; }
-.scene-music span { width:.7rem; height:100%; border-radius:.35rem; background:linear-gradient(180deg, var(--fh-accent-2), var(--fh-accent)); transform-origin:bottom; animation:update-bar 1.2s ease-in-out infinite alternate; }
+.scene-music span { width:.7rem; height:100%; border-radius:var(--fh-radius-sm); background:linear-gradient(180deg, var(--fh-accent-2), var(--fh-accent)); transform-origin:bottom; animation:update-bar 1.2s ease-in-out infinite alternate; }
 .scene-music span:nth-child(2) { animation-delay:-.4s; } .scene-music span:nth-child(3) { animation-delay:-.8s; } .scene-music span:nth-child(4) { animation-delay:-.2s; } .scene-music span:nth-child(5) { animation-delay:-.6s; }
 @keyframes update-bar { from { transform:scaleY(.25); } to { transform:scaleY(1); } }
 .scene-wordle { display:flex; gap:.4rem; }
-.scene-wordle span { width:2.6rem; height:2.6rem; border-radius:.3rem; background:var(--fh-raised-2); animation:update-tile 3s ease-in-out infinite both; animation-delay:var(--d); }
+.scene-wordle span { width:2.6rem; height:2.6rem; border-radius:var(--fh-radius-sm); background:var(--fh-raised-2); animation:update-tile 3s ease-in-out infinite both; animation-delay:var(--d); }
 @keyframes update-tile {
     0%, 10% { transform:rotateX(0); background:var(--fh-raised-2); }
     24% { transform:rotateX(90deg); background:var(--fh-raised-2); }

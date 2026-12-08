@@ -33,17 +33,17 @@ html[data-movie-play="accent"] {
     --movie-hero-control: calc(var(--movie-target) * 1.2);
     padding: 0 1.6rem 0 1.25rem;
     gap: .5rem;
-    border-radius: 999px;
+    border-radius: var(--fh-radius-pill);
     background: var(--movie-play-fill);
     color: var(--movie-play-ink);
-    font-size: 1.05rem;
+    font-size: var(--fh-text-lead);
     font-weight: 700;
     box-shadow: 0 0 1.5rem color-mix(in srgb, var(--movie-play-glow) 44%, transparent), 0 .35rem 1rem color-mix(in srgb, var(--fh-bg) 40%, transparent);
 }
 .movie-library .movie-title-actions .movie-hero-play > svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
 .movie-library .movie-title-actions .movie-hero-play .movie-continue-position:not([hidden]) { font-weight: 700; opacity: 1; }
 @media (min-width: 1920px) {
-    .movie-library .movie-title-actions .movie-hero-play { font-size: 1.25rem; }
+    .movie-library .movie-title-actions .movie-hero-play { font-size: var(--fh-text-lg); }
 }
 
 /* Trailer: an outlined amber pill, the film-play icon and a .5rem gap. */
@@ -56,7 +56,7 @@ html[data-movie-play="accent"] {
     height: var(--movie-hero-control);
     padding: 0 1.1rem;
     border: 1.5px solid color-mix(in srgb, var(--fh-warning) 84%, transparent);
-    border-radius: 999px;
+    border-radius: var(--fh-radius-pill);
     background: color-mix(in srgb, var(--fh-warning) 8%, transparent);
     color: #ffc76a;
     font: inherit;
@@ -74,7 +74,7 @@ html[data-movie-play="accent"] {
     height: var(--movie-hero-control);
     padding: 0 1.1rem;
     border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    border-radius: 999px;
+    border-radius: var(--fh-radius-pill);
     background: color-mix(in srgb, var(--fh-ink) 7%, transparent);
     color: var(--fh-ink);
     backdrop-filter: blur(12px);
@@ -153,5 +153,5 @@ html[data-movie-play="accent"] {
 
 /* Phones: the row wraps and each control keeps its 44 px target. */
 @media (max-width: 480px) {
-    .movie-library .movie-title-actions .movie-hero-play { font-size: 1rem; }
+    .movie-library .movie-title-actions .movie-hero-play { font-size: var(--fh-text-md); }
 }

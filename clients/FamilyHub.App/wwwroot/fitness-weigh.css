@@ -27,15 +27,15 @@
 .fit-weigh-today { stroke:#ff8a3a; stroke-dasharray:2 6; }
 .fit-weigh-dot { fill:var(--fh-bg); stroke:#c9b8ff; stroke-width:2; }
 .fit-weigh-now { fill:#ff8a3a; stroke:var(--fh-ink); stroke-width:2; filter:drop-shadow(0 0 6px #ff8a3a); }
-.fit-weigh-axis { fill:var(--fh-ink); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
-.fit-weigh-date { fill:var(--fh-ink); font-size:14px; font-weight:700; text-anchor:middle; font-variant-numeric:tabular-nums; }
-.fit-weigh-month { fill:var(--fh-faint); font-size:12px; font-weight:600; text-anchor:middle; }
+.fit-weigh-axis { fill:var(--fh-ink); font-size:var(--fh-text-sm); font-weight:600; font-variant-numeric:tabular-nums; }
+.fit-weigh-date { fill:var(--fh-ink); font-size:var(--fh-text-sm); font-weight:700; text-anchor:middle; font-variant-numeric:tabular-nums; }
+.fit-weigh-month { fill:var(--fh-faint); font-size:var(--fh-text-xs); font-weight:600; text-anchor:middle; }
 .fit-weigh-now-date { fill:#ff9a4a; }
 .fit-weigh-end { text-anchor:end; }
-.fit-weigh-goal-label { fill:var(--fh-ink); font-size:12px; font-weight:600; }
+.fit-weigh-goal-label { fill:var(--fh-ink); font-size:var(--fh-text-xs); font-weight:600; }
 
 .fit-weigh-nav { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:auto; padding-top:28px; }
-.fit-page .fit-weigh-nav button { min-height:56px; border:0; border-radius:999px; background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:17px; font-weight:700; cursor:pointer; }
+.fit-page .fit-weigh-nav button { min-height:56px; border:0; border-radius:var(--fh-radius-pill); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-lead); font-weight:700; cursor:pointer; }
 .fit-page .fit-weigh-nav button.fit-weigh-save { background:var(--fh-accent); color:var(--fh-on-accent); }
 .fit-page .fit-weigh-nav button[aria-disabled="true"] { opacity:.5; cursor:default; }
 @media (prefers-reduced-motion: reduce) { .fit-page dialog.fit-weigh { animation:none; } }
@@ -52,7 +52,7 @@
 @keyframes fit-weigh-draw { to { stroke-dashoffset:0; } }
 @keyframes fit-weigh-pop { 0% { transform:scale(1); } 45% { transform:scale(1.08); } 100% { transform:scale(1); } }
 .fit-weigh-done h2 { margin:28px 0 6px; }
-.fit-weigh-done-kg { margin:0; color:var(--fh-faint); font-size:22px; }
+.fit-weigh-done-kg { margin:0; color:var(--fh-faint); font-size:var(--fh-text-lg); }
 .fit-weigh-done-kg b { color:var(--fh-ink); font-size:clamp(48px, 14vw, 64px); font-weight:800; font-variant-numeric:tabular-nums; }
 .fit-weigh-done .fit-weigh-nav { width:100%; }
 .fit-page .fit-weigh-nav button.fit-weigh-wide { grid-column:1 / -1; }
@@ -71,11 +71,11 @@
 .fit-weigh-chart { position:relative; }
 .fit-page button.fit-weigh-point { position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; }
 .fit-weigh-dot[data-picked] { fill:var(--fh-ink); stroke:var(--fh-ink); filter:drop-shadow(0 0 8px #c9b8ff); }
-.fit-weigh-bubble { position:absolute; z-index:2; display:grid; gap:2px; padding:8px 12px; border-radius:14px; background:var(--fh-ink); color:var(--fh-bg); text-align:center; white-space:nowrap;
+.fit-weigh-bubble { position:absolute; z-index:2; display:grid; gap:2px; padding:8px 12px; border-radius:var(--fh-radius-lg); background:var(--fh-ink); color:var(--fh-bg); text-align:center; white-space:nowrap;
     transform:translate(-50%, calc(-100% - 16px)); box-shadow:0 6px 20px color-mix(in srgb, var(--fh-bg) 53%, transparent); pointer-events:none; animation:fit-weigh-bubble .18s ease-out both; }
 .fit-weigh-bubble[data-edge="start"] { transform:translate(-14px, calc(-100% - 16px)); }
 .fit-weigh-bubble[data-edge="end"] { transform:translate(calc(-100% + 14px), calc(-100% - 16px)); }
-.fit-weigh-bubble b { font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; }
-.fit-weigh-bubble span { color:#55555e; font-size:13px; font-weight:600; }
+.fit-weigh-bubble b { font-size:var(--fh-text-lead); font-weight:800; font-variant-numeric:tabular-nums; }
+.fit-weigh-bubble span { color:#55555e; font-size:var(--fh-text-sm); font-weight:600; }
 @keyframes fit-weigh-bubble { from { opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .fit-weigh-bubble { animation:none; } }

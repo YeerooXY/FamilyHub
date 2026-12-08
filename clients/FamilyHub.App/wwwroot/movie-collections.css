@@ -29,7 +29,7 @@
     font-weight: 500;
     color: var(--fh-muted);
     border: 1px solid color-mix(in srgb, var(--fh-ink) 25%, transparent);
-    border-radius: 999px;
+    border-radius: var(--fh-radius-pill);
     padding: .18em .65em;
 }
 
@@ -43,7 +43,7 @@
 .movie-collection-sort-btn {
     padding: .2em .65em;
     border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    border-radius: 999px;
+    border-radius: var(--fh-radius-pill);
     background: transparent;
     color: var(--fh-muted);
     font: inherit;
@@ -79,10 +79,10 @@
     max-inline-size: calc(100% - .7rem);
     box-sizing: border-box;
     border: 1px solid var(--fh-accent);
-    border-radius: 999px;
+    border-radius: var(--fh-radius-pill);
     background: var(--fh-surface);
     color: #b8c8f0;
-    font-size: .72rem;
+    font-size: var(--fh-text-xs);
     font-weight: 600;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -107,7 +107,7 @@
     width: 100%;
     padding: 1.25rem 1.5rem 1.5rem;
     border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    border-radius: 1rem;
+    border-radius: var(--fh-radius-lg);
     background: var(--fh-raised);
     color: var(--fh-ink);
     box-shadow: 0 1.5rem 3rem color-mix(in srgb, var(--fh-bg) 60%, transparent);
@@ -119,12 +119,12 @@
 }
 .movie-collection-sheet h3 {
     margin: 0 0 .5rem;
-    font-size: 1.1rem;
+    font-size: var(--fh-text-lead);
 }
 .movie-collection-sheet-name {
     margin: 0 0 1.1rem;
     color: var(--fh-muted);
-    font-size: .95rem;
+    font-size: var(--fh-text-md);
 }
 .movie-collection-sheet-actions {
     display: flex;
@@ -135,11 +135,11 @@
 .movie-collection-sheet-confirm {
     padding: .5rem 1.1rem;
     border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    border-radius: .6rem;
+    border-radius: var(--fh-radius-md);
     background: transparent;
     color: var(--fh-ink);
     font: inherit;
-    font-size: .93rem;
+    font-size: var(--fh-text-md);
     cursor: pointer;
     min-height: 44px;
 }
@@ -156,4 +156,4 @@
 html[data-device="tv"] .movie-collection-sort-btn { min-height: 60px; padding: .4em 1rem; }
 html[data-device="tv"] .movie-collection-sheet-cancel,
 html[data-device="tv"] .movie-collection-sheet-confirm { min-height: 60px; }
-html[data-device="tv"] .movie-collection-group :is(.movie-collection-sort-btn, .movie-collection-request-badge) { font-size: 1rem; }
+html[data-device="tv"] .movie-collection-group :is(.movie-collection-sort-btn, .movie-collection-request-badge) { font-size: var(--fh-text-md); }

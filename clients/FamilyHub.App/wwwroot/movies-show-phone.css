@@ -24,7 +24,7 @@
         display: block; max-height: 4.5em; max-height: 3lh; overflow: hidden;
     }
     .movie-library .movie-show-info .movie-film-description[data-expanded] .movie-film-overview { max-height: var(--movie-description-height, none); }
-    .movie-library .movie-show-info .movie-film-overview { font-size: 1rem; line-height: 1.5; color: var(--fh-ink); transition: max-height 230ms ease-out; }
+    .movie-library .movie-show-info .movie-film-overview { font-size: var(--fh-text-md); line-height: 1.5; color: var(--fh-ink); transition: max-height 230ms ease-out; }
     .movie-library .movie-show-info .movie-film-description .movie-description-more:not([hidden]) { display: grid; opacity: 1; }
     .movie-library .movie-show-info .movie-film-description:not([data-expanded]):has(.movie-description-more:not([hidden])) .movie-film-overview {
         -webkit-mask-image: linear-gradient(var(--fh-bg) calc(100% - 1.9em), transparent);

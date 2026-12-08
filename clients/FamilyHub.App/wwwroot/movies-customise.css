@@ -25,7 +25,7 @@
 }
 .movie-ui .movie-ui-fast {
     position: absolute !important; z-index: 2; top: max(4rem, calc(env(safe-area-inset-top) + 3rem)); left: 50%; translate: -50% 0;
-    padding: .35rem .85rem; border-radius: 999px; background: color-mix(in srgb, var(--fh-bg) 93%, transparent); font-weight: 650; pointer-events: none;
+    padding: .35rem .85rem; border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-bg) 93%, transparent); font-weight: 650; pointer-events: none;
 }
 @keyframes movie-pause-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .movie-ui .movie-pause-screen { animation: none; } }
@@ -35,8 +35,8 @@ body[data-effects="off"] .movie-ui .movie-pause-screen { animation: none; }
 /* Three recommended releases; the rest wait behind "Show all releases". */
 .movie-release-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; margin: 0 0 .15rem; }
 .movie-release-pick[hidden] { display: none; }
-.movie-release-pick-label { font-weight: 700; font-size: .78rem; letter-spacing: .02em; text-transform: uppercase; color: var(--movie-accent, #f4c95d); }
-.movie-release-pick-detail { font-size: .85rem; opacity: .8; }
-.movie-release-showall { display: block; margin: .9rem auto 0; min-height: 44px; padding: .55rem 1.2rem; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.movie-release-pick-label { font-weight: 700; font-size: var(--fh-text-xs); letter-spacing: .02em; text-transform: uppercase; color: var(--movie-accent, #f4c95d); }
+.movie-release-pick-detail { font-size: var(--fh-text-sm); opacity: .8; }
+.movie-release-showall { display: block; margin: .9rem auto 0; min-height: 44px; padding: .55rem 1.2rem; border-radius: var(--fh-radius-pill); border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .movie-release-showall[hidden] { display: none; }
-@media (min-width: 1600px) { .movie-release-showall { min-height: 60px; padding-inline: 1.8rem; font-size: 1.1rem; } }
+@media (min-width: 1600px) { .movie-release-showall { min-height: 60px; padding-inline: 1.8rem; font-size: var(--fh-text-lead); } }

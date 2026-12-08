@@ -11,7 +11,7 @@
     .movie-release-block { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
     .movie-release-block > .movie-release-quality { flex: none; }
     .movie-release-block > .movie-release-indexer { flex: 0 1 auto; }
-    .movie-external .movie-release-head .movie-release-title { font-size: 1rem; }
+    .movie-external .movie-release-head .movie-release-title { font-size: var(--fh-text-md); }
     .movie-release-stat-value { overflow-wrap: break-word; }
     /* The last card scrolls clear of the floating downloads button. */
     .movie-release-content { padding-block-end: calc(var(--movie-target, 44px) + 2rem + env(safe-area-inset-bottom)); }
@@ -124,7 +124,7 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     inset: 50% 0 auto;
     transform: translateY(-50%);
     height: 1.65em;
-    border-radius: 99px;
+    border-radius: var(--fh-radius-pill);
     background: #494f70;
 }
 .movie-confirm-switch::after {

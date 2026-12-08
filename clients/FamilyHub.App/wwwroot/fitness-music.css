@@ -1,26 +1,26 @@
 /* The workout's music choice on the Lift screen (FitnessMusicPick): a dark capsule like Cardio that opens a list of
    choices, each with its cover, a title and a detail line; the chosen one has a tick. */
-.fit-music { display:grid; gap:8px; border-radius:28px; background:var(--fh-surface); }
+.fit-music { display:grid; gap:8px; border-radius:var(--fh-radius-xl); background:var(--fh-surface); }
 .fit-page button.fit-music-head { display:grid; grid-template-columns:24px auto minmax(0,1fr) 22px; align-items:center; gap:12px; min-height:56px; padding:0 18px;
-    border:0; border-radius:28px; background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
+    border:0; border-radius:var(--fh-radius-xl); background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
 .fit-page button.fit-music-head:hover { background:none; transform:none; }
-.fit-music-head b { font-size:22px; font-weight:800; }
+.fit-music-head b { font-size:var(--fh-text-lg); font-weight:800; }
 .fit-music-note { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.fit-music-meta { font-size:14px; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fit-music-meta { font-size:var(--fh-text-sm); color:color-mix(in srgb, var(--fh-ink) 85%, transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fit-music .fit-cardio-chev { justify-self:end; }
 .fit-music[data-open] .fit-cardio-chev { transform:rotate(180deg); }
 .fit-music-list { display:grid; gap:2px; margin:0; padding:0 8px 10px; list-style:none; animation:fit-ex-open .24s ease both; }
 .fit-music-list[hidden] { display:none; }
 .fit-page button.fit-music-row { display:grid; grid-template-columns:44px minmax(0,1fr) 22px; align-items:center; gap:12px; width:100%; min-height:56px; padding:6px 10px;
-    border:0; border-radius:14px; background:none; color:var(--fh-ink); text-align:left; cursor:pointer; }
+    border:0; border-radius:var(--fh-radius-lg); background:none; color:var(--fh-ink); text-align:left; cursor:pointer; }
 .fit-page button.fit-music-row:hover { background:color-mix(in srgb, var(--fh-ink) 7%, transparent); transform:none; }
-.fit-music-row .cover, .fit-music-art { width:44px; height:44px; border-radius:8px; overflow:hidden; }
+.fit-music-row .cover, .fit-music-art { width:44px; height:44px; border-radius:var(--fh-radius-md); overflow:hidden; }
 .fit-music-art { display:grid; place-items:center; background:linear-gradient(135deg,#ff5f6d,#7b2ff7); }
 .fit-music-art svg { width:20px; height:20px; fill:var(--fh-ink); }
 .fit-music-text { display:grid; gap:2px; min-width:0; }
 .fit-music-text b, .fit-music-text small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.fit-music-text b { font-size:16px; font-weight:700; }
-.fit-music-text small { font-size:13px; color:color-mix(in srgb, var(--fh-ink) 65%, transparent); }
+.fit-music-text b { font-size:var(--fh-text-md); font-weight:700; }
+.fit-music-text small { font-size:var(--fh-text-sm); color:color-mix(in srgb, var(--fh-ink) 65%, transparent); }
 .fit-music-tick { width:22px; height:22px; fill:none; stroke:var(--fh-ink); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; opacity:0; }
 .fit-music-row[aria-pressed="true"] .fit-music-tick { opacity:1; }
 .fit-music-head .fit-cardio-chev { transition:transform .3s cubic-bezier(.2,.8,.2,1); }
@@ -33,5 +33,5 @@
 /* In the workout's music sheet the choice is a row above the songs: flat, smaller, sharing the sheet's background. */
 .fit-queue .fit-music { border-radius:0; background:none; }
 .fit-queue .fit-page button.fit-music-head, .fit-page .fit-queue button.fit-music-head { min-height:52px; padding:0 18px; border-radius:0; }
-.fit-page .fit-queue .fit-music-head b { font-size:16px; font-weight:700; }
+.fit-page .fit-queue .fit-music-head b { font-size:var(--fh-text-md); font-weight:700; }
 .fit-page .fit-queue .fit-music-note { width:20px; height:20px; }

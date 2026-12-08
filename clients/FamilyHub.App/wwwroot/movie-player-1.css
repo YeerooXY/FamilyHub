@@ -1,7 +1,7 @@
 .movie-ui {
     grid-template-rows: auto minmax(0, 1fr) auto;
     color-scheme: dark;
-    font-size: 1rem;
+    font-size: var(--fh-text-md);
     -webkit-user-select: none;
     user-select: none;
 }
@@ -23,7 +23,7 @@
     min-height: var(--movie-target);
     padding: .45em 1em;
     border: 1px solid color-mix(in srgb, var(--fh-ink) 33%, transparent);
-    border-radius: 999px;
+    border-radius: var(--fh-radius-pill);
     background: var(--fh-raised);
     color: var(--fh-ink);
     font-weight: 650;
@@ -54,11 +54,11 @@
     padding: clamp(.65rem, 1.6vw, 1.2rem);
     box-sizing: border-box;
     border: 1px solid color-mix(in srgb, var(--fh-ink) 19%, transparent);
-    border-radius: .9rem;
+    border-radius: var(--fh-radius-lg);
     background: var(--fh-raised);
     pointer-events: auto;
 }
-.movie-ui .movie-next-still > .movie-art { aspect-ratio: 16 / 9; border-radius: .5rem; }
+.movie-ui .movie-next-still > .movie-art { aspect-ratio: 16 / 9; border-radius: var(--fh-radius-md); }
 .movie-ui .movie-next-details { display: grid; min-width: 0; gap: .35rem; }
 .movie-ui :is(.movie-next-number, .movie-next-title, .movie-next-overview) { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .movie-ui :is(.movie-next-number, .movie-next-overview) { color: var(--fh-muted); font-size: .82em; }
@@ -68,7 +68,7 @@
     min-height: var(--movie-target);
     padding: .35em .65em;
     border: 1px solid color-mix(in srgb, var(--fh-ink) 25%, transparent);
-    border-radius: 999px;
+    border-radius: var(--fh-radius-pill);
     pointer-events: auto;
 }
 .movie-library .movie-ui .movie-next-card .movie-next-primary {
@@ -105,7 +105,7 @@
     gap: .75em;
     max-width: calc(100% - 1.5rem);
     padding: .6em .8em;
-    border-radius: .65rem;
+    border-radius: var(--fh-radius-md);
     background: color-mix(in srgb, var(--fh-surface) 93%, transparent);
     pointer-events: none;
 }
@@ -153,7 +153,7 @@ body[data-effects="off"] .movie-next-count { background: none; }
     min-width: 44px;
     height: 44px;
     padding: 0 .4rem;
-    border-radius: .35rem;
+    border-radius: var(--fh-radius-sm);
     border: 0;
     background: transparent;
     color: inherit;
@@ -194,7 +194,7 @@ body[data-effects="off"] .movie-next-count { background: none; }
         width: max-content;
         max-width: 16rem;
         color: var(--fh-ink);
-        font-size: .8rem;
+        font-size: var(--fh-text-sm);
         font-weight: 600;
         line-height: 1.2;
         white-space: nowrap;
@@ -226,7 +226,7 @@ body[data-effects="off"] .movie-library .movie-ui .movie-ui-transport :is(.movie
 .movie-ui .movie-ui-seekrow :is(.movie-ui-elapsed, .movie-ui-remaining) {
     min-width: 3ch;
     color: var(--fh-ink);
-    font-size: .875rem;
+    font-size: var(--fh-text-sm);
     font-variant-numeric: tabular-nums;
 }
 .movie-library .movie-ui :is(.movie-seek, .movie-sound-slider) {
@@ -272,10 +272,10 @@ body[data-effects="off"] .movie-library .movie-ui .movie-ui-transport :is(.movie
     bottom: calc(50% + 7px);
     transform: translateX(-50%);
     padding: .2rem .45rem;
-    border-radius: .3rem;
+    border-radius: var(--fh-radius-sm);
     background: var(--fh-surface);
     color: var(--fh-ink);
-    font-size: .8rem;
+    font-size: var(--fh-text-sm);
     font-variant-numeric: tabular-nums;
     pointer-events: none;
 }
@@ -312,14 +312,14 @@ body[data-effects="off"] .movie-library .movie-ui .movie-ui-transport :is(.movie
     min-height:44px;
     min-width:0;
     padding:.4rem;
-    border-radius:.55rem;
+    border-radius:var(--fh-radius-md);
     background:var(--fh-raised);
     color:var(--fh-ink);
     text-align:left;
     white-space:normal;
     overflow-wrap:anywhere;
 }
-.movie-ui .movie-chapter img { width:100%; aspect-ratio:16 / 9; object-fit:cover; border-radius:.35rem; }
+.movie-ui .movie-chapter img { width:100%; aspect-ratio:16 / 9; object-fit:cover; border-radius:var(--fh-radius-sm); }
 .movie-ui .movie-chapter > span { color:var(--fh-ink); font-size:.8em; }
 @media (min-width:1920px) {
     .movie-library .movie-ui :is(.movie-seek, .movie-chapter) { min-height:60px; }
@@ -354,7 +354,7 @@ body[data-effects="off"] .movie-library .movie-ui .movie-ui-transport :is(.movie
     max-width: 12rem;
     margin: 0;
     padding: .25rem .45rem;
-    border-radius: .3rem;
+    border-radius: var(--fh-radius-sm);
     background: var(--fh-surface);
     color: var(--fh-ink);
     pointer-events: none;

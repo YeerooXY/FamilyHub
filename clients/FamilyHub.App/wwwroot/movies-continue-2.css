@@ -102,7 +102,7 @@ body:has(.workspace > main :is(.movie-film-detail, .movie-show-detail):not([hidd
 }
 .movie-library button.movie-title-retry { background: transparent; }
 .movie-library :is(.movie-title-retry, .movie-playback-notice)[hidden] { display: none; }
-.movie-cast li { border-radius: .45rem; }
+.movie-cast li { border-radius: var(--fh-radius-sm); }
 @media (min-width: 1280px) and (min-height: 720px) {
     body:has(> .app-header ~ main :is(.movie-film-detail, .movie-show-detail):not([hidden])):not(.movie-expanded-page body) {
         --movie-header-icon-left: 18px;
@@ -202,7 +202,7 @@ body:has(.workspace > main :is(.movie-film-detail, .movie-show-detail):not([hidd
 .movie-library :is(.movie-film-detail, .movie-show-detail) [data-format="related"] { margin-bottom: 0; }
 .movie-library [data-format="related"] .movie-shelf-arrow {
     background: transparent;
-    border-radius: .4rem;
+    border-radius: var(--fh-radius-sm);
     text-shadow: none;
 }
 [data-format="related"] .movie-shelf-arrow svg { filter: drop-shadow(0 1px 3px var(--fh-bg)); }
@@ -235,7 +235,7 @@ body:has(.workspace > main :is(.movie-film-detail, .movie-show-detail):not([hidd
     padding: .35rem .45rem .35rem .8rem;
     background: var(--fh-raised-2);
     border: 1px solid color-mix(in srgb, var(--fh-ink) 28%, transparent);
-    border-radius: .8rem;
+    border-radius: var(--fh-radius-md);
     color: var(--fh-ink);
     box-shadow: 0 .4rem 1.5rem color-mix(in srgb, var(--fh-bg) 53%, transparent);
 }
@@ -260,7 +260,7 @@ body:has(.workspace > main :is(.movie-film-detail, .movie-show-detail):not([hidd
 .movie-person-page h2 { font-size:clamp(1.6rem, 3.5vw, 3.25rem); }
 .movie-person-page > aside { min-width:0; position:sticky; top:1rem; }
 .movie-person-page > aside .movie-art { width:100%; max-width:17rem; }
-.movie-person-page dl { display:grid; grid-template-columns:max-content 1fr; gap:.3rem .65rem; font-size:.9rem; }
+.movie-person-page dl { display:grid; grid-template-columns:max-content 1fr; gap:.3rem .65rem; font-size:var(--fh-text-md); }
 .movie-person-page dd { margin:0; }
 .movie-person-page .movie-person-bio-clipped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
 .movie-person-page .movie-shelf, .movie-person-films { margin-top:1.25rem; }

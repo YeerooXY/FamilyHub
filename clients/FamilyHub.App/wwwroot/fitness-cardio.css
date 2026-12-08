@@ -21,18 +21,18 @@
 .fit-cardio-add[aria-pressed="true"] .fit-add-plus { opacity:0; transform:rotate(90deg) scale(.4); }
 .fit-cardio-add[aria-pressed="true"] .fit-add-check { opacity:1; stroke-dashoffset:0; }
 /* The capsule, in the session panel and at the top of the cardio card. */
-.fit-sum-cardio, .fit-cardio-cap { display:flex; align-items:center; gap:6px; border-radius:999px; background:linear-gradient(100deg,#35a8ff 0%,#1f7bea 60%,#1857c8 100%); color:var(--fh-ink); }
+.fit-sum-cardio, .fit-cardio-cap { display:flex; align-items:center; gap:6px; border-radius:var(--fh-radius-pill); background:linear-gradient(100deg,#35a8ff 0%,#1f7bea 60%,#1857c8 100%); color:var(--fh-ink); }
 .fit-sum-cardio { justify-content:space-between; margin:6px 0 4px; padding:4px 6px 4px 22px; }
 .fit-sum-cardio > span { display:flex; align-items:baseline; gap:10px; }
-.fit-sum-cardio b { font-size:20px; font-weight:800; }
-.fit-sum-cardio small { font-size:14px; color:color-mix(in srgb, var(--fh-ink) 80%, transparent); white-space:nowrap; }
+.fit-sum-cardio b { font-size:var(--fh-text-lg); font-weight:800; }
+.fit-sum-cardio small { font-size:var(--fh-text-sm); color:color-mix(in srgb, var(--fh-ink) 80%, transparent); white-space:nowrap; }
 .fit-sum-kcal b { display:inline-flex; align-items:baseline; gap:6px; }
-.fit-sum-unit { font-size:15px; font-weight:700; }
+.fit-sum-unit { font-size:var(--fh-text-md); font-weight:700; }
 .fit-cardio { display:grid; gap:14px; }
 .fit-cardio-cap { padding:4px 6px 4px 4px; }
-.fit-page button.fit-cardio-head { flex:1; display:grid; grid-template-columns:auto 1fr 22px; align-items:baseline; gap:10px; min-height:56px; padding:0 8px 0 20px; border:0; border-radius:999px; background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
-.fit-cardio-head b { font-size:22px; font-weight:800; }
-.fit-cardio-meta { font-size:14px; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fit-page button.fit-cardio-head { flex:1; display:grid; grid-template-columns:auto 1fr 22px; align-items:baseline; gap:10px; min-height:56px; padding:0 8px 0 20px; border:0; border-radius:var(--fh-radius-pill); background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
+.fit-cardio-head b { font-size:var(--fh-text-lg); font-weight:800; }
+.fit-cardio-meta { font-size:var(--fh-text-sm); color:color-mix(in srgb, var(--fh-ink) 85%, transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fit-cardio-chev { align-self:center; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .24s; }
 .fit-cardio[data-open] .fit-cardio-chev { transform:rotate(180deg); }
 .fit-cardio-flow { display:grid; gap:14px; animation:fit-ex-open .24s ease both; }
@@ -41,8 +41,8 @@
 /* Chart: white speed on the left scale, yellow incline on the right, a handle on each stretch. */
 .fit-chart svg { display:block; width:100%; height:auto; overflow:visible; font-family:inherit; }
 .fit-chart-grid { stroke:color-mix(in srgb, var(--fh-ink) 12%, transparent); stroke-width:1; }
-.fit-chart-tick { fill:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-size:11px; font-variant-numeric:tabular-nums; }
-.fit-chart-unit { fill:var(--fh-ink); font-size:12px; font-weight:700; }
+.fit-chart-tick { fill:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-size:var(--fh-text-xs); font-variant-numeric:tabular-nums; }
+.fit-chart-unit { fill:var(--fh-ink); font-size:var(--fh-text-xs); font-weight:700; }
 .fit-chart-inc { fill:#ffd84a; }
 /* Effort: easy blue, moderate green-yellow, hard orange, very hard red. */
 [data-zone="easy"] { --zone:#4aa8ff; } [data-zone="moderate"] { --zone:#8fe04a; } [data-zone="hard"] { --zone:#ff9f2e; } [data-zone="max"] { --zone:#ff4545; }
@@ -57,7 +57,7 @@
 .fit-chart-handle[data-kind="incline"] .fit-chart-dot { fill:#ffd84a; }
 .fit-chart-handle[data-active] .fit-chart-dot { r:10; }
 .fit-chart-bubble rect { fill:var(--fh-raised-2); }
-.fit-chart-bubble text { fill:var(--fh-ink); font-size:13px; font-weight:700; }
+.fit-chart-bubble text { fill:var(--fh-ink); font-size:var(--fh-text-sm); font-weight:700; }
 .fit-chart-bubble[data-kind="incline"] text { fill:#ffd84a; }
 
 /* One line per stretch: its time on the clock and its length, then speed and incline. */
@@ -66,34 +66,34 @@
 .fit-stretches li { display:grid; grid-template-columns:1fr 1fr; align-items:center; justify-items:center; row-gap:2px; padding:8px 0; border-top:1px solid color-mix(in srgb, var(--fh-ink) 10%, transparent); }
 .fit-stretches li { position:relative; }
 .fit-stretches li::before { content:""; position:absolute; left:0; top:12px; bottom:12px; width:4px; border-radius:2px; background:var(--zone); }
-.fit-stretch-at { display:grid; justify-items:center; gap:1px; color:var(--fh-faint); font-size:15px; font-variant-numeric:tabular-nums; }
-.fit-stretch-effort { color:var(--zone); font-size:13px; font-weight:700; white-space:nowrap; }
+.fit-stretch-at { display:grid; justify-items:center; gap:1px; color:var(--fh-faint); font-size:var(--fh-text-md); font-variant-numeric:tabular-nums; }
+.fit-stretch-effort { color:var(--zone); font-size:var(--fh-text-sm); font-weight:700; white-space:nowrap; }
 .fit-stretch-step { display:inline-grid; grid-template-columns:40px minmax(4.6em,auto) 40px; align-items:center; }
 .fit-stretch-step .fit-glyph { width:40px !important; height:44px !important; }
-.fit-stretch-step output { text-align:center; font-size:17px; font-weight:800; color:var(--fh-ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.fit-stretch-step output { text-align:center; font-size:var(--fh-text-lead); font-weight:800; color:var(--fh-ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
 .fit-stretch-step[data-kind="incline"] output { color:#ffd84a; }
 /* − and + are drawn, so both sit on the same centre line. */
 .fit-page button.fit-glyph svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
 
 /* Source choice, saved sessions and the footer. */
-.fit-sheet-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; border-radius:14px; background:var(--fh-raised); }
-.fit-page .fit-sheet-tabs button { min-height:40px; white-space:nowrap; border:0; border-radius:10px; background:none; color:var(--fh-muted); font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
+.fit-sheet-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; border-radius:var(--fh-radius-lg); background:var(--fh-raised); }
+.fit-page .fit-sheet-tabs button { min-height:40px; white-space:nowrap; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-muted); font:inherit; font-size:var(--fh-text-sm); font-weight:650; cursor:pointer; }
 .fit-page .fit-sheet-tabs button[aria-pressed="true"] { background:var(--fh-raised-2); color:var(--fh-ink); }
-.fit-sheet-empty { margin:0; color:var(--fh-faint); font-size:15px; }
+.fit-sheet-empty { margin:0; color:var(--fh-faint); font-size:var(--fh-text-md); }
 .fit-sheet-saved { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
-.fit-page .fit-sheet-saved button { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:52px; padding:0 16px; border:2px solid transparent; border-radius:16px; background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:15px; cursor:pointer; }
+.fit-page .fit-sheet-saved button { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:52px; padding:0 16px; border:2px solid transparent; border-radius:var(--fh-radius-lg); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); cursor:pointer; }
 .fit-sheet-saved span { color:var(--fh-faint); }
 .fit-page .fit-sheet-saved button[aria-pressed="true"] { border-color:var(--fh-ink); box-shadow:0 0 0 1px var(--fh-ink), 0 0 12px color-mix(in srgb, var(--fh-ink) 80%, transparent), 0 0 30px color-mix(in srgb, var(--fh-ink) 40%, transparent); }
 .fit-sheet-strip-actions { display:flex; gap:8px; }
-.fit-page .fit-sheet-strip-actions button, .fit-page button.fit-sheet-secondary { min-height:44px; padding:0 16px; border:1.5px solid color-mix(in srgb, var(--fh-ink) 25%, transparent); border-radius:999px; background:none; color:var(--fh-ink); font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
+.fit-page .fit-sheet-strip-actions button, .fit-page button.fit-sheet-secondary { min-height:44px; padding:0 16px; border:1.5px solid color-mix(in srgb, var(--fh-ink) 25%, transparent); border-radius:var(--fh-radius-pill); background:none; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); font-weight:650; cursor:pointer; }
 .fit-page .fit-sheet-strip-actions button[aria-disabled="true"], .fit-page button.fit-sheet-secondary[aria-disabled="true"] { opacity:.4; cursor:default; }
-.fit-sheet-note { margin:-6px 0 0; color:var(--fh-faint); font-size:13px; }
+.fit-sheet-note { margin:-6px 0 0; color:var(--fh-faint); font-size:var(--fh-text-sm); }
 .fit-sheet-foot { display:flex; flex-wrap:wrap; align-items:center; gap:18px; padding-top:12px; border-top:1px solid color-mix(in srgb, var(--fh-ink) 10%, transparent); }
 .fit-sheet-foot div { display:grid; gap:2px; }
 .fit-sheet-foot .fit-sheet-secondary { margin-left:auto; }
-.fit-sheet-foot span { color:var(--fh-faint); font-size:13px; }
-.fit-sheet-foot b { font-size:19px; font-weight:800; white-space:nowrap; }
-.fit-sheet-error { margin:0; color:#ffb0b0; font-size:14px; }
+.fit-sheet-foot span { color:var(--fh-faint); font-size:var(--fh-text-sm); }
+.fit-sheet-foot b { font-size:var(--fh-text-lg); font-weight:800; white-space:nowrap; }
+.fit-sheet-error { margin:0; color:#ffb0b0; font-size:var(--fh-text-sm); }
 
 /* Exercise card actions: Swap opens other exercises for the same muscle under the sets; Remove drops it from the day. */
 .fit-lift .fit-ex-detail .fit-ex-actions { display:grid; grid-template-columns:46px 1fr 1fr; gap:10px; margin-top:14px; }
@@ -102,19 +102,19 @@
 .fit-page button.fit-ex-star[aria-pressed="true"] svg { fill:#ffc83a; stroke:var(--fh-bg); }
 .fit-page .fit-ex-swaps button:has(.fit-ex-starred) { grid-template-columns:72px 1fr 22px; }
 .fit-ex-starred svg { width:20px; height:20px; fill:#ffc83a; stroke:#ffc83a; stroke-width:1.5; stroke-linejoin:round; }
-.fit-page button.fit-ex-action { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; border:1.5px solid color-mix(in srgb, var(--fh-ink) 50%, transparent); border-radius:999px; background:color-mix(in srgb, var(--fh-bg) 18%, transparent); color:var(--fh-ink); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+.fit-page button.fit-ex-action { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; border:1.5px solid color-mix(in srgb, var(--fh-ink) 50%, transparent); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-bg) 18%, transparent); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); font-weight:700; cursor:pointer; }
 .fit-ex-action svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .fit-page button.fit-ex-action[aria-expanded="true"] { background:var(--fh-accent); color:var(--fh-on-accent); }
 .fit-page button.fit-ex-action[aria-disabled="true"] { opacity:.4; cursor:default; }
 .fit-ex-swaps { display:grid; gap:8px; margin-top:10px; animation:fit-ex-open .22s ease both; }
-.fit-ex-swaps p { margin:0; color:color-mix(in srgb, var(--fh-ink) 80%, transparent); font-size:15px; }
-.fit-page .fit-ex-swaps button { display:grid; grid-template-columns:72px 1fr; align-items:center; gap:12px; min-height:60px; padding:6px 14px 6px 6px; border:0; border-radius:18px; background:color-mix(in srgb, var(--fh-bg) 25%, transparent); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
-.fit-ex-swaps img { width:72px; height:48px; object-fit:contain; border-radius:12px; background:var(--fh-bg); }
-.fit-ex-swaps b { display:block; font-size:16px; }
-.fit-ex-swaps small { color:color-mix(in srgb, var(--fh-ink) 75%, transparent); font-size:13px; }
+.fit-ex-swaps p { margin:0; color:color-mix(in srgb, var(--fh-ink) 80%, transparent); font-size:var(--fh-text-md); }
+.fit-page .fit-ex-swaps button { display:grid; grid-template-columns:72px 1fr; align-items:center; gap:12px; min-height:60px; padding:6px 14px 6px 6px; border:0; border-radius:var(--fh-radius-lg); background:color-mix(in srgb, var(--fh-bg) 25%, transparent); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
+.fit-ex-swaps img { width:72px; height:48px; object-fit:contain; border-radius:var(--fh-radius-md); background:var(--fh-bg); }
+.fit-ex-swaps b { display:block; font-size:var(--fh-text-md); }
+.fit-ex-swaps small { color:color-mix(in srgb, var(--fh-ink) 75%, transparent); font-size:var(--fh-text-sm); }
 /* Totals with the cardio added: the parts under the number, and the panel's workout and cardio rows. */
-.fit-day-split { color:var(--fh-faint); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.fit-sum-part b { font-size:17px !important; font-weight:700 !important; color:var(--fh-muted) !important; }
+.fit-day-split { color:var(--fh-faint); font-size:var(--fh-text-xs); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.fit-sum-part b { font-size:var(--fh-text-lead) !important; font-weight:700 !important; color:var(--fh-muted) !important; }
 
 @media (prefers-reduced-motion:reduce) {
     .fit-ex-swaps { animation:none; }

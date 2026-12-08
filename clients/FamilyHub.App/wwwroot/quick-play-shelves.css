@@ -57,7 +57,7 @@
 .qp-item .qp-star > .icon { width:20px; height:20px; }
 .qp-slot {
   position:relative; z-index:1; flex:0 0 var(--qp-card); min-width:0;
-  margin-block-start:14px; border-radius:999px;
+  margin-block-start:14px; border-radius:var(--fh-radius-pill);
 }
 /* The add tile is a filled circle; hover grows it with a soft accent glow, never a border (owner, 8 Dec 2026). */
 .quick-play .qp-add { border:0; background:var(--fh-raised-2); font-weight:300; font-size:clamp(2rem,4vw,4rem);

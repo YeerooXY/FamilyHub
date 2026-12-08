@@ -2,7 +2,7 @@
    name with Connect or Disconnect under it, and a bin button at the top right. A device that is not connected is dimmed. The Add row has the same size. */
 .fit-devices { display:grid; gap:16px; padding-bottom:24px; }
 .fit-dev-list { display:grid; grid-auto-rows:128px; gap:14px; width:100%; max-width:560px; margin:8px auto 0; padding:0; list-style:none; }
-.fit-page .fit-dev-card { position:relative; display:grid; grid-template-columns:44% minmax(0, 1fr) 44px; grid-template-rows:1fr auto; align-items:center; column-gap:12px; row-gap:8px; height:100%; padding:10px 10px 10px 14px; border-radius:26px; color:var(--fh-ink);
+.fit-page .fit-dev-card { position:relative; display:grid; grid-template-columns:44% minmax(0, 1fr) 44px; grid-template-rows:1fr auto; align-items:center; column-gap:12px; row-gap:8px; height:100%; padding:10px 10px 10px 14px; border-radius:var(--fh-radius-xl); color:var(--fh-ink);
     box-shadow:inset 0 1px 0 color-mix(in srgb, var(--fh-ink) 25%, transparent);
     background:radial-gradient(120% 90% at 0% 0%, var(--m-a) 0%, transparent 55%), radial-gradient(90% 110% at 100% 100%, var(--m-c) 0%, transparent 62%), radial-gradient(70% 70% at 92% 4%, var(--m-d) 0%, transparent 66%), var(--m-b); }
 .fit-page .fit-dev-card { transition:filter .4s ease; animation:fit-dev-in .4s cubic-bezier(.2,.8,.2,1) both; }
@@ -14,29 +14,29 @@
 .fit-dev-card[data-state="off"], .fit-dev-card[data-state="lost"] { filter:saturate(.5) brightness(.72); }
 .fit-dev-card[data-state="connecting"] { animation:fit-dev-blink 1.2s ease-in-out infinite; }
 /* The drawings are white lines on black; screen blending keeps the lines and drops the black onto the card colour. */
-.fit-dev-pic { grid-row:1 / -1; display:block; height:100%; overflow:hidden; border-radius:18px; }
+.fit-dev-pic { grid-row:1 / -1; display:block; height:100%; overflow:hidden; border-radius:var(--fh-radius-lg); }
 .fit-dev-pic img { width:100%; height:100%; object-fit:contain; mix-blend-mode:screen; filter:brightness(1.6) contrast(1.3); }
-.fit-dev-name { grid-column:2; grid-row:1; align-self:end; font-size:20px; font-weight:800; line-height:1.2; overflow-wrap:anywhere; }
+.fit-dev-name { grid-column:2; grid-row:1; align-self:end; font-size:var(--fh-text-lg); font-weight:800; line-height:1.2; overflow-wrap:anywhere; }
 .fit-page button.fit-dev-forget { grid-column:3; grid-row:1; align-self:start; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:color-mix(in srgb, var(--fh-bg) 24%, transparent); color:var(--fh-ink); cursor:pointer; }
 .fit-dev-forget svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.fit-page button.fit-dev-toggle { grid-column:2 / 4; grid-row:2; justify-self:start; min-width:132px; min-height:44px; padding:0 18px; border:0; border-radius:999px; background:var(--fh-accent); color:var(--fh-on-accent); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+.fit-page button.fit-dev-toggle { grid-column:2 / 4; grid-row:2; justify-self:start; min-width:132px; min-height:44px; padding:0 18px; border:0; border-radius:var(--fh-radius-pill); background:var(--fh-accent); color:var(--fh-on-accent); font:inherit; font-size:var(--fh-text-md); font-weight:700; cursor:pointer; }
 .fit-dev-card[data-state="connected"] button.fit-dev-toggle { background:color-mix(in srgb, var(--fh-bg) 32%, transparent); color:var(--fh-ink); }
 .fit-page button.fit-dev-toggle[aria-disabled="true"] { opacity:.6; cursor:default; }
 @keyframes fit-dev-blink { 50% { opacity:.65; } }
 
 /* Add a device: grey, dashed, with a plus in a dashed ring. */
-.fit-page button.fit-dev-add { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; height:100%; min-height:128px; border:2px dashed color-mix(in srgb, var(--fh-ink) 25%, transparent); border-radius:26px; background:none;
-    color:var(--fh-muted); font:inherit; font-size:17px; font-weight:700; cursor:pointer; }
+.fit-page button.fit-dev-add { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; height:100%; min-height:128px; border:2px dashed color-mix(in srgb, var(--fh-ink) 25%, transparent); border-radius:var(--fh-radius-xl); background:none;
+    color:var(--fh-muted); font:inherit; font-size:var(--fh-text-lead); font-weight:700; cursor:pointer; }
 .fit-dev-plus { display:grid; place-items:center; width:40px; height:40px; border:2px dashed color-mix(in srgb, var(--fh-ink) 35%, transparent); border-radius:50%; }
 .fit-dev-plus svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
 .fit-page button.fit-dev-add[aria-expanded="true"] { border-color:color-mix(in srgb, var(--fh-ink) 50%, transparent); color:var(--fh-ink); }
 .fit-dev-found { width:100%; max-width:560px; margin:0 auto; }
-.fit-dev-scan { margin:0 0 10px; color:var(--fh-muted); font-size:15px; text-align:center; }
+.fit-dev-scan { margin:0 0 10px; color:var(--fh-muted); font-size:var(--fh-text-md); text-align:center; }
 .fit-dev-found ul { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
-.fit-page .fit-dev-found button { display:grid; grid-template-columns:72px minmax(0, 1fr); align-items:center; gap:12px; width:100%; min-height:64px; padding:6px 14px 6px 6px; border:0; border-radius:18px;
+.fit-page .fit-dev-found button { display:grid; grid-template-columns:72px minmax(0, 1fr); align-items:center; gap:12px; width:100%; min-height:64px; padding:6px 14px 6px 6px; border:0; border-radius:var(--fh-radius-lg);
     background:var(--fh-surface); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
-.fit-dev-found img { width:72px; height:48px; object-fit:contain; mix-blend-mode:screen; border-radius:12px; }
+.fit-dev-found img { width:72px; height:48px; object-fit:contain; mix-blend-mode:screen; border-radius:var(--fh-radius-md); }
 .fit-dev-found button span { display:grid; gap:2px; min-width:0; }
-.fit-dev-found button small { color:var(--fh-faint); font-size:13px; }
+.fit-dev-found button small { color:var(--fh-faint); font-size:var(--fh-text-sm); }
 .fit-dev-error { margin:0; color:#ff9a9a; text-align:center; }
 @media (prefers-reduced-motion: reduce) { .fit-dev-card[data-state="connecting"], .fit-page .fit-dev-card, .fit-dev-found li { animation:none; } .fit-page .fit-dev-card, .fit-page button.fit-dev-toggle { transition:none; } }

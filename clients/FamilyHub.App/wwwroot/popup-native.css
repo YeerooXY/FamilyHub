@@ -181,10 +181,10 @@
   gap:12px;
   padding:0 var(--popup-gutter) 12px;
 }
-.lyrics-song > .cover { width:44px; height:44px; flex:none; border-radius:6px; }
+.lyrics-song > .cover { width:44px; height:44px; flex:none; border-radius:var(--fh-radius-sm); }
 .lyrics-song > div:not(.lyrics-timing) { display:grid; gap:2px; min-width:0; }
 .lyrics-song strong,.lyrics-song span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lyrics-song span { font-size:13px; color:var(--muted); }
+.lyrics-song span { font-size:var(--fh-text-sm); color:var(--muted); }
 .lyrics-lines { grid-template-columns:minmax(0,1fr); }
 .lyrics-view .lyric-line { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .lyrics-view .lyrics-plain { overflow-wrap:anywhere; }
