@@ -77,14 +77,16 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-card:is(:hove
 .movie-season-pills { position: relative; display: flex; align-items: center; gap: .65rem; padding: .5rem; overflow-x: auto; scrollbar-width: none; }
 .movie-season-pills button { flex: none; white-space: nowrap; }
 .movie-library .movie-season-pills button { border: 0; border-radius: 999px; background: transparent; color: var(--fh-ink); }
-.movie-library .movie-season-pills [aria-pressed="true"] { background: color-mix(in srgb, var(--fh-ink) 10%, transparent); color: var(--fh-ink); }
+.movie-library .movie-season-pills button { position: relative; z-index: 1; }
+/* The chosen season: an accent-tinted pill that slides to the pressed button; no ring (owner, 8 Dec 2026). */
 .movie-season-outline {
     position: absolute;
-    z-index: 1;
+    z-index: 0;
     inset: .5rem auto .5rem 0;
     pointer-events: none;
-    border: 2px solid var(--fh-ink);
+    border: 0;
     border-radius: 999px;
+    background: color-mix(in srgb, var(--fh-accent) 24%, transparent);
     box-sizing: border-box;
     transition: transform 220ms ease-out, width 220ms ease-out;
 }
