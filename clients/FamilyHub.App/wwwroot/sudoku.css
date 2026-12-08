@@ -18,14 +18,14 @@
 /* Sudoku tile art: a corner of a board in progress, no digits. */
 .hub-sudoku-grid { position:absolute; right:5%; top:7%; height:80%; aspect-ratio:1; display:grid; grid-template-columns:repeat(6,1fr); gap:calc(var(--art) * .025);
     padding:calc(var(--art) * .05); border-radius:calc(var(--art) * .08); background:linear-gradient(160deg,#2b2f3a,#16181e);
-    box-shadow:0 calc(var(--art) * .08) calc(var(--art) * .1) #000a, inset 0 1px #ffffff26;
+    box-shadow:0 calc(var(--art) * .08) calc(var(--art) * .1) color-mix(in srgb, var(--fh-bg) 67%, transparent), inset 0 1px color-mix(in srgb, var(--fh-ink) 15%, transparent);
     transform:perspective(900px) rotateY(-12deg) rotateX(5deg) rotate(4deg); transition:transform .3s cubic-bezier(.2,.7,.2,1); }
 .hub-sudoku-grid i { border-radius:20%; }
 .hub-sudoku-grid i:nth-child(6n+3) { margin-right:calc(var(--art) * -.012); }
-.hub-sudoku-grid .given { background:linear-gradient(150deg,#e9edf5,#b9c2d3); box-shadow:inset 0 2px 0 #fff8, 0 calc(var(--art) * .015) 0 #0007; }
-.hub-sudoku-grid .empty { background:#ffffff0d; box-shadow:inset 0 0 0 2px #ffffff30; }
+.hub-sudoku-grid .given { background:linear-gradient(150deg,#e9edf5,#b9c2d3); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 53%, transparent), 0 calc(var(--art) * .015) 0 color-mix(in srgb, var(--fh-bg) 47%, transparent); }
+.hub-sudoku-grid .empty { background:color-mix(in srgb, var(--fh-ink) 5%, transparent); box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--fh-ink) 19%, transparent); }
 .hub-sudoku-grid .related { background:#6f9fe040; box-shadow:inset 0 0 0 2px #6f9fe066; }
-.hub-sudoku-grid .picked { background:linear-gradient(150deg,#78c47d,#3f8a4a); box-shadow:inset 0 2px 0 #ffffff55, 0 0 calc(var(--art) * .06) #78c47d99; }
+.hub-sudoku-grid .picked { background:linear-gradient(150deg,#78c47d,#3f8a4a); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 33%, transparent), 0 0 calc(var(--art) * .06) #78c47d99; }
 /* On the Games tile of the first screen the Sudoku board sits behind the Wordle board. */
 .hub-sudoku-behind { right:34%; top:18%; height:62%; opacity:.85; transform:perspective(900px) rotateY(10deg) rotateX(4deg) rotate(-8deg); }
 @media (hover:hover) { .hub-card:hover .hub-sudoku-grid:not(.hub-sudoku-behind) { transform:perspective(900px) rotateY(-8deg) rotateX(3deg) rotate(2deg) translateY(-6px) scale(1.04); } }
@@ -36,7 +36,7 @@
 @media (prefers-reduced-motion:reduce) { .hub-sudoku-grid { transition:none; } }
 
 .sudoku {
-    --sd-paper:#fff; --sd-ink:#121213; --sd-muted:#54575c; --sd-line:#d3d6da; --sd-soft:#f0f1f2; --sd-key:#818384;
+    --sd-paper:var(--fh-ink); --sd-ink:#121213; --sd-muted:#54575c; --sd-line:#d3d6da; --sd-soft:#f0f1f2; --sd-key:#818384;
     --sd-green:#538d4e; --sd-yellow:#c9b458; --sd-entered:#2f6db5; --sd-pick:#f6e7a3; --sd-related:#eef1f5; --sd-same:#d7e8d2;
     --sd-error:#b3261e; --sd-error-soft:#fbe3e1; --sd-bottom:max(8px, env(safe-area-inset-bottom));
     color-scheme:light; background:var(--sd-paper); color:var(--sd-ink); font:14px var(--fh-font);
@@ -65,9 +65,9 @@
 
 .sudoku .sd-context { display:flex; justify-content:center; gap:6px; padding:10px 0 6px; }
 .sudoku .sd-chip { padding:3px 12px; border-radius:999px; background:var(--sd-soft); font-size:13px; font-weight:700; }
-.sudoku .sd-chip.sd-level-easy { background:var(--sd-green); color:#fff; }
+.sudoku .sd-chip.sd-level-easy { background:var(--sd-green); color:var(--fh-ink); }
 .sudoku .sd-chip.sd-level-medium { background:var(--sd-yellow); color:#121213; }
-.sudoku .sd-chip.sd-level-hard { background:#b5513b; color:#fff; }
+.sudoku .sd-chip.sd-level-hard { background:#b5513b; color:var(--fh-ink); }
 
 /* The board is as large as the space allows and always square. */
 .sudoku .sd-play { display:grid; place-items:center; min-height:0; }
@@ -106,9 +106,9 @@
 @keyframes sd-pop { from { transform:scale(.6); } 70% { transform:scale(1.15); } to { transform:none; } }
 
 /* Solved: a wave of green runs across the board from the top-left corner. */
-@keyframes sd-wave { 0% { transform:none; } 40% { transform:scale(1.12); background:var(--sd-green); color:#fff; } 100% { transform:none; background:var(--sd-green); color:#fff; } }
-.sudoku .sd-celebrate .sd-cell { animation:sd-wave 600ms var(--sd-wave) ease-out both; border-color:#ffffff40; }
-.sudoku[data-solved] .sd-grid:not(.sd-celebrate) .sd-cell { background:var(--sd-green); color:#fff; border-color:#ffffff40; }
+@keyframes sd-wave { 0% { transform:none; } 40% { transform:scale(1.12); background:var(--sd-green); color:var(--fh-ink); } 100% { transform:none; background:var(--sd-green); color:var(--fh-ink); } }
+.sudoku .sd-celebrate .sd-cell { animation:sd-wave 600ms var(--sd-wave) ease-out both; border-color:color-mix(in srgb, var(--fh-ink) 25%, transparent); }
+.sudoku[data-solved] .sd-grid:not(.sd-celebrate) .sd-cell { background:var(--sd-green); color:var(--fh-ink); border-color:color-mix(in srgb, var(--fh-ink) 25%, transparent); }
 
 /* Once solved, the finished panel shows the time, so the status line is read out but not drawn twice. */
 .sudoku[data-solved] .sd-status { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
@@ -118,10 +118,10 @@
 .sudoku .sd-tools { display:flex; justify-content:center; gap:8px; }
 .sudoku .sd-tool { display:flex; align-items:center; gap:6px; min-height:44px; padding:0 16px; border-radius:999px; font-weight:700; font-size:14px; }
 @media (hover:hover) { .sudoku .sd-tool:not([aria-disabled="true"]):hover { background:var(--sd-soft); } }
-.sudoku .sd-tool.sd-on { background:var(--sd-green); color:#fff; }
+.sudoku .sd-tool.sd-on { background:var(--sd-green); color:var(--fh-ink); }
 .sudoku .sd-digits { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:clamp(3px,1.05vw,6px); }
-.sudoku button.sd-key { display:grid; place-items:center; height:clamp(48px, 7dvh, 60px); border-radius:8px; background:var(--sd-key); color:#fff;
-    font-size:clamp(20px,5.5vw,26px); font-weight:700; box-shadow:inset 0 -3px 0 #0003; }
+.sudoku button.sd-key { display:grid; place-items:center; height:clamp(48px, 7dvh, 60px); border-radius:8px; background:var(--sd-key); color:var(--fh-ink);
+    font-size:clamp(20px,5.5vw,26px); font-weight:700; box-shadow:inset 0 -3px 0 color-mix(in srgb, var(--fh-bg) 20%, transparent); }
 .sudoku button.sd-key:active { filter:brightness(.86); transform:translateY(1px); }
 .sudoku button.sd-key.sd-used { opacity:.3; }
 
@@ -129,7 +129,7 @@
 .sudoku .sd-done { display:grid; justify-items:center; gap:4px; padding:6px 0 4px; text-align:center; }
 .sudoku .sd-done-title { font-size:20px; font-weight:800; }
 .sudoku .sd-done-note { color:var(--sd-muted); font-size:13px; line-height:1.35; min-height:1.35em; }
-.sudoku .sd-primary { min-height:46px; padding:0 28px; margin-top:4px; border-radius:999px; background:var(--sd-green); color:#fff; font-size:16px; font-weight:800; }
+.sudoku .sd-primary { min-height:46px; padding:0 28px; margin-top:4px; border-radius:999px; background:var(--sd-green); color:var(--fh-ink); font-size:16px; font-weight:800; }
 @media (hover:hover) { .sudoku .sd-primary:hover { filter:brightness(1.08); } }
 
 /* Dialogs keep the board's paper colours and take the shared sheet shape: no frame, large radius, the shared scrim. */
@@ -145,14 +145,14 @@
 .sudoku .sd-choice { display:grid; gap:2px; justify-items:center; padding:12px 8px; border-radius:12px; background:var(--sd-soft); text-align:center; }
 .sudoku .sd-choice span { font-size:17px; font-weight:800; }
 .sudoku .sd-choice small { color:var(--sd-muted); font-size:12px; }
-.sudoku .sd-choice.sd-choice-daily { grid-auto-flow:column; justify-content:space-between; align-items:center; padding:14px 18px; background:var(--sd-green); color:#fff; }
-.sudoku .sd-choice.sd-choice-daily small { color:#ffffffd9; font-size:14px; font-weight:700; }
+.sudoku .sd-choice.sd-choice-daily { grid-auto-flow:column; justify-content:space-between; align-items:center; padding:14px 18px; background:var(--sd-green); color:var(--fh-ink); }
+.sudoku .sd-choice.sd-choice-daily small { color:color-mix(in srgb, var(--fh-ink) 85%, transparent); font-size:14px; font-weight:700; }
 .sudoku .sd-choice.sd-level-easy { box-shadow:inset 0 -4px 0 var(--sd-green); }
 .sudoku .sd-choice.sd-level-medium { box-shadow:inset 0 -4px 0 var(--sd-yellow); }
 .sudoku .sd-choice.sd-level-hard { box-shadow:inset 0 -4px 0 #b5513b; }
 
 @media (prefers-reduced-motion:reduce) {
     .sudoku .sd-cell, .sudoku .sd-entered .sd-digit, .sudoku .sd-celebrate .sd-cell { animation:none; transition:none; }
-    .sudoku .sd-celebrate .sd-cell { background:var(--sd-green); color:#fff; }
+    .sudoku .sd-celebrate .sd-cell { background:var(--sd-green); color:var(--fh-ink); }
 }
 body[data-effects="off"] .sudoku :is(.sd-cell, .sd-digit) { animation:none; transition:none; }

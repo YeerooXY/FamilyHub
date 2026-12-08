@@ -1,12 +1,12 @@
 /* One night backdrop for startup and updating. It never changes between the two, so opening the app and installing an update look like one scene. */
 :root { --night-backdrop:
-        radial-gradient(3px 3px at 12% 18%, #ffffffb0 45%, #0000 70%),
-        radial-gradient(2px 2px at 28% 72%, #ffffff80 45%, #0000 70%),
-        radial-gradient(3px 3px at 44% 30%, #d9e2ff90 45%, #0000 70%),
-        radial-gradient(2px 2px at 63% 84%, #ffffff70 45%, #0000 70%),
-        radial-gradient(4px 4px at 78% 22%, #f6d4ffa0 45%, #0000 70%),
-        radial-gradient(2px 2px at 90% 58%, #ffffff80 45%, #0000 70%),
-        radial-gradient(2px 2px at 8% 56%, #ffffff60 45%, #0000 70%),
+        radial-gradient(3px 3px at 12% 18%, color-mix(in srgb, var(--fh-ink) 69%, transparent) 45%, transparent 70%),
+        radial-gradient(2px 2px at 28% 72%, color-mix(in srgb, var(--fh-ink) 50%, transparent) 45%, transparent 70%),
+        radial-gradient(3px 3px at 44% 30%, #d9e2ff90 45%, transparent 70%),
+        radial-gradient(2px 2px at 63% 84%, color-mix(in srgb, var(--fh-ink) 44%, transparent) 45%, transparent 70%),
+        radial-gradient(4px 4px at 78% 22%, #f6d4ffa0 45%, transparent 70%),
+        radial-gradient(2px 2px at 90% 58%, color-mix(in srgb, var(--fh-ink) 50%, transparent) 45%, transparent 70%),
+        radial-gradient(2px 2px at 8% 56%, color-mix(in srgb, var(--fh-ink) 38%, transparent) 45%, transparent 70%),
         radial-gradient(ellipse at 50% 46%, #1a2340 0, #0b0e18 52%, #06070c 100%); }
 .startup-screen, .night-backdrop { background:var(--night-backdrop); }
 .startup-screen {
@@ -20,7 +20,7 @@
 }
 .startup-house::before {
     content:""; position:absolute; inset:44% 17% -7%; opacity:.72;
-    background:radial-gradient(ellipse, #ffacd588 0, #a49fff55 36%, #829bff22 55%, #0000 72%);
+    background:radial-gradient(ellipse, #ffacd588 0, #a49fff55 36%, #829bff22 55%, transparent 72%);
 }
 .startup-mark { position:absolute; display:block; left:50%; top:54%; width:31%; transform:translateX(-50%); }
 /* Align the dark window with the cut-out in the shared house mark and the flight SVG. */
@@ -30,23 +30,23 @@
 }
 .startup-flight { position:absolute; inset:0; display:block; width:100%; height:100%; }
 .startup-trails path { fill:none; stroke-width:1.8; stroke-linecap:round; opacity:0; }
-.startup-tile { transform-box:view-box; transform-origin:0 0; transform:translate(var(--rest)) scale(.27); fill:var(--color); stroke:#fff5; stroke-width:1; }
+.startup-tile { transform-box:view-box; transform-origin:0 0; transform:translate(var(--rest)) scale(.27); fill:var(--color); stroke:color-mix(in srgb, var(--fh-ink) 33%, transparent); stroke-width:1; }
 .startup-symbol {
     transform:translate(-15px, -15px) scale(1.25); fill:none; stroke:white;
     stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round;
 }
-.startup-word { margin:0; color:#ffffffe6; font:600 clamp(1.25rem, 4vw, 1.75rem)/1.1 var(--fh-font); }
+.startup-word { margin:0; color:color-mix(in srgb, var(--fh-ink) 90%, transparent); font:600 clamp(1.25rem, 4vw, 1.75rem)/1.1 var(--fh-font); }
 .startup-line {
     position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + max(1rem, 9vh));
     bottom:calc(env(safe-area-inset-bottom) + max(1rem, 9dvh)); width:min(16rem, 56%);
-    height:3px; border-radius:2px; background:#ffffff26; transform:translateX(-50%);
+    height:3px; border-radius:2px; background:color-mix(in srgb, var(--fh-ink) 15%, transparent); transform:translateX(-50%);
 }
 .startup-line span { display:block; width:100%; height:100%; border-radius:2px; background:linear-gradient(90deg, #8FB3FF, #EBA0DC); transform-origin:left center; }
 /* Twinkling stars over the static ones in the backdrop. */
 .startup-twinkle { position:absolute; inset:0; pointer-events:none; background:
-    radial-gradient(3px 3px at 22% 30%, #fff 45%, #0000 70%), radial-gradient(3px 3px at 71% 64%, #ffd9f2 45%, #0000 70%),
-    radial-gradient(2px 2px at 56% 16%, #fff 45%, #0000 70%), radial-gradient(3px 3px at 84% 38%, #cfe0ff 45%, #0000 70%),
-    radial-gradient(2px 2px at 14% 74%, #fff 45%, #0000 70%); opacity:.5; }
+    radial-gradient(3px 3px at 22% 30%, var(--fh-ink) 45%, transparent 70%), radial-gradient(3px 3px at 71% 64%, #ffd9f2 45%, transparent 70%),
+    radial-gradient(2px 2px at 56% 16%, var(--fh-ink) 45%, transparent 70%), radial-gradient(3px 3px at 84% 38%, #cfe0ff 45%, transparent 70%),
+    radial-gradient(2px 2px at 14% 74%, var(--fh-ink) 45%, transparent 70%); opacity:.5; }
 .startup-screen.is-leaving { animation:startup-out .2s ease both; pointer-events:none; }
 body:is([data-effects="off"], [data-stars="off"]) .startup-screen.is-leaving { animation:none; opacity:0; }
 @media (prefers-reduced-motion:no-preference) {
@@ -106,28 +106,28 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
     display:grid; place-items:center; place-items:safe center; overflow:auto; overscroll-behavior:contain;
     padding:max(1rem, env(safe-area-inset-top), env(safe-area-inset-bottom))
             max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
-    color:#fff; text-align:center; animation:startup-stage-in .25s ease-out both;
+    color:var(--fh-ink); text-align:center; animation:startup-stage-in .25s ease-out both;
 }
 .update-card { display:grid; align-items:center; justify-items:center; gap:1rem; width:min(26rem, 100%); }
 .update-summary { display:grid; justify-items:center; gap:.5rem; width:100%; min-width:0; }
 .update-disc { width:clamp(3rem, 14dvh, 92px); height:clamp(3rem, 14dvh, 92px); margin-bottom:clamp(.25rem, 2dvh, 1.25rem); }
 .update-disc img { display:block; width:100%; height:100%; object-fit:contain; }
 .update-card h2 { margin:0; font-size:1.5rem; font-weight:650; outline:none; }
-.update-versions { margin:0; color:#ffffffb3; font-variant-numeric:tabular-nums; }
-.update-line { position:relative; width:100%; height:4px; margin:1.5rem 0 .5rem; border-radius:2px; background:#ffffff40; }
+.update-versions { margin:0; color:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-variant-numeric:tabular-nums; }
+.update-line { position:relative; width:100%; height:4px; margin:1.5rem 0 .5rem; border-radius:2px; background:color-mix(in srgb, var(--fh-ink) 25%, transparent); }
 .update-line-fill { position:absolute; inset:0 auto 0 0; border-radius:2px; background:linear-gradient(90deg, #89b4ff, #f19cda); transition:width .25s ease; }
 .update-line-thumb { position:absolute; top:50%; width:1.1rem; height:1.1rem; margin:-.55rem 0 0 -.55rem; border-radius:50%; background:#f19cda; box-shadow:0 0 14px #f19cda80; transition:left .25s ease; }
 .update-status { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-.update-card .update-status { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal; color:#ffffffd9; }
+.update-card .update-status { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); }
 .app-update:has(+ .update-screen) { visibility:hidden; }
 
-.whats-new { margin:12px 0 0; padding:12px 14px; min-width:0; max-width:420px; border-radius:12px; background:#ffffff0d; text-align:left; }
+.whats-new { margin:12px 0 0; padding:12px 14px; min-width:0; max-width:420px; border-radius:12px; background:color-mix(in srgb, var(--fh-ink) 5%, transparent); text-align:left; }
 .whats-new h3 { margin:0 0 6px; font-size:.95rem; }
 .whats-new ul {
     margin:0; padding:0 4px .8rem 18px; display:grid; gap:4px; max-height:min(12rem, 32dvh); overflow:auto;
-    overscroll-behavior:contain; font-size:.9rem; color:#ffffffd9; overflow-wrap:anywhere;
-    -webkit-mask-image:linear-gradient(#000 calc(100% - .8rem), transparent);
-    mask-image:linear-gradient(#000 calc(100% - .8rem), transparent);
+    overscroll-behavior:contain; font-size:.9rem; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); overflow-wrap:anywhere;
+    -webkit-mask-image:linear-gradient(var(--fh-bg) calc(100% - .8rem), transparent);
+    mask-image:linear-gradient(var(--fh-bg) calc(100% - .8rem), transparent);
 }
 
 .update-card > .whats-new { box-sizing:border-box; width:100%; margin:0; }
@@ -153,7 +153,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
    The scenes are drawn in CSS and SVG with no baked-in lettering; every loop is 3 s so the inner motion restarts with its scene. */
 .update-stage { position:relative; width:100%; height:clamp(6.5rem, 18dvh, 9.5rem); margin-top:.75rem; }
 .update-scene { position:absolute; inset:0; display:grid; justify-items:center; align-content:center; gap:.7rem; opacity:0; animation:update-scene 12s ease-in-out infinite both; animation-delay:calc(var(--i) * 3s); }
-.update-scene b { font-size:.95rem; font-weight:600; letter-spacing:.04em; color:#ffffffd9; }
+.update-scene b { font-size:.95rem; font-weight:600; letter-spacing:.04em; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); }
 @keyframes update-scene {
     0% { opacity:0; transform:translateX(28px) scale(.96); }
     5%, 21% { opacity:1; transform:translateX(0) scale(1); }
@@ -189,7 +189,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
 .app-update button { position:relative; overflow:hidden; transition:min-height .35s ease, height .35s ease, border-radius .35s ease, padding .35s ease, background-color .35s ease; }
 .app-update button .update-line-fill { opacity:0; border-radius:inherit; transition:width .25s ease, opacity .25s ease; }
 .app-update button .update-btn-label, .app-update button .icon { transition:opacity .2s ease; }
-.app-update button.is-morphing { min-height:6px; height:6px; padding:0; border:0; border-radius:3px; background:#ffffff40; pointer-events:none; }
+.app-update button.is-morphing { min-height:6px; height:6px; padding:0; border:0; border-radius:3px; background:color-mix(in srgb, var(--fh-ink) 25%, transparent); pointer-events:none; }
 .app-update button.is-morphing .update-btn-label, .app-update button.is-morphing .icon { opacity:0; }
 .app-update button.is-morphing .update-line-fill { opacity:1; }
 .app-update .update-stage { height:8rem; margin:1rem 0 .25rem; animation:update-stage-in .45s ease-out both; }
@@ -201,7 +201,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
 .popup-panel.update-dialog .dialog-heading { background:transparent; }
 /* Later is a full-width quiet text button under Download; shell.css's button.quiet has no padding, which drew a 32 px circle. */
 .popup-panel.update-dialog #update-later { display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; margin-top:8px; padding:0 16px; color:var(--muted, #b8bcc8); }
-.popup-panel.update-dialog #update-later:hover { color:#fff; background:#ffffff0f; }
+.popup-panel.update-dialog #update-later:hover { color:var(--fh-ink); background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
 
 /* While the update downloads the popup becomes the whole screen: no Later, no close, no scrollbars from the sliding scenes. */
 .update-stage, .app-update .update-stage { overflow:clip; }

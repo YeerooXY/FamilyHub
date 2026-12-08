@@ -11,17 +11,17 @@ body:has(.fit-lift-titlebar:not([inert] *)) .app-header { display:none; }
 /* Gold dust across the top of the screen. The sticky header shows the same fixed image, so cards scroll under it unseen. */
 /* Gold dust below the header. The header is the standard opaque Lift header with its fade (fitness-lift.css). */
 /* fitness-setup.css forces every Fitness layer black with !important; Records overrides it with more specific selectors. */
-html body:has(.fit-records:not([inert] *)) { background:linear-gradient(#0000 0, #0000 220px, #000 460px), url("fitness-icons/pr-bg.webp") center 56px / 100% auto no-repeat, #000 !important; }
+html body:has(.fit-records:not([inert] *)) { background:linear-gradient(transparent 0, transparent 220px, var(--fh-bg) 460px), url("fitness-icons/pr-bg.webp") center 56px / 100% auto no-repeat, var(--fh-bg) !important; }
 /* A band of open space under the header shows the light before the first card. */
 .fit-records .fit-lift-top + * { margin-top:clamp(44px,13vw,64px); }
 html body .workspace:has(.fit-records:not([inert] *)), html body .workspace:has(.fit-records:not([inert] *)) > main, html body .fit-page:has(.fit-records:not([inert] *)) { background:transparent !important; }
 
 .fit-page button.fit-rec-filter { position:absolute; z-index:2; right:-6px; top:0; bottom:0; margin:auto 0; display:grid; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:50%;
-    background:none; color:#fff; cursor:pointer; transition:color .2s ease, filter .2s ease; }
+    background:none; color:var(--fh-ink); cursor:pointer; transition:color .2s ease, filter .2s ease; }
 .fit-page button.fit-rec-filter:hover { background:none; transform:none; }
 .fit-rec-filter svg { pointer-events:none; width:clamp(26px,7.5vw,32px); height:clamp(26px,7.5vw,32px); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .fit-page button.fit-rec-filter[aria-pressed="true"] { color:var(--rec-gold); filter:drop-shadow(0 0 8px #e2b04a99); }
-.fit-page button.fit-rec-filter:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+.fit-page button.fit-rec-filter:focus-visible { outline:3px solid var(--fh-ink); outline-offset:2px; }
 .fit-rec-list, .fit-rec-earlier { display:grid; margin:0; padding:0; list-style:none; }
 .fit-rec-list { gap:12px; }
 :root { --rec-gold:#e2b04a; --rec-gold-soft:#e2b04a66; }
@@ -29,37 +29,37 @@ html body .workspace:has(.fit-records:not([inert] *)), html body .workspace:has(
 /* A card: black, a hairline gold edge, the name, the lift and a gold short date on the left, the white drawing on the right. */
 .fit-page .fit-records .fit-rec-card, .fit-page .fit-records button.fit-rec-card:hover, .fit-rec-hero { background:linear-gradient(160deg,#161310 0%,#0a0a0a 60%); }
 .fit-records .fit-rec-card { position:relative; isolation:isolate; display:grid; align-content:center; justify-items:start; gap:2px; width:100%; min-height:104px; margin:0;
-    padding:14px 20px; border:1px solid var(--rec-gold-soft); border-radius:22px; overflow:hidden; color:#fff; font:inherit; text-align:left; box-sizing:border-box; }
+    padding:14px 20px; border:1px solid var(--rec-gold-soft); border-radius:22px; overflow:hidden; color:var(--fh-ink); font:inherit; text-align:left; box-sizing:border-box; }
 .fit-records button.fit-rec-card { cursor:pointer; transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
 .fit-records button.fit-rec-card:hover { border-color:var(--rec-gold); box-shadow:0 0 18px #e2b04a33; }
 .fit-records button.fit-rec-card:active { transform:scale(.98); }
-.fit-records button.fit-rec-card:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.fit-records button.fit-rec-card:focus-visible { outline:3px solid var(--fh-ink); outline-offset:3px; }
 .fit-rec-name { max-width:58%; font-size:20px; font-weight:800; line-height:1.1; overflow-wrap:anywhere; }
 .fit-rec-card time, .fit-rec-hero time { color:var(--rec-gold); font-size:15px; font-weight:700; }
 .fit-rec-card small { color:#8e8e93; font-size:14px; font-weight:700; }
 .fit-rec-lift { margin:0; line-height:1.05; white-space:nowrap; }
 .fit-rec-lift b { font-size:30px; font-weight:900; letter-spacing:-.02em; }
-.fit-rec-lift small { margin:0 3px 0 2px; color:#fff; font-size:16px; font-weight:800; }
-.fit-rec-lift i { margin:0 5px; font-size:20px; font-style:normal; color:#fffc; }
+.fit-rec-lift small { margin:0 3px 0 2px; color:var(--fh-ink); font-size:16px; font-weight:800; }
+.fit-rec-lift i { margin:0 5px; font-size:20px; font-style:normal; color:color-mix(in srgb, var(--fh-ink) 80%, transparent); }
 .fit-rec-art { position:absolute; z-index:-1; right:10px; bottom:6px; height:84%; max-width:44%; object-fit:contain; object-position:right bottom; mix-blend-mode:screen; pointer-events:none; }
-.fit-rec-thumb { position:absolute; top:12px; right:12px; width:46px; height:46px; border:1.5px solid var(--rec-gold); border-radius:12px; object-fit:cover; box-shadow:0 4px 14px #000a; box-sizing:border-box; }
-.fit-rec-thumb[data-empty] { display:grid; place-items:center; border:1px dashed #e2b04a59; background:#ffffff06; box-shadow:none; color:#e2b04a73; }
+.fit-rec-thumb { position:absolute; top:12px; right:12px; width:46px; height:46px; border:1.5px solid var(--rec-gold); border-radius:12px; object-fit:cover; box-shadow:0 4px 14px color-mix(in srgb, var(--fh-bg) 67%, transparent); box-sizing:border-box; }
+.fit-rec-thumb[data-empty] { display:grid; place-items:center; border:1px dashed #e2b04a59; background:color-mix(in srgb, var(--fh-ink) 2%, transparent); box-shadow:none; color:#e2b04a73; }
 .fit-rec-thumb[data-empty] svg { width:42%; height:42%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; }
-.fit-page .fit-records .fit-rec-card[data-idle] { background:#0d0d0d; border-color:#ffffff1f; }
+.fit-page .fit-records .fit-rec-card[data-idle] { background:#0d0d0d; border-color:color-mix(in srgb, var(--fh-ink) 12%, transparent); }
 .fit-rec-card[data-idle] .fit-rec-name { color:#8e8e93; }
 .fit-rec-card[data-idle] .fit-rec-art { opacity:.3; }
 
 /* The current record: the lift and date on the left, one square slot on the right (the photo, or the drawing). */
 /* The hero sits above the gold line, so the line meets its border under the rounded corner. */
 .fit-rec-hero { position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:16px; padding:22px 20px 22px 24px; border:1.5px solid var(--rec-gold);
-    border-radius:26px; color:#fff; box-shadow:0 0 24px #e2b04a40, inset 0 0 30px #e2b04a14; box-sizing:border-box; }
+    border-radius:26px; color:var(--fh-ink); box-shadow:0 0 24px #e2b04a40, inset 0 0 30px #e2b04a14; box-sizing:border-box; }
 .fit-rec-hero-text { display:grid; gap:8px; min-width:0; }
 .fit-rec-hero .fit-rec-lift b { font-size:clamp(44px,13vw,60px); }
 .fit-rec-hero .fit-rec-lift small { font-size:22px; }
 .fit-rec-hero .fit-rec-lift i { font-size:30px; }
 .fit-rec-hero time { font-size:18px; }
-.fit-rec-hero-slot { display:grid; place-items:center; width:clamp(96px,28vw,124px); aspect-ratio:1; border:1.5px solid var(--rec-gold); border-radius:20px; object-fit:cover; box-sizing:border-box; box-shadow:0 6px 18px #000a; }
-.fit-rec-hero-slot[data-empty] { border:1px dashed #e2b04a73; background:#ffffff06; box-shadow:none; }
+.fit-rec-hero-slot { display:grid; place-items:center; width:clamp(96px,28vw,124px); aspect-ratio:1; border:1.5px solid var(--rec-gold); border-radius:20px; object-fit:cover; box-sizing:border-box; box-shadow:0 6px 18px color-mix(in srgb, var(--fh-bg) 67%, transparent); }
+.fit-rec-hero-slot[data-empty] { border:1px dashed #e2b04a73; background:color-mix(in srgb, var(--fh-ink) 2%, transparent); box-shadow:none; }
 .fit-rec-hero-slot[data-empty] img { width:82%; height:82%; object-fit:contain; mix-blend-mode:screen; }
 
 /* Earlier records: one short card per row on a gold line with a dot for each. */

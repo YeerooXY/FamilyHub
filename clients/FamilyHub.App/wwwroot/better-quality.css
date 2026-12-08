@@ -21,14 +21,14 @@
     padding:0 4px;
     border:1px solid currentColor;
     border-radius:4px;
-    color:var(--ink,#fff);
+    color:var(--ink,var(--fh-ink));
     font-size:11px;
     font-weight:650;
     line-height:1.2;
     white-space:nowrap;
 }
 
-.song-quality.is-lossless { color:var(--accent-blue,var(--ink,#fff)); }
+.song-quality.is-lossless { color:var(--accent-blue,var(--ink,var(--fh-ink))); }
 .music-activity h3 { margin:12px 0 8px; }
 .music-activity .quality-job { align-items:center; }
 .quality-job .library-addition-copy > span { display:block; color:var(--muted); }

@@ -1,5 +1,5 @@
 .playlist-transfer { margin-top:16px; outline:none; }
-.playlist-server-count { display:inline-block; padding:3px 8px; border-radius:999px; background:#ffffff12; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.playlist-server-count { display:inline-block; padding:3px 8px; border-radius:999px; background:color-mix(in srgb, var(--fh-ink) 7%, transparent); color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
 .playlist-action-bar .playlist-download { display:inline-flex; align-items:center; justify-content:center; width:48px; min-width:48px; height:48px; min-height:48px; border-radius:50%; padding:0; }
 .playlist-action-bar .playlist-download>.icon { width:24px; height:24px; flex:none; }
 .playlist-action-bar .playlist-download>.download-activity { width:32px; height:32px; }
@@ -27,7 +27,7 @@
 .transfer-status { margin-top:16px; padding:20px; max-width:760px; }
 .transfer-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; font-size:14px; }
 .transfer-heading>span { color:var(--muted); font-variant-numeric:tabular-nums; }
-.transfer-meter { height:5px; margin:16px 0; background:#ffffff12; overflow:hidden; border-radius:5px; }
+.transfer-meter { height:5px; margin:16px 0; background:color-mix(in srgb, var(--fh-ink) 7%, transparent); overflow:hidden; border-radius:5px; }
 .transfer-meter>span { display:block; height:100%; background:var(--accent-blue); border-radius:inherit; transition:width .25s ease-out; }
 .transfer-meter.is-indeterminate>span { width:30%!important; animation:playlist-reading 1.5s ease-in-out infinite; }
 .transfer-current { display:flex; align-items:center; gap:10px; min-width:0; }
@@ -41,7 +41,7 @@
 .transfer-activity { width:8px; height:8px; border-radius:50%; background:var(--muted); flex-shrink:0; }
 .transfer-activity.is-active { background:var(--accent-blue); animation:playlist-activity 1.5s ease-in-out infinite; }
 .transfer-recent,.transfer-results ul { list-style:none; margin:16px 0 0; padding:0; }
-.transfer-recent li,.transfer-results li { display:flex; align-items:center; gap:16px; padding:10px 0; border-top:1px solid #ffffff0c; }
+.transfer-recent li,.transfer-results li { display:flex; align-items:center; gap:16px; padding:10px 0; border-top:1px solid color-mix(in srgb, var(--fh-ink) 5%, transparent); }
 .transfer-recent li>span:first-child,.transfer-results li>span:first-child { flex:1; min-width:0; }
 .transfer-recent strong,.transfer-results strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
 .transfer-recent small,.transfer-results small { display:block; color:var(--muted); font-size:12px; margin-top:4px; }
@@ -63,7 +63,7 @@
 .transfer-review-song strong,.transfer-review-song>span { display:block; }
 .transfer-review-song>span { color:var(--muted); font-size:13px; margin-top:5px; }
 .transfer-candidates { max-height:50dvh; overflow:auto; }
-.transfer-candidate { padding:16px 0; border-top:1px solid #ffffff12; }
+.transfer-candidate { padding:16px 0; border-top:1px solid color-mix(in srgb, var(--fh-ink) 7%, transparent); }
 .transfer-candidate>div>strong { display:block; font-size:14px; overflow-wrap:anywhere; }
 .transfer-candidate>div>span { display:block; margin-top:6px; color:var(--muted); font-size:12px; }
 .transfer-candidate-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:12px; }

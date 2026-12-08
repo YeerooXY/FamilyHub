@@ -2,79 +2,79 @@
    at the end of the day: a capsule that opens into the source choice, the speed and incline chart and one line per stretch. */
 
 /* Flame: a dashed ring when off. On, it fills with fire and the day's name burns: a moving fire gradient with a warm glow. */
-.fit-page button.fit-flame { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border:2px dashed #ffffff80; border-radius:50%; background:none; color:#fff; cursor:pointer; transition:background .3s, border-color .3s, box-shadow .3s, transform .2s; }
+.fit-page button.fit-flame { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border:2px dashed color-mix(in srgb, var(--fh-ink) 50%, transparent); border-radius:50%; background:none; color:var(--fh-ink); cursor:pointer; transition:background .3s, border-color .3s, box-shadow .3s, transform .2s; }
 .fit-flame svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; transition:fill .3s; }
 .fit-page button.fit-flame[aria-pressed="true"] { border:2px solid #ffb35c; background:radial-gradient(circle at 50% 70%, #ffd36b 0%, #ff8a2e 45%, #e8333a 100%); box-shadow:0 0 0 3px #ff6a2e33, 0 0 18px #ff6a2ecc, 0 0 36px #ff3d3d66; animation:fit-ignite .5s ease; }
-.fit-flame[aria-pressed="true"] svg { fill:#fff; stroke:#fff; }
-.fit-page button.fit-flame:focus-visible { outline:2px solid #fff; outline-offset:3px; }
-.fit-lift-titlebar h2[data-strong] { background:linear-gradient(100deg, #fff 0%, #ffd36b 18%, #ff8a2e 36%, #ff3d3d 52%, #ff8a2e 68%, #ffd36b 84%, #fff 100%); background-size:240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 10px #ff6a2e88); animation:fit-fire 3.2s linear infinite, fit-ignite .5s ease; }
+.fit-flame[aria-pressed="true"] svg { fill:var(--fh-ink); stroke:var(--fh-ink); }
+.fit-page button.fit-flame:focus-visible { outline:2px solid var(--fh-ink); outline-offset:3px; }
+.fit-lift-titlebar h2[data-strong] { background:linear-gradient(100deg, var(--fh-ink) 0%, #ffd36b 18%, #ff8a2e 36%, #ff3d3d 52%, #ff8a2e 68%, #ffd36b 84%, var(--fh-ink) 100%); background-size:240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 10px #ff6a2e88); animation:fit-fire 3.2s linear infinite, fit-ignite .5s ease; }
 @keyframes fit-fire { from { background-position:0% 50%; } to { background-position:-240% 50%; } }
 @keyframes fit-ignite { 0% { transform:scale(1); } 40% { transform:scale(1.08); } 100% { transform:scale(1); } }
 
 /* Add: a dashed ring with a plus; added, the ring fills white and a bold check draws in its centre. */
-.fit-page button.fit-cardio-add { display:grid; place-items:center; width:52px; height:52px; flex:none; padding:0; border:0; border-radius:50%; background:none; color:#fff; cursor:pointer; }
+.fit-page button.fit-cardio-add { display:grid; place-items:center; width:52px; height:52px; flex:none; padding:0; border:0; border-radius:50%; background:none; color:var(--fh-ink); cursor:pointer; }
 .fit-cardio-add svg { width:40px; height:40px; overflow:visible; }
-.fit-add-ring { fill:#fff0; stroke:#fff; stroke-width:2; stroke-dasharray:3.6 3.4; transition:fill .28s ease, stroke-dasharray .28s ease; }
+.fit-add-ring { fill:transparent; stroke:var(--fh-ink); stroke-width:2; stroke-dasharray:3.6 3.4; transition:fill .28s ease, stroke-dasharray .28s ease; }
 .fit-add-plus, .fit-add-check { fill:none; stroke-linecap:round; stroke-linejoin:round; transition:opacity .2s ease, transform .28s ease, stroke-dashoffset .32s ease .08s; transform-origin:16px 16px; }
-.fit-add-plus { stroke:#fff; stroke-width:2.6; }
+.fit-add-plus { stroke:var(--fh-ink); stroke-width:2.6; }
 .fit-add-check { stroke:#155c86; stroke-width:3.4; stroke-dasharray:20; stroke-dashoffset:20; opacity:0; }
-.fit-cardio-add[aria-pressed="true"] .fit-add-ring { fill:#fff; stroke-dasharray:88 0; }
+.fit-cardio-add[aria-pressed="true"] .fit-add-ring { fill:var(--fh-ink); stroke-dasharray:88 0; }
 .fit-cardio-add[aria-pressed="true"] .fit-add-plus { opacity:0; transform:rotate(90deg) scale(.4); }
 .fit-cardio-add[aria-pressed="true"] .fit-add-check { opacity:1; stroke-dashoffset:0; }
-.fit-page button.fit-cardio-add:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.fit-page button.fit-cardio-add:focus-visible { outline:2px solid var(--fh-ink); outline-offset:2px; }
 
 /* The capsule, in the session panel and at the top of the cardio card. */
-.fit-sum-cardio, .fit-cardio-cap { display:flex; align-items:center; gap:6px; border-radius:999px; background:linear-gradient(100deg,#35a8ff 0%,#1f7bea 60%,#1857c8 100%); color:#fff; }
+.fit-sum-cardio, .fit-cardio-cap { display:flex; align-items:center; gap:6px; border-radius:999px; background:linear-gradient(100deg,#35a8ff 0%,#1f7bea 60%,#1857c8 100%); color:var(--fh-ink); }
 .fit-sum-cardio { justify-content:space-between; margin:6px 0 4px; padding:4px 6px 4px 22px; }
 .fit-sum-cardio > span { display:flex; align-items:baseline; gap:10px; }
 .fit-sum-cardio b { font-size:20px; font-weight:800; }
-.fit-sum-cardio small { font-size:14px; color:#ffffffcc; white-space:nowrap; }
+.fit-sum-cardio small { font-size:14px; color:color-mix(in srgb, var(--fh-ink) 80%, transparent); white-space:nowrap; }
 .fit-sum-kcal b { display:inline-flex; align-items:baseline; gap:6px; }
 .fit-sum-unit { font-size:15px; font-weight:700; }
 .fit-cardio { display:grid; gap:14px; }
 .fit-cardio-cap { padding:4px 6px 4px 4px; }
-.fit-page button.fit-cardio-head { flex:1; display:grid; grid-template-columns:auto 1fr 22px; align-items:baseline; gap:10px; min-height:56px; padding:0 8px 0 20px; border:0; border-radius:999px; background:none; color:#fff; font:inherit; text-align:left; cursor:pointer; }
+.fit-page button.fit-cardio-head { flex:1; display:grid; grid-template-columns:auto 1fr 22px; align-items:baseline; gap:10px; min-height:56px; padding:0 8px 0 20px; border:0; border-radius:999px; background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
 .fit-cardio-head b { font-size:22px; font-weight:800; }
-.fit-cardio-meta { font-size:14px; color:#ffffffd9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fit-cardio-meta { font-size:14px; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fit-cardio-chev { align-self:center; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .24s; }
 .fit-cardio[data-open] .fit-cardio-chev { transform:rotate(180deg); }
-.fit-page button.fit-cardio-head:focus-visible { outline:2px solid #fff; outline-offset:-2px; }
+.fit-page button.fit-cardio-head:focus-visible { outline:2px solid var(--fh-ink); outline-offset:-2px; }
 .fit-cardio-flow { display:grid; gap:14px; animation:fit-ex-open .24s ease both; }
 .fit-cardio-flow[hidden] { display:none; }
 
 /* Chart: white speed on the left scale, yellow incline on the right, a handle on each stretch. */
 .fit-chart svg { display:block; width:100%; height:auto; overflow:visible; font-family:inherit; }
-.fit-chart-grid { stroke:#ffffff1f; stroke-width:1; }
-.fit-chart-tick { fill:#ffffffb3; font-size:11px; font-variant-numeric:tabular-nums; }
-.fit-chart-unit { fill:#fff; font-size:12px; font-weight:700; }
+.fit-chart-grid { stroke:color-mix(in srgb, var(--fh-ink) 12%, transparent); stroke-width:1; }
+.fit-chart-tick { fill:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-size:11px; font-variant-numeric:tabular-nums; }
+.fit-chart-unit { fill:var(--fh-ink); font-size:12px; font-weight:700; }
 .fit-chart-inc { fill:#ffd84a; }
 /* Effort: easy blue, moderate green-yellow, hard orange, very hard red. */
 [data-zone="easy"] { --zone:#4aa8ff; } [data-zone="moderate"] { --zone:#8fe04a; } [data-zone="hard"] { --zone:#ff9f2e; } [data-zone="max"] { --zone:#ff4545; }
 .fit-chart-zone { fill:var(--zone); opacity:.2; }
 .fit-chart-zone-strip { fill:var(--zone); }
 .fit-chart-speed, .fit-chart-incline { fill:none; stroke-width:3; stroke-linejoin:round; }
-.fit-chart-speed { stroke:#fff; }
+.fit-chart-speed { stroke:var(--fh-ink); }
 .fit-chart-incline { stroke:#ffd84a; }
-.fit-chart-hit { fill:#0000; cursor:ns-resize; touch-action:none; }
-.fit-chart-dot { stroke:#000; stroke-width:2; pointer-events:none; transition:r .15s; }
-.fit-chart-handle[data-kind="speed"] .fit-chart-dot { fill:#fff; }
+.fit-chart-hit { fill:transparent; cursor:ns-resize; touch-action:none; }
+.fit-chart-dot { stroke:var(--fh-bg); stroke-width:2; pointer-events:none; transition:r .15s; }
+.fit-chart-handle[data-kind="speed"] .fit-chart-dot { fill:var(--fh-ink); }
 .fit-chart-handle[data-kind="incline"] .fit-chart-dot { fill:#ffd84a; }
 .fit-chart-handle[data-active] .fit-chart-dot { r:10; }
 .fit-chart-bubble rect { fill:#3a3a44; }
-.fit-chart-bubble text { fill:#fff; font-size:13px; font-weight:700; }
+.fit-chart-bubble text { fill:var(--fh-ink); font-size:13px; font-weight:700; }
 .fit-chart-bubble[data-kind="incline"] text { fill:#ffd84a; }
 
 /* One line per stretch: its time on the clock and its length, then speed and incline. */
 .fit-stretches { display:grid; margin:0; padding:0; list-style:none; }
 /* Four equal quadrants per stretch: when it runs and its length on top, speed and incline below. */
-.fit-stretches li { display:grid; grid-template-columns:1fr 1fr; align-items:center; justify-items:center; row-gap:2px; padding:8px 0; border-top:1px solid #ffffff1a; }
+.fit-stretches li { display:grid; grid-template-columns:1fr 1fr; align-items:center; justify-items:center; row-gap:2px; padding:8px 0; border-top:1px solid color-mix(in srgb, var(--fh-ink) 10%, transparent); }
 .fit-stretches li { position:relative; }
 .fit-stretches li::before { content:""; position:absolute; left:0; top:12px; bottom:12px; width:4px; border-radius:2px; background:var(--zone); }
 .fit-stretch-at { display:grid; justify-items:center; gap:1px; color:#9a9aa3; font-size:15px; font-variant-numeric:tabular-nums; }
 .fit-stretch-effort { color:var(--zone); font-size:13px; font-weight:700; white-space:nowrap; }
 .fit-stretch-step { display:inline-grid; grid-template-columns:40px minmax(4.6em,auto) 40px; align-items:center; }
 .fit-stretch-step .fit-glyph { width:40px !important; height:44px !important; }
-.fit-stretch-step output { text-align:center; font-size:17px; font-weight:800; color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.fit-stretch-step output { text-align:center; font-size:17px; font-weight:800; color:var(--fh-ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
 .fit-stretch-step[data-kind="incline"] output { color:#ffd84a; }
 /* − and + are drawn, so both sit on the same centre line. */
 .fit-page button.fit-glyph svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
@@ -82,17 +82,17 @@
 /* Source choice, saved sessions and the footer. */
 .fit-sheet-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; border-radius:14px; background:#1c1c22; }
 .fit-page .fit-sheet-tabs button { min-height:40px; white-space:nowrap; border:0; border-radius:10px; background:none; color:#c9c9d1; font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
-.fit-page .fit-sheet-tabs button[aria-pressed="true"] { background:#3a3a44; color:#fff; }
+.fit-page .fit-sheet-tabs button[aria-pressed="true"] { background:#3a3a44; color:var(--fh-ink); }
 .fit-sheet-empty { margin:0; color:#9a9aa3; font-size:15px; }
 .fit-sheet-saved { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
-.fit-page .fit-sheet-saved button { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:52px; padding:0 16px; border:2px solid transparent; border-radius:16px; background:#1c1c22; color:#fff; font:inherit; font-size:15px; cursor:pointer; }
+.fit-page .fit-sheet-saved button { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:52px; padding:0 16px; border:2px solid transparent; border-radius:16px; background:#1c1c22; color:var(--fh-ink); font:inherit; font-size:15px; cursor:pointer; }
 .fit-sheet-saved span { color:#9a9aa3; }
-.fit-page .fit-sheet-saved button[aria-pressed="true"] { border-color:#fff; box-shadow:0 0 0 1px #fff, 0 0 12px #ffffffcc, 0 0 30px #ffffff66; }
+.fit-page .fit-sheet-saved button[aria-pressed="true"] { border-color:var(--fh-ink); box-shadow:0 0 0 1px var(--fh-ink), 0 0 12px color-mix(in srgb, var(--fh-ink) 80%, transparent), 0 0 30px color-mix(in srgb, var(--fh-ink) 40%, transparent); }
 .fit-sheet-strip-actions { display:flex; gap:8px; }
-.fit-page .fit-sheet-strip-actions button, .fit-page button.fit-sheet-secondary { min-height:44px; padding:0 16px; border:1.5px solid #ffffff40; border-radius:999px; background:none; color:#fff; font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
+.fit-page .fit-sheet-strip-actions button, .fit-page button.fit-sheet-secondary { min-height:44px; padding:0 16px; border:1.5px solid color-mix(in srgb, var(--fh-ink) 25%, transparent); border-radius:999px; background:none; color:var(--fh-ink); font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
 .fit-page .fit-sheet-strip-actions button[aria-disabled="true"], .fit-page button.fit-sheet-secondary[aria-disabled="true"] { opacity:.4; cursor:default; }
 .fit-sheet-note { margin:-6px 0 0; color:#9a9aa3; font-size:13px; }
-.fit-sheet-foot { display:flex; flex-wrap:wrap; align-items:center; gap:18px; padding-top:12px; border-top:1px solid #ffffff1a; }
+.fit-sheet-foot { display:flex; flex-wrap:wrap; align-items:center; gap:18px; padding-top:12px; border-top:1px solid color-mix(in srgb, var(--fh-ink) 10%, transparent); }
 .fit-sheet-foot div { display:grid; gap:2px; }
 .fit-sheet-foot .fit-sheet-secondary { margin-left:auto; }
 .fit-sheet-foot span { color:#9a9aa3; font-size:13px; }
@@ -102,22 +102,22 @@
 /* Exercise card actions: Swap opens other exercises for the same muscle under the sets; Remove drops it from the day. */
 .fit-lift .fit-ex-detail .fit-ex-actions { display:grid; grid-template-columns:46px 1fr 1fr; gap:10px; margin-top:14px; }
 .fit-page button.fit-ex-star { padding:0; }
-.fit-page button.fit-ex-star[aria-pressed="true"] { background:#fff; color:#000; }
-.fit-page button.fit-ex-star[aria-pressed="true"] svg { fill:#ffc83a; stroke:#000; }
+.fit-page button.fit-ex-star[aria-pressed="true"] { background:var(--fh-ink); color:var(--fh-bg); }
+.fit-page button.fit-ex-star[aria-pressed="true"] svg { fill:#ffc83a; stroke:var(--fh-bg); }
 .fit-page .fit-ex-swaps button:has(.fit-ex-starred) { grid-template-columns:72px 1fr 22px; }
 .fit-ex-starred svg { width:20px; height:20px; fill:#ffc83a; stroke:#ffc83a; stroke-width:1.5; stroke-linejoin:round; }
-.fit-page button.fit-ex-action { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; border:1.5px solid #ffffff80; border-radius:999px; background:#0000002e; color:#fff; font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+.fit-page button.fit-ex-action { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; border:1.5px solid color-mix(in srgb, var(--fh-ink) 50%, transparent); border-radius:999px; background:color-mix(in srgb, var(--fh-bg) 18%, transparent); color:var(--fh-ink); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
 .fit-ex-action svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.fit-page button.fit-ex-action[aria-expanded="true"] { background:#fff; color:#000; }
+.fit-page button.fit-ex-action[aria-expanded="true"] { background:var(--fh-ink); color:var(--fh-bg); }
 .fit-page button.fit-ex-action[aria-disabled="true"] { opacity:.4; cursor:default; }
-.fit-page button.fit-ex-action:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.fit-page button.fit-ex-action:focus-visible { outline:2px solid var(--fh-ink); outline-offset:2px; }
 .fit-ex-swaps { display:grid; gap:8px; margin-top:10px; animation:fit-ex-open .22s ease both; }
-.fit-ex-swaps p { margin:0; color:#ffffffcc; font-size:15px; }
-.fit-page .fit-ex-swaps button { display:grid; grid-template-columns:72px 1fr; align-items:center; gap:12px; min-height:60px; padding:6px 14px 6px 6px; border:0; border-radius:18px; background:#00000040; color:#fff; font:inherit; text-align:left; cursor:pointer; }
-.fit-ex-swaps img { width:72px; height:48px; object-fit:contain; border-radius:12px; background:#000; }
+.fit-ex-swaps p { margin:0; color:color-mix(in srgb, var(--fh-ink) 80%, transparent); font-size:15px; }
+.fit-page .fit-ex-swaps button { display:grid; grid-template-columns:72px 1fr; align-items:center; gap:12px; min-height:60px; padding:6px 14px 6px 6px; border:0; border-radius:18px; background:color-mix(in srgb, var(--fh-bg) 25%, transparent); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
+.fit-ex-swaps img { width:72px; height:48px; object-fit:contain; border-radius:12px; background:var(--fh-bg); }
 .fit-ex-swaps b { display:block; font-size:16px; }
-.fit-ex-swaps small { color:#ffffffbf; font-size:13px; }
-.fit-page .fit-ex-swaps button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.fit-ex-swaps small { color:color-mix(in srgb, var(--fh-ink) 75%, transparent); font-size:13px; }
+.fit-page .fit-ex-swaps button:focus-visible { outline:2px solid var(--fh-ink); outline-offset:2px; }
 /* Totals with the cardio added: the parts under the number, and the panel's workout and cardio rows. */
 .fit-day-split { color:#9a9aa3; font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .fit-sum-part b { font-size:17px !important; font-weight:700 !important; color:#c9c9d1 !important; }

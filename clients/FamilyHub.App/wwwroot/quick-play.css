@@ -15,7 +15,7 @@ body:has(.workspace[data-app-view="Quick play"]):not(:has(#now-add-playlist,#rem
 .quick-play {
   --qp-amber:#ffbd58;
   --qp-surface:#101721;
-  --qp-edge:#ffffff30;
+  --qp-edge:color-mix(in srgb, var(--fh-ink) 19%, transparent);
   --qp-inset:clamp(12px,1.65vw,32px);
   --qp-target:44px;
   --qp-focus:2px;

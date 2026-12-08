@@ -20,9 +20,9 @@
   min-width:28px;
   min-height:25px;
   padding:2px 8px;
-  border:1px solid #ffffff2b;
+  border:1px solid color-mix(in srgb, var(--fh-ink) 17%, transparent);
   border-radius:999px;
-  background:#ffffff10;
+  background:color-mix(in srgb, var(--fh-ink) 6%, transparent);
   color:var(--ink);
   font-size:.8rem;
   font-weight:650;
@@ -57,7 +57,7 @@
 .artist-mapping-list { list-style:none; padding:0; margin:12px 0 0; }
 .artist-mapping-list:empty,.artist-mapping-feedback:empty { display:none; }
 .artist-mapping-feedback { margin:0; min-height:0; }
-.artist-mapping-row { border-top:1px solid #ffffff17; padding:10px 0; }
+.artist-mapping-row { border-top:1px solid color-mix(in srgb, var(--fh-ink) 9%, transparent); padding:10px 0; }
 .artist-mapping-row:last-child { padding-bottom:0; }
 .artist-mapping-main { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; }
 .artist-mapping-copy { min-width:0; overflow-wrap:anywhere; }
@@ -70,9 +70,9 @@
   gap:12px;
   margin-top:12px;
   padding:12px;
-  border:1px solid #ffffff24;
+  border:1px solid color-mix(in srgb, var(--fh-ink) 14%, transparent);
   border-radius:10px;
-  background:#ffffff07;
+  background:color-mix(in srgb, var(--fh-ink) 3%, transparent);
 }
 .artist-mapping-editor > div:not(.artist-mapping-actions) { flex:1 1 180px; min-width:0; }
 .artist-mapping-editor label { display:block; }

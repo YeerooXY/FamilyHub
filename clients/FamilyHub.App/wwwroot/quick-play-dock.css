@@ -10,7 +10,7 @@
 .qp-queue-body.is-loading .qp-songs { opacity:.6; }
 .qp-queue-empty { margin:28px 0; text-align:center; color:var(--muted); }
 .qp-count {
-  display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; background:#ffffff15;
+  display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; background:color-mix(in srgb, var(--fh-ink) 8%, transparent);
   color:var(--muted); white-space:nowrap; font-size:var(--qp-label-size);
 }
 .qp-count-new { color:var(--qp-amber); background:#ffbd5818; }
@@ -21,11 +21,11 @@
 }
 .qp-songs li {
   position:relative; display:flex; align-items:center; gap:12px; padding:6px 10px; min-width:0; min-height:calc(var(--qp-target) + 12px);
-  border-radius:10px; background:#ffffff0b; animation:qp-row-in calc(var(--qp-motion) * 1.4) var(--qp-ease) both;
+  border-radius:10px; background:color-mix(in srgb, var(--fh-ink) 4%, transparent); animation:qp-row-in calc(var(--qp-motion) * 1.4) var(--qp-ease) both;
   animation-delay:calc(var(--qp-i,0) * var(--qp-stagger,24ms));
   transition:background var(--qp-motion) ease;
 }
-.qp-songs li:hover { background:#ffffff15; }
+.qp-songs li:hover { background:color-mix(in srgb, var(--fh-ink) 8%, transparent); }
 /* The whole row plays from that song: one button stretched over the row. Focus tints the row like other song lists. */
 .qp-row-play { position:absolute; inset:0; z-index:1; padding:0; border:0; border-radius:inherit; background:transparent; cursor:pointer; }
 .quick-play .qp-row-play:focus-visible { scale:none; box-shadow:none; }
@@ -54,7 +54,7 @@
 .qp-dock-end { display:flex; justify-content:flex-end; }
 .quick-play .qp-play {
   display:inline-flex; justify-content:center; align-items:center; gap:10px; min-height:max(56px,var(--qp-target));
-  min-width:clamp(150px,16vw,240px); border:0; border-radius:999px; color:#101721; background:#fff; font-weight:800;
+  min-width:clamp(150px,16vw,240px); border:0; border-radius:999px; color:#101721; background:var(--fh-ink); font-weight:800;
   box-shadow:0 0 0 0 #ffbd5800; transition:transform var(--qp-motion) var(--qp-ease), box-shadow var(--qp-motion) ease, opacity var(--qp-motion) ease;
 }
 .quick-play .qp-play[aria-disabled=false] { box-shadow:0 6px 30px #ffbd5833; }
@@ -65,10 +65,10 @@
 .quick-play .qp-shuffle:not(:disabled):active > .icon { animation:qp-spin var(--qp-motion) var(--qp-ease); }
 .quick-play .qp-make {
   display:inline-flex; align-items:center; gap:8px; min-height:var(--qp-target); padding:0 18px; border:1px solid var(--qp-edge);
-  border-radius:999px; background:#ffffff0d; color:var(--ink); font-size:var(--qp-label-size); font-weight:700;
+  border-radius:999px; background:color-mix(in srgb, var(--fh-ink) 5%, transparent); color:var(--ink); font-size:var(--qp-label-size); font-weight:700;
   transition:background var(--qp-motion) ease, border-color var(--qp-motion) ease;
 }
-.quick-play .qp-make:hover:not([aria-disabled=true]) { background:#ffffff1c; }
+.quick-play .qp-make:hover:not([aria-disabled=true]) { background:color-mix(in srgb, var(--fh-ink) 11%, transparent); }
 .quick-play .qp-make[aria-disabled=true] { opacity:.5; cursor:default; }
 .qp-make.is-busy > .icon { animation:qp-spin 1.2s linear infinite; }
 .qp-make > .icon { width:20px; height:20px; }

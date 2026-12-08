@@ -78,7 +78,7 @@
 }
 .cb-page button.cb-stop, .cb-page button.cb-stop:hover {
     min-height: 52px;
-    color: #fff;
+    color: var(--fh-ink);
     background: linear-gradient(150deg,#a73248,#922b42);
     border-color: #ff9aab;
     font-weight: 700;

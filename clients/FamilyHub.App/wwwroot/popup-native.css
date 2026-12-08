@@ -2,7 +2,7 @@
   --popup-surface:#121212;
   --popup-radius:8px;
   --popup-control-radius:8px;
-  --popup-shadow:0 16px 48px #000a;
+  --popup-shadow:0 16px 48px color-mix(in srgb, var(--fh-bg) 67%, transparent);
   --popup-backdrop:transparent;
   --popup-ease:cubic-bezier(.2,.8,.2,1);
   --popup-enter:popup-side-in .2s var(--popup-ease);
@@ -43,8 +43,8 @@
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
   box-shadow:var(--popup-shadow);
-  color:#fff;
-  --ink:#fff;
+  color:var(--fh-ink);
+  --ink:var(--fh-ink);
   --muted:#b3b3b3;
   animation:var(--popup-enter);
 }
@@ -92,8 +92,8 @@
 }
 .popup-panel .dialog-heading > button:hover,
 #profile-menu.popup-panel .dialog-heading > button:hover {
-  color:#fff;
-  background:#ffffff0d;
+  color:var(--fh-ink);
+  background:color-mix(in srgb, var(--fh-ink) 5%, transparent);
 }
 .popup-panel .dialog-heading > button > .icon,
 #profile-menu.popup-panel .dialog-heading > button > .icon {
@@ -132,7 +132,7 @@
   transform:none;
 }
 .popup-menu > button:hover:not([aria-disabled=true]),
-#profile-menu.popup-menu > button:hover { background:#ffffff0d; }
+#profile-menu.popup-menu > button:hover { background:color-mix(in srgb, var(--fh-ink) 5%, transparent); }
 .popup-menu > button > .icon,
 #profile-menu.popup-menu > button > .icon {
   flex:none;
@@ -203,8 +203,8 @@
   :root {
     --popup-surface:#1f1f1f;
     --popup-radius:18px 18px 0 0;
-    --popup-shadow:0 -12px 40px #000a;
-    --popup-backdrop:#000a;
+    --popup-shadow:0 -12px 40px color-mix(in srgb, var(--fh-bg) 67%, transparent);
+    --popup-backdrop:color-mix(in srgb, var(--fh-bg) 67%, transparent);
     --popup-enter:popup-sheet-in .26s var(--popup-ease);
     --popup-exit-x:0px;
     --popup-exit-y:100%;
@@ -291,7 +291,7 @@
 #profile-menu.popup-panel[open] {
   --popup-enter:popup-fade-in .18s var(--popup-ease);
   --popup-radius:12px;
-  --popup-shadow:0 16px 48px #000a;
+  --popup-shadow:0 16px 48px color-mix(in srgb, var(--fh-bg) 67%, transparent);
   min-height:0;
   height:fit-content;
   padding-bottom:var(--popup-gutter);
@@ -299,7 +299,7 @@
   touch-action:auto;
 }
 .popup-panel.popup-centered[open] {
-  --popup-backdrop:#0009;
+  --popup-backdrop:color-mix(in srgb, var(--fh-bg) 60%, transparent);
   --popup-exit-x:0px;
   --popup-exit-y:6px;
   --dialog-top:max(16px,env(safe-area-inset-top));

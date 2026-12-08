@@ -13,13 +13,13 @@
 .st-ring { position:relative; display:grid; place-items:center; width:clamp(116px, 34vw, 150px); aspect-ratio:1; }
 .st-ring svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
 .st-ring circle { fill:none; stroke-width:8; stroke-linecap:round; }
-.st-ring-track { stroke:#ffffff40; }
-.st-ring-arc { stroke:#fff; transition:stroke-dasharray 1s linear; }
+.st-ring-track { stroke:color-mix(in srgb, var(--fh-ink) 25%, transparent); }
+.st-ring-arc { stroke:var(--fh-ink); transition:stroke-dasharray 1s linear; }
 .st-ring b { position:relative; font-size:clamp(32px, 10vw, 42px); font-weight:900; font-variant-numeric:tabular-nums; }
-.st-hold h3 { margin:0; font-size:clamp(19px, 5.6vw, 24px); font-weight:800; line-height:1.15; text-wrap:balance; text-shadow:0 1px 8px #0003; }
-.st-side { margin:0; padding:5px 14px; border-radius:999px; background:#ffffff33; font-size:14px; font-weight:700; }
+.st-hold h3 { margin:0; font-size:clamp(19px, 5.6vw, 24px); font-weight:800; line-height:1.15; text-wrap:balance; text-shadow:0 1px 8px color-mix(in srgb, var(--fh-bg) 20%, transparent); }
+.st-side { margin:0; padding:5px 14px; border-radius:999px; background:color-mix(in srgb, var(--fh-ink) 20%, transparent); font-size:14px; font-weight:700; }
 
-.st-next { display:flex; align-items:center; gap:14px; padding:12px; border-radius:22px; background:#16161b; box-shadow:inset 0 1px 0 #ffffff14; }
+.st-next { display:flex; align-items:center; gap:14px; padding:12px; border-radius:22px; background:#16161b; box-shadow:inset 0 1px 0 color-mix(in srgb, var(--fh-ink) 8%, transparent); }
 .st-thumb { display:grid; place-items:center; flex:none; width:72px; height:72px; padding:6px; border-radius:14px; background:linear-gradient(135deg, #3fc8e8, #6a6af0); }
 .st-thumb img { display:block; width:60px; height:60px; object-fit:contain; mix-blend-mode:screen; }
 .st-next p { display:grid; gap:2px; min-width:0; margin:0; }
@@ -28,13 +28,13 @@
 
 .st-actions { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-top:auto; }
 .fit-page .st-stage button.st-action, .fit-page .st-stage button.st-action:hover { display:grid; justify-items:center; align-content:center; gap:4px; min-height:76px; margin:0; padding:8px;
-    border:0; border-radius:24px; color:#fff; background:#1c1c22; font:inherit; font-size:15px; font-weight:700; transform:none; box-shadow:inset 0 1px 0 #ffffff14; cursor:pointer; }
+    border:0; border-radius:24px; color:var(--fh-ink); background:#1c1c22; font:inherit; font-size:15px; font-weight:700; transform:none; box-shadow:inset 0 1px 0 color-mix(in srgb, var(--fh-ink) 8%, transparent); cursor:pointer; }
 .fit-page .st-stage button.st-primary, .fit-page .st-stage button.st-primary:hover { background:linear-gradient(160deg, #4fb8ff, #5a6af0); }
 .fit-page .st-stage button.st-wide { grid-column:1 / -1; min-height:60px; border-radius:999px; font-size:20px; }
 .st-action svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 .st-action[aria-pressed="true"] svg { fill:currentColor; }
 .st-action svg path[d^="M4 6"] { fill:currentColor; }
-.fit-page .st-stage button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.fit-page .st-stage button:focus-visible { outline:3px solid var(--fh-ink); outline-offset:3px; }
 
 .wk-stage .st-finished { grid-template-columns:minmax(0,1fr); justify-items:center; gap:14px; padding:36px 20px; text-align:center; }
 .st-finished h3 { margin:0; font-size:26px; font-weight:800; }
