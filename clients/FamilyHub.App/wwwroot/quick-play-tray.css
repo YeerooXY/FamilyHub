@@ -40,10 +40,10 @@
 .qp-meter > .is-new { background:var(--qp-ring); }
 .quick-play .qp-add-batch {
   display:inline-flex; align-items:center; gap:6px; align-self:center; min-height:var(--qp-target); padding:0 14px;
-  border:2px dashed var(--qp-edge); border-radius:999px; background:transparent; color:var(--muted); font-size:var(--qp-label-size);
-  transition:color var(--qp-motion) ease, border-color var(--qp-motion) ease;
+  border:0; border-radius:999px; background:var(--fh-raised); color:var(--muted); font-size:var(--qp-label-size);
+  transition:color var(--qp-motion) ease, background-color var(--qp-motion) ease;
 }
-.qp-add-batch:hover { color:var(--ink); border-color:#ffffff80; }
+.qp-add-batch:hover { color:var(--ink); background:var(--fh-raised-2); }
 .qp-add-batch > .icon { width:18px; height:18px; }
 .qp-preview-chip { display:grid; gap:4px; flex:0 0 var(--qp-chip); width:var(--qp-chip); text-align:center; opacity:.8; font-size:.8125em; }
 .qp-preview-chip .qp-art { border-width:2px; }

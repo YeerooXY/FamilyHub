@@ -69,14 +69,57 @@
 .fh-empty { display: grid; justify-items: center; gap: var(--fh-space-2); padding: var(--fh-space-6) var(--fh-space-4); text-align: center; color: var(--fh-muted); }
 .fh-empty strong { color: var(--fh-ink); font-size: var(--fh-text-md); }
 
-/* One focus ring for every shared control */
-:is(.fh-btn, .fh-icon-btn, .fh-chip, .fh-stepper > button, .fh-row):focus-visible {
-  outline: var(--fh-ring) solid var(--fh-focus); outline-offset: var(--fh-ring-offset);
+/* Colour swatches: a radio group of 32 px circles in a 44 px target; the chosen one grows and glows. */
+.fh-swatches { display: flex; flex-wrap: wrap; gap: var(--fh-space-1); margin: var(--fh-space-4) 0; padding: 0; border: 0; }
+.fh-swatches > legend { margin-bottom: var(--fh-space-2); padding: 0; font-weight: var(--fh-weight-medium); color: var(--fh-ink); }
+.fh-swatch { display: grid; place-items: center; width: var(--fh-target); height: var(--fh-target); border-radius: 50%; cursor: pointer; }
+.fh-swatch::before { content: ""; grid-area: 1 / 1; width: 32px; height: 32px; border-radius: 50%; background: var(--swatch); transition: scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease); }
+.fh-swatch:has(input:checked)::before { scale: 1.12; box-shadow: 0 0 16px color-mix(in srgb, var(--fh-accent) 70%, transparent); }
+.fh-swatch:hover::before { scale: 1.08; }
+.fh-swatch > input { grid-area: 1 / 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .fh-swatch::before { transition: none; } }
+
+/* Focus and selection (owner, 8 Dec 2026): no outline boxes. A focused control grows a little and gains a soft accent
+   glow; list rows take an accent tint instead of growing; text fields turn their border to the accent. The glow and tint
+   stay under prefers-reduced-motion so keyboard focus is always visible; only the growing and the fades stop.
+   Zero specificity (:where) so an area keeps its own focus look until it migrates; areas drop their outline rules then. */
+:where(a[href], button, summary, select, input, textarea, [role=button], [role=tab], [role=option], [role=menuitem],
+       [role=switch], [role=radio], [role=row], [tabindex]) {
+  transition: scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease),
+              background-color var(--fh-fast) var(--fh-ease), border-color var(--fh-fast) var(--fh-ease), color var(--fh-fast) var(--fh-ease);
+}
+:where(*):focus-visible { outline: none; }
+:where(a[href], button, summary, [role=button], [role=tab], [role=switch], [role=radio], input:is([type=checkbox], [type=radio]),
+       [tabindex]:not([tabindex="-1"])):focus-visible {
+  scale: 1.05;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--fh-accent) 50%, transparent);
+}
+:where(.fh-row, .song-row, .native-song-row, [role=option], [role=menuitem], [role=row], li > a[href]):focus-visible {
+  scale: none;
+  background-color: color-mix(in srgb, var(--fh-accent) 16%, transparent);
+}
+:where(input:not([type=checkbox], [type=radio], [type=range]), textarea, select):focus-visible {
+  scale: none;
+  border-color: var(--fh-accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--fh-accent) 35%, transparent);
+}
+/* Sliders: the track glows; the grow would shift the thumb under the pointer */
+:where(input[type=range]):focus-visible { scale: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--fh-accent) 85%, transparent)); }
+.fh-icon-btn:focus-visible { color: var(--fh-accent); }
+.fh-swatch:has(input:focus-visible)::before { scale: 1.22; box-shadow: 0 0 24px color-mix(in srgb, var(--swatch-glow, var(--fh-accent)) 70%, transparent); }
+.fh-swatch > input:focus-visible { scale: none; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(*):focus-visible { scale: none; }
+  :where(a[href], button, summary, select, input, textarea, [role], [tabindex]) { transition: none; }
 }
 
-/* Television width: larger targets and a 4 px ring */
+/* Television width: larger targets, a bigger grow and a stronger glow so focus reads from across the room */
 @media (min-width: 1900px) and (pointer: coarse), (min-width: 1900px) and (hover: none) {
   .fh-btn, .fh-icon-btn { min-height: var(--fh-target-tv); }
   .fh-icon-btn { width: var(--fh-target-tv); }
-  :is(.fh-btn, .fh-icon-btn, .fh-chip, .fh-stepper > button, .fh-row):focus-visible { outline-width: 4px; }
+  :where(a[href], button, summary, [role=button], [role=tab], [tabindex]:not([tabindex="-1"])):focus-visible {
+    scale: 1.08;
+    box-shadow: 0 0 40px color-mix(in srgb, var(--fh-accent) 70%, transparent);
+  }
 }

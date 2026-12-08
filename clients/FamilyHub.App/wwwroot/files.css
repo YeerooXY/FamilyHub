@@ -455,5 +455,5 @@
 .files .files-preview { --popup-width: min(56rem, calc(100vw - 2rem)); }
 .files-stage { display: grid; place-items: center; min-height: 12rem; max-height: min(65vh, 40rem); overflow: auto; border-radius: .6rem; background: #0a0b10; }
 .files-large { display: block; max-width: 100%; max-height: min(65vh, 40rem); object-fit: contain; }
-.files-text { box-sizing: border-box; width: 100%; margin: 0; padding: .9rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: .8125rem/1.5 ui-monospace, Consolas, monospace; }
+.files-text { box-sizing: border-box; width: 100%; margin: 0; padding: .9rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: .8125rem/1.5 var(--fh-font-mono); }
 .files-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }

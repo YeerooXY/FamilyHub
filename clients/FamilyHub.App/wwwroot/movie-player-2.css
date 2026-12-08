@@ -264,7 +264,7 @@ body[data-effects="off"] .movie-switch-track::after { transition: none; }
     border-radius: 0;
     background: transparent;
     color: #fff;
-    font: 500 var(--movie-cue-size, clamp(1.05rem, 3vmin, 2.1rem))/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font: 500 var(--movie-cue-size, clamp(1.05rem, 3vmin, 2.1rem))/1.25 var(--fh-font);
     overflow-wrap: anywhere;
     text-shadow: 0 1px 3px #000, 0 2px 7px #000, 0 0 2px #000;
 }

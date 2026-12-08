@@ -36,7 +36,6 @@ const native = [
     ["song-review", "Retry song review"],
     ["artist-mappings", "Retry artist mappings"],
     ["wordle", "Retry puzzle"],
-    ["discovery", "Retry new releases"],
     ["diagnostics", "Retry playback diagnostics", "outage-api", "Load attempts"],
     ["listening", "Retry listening sessions", "outage-session", "Listen Together"],
     ["add-songs", "Retry Add songs connection", "outage-session", "Open Add songs"],

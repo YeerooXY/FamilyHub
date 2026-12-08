@@ -85,9 +85,7 @@ progress {
   background:#ffffff14;
 }
 
-.song-primary:focus-visible {
-  outline-offset:-3px;
-}
+
 
 .song-text {
   display:grid;

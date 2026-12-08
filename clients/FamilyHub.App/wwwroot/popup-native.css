@@ -101,11 +101,7 @@
   height:var(--popup-close-icon);
   margin:0;
 }
-.popup-panel :focus-visible,
-#profile-menu.popup-panel :focus-visible {
-  outline:2px solid #fff;
-  outline-offset:-2px;
-}
+
 .popup-panel .entry-error:empty { display:none; }
 .popup-panel .app-update { margin:0 0 12px; }
 .popup-panel .app-update button { display:flex; align-items:center; justify-content:center; gap:var(--menu-gap); width:100%; }
@@ -268,7 +264,7 @@
   }
   .player-bar .player-tools.popup-panel.is-open .toolbar-label { display:block; }
   .player-bar .player-tools.popup-panel.is-open > button > .icon { width:var(--menu-icon-size); height:var(--menu-icon-size); }
-  .player-bar .player-tools.popup-panel.is-open > button:focus-visible { outline:2px solid #fff; outline-offset:-2px; }
+  
   .player-bar .player-tools.popup-panel.is-open :is(#mute-toggle,.volume-meter) { display:none; }
   .popup-panel.lyrics-view.is-open {
     inset:0 0 calc(var(--player-height) + var(--phone-nav-height,66px) + env(safe-area-inset-bottom)) 0;

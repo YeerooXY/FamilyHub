@@ -35,7 +35,7 @@
     transform:translate(-15px, -15px) scale(1.25); fill:none; stroke:white;
     stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round;
 }
-.startup-word { margin:0; color:#ffffffe6; font:600 clamp(1.25rem, 4vw, 1.75rem)/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.startup-word { margin:0; color:#ffffffe6; font:600 clamp(1.25rem, 4vw, 1.75rem)/1.1 var(--fh-font); }
 .startup-line {
     position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + max(1rem, 9vh));
     bottom:calc(env(safe-area-inset-bottom) + max(1rem, 9dvh)); width:min(16rem, 56%);
@@ -129,7 +129,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
     -webkit-mask-image:linear-gradient(#000 calc(100% - .8rem), transparent);
     mask-image:linear-gradient(#000 calc(100% - .8rem), transparent);
 }
-.whats-new:has(> ul:focus-visible) { outline:2px solid var(--focus,#fff); outline-offset:2px; }
+
 .update-card > .whats-new { box-sizing:border-box; width:100%; margin:0; }
 @media (orientation:landscape) and (max-height:550px) {
     .update-card:has(> .whats-new) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(1rem, 4dvw, 2rem); width:min(48rem, 100%); }
@@ -142,7 +142,7 @@ body:is([data-effects="off"], [data-stars="off"]) .workspace { animation:none; }
     .update-card .update-stage { height:clamp(5rem, 30dvh, 7rem); }
 }
 @media (min-width:1600px) {
-    .whats-new:has(> ul:focus-visible) { outline-width:4px; }
+    
 }
 @media(prefers-reduced-motion:reduce) {
     .workspace, .update-screen { animation:none; }

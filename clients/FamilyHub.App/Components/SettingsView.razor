@@ -71,8 +71,16 @@
     {
         <section class="settings-panel glass-panel" aria-labelledby="appearance-settings-heading">
             <h2 id="appearance-settings-heading">@L["Appearance"]</h2>
-            <div class="setting-row"><label for="appearance-theme">@L["Theme"]</label><select id="appearance-theme" value="@Theme" @onchange="SetTheme">@foreach (var option in Themes) { <option value="@option.Id">@L[option.Label]</option> }</select></div>
-            <label class="setting-toggle"><input id="settings-theme-effects" type="checkbox" checked="@ThemeEffects" @onchange="SetEffects" /><span>@L["Theme effects"]</span></label>
+            <fieldset id="appearance-theme" class="fh-swatches">
+                <legend>@L["Accent colour"]</legend>
+                @foreach (var option in Themes)
+                {
+                    <label class="fh-swatch" title="@L[option.Label]" style="--swatch: @option.Color; --swatch-glow: @(option.Color.StartsWith('#') ? option.Color : "var(--fh-accent)")">
+                        <input type="radio" name="accent-colour" value="@option.Id" checked="@(option.Id == Theme)" aria-label="@L[option.Label]" @onchange="SetTheme" />
+                    </label>
+                }
+            </fieldset>
+            <label class="setting-toggle"><input id="settings-theme-effects" type="checkbox" checked="@ThemeEffects" @onchange="SetEffects" /><span>@L["Background effects"]</span></label>
         </section>
     }
     else if (Section == "about")

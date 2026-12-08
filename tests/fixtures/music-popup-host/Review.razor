@@ -11,51 +11,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="@(Screen == "startup" ? "width=device-width, initial-scale=1, viewport-fit=cover" : "width=device-width, initial-scale=1")" />
     <base href="/" />
-    @foreach (var css in new[] { "shell", "shell-2", "shell-3", "shell-4", "app-native", "startup", "profile-images", "playlist-transfer", "server-stats", "player-native", "paddock-theme", "home-mobile", "movies", "stats-pages", "quick-play", "create-playlist", "music-admin", "popup-native", "notices", "hub", "daily-wordle", "feedback", "files", "service-status", "leaderboard", "leaderboard-motion", "fitness" })
-    { <link rel="stylesheet" href="/@(css).css" /> }
-    <link rel="stylesheet" href="/sudoku.css" />
-    <link rel="stylesheet" href="/better-quality.css" />
-    <link rel="stylesheet" href="/workout.css" />
-    <link rel="stylesheet" href="/cardio.css" />
-    <link rel="stylesheet" href="/fitness-home.css" />
-    <link rel="stylesheet" href="/fitness-lift.css" />
-    <link rel="stylesheet" href="/fitness-records.css" />
-    <link rel="stylesheet" href="/fitness-music.css" />
-    <link rel="stylesheet" href="/fitness-cardio.css" />
-    <link rel="stylesheet" href="/fitness-setup.css" />
-    <link rel="stylesheet" href="/fitness-mesh.css" />
-    <link rel="stylesheet" href="/fitness-weigh.css" />
-    <link rel="stylesheet" href="/fitness-devices.css" />
-    <link rel="stylesheet" href="/fitness-workout.css" />
-    <link rel="stylesheet" href="/treadmill.css" />
-    <link rel="stylesheet" href="/treadmill-run.css" />
-    <link rel="stylesheet" href="/fitness-stretch.css" />
+    @* The same stylesheets as the app's index.html, in its order (8 Dec 2026): area files load through AreaStyles as in the app. *@
+    @foreach (var css in AppAssets.Css)
+    { <link rel="stylesheet" href="/@css" /> }
 </head>
 <body>
     <div id="app">
         @if (Screen is null || Screen == "app") { <Music @rendermode="new InteractiveServerRenderMode(prerender: false)" /> }
         else if (Screen == "startup") { <button id="app-control">App</button><StartupSplash /> }
         else if (Screen == "playback") { <PlaybackFixture @rendermode="new InteractiveServerRenderMode(prerender: false)" /> }
-        else if (Screen == "workout") { <main id="content" tabindex="-1"><WorkoutView @rendermode="new InteractiveServerRenderMode(prerender: false)" /></main> }
-        else if (Screen == "cardio") { <main id="content" tabindex="-1"><CardioFixture @rendermode="new InteractiveServerRenderMode(prerender: false)" /></main> }
+        else if (Screen == "workout") { <main id="content" tabindex="-1"><FitnessScreen Screen="workout" @rendermode="new InteractiveServerRenderMode(prerender: false)" /></main> }
+        else if (Screen == "cardio") { <main id="content" tabindex="-1"><FitnessScreen Screen="cardio" @rendermode="new InteractiveServerRenderMode(prerender: false)" /></main> }
         else { <OutageFixture Screen="@Screen" @rendermode="new InteractiveServerRenderMode(prerender: false)" /> }
     </div>
-    <script src="/paddock-theme.js"></script>
-    <script src="/notices.js"></script>
-    <script src="/app-recovery.js"></script>
-    <script src="/app-window-appearance.js"></script>
-    <script src="/app-dialogs-focus.js"></script>
-    <script src="/app-playlists-library.js"></script>
-    <script src="/app-music-player.js"></script>
-    <script src="/app-activity-focus.js"></script>
-    <script src="/beep-test.js"></script>
-    <script src="/app.js"></script>
-    <script src="/fitness-confetti.js"></script>
-    <script src="/fitness-share.js"></script>
-    <script src="/fitness-ruler.js"></script>
-    <script src="/fitness-lift.js"></script>
-    <script src="/fitness-player.js"></script>
-    <script src="/fitness-chart.js"></script>
+    @foreach (var script in AppAssets.Js)
+    { <script src="/@script"></script> }
     <script src="/_framework/blazor.web.js"></script>
 </body>
 </html>

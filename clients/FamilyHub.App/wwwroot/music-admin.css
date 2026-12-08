@@ -80,7 +80,7 @@
 .artist-mapping-editor small { overflow-wrap:anywhere; }
 .artist-mapping-editor input { width:100%; }
 .artist-mapping-editor :is(small,.artist-mapping-feedback) { flex:1 0 100%; }
-.artist-mappings :is(button,input,h1,h2):focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+
 @media(max-width:720px) {
   .artist-mappings { --mapping-inline-padding:12px; }
   .artist-mapping-panel { padding-block:12px; }

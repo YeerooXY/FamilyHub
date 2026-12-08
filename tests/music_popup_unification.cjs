@@ -235,7 +235,7 @@ async function audit(name, engine, options) {
         if (!before) assert.ok((await page.request.post(origin + '/fixture/startup/health-admin')).ok());
         await page.goto(origin);
         if (!before) await openMusic();
-        await page.locator('#discovery-shelf .home-card').nth(7).waitFor();
+        await page.locator('#home-radio-daily').waitFor();
         if (!before) {
             const radio = target('home-radio-daily').locator('.radio-shortcut-title .icon');
             await radio.waitFor();
@@ -251,8 +251,15 @@ async function audit(name, engine, options) {
         await device.getByText('Living room PC').waitFor();
         connect = await capture('connect', device);
         if (!before) {
-            assert.equal(await device.locator('.audio-output-option[aria-pressed=true]').evaluate(node => getComputedStyle(node).color),
-                'rgb(30, 215, 96)', name + ' selected audio output color');
+            // The selected device uses the person's accent, never Spotify's green (owner, 8 Dec 2026).
+            assert.equal(await device.locator('.audio-output-option[aria-pressed=true]').evaluate(node => {
+                const probe = document.createElement('span');
+                probe.style.color = 'var(--fh-accent)';
+                document.body.append(probe);
+                const accent = getComputedStyle(probe).color;
+                probe.remove();
+                return getComputedStyle(node).color === accent ? 'accent' : getComputedStyle(node).color;
+            }), 'accent', name + ' selected audio output color');
             await page.emulateMedia({reducedMotion: 'no-preference'});
             assert.equal(await device.evaluate(node => getComputedStyle(node).animationName), phone ? 'popup-sheet-in' : 'popup-side-in');
             await page.emulateMedia({reducedMotion: 'reduce'});
@@ -295,10 +302,10 @@ async function audit(name, engine, options) {
         await capture('library');
         if (!before) {
             const songSearch = page.getByRole('searchbox', {name: 'Search songs', exact: true});
-            const rows = page.locator('.library-list [data-recording-id]');
+            const rows = page.locator('.library-list:not([inert] *) [data-recording-id]');
             await songSearch.fill('first light');
             await rows.filter({hasText: 'First Light'}).waitFor();
-            await page.waitForFunction(() => document.querySelectorAll('.library-list [data-recording-id]').length === 1);
+            await page.waitForFunction(() => document.querySelectorAll('.library-list:not([inert] *) [data-recording-id]').length === 1);
             await select(page.getByRole('button', {name: 'Clear song search'}));
             await focused('library-filter');
             await songSearch.fill('missing recording');
@@ -323,7 +330,7 @@ async function audit(name, engine, options) {
             await page.keyboard.press('Enter');
             await genres.waitFor({state: 'hidden'});
             await focused('genre-toggle');
-            await page.waitForFunction(() => document.querySelectorAll('.library-list [data-recording-id]').length === 6);
+            await page.waitForFunction(() => document.querySelectorAll('.library-list:not([inert] *) [data-recording-id]').length === 6);
             await open(target('genre-toggle'), 'genre-dialog');
             await select(genres.getByRole('option', {name: 'All genres', exact: true}));
             await genres.waitFor({state: 'hidden'});

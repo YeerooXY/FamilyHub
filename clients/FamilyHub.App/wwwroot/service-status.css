@@ -42,7 +42,7 @@
     padding: .4rem .75rem;
     white-space: normal;
 }
-.service-status-actions > :focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+
 .service-status-retry {
     border: 1px solid var(--border, currentColor);
     border-radius: .5rem;

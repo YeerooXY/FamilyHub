@@ -50,6 +50,19 @@ verifyShell(async (page, phone) => {
         ['storage', '#cache-limit'], ['about', '#installed-app-version']]) {
         await select(id, 'Enter');
         await panel.locator(control).waitFor();
+        if (id === 'appearance') {
+            // Accent only (8 Dec 2026): swatches change the accent; the window colour stays the same.
+            const style = name => page.evaluate(n => getComputedStyle(document.body).getPropertyValue(n).trim(), name);
+            assert.ok(await panel.getByRole('radio').count() >= 10);
+            const background = await style('--window-black');
+            const original = await panel.locator('#appearance-theme input:checked').getAttribute('value');
+            await panel.getByRole('radio', {name: 'Red'}).check();
+            await page.waitForFunction(() => document.body.dataset.theme === 'redline');
+            assert.equal(await style('--fh-accent'), '#ff4d5e');
+            assert.equal(await style('--window-black'), background);
+            await panel.locator(`#appearance-theme input[value="${original}"]`).check();
+            await page.waitForFunction(theme => document.body.dataset.theme === theme, original);
+        }
         if (id === 'about') {
             assert.match(await panel.locator(control).textContent(), /^\d+\.\d+\.\d+ \(build \d+\), .+$/);
             const attribution = panel.locator('#settings-tmdb-credit');

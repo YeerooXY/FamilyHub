@@ -96,11 +96,21 @@ async function check(name, engine, options) {
         await notes.click();
         await page.locator('.sd-tool[aria-pressed="true"]').waitFor({timeout: 5000});
         await cell(empty[1]).click();
-        for (const digit of ['1', '5', '9']) await pad(digit).click();
-        await until(empty[1], 'aria-label', /notes 1 5 9$/);
+        const notesGrid = await page.locator('.sd-grid').first().boundingBox();
+        const size = await cell(empty[1]).boundingBox();
+        // All nine notes fit without resizing the cell or the board (owner, 8 Dec 2026).
+        for (const digit of '123456789') await pad(digit).click();
+        await until(empty[1], 'aria-label', /notes 1 2 3 4 5 6 7 8 9$/);
+        const after = await cell(empty[1]).boundingBox();
+        assert.ok(Math.abs(after.width - size.width) < .5 && Math.abs(after.height - size.height) < .5, name + ': notes resized the cell');
+        assert.deepEqual(await page.locator('.sd-grid').first().boundingBox(), notesGrid, name + ': notes resized the board');
+        assert.ok(await cell(empty[1]).locator('.sd-notes i').evaluateAll(items => items.every(item => {
+            const box = item.getBoundingClientRect(), outer = item.closest('.sd-cell').getBoundingClientRect();
+            return item.textContent && box.top >= outer.top - .5 && box.bottom <= outer.bottom + .5;
+        })), name + ': a note is missing or outside its cell');
         await shot('4-sudoku-playing');
         await notes.click();
-        for (let i = 0; i < 4; i++) await page.getByRole('button', {name: 'Undo', exact: true}).click();
+        for (let i = 0; i < 10; i++) await page.getByRole('button', {name: 'Undo', exact: true}).click();
         await until(first, 'aria-label', /empty$/);
         await until(empty[1], 'aria-label', /empty$/);
 

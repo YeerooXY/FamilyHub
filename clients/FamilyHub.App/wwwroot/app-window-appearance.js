@@ -133,7 +133,17 @@ const appWindowAppearance = {
             document.body.style.setProperty('--sidebar-width', `${collapsed ? 72 : Math.max(180,Math.min(420,width))}px`);
             window.familyhub.syncChrome();
         }
-        window.familyhub.themeOptions = () => PaddockEffects.themes;
+        // Accent colours (8 Dec 2026): the picker changes only the accent; tokens.css keeps backgrounds and text the same.
+        // Theme ids stay the package's so saved choices still apply. Never Spotify's green (owner, 8 Dec 2026).
+        const accents = [
+            ['redline', 'Red', '#ff4d5e'], ['fiery', 'Amber', '#ffb700'], ['hot-pink', 'Pink', '#ff6ad5'],
+            ['violet', 'Lilac', '#c7a3ff'], ['void', 'Indigo', '#8f80ff'], ['classic', 'Periwinkle', '#89b4ff'],
+            ['blue', 'Blue', '#80c7ff'], ['icy', 'Ice', '#7fe9ff'], ['cyber', 'Cyan', '#00e1ff'],
+            ['normal', 'Silver', '#c4cedc'], ['gamer', 'Rainbow', 'conic-gradient(#ff7895, #ffbd80, #e6ff85, #85ffb1, #80dfff, #b79bff, #ff7895)'],
+        ];
+        window.familyhub.themeOptions = () => accents
+            .filter(([id]) => PaddockEffects.themes.some(option => option.id === id))
+            .map(([id, label, color]) => ({id, label, color}));
         window.familyhub.loadAppearance = key => {
             let appearance = {theme:'classic',collapsed:false,effects:!window.familyhubLite,width:232};
             try { appearance = {...appearance,...JSON.parse(localStorage.getItem('familyhub:appearance:'+key) || '{}')}; } catch {}

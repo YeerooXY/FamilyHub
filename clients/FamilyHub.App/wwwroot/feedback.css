@@ -14,7 +14,7 @@
 .feedback-screen .feedback-field textarea { width:100%; min-height:96px; margin:0; padding:12px 16px; resize:vertical; border:1px solid transparent; border-radius:14px; color:#fff; background:#242424; font-family:inherit; font-size:16px; font-weight:400; line-height:1.5; }
 .feedback-screen .feedback-drop { position:relative; display:grid; min-height:60px; place-items:center; margin:0; padding:8px; border:1px dashed #ffffff4d; border-radius:12px; background:#1c1c1c; color:#fff; cursor:pointer; }
 .feedback-drop input { position:absolute; inset:0; width:100%; height:100%; min-width:0; margin:0; opacity:0; cursor:pointer; }
-.feedback-drop:focus-within { outline:2px solid var(--focus,#91b6ff); outline-offset:2px; }
+
 .feedback-files,.feedback-rows { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
 .feedback-files:empty,.feedback-rows:empty { display:none; }
 .feedback-files li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; }

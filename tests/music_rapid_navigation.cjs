@@ -20,9 +20,7 @@ async function checkNavigation(browser, profile, name) {
         document.querySelector('.workspace')?.dataset.appView === view && document.activeElement?.id === 'view-title', view);
     await page.locator('.hub-grid .hub-music').click();
     await expectView('Home');
-    await page.locator('#discovery-shelf .discovery-card').first().waitFor();
-    const discoveryRequests = async () => (await page.request.get(origin + '/fixture/navigation-discovery-requests')).json();
-    const initialDiscoveryRequests = await discoveryRequests();
+    await page.locator('#home-radio-daily').waitFor();
     const library = '#open-library';
     const playlists = '#music-navigation button[aria-label="Playlists"]';
     const search = '#music-navigation button[aria-label="Search"]';
@@ -92,8 +90,7 @@ async function checkNavigation(browser, profile, name) {
     await page.screenshot({path: path.join(screenshots, name + '.png')});
     await page.locator('#open-home').click();
     await expectView('Home');
-    assert(await page.locator('#discovery-shelf .discovery-card').first().isVisible(), name + ': cached discovery shelf missed the first Home render');
-    assert.equal(await discoveryRequests(), initialDiscoveryRequests, name + ': fresh discovery was fetched again');
+    await page.locator('#home-radio-daily').waitFor();
     console.log(name + ' passed');
 }
 

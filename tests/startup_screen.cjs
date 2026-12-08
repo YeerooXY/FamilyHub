@@ -56,6 +56,14 @@ async function checkProfile(origin, engine, name, { defaultBrowserType, ...optio
                 properties: [...new Set(animations.flatMap(a => a.effect.getKeyframes().flatMap(Object.keys)))]
             };
         });
+        // Android phones and TV boxes run in lite mode (tv-remote.js): effects off, so the intro is a still frame.
+        if (/Android/.test(options.userAgent ?? "")) {
+            assert.equal(motion.flights, 0);
+            assert.equal(await page.evaluate(() => document.body.dataset.stars), "off");
+            await page.screenshot({ path: path.join(output, `startup-${name}-still.png`), scale: "css" });
+            console.log(`Startup intro passed on ${name} (still frame).`);
+            return;
+        }
         assert.equal(motion.flights, 10);
         assert.deepEqual(motion.properties.filter(property => ![
             "computedOffset", "offset", "easing", "composite", "opacity", "transform"

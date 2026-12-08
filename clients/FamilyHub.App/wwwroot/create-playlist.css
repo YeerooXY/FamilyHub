@@ -11,8 +11,8 @@
 /* The link field matches the header search: a dark pill with an icon on the left. */
 .create-link { position:relative; display:flex; align-items:center; }
 .create-link :is(input,textarea) { width:100%; height:56px; padding:0 54px 0 58px; border:1px solid transparent; border-radius:28px; font-family:inherit; font-size:16px; background:#242424; transition:border-color .18s ease,background-color .18s ease; }
-.create-link :is(input,textarea):hover { border-color:#555; background:#2a2a2a; }
-.create-link :is(input,textarea):focus-visible { outline:2px solid #fff; outline-offset:0; }
+.create-link :is(input,textarea):hover { background:#2a2a2a; }
+
 .create-playlist-screen .create-link :is(input,textarea) { margin:0; }
 .create-playlist-screen .entry-error:empty { display:none; }
 .create-link-icon { position:absolute; left:16px; display:grid; place-items:center; width:28px; height:28px; color:var(--muted); pointer-events:none; }
@@ -47,7 +47,7 @@
 .create-files > .create-file-choice { appearance:none; position:relative; display:grid; align-content:start; justify-items:start; gap:4px; min-width:0; min-height:112px; margin:0; padding:18px 20px; border:1px solid #ffffff14; border-radius:var(--popup-control-radius); text-align:left; color:var(--ink); background:#ffffff08; transition:background-color .18s ease,border-color .18s ease,transform .18s ease; }
 .create-file-choice .icon { width:var(--menu-icon-size); height:var(--menu-icon-size); margin-bottom:6px; color:var(--ink); }
 .create-playlist-screen .create-file-choice input[type=file] { position:absolute; inset:0; width:100%; min-width:0; height:100%; margin:0; padding:0; border:0; border-radius:inherit; opacity:0; cursor:pointer; }
-.create-file-choice:focus-within { outline:2px solid var(--focus); outline-offset:2px; }
+
 .create-file-choice[aria-disabled=true] { opacity:.6; }
 .create-link textarea { min-height:72px; resize:vertical; padding-block:14px; border-radius:20px; }
 .create-link textarea + .create-link-clear { top:8px; }
@@ -57,7 +57,7 @@
 .create-file-text { display:grid; gap:4px; }
 .create-file-choice strong { font-size:16px; font-weight:700; line-height:20px; }
 .create-file-choice small { font-size:13px; font-weight:400; line-height:16px; color:var(--muted); }
-.create-files>.create-file-choice:hover:not([aria-disabled=true]) { background-color:#ffffff12; border-color:#ffffff29; }
+.create-files>.create-file-choice:hover:not([aria-disabled=true]) { background-color:#ffffff12; }
 .illustrated-file-choices > .create-file-choice {
     min-height:132px;
     align-content:center;
@@ -84,7 +84,7 @@
 .create-playlist-screen .create-toggle input[role=switch]::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 2px 6px #0006; transition:transform .2s cubic-bezier(.2,.8,.2,1); }
 .create-playlist-screen .create-toggle input[role=switch]:checked { background:var(--accent-blue); }
 .create-playlist-screen .create-toggle input[role=switch]:checked::after { transform:translateX(20px); }
-.create-playlist-screen .create-toggle input[role=switch]:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+
 
 .create-playlist-form .actions { display:flex; justify-content:space-between; gap:12px; margin:0; }
 .create-playlist-form .actions .primary { min-height:48px; margin-inline-start:auto; padding:0 28px; border-radius:24px; font-size:15px; }

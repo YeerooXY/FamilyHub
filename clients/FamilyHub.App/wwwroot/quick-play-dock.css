@@ -63,7 +63,7 @@
   border-radius:999px; background:#ffffff0d; color:var(--ink); font-size:var(--qp-label-size); font-weight:700;
   transition:background var(--qp-motion) ease, border-color var(--qp-motion) ease;
 }
-.quick-play .qp-make:hover:not([aria-disabled=true]) { background:#ffffff1c; border-color:var(--qp-amber); }
+.quick-play .qp-make:hover:not([aria-disabled=true]) { background:#ffffff1c; }
 .quick-play .qp-make[aria-disabled=true] { opacity:.5; cursor:default; }
 .qp-make.is-busy > .icon { animation:qp-spin 1.2s linear infinite; }
 .qp-make > .icon { width:20px; height:20px; }

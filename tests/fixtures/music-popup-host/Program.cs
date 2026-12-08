@@ -39,6 +39,7 @@ builder.Services.AddScoped(service => {
         typeof(MusicPlayer).GetProperty("Current")!.SetValue(player, service.GetRequiredService<MusicSession>().Library[1]);
     return player;
 });
+builder.Services.AddSingleton<PerformanceReporter>();
 builder.Services.AddScoped<ListenTogether>();
 builder.Services.AddScoped<PlaybackConnection>();
 builder.Services.AddScoped<PlaybackDevicePoll>();

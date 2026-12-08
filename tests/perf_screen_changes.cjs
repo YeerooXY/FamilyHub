@@ -94,7 +94,7 @@ const round = value => value === null ? null : Math.round(value * 10) / 10;
         await page.getByRole('button', {name: /^Music/}).click();
     }
     await page.waitForFunction(() => document.body.dataset.view === 'home', null, {timeout: 30000});
-    await page.waitForSelector('#discovery-shelf .home-card');
+    await page.waitForSelector('#home-radio-daily');
     const toHome = Date.now() - loadStart;
     await page.waitForTimeout(1500);
 

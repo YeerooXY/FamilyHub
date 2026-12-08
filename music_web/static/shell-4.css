@@ -64,7 +64,7 @@ button, .nav-button, .song-primary, .cover, input[type=range], #q, #search-form 
 }
 
 /* Search field */
-#q:focus-visible { background:#2e2e2e; box-shadow:0 0 0 1px #fff; }
+#q:focus-visible { background:#2e2e2e; }
 #search-form button:active:not(:disabled) { transform:scale(.92); }
 
 /* Transport */

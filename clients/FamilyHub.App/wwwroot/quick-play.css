@@ -31,10 +31,7 @@ body:has(.workspace[data-app-view="Quick play"]):not(:has(#now-add-playlist,#rem
   flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden;
   padding:4px var(--qp-inset) 0;
 }
-.quick-play :is(button,input):focus-visible {
-  outline:var(--qp-focus) solid #fff;
-  outline-offset:2px;
-}
+
 .quick-play :is(button,input)[aria-disabled=true] { opacity:.62; cursor:default; }
 .quick-play .quiet { min-height:var(--qp-target); }
 .qp-status { margin:.25rem 0; color:var(--muted); font-size:.875em; }

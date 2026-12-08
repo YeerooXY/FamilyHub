@@ -4,7 +4,7 @@ const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths:[root,path.resolve(root,'../agent-dock')]}));
 const read = file => require('./css_read.cjs').readText(root, file);
 const { addNativeAppScripts } = require('./native_app_fixture.cjs');
-const css = ['music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','clients/FamilyHub.App/wwwroot/paddock-theme.css','clients/FamilyHub.App/wwwroot/home-mobile.css','clients/FamilyHub.App/wwwroot/server-stats.css','clients/FamilyHub.App/wwwroot/create-playlist.css','clients/FamilyHub.App/wwwroot/popup-native.css'].map(read).join('\n');
+const css = ['clients/FamilyHub.App/wwwroot/tokens.css','clients/FamilyHub.App/wwwroot/components.css','music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','clients/FamilyHub.App/wwwroot/paddock-theme.css','clients/FamilyHub.App/wwwroot/home-mobile.css','clients/FamilyHub.App/wwwroot/server-stats.css','clients/FamilyHub.App/wwwroot/create-playlist.css','clients/FamilyHub.App/wwwroot/popup-native.css'].map(read).join('\n');
 const icon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" d="M4 12h16M12 4v16"/></svg>';
 const cover = (n, missing = false, kind = '') => {
  const hue = (n * 73 + 186) % 360;
@@ -113,7 +113,10 @@ ${shelf('home-albums-shelf', 'Albums for you', albums.map((title,i) => `<div cla
     await page.mouse.up();
    }
    await page.locator('#trim-test').evaluate(node=>node.focus({focusVisible:true}));
-   assert.equal(await page.locator('#trim-test').evaluate(node=>getComputedStyle(node).outlineStyle),'solid');
+   // Focus is a soft accent glow, never an outline box (owner, 8 Dec 2026).
+   await page.waitForTimeout(250);
+   const trimFocus = await page.locator('#trim-test').evaluate(node=>{const s=getComputedStyle(node);return [s.outlineStyle,s.boxShadow];});
+   assert.equal(trimFocus[0],'none',name+': focus outline'); assert.match(trimFocus[1],/rgb/,name+': focus glow');
    await page.keyboard.press('Tab');
    assert.equal(await page.evaluate(()=>document.activeElement.id),'report-song');
    await page.keyboard.press('Shift+Tab');

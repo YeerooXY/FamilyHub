@@ -72,7 +72,7 @@ public partial class Music
     }
     private string theme = "classic";
     private bool themeEffects = true;
-    public sealed record ThemeOption(string Id, string Label);
+    public sealed record ThemeOption(string Id, string Label, string Color = "");
     private List<ThemeOption> themes = [];
     private bool sidebarCollapsed;
     private int sidebarWidth = 232;

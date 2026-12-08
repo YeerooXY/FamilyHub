@@ -58,7 +58,7 @@
 
 /* Titles without artwork: a colour per title and its initial, drawn by CSS (live text, no baked-in lettering). */
 .movie-art[data-initial] { --art-hue: 215; background: linear-gradient(155deg, hsl(var(--art-hue) 45% 30%), hsl(calc(var(--art-hue) + 40) 50% 14%)); }
-.movie-art[data-initial]::before { content: attr(data-initial); content: attr(data-initial) / ""; position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(2.4rem, 5vw, 4rem)/1 system-ui, sans-serif; color: #ffffffd9; text-shadow: 0 .15rem .8rem #0008; }
+.movie-art[data-initial]::before { content: attr(data-initial); content: attr(data-initial) / ""; position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(2.4rem, 5vw, 4rem)/1 var(--fh-font); color: #ffffffd9; text-shadow: 0 .15rem .8rem #0008; }
 .movie-art img { position: relative; }
 .movie-hero { --art-hue: 215; background: linear-gradient(135deg, hsl(var(--art-hue) 45% 26%), hsl(calc(var(--art-hue) + 40) 50% 10%)); }
 .movie-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem 1rem; margin-bottom: 1rem; }
@@ -231,7 +231,7 @@ li.movie-release[data-tier="4k-bluray"] { border-color: #ba7bcb66; }
     background: transparent;
     background-color: rgba(0, 0, 0, 0);
     color: #fff;
-    font-family: "Netflix Sans", "Helvetica Neue", Helvetica, Arial, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--fh-font);
     font-weight: 500;
     text-shadow: 0 0 .12em rgba(0, 0, 0, .95), 0 .04em .14em rgba(0, 0, 0, .95), 0 .08em .3em rgba(0, 0, 0, .8);
 }

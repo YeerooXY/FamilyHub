@@ -149,7 +149,9 @@ async function seekPixels(page, input) {
             await page.locator('#repeat-toggle').focus();
             await page.keyboard.press('Tab');
             assert(await input.evaluate(node => node.matches(':focus-visible')));
-            assert.equal(await input.evaluate(node => getComputedStyle(node.parentNode).outlineWidth), '2px');
+            // Focused sliders glow along the track; no outline box (owner, 8 Dec 2026).
+            assert.match(await input.evaluate(node => getComputedStyle(node).filter), /drop-shadow/);
+            assert.equal(await input.evaluate(node => getComputedStyle(node.parentNode).outlineStyle), 'none');
             const focused = await seekPixels(page, input);
             assert(white(focused.thumb));
             await measureTip(focused.thumbX);

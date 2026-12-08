@@ -199,7 +199,7 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 .daily-wordle .dw-freeplay:not([data-shown]) button.dw-preview-again { opacity: 0; visibility: hidden; transform: translateY(8px); pointer-events: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .daily-wordle .dw-freeplay button.dw-preview-again { transition: none; transform: none; } }
 .daily-wordle .dw-freeplay button.dw-preview-again:active { filter: brightness(.86); }
-.daily-wordle .dw-freeplay button.dw-preview-again:focus-visible { outline: 3px solid var(--dw-green); outline-offset: 2px; }
+
 
 /* Lucky wins: the more answers were still possible, the bigger the celebration. */
 @keyframes dw-luck-glow {
@@ -276,7 +276,7 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 
 /* Free play stats: the player's random-word results, kept apart from the daily word. */
 /* Focus lands on the panel only so screen readers start at the stats; it draws no ring (WebKit shows one for focus from code). */
-.daily-wordle .dw-practice-dialog .dw-practice-stats:is(:focus, :focus-visible) { outline: none; }
+
 .daily-wordle .dw-practice-stats > .dw-preview-again { margin-top: 4px; }
 .daily-wordle .dw-practice-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
 .daily-wordle .dw-practice-tiles div { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; text-align: center; }

@@ -23,7 +23,7 @@ async function audit(engine, options, phone = false) {
 
         await page.goto(origin);
         await page.getByRole('button', {name: 'Music', exact: true}).click();
-        await page.locator('#discovery-shelf .home-card').nth(7).waitFor();
+        await page.locator('#home-radio-daily').waitFor();
         if (phone) await target('profile-toggle').tap();
         await page.getByRole('button', {name: 'Server work', exact: true}).first().click();
         await category('Song reports').click();

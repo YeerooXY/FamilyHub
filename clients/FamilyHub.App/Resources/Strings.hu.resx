@@ -4301,4 +4301,13 @@
   <data name="Could not save the plan. Check your connection and try again." xml:space="preserve"><value>A tervet nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
   <data name="Main muscles" xml:space="preserve"><value>Fő izmok</value></data>
   <data name="Also works" xml:space="preserve"><value>Segítő izmok</value></data>
+  <data name="Accent colour" xml:space="preserve"><value>Kiemelőszín</value></data>
+  <data name="Background effects" xml:space="preserve"><value>Háttéreffektek</value></data>
+  <data name="Pink" xml:space="preserve"><value>Rózsaszín</value></data>
+  <data name="Lilac" xml:space="preserve"><value>Orgonalila</value></data>
+  <data name="Indigo" xml:space="preserve"><value>Indigó</value></data>
+  <data name="Periwinkle" xml:space="preserve"><value>Búzavirágkék</value></data>
+  <data name="Ice" xml:space="preserve"><value>Jégkék</value></data>
+  <data name="Cyan" xml:space="preserve"><value>Cián</value></data>
+  <data name="Rainbow" xml:space="preserve"><value>Szivárvány</value></data>
 </root>

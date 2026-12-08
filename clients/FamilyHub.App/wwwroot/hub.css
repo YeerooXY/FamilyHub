@@ -26,7 +26,6 @@
 #app-switcher .switcher-grid button { flex-direction:column; min-height:68px; }
 #app-switcher button:hover, #app-switcher button[aria-current=true] {
     background:color-mix(in srgb,var(--accent-blue) 27%,#171922);
-    border-color:var(--accent-blue);
 }
 #app-switcher #switcher-hub { width:100%; margin-top:8px; }
 body[data-effects=off] #app-switcher.popup-panel[open] { --popup-enter:none; }
@@ -99,8 +98,8 @@ body .workspace[data-app-view="Preferences"] { grid-area:main; }
     transform:rotate(-4deg); filter:drop-shadow(0 calc(var(--art) * .08) calc(var(--art) * .1) #000a); transition:transform .3s cubic-bezier(.2,.7,.2,1); will-change:transform; }
 @media (hover:hover) { .hub-card:hover .hub-image { transform:translateY(-6px) scale(1.05) rotate(-4deg); } }
 
-.hub-grid button:focus-visible { outline:3px solid var(--accent,#91baff); outline-offset:3px; }
-@media (hover:hover) { .hub-card:hover { transform:translateY(-4px); border-color:#ffffff90; box-shadow:inset 0 1px #ffffff1c, 0 26px 50px #0008; } }
+
+@media (hover:hover) { .hub-card:hover { transform:translateY(-4px); box-shadow:inset 0 1px #ffffff1c, 0 26px 50px #0008; } }
 @media (max-width:720px) {
     .app-header .brand.hub-launcher { padding:0; width:44px; justify-content:center; }
 }
@@ -117,7 +116,7 @@ body .workspace[data-app-view="Preferences"] { grid-area:main; }
 @media (min-width:1600px) { /* television */
     .hub-apps { --art:clamp(200px, min(24vw, 32vh), 480px); }
     .hub-label { font-size:clamp(34px,3vw,56px); }.hub-note { font-size:clamp(18px,1.4vw,28px); }
-    .hub-grid button:focus-visible { outline-width:5px; outline-offset:5px; }
+    
 }
 @media (prefers-reduced-motion:reduce) { .hub-grid .hub-card { transition:none; } .hub-card:hover { transform:none; } }
 

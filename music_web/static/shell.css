@@ -125,10 +125,7 @@ input[type=range]:disabled {
   opacity:.4;
 }
 
-:focus-visible {
-  outline:3px solid var(--focus);
-  outline-offset:3px;
-}
+
 
 .sr {
   position:absolute;
@@ -221,10 +218,7 @@ input[type=range]:disabled {
   background:#2a2a2a;
 }
 
-#q:focus-visible {
-  outline:2px solid #fff;
-  outline-offset:0;
-}
+
 
 #search-form button {
   position:absolute;

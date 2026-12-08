@@ -80,6 +80,13 @@ class StyleTokens(unittest.TestCase):
         used = [name for name in style_files() if BANNED.search((ROOT / name).read_text(encoding='utf-8', errors='replace'))]
         self.assertEqual(used, [], 'Use var(--fh-accent) instead of #1ed760.')
 
+    def test_fonts_come_from_the_three_tokens(self):
+        # Owner, 8 Dec 2026: only a few fonts. Interface, game titles and file previews each have one token.
+        named = re.compile(r'(?<![-\w])font(?:-family)?\s*:[^;}]*(?:"[^"]+"|\'[^\']+\'|\b(?:Arial|Helvetica|Georgia|Consolas|Roboto|'
+                           r'system-ui|sans-serif|serif|monospace)\b)', re.I)
+        used = [name for name in style_files() if named.search(strip_comments((ROOT / name).read_text(encoding='utf-8', errors='replace')))]
+        self.assertEqual(used, [], 'Use var(--fh-font), var(--fh-font-title) or var(--fh-font-mono).')
+
     def test_baseline_names_real_files(self):
         baseline = json.loads(BASELINE.read_text(encoding='utf-8'))
         self.assertEqual(sorted(name for name in baseline if not (ROOT / name).is_file()), [])

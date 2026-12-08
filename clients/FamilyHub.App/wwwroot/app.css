@@ -1,5 +1,5 @@
 html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: var(--fh-font);
 }
 
 a, .btn-link {
@@ -20,9 +20,7 @@ a, .btn-link {
     padding-top: 1.1rem;
 }
 
-h1:focus-visible {
-    outline: none;
-}
+
 
 .valid.modified:not([type=checkbox]) {
     outline: 1px solid #26b050;

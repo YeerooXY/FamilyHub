@@ -27,6 +27,12 @@
   --fh-warning: #ffc861;
   --fh-success: #4fd18b;
 
+  /* Fonts: three in total (owner, 8 Dec 2026). The system font for the interface, a serif for game titles only,
+     and a monospace for file previews only. */
+  --fh-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fh-font-title: Georgia, "Times New Roman", serif;
+  --fh-font-mono: ui-monospace, Consolas, monospace;
+
   /* Text sizes and weights */
   --fh-text-xs: 12px;
   --fh-text-sm: 13px;
@@ -63,3 +69,7 @@
   --fh-medium: 200ms;
   --fh-slow: 320ms;
 }
+
+/* The theme picker changes only the accent (owner, 8 Dec 2026): every theme gets the same window and header colours.
+   The doubled attribute outranks paddock-theme.css, which is shared with Paddock and keeps its own tints there. */
+body[data-theme][data-theme] { --window-black: var(--fh-bg); --theme-header: var(--fh-surface); }

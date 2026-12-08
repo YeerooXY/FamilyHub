@@ -49,7 +49,7 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-card[data-hidden] .wk-nums dd { opacity:0; transition:none; }
 .wk-card-head { position:relative; display:grid; justify-items:center; gap:6px; padding:0 50px; text-align:center; }
 .wk-card h3 { margin:0; font-size:22px; font-weight:800; line-height:1.15; text-shadow:0 1px 8px #0004; }
-.wk-stage .wk-info { position:absolute; top:-4px; right:-4px; background:#00000040; font-size:19px; font-family:Georgia, serif; font-style:italic; }
+.wk-stage .wk-info { position:absolute; top:-4px; right:-4px; background:#00000040; font-size:19px; font-family:var(--fh-font-title); font-style:italic; }
 .wk-diff { margin:0; padding:4px 12px; border-radius:999px; color:#1a1300; font-size:13px; font-weight:800; }
 .wk-diff[data-intensity="warmup"] { background:linear-gradient(120deg,#5ef0c8,#2bb8d9); }
 .wk-diff[data-intensity="moderate"] { background:linear-gradient(120deg,#ffe36b,#ffc52e); }

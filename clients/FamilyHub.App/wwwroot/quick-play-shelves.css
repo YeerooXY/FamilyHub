@@ -28,8 +28,7 @@
   position:relative; display:grid; align-content:start; gap:6px; flex:0 0 var(--qp-card);
   width:var(--qp-card); border-radius:0; box-shadow:none;
 }
-.quick-play .qp-item:is(:hover,:active,:focus-visible) {
-  outline:none; box-shadow:none; filter:none; background:transparent; border-color:transparent;
+.quick-play .qp-item:is(:hover,:active,:focus-visible) { box-shadow:none; filter:none; background:transparent; border-color:transparent;
 }
 .qp-art,.quick-play .qp-add {
   position:relative; display:grid; place-items:center; width:100%; aspect-ratio:1;
@@ -40,7 +39,7 @@
   .qp-item:hover { z-index:1; }
   .qp-item:hover .qp-art { transform:scale(var(--qp-art-grow,1.08)); }
 }
-.qp-item:focus-visible .qp-art { outline:var(--qp-focus) solid white; outline-offset:2px; }
+
 .qp-art > :is(.cover,.qp-art-letter) { overflow:hidden; width:100%; height:100%; border-radius:inherit; }
 .qp-art .cover img { width:100%; height:100%; object-fit:cover; }
 .qp-art-letter { display:grid; place-items:center; font-size:clamp(2rem,4vw,4rem); color:var(--muted); }
@@ -60,7 +59,12 @@
   position:relative; z-index:1; flex:0 0 var(--qp-card); min-width:0;
   margin-block-start:14px; border-radius:999px;
 }
-.quick-play .qp-add { border-style:dashed; font-weight:300; font-size:clamp(2rem,4vw,4rem); }
+/* The add tile is a filled circle; hover grows it with a soft accent glow, never a border (owner, 8 Dec 2026). */
+.quick-play .qp-add { border:0; background:var(--fh-raised-2); font-weight:300; font-size:clamp(2rem,4vw,4rem);
+  transition:scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease), background-color var(--fh-fast) var(--fh-ease); }
+@media (hover:hover) and (pointer:fine) {
+  .quick-play .qp-add:hover:not([aria-disabled=true]) { scale:1.08; box-shadow:0 0 22px color-mix(in srgb, var(--fh-accent) 40%, transparent); }
+}
 .qp-artist-results { grid-column:1 / -1; min-width:0; --qp-card:clamp(66px,12vw,110px); }
 .qp-artist-results .qp-status:empty { display:none; }
 #search-form[data-qp-artist-mode] { border-color:#ffbd58; }

@@ -16,7 +16,7 @@
     color-scheme: light;
     background: var(--dw-paper);
     color: var(--dw-ink);
-    font: 14px Arial, Helvetica, sans-serif;
+    font: 14px var(--fh-font);
     min-width: 0;
     min-height: 100%;
     padding: 0 clamp(8px, 2.5vw, 20px) var(--dw-bottom);
@@ -46,10 +46,7 @@
     touch-action: manipulation;
 }
 .daily-wordle button[aria-disabled="true"] { cursor: default; }
-.daily-wordle :is(button, summary, [tabindex="-1"]):focus-visible {
-    outline: 2px solid var(--dw-ink);
-    outline-offset: 2px;
-}
+
 .workspace[data-app-view="Wordle"] > main {
     container-type: size;
     scroll-padding: 0;
@@ -82,7 +79,7 @@
 }
 .daily-wordle .dw-header h1 {
     text-align: center;
-    font: bold 32px Georgia, 'Times New Roman', serif;
+    font: bold 32px var(--fh-font-title);
     letter-spacing: -1.3px;
 }
 .daily-wordle .dw-actions { display: flex; align-items: center; justify-content: end; }
@@ -273,7 +270,7 @@
 }
 .daily-wordle .dw-grade:hover, .daily-wordle .dw-grade[aria-expanded="true"] { background: var(--dw-line); }
 @media (pointer: coarse) { .daily-wordle .dw-grade { width: 44px; height: 44px; } }
-.daily-wordle .dw-grade:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
 .daily-wordle .dw-grade-icon {
     display: block; width: 20px; height: 20px; flex: none;
     background: url("./wordle-grades.png") calc(-20px * var(--grade)) center / 200px 20px no-repeat;
