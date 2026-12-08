@@ -40,7 +40,6 @@
     stroke-linejoin: round;
     vertical-align: -.12em;
 }
-.movie-external :is(a, [tabindex="-1"]):focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 3px; }
 .movie-requests button { min-height: 44px; }
 @media (max-width: 480px) {
     .movie-source-row { grid-template-columns: minmax(0, 1fr); justify-items: start; }
@@ -49,7 +48,6 @@
     .movie-external { max-width: 64rem; }
     .movie-library .movie-search :is(input,button), .movie-library .movie-source-action { min-height: 60px; }
     .movie-library .movie-search button { flex-basis: 60px; }
-    .movie-library .movie-search :is(input,button):focus-visible { outline-width: 4px; }
 }
 .movie-source-list li.movie-release { display: grid; gap: .4rem; padding: .85rem 1rem; margin-bottom: .6rem; border: 1px solid var(--border, #ffffff24); border-radius: .8rem; background: var(--panel-bg, #17191f); }
 .movie-release-top { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
@@ -88,10 +86,8 @@
 .movie-library .movie-resume-dialog button { min-height: var(--movie-target); padding: .4em .8em; border-radius: 999px; }
 .movie-library .movie-resume-dialog .movie-resume-close { display: block; margin: 0 0 .45rem auto; }
 .movie-library .movie-resume-actions button:first-child { background: #f8f7fb; color: #14151c; }
-.movie-library .movie-resume-dialog button:focus-visible { outline: 3px solid #a8b5ff; outline-offset: 2px; }
 @media (min-width: 1920px) {
     .movie-library .movie-resume-dialog { font-size: 1.2rem; }
-    .movie-library .movie-resume-dialog button:focus-visible { outline-width: 4px; }
 }
 .movie-audio-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .movie-audio-dialog h2 { margin: 0; font-size: 1.2rem; }
@@ -130,7 +126,6 @@
 .movie-track-option[aria-checked="true"] { color: #fff; font-weight: 700; }
 .movie-track-option[aria-checked="true"]::before { opacity: 1; }
 .movie-track-option:hover { background: #ffffff1a; }
-.movie-ui .movie-track-option:focus-visible { outline-offset: -3px; }
 
 /* Sound panel (PC only): volume row, then the same radio lists as Audio & Subtitles. */
 .movie-sound-hint { margin: -.4rem 0 0; color: #ffffffb3; font-size: .85rem; }
@@ -141,7 +136,6 @@
 .movie-library .movie-search { max-width: none; border-radius: 999px; background: #171a22; border-color: #ffffff2e; }
 .movie-library .movie-search:focus-within { border-color: var(--focus, #98abed); box-shadow: 0 0 0 3px #98abed38; }
 .movie-library .movie-search input { padding-inline: 1.3rem .4rem; }
-.movie-library .movie-search input:focus-visible { outline: none; }
 .movie-library .movie-search button { border-radius: 999px; }
 
 .movie-source-list li.movie-release { gap: .75rem; padding: 1.15rem 1.3rem; margin-bottom: .8rem; border-radius: 1.05rem; }
@@ -149,19 +143,19 @@
     position: relative;
     min-width: 0;
     background: #17182a;
-    outline: 2px solid transparent;
-    outline-offset: -2px;
-    transition: transform 210ms ease-out, outline-color 120ms ease-out, box-shadow 120ms ease-out;
+
+ 
+    transition: transform 210ms ease-out, box-shadow 120ms ease-out;
 }
 .movie-library li.movie-release:is(:focus-visible, :has(:focus-visible)) {
-    outline-color: #fff;
+
     transform: scale(var(--movie-release-grow, 1.02));
     box-shadow: 0 0 .85rem #b09aff70;
     z-index: 1;
 }
 @media (hover: hover) and (pointer: fine) {
     .movie-library li.movie-release:hover {
-        outline-color: #fff;
+
         transform: scale(var(--movie-release-grow, 1.02));
         box-shadow: 0 0 .85rem #b09aff70;
         z-index: 1;
@@ -178,7 +172,6 @@
 .movie-release .movie-release-note { color: #ffffffb8; font-size: .9rem; }
 .movie-library .movie-release .movie-release-action { justify-self: start; min-height: 46px; padding: 0 1.5rem; border: 0; border-radius: .75rem; background: linear-gradient(135deg, #89b4ff, #f19cda); color: #0b0d12; font: inherit; font-weight: 700; cursor: pointer; }
 .movie-library .movie-release .movie-release-action[aria-disabled="true"] { background: #ffffff1f; color: #ffffffcc; cursor: not-allowed; }
-.movie-library .movie-release .movie-release-action:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 .movie-quality-guide > div > div { padding: .7rem .8rem; background: #ffffff08; border-radius: .75rem; }
 .movie-quality-guide .movie-web-meta { margin: .45rem 0 0; }
@@ -265,7 +258,6 @@ body[data-effects="off"] .movie-search-progress.is-checking::before {
 :is(.movie-library, .header-search) .movie-toolbar[hidden] { display: none; }
 .header-search .movie-search input { padding-inline: 0 .5rem; min-height: 42px; }
 .header-search .movie-search button { height: 42px; }
-.header-search .movie-search input:focus-visible { outline: none; }
 .header-search .movie-search:focus-within { border-color: #b799ff; box-shadow: 0 0 0 2px #b799ff60; }
 body:has(.workspace[data-app-view="Movies & TV"]) .header-search > :is(#search-form, .home-button),
 .header-search:has(.movie-toolbar) > :is(#search-form, .home-button) { display: none; }

@@ -56,7 +56,6 @@
     color: #f2f7ff;
     border-color: #ffffff40;
 }
-.movie-collection-sort-btn:focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 2px; }
 @media (max-width: 600px) {
     .movie-collection-sort { margin-inline-start: 0; }
 }
@@ -153,12 +152,8 @@
 .movie-collection-sheet-cancel:hover { background: #ffffff17; }
 .movie-collection-sheet-confirm:hover { background: #afc0f8; }
 .movie-collection-sheet button[aria-disabled="true"] { opacity: .6; cursor: default; }
-.movie-collection-sheet-cancel:focus-visible,
-.movie-collection-sheet-confirm:focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 3px; }
 
 html[data-device="tv"] .movie-collection-sort-btn { min-height: 60px; padding: .4em 1rem; }
 html[data-device="tv"] .movie-collection-sheet-cancel,
 html[data-device="tv"] .movie-collection-sheet-confirm { min-height: 60px; }
 html[data-device="tv"] .movie-collection-group :is(.movie-collection-sort-btn, .movie-collection-request-badge) { font-size: 1rem; }
-html[data-device="tv"] .movie-library .movie-collection-card:focus-visible { outline-width: 4px; outline-offset: -4px; }
-html[data-device="tv"] :is(.movie-collection-sort-btn, .movie-collection-sheet button):focus-visible { outline-width: 4px; }

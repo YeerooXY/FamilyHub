@@ -20,10 +20,7 @@ html[data-device=tv] *::after {
     will-change: auto !important;
     animation: none !important;
 }
-html[data-device=tv] :focus-visible { outline-width: 3px; outline-offset: 1px; }
-html[data-device=tv] .hub-grid button:focus-visible { outline-width: 3px; outline-offset: 2px; }
-html[data-device=tv] .profile-choice:focus-visible { outline: none; }
-html[data-device=tv] .profile-choice:focus-visible .profile-image { outline: 3px solid var(--ink, #fff); outline-offset: 2px; border-radius: 50%; }
+html[data-device=tv] .profile-choice:focus-visible .profile-image { border-radius: 50%; }
 html[data-device=tv] .profile-choice .profile-avatar { border-radius: 50%; }
 
 /* Hide spoilers without blur filter. */
@@ -122,7 +119,7 @@ html[data-device=tv] .hub-board .present { background: #c9a738; background-image
 html[data-device=tv] .hub-board .absent { background: #4b4e55; background-image: none; }
 html[data-device=tv] .hub-board .empty { background: #20232a; background-image: none; border: 2px solid #595e6a; }
 
-/* No scale or transform transitions on focus, hover, or active: outline and color only. */
+/* No transform movement on focus, hover, or active. Focus is the shared grow (the scale property) and glow from components.css. */
 html[data-device=tv] :is(
     button,
     .hub-card,
@@ -156,9 +153,6 @@ html[data-device=tv] .hub-card:is(:hover, :focus-visible) :is(.hub-image, .hub-b
 html[data-device=tv] .qp-item:is(:hover, :focus-visible) .qp-art {
     transform: none !important;
 }
-html[data-device=tv] .hub-card:focus-visible {
-    border-color: var(--focus, #c8b7ff);
-}
 
 @media (prefers-reduced-motion: no-preference) {
     html[data-device=tv] body:not([data-effects=off]) :is(
@@ -174,7 +168,7 @@ html[data-device=tv] .hub-card:focus-visible {
         .home-shortcut,
         .song-row
     ) {
-        transition: outline-color .1s ease, background-color .1s ease, border-color .1s ease, color .1s ease !important;
+        transition: scale .1s ease, box-shadow .1s ease, background-color .1s ease, border-color .1s ease, color .1s ease !important;
     }
 
     /* Allow only a single visible loading spinner on TV when active. */

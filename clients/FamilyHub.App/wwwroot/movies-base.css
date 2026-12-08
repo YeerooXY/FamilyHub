@@ -11,7 +11,6 @@
     padding: .35rem;
 }
 
-
 .movie-library .movie-card {
     display: grid;
     align-content: start;
@@ -51,7 +50,6 @@
 /* Plain buttons take a soft fill instead of the shared outline; icon buttons carry no ring. */
 .movie-library button:not([class]) { border-color: transparent; background: #ffffff17; }
 .movie-library button:not([class]):hover:not(:disabled, [aria-disabled="true"]) { background: #ffffff26; }
-.movie-library :is(button, select):focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 3px; }
 
 /* Watch progress. */
 .movie-progress { position: absolute; inset: auto 0 0; height: .3rem; background: #ffffff40; }

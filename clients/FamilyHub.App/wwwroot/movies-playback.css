@@ -24,9 +24,6 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
 .movie-ui.movie-idle :is(.movie-ui-top, .movie-ui-mid, .movie-ui-bottom) { opacity: 0; pointer-events: none; }
 .movie-library .movie-ui.movie-idle .movie-ui-retry { pointer-events: auto; }
 .movie-library .movie-ui button { font: inherit; color: inherit; }
-.movie-library .movie-ui :is(button, input, select):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.movie-library .movie-ui :is(button, input):focus:not(:focus-visible),
-.movie-library .movie-ui.movie-pointer :is(button, input):focus { outline: none; }
 
 .movie-ui-top { display: flex; justify-content: center; padding: .9rem 4rem 1.6rem; background: linear-gradient(#000c, #0000); text-align: center; }
 .movie-ui-heading { min-width: 0; }
@@ -38,7 +35,6 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
 .movie-ui-subs { position: absolute !important; left: 0; right: 0; bottom: 8px; z-index: 1; display: grid; justify-items: center; gap: .2rem; padding: 0 1rem; pointer-events: none; transition: bottom .2s ease; }
 .movie-ui-sub { max-width: min(46rem, 100%); padding: .1rem .55rem; border-radius: .3rem; background: #000b; color: #fff; font: 600 clamp(1rem, 2.6vmin, 1.6rem)/1.35 var(--fh-font); text-align: center; text-shadow: 0 1px 2px #000; }
 @media (min-width: 1600px) { .movie-ui-sub { font-size: 1.9rem; } }
-
 
 .movie-ui-seekrow { display: flex; align-items: center; gap: 1rem; }
 .movie-seek-wrap { position: relative; flex: 1; }
@@ -83,7 +79,6 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
 }
 @media (min-width: 1600px) {
     .movie-ui { font-size: 1.3rem; }
-    .movie-library .movie-ui :is(button, input, select):focus-visible { outline-width: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .movie-ui-top, .movie-ui-mid, .movie-ui-bottom, .movie-ui-subs { transition: none; }
@@ -223,7 +218,6 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
 }
 :is(.movie-library, .header-search) .movie-search button[hidden] { display: none; }
 :is(.movie-library, .header-search) .movie-search button:hover { background: #8882; }
-:is(.movie-library, .header-search) .movie-search :is(input, button):focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: -2px; }
 .movie-search svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Television width (1920 px CSS on a webOS set): larger type, targets and focus ring for a remote at three metres. */
@@ -231,7 +225,6 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
     .movie-library { --movie-target: 60px; font-size: 1.15rem; }
     .movie-hero-body { max-width: 46rem; }
     .movie-library .movie-hero-play { font-size: 1.15em; }
-    .movie-library :is(button, select):focus-visible { outline-width: 4px; outline-offset: 4px; }
     .movie-library .movie-search input { min-height: var(--movie-target); }
     .movie-library .movie-search button { flex-basis: var(--movie-target); height: var(--movie-target); }
 }

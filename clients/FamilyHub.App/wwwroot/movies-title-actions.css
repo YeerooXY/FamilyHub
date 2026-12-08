@@ -53,7 +53,6 @@
     text-decoration: none;
 }
 .movie-library .movie-title-actions .movie-title-trailer > .movie-icon { width: 1.3rem; height: 1.3rem; flex: none; }
-.movie-library .movie-title-actions a.movie-title-trailer:focus-visible { outline: 2px solid var(--focus, #98abed); outline-offset: 3px; }
 
 /* Shuffle episodes: a quiet glass pill with the same .5rem gap. */
 .movie-library .movie-title-actions .movie-title-shuffle {

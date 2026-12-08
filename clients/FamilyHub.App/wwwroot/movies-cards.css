@@ -48,7 +48,6 @@
 :is(.movie-hero, .movie-hero-slide)::after { background: linear-gradient(90deg, #070710f2 0%, #0707109c 36%, transparent 75%), linear-gradient(0deg, #0b0d12, transparent 55%); }
 .movie-hero-logo { display: block; max-width: min(100%, 23rem); height: clamp(3rem, 8vh, 7rem); object-fit: contain; object-position: left center; }
 .movie-hero-logo[hidden], .movie-favorite-status:empty { display: none; }
-.movie-browse:focus-visible { outline: none; }
 .movie-preview-label {
     width: fit-content;
     margin: 0 var(--movie-peek-edge) .55rem auto;
@@ -140,7 +139,6 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
     .movie-library .movie-hero-pager :is(button, .movie-hero-dot) { transition: none; }
 }
 .movie-library .movie-hero-pager button:active:not(:disabled):not([aria-disabled="true"]) { transform: none; }
-.movie-library .movie-hero-pager button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 :is(.movie-hero-details, .movie-hero-favorite, .movie-card-heart, .movie-card-find) svg {
     width: 20px; height: 20px; fill: none; stroke: currentColor;
     stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
@@ -192,8 +190,6 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
 }
 .movie-continue-menu-button svg { width: 1.35rem; height: 1.35rem; stroke-width: 3; }
 .movie-library .movie-hero-more svg { stroke-width: 3; }
-.movie-library .movie-continue-menu-button:focus-visible,
-.movie-library .movie-continue-menu button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 /* Mouse: the options button shows only while the card is hovered or focused, so the artwork stays whole. */
 @media (hover: hover) and (pointer: fine) {
     .movie-resume-card:not(:hover, :focus-within) > .movie-continue-menu-button { opacity: 0; }
@@ -217,7 +213,7 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
 @media (hover: hover) and (pointer: fine) {
     .movie-library .movie-shelf-scroll .movie-resume-card:hover { z-index: 2; transform: scale(var(--movie-grow)); }
     .movie-library .movie-shelf-scroll .movie-resume-card:hover > .movie-card {
-        outline: 2px solid white; outline-offset: -2px; box-shadow: 0 0 .85rem #b09aff70;
+  box-shadow: 0 0 .85rem #b09aff70;
     }
     .movie-library .movie-cards:has(.movie-resume-card:hover) .movie-resume-card:not(:hover):has(> .movie-card:focus-visible) { transform: none; }
 }
@@ -258,9 +254,6 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
     .movie-library .movie-continue-menu-button:focus-visible,
     .movie-library .movie-continue-menu button:focus-visible,
     /* Related rows put data-edge on the card itself, not on a wrapper. */
-    .movie-library .movie-shelf-scroll :is([data-edge] > .movie-card, .movie-card[data-edge]):focus-visible {
-        outline-width: 4px; outline-offset: -4px;
-    }
 }
 .movie-shelf-scroll .movie-card {
     position: relative; box-sizing: border-box; isolation: isolate;
@@ -268,8 +261,8 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
     border: 0;
     --movie-grow: 1.12;
     background: #17182a; color: #f7f4ff;
-    outline: 2px solid transparent; outline-offset: -2px;
-    transition: transform 210ms ease-out, outline-color 120ms ease-out, box-shadow 120ms ease-out;
+
+    transition: transform 210ms ease-out, box-shadow 120ms ease-out;
 }
 .movie-shelf-scroll .movie-art { width: 100%; border-radius: .75rem .75rem 0 0; }
 :is([data-format="resume"], [data-format="recent"], [data-format="related"], .movie-loading-landscape) .movie-art { aspect-ratio: 16 / 9; }
@@ -279,12 +272,12 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
 .movie-shelf-scroll :is(.movie-card[data-edge="peek"], [data-edge="peek"] > .movie-card) { --movie-grow: 1; }
 .movie-library .movie-shelf-scroll .movie-card:hover { transform: none; box-shadow: none; border-color: transparent; }
 .movie-library .movie-shelf-scroll .movie-card:focus-visible {
-    outline: 2px solid white; outline-offset: -2px; z-index: 2;
+  z-index: 2;
     transform: scale(var(--movie-grow)); box-shadow: 0 0 .85rem #b09aff70;
 }
 @media (hover: hover) and (pointer: fine) {
     .movie-library .movie-shelf-scroll .movie-card:hover {
-        outline: 2px solid white; outline-offset: -2px; z-index: 2;
+  z-index: 2;
         transform: scale(var(--movie-grow)); box-shadow: 0 0 .85rem #b09aff70;
     }
     .movie-library .movie-cards:has(.movie-card:hover) .movie-card:focus-visible:not(:hover) { transform: none; }

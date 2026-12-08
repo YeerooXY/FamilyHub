@@ -164,14 +164,8 @@ body[data-effects="off"] .movie-confirm-switch::after { transition: none; }
     font-weight: 700;
 }
 .movie-download-confirm .movie-confirm-buttons button[type="submit"] { background: linear-gradient(135deg, #7550e0, #6034cb); }
-.movie-download-confirm :is(button:focus-visible, .movie-confirm-option:has(input:focus-visible)) { outline: var(--confirm-outline) solid #fff; outline-offset: 3px; }
-.movie-confirm-option input:focus { outline: none; }
 @media (min-width: 1600px) {
     .movie-download-confirm { --confirm-target: clamp(60px, 4vw, 76px); --confirm-outline: 4px; }
-    .movie-library :is(.movie-download-entry .movie-hero-play, .movie-download-tray button):focus-visible {
-        outline: 4px solid #fff;
-        outline-offset: 3px;
-    }
 }
 
 .movie-library .movie-download-entry { animation: movie-download-fade 230ms ease-out both; }

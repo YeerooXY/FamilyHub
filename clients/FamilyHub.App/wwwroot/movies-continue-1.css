@@ -17,7 +17,7 @@
     border: 0;
     background: #10141bee;
     color: #fff;
-    outline: none;
+
     opacity: 0;
     pointer-events: none;
     translate: var(--movie-arrow-drift) 0;
@@ -39,10 +39,6 @@
     transition-duration: var(--movie-arrow-out, 220ms);
 }
 .movie-library .movie-shelf-lane .movie-shelf-arrow:active { transform: none; }
-.movie-library .movie-shelf-arrow:focus-visible { outline: 1px solid #ffffffb3; outline-offset: -4px; }
-@media (min-width: 1600px) {
-    .movie-library .movie-shelf-arrow:focus-visible { outline-width: 4px; }
-}
 .movie-shelf-arrow svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: none), (pointer: coarse), (max-width: 600px) {
     .movie-library .movie-shelf-lane .movie-shelf-arrow { display: none; }
@@ -183,11 +179,6 @@ body.native-titlebar { --movie-header-icon-left: calc(32px + var(--window-contro
     border-radius: .75rem;
 }
 .movie-film-detail .movie-title-text h2 { font-size: clamp(1.65rem, 4.4vw, 4rem); line-height: 1.06; }
-.movie-film-detail .movie-title-text h2:focus { outline: none; }
-.movie-film-detail .movie-title-intro:has(.movie-title-text > h2:focus-visible) {
-    outline: var(--movie-detail-outline) solid #fff;
-    outline-offset: calc(-1 * var(--movie-detail-outline));
-}
 .movie-film-detail .movie-title-text p { font-size: clamp(1rem, 1.3vw, 1.15rem); max-width: 56ch; }
 .movie-film-detail .movie-season-list { position: relative; container-type: inline-size; min-width: 0; }
 .movie-film-detail .movie-cast { width: min(100%, calc(6 * max(3.75rem, var(--movie-portrait)) + 5rem)); }
@@ -321,17 +312,17 @@ body[data-effects="off"] .movie-library .movie-film-description :is(p, button, s
 }
 .movie-library .movie-show-detail :is(.movie-season-pills button, button.movie-episode-body) {
     --movie-episode-transform: scale(1.025);
-    outline: var(--movie-detail-outline) solid transparent;
-    outline-offset: calc(-1 * var(--movie-detail-outline));
-    transition: transform 210ms ease-out, outline-color 120ms ease-out;
+
+ 
+    transition: transform 210ms ease-out;
 }
 .movie-library .movie-show-detail :is(.movie-season-pills button, button.movie-episode-body):focus-visible {
-    outline-color: #fff;
+
     transform: var(--movie-episode-transform);
 }
 @media (hover: hover) and (pointer: fine) {
     .movie-library .movie-show-detail :is(.movie-season-pills button, button.movie-episode-body):hover {
-        outline-color: #fff;
+
         transform: var(--movie-episode-transform);
     }
 }

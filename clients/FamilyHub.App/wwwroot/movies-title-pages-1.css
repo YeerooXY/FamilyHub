@@ -27,7 +27,6 @@ body[data-effects="off"] .movie-library .movie-person-films .movie-person-film {
 .movie-person-films li > p { margin:0; }
 .movie-person-films li > p:empty { display:none; }
 .movie-library .movie-person-page button { min-height:44px; white-space:normal; }
-.movie-library .movie-person-page :is(button, a):focus-visible { outline:2px solid var(--focus, #b4a1ff); outline-offset:2px; }
 .movie-library .movie-episode-facts .movie-episode-rating {
     padding:.2em .5em;
     border:1px solid currentColor;
@@ -42,7 +41,6 @@ body[data-effects="off"] .movie-library .movie-person-films .movie-person-film {
 }
 @media (min-width:1920px) {
     .movie-library :is(.movie-person-page button, .movie-cast button.movie-cast-action) { min-height:60px; }
-    .movie-library .movie-person-page :is(button,a):focus-visible { outline-width:4px; }
 }
 
 .movie-release-alternatives > summary { display: none; }
@@ -74,10 +72,6 @@ li.movie-release:has(.movie-release-warning) { border-color: #ffc24d66; }
     align-content: center;
     min-height: var(--movie-target);
     cursor: pointer;
-}
-.movie-external[data-release-layout] .movie-release-alternatives > summary:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: -2px;
 }
 .movie-library .movie-external[data-release-layout] .movie-releases {
     margin: 0;
@@ -162,10 +156,6 @@ body:has(.workspace [data-release-layout]) .app-header {
     background: #ffffff0c;
 }
 .movie-library .movie-release-legend .movie-release-tier[aria-pressed="true"] { border-color: #bda9ff; background: #392d5c; }
-.movie-library .movie-release-results :is(.movie-release-tier, .movie-release-icon, .movie-release-action, .movie-release-actions > a):focus-visible {
-    outline: var(--release-outline) solid #fff;
-    outline-offset: calc(-1 * var(--release-outline));
-}
 .movie-releases .movie-release-icon {
     justify-content: center;
     flex: none;
@@ -199,17 +189,12 @@ body:has(.workspace [data-release-layout]) .app-header {
     margin: 0 0 .5rem;
     border-radius: .85rem;
     background: linear-gradient(145deg, #1b1b24, #13141b);
-    outline: var(--release-outline) solid transparent;
-    outline-offset: calc(-1 * var(--release-outline));
+
+ 
     transform: none;
     box-shadow: none;
-    transition: outline-color 160ms ease-out;
 }
-.movie-library .movie-release-content li.movie-release:has(:focus-visible) { outline-color: #fff; }
 .movie-library .movie-release-content li.movie-release[hidden] { display: none; }
-@media (hover: hover) and (pointer: fine) {
-    .movie-library .movie-release-content li.movie-release:hover { outline-color: #fff; }
-}
 .movie-release-content li > * { min-width: 0; }
 .movie-release-row-poster {
     height: var(--release-poster-height);
@@ -306,7 +291,6 @@ body:has(.workspace [data-release-layout]) .app-header {
 @media (min-width: 1600px) {
     .movie-release-results { --release-outline: 4px; }
     .movie-release-indexer-badge { width: 1.5em; height: 1.5em; }
-    .movie-external[data-release-layout] .movie-release-alternatives > summary:focus-visible { outline-width: 4px; outline-offset: -4px; }
 }
 @media (max-width: 900px) {
     .movie-release-results { grid-template-columns: minmax(0, 1fr); align-content: start; }

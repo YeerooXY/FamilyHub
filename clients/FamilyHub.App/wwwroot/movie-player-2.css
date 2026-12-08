@@ -328,13 +328,6 @@ body[data-effects="off"] .movie-switch-track::after { transition: none; }
         min-width: var(--movie-target);
         min-height: var(--movie-target);
     }
-    .movie-library .movie-ui.movie-hardware-volume > .movie-sheet-tracks :is(button, select, summary, input):focus-visible {
-        outline: 4px solid #fff;
-        outline-offset: 2px;
-    }
-    .movie-library .movie-ui.movie-hardware-volume > .movie-sheet-tracks .movie-track-option:focus-visible {
-        outline-offset: -4px;
-    }
     .movie-ui.movie-hardware-volume .movie-ui-transport .movie-icon { width: 2rem; height: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) {

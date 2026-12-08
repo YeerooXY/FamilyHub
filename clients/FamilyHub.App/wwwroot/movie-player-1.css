@@ -321,10 +321,8 @@ body[data-effects="off"] .movie-library .movie-ui .movie-ui-transport :is(.movie
 }
 .movie-ui .movie-chapter img { width:100%; aspect-ratio:16 / 9; object-fit:cover; border-radius:.35rem; }
 .movie-ui .movie-chapter > span { color:#eee; font-size:.8em; }
-.movie-library .movie-ui .movie-chapter:focus-visible { outline:2px solid white; outline-offset:-2px; }
 @media (min-width:1920px) {
     .movie-library .movie-ui :is(.movie-seek, .movie-chapter) { min-height:60px; }
-    .movie-library .movie-ui .movie-chapter:focus-visible { outline-width:4px; outline-offset:-4px; }
 }
 @media (max-width:425px) {
     .movie-ui.movie-has-chapters .movie-ui-transport { flex-wrap:wrap; }

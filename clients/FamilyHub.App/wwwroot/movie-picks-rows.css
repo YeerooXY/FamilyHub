@@ -12,7 +12,7 @@
     background: #24283e;
     border: 1px solid #a096ffb8;
     box-shadow: 0 0 34px #8a63ff55, 0 0 80px #b767b933;
-    outline: 0;
+
     transform: none;
     cursor: pointer;
     transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s ease, background-color .2s ease;
@@ -155,7 +155,6 @@
     }
     .movie-source-list[data-recommending] > li.movie-release .movie-release-action svg { display: none; }
     .movie-source-list[data-recommending] > li.movie-release .movie-release-action::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-    .movie-source-list[data-recommending] > li.movie-release .movie-release-action:focus-visible { outline: 0; }
     .movie-source-list[data-recommending] > li.movie-release .movie-release-progress { grid-column: 3 / -2; grid-row: 6; width: 100%; }
     .movie-source-list[data-recommending] > li.movie-release .movie-release-receipt:not(.movie-visually-hidden) { grid-column: 3 / -2; grid-row: 7; font-size: calc(var(--u) * 8); }
 

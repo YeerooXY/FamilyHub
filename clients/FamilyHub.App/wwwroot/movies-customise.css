@@ -40,4 +40,3 @@ body[data-effects="off"] .movie-ui .movie-pause-screen { animation: none; }
 .movie-release-showall { display: block; margin: .9rem auto 0; min-height: 44px; padding: .55rem 1.2rem; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .movie-release-showall[hidden] { display: none; }
 @media (min-width: 1600px) { .movie-release-showall { min-height: 60px; padding-inline: 1.8rem; font-size: 1.1rem; } }
-.movie-release-showall:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
