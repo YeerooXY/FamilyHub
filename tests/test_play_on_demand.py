@@ -271,6 +271,28 @@ class ListenerAdmissionTests(Base):
             with self.subTest(invalid=invalid):
                 self.assertIsNone(latest(invalid)[0])
 
+    def test_playback_journal_correlates_delayed_observations_and_load_failures(self):
+        client, token = self.signed_in()
+        endpoint = '/api/playback/diagnostics'
+        action = 'c' * 32
+
+        def report(stage, **fields):
+            return self.post(client, token, endpoint, json={
+                'action': action, 'stage': stage, 'elapsed_ms': 450, **fields})
+
+        with self.assertLogs('music_web.playback', 'INFO') as logs:
+            self.assertEqual(report('native_buffering', position_ms=180288,
+                                    occurred_at_ms=1796737200123).status_code, 200)
+            self.assertEqual(report('failed', reason='offline').status_code, 200)
+            self.assertEqual(report('stream_failed', reason='network').status_code, 200)
+            self.assertEqual(report('failed', reason=URL, occurred_at_ms=URL).status_code, 200)
+        self.assertIn('action=cccccccc stage=client_native_buffering client_ms=450 '
+                      'position_ms=180288 occurred_at=2026-12-08T13:40:00.123+00:00', logs.output[0])
+        self.assertIn('stage=client_failed client_ms=450 reason=offline', logs.output[1])
+        self.assertIn('stage=client_stream_failed client_ms=450 reason=network', logs.output[2])
+        self.assertNotIn(URL, '\n'.join(logs.output))
+        self.assertNotIn(action, '\n'.join(logs.output))
+
     def test_background_download_promotes_a_completed_preview_to_an_import(self):
         client, token = self.signed_in()
         with mock.patch('threading.Thread.start'):

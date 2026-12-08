@@ -59,7 +59,7 @@ public sealed partial class MusicSession
             && elapsed is >= 0 and <= 3600000)
             QueuePlaybackDiagnostic(new(id, stage, elapsed, (int)(position * 1000),
                 stage.StartsWith("native_", StringComparison.Ordinal) || stage == "next_warmup_failed"
-                    ? reason : null));
+                    ? reason : null, now.ToUnixTimeMilliseconds()));
     }
 
     private void PersistPlaybackAttempt(LocalPlaybackAttempt attempt)
@@ -78,7 +78,7 @@ public sealed partial class MusicSession
         { return []; }
     }
 
-    internal void ReportPlaybackStage(string action, string stage, long elapsed)
+    internal void ReportPlaybackStage(string action, string stage, long elapsed, string? reason)
     {
         if (elapsed is < 0 or > 3600000) return;
         lock (localPlaybackAttempts)
@@ -88,10 +88,11 @@ public sealed partial class MusicSession
             if (stage is "failed" or "cancelled" && attempt.Observations is { Length: > 0 })
                 PersistPlaybackAttempt(attempt);
         }
-        QueuePlaybackDiagnostic(new(action, stage, elapsed, null, null));
+        QueuePlaybackDiagnostic(new(action, stage, elapsed, null, reason, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
     }
 
-    private sealed record PendingPlaybackDiagnostic(string Action, string Stage, long Elapsed, int? PositionMs, string? Reason);
+    private sealed record PendingPlaybackDiagnostic(string Action, string Stage, long Elapsed, int? PositionMs,
+        string? Reason, long? OccurredAtMs);
 
     private sealed class PlaybackDiagnosticQueue(IEnumerable<PendingPlaybackDiagnostic> pending)
     {
@@ -149,7 +150,7 @@ public sealed partial class MusicSession
                     await api.RequestJsonAsync<JsonElement>(HttpMethod.Post, PlaybackDiagnosticsPath, new
                     {
                         action = entry.Action, stage = entry.Stage, elapsed_ms = entry.Elapsed,
-                        position_ms = entry.PositionMs, reason = entry.Reason
+                        position_ms = entry.PositionMs, reason = entry.Reason, occurred_at_ms = entry.OccurredAtMs
                     }, timeout.Token, background: true).ConfigureAwait(false);
                 }
                 catch (FamilyHubApiException error) when (error.StatusCode is 400 or 404 or 405)

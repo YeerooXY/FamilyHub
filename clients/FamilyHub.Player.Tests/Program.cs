@@ -91,6 +91,8 @@ for (var run = 0; run < 100; run++)
     player.ToggleShuffle(); var before = player.Queue.ToList(); session.FailPlayback = true;
     try { await player.NextAsync(); throw new Exception("Expected playback failure"); } catch (IOException) { }
     Check(player.Queue.SequenceEqual(before) && player.QueueIndex == 1, "Failed shuffle changed queue");
+    Check(session.StageReasons[(session.Stages.Last(entry => entry.Stage == "play").Action, "failed")] == "io",
+        "Playback failure diagnostics lost the load error category");
     await player.SetVolumeAsync(-5); Check(player.Volume == 0 && WindowsAudioPlayer.Last!.Volume == 0, "Volume minimum");
     await player.SetVolumeAsync(8); Check(player.Volume == 1 && WindowsAudioPlayer.Last!.Volume == 1, "Volume maximum");
     await player.SetVolumeAsync(.37); Check(player.Volume == .37 && WindowsAudioPlayer.Last!.Volume == .37, "Volume forwarding");
@@ -917,13 +919,15 @@ namespace FamilyHub.App.Services
         public List<(string Action, string Stage)> Stages { get; } = [];
         public List<(string Action, string Stage, double Position)> Observations { get; } = [];
         public Dictionary<(string Action, string Stage), long> StageTimes { get; } = [];
+        public Dictionary<(string Action, string Stage), string?> StageReasons { get; } = [];
         public void RememberPlaybackAttempt(string action, MusicTrack track, DateTimeOffset requestedAt) { }
         public void RecordPlaybackObservation(string action, string stage, double position, string? reason) =>
             Observations.Add((action, stage, position));
-        public void ReportPlaybackStage(string action, string stage, long elapsed)
+        public void ReportPlaybackStage(string action, string stage, long elapsed, string? reason)
         {
             Stages.Add((action, stage));
             StageTimes[(action, stage)] = elapsed;
+            StageReasons[(action, stage)] = reason;
         }
         public Task<string?> GetKeptPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false) =>
             Task.FromResult(Delay || Stream ? null : FailPlayback ? "fail" : "fixture");

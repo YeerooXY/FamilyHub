@@ -175,6 +175,7 @@ public sealed partial class MusicPlayer
     private static string FailureReason(Exception error, bool cancelled = false) => error switch
     {
         OperationCanceledException or TimeoutException => cancelled ? "cancelled" : "timeout",
+        PlaybackOfflineException => "offline",
         FamilyHubApiException { StatusCode: 503 } => "server_busy",
         FamilyHubApiException { StatusCode: 404 or 410 } => "not_found",
         FamilyHubApiException { StatusCode: 401 or 403 } => "unauthorized",
