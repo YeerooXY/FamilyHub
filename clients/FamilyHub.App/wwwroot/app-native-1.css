@@ -246,8 +246,9 @@ button:active:not(:disabled):not([aria-disabled=true]),#search-form button:activ
 .sidebar-playlist .nav-label { min-width:0; }
 .sidebar-playlist strong,.sidebar-playlist small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sidebar-playlist small { font-size:12px; color:var(--muted); margin-top:4px; }
-.quick-play-art { display:grid; place-items:center; background:linear-gradient(140deg,color-mix(in srgb,var(--accent-blue) 75%,#171923),#202430); color:var(--on-accent,#fff); }
-.quick-play-art .icon { width:24px; height:24px; }
+/* Mix tiles (Quick play and the radio mixes): one accent-tinted square with one line icon. */
+.mix-art { display:grid; place-items:center; background:color-mix(in srgb,var(--fh-accent) 22%,var(--fh-raised)); color:var(--fh-accent); }
+.mix-art .icon { width:24px; height:24px; }
 @media(min-width:721px) {
  body[data-navigation=compact] .sidebar-top { flex-direction:column; gap:4px; }
  body[data-navigation=compact] .sidebar-top strong { display:none; }

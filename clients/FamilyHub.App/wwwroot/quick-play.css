@@ -36,10 +36,6 @@ body:has(.workspace[data-app-view="Quick play"]):not(:has(#now-add-playlist,#rem
 .quick-play .quiet { min-height:var(--qp-target); }
 .qp-status { margin:.25rem 0; color:var(--muted); font-size:.875em; }
 .home-section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.home-view .home-quick-play { color:var(--accent-blue); background:color-mix(in srgb,var(--accent-blue) 12%,transparent); }
-.home-view .home-quick-play:hover { background:color-mix(in srgb,var(--accent-blue) 22%,transparent); }
-.home-view .home-quick-play > .quick-play-art { display:grid; place-items:center; }
-.home-view .home-quick-play > .quick-play-art .icon { width:24px; height:24px; }
 @media (min-width:1920px) {
   .quick-play { --qp-target:60px; --qp-focus:4px; --qp-label-size:16px; font-size:1.125rem; }
 }

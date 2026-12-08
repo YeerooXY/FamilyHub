@@ -9,7 +9,7 @@
         @* Quick play is the first tile of the radio grid, so it lines up with the mixes instead of floating beside the heading. *@
         <div class="home-shortcuts">
             <button id="open-quick-play" type="button" class="home-shortcut home-quick-play" @onclick="OpenQuickPlay">
-                <span class="cover quick-play-art" aria-hidden="true"><MusicIcon Name="sparkle" /></span>
+                <span class="cover mix-art" aria-hidden="true"><MusicIcon Name="sparkle" /></span>
                 <span class="radio-shortcut-title"><span>@L["Quick play"]</span></span>
             </button>
             @if (radioSeeds.Count > 0)
@@ -19,8 +19,9 @@
                     <button id="@RadioId(seed.Key)" @key="seed.Key" class="home-shortcut"
                             @onclick="() => StartShortcut(seed.Key, seed.Tracks)"
                             aria-disabled="@(!Session.Connected || RadioBusy || FollowingHost ? "true" : "false")" aria-label="Play @seed.Label">
-                        <TrackCover Track="seed.Tracks[0]" />
-                        <span class="radio-shortcut-title"><MusicIcon Name="radio" /><span>@seed.Label</span></span>
+                        @* Mixes share Quick play's tile: one accent square and one line icon (owner, 8 Dec 2026). *@
+                        <span class="cover mix-art" aria-hidden="true"><MusicIcon Name="radio" /></span>
+                        <span class="radio-shortcut-title"><span>@seed.Label</span></span>
                     </button>
                 }
             }

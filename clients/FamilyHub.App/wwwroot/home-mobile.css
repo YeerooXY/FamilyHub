@@ -41,9 +41,10 @@
 .home-shortcuts { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,280px)); gap:8px; }
 .home-shortcut { display:flex; align-items:center; gap:12px; min-height:56px; padding:0 12px 0 0; border:0; border-radius:6px; overflow:hidden; text-align:left; font-size:13px; font-weight:700; color:var(--ink); background:#ffffff14; transition:background-color .18s ease; }
 .home-shortcut:hover { background:#ffffff22; }
-.home-shortcut>.cover { width:56px; height:56px; flex-shrink:0; border-radius:0; }
+/* The art square keeps its own centring; the two-line clamp below is for the title only. */
+.home-shortcut>.cover { display:grid; place-items:center; width:56px; height:56px; flex-shrink:0; border-radius:0; }
 .home-shortcut[aria-disabled=true] { cursor:default; }
-.home-shortcut>span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.home-shortcut>span:not(.cover) { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
 .home-shortcut > .radio-shortcut-title { display:flex; align-items:center; gap:6px; min-width:0; }
 .radio-shortcut-title > .icon { width:16px; height:16px; flex:none; }
 .radio-shortcut-title > span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }

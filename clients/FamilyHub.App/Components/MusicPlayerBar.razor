@@ -11,7 +11,7 @@
     }
     <div class="now-playing-group"><button id="show-queue" class="now-playing" @onclick="PlayerArea" aria-label='@L[Player.Current is null ? "Quick play" : "Open playback queue"].Value'>
         @{ var shown = RemoteStandIn ?? Player.Current; }
-        @if (shown is null) { <span class="cover quick-play-art"><MusicIcon Name="play" /></span> } else { <TrackCover @key="shown.Id" Track="shown" /> }
+        @if (shown is null) { <span class="cover mix-art" aria-hidden="true"><MusicIcon Name="play" /></span> } else { <TrackCover @key="shown.Id" Track="shown" /> }
         <span class="now-copy"><strong id="now-title"><span class="marquee-text">@(shown?.DisplayTitle ?? L["Quick play"].Value)</span></strong><span id="now-artist">@(Player.Preparing ? L["Preparing song..."].Value : shown?.Channel ?? L[Player.Queue.Count > 0 ? "Play your queue" : HasListeningHistory ? "Based on your listening" : "Shuffle your library"].Value)</span></span>
     </button>
     @if (Player.Current is { } currentSong)

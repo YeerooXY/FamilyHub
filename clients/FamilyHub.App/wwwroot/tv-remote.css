@@ -88,7 +88,7 @@ html[data-device=tv] :is(
     .movie-show-detail,
     .cover,
     .generated-cover,
-    .quick-play-art,
+    .mix-art,
     .files-name,
     .files-empty
 ) {
