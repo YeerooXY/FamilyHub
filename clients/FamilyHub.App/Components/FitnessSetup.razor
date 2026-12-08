@@ -53,15 +53,20 @@
                 <h2 id="fit-step-title" tabindex="-1">@L["How many days a week?"]</h2>
                 <div class="fit-wheels fit-days-wheel" data-curve="0.62" role="group" aria-labelledby="fit-step-title">
                     <i class="fit-wheel-band" aria-hidden="true"></i>
-                    <WheelPicker Id="fit-days" Label="@L["Days a week"].Value" Options="DayCounts" Index="perWeek - 1" IndexChanged="i => perWeek = i + 1" />
+                    <WheelPicker Id="fit-days" Label="@L["Days a week"].Value" Options="DayCounts" Index="perWeek - 1" IndexChanged="i => SetCount(i + 1)" />
                     <span class="fit-days-unit" aria-hidden="true">@L["days a week"]</span>
                 </div>
-                <ol class="fit-week" id="fit-days-hint" aria-label="@string.Join(", ", WeekDays(perWeek).Select(DayName))">
+                <ol class="fit-week" id="fit-days-hint" aria-label="@L["Training days"]">
                     @for (var weekday = 0; weekday < 7; weekday++)
                     {
-                        <li data-on="@(WeekDays(perWeek).Contains(weekday) ? "true" : null)" aria-hidden="true"><i></i><span>@DayName(weekday)</span></li>
+                        var day = weekday;
+                        <li data-on="@(Days.Contains(day) ? "true" : null)">
+                            <button type="button" id="@("fit-day-" + day)" aria-pressed="@(Days.Contains(day) ? "true" : "false")"
+                                aria-label="@Language.Culture.DateTimeFormat.GetDayName((DayOfWeek)((day + 1) % 7))" @onclick="() => ToggleDay(day)"><i></i><span>@DayName(day)</span></button>
+                        </li>
                     }
                 </ol>
+                <p class="fit-week-hint">@L["Tap a day to train on it or rest."]</p>
                 break;
             case "equipment":
                 <h2 id="fit-step-title" class="fit-one" tabindex="-1">@L["Where do you train?"]</h2>
@@ -181,13 +186,25 @@
     static readonly List<string> DayCounts = ["1", "2", "3", "4", "5", "6", "7"];
     static int PhaseOf(string step) => step is "equipment" or "gear" or "machines" || step.StartsWith("ladder-") ? 3 : step is "birth" or "sex" or "weight" or "height" ? 0 : step is "goal" or "target" or "time" or "done" ? 2 : 1;
     int perWeek = 3;
-    // The lift days follow from the count, spread over the week with rest days between them. Settings can change them later.
+    // The lift days follow from the count, spread over the week with rest days between them, until the user taps a day.
+    List<int>? picked;
+    IReadOnlyList<int> Days => picked ?? WeekDays(perWeek);
+    void SetCount(int count) { if (count == perWeek) return; perWeek = count; picked = null; }
+    void ToggleDay(int day)
+    {
+        var next = Days.ToList();
+        if (next.Contains(day)) { if (next.Count == 1) return; next.Remove(day); }
+        else next.Add(day);
+        next.Sort();
+        picked = next;
+        perWeek = next.Count;
+    }
     // The first lift day from today on: today, tomorrow, or the weekday's name.
     string FirstWorkout
     {
         get
         {
-            var days = WeekDays(perWeek);
+            var days = Days;
             var ahead = Enumerable.Range(0, 7).First(offset => days.Contains(((int)Today.AddDays(offset).DayOfWeek + 6) % 7));
             return ahead switch
             {
@@ -393,7 +410,7 @@
         saving = true;
         var now = DateTimeOffset.UtcNow;
         var today = Today;
-        var choices = ChoicesNow(WeekDays(perWeek));
+        var choices = ChoicesNow(Days);
         var goal = new FitnessGoal(goalType!, today, today.AddDays(weeks * 7), weight, target);
         var plan = PlanEngine.Build(PlanEngine.MondayOf(today), choices.Days, choices.Exercises, goal.Type, LiftEstimates.Maxes([], new FitnessState { Person = new(birth!.Value, sex!, height), Choices = choices, Target = goal, LastKg = weight }), context: choices.Context);
         var saved = await Save(FitnessSetupEntries.Profile(new(birth!.Value, sex!, height), now))

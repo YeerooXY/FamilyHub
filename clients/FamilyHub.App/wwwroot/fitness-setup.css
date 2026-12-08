@@ -146,6 +146,14 @@ main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-dir
 /* Planned days: a solid, saturated violet disc with a check; unplanned days stay hollow. */
 .fit-week i { position:relative; width:28px; height:28px; }
 .fit-week li[data-on="true"] i { background:radial-gradient(circle at 35% 30%,#c4a6ff,#7a3dff 70%); border-color:#b48cff; box-shadow:0 0 0 3px #7a3dff44, 0 0 16px #7a3dffcc; }
+/* Each day is a button: tap to train on it or rest. */
+.fit-page .fit-week button { display:grid; justify-items:center; gap:8px; width:100%; min-height:56px; padding:6px 0; border:0; border-radius:12px; background:none; color:inherit; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.fit-page .fit-week button:hover, .fit-page .fit-week button:active { background:#ffffff0d; }
+.fit-page .fit-week button:focus-visible { outline:2px solid #b48cff; outline-offset:2px; }
+.fit-week li[data-on="true"] i { animation:fit-day-on .25s ease-out; }
+@keyframes fit-day-on { from { transform:scale(.8); } }
+.fit-week-hint { margin:4px 0 0; text-align:center; font-size:14px; color:#9a9aa6; }
+@media (prefers-reduced-motion:reduce) { .fit-week li[data-on="true"] i { animation:none; } }
 .fit-week li[data-on="true"] i::after { content:""; position:absolute; left:50%; top:46%; width:6px; height:11px; border:solid #fff; border-width:0 2.5px 2.5px 0; transform:translate(-50%,-50%) rotate(45deg); }
 
 /* Where you train: three tall cards, each with its own colour and a picture. */

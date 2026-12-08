@@ -72,6 +72,18 @@ async function run(name, engine, options) {
             if (kind === 'sex') await page.locator('#fit-sex-female').click();
             if (kind === 'devices') await page.locator('#fit-device-phone').click();
             if (kind === 'days') { await page.locator('#fit-days').focus(); await page.keyboard.press('ArrowDown'); }
+            if (kind === 'days') {
+                // Tapping a day adds or removes it and the count follows; the last day stays on.
+                const state = () => page.evaluate(() => [document.getElementById('fit-day-6').getAttribute('aria-pressed'), document.getElementById('fit-days').getAttribute('aria-valuenow')].join(' '));
+                const settle = async want => { await page.waitForFunction(w => [document.getElementById('fit-day-6').getAttribute('aria-pressed'), document.getElementById('fit-days').getAttribute('aria-valuenow')].join(' ') === w, want, { timeout: 3000 }).catch(() => {}); return state(); };
+                const [sundayBefore, before] = (await state()).split(' ');
+                assert.equal(sundayBefore, 'false', name + ' Sunday starts as a rest day');
+                await page.locator('#fit-day-6').click();
+                assert.equal(await settle('true ' + (Number(before) + 1)), 'true ' + (Number(before) + 1), name + ' tapping Sunday turns it on and the count follows');
+                await page.locator('#fit-day-6').press('Enter');
+                assert.equal(await settle('false ' + before), 'false ' + before, name + ' Enter turns Sunday off and the count drops back');
+                assert.equal(await page.evaluate(() => document.activeElement?.id), 'fit-day-6', name + ' focus stays on the day');
+            }
             if (kind === 'equipment') await page.locator('#fit-preset-gym').click();
             if (kind === 'ladder' && await page.locator('#fit-plates-25-up').count()) { await page.locator('#fit-plates-25-up').click(); assert.match(await page.locator('#fit-heaviest').innerText(), /kg/, name + ' heaviest load shows'); }
             if (kind === 'ladder' && await page.locator('#fit-dumbbells-15-up').count()) { await page.locator('#fit-dumbbells-15-up').click(); await page.waitForFunction(() => document.querySelector('#fit-dumbbells-15 .roll-sr')?.textContent === '1', null, {timeout: 3000}).catch(() => {}); assert.equal(await page.locator('#fit-dumbbells-15 .roll-sr').textContent(), '1', name + ' a lone dumbbell shows a count of one'); }

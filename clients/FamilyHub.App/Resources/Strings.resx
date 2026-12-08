@@ -4188,4 +4188,6 @@
   <data name="Child's pose" xml:space="preserve">
     <value>Child's pose</value>
   </data>
+  <data name="Training days" xml:space="preserve"><value>Training days</value></data>
+  <data name="Tap a day to train on it or rest." xml:space="preserve"><value>Tap a day to train on it or rest.</value></data>
 </root>

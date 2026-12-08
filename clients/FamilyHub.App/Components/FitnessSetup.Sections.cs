@@ -15,7 +15,6 @@ public partial class FitnessSetup
     [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
 
     bool Editing => Section is not null;
-    IReadOnlyList<int>? savedDays;
     string? savedGoal;
 
     IEnumerable<string> StrengthSteps => StrengthCheck.Questions.Where(item => item.Chain != "pull" || owned.Contains("pullup-bar")).Select(item => "strength-" + item.Chain);
@@ -42,7 +41,7 @@ public partial class FitnessSetup
         }
         else if (State.LastKg is { } kg) weight = kg;
         if (State.Choices is not { } choices) return;
-        savedDays = choices.Days;
+        picked = choices.Days.Order().ToList();
         perWeek = Math.Max(1, choices.Days.Count);
         foreach (var item in choices.Equipment ?? []) owned.Add(item);
         foreach (var device in choices.Devices) devices.Add(device);
@@ -78,7 +77,7 @@ public partial class FitnessSetup
 
     async Task<bool> SaveChoicesAndPlan(DateTimeOffset now)
     {
-        var choices = ChoicesNow(Section == "schedule" ? WeekDays(perWeek) : savedDays ?? WeekDays(perWeek));
+        var choices = ChoicesNow(Days);
         return await Save(FitnessSetupEntries.Setup(choices, now)) && (Section == "devices" || await SavePlan(choices, State.Target?.Type ?? "strength", now));
     }
 
