@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FamilyHub interface foundation</title>
+<style>
+  :root {
+    --bg:#000; --surface:#121212; --raised:#1f1f1f; --raised-2:#2a2a2a; --line:#ffffff1f;
+    --ink:#fff; --muted:#b3b3b3; --faint:#8a8a8a;
+    --accent:#89b4ff; --accent-2:#f19cda; --on-accent:#10111b; --focus:#89b4ff;
+    --danger:#ff6b6b; --success:#4fd18b;
+    --r-sm:6px; --r-md:10px; --r-lg:16px; --r-pill:999px;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    --t-xs:12px; --t-sm:13px; --t-md:15px; --t-lg:20px; --t-xl:28px;
+    --ease:cubic-bezier(.2,.7,.2,1);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:400 var(--t-md)/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:var(--s5) var(--s4) 64px; }
+  h1 { font-size:var(--t-xl); line-height:1.2; margin:var(--s4) 0 var(--s2); }
+  h2 { font-size:var(--t-lg); margin:48px 0 var(--s3); }
+  h3 { font-size:var(--t-md); margin:var(--s5) 0 var(--s2); }
+  p, li { color:#e6e6e6; }
+  .lead { color:var(--muted); font-size:var(--t-md); margin:0 0 var(--s5); }
+  table { width:100%; border-collapse:collapse; font-size:var(--t-sm); }
+  th, td { text-align:left; padding:var(--s2) var(--s2); border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .wrap { overflow-x:auto; }
+  .card { background:var(--surface); border-radius:var(--r-lg); padding:var(--s4); margin:var(--s3) 0; }
+  .choice { display:grid; gap:var(--s3); }
+  .opt { background:var(--surface); border-radius:var(--r-lg); padding:var(--s4); border:1px solid transparent; }
+  .opt.rec { border-color:var(--accent); }
+  .opt h3 { margin:0 0 var(--s1); }
+  .tag { display:inline-block; font-size:var(--t-xs); font-weight:700; color:var(--on-accent); background:var(--accent); border-radius:var(--r-pill); padding:2px 10px; margin-left:var(--s2); vertical-align:2px; }
+  .swatches { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:var(--s2); }
+  .sw { border-radius:var(--r-md); overflow:hidden; background:var(--surface); font-size:var(--t-xs); }
+  .sw i { display:block; height:44px; }
+  .sw span { display:block; padding:6px var(--s2); color:var(--muted); }
+  .sw b { color:var(--ink); font-weight:600; display:block; }
+  .scale { display:flex; flex-wrap:wrap; gap:var(--s4); align-items:baseline; }
+  .specimen { background:var(--surface); border-radius:var(--r-lg); padding:var(--s4); display:grid; gap:var(--s4); }
+  .row { display:flex; flex-wrap:wrap; gap:var(--s2); align-items:center; }
+  .btn { font:inherit; font-size:var(--t-sm); font-weight:700; min-height:44px; padding:0 var(--s4); border-radius:var(--r-pill); border:0; cursor:pointer; transition:transform .12s var(--ease), background .15s var(--ease); }
+  .btn:active { transform:scale(.97); }
+  .btn:focus-visible, .chip:focus-visible, .stepper button:focus-visible, .list-row:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+  .btn.primary { background:var(--accent); color:var(--on-accent); }
+  .btn.secondary { background:transparent; color:var(--ink); box-shadow:inset 0 0 0 1px #ffffff55; }
+  .btn.quiet { background:transparent; color:var(--muted); }
+  .btn.quiet:hover { color:var(--ink); }
+  .btn.danger { background:transparent; color:var(--danger); box-shadow:inset 0 0 0 1px #ff6b6b66; }
+  .chip { font:inherit; font-size:var(--t-sm); font-weight:600; min-height:36px; padding:0 14px; border-radius:var(--r-pill); border:0; background:var(--raised-2); color:var(--ink); cursor:pointer; }
+  .chip[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); }
+  .list { display:grid; gap:2px; }
+  .list-row { display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:var(--s3); align-items:center; padding:var(--s2); border-radius:var(--r-md); }
+  .list-row:hover { background:var(--raised); }
+  .art { width:48px; height:48px; border-radius:var(--r-sm); display:grid; place-items:center; font-weight:800; color:#0b0b0b; }
+  .list-row .t { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .list-row .m { color:var(--muted); font-size:var(--t-sm); }
+  .stepper { display:inline-flex; align-items:center; gap:var(--s3); background:var(--raised); border-radius:var(--r-pill); padding:4px; }
+  .stepper button { width:40px; height:40px; border-radius:50%; border:0; background:var(--raised-2); color:var(--ink); font-size:20px; cursor:pointer; }
+  .stepper output { min-width:56px; text-align:center; font-weight:700; font-variant-numeric:tabular-nums; }
+  .sheet { background:var(--raised); border-radius:var(--r-lg) var(--r-lg) 0 0; padding:var(--s2) var(--s4) var(--s4); max-width:420px; }
+  .grab { width:36px; height:4px; border-radius:2px; background:#ffffff40; margin:0 auto var(--s3); }
+  .sheet h4 { margin:0 0 var(--s1); font-size:var(--t-md); }
+  .sheet p { margin:0 0 var(--s4); color:var(--muted); font-size:var(--t-sm); }
+  .area { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--s3); }
+  .area .card { margin:0; }
+  .wordle-tiles { display:flex; gap:4px; margin:var(--s2) 0; }
+  .wordle-tiles i { width:34px; height:34px; border-radius:4px; display:grid; place-items:center; font-style:normal; font-weight:800; }
+  .mesh { height:64px; border-radius:var(--r-md); background:radial-gradient(circle at 20% 30%,#ff8a3d,transparent 60%),radial-gradient(circle at 80% 70%,#ff3d7f,transparent 60%),#3a1020; margin:var(--s2) 0; }
+  .poster { height:64px; border-radius:var(--r-md); background:linear-gradient(135deg,#2c3e66,#0d1424); margin:var(--s2) 0; }
+  ol li, ul li { margin:6px 0; }
+  .note { color:var(--muted); font-size:var(--t-sm); }
+  @media (prefers-reduced-motion: reduce) { .btn { transition:none; } .btn:active { transform:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Interface foundation</h1>
+  <p class="lead">One set of colours, text sizes, spacing and controls for every FamilyHub screen, based on the music screens. Three choices for you are marked below.</p>
+
+  <h2>What the styles look like today</h2>
+  <p>Measured from the 70 stylesheets in the app on 8 Dec 2026. Every area defines its own colours and sizes.</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Area</th><th class="n">Files</th><th class="n">KB</th><th class="n">Colours</th><th class="n">Text sizes</th><th class="n">Corner radii</th></tr></thead>
+    <tbody>
+      <tr><td>Fitness</td><td class="n">17</td><td class="n">182</td><td class="n">413</td><td class="n">75</td><td class="n">28</td></tr>
+      <tr><td>Movies</td><td class="n">18</td><td class="n">182</td><td class="n">303</td><td class="n">70</td><td class="n">35</td></tr>
+      <tr><td>Music</td><td class="n">18</td><td class="n">210</td><td class="n">241</td><td class="n">36</td><td class="n">28</td></tr>
+      <tr><td>Other shared</td><td class="n">10</td><td class="n">63</td><td class="n">117</td><td class="n">20</td><td class="n">24</td></tr>
+      <tr><td>Stats and admin</td><td class="n">2</td><td class="n">40</td><td class="n">37</td><td class="n">20</td><td class="n">19</td></tr>
+      <tr><td>Wordle</td><td class="n">3</td><td class="n">33</td><td class="n">33</td><td class="n">22</td><td class="n">11</td></tr>
+      <tr><td>Files</td><td class="n">1</td><td class="n">18</td><td class="n">55</td><td class="n">7</td><td class="n">14</td></tr>
+      <tr><td>Sudoku and games</td><td class="n">1</td><td class="n">12</td><td class="n">48</td><td class="n">11</td><td class="n">8</td></tr>
+    </tbody>
+  </table></div>
+  <p>The music screens feel the most finished because they repeat a small set of values: black, two grey surfaces, white text, grey secondary text, 8 and 12 px gaps and 12 to 16 px text. The foundation turns those values into named tokens that every screen uses.</p>
+
+  <h2>Tokens</h2>
+  <div class="swatches">
+    <div class="sw"><i style="background:#000"></i><span><b>Background</b>#000000</span></div>
+    <div class="sw"><i style="background:#121212"></i><span><b>Surface</b>#121212</span></div>
+    <div class="sw"><i style="background:#1f1f1f"></i><span><b>Raised</b>#1f1f1f</span></div>
+    <div class="sw"><i style="background:#2a2a2a"></i><span><b>Raised 2</b>#2a2a2a</span></div>
+    <div class="sw"><i style="background:#fff"></i><span><b>Text</b>#ffffff</span></div>
+    <div class="sw"><i style="background:#b3b3b3"></i><span><b>Secondary text</b>#b3b3b3</span></div>
+    <div class="sw"><i style="background:var(--accent)"></i><span><b>Accent</b>from your theme</span></div>
+    <div class="sw"><i style="background:var(--danger)"></i><span><b>Danger</b>#ff6b6b</span></div>
+    <div class="sw"><i style="background:var(--success)"></i><span><b>Success</b>#4fd18b</span></div>
+  </div>
+  <h3>Text sizes</h3>
+  <div class="scale">
+    <span style="font-size:12px">12 Caption</span><span style="font-size:13px">13 Small</span><span style="font-size:15px">15 Body</span><span style="font-size:20px;font-weight:700">20 Section</span><span style="font-size:28px;font-weight:800">28 Title</span>
+  </div>
+  <p class="note">Five sizes and three weights (400, 600, 700) replace up to 75 sizes per area. Spacing uses 4, 8, 12, 16, 24 and 32 px. Corners use 6, 10 and 16 px, plus round for pills and avatars.</p>
+
+  <h2>Shared controls</h2>
+  <p>Built once with focus rings, 44 px touch targets, press feedback and reduced-motion handling. Try them with Tab, Enter and Space.</p>
+  <div class="specimen">
+    <div class="row">
+      <button class="btn primary" type="button">Start workout</button>
+      <button class="btn secondary" type="button">Edit plan</button>
+      <button class="btn quiet" type="button">Skip</button>
+      <button class="btn danger" type="button">Start over</button>
+    </div>
+    <div class="row" role="group" aria-label="Filter">
+      <button class="chip" type="button" aria-pressed="true">All</button>
+      <button class="chip" type="button" aria-pressed="false">Playlists</button>
+      <button class="chip" type="button" aria-pressed="false">Albums</button>
+      <button class="chip" type="button" aria-pressed="false">Downloaded</button>
+    </div>
+    <div class="list">
+      <div class="list-row" tabindex="0"><div class="art" style="background:#89b4ff">M</div><div><div class="t">Morning run mix</div><div class="m">Playlist, 42 songs</div></div><button class="btn quiet" type="button" aria-label="More options for Morning run mix">&#8942;</button></div>
+      <div class="list-row" tabindex="0"><div class="art" style="background:#f19cda">P</div><div><div class="t">Push day</div><div class="m">5 exercises, 48 min</div></div><button class="btn quiet" type="button" aria-label="More options for Push day">&#8942;</button></div>
+    </div>
+    <div class="row">
+      <div class="stepper" role="group" aria-label="Weight">
+        <button type="button" aria-label="Less weight" onclick="step(-2.5)">&minus;</button>
+        <output id="kg" aria-live="polite">60 kg</output>
+        <button type="button" aria-label="More weight" onclick="step(2.5)">+</button>
+      </div>
+    </div>
+    <div class="sheet" role="dialog" aria-labelledby="sheet-title">
+      <div class="grab"></div>
+      <h4 id="sheet-title">Remove this exercise?</h4>
+      <p>It leaves today's plan. Your logged sets stay in your history.</p>
+      <div class="row"><button class="btn primary" type="button">Remove</button><button class="btn quiet" type="button">Keep it</button></div>
+    </div>
+  </div>
+
+  <h2>Areas keep their own character</h2>
+  <p>The shared layer covers controls, text, spacing, sheets and focus. Each area keeps one identity element on top of it.</p>
+  <div class="area">
+    <div class="card"><h3>Wordle</h3><div class="wordle-tiles"><i style="background:#3a3a3c">F</i><i style="background:#b59f3b">A</i><i style="background:#538d4e">M</i><i style="background:#538d4e">I</i><i style="background:#3a3a3c">L</i></div><p class="note">Board, tile colours and flip animations stay. Its buttons, dialogs and stats sheet become the shared ones.</p></div>
+    <div class="card"><h3>Fitness</h3><div class="mesh"></div><p class="note">Meshed gradient cards and the gold record page stay. Steppers, sheets, buttons and text sizes become shared.</p></div>
+    <div class="card"><h3>Movies</h3><div class="poster"></div><p class="note">Poster artwork leads. Rows, chips, player controls and dialogs become shared.</p></div>
+  </div>
+
+  <h2>Your choices</h2>
+  <h3>1. The colour theme picker</h3>
+  <p>Today the picker swaps about a dozen accent pairs and a tinted header, and each area mixes those accents with its own colours.</p>
+  <div class="choice">
+    <div class="opt rec"><h3>A. Keep the picker, accent only <span class="tag">Recommended</span></h3><p>Your theme sets the accent: buttons, selected chips, progress and focus. Backgrounds and text stay the same in every theme, so no screen can look broken in one theme. Family members keep their colour.</p></div>
+    <div class="opt"><h3>B. One FamilyHub accent</h3><p>Remove the picker. Simplest to keep consistent, but everyone loses their colour.</p></div>
+    <div class="opt"><h3>C. Accent follows the profile</h3><p>The accent comes from each person's avatar colour, so whoever is signed in sees their own colour without a setting. The picker goes away.</p></div>
+  </div>
+  <h3>2. The green from Spotify</h3>
+  <p>The music screens use Spotify's brand green (#1ed760) in 18 places. I recommend replacing it with the theme accent so FamilyHub looks like itself rather than a copy.</p>
+  <h3>3. Light theme</h3>
+  <p>The app is dark only. Tokens make a light theme possible later. I recommend staying dark only for now.</p>
+
+  <h2>Slow startup on phones</h2>
+  <p>Before the first screen the app loads 64 files directly plus 24 imported stylesheets, about 850 KB, including the styles for every area. Recorded Android startups range from 3.7 s (3.0.4) to around 20 s on earlier versions, but the recordings mix in time spent choosing a profile.</p>
+  <ol>
+    <li>The next release records startup in phases: the phone starting the app, the page loading and the first screen drawing. This shows which part is slow before anything is cut.</li>
+    <li>Each area's styles and scripts load when you first open it. The start screen loads only the shared tokens, the shell and Home.</li>
+    <li>A check keeps the startup size from growing again.</li>
+  </ol>
+
+  <h2>Order of work</h2>
+  <ol>
+    <li>Tokens file, shared controls and the check that blocks new one-off colours, sizes and corners.</li>
+    <li>Per-area style loading for faster startup.</li>
+    <li>Fitness moved onto the shared layer.</li>
+    <li>Music, then Movies, then Wordle and games, then Files and admin, one area per release.</li>
+  </ol>
+  <p class="note">Every moved screen gets checked on Windows, Mac, Android and iPhone profiles, including focus and motion.</p>
+</main>
+<script>
+  let kg = 60;
+  function step(by) { kg = Math.max(0, kg + by); document.getElementById('kg').textContent = (Math.round(kg * 10) / 10) + ' kg'; }
+  document.querySelectorAll('.chip').forEach(chip => chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(other => other.setAttribute('aria-pressed', String(other === chip)));
+  }));
+</script>
+</body>
+</html>
