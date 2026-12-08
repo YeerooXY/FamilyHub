@@ -134,6 +134,15 @@ class TasteSelectionTests(unittest.TestCase):
         self.assertEqual(genre_key(style[0]["genre"]), "hiphop")
         self.assertEqual({track["channel"] for track in songs if track["new"]}, {"Eminem", "50 Cent"})
 
+    def test_history_default_mixes_other_artists_of_the_same_style(self):
+        # Owner, 8 Dec 2026: Quick play never moved past the artists it showed first.
+        songs, _, counts, _ = pick(limit=40)
+        known = [track["channel"] for track in songs if not track["new"]]
+        others = sum(channel == "Nas" for channel in known)
+        self.assertGreaterEqual(others, .3 * counts["known"])
+        self.assertGreaterEqual(len(known) - others, .6 * counts["known"] - 1)
+        self.assertIn("Nas", {track["channel"] for track in songs[:10]})
+
     def test_scarce_seed_recordings_limit_other_known_songs(self):
         songs, _, counts, _ = pick(["Eminem"], library=RAP[:12] + RAP_FILL)
         own = sum(not track["new"] and track["channel"] == "Eminem" for track in songs)

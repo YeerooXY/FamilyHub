@@ -9,6 +9,9 @@ from ..library.genres import genre_key, genre_label, most_common_genre
 from .quick_play import MAX_SONGS, language_filter, matches, order, rank_choices, recording_language
 from ..library.song_facts import artist_key
 
+# From my taste: the share of each queue part taken from the listener's most-played artists; the rest is other artists.
+OWN_SHARE = .6
+
 
 def track_artist(track):
     return artist_key(track.get("channel", ""))
@@ -147,17 +150,26 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
 
     slots, known_slots = allocate(pools, weights, new_share if new_songs else 0, limit, bool(preferred))
     queue = []
+    # Picked artists come first. From my taste mixes in other artists of the same styles (owner, 8 Dec 2026: the
+    # queue never left the artists it showed first), keeping about OWN_SHARE of each part for the listener's own.
+    share = 1.0 if explicit else OWN_SHARE
     for style, (own_known, other_known, own_new, other_new) in pools.items():
         known = known_slots[style]
         new = slots[style] - known
-        queue.extend((own_known + other_known)[:known])
-        queue.extend((own_new + other_new)[:new])
+        queue.extend(mix(own_known, other_known, known, share))
+        queue.extend(mix(own_new, other_new, new, share))
     for track in queue:
         track.pop("_quick_play_year", None)
         track.pop("_quick_play_language", None)
     counts = dict(new=sum(track["new"] for track in queue))
     counts["known"] = len(queue) - counts["new"]
     return order(queue, preferred, seed), styles, counts, complete
+
+
+def mix(own, other, count, own_share):
+    """count songs with about own_share from own; either side fills in when the other runs short."""
+    other_count = min(len(other), count - min(len(own), math.ceil(own_share * count)))
+    return own[:count - other_count] + other[:other_count]
 
 
 def allocate(pools, weights, new_share, limit, prefer_artists):
