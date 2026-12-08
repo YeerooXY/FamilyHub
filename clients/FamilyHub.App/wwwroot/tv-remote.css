@@ -1,4 +1,4 @@
-/* Remote-driven screens: smaller focus rings and TV-light rendering (opaque, flat, low-fill-rate). */
+/* Keep TV rendering light and light up only the control with keyboard focus. */
 html[data-device=tv] {
     --movie-grow: 1;
     --movie-release-grow: 1;
@@ -19,6 +19,9 @@ html[data-device=tv] *::after {
     filter: none !important;
     will-change: auto !important;
     animation: none !important;
+}
+html[data-device=tv] :where(button, a[href], summary, [role=button], [tabindex]:not([tabindex="-1"])):focus-visible {
+    box-shadow: 0 0 40px color-mix(in srgb, var(--fh-accent) 70%, transparent) !important;
 }
 html[data-device=tv] .profile-choice:focus-visible .profile-image { border-radius: 50%; }
 html[data-device=tv] .profile-choice .profile-avatar { border-radius: 50%; }

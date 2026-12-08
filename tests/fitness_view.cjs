@@ -29,7 +29,10 @@ const contained = page => page.evaluate(() => {
     return [...document.querySelectorAll('.fit-card:not(.bt-card) *')].filter(n => n.getClientRects().length)
         .filter(n => { const r = n.getBoundingClientRect(); return r.right > card.right + 0.5 || r.left < card.left - 0.5; }).map(n => n.className || n.tagName);
 });
-const filled = (page, selector) => page.locator(selector).evaluate(n => getComputedStyle(n).backgroundImage.includes('linear-gradient'));
+const filled = (page, selector) => page.locator(selector).evaluate(n => {
+    const style = getComputedStyle(n);
+    return style.backgroundImage === 'none' && style.backgroundColor !== 'rgba(0, 0, 0, 0)';
+});
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 async function shoot(page, name, label) {

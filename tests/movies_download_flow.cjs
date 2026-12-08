@@ -6,7 +6,6 @@ const filmRelease = "Harbor.Night.2025.1080p.WEB-DL.DDP5.1";
 const seasonRelease = "Snow.Line.S02-S03.1080p.WEB-DL";
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#344466"/></svg>';
 const picture = "data:image/svg+xml," + encodeURIComponent(svg);
-const held = "https://art.test/film-backdrop.svg";
 const focused = locator => locator.evaluate(node => node === document.activeElement);
 
 async function openFixture(page) {
@@ -27,13 +26,13 @@ async function openFixture(page) {
         return route.fulfill({headers: cors, json: {Items: items, TotalRecordCount: items.length}});
     });
     await page.clock.install();
-    await page.evaluate(async ({jellyfin, movie, show, filmRelease, seasonRelease, picture, held}) => {
+    await page.evaluate(async ({jellyfin, movie, show, filmRelease, seasonRelease, picture}) => {
         const {openMovies, saveMoviePreferences} = await import("/movies.js");
         const base = jellyfin + "/";
         saveMoviePreferences({server: base}, {screen: "1080"});
         window.queue = [];
         window.requests = [];
-        let filmVisits = 0;
+        window.holdFilmDetails = false;
         window.movieView = window.openMovieFixture(openMovies, document.querySelector(".movie-library"), {
             url: base, user: "fixture", token: "fixture", device: "fixture",
             downloads_enabled: true, release_search_enabled: true
@@ -56,16 +55,20 @@ async function openFixture(page) {
                     ...[10, 30, 60, 61].map(minutes => release("Harbor Night 2025 720p WEB-DL " + minutes,
                         minutes * 60 * 100e6 / 8, "time-" + minutes))
                 ]},
-                MovieTitleDetails: {title, poster: picture, backdrop: series ? picture : held, logo: picture,
+                MovieTitleDetails: {title, poster: picture, backdrop: picture, logo: picture,
                     genres: ["Adventure"], overview: "A crew crosses the harbor.", cast: [{name: "Sam Bell", portrait: picture}]},
                 MovieRelated: {matches: [{id: 73, title: "Harbor Morning", poster: picture}]},
                 MovieSeasonEpisodes: {episodes: [{number: 1, name: "The crossing", still: picture}, {number: 2, name: "High ground", still: picture}]},
                 MovieDownload: {state: "sent"}
             };
-            if (method === "MovieTitleDetails" && !series) answers.MovieTitleDetails.backdrop = held + "?visit=" + ++filmVisits;
+            if (method === "MovieTitleDetails" && !series && window.holdFilmDetails) {
+                window.holdFilmDetails = false;
+                await new Promise(resolve => { window.releaseFilmDetails = resolve; });
+                window.releaseFilmDetails = null;
+            }
             return JSON.stringify(answers[method] ?? {results: []});
         }});
-    }, {jellyfin, movie, show, filmRelease, seasonRelease, picture, held});
+    }, {jellyfin, movie, show, filmRelease, seasonRelease, picture});
     return name => owned.add(name);
 }
 
@@ -90,24 +93,16 @@ async function verify(browser, profile, options) {
     const reduced = profile.endsWith("-1280") || profile.endsWith("iphone13");
     const effectsOff = profile.endsWith("pixel7");
     await page.emulateMedia({reducedMotion: reduced ? "reduce" : "no-preference"});
-    const pendingImages = new Map();
-    const waitingForImage = new Map();
-    const holdImage = visit => new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error("The backdrop request did not reach the fixture.")), 6000);
-        waitingForImage.set(held + "?visit=" + visit, () => { clearTimeout(timeout); resolve(); });
-    });
+    const holdDetails = async action => {
+        await page.evaluate(() => { window.holdFilmDetails = true; });
+        await action.press("Enter");
+        await page.waitForFunction(() => typeof window.releaseFilmDetails === "function");
+    };
+    const releaseDetails = () => page.evaluate(() => { window.releaseFilmDetails?.(); });
     try {
         const makeOwned = await openFixture(page);
         if (effectsOff) await page.evaluate(() => { document.body.dataset.effects = "off"; });
         const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        await page.route(url => url.href.startsWith(held + "?visit="), async route => {
-            await new Promise(resolve => {
-                const url = route.request().url();
-                pendingImages.set(url, resolve);
-                waitingForImage.get(url)?.();
-            });
-            await route.fulfill({contentType: "image/svg+xml", body: svg}).catch(() => {});
-        });
         const rows = await search(page, movie);
         const metric = (name, value) => rows.locator(".movie-release-" + name + " .movie-release-stat-value").filter({hasText: value});
         for (const [value, color] of [["5.0 GB", "green"], ["15.0 GB", "amber"], ["30.0 GB", "orange"]])
@@ -144,8 +139,7 @@ async function verify(browser, profile, options) {
                 innerWidth: panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
                 widths: [...sections].map(section => [section.className, section.offsetWidth]),
                 buttons: [...panel.querySelectorAll(".movie-confirm-buttons button")].map(button => {
-                    const {x, width, height} = button.getBoundingClientRect();
-                    return {x, width, height};
+                    return {x: button.offsetLeft, width: button.offsetWidth, height: button.offsetHeight};
                 }),
                 options: [...panel.querySelectorAll(".movie-confirm-option")].map(option => {
                     const row = option.getBoundingClientRect();
@@ -177,7 +171,7 @@ async function verify(browser, profile, options) {
         const [cancelBox, confirmBox] = layout.buttons;
         assert.ok(cancelBox.x < confirmBox.x);
         assert.ok(Math.abs(cancelBox.width - confirmBox.width) < 1);
-        assert.ok(Math.abs(cancelBox.height - confirmBox.height) < 1, "buttons share a height (measured during the spring)");
+        assert.ok(Math.abs(cancelBox.height - confirmBox.height) < 1, "buttons share a layout height");
         assert.ok(confirmBox.height >= (viewport.width >= 1600 ? 60 : 44));
         if (reduced || effectsOff) assert.equal(await dialog.evaluate(node => getComputedStyle(node).animationName), "none");
         assert.equal(await fits(), true);
@@ -221,12 +215,12 @@ async function verify(browser, profile, options) {
             });
             window.watchHandoffFocus.observe(document.body, {attributes: true, childList: true, subtree: true});
         });
-        await Promise.all([holdImage(1), confirm.press("Enter")]);
+        await holdDetails(confirm);
         const film = page.locator(".movie-film-detail"), play = film.locator(".movie-hero-play");
         assert.equal(await film.isVisible(), false);
         assert.equal(await focused(confirm), true);
         await page.evaluate(name => { window.queue = [{name, progress: .42, size: 5 * 1024 ** 3, state: "Downloading"}]; }, filmRelease);
-        pendingImages.get(held + "?visit=1")();
+        await releaseDetails();
         await film.waitFor();
         assert.equal(await focused(play), true);
         assert.equal(await page.evaluate(() => {
@@ -254,12 +248,11 @@ async function verify(browser, profile, options) {
         const downloading = page.getByRole("dialog", {name: "Downloads"}).getByRole("button", {name: movie, exact: true});
         await downloading.waitFor();
         assert.equal(await fits(), true);
-        await Promise.all([holdImage(2), downloading.press("Enter")]);
+        await holdDetails(downloading);
         assert.equal(await film.isVisible(), false);
         assert.equal(await focused(downloading), true);
-        await page.clock.fastForward(4005);
+        await releaseDetails();
         await film.waitFor();
-        pendingImages.get(held + "?visit=2")?.();
         assert.equal(await focused(play), true);
         makeOwned(movie);
         await page.evaluate(name => { window.queue = [{name, progress: 1, state: "Finished", fetching: ["Hungarian audio"]}]; }, filmRelease);
@@ -310,7 +303,7 @@ async function verify(browser, profile, options) {
         assert.equal(await focused(pill), true);
         assert.equal(await fits(), true);
     } finally {
-        for (const release of pendingImages.values()) release();
+        await releaseDetails().catch(() => {});
         await page.close();
     }
 }

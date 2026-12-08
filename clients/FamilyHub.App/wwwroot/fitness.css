@@ -43,15 +43,6 @@
 }
 @media (prefers-reduced-motion:no-preference) { .fit-chip, .fit-run { transition:background .2s ease,border-color .2s ease; } }
 
-/* The Apps card draws its own picture: a dial with rising bars. */
-.hub-fitness { --card-glow:#1d5a4a; --card-lit:#4fc9a066; }
-.hub-dial { position:absolute; right:5%; top:8%; height:84%; aspect-ratio:1; display:flex; align-items:flex-end; justify-content:center; gap:calc(var(--art) * .035); padding:0 8% 14%; }
-.hub-dial::before { content:""; position:absolute; inset:0; border-radius:50%; border:calc(var(--art) * .05) solid #6fe0b8aa; border-bottom-color:#6fe0b822; box-shadow:0 0 calc(var(--art) * .2) #4fc9a055; }
-.hub-dial i { position:relative; width:11%; border-radius:30%; background:linear-gradient(#8af0cc,#2f8f70); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 33%, transparent); }
-.hub-dial i:nth-child(1) { height:22%; } .hub-dial i:nth-child(2) { height:32%; } .hub-dial i:nth-child(3) { height:44%; }
-.hub-dial i:nth-child(4) { height:56%; } .hub-dial i:nth-child(5) { height:70%; }
-@media (hover:hover) { .hub-card:hover .hub-dial { transform:translateY(-6px) scale(1.04); } .hub-dial { transition:transform .3s cubic-bezier(.2,.7,.2,1); } }
-
 /* Beep test */
 .fit-page .bt-card { margin-top:var(--fh-space-4); }
 .bt-card h2, .bt-history-title { margin:0; font-size:clamp(18px,2vw,24px); }

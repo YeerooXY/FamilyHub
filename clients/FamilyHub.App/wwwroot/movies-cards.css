@@ -250,11 +250,6 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
 }
 .movie-continue-menu svg { flex: none; }
 .movie-library .movie-continue-menu button:hover { background: color-mix(in srgb, var(--fh-ink) 8%, transparent); }
-@media (min-width: 1600px) {
-    .movie-library .movie-continue-menu-button:focus-visible,
-    .movie-library .movie-continue-menu button:focus-visible,
-    /* Related rows put data-edge on the card itself, not on a wrapper. */
-}
 .movie-shelf-scroll .movie-card {
     position: relative; box-sizing: border-box; isolation: isolate;
     grid-template-columns: minmax(0, 1fr);

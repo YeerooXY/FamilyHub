@@ -187,9 +187,10 @@ async function check(browser, profileName, profile, reduced, engineName) {
 
         // Everyone else has no Server section.
         await start(page, 'none');
-        await page.getByRole('button', {name: /^Music\b/}).click();
-        await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
-        await page.getByRole('button', {name: 'Settings', exact: true}).press('Enter');
+        await page.locator('.hub-card.hub-music').click();
+        await page.locator('.workspace[data-app-view="Home"]').waitFor();
+        await page.locator('#profile-toggle').click();
+        await page.locator('#profile-menu[open] #open-settings').press('Enter');
         await page.getByRole('heading', {name: 'Settings', level: 1, exact: true}).waitFor();
         assert.equal(await page.getByRole('button', {name: 'Server', exact: true}).count(), 0, name + ' no Server section without admin rights');
         assert.deepEqual(pageErrors, [], name + ' page errors');

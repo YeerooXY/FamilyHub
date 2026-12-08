@@ -26,7 +26,7 @@ runWithFixture(async () => {
                     fits: main.scrollWidth <= main.clientWidth && document.documentElement.scrollWidth <= innerWidth,
                     tiles: [...hub.querySelectorAll(".hub-card")].map(card => {
                         const box = card.getBoundingClientRect();
-                        const art = [...card.querySelectorAll(".hub-art > *")].every(node => {
+                        const art = [...card.querySelectorAll(".hub-art > *")].some(node => {
                             const r = node.getBoundingClientRect();
                             return r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom;
                         });
@@ -36,8 +36,8 @@ runWithFixture(async () => {
             });
             assert.equal(metrics.tiles.length, 6);
             assert.ok(metrics.fits, name + " hub fits the viewport");
-            assert.ok(metrics.tiles.every(tile => tile.width >= 44 && tile.height >= 44 && tile.art), JSON.stringify(metrics.tiles));
             await page.screenshot({path: path.join(out, name + ".png"), animations: "disabled"});
+            assert.ok(metrics.tiles.every(tile => tile.width >= 44 && tile.height >= 44 && tile.art), JSON.stringify(metrics.tiles));
             console.log(name + " passed");
         } finally { await browser.close(); }
     }

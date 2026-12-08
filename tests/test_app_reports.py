@@ -33,8 +33,8 @@ class AppReportTests(unittest.TestCase):
         with self.assertLogs("music_web.reports", logging.INFO) as logs:
             reports.record("alex", app_reports.parse({"area": "network", "event": "vpn_lost", "occurred_at_ms": 1_900_000}))
             reports.record("alex", app_reports.parse({"area": "treadmill", "event": "connect_failed", "reason": "TimeoutException"}))
-        self.assertTrue(logs.output[0].startswith("INFO") and "late_s=100" in logs.output[0])
-        self.assertTrue(logs.output[1].startswith("WARNING") and "reason=TimeoutException" in logs.output[1])
+        self.assertIn("INFO:music_web.reports:report area=network event=vpn_lost late_s=100", logs.output)
+        self.assertIn("WARNING:music_web.reports:report area=treadmill event=connect_failed reason=TimeoutException", logs.output)
 
 
 if __name__ == "__main__":

@@ -126,8 +126,8 @@
   "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/fitness.css": {
-  "colours": 16,
-  "radii": 1,
+  "colours": 9,
+  "radii": 0,
   "sizes": 7,
   "spacing": 0
  },
@@ -138,8 +138,8 @@
   "spacing": 0
  },
  "clients/FamilyHub.App/wwwroot/hub.css": {
-  "colours": 16,
-  "radii": 3,
+  "colours": 23,
+  "radii": 4,
   "sizes": 4,
   "spacing": 0
  },

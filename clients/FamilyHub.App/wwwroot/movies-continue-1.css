@@ -58,10 +58,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .movie-library .movie-shelf-scroll .movie-card { --movie-grow: 1; transition: none; }
-    .movie-library .movie-shelf-scroll .movie-card:is(:hover, :focus-visible) { box-shadow: none; }
+    .movie-library .movie-shelf-scroll .movie-card:hover:not(:focus-visible) { box-shadow: none; }
 }
 body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-card { --movie-grow: 1; transition: none; }
-body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-card:is(:hover, :focus-visible) { box-shadow: none; }
+body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-card:hover:not(:focus-visible) { box-shadow: none; }
 
 .movie-series-header { margin-bottom: var(--fh-space-5); gap: var(--fh-space-3); }
 .movie-title-intro { display: grid; grid-template-columns: clamp(4.75rem, 16vw, 8.5rem) minmax(0, 1fr); align-items: center; gap: var(--fh-space-2) var(--fh-space-4); }
