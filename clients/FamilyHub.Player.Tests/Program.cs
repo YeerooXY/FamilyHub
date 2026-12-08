@@ -327,6 +327,23 @@ for (var run = 0; run < 100; run++)
         "Play after a terminal failure restarted the song at zero");
 }
 {
+    // On Wi-Fi the two songs after the next one are kept on the device too, one at a time, after 30 seconds of play.
+    var session = new MusicSession { Stream = true, HomeConnection = true };
+    var primary = new WindowsAudioPlayer { StreamDuration = 180, LocalDuration = 180 };
+    var player = new MusicPlayer(session);
+    player.AttachDecks(primary, null);
+    var list = Enumerable.Range(0, 5).Select(i => tracks[0] with { Id = "ahead-" + i, Duration = 180, Saved = true }).ToList();
+    await player.PlayAsync(list[0], list);
+    primary.Tick(10);
+    await Task.Delay(50);
+    Check(!session.UpcomingDownloads.Any(d => d.Track.Id is "ahead-2" or "ahead-3"), "Songs ahead downloaded before 30 seconds of play");
+    primary.Tick(40);
+    for (var i = 0; i < 200 && !session.UpcomingDownloads.Any(d => d.Track.Id == "ahead-3"); i++) await Task.Delay(10);
+    var ids = session.UpcomingDownloads.Select(d => d.Track.Id).ToList();
+    Check(ids.Contains("ahead-2") && ids.Contains("ahead-3") && !ids.Contains("ahead-4") && ids.IndexOf("ahead-2") < ids.IndexOf("ahead-3"),
+        "The two songs after the next one were not kept on the device in order");
+}
+{
     // 8 Dec 2026: a locked phone lost its route and recovery kept reopening the stream until the song was skipped.
     var session = new MusicSession { Stream = true, HomeConnection = true };
     var primary = new WindowsAudioPlayer { StreamDuration = 180, LocalDuration = 180 };
