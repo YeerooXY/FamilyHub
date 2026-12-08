@@ -80,4 +80,4 @@ Default first, settings second (owner review, 29 Nov 2026): people will not conf
 
 ## Branches
 
-All releases up to 2.0.2 live on `claude/files-wordle-1.2.4`; `main` is 156 commits behind it. The live server runs this branch's code.
+Since 8 Dec 2026 all releases are built from `main`; the old `claude/files-wordle-1.2.4` branch was merged into it and deleted.
