@@ -40,13 +40,13 @@
     stroke-linejoin: round;
     vertical-align: -.12em;
 }
-.movie-requests button { min-height: 44px; }
+.movie-requests button { min-height: var(--fh-target); }
 @media (max-width: 480px) {
     .movie-source-row { grid-template-columns: minmax(0, 1fr); justify-items: start; }
 }
 @media (min-width: 1600px) {
     .movie-external { max-width: 64rem; }
-    .movie-library .movie-search :is(input,button), .movie-library .movie-source-action { min-height: 60px; }
+    .movie-library .movie-search :is(input,button), .movie-library .movie-source-action { min-height: var(--fh-control-lg); }
     .movie-library .movie-search button { flex-basis: 60px; }
 }
 .movie-source-list li.movie-release { display: grid; gap: var(--fh-space-2); padding: var(--fh-space-3) var(--fh-space-4); margin-bottom: var(--fh-space-2); border: 1px solid var(--border, color-mix(in srgb, var(--fh-ink) 14%, transparent)); border-radius: var(--fh-radius-md); background: var(--panel-bg, var(--fh-raised)); }
@@ -93,7 +93,7 @@
 .movie-audio-dialog h2 { margin: 0; font-size: var(--fh-text-lg); }
 .movie-audio-dialog form, .movie-audio-dialog label { display: grid; gap: var(--fh-space-2); }
 .movie-audio-dialog form { margin-block: var(--fh-space-3); }
-.movie-audio-dialog :is(select, input, button), .movie-audio-results button { min-height: 44px; }
+.movie-audio-dialog :is(select, input, button), .movie-audio-results button { min-height: var(--fh-target); }
 .movie-audio-dialog :is(select, input) {
     min-width: 0; width: 100%; padding-inline: var(--fh-space-2); color: inherit; background: var(--fh-raised-2);
     border: 1px solid color-mix(in srgb, var(--fh-ink) 33%, transparent); border-radius: var(--fh-radius-sm);
@@ -257,7 +257,7 @@ body[data-effects="off"] .movie-search-progress.is-checking::before {
 :is(.movie-library, .header-search) .movie-toolbar .movie-search { width: 100%; max-width: none; margin: 0; border-radius: var(--fh-radius-pill); background: var(--fh-bg); color: var(--fh-ink); }
 :is(.movie-library, .header-search) .movie-toolbar[hidden] { display: none; }
 .header-search .movie-search input { padding-inline: 0 var(--fh-space-2); min-height: 42px; }
-.header-search .movie-search button { height: 42px; }
+.header-search .movie-search button { height: var(--fh-target); }
 .header-search .movie-search:focus-within { border-color: #b799ff; box-shadow: 0 0 0 2px #b799ff60; }
 body:has(.workspace[data-app-view="Movies & TV"]) .header-search > :is(#search-form, .home-button),
 .header-search:has(.movie-toolbar) > :is(#search-form, .home-button) { display: none; }

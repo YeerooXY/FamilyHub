@@ -16,7 +16,7 @@ html body:has(.fit-records:not([inert] *)) { background:linear-gradient(transpar
 .fit-records .fit-lift-top + * { margin-top:clamp(44px,13vw,64px); }
 html body .workspace:has(.fit-records:not([inert] *)), html body .workspace:has(.fit-records:not([inert] *)) > main, html body .fit-page:has(.fit-records:not([inert] *)) { background:transparent !important; }
 
-.fit-page button.fit-rec-filter { position:absolute; z-index:2; right:-6px; top:0; bottom:0; margin:auto 0; display:grid; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:50%;
+.fit-page button.fit-rec-filter { position:absolute; z-index:2; right:-6px; top:0; bottom:0; margin:auto 0; display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; border-radius:50%;
     background:none; color:var(--fh-ink); cursor:pointer; transition:color .2s ease, filter .2s ease; }
 .fit-page button.fit-rec-filter:hover { background:none; transform:none; }
 .fit-rec-filter svg { pointer-events:none; width:clamp(26px,7.5vw,32px); height:clamp(26px,7.5vw,32px); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }

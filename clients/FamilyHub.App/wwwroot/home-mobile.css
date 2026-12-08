@@ -5,7 +5,7 @@
 .phone-nav,.library-switch { display:none; }
 .playlist-switch-row { display:flex; align-items:center; justify-content:flex-end; gap:var(--fh-space-2); margin-bottom:var(--fh-space-3); }
 .playlist-switch-row .library-switch { min-width:0; gap:var(--fh-space-1); margin:0; padding:3px; overflow-x:auto; scrollbar-width:none; }
-.playlist-switch-row .library-switch button { flex:none; min-height:40px; padding:0 clamp(9px,3vw,16px); border:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); border-radius:var(--fh-radius-pill); font-size:var(--fh-text-sm); white-space:nowrap; }
+.playlist-switch-row .library-switch button { flex:none; min-height:var(--fh-control-sm); padding:0 clamp(9px,3vw,16px); border:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); border-radius:var(--fh-radius-pill); font-size:var(--fh-text-sm); white-space:nowrap; }
 .playlist-switch-row .library-switch button[aria-pressed=true] { border-color:transparent; background:var(--accent-blue); color:var(--on-accent,var(--fh-surface)); }
 .playlist-switch-row #create-playlist { display:grid; place-items:center; flex:0 0 44px; width:44px; height:44px; padding:0; border-radius:50%; }
 .playlist-switch-row #create-playlist .icon { width:20px; height:20px; }
@@ -84,7 +84,7 @@
  .player-bar:not(.is-expanded) { align-self:end; box-shadow:0 8px 24px color-mix(in srgb, var(--fh-bg) 53%, transparent); }
  .library-switch { display:flex; gap:var(--fh-space-2); margin:0 0 var(--fh-space-3); overflow-x:auto; scrollbar-width:none; }
  .playlist-switch-row { justify-content:space-between; }
- .library-switch button { min-height:36px; padding:0 var(--fh-space-4); border:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); border-radius:var(--fh-radius-lg); font-size:var(--fh-text-sm); color:var(--ink); background:transparent; transition:background-color .18s ease,color .18s ease; }
+ .library-switch button { min-height:var(--fh-control-sm); padding:0 var(--fh-space-4); border:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); border-radius:var(--fh-radius-lg); font-size:var(--fh-text-sm); color:var(--ink); background:transparent; transition:background-color .18s ease,color .18s ease; }
  .library-switch button[aria-pressed=true] { border-color:transparent; background:var(--accent-blue); color:var(--on-accent,var(--fh-surface)); }
 
  .home-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -112,7 +112,7 @@
  .playlist-column-headings { display:flex; align-items:center; gap:var(--fh-space-3); overflow-x:auto; position:static; }
  .playlist-column-headings > span { flex:none; }
  .playlist-column-headings > span:nth-child(n) { display:inline-flex; gap:var(--fh-space-3); }
- .playlist-column-headings button.playlist-column-label { min-height:44px; }
+ .playlist-column-headings button.playlist-column-label { min-height:var(--fh-target); }
 
  /* Bigger song rows: about two fit under the header on a phone. */
  .playlist-song-list .song-row.has-playlist-columns { grid-template-columns:minmax(0,1fr) 44px auto; gap:0 var(--fh-space-1); padding:var(--fh-space-2) 0; }
@@ -176,7 +176,7 @@
  .player-bar.is-expanded #play { display:grid; place-items:center; width:68px; height:68px; min-width:68px; padding:0; }
  .player-bar.is-expanded #play .icon { width:30px; height:30px; margin:0; }
  .player-bar.is-expanded .player-collapse { display:grid; place-items:center; position:absolute; top:calc(12px + env(safe-area-inset-top)); left:12px; width:44px; height:44px; padding:var(--fh-space-2); }
- .player-bar.is-expanded .transport-buttons .player-queue { display:grid; place-items:center; width:44px; height:44px; padding:0; }
+ .player-bar.is-expanded .transport-buttons .player-queue { display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; }
  .player-bar.is-expanded .player-more { position:absolute; top:calc(12px + env(safe-area-inset-top)); right:12px; width:44px; height:44px; }
  .player-bar.is-expanded .download-progress { grid-column:1 / -1; }
  /* Now Playing scrolls down to the lyrics card, like a page. */
@@ -252,7 +252,7 @@
 
 /* Lyrics timing nudge, at the right of the lyrics header. */
 .lyrics-song>.lyrics-timing { display:flex; align-items:center; gap:var(--fh-space-1); margin-left:auto; flex-shrink:0; }
-.lyrics-timing button { min-height:36px; padding:0 var(--fh-space-3); border-radius:var(--fh-radius-lg); font-size:var(--fh-text-sm); background:color-mix(in srgb, var(--fh-ink) 8%, transparent); }
+.lyrics-timing button { min-height:var(--fh-control-sm); padding:0 var(--fh-space-3); border-radius:var(--fh-radius-lg); font-size:var(--fh-text-sm); background:color-mix(in srgb, var(--fh-ink) 8%, transparent); }
 .lyrics-timing span { min-width:88px; font-size:var(--fh-text-xs); text-align:center; color:var(--muted); font-variant-numeric:tabular-nums; }
 @media(max-width:420px) { .lyrics-timing span { min-width:0; } .lyrics-timing button { padding:0 var(--fh-space-2); } }
 
@@ -273,7 +273,7 @@
 
 /* Quiet tools share targets and spacing; only the icon changes on hover. */
 .player-bar .player-tools { gap:var(--fh-space-2); }
-.player-bar .player-tools:not(.popup-menu)>button.quiet { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:44px; min-width:44px; height:44px; min-height:44px; padding:0; gap:0; color:var(--muted); background:transparent; box-shadow:none; transform:none; filter:none; transition:color .18s ease; }
+.player-bar .player-tools:not(.popup-menu)>button.quiet { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:var(--fh-target); min-width:var(--fh-target); height:var(--fh-target); min-height:var(--fh-target); padding:0; gap:0; color:var(--muted); background:transparent; box-shadow:none; transform:none; filter:none; transition:color .18s ease; }
 .player-bar .player-tools:not(.popup-menu)>button.quiet>.icon { width:22px; height:22px; }
 .player-bar .player-tools:not(.popup-menu)>button.quiet:hover,.player-bar .player-tools:not(.popup-menu)>button.quiet:active { background:transparent; box-shadow:none; transform:none!important; filter:none; }
 .player-bar .player-tools:not(.popup-menu)>button.quiet:hover:not([aria-disabled=true]),.player-bar .player-tools:not(.popup-menu)>button.quiet:focus-visible { color:var(--ink); }

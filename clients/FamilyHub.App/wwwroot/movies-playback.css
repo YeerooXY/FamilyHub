@@ -154,7 +154,7 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
 .movie-download-audio-failure > p:empty { display: none; }
 .movie-download-audio-actions { display: flex; flex-wrap: wrap; gap: var(--fh-space-2); margin-top: var(--fh-space-2); }
 .movie-downloads .movie-download-audio-actions > button {
-    min-height: 36px; padding: var(--fh-space-2) var(--fh-space-3); border: 0; border-radius: var(--fh-radius-pill);
+    min-height: var(--fh-control-sm); padding: var(--fh-space-2) var(--fh-space-3); border: 0; border-radius: var(--fh-radius-pill);
     font: inherit; font-size: var(--fh-text-md); font-weight: 600; cursor: pointer;
 }
 .movie-downloads .movie-download-audio-actions > button:first-child { background: var(--fh-ink); color: var(--fh-raised); }
@@ -208,7 +208,7 @@ body.native-titlebar .movie-library .movie-player.movie-expanded { top: var(--ca
     display: grid;
     place-items: center;
     flex: 0 0 44px;
-    height: 44px;
+    height: var(--fh-target);
     margin-inline: 2px;
     padding: 0;
     border: 0;

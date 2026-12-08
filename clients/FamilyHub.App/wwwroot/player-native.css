@@ -17,12 +17,12 @@
 .player-bar #now-title.is-marquee .marquee-text, #remote-song-title.is-marquee .marquee-text { max-width:none; overflow:visible; padding-right:48px; }
 .now-playing #now-artist { font-size:var(--fh-text-xs); margin-top:2px; }
 .transport { max-width:none; }
-.transport-buttons { gap:var(--fh-space-1); height:44px; }
-.transport-buttons button { width:44px; min-width:44px; height:44px; min-height:44px; padding:0; }
+.transport-buttons { gap:var(--fh-space-1); height:var(--fh-target); }
+.transport-buttons button { width:var(--fh-target); min-width:var(--fh-target); height:var(--fh-target); min-height:var(--fh-target); padding:0; }
 .transport-buttons .icon { width:20px; height:20px; }
 .transport-buttons #play {
-  width:44px;
-  min-height:44px;
+  width:var(--fh-target);
+  min-height:var(--fh-target);
   border:4px solid transparent;
   background-clip:padding-box;
   box-shadow:none;

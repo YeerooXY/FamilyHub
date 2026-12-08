@@ -35,7 +35,7 @@
 .fit-weigh-goal-label { fill:var(--fh-ink); font-size:var(--fh-text-xs); font-weight:600; }
 
 .fit-weigh-nav { display:grid; grid-template-columns:1fr 1fr; gap:var(--fh-space-3); margin-top:auto; padding-top:var(--fh-space-5); }
-.fit-page .fit-weigh-nav button { min-height:56px; border:0; border-radius:var(--fh-radius-pill); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-lead); font-weight:700; cursor:pointer; }
+.fit-page .fit-weigh-nav button { min-height:var(--fh-control-lg); border:0; border-radius:var(--fh-radius-pill); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-lead); font-weight:700; cursor:pointer; }
 .fit-page .fit-weigh-nav button.fit-weigh-save { background:var(--fh-accent); color:var(--fh-on-accent); }
 .fit-page .fit-weigh-nav button[aria-disabled="true"] { opacity:.5; cursor:default; }
 @media (prefers-reduced-motion: reduce) { .fit-page dialog.fit-weigh { animation:none; } }
@@ -69,7 +69,7 @@
 
 /* Tapping a point: a 44 px invisible button centred on it, and a bubble above the point with the weight and the date. */
 .fit-weigh-chart { position:relative; }
-.fit-page button.fit-weigh-point { position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; }
+.fit-page button.fit-weigh-point { position:absolute; width:var(--fh-target); height:var(--fh-target); margin:-22px 0 0 -22px; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; }
 .fit-weigh-dot[data-picked] { fill:var(--fh-ink); stroke:var(--fh-ink); filter:drop-shadow(0 0 8px #c9b8ff); }
 .fit-weigh-bubble { position:absolute; z-index:2; display:grid; gap:2px; padding:var(--fh-space-2) var(--fh-space-3); border-radius:var(--fh-radius-lg); background:var(--fh-ink); color:var(--fh-bg); text-align:center; white-space:nowrap;
     transform:translate(-50%, calc(-100% - 16px)); box-shadow:0 6px 20px color-mix(in srgb, var(--fh-bg) 53%, transparent); pointer-events:none; animation:fit-weigh-bubble .18s ease-out both; }

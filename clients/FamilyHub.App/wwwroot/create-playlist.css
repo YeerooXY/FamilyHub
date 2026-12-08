@@ -89,7 +89,7 @@
 .create-playlist-form .actions { display:flex; justify-content:space-between; gap:var(--fh-space-3); margin:0; }
 .create-playlist-form .actions .primary { min-height:48px; margin-inline-start:auto; padding:0 var(--fh-space-5); border-radius:var(--fh-radius-xl); font-size:var(--fh-text-md); }
 #create-playlist-dialog .actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
-#create-playlist-dialog .actions > button { justify-content:center; min-height:48px; margin:0; padding:var(--fh-space-2) var(--fh-space-3); border-radius:var(--fh-radius-xl); font-size:var(--fh-text-md); line-height:1.2; }
+#create-playlist-dialog .actions > button { justify-content:center; min-height:var(--fh-target); margin:0; padding:var(--fh-space-2) var(--fh-space-3); border-radius:var(--fh-radius-xl); font-size:var(--fh-text-md); line-height:1.2; }
 
 @media(max-width:720px) {
  .create-files { gap:var(--fh-space-2); }

@@ -26,7 +26,7 @@ body[data-effects="off"] .movie-library .movie-person-films .movie-person-film {
 .movie-person-films li > .movie-art { width:100%; }
 .movie-person-films li > p { margin:0; }
 .movie-person-films li > p:empty { display:none; }
-.movie-library .movie-person-page button { min-height:44px; white-space:normal; }
+.movie-library .movie-person-page button { min-height:var(--fh-target); white-space:normal; }
 .movie-library .movie-episode-facts .movie-episode-rating {
     padding:.2em .5em;
     border:1px solid currentColor;
@@ -40,7 +40,7 @@ body[data-effects="off"] .movie-library .movie-person-films .movie-person-film {
     .movie-person-page > aside .movie-art { width:clamp(5.5rem, 27vw, 8rem); }
 }
 @media (min-width:1920px) {
-    .movie-library :is(.movie-person-page button, .movie-cast button.movie-cast-action) { min-height:60px; }
+    .movie-library :is(.movie-person-page button, .movie-cast button.movie-cast-action) { min-height:var(--fh-control-lg); }
 }
 
 .movie-release-alternatives > summary { display: none; }

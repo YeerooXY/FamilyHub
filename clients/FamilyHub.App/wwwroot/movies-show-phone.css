@@ -18,7 +18,7 @@
     .movie-show-info .movie-title-text > .movie-title-actions { grid-area: actions; }
     .movie-show-info .movie-title-text > :is(.movie-film-description, p:not([role])) { grid-area: overview; }
     .movie-show-info .movie-title-text > .movie-favorite-status { grid-area: status; }
-    .movie-show-info .movie-title-actions > :is(button, a):not(.movie-continue-remove, .movie-hero-favorite) { flex: 1 1 8.5rem; min-height: 3rem; justify-content: center; }
+    .movie-show-info .movie-title-actions > :is(button, a):not(.movie-continue-remove, .movie-hero-favorite) { flex: 1 1 8.5rem; min-height: var(--fh-target); justify-content: center; }
     .movie-library .movie-show-info .movie-film-description { align-items: flex-start; }
     .movie-library .movie-show-info .movie-film-description:not([data-expanded]) .movie-film-overview {
         display: block; max-height: 4.5em; max-height: 3lh; overflow: hidden;

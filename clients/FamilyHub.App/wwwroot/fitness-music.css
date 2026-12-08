@@ -1,7 +1,7 @@
 /* The workout's music choice on the Lift screen (FitnessMusicPick): a dark capsule like Cardio that opens a list of
    choices, each with its cover, a title and a detail line; the chosen one has a tick. */
 .fit-music { display:grid; gap:var(--fh-space-2); border-radius:var(--fh-radius-xl); background:var(--fh-surface); }
-.fit-page button.fit-music-head { display:grid; grid-template-columns:24px auto minmax(0,1fr) 22px; align-items:center; gap:var(--fh-space-3); min-height:56px; padding:0 var(--fh-space-4);
+.fit-page button.fit-music-head { display:grid; grid-template-columns:24px auto minmax(0,1fr) 22px; align-items:center; gap:var(--fh-space-3); min-height:var(--fh-control-lg); padding:0 var(--fh-space-4);
     border:0; border-radius:var(--fh-radius-xl); background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
 .fit-page button.fit-music-head:hover { background:none; transform:none; }
 .fit-music-head b { font-size:var(--fh-text-lg); font-weight:800; }
@@ -11,7 +11,7 @@
 .fit-music[data-open] .fit-cardio-chev { transform:rotate(180deg); }
 .fit-music-list { display:grid; gap:2px; margin:0; padding:0 var(--fh-space-2) var(--fh-space-2); list-style:none; animation:fit-ex-open .24s ease both; }
 .fit-music-list[hidden] { display:none; }
-.fit-page button.fit-music-row { display:grid; grid-template-columns:44px minmax(0,1fr) 22px; align-items:center; gap:var(--fh-space-3); width:100%; min-height:56px; padding:var(--fh-space-1) var(--fh-space-2);
+.fit-page button.fit-music-row { display:grid; grid-template-columns:44px minmax(0,1fr) 22px; align-items:center; gap:var(--fh-space-3); width:100%; min-height:var(--fh-control-lg); padding:var(--fh-space-1) var(--fh-space-2);
     border:0; border-radius:var(--fh-radius-lg); background:none; color:var(--fh-ink); text-align:left; cursor:pointer; }
 .fit-page button.fit-music-row:hover { background:color-mix(in srgb, var(--fh-ink) 7%, transparent); transform:none; }
 .fit-music-row .cover, .fit-music-art { width:44px; height:44px; border-radius:var(--fh-radius-md); overflow:hidden; }
@@ -32,6 +32,6 @@
 @media (prefers-reduced-motion: reduce) { .fit-music-list, .fit-music-list li { animation:none; } .fit-music-head .fit-cardio-chev, .fit-music-tick { transition:none; } }
 /* In the workout's music sheet the choice is a row above the songs: flat, smaller, sharing the sheet's background. */
 .fit-queue .fit-music { border-radius:0; background:none; }
-.fit-queue .fit-page button.fit-music-head, .fit-page .fit-queue button.fit-music-head { min-height:52px; padding:0 var(--fh-space-4); border-radius:0; }
+.fit-queue .fit-page button.fit-music-head, .fit-page .fit-queue button.fit-music-head { min-height:var(--fh-control-lg); padding:0 var(--fh-space-4); border-radius:0; }
 .fit-page .fit-queue .fit-music-head b { font-size:var(--fh-text-md); font-weight:700; }
 .fit-page .fit-queue .fit-music-note { width:20px; height:20px; }

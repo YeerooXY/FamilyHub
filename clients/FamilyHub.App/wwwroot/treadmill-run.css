@@ -49,10 +49,10 @@
 .tm-page .tm-stage .tm-col[data-selected="true"] { outline:0; background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
 
 .cb-page .tm-stage button.tm-stop, .cb-page .tm-stage button.tm-stop:hover, .cb-page .tm-stage button.tm-done, .cb-page .tm-stage button.tm-done:hover {
-    display:flex; align-items:center; justify-content:center; gap:var(--fh-space-3); flex:none; width:100%; min-height:58px; margin-top:auto; padding:0 var(--fh-space-4); border:0; border-radius:var(--fh-radius-pill);
+    display:flex; align-items:center; justify-content:center; gap:var(--fh-space-3); flex:none; width:100%; min-height:var(--fh-control-lg); margin-top:auto; padding:0 var(--fh-space-4); border:0; border-radius:var(--fh-radius-pill);
     color:var(--fh-ink); background:#ff3b45; font-size:var(--fh-text-lg); font-weight:800; transform:none; box-shadow:0 8px 24px #ff3b4540; }
 .cb-page .tm-stage button.tm-done, .cb-page .tm-stage button.tm-done:hover { color:var(--fh-on-accent); background:var(--fh-accent); box-shadow:none; }
-.cb-page .tm-stage button.tm-quiet { min-height:48px; border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-ink) 12%, transparent); border:0; font-weight:700; }
+.cb-page .tm-stage button.tm-quiet { min-height:var(--fh-target); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-ink) 12%, transparent); border:0; font-weight:700; }
 .tm-stop-mark { width:16px; height:16px; border-radius:3px; background:var(--fh-ink); }
 .tm-alert { padding:var(--fh-space-4); border-radius:var(--fh-radius-lg); background:#3a0d14; color:#ffd3da; font-weight:700; }
 

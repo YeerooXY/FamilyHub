@@ -41,8 +41,8 @@
 .wk-page :is(.wk-picks,.wk-actions) { display:flex; flex-wrap:wrap; gap:var(--fh-space-2); align-items:center; }
 .wk-page button.wk-button {
     box-sizing:border-box;
-    min-height:44px;
-    min-width:44px;
+    min-height:var(--fh-target);
+    min-width:var(--fh-target);
     max-width:100%;
     padding:var(--fh-space-2) var(--fh-space-3);
     border:1px solid var(--wk-line);
@@ -56,7 +56,7 @@
 .wk-page button.wk-button:hover { background:var(--fh-raised-2); }
 .wk-page button.wk-button[aria-pressed="true"] { border-color:var(--wk-accent); background:color-mix(in srgb, var(--fh-accent) 18%, transparent); color:var(--fh-ink); }
 .wk-page button.wk-primary, .wk-page button.wk-primary:hover {
-    min-height:48px;
+    min-height:var(--fh-target);
     border-color:var(--wk-accent);
     background:linear-gradient(145deg,#80e8c2,#49bf98);
     color:#06231a;

@@ -22,7 +22,7 @@
 .fit-step { font-variant-numeric:tabular-nums; font-weight:650; }
 .fit-page :is(button.fit-step, button.fit-quiet, button.fit-device):hover:not(:disabled,[aria-disabled="true"]) { background:color-mix(in srgb, var(--fh-ink) 13%, transparent); }
 .fit-actions { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:var(--fh-space-2); }
-.fit-page button.fit-run { min-height:56px; font-size:var(--fh-text-lead); font-weight:700; color:var(--fh-on-accent); border-color:transparent; }
+.fit-page button.fit-run { min-height:var(--fh-control-lg); font-size:var(--fh-text-lead); font-weight:700; color:var(--fh-on-accent); border-color:transparent; }
 .fit-page button.fit-run, .fit-page button.fit-run:hover:not(:disabled) { background:var(--fh-accent); }
 .fit-page button.fit-run[data-running] { color:var(--fh-ink); border-color:transparent; }
 .fit-page button.fit-run[data-running], .fit-page button.fit-run[data-running]:hover:not(:disabled) { background:var(--fh-danger); }

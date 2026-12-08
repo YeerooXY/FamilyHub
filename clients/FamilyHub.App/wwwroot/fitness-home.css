@@ -3,10 +3,10 @@
 .fit-page .fit-empty { padding:var(--fh-space-5) var(--fh-space-1); color:var(--fit-muted); font-size:var(--fh-text-lead); }
 .fit-page .fit-bar { display:flex; align-items:center; gap:var(--fh-space-2); margin:0 0 var(--fh-space-3); }
 .fit-page .fit-bar h2 { margin:0; font-size:clamp(22px,3vw,30px); letter-spacing:-.01em; }
-.fit-page button.fit-icon { display:grid; place-items:center; width:48px; height:48px; flex:none; border-radius:50%; border:1px solid var(--fit-line); background:color-mix(in srgb, var(--fh-ink) 7%, transparent); color:var(--fit-ink); cursor:pointer; }
+.fit-page button.fit-icon { display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); flex:none; border-radius:50%; border:1px solid var(--fit-line); background:color-mix(in srgb, var(--fh-ink) 7%, transparent); color:var(--fit-ink); cursor:pointer; }
 .fit-page button.fit-icon .icon { width:24px; height:24px; }
 .fit-page button.fit-icon:hover { background:color-mix(in srgb, var(--fh-ink) 13%, transparent); }
-.fit-page button.fit-button { min-height:52px; padding:0 var(--fh-space-5); border-radius:var(--fh-radius-lg); border:1px solid var(--fit-line); background:color-mix(in srgb, var(--fh-ink) 8%, transparent); color:var(--fit-ink); font:inherit; font-weight:650; cursor:pointer; }
+.fit-page button.fit-button { min-height:var(--fh-control-lg); padding:0 var(--fh-space-5); border-radius:var(--fh-radius-lg); border:1px solid var(--fit-line); background:color-mix(in srgb, var(--fh-ink) 8%, transparent); color:var(--fit-ink); font:inherit; font-weight:650; cursor:pointer; }
 .fit-page button.fit-button:hover:not([aria-disabled="true"]) { background:color-mix(in srgb, var(--fh-ink) 14%, transparent); }
 .fit-page button.fit-button.fit-primary, .fit-page button.fit-button.fit-primary:hover:not([aria-disabled="true"]) { color:var(--fh-on-accent); border-color:transparent; background:var(--fh-accent); }
 .fit-page button[aria-disabled="true"] { opacity:.6; cursor:default; }
@@ -61,7 +61,7 @@
 /* Lift plan */
 .fit-lift { display:grid; gap:var(--fh-space-3); }
 .fit-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:var(--fh-space-1); }
-.fit-page button.fit-weekday { display:grid; justify-items:center; gap:var(--fh-space-1); min-height:56px; padding:var(--fh-space-2) 0; border-radius:var(--fh-radius-lg); border:2px solid transparent; background:color-mix(in srgb, var(--fh-ink) 6%, transparent); color:var(--fit-ink); font:inherit; font-size:var(--fh-text-sm); cursor:pointer; }
+.fit-page button.fit-weekday { display:grid; justify-items:center; gap:var(--fh-space-1); min-height:var(--fh-control-lg); padding:var(--fh-space-2) 0; border-radius:var(--fh-radius-lg); border:2px solid transparent; background:color-mix(in srgb, var(--fh-ink) 6%, transparent); color:var(--fit-ink); font:inherit; font-size:var(--fh-text-sm); cursor:pointer; }
 .fit-weekday i { width:8px; height:8px; border-radius:50%; background:color-mix(in srgb, var(--fh-ink) 20%, transparent); }
 .fit-weekday:not([data-type="rest"]) i { background:var(--fit-green); }
 .fit-weekday[data-today="true"] span { font-weight:800; color:var(--fit-green); }
@@ -144,7 +144,7 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 .fit-today h2 { margin:0; max-width:62%; font-size:clamp(26px,7.4vw,34px); line-height:1.05; }
 .fit-today-sub { margin:0 0 var(--fh-space-2); max-width:62%; color:color-mix(in srgb, var(--fh-ink) 82%, transparent); font-size:var(--fh-text-md); }
 .fit-today .fit-art { position:absolute; right:-6px; bottom:0; width:46%; height:100%; object-fit:cover; z-index:-1; opacity:.55; mask-image:linear-gradient(90deg,transparent,var(--fh-bg) 45%); -webkit-mask-image:linear-gradient(90deg,transparent,var(--fh-bg) 45%); }
-.fit-page .fit-today .fit-pill { flex:none; width:auto; min-height:48px; padding:0 var(--fh-space-5); background:var(--fh-accent); color:var(--fh-on-accent); }
+.fit-page .fit-today .fit-pill { flex:none; width:auto; min-height:var(--fh-target); padding:0 var(--fh-space-5); background:var(--fh-accent); color:var(--fh-on-accent); }
 .fit-home .fit-goal { flex-wrap:nowrap; gap:var(--fh-space-4); align-items:center; }
 .fit-rings { flex:none; width:min(27vw,112px); fill:none; stroke-width:10; stroke-linecap:round; overflow:visible; }
 .fit-rings circle { transform:rotate(-90deg); transform-origin:center; }

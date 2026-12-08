@@ -42,7 +42,7 @@
   align-items:center;
   justify-content:center;
   gap:var(--fh-space-1);
-  min-height:44px;
+  min-height:var(--fh-target);
   padding:0 var(--fh-space-3);
 }
 .artist-mappings .music-icon { width:18px; height:18px; flex:none; }

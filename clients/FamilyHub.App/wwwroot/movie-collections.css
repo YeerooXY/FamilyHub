@@ -49,7 +49,7 @@
     font: inherit;
     font-size: .82em;
     cursor: pointer;
-    min-height: 44px;
+    min-height: var(--fh-target);
 }
 .movie-collection-sort-btn[aria-pressed="true"] {
     background: var(--fh-raised-2);
@@ -153,7 +153,7 @@
 .movie-collection-sheet-confirm:hover { background: #afc0f8; }
 .movie-collection-sheet button[aria-disabled="true"] { opacity: .6; cursor: default; }
 
-html[data-device="tv"] .movie-collection-sort-btn { min-height: 60px; padding: .4em var(--fh-space-4); }
+html[data-device="tv"] .movie-collection-sort-btn { min-height: var(--fh-control-lg); padding: .4em var(--fh-space-4); }
 html[data-device="tv"] .movie-collection-sheet-cancel,
 html[data-device="tv"] .movie-collection-sheet-confirm { min-height: 60px; }
 html[data-device="tv"] .movie-collection-group :is(.movie-collection-sort-btn, .movie-collection-request-badge) { font-size: var(--fh-text-md); }

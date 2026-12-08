@@ -7,7 +7,7 @@
 .feedback-types { position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-radius:var(--fh-radius-xl); background:var(--fh-raised); isolation:isolate; }
 .feedback-types::before { content:""; position:absolute; inset:3px auto 3px 3px; width:calc(50% - 3px); border-radius:var(--fh-radius-xl); background:#414141; transition:transform .2s var(--popup-ease); z-index:-1; }
 .feedback-types[data-feature=true]::before { transform:translateX(100%); }
-.feedback-screen .feedback-types button { min-height:48px; margin:0; padding:var(--fh-space-1) var(--fh-space-2); border:0; border-radius:var(--fh-radius-xl); background:transparent; color:var(--muted); box-shadow:none; transform:none; }
+.feedback-screen .feedback-types button { min-height:var(--fh-target); margin:0; padding:var(--fh-space-1) var(--fh-space-2); border:0; border-radius:var(--fh-radius-xl); background:transparent; color:var(--muted); box-shadow:none; transform:none; }
 .feedback-screen .feedback-types button[aria-pressed=true] { color:var(--fh-ink); }
 .feedback-field,.feedback-screenshots,.feedback-review,.feedback-list,.feedback-thread { display:grid; min-width:0; gap:var(--fh-space-2); }
 .feedback-field,.feedback-screenshots h3 { margin:0; color:var(--muted); font-size:var(--fh-text-sm); font-weight:700; }
@@ -23,7 +23,7 @@
 .feedback-files span { overflow-wrap:anywhere; }
 .feedback-screen .feedback-files li > .quiet { width:44px; height:44px; margin:0; padding:var(--fh-space-2); }
 .feedback-screen .feedback-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--fh-space-3); margin:var(--fh-space-1) 0 0; }
-.feedback-screen .feedback-actions button { min-height:48px; margin:0; padding:var(--fh-space-2); border-radius:var(--fh-radius-xl); }
+.feedback-screen .feedback-actions button { min-height:var(--fh-target); margin:0; padding:var(--fh-space-2); border-radius:var(--fh-radius-xl); }
 .feedback-screen .feedback-actions .primary { background:var(--fh-ink); color:var(--fh-surface); }
 .feedback-note { color:var(--muted); font-size:var(--fh-text-sm); }
 .feedback-review p,.feedback-description,.feedback-reply p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }

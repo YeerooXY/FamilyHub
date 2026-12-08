@@ -53,8 +53,8 @@
 .cb-page input[aria-invalid="true"] { border-color: #ff9aab; }
 .cb-page .cb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fh-space-2); }
 .cb-page button, .cb-page button:hover {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--fh-target);
+    min-height: var(--fh-target);
     max-width: 100%;
     margin: 0;
     padding: var(--fh-space-1) var(--fh-space-3);
@@ -76,7 +76,7 @@
     font-weight: 700;
 }
 .cb-page button.cb-stop, .cb-page button.cb-stop:hover {
-    min-height: 52px;
+    min-height: var(--fh-control-lg);
     color: var(--fh-ink);
     background: linear-gradient(150deg,#a73248,#922b42);
     border-color: #ff9aab;

@@ -63,7 +63,9 @@
   --fh-radius-pill: 999px;
 
   /* Touch and focus */
+  --fh-control-sm: 36px;
   --fh-target: 44px;
+  --fh-control-lg: 56px;
   --fh-target-tv: 60px;
   --fh-ring: 2px;
   --fh-ring-offset: 3px;
