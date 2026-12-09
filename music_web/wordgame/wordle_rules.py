@@ -171,7 +171,7 @@ def grade_guess(candidates, guess, answer, turns, clues=None):
     share = left / count
     if turns == 1:
         return ("miss" if guess in candidates else "blunder"), None
-    if count >= 1000 and left < 10:
+    if count >= 1000 and (left < 10 or share <= 0.015):
         return "brilliant", None
     if turns == MAX_GUESSES and guess in BOOK_OPENERS and share > 0.06:
         return "book", None
