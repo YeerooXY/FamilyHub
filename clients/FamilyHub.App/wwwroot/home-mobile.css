@@ -38,16 +38,6 @@
 }
 .home-shelf:focus-visible { border-radius:var(--fh-radius-md); }
 @media(prefers-reduced-motion:reduce) { .shelf-arrow { transition:none; } }
-.home-shortcuts { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,280px)); gap:var(--fh-space-2); }
-.home-shortcut { display:flex; align-items:center; gap:var(--fh-space-3); min-height:56px; padding:0 var(--fh-space-3) 0 0; border:0; border-radius:var(--fh-radius-sm); overflow:hidden; text-align:left; font-size:var(--fh-text-sm); font-weight:700; color:var(--ink); background:color-mix(in srgb, var(--fh-ink) 8%, transparent); transition:background-color .18s ease; }
-.home-shortcut:hover { background:color-mix(in srgb, var(--fh-ink) 13%, transparent); }
-/* The art square keeps its own centring; the two-line clamp below is for the title only. */
-.home-shortcut>.cover { display:grid; place-items:center; width:56px; height:56px; flex-shrink:0; border-radius:0; }
-.home-shortcut[aria-disabled=true] { cursor:default; }
-.home-shortcut>span:not(.cover) { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
-.home-shortcut > .radio-shortcut-title { display:flex; align-items:center; gap:var(--fh-space-1); min-width:0; }
-.radio-shortcut-title > .icon { width:var(--fh-icon-sm); height:var(--fh-icon-sm); flex:none; }
-.radio-shortcut-title > span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
 .home-album-hero #album-library-count > span { padding:var(--fh-space-1) var(--fh-space-2); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-ink) 8%, transparent); }
 /* Shelves scroll sideways; the right edge fades so the next card reads as more content. */
 .home-shelf { display:grid; grid-auto-flow:column; grid-auto-columns:var(--home-tile-width,180px); gap:var(--fh-space-3); overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; padding:0 var(--fh-space-6) var(--fh-space-2) 0; scrollbar-width:none;
@@ -87,9 +77,6 @@
  .library-switch button { min-height:var(--fh-control-sm); padding:0 var(--fh-space-4); border:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); border-radius:var(--fh-radius-lg); font-size:var(--fh-text-sm); color:var(--ink); background:transparent; transition:background-color .18s ease,color .18s ease; }
  .library-switch button[aria-pressed=true] { border-color:transparent; background:var(--accent-blue); color:var(--on-accent,var(--fh-surface)); }
 
- .home-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)); }
- .home-shortcut { min-height:52px; font-size:var(--fh-text-xs); gap:var(--fh-space-2); }
- .home-shortcut>.cover { width:52px; height:52px; }
  .shelf-frame { --home-tile-width:148px; }
  .home-shelf { margin-right:-16px; }
  .home-server-cards { grid-template-columns:1fr; gap:var(--fh-space-2); }
@@ -134,10 +121,6 @@
 }
 @media(max-width:360px) {
  .playlist-hero .playlist-action-bar { grid-template-columns:repeat(4,40px) minmax(48px,1fr) 52px; }
- .home-shortcuts { gap:var(--fh-space-1); }
- .home-radio .home-shortcut { gap:var(--fh-space-1); padding-right:var(--fh-space-1); }
- .home-radio .home-shortcut>.cover { width:44px; height:44px; }
- .home-radio .radio-shortcut-title > span { -webkit-line-clamp:3; }
  .shelf-frame { --home-tile-width:132px; }
 }
 @media(max-width:720px) {
@@ -218,7 +201,6 @@
 
 }
 @media(prefers-reduced-motion:reduce) {
- .home-shortcut,.home-card,.home-server-card,.playlist-sticky,.library-switch button { transition:none; }
  .home-card:active,.home-server-card:active { transform:none; }
  .playlist-sticky { transform:none; }
  .player-bar.is-expanded { animation:none; }

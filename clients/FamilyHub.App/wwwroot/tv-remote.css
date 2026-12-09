@@ -47,7 +47,6 @@ html[data-device=tv] :is(
     .playlist-action-bar,
     .playlist-sticky,
     .playlist-card,
-    .home-shortcut,
     .files-selbar,
     .dw-dialog,
     .fh-toast-stack .fh-notice,
@@ -70,7 +69,7 @@ html[data-device=tv] .song-row {
 html[data-device=tv] .song-row:is(:hover, :focus-within, .is-playing) {
     background: var(--surface, var(--fh-raised));
 }
-html[data-device=tv] :is(.glass-panel, .playlist-card, .home-shortcut, .song-row) {
+html[data-device=tv] :is(.glass-panel, .playlist-card, .song-row) {
     border-color: rgba(255, 255, 255, .14);
 }
 html[data-device=tv] :is(.popup-panel, #profile-menu, .files-menu, .movie-continue-menu) {
@@ -136,7 +135,6 @@ html[data-device=tv] :is(
     .qp-art,
     .playlist-card,
     .home-card,
-    .home-shortcut,
     .song-row
 ),
 html[data-device=tv] :is(
@@ -149,7 +147,6 @@ html[data-device=tv] :is(
     .qp-item,
     .playlist-card,
     .home-card,
-    .home-shortcut,
     .song-row
 ):is(:hover, :focus, :focus-visible, :focus-within, :active),
 html[data-device=tv] .hub-card:is(:hover, :focus-visible) :is(.hub-image, .hub-board),
@@ -168,7 +165,6 @@ html[data-device=tv] .qp-item:is(:hover, :focus-visible) .qp-art {
         .qp-item,
         .playlist-card,
         .home-card,
-        .home-shortcut,
         .song-row
     ) {
         transition: scale .1s ease, box-shadow .1s ease, background-color .1s ease, border-color .1s ease, color .1s ease !important;

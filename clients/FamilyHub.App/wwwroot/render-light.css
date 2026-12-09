@@ -49,11 +49,6 @@
     contain-intrinsic-size: auto 220px;
 }
 
-.home-shortcut {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 64px;
-}
-
 .movie-shelf:not([data-format="resume"]) .movie-cards > .movie-card {
     content-visibility: auto;
     contain-intrinsic-size: auto 190px 270px;
