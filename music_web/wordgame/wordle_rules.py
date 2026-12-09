@@ -178,7 +178,10 @@ def grade_guess(candidates, guess, answer, turns, clues=None):
     for limit, grade in ((0.06, "excellent"), (0.15, "good")):
         if share <= limit:
             return grade, None
-    better = information_baseline(candidates, clues)[0]
+    better, best_information, sample = information_baseline(candidates, clues)
+    # A guess as informative as the best possible one was only unlucky; never suggest a word it could not beat.
+    if guess == better or information(guess, sample) >= best_information - 0.05:
+        return "good", None
     for limit, grade in ((0.35, "inaccuracy"), (0.6, "mistake")):
         if share <= limit:
             return grade, better

@@ -48,7 +48,7 @@
             @if (expanded && grade is not null && gradeName is not null)
             {
                 <p class="dw-grade-detail" role="status"><strong>@gradeName.</strong> @L[GradeExplanation(grade.Kind)]
-                    @if (IsPuzzleWord(grade.Better)) { <span>@L["Suggested guess"] <strong>@grade.Better?.ToUpperInvariant()</strong>.</span> }
+                    @if (IsPuzzleWord(grade.Better)) { @(" ") <span>@L["Suggested guess"] <strong>@grade.Better?.ToUpperInvariant()</strong>.</span> }
                     @if (duration is >= 0 && Review is { GuessTimes: { } times, Grades: { } grades })
                     {
                         var peers = times.Where((time, rowIndex) => time is >= 0 &&
@@ -56,7 +56,7 @@
                         if (peers.Length > 1)
                         {
                             var rank = 1 + peers.Count(time => time / 1000 < duration / 1000);
-                            <span>Speed rank @rank of @peers.Length among @gradeName guesses.</span>
+                            @(" ") <span>Speed rank @rank of @peers.Length among @gradeName guesses.</span>
                         }
                     }
                 </p>

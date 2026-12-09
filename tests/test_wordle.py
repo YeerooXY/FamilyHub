@@ -219,6 +219,12 @@ class DailyWordTests(Base):
         self.assertEqual(grade("zzzzz", "bakes"), "blunder")
         wide = tuple(sorted({"crane", "crate", "grate", "irate", "orate", "prate", "plate", "slate", "state", "skate"}))
         self.assertIn(grade("crane", "slate", candidates=wide), {"inaccuracy", "mistake"})
+        # Four words left and a guess among them as informative as any word: a lucky miss, never a suggestion.
+        four = ("idiot", "inlet", "pivot", "quiet")
+        for answer in ("inlet", "pivot", "quiet"):
+            kind, better = wordle.grade_guess(four, "idiot", answer, 4)
+            self.assertIsNone(better)
+            self.assertNotIn(kind, {"inaccuracy", "mistake", "blunder"})
         self.assertEqual(wordle.grade_guess(("bakes",), "cakes", "bakes", 3), ("miss", "bakes"))
         self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "cakes", "bakes", 1), ("miss", None))
         self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "zzzzz", "bakes", 1), ("blunder", None))
