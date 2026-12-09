@@ -23,12 +23,13 @@ class AdminPlaylists(Base):
         other, _ = self.select('sample-b')
         visible = self.go(other, 'GET', '/api/playlists').json['playlists']
         self.assertTrue(any(row['id'] == p['id'] for row in visible))
-        self.assertTrue(all(not row['can_delete'] for row in visible))
+        # Others' playlists cannot be deleted by a non-admin; their own can.
+        self.assertTrue(all(row['can_delete'] == (row['owner_id'] == 'sample-b') for row in visible))
 
     def test_admin_deletes_other_private_playlist_preserves_collision_and_audio(self):
         store = PlaylistStore(self.ws); pid = 'B'*22
         for owner in ('sample-a', 'sample-b'):
-            store.save(owner, {'id': pid, 'name': owner, 'revision': 3, 'tracks': [], 'shared': False})
+            store.save(owner, {'id': pid, 'name': owner, 'revision': 3, 'tracks': [], 'shared': False, 'preparation': {'state': 'running', 'mode': 'match'}})
         client, token = self.select()
         rows = self.go(client, 'GET', '/api/playlists').json['playlists']
         self.assertEqual(len(rows), 2)
@@ -36,7 +37,7 @@ class AdminPlaylists(Base):
         data = {'owner_id': 'sample-b', 'revision': 3}
         operation = self.state.playlist_preparation._operation('sample-b', pid)
         operation.active = ('sample-b', pid)
-        self.assertEqual(self.post_delete(client, token, pid, data).status_code, 409)
+        self.assertEqual(self.post_delete(client, token, pid, data).status_code, 409, 'Deleting stops a running preparation first')
         operation.active = None
         self.assertEqual(self.post_delete(client, token, pid, {**data, 'revision': 2}).status_code, 409)
         self.assertEqual(self.post_delete(client, token, pid, data).status_code, 200)
@@ -46,14 +47,15 @@ class AdminPlaylists(Base):
     def post_delete(self, client, token, pid, data):
         return self.go(client, 'DELETE', '/api/playlists/'+pid, json=data, headers={'X-CSRFToken': token})
 
-    def test_non_admin_cannot_delete_own_or_other_or_spoof_role(self):
+    def test_owner_deletes_own_playlist_but_not_other_or_spoof_role(self):
         client, token = self.select('sample-b'); store=PlaylistStore(self.ws); pid='C'*22
         for owner in ('sample-a', 'sample-b'):
             store.save(owner, {'id':pid, 'name':owner, 'revision':1, 'tracks':[], 'shared':True})
-        for owner in ('sample-a', 'sample-b'):
-            response=self.post_delete(client, token, pid, {'owner_id':owner,'revision':1,'is_admin':True})
-            self.assertEqual(response.status_code,403)
-            self.assertTrue(store.list(owner))
+        response=self.post_delete(client, token, pid, {'owner_id':'sample-a','revision':1,'is_admin':True})
+        self.assertEqual(response.status_code,403)
+        self.assertTrue(store.list('sample-a'))
+        self.assertEqual(self.post_delete(client, token, pid, {'owner_id':'sample-b','revision':1,'is_admin':True}).status_code,200)
+        self.assertFalse(store.list('sample-b'))
         admin, admin_token = self.select()
         self.assertEqual(self.post_delete(admin, admin_token, pid, {'owner_id':[], 'revision':1}).status_code,400)
 

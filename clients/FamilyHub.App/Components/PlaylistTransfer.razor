@@ -4,7 +4,7 @@
 @inject IJSRuntime JS
 
 @Header?.Invoke(this)
-@if (Playlist.CanEdit)
+@if (Playlist.CanEdit || Playlist.CanDelete)
 {
     <section id="playlist-transfer-progress" class="playlist-transfer" tabindex="-1" aria-label="@L["Playlist import and server downloads"].Value">
         @if (CanMatch)
@@ -162,7 +162,7 @@
     }
     public int OnServerCount => Playlist.Tracks.Count(Session.OnServer);
     public bool AllOnServer => Playlist.Tracks.Count > 0 && OnServerCount == Playlist.Tracks.Count;
-    private bool CanMatch => !AllOnServer && !ServerDownloading && Playlist.Tracks.Any(t => t.State is "unmatched" or "review" or "error" or "ready");
+    private bool CanMatch => Playlist.CanEdit && !AllOnServer && !ServerDownloading && Playlist.Tracks.Any(t => t.State is "unmatched" or "review" or "error" or "ready");
     private bool DownloadFailed => !AllOnServer && Status is { Mode: "download", State: "done", Failed: > 0 };
     private bool ShowProgress => !dismissed && !ServerDownloading && (Working || DownloadFailed || Status is { State: not ("idle" or "done") });
     private bool hadProgress;
@@ -238,7 +238,7 @@
         }
         lifetime?.Cancel(); lifetime?.Dispose(); lifetime = new();
         key = nextKey; Status = null; error = watchError = null; dismissed = requesting = false; published = null;
-        if (!Playlist.CanEdit || !Session.Connected) return;
+        if (!(Playlist.CanEdit || Playlist.CanDelete) || !Session.Connected) return;
         var token = lifetime.Token;
         await ReconnectProgress();
         if (token.IsCancellationRequested || InitialReviewIndex is not { } index) return;

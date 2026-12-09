@@ -111,7 +111,7 @@ public sealed partial class MusicSession
 
     public async Task DeletePlaylistAsync(MusicPlaylist playlist)
     {
-        if (!playlist.CanDelete) throw new InvalidOperationException("Only an admin can delete playlists.");
+        if (!playlist.CanDelete) throw new InvalidOperationException("Only the owner or an admin can delete this playlist.");
         var version = accountVersion;
         try { await OnlineApi().DeletePlaylistAsync(playlist.Id, playlist.Revision, playlist.OwnerId); }
         catch (FamilyHubApiException error) when (error.StatusCode == 409)

@@ -65,7 +65,11 @@ def register(app, cfg, ApiError, STEP_TEXT, allow, body, catalogue_lock, family_
                         raise ApiError("This playlist is unavailable.", 403)
                     status = playlist_preparation.status(owner, pid)
                     return jsonify(state=status["state"], download_after_matching=status.get("download_after_matching", False))
-                owner = editable_playlist_owner(pid, data)
+                if request.method in ("GET", "DELETE") and family_mode and g.user in cfg["ADMIN_USERS"]:
+                    # An admin can watch and stop any playlist's preparation, not only their own.
+                    owner = data.get("owner_id", request.args.get("owner_id", g.user))
+                    if not isinstance(owner, str): raise ApiError("Choose a valid playlist owner.")
+                else: owner = editable_playlist_owner(pid, data)
                 if request.method == "POST": status = playlist_preparation.start(owner, pid, data.get("mode", "download"), actor=g.user)
                 elif request.method == "DELETE":
                     status = playlist_preparation.pause(owner, pid)

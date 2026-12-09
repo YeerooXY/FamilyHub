@@ -32,7 +32,7 @@ def register(app, ctx):
             return playlist
         profile = profile_store.get(owner)
         return {**playlist, "owner_id": owner, "owner_name": profile["name"],
-                "can_edit": owner == g.user or g.user in playlist.get("co_authors", []), "can_manage_authors": owner == g.user, "can_delete": g.user in cfg["ADMIN_USERS"], "shared": playlist.get("shared", False)}
+                "can_edit": owner == g.user or g.user in playlist.get("co_authors", []), "can_manage_authors": owner == g.user, "can_delete": owner == g.user or g.user in cfg["ADMIN_USERS"], "shared": playlist.get("shared", False)}
 
     @app.get('/api/playlists/<owner>/<pid>/artwork/<digest>.jpg')
     def playlist_cover(owner, pid, digest):
@@ -191,8 +191,8 @@ def register(app, ctx):
                     raise ApiError('This playlist changed. Refresh it before editing.', 409)
             # Encode before taking the transaction lock; revision is checked again below.
             prepared_cover = playlist_artwork.save(owner, pid, image)
-        if request.method == "DELETE" and family_mode and g.user not in cfg["ADMIN_USERS"]:
-            raise ApiError("Only an admin can delete playlists.", 403)
+        if request.method == "DELETE" and family_mode and owner != g.user and g.user not in cfg["ADMIN_USERS"]:
+            raise ApiError("Only the owner or an admin can delete a playlist.", 403)
         with catalogue_lock:
             if family_mode: profile_store.get(owner)
             playlist = playlist_store.read(owner, pid)
@@ -202,6 +202,10 @@ def register(app, ctx):
                 if not allowed:
                     raise ApiError("Only the owner or a co-author can edit this playlist.", 403)
             sharing_only = request.method == "PATCH" and operation in ({"shared"}, {"co_authors"})
+            if request.method == "DELETE" and playlist_preparation.is_active(owner, pid):
+                # Stop the preparation first; deleting under a running worker would corrupt its saves.
+                playlist_preparation.pause(owner, pid)
+                raise ApiError("Playlist preparation is stopping. Delete the playlist again in a moment.", 409)
             if playlist_preparation.is_active(owner, pid) and not sharing_only:
                 raise ApiError("Pause playlist preparation before editing this playlist.", 409)
             if type(data.get("revision")) is not int or data["revision"] != playlist["revision"]:
