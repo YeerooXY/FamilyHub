@@ -109,3 +109,8 @@ main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
 .fit-lift .fit-plan li.fit-ex[data-open] { border-color:transparent; background:var(--fh-raised); box-shadow:0 0 26px color-mix(in srgb,var(--fh-accent) 38%,transparent); }
 .fit-kg[data-intensity="warmup"] { background:color-mix(in srgb,var(--fh-accent) 55%,var(--fh-surface)); color:var(--fh-ink); }
 .fit-set-no[data-warm] { border-color:var(--fh-accent); color:var(--fh-accent); }
+/* Short windows: the muscle panel shrinks so the exercise list gets the room (an open exercise showed only its first set at 760 px). */
+@media (max-height:860px) {
+    .fit-lift > .fit-body, .fit-lift .fit-body:not(.fit-ex .fit-body) { padding:var(--fh-space-2) var(--fh-space-4); }
+    .fit-page .fit-lift > .fit-body .fit-fig { width:44px; }
+}

@@ -208,3 +208,9 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 #fit-tile-treadmill, #fit-tile-history, #fit-tile-records, #fit-tile-results, #fit-tile-equipment, #fit-tile-settings { --tone:var(--fh-accent); }
 /* Wide windows keep all six shortcuts in one row, so the home fits a 720 px window without scrolling. */
 @media (min-width:700px) { .fit-shortcuts { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+/* Calm results (owner, 9 Dec 2026): flat panels without outlines, bars in the accent. The bar chart no longer picks up the setup .fit-bars pill. */
+.fit-page .fit-card-block { border:0; background:var(--fit-card); }
+.fit-page .fit-readout > div { border:0; background:var(--fh-raised); }
+.fit-page .fit-card-block .fit-bars { display:flex; align-items:flex-end; gap:var(--fh-space-1); height:140px; padding:0; border-radius:0; background:none; }
+.fit-page .fit-card-block .fit-bars i { background:linear-gradient(180deg,var(--fh-accent),color-mix(in srgb,var(--fh-accent) 45%,var(--fit-card))); }
+@media (max-height:760px) { .fit-page .fit-card-block .fit-bars { height:100px; } }
