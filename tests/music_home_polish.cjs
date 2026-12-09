@@ -20,15 +20,17 @@ const titles = ['First Light', 'City Lights', 'Afterglow', 'Northbound'];
 const mixes = ['Late Night Mix', 'Quiet Mornings', 'Weekend Drive', 'After Hours', 'On the Road', 'House Mix', 'November Picks', 'First Listen'];
 const albums = ['Evening Signals', 'Night Windows', 'Long Way Home', 'Early Hours', 'All Along the Water', 'Motion Study', 'Winter Sessions', 'Return to the Coast'];
 const releases = ['Quiet Harbour', 'The Skyline at Dawn', 'Turning Point', 'Paper Planes', 'Signals', 'Landmarks', 'Late Return', 'Sundown'];
-const shortcut = (title, i, radio = false) => `<button class="home-shortcut" ${radio ? `id="home-radio-${i}" aria-label="Start ${title} Radio"` : `aria-label="Play ${title}"`}>${cover(i)}<span>${radio ? '<span aria-hidden="true">📻</span> ' : ''}${title}</span></button>`;
+const shortcut = (title, i, radio = false) => radio
+    ? `<button class="home-card" id="home-radio-${i}" aria-label="Start ${title} Radio"><span class="cover mix-art" aria-hidden="true">${icon}</span><strong>${title}</strong></button>`
+    : `<button class="home-card" aria-label="Play ${title}">${cover(i)}<strong>${title}</strong><span>${names[i % 4]}</span></button>`;
 const html = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><body data-view="home"><div id="app" style="display:contents">
 <header class="app-header"><form id="search-form"><input type="search" id="q" aria-label="Search songs" placeholder="Search songs or artists"></form></header>
 <aside class="sidebar"><button class="nav-button">Home</button></aside>
 <div class="workspace"><main id="content" tabindex="-1">
 <div class="home-view">
 ${shelf('discovery-shelf', 'New from artists you play', releases.map((title,i) => `<div class="home-card-holder discovery-card"><div class="home-card"><div class="discovery-art">${cover(i+11,i===1,'discovery-cover')}<button class="discovery-play" aria-label="Play ${title}">${icon}</button><button class="discovery-dismiss" aria-label="Dismiss ${title}">${icon}</button></div><strong>${title}</strong><span>${names[i%4]}</span></div></div>`).join(''))}
-<section class="home-section"><h2>Radio</h2><div class="home-shortcuts">${titles.map((title,i)=>shortcut(title,i,true)).join('')}</div></section>
-<section class="home-section"><h2 class="sr">Recently played</h2><div class="home-shortcuts">${titles.map((title,i)=>shortcut(title,i)).join('')}</div></section>
+${shelf('home-radio-shelf', 'Radio', titles.map((title,i)=>shortcut(title,i,true)).join(''))}
+${shelf('home-recent-shelf', 'Recently played', titles.map((title,i)=>shortcut(title,i)).join(''))}
 ${shelf('home-playlists-shelf', 'Your playlists', mixes.map((title,i) => `<button class="home-card">${cover(i+20)}<strong>${title}</strong><span>4 songs</span></button>`).join(''))}
 ${shelf('home-albums-shelf', 'Albums for you', albums.map((title,i) => `<div class="home-card-holder"><button ${i===0 ? 'id="album-open"' : ''} class="home-card" aria-label="Open ${title} by ${names[i%4]}">${cover(i)}<strong>${title}</strong><span>${names[i%4]}</span></button><button ${i===0 ? 'id="album-save"' : ''} class="home-card-save" aria-label="Save ${title} as a playlist">${icon}</button></div>`).join(''))}
 </div>
@@ -71,7 +73,9 @@ ${shelf('home-albums-shelf', 'Albums for you', albums.map((title,i) => `<div cla
     const recent = shortcutStyle(document.querySelector('[aria-label="Play First Light"]'));
     return {tile:width('#album-open'), playlist:width('#home-playlists-shelf .home-card'), release:width('#discovery-shelf .home-card'), radio, recent};
    });
-   assert.deepEqual(layout.radio, layout.recent, name + ': radio and recent cards differ');
+   // Radio and Recently played are shelves of the usual big cards, as wide as the playlist and album cards.
+   assert.equal(layout.radio[0], layout.recent[0], name + ': radio and recent cards differ in width');
+   assert.equal(layout.radio[0], layout.playlist, name + ': radio cards are not the usual card width');
    assert.equal(layout.tile, layout.playlist);
    if (name === 'windows-1280') assert.equal(layout.tile,224);
    if (name === 'windows-2000') assert.equal(layout.tile,248);

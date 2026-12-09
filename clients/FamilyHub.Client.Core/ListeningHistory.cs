@@ -38,8 +38,20 @@ public sealed record ListeningSummary
 
 public static class ListeningRecommendations
 {
-    public static List<MusicTrack> Rank(IEnumerable<MusicTrack> candidates, ListeningSummary? summary,
+    /// <summary>Songs the listener has not just played or skipped early, in the order given. Radio uses this so its
+    /// similarity order is kept instead of being re-sorted by taste.</summary>
+    public static List<MusicTrack> Available(IEnumerable<MusicTrack> candidates, ListeningSummary? summary,
         IEnumerable<string> recentHistory, DateTimeOffset now)
+    {
+        var recent = recentHistory.TakeLast(50).ToHashSet();
+        return candidates.DistinctBy(t => t.Id).Where(t => !recent.Contains(t.Id)
+            && !(summary?.Recordings.GetValueOrDefault(t.Id)?.LastEarlySkip is { } at && now - at < TimeSpan.FromDays(7))).ToList();
+    }
+
+    /// <summary>Ranks songs by taste. Without <paramref name="variety"/> the order is always the same; with it each artist
+    /// gets a random bonus and ties are shuffled, so Quick play starts differently each time.</summary>
+    public static List<MusicTrack> Rank(IEnumerable<MusicTrack> candidates, ListeningSummary? summary,
+        IEnumerable<string> recentHistory, DateTimeOffset now, Random? variety = null)
     {
         var history = recentHistory.TakeLast(200).ToList();
         var recent = history.TakeLast(50).ToHashSet();
@@ -58,11 +70,14 @@ public static class ListeningRecommendations
                     artists[artist] = artists.GetValueOrDefault(artist) + (index + 1d) / history.Count;
                 }
         }
+        var spread = variety is null ? 0 : Math.Max(3, artists.Values.DefaultIfEmpty(0).Max() * 0.6);
+        var bonus = new Dictionary<string, double>();
+        double Bonus(string artist) { if (!bonus.TryGetValue(artist, out var value)) bonus[artist] = value = variety!.NextDouble() * spread; return value; }
         var remaining = tracks.Where(t => !recent.Contains(t.Id)
             && !(summary?.Recordings.GetValueOrDefault(t.Id)?.LastEarlySkip is { } at && now - at < TimeSpan.FromDays(7)))
             .Select(t => (Track: t, Artist: Similarity.Artist(t), Score: artists.GetValueOrDefault(Similarity.Artist(t))
-                + genres.GetValueOrDefault(GenreNames.Key(t.Genre))))
-            .OrderByDescending(t => t.Score).ThenBy(t => t.Track.Id, StringComparer.Ordinal).ToList();
+                + genres.GetValueOrDefault(GenreNames.Key(t.Genre)) + (variety is null ? 0 : Bonus(Similarity.Artist(t)))))
+            .OrderByDescending(t => t.Score).ThenBy(t => variety is null ? 0 : variety.Next()).ThenBy(t => t.Track.Id, StringComparer.Ordinal).ToList();
         // Each step takes the best song after a penalty of 4 per song already taken from its artist, and avoids a third
         // song in a row by one artist while another artist is left. The penalty is the same for all of an artist's songs,
         // so only the next song of each artist competes; ties go to the earlier song in the sorted order. This keeps the

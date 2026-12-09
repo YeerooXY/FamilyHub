@@ -10,7 +10,7 @@ class Recommendations(Base):
         client, token = self.signed_in()
         pages = PAGES | {"search?q=Taio+Cruz+Dynamite&limit=10": {"data": [song(9, "Taio Cruz", "Dynamite")]}}
         radio_path = "artist/1/radio?limit=50"
-        pages[radio_path] = {"data": PAGES[radio_path]["data"] + [song(60, "Example Artist", "A new song"), song(61, "Example Artist", "Another song")]}
+        pages[radio_path] = {"data": PAGES[radio_path]["data"] + [song(60, "Example Artist", "A new song"), song(61, "Example Artist", "Another song")] + [song(62 + n, f"Other Artist {n}", f"Filler {n}") for n in range(4)]}
         seed, read_radio = radio.seed, radio.read_radio
         with mock.patch.object(self.intake, 'cmd_search', side_effect=AssertionError('Unexpected YouTube search')), \
                 mock.patch('music_web.listening.radio.seed', side_effect=lambda a, t, **_: seed(a, t, read=pages.__getitem__)) as lookup, \

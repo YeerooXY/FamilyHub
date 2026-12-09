@@ -40,6 +40,9 @@ public sealed partial class MusicSession
     public List<MusicTrack> RankRecommendations(IEnumerable<MusicTrack> candidates) => ListeningRecommendations.Rank(
         candidates, ReadHistory<ListeningSummary?>(":summary", null), ListeningHistory(), DateTimeOffset.UtcNow);
 
+    public List<MusicTrack> AvailableRecommendations(IEnumerable<MusicTrack> candidates) => ListeningRecommendations.Available(
+        candidates, ReadHistory<ListeningSummary?>(":summary", null), ListeningHistory(), DateTimeOffset.UtcNow);
+
     public Dictionary<string, int> GenrePlayCounts()
     {
         var summary = ReadHistory<ListeningSummary?>(":summary", null);
@@ -168,5 +171,7 @@ public sealed partial class MusicSession
         Preferences.Default.Set(PreferenceKey(Server, User) + ":listening-history", JsonSerializer.Serialize(recent.TakeLast(200)));
     }
 
-    public List<MusicTrack> QuickPlayQueue() => RankRecommendations(Connected ? Library : Downloads);
+    // A new random start each press: the same taste ranking would begin with the same song every time.
+    public List<MusicTrack> QuickPlayQueue() => ListeningRecommendations.Rank(Connected ? Library : Downloads,
+        ReadHistory<ListeningSummary?>(":summary", null), ListeningHistory(), DateTimeOffset.UtcNow, Random.Shared);
 }

@@ -7,25 +7,25 @@
     <section class="home-section home-radio" aria-labelledby="home-radio-title">
         <div class="home-section-head"><h2 id="home-radio-title" tabindex="-1">@L["Radio"]</h2></div>
         @* Quick play is the first tile of the radio grid, so it lines up with the mixes instead of floating beside the heading. *@
-        <div class="home-shortcuts">
-            <button id="open-quick-play" type="button" class="home-shortcut home-quick-play" @onclick="OpenQuickPlay">
+        <ShelfArrows Target="home-radio-shelf" Label="@L["radio"].Value"><div class="home-shelf" id="home-radio-shelf">
+            <button id="open-quick-play" type="button" class="home-card home-quick-play" @onclick="OpenQuickPlay">
                 <span class="cover mix-art" aria-hidden="true"><MusicIcon Name="sparkle" /></span>
-                <span class="radio-shortcut-title"><span>@L["Quick play"]</span></span>
+                <strong>@L["Quick play"]</strong>
             </button>
             @if (radioSeeds.Count > 0)
             {
                 foreach (var seed in radioSeeds)
                 {
-                    <button id="@RadioId(seed.Key)" @key="seed.Key" class="home-shortcut"
+                    <button id="@RadioId(seed.Key)" @key="seed.Key" class="home-card"
                             @onclick="() => StartShortcut(seed.Key, seed.Tracks)"
                             aria-disabled="@(!Session.Connected || RadioBusy || FollowingHost ? "true" : "false")" aria-label="Play @seed.Label">
                         @* Mixes share Quick play's tile: one accent square and one line icon (owner, 8 Dec 2026). *@
                         <span class="cover mix-art" aria-hidden="true"><MusicIcon Name="radio" /></span>
-                        <span class="radio-shortcut-title"><span>@seed.Label</span></span>
+                        <strong>@seed.Label</strong>
                     </button>
                 }
             }
-        </div>
+        </div></ShelfArrows>
         @if (radioSeeds.Count > 0)
         {
             <Notice Level="warning" Message="@(Session.Connected && FollowingHost ? "Leave the listening session to start radio." : "")" />
@@ -46,13 +46,13 @@
     @if (recent.Count > 0)
     {
         <section class="home-section" aria-labelledby="home-recent-title">
-            <h2 id="home-recent-title" class="sr">@L["Recently played"]</h2>
-            <div class="home-shortcuts">
+            <div class="home-section-heading"><h2 id="home-recent-title">@L["Recently played"]</h2></div>
+            <ShelfArrows Target="home-recent-shelf" Label="@L["recently played"].Value"><div class="home-shelf" id="home-recent-shelf">
                 @foreach (var (track, index) in recent.Select((t, i) => (t, i)))
                 {
-                    <button class="home-shortcut" @key="track.Id" @onclick="() => PlayTracks.InvokeAsync((recent.Skip(index), MusicPlayer.PlaybackTimestamp()))" aria-label="Play @track.Title"><TrackCover Track="track" /><span>@track.DisplayTitle</span></button>
+                    <button class="home-card" @key="track.Id" @onclick="() => PlayTracks.InvokeAsync((recent.Skip(index), MusicPlayer.PlaybackTimestamp()))" aria-label="Play @track.Title"><TrackCover Track="track" /><strong>@track.DisplayTitle</strong><span>@track.Artist</span></button>
                 }
-            </div>
+            </div></ShelfArrows>
         </section>
     }
 

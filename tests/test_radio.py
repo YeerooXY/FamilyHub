@@ -12,6 +12,7 @@ PAGES = {
     "track/9": song(9, "Taio Cruz", "Dynamite") | {"artist": {"id": 1, "name": "Taio Cruz"}},
     "artist/1/radio?limit=50": {"data": [song(10 + n, "Taio Cruz", f"Hit {n}") for n in range(6)] + [song(30, "INNA", "Club Rocker (Radio Edit)"), song(31, "INNA", "Endless")]},
     "artist/1/related?limit=8": {"data": [{"id": 2, "name": "Flo Rida"}, {"id": 3, "name": "Pitbull"}]},
+    "artist/1/top?limit=5": {"data": [song(60, "Taio Cruz", "Break Your Heart"), song(61, "Taio Cruz", "Hangover")]},
     "artist/2/top?limit=5": {"data": [song(40, "Flo Rida", "Right Round"), song(41, "Flo Rida", "Low")]},
     "artist/3/top?limit=5": {"data": [song(50, "Pitbull", "Fun"), song(9, "Taio Cruz", "Dynamite")]},
 }
@@ -30,7 +31,7 @@ class Radio(unittest.TestCase):
 
     def test_empty_artist_radio_falls_back_to_top_tracks(self):
         pages = {'artist/1/radio?limit=50': {'data': []}, 'artist/1/related?limit=8': {'data': []},
-                 'artist/1/top?limit=50': {'data': [song(21, 'VALMAR', 'Other song')]}}
+                 'artist/1/top?limit=5': {'data': []}, 'artist/1/top?limit=50': {'data': [song(21, 'VALMAR', 'Other song')]}}
         result = radio.read_radio('familyhub-radio:artist:1', 'VALMAR Radio', read=pages.__getitem__)
         self.assertEqual(result['tracks'][0]['title'], 'Other song')
 
@@ -53,6 +54,14 @@ class Radio(unittest.TestCase):
         self.assertNotIn(("INNA", "Club Rocker (Radio Edit)"), titles, "edits and remixes are left out")
         self.assertEqual(len(titles), len(set(titles)), "a song appears once")
         self.assertEqual(data["tracks"][0]["spotify_uri"], "deezer:9")
+
+    def test_radio_is_coherent_artist_songs_and_related_artists_before_the_random_mix(self):
+        data = radio.read_radio("familyhub-radio:track:9", "Dynamite Radio", read=PAGES.__getitem__)
+        titles = [r["title"] for r in data["tracks"]]
+        # The seed, the artist's own best songs and the related artists come before Deezer's personalised mix.
+        self.assertEqual(titles[:3], ["Dynamite", "Break Your Heart", "Hangover"])
+        self.assertLess(titles.index("Right Round"), titles.index("Hit 0"))
+        self.assertLess(titles.index("Fun"), titles.index("Hit 0"))
 
     def test_seed_picks_the_matching_song_or_best_known_artist(self):
         pages = {"search?q=Taio+Cruz+Dynamite&limit=10": {"data": [song(8, "Someone", "Dynamite"), song(9, "Taio Cruz", "Dynamite")]},

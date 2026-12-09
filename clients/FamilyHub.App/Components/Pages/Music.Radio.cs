@@ -34,7 +34,8 @@ public partial class Music
                 if (!Current()) return;
                 var playlist = Session.Playlists.FirstOrDefault(p => PlaylistKey(p) == PlaylistKey(radio));
                 if (playlist is null) return;
-                var candidates = Session.RankRecommendations(playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>())
+                // The radio playlist is already in similarity order; keep it (re-sorting by taste made radios jump between styles).
+                var candidates = Session.AvailableRecommendations(playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>())
                     .Where(t => t.Id != seed.Id && Similarity.SongKey(t) != Similarity.SongKey(seed)).ToList();
                 if (!started && candidates.Count > 0)
                 {

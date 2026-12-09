@@ -37,7 +37,7 @@ async function checkNavigation(browser, profile, name) {
         window.readNavigationMetrics = probe.flush;
         const content = document.querySelector('.workspace');
         const main = content.querySelector('main');
-        const landmarks = {Home: '.home-shortcuts', Library: '.library-toolbar', Playlists: '.playlist-tools', Search: '#view-title', Hub: '.hub-grid'};
+        const landmarks = {Home: '.home-shelf', Library: '.library-toolbar', Playlists: '.playlist-tools', Search: '#view-title', Hub: '.hub-grid'};
         const snapshots = new Map(Array.from(main.querySelectorAll('[data-view-slot]'), node => [node, node.firstElementChild]));
         window.navigationFrames = {states: [], problems: [], snapshots, watching: true};
         const check = () => {

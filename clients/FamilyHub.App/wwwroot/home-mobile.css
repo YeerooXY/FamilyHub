@@ -329,3 +329,6 @@ article.song-row.has-library-add .storage-state { display:none; }
     article.song-row.has-library-add .row-actions > .row-reveal:not(.row-more) { display:none; }
     article.song-row.has-library-add .row-actions > .row-more { grid-column:2; }
 }
+/* Radio and Recently played are shelves of the usual big cards (owner, 9 Dec 2026). A mix card is the accent square with a larger line icon. */
+.home-card>.mix-art .icon { width:38%; height:38%; }
+.home-card.home-quick-play>.mix-art { aspect-ratio:1; }

@@ -104,16 +104,15 @@ def read_radio(url, name, progress=None, read=_deezer):
     if not mix:
         mix = optional(f"artist/{artist_id}/top?limit=50")
     related = optional(f"artist/{artist_id}/related?limit=8")[:8]
+    own_top = optional(f"artist/{artist_id}/top?limit=5")[:3]
     tops = []
     for position, artist in enumerate(related):
         tops.append(optional(f"artist/{int(artist['id'])}/top?limit=5"))
         if progress: progress(position + 1, len(related))
-    # Interleave: two radio picks, then one related-artist top song, so the radio is not one artist.
-    queue, tops_flat = [], [song for group in zip(*[t + [None] * (5 - len(t)) for t in tops]) for song in group if song] if tops else []
-    for index in range(max(len(mix), len(tops_flat))):
-        if index < len(mix): queue.append(mix[index])
-        if index * 2 + 1 < len(mix) and index < len(tops_flat): queue.append(tops_flat[index])
-    queue.extend(tops_flat[len(mix) // 2:])
+    # Coherent order: the seed artist's best songs, then the top songs of the related artists (closest artist first, one
+    # song from each in turn), and Deezer's personalised mix only fills what is left. The mix alone jumps between styles.
+    tops_flat = [song for group in zip(*[t + [None] * (5 - len(t)) for t in tops]) for song in group if song] if tops else []
+    queue = own_top + tops_flat + mix
     keep_variants = bool(first and VARIANT.search(first.get("title", "")))
     seen, per_artist = set(), {}
     for song in ([first] if first else []) + queue:

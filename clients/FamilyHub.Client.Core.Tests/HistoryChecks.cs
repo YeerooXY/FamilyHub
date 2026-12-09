@@ -26,6 +26,14 @@ internal static class HistoryChecks
         Check(ListeningRecommendations.Rank(candidates, summary, [], now.AddDays(8)).Any(t => t.Id == "e"), "Early skip exclusion did not expire");
         Check(ListeningRecommendations.Rank(candidates, null, [], now).Count == candidates.Length, "Offline ranking requires summaries");
 
+        // Quick play with variety starts with different songs; radio keeps its similarity order.
+        var wide = Enumerable.Range(0, 30).Select(i => Track("w" + i, "Band " + i)).ToList();
+        var firsts = Enumerable.Range(1, 30).Select(seed => ListeningRecommendations.Rank(wide, summary, [], now, new Random(seed))[0].Id).Distinct().Count();
+        Check(firsts >= 6, "Quick play ranking starts with the same song every time (" + firsts + " different starts in 30 tries)");
+        Check(ListeningRecommendations.Rank(wide, summary, [], now, new Random(3)).Count == wide.Count, "Varied ranking lost songs");
+        var radioOrder = new[] { Track("r3", "X"), Track("r1", "Y"), Track("r2", "Z"), Track("r1", "Y") };
+        Check(ListeningRecommendations.Available(radioOrder, summary, ["r2"], now).Select(t => t.Id).SequenceEqual(["r3", "r1"]), "Radio candidates keep their order, drop repeats and recent songs");
+
         Check(ListeningRecommendations.Rank([Track("seed", "B"), Track("z", "B"), Track("a", "A")], null, ["seed"], now)[0].Id == "z", "Offline migration lost local artist seeds");
 
         // The fast ranking orders songs exactly as the original one-song-at-a-time scan did.
