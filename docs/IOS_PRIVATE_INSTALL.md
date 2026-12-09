@@ -66,3 +66,8 @@ Checks to record: the `sidestore://install?url=` link is accepted by the install
 - Install an updated IPA over the existing app and confirm settings and downloads persist.
 
 The app does not bypass HTTPS certificate validation. Configure a trusted HTTPS endpoint for the server. iOS enables background audio and includes a local-network explanation; actual background playback and offline persistence require the physical checks above.
+
+## Troubleshooting (9 Dec 2026)
+
+- `NSURLErrorDomain -1001` (timed out) from the Update FamilyHub Shortcut or from SideStore's Refresh All is SideStore's connection, not the IPA link. On the owner's iPhone, changing the anisette server in SideStore's Settings fixed it. Test with Refresh All first; if that fails, change the anisette server before suspecting the Shortcut.
+- Keep the Shortcut's wait before disconnecting LocalDevVPN at about 90 seconds, so signing can finish.
