@@ -36,3 +36,10 @@
 - Hub arrow navigation after light styles: 28 frames, p95 16.7 ms, max 16.7 ms
 - Hub 2.2s idle DOM mutations: 0, shadow=none, transform=none
 - Keep-alive inert slots checked=2, running animations=0, reduced motion=true
+
+## Automated Playwright run (1920x1080 TV, 4x CPU throttle)
+- PC check untouched: device=none, familyhubLite=false, card shadow preserved=true
+- Hub arrow navigation before light styles: 19 frames, p95 33.4 ms, max 33.4 ms
+- Hub arrow navigation after light styles: 28 frames, p95 16.7 ms, max 16.7 ms
+- Hub 2.2s idle DOM mutations: 0, shadow=color(srgb 0.537255 0.705882 1 / 0.7) 0px 0px 40px 0px, transform=none
+- Keep-alive inert slots checked=2, running animations=0, reduced motion=true

@@ -26,6 +26,8 @@ async function openMusicSection(page, name) {
         await page.getByRole('group', {name: 'Leaderboard period'}).waitFor();
         return;
     }
+    await page.getByRole('button', {name: 'Profile menu'}).waitFor();
+    await page.waitForTimeout(250); // WebKit can take the first press before the handlers attach.
     await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
     await page.getByRole('button', {name: 'Settings', exact: true}).press('Enter');
     await page.getByRole('heading', {name: 'Settings', level: 1, exact: true}).waitFor();

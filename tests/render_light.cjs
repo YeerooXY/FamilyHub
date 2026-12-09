@@ -148,7 +148,8 @@ async function run() {
         assert.equal(idleStats.device, 'tv');
         assert.equal(idleStats.lite, '1');
         assert.equal(idleStats.ambient, 'off');
-        assert.equal(idleStats.boxShadow, 'none');
+        // The focused card carries the one accent glow (8 Dec focus rule); light mode allows that single layer and nothing heavier.
+        assert.ok(idleStats.boxShadow === 'none' || !idleStats.boxShadow.includes('), '), `unexpected stacked shadows: ${idleStats.boxShadow}`);
         assert.equal(idleStats.horizontalOverflow, false);
 
         // 4. Open Music -> Home, Library, Playlists, Quick play and check keep-alive slots + covers.

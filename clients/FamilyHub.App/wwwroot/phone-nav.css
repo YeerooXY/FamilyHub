@@ -64,6 +64,8 @@
       max-height:calc(100dvh - var(--game-nav-row) - var(--fh-space-3));
     }
   }
+  /* The startup animation would leave a transform that anchors the fixed family row to the workspace instead of the window. */
+  body:not(.native-titlebar):has(.app-header) .workspace[data-app-view="Wordle"] { animation-fill-mode:backwards; }
   body:not(.native-titlebar):has(.app-header) .workspace[data-app-view="Wordle"] {
     .dw-family-rail:not([inert] *) {
       position:fixed; z-index:30; inset:env(safe-area-inset-top) var(--game-nav-end) auto 64px;

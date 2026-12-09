@@ -7,7 +7,7 @@ const out = path.join(__dirname, "../docs/verification/update-screen-2026-11-23"
 const razor = fs.readFileSync(path.join(__dirname, "../clients/FamilyHub.App/Components/AppUpdate.razor"), "utf8");
 const stage = razor.slice(razor.indexOf('<div class="update-stage"'), razor.indexOf("@* /stage *@"));
 const page$ = (morphing, percent) => `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/popup-native.css"><link rel="stylesheet" href="/app-native.css"><link rel="stylesheet" href="/startup.css"><body style="margin:0;background:#0b0d12">
+<link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/popup-native.css"><link rel="stylesheet" href="/app-native.css"><link rel="stylesheet" href="/startup.css"><body style="margin:0;background:#0b0d12">
 <dialog open class="popup-panel update-dialog night-backdrop" aria-labelledby="h"><div class="dialog-heading"><h2 id="h">FamilyHub 0.1.95 is available</h2><button class="quiet" id="x" aria-label="Close update">x</button></div>
 <div class="app-update"><button id="u" type="button" class="${morphing ? "is-morphing" : ""}" ${morphing ? `role="progressbar" aria-valuenow="${percent}"` : ""}>
 <span class="update-btn-label">Download and restart</span><span class="update-line-fill" style="width:${percent}%"></span></button>${morphing ? stage : ""}</div>

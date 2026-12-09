@@ -179,6 +179,8 @@ async function check(browser, profileName, profile, reduced, engineName) {
 
         const openSettings = async () => {
             const profile = page.locator('#profile-toggle');
+            await profile.waitFor();
+            await page.waitForTimeout(250); // WebKit can take the first press before the handlers attach.
             await profile.press('Enter');
             await page.locator('#profile-menu[open] #open-settings').press('Enter');
         };
