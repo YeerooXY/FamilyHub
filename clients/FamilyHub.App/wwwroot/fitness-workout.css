@@ -97,8 +97,8 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-rir-steps { display:grid; grid-template-columns:repeat(4, 1fr); border-radius:var(--fh-radius-pill); }
 .wk-dots { display:flex; align-items:center; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; }
 /* Each dot is coloured by how hard its set is; done sets are solid, coming sets faint, the current one ringed. */
-.wk-dots li { --dot:#5cb8ff; width:12px; height:12px; border-radius:50%; background:var(--dot); opacity:.75; transition:opacity .3s, transform .3s, box-shadow .3s; }
-.wk-dots li[data-intensity="warmup"] { --dot:#22f0c4; width:9px; height:9px; align-self:center; }
+.wk-dots li { --dot:var(--fh-accent); width:12px; height:12px; border-radius:50%; background:var(--dot); opacity:.75; transition:opacity .3s, transform .3s, box-shadow .3s; }
+.wk-dots li[data-intensity="warmup"] { --dot:color-mix(in srgb,var(--fh-ink) 55%,transparent); width:9px; height:9px; align-self:center; }
 .wk-dots li[data-intensity="hard"] { --dot:#ff9a1a; }
 .wk-dots li[data-intensity="heavy"] { --dot:#ff3b3b; }
 .wk-dots li[data-intensity="pr"] { --dot:#ffcc00; }

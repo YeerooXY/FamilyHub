@@ -45,7 +45,7 @@
         <figure class="fit-weigh-chart">
             <svg viewBox="0 0 @W @H" role="img" aria-label="@L["Weigh-ins from {0} kg to {1} kg", Kilos(History[0].Kg), Kilos(kg)].Value">
                 <defs>
-                    <linearGradient id="fit-weigh-line" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3ff0e0" /><stop offset=".55" stop-color="#9a5cff" /><stop offset="1" stop-color="#ff8a3a" /></linearGradient>
+                    <linearGradient id="fit-weigh-line" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--fh-accent)" /><stop offset="1" style="stop-color:var(--fh-accent)" /></linearGradient>
                     <linearGradient id="fit-weigh-fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95" /><stop offset=".55" stop-color="#fff" stop-opacity=".55" /><stop offset="1" stop-color="#fff" stop-opacity=".08" /></linearGradient>
                     <mask id="fit-weigh-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="@W" height="@H"><rect x="0" y="@F(Top)" width="@W" height="@F(Bottom - Top)" fill="url(#fit-weigh-fade)" /></mask>
                 </defs>

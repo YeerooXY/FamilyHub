@@ -104,3 +104,8 @@ main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
     .fit-lift .fit-ex-detail, .fit-sum-panel { animation:none; }
     .fit-page button.fit-handle, .fit-lift .fit-plan li.fit-ex { transition:none; }
 }
+/* Calm lift (owner, 9 Dec 2026): an open exercise is a raised grey panel with the accent glow, not a coloured mesh. Effort colours stay on the
+   weights (warm to red mean something), but warm-ups use the accent instead of teal. */
+.fit-lift .fit-plan li.fit-ex[data-open] { border-color:transparent; background:var(--fh-raised); box-shadow:0 0 26px color-mix(in srgb,var(--fh-accent) 38%,transparent); }
+.fit-kg[data-intensity="warmup"] { background:color-mix(in srgb,var(--fh-accent) 55%,var(--fh-surface)); color:var(--fh-ink); }
+.fit-set-no[data-warm] { border-color:var(--fh-accent); color:var(--fh-accent); }

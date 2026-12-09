@@ -11,9 +11,7 @@
 .fit-page [data-tone="7"], .fit-page [data-level="7"] { --m-a:#ffa0d8; --m-b:#e8379a; --m-c:#8a1fd0; --m-d:#ff8a5a; }
 
 .fit-page .fit-row-level[data-level]::before,
-.fit-page :is(.fit-cardio-cap, .fit-sum-cardio),
-.fit-lift .fit-plan li.fit-ex[data-open],
-.fit-page button.fit-set-tile, .fit-page button.fit-set-tile:hover {
+.fit-page :is(.fit-cardio-cap, .fit-sum-cardio) {
     background:
         radial-gradient(120% 90% at 0% 0%, var(--m-a) 0%, transparent 55%),
         radial-gradient(90% 110% at 100% 100%, var(--m-c) 0%, transparent 62%),
@@ -44,3 +42,24 @@
 .fit-page .fit-settings { padding-bottom:0; }
 /* Text for screen readers only. */
 .fit-page .fit-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+/* Calm settings (owner, 9 Dec 2026): grey tiles with an accent icon; hover and focus add the accent glow. */
+.fit-page button.fit-set-tile, .fit-page button.fit-set-tile:hover { background:var(--fh-surface); border-color:transparent; transition:scale .2s, box-shadow .25s; }
+.fit-page button.fit-set-tile:hover, .fit-page button.fit-set-tile:focus-visible { scale:1.015; box-shadow:0 0 24px color-mix(in srgb,var(--fh-accent) 38%,transparent); }
+.fit-set-tile svg { stroke:var(--fh-accent); opacity:.9; }
+@media (prefers-reduced-motion:reduce) { .fit-page button.fit-set-tile { transition:none; } .fit-page button.fit-set-tile:hover, .fit-page button.fit-set-tile:focus-visible { scale:none; } }
+/* Calm workout, devices, cool-down and weigh-in (owner, 9 Dec 2026): grey panels, the accent for what is active. */
+html body .fit-page :is(.wk-card, .fit-dev-card, .fit-cardio-cap, .fit-sum-cardio) { background:var(--fh-surface); }
+html body .fit-page .fit-dev-card[data-state="connected"] { background:color-mix(in srgb,var(--fh-accent) 16%,var(--fh-surface)); }
+html body .fit-page .st-thumb { background:var(--fh-raised); }
+html body .fit-page .st-stage button.st-primary, html body .fit-page .st-stage button.st-primary:hover { background:var(--fh-accent); color:var(--fh-on-accent); }
+html body .fit-weigh .fit-ruler-read b { background:none; color:var(--fh-ink); }
+html body .fit-weigh .fit-ruler-wrap::after { display:none; }
+html body .fit-weigh .fit-ruler-pin { background:var(--fh-accent); box-shadow:0 0 12px var(--fh-accent); }
+html body .fit-weigh-done[data-goal] .fit-weigh-check-ring, html body .fit-weigh-done[data-goal] .fit-weigh-check-mark { stroke:var(--fh-accent); }
+html body .fit-weigh-done[data-goal] .fit-weigh-check { filter:drop-shadow(0 0 22px color-mix(in srgb,var(--fh-accent) 65%,transparent)); animation:fit-weigh-pop .5s cubic-bezier(.2,1.4,.4,1) .75s both; }
+html body .fit-weigh-done[data-goal] h2 { background:none; color:var(--fh-ink); }
+html body .fit-weigh-area { fill:var(--fh-accent); }
+html body .fit-weigh-path { stroke:var(--fh-accent); }
+html body .fit-weigh-today { stroke:var(--fh-ink); }
+html body .fit-weigh-dot { stroke:var(--fh-accent); }
+html body .fit-weigh-now { fill:var(--fh-accent); filter:drop-shadow(0 0 6px var(--fh-accent)); }
