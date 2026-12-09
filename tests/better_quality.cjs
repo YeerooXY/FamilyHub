@@ -186,11 +186,22 @@ async function verify(browser, name, profile) {
     // Quick play starts in automatic mode with no genre buttons; its first songs already show their quality.
     await page.locator('[data-qp-tracks] .song-quality').first().waitFor();
     await noOverflow();
-    const search = page.locator('#q');
+    await navigate('Home');
+    await page.locator('#open-quick-play').waitFor();
     if (phone) await page.locator('#music-navigation [aria-label="Search"]').click();
+    const search = page.getByRole('searchbox', {name: 'Song or artist'});
     await search.fill('Quality search track');
+    await page.locator('#clear-search').waitFor();
     await search.press('Enter');
-    await page.locator('#results .song-quality', {hasText: 'Opus 128'}).waitFor();
+    const result = page.locator('#results [data-recording-id="12345678901"]');
+    await result.getByRole('button', {name: 'Play Quality search track', exact: true}).waitFor();
+    await result.scrollIntoViewIfNeeded();
+    const searchBadge = result.getByRole('img', {name: 'Lossy Opus 128 kbps', exact: true});
+    await searchBadge.waitFor();
+    const rendering = await searchBadge.evaluate(node => ({
+        text: node.textContent, paintedText: node.innerText, box: node.getBoundingClientRect().toJSON()
+    }));
+    assert.equal(rendering.paintedText, 'Opus 128', `${name} ${JSON.stringify(rendering)}`);
     await noOverflow();
     assert.deepEqual(errors, [], name);
 }

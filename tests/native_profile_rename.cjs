@@ -8,7 +8,7 @@ const capture = process.env.PROFILE_CAPTURE;
 async function audit(device, browserType, options) {
     const browser = await browserType.launch();
     try {
-        const page = await fixturePage(browser, options);
+        const page = await fixturePage(browser, {...options, reducedMotion: 'reduce'});
         await page.goto(origin);
         const profile = page.locator('#profile-toggle');
         await profile.click();
@@ -29,7 +29,8 @@ async function audit(device, browserType, options) {
             `${device} at ${page.viewportSize().width}px: display name ${inputBounds.height}px, Save name ${saveBounds.height}px`);
         if (page.viewportSize().width > 600) {
             assert(Math.abs(inputBounds.y - saveBounds.y) <= 1);
-            assert(saveBounds.x + saveBounds.width - inputBounds.x <= 441);
+            assert(saveBounds.x + saveBounds.width - inputBounds.x <= 441,
+                `${device}: ${JSON.stringify({inputBounds, saveBounds})}`);
         }
         const pictureCaption = panel.locator('.profile-picture-caption');
         await pictureCaption.waitFor();

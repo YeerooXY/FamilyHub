@@ -20,7 +20,7 @@ async function verify(browser, profile, options) {
     const page = await browser.newPage(options);
     page.setDefaultTimeout(6000);
     try {
-        await moviePage(page);
+        await moviePage(page, {shell: true, nested: true});
         await page.route(jellyfin + "/**", route => route.request().method() === "OPTIONS"
             ? route.fulfill({status: 204, headers: cors})
             : route.fulfill({headers: cors, json: {Items: [], TotalRecordCount: 0}}));
@@ -42,11 +42,12 @@ async function verify(browser, profile, options) {
             window.calls = [];
             window.queue = [];
             window.session = {url: jellyfin, user: "fixture", token: "fixture", device: "fixture", downloads_enabled: true};
-            window.movies = window.openMovieFixture(openMovies, document.querySelector("main"), window.session, {invokeMethodAsync: async (method, ...args) => {
+            window.movies = window.openMovieFixture(openMovies, document.querySelector(".movie-library"), window.session, {invokeMethodAsync: async (method, ...args) => {
                 if (method === "MovieDownloads") return JSON.stringify({available: true, items: window.queue});
                 window.calls.push([method, ...args]);
                 if (method === "MovieFind") return JSON.stringify({results: candidates,
                     title_details: {kind:"movie", title:candidates[0].title, runtime_minutes:90}});
+                if (method === "MovieMatches") return JSON.stringify({matches: []});
                 if (method === "MovieVideaSearch") return JSON.stringify({results: []});
                 if (method === "MovieYouTubeMetadata") return new Promise(resolve => {
                     window.sendMetadata = results => resolve(JSON.stringify({results}));
@@ -60,6 +61,7 @@ async function verify(browser, profile, options) {
         const search = page.getByRole("searchbox");
         await search.fill(title);
         await search.press("Enter");
+        await page.getByRole("button", {name: "Search for releases"}).press("Enter");
         const searching = page.getByRole("status").filter({hasText: /^Searching…$/});
         await searching.waitFor();
         await page.waitForFunction(() => typeof window.sendMetadata === "function");
@@ -92,12 +94,18 @@ async function verify(browser, profile, options) {
             ["1080p", "web"], ["1440p", "web"], ["480p", "tv"], ["4K", "4k-web"], ["720p", "hd"]
         ]);
         await page.waitForFunction(img => img.complete && img.naturalWidth > 0, await card.locator("img").elementHandle());
-        assert.equal(await card.evaluate(node => {
-            const art = node.querySelector(".movie-release-row-poster").getBoundingClientRect();
-            const quality = node.querySelector(".movie-release-block").getBoundingClientRect();
-            const head = node.querySelector(".movie-release-head").getBoundingClientRect();
-            return art.right <= quality.left && quality.right <= head.left;
-        }), true);
+        const [art, quality, head] = await card.evaluate(node =>
+            [".movie-release-row-poster", ".movie-release-block", ".movie-release-head"].map(selector =>
+                node.querySelector(selector).getBoundingClientRect().toJSON()));
+        assert.ok(art.width > 0 && quality.width > 0 && head.width > 0 &&
+            art.right <= Math.min(quality.left, head.left) + 1,
+            `${profile} poster clears the title and quality badge`);
+        if (options.viewport.width <= 600) {
+            assert.ok(Math.abs(quality.left - head.left) <= 1 && head.bottom <= quality.top + 1,
+                `${profile} quality sits below the full-width title`);
+        } else {
+            assert.ok(quality.right <= head.left + 1, `${profile} quality column clears the title`);
+        }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
         assert.equal(await watch.locator("svg").count(), 1);
         assert.equal(await watch.getAttribute("href"), url(videos[0][0]));

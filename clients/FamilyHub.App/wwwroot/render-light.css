@@ -102,6 +102,10 @@ html[data-lite] :is(
     box-shadow: none;
 }
 
+html[data-lite] .player-bar .player-tools.popup-panel.is-open {
+    box-shadow: none;
+}
+
 html:is([data-device="tv"], [data-lite]) .movie-series[data-title-background="blurred"] > .movie-hero-art {
     filter: none !important;
     opacity: 0.35;

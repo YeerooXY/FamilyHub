@@ -1,5 +1,5 @@
 // Real browser/decks and synthetic HLS; controlled API states, no injected transition plan.
-const { readStatic, staticFulfill } = require('./web_static.cjs');
+const { staticFulfill } = require('./web_static.cjs');
 const {chromium} = require(require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.resolve(__dirname, '..'), fixture = path.join(root, '.local/music-browser');
@@ -22,7 +22,7 @@ function job(t, priority=0) {
    const request=route.request(), p=new URL(request.url()).pathname;
    const mime={'.js':'text/javascript','.css':'text/css','.m3u8':'application/vnd.apple.mpegurl','.mp4':'video/mp4','.m4s':'video/mp4'};
    if(p==='/')return route.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(fixture,'index.html'))});
-   if(p.startsWith('/static/'))return route.fulfill({contentType:mime[path.extname(p)],body:readStatic(path.join(root,'music_web',p))});
+   if(p.startsWith('/static/'))return route.fulfill(staticFulfill(path.join(root,'music_web',p)));
    if(p.includes('/media/')) {
     let body=fs.readFileSync(path.join(fixture,'hls',path.basename(p)));
     if(p.endsWith('index.m3u8')) {
@@ -46,7 +46,14 @@ function job(t, priority=0) {
    await route.fulfill({json:body});
   });
   await page.goto('https://music.test/');
-  await page.locator('#q').fill('Test'); await page.locator('#search-form button[type=submit]').click();
+  await page.locator('#q').fill('Test');
+  const submit = page.locator('#search-form').getByRole('button', {name:'Search', exact:true});
+  const clear = page.getByRole('button', {name:'Clear search', exact:true});
+  await clear.waitFor();
+  const [submitBounds, clearBounds] = await Promise.all([submit.boundingBox(), clear.boundingBox()]);
+  assert(submitBounds.x + submitBounds.width <= clearBounds.x,
+    JSON.stringify({submitBounds, clearBounds}));
+  await submit.click();
   const selected=page.locator('#results .song-primary').last();
   assert.equal(await selected.locator('.storage-state').getAttribute('aria-label'),'Available to download');
   await selected.click();

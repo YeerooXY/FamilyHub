@@ -101,13 +101,14 @@ async function moviePage(page, {shell = false, nested = false} = {}) {
             <meta name="viewport" content="width=device-width,initial-scale=1">
             <link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/components.css"><link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/shell-2.css"><link rel="stylesheet" href="/shell-3.css"><link rel="stylesheet" href="/shell-4.css"><link rel="stylesheet" href="/movies.css"><link rel="stylesheet" href="/service-status.css"><link rel="stylesheet" href="/search-fields.css">
             ${nested ? '' : '<style>html,body{height:auto;min-height:100dvh;overflow:auto}body{display:block;padding:1rem;background:#0b0d12}</style>'}
-            ${shell ? '<link rel="stylesheet" href="/app-native.css"><link rel="stylesheet" href="/hub.css">' + movieFixtureHeader : ''}
+            ${shell ? '<link rel="stylesheet" href="/app-native.css"><link rel="stylesheet" href="/hub.css">' + (nested ? '<div id="app">' : '') + movieFixtureHeader : ''}
             ${shell
                 // The app hosts Movies inside the workspace that names the current app; hub.css keys on it.
                 ? '<div class="workspace" data-app-view="Movies &amp; TV">' + (nested
                     ? '<main><div class="service-status-stage"><div class="movie-library"></div></div></main>'
                     : '<main class="movie-library"></main>') + '</div>'
-                : '<main class="movie-library"></main>'}`});
+                : '<main class="movie-library"></main>'}
+            ${shell && nested ? '</div>' : ''}`});
     });
     await page.goto(app);
 }

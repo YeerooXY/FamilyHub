@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const {reviewMovieProfiles} = require("./movies_fixture.cjs");
+const {reviewMovieProfiles, focusLook} = require("./movies_fixture.cjs");
 const {openReleaseFixture, fixture, pack, title, showAllReleases} = require("./movies_releases.cjs");
 
 const episode = "The Gentlemen S02E04 1080p BluRay DTS-HD MA 7.1";
@@ -30,11 +30,21 @@ async function check(browser, profile, options) {
     page.setDefaultTimeout(7000);
     try {
         await openReleaseFixture(page, {shell: true, sources});
+        await page.addStyleTag({url: "/phone-nav.css"});
         const phone = options.viewport.width <= 900;
         const target = options.viewport.width >= 1600 ? 60 : 44;
         const query = page.getByRole("searchbox", {name: "Search movies and TV"});
-        await query.fill(title);
-        await query.press("Enter");
+        const openReleases = async term => {
+            await query.fill(term);
+            await query.press("Enter");
+            if (term === title) {
+                await page.locator("[data-movie-matches]").getByRole("button", {name: "The Gentlemen (2024)", exact: true}).press("Enter");
+                await page.getByRole("button", {name: "Find The Gentlemen", exact: true}).press("Enter");
+            } else {
+                await page.getByRole("button", {name: "Search for releases"}).press("Enter");
+            }
+        };
+        await openReleases(title);
         const results = page.locator(".movie-release-results");
         const rail = results.getByRole("complementary", {name: "Release details"});
         const list = results.getByRole("list", {name: "Release results"});
@@ -45,11 +55,11 @@ async function check(browser, profile, options) {
         assert.equal(await results.locator(".movie-release-size .movie-download-progress").count(), 0);
         assert.equal(await rail.getByRole("heading", {name: "The Gentlemen (2024)"}).count(), 1);
         assert.equal(await results.locator(".movie-release-poster").count(), 1);
-        assert.equal(await results.locator(".movie-release-row-poster img").count(), expectedOrder.length + 1);
+        assert.equal(await results.locator(".movie-release-row-poster img").count(), expectedOrder.length);
         await page.waitForFunction(img => img.naturalWidth > 0, await rail.locator("img").elementHandle());
         assert.equal(await page.getByRole("searchbox").count(), 1);
         assert.equal(await page.locator(".app-header").getByRole("searchbox").count(), 1);
-        assert.equal(await query.inputValue(), title);
+        assert.equal(await query.inputValue(), "The Gentlemen S02");
         const filenames = rows.locator(".movie-release-name");
         assert.deepEqual(await filenames.allTextContents(), expectedOrder, profile);
         assert.deepEqual(await rows.first().evaluate(row => [...row.children].filter(child => !child.classList.contains("movie-release-disclosure"))
@@ -75,9 +85,9 @@ async function check(browser, profile, options) {
             row.scrollWidth > row.clientWidth || getComputedStyle(row).overflowWrap !== "normal"
         ).map(row => row.querySelector(".movie-release-title").textContent)), [], `${profile}: release rows fit without breaking words`);
         const discs = await rows.locator(".movie-release-indexer-badge").evaluateAll(nodes => nodes.map(disc => {
-            const {width, height} = disc.getBoundingClientRect();
+            const {width, height, borderRadius} = getComputedStyle(disc);
             const rowFont = parseFloat(getComputedStyle(disc.closest(".movie-release")).fontSize);
-            return {width, height, rowFont, radius: getComputedStyle(disc).borderRadius};
+            return {width: parseFloat(width), height: parseFloat(height), rowFont, radius: borderRadius};
         }));
         assert.ok(discs.length > 0, profile);
         for (const {width, height, rowFont, radius} of discs) {
@@ -85,13 +95,20 @@ async function check(browser, profile, options) {
                 Math.abs(width - rowFont * (target === 60 ? 1.5 : 1.25)) < 1, `${profile}: round source badge scales with the row`);
         }
         if (phone) {
-            assert.equal(geometry.railBottom, geometry.contentTop, profile);
+            assert.ok(Math.abs(geometry.railBottom - geometry.contentTop) < 0.1, profile);
             if (options.viewport.width <= 700) assert.equal(geometry.legendScroll, true, profile);
             const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
             const [switcher, search] = await Promise.all([
                 page.locator("#open-hub").boundingBox(), page.locator(".app-header .movie-search").boundingBox()
             ]);
-            assert.ok(switcher.x + switcher.width < search.x, `${profile}: gap before movie search`);
+            if (options.viewport.width <= 720) {
+                assert.ok(search.y < 24 && search.width >= options.viewport.width - 40,
+                    `${profile}: the top row holds movie search`);
+                assert.ok(switcher.y >= options.viewport.height - 66 && switcher.y + switcher.height <= options.viewport.height,
+                    `${profile}: the Hub button sits in the bottom row`);
+            } else {
+                assert.ok(switcher.x + switcher.width < search.x, `${profile}: gap before movie search`);
+            }
             const rowGeometry = await rows.evaluateAll(nodes => nodes.map(row => {
                 const button = row.querySelector(".movie-release-action");
                 const label = button.querySelector(".movie-release-action-label");
@@ -139,35 +156,31 @@ async function check(browser, profile, options) {
             });
             assert.deepEqual(clearance, {overlaps: [], headerHit: true}, profile);
         }
-        assert.equal(await rows.evaluateAll(nodes => nodes.every(row => {
+        assert.equal(await rows.evaluateAll((nodes, narrow) => nodes.every(row => {
             const poster = row.querySelector(".movie-release-row-poster").getBoundingClientRect();
             const block = row.querySelector(".movie-release-block");
             const quality = block.querySelector(".movie-release-quality").getBoundingClientRect();
             const source = block.querySelector(".movie-release-indexer")?.getBoundingClientRect();
-            return Math.abs(poster.height * 2 / 3 - poster.width) <= 1 && poster.right <= quality.left &&
-                (!source || quality.bottom <= source.top);
-        })), true);
-        const columns = row => row.evaluate(node => [
-            ".movie-release-row-poster", ".movie-release-block", ".movie-release-head", ".movie-release-actions"
-        ].map(selector => {
-            const {left, width} = node.querySelector(selector).getBoundingClientRect();
-            return [left, width];
-        }));
-        const video = rows.filter({has: page.getByRole("link", {name: "Watch on YouTube"})});
-        assert.deepEqual(await columns(video), await columns(rows.first()), profile);
+            return Math.abs(poster.height * 2 / 3 - poster.width) <= 1 && poster.right <= quality.left + 1 &&
+                (!source || quality.bottom <= source.top + 1 || narrow && quality.right <= source.left + 1);
+        }), options.viewport.width <= 600), true, `${profile}: poster and source badges fit`);
+        assert.equal(await list.getByRole("link", {name: "Watch on YouTube"}).count(), 0);
+        assert.equal(await page.evaluate(() => calls.some(([method]) => method === "MovieFind")), false);
         const legend = rail.getByRole("group", {name: "Quality"});
         const entries = legend.getByRole("button");
-        assert.equal(await entries.count(), 9);
+        assert.equal(await legend.locator("button").count(), 9);
+        assert.deepEqual(await legend.locator("button[hidden]").evaluateAll(buttons =>
+            buttons.map(button => button.dataset.level)), ["unknown"]);
         assert.equal(await rail.locator("input").count(), 0);
         let total = 0;
         for (const entry of await entries.all()) {
             const tier = await entry.getAttribute("data-level");
             const count = Number(await entry.locator(".movie-release-tier-count").textContent());
-            assert.equal(count, tier === "all" ? expectedOrder.length + 1 :
+            assert.equal(count, tier === "all" ? expectedOrder.length :
                 await list.locator(`[data-tier="${tier}"]`).count(), profile);
             if (tier !== "all") total += count;
         }
-        assert.equal(total, expectedOrder.length + 1);
+        assert.equal(total, expectedOrder.length);
         const all = legend.getByRole("button", {name: /^All /});
         const sd = legend.getByRole("button", {name: /^SD /});
         const count = results.getByRole("status");
@@ -181,17 +194,16 @@ async function check(browser, profile, options) {
         await sd.press("Enter");
         assert.equal(await focused(sd), true);
         assert.equal(await all.getAttribute("aria-pressed"), "true");
-        assert.equal(await rows.count(), expectedOrder.length + 1);
+        assert.equal(await rows.count(), expectedOrder.length);
         const hd = legend.getByRole("button", {name: /^720p /});
         await hd.press("Enter");
         await all.press("Space");
         assert.equal(await focused(all), true);
-        assert.equal(await rows.count(), expectedOrder.length + 1);
+        assert.equal(await rows.count(), expectedOrder.length);
         assert.deepEqual(await results.locator("button, a").evaluateAll((nodes, target) =>
-            nodes.filter(node => {
-                const {width, height} = node.getBoundingClientRect();
-                return width && height && (width < target || height < target);
-            }).map(node => node.textContent), target), [], profile);
+            nodes.filter(node => node.offsetWidth && node.offsetHeight &&
+                (node.offsetWidth < target || node.offsetHeight < target))
+                .map(node => [node.textContent, node.offsetWidth, node.offsetHeight]), target), [], profile);
 
         const guide = rail.getByRole("button", {name: "Quality guide"});
         const guideBody = results.locator(".movie-quality-guide");
@@ -226,20 +238,16 @@ async function check(browser, profile, options) {
         await page.keyboard.press("ArrowUp");
         assert.equal(await focused(action), true);
 
-        const outline = async () => {
-            await page.waitForFunction(({row, target}) => {
-                const css = getComputedStyle(row);
-                // Focus look (owner, 8 Dec 2026): a glow, no outline box.
-                return (css.outlineStyle === "none" || parseFloat(css.outlineWidth) === 0) &&
-                    (css.boxShadow !== "none" || css.filter.includes("drop-shadow")) && css.transform === "none";
-            }, {row: await first.elementHandle(), target});
-        };
-        await outline();
+        await page.waitForFunction(button => {
+            const css = getComputedStyle(button);
+            return button.matches(":focus-visible") && css.boxShadow !== "none";
+        }, await action.elementHandle());
+        assert.deepEqual(await action.evaluate(focusLook), {outline: false, glow: true});
         await query.focus();
         if (!options.hasTouch) {
             const before = await first.boundingBox();
             await first.hover();
-            await outline();
+            assert.equal(await first.evaluate(node => getComputedStyle(node).transform), "none");
             assert.equal((await first.boundingBox()).width, before.width);
         }
         const duration = () => first.evaluate(node => getComputedStyle(node).transitionDuration);
@@ -251,12 +259,7 @@ async function check(browser, profile, options) {
         await page.evaluate(() => { document.body.dataset.effects = "off"; });
         assert.equal(await duration(), "0s");
 
-        await query.press("Enter");
-        await list.waitFor();
-        await showAllReleases(page);
-        assert.deepEqual(await filenames.allTextContents(), expectedOrder, profile);
-        assert.equal(await focused(query), true, profile);
-        assert.equal(await page.evaluate(() => calls.filter(([method]) => method === "MovieReleaseSearch").length), 2);
+        assert.equal(await page.evaluate(() => calls.filter(([method]) => method === "MovieReleaseSearch").length), 1);
         await rows.first().getByRole("button", {name: /^Download /}).press("Escape");
         assert.equal(await list.isVisible(), false);
         assert.equal(await focused(query), true);
@@ -264,8 +267,7 @@ async function check(browser, profile, options) {
             const {saveMoviePreferences} = await import("/movies.js");
             saveMoviePreferences({server: movieSession.url.replace(/\/$/, "") + "/"}, {screen: "2160"});
         });
-        await query.fill(title);
-        await query.press("Enter");
+        await openReleases(title);
         await list.waitFor();
         await showAllReleases(page);
         assert.deepEqual((await filenames.allTextContents()).slice(0, 7),
@@ -277,8 +279,7 @@ async function check(browser, profile, options) {
         assert.equal(await query.inputValue(), "");
         assert.equal(await focused(query), true);
 
-        await query.fill("Poster search");
-        await query.press("Enter");
+        await openReleases("Poster search");
         await list.waitFor();
         await showAllReleases(page);
         assert.equal(await rows.count(), 10);

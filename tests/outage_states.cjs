@@ -240,13 +240,17 @@ async function scriptScreens(browser, profile, options) {
         await files.waitFor({ state: "hidden" });
         assert.equal(await page.evaluate(() => document.activeElement === document.body), false);
 
-        await page.route(jellyfin + "/**", route => route.fulfill({ status: route.request().method() === "OPTIONS" ? 204 : 503, headers: cors }));
+        let movieLibraryOffline = true;
+        await page.route(jellyfin + "/**", route => route.request().method() === "OPTIONS"
+            ? route.fulfill({status: 204, headers: cors})
+            : movieLibraryOffline ? route.fulfill({status: 503, headers: cors})
+            : route.fulfill({headers: cors, json: {Items: [], TotalRecordCount: 0}}));
         await moviePage(page);
         await page.evaluate(async jellyfin => {
             const { openMovies } = await import("/movies.js");
             window.openMovieFixture(openMovies, document.querySelector("main"), {
                 url: jellyfin, user: "fixture", token: "fixture", device: "0123456789abcdef0123456789abcdef"
-            }, { invokeMethodAsync: async () => '{"error":"HTTP 503"}' });
+            }, { invokeMethodAsync: async method => method === "MovieMatches" ? '{"matches":[]}' : '{"error":"HTTP 503"}' });
         }, jellyfin);
         await verifyCard(page, "Retry genres");
         await verifyCard(page, "Retry movies");
@@ -256,9 +260,15 @@ async function scriptScreens(browser, profile, options) {
         await search.fill("Fixture title");
         await search.press("Enter");
         await verifyCard(page, "Retry library search");
-        await verifyCard(page, "Retry YouTube");
         await capture(page, profile, "movie-search");
         await checkWidths(page, "Retry library search");
+        movieLibraryOffline = false;
+        await search.fill("Another fixture title");
+        await search.press("Enter");
+        await page.getByRole("button", {name: "Search for releases"}).press("Enter");
+        await verifyCard(page, "Retry YouTube");
+        await capture(page, profile, "movie-youtube");
+        await checkWidths(page, "Retry YouTube");
     } finally {
         await page.close();
     }

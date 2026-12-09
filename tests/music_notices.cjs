@@ -125,10 +125,18 @@ async function web(page, name, profile) {
   await query.fill('North Atlas');
   await query.press('Enter');
   await page.getByRole('button', { name: 'Add Evening Signals to queue' }).waitFor();
-  await page.clock.install();
-  for (const track of tracks) await page.getByRole('button', { name: 'Add ' + track.title + ' to queue' }).click();
+  const clockStart = new Date();
+  await page.clock.install({time: clockStart});
+  await page.clock.pauseAt(new Date(clockStart.getTime() + 1000));
+  // The stack sits over the scrolling results on phones. Queue by keyboard while the clock holds it open.
+  for (const track of tracks) {
+    const add = page.getByRole('button', { name: 'Add ' + track.title + ' to queue' });
+    await add.press('Enter');
+    assert.equal(await add.getAttribute('aria-disabled'), 'true');
+  }
   const toasts = page.locator('.fh-toast-stack .fh-notice');
-  assert.equal(await toasts.count(), 3);
+  assert.deepEqual(await toasts.locator('.fh-notice-text').allTextContents(),
+    tracks.slice(-3).map(track => track.title + ' added to queue.'));
   assert.equal(await toasts.getByRole('status').count(), 3);
   assert.equal(await page.evaluate(() => document.activeElement.closest('.fh-toast-stack') === null), true);
   const clearance = await toastClearance(page);

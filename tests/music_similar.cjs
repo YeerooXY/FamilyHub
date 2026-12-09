@@ -1,5 +1,5 @@
 const {chromium,webkit}=require(require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
-const { readStatic, staticFulfill } = require('./web_static.cjs');
+const { staticFulfill } = require('./web_static.cjs');
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const track=(id,title,channel,genre,saved=false)=>({id,url:'https://www.youtube.com/watch?v='+id,title,channel,genre,duration:180,saved});
@@ -16,7 +16,7 @@ const pop=track('00000000004','Barbie Girl','Aqua','Pop',true);
   await page.route('https://music.test/**',async route=>{
    const req=route.request(),p=new URL(req.url()).pathname;
    if(p==='/')return route.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(root,'.local/music-browser/index.html'))});
-   if(p.startsWith('/static/'))return route.fulfill({contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.png')?'image/png':'image/svg+xml',body:readStatic(path.join(root,'music_web',p))});
+   if(p.startsWith('/static/'))return route.fulfill(staticFulfill(path.join(root,'music_web',p)));
    if(p.startsWith('/api/artwork/'))return route.fulfill({status:404});
    const data=req.method()==='POST'?req.postDataJSON():null;requests.push({p,data});
    if(p==='/api/recommendations') {
@@ -41,7 +41,8 @@ const pop=track('00000000004','Barbie Girl','Aqua','Pop',true);
   assert(!requests.some(r=>r.p==='/api/queue'&&r.data?.tracks.length),'Opening recommendations must not enqueue');
   await page.locator('#similar-results .queue-add').first().click();
   await page.waitForFunction(()=>queue.length===1);
-  assert(requests.some(r=>r.p==='/api/queue'&&r.data?.tracks.some(t=>t.requested)));
+  assert.deepEqual(await page.evaluate(() => queue.map(t => [t.id, requestedTrack(t)])), [[faint.id, true]]);
+  assert(!requests.some(r => r.p === '/api/queue' && r.data?.tracks.length), 'An idle player does not request preparation');
   const anchor=await page.evaluate(()=>similarSeed);
   await page.evaluate(async({rock,pop})=>{
    queue=[];manualQueue.clear();pool=[rock,pop];visibleResults=[pop];

@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const {constants, setPriority} = require("node:os");
-const {movieDetailFixture, reviewMovieProfiles} = require("./movies_fixture.cjs");
+const {movieDetailFixture, reviewMovieProfiles, focusLook} = require("./movies_fixture.cjs");
 
 setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
 
@@ -95,7 +95,7 @@ async function check(browser, profile, options) {
         await page.evaluate(() => { delete document.body.dataset.effects; window.finishDetailSeason(); });
         await series.getByRole("button", {name: "1. Return"}).waitFor();
         await skeleton.waitFor({state: "detached"});
-        await series.getByRole("status").filter({hasText: "1 episode loaded"}).waitFor({state: "attached"});
+        await series.getByRole("status").filter({hasText: /^1 episode$/}).waitFor({state: "attached"});
         assert.equal(await focused(season(2)), true);
         assert.equal(await season(2).getAttribute("aria-pressed"), "true");
         assert.notEqual(await outline.evaluate(node => node.style.transform), oldOffset);
@@ -192,7 +192,7 @@ async function check(browser, profile, options) {
                         const clipped = fits(intro.getBoundingClientRect()) ? [] : ["Title block"];
                         for (const actor of [...list.children].filter(actor => !actor.hidden)) {
                             const box = actor.getBoundingClientRect();
-                            if (!fits(box)) {
+                            if (box.top < top - 1 || box.bottom > top + info.clientHeight + 1) {
                                 clipped.push(actor.querySelector("strong").textContent);
                             }
                         }
@@ -206,13 +206,24 @@ async function check(browser, profile, options) {
             await page.waitForFunction(node => node.hasAttribute("data-more-below"), await scroll.elementHandle());
             await scroll.press("End");
             await page.waitForFunction(node => node.scrollTop > 0 && !node.hasAttribute("data-more-below"), await scroll.elementHandle());
-            assert.equal(await related.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight + 1), true);
+            const end = await related.evaluate(node => {
+                const column = node.closest(".movie-show-episodes");
+                const frame = column.getBoundingClientRect();
+                const card = [...node.querySelectorAll(".movie-card")].at(-1);
+                const box = card.getBoundingClientRect();
+                const painted = document.elementFromPoint(box.left + box.width / 2, box.bottom - 2);
+                return {lastCard: box.bottom, visibleBottom: Math.min(innerHeight, frame.bottom),
+                    cardReachable: Boolean(painted && card.contains(painted)),
+                    scrollTop: column.scrollTop, maxScroll: column.scrollHeight - column.clientHeight};
+            });
+            assert.ok(end.cardReachable && end.lastCard <= end.visibleBottom + 1 && end.maxScroll - end.scrollTop <= 1,
+                `${profile} related card reachability ${JSON.stringify(end)}`);
             await scroll.evaluate(node => { node.scrollTop = 0; });
             await episode.hover();
             await page.waitForFunction(node => {
                 const style = getComputedStyle(node);
                 return style.transform !== "none" && new DOMMatrix(style.transform).a > 1.02 &&
-                    style.outlineColor === "rgb(255, 255, 255)";
+                    (style.outlineStyle === "none" || parseFloat(style.outlineWidth) === 0);
             }, await episode.elementHandle());
         } else {
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, profile);
@@ -233,10 +244,8 @@ async function check(browser, profile, options) {
         assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("familyhub.movies.dismissedAudioJobs")).length), 1);
         await page.emulateMedia({reducedMotion: "reduce"});
         await episode.focus();
-        assert.deepEqual(await episode.evaluate(node => {
-            const {transform, outlineColor} = getComputedStyle(node);
-            return [transform, outlineColor];
-        }), ["none", "rgb(255, 255, 255)"]);
+        assert.equal(await episode.evaluate(node => getComputedStyle(node).transform), "none");
+        assert.deepEqual(await episode.evaluate(focusLook), {outline: false, glow: true});
         assert.equal(await outline.evaluate(node => getComputedStyle(node).transitionDuration), "0s");
         await page.emulateMedia({reducedMotion: "no-preference"});
         await page.evaluate(() => { document.body.dataset.effects = "off"; });

@@ -33,6 +33,9 @@ html body :is(#playlist-song-search, [id="add-song-filter"], #artist-mapping-sea
   border: 1px solid transparent; border-radius: var(--fh-radius-pill); background: var(--fh-raised-2); box-shadow: none;
   color: var(--fh-ink); font: inherit; font-size: var(--fh-text-md);
 }
+html body #artist-mapping-search {
+  padding-inline-start: calc(var(--fh-space-3) + var(--fh-icon-md) + var(--fh-space-2));
+}
 html body :is(#playlist-song-search, [id="add-song-filter"], #artist-mapping-search, #genre-search)::placeholder { color: var(--fh-muted); opacity: 1; }
 
 /* The desktop window's title bar is compact. */

@@ -30,7 +30,7 @@
   font-variant-numeric:tabular-nums;
 }
 .artist-mappings { display:grid; gap:var(--fh-space-4); --mapping-inline-padding:20px; }
-.artist-mappings > .music-admin-heading,.artist-mapping-feedback { padding-inline:calc(var(--mapping-inline-padding) + 1px); }
+.artist-mappings > .music-admin-heading,.artist-mapping-feedback { padding-inline:var(--mapping-inline-padding); }
 .artist-mapping-actions {
   display:flex;
   flex-wrap:wrap;
@@ -53,7 +53,7 @@
 .artist-mapping-panel h2 { display:flex; align-items:center; gap:var(--fh-space-2); font-size:var(--fh-text-lead); }
 .artist-mapping-search { position:relative; max-width:100%; }
 .artist-mapping-search .music-icon { position:absolute; top:13px; inset-inline-start:12px; pointer-events:none; }
-.artist-mapping-search input { width:260px; max-width:100%; padding-inline-start:38px; }
+.artist-mapping-search input { width:260px; max-width:100%; }
 .artist-mapping-list { list-style:none; padding:0; margin:var(--fh-space-3) 0 0; }
 .artist-mapping-list:empty,.artist-mapping-feedback:empty { display:none; }
 .artist-mapping-feedback { margin:0; min-height:0; }

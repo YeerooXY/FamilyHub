@@ -173,19 +173,21 @@ async function check(browser, profileName, profile, reduced, engineName) {
         }
         for (const label of ['Leaderboard', 'Server', 'Server work']) assert.equal(await page.getByRole('button', {name: label, exact: true}).count(), 0, name + ' ' + label);
         if (phone) {
-            await page.keyboard.press('Escape');
-            await page.locator('#profile-menu-close').waitFor({state: 'hidden'});
+            await page.locator('#profile-menu-close').press('Enter');
+            await page.waitForFunction(() => document.getElementById('profile-toggle').getAttribute('aria-expanded') === 'false');
         }
 
         const openSettings = async () => {
             const profile = page.locator('#profile-toggle');
-            if (await profile.getAttribute('aria-expanded') !== 'true') await profile.click();
+            await profile.press('Enter');
             await page.locator('#profile-menu[open] #open-settings').press('Enter');
         };
         // Administrators reach Server in Settings.
         await openSettings();
         await page.getByRole('heading', {name: 'Settings', level: 1, exact: true}).waitFor();
-        await page.getByRole('button', {name: 'Server', exact: true}).press('Enter');
+        const server = page.getByRole('navigation', {name: 'Settings categories'}).getByRole('button', {name: 'Server', exact: true});
+        if (phone) await server.tap();
+        else await server.press('Enter');
         await page.getByRole('region', {name: 'Server settings', exact: true}).waitFor();
         await page.getByRole('region', {name: 'Automatic work', exact: true}).waitFor();
         assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), 'BODY', name + ' focus after opening Server');

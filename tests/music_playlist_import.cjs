@@ -25,6 +25,11 @@ const root=path.resolve(__dirname,'..');
     }return {playlists:saved};
    };
   });
+  await page.addScriptTag({path:path.join(root,'music_web/static/notices.js')});
+  await page.evaluate(() => {
+   window.notice = (target, message, options) => FamilyHubNotices.set(typeof target === 'string' ? $(target) : target, message, options);
+   window.toast = FamilyHubNotices.toast;
+  });
   await page.addScriptTag({path:path.join(root,'music_web/static/playlists.js')});
   const summary=page.locator('summary'),input=page.locator('#spotify-playlist-url');
   await summary.focus();await page.keyboard.press('Space');

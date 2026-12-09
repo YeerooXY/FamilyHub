@@ -53,6 +53,13 @@ async function run(name, engine, options, full) {
         await page.goto(origin + '/outage/fitness');
         // The treadmill connection controls open from the workout toolbar.
         await page.locator('#fit-tile-treadmill').click();
+        const player = page.getByRole('button', {name: 'Music player', exact: true});
+        await player.waitFor();
+        if (await player.getAttribute('aria-expanded') === 'true') {
+            await player.press('Enter');
+            await page.getByRole('button', {name: 'Music player', expanded: false}).waitFor();
+            await page.locator('.player-bar').waitFor({state: 'hidden'});
+        }
         await page.locator('#tm-tab-connect').click();
 
         // Before connecting: one clear action and a card that never stretches across a wide window.
@@ -85,7 +92,7 @@ async function run(name, engine, options, full) {
         // Starting: the same button becomes Stop and keeps focus; the treadmill gets the exact speed bytes.
         await run.click();
         const stop = page.getByRole('button', {name: 'Stop belt'});
-        await stop.waitFor();
+        await stop.and(page.locator(':not([aria-disabled=true])')).waitFor();
         await expectFocus(page, 'fit-run', name + ' focus stays on the run button');
         await page.getByText('Running', {exact: true}).waitFor();
         await page.locator('.fit-readout dd b').first().filter({hasText: '3.0'}).waitFor();
@@ -123,7 +130,7 @@ async function run(name, engine, options, full) {
 
         // Stop keeps focus on the same control.
         await stop.click();
-        await page.getByRole('button', {name: 'Start belt'}).waitFor();
+        await page.getByRole('button', {name: 'Start belt'}).and(page.locator(':not([aria-disabled=true])')).waitFor();
         await expectFocus(page, 'fit-run', name + ' focus after stopping');
         assert.equal((await state(page)).running, false, name + ' stopped');
 

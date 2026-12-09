@@ -14,6 +14,7 @@
   :where(body:not(.native-titlebar)) #open-hub { left: 8px; width: 48px; height: 44px; }
   :where(body:not(.native-titlebar)) #profile-toggle { right: 8px; }
   :where(body:not(.native-titlebar)) .sidebar-account > .app-update { right: 60px; }
+  .player-bar:not(.is-expanded):has(#player-options.is-open) { z-index: 40; }
 
   /* The search field is the top row on screens that search; elsewhere the row is empty and collapses. */
   :where(body:not(.native-titlebar)) .header-search { grid-area: header; padding: 8px 12px 4px; }
