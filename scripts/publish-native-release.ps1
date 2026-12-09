@@ -5,7 +5,8 @@ param(
     [switch]$IncludeIos,
     [switch]$AssetsOnly,
     # The server runs background song analysis almost all the time; this restarts it anyway (it retries the job).
-    [switch]$AllowBusy
+    [switch]$AllowBusy,
+    [switch]$AllowPlaying
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -52,6 +53,7 @@ try {
     if ($IncludeIos) { $mirrorArguments += @('--platforms', 'windows-x64,android,ios') }
     if ($AssetsOnly) { $mirrorArguments += '--assets-only' }
     if ($AllowBusy) { $mirrorArguments += '--allow-busy' }
+    if ($AllowPlaying) { $mirrorArguments += '--allow-playing' }
     & python @mirrorArguments
     if ($LASTEXITCODE) { throw 'The update mirror deployment failed. The GitHub release remains a draft.' }
     & gh release edit $tag --repo $repository --draft=false --latest
