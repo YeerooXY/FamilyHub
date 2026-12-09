@@ -1,9 +1,4 @@
 @implements IDisposable
-@using System.Collections.Concurrent
-@using System.Globalization
-@using System.Security.Cryptography
-@using System.Text
-@using System.Text.Json
 @inject MusicSession Session
 @inject IServiceProvider Services
 @inject IJSRuntime JS
@@ -24,382 +19,137 @@
     else
     {
         var program = editor.Program;
-        var valid = CardioProgramEditor.ValidProgram(Named(program));
-        var (plan, sources) = TreadmillPrograms.Expand(program);
+        var valid = CardioProgramEditor.ValidProgram(program);
+        var (expanded, sources) = TreadmillPrograms.Expand(program);
+        var plan = Supported(expanded);
+        var heart = new TreadmillHeartEstimate(Age ?? 35, State.Person?.Sex);
+        var level = heart.Level(plan);
         var runIssue = RunIssue(plan, valid);
-        <div class="tm-board" role="group" aria-label="@L["Program"].Value">
-            <div class="tm-board-head">
+        var current = selected >= 0 ? SupportedBlock(editor.Rows[selected].Block) : null;
+        var repeatAt = editor.SecondOfPair(selected) ? selected - 1 : selected;
+        var repeats = repeatAt >= 0 ? editor.Rows[repeatAt].Block.Repeats : 1;
+        <div class="tm-setup" @onkeydown="OnKey">
+            <header class="tm-header">
                 @if (Back.HasDelegate)
                 {
-                    @* The screen's title bar lives in the card, so the builder fits above the floating player on phones. *@
-                    <button type="button" id="fit-back" class="tm-glyph tm-back" aria-label="@L["Back to Fitness"].Value" @onclick="() => Back.InvokeAsync()"><MusicIcon Name="back" /></button>
-                    <h2 id="fit-screen-title" class="fit-visually-hidden" tabindex="-1">@L["Treadmill"]</h2>
+                    <button type="button" id="fit-back" class="tm-icon" aria-label="@L["Back to Fitness"].Value"
+                            aria-disabled="@(busy ? "true" : null)" @onclick="GoBack"><MusicIcon Name="back" /></button>
                 }
-                <input id="tm-name" class="tm-name" type="text" maxlength="40" value="@Title(program)" placeholder="@L["Pattern name"].Value"
-                       aria-label="@L["Pattern name"].Value" @onchange="Rename" />
-                <span class="tm-saved" role="status">@(saveState is null ? "" : L[saveState].Value)</span>
-            </div>
-            <TreadmillChart Program="plan" Sources="sources" Selected="selected" Select="SelectSection" />
-            <div class="tm-board-foot">
-                <dl class="tm-stats">
-                    <div><dt>@L["Time"]</dt><dd id="tm-total"><b>@TreadmillChart.Clock(plan.TotalSeconds)</b></dd></div>
-                    <div><dt>@L["Calories"]</dt><dd id="tm-kcal"><b>@plan.Kilocalories(Kg).ToString("0", CultureInfo.InvariantCulture)</b> kcal</dd></div>
+                <h2 id="fit-screen-title" class="fit-visually-hidden" tabindex="-1">@L["Treadmill"]</h2>
+                <div class="tm-program-anchor">
+                    <button id="tm-tab-patterns" type="button" class="tm-program" aria-expanded="@(panel == "patterns" ? "true" : "false")"
+                            aria-controls="tm-panel-patterns" aria-disabled="@(busy ? "true" : null)" @onclick='() => Toggle("patterns")'>
+                        <span>@Title(program)</span><MusicIcon Name="chevron-down" />
+                    </button>
+                    @if (panel == "patterns")
+                    {
+                        <div id="tm-panel-patterns" class="tm-dropdown tm-program-menu">
+                            <TreadmillLibrary Mine="programs" Family="familyPrograms" Loaded="programsLoaded" Failed="programsFailed" Busy="busy"
+                                              ConfirmId="@confirmId" CurrentId="@entryId" New="NewProgram" Use="UseEntry" Confirm="ConfirmDelete"
+                                              Cancel="CancelDelete" Delete="DeleteProgram" Retry="LoadPrograms" />
+                            <div class="tm-program-tools">
+                                <label for="tm-name">@L["Pattern name"]</label>
+                                <input id="tm-name" type="text" maxlength="40" value="@(program.Name)" @onchange="Rename" />
+                                <button type="button" id="tm-tab-connect" @onclick='() => Toggle("connect")'><MusicIcon Name="bluetooth" />@L["Connect"]</button>
+                                <button type="button" id="tm-tab-heart" @onclick='() => Toggle("heart")'><MusicIcon Name="pulse" />@L["Heart rate target"]</button>
+                                <button type="button" id="tm-beep" @onclick="OpenBeep"><MusicIcon Name="heart" />@L["Beep test"]</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <dl class="tm-totals">
+                    <div><dt>@L["Total time"]</dt><dd id="tm-total">@TreadmillChart.Clock(plan.TotalSeconds)</dd></div>
+                    <div><dt>@L["Calories"]</dt><dd id="tm-kcal">@L["{0:0} kcal", plan.Kilocalories(Kg)]</dd></div>
                 </dl>
-                <div class="tm-difficulty" role="group" aria-label="@L["Difficulty"].Value">
-                    <button type="button" id="tm-easier" class="tm-effort" aria-disabled="@(busy ? "true" : null)" @onclick='() => Harder(-1, "tm-easier")'>@L["Easier"]</button>
-                    <button type="button" id="tm-harder" class="tm-effort" aria-disabled="@(busy ? "true" : null)" @onclick='() => Harder(1, "tm-harder")'>@L["Harder"]</button>
+            </header>
+            <TreadmillSetupChart @key="programVersion" Program="plan" Sources="sources" Selected="selected" Select="SelectSection" Heart="heart" ShowIncline="CanIncline" />
+            <div class="tm-editor">
+                <div class="tm-section-row" data-empty="@(current is null ? "" : null)">
+                    @if (current is not null)
+                    {
+                        <div class="tm-section-anchor tm-section-action">
+                            <button id="tm-section-select" type="button" class="tm-section-choice" aria-controls="tm-panel-sections"
+                                    aria-expanded="@(editor.Rows.Count > 1 ? (panel == "sections" ? "true" : "false") : null)"
+                                    @onclick='() => Toggle("sections")'>
+                                <span class="tm-section-label">@L["Section {0}", selected + 1]</span>
+                                <span class="tm-section-chevron" data-visible="@(editor.Rows.Count > 1 ? "" : null)"><MusicIcon Name="chevron-down" /></span>
+                            </button>
+                            @if (panel == "sections")
+                            {
+                                <div id="tm-panel-sections" class="tm-dropdown tm-section-menu" role="group" aria-label="@L["Sections"].Value">
+                                    @for (var index = 0; index < editor.Rows.Count; index++)
+                                    {
+                                        var at = index;
+                                        <button type="button" id="@($"tm-section-option-{at}")" aria-pressed="@(at == selected ? "true" : "false")" @onclick="() => ChooseSection(at)">
+                                            <span>@L["Section {0}", at + 1]</span><small>@TreadmillChart.Clock(editor.Rows[at].Block.Seconds)</small>
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    <button type="button" id="tm-add" class="tm-section-action" aria-label="@L["Add section"].Value" title="@L["Add section"].Value"
+                            aria-disabled="@(busy || !editor.CanAdd ? "true" : null)" @onclick="Add">
+                        <MusicIcon Name="plus" />@if (current is null) { <span>@L["Add section"]</span> }
+                    </button>
+                    @if (current is not null)
+                    {
+                        <div class="tm-repeat-control tm-section-action" role="group" aria-label="@L["Repeat"].Value"
+                             title="@(repeatAt + 1 < editor.Rows.Count
+                                 ? L["Sections {0} and {1} repeat", repeatAt + 1, repeatAt + 2].Value
+                                 : L["Repeat with the next section"].Value)">
+                            <button type="button" id="tm-repeat-less" class="tm-step" data-hold aria-label="@L["Repeat less"].Value"
+                                    aria-disabled="@(busy || repeats <= 1 ? "true" : null)" @onclick='() => Repeat(repeatAt, repeats - 1, "tm-repeat-less")'>−</button>
+                            <div><span class="tm-label">@L["Repeat"]</span><output id="tm-repeat-count" aria-live="polite">×@repeats</output></div>
+                            <button type="button" id="tm-repeat-more" class="tm-step" data-hold aria-label="@L["Repeat more"].Value"
+                                    aria-disabled="@(busy || repeats >= TreadmillPrograms.MaxRepeats || (repeats == 1 && !editor.CanLink(repeatAt)) ? "true" : null)"
+                                    @onclick='() => Repeat(repeatAt, repeats + 1, "tm-repeat-more")'>+</button>
+                        </div>
+                        <button type="button" id="tm-remove" class="tm-section-action" aria-label="@L["Remove section"].Value"
+                                title="@L["Remove section"].Value" aria-disabled="@(busy ? "true" : null)" @onclick="Remove"><MusicIcon Name="trash" /></button>
+                    }
+                </div>
+                <TreadmillSection Block="current" Busy="busy" CanIncline="CanIncline"
+                                  Calories="@(current is null ? 0 : new CardioProgram("", [current]).Kilocalories(Kg))" Step="Step" />
+                <div class="tm-difficulty">
+                    <div><span class="tm-label">@L["Difficulty"]</span><strong id="tm-level">@(level == 0 ? "—" : L["Level {0} of 5", level].Value)</strong></div>
+                    <div class="tm-level-bars" aria-hidden="true">
+                        @for (var bar = 1; bar <= 5; bar++) { <i data-filled="@(bar <= level ? "" : null)"></i> }
+                    </div>
+                    <button id="tm-level-up" type="button" aria-disabled="@(busy || current is null ? "true" : null)" @onclick="LevelUp">@L["Level up"]</button>
+                </div>
+                <div class="tm-actions">
+                    @if (runIssue is not null || saveState is not null)
+                    {
+                        <p id="tm-run-hint" role="status">@L[saveState ?? runIssue!]</p>
+                    }
+                    <button type="button" id="tm-start" class="tm-primary" aria-busy="@(busy ? "true" : null)"
+                            aria-disabled="@(busy || !valid || runIssue is not null || manualRunning ? "true" : null)"
+                            aria-describedby="@(runIssue is not null || saveState is not null ? "tm-run-hint" : null)" @onclick="Start">
+                        @if (starting) { <span class="fh-spinner" aria-hidden="true"></span> }
+                        @L[Dirty ? "Save and start" : "Start"]
+                    </button>
                 </div>
             </div>
-        </div>
-        <ol class="tm-sections" aria-label="@L["Sections"].Value">
-            @for (var index = 0; index < editor.Rows.Count; index++)
+            @if (panel is not null)
             {
-                var row = editor.Rows[index];
-                var at = index;
-                <TreadmillSection @key="row.Id" Block="row.Block" Index="index" Selected="selected == index" Busy="busy"
-                                  CanRemove="editor.Rows.Count > 1" Changed="change => Update(row.Id, change)" Remove="() => Remove(row.Id, at)"
-                                  CanLink="editor.CanLink(index)" Link="() => Link(row.Id)" Age="Age" Sex="@State.Person?.Sex"
-                                  Pair="@(row.Block.Repeats > 1 ? "start" : editor.SecondOfPair(index) ? "end" : null)" />
-                @if (row.Block.Repeats > 1 && index + 1 < editor.Rows.Count)
-                {
-                    @* The two linked cards alternate this many times; minus at two rounds unlinks them. *@
-                    <li @key="@("repeat-" + row.Id)" class="tm-repeat" role="group" aria-label="@L["Sections {0} and {1} repeat", index + 1, index + 2].Value">
-                        <button type="button" id="@("tm-repeat-more-" + index)" class="tm-glyph" data-hold aria-label="@L["Repeat more"].Value"
-                                aria-disabled="@(busy || row.Block.Repeats >= TreadmillPrograms.MaxRepeats ? "true" : null)" @onclick='() => Repeat(row.Id, 1, "tm-repeat-more-")'><MusicIcon Name="plus" /></button>
-                        <output id="@("tm-repeat-count-" + index)" aria-live="polite"><b>@row.Block.Repeats</b>&times;</output>
-                        <MusicIcon Name="repeat" />
-                        <button type="button" id="@("tm-repeat-less-" + index)" class="tm-glyph" data-hold aria-label="@L[row.Block.Repeats > 2 ? "Repeat less" : "Stop repeating"].Value"
-                                aria-disabled="@(busy ? "true" : null)" @onclick='() => Repeat(row.Id, -1, "tm-repeat-less-")'><MusicIcon Name="minus" /></button>
-                    </li>
-                }
+                <div class="tm-dismiss" aria-hidden="true" @onclick="ClosePanel"></div>
             }
-            <li class="tm-add-card">
-                <button type="button" id="tm-add" aria-disabled="@(busy || !editor.CanAdd ? "true" : null)" @onclick="Add"><MusicIcon Name="plus" /><span>@L["Add section"]</span></button>
-            </li>
-        </ol>
-        @* Start and the tools share one row: patterns, the beep test, the heart rate target and connecting the treadmill. *@
-        <div class="tm-start">
-            <button type="button" id="tm-start" class="fit-button fit-primary" aria-disabled="@(busy || !valid || runIssue is not null ? "true" : null)"
-                    aria-describedby="@(runIssue is null ? null : "tm-run-hint")" @onclick="Start">@L["Start"]</button>
-            <button type="button" id="tm-tab-patterns" class="tm-tool" aria-label="@L["Patterns"].Value" title="@L["Patterns"].Value" aria-expanded="@(panel == "patterns" ? "true" : "false")" aria-controls="tm-panel-patterns" @onclick='() => Toggle("patterns")'><MusicIcon Name="library" /></button>
-            <button type="button" id="tm-beep" class="tm-tool" aria-label="@L["Beep test"].Value" title="@L["Beep test"].Value" @onclick="OpenBeep"><MusicIcon Name="heart" /></button>
-            <button type="button" id="tm-tab-heart" class="tm-tool" data-on="@(heartZone is null ? null : "true")" aria-label="@L["Heart rate target"].Value" title="@L["Heart rate target"].Value" aria-expanded="@(panel == "heart" ? "true" : "false")" aria-controls="tm-panel-heart" @onclick='() => Toggle("heart")'><MusicIcon Name="pulse" /></button>
-            <button type="button" id="tm-tab-connect" class="tm-tool" aria-label="@L["Connect"].Value" title="@L["Connect"].Value" aria-expanded="@(panel == "connect" ? "true" : "false")" aria-controls="tm-panel-connect" @onclick='() => Toggle("connect")'><MusicIcon Name="bluetooth" /></button>
-        </div>
-        @if (runIssue is not null)
-        {
-            <p id="tm-run-hint" class="tm-note">@L[runIssue]</p>
-        }
-        <div id="tm-panel-patterns" class="tm-panel" hidden="@(panel != "patterns")">
-            <TreadmillLibrary Mine="programs" Family="familyPrograms" Loaded="programsLoaded" Failed="programsFailed" Busy="busy" ConfirmId="@confirmId"
-                              Use="UseEntry" Confirm="ConfirmDelete" Cancel="CancelDelete" Delete="DeleteProgram" Retry="RetryPrograms" />
-        </div>
-        <div id="tm-panel-heart" class="tm-panel" hidden="@(panel != "heart")">
-            <TreadmillHeartTarget Zone="@heartZone" ZoneChanged="SetHeartZone" Age="Age ?? 35"
-                                  HasWatch="Services.GetService<HeartRateSession>() is { State: HeartRateState.Connected }" />
-        </div>
-        <div id="tm-panel-connect" class="tm-panel tm-manual" hidden="@(panel != "connect")">
-            <TreadmillManual Running="Running" />
+            @if (panel is "connect" or "heart")
+            {
+                <div id="@("tm-panel-" + panel)" class="tm-dropdown tm-tools-popup" role="group" aria-label="@L[panel == "connect" ? "Connect" : "Heart rate target"].Value">
+                    <button type="button" id="tm-close-tools" class="tm-icon" aria-label="@L["Close"].Value" @onclick="ClosePanel"><MusicIcon Name="close" /></button>
+                    @if (panel == "connect")
+                    {
+                        <TreadmillManual Running="ManualRunning" />
+                    }
+                    else
+                    {
+                        <TreadmillHeartTarget Zone="@heartZone" ZoneChanged="SetHeartZone" Age="Age ?? 35"
+                                              HasWatch="Services.GetService<HeartRateSession>() is { State: HeartRateState.Connected }" />
+                    }
+                </div>
+            }
         </div>
     }
 </section>
-
-@code {
-    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
-    [Parameter] public EventCallback<bool> Running { get; set; }
-    /// <summary>The session to start from, such as the cardio added on the Lift screen; the default session otherwise.</summary>
-    [Parameter] public CardioProgram? Program { get; set; }
-    /// <summary>Called by Done after a run handed over from the Lift screen.</summary>
-    [Parameter] public EventCallback Finished { get; set; }
-    /// <summary>Returns to the Fitness home; shown as the card's back button.</summary>
-    [Parameter] public EventCallback Back { get; set; }
-
-    static readonly ConcurrentDictionary<string, FitnessOutbox> Outboxes = new();
-    static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
-    readonly CardioProgramEditor editor = new();
-    readonly List<FitnessEntry> programs = [];
-    List<FitnessEntry> familyPrograms = [];
-    TreadmillSession? treadmill;
-    IBeepClock clock = new RealBeepClock();
-    FitnessOutbox outbox = null!;
-    CardioProgram? runProgram;
-    CancellationTokenSource? pendingSave;
-    string? entryId, confirmId, focus, typedName, saveState, panel;
-    DateTimeOffset created;
-    int selected = -1;
-    bool busy, programsLoaded, programsFailed, disposed, beepOpen, dirty;
-
-    double Kg => State.LastKg ?? 70;
-    int? Age => State.Person is { } person ? Nutrition.Age(person.Birth, DateOnly.FromDateTime(DateTime.Now)) : null;
-
-    string Title(CardioProgram program) => string.IsNullOrWhiteSpace(typedName) ? TreadmillPrograms.NameFor(program) : typedName!;
-    CardioProgram Named(CardioProgram program) => program with { Name = Title(program) };
-
-    protected override async Task OnInitializedAsync()
-    {
-        var owner = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Session.Server}\n{Session.User}")));
-        string folder;
-        try { folder = FileSystem.AppDataDirectory; } catch (Exception) { folder = Path.GetTempPath(); }
-        outbox = Outboxes.GetOrAdd(Path.Combine(folder, $"cardio-outbox-{owner}.json"), static file => new FitnessOutbox(file));
-        treadmill = Services.GetService<TreadmillSession>();
-        clock = Services.GetService<IBeepClock>() ?? clock;
-        editor.Load(Program ?? TreadmillPrograms.Default);
-        await LoadPrograms();
-        try { await FlushAsync(); } catch (Exception reportError) { Session.Report("treadmill", "flush_failed", reportError); }
-    }
-
-    FamilyHubApi Api => Session.Api ?? throw new InvalidOperationException();
-
-    async Task LoadPrograms()
-    {
-        programsLoaded = false;
-        try
-        {
-            using var timeout = new CancellationTokenSource(RequestTimeout);
-            var mine = await Api.GetFitnessAsync("program", timeout.Token);
-            var all = await Api.GetSharedProgramsAsync(timeout.Token);
-            programs.Clear();
-            programs.AddRange(mine);
-            var own = programs.Select(entry => entry.Id).ToHashSet();
-            familyPrograms = all.Where(entry => !own.Contains(entry.Id)).ToList();
-            programsFailed = false;
-        }
-        catch (Exception reportError) { Session.Report("treadmill", "programs_load_failed", reportError); programsFailed = true; }
-        programsLoaded = true;
-        if (!disposed) StateHasChanged();
-    }
-
-    async Task RetryPrograms()
-    {
-        if (!programsLoaded) return;
-        await LoadPrograms();
-        focus = programsFailed ? "tm-retry-library" : "tm-library-title";
-    }
-
-    async Task FlushAsync()
-    {
-        using var timeout = new CancellationTokenSource(RequestTimeout);
-        await outbox.FlushAsync(entry => Api.SaveFitnessAsync(entry, timeout.Token));
-    }
-
-    async Task<bool> SaveQueuedAsync(PendingFitness pending)
-    {
-        outbox.Add(pending);
-        try { await FlushAsync(); }
-        catch (Exception reportError) { Session.Report("treadmill", "save_failed", reportError); return false; }
-        return outbox.Pending().All(entry => entry.Id != pending.Id);
-    }
-
-    // Every change becomes a saved pattern after a short pause, so anyone in the family can pick it up.
-    void Changed()
-    {
-        dirty = true;
-        saveState = "Saving";
-        pendingSave?.Cancel();
-        pendingSave = new CancellationTokenSource();
-        _ = SaveSoon(pendingSave.Token);
-    }
-
-    async Task SaveSoon(CancellationToken token)
-    {
-        try { await Task.Delay(1200, token); } catch (OperationCanceledException) { return; }
-        if (!disposed) await InvokeAsync(SavePattern);
-    }
-
-    async Task SavePattern()
-    {
-        var program = Named(editor.Program);
-        if (!CardioProgramEditor.ValidProgram(program)) return;
-        entryId ??= PendingFitness.NewId();
-        if (created == default) created = DateTimeOffset.UtcNow;
-        try
-        {
-            var pending = FitnessRecords.Program(program, created, entryId);
-            using var timeout = new CancellationTokenSource(RequestTimeout);
-            await Api.SaveFitnessAsync(pending, timeout.Token);
-            programs.RemoveAll(entry => entry.Id == pending.Id);
-            programs.Insert(0, new(pending.Id, pending.Kind, pending.At, JsonSerializer.Deserialize<JsonElement>(pending.DataJson)));
-            saveState = "Saved";
-        }
-        catch (Exception reportError) { Session.Report("treadmill", "program_save_failed", reportError); saveState = "The pattern could not be saved yet. It tries again after your next change."; }
-        if (!disposed) StateHasChanged();
-    }
-
-    void SelectSection(int index) { selected = index; focus = "tm-section-title-" + index; }
-
-    void Add()
-    {
-        var last = editor.Rows.Count > 0 ? editor.Rows[^1].Block : TreadmillPrograms.Default.Blocks[0];
-        if (busy || editor.Add(last) is null) return;
-        selected = editor.Rows.Count - 1;
-        focus = "tm-section-title-" + selected;
-        Changed();
-    }
-
-    void Update(int id, (CardioBlock Block, string Control) change)
-    {
-        var at = editor.IndexOf(id);
-        if (busy || at < 0 || !CardioProgramEditor.ValidBlock(change.Block)) return;
-        editor.Update(at, change.Block);
-        selected = at;
-        focus = change.Control;
-        Changed();
-    }
-
-    void Remove(int id, int index)
-    {
-        var at = editor.IndexOf(id);
-        if (busy || at < 0 || editor.Rows.Count <= 1) return;
-        editor.Remove(at);
-        selected = Math.Min(index, editor.Rows.Count - 1);
-        focus = "tm-section-title-" + selected;
-        Changed();
-    }
-
-    void Link(int id)
-    {
-        var at = editor.IndexOf(id);
-        if (busy || !editor.SetRepeats(at, 2)) return;
-        selected = at; focus = "tm-repeat-more-" + at;
-        Changed();
-    }
-
-    // Holding plus or minus repeats; the last minus unlinks the pair and focus returns to the card's link button.
-    void Repeat(int id, int change, string control)
-    {
-        var at = editor.IndexOf(id);
-        if (busy || at < 0) return;
-        var count = editor.Rows[at].Block.Repeats + change;
-        if (!editor.SetRepeats(at, count)) return;
-        focus = count > 1 ? control + at : "tm-link-" + at;
-        Changed();
-    }
-
-    void Harder(int direction, string control)
-    {
-        if (busy) return;
-        var stepped = TreadmillPrograms.Step(editor.Program, direction);
-        if (!stepped.Blocks.All(CardioProgramEditor.ValidBlock)) return;
-        editor.Load(new(editor.Name, stepped.Blocks));
-        focus = control;
-        Changed();
-    }
-
-    void Rename(ChangeEventArgs args)
-    {
-        typedName = args.Value?.ToString()?.Trim();
-        focus = "tm-name";
-        Changed();
-    }
-
-    // Own patterns open for editing in place; another family member's opens as a copy under this profile.
-    void UseEntry(FitnessEntry entry)
-    {
-        if (busy) return;
-        var program = entry.ToCardioProgram();
-        editor.Load(program);
-        typedName = program.Name;
-        var mine = programs.Any(own => own.Id == entry.Id);
-        entryId = mine ? entry.Id : null;
-        created = mine ? entry.When : default;
-        selected = 0; dirty = false; confirmId = null;
-        saveState = mine ? "Saved" : null;
-        focus = "tm-name";
-    }
-
-    void ConfirmDelete(string id) { if (!busy) { confirmId = id; focus = "tm-cancel-delete"; } }
-    void CancelDelete() { focus = "tm-delete-" + confirmId; confirmId = null; }
-
-    async Task DeleteProgram(FitnessEntry entry)
-    {
-        if (busy || confirmId != entry.Id) return;
-        busy = true;
-        try
-        {
-            using var timeout = new CancellationTokenSource(RequestTimeout);
-            try { await Api.DeleteFitnessAsync(entry.Id, timeout.Token); }
-            catch (FamilyHubApiException error) when (error.StatusCode == (int)System.Net.HttpStatusCode.NotFound) { }
-            var at = programs.FindIndex(program => program.Id == entry.Id);
-            if (at >= 0) programs.RemoveAt(at);
-            if (entryId == entry.Id) { entryId = null; created = default; }
-            confirmId = null;
-            focus = programs.Count == 0 ? "tm-library-title" : "tm-use-" + programs[Math.Clamp(at, 0, programs.Count - 1)].Id;
-        }
-        catch (Exception) { saveState = "The pattern could not be removed. Try again."; focus = "tm-confirm-delete"; }
-        finally { busy = false; }
-    }
-
-    string? RunIssue(CardioProgram program, bool valid)
-    {
-        if (treadmill is null) return "Treadmill control is available in the Android and iPhone apps.";
-        if (treadmill.State != TreadmillState.Ready) return "Connect the treadmill to start.";
-        if (!CardioProgramEditor.ValidRunWeight(Kg)) return "Cardio results support body weights from 20 to 300 kg.";
-        if (valid && program.TotalSeconds > CardioProgramEditor.MaxRunSeconds) return "A cardio run can last up to 12 hours.";
-        if (valid && CardioRunner.SupportedProgram(treadmill, program).Kilocalories(Kg) > CardioProgramEditor.MaxRunKcal)
-            return "Shorten the program to keep the estimate within 20,000 kcal.";
-        return null;
-    }
-
-    async Task Start()
-    {
-        var program = Named(editor.Program);
-        if (busy || !CardioProgramEditor.ValidProgram(program) || RunIssue(TreadmillPrograms.Expand(program).Program, true) is not null) return;
-        pendingSave?.Cancel();
-        if (dirty || entryId is null) await SavePattern();
-        runProgram = TreadmillPrograms.WithWarmup(TreadmillPrograms.Expand(program).Program);
-    }
-
-    // A run that followed the day's lifting goes on to the cool-down; a run on its own returns to the builder.
-    async Task Done()
-    {
-        if (Program is not null && Finished.HasDelegate) { await Finished.InvokeAsync(); return; }
-        runProgram = null; focus = "tm-start";
-    }
-    const string HeartZoneKey = "treadmill-heart-zone";
-    string? heartZone = LoadHeartZone();
-    HeartRateTarget? HeartTarget => HeartRateControl.Target(heartZone, Age ?? 35);
-
-    static string? LoadHeartZone()
-    {
-        try { var zone = Preferences.Default.Get<string?>(HeartZoneKey, null); return HeartRateControl.Zones.Contains(zone) ? zone : null; }
-        catch (Exception) { return null; }
-    }
-
-    // The pressed zone keeps focus: the buttons stay in place and only their state changes.
-    void SetHeartZone(string? zone)
-    {
-        heartZone = zone;
-        try { if (zone is null) Preferences.Default.Remove(HeartZoneKey); else Preferences.Default.Set(HeartZoneKey, zone); } catch (Exception) { }
-        focus = "tm-heart-" + (zone ?? "off");
-    }
-
-    void Toggle(string name) { panel = panel == name ? null : name; focus = "tm-tab-" + name; }
-    void OpenBeep() { beepOpen = true; focus = "tm-beep-back"; }
-    void CloseBeep() { beepOpen = false; focus = "tm-beep"; }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (focus is not { } id) return;
-        focus = null;
-        try
-        {
-            await JS.InvokeVoidAsync("familyhub.focus", id);
-            if (id.StartsWith("tm-section-title-") || id.StartsWith("tm-speed-") || id.StartsWith("tm-incline-") || id.StartsWith("tm-time-") || id.StartsWith("tm-repeat-") || id.StartsWith("tm-link-") || id == "tm-add")
-                await JS.InvokeVoidAsync("fitnessShowSection", id);
-        }
-        catch (Exception) { }
-    }
-
-    public void Dispose()
-    {
-        disposed = true;
-        pendingSave?.Cancel();
-        // A change made in the last moment is still saved when leaving the screen.
-        if (dirty && CardioProgramEditor.ValidProgram(Named(editor.Program)) && Session.Api is { } api && runProgram is null)
-        {
-            entryId ??= PendingFitness.NewId();
-            if (created == default) created = DateTimeOffset.UtcNow;
-            _ = api.SaveFitnessAsync(FitnessRecords.Program(Named(editor.Program), created, entryId));
-        }
-    }
-}

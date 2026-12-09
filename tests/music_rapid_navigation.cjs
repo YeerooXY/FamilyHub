@@ -70,6 +70,8 @@ async function checkNavigation(browser, profile, name) {
     const back = await page.request.post(origin + '/fixture/native-back');
     assert.equal(await back.json(), true, name);
     await expectView('Search');
+    // The focus assertion can settle before the animation frame that records the restored view.
+    await page.waitForFunction(() => window.navigationFrames.states.slice(1).at(-1) === 'Search');
     const state = await page.evaluate(() => {
         const trace = window.navigationFrames;
         trace.watching = false;

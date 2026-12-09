@@ -51,7 +51,7 @@
                            Weights="@(entries.Where(entry => entry.Kind == "weighin").OrderBy(entry => entry.When).Select(entry => (entry.When, entry.Data.GetProperty("kg").GetDouble())).ToList())" />
         }
     }
-    @if (running || screen is "treadmill" or "stretch") { <FitnessPlayerHandle /> }
+    @if (running || screen is "treadmill" or "stretch") { <FitnessPlayerHandle StartCollapsed="@(screen == "treadmill")" /> }
 </section>
 
 @code {

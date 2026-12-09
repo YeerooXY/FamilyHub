@@ -131,7 +131,7 @@ internal static class TreadmillSessionChecks
         var beeps = done.Runner.Beeps();
         Check(beeps.Count == Enumerable.Range(1, 22).Sum(gentlePlan.ShuttlesInLevel) && beeps[0] == (0, true) && beeps.Count(b => b.LevelStart) == 22 && Math.Abs(beeps[1].At - gentlePlan.ShuttleSeconds(1)) < 1e-9, "Beep schedule has one beep per shuttle and a flag on each level start");
         Check(done.Runner.TotalSeconds > 1300 && done.Runner.LevelStart(2) == gentlePlan.ShuttleSeconds(1) * gentlePlan.ShuttlesInLevel(1), "Level starts follow the shuttle lengths");
-        return checks;
+        return checks + TreadmillHeartEstimateChecks.Run();
     }
 
     static class Assert

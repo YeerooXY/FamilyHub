@@ -160,7 +160,7 @@ async function run(name, engine, options) {
             assert.equal(await noOverflow(page), true, name + ' ' + tile + ' fits the viewport');
             if (tile === 'treadmill') {
                 // The treadmill builder fits the window without scrolling, also at a real phone's 760 px.
-                await page.locator('.tm-board').waitFor();
+                await page.locator('.tm-setup').waitFor();
                 const viewport = page.viewportSize();
                 for (const height of viewport.width < 500 ? [viewport.height, 760] : [viewport.height]) {
                     await page.setViewportSize({width: viewport.width, height}); await page.waitForTimeout(300);

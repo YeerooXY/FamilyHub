@@ -34,6 +34,7 @@
 </section>
 
 @code {
+    [Parameter] public bool StartCollapsed { get; set; }
     const string Key = "fitness-player-hidden";
     const int MaxRows = 40;
     ElementReference handle;
@@ -65,7 +66,9 @@
 
     protected override void OnInitialized()
     {
-        try { hidden = Preferences.Default.Get(Key, false); } catch (Exception) { }
+        hidden = StartCollapsed;
+        if (!StartCollapsed)
+            try { hidden = Preferences.Default.Get(Key, false); } catch (Exception) { }
         shownQueue = QueueKey;
         Player.Changed += Changed;
     }

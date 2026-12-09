@@ -1,0 +1,207 @@
+@implements IAsyncDisposable
+@using System.Globalization
+@using System.Text
+@inject IJSRuntime JS
+
+@{
+    var total = Program.TotalSeconds;
+    var duration = total * span;
+    var first = total * offset;
+    var position = total * cursor;
+    var point = At(position);
+    var effort = Heart.Effort(point.Heart);
+    var zone = effort < .4 ? "easy" : effort < .6 ? "moderate" : "hard";
+    var rightKey = ShowIncline ? "Incline (%)" : "Heart rate (bpm)";
+    var (rightMin, rightMax) = RightAxis;
+    var speedMax = SpeedAxis;
+    var cursorX = (cursor - offset) / span * 100;
+    var rightY = RightY(point, rightMin, rightMax);
+}
+<section class="tm-preview" aria-label="@L["Program preview"].Value">
+    <div class="tm-graph-head">
+        <span class="tm-speed-label">@L["Speed (km/h)"]</span>
+        <dl class="tm-readout" data-effort="@zone">
+            <div><dt>@L["Time"]</dt><dd>@TreadmillChart.Clock((int)Math.Round(position))</dd></div>
+            <div><dt>@L["Speed"]</dt><dd>@(total == 0 ? "—" : L["{0:0.0} km/h", point.Speed].Value)</dd></div>
+            <div><dt>@L["Incline"]</dt><dd>@(total == 0 ? "—" : L["{0:0.#}%", point.Incline].Value)</dd></div>
+            <div><dt>@L["Expected HR"]</dt><dd>@(total == 0 ? "—" : L["{0:0} bpm", point.Heart].Value)</dd></div>
+        </dl>
+        <span class="tm-right-label">@L[rightKey]</span>
+    </div>
+    <div class="tm-graph-body">
+        <div class="tm-y-axis tm-speed-label" aria-hidden="true">
+            @for (var index = 4; index >= 0; index--) { <span>@(speedMax * index / 4)</span> }
+        </div>
+        <div class="tm-plot" @ref="plot" tabindex="0" role="slider" aria-label="@L["Program time"].Value"
+             aria-valuemin="0" aria-valuemax="@total" aria-valuenow="@((int)Math.Round(position))"
+             aria-valuetext="@ValueText(total, position, point)"
+             data-empty="@(total == 0 ? "" : null)" data-time="@Number(cursor)" data-span="@Number(span)" data-offset="@Number(offset)">
+            <svg viewBox="@($"{Number(offset * 100)} 0 {Number(span * 100)} 100")" preserveAspectRatio="none" aria-hidden="true">
+                @if (total > 0)
+                {
+                    <path class="tm-speed-line" d="@Curve(p => 100 - p.Speed * 100 / speedMax)" vector-effect="non-scaling-stroke" />
+                    <path class="tm-right-line" d="@Curve(p => RightY(p, rightMin, rightMax))" vector-effect="non-scaling-stroke" />
+                }
+            </svg>
+            @if (total > 0 && cursorX is >= 0 and <= 100)
+            {
+                <div class="tm-cursor" style="--tm-x:@Number(cursorX)%" aria-hidden="true">
+                    <i class="tm-speed-dot" style="--tm-y:@Number(100 - point.Speed * 100 / speedMax)%"></i>
+                    <i class="tm-right-dot" style="--tm-y:@Number(rightY)%"></i>
+                </div>
+            }
+        </div>
+        <div class="tm-y-axis tm-right-label" aria-hidden="true">
+            @for (var index = 4; index >= 0; index--) { <span>@(rightMin + (rightMax - rightMin) * index / 4)</span> }
+        </div>
+        <div class="tm-section-strip" role="group" aria-label="@L["Sections"].Value">
+            @foreach (var section in sections)
+            {
+                var left = Math.Max(first, section.Start);
+                var right = Math.Min(first + duration, section.End);
+                if (right <= left) continue;
+                <button type="button" class="tm-strip-block" aria-pressed="@(Selected == section.Source ? "true" : "false")"
+                        aria-label="@L["Section {0} at {1}", section.Source + 1, TreadmillChart.Clock(section.Start)].Value"
+                        style="--tm-width:@Number((right - left) * 100 / duration)%" @onclick="() => Pick(section, (left + right) / 2)">
+                    <span>@(section.Source + 1)</span>
+                </button>
+            }
+        </div>
+        <div class="tm-x-axis" aria-hidden="true">
+            @for (var tick = 0; tick <= 4; tick++) { <span>@TreadmillChart.Clock((int)Math.Round(first + duration * tick / 4))</span> }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public CardioProgram Program { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyList<int> Sources { get; set; } = [];
+    [Parameter, EditorRequired] public TreadmillHeartEstimate Heart { get; set; } = null!;
+    [Parameter] public int Selected { get; set; }
+    [Parameter] public bool ShowIncline { get; set; }
+    [Parameter] public EventCallback<int> Select { get; set; }
+
+    readonly record struct Point(double Speed, double Incline, double Heart)
+    {
+        public static Point Between(Point a, Point b, double mix) => new(
+            a.Speed + (b.Speed - a.Speed) * mix, a.Incline + (b.Incline - a.Incline) * mix, a.Heart + (b.Heart - a.Heart) * mix);
+    }
+    readonly record struct Knot(double At, Point Point);
+    readonly record struct Section(int Start, int End, int Source, Point Point);
+    Section[] sections = [];
+    Knot[] knots = [];
+    ElementReference plot;
+    DotNetObjectReference<TreadmillSetupChart>? self;
+    double cursor, offset, span = 1;
+
+    int SpeedAxis => AxisMax(sections.Select(section => section.Point.Speed), 8, 4);
+    (int Min, int Max) RightAxis => ShowIncline
+        ? (0, AxisMax(sections.Select(section => section.Point.Incline), 8, 4))
+        : (40, AxisMax(sections.Select(section => section.Point.Heart), 160, 40));
+
+    protected override void OnParametersSet()
+    {
+        var start = 0;
+        sections = Program.Blocks.Select((block, index) =>
+        {
+            var end = start + block.Seconds;
+            var section = new Section(start, end, Sources[index], new(block.SpeedKmh, block.InclinePercent, Heart.Bpm(block)));
+            start = end;
+            return section;
+        }).ToArray();
+        if (sections.Length == 0)
+        {
+            knots = []; cursor = offset = 0; span = 1;
+            return;
+        }
+
+        // Flat runs meet at short cubic transitions. Horizontal tangents prevent overshoot and match the scrub readout.
+        var points = new List<Knot> { new(0, sections[0].Point) };
+        for (var index = 1; index < sections.Length; index++)
+        {
+            var before = sections[index - 1];
+            var after = sections[index];
+            var half = Math.Min(120, Math.Min(before.End - before.Start, after.End - after.Start) / 3.0);
+            points.Add(new(after.Start - half, before.Point));
+            points.Add(new(after.Start + half, after.Point));
+        }
+        points.Add(new(start, sections[^1].Point));
+        knots = points.ToArray();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        self = DotNetObjectReference.Create(this);
+        try { await JS.InvokeVoidAsync("treadmillSetup.bind", plot, self); }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+
+    [JSInvokable]
+    public Task Inspect(double time, double left, double width)
+    {
+        if (Program.TotalSeconds == 0) return Task.CompletedTask;
+        cursor = Math.Clamp(time, 0, 1);
+        span = Math.Clamp(width, .0625, 1);
+        offset = Math.Clamp(left, 0, 1 - span);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    async Task Pick(Section section, double seconds)
+    {
+        cursor = seconds / Program.TotalSeconds;
+        await Select.InvokeAsync(section.Source);
+    }
+
+    Point At(double time)
+    {
+        if (knots.Length == 0) return default;
+        var index = Array.FindIndex(knots, 1, knot => time <= knot.At);
+        if (index < 0) return knots[^1].Point;
+        var a = knots[index - 1];
+        var b = knots[index];
+        var t = (time - a.At) / (b.At - a.At);
+        return Point.Between(a.Point, b.Point, t * t * (3 - 2 * t));
+    }
+
+    string Curve(Func<Point, double> y)
+    {
+        var path = new StringBuilder($"M 0 {Number(y(knots[0].Point))}");
+        for (var index = 1; index < knots.Length; index++)
+        {
+            var a = knots[index - 1];
+            var b = knots[index];
+            var left = a.At * 100 / Program.TotalSeconds;
+            var right = b.At * 100 / Program.TotalSeconds;
+            var third = (right - left) / 3;
+            var end = Number(y(b.Point));
+            path.Append($" C {Number(left + third)} {Number(y(a.Point))} {Number(right - third)} {end} {Number(right)} {end}");
+        }
+        return path.ToString();
+    }
+
+    double RightY(Point point, int minimum, int maximum) =>
+        100 - Math.Clamp(((ShowIncline ? point.Incline : point.Heart) - minimum) / (maximum - minimum), 0, 1) * 100;
+    string ValueText(int total, double position, Point point)
+    {
+        var time = TreadmillChart.Clock((int)Math.Round(position));
+        if (total == 0) return time;
+        return ShowIncline
+            ? L["{0}, {1:0.0} km/h, {2:0.#}% incline, estimated heart rate {3:0} bpm", time, point.Speed, point.Incline, point.Heart].Value
+            : L["{0}, {1:0.0} km/h, estimated heart rate {2:0} bpm", time, point.Speed, point.Heart].Value;
+    }
+
+    static int AxisMax(IEnumerable<double> points, int minimum, int step) =>
+        Math.Max(minimum, step * (int)Math.Ceiling((points.DefaultIfEmpty().Max() + 0.5) / step));
+    static string Number(double value) => value.ToString("0.######", CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (self is null) return;
+        try { await JS.InvokeVoidAsync("treadmillSetup.unbind", plot); }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+        finally { self.Dispose(); }
+    }
+}

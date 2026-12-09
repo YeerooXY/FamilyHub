@@ -31,6 +31,7 @@ public static class Ftms
     public const string ServiceUuid = "00001826-0000-1000-8000-00805f9b34fb";
     public const string TreadmillDataUuid = "00002acd-0000-1000-8000-00805f9b34fb";
     public const string ControlPointUuid = "00002ad9-0000-1000-8000-00805f9b34fb";
+    public const string FeatureUuid = "00002acc-0000-1000-8000-00805f9b34fb";
     public const string SpeedRangeUuid = "00002ad4-0000-1000-8000-00805f9b34fb";
     public const string InclineRangeUuid = "00002ad5-0000-1000-8000-00805f9b34fb";
     public const string MachineStatusUuid = "00002ada-0000-1000-8000-00805f9b34fb";

@@ -39,6 +39,7 @@ public sealed class TreadmillSession(ITreadmillTransport transport, TimeSpan? co
     public TreadmillReading? Reading { get; private set; }
     public SpeedRange Speeds { get; private set; } = SpeedRange.Default;
     public InclineRange Inclines { get; private set; } = InclineRange.Default;
+    public bool CanSetIncline { get; private set; } = true;
     public TreadmillStop LastStop { get; private set; }
     bool stopRequested;
 
@@ -56,8 +57,15 @@ public sealed class TreadmillSession(ITreadmillTransport transport, TimeSpan? co
         {
             transport.ConnectionLost -= OnLost; transport.ConnectionLost += OnLost;
             await transport.ConnectAsync(deviceId, cancel);
+            Speeds = SpeedRange.Default;
+            Inclines = InclineRange.Default;
             if (await Safe(() => transport.ReadAsync(Ftms.SpeedRangeUuid, cancel)) is { } speed && Ftms.TryParseSpeedRange(speed, out var s)) Speeds = s;
-            if (await Safe(() => transport.ReadAsync(Ftms.InclineRangeUuid, cancel)) is { } incline && Ftms.TryParseInclineRange(incline, out var i)) Inclines = i;
+            var incline = await Safe(() => transport.ReadAsync(Ftms.InclineRangeUuid, cancel));
+            var hasRange = Ftms.TryParseInclineRange(incline, out var range);
+            if (hasRange) Inclines = range;
+            var features = await Safe(() => transport.ReadAsync(Ftms.FeatureUuid, cancel));
+            // Older transports may omit the feature characteristic. Keep their existing incline behavior.
+            CanSetIncline = features is not { Length: >= 8 } || (features[4] & 0x02) != 0;
             await transport.SubscribeAsync(Ftms.TreadmillDataUuid, OnData, cancel);
             await transport.SubscribeAsync(Ftms.ControlPointUuid, OnResponse, cancel);
             try { await transport.SubscribeAsync(Ftms.MachineStatusUuid, OnStatus, cancel); } catch (Exception) when (!cancel.IsCancellationRequested) { }
@@ -104,6 +112,7 @@ public sealed class TreadmillSession(ITreadmillTransport transport, TimeSpan? co
 
     public async Task<double> SetInclineAsync(double percent, CancellationToken cancel = default)
     {
+        if (!CanSetIncline) return 0;
         var sent = Inclines.Clamp(percent);
         await SendAsync(Ftms.SetIncline(sent, Inclines), cancel);
         return sent;

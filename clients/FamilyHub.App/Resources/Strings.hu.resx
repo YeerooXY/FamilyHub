@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -4321,4 +4321,23 @@
   <data name="Could not search titles. Try again." xml:space="preserve"><value>A keresés sikertelen. Próbáld újra.</value></data>
   <data name="Retry title search" xml:space="preserve"><value>Keresés újra</value></data>
   <data name="Search for releases" xml:space="preserve"><value>Kiadások keresése</value></data>
+  <data name="Total time" xml:space="preserve"><value>Teljes idő</value></data>
+  <data name="Save and start" xml:space="preserve"><value>Mentés és indítás</value></data>
+  <data name="Expected HR" xml:space="preserve"><value>Várt pulzus</value></data>
+  <data name="Heart rate (bpm)" xml:space="preserve"><value>Pulzus (bpm)</value></data>
+  <data name="Program time" xml:space="preserve"><value>Programidő</value></data>
+  <data name="This treadmill cannot set incline." xml:space="preserve"><value>Ezen a futópadon az emelkedő nem állítható.</value></data>
+  <data name="{0:0} bpm" xml:space="preserve"><value>{0:0} bpm</value></data>
+  <data name="{0:0.#}%" xml:space="preserve"><value>{0:0.#}%</value></data>
+  <data name="Level {0} of 5" xml:space="preserve"><value>{0}. szint az 5-ből</value></data>
+  <data name="Section {0} at {1}" xml:space="preserve"><value>{0}. szakasz, kezdés: {1}</value></data>
+  <data name="{0}, {1:0.0} km/h, estimated heart rate {2:0} bpm" xml:space="preserve"><value>{0}, {1:0.0} km/h, várható pulzus: {2:0} bpm</value></data>
+  <data name="The program could not be saved. Try again." xml:space="preserve"><value>A program mentése sikertelen. Próbáld újra.</value></data>
+  <data name="Walk 5 km/h" xml:space="preserve"><value>Séta 5 km/h</value></data>
+  <data name="Repeat" xml:space="preserve"><value>Ismétlés</value></data>
+  <data name="Remove section" xml:space="preserve"><value>Szakasz törlése</value></data>
+  <data name="km/h" xml:space="preserve"><value>km/h</value></data>
+  <data name="~{0:0}" xml:space="preserve"><value>~{0:0}</value></data>
+  <data name="{0:0.0}" xml:space="preserve"><value>{0:0.0}</value></data>
+  <data name="{0}, {1:0.0} km/h, {2:0.#}% incline, estimated heart rate {3:0} bpm" xml:space="preserve"><value>{0}, {1:0.0} km/h, {2:0.#}% emelkedő, várható pulzus: {3:0} bpm</value></data>
 </root>

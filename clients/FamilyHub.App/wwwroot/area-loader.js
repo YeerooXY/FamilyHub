@@ -6,7 +6,7 @@
       'fitness-music.css', 'fitness-cardio.css', 'fitness-setup.css', 'fitness-mesh.css', 'fitness-weigh.css',
       'fitness-devices.css', 'fitness-workout.css', 'treadmill.css', 'treadmill-run.css', 'fitness-stretch.css'],
     js: ['fitness-confetti.js', 'fitness-share.js', 'beep-test.js', 'fitness-ruler.js', 'fitness-lift.js',
-      'fitness-player.js', 'fitness-chart.js'],
+      'fitness-player.js', 'fitness-chart.js', 'treadmill-setup.js'],
   };
   const areas = {
     fitness,

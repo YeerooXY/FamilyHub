@@ -27,6 +27,7 @@ public sealed class FitnessFixture : ITreadmillTransport
     {
         Ftms.SpeedRangeUuid => [0x50, 0x00, 0xD0, 0x07, 0x0A, 0x00],
         Ftms.InclineRangeUuid => [0x00, 0x00, 0x96, 0x00, 0x0A, 0x00],
+        Ftms.FeatureUuid when Mode == "no-incline" => [0, 0, 0, 0, 0, 0, 0, 0],
         _ => null
     });
 

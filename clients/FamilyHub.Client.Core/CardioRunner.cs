@@ -39,7 +39,7 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
             Blocks = program.Blocks.Select(block => block with
             {
                 SpeedKmh = speeds.Clamp(block.SpeedKmh),
-                InclinePercent = session.Inclines.Clamp(block.InclinePercent)
+                InclinePercent = session.CanSetIncline ? session.Inclines.Clamp(block.InclinePercent) : 0
             }).ToArray()
         };
     }

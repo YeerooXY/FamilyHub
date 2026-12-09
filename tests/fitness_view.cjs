@@ -34,6 +34,10 @@ const filled = (page, selector) => page.locator(selector).evaluate(n => {
     return style.backgroundImage === 'none' && style.backgroundColor !== 'rgba(0, 0, 0, 0)';
 });
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+const openTool = async (page, id) => {
+    await page.locator('#tm-tab-patterns').click();
+    await page.locator('#' + id).click();
+};
 
 async function shoot(page, name, label) {
     if (!output) return;
@@ -51,7 +55,7 @@ async function run(name, engine, options, full) {
         await page.request.post(origin + '/fixture/fitness/reset');
         await page.request.post(origin + '/fixture/fitness/seed/new');
         await page.goto(origin + '/outage/fitness');
-        // The treadmill connection controls open from the workout toolbar.
+        // The program menu also gives access to the treadmill connection controls.
         await page.locator('#fit-tile-treadmill').click();
         const player = page.getByRole('button', {name: 'Music player', exact: true});
         await player.waitFor();
@@ -60,7 +64,7 @@ async function run(name, engine, options, full) {
             await page.getByRole('button', {name: 'Music player', expanded: false}).waitFor();
             await page.locator('.player-bar').waitFor({state: 'hidden'});
         }
-        await page.locator('#tm-tab-connect').click();
+        await openTool(page, 'tm-tab-connect');
 
         // Before connecting: one clear action and a card that never stretches across a wide window.
         const scan = page.getByRole('button', {name: 'Find treadmill'});
@@ -135,9 +139,10 @@ async function run(name, engine, options, full) {
         assert.equal((await state(page)).running, false, name + ' stopped');
 
         // Beep test: its history is independent of the treadmill, so a failed load says so and a retry works.
+        await page.locator('#tm-close-tools').click();
         await mode(page, 'normal');
         await page.request.post(origin + '/fixture/fitness/api/fail');
-        await page.locator('#tm-beep').click();
+        await openTool(page, 'tm-beep');
         await page.getByRole('alert').filter({hasText: 'results could not load'}).waitFor();
         assert.doesNotMatch(await page.getByRole('alert').filter({hasText: 'results could not load'}).innerText(), /[45][0-9]{2}|Exception/, name + ' no raw codes in the load error');
         await page.request.post(origin + '/fixture/fitness/api/ok');
@@ -188,8 +193,7 @@ async function run(name, engine, options, full) {
 
         // Losing the connection returns to the search screen and focus never falls to the page.
         await page.locator('#tm-beep-back').click();
-        const connect = page.locator('#tm-tab-connect');
-        if (await connect.getAttribute('aria-expanded') !== 'true') await connect.click();
+        await openTool(page, 'tm-tab-connect');
         await page.getByRole('button', {name: 'Start belt'}).click();
         await page.getByRole('button', {name: 'Stop belt'}).waitFor();
         await page.request.post(origin + '/fixture/fitness/lose');

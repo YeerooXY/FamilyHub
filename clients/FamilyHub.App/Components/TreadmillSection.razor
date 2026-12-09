@@ -1,57 +1,36 @@
-@using System.Globalization
-
-@* One section card in the sideways list. Its effort (easy to max) is shown beside the title; holding + or - repeats (fitness-player.js). *@
-<li class="tm-section" id="@("tm-section-" + Index)" data-selected="@(Selected ? "true" : null)" data-zone="@Zone" data-pair="@Pair">
-    <div class="tm-section-head">
-        <h3 id="@("tm-section-title-" + Index)" tabindex="-1">@L["Section {0}", Index + 1]</h3>
-        <span class="tm-zone" id="@("tm-zone-" + Index)">@L[ZoneName]</span>
-        @if (CanLink)
-        {
-            <button type="button" id="@("tm-link-" + Index)" class="tm-glyph tm-link" aria-disabled="@(Busy ? "true" : null)"
-                    aria-label="@L["Repeat with the next section"].Value" title="@L["Repeat with the next section"].Value" @onclick="() => Link.InvokeAsync()"><MusicIcon Name="repeat" /></button>
-        }
-        <button type="button" id="@("tm-remove-" + Index)" class="tm-glyph tm-remove" aria-disabled="@(Busy || !CanRemove ? "true" : null)"
-                aria-label="@L["Remove section {0}", Index + 1].Value" @onclick="() => Remove.InvokeAsync()"><MusicIcon Name="close" /></button>
-    </div>
-    <div class="tm-field" role="group" aria-label="@L["Speed"].Value" data-kind="speed">
-        <span class="tm-field-name">@L["Speed"]</span>
-        <button type="button" id="@("tm-speed-down-" + Index)" class="tm-glyph" data-hold aria-label="@L["Slower"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { SpeedKmh = Math.Round(Math.Max(0.5, Block.SpeedKmh - 0.5), 1) }, "tm-speed-down-")'><MusicIcon Name="minus" /></button>
-        <output class="tm-value" aria-live="polite"><b>@Block.SpeedKmh.ToString("0.0", CultureInfo.InvariantCulture)</b> km/h</output>
-        <button type="button" id="@("tm-speed-up-" + Index)" class="tm-glyph" data-hold aria-label="@L["Faster"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { SpeedKmh = Math.Round(Math.Min(25, Block.SpeedKmh + 0.5), 1) }, "tm-speed-up-")'><MusicIcon Name="plus" /></button>
-    </div>
-    <div class="tm-field" role="group" aria-label="@L["Incline"].Value" data-kind="incline">
-        <span class="tm-field-name">@L["Incline"]</span>
-        <button type="button" id="@("tm-incline-down-" + Index)" class="tm-glyph" data-hold aria-label="@L["Flatter"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { InclinePercent = Math.Max(0, Block.InclinePercent - 0.5) }, "tm-incline-down-")'><MusicIcon Name="minus" /></button>
-        <output class="tm-value" aria-live="polite"><b>@Block.InclinePercent.ToString("0.#", CultureInfo.InvariantCulture)</b> %</output>
-        <button type="button" id="@("tm-incline-up-" + Index)" class="tm-glyph" data-hold aria-label="@L["Steeper"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { InclinePercent = Math.Min(15, Block.InclinePercent + 0.5) }, "tm-incline-up-")'><MusicIcon Name="plus" /></button>
-    </div>
-    <div class="tm-field" role="group" aria-label="@L["Time"].Value" data-kind="time">
-        <span class="tm-field-name">@L["Time"]</span>
-        <button type="button" id="@("tm-time-down-" + Index)" class="tm-glyph" data-hold aria-label="@L["Shorter"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { Seconds = Math.Max(30, Block.Seconds - 30) }, "tm-time-down-")'><MusicIcon Name="minus" /></button>
-        <output class="tm-value" aria-live="polite"><b>@TreadmillChart.Clock(Block.Seconds)</b></output>
-        <button type="button" id="@("tm-time-up-" + Index)" class="tm-glyph" data-hold aria-label="@L["Longer"].Value" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Change(Block with { Seconds = Math.Min(14400, Block.Seconds + 30) }, "tm-time-up-")'><MusicIcon Name="plus" /></button>
-    </div>
-</li>
+<div class="tm-values">
+    @Cell("time", "Time", Block is null ? "—" : TreadmillChart.Clock(Block.Seconds), less: "Shorter", more: "Longer")
+    @Cell("calories", "Calories", Block is null ? "—" : L["~{0:0}", Calories].Value, "kcal")
+    @Cell("speed", "Speed", Block is null ? "—" : L["{0:0.0}", Block.SpeedKmh].Value, "km/h", "Slower", "Faster")
+    @Cell("incline", "Incline", Block is null ? "—" : L["{0:0.#}%", Block.InclinePercent].Value, less: "Flatter", more: "Steeper", unavailable: !CanIncline)
+</div>
 
 @code {
-    [Parameter, EditorRequired] public CardioBlock Block { get; set; } = null!;
-    [Parameter] public int Index { get; set; }
-    [Parameter] public bool Selected { get; set; }
+    [Parameter] public CardioBlock? Block { get; set; }
+    [Parameter] public double Calories { get; set; }
     [Parameter] public bool Busy { get; set; }
-    [Parameter] public bool CanRemove { get; set; }
-    [Parameter] public EventCallback<(CardioBlock Block, string Control)> Changed { get; set; }
-    [Parameter] public EventCallback Remove { get; set; }
-    [Parameter] public bool CanLink { get; set; }
-    [Parameter] public EventCallback Link { get; set; }
-    /// <summary>"start" or "end" when the card is half of a repeated pair.</summary>
-    [Parameter] public string? Pair { get; set; }
+    [Parameter] public bool CanIncline { get; set; }
+    [Parameter] public EventCallback<(string Field, int Direction)> Step { get; set; }
 
-    /// <summary>With the person's age and sex the effort is their own (share of their reserve); without, a fixed scale.</summary>
-    [Parameter] public int? Age { get; set; }
-    [Parameter] public string? Sex { get; set; }
+    RenderFragment Cell(string id, string label, string value, string? unit = null, string? less = null, string? more = null, bool unavailable = false) =>
+        @<div class="tm-value-cell" role="group" aria-labelledby="@("tm-label-" + id)">
+            <span class="tm-label" id="@("tm-label-" + id)">@L[label]</span>
+            <div class="tm-value-controls" data-step="@(less is not null ? "" : null)">
+                @if (less is not null)
+                {
+                    @Stepper(id, less, -1, unavailable)
+                }
+                <output id="@("tm-value-" + id)">@value@if (unit is not null && Block is not null) { @(" ")<small>@L[unit]</small> }</output>
+                @if (more is not null)
+                {
+                    @Stepper(id, more, 1, unavailable)
+                }
+            </div>
+        </div>;
 
-    string Zone => Age is { } age ? CardioEffort.Zone(Block, age, Sex) : CardioEffort.Zone(Block);
-    string ZoneName => Zone switch { "easy" => "Easy", "moderate" => "Moderate", "hard" => "Hard", _ => "Max" };
-
-    Task Change(CardioBlock block, string control) => Busy ? Task.CompletedTask : Changed.InvokeAsync((block, control + Index));
+    RenderFragment Stepper(string id, string label, int direction, bool unavailable) =>
+        @<button type="button" class="tm-step" id="@($"tm-{id}-{(direction < 0 ? "down" : "up")}")" data-hold
+                 aria-label="@L[label].Value" aria-disabled="@(Busy || Block is null || unavailable ? "true" : null)"
+                 title="@(unavailable ? L["This treadmill cannot set incline."].Value : null)"
+                 @onclick="() => Step.InvokeAsync((id, direction))">@(direction < 0 ? "−" : "+")</button>;
 }

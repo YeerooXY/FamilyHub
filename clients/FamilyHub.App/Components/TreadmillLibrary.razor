@@ -1,57 +1,46 @@
-<section class="tm-library" aria-labelledby="tm-library-title">
-    <h3 id="tm-library-title" tabindex="-1">@L["Patterns"]</h3>
+<div class="tm-library" role="group" aria-label="@L["Patterns"].Value">
+    <button id="tm-new" type="button" aria-disabled="@(Busy ? "true" : null)" @onclick="() => New.InvokeAsync()">
+        <MusicIcon Name="plus" />@L["New program"]
+    </button>
     @if (Failed)
     {
-        <p class="fit-error" role="alert">@L["Patterns could not load. Check the connection and try again."]</p>
-        <button type="button" id="tm-retry-library" class="fit-button" aria-disabled="@(!Loaded ? "true" : null)" @onclick="() => Retry.InvokeAsync()">@L["Reload patterns"]</button>
+        <p role="alert">@L["Patterns could not load. Check the connection and try again."]</p>
+        <button type="button" id="tm-retry-library" @onclick="() => Retry.InvokeAsync()">@L["Reload patterns"]</button>
     }
     else if (!Loaded)
     {
-        <p class="fit-empty" role="status">@L["Loading patterns"]</p>
+        <p role="status"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading patterns"]</p>
     }
-    else if (Mine.Count == 0 && Family.Count == 0)
+    @foreach (var entry in Mine.Concat(Family))
     {
-        <p class="fit-empty">@L["Saved patterns appear here for everyone in the family."]</p>
-    }
-    else
-    {
-        <ul class="fit-list tm-patterns">
-            @foreach (var entry in Mine)
+        var program = entry.ToCardioProgram();
+        var mine = Mine.Contains(entry);
+        <div class="tm-pattern-row" @key="entry.Id">
+            @if (ConfirmId == entry.Id)
             {
-                var program = entry.ToCardioProgram();
-                <li @key="entry.Id">
-                    <MusicIcon Name="treadmill" />
-                    <div><b>@program.Name</b><small>@Summary(program)</small></div>
-                    @if (ConfirmId == entry.Id)
-                    {
-                        <span class="tm-row-actions" role="group" aria-label="@L["Remove pattern {0}", program.Name].Value">
-                            <button type="button" id="tm-cancel-delete" class="fit-button" @onclick="() => Cancel.InvokeAsync()">@L["Keep"]</button>
-                            <button type="button" id="tm-confirm-delete" class="fit-button" aria-disabled="@(Busy ? "true" : null)" @onclick="() => Delete.InvokeAsync(entry)">@L["Remove"]</button>
-                        </span>
-                    }
-                    else
-                    {
-                        <span class="tm-row-actions">
-                            <button type="button" id="@("tm-use-" + entry.Id)" class="fit-button" aria-disabled="@(Busy ? "true" : null)" aria-label="@L["Use pattern {0}", program.Name].Value" @onclick="() => Use.InvokeAsync(entry)">@L["Use"]</button>
-                            <button type="button" id="@("tm-delete-" + entry.Id)" class="fit-icon" aria-disabled="@(Busy ? "true" : null)" aria-label="@L["Remove pattern {0}", program.Name].Value" @onclick="() => Confirm.InvokeAsync(entry.Id)"><MusicIcon Name="close" /></button>
-                        </span>
-                    }
-                </li>
+                <span title="@program.Name">@program.Name</span>
+                <button type="button" id="tm-cancel-delete" @onclick="() => Cancel.InvokeAsync()">@L["Keep"]</button>
+                <button type="button" id="tm-confirm-delete" aria-disabled="@(Busy ? "true" : null)"
+                        @onclick="() => Delete.InvokeAsync(entry)">@L["Remove"]</button>
             }
-            @foreach (var entry in Family)
+            else
             {
-                var program = entry.ToCardioProgram();
-                <li @key="entry.Id" data-family="true">
-                    <MusicIcon Name="person" />
-                    <div><b>@program.Name</b><small>@L["By {0}", entry.Author ?? ""] @Summary(program)</small></div>
-                    <span class="tm-row-actions">
-                        <button type="button" id="@("tm-use-" + entry.Id)" class="fit-button" aria-disabled="@(Busy ? "true" : null)" aria-label="@L["Use a copy of {0}", program.Name].Value" @onclick="() => Use.InvokeAsync(entry)">@L["Use a copy"]</button>
-                    </span>
-                </li>
+                <button type="button" id="@("tm-use-" + entry.Id)" aria-disabled="@(Busy ? "true" : null)"
+                        aria-pressed="@(entry.Id == CurrentId ? "true" : "false")" title="@program.Name"
+                        @onclick="() => Use.InvokeAsync(entry)">
+                    <span>@program.Name</span>
+                    @if (!mine) { <small>@L["By {0}", entry.Author ?? ""]</small> }
+                </button>
+                @if (mine)
+                {
+                    <button type="button" id="@("tm-delete-" + entry.Id)" class="tm-icon" aria-disabled="@(Busy ? "true" : null)"
+                            title="@L["Remove pattern {0}", program.Name].Value" aria-label="@L["Remove pattern {0}", program.Name].Value"
+                            @onclick="() => Confirm.InvokeAsync(entry.Id)"><MusicIcon Name="trash" /></button>
+                }
             }
-        </ul>
+        </div>
     }
-</section>
+</div>
 
 @code {
     [Parameter] public IReadOnlyList<FitnessEntry> Mine { get; set; } = [];
@@ -60,11 +49,11 @@
     [Parameter] public bool Failed { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public string? ConfirmId { get; set; }
+    [Parameter] public string? CurrentId { get; set; }
+    [Parameter] public EventCallback New { get; set; }
     [Parameter] public EventCallback<FitnessEntry> Use { get; set; }
     [Parameter] public EventCallback<string> Confirm { get; set; }
     [Parameter] public EventCallback Cancel { get; set; }
     [Parameter] public EventCallback<FitnessEntry> Delete { get; set; }
     [Parameter] public EventCallback Retry { get; set; }
-
-    static string Summary(CardioProgram program) => $"{program.Blocks.Count} x, {Math.Max(1, TreadmillPrograms.Expand(program).Program.TotalSeconds / 60)} min";
 }
