@@ -3688,5 +3688,16 @@
 "~{0:0}": "~{0:0}",
 "“{0}” and everything inside it will be deleted for good.": "A(z) „{0}” és a teljes tartalma végleg törlődik.",
 "“{0}” will be deleted for good.": "A(z) „{0}” végleg törlődik.",
-"“{0}” will be deleted for good. Links to it stop working.": "A(z) „{0}” végleg törlődik. A hozzá tartozó linkek érvénytelenné válnak."
+"“{0}” will be deleted for good. Links to it stop working.": "A(z) „{0}” végleg törlődik. A hozzá tartozó linkek érvénytelenné válnak.",
+"Merge into another playlist": "Összefésülés másik lejátszási listába",
+"Close merge dialog": "Összefésülés bezárása",
+"Merge": "Összefésülés",
+"Songs already in the chosen playlist are skipped. This playlist stays as it is.": "A kiválasztott listában már szereplő dalokat kihagyjuk. Ez a lista változatlan marad.",
+"You have no other editable playlists.": "Nincs másik szerkeszthető lejátszási listád.",
+"Nothing new to add: every song is already in {0}.": "Nincs új dal: minden dal már szerepel itt: {0}.",
+"{0} song added to {1}.": "{0} dal hozzáadva ide: {1}.",
+"{0} songs added to {1}.": "{0} dal hozzáadva ide: {1}.",
+"{0} songs without a saved recording were skipped.": "{0} dal mentett felvétel nélkül kimaradt.",
+"The playlists could not be merged. Try again.": "A listákat nem sikerült összefésülni. Próbáld újra.",
+"The chosen playlist is unavailable. Reopen the dialog to see the current list.": "A kiválasztott lista nem érhető el. Nyisd meg újra a párbeszédablakot a friss listáért."
 }

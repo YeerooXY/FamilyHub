@@ -4348,4 +4348,15 @@
   <data name="km" xml:space="preserve"><value>km</value></data>
   <data name="Next: {0}, {1:0.0} km/h, {2:0.#}%" xml:space="preserve"><value>Next: {0}, {1:0.0} km/h, {2:0.#}%</value></data>
   <data name="Next: {0}, {1:0.0} km/h" xml:space="preserve"><value>Next: {0}, {1:0.0} km/h</value></data>
+  <data name="Merge into another playlist" xml:space="preserve"><value>Merge into another playlist</value></data>
+  <data name="Close merge dialog" xml:space="preserve"><value>Close merge dialog</value></data>
+  <data name="Merge" xml:space="preserve"><value>Merge</value></data>
+  <data name="Songs already in the chosen playlist are skipped. This playlist stays as it is." xml:space="preserve"><value>Songs already in the chosen playlist are skipped. This playlist stays as it is.</value></data>
+  <data name="You have no other editable playlists." xml:space="preserve"><value>You have no other editable playlists.</value></data>
+  <data name="Nothing new to add: every song is already in {0}." xml:space="preserve"><value>Nothing new to add: every song is already in {0}.</value></data>
+  <data name="{0} song added to {1}." xml:space="preserve"><value>{0} song added to {1}.</value></data>
+  <data name="{0} songs added to {1}." xml:space="preserve"><value>{0} songs added to {1}.</value></data>
+  <data name="{0} songs without a saved recording were skipped." xml:space="preserve"><value>{0} songs without a saved recording were skipped.</value></data>
+  <data name="The playlists could not be merged. Try again." xml:space="preserve"><value>The playlists could not be merged. Try again.</value></data>
+  <data name="The chosen playlist is unavailable. Reopen the dialog to see the current list." xml:space="preserve"><value>The chosen playlist is unavailable. Reopen the dialog to see the current list.</value></data>
 </root>

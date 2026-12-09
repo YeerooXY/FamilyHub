@@ -1,0 +1,76 @@
+@inject MusicSession Session
+@inject IJSRuntime JS
+
+@* Merge: adds the songs of this playlist that another playlist lacks to that playlist. The source stays as it is, so nothing
+   is lost; the dialog shares the Add to playlist picker's design. *@
+<dialog id="playlist-merge-dialog" class="popup-panel song-playlist-picker" aria-labelledby="playlist-merge-heading">
+    <div class="dialog-heading"><h2 id="playlist-merge-heading">@L["Merge into another playlist"]</h2><button id="playlist-merge-close" class="quiet" aria-label="@L["Close merge dialog"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
+    <label class="picker-filter"><MusicIcon Name="search" /><input id="playlist-merge-filter" aria-label="@L["Find a playlist"].Value" placeholder="@L["Find a playlist"].Value" @bind="filter" @bind:event="oninput" /></label>
+    <div class="picker-playlists" aria-label="@L["Your playlists"].Value">
+        @foreach (var playlist in Targets)
+        {
+            <label class="picker-choice" @key="Key(playlist)"><PlaylistCover Playlist="playlist" /><span><strong>@playlist.Name</strong><small>@L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count]</small></span><input type="radio" name="merge-target" aria-label="@playlist.Name" checked="@(chosen == Key(playlist))" @onchange="() => chosen = Key(playlist)" disabled="@merging" /></label>
+        }
+        @if (!Targets.Any()) { <Notice Level="empty" Message="@(filter.Length > 0 ? "No playlists match this search." : "You have no other editable playlists.")" /> }
+    </div>
+    <p class="setting-help">@L["Songs already in the chosen playlist are skipped. This playlist stays as it is."]</p>
+    <Notice Level="error" Message="@message" />
+    <div class="actions picker-footer"><button class="quiet" @onclick="Close" aria-disabled="@(merging ? "true" : "false")">@L["Cancel"]</button><button id="playlist-merge-done" class="primary" @onclick="Merge" aria-disabled="@(merging || chosen == "" ? "true" : "false")">@L[merging ? "Saving..." : "Merge"]</button></div>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public MusicPlaylist Playlist { get; set; } = null!;
+    [Parameter] public string ReturnFocusId { get; set; } = "playlist-menu-toggle";
+    private string filter = "", chosen = "", message = "";
+    private bool opening, merging;
+    private static string Key(MusicPlaylist playlist) => playlist.OwnerId + ":" + playlist.Id;
+    private IEnumerable<MusicPlaylist> Targets => Session.Playlists.Where(p => p.CanEdit && Key(p) != Key(Playlist)
+        && p.Name.Contains(filter, StringComparison.OrdinalIgnoreCase));
+
+    public Task Open()
+    {
+        filter = chosen = message = "";
+        opening = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!opening) return;
+        opening = false;
+        await JS.InvokeVoidAsync("familyhub.showDialog", "playlist-merge-dialog", "playlist-merge-close", ReturnFocusId);
+    }
+
+    private Task Close() => JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-merge-dialog", ReturnFocusId).AsTask();
+
+    private async Task Merge()
+    {
+        if (merging || chosen == "") return;
+        merging = true; message = "";
+        try
+        {
+            var target = Session.Playlists.FirstOrDefault(p => p.CanEdit && Key(p) == chosen)
+                ?? throw new InvalidOperationException("The chosen playlist is unavailable. Reopen the dialog to see the current list.");
+            var present = target.Tracks.Select(t => t.RecordingId).Where(id => !string.IsNullOrEmpty(id)).ToHashSet();
+            var missing = Playlist.Tracks.Select(t => t.RecordingId).Where(id => !string.IsNullOrEmpty(id) && !present.Contains(id)).Distinct().ToList();
+            var skipped = Playlist.Tracks.Count(t => string.IsNullOrEmpty(t.RecordingId));
+            foreach (var chunk in missing.Chunk(200))
+            {
+                // Each edit returns the new revision; look the playlist up again so the next chunk does not conflict.
+                target = Session.Playlists.First(p => Key(p) == chosen);
+                await Session.EditPlaylistAsync(target, new { add_source_ids = chunk });
+            }
+            await Close();
+            var text = missing.Count == 0 ? L["Nothing new to add: every song is already in {0}.", target.Name].Value
+                : L[missing.Count == 1 ? "{0} song added to {1}." : "{0} songs added to {1}.", missing.Count, target.Name].Value;
+            if (skipped > 0) text += " " + L["{0} songs without a saved recording were skipped.", skipped].Value;
+            await JS.InvokeVoidAsync("FamilyHubNotices.toast", text);
+        }
+        catch (Exception error)
+        {
+            message = NoticeText.Error(error, "The playlists could not be merged. Try again.");
+        }
+        finally { merging = false; }
+    }
+}

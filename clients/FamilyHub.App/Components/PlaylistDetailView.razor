@@ -54,9 +54,14 @@
         }
         @if (selected.CanEdit) { <button id="playlist-details-open" class="quiet" @onclick="() => playlistDetails?.Open() ?? Task.CompletedTask"><MusicIcon Name="pencil" />@L["Edit details"]</button> }
         @if (selected.CanManageAuthors) { <button id="playlist-coauthors" class="quiet" @onclick="() => playlistAuthors?.Open() ?? Task.CompletedTask"><MusicIcon Name="people" />@L["Invite collaborators"]</button> }
+        @if (selected.Tracks.Count > 0 && Session.Playlists.Any(p => p.CanEdit && (p.OwnerId != selected.OwnerId || p.Id != selected.Id)))
+        {
+            <button id="playlist-merge" class="quiet" aria-haspopup="dialog" @onclick="() => playlistMerge?.Open() ?? Task.CompletedTask"><MusicIcon Name="queue" />@L["Merge into another playlist"]</button>
+        }
         @if (selected.CanDelete) { <button id="delete-playlist" class="quiet playlist-delete" aria-disabled="@Aria(!Session.Connected || Busy)" @onclick="DeleteFromMenu"><MusicIcon Name="trash" />@L["Delete playlist"]</button> }
     </dialog>
     <PlaylistDetails @ref="playlistDetails" Playlist="selected" ReturnFocusId="playlist-menu-toggle" HideTrigger="true" />
+    <PlaylistMerge @ref="playlistMerge" Playlist="selected" ReturnFocusId="playlist-menu-toggle" />
     <PlaylistCoAuthors @ref="playlistAuthors" Playlist="selected" ReturnFocusId="playlist-menu-toggle" HideTrigger="true" />
     <div class="playlist-tools playlist-song-tools">
         <div class="playlist-song-search @(SongSearchOpen ? "is-open" : "")">
@@ -152,6 +157,7 @@
 
     private PlaylistTransfer? playlistTransfer;
     private PlaylistDetails? playlistDetails;
+    private PlaylistMerge? playlistMerge;
     private PlaylistCoAuthors? playlistAuthors;
 
     private static string Aria(bool value) => value ? "true" : "false";

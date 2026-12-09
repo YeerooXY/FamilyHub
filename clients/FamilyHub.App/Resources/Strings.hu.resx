@@ -4348,4 +4348,15 @@
   <data name="km" xml:space="preserve"><value>km</value></data>
   <data name="Next: {0}, {1:0.0} km/h, {2:0.#}%" xml:space="preserve"><value>Következő: {0}, {1:0.0} km/h, {2:0.#}%</value></data>
   <data name="Next: {0}, {1:0.0} km/h" xml:space="preserve"><value>Következő: {0}, {1:0.0} km/h</value></data>
+  <data name="Merge into another playlist" xml:space="preserve"><value>Összefésülés másik lejátszási listába</value></data>
+  <data name="Close merge dialog" xml:space="preserve"><value>Összefésülés bezárása</value></data>
+  <data name="Merge" xml:space="preserve"><value>Összefésülés</value></data>
+  <data name="Songs already in the chosen playlist are skipped. This playlist stays as it is." xml:space="preserve"><value>A kiválasztott listában már szereplő dalokat kihagyjuk. Ez a lista változatlan marad.</value></data>
+  <data name="You have no other editable playlists." xml:space="preserve"><value>Nincs másik szerkeszthető lejátszási listád.</value></data>
+  <data name="Nothing new to add: every song is already in {0}." xml:space="preserve"><value>Nincs új dal: minden dal már szerepel itt: {0}.</value></data>
+  <data name="{0} song added to {1}." xml:space="preserve"><value>{0} dal hozzáadva ide: {1}.</value></data>
+  <data name="{0} songs added to {1}." xml:space="preserve"><value>{0} dal hozzáadva ide: {1}.</value></data>
+  <data name="{0} songs without a saved recording were skipped." xml:space="preserve"><value>{0} dal mentett felvétel nélkül kimaradt.</value></data>
+  <data name="The playlists could not be merged. Try again." xml:space="preserve"><value>A listákat nem sikerült összefésülni. Próbáld újra.</value></data>
+  <data name="The chosen playlist is unavailable. Reopen the dialog to see the current list." xml:space="preserve"><value>A kiválasztott lista nem érhető el. Nyisd meg újra a párbeszédablakot a friss listáért.</value></data>
 </root>
