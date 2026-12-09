@@ -4,7 +4,8 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
-const output = process.env.FITNESS_CAPTURE;
+const output = process.env.TREADMILL_SETUP_CAPTURE ?? process.env.FITNESS_CAPTURE;
+const runOutput = process.env.TREADMILL_RUN_CAPTURE;
 const profiles = [
     ['windows-1280x720', chromium, {viewport: {width: 1280, height: 720}}],
     ['windows-tv-1920x1080', chromium, {viewport: {width: 1920, height: 1080}}],
@@ -61,6 +62,7 @@ async function assertLayout(page, name) {
     assert.equal(layout.startHit, 'tm-start', name + ' Start button can receive a tap');
     assert(layout.fits, name + ' Start and header fit');
     assert(layout.edges.every(edge => Math.abs(edge) < 1), name + ' setup reaches both edges ' + layout.edges);
+    assert.equal(await page.locator('#tm-time-down').innerText(), '−', 'The minus glyph renders');
     for (const id of ['tm-time-down', 'tm-time-up', 'tm-speed-down', 'tm-speed-up', 'tm-incline-down', 'tm-incline-up']) {
         const box = await page.locator('#' + id).boundingBox();
         assert(box.width >= 44 && box.height >= 44, name + ' target size ' + id);
@@ -119,17 +121,138 @@ async function checkGraph(page, name) {
     await assertLayout(page, name);
 }
 
+async function checkSectionMotion(page, reduced) {
+    await page.waitForFunction(() => !document.querySelector('.tm-preview').getAnimations({subtree:true})
+        .some(animation => animation.playState === 'running'));
+    await page.evaluate(() => {
+        window.tmMotion = [];
+        const preview = document.querySelector('.tm-preview');
+        const read = () => {
+            const added = preview.querySelector('[data-section]:nth-child(6)');
+            const removed = preview.querySelector('.tm-strip-ghosts .tm-strip-block');
+            const line = preview.querySelector('.tm-speed-line');
+            window.tmMotion.push({
+                added: added && parseFloat(getComputedStyle(added).width),
+                addedTarget: added && parseFloat(added.style.getPropertyValue('--tm-width')) / 100 *
+                    added.parentElement.getBoundingClientRect().width,
+                removed: Boolean(removed), morph: line.getAttribute('d') !== line.dataset.curve
+            });
+        };
+        const frame = () => { read(); window.tmMotionFrame = requestAnimationFrame(frame); };
+        frame();
+    });
+    await click(page, 'tm-add');
+    await stripCount(page, 6);
+    await page.waitForFunction(() => window.tmMotion.some(frame => frame.added > 0) &&
+        !document.querySelector('.tm-preview').getAnimations({subtree:true}).some(a => a.playState === 'running'));
+    await click(page, 'tm-remove');
+    await stripCount(page, 5);
+    await page.waitForFunction(() => !document.querySelector('.tm-preview').getAnimations({subtree:true})
+        .some(animation => animation.playState === 'running'));
+    const frames = await page.evaluate(() => {
+        cancelAnimationFrame(window.tmMotionFrame);
+        return window.tmMotion;
+    });
+    assert.equal(frames.some(frame => frame.added && frame.added < frame.addedTarget - 1), !reduced, 'New section width animates');
+    assert.equal(frames.some(frame => frame.removed), !reduced, 'Deleted section collapses before leaving');
+    assert.equal(frames.some(frame => frame.morph), !reduced, 'The path morphs with the strip');
+}
+
+async function checkRun(page, name) {
+    const belt = () => page.request.get(origin + '/fixture/fitness/state').then(response => response.json());
+    const pause = page.locator('#cb-pause');
+    const plot = page.locator('.tm-plot');
+    const allowed = await pause.getAttribute('aria-disabled');
+    assert.notEqual(allowed, 'true', 'The belt has reached its first section');
+    await page.waitForFunction(() => Number(document.querySelector('#tm-elapsed-clip rect').getAttribute('width')) > 0);
+    const bar = await page.evaluate(() => {
+        const bounds = id => document.getElementById(id).getBoundingClientRect();
+        const stage = document.querySelector('.tm-stage');
+        const pause = bounds('cb-pause'), end = bounds('cb-stop'), title = bounds('cb-run-title');
+        return {
+            overflow: [document.scrollingElement, document.querySelector('main'), document.querySelector('.fit-page'), stage]
+                .map(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]),
+            edges: [stage.getBoundingClientRect().left, innerWidth - stage.getBoundingClientRect().right],
+            aligned: pause.top === end.top && pause.height === end.height && end.bottom <= innerHeight,
+            titleFits: title.right <= document.querySelector('.tm-run-distance').getBoundingClientRect().left,
+            target: document.elementFromPoint(end.x + end.width / 2, end.y + end.height / 2)?.id
+        };
+    });
+    assert(bar.overflow.flat().every(extra => extra <= 1), name + ' run overflow ' + JSON.stringify(bar.overflow));
+    assert(bar.edges.every(edge => Math.abs(edge) < 1));
+    assert(bar.aligned && bar.titleFits && bar.target === 'cb-stop', name + ' run actions and header align');
+    await plot.focus();
+    await plot.press('ArrowRight');
+    await page.locator('.tm-cursor').waitFor();
+    const before = await belt();
+    await click(page, 'tm-speed-up');
+    await page.waitForFunction(value => document.querySelector('#tm-value-speed').innerText.startsWith(value), (before.speed + .5).toFixed(1));
+    const stepped = await belt();
+    assert.equal(stepped.speed, before.speed + .5, 'The speed step reaches the belt');
+    if (!name.includes('iphone')) {
+        await click(page, 'tm-incline-up');
+        await page.waitForFunction(() => document.querySelector('#tm-value-incline').innerText.trim() !== '0%');
+        assert((await belt()).incline > 0, 'The incline step reaches the belt');
+    }
+    if (name.includes('-tv-')) {
+        await pause.focus();
+        await pause.press('ArrowRight');
+        await focus(page, 'cb-stop');
+        await page.keyboard.press('ArrowLeft');
+        await focus(page, 'cb-pause');
+    }
+    async function capture(label) {
+        if (!runOutput) return;
+        await fs.mkdir(runOutput, {recursive:true});
+        await page.mouse.move(0, 0);
+        await page.screenshot({path:path.join(runOutput, name + '-' + label + '.png'), animations:'disabled', scale:'css'});
+    }
+    await capture('playing');
+    await pause.click();
+    await text(page, 'cb-pause', 'Resume');
+    await focus(page, 'cb-pause');
+    assert.equal(await page.getByRole('button', {name:'Pause', exact:true}).count(), 0);
+    assert.equal((await belt()).writes.at(-1), '0802', 'Pause reaches the belt');
+    const clock = await page.locator('#cb-time-left').innerText();
+    const distance = await page.locator('#tm-value-distance').innerText();
+    await capture('paused');
+    await page.waitForTimeout(1100);
+    await text(page, 'cb-time-left', clock);
+    await text(page, 'tm-value-distance', distance);
+    if (!name.includes('-tv-')) {
+        await pause.click();
+        await text(page, 'cb-pause', 'Pause');
+        await focus(page, 'cb-pause');
+        assert.equal((await belt()).speed, stepped.speed, 'Resume restores the adjusted speed');
+        await page.waitForFunction(value => document.querySelector('#cb-time-left').innerText !== value, clock);
+    }
+}
+
 async function run(name, engine, options, index) {
     const browser = await engine.launch();
     try {
         const page = await fixturePage(browser, {...options, colorScheme: 'dark', reducedMotion: index % 2 ? 'reduce' : 'no-preference'});
         const errors = [];
-        page.on('pageerror', error => errors.push(error.message));
+        page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
         await post(page, 'fitness/reset');
         await post(page, 'fitness/mode/' + (name.includes('iphone') ? 'no-incline' : 'normal'));
         await post(page, 'fitness/seed/new');
         await post(page, 'cardio/hills');
         await page.goto(origin + '/outage/fitness');
+        const withHeart = name.includes('android');
+        if (withHeart) {
+            for (const id of ['fit-tile-settings', 'fit-set-devices']) await click(page, id);
+            await focus(page, 'fit-screen-title');
+            const oldStrap = page.locator('#fit-dev-fixture-strap-forget');
+            if (await oldStrap.count()) await oldStrap.click();
+            await oldStrap.waitFor({state:'detached'});
+            for (const id of ['fit-dev-add', 'fit-dev-found-fixture-strap']) await click(page, id);
+            await text(page, 'fit-dev-fixture-strap-toggle', 'Disconnect');
+            await click(page, 'fit-back');
+            await focus(page, 'fit-set-devices');
+            await click(page, 'fit-back');
+            await focus(page, 'fit-tile-settings');
+        }
         await click(page, 'fit-tile-treadmill');
         await focus(page, 'fit-screen-title');
         await click(page, 'tm-tab-patterns');
@@ -208,6 +331,7 @@ async function run(name, engine, options, index) {
         await click(page, 'tm-repeat-less');
         await stripCount(page, 5);
         await text(page, 'tm-total', '48:00');
+        await checkSectionMotion(page, index % 2 !== 0);
         await click(page, 'tm-tab-patterns');
         await click(page, 'tm-new');
         await focus(page, 'tm-add');
@@ -250,10 +374,14 @@ async function run(name, engine, options, index) {
         }
         await click(page, 'tm-start');
         await focus(page, 'cb-stop');
-        await page.getByText('Warm-up', {exact: true}).waitFor();
+        await text(page, 'tm-now', 'Warm-up');
         assert.equal(await page.locator('.tm-playhead').count(), 1);
+        assert.equal(await page.locator('.tm-stage .tm-plan-lines').evaluate(el => getComputedStyle(el).opacity), '0.32');
+        if (withHeart) await page.locator('[data-field="heart"] .fit-chip').waitFor();
+        else assert.equal(await page.locator('#tm-value-heart').count(), 0, 'Heart rate requires a connected sensor');
         assert.equal((await entries(page, 'program')).length, 2, name + ' family pattern saved as a copy');
-        await click(page, 'cb-stop');
+        await checkRun(page, name);
+        await click(page, index === 1 ? 'cb-back' : 'cb-stop');
         await focus(page, 'cb-result');
         await page.getByText('Saved to your history.').waitFor();
         await click(page, 'cb-done');
@@ -275,6 +403,10 @@ async function run(name, engine, options, index) {
         }
         await click(page, 'fit-back');
         await focus(page, 'fit-tile-treadmill');
+        if (withHeart) {
+            for (const id of ['fit-tile-settings', 'fit-set-devices', 'fit-dev-fixture-strap-forget']) await click(page, id);
+            await focus(page, 'fit-dev-add');
+        }
         assert.deepEqual(errors, [], name + ': page errors');
         console.log(name + ' passed');
     } finally {
@@ -284,5 +416,5 @@ async function run(name, engine, options, index) {
 
 runWithFixture(async () => {
     for (const [index, [name, engine, options]] of profiles.entries()) await run(name, engine, options, index);
-    console.log('PASS: treadmill setup on five browser profiles');
+    console.log('PASS: treadmill setup and running on five browser profiles');
 }).catch(error => { console.error(error); process.exitCode = 1; });

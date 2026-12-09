@@ -26,21 +26,51 @@
   html body:not(.native-titlebar):has(.sidebar-account > .app-update) .sidebar #music-navigation { padding-inline-end: 108px; }
 
   /* Hub and full-screen apps: the bottom row holds only the two ends, on the shared surface. */
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"],
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
       [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) {
     grid-template: "header" auto "main" minmax(0, 1fr) "sidebar" calc(66px + env(safe-area-inset-bottom)) / minmax(0, 1fr);
   }
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"],
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
       [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) .sidebar {
     display: flex; grid-area: sidebar; background: var(--fh-surface);
   }
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Games"], [data-app-view="Sudoku"],
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
       [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) #music-navigation { visibility: hidden; }
-  html body:not(.native-titlebar) .workspace[data-app-view="Wordle"] { grid-area: main; }
 
   /* The profile menu opens upward from the picture in the bottom row. */
   html body:not(.native-titlebar) #profile-menu.popup-panel[open] {
     inset: auto 8px calc(74px + env(safe-area-inset-bottom)) auto; max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
+  }
+
+  /* Wordle and Sudoku put shell navigation above the board and leave the bottom to the keys. */
+  html body:not(.native-titlebar):has(.app-header):has(.workspace:is([data-app-view="Wordle"], [data-app-view="Sudoku"])) {
+    --game-nav-row: calc(52px + env(safe-area-inset-top));
+    --game-nav-end: 60px;
+    &:has(.sidebar-account > .app-update) { --game-nav-end: 112px; }
+    grid-template: "header" var(--game-nav-row) "main" minmax(0, 1fr) / minmax(0, 1fr);
+    gap:0; padding:0;
+  }
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Wordle"], [data-app-view="Sudoku"])) {
+    .app-header {
+      display:grid; grid-area:header; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center;
+      padding:env(safe-area-inset-top) var(--fh-space-2) 0; background:var(--fh-surface);
+    }
+    .app-header > .header-start { display:flex; grid-column:1; }
+    .app-header > .sidebar-account { display:flex; grid-column:3; gap:var(--fh-space-2); }
+    :is(#open-hub, .sidebar-account > .app-update, #profile-toggle) { position:static; }
+    .workspace { grid-area:main; }
+    #profile-menu.popup-panel[open] {
+      inset:calc(var(--game-nav-row) + var(--fh-space-1)) var(--fh-space-2) auto auto;
+      max-height:calc(100dvh - var(--game-nav-row) - var(--fh-space-3));
+    }
+  }
+  body:not(.native-titlebar):has(.app-header) .workspace[data-app-view="Wordle"] {
+    .dw-family-rail:not([inert] *) {
+      position:fixed; z-index:30; inset:env(safe-area-inset-top) var(--game-nav-end) auto 64px;
+      height:52px; box-sizing:border-box; align-items:center; flex-wrap:nowrap; overflow-x:auto;
+      scrollbar-width:none; overscroll-behavior-inline:contain;
+    }
+    .dw-family-card { min-height:var(--fh-target); }
   }
 
   /* Fitness keeps the whole screen; its own back control leaves it. */

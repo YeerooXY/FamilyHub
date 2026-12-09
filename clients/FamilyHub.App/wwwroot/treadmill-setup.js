@@ -26,13 +26,146 @@ window.treadmillSetup = (() => {
         return Boolean(next);
     }
 
+    function samples(curve) {
+        const points = curve.match(/-?[\d.]+/g).map(Number);
+        let x0 = points[0], y0 = points[1], end = 7;
+        return Array.from({length: 129}, (_, index) => {
+            const x = index * 100 / 128;
+            while (x > points[end - 1] && end + 6 < points.length) {
+                x0 = points[end - 1];
+                y0 = points[end];
+                end += 6;
+            }
+            const t = clamp((x - x0) / (points[end - 1] - x0), 0, 1);
+            return y0 + (points[end] - y0) * t * t * (3 - 2 * t);
+        });
+    }
+
+    function sectionBoundary(id, order, surviving) {
+        const ids = [...order.keys()];
+        const index = ids.indexOf(id);
+        const before = ids.slice(0, index).reverse().find(key => surviving.has(key));
+        if (before !== undefined) {
+            const {left, width} = surviving.get(before);
+            return `calc(${left} + ${width})`;
+        }
+        const after = ids.slice(index + 1).find(key => surviving.has(key));
+        return surviving.get(after)?.left ?? "0%";
+    }
+
+    function animateChart(preview, signal) {
+        const motion = matchMedia("(prefers-reduced-motion: reduce)");
+        const strip = preview.querySelector(".tm-strip-ghosts");
+        const plot = preview.querySelector(".tm-plot");
+        const axis = preview.querySelector(".tm-x-axis");
+        const axisGhosts = axis.querySelector(".tm-axis-ghosts");
+        const paths = [...preview.querySelectorAll(".tm-plan-lines path")];
+        const animationOptions = {duration: 380, easing: "cubic-bezier(.25,.75,.3,1)"};
+        const read = () => ({
+            total: Number(preview.dataset.duration),
+            view: plot.dataset.offset + "/" + plot.dataset.span,
+            blocks: new Map([...preview.querySelectorAll("[data-section]")].map(node => [node.dataset.section, {
+                node, copy: node.cloneNode(true), left: node.style.getPropertyValue("--tm-left"), width: node.style.getPropertyValue("--tm-width")
+            }])),
+            ticks: [...axis.querySelectorAll(":scope > span")].map(node => node.textContent),
+            curves: paths.map(path => path.dataset.curve)
+        });
+        let previous = read(), frame = 0, drawn = previous.curves.map(samples);
+        const running = new Set();
+        const play = (node, frames, after) => {
+            const animation = node.animate(frames, animationOptions);
+            running.add(animation);
+            animation.onfinish = () => { running.delete(animation); after?.(); };
+        };
+        function cancel() {
+            cancelAnimationFrame(frame);
+            running.forEach(animation => animation.cancel());
+            running.clear();
+            strip.replaceChildren();
+            axisGhosts.replaceChildren();
+        }
+
+        const observer = new MutationObserver(records => {
+            if (!records.some(({target}) => target === preview || target === plot ||
+                target.parentElement?.closest(".tm-strip-block[data-section], .tm-x-axis > span") ||
+                target.matches?.(".tm-section-strip, .tm-strip-block[data-section], path[data-curve]"))) return;
+            const next = read();
+            const panning = next.view !== previous.view;
+            const geometry = state => [...state.blocks].map(([key, {left, width}]) => [key, left, width]);
+            const changed = JSON.stringify(geometry(previous)) !== JSON.stringify(geometry(next));
+            const curvesChanged = next.curves.some((curve, i) => curve !== previous.curves[i]);
+            if (panning || changed || curvesChanged) {
+                const starts = new Map([...previous.blocks].map(([id, box]) => {
+                    const active = box.node.isConnected && box.node.getAnimations().some(a => running.has(a));
+                    const style = active ? getComputedStyle(box.node) : null;
+                    return [id, style ? {left: style.left, width: style.width} : box];
+                }));
+                cancel();
+                const target = next.curves.map(samples);
+                if (panning || motion.matches) {
+                    paths.forEach((path, i) => path.setAttribute("d", next.curves[i]));
+                    drawn = target;
+                } else {
+                    if (changed) {
+                        for (const [id, box] of next.blocks) {
+                            const from = starts.get(id) ?? {left: sectionBoundary(id, next.blocks, starts), width: "0%"};
+                            play(box.node, [{left: from.left, width: from.width}, {left: box.left, width: box.width}]);
+                        }
+                        for (const [id, box] of previous.blocks) {
+                            if (next.blocks.has(id)) continue;
+                            const ghost = box.copy;
+                            ghost.removeAttribute("data-section");
+                            ghost.tabIndex = -1;
+                            ghost.inert = true;
+                            strip.append(ghost);
+                            const from = starts.get(id);
+                            play(ghost, [{left: from.left, width: from.width}, {left: sectionBoundary(id, previous.blocks, next.blocks), width: "0%"}], () => ghost.remove());
+                        }
+                    }
+                    if (next.total !== previous.total) {
+                        previous.ticks.forEach((label, index) => {
+                            const tick = document.createElement("span");
+                            tick.textContent = label;
+                            const fraction = index / (previous.ticks.length - 1);
+                            const left = fraction * 100;
+                            axisGhosts.append(tick);
+                            play(tick, [
+                                {left: left + "%", translate: -left + "%", opacity: 1},
+                                {left: clamp(left * previous.total / Math.max(1, next.total), 0, 100) + "%", translate: -left + "%", opacity: 0}
+                            ], () => tick.remove());
+                        });
+                        axis.querySelectorAll(":scope > span").forEach(tick => play(tick, [{opacity: 0}, {opacity: 1}]));
+                    }
+                    const from = drawn;
+                    const started = performance.now();
+                    const render = timestamp => {
+                        const t = clamp((timestamp - started) / animationOptions.duration, 0, 1);
+                        const mix = 1 - (1 - t) ** 3;
+                        drawn = target.map((ys, i) => ys.map((y, j) => from[i][j] + (y - from[i][j]) * mix));
+                        paths.forEach((path, i) => {
+                            const curve = drawn[i].map((y, j) => `${j * 100 / 128},${y.toFixed(3)}`).join(" ");
+                            path.setAttribute("d", t === 1 ? next.curves[i] : "M " + curve);
+                        });
+                        if (t < 1) frame = requestAnimationFrame(render);
+                    };
+                    render(started);
+                }
+            }
+            previous = next;
+        });
+        observer.observe(preview, {subtree: true, childList: true, characterData: true,
+            attributes: true, attributeFilter: ["style", "data-curve", "data-duration", "data-offset", "data-span"]});
+        signal.addEventListener("abort", () => { observer.disconnect(); cancel(); }, {once: true});
+    }
+
     return {
         bind(plot, dotnet) {
             if (!plot || bindings.has(plot)) return;
             const controller = new AbortController();
             const listen = (element, type, callback, options) =>
                 element.addEventListener(type, callback, {...options, signal: controller.signal});
-            const root = plot.closest(".tm-setup");
+            const root = plot.closest(".tm-setup, .tm-stage");
+            if (root.matches(".tm-setup")) animateChart(plot.closest(".tm-preview"), controller.signal);
             const pointers = new Map();
             let cursor = 0, offset = 0, span = 1, inFlight = false, pending = null;
             const sync = () => {
@@ -119,8 +252,9 @@ window.treadmillSetup = (() => {
                         publish();
                         return;
                     }
-                    if (tv.matches && key === "ArrowDown") {
-                        root.querySelector(".tm-section-row button")?.focus({preventScroll: true});
+                    const sectionControl = root.querySelector(".tm-section-row button");
+                    if (tv.matches && key === "ArrowDown" && sectionControl) {
+                        sectionControl.focus({preventScroll: true});
                         event.preventDefault();
                         return;
                     }

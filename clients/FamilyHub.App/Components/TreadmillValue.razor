@@ -1,0 +1,35 @@
+<div class="fh-card tm-value-cell" data-field="@Field" role="group" aria-labelledby="@("tm-label-" + Field)">
+    <span class="tm-label" id="@("tm-label-" + Field)">@L[Label]</span>
+    <div class="tm-value-controls" data-step="@(Less is not null ? "" : null)">
+        @if (Less is not null)
+        {
+            @Stepper(Less, -1)
+        }
+        <output id="@("tm-value-" + Field)" aria-live="@(Hold ? null : "off")">@Value@if (Unit is not null) { @(" ")<small>@L[Unit]</small> }</output>
+        @if (More is not null)
+        {
+            @Stepper(More, 1)
+        }
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Field { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Less { get; set; }
+    [Parameter] public string? More { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Unavailable { get; set; }
+    [Parameter] public bool Hold { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback<(string Field, int Direction)> Step { get; set; }
+
+    RenderFragment Stepper(string label, int direction) =>
+        @<button type="button" class="fh-btn tm-step" id="@($"tm-{Field}-{(direction < 0 ? "down" : "up")}")"
+                 data-hold="@(Hold ? "" : null)" aria-label="@L[label].Value" aria-disabled="@(Busy ? "true" : null)"
+                 title="@(Unavailable ? L["This treadmill cannot set incline."].Value : null)"
+                 @onclick="() => Step.InvokeAsync((Field, direction))">@(direction < 0 ? "−" : "+")</button>;
+}

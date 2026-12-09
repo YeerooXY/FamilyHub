@@ -1,5 +1,5 @@
 <div class="tm-values">
-    @Cell("time", "Time", Block is null ? "—" : TreadmillChart.Clock(Block.Seconds), less: "Shorter", more: "Longer")
+    @Cell("time", "Time", Block is null ? "—" : TreadmillSetupChart.Clock(Block.Seconds), less: "Shorter", more: "Longer")
     @Cell("calories", "Calories", Block is null ? "—" : L["~{0:0}", Calories].Value, "kcal")
     @Cell("speed", "Speed", Block is null ? "—" : L["{0:0.0}", Block.SpeedKmh].Value, "km/h", "Slower", "Faster")
     @Cell("incline", "Incline", Block is null ? "—" : L["{0:0.#}%", Block.InclinePercent].Value, less: "Flatter", more: "Steeper", unavailable: !CanIncline)
@@ -13,24 +13,6 @@
     [Parameter] public EventCallback<(string Field, int Direction)> Step { get; set; }
 
     RenderFragment Cell(string id, string label, string value, string? unit = null, string? less = null, string? more = null, bool unavailable = false) =>
-        @<div class="tm-value-cell" role="group" aria-labelledby="@("tm-label-" + id)">
-            <span class="tm-label" id="@("tm-label-" + id)">@L[label]</span>
-            <div class="tm-value-controls" data-step="@(less is not null ? "" : null)">
-                @if (less is not null)
-                {
-                    @Stepper(id, less, -1, unavailable)
-                }
-                <output id="@("tm-value-" + id)">@value@if (unit is not null && Block is not null) { @(" ")<small>@L[unit]</small> }</output>
-                @if (more is not null)
-                {
-                    @Stepper(id, more, 1, unavailable)
-                }
-            </div>
-        </div>;
-
-    RenderFragment Stepper(string id, string label, int direction, bool unavailable) =>
-        @<button type="button" class="tm-step" id="@($"tm-{id}-{(direction < 0 ? "down" : "up")}")" data-hold
-                 aria-label="@L[label].Value" aria-disabled="@(Busy || Block is null || unavailable ? "true" : null)"
-                 title="@(unavailable ? L["This treadmill cannot set incline."].Value : null)"
-                 @onclick="() => Step.InvokeAsync((id, direction))">@(direction < 0 ? "−" : "+")</button>;
+        @<TreadmillValue Field="@id" Label="@label" Value="@value" Unit="@(Block is null ? null : unit)" Less="@less" More="@more"
+                         Busy="@(Busy || Block is null || unavailable)" Unavailable="unavailable" Hold="true" Step="Step" />;
 }

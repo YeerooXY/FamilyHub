@@ -7,21 +7,23 @@
     var total = Program.TotalSeconds;
     var duration = total * span;
     var first = total * offset;
-    var position = total * cursor;
+    var position = total * Cursor;
+    var nowX = ((Elapsed.GetValueOrDefault() / (double)Math.Max(1, total)) - offset) / span * 100;
     var point = At(position);
     var effort = Heart.Effort(point.Heart);
     var zone = effort < .4 ? "easy" : effort < .6 ? "moderate" : "hard";
     var rightKey = ShowIncline ? "Incline (%)" : "Heart rate (bpm)";
     var (rightMin, rightMax) = RightAxis;
     var speedMax = SpeedAxis;
-    var cursorX = (cursor - offset) / span * 100;
+    var cursorX = (Cursor - offset) / span * 100;
     var rightY = RightY(point, rightMin, rightMax);
+    var lines = Lines(speedMax, rightMin, rightMax);
 }
-<section class="tm-preview" aria-label="@L["Program preview"].Value">
+<section class="fh-card tm-preview" data-running="@(Elapsed is not null ? "" : null)" data-duration="@total" aria-label="@L["Program preview"].Value">
     <div class="tm-graph-head">
         <span class="tm-speed-label">@L["Speed (km/h)"]</span>
         <dl class="tm-readout" data-effort="@zone">
-            <div><dt>@L["Time"]</dt><dd>@TreadmillChart.Clock((int)Math.Round(position))</dd></div>
+            <div><dt>@L["Time"]</dt><dd>@TreadmillSetupChart.Clock((int)Math.Round(position))</dd></div>
             <div><dt>@L["Speed"]</dt><dd>@(total == 0 ? "—" : L["{0:0.0} km/h", point.Speed].Value)</dd></div>
             <div><dt>@L["Incline"]</dt><dd>@(total == 0 ? "—" : L["{0:0.#}%", point.Incline].Value)</dd></div>
             <div><dt>@L["Expected HR"]</dt><dd>@(total == 0 ? "—" : L["{0:0} bpm", point.Heart].Value)</dd></div>
@@ -35,15 +37,23 @@
         <div class="tm-plot" @ref="plot" tabindex="0" role="slider" aria-label="@L["Program time"].Value"
              aria-valuemin="0" aria-valuemax="@total" aria-valuenow="@((int)Math.Round(position))"
              aria-valuetext="@ValueText(total, position, point)"
-             data-empty="@(total == 0 ? "" : null)" data-time="@Number(cursor)" data-span="@Number(span)" data-offset="@Number(offset)">
+             data-empty="@(total == 0 ? "" : null)" data-time="@Number(Cursor)" data-span="@Number(span)" data-offset="@Number(offset)">
             <svg viewBox="@($"{Number(offset * 100)} 0 {Number(span * 100)} 100")" preserveAspectRatio="none" aria-hidden="true">
-                @if (total > 0)
+                @if (Elapsed is not null)
                 {
-                    <path class="tm-speed-line" d="@Curve(p => 100 - p.Speed * 100 / speedMax)" vector-effect="non-scaling-stroke" />
-                    <path class="tm-right-line" d="@Curve(p => RightY(p, rightMin, rightMax))" vector-effect="non-scaling-stroke" />
+                    <defs><clipPath id="tm-elapsed-clip"><rect x="0" y="0" width="@Number(Elapsed.Value * 100.0 / Math.Max(1, total))" height="100" /></clipPath></defs>
+                }
+                <g class="tm-plan-lines">@lines</g>
+                @if (Elapsed is not null)
+                {
+                    <g clip-path="url(#tm-elapsed-clip)">@lines</g>
                 }
             </svg>
-            @if (total > 0 && cursorX is >= 0 and <= 100)
+            @if (Elapsed is not null && nowX is >= 0 and <= 100)
+            {
+                <div class="tm-playhead" style="--tm-x:@Number(nowX)%" aria-hidden="true"></div>
+            }
+            @if (total > 0 && (Elapsed is null || scrubbed) && cursorX is >= 0 and <= 100)
             {
                 <div class="tm-cursor" style="--tm-x:@Number(cursorX)%" aria-hidden="true">
                     <i class="tm-speed-dot" style="--tm-y:@Number(100 - point.Speed * 100 / speedMax)%"></i>
@@ -60,22 +70,37 @@
                 var left = Math.Max(first, section.Start);
                 var right = Math.Min(first + duration, section.End);
                 if (right <= left) continue;
-                <button type="button" class="tm-strip-block" aria-pressed="@(Selected == section.Source ? "true" : "false")"
-                        aria-label="@L["Section {0} at {1}", section.Source + 1, TreadmillChart.Clock(section.Start)].Value"
-                        style="--tm-width:@Number((right - left) * 100 / duration)%" @onclick="() => Pick(section, (left + right) / 2)">
-                    <span>@(section.Source + 1)</span>
-                </button>
+                var style = $"--tm-left:{Number((left - first) * 100 / duration)}%;--tm-width:{Number((right - left) * 100 / duration)}%";
+                @if (Elapsed is null)
+                {
+                    <button @key="section.Key" type="button" class="fh-btn tm-strip-block" data-section="@section.Key"
+                            aria-pressed="@(Selected == section.Source ? "true" : "false")"
+                            aria-label="@L["Section {0} at {1}", section.Source + 1, TreadmillSetupChart.Clock(section.Start)].Value"
+                            style="@style" @onclick="() => Pick(section, (left + right) / 2)">
+                        <span>@(section.Source + 1)</span>
+                    </button>
+                }
+                else
+                {
+                    <div @key="section.Key" class="tm-strip-block" style="@style" aria-current="@(Selected == section.Source ? "step" : null)">
+                        <span>@(section.Source == 0 ? L["Warm-up"].Value : section.Source.ToString(Language.Culture))</span>
+                    </div>
+                }
             }
+            <div class="tm-strip-ghosts" aria-hidden="true"></div>
         </div>
         <div class="tm-x-axis" aria-hidden="true">
-            @for (var tick = 0; tick <= 4; tick++) { <span>@TreadmillChart.Clock((int)Math.Round(first + duration * tick / 4))</span> }
+            @for (var tick = 0; tick <= 4; tick++) { <span>@TreadmillSetupChart.Clock((int)Math.Round(first + duration * tick / 4))</span> }
+            <div class="tm-axis-ghosts"></div>
         </div>
     </div>
 </section>
 
 @code {
     [Parameter, EditorRequired] public CardioProgram Program { get; set; } = null!;
-    [Parameter, EditorRequired] public IReadOnlyList<int> Sources { get; set; } = [];
+    [Parameter] public IReadOnlyList<int>? SectionIds { get; set; }
+    [Parameter] public int? Elapsed { get; set; }
+    [Parameter] public IReadOnlyList<int>? Sources { get; set; }
     [Parameter, EditorRequired] public TreadmillHeartEstimate Heart { get; set; } = null!;
     [Parameter] public int Selected { get; set; }
     [Parameter] public bool ShowIncline { get; set; }
@@ -87,12 +112,14 @@
             a.Speed + (b.Speed - a.Speed) * mix, a.Incline + (b.Incline - a.Incline) * mix, a.Heart + (b.Heart - a.Heart) * mix);
     }
     readonly record struct Knot(double At, Point Point);
-    readonly record struct Section(int Start, int End, int Source, Point Point);
+    readonly record struct Section(int Start, int End, int Source, string Key, Point Point);
     Section[] sections = [];
     Knot[] knots = [];
     ElementReference plot;
     DotNetObjectReference<TreadmillSetupChart>? self;
     double cursor, offset, span = 1;
+    bool scrubbed;
+    double Cursor => Elapsed is { } elapsed && !scrubbed ? Math.Clamp(elapsed / (double)Math.Max(1, Program.TotalSeconds), 0, 1) : cursor;
 
     int SpeedAxis => AxisMax(sections.Select(section => section.Point.Speed), 8, 4);
     (int Min, int Max) RightAxis => ShowIncline
@@ -102,10 +129,15 @@
     protected override void OnParametersSet()
     {
         var start = 0;
+        var occurrences = new Dictionary<int, int>();
         sections = Program.Blocks.Select((block, index) =>
         {
             var end = start + block.Seconds;
-            var section = new Section(start, end, Sources[index], new(block.SpeedKmh, block.InclinePercent, Heart.Bpm(block)));
+            var source = Sources?[index] ?? index;
+            var id = SectionIds?[source] ?? source;
+            var occurrence = occurrences.GetValueOrDefault(id);
+            occurrences[id] = occurrence + 1;
+            var section = new Section(start, end, source, $"{id}-{occurrence}", new(block.SpeedKmh, block.InclinePercent, Heart.Bpm(block)));
             start = end;
             return section;
         }).ToArray();
@@ -142,6 +174,7 @@
     public Task Inspect(double time, double left, double width)
     {
         if (Program.TotalSeconds == 0) return Task.CompletedTask;
+        scrubbed = true;
         cursor = Math.Clamp(time, 0, 1);
         span = Math.Clamp(width, .0625, 1);
         offset = Math.Clamp(left, 0, 1 - span);
@@ -165,8 +198,19 @@
         return Point.Between(a.Point, b.Point, t * t * (3 - 2 * t));
     }
 
+    RenderFragment Lines(int speedMax, int rightMin, int rightMax)
+    {
+        var speed = Curve(p => 100 - p.Speed * 100 / speedMax);
+        var right = Curve(p => RightY(p, rightMin, rightMax));
+        return @<text>
+            <path class="tm-speed-line" d="@speed" data-curve="@speed" vector-effect="non-scaling-stroke" />
+            <path class="tm-right-line" d="@right" data-curve="@right" vector-effect="non-scaling-stroke" />
+        </text>;
+    }
+
     string Curve(Func<Point, double> y)
     {
+        if (knots.Length == 0) return "M 0 100 C 33 100 67 100 100 100";
         var path = new StringBuilder($"M 0 {Number(y(knots[0].Point))}");
         for (var index = 1; index < knots.Length; index++)
         {
@@ -185,12 +229,16 @@
         100 - Math.Clamp(((ShowIncline ? point.Incline : point.Heart) - minimum) / (maximum - minimum), 0, 1) * 100;
     string ValueText(int total, double position, Point point)
     {
-        var time = TreadmillChart.Clock((int)Math.Round(position));
+        var time = TreadmillSetupChart.Clock((int)Math.Round(position));
         if (total == 0) return time;
         return ShowIncline
             ? L["{0}, {1:0.0} km/h, {2:0.#}% incline, estimated heart rate {3:0} bpm", time, point.Speed, point.Incline, point.Heart].Value
             : L["{0}, {1:0.0} km/h, estimated heart rate {2:0} bpm", time, point.Speed, point.Heart].Value;
     }
+
+    internal static string Clock(int seconds) => seconds >= 3600
+        ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
+        : $"{seconds / 60}:{seconds % 60:00}";
 
     static int AxisMax(IEnumerable<double> points, int minimum, int step) =>
         Math.Max(minimum, step * (int)Math.Ceiling((points.DefaultIfEmpty().Max() + 0.5) / step));

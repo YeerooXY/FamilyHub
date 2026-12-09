@@ -1,11 +1,11 @@
 <div class="tm-library" role="group" aria-label="@L["Patterns"].Value">
-    <button id="tm-new" type="button" aria-disabled="@(Busy ? "true" : null)" @onclick="() => New.InvokeAsync()">
+    <button class="fh-btn" id="tm-new" type="button" aria-disabled="@(Busy ? "true" : null)" @onclick="() => New.InvokeAsync()">
         <MusicIcon Name="plus" />@L["New program"]
     </button>
     @if (Failed)
     {
         <p role="alert">@L["Patterns could not load. Check the connection and try again."]</p>
-        <button type="button" id="tm-retry-library" @onclick="() => Retry.InvokeAsync()">@L["Reload patterns"]</button>
+        <button class="fh-btn" type="button" id="tm-retry-library" @onclick="() => Retry.InvokeAsync()">@L["Reload patterns"]</button>
     }
     else if (!Loaded)
     {
@@ -19,13 +19,13 @@
             @if (ConfirmId == entry.Id)
             {
                 <span title="@program.Name">@program.Name</span>
-                <button type="button" id="tm-cancel-delete" @onclick="() => Cancel.InvokeAsync()">@L["Keep"]</button>
-                <button type="button" id="tm-confirm-delete" aria-disabled="@(Busy ? "true" : null)"
+                <button class="fh-btn" type="button" id="tm-cancel-delete" @onclick="() => Cancel.InvokeAsync()">@L["Keep"]</button>
+                <button class="fh-btn" type="button" id="tm-confirm-delete" aria-disabled="@(Busy ? "true" : null)"
                         @onclick="() => Delete.InvokeAsync(entry)">@L["Remove"]</button>
             }
             else
             {
-                <button type="button" id="@("tm-use-" + entry.Id)" aria-disabled="@(Busy ? "true" : null)"
+                <button class="fh-btn" type="button" id="@("tm-use-" + entry.Id)" aria-disabled="@(Busy ? "true" : null)"
                         aria-pressed="@(entry.Id == CurrentId ? "true" : "false")" title="@program.Name"
                         @onclick="() => Use.InvokeAsync(entry)">
                     <span>@program.Name</span>
@@ -33,7 +33,7 @@
                 </button>
                 @if (mine)
                 {
-                    <button type="button" id="@("tm-delete-" + entry.Id)" class="tm-icon" aria-disabled="@(Busy ? "true" : null)"
+                    <button type="button" id="@("tm-delete-" + entry.Id)" class="fh-btn tm-icon" aria-disabled="@(Busy ? "true" : null)"
                             title="@L["Remove pattern {0}", program.Name].Value" aria-label="@L["Remove pattern {0}", program.Name].Value"
                             @onclick="() => Confirm.InvokeAsync(entry.Id)"><MusicIcon Name="trash" /></button>
                 }

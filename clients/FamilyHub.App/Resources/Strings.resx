@@ -4340,4 +4340,11 @@
   <data name="~{0:0}" xml:space="preserve"><value>~{0:0}</value></data>
   <data name="{0:0.0}" xml:space="preserve"><value>{0:0.0}</value></data>
   <data name="{0}, {1:0.0} km/h, {2:0.#}% incline, estimated heart rate {3:0} bpm" xml:space="preserve"><value>{0}, {1:0.0} km/h, {2:0.#}% incline, estimated heart rate {3:0} bpm</value></data>
+  <data name="Final section" xml:space="preserve"><value>Final section</value></data>
+  <data name="Section progress" xml:space="preserve"><value>Section progress</value></data>
+  <data name="Near maximum" xml:space="preserve"><value>Near maximum</value></data>
+  <data name="Total distance" xml:space="preserve"><value>Total distance</value></data>
+  <data name="km" xml:space="preserve"><value>km</value></data>
+  <data name="Next: {0}, {1:0.0} km/h, {2:0.#}%" xml:space="preserve"><value>Next: {0}, {1:0.0} km/h, {2:0.#}%</value></data>
+  <data name="Next: {0}, {1:0.0} km/h" xml:space="preserve"><value>Next: {0}, {1:0.0} km/h</value></data>
 </root>

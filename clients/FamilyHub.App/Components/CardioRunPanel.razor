@@ -3,82 +3,94 @@
 @inject IJSRuntime JS
 @inject IServiceProvider Services
 
-@* The treadmill run (concept 24 A): the workout screen's top bar with the live calories and heart rate, one meshed card
-   coloured by the section's effort with speed and incline in large numbers and a ring for the time left in the section,
-   the total time left, the program chart with a moving marker, and Stop. The finished run shows its result in the card. *@
-<div class="wk-stage tm-stage" data-phase="@(runner.Finished && !runner.StopUnconfirmed ? "done" : "run")">
-    <header class="wk-top">
-        <div class="wk-name">
-            <h2 id="cb-run-title" tabindex="-1"><span class="wk-title-text">@Program.Name</span></h2>
-            <p class="wk-time"><span class="fit-visually-hidden">@L["Workout time"] </span>@TreadmillChart.Clock(Elapsed)</p>
-        </div>
-        <dl class="wk-stats">
-            <div class="wk-stat wk-stat-kcal"><dt>@L["Calories burned"]</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.3 2.4-5.2 3.6-8.7 1.6 1.4 2.4 3 2.4 4.6 1.2-.6 2-1.9 2.2-3.6 2.3 2 4.8 4.8 4.8 7.9C18.5 18.4 16 21 12 21z" /></svg><RollNumber Value="@(((int)Math.Round(Kcal)).ToString(System.Globalization.CultureInfo.InvariantCulture))" Number="Math.Round(Kcal)" /><small>kcal</small></dd></div>
-            @if (Bpm is { } bpm)
-            {
-                <div class="wk-stat wk-stat-heart"><dt>@L["Heart rate"]</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>@bpm<small>bpm</small></dd></div>
-            }
+@{
+    var finished = runner.Finished && !runner.StopUnconfirmed;
+    var position = runner.Position;
+    var elapsed = Elapsed;
+    var km = position?.Km ?? 0;
+    var bpm = Bpm;
+}
+<div class="tm-stage" data-phase="@(finished ? "done" : runner.Paused ? "paused" : "run")">
+    <header class="tm-header">
+        <button type="button" id="cb-back" class="fh-icon-btn tm-icon" aria-label="@L["Back"].Value"
+                aria-disabled="@(finished && (saving || saveFailed) || runner.StopUnconfirmed || !finished && runner.Stopping ? "true" : null)"
+                @onclick="Back"><MusicIcon Name="back" /></button>
+        <h2 id="cb-run-title" tabindex="-1" title="@Program.Name">@Program.Name</h2>
+        <dl class="tm-totals tm-run-distance"><div><dt>@L["Total distance"]</dt><dd>@L["{0} km", km.ToString("0.00", Language.Culture)]</dd></div></dl>
+        <dl class="tm-totals tm-run-totals">
+            <div><dt>@L["Time left"]</dt><dd id="cb-time-left">@TreadmillSetupChart.Clock(Math.Max(0, Program.TotalSeconds - elapsed))</dd></div>
+            <div><dt>@L["Calories"]</dt><dd>@L["{0:0} kcal", Kcal]</dd></div>
         </dl>
     </header>
-    @if (!runner.Finished || runner.StopUnconfirmed)
+    @if (finished)
     {
-        <div class="tm-run-body">
-            @if (runner.StopUnconfirmed)
+        <article class="fh-card tm-result" aria-labelledby="cb-result">
+            <h3 id="cb-result" tabindex="-1">@L[ResultTitle]</h3>
+            @if (runner.Result is { } result)
             {
-                <p class="cb-error tm-alert" role="alert">@L["The treadmill did not confirm the stop. Use the treadmill stop button or safety key."]</p>
+                <dl class="tm-totals">
+                    <div><dt>@L["Duration"]</dt><dd>@TreadmillSetupChart.Clock(result.Seconds)</dd></div>
+                    <div><dt>@L["Estimated calories"]</dt><dd>@L["{0:0} kcal", result.Kcal]</dd></div>
+                </dl>
+                <p class="tm-saved" role="status">@L[saveMessage]</p>
             }
-            else if (runner.Position is { } position)
-            {
-                var left = position.SecondsLeft / (double)Math.Max(1, position.Block.Seconds);
-                <article class="wk-card tm-card" data-zone="@(Age is { } age ? CardioEffort.Zone(position.Block, age, Sex) : CardioEffort.Zone(position.Block))" aria-labelledby="tm-now">
-                    <p class="tm-now" id="tm-now" role="status" @key="position.Index">@(position.Index == 0 ? L["Warm-up"].Value : L["Section {0} of {1}", position.Index, Program.Blocks.Count - 1].Value)</p>
-                    <dl class="tm-live">
-                        <div><dt>@L["Speed"]</dt><dd><b><RollNumber Value="@position.Block.SpeedKmh.ToString("0.0", Language.Culture)" Number="position.Block.SpeedKmh" /></b><small>km/h</small></dd></div>
-                        <div><dt>@L["Incline"]</dt><dd><b><RollNumber Value="@position.Block.InclinePercent.ToString("0.#", Language.Culture)" Number="position.Block.InclinePercent" /></b><small>%</small></dd></div>
-                    </dl>
-                    <div class="tm-ring">
-                        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tm-ring-track" cx="60" cy="60" r="52" /><circle class="tm-ring-arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="@((left * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)) 100" /></svg>
-                        <b>@TreadmillChart.Clock(position.SecondsLeft)</b>
-                        <small>@L["Time left in section"]</small>
-                    </div>
-                </article>
-                @if (Target is { } band)
+            <div class="fh-actions tm-run-actions">
+                @if (runner.Result is not null && saveFailed)
                 {
-                    <p class="tm-hold" data-in="@(Bpm is { } now && now >= band.Low && now <= band.High ? "true" : null)">
-                        <MusicIcon Name="pulse" /><span>@L["Holding {0} to {1} bpm", band.Low, band.High]</span><b>@(Bpm is { } live ? L["{0} bpm", live] : L["No heart rate"])</b>
-                    </p>
+                    <button type="button" id="cb-save-result" class="fh-btn" aria-disabled="@(saving ? "true" : null)" @onclick="RetrySave">@L["Retry saving result"]</button>
                 }
-                <p class="tm-total"><span>@L["Time left"]</span> <b>@TreadmillChart.Clock(Math.Max(0, Program.TotalSeconds - Elapsed))</b></p>
-                <TreadmillChart Program="Program" Selected="position.Index" Running="true" Playhead="Math.Clamp(Elapsed / (double)Program.TotalSeconds, 0, 1)" />
-            }
-            else
-            {
-                <article class="wk-card tm-card" data-zone="easy"><p class="tm-now" role="status">@L["Starting the treadmill"]</p></article>
-            }
-            <button type="button" class="cb-stop tm-stop" id="cb-stop" @onclick="Stop"
-                    aria-disabled="@(retryingStop ? "true" : null)"><span class="tm-stop-mark" aria-hidden="true"></span>@L["Stop program"]</button>
-        </div>
+                <button type="button" id="cb-done" class="fh-btn fh-primary tm-primary" aria-disabled="@(saving || saveFailed ? "true" : null)" @onclick="Close">@L["Done"]</button>
+            </div>
+        </article>
     }
     else
     {
-        <div class="tm-run-body">
-            <article class="wk-card tm-card tm-result" data-zone="easy" aria-labelledby="cb-result">
-                <svg class="wk-check" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" /><path d="M38 62l15 15 30-32" /></svg>
-                <h3 id="cb-result" tabindex="-1">@L[ResultTitle]</h3>
-                @if (runner.Result is { } result)
-                {
-                    <dl class="tm-live">
-                        <div><dt>@L["Duration"]</dt><dd><b>@TreadmillChart.Clock(result.Seconds)</b></dd></div>
-                        <div><dt>@L["Estimated calories"]</dt><dd><b><RollNumber Value="@(((int)Math.Round(result.Kcal)).ToString(System.Globalization.CultureInfo.InvariantCulture))" Number="Math.Round(result.Kcal)" Enter="true" /></b><small>kcal</small></dd></div>
-                    </dl>
-                    <p class="tm-saved" role="status">@L[saveMessage]</p>
-                }
-            </article>
-            @if (runner.Result is not null && saveFailed)
+        <TreadmillSetupChart Program="Program" Selected="@(position?.Index ?? -1)" Heart="heart" ShowIncline="Treadmill.CanSetIncline" Elapsed="elapsed" />
+        <section class="fh-card tm-countdown" aria-labelledby="tm-now">
+            @if (runner.StopUnconfirmed)
             {
-                <button type="button" id="cb-save-result" class="tm-quiet" aria-disabled="@(saving ? "true" : null)" @onclick="RetrySave">@L["Retry saving result"]</button>
+                <p class="tm-alert" id="tm-now" role="alert">@L["The treadmill did not confirm the stop. Use the treadmill stop button or safety key."]</p>
             }
-            <button type="button" id="cb-done" class="tm-done" aria-disabled="@(saving || saveFailed ? "true" : null)" @onclick="Close">@L["Done"]</button>
+            else if (position is { } current)
+            {
+                <p id="tm-now" role="status">@SectionName(current.Index)</p>
+                <strong id="cb-section-time" class="tm-countdown-clock"><span class="fit-visually-hidden">@L["Time left in section"] </span>@TreadmillSetupChart.Clock(current.SecondsLeft)</strong>
+                <progress value="@(current.Block.Seconds - current.SecondsLeft)" max="@current.Block.Seconds" aria-label="@L["Section progress"].Value"></progress>
+                <p class="tm-next">@NextSection(current.Index + 1)</p>
+            }
+            else
+            {
+                <p id="tm-now" role="status">@L["Starting the treadmill"]</p>
+            }
+        </section>
+        <div class="tm-run-controls">
+            <div class="tm-values">
+                <TreadmillValue Field="speed" Label="Speed" Value="@(position?.Block.SpeedKmh.ToString("0.0", Language.Culture) ?? "—")" Unit="km/h"
+                                Less="Slower" More="Faster" Busy="@(ControlsBusy || runner.Paused)" Step="Step" />
+                <TreadmillValue Field="incline" Label="Incline" Value="@(position is { } at ? L["{0:0.#}%", at.Block.InclinePercent].Value : "—")"
+                                Less="Flatter" More="Steeper" Busy="@(ControlsBusy || runner.Paused || !Treadmill.CanSetIncline)"
+                                Unavailable="@(!Treadmill.CanSetIncline)" Step="Step" />
+                <TreadmillValue Field="distance" Label="Distance" Value="@km.ToString("0.00", Language.Culture)" Unit="km" />
+                <TreadmillValue Field="calories" Label="Calories burned" Value="@Kcal.ToString("0", Language.Culture)" Unit="kcal" />
+                @if (bpm is { } rate)
+                {
+                    <TreadmillValue Field="heart" Label="Heart rate" Value="@rate.ToString(Language.Culture)" Unit="bpm">
+                        <span class="fit-chip">@L[Zone(rate)]</span>
+                    </TreadmillValue>
+                }
+            </div>
+            @if (Target is { } band)
+            {
+                <p class="tm-hold">@L["Holding {0} to {1} bpm", band.Low, band.High]
+                    @if (bpm is null) { <span>@L["No heart rate"]</span> }
+                </p>
+            }
+            <div class="fh-actions tm-run-actions">
+                <button type="button" id="cb-pause" class="fh-btn fh-primary tm-primary" aria-disabled="@(ControlsBusy ? "true" : null)"
+                        @onclick="TogglePause">@(runner.Paused ? L["Resume"] : L["Pause"])</button>
+                <button type="button" id="cb-stop" class="fh-btn fh-danger tm-end" @onclick="Stop"
+                        aria-disabled="@(retryingStop || runner.Stopping && !runner.StopUnconfirmed ? "true" : null)">@L["End"]</button>
+            </div>
         </div>
     }
 </div>
@@ -97,11 +109,33 @@
     [Parameter] public EventCallback Done { get; set; }
 
     CardioRunner runner = null!;
+    TreadmillHeartEstimate heart = null!;
     readonly CancellationTokenSource ticks = new();
     PendingFitness? pending;
     string saveMessage = "Saving your result";
     string? focus = "cb-stop";
-    bool disposed, saving = true, saveFailed, retryingStop, controlsReleased;
+    bool disposed, saving = true, saveFailed, retryingStop, controlsReleased, acting;
+
+    bool ControlsBusy => acting || runner.Stopping || runner.Position is null;
+
+    string SectionName(int index) => index == 0 ? L["Warm-up"].Value : L["Section {0}", index].Value;
+
+    string NextSection(int index)
+    {
+        if (index >= Program.Blocks.Count) return L["Final section"].Value;
+        var block = Program.Blocks[index];
+        return Treadmill.CanSetIncline
+            ? L["Next: {0}, {1:0.0} km/h, {2:0.#}%", SectionName(index), block.SpeedKmh, block.InclinePercent].Value
+            : L["Next: {0}, {1:0.0} km/h", SectionName(index), block.SpeedKmh].Value;
+    }
+
+    string Zone(int rate) => heart.Effort(rate) switch
+    {
+        < .4 => "Easy",
+        < .6 => "Moderate",
+        < .85 => "Hard",
+        _ => "Near maximum"
+    };
 
     int Elapsed => runner.Position is { } at ? Program.Blocks.Take(at.Index).Sum(block => block.Seconds) + at.Block.Seconds - at.SecondsLeft : runner.Result?.Seconds ?? 0;
     double Kcal => runner.Result?.Kcal ?? runner.Position?.Kcal ?? 0;
@@ -118,12 +152,13 @@
 
     protected override void OnInitialized()
     {
-        var heart = Services.GetService(typeof(HeartRateSession)) as HeartRateSession;
+        heart = new(Age ?? 35, Sex);
+        var sensor = Services.GetService(typeof(HeartRateSession)) as HeartRateSession;
         runner = new CardioRunner(Treadmill, Program, Weight, Clock)
         {
             Target = Target, Age = Age ?? 35,
             // A reading older than 10 seconds counts as none, so the belt returns to the plan.
-            HeartRate = () => heart is { State: HeartRateState.Connected, Bpm: { } bpm } && Environment.TickCount64 - heart.ReadAt <= 10_000 ? bpm : null
+            HeartRate = () => sensor is { State: HeartRateState.Connected, Bpm: { } bpm } && Environment.TickCount64 - sensor.ReadAt <= 10_000 ? bpm : null
         };
         runner.Changed += OnRunnerChanged;
     }
@@ -176,9 +211,35 @@
         catch (OperationCanceledException) { }
     }
 
+    Task Back() => runner.Finished ? Close() : Stop();
+
+    Task TogglePause() => Control("cb-pause", runner.TogglePauseAsync);
+
+    Task Step((string Field, int Direction) change) =>
+        Control($"tm-{change.Field}-{(change.Direction < 0 ? "down" : "up")}",
+            () => runner.StepAsync(change.Field == "incline", change.Direction));
+
+    async Task Control(string target, Func<Task> command)
+    {
+        if (ControlsBusy) return;
+        acting = true;
+        try
+        {
+            await command();
+            if (!runner.Stopping) focus = target;
+        }
+        finally { acting = false; }
+    }
+
     async Task Stop()
     {
-        if (!runner.Finished) { runner.RequestStop(); focus = "cb-stop"; return; }
+        if (!runner.Finished)
+        {
+            if (runner.Stopping) return;
+            focus = "cb-stop";
+            runner.RequestStop();
+            return;
+        }
         if (!runner.StopUnconfirmed || retryingStop) return;
         retryingStop = true;
         try

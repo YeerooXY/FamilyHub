@@ -47,7 +47,7 @@ public sealed class FitnessFixture : ITreadmillTransport
         if (refuse) return Task.CompletedTask;
         switch (command[0])
         {
-            case 0x07: running = true; break;
+            case 0x07: running = true; speed = .8; break;
             case 0x08: running = false; speed = 0; break;
             case 0x02 when command.Length == 3: speed = (command[1] | command[2] << 8) / 100.0; break;
             case 0x03 when command.Length == 3: incline = (short)(command[1] | command[2] << 8) / 10.0; break;

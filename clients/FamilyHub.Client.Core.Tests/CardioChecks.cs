@@ -79,8 +79,45 @@ internal static class CardioChecks
         Check(countdown.Fake.Writes.Count(command => command == "029001") == 3 && countdown.Session.Reading?.SpeedKmh == 4.0,
             "A speed the belt ignored during its countdown is sent again until the belt reports it");
         Check(countdown.Runner.Result is { Seconds: 240, StoppedEarly: false }, "Resending the speed keeps the program's timing");
+        await PauseChecks(Check, started);
         await HeartRateChecks(Check, started);
         return assertions;
+    }
+
+    static async Task PauseChecks(Action<bool, string> check, DateTimeOffset started)
+    {
+        foreach (var restart in new[] { true, false })
+        {
+            var fake = new FakeTreadmill();
+            var session = new TreadmillSession(fake);
+            await session.ConnectAsync("test");
+            var clock = new FastClock();
+            var plan = new CardioProgram("Walk", [new(120, 4)]);
+            var runner = new CardioRunner(session, plan, 80, clock, () => started);
+            clock.Interrupt = async () =>
+            {
+                clock.Interrupt = null;
+                await runner.StepAsync(false, 1);
+                var held = runner.Position;
+                await runner.TogglePauseAsync();
+                check(runner.Paused && session.State == TreadmillState.Paused && fake.Writes[^1] == "0802",
+                    "Pause sends FTMS pause and retains the program");
+                clock.Advance(10);
+                check(runner.Position == held, "Pause freezes section time, distance and energy");
+                if (restart)
+                {
+                    await runner.TogglePauseAsync();
+                    check(!runner.Paused && runner.Position == held && fake.Writes.TakeLast(3).SequenceEqual(["07", "02C201", "030000"]),
+                        "Resume restores the adjusted belt speed and the frozen position");
+                }
+                else fake.PullKey();
+            };
+            await runner.RunAsync();
+            check(runner.EndedBy == (restart ? CardioRunner.Ending.Completed : CardioRunner.Ending.SafetyKey) &&
+                  runner.Result?.Seconds == (restart ? 120 : 75), "The saved duration excludes time spent paused");
+            check(fake.Writes.Count(command => command == "07") == (restart ? 2 : 1),
+                "A safety-key event while paused never starts the belt again");
+        }
     }
 
     // Heart rate control: the rules on their own, then a run on the fake treadmill.
@@ -144,6 +181,7 @@ internal static class CardioChecks
         public double WallSeconds { get; private set; }
         public Func<Task>? Interrupt { get; set; }
         public double Now() => WallSeconds * 60;
+        public void Advance(double seconds) => WallSeconds += seconds / 60;
 
         public async Task WaitUntil(double seconds, CancellationToken cancel)
         {
@@ -153,7 +191,7 @@ internal static class CardioChecks
                 await action();
             }
             cancel.ThrowIfCancellationRequested();
-            WallSeconds = seconds / 60;
+            WallSeconds = Math.Max(WallSeconds, seconds / 60);
         }
     }
 

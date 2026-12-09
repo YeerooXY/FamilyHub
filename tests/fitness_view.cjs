@@ -50,7 +50,7 @@ async function run(name, engine, options, full) {
     try {
         const page = await fixturePage(browser, {...options, colorScheme: 'dark'});
         const errors = [];
-        page.on('pageerror', error => errors.push(error.message));
+        page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
         await mode(page, 'normal');
         await page.request.post(origin + '/fixture/fitness/reset');
         await page.request.post(origin + '/fixture/fitness/seed/new');
@@ -138,8 +138,20 @@ async function run(name, engine, options, full) {
         await expectFocus(page, 'fit-run', name + ' focus after stopping');
         assert.equal((await state(page)).running, false, name + ' stopped');
 
-        // Beep test: its history is independent of the treadmill, so a failed load says so and a retry works.
         await page.locator('#tm-close-tools').click();
+        if (full) {
+            await page.locator('#tm-start').click();
+            await page.locator('#cb-pause:not([aria-disabled=true])').waitFor();
+            await page.locator('#cb-pause').click();
+            await page.getByRole('button', {name:'Resume', exact:true}).waitFor();
+            assert.equal((await state(page)).running, false, name + ' program pauses the belt');
+            await page.locator('#cb-stop').click();
+            await expectFocus(page, 'cb-result', name + ' End from pause focuses the result');
+            await page.locator('#cb-done:not([aria-disabled=true])').click();
+            await expectFocus(page, 'tm-start', name + ' Done restores the setup action');
+        }
+
+        // Beep test: its history is independent of the treadmill, so a failed load says so and a retry works.
         await mode(page, 'normal');
         await page.request.post(origin + '/fixture/fitness/api/fail');
         await openTool(page, 'tm-beep');

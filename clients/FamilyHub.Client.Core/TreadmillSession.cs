@@ -15,7 +15,7 @@ public interface ITreadmillTransport
     event Action? ConnectionLost;
 }
 
-public enum TreadmillState { Disconnected, Connecting, Ready, Running, Lost }
+public enum TreadmillState { Disconnected, Connecting, Ready, Running, Lost, Paused }
 
 public enum TreadmillStop { None, User, SafetyKey, LinkLost }
 
@@ -41,7 +41,7 @@ public sealed class TreadmillSession(ITreadmillTransport transport, TimeSpan? co
     public InclineRange Inclines { get; private set; } = InclineRange.Default;
     public bool CanSetIncline { get; private set; } = true;
     public TreadmillStop LastStop { get; private set; }
-    bool stopRequested;
+    bool stopRequested, pauseRequested;
 
     /// <summary>The highest speed this session will ever send, whatever the caller asks for.</summary>
     public double SpeedLimitKmh { get; set; } = double.MaxValue;
@@ -83,8 +83,21 @@ public sealed class TreadmillSession(ITreadmillTransport transport, TimeSpan? co
     public async Task StartAsync(CancellationToken cancel = default)
     {
         await SendAsync(Ftms.Start(), cancel);
+        cancel.ThrowIfCancellationRequested();
+        if (State == TreadmillState.Lost) throw new TreadmillException("The treadmill disconnected.");
         LastStop = TreadmillStop.None;
         Set(TreadmillState.Running);
+    }
+
+    public async Task PauseAsync(CancellationToken cancel = default)
+    {
+        pauseRequested = true;
+        try
+        {
+            await SendAsync(Ftms.Pause(), cancel);
+            if (State == TreadmillState.Running) Set(TreadmillState.Paused);
+        }
+        finally { pauseRequested = false; }
     }
 
     /// <summary>Stops the belt. A failed first attempt is retried once, because this must not be lost.</summary>
@@ -94,9 +107,9 @@ public sealed class TreadmillSession(ITreadmillTransport transport, TimeSpan? co
         try
         {
             try { await SendAsync(Ftms.Stop(), cancel); }
-            catch (Exception) when (State is TreadmillState.Running or TreadmillState.Ready) { await SendAsync(Ftms.Stop(), cancel); }
+            catch (Exception) when (State is TreadmillState.Running or TreadmillState.Paused or TreadmillState.Ready) { await SendAsync(Ftms.Stop(), cancel); }
             LastStop = TreadmillStop.User;
-            if (State == TreadmillState.Running) Set(TreadmillState.Ready);
+            if (State is TreadmillState.Running or TreadmillState.Paused) Set(TreadmillState.Ready);
         }
         finally { stopRequested = false; }
     }
@@ -168,19 +181,20 @@ public sealed class TreadmillSession(ITreadmillTransport transport, TimeSpan? co
         {
             case 0x03: Stopped(TreadmillStop.SafetyKey); break;
             case 0x02 when data.Length > 1 && data[1] == 0x01 && !stopRequested: Stopped(TreadmillStop.User); break;
-            case 0x04: if (State == TreadmillState.Ready) Set(TreadmillState.Running); break;
+            case 0x02 when data.Length > 1 && data[1] == 0x02 && !pauseRequested: Stopped(TreadmillStop.User); break;
+            case 0x04: if (State is TreadmillState.Ready or TreadmillState.Paused) Set(TreadmillState.Running); break;
         }
     }
 
     void Stopped(TreadmillStop why)
     {
-        if (State != TreadmillState.Running) return;
+        if (State is not (TreadmillState.Running or TreadmillState.Paused)) return;
         LastStop = why; Set(TreadmillState.Ready); StoppedExternally?.Invoke(why);
     }
 
     void OnLost()
     {
-        var wasRunning = State == TreadmillState.Running;
+        var wasRunning = State is TreadmillState.Running or TreadmillState.Paused;
         Set(TreadmillState.Lost);
         if (wasRunning) StoppedExternally?.Invoke(TreadmillStop.LinkLost);
     }

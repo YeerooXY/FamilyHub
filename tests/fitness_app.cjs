@@ -36,8 +36,9 @@ async function run(name, engine, options) {
     try {
         const page = await fixturePage(browser, {...options, colorScheme: 'dark'});
         const errors = [];
-        page.on('pageerror', error => errors.push(error.message));
+        page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
         await page.request.post(origin + '/fixture/fitness/reset');
+        await page.request.post(origin + '/fixture/fitness/mode/normal');
         await page.goto(origin + '/outage/fitness');
 
         // Setup: every screen fits the window without scrolling; screens are captured as they appear.
@@ -196,6 +197,9 @@ async function run(name, engine, options) {
         // Devices: one card size, pair a strap, disconnect it, remove it; focus always lands on a named control.
         await page.locator('#fit-set-devices').click();
         await expectFocus(page, 'fit-screen-title', name + ' focus on the devices title');
+        const oldStrap = page.locator('#fit-dev-fixture-strap-forget');
+        if (await oldStrap.count()) await oldStrap.click();
+        await oldStrap.waitFor({state:'detached'});
         await page.locator('#fit-dev-add').click();
         await page.locator('#fit-dev-found-fixture-strap').waitFor();
         await shoot(page, name, '25-devices-found');
@@ -206,6 +210,29 @@ async function run(name, engine, options) {
         assert.equal(new Set(heights).size, 1, name + ' device cards and Add a device share one height');
         assert.equal(await noOverflow(page), true, name + ' devices fit the width');
         await shoot(page, name, '26-devices');
+        await page.locator('#fit-back').click();
+        await page.locator('#fit-back').click();
+        await page.locator('#fit-tile-treadmill').click();
+        await page.locator('#tm-tab-patterns').click();
+        await page.locator('#tm-tab-connect').click();
+        await page.locator('#fit-scan').click();
+        await page.locator('#fit-device-0').click();
+        await page.locator('#fit-run').waitFor();
+        await page.locator('#tm-close-tools').click();
+        await page.locator('#tm-start').click();
+        await page.locator('#cb-pause:not([aria-disabled=true])').waitFor();
+        await page.locator('.tm-stage [data-field="heart"] .fit-chip').waitFor();
+        const runSize = await page.evaluate(() => {
+            const stage = document.querySelector('.tm-stage');
+            const bottom = document.querySelector('#cb-stop').getBoundingClientRect().bottom;
+            return {overflow: stage.scrollHeight - stage.clientHeight, bottom, window: innerHeight};
+        });
+        assert(runSize.overflow <= 1 && runSize.bottom <= runSize.window, name + ' heart rate fits ' + JSON.stringify(runSize));
+        await page.locator('#cb-stop').click();
+        await page.locator('#cb-done:not([aria-disabled=true])').click();
+        await page.locator('#fit-back').click();
+        await page.locator('#fit-tile-settings').click();
+        await page.locator('#fit-set-devices').click();
         await page.locator('#fit-dev-fixture-strap-toggle').click();
         await page.waitForFunction(() => document.getElementById('fit-dev-fixture-strap-toggle')?.textContent.trim() === 'Connect', null, {timeout: 4000});
         await expectFocus(page, 'fit-dev-fixture-strap-toggle', name + ' focus stays on Connect');

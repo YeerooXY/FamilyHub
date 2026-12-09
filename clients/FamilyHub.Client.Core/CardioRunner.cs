@@ -9,9 +9,13 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
     /// <summary>The running section. Block holds the speed now; SegmentAt is when that speed began (heart rate control can
     /// change it mid-section) and SegmentKcal the energy spent in the section before then.</summary>
     sealed record BlockState(int Index, CardioBlock Block, double StartedAt, int PreviousSeconds, double PreviousKcal,
-        double SegmentAt, double SegmentKcal = 0);
+        double PreviousKm, double SegmentAt, double SegmentKcal = 0, double SegmentKm = 0,
+        double? PausedAt = null, bool Adjusted = false);
 
     readonly CancellationTokenSource stop = new();
+    readonly SemaphoreSlim belt = new(1, 1);
+    TaskCompletionSource? resumed;
+    volatile bool resuming;
     StopSignal? signal;
     BlockState? active;
     bool started, stopAttemptedWhileRunning;
@@ -21,6 +25,8 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
     public bool StopUnconfirmed { get; private set; }
     public CardioRun? Result { get; private set; }
     public bool Finished { get; private set; }
+    public bool Paused => Volatile.Read(ref active)?.PausedAt is not null;
+    public bool Stopping => Volatile.Read(ref signal) is not null;
 
     /// <summary>With a target, the belt speed follows the heart rate (<see cref="HeartRateControl"/>). HeartRate returns the
     /// latest reading, or null when there is no fresh one.</summary>
@@ -44,14 +50,14 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
         };
     }
 
-    public (int Index, CardioBlock Block, int SecondsLeft, double Kcal)? Position
+    public (int Index, CardioBlock Block, int SecondsLeft, double Kcal, double Km)? Position
     {
         get
         {
             if (Volatile.Read(ref active) is not { } current) return null;
             var elapsed = BlockSeconds(current);
             return (current.Index, current.Block, (int)Math.Ceiling(current.Block.Seconds - elapsed),
-                current.PreviousKcal + BlockKcal(current, elapsed));
+                current.PreviousKcal + BlockKcal(current, elapsed), current.PreviousKm + BlockKm(current, elapsed));
         }
     }
 
@@ -74,13 +80,17 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
     void OnSessionChanged()
     {
         if (session.State is TreadmillState.Lost or TreadmillState.Disconnected) Request(Ending.LinkLost);
+        if (session.State == TreadmillState.Running && Paused && !resuming) Request(Ending.User);
     }
 
     double BlockSeconds(BlockState block) =>
-        Math.Clamp((Volatile.Read(ref signal)?.At ?? clock.Now()) - block.StartedAt, 0, block.Block.Seconds);
+        Math.Clamp((block.PausedAt ?? Volatile.Read(ref signal)?.At ?? clock.Now()) - block.StartedAt, 0, block.Block.Seconds);
 
     double BlockKcal(BlockState block, double elapsed) =>
         block.SegmentKcal + Energy(block.Block, Math.Max(0, elapsed - (block.SegmentAt - block.StartedAt)));
+
+    static double BlockKm(BlockState block, double elapsed) =>
+        block.SegmentKm + block.Block.SpeedKmh * Math.Max(0, elapsed - (block.SegmentAt - block.StartedAt)) / 3600;
 
     double Energy(CardioBlock block, double seconds) =>
         CardioProgram.Met(block.SpeedKmh, block.InclinePercent) * kg * seconds / 3600;
@@ -111,22 +121,30 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
 
             var seconds = 0;
             var kcal = 0.0;
+            var km = 0.0;
             for (var index = 0; index < program.Blocks.Count; index++)
             {
                 var block = program.Blocks[index];
-                CheckRunning(token);
-                var speed = await session.SetSpeedAsync(block.SpeedKmh, token);
-                CheckRunning(token);
-                var incline = await session.SetInclineAsync(block.InclinePercent, token);
-                CheckRunning(token);
-                var applied = block with { SpeedKmh = speed, InclinePercent = incline };
-                var startedAt = clock.Now();
-                var current = new BlockState(index, applied, startedAt, seconds, kcal, startedAt);
-                Volatile.Write(ref active, current);
+                await belt.WaitAsync(token);
+                try
+                {
+                    CheckRunning(token);
+                    var speed = await session.SetSpeedAsync(block.SpeedKmh, token);
+                    CheckRunning(token);
+                    var incline = await session.SetInclineAsync(block.InclinePercent, token);
+                    CheckRunning(token);
+                    var applied = block with { SpeedKmh = speed, InclinePercent = incline };
+                    var startedAt = clock.Now();
+                    Volatile.Write(ref active, new BlockState(index, applied, startedAt, seconds, kcal, km, startedAt));
+                }
+                finally { belt.Release(); }
+
                 Changed?.Invoke();
-                await HoldSpeedAsync(current, block.SpeedKmh, speed, token);
+                await HoldSpeedAsync(block.SpeedKmh, token);
+                var finished = Volatile.Read(ref active)!;
                 seconds += block.Seconds;
-                kcal += BlockKcal(Volatile.Read(ref active)!, block.Seconds);
+                kcal += BlockKcal(finished, block.Seconds);
+                km += BlockKm(finished, block.Seconds);
             }
             Request(Ending.Completed);
         }
@@ -137,24 +155,29 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
         }
         finally
         {
-            EndedBy = Volatile.Read(ref signal)?.Reason ?? Ending.CommandFailed;
-            if (active is { } block)
+            await belt.WaitAsync();
+            try
             {
-                var elapsed = EndedBy == Ending.Completed ? block.Block.Seconds : BlockSeconds(block);
-                Result = new(when, program.Name.Trim(), Math.Max(1, (int)Math.Floor(block.PreviousSeconds + elapsed)),
-                    Math.Min(CardioProgramEditor.MaxRunKcal, block.PreviousKcal + BlockKcal(block, elapsed)), kg, EndedBy != Ending.Completed);
-            }
-            else if (beltStarted)
-            {
-                Result = new(when, program.Name.Trim(), 1, 0, kg, true);
-            }
+                EndedBy = Volatile.Read(ref signal)?.Reason ?? Ending.CommandFailed;
+                if (active is { } block)
+                {
+                    var elapsed = EndedBy == Ending.Completed ? block.Block.Seconds : BlockSeconds(block);
+                    Result = new(when, program.Name.Trim(), Math.Max(1, (int)Math.Floor(block.PreviousSeconds + elapsed)),
+                        Math.Min(CardioProgramEditor.MaxRunKcal, block.PreviousKcal + BlockKcal(block, elapsed)), kg, EndedBy != Ending.Completed);
+                }
+                else if (beltStarted)
+                {
+                    Result = new(when, program.Name.Trim(), 1, 0, kg, true);
+                }
 
-            if (startAttempted && (session.State == TreadmillState.Running || !beltStarted && session.State == TreadmillState.Ready))
-                await RetryStopAsync();
-            session.StoppedExternally -= OnExternal;
-            session.Changed -= OnSessionChanged;
-            stop.Dispose();
-            Finished = true;
+                if (startAttempted && (session.State is TreadmillState.Running or TreadmillState.Paused || !beltStarted && session.State == TreadmillState.Ready))
+                    await RetryStopAsync();
+                session.StoppedExternally -= OnExternal;
+                session.Changed -= OnSessionChanged;
+                stop.Dispose();
+                Finished = true;
+            }
+            finally { belt.Release(); }
             Changed?.Invoke();
         }
         return Result;
@@ -179,40 +202,126 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
     /// different speed; after that, changes made on the treadmill's own console are left alone. With a heart rate target
     /// the speed follows the heart rate instead (<see cref="HeartRateControl.Next"/>).
     /// </summary>
-    async Task HoldSpeedAsync(BlockState current, double planned, double speed, CancellationToken token)
+    async Task HoldSpeedAsync(double planned, CancellationToken token)
     {
-        var end = current.StartedAt + current.Block.Seconds;
-        var lastSent = clock.Now();
-        var lastChange = lastSent;
+        var lastSent = 0.0;
+        var lastChange = 0.0;
         var resent = 0;
-        while (clock.Now() < end)
+        while (true)
         {
-            await clock.WaitUntil(Math.Min(end, clock.Now() + 2), token);
-            CheckRunning(token);
-            var now = clock.Now();
-            if (now >= end) break;
-            if (Target is { } target &&
-                HeartRateControl.Next(target, Age, planned, speed, HeartRate?.Invoke(), now - current.StartedAt, now - lastChange) is { } next)
+            Task? waitForResume;
+            double waitUntil;
+            await belt.WaitAsync(token);
+            try
             {
-                var applied = await session.SetSpeedAsync(next, token);
-                CheckRunning(token);
-                now = clock.Now();
-                lastSent = lastChange = now;
-                var before = Volatile.Read(ref active)!;
-                var segment = before.SegmentKcal + Energy(before.Block, now - before.SegmentAt);
-                Volatile.Write(ref active, before with { Block = before.Block with { SpeedKmh = applied }, SegmentAt = now, SegmentKcal = segment });
-                speed = applied;
-                Changed?.Invoke();
-                continue;
+                var current = Volatile.Read(ref active)!;
+                waitForResume = resumed?.Task;
+                var elapsed = BlockSeconds(current);
+                waitUntil = Math.Min(current.StartedAt + current.Block.Seconds, clock.Now() + 2);
+                if (waitForResume is null)
+                {
+                    CheckRunning(token);
+                    if (elapsed >= current.Block.Seconds) return;
+                    var speed = current.Block.SpeedKmh;
+                    if (Target is { } target &&
+                        HeartRateControl.Next(target, Age, planned, speed, HeartRate?.Invoke(), elapsed, elapsed - lastChange) is { } next)
+                    {
+                        var applied = await session.SetSpeedAsync(next, token);
+                        CheckRunning(token);
+                        lastSent = lastChange = BlockSeconds(current);
+                        UpdateSegment(current, current.Block with { SpeedKmh = applied });
+                        Changed?.Invoke();
+                    }
+                    else if (!current.Adjusted && resent < 3 && elapsed <= 12 && elapsed - lastSent >= 3 &&
+                        session.Reading?.SpeedKmh is { } actual && Math.Abs(actual - speed) > 0.25)
+                    {
+                        await session.SetSpeedAsync(speed, token);
+                        lastSent = BlockSeconds(current);
+                        resent++;
+                    }
+                }
             }
-            if (resent < 3 && now - current.StartedAt <= 12 && now - lastSent >= 3 &&
-                session.Reading?.SpeedKmh is { } actual && Math.Abs(actual - speed) > 0.25)
-            {
-                await session.SetSpeedAsync(speed, token);
-                lastSent = clock.Now();
-                resent++;
-            }
+            finally { belt.Release(); }
+
+            if (waitForResume is not null) await waitForResume.WaitAsync(token);
+            else await clock.WaitUntil(waitUntil, token);
         }
+    }
+
+    public Task TogglePauseAsync() => ControlAsync(async (current, token) =>
+    {
+        if (current.PausedAt is { } pausedAt)
+        {
+            if (session.State != TreadmillState.Paused) throw new InvalidOperationException("The belt left the paused state.");
+            resuming = true;
+            try
+            {
+                await session.StartAsync(token);
+                CheckRunning(token);
+                await BeltMovingAsync(token);
+                CheckRunning(token);
+                await session.SetSpeedAsync(current.Block.SpeedKmh, token);
+                CheckRunning(token);
+                await session.SetInclineAsync(current.Block.InclinePercent, token);
+                CheckRunning(token);
+                var held = clock.Now() - pausedAt;
+                Volatile.Write(ref active, current with
+                {
+                    StartedAt = current.StartedAt + held, SegmentAt = current.SegmentAt + held, PausedAt = null
+                });
+                resumed?.TrySetResult();
+                resumed = null;
+            }
+            finally { resuming = false; }
+        }
+        else
+        {
+            CheckRunning(token);
+            await session.PauseAsync(token);
+            token.ThrowIfCancellationRequested();
+            if (session.State != TreadmillState.Paused) throw new InvalidOperationException("The belt did not pause.");
+            resumed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Volatile.Write(ref active, current with { PausedAt = clock.Now() });
+        }
+    });
+
+    public Task StepAsync(bool incline, int direction) => ControlAsync(async (current, token) =>
+    {
+        if (current.PausedAt is not null || incline && !session.CanSetIncline) return;
+        CheckRunning(token);
+        var block = current.Block;
+        var updated = incline
+            ? block with { InclinePercent = await session.SetInclineAsync(block.InclinePercent + direction * Math.Max(.5, session.Inclines.StepPercent), token) }
+            : block with { SpeedKmh = await session.SetSpeedAsync(block.SpeedKmh + direction * Math.Max(.5, session.Speeds.StepKmh), token) };
+        CheckRunning(token);
+        UpdateSegment(current, updated, adjustSpeed: !incline);
+    });
+
+    void UpdateSegment(BlockState current, CardioBlock block, bool adjustSpeed = false)
+    {
+        var elapsed = BlockSeconds(current);
+        Volatile.Write(ref active, current with
+        {
+            Block = block, SegmentAt = current.StartedAt + elapsed, SegmentKcal = BlockKcal(current, elapsed),
+            SegmentKm = BlockKm(current, elapsed), Adjusted = current.Adjusted || adjustSpeed
+        });
+    }
+
+    async Task ControlAsync(Func<BlockState, CancellationToken, Task> action)
+    {
+        await belt.WaitAsync();
+        try
+        {
+            if (Stopping || Finished || Volatile.Read(ref active) is not { } current || BlockSeconds(current) >= current.Block.Seconds) return;
+            await action(current, stop.Token);
+        }
+        catch (OperationCanceledException) when (Stopping) { }
+        catch (Exception)
+        {
+            Request(session.State is TreadmillState.Lost or TreadmillState.Disconnected ? Ending.LinkLost : Ending.CommandFailed);
+        }
+        finally { belt.Release(); }
+        Changed?.Invoke();
     }
 
     void CheckRunning(CancellationToken token)
@@ -228,7 +337,7 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
             StopUnconfirmed = false;
             return;
         }
-        stopAttemptedWhileRunning |= session.State == TreadmillState.Running;
+        stopAttemptedWhileRunning |= session.State is TreadmillState.Running or TreadmillState.Paused;
         try
         {
             await session.StopAsync();
