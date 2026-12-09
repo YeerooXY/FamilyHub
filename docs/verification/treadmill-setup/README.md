@@ -9,6 +9,8 @@ The phone stacks the program header, graph, section controls, values, difficulty
 | macOS Safari profile, WebKit on Windows | 1280 × 720 | [Mac profile](mac-webkit-1280x720.png) |
 | Pixel 7 Chrome profile, emulated touch | 390 × 760 | [Android profile](android-chrome-390x760.png) |
 | iPhone 13 Safari profile, WebKit on Windows | 390 × 760 | [iPhone profile with heart-rate axis](iphone-webkit-390x760.png) |
+| iPhone Safari profile, WebKit on Windows | 412 × 915 | [Larger iPhone profile](iphone-webkit-412x915.png) |
+| iPhone Safari profile, WebKit on Windows, Hungarian | 390 × 760 | [Hungarian setup](iphone-webkit-hu-390x760.png) |
 
 ## What changed
 
@@ -21,6 +23,8 @@ The phone stacks the program header, graph, section controls, values, difficulty
 ## Findings and coverage
 
 The December 9 polish groups the desktop editor controls, increases the value text and uses the same radius for the controls, strip and readout. An added strip block grows from its insertion point. Remaining blocks, axis labels and both curves move with the change. Removal reverses the transition, and reduced motion applies the final layout immediately.
+
+The final pass centers each minus, value and plus on one line and gives the two value rows equal shares of the editor height. Difficulty and Save and start sit adjacent, with the same gap as the other editor rows. Edited values, totals, repeat count, difficulty and chart values roll on changes. Reduced motion applies edits immediately.
 
 The shared desktop shell added an 8 px inset even when all scroll measurements passed. The setup now clears it while active. Regression checks measure both edges, the document, main and screen scroll dimensions, Start's pointer hit target, row alignment and the step targets. The old Patterns panel's “Saved patterns appear here for everyone in the family” copy was removed when the list moved into the program dropdown.
 
@@ -36,9 +40,11 @@ Browser coverage includes mouse and keyboard scrubbing, Ctrl-wheel zoom, Android
 | File sizes and style tokens | 6 passed |
 | Client.Core | 2,719 checks passed, including the heart-rate estimate and pause timing |
 | English and Hungarian string checks | 2 passed |
-| `treadmill_view` | Setup and running passed on five browser profiles. The suite also checked motion on add and remove. |
+| `treadmill_view` | Six browser profiles exercised both screens. Checks included scroll bounds, stepper alignment, rolling digits, and curve and strip motion. |
 | `music_rapid_navigation` | 5 browser profiles passed |
 | `fitness_view` | 5 browser profiles passed |
 | `fitness_app` | 4 browser profiles passed |
+
+The music navigation result is from the earlier setup pass.
 
 To capture setup again, set `TREADMILL_SETUP_CAPTURE` to this folder and run `node .local/full-run/run.cjs treadmill_view`.

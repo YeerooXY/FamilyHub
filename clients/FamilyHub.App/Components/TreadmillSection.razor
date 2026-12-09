@@ -1,8 +1,8 @@
 <div class="tm-values">
-    @Cell("time", "Time", Block is null ? "—" : TreadmillSetupChart.Clock(Block.Seconds), less: "Shorter", more: "Longer")
-    @Cell("calories", "Calories", Block is null ? "—" : L["~{0:0}", Calories].Value, "kcal")
-    @Cell("speed", "Speed", Block is null ? "—" : L["{0:0.0}", Block.SpeedKmh].Value, "km/h", "Slower", "Faster")
-    @Cell("incline", "Incline", Block is null ? "—" : L["{0:0.#}%", Block.InclinePercent].Value, less: "Flatter", more: "Steeper", unavailable: !CanIncline)
+    @Cell("time", "Time", Block?.Seconds ?? 0, Block is null ? "—" : TreadmillSetupChart.Clock(Block.Seconds), less: "Shorter", more: "Longer")
+    @Cell("calories", "Calories", Calories, Block is null ? "—" : L["~{0:0}", Calories].Value, "kcal")
+    @Cell("speed", "Speed", Block?.SpeedKmh ?? 0, Block is null ? "—" : L["{0:0.0}", Block.SpeedKmh].Value, "km/h", "Slower", "Faster")
+    @Cell("incline", "Incline", Block?.InclinePercent ?? 0, Block is null ? "—" : L["{0:0.#}%", Block.InclinePercent].Value, less: "Flatter", more: "Steeper", unavailable: !CanIncline)
 </div>
 
 @code {
@@ -12,7 +12,7 @@
     [Parameter] public bool CanIncline { get; set; }
     [Parameter] public EventCallback<(string Field, int Direction)> Step { get; set; }
 
-    RenderFragment Cell(string id, string label, string value, string? unit = null, string? less = null, string? more = null, bool unavailable = false) =>
-        @<TreadmillValue Field="@id" Label="@label" Value="@value" Unit="@(Block is null ? null : unit)" Less="@less" More="@more"
+    RenderFragment Cell(string id, string label, double number, string value, string? unit = null, string? less = null, string? more = null, bool unavailable = false) =>
+        @<TreadmillValue Field="@id" Label="@label" Value="@value" Number="number" Unit="@(Block is null ? null : unit)" Less="@less" More="@more"
                          Busy="@(Busy || Block is null || unavailable)" Unavailable="unavailable" Hold="true" Step="Step" />;
 }

@@ -15,6 +15,7 @@
 
     string direction = "up";
     double? last;
+    string? lastValue;
     HashSet<string>? shown;
     HashSet<string> fresh = [];
     bool entering;
@@ -23,8 +24,11 @@
 
     protected override void OnParametersSet()
     {
-        if (last is { } before && Number != before) direction = Number < before ? "down" : "up";
+        var before = last;
         last = Number;
+        if (lastValue == Value) return;
+        lastValue = Value;
+        if (before is { } previous && Number != previous) direction = Number < previous ? "down" : "up";
         var keys = Places.Select(place => place.Item2).ToHashSet();
         entering = shown is null && Enter;
         fresh = shown is null ? (Enter ? keys : []) : keys.Except(shown).ToHashSet();

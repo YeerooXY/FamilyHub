@@ -59,7 +59,7 @@ window.treadmillSetup = (() => {
         const plot = preview.querySelector(".tm-plot");
         const axis = preview.querySelector(".tm-x-axis");
         const axisGhosts = axis.querySelector(".tm-axis-ghosts");
-        const paths = [...preview.querySelectorAll(".tm-plan-lines path")];
+        const paths = [...preview.querySelectorAll("path[data-curve]")];
         const animationOptions = {duration: 380, easing: "cubic-bezier(.25,.75,.3,1)"};
         const read = () => ({
             total: Number(preview.dataset.duration),
@@ -67,7 +67,7 @@ window.treadmillSetup = (() => {
             blocks: new Map([...preview.querySelectorAll("[data-section]")].map(node => [node.dataset.section, {
                 node, copy: node.cloneNode(true), left: node.style.getPropertyValue("--tm-left"), width: node.style.getPropertyValue("--tm-width")
             }])),
-            ticks: [...axis.querySelectorAll(":scope > span")].map(node => node.textContent),
+            ticks: [...axis.querySelectorAll(":scope > span .roll-sr")].map(node => node.textContent),
             curves: paths.map(path => path.dataset.curve)
         });
         let previous = read(), frame = 0, drawn = previous.curves.map(samples);
@@ -84,6 +84,15 @@ window.treadmillSetup = (() => {
             strip.replaceChildren();
             axisGhosts.replaceChildren();
         }
+        function snap(curves) {
+            paths.forEach((path, i) => path.setAttribute("d", curves[i]));
+            drawn = curves.map(samples);
+        }
+        motion.addEventListener("change", () => {
+            if (!motion.matches) return;
+            cancel();
+            snap(previous.curves);
+        }, {signal});
 
         const observer = new MutationObserver(records => {
             if (!records.some(({target}) => target === preview || target === plot ||
@@ -101,10 +110,8 @@ window.treadmillSetup = (() => {
                     return [id, style ? {left: style.left, width: style.width} : box];
                 }));
                 cancel();
-                const target = next.curves.map(samples);
                 if (panning || motion.matches) {
-                    paths.forEach((path, i) => path.setAttribute("d", next.curves[i]));
-                    drawn = target;
+                    snap(next.curves);
                 } else {
                     if (changed) {
                         for (const [id, box] of next.blocks) {
@@ -136,6 +143,7 @@ window.treadmillSetup = (() => {
                         });
                         axis.querySelectorAll(":scope > span").forEach(tick => play(tick, [{opacity: 0}, {opacity: 1}]));
                     }
+                    const target = next.curves.map(samples);
                     const from = drawn;
                     const started = performance.now();
                     const render = timestamp => {
@@ -165,7 +173,7 @@ window.treadmillSetup = (() => {
             const listen = (element, type, callback, options) =>
                 element.addEventListener(type, callback, {...options, signal: controller.signal});
             const root = plot.closest(".tm-setup, .tm-stage");
-            if (root.matches(".tm-setup")) animateChart(plot.closest(".tm-preview"), controller.signal);
+            animateChart(plot.closest(".tm-preview"), controller.signal);
             const pointers = new Map();
             let cursor = 0, offset = 0, span = 1, inFlight = false, pending = null;
             const sync = () => {

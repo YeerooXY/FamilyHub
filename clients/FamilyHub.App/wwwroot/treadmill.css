@@ -55,7 +55,7 @@ main:has(:is(.tm-setup,.tm-stage):not([inert] *)) { display:flex; flex-direction
 .tm-preview { display:grid; grid-template-rows:auto minmax(0, 1fr); min-width:0; min-height:0; padding:clamp(7px, 1.4vw, 18px); gap:var(--fh-space-2); }
 .tm-graph-head { display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr); gap:var(--fh-space-1); align-items:center; }
 .tm-graph-head > span { min-width:0; font-size:var(--fh-text-xs); line-height:1.2; overflow-wrap:anywhere; }
-.tm-graph-head > span:last-child, .tm-y-axis:last-of-type { text-align:end; }
+.tm-graph-head > .tm-right-label, .tm-y-axis:last-of-type { text-align:end; }
 .tm-readout { gap:clamp(5px, 1vw, 16px); padding:5px clamp(6px, 1vw, 15px); border:1px solid var(--tm-graph-edge); border-radius:var(--tm-radius);
     background:var(--fh-raised); font-size:var(--fh-text-sm); transition:border-color .22s ease; }
 .tm-readout[data-effort="easy"] { border-color:color-mix(in srgb, var(--fh-success) 52%, var(--tm-graph-edge)); }
@@ -87,10 +87,13 @@ main:has(:is(.tm-setup,.tm-stage):not([inert] *)) { display:flex; flex-direction
 .tm-section-strip { display:flex; position:relative; height:32px; }
 .tm-page .tm-strip-block {
     position:absolute; left:var(--tm-left); width:var(--tm-width); height:100%; display:grid; place-items:center; min-height:0; padding:0;
-    color:var(--fh-ink); background:transparent; overflow:hidden; font-size:var(--fh-text-xs);
+    color:var(--fh-ink); background:transparent; overflow:hidden; font-size:var(--fh-text-xs); container-type:inline-size;
 }
 .tm-section-strip .tm-strip-block::before { content:""; position:absolute; inset:3px 1px; border-radius:var(--tm-radius); background:var(--fh-raised-2); }
 .tm-section-strip .tm-strip-block span { position:relative; }
+@container (width < 20px) {
+    .tm-section-strip .tm-strip-block > span { display:none; }
+}
 :is(.tm-setup,.tm-stage) .tm-section-strip .tm-strip-block[aria-pressed="true"] { color:var(--fh-on-accent); }
 .tm-section-strip .tm-strip-block[aria-pressed="true"]::before { background:var(--fh-accent); }
 :is(.tm-setup,.tm-stage) .tm-section-strip .tm-strip-block:hover { background:transparent; }
@@ -114,9 +117,9 @@ main:has(:is(.tm-setup,.tm-stage):not([inert] *)) { display:flex; flex-direction
 .tm-repeat-control > div { display:grid; justify-items:center; line-height:1.05; }
 .tm-repeat-control .tm-label { font-size:var(--fh-text-xs); }
 .tm-values { display:grid; grid-template:repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap:var(--tm-gap); min-height:0; }
-.tm-value-cell { display:grid; grid-template-rows:auto minmax(var(--tm-target), 1fr); min-width:0; min-height:0; padding:6px clamp(6px, 1.2vw, 18px); }
+.tm-value-cell { display:grid; grid-template-rows:auto auto; align-content:center; min-width:0; min-height:0; padding:6px clamp(6px, 1.2vw, 18px); }
 .tm-value-controls { display:grid; grid-template-columns:minmax(0, 1fr); place-items:center; min-width:0; min-height:var(--tm-target); }
-.tm-value-controls[data-step] { grid-template-columns:var(--tm-target) minmax(0, 1fr) var(--tm-target); }
+.tm-value-controls[data-step] { grid-template-columns:var(--tm-target) max-content var(--tm-target); justify-content:center; }
 .tm-value-controls output { white-space:nowrap; font-weight:740; font-variant-numeric:tabular-nums; font-size:var(--fh-text-xl); letter-spacing:-.03em; }
 .tm-value-controls output small { font-size:var(--fh-text-sm); letter-spacing:0; }
 :is(.tm-setup,.tm-stage) button.tm-step { width:100%; height:100%; font-size:var(--fh-text-lg); background:transparent; padding:0; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
@@ -174,17 +177,9 @@ main:has(:is(.tm-setup,.tm-stage):not([inert] *)) { display:flex; flex-direction
     :is(.tm-setup,.tm-stage) button.tm-section-choice { font-size:var(--fh-text-md); }
     .tm-section-menu { max-height:min(520px, 60dvh); }
     .tm-section-strip { height:44px; }
-    .tm-setup .tm-editor { grid-template-rows:var(--tm-target) auto auto 1fr; padding:var(--tm-gap); border-radius:var(--tm-radius); background:var(--fh-surface); }
-    .tm-setup .tm-values { grid-template-rows:repeat(2, clamp(112px, 21vh, 210px)); }
+    .tm-setup .tm-editor { padding:var(--tm-gap); border-radius:var(--tm-radius); background:var(--fh-surface); }
     .tm-setup .tm-value-cell, .tm-setup .tm-difficulty { background:var(--fh-raised); }
-    .tm-setup .tm-actions { align-self:end; }
-    .tm-setup .tm-value-controls { grid-template-rows:minmax(0, 1fr) var(--tm-target); }
-    .tm-value-controls[data-step] {
-        grid-template: minmax(0, 1fr) var(--tm-target) / repeat(2, minmax(0, 1fr));
-    }
-    .tm-value-controls[data-step] > output { grid-area:1 / 1 / 2 / -1; }
-    .tm-value-controls[data-step] > button { grid-row:2; max-width:var(--tm-target); }
-    .tm-value-cell { padding-block:clamp(8px, 1.4vh, 18px); }
+    .tm-value-cell { justify-items:center; }
     .tm-difficulty { min-height:58px; }
 }
 @media (min-width:1920px) {

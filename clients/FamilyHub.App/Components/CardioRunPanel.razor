@@ -8,6 +8,7 @@
     var position = runner.Position;
     var elapsed = Elapsed;
     var km = position?.Km ?? 0;
+    var kcal = Kcal;
     var bpm = Bpm;
 }
 <div class="tm-stage" data-phase="@(finished ? "done" : runner.Paused ? "paused" : "run")">
@@ -16,10 +17,10 @@
                 aria-disabled="@(finished && (saving || saveFailed) || runner.StopUnconfirmed || !finished && runner.Stopping ? "true" : null)"
                 @onclick="Back"><MusicIcon Name="back" /></button>
         <h2 id="cb-run-title" tabindex="-1" title="@Program.Name">@Program.Name</h2>
-        <dl class="tm-totals tm-run-distance"><div><dt>@L["Total distance"]</dt><dd>@L["{0} km", km.ToString("0.00", Language.Culture)]</dd></div></dl>
         <dl class="tm-totals tm-run-totals">
+            <div><dt>@L["Total distance"]</dt><dd><RollNumber Value="@L["{0} km", km.ToString("0.00", Language.Culture)].Value" Number="km" /></dd></div>
             <div><dt>@L["Time left"]</dt><dd id="cb-time-left">@TreadmillSetupChart.Clock(Math.Max(0, Program.TotalSeconds - elapsed))</dd></div>
-            <div><dt>@L["Calories"]</dt><dd>@L["{0:0} kcal", Kcal]</dd></div>
+            <div><dt>@L["Calories"]</dt><dd><RollNumber Value="@L["{0:0} kcal", kcal].Value" Number="kcal" /></dd></div>
         </dl>
     </header>
     @if (finished)
@@ -45,7 +46,8 @@
     }
     else
     {
-        <TreadmillSetupChart Program="Program" Selected="@(position?.Index ?? -1)" Heart="heart" ShowIncline="Treadmill.CanSetIncline" Elapsed="elapsed" />
+        <TreadmillSetupChart Program="Program" Selected="@(position?.Index ?? -1)" ActiveBlock="position?.Block"
+                             Heart="heart" ShowIncline="Treadmill.CanSetIncline" Elapsed="elapsed" />
         <section class="fh-card tm-countdown" aria-labelledby="tm-now">
             @if (runner.StopUnconfirmed)
             {
@@ -65,16 +67,18 @@
         </section>
         <div class="tm-run-controls">
             <div class="tm-values">
-                <TreadmillValue Field="speed" Label="Speed" Value="@(position?.Block.SpeedKmh.ToString("0.0", Language.Culture) ?? "—")" Unit="km/h"
+                <TreadmillValue Field="speed" Label="Speed" Value="@(position?.Block.SpeedKmh.ToString("0.0", Language.Culture) ?? "—")"
+                                Number="@(position?.Block.SpeedKmh ?? 0)" Unit="km/h"
                                 Less="Slower" More="Faster" Busy="@(ControlsBusy || runner.Paused)" Step="Step" />
                 <TreadmillValue Field="incline" Label="Incline" Value="@(position is { } at ? L["{0:0.#}%", at.Block.InclinePercent].Value : "—")"
+                                Number="@(position?.Block.InclinePercent ?? 0)"
                                 Less="Flatter" More="Steeper" Busy="@(ControlsBusy || runner.Paused || !Treadmill.CanSetIncline)"
                                 Unavailable="@(!Treadmill.CanSetIncline)" Step="Step" />
-                <TreadmillValue Field="distance" Label="Distance" Value="@km.ToString("0.00", Language.Culture)" Unit="km" />
-                <TreadmillValue Field="calories" Label="Calories burned" Value="@Kcal.ToString("0", Language.Culture)" Unit="kcal" />
+                <TreadmillValue Field="distance" Label="Distance" Value="@km.ToString("0.00", Language.Culture)" Number="km" Unit="km" />
+                <TreadmillValue Field="calories" Label="Calories burned" Value="@kcal.ToString("0", Language.Culture)" Number="kcal" Unit="kcal" />
                 @if (bpm is { } rate)
                 {
-                    <TreadmillValue Field="heart" Label="Heart rate" Value="@rate.ToString(Language.Culture)" Unit="bpm">
+                    <TreadmillValue Field="heart" Label="Heart rate" Value="@rate.ToString(Language.Culture)" Number="rate" Unit="bpm">
                         <span class="fit-chip">@L[Zone(rate)]</span>
                     </TreadmillValue>
                 }

@@ -1,12 +1,12 @@
 # Interface verification
 
-## 9 December 2026 Treadmill setup
+## 9 December 2026 Treadmill setup and run
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
 | --- | --- | --- | --- | --- | --- |
-| Program and section menus, preview, section editor, empty program and save | Compared the captures with the approved designs at 390 × 760, 1280 × 720 and 1920 × 1080. Windows Chromium and Mac, Android and iPhone profiles. | Section entry and chart readout transitions checked in standard and reduced-motion profiles. | Menu focus, graph scrubbing and zoom, TV navigation, held step and touch selection checked. | Button names, target bounds, focus and graph slider value checked in the browser. Physical touch, TV remotes and screen-reader speech remain open. | English and Hungarian catalogue parity checked. Blank, changed and saved programs, save retry and the heart-rate axis covered. |
+| Program and section menus, preview, section editor, empty program, save, run, pause and result | Captures reviewed at 390 × 760, 412 × 915, 1280 × 720 and 1920 × 1080. Windows Chromium and Mac, Android and iPhone profiles. | Section entry, digit rolls, both chart trace layers and section handoff checked, including reduced motion for direct adjustments. | Menu focus, graph scrub and zoom, TV navigation, held step, touch selection, pause, resume and end checked. | Button names, target bounds, focus, warm-up name and graph slider value checked. Physical touch, TV remotes and screen-reader speech remain open. | English and Hungarian catalogue parity checked. Blank, changed and saved programs, save retry, both graph axes, heart-rate strap, pause and saved run results covered with fixture data. |
 
-[Captures and verification record](treadmill-setup/README.md).
+[Setup captures and verification](treadmill-setup/README.md), [run captures and verification](treadmill-run/README.md).
 
 ## 2 December 2026 Admin transfer queue
 

@@ -8,6 +8,8 @@
     var duration = total * span;
     var first = total * offset;
     var position = total * Cursor;
+    var seconds = (int)Math.Round(position);
+    var sectionName = Elapsed is not null ? RunSectionName(sections.LastOrDefault(section => section.Start <= position).Source) : null;
     var nowX = ((Elapsed.GetValueOrDefault() / (double)Math.Max(1, total)) - offset) / span * 100;
     var point = At(position);
     var effort = Heart.Effort(point.Heart);
@@ -19,20 +21,32 @@
     var rightY = RightY(point, rightMin, rightMax);
     var lines = Lines(speedMax, rightMin, rightMax);
 }
-<section class="fh-card tm-preview" data-running="@(Elapsed is not null ? "" : null)" data-duration="@total" aria-label="@L["Program preview"].Value">
+<section class="fh-card tm-preview" lang="@Language.Language" data-running="@(Elapsed is not null ? "" : null)"
+         data-duration="@total" aria-label="@L["Program preview"].Value">
     <div class="tm-graph-head">
         <span class="tm-speed-label">@L["Speed (km/h)"]</span>
         <dl class="tm-readout" data-effort="@zone">
-            <div><dt>@L["Time"]</dt><dd>@TreadmillSetupChart.Clock((int)Math.Round(position))</dd></div>
-            <div><dt>@L["Speed"]</dt><dd>@(total == 0 ? "—" : L["{0:0.0} km/h", point.Speed].Value)</dd></div>
-            <div><dt>@L["Incline"]</dt><dd>@(total == 0 ? "—" : L["{0:0.#}%", point.Incline].Value)</dd></div>
-            <div><dt>@L["Expected HR"]</dt><dd>@(total == 0 ? "—" : L["{0:0} bpm", point.Heart].Value)</dd></div>
+            <div><dt>@L["Time"]</dt><dd>
+                @if (Elapsed is not null && !scrubbed) { @Clock(seconds) }
+                else { <RollNumber Value="@Clock(seconds)" Number="seconds" /> }
+            </dd></div>
+            <div><dt>@L["Speed"]</dt><dd><RollNumber Value="@(total == 0 ? "—" : L["{0:0.0} km/h", point.Speed].Value)" Number="point.Speed" /></dd></div>
+            <div><dt>@L["Incline"]</dt><dd><RollNumber Value="@(total == 0 ? "—" : L["{0:0.#}%", point.Incline].Value)" Number="point.Incline" /></dd></div>
+            <div><dt>@L["Expected HR"]</dt><dd><RollNumber Value="@(total == 0 ? "—" : L["{0:0} bpm", point.Heart].Value)" Number="point.Heart" /></dd></div>
         </dl>
         <span class="tm-right-label">@L[rightKey]</span>
+        @if (sectionName is not null)
+        {
+            <p class="tm-readout-section">@sectionName</p>
+        }
     </div>
     <div class="tm-graph-body">
         <div class="tm-y-axis tm-speed-label" aria-hidden="true">
-            @for (var index = 4; index >= 0; index--) { <span>@(speedMax * index / 4)</span> }
+            @for (var index = 4; index >= 0; index--)
+            {
+                var mark = speedMax * index / 4;
+                <span><RollNumber Value="@mark.ToString(Language.Culture)" Number="mark" /></span>
+            }
         </div>
         <div class="tm-plot" @ref="plot" tabindex="0" role="slider" aria-label="@L["Program time"].Value"
              aria-valuemin="0" aria-valuemax="@total" aria-valuenow="@((int)Math.Round(position))"
@@ -46,7 +60,7 @@
                 <g class="tm-plan-lines">@lines</g>
                 @if (Elapsed is not null)
                 {
-                    <g clip-path="url(#tm-elapsed-clip)">@lines</g>
+                    <g class="tm-elapsed-lines" clip-path="url(#tm-elapsed-clip)">@lines</g>
                 }
             </svg>
             @if (Elapsed is not null && nowX is >= 0 and <= 100)
@@ -62,7 +76,11 @@
             }
         </div>
         <div class="tm-y-axis tm-right-label" aria-hidden="true">
-            @for (var index = 4; index >= 0; index--) { <span>@(rightMin + (rightMax - rightMin) * index / 4)</span> }
+            @for (var index = 4; index >= 0; index--)
+            {
+                var mark = rightMin + (rightMax - rightMin) * index / 4;
+                <span><RollNumber Value="@mark.ToString(Language.Culture)" Number="mark" /></span>
+            }
         </div>
         <div class="tm-section-strip" role="group" aria-label="@L["Sections"].Value">
             @foreach (var section in sections)
@@ -82,15 +100,28 @@
                 }
                 else
                 {
-                    <div @key="section.Key" class="tm-strip-block" style="@style" aria-current="@(Selected == section.Source ? "step" : null)">
-                        <span>@(section.Source == 0 ? L["Warm-up"].Value : section.Source.ToString(Language.Culture))</span>
+                    <div @key="section.Key" class="tm-strip-block" style="@style" role="img" aria-label="@RunSectionName(section.Source)"
+                         aria-current="@(Selected == section.Source ? "step" : null)">
+                        @if (section.Source == 0)
+                        {
+                            <span class="tm-strip-full" aria-hidden="true">@L["Warm-up"]</span>
+                            <span class="tm-strip-short" aria-hidden="true">@L["Warm-up initial"]</span>
+                        }
+                        else
+                        {
+                            <span aria-hidden="true">@section.Source.ToString(Language.Culture)</span>
+                        }
                     </div>
                 }
             }
             <div class="tm-strip-ghosts" aria-hidden="true"></div>
         </div>
         <div class="tm-x-axis" aria-hidden="true">
-            @for (var tick = 0; tick <= 4; tick++) { <span>@TreadmillSetupChart.Clock((int)Math.Round(first + duration * tick / 4))</span> }
+            @for (var tick = 0; tick <= 4; tick++)
+            {
+                var mark = (int)Math.Round(first + duration * tick / 4);
+                <span><RollNumber Value="@Clock(mark)" Number="mark" /></span>
+            }
             <div class="tm-axis-ghosts"></div>
         </div>
     </div>
@@ -103,6 +134,7 @@
     [Parameter] public IReadOnlyList<int>? Sources { get; set; }
     [Parameter, EditorRequired] public TreadmillHeartEstimate Heart { get; set; } = null!;
     [Parameter] public int Selected { get; set; }
+    [Parameter] public CardioBlock? ActiveBlock { get; set; }
     [Parameter] public bool ShowIncline { get; set; }
     [Parameter] public EventCallback<int> Select { get; set; }
 
@@ -132,6 +164,7 @@
         var occurrences = new Dictionary<int, int>();
         sections = Program.Blocks.Select((block, index) =>
         {
+            if (index == Selected && ActiveBlock is { } active) block = active;
             var end = start + block.Seconds;
             var source = Sources?[index] ?? index;
             var id = SectionIds?[source] ?? source;
@@ -227,6 +260,8 @@
 
     double RightY(Point point, int minimum, int maximum) =>
         100 - Math.Clamp(((ShowIncline ? point.Incline : point.Heart) - minimum) / (maximum - minimum), 0, 1) * 100;
+    string RunSectionName(int index) => index == 0 ? L["Warm-up"].Value : L["Section {0}", index].Value;
+
     string ValueText(int total, double position, Point point)
     {
         var time = TreadmillSetupChart.Clock((int)Math.Round(position));

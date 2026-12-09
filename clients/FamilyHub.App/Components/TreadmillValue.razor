@@ -5,7 +5,7 @@
         {
             @Stepper(Less, -1)
         }
-        <output id="@("tm-value-" + Field)" aria-live="@(Hold ? null : "off")">@Value@if (Unit is not null) { @(" ")<small>@L[Unit]</small> }</output>
+        <output id="@("tm-value-" + Field)" aria-live="@(Hold ? null : "off")"><RollNumber Value="@Value" Number="Number" />@if (Unit is not null) { @(" ")<small>@L[Unit]</small> }</output>
         @if (More is not null)
         {
             @Stepper(More, 1)
@@ -18,6 +18,7 @@
     [Parameter, EditorRequired] public string Field { get; set; } = "";
     [Parameter, EditorRequired] public string Label { get; set; } = "";
     [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter, EditorRequired] public double Number { get; set; }
     [Parameter] public string? Unit { get; set; }
     [Parameter] public string? Less { get; set; }
     [Parameter] public string? More { get; set; }

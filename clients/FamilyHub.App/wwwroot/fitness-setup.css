@@ -227,7 +227,7 @@ main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-dir
 
 /* Rolling numbers: a changed digit slides in with a short blur, from below when the value grows and from above when it shrinks. */
 .roll { display:inline-flex; overflow:hidden; vertical-align:bottom; font-variant-numeric:tabular-nums; }
-.roll > span { display:inline-block; }
+.roll > span { display:inline-block; white-space:pre; }
 .roll-sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .roll > .roll-in { animation:roll-up .5s cubic-bezier(.2,.9,.25,1.15) both; }
 .roll[data-dir="down"] > .roll-in { animation-name:roll-down; }

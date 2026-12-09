@@ -4330,6 +4330,7 @@
   <data name="{0:0} bpm" xml:space="preserve"><value>{0:0} bpm</value></data>
   <data name="{0:0.#}%" xml:space="preserve"><value>{0:0.#}%</value></data>
   <data name="Level {0} of 5" xml:space="preserve"><value>{0}. szint az 5-ből</value></data>
+  <data name="Warm-up initial" xml:space="preserve"><value>B</value></data>
   <data name="Section {0} at {1}" xml:space="preserve"><value>{0}. szakasz, kezdés: {1}</value></data>
   <data name="{0}, {1:0.0} km/h, estimated heart rate {2:0} bpm" xml:space="preserve"><value>{0}, {1:0.0} km/h, várható pulzus: {2:0} bpm</value></data>
   <data name="The program could not be saved. Try again." xml:space="preserve"><value>A program mentése sikertelen. Próbáld újra.</value></data>
