@@ -6,12 +6,11 @@
 .fit-page [data-tone="2"], .fit-page [data-level="2"] { --m-a:#fff07a; --m-b:#f0b400; --m-c:#e05e00; --m-d:#ffe04a; }
 .fit-page [data-tone="3"], .fit-page [data-level="3"] { --m-a:#ffc24a; --m-b:#ff6a10; --m-c:#d01e4a; --m-d:#ff9f5a; }
 .fit-page [data-tone="4"], .fit-page [data-level="4"] { --m-a:#ff8a5a; --m-b:#e5223a; --m-c:#a0106e; --m-d:#ff4f8a; }
-.fit-page [data-tone="5"], .fit-page [data-level="5"], .fit-page .fit-today { --m-a:#e07aff; --m-b:#9a2cff; --m-c:#3a2ad8; --m-d:#ff6ad0; }
+.fit-page [data-tone="5"], .fit-page [data-level="5"] { --m-a:#e07aff; --m-b:#9a2cff; --m-c:#3a2ad8; --m-d:#ff6ad0; }
 .fit-page [data-tone="6"], .fit-page [data-level="6"], .fit-page :is(.fit-cardio-cap, .fit-sum-cardio) { --m-a:#6ad8ff; --m-b:#2a7cf0; --m-c:#4a1fc0; --m-d:#3ff0e0; }
 .fit-page [data-tone="7"], .fit-page [data-level="7"] { --m-a:#ffa0d8; --m-b:#e8379a; --m-c:#8a1fd0; --m-d:#ff8a5a; }
 
 .fit-page .fit-row-level[data-level]::before,
-.fit-page .fit-today:not([data-rest]),
 .fit-page :is(.fit-cardio-cap, .fit-sum-cardio),
 .fit-lift .fit-plan li.fit-ex[data-open],
 .fit-page button.fit-set-tile, .fit-page button.fit-set-tile:hover {

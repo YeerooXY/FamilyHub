@@ -128,8 +128,8 @@
 /* Home: the muscle map button with the overall rank. */
 .fit-page button.fit-map-tile { display:grid; grid-template-columns:46px minmax(0,1fr) 20px; align-items:center; flex:none; gap:var(--fh-space-3); min-height:66px; padding:var(--fh-space-2) var(--fh-space-4) var(--fh-space-2) var(--fh-space-3); border:0; border-radius:var(--fh-radius-xl); background:var(--fit-card,var(--fh-surface)); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; transition:transform .15s,background-color .2s; }
 .fit-page button.fit-map-tile:hover { background:var(--fh-raised); } .fit-page button.fit-map-tile:active { transform:scale(.98); }
-.fit-map-tile > i { display:grid; place-items:center; width:46px; height:46px; border-radius:var(--fh-radius-lg); background:linear-gradient(150deg,#8ee06a57,#8ee06a24); }
-.fit-map-tile > i svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:#8ee06a; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.fit-map-tile > i { display:grid; place-items:center; width:46px; height:46px; border-radius:var(--fh-radius-lg); background:color-mix(in srgb,var(--fh-ink) 8%,transparent); }
+.fit-map-tile > i svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:var(--fh-accent); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .fit-map-tile span { display:grid; gap:1px; min-width:0; }
 .fit-map-tile b { font-size:var(--fh-text-lead); }
 .fit-map-tile small { color:var(--fh-muted); font-size:var(--fh-text-sm); }

@@ -192,3 +192,19 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 .fit-list li:nth-child(4), .fit-resultsum > :nth-child(4) { animation-delay:.12s; } .fit-list li:nth-child(n+5), .fit-resultsum > :nth-child(n+5) { animation-delay:.16s; }
 @keyframes fit-row-in { from { opacity:0; transform:translateY(12px); } }
 @media (prefers-reduced-motion:reduce) { .fit-list li, .fit-resultsum > * { animation:none; } }
+/* Calm home (owner, 9 Dec 2026): grey panels and the one accent. Today's card is a panel with a faint accent tint, the rings are accent and
+   greys, and every shortcut icon sits on the same neutral square in the accent colour. */
+.fit-home .fit-today { background:linear-gradient(135deg,color-mix(in srgb,var(--fh-accent) 20%,var(--fit-card)) 0%,var(--fit-card) 70%); }
+.fit-today[data-rest] { background:var(--fit-card); }
+.fit-today .fit-art { opacity:.28; }
+.fit-ring-time, .fit-ring-outer { stroke:var(--fh-accent); filter:none; }
+.fit-ring-weight, .fit-ring-mid { stroke:color-mix(in srgb,var(--fh-ink) 55%,transparent); filter:none; }
+.fit-ring-week, .fit-ring-inner { stroke:var(--fh-ink); filter:none; }
+.fit-stats [data-ring="time"] dt::before { background:var(--fh-accent); }
+.fit-stats [data-ring="weight"] dt::before { background:color-mix(in srgb,var(--fh-ink) 55%,transparent); }
+.fit-shortcut i { background:color-mix(in srgb,var(--fh-ink) 8%,transparent); }
+.fit-shortcut { --tone:var(--fh-accent); }
+.fit-shortcuts .fit-shortcut { --tone:var(--fh-accent) !important; }
+#fit-tile-treadmill, #fit-tile-history, #fit-tile-records, #fit-tile-results, #fit-tile-equipment, #fit-tile-settings { --tone:var(--fh-accent); }
+/* Wide windows keep all six shortcuts in one row, so the home fits a 720 px window without scrolling. */
+@media (min-width:700px) { .fit-shortcuts { grid-template-columns:repeat(6,minmax(0,1fr)); } }
