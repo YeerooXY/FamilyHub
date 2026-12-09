@@ -50,7 +50,7 @@
             <ShelfArrows Target="home-recent-shelf" Label="@L["recently played"].Value"><div class="home-shelf" id="home-recent-shelf">
                 @foreach (var (track, index) in recent.Select((t, i) => (t, i)))
                 {
-                    <button class="home-card" @key="track.Id" @onclick="() => PlayTracks.InvokeAsync((recent.Skip(index), MusicPlayer.PlaybackTimestamp()))" aria-label="Play @track.Title"><TrackCover Track="track" /><strong>@track.DisplayTitle</strong><span>@track.Artist</span></button>
+                    <button class="home-card" @key="track.Id" @onclick="() => PlayTracks.InvokeAsync((recent.Skip(index), MusicPlayer.PlaybackTimestamp()))" aria-label="Play @track.Title"><TrackCover Track="track" /><strong>@track.DisplayTitle</strong><span>@track.Channel</span></button>
                 }
             </div></ShelfArrows>
         </section>
