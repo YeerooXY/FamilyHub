@@ -4359,4 +4359,23 @@
   <data name="{0} songs without a saved recording were skipped." xml:space="preserve"><value>{0} songs without a saved recording were skipped.</value></data>
   <data name="The playlists could not be merged. Try again." xml:space="preserve"><value>The playlists could not be merged. Try again.</value></data>
   <data name="The chosen playlist is unavailable. Reopen the dialog to see the current list." xml:space="preserve"><value>The chosen playlist is unavailable. Reopen the dialog to see the current list.</value></data>
+  <data name="radio" xml:space="preserve"><value>radio</value></data>
+  <data name="recently played" xml:space="preserve"><value>recently played</value></data>
+  <data name="Close statistics" xml:space="preserve"><value>Close statistics</value></data>
+  <data name="Puzzles solved: {0}" xml:space="preserve"><value>Puzzles solved: {0}</value></data>
+  <data name="Level" xml:space="preserve"><value>Level</value></data>
+  <data name="Average" xml:space="preserve"><value>Average</value></data>
+  <data name="Solved on {0} days. Streak {1}, longest {2}." xml:space="preserve"><value>Solved on {0} days. Streak {1}, longest {2}.</value></data>
+  <data name="How you play" xml:space="preserve"><value>How you play</value></data>
+  <data name="First to finish" xml:space="preserve"><value>First to finish</value></data>
+  <data name="Rows" xml:space="preserve"><value>Rows</value></data>
+  <data name="Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="Boxes" xml:space="preserve"><value>Boxes</value></data>
+  <data name="You usually finish rows first." xml:space="preserve"><value>You usually finish rows first.</value></data>
+  <data name="You usually finish columns first." xml:space="preserve"><value>You usually finish columns first.</value></data>
+  <data name="You usually finish boxes first." xml:space="preserve"><value>You usually finish boxes first.</value></data>
+  <data name="You mix rows, columns and boxes." xml:space="preserve"><value>You mix rows, columns and boxes.</value></data>
+  <data name="Solve a few puzzles to see how you play." xml:space="preserve"><value>Solve a few puzzles to see how you play.</value></data>
+  <data name="Mistakes per puzzle: {0}. Notes used in {1}% of puzzles. Undos per puzzle: {2}." xml:space="preserve"><value>Mistakes per puzzle: {0}. Notes used in {1}% of puzzles. Undos per puzzle: {2}.</value></data>
+  <data name="No puzzles solved yet." xml:space="preserve"><value>No puzzles solved yet.</value></data>
 </root>

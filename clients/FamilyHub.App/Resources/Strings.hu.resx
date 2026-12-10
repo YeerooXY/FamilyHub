@@ -4359,4 +4359,23 @@
   <data name="{0} songs without a saved recording were skipped." xml:space="preserve"><value>{0} dal mentett felvétel nélkül kimaradt.</value></data>
   <data name="The playlists could not be merged. Try again." xml:space="preserve"><value>A listákat nem sikerült összefésülni. Próbáld újra.</value></data>
   <data name="The chosen playlist is unavailable. Reopen the dialog to see the current list." xml:space="preserve"><value>A kiválasztott lista nem érhető el. Nyisd meg újra a párbeszédablakot a friss listáért.</value></data>
+  <data name="radio" xml:space="preserve"><value>rádió</value></data>
+  <data name="recently played" xml:space="preserve"><value>legutóbb lejátszott</value></data>
+  <data name="Close statistics" xml:space="preserve"><value>Statisztika bezárása</value></data>
+  <data name="Puzzles solved: {0}" xml:space="preserve"><value>Megoldott feladványok: {0}</value></data>
+  <data name="Level" xml:space="preserve"><value>Szint</value></data>
+  <data name="Average" xml:space="preserve"><value>Átlag</value></data>
+  <data name="Solved on {0} days. Streak {1}, longest {2}." xml:space="preserve"><value>{0} napon megoldva. Sorozat: {1}, leghosszabb: {2}.</value></data>
+  <data name="How you play" xml:space="preserve"><value>Hogyan játszol</value></data>
+  <data name="First to finish" xml:space="preserve"><value>Elsőként kész</value></data>
+  <data name="Rows" xml:space="preserve"><value>Sorok</value></data>
+  <data name="Columns" xml:space="preserve"><value>Oszlopok</value></data>
+  <data name="Boxes" xml:space="preserve"><value>Dobozok</value></data>
+  <data name="You usually finish rows first." xml:space="preserve"><value>Általában a sorokat fejezed be először.</value></data>
+  <data name="You usually finish columns first." xml:space="preserve"><value>Általában az oszlopokat fejezed be először.</value></data>
+  <data name="You usually finish boxes first." xml:space="preserve"><value>Általában a dobozokat fejezed be először.</value></data>
+  <data name="You mix rows, columns and boxes." xml:space="preserve"><value>Vegyesen fejezed be a sorokat, oszlopokat és dobozokat.</value></data>
+  <data name="Solve a few puzzles to see how you play." xml:space="preserve"><value>Oldj meg néhány feladványt, és látni fogod, hogyan játszol.</value></data>
+  <data name="Mistakes per puzzle: {0}. Notes used in {1}% of puzzles. Undos per puzzle: {2}." xml:space="preserve"><value>Hiba feladványonként: {0}. Jegyzet a feladványok {1}%-ában. Visszavonás feladványonként: {2}.</value></data>
+  <data name="No puzzles solved yet." xml:space="preserve"><value>Még nincs megoldott feladvány.</value></data>
 </root>
