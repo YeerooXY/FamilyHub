@@ -85,7 +85,7 @@ async function auditSettings({page, phone, name, target, heading, select, openMu
         await target('lb-wrapped-title').scrollIntoViewIfNeeded();
         await capture('wrapped');
     } else {
-        await target('lb-results').locator('.lb-podium').waitFor();
+        await target('lb-results').locator('.lb-ranking-row').first().waitFor();
         await capture('leaderboard');
     }
     if (!before) {

@@ -33,7 +33,7 @@
                 var rows = hidden ? result.Rows.Where(row => row.ProfileId == Session.User).ToArray() : result.Rows;
                 <div class="lb-results-content" data-loading="@StatsFormatting.Aria(loading)" data-account-version="@accountVersion"
                      data-private="@StatsFormatting.Aria(hidden || result.Category == "wordle" && result.Period == "today")"
-                     inert="@loading" @key="presentation">
+                     @key="presentation">
                     @if (hidden && result.Hidden?.Reason == "wordle_today_waiting")
                     {
                         <p class="lb-message" role="status">@L["Results appear when everyone has finished."]</p>
@@ -57,7 +57,7 @@
                     else if (rows.Length > 0)
                     {
                         <LeaderboardTable Rows="rows" Stats="result.Stats" Category="@result.Category" SelectedId="@result.Sort"
-                                          Phone="@(phone == true)" Hidden="hidden" OnSelect="SelectSort" />
+                                          Phone="@(phone == true)" Hidden="hidden" Loading="loading" OnSelect="SelectSort" />
                     }
                     else if (!hidden && result.Records?.Length is not > 0)
                     {

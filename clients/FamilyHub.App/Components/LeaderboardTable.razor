@@ -8,13 +8,13 @@
         <div class="lb-sorts" role="group" aria-label="@L["Rank by"].Value" data-lb-group="stats">
             @foreach (var stat in Shown)
             {
-                <button type="button" id="lb-sort-@stat.Id" aria-pressed="@StatsFormatting.Aria(stat.Id == SelectedId)" @onclick="() => Choose(stat)">
+                <button @key="stat.Id" type="button" id="lb-sort-@stat.Id" aria-pressed="@StatsFormatting.Aria(stat.Id == SelectedId)" @onclick="() => Choose(stat)">
                     @L[LeaderboardFormatting.StatLabel(stat.Id)]
                 </button>
             }
         </div>
     </div>
-    <ol class="lb-ranking" aria-label="@L["Rankings"].Value">
+    <ol class="lb-ranking" aria-label="@L["Rankings"].Value" inert="@Loading">
         @foreach (var row in Rows)
         {
             <li class="lb-ranking-row lb-row-@Category" data-profile-key="@row.ProfileId" style="--n:@Shown.Length" tabindex="0" data-lb-row @key="row.ProfileId">
@@ -31,7 +31,7 @@
                 <span class="lb-cells">
                     @foreach (var stat in Shown)
                     {
-                        <span data-stat="@stat.Id" data-best="@(IsBest(row, stat) ? "" : null)">@Display(row, stat)</span>
+                        <span @key="stat.Id" data-stat="@stat.Id" data-best="@(IsBest(row, stat) ? "" : null)">@Display(row, stat)</span>
                     }
                 </span>
             </li>
@@ -46,6 +46,8 @@
     [Parameter] public string? SelectedId { get; set; }
     [Parameter] public bool Phone { get; set; }
     [Parameter] public bool Hidden { get; set; }
+    // The rows are inert while a new ranking loads. The column headers stay live so the one that was used keeps focus.
+    [Parameter] public bool Loading { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
 
     private LeaderboardStat[] Columns => Stats.Where(stat => Rows.Any(row => LeaderboardFormatting.ShowStat(Category, row, stat))).ToArray();

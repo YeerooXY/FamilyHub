@@ -85,7 +85,7 @@ export function unbindLeaderboard(screen) {
 export function restoreSortFocus(id) {
     const button = document.getElementById(id);
     const active = document.activeElement;
-    if (active && active !== button && active.isConnected && !active.closest('[inert]') && active.matches('button,a,input,select,textarea,[tabindex="0"]')) return true;
+    if (active && active !== button && !active.closest('.lb-sorts') && active.isConnected && !active.closest('[inert]') && active.matches('button,a,input,select,textarea,[tabindex="0"]')) return true;
     if (!button) return false;
     button.focus({preventScroll: true});
     return document.activeElement === button;
