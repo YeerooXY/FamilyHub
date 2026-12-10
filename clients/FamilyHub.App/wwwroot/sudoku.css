@@ -156,3 +156,16 @@
     .sudoku .sd-celebrate .sd-cell { background:var(--sd-green); color:var(--fh-ink); }
 }
 body[data-effects="off"] .sudoku :is(.sd-cell, .sd-digit) { animation:none; transition:none; }
+.sudoku .sd-stat-lead { font-size:var(--fh-text-lead); font-weight:800; }
+.sudoku .sd-stat-table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.sudoku .sd-stat-table th, .sudoku .sd-stat-table td { padding:var(--fh-space-2) var(--fh-space-1); text-align:right; }
+.sudoku .sd-stat-table th:first-child { text-align:left; }
+.sudoku .sd-stat-table thead th { color:var(--sd-muted); font-size:var(--fh-text-xs); font-weight:600; }
+.sudoku .sd-dialog h3 { font-size:var(--fh-text-md); margin:var(--fh-space-2) 0 0; }
+.sudoku .sd-style { display:grid; gap:var(--fh-space-2); margin:0; }
+.sudoku .sd-style > div { display:grid; grid-template-columns:5.5rem 1fr; align-items:center; gap:var(--fh-space-2); }
+.sudoku .sd-style dt { color:var(--sd-muted); }
+.sudoku .sd-style dd { display:flex; align-items:center; gap:var(--fh-space-2); margin:0; font-variant-numeric:tabular-nums; }
+.sudoku .sd-bar { display:block; height:8px; width:max(4px, calc(var(--share) * 0.7)); border-radius:var(--fh-radius-sm); background:var(--sd-green); transition:width .3s ease; }
+.sudoku .sd-stat-small { color:var(--sd-muted); font-size:var(--fh-text-sm); }
+@media(prefers-reduced-motion:reduce) { .sudoku .sd-bar { transition:none; } }

@@ -7,6 +7,9 @@
             </button>
             <h1 id="sudoku-title" tabindex="-1">@L["Sudoku"]</h1>
             <div class="sd-actions">
+                <button id="sd-stats-open" class="sd-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" aria-haspopup="dialog" @onclick="OpenStats">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
+                </button>
                 <button id="sd-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" @onclick="OpenNew">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>
                 </button>
@@ -63,7 +66,7 @@
         {
             <div class="sd-done">
                 <p class="sd-done-title">@L["Solved in {0}", Time(activeMs)]</p>
-                <p class="sd-done-note">@(Best(puzzle.Level) is { } best ? L["Best {0} time: {1}. Puzzles solved at this level: {2}.", L[LevelName(puzzle.Level)].Value, Time(best), SolvedCount(puzzle.Level)].Value : "")</p>
+                <p class="sd-done-note">@(BestMs(puzzle.Level) is { } best ? L["Best {0} time: {1}. Puzzles solved at this level: {2}.", L[LevelName(puzzle.Level)].Value, Time(best), stats?.Levels.FirstOrDefault(item => item.Level == puzzle.Level)?.Solved ?? SolvedCount(puzzle.Level)].Value : "")</p>
                 <div class="sd-done-actions">
                     <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
                 </div>
@@ -115,10 +118,50 @@
                         var choice = level;
                         <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @onclick="() => StartNew(choice)">
                             <span>@L[LevelName(choice)]</span>
-                            <small>@(Best(choice) is { } best ? L["Best {0}", Time(best)].Value : L["Not solved yet"].Value)</small>
+                            <small>@(BestMs(choice) is { } best ? L["Best {0}", Time(best)].Value : L["Not solved yet"].Value)</small>
                         </button>
                     }
                 </div>
+            }
+        </div>
+    </dialog>
+    <dialog class="sd-dialog" aria-labelledby="sd-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => statsOpen = false">
+        <div class="sd-dialog-content">
+            <header class="sd-dialog-header">
+                <h2 id="sd-stats-title">@L["Statistics"]</h2>
+                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close statistics"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (statsOpen && stats is { Solved: > 0 } summary)
+            {
+                <p class="sd-stat-lead">@L["Puzzles solved: {0}", summary.Solved]</p>
+                <table class="sd-stat-table">
+                    <thead><tr><th scope="col">@L["Level"]</th><th scope="col">@L["Solved"]</th><th scope="col">@L["Best"]</th><th scope="col">@L["Average"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var level in summary.Levels)
+                        {
+                            <tr><th scope="row">@L[LevelName(level.Level)]</th><td>@level.Solved</td><td>@(level.BestMs is { } fastest ? Time(fastest) : "-")</td><td>@(level.AverageMs is { } mean ? Time(mean) : "-")</td></tr>
+                        }
+                    </tbody>
+                </table>
+                <h3>@L["Today's puzzle"]</h3>
+                <p>@L["Solved on {0} days. Streak {1}, longest {2}.", summary.DailyDays, summary.CurrentStreak, summary.LongestStreak]</p>
+                <h3>@L["How you play"]</h3>
+                <p>@StyleSentence()</p>
+                @if (summary.Style.Total > 0)
+                {
+                    <dl class="sd-style" aria-label="@L["First to finish"].Value">
+                        @foreach (var (name, count) in new[] { (L["Rows"].Value, summary.Style.Rows), (L["Columns"].Value, summary.Style.Columns), (L["Boxes"].Value, summary.Style.Boxes) })
+                        {
+                            var percent = summary.Style.Percent(count);
+                            <div><dt>@name</dt><dd><span class="sd-bar" style="--share:@(percent)%" aria-hidden="true"></span><span>@(percent)%</span></dd></div>
+                        }
+                    </dl>
+                }
+                <p class="sd-stat-small">@L["Mistakes per puzzle: {0}. Notes used in {1}% of puzzles. Undos per puzzle: {2}.", Decimal(summary.MistakesPerPuzzle), summary.NotesPercent, Decimal(summary.UndosPerPuzzle)]</p>
+            }
+            else if (statsOpen)
+            {
+                <p>@L["No puzzles solved yet."]</p>
             }
         </div>
     </dialog>

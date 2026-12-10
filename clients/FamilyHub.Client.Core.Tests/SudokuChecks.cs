@@ -32,6 +32,48 @@ internal static class SudokuChecks
         var broken = "5" + "5" + grid[2..];
         Check(Sudoku.Conflicts(broken)[0] && Sudoku.Conflicts(broken)[1], "Two fives in one row both conflict");
         Check(Sudoku.ArePeers(0, 80) == false && Sudoku.ArePeers(0, 20) && Sudoku.Peers(40).Count() == 20, "Each cell has 20 peers");
+
+        // Play tracking: the order rows, columns and boxes are finished in, and the saved result.
+        var solution = Sudoku.Generate("play-check", SudokuLevel.Easy).Solution;
+        var partial = solution.ToCharArray();
+        foreach (var cell in Enumerable.Range(0, 81).Where(c => c % 9 != 0 || c < 9)) partial[cell] = '0';   // everything empty except column 1 below row 1... then fill row 1 below
+        Array.Fill(partial, '0');
+        var play = new SudokuPlay();
+        for (var c = 0; c < 9; c++) { partial[c] = solution[c]; play.Placed(partial, c, false); }
+        Check(play.UnitOrder == "r1", "Finishing row 1 alone is logged as r1, got " + play.UnitOrder);
+        for (var r = 1; r < 9; r++) { partial[r * 9] = solution[r * 9]; play.Placed(partial, r * 9, r == 4); }
+        Check(play.UnitOrder == "r1 c1" && play.Moves == 17 && play.Mistakes == 1, "Column 1 follows as c1: " + play.UnitOrder);
+        play.Placed(partial, 0, false);
+        Check(play.UnitOrder == "r1 c1", "A unit is logged once");
+        play.Undone(); play.NoteToggled(); play.NoteToggled();
+        var again = SudokuPlay.Restore(play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder);
+        Check(again.UnitOrder == play.UnitOrder && again.Undos == 1 && again.NoteToggles == 2, "A saved game restores its play record");
+        var full = SudokuPlay.CompleteUnits(solution).ToList();
+        Check(full.Count == 27, "A solved grid completes all 27 units");
+        var together = new SudokuPlay();
+        together.Placed(solution, 80, false);
+        Check(together.UnitOrder.Split(' ').All(unit => char.IsUpper(unit[0])), "Units finished by one move are logged in capitals");
+        var pending = play.Result(Sudoku.Generate("play-check", SudokuLevel.Easy), false, 123456, DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
+        Check(pending.Kind == "sudoku" && pending.Id.Length == 32 && pending.Id == play.Result(Sudoku.Generate("play-check", SudokuLevel.Easy), false, 99, DateTimeOffset.UtcNow).Id, "One id per puzzle");
+
+        // Statistics from saved results.
+        SudokuResult Result(string seed, SudokuLevel level, bool isDaily, long ms, string order, int mistakes = 0, int notes = 0, int undos = 0) =>
+            new(seed, level, isDaily, ms, 50, mistakes, undos, notes, order, DateTimeOffset.UnixEpoch);
+        var today = new DateOnly(2026, 12, 10);
+        var stats = SudokuStatistics.From([
+            Result("daily-2026-12-10", SudokuLevel.Medium, true, 300000, "r2 c1 b4", 1, 5, 2),
+            Result("daily-2026-12-09", SudokuLevel.Medium, true, 280000, "r1 b2", 0, 0, 0),
+            Result("daily-2026-12-07", SudokuLevel.Easy, true, 200000, "c3 r1", 2, 3, 0),
+            Result("abcdefgh12345678", SudokuLevel.Hard, false, 900000, "R1 B1 r4", 3, 0, 1),
+            Result("abcdefgh12345678", SudokuLevel.Hard, false, 1100000, "c1", 0, 0, 0)], today);
+        Check(stats.Solved == 4, "The same puzzle counts once");
+        Check(stats.DailyDays == 3 && stats.CurrentStreak == 2 && stats.LongestStreak == 2, "Streak: 10th and 9th solved, the 8th missed");
+        Check(stats.Levels.Single(level => level.Level == SudokuLevel.Hard).BestMs == 900000, "Best time keeps the faster of two results for one puzzle");
+        Check(stats.FastestMs == 200000 && stats.Levels.Single(level => level.Level == SudokuLevel.Medium).AverageMs == 290000, "Fastest and average times");
+        Check(stats.Style.Rows == 3 && stats.Style.Columns == 1 && stats.Style.Boxes == 0, "First units: capitals (simultaneous) are ignored, got " + stats.Style);
+        Check(stats.Style.Favourite == "row", "Rows are favoured at 75 percent");
+        Check(SudokuStatistics.From([], today).Style.Favourite is null && SudokuStatistics.From([], today).Solved == 0, "No results means no style");
+        Check(SudokuStatistics.From([Result("daily-2026-12-08", SudokuLevel.Easy, true, 1000, "r1")], today).CurrentStreak == 0, "A streak ends when a day is missed");
         return checks;
     }
 }

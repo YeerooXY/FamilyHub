@@ -130,6 +130,18 @@ async function check(name, engine, options) {
         const again = await page.getByRole('button', {name: 'Play a new puzzle'}).boundingBox();
         assert.ok(again.y + again.height <= height + 0.5, name + ': Play a new puzzle is below the window');
 
+        // The solved puzzle shows in the statistics together with how it was played.
+        await page.getByRole('button', {name: 'Statistics'}).click();
+        const stats = page.getByRole('dialog', {name: 'Statistics'});
+        await stats.waitFor();
+        await stats.getByText(/^Puzzles solved: [1-9]/).waitFor();
+        await stats.getByText('How you play', {exact: true}).waitFor();
+        assert.ok(await stats.locator('.sd-stat-table tbody tr').count() === 3, name + ': one row per level');
+        await shot('5b-sudoku-statistics');
+        await page.keyboard.press('Escape');
+        await stats.waitFor({state: 'hidden'});
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'sd-stats-open', name + ': focus returns to the statistics button');
+
         await page.getByRole('button', {name: 'Play a new puzzle'}).click();
         const dialog = page.getByRole('dialog', {name: 'New puzzle'});
         await dialog.waitFor();

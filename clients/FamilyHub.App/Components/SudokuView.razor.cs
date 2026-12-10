@@ -13,7 +13,8 @@ public partial class SudokuView : IAsyncDisposable
     [Inject] private MusicSession Session { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    private sealed record Saved(string Seed, string Level, bool Daily, string Values, int[] Notes, long ActiveMs, bool Solved);
+    private sealed record Saved(string Seed, string Level, bool Daily, string Values, int[] Notes, long ActiveMs, bool Solved,
+        int Moves = 0, int Mistakes = 0, int Undos = 0, int NoteToggles = 0, string UnitOrder = "");
     private sealed record Move(int Cell, char Value, int Notes);
 
     private static readonly TimeZoneInfo Budapest = FindBudapest();
@@ -53,6 +54,7 @@ public partial class SudokuView : IAsyncDisposable
                 receiver = DotNetObjectReference.Create(this);
                 await module.InvokeVoidAsync("bind", surface, receiver);
                 if (await module.InvokeAsync<bool>("isVisible")) Resume();
+                _ = LoadResultsAsync();
             }
             catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { return; }
         }
@@ -61,6 +63,7 @@ public partial class SudokuView : IAsyncDisposable
         {
             if (showNew) { showNew = false; await module.InvokeVoidAsync("open", newDialog, "sd-new-open"); }
             if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "sd-help-open"); }
+            if (showStats) { showStats = false; await module.InvokeVoidAsync("open", statsDialog, "sd-stats-open"); }
             if (focusGrid) { focusGrid = false; await module.InvokeVoidAsync("focusCell", surface, selected, true); }
         }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
@@ -95,6 +98,7 @@ public partial class SudokuView : IAsyncDisposable
         for (var cell = 0; cell < Sudoku.Cells; cell++) if (puzzle.Givens[cell] != '0') values[cell] = puzzle.Givens[cell];
         notes = saved.Notes;
         activeMs = saved.ActiveMs;
+        play = SudokuPlay.Restore(saved.Moves, saved.Mistakes, saved.Undos, saved.NoteToggles, saved.UnitOrder);
         solved = saved.Solved && Sudoku.IsSolved(new string(values), puzzle.Solution);
         undo.Clear();
         conflicts = Sudoku.Conflicts(values);
@@ -111,6 +115,7 @@ public partial class SudokuView : IAsyncDisposable
         values = next.Givens.ToCharArray();
         notes = new int[Sudoku.Cells];
         activeMs = 0;
+        play = new();
         solved = false;
         undo.Clear();
         conflicts = new bool[Sudoku.Cells];
@@ -126,7 +131,7 @@ public partial class SudokuView : IAsyncDisposable
     {
         Remember();
         Preferences.Default.Set(Key(puzzle.Seed), JsonSerializer.Serialize(new Saved(puzzle.Seed, puzzle.Level.ToString(), daily,
-            new string(values), notes, ActiveMs, solved)));
+            new string(values), notes, ActiveMs, solved, play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder)));
     }
 
     // Time counts only while the screen is open and visible.
@@ -172,6 +177,7 @@ public partial class SudokuView : IAsyncDisposable
         if (noteMode)
         {
             if (values[selected] != '0') return;
+            play.NoteToggled();
             Apply([new(selected, '0', notes[selected] ^ bit)]);
             return;
         }
@@ -192,12 +198,14 @@ public partial class SudokuView : IAsyncDisposable
     {
         undo.Push(moves.Select(move => new Move(move.Cell, values[move.Cell], notes[move.Cell])).ToList());
         foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
+        if (moves[0].Value != '0') play.Placed(values, moves[0].Cell, Sudoku.Conflicts(values)[moves[0].Cell]);
         Changed();
     }
 
     private void Undo()
     {
         if (solved || !undo.TryPop(out var moves)) return;
+        play.Undone();
         foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
         selected = moves[0].Cell;
         announcement = L["Move undone"].Value;
@@ -213,6 +221,7 @@ public partial class SudokuView : IAsyncDisposable
             solved = celebrate = true;
             noteMode = false;
             RecordBest();
+            _ = SubmitResultAsync();
             announcement = L["Solved in {0}.", Time(activeMs)].Value;
         }
         else if (values[selected] != '0' && conflicts[selected]) announcement = L["This number repeats in its row, column or box."].Value;
