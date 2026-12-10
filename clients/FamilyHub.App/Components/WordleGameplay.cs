@@ -177,7 +177,14 @@ public partial class DailyWordle
         loading = true; message = null;
         try
         {
-            var loaded = await RequestPuzzle(HttpMethod.Get, "today?local=1");
+            Puzzle loaded;
+            try { loaded = await RequestPuzzle(HttpMethod.Get, "today?local=1"); }
+            catch (FamilyHubApiException error) when (error.StatusCode == 401)
+            {
+                // The server forgot this device's sign-in (opened offline, VPN switched on later): sign in again once.
+                if (!await Session.RestoreConnectionAsync(force: true)) throw;
+                loaded = await RequestPuzzle(HttpMethod.Get, "today?local=1");
+            }
             if (disposed) return;
             RestoreLocalProgress(loaded);
             _ = SyncGuesses();

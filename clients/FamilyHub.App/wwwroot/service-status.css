@@ -77,6 +77,7 @@ body[data-effects=off] :is(.service-status, .service-status[data-reconnecting] .
     grid-template-columns: .75rem minmax(0, 1fr) auto;
     gap: 0 var(--fh-space-2);
     block-size: 32px;
+    margin: 0;
     max-inline-size: none;
     min-block-size: 0;
     padding: 0 max(.75rem, env(safe-area-inset-left, 0px)) 0 max(.75rem, env(safe-area-inset-right, 0px));

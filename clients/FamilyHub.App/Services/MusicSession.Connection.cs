@@ -337,6 +337,16 @@ public sealed partial class MusicSession
         finally { if (!ReferenceEquals(Api, candidate)) candidate?.Dispose(); connectionLock.Release(); }
     }
 
+    /// <summary>Signs back in to the chosen profile when the app is not connected, for retry buttons outside Music.
+    /// A screen's own retry only repeats its request, which kept failing after the app had opened offline (Wordle, Dec 2026).</summary>
+    public async Task<bool> RestoreConnectionAsync(bool force = false)
+    {
+        if (Api is null || string.IsNullOrEmpty(User) || NeedsProfileSelection || Connected && !force) return Connected;
+        try { await ReconnectAsync(); }
+        catch (Exception) { /* ReconnectAsync reports the failure; the caller's notice stays up. */ }
+        return Connected;
+    }
+
     public async Task RefreshLibraryAutomaticallyAsync(bool delayFirstRetry = false)
     {
         if (string.IsNullOrEmpty(User) || (DownloadingId is not null && !ReconnectingToServer) || retryingQuietly) return;
