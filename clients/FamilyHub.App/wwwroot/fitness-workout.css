@@ -227,7 +227,7 @@ body:has(.wk-pr:not([inert] *)) .workspace { transform:none; animation:none; }
 .wk-ask h3:focus { outline:none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .wk-card, .wk-figure, .wk-rest, .wk-overlay, .wk-dialog, .wk-ask, .wk-pr, .wk-pr-medal, .wk-diff[data-intensity="pr"], .wk-cheer b, .wk-stage[data-moment="record"] .wk-card { animation:none; }
+    .wk-card, .wk-figure, .wk-rest, .wk-overlay, .wk-dialog, .wk-ask, .wk-pr, .wk-diff[data-intensity="pr"], .wk-cheer b, .wk-stage[data-moment="record"] .wk-card  { animation:none; }
     .wk-cheer { animation:wk-cheer 2.4s steps(1, end) both; }
     .wk-cheer::before { display:none; }
     .wk-pr-sparkles i { animation:none; opacity:.8; }

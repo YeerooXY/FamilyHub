@@ -95,6 +95,7 @@ class FitnessStore:
 
 def register(app, cfg, require_family, body, api_error):
     store = FitnessStore(state_path(cfg, ".fitness.sqlite3"))
+    app.extensions["fitness_store"] = store
     fitness_photos.register(app, store, require_family, api_error)
 
     @app.get("/api/fitness")

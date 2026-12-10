@@ -3718,5 +3718,9 @@
 "You mix rows, columns and boxes.": "Vegyesen fejezed be a sorokat, oszlopokat és dobozokat.",
 "Solve a few puzzles to see how you play.": "Oldj meg néhány feladványt, és látni fogod, hogyan játszol.",
 "Mistakes per puzzle: {0}. Notes used in {1}% of puzzles. Undos per puzzle: {2}.": "Hiba feladványonként: {0}. Jegyzet a feladványok {1}%-ában. Visszavonás feladványonként: {2}.",
-"No puzzles solved yet.": "Még nincs megoldott feladvány."
+"No puzzles solved yet.": "Még nincs megoldott feladvány.",
+"Puzzles solved": "Megoldott feladványok",
+"Best time": "Legjobb idő",
+"Daily puzzles": "Napi feladványok",
+"Solve a Sudoku puzzle to appear for this period.": "Oldj meg egy Sudoku feladványt, hogy megjelenj ebben az időszakban."
 }

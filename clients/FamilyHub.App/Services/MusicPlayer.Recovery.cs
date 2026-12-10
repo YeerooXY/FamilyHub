@@ -15,12 +15,16 @@ public sealed partial class MusicPlayer
     {
         if (Current is not null && (sourceReady || preparing || PlaybackRequested) || FollowingHost || !state.IsValid) return;
         var recordings = available.DistinctBy(t => t.Id).ToDictionary(t => t.Id);
-        if (!recordings.ContainsKey(state.TrackIds[state.Index])) return;
         var restored = state.TrackIds.Select((id, at) => (id, at)).Where(row => recordings.ContainsKey(row.id)).ToList();
+        if (restored.Count == 0) return;
+        // The saved song may be one the phone cannot find in the library or downloads (a streamed search result that failed to
+        // play). The queue is still restored, starting at the next saved song that exists, or the last one before it.
+        var exact = restored.FindIndex(row => row.at == state.Index);
+        var start = exact >= 0 ? exact : restored.FindIndex(row => row.at > state.Index) is var later and >= 0 ? later : restored.Count - 1;
         queueSnapshot = null; queue.Clear(); queue.AddRange(restored.Select(row => recordings[row.id]));
         order = queue.ToList();
-        index = restored.FindIndex(row => row.at == state.Index); Current = queue[index];
-        resumePosition = Current.Duration > 0 ? Math.Min(state.Position, Current.Duration) : state.Position;
+        index = start; Current = queue[index];
+        resumePosition = exact < 0 ? null : Current.Duration > 0 ? Math.Min(state.Position, Current.Duration) : state.Position;
         queueSource = "other"; sourceReady = false; PlaybackRequested = false; Changed?.Invoke();
     }
 

@@ -236,3 +236,29 @@ class LeaderboardGateTests(Base):
         rows = ordered([dict(id='a', name='Zara'), dict(id='b', name='ada'), dict(id='c', name='Charlie')],
                        {'a': {'avg': 3}, 'b': {'avg': 3}, 'c': {}}, 'avg', False)
         self.assertEqual([(row['profile_id'], row['rank']) for row in rows], [('b', 1), ('a', 2), ('c', None)])
+
+
+class SudokuLeaderboardTests(LeaderboardTests):
+    """Solved puzzles come from the fitness store; ranking is by puzzles solved, then best time."""
+
+    def solve(self, owner, seed, level, ms, day=DAY):
+        store = self.app.extensions['fitness_store']
+        data = dict(seed=seed, level=level, daily=seed.startswith('daily-'), active_ms=ms)
+        entry_id = uuid4().hex
+        self.assertTrue(store.put(owner, entry_id, 'sudoku', int(instant(day).timestamp()), data))
+
+    def test_sudoku_ranking_period_and_best_time(self):
+        self.solve('sample-a', 'daily-2026-12-08', 'Medium', 300000, date(2026, 12, 8))
+        self.solve('sample-a', 'daily-2026-12-09', 'Medium', 280000)
+        self.solve('sample-a', 'abcdefgh12345678', 'Hard', 900000)
+        self.solve('sample-a', 'abcdefgh12345678', 'Hard', 800000)      # the same puzzle again counts once
+        self.solve('sample-b', 'daily-2026-12-09', 'Medium', 250000)
+        everyone = self.get('sudoku', 'all')
+        self.assertEqual([(r['profile_id'], r['values']['solved']) for r in everyone['rows']], [('sample-a', 3), ('sample-b', 1)])
+        mine = everyone['rows'][0]['values']
+        self.assertEqual((mine['best_seconds'], mine['longest_streak'], mine['daily_solved']), (280, 2, 2))
+        fastest = self.get('sudoku', 'all', sort='best_seconds')
+        self.assertEqual([r['profile_id'] for r in fastest['rows']], ['sample-b', 'sample-a'])
+        today = self.get('sudoku', 'today')
+        self.assertEqual({r['profile_id']: r['values']['solved'] for r in today['rows']}, {'sample-a': 2, 'sample-b': 1})
+        self.assertEqual(self.get('sudoku', 'week', client=self.b)['me']['rank'], 2)

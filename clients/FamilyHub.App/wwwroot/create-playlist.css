@@ -13,9 +13,7 @@
 .create-link :is(input,textarea) { width:100%; height:56px; padding:0 54px 0 58px; border:1px solid transparent; border-radius:var(--fh-radius-xl); font-family:inherit; font-size:var(--fh-text-md); background:var(--fh-raised); transition:border-color .18s ease,background-color .18s ease; }
 .create-link :is(input,textarea):hover { background:var(--fh-raised-2); }
 
-.create-playlist-screen .create-link :is(input,textarea) { margin:0; }
-.create-playlist-screen .entry-error:empty { display:none; }
-.create-link-icon { position:absolute; left:16px; display:grid; place-items:center; width:var(--fh-icon-xl); height:var(--fh-icon-xl); color:var(--muted); pointer-events:none; }
+.create-playlist-screen .create-link :is(input,textarea) { margin:0; }.create-link-icon { position:absolute; left:16px; display:grid; place-items:center; width:var(--fh-icon-xl); height:var(--fh-icon-xl); color:var(--muted); pointer-events:none; }
 .create-link-icon .icon,.create-link-icon .site-icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 .create-playlist-screen .create-link-with-paste input { padding-inline-start:84px; }
 .create-playlist-screen .create-link-paste { position:absolute; inset-inline-start:7px; min-height:42px; padding:0 var(--fh-space-3); border-radius:var(--fh-radius-xl); font-size:var(--fh-text-sm); }

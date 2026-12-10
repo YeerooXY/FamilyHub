@@ -453,7 +453,7 @@ def create_app(test_config=None):
     from .listening.watch_together import register_watch_together
 
     movie_reader = movies.register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, activity.report, start_movie_index(cfg, test_config is None, background_idle))
-    leaderboard.register(app, require_family, ApiError, allow, profile_store, listening_stats, listening_history, word_puzzles, movie_reader)
+    leaderboard.register(app, require_family, ApiError, allow, profile_store, listening_stats, listening_history, word_puzzles, movie_reader, app.extensions.get('fitness_store'))
     from .files import register_files
     register_files(app, cfg, body, allow, lambda: g.user in cfg['ADMIN_USERS'],
                    lambda: not family_mode or g.user in password_hashes, csrf.exempt)

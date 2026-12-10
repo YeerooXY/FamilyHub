@@ -4,6 +4,7 @@ from flask import g, jsonify, request
 from . import leaderboard_movies
 from . import leaderboard_music
 from . import leaderboard_records
+from . import leaderboard_sudoku
 from . import leaderboard_wordle
 from ..wordgame import wordle
 from .leaderboard_periods import PERIODS, daily_window, first_day
@@ -14,6 +15,8 @@ STATS = {
                ('hard_won', 'games', True)),
     'music': (('listening_seconds', 'seconds', True), ('plays', 'plays', True)),
     'movies': (('minutes_watched', 'minutes', True),),
+    'sudoku': (('solved', 'puzzles', True), ('best_seconds', 'seconds', False), ('longest_streak', 'days', True),
+               ('daily_solved', 'days', True)),
     'records': (('records_held', 'records', True),),
 }
 
@@ -44,7 +47,7 @@ def comparison(rows, viewer, stats, hidden):
     return result
 
 
-def register(app, require_family, api_error, allow, profiles, stats, history, puzzles, movie_reader):
+def register(app, require_family, api_error, allow, profiles, stats, history, puzzles, movie_reader, sudoku=None):
     @app.get('/api/leaderboard')
     def leaderboard():
         require_family()
@@ -78,6 +81,8 @@ def register(app, require_family, api_error, allow, profiles, stats, history, pu
             values = leaderboard_music.values(stats, history, visible, start, today, all_time=period == 'all')
             if period == 'all':
                 notes.append('Music rankings cover the last 12 months.')
+        elif category == 'sudoku':
+            values = leaderboard_sudoku.values(sudoku.shared('sudoku', 5000) if sudoku else [], visible, start, today)
         elif category == 'movies':
             daily = daily_window(stats.daily_totals(visible, watched=True), start, today)
             values, incomplete = leaderboard_movies.values(daily, movie_reader, start.isoformat(), today.isoformat(),

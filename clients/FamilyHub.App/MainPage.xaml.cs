@@ -1,4 +1,4 @@
-using FamilyHub.Client.Core;
+﻿using FamilyHub.Client.Core;
 using FamilyHub.App.Services;
 using Microsoft.AspNetCore.Components.WebView.Maui;
 
@@ -226,7 +226,7 @@ public partial class MainPage : ContentPage
             var state = await session.GetPlaybackAsync();
             if (state is not null && profile == session.Server + "|" + session.User)
             {
-                if (!session.Library.Concat(session.Downloads).Any(t => t.Id == state.TrackIds[state.Index])) restoredProfile = null;
+                if (!session.Library.Concat(session.Downloads).Any(t => state.TrackIds.Contains(t.Id))) restoredProfile = null;
                 else player.RestoreResume(state, session.Library.Concat(session.Downloads));
                 lastPlaybackPosition = player.Position; lastPlaybackSave = DateTime.UtcNow;
             }

@@ -100,10 +100,7 @@
   width:var(--popup-close-icon);
   height:var(--popup-close-icon);
   margin:0;
-}
-
-.popup-panel .entry-error:empty { display:none; }
-.popup-panel .app-update { margin:0 0 var(--fh-space-3); }
+}.popup-panel .app-update { margin:0 0 var(--fh-space-3); }
 .popup-panel .app-update button { display:flex; align-items:center; justify-content:center; gap:var(--menu-gap); width:100%; }
 
 .popup-menu {
@@ -144,9 +141,7 @@
   display:block;
   margin:8px calc(var(--popup-gutter) - var(--popup-edge));
   overflow-wrap:anywhere;
-}
-.popup-menu > .entry-error:empty { display:none; }
-.popup-menu > button:is(.song-menu-remove,.playlist-delete) { color:#ff9ba6; }
+}.popup-menu > button:is(.song-menu-remove,.playlist-delete) { color:#ff9ba6; }
 .popup-menu > button[aria-pressed=true] { color:var(--accent-blue); }
 .toolbar-label { display:none; }
 

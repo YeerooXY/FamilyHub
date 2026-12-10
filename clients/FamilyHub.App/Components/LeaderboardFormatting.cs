@@ -8,7 +8,7 @@ namespace FamilyHub.App.Components;
 internal static class LeaderboardFormatting
 {
     public static readonly (string Value, string Label, string Icon)[] Categories =
-        [("wordle", "Wordle", "wordle"), ("music", "Music", "music"), ("movies", "Movies", "film"), ("records", "Records", "trophy")];
+        [("wordle", "Wordle", "wordle"), ("music", "Music", "music"), ("movies", "Movies", "film"), ("sudoku", "Sudoku", "grid"), ("records", "Records", "trophy")];
     public static readonly (string Value, string Label)[] Periods =
         [("today", "Today"), ("week", "Weekly"), ("month", "Monthly"), ("all", "All time")];
 
@@ -19,6 +19,9 @@ internal static class LeaderboardFormatting
         "avg_guesses" => "Average guesses",
         "hard_played" => "Hard mode games",
         "hard_won" or "hard_mode" => "Hard mode wins",
+        "solved" => "Puzzles solved",
+        "best_seconds" => "Best time",
+        "daily_solved" => "Daily puzzles",
         "favourite_word" => "Favourite word",
         "listening_time" or "time_listened" or "listening_seconds" or "seconds" => "Listening time",
         "plays" or "qualified_plays" => "Plays",

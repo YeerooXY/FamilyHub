@@ -39,26 +39,11 @@
 .transfer-server-status .transfer-current { font-size:var(--fh-text-sm); }
 .transfer-server-status .transfer-current button { padding:0 var(--fh-space-2); flex:none; }
 .transfer-activity { width:8px; height:8px; border-radius:50%; background:var(--muted); flex-shrink:0; }
-.transfer-activity.is-active { box-sizing:border-box; width:var(--fh-icon-md); height:var(--fh-icon-md); border:2px solid color-mix(in srgb, var(--fh-ink) 18%, transparent); border-top-color:var(--fh-accent); background:none; animation:fh-spin .9s linear infinite; }
-.transfer-recent,.transfer-results ul { list-style:none; margin:var(--fh-space-4) 0 0; padding:0; }
-.transfer-recent li,.transfer-results li { display:flex; align-items:center; gap:var(--fh-space-3); min-height:56px; padding:var(--fh-space-2) var(--fh-space-2); border-radius:var(--fh-radius-md); }
-.transfer-recent li:hover,.transfer-results li:hover { background:var(--fh-raised); }
-.transfer-recent li>span:first-child,.transfer-results li>span:first-child { flex:1; min-width:0; }
-.transfer-recent strong,.transfer-results strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); }
-.transfer-recent small,.transfer-results small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--fh-muted); font-size:var(--fh-text-sm); margin-top:2px; }
-.transfer-result { flex:none; padding:2px var(--fh-space-2); border-radius:var(--fh-radius-pill); background:var(--fh-raised-2); font-size:var(--fh-text-xs); font-weight:var(--fh-weight-medium); white-space:nowrap; color:var(--fh-muted); }
+.transfer-activity.is-active { box-sizing:border-box; width:var(--fh-icon-md); height:var(--fh-icon-md); border:2px solid color-mix(in srgb, var(--fh-ink) 18%, transparent); border-top-color:var(--fh-accent); background:none; animation:fh-spin .9s linear infinite; }.transfer-result { flex:none; padding:2px var(--fh-space-2); border-radius:var(--fh-radius-pill); background:var(--fh-raised-2); font-size:var(--fh-text-xs); font-weight:var(--fh-weight-medium); white-space:nowrap; color:var(--fh-muted); }
 .transfer-result.ready,.transfer-result.saved { background:color-mix(in srgb, var(--fh-success) 16%, transparent); color:var(--fh-success); }
-.transfer-result.review,.transfer-result.error { background:color-mix(in srgb, var(--fh-warning) 16%, transparent); color:var(--fh-warning); }
-.transfer-results { margin:var(--fh-space-4) 0 0; padding:0; border:0; max-width:760px; }
-.transfer-results summary { display:flex; align-items:center; gap:var(--fh-space-2); min-height:var(--fh-target); padding:0 var(--fh-space-2); color:var(--fh-ink); font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); cursor:pointer; }
-.transfer-results ul { max-height:320px; overflow:auto; padding-right:var(--fh-space-3); }
-@keyframes playlist-reading { from { transform:translateX(-110%); } to { transform:translateX(440%); } }
+.transfer-result.review,.transfer-result.error { background:color-mix(in srgb, var(--fh-warning) 16%, transparent); color:var(--fh-warning); }@keyframes playlist-reading { from { transform:translateX(-110%); } to { transform:translateX(440%); } }
 @media(max-width:720px) { .transfer-status { padding:var(--fh-space-4); } .transfer-current button { padding-inline:var(--fh-space-2); } }
-@media(prefers-reduced-motion:reduce) { .transfer-meter>span { transition:none; } .transfer-meter.is-indeterminate>span,.transfer-activity.is-active { animation:none; } }
-
-.transfer-review-button { min-height:var(--fh-control-sm); padding:var(--fh-space-2) var(--fh-space-2); font-size:var(--fh-text-xs); flex-shrink:0; }
-.transfer-results summary>span { display:inline-block; margin-left:var(--fh-space-1); padding:2px var(--fh-space-2); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-warning) 16%, transparent); color:var(--fh-warning); }
-.transfer-review-dialog { --popup-width:680px; }
+@media(prefers-reduced-motion:reduce) { .transfer-meter>span { transition:none; } .transfer-meter.is-indeterminate>span,.transfer-activity.is-active { animation:none; } }.transfer-review-dialog { --popup-width:680px; }
 .transfer-review-song { margin:var(--fh-space-4) 0; }
 .transfer-review-song strong,.transfer-review-song>span { display:block; }
 .transfer-review-song>span { color:var(--muted); font-size:var(--fh-text-sm); margin-top:var(--fh-space-1); }

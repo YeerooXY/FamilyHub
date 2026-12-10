@@ -4378,4 +4378,8 @@
   <data name="Solve a few puzzles to see how you play." xml:space="preserve"><value>Oldj meg néhány feladványt, és látni fogod, hogyan játszol.</value></data>
   <data name="Mistakes per puzzle: {0}. Notes used in {1}% of puzzles. Undos per puzzle: {2}." xml:space="preserve"><value>Hiba feladványonként: {0}. Jegyzet a feladványok {1}%-ában. Visszavonás feladványonként: {2}.</value></data>
   <data name="No puzzles solved yet." xml:space="preserve"><value>Még nincs megoldott feladvány.</value></data>
+  <data name="Puzzles solved" xml:space="preserve"><value>Megoldott feladványok</value></data>
+  <data name="Best time" xml:space="preserve"><value>Legjobb idő</value></data>
+  <data name="Daily puzzles" xml:space="preserve"><value>Napi feladványok</value></data>
+  <data name="Solve a Sudoku puzzle to appear for this period." xml:space="preserve"><value>Oldj meg egy Sudoku feladványt, hogy megjelenj ebben az időszakban.</value></data>
 </root>

@@ -92,20 +92,36 @@ public static class ListeningRecommendations
         }
         var result = new List<MusicTrack>(remaining.Count);
         var used = new int[queues.Count];
-        var previous = -1; var run = 0;
+        var genreUsed = new Dictionary<string, int>();
+        var genreStep = Math.Max(2, remaining.Count == 0 ? 0 : remaining.Max(item => item.Score));
+        var previous = -1; var run = 0; var previousGenre = "";
+        var genreKeys = new Dictionary<string, string>();
+        string GenreOf(int at)
+        {
+            var raw = queues[at].Songs.Peek().Track.Genre ?? "";
+            if (!genreKeys.TryGetValue(raw, out var key)) genreKeys[raw] = key = GenreNames.Key(raw);
+            return key;
+        }
         while (result.Count < remaining.Count)
         {
             int best = -1, fallback = -1;
             double bestKey = 0, fallbackKey = 0;
+            var otherGenre = false;
+            for (var at = 0; at < queues.Count && !otherGenre; at++) otherGenre = queues[at].Songs.Count > 0 && GenreOf(at) != previousGenre;
             for (var at = 0; at < queues.Count; at++)
             {
                 if (queues[at].Songs.Count == 0) continue;
                 var head = queues[at].Songs.Peek();
-                var key = head.Score - 4 * used[at];
+                var genre = GenreOf(at);
+                // A song from a genre already heard costs the best song's score per earlier song, so every genre the listener plays comes round before one repeats, and the same genre never follows
+                // itself while another genre is left, so the queue moves between the styles the listener plays.
+                var key = head.Score - 4 * used[at] - (genre == "" ? 0 : genreStep * genreUsed.GetValueOrDefault(genre));
                 if (Better(at, key, fallback, fallbackKey)) { fallback = at; fallbackKey = key; }
-                if ((run < 2 || at != previous) && Better(at, key, best, bestKey)) { best = at; bestKey = key; }
+                if ((run < 2 || at != previous) && (!otherGenre || genre != previousGenre) && Better(at, key, best, bestKey)) { best = at; bestKey = key; }
             }
             var chosen = best >= 0 ? best : fallback;
+            previousGenre = GenreOf(chosen);
+            if (previousGenre != "") genreUsed[previousGenre] = genreUsed.GetValueOrDefault(previousGenre) + 1;
             result.Add(queues[chosen].Songs.Dequeue().Track);
             used[chosen]++;
             run = chosen == previous ? run + 1 : 1; previous = chosen;

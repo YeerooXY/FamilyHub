@@ -36,7 +36,7 @@ internal static class HistoryChecks
 
         Check(ListeningRecommendations.Rank([Track("seed", "B"), Track("z", "B"), Track("a", "A")], null, ["seed"], now)[0].Id == "z", "Offline migration lost local artist seeds");
 
-        // The fast ranking orders songs exactly as the original one-song-at-a-time scan did.
+        // The fast ranking orders songs exactly as the original one-song-at-a-time scan did (within one genre; genres are checked below).
         static List<MusicTrack> SlowRank(List<(MusicTrack Track, string Artist, double Score)> remaining)
         {
             var result = new List<MusicTrack>(); var used = new Dictionary<string, int>(); string? previous = null; var run = 0;
@@ -54,7 +54,7 @@ internal static class HistoryChecks
         {
             var random = new Random(seed);
             var artistCount = random.Next(1, 8);
-            var library = Enumerable.Range(0, random.Next(1, 60)).Select(i => new MusicTrack { Id = "t" + i, Channel = "Artist " + random.Next(artistCount), Genre = random.Next(2) == 0 ? "Pop" : "Rock", Duration = 100 }).ToList();
+            var library = Enumerable.Range(0, random.Next(1, 60)).Select(i => new MusicTrack { Id = "t" + i, Channel = "Artist " + random.Next(artistCount), Genre = "Pop", Duration = 100 }).ToList();
             var taste = new ListeningSummary
             {
                 Artists = Enumerable.Range(0, artistCount).Where(_ => random.Next(3) > 0).ToDictionary(a => "Artist " + a, _ => new ListeningCounts { Completes = random.Next(4), Score = random.Next(0, 12) }),
@@ -67,6 +67,13 @@ internal static class HistoryChecks
                 .OrderByDescending(t => t.Score).ThenBy(t => t.Track.Id, StringComparer.Ordinal).ToList());
             Check(fast.Select(t => t.Id).SequenceEqual(slow.Select(t => t.Id)), $"Fast ranking differs from the original (seed {seed})");
         }
+        // Genres alternate: no genre follows itself while another genre is left, and every genre is heard early.
+        var mixedLibrary = new[] { "Rock", "Rap", "Drum and bass", "Pop" }.SelectMany(genre => Enumerable.Range(0, 6)
+            .Select(i => new MusicTrack { Id = genre + i, Channel = genre + " band " + i, Genre = genre, Duration = 100 })).ToList();
+        var mixedTaste = new ListeningSummary { Genres = new() { ["Rock"] = new() { Score = 30 }, ["Rap"] = new() { Score = 20 }, ["Drum and bass"] = new() { Score = 10 } } };
+        var mixed = ListeningRecommendations.Rank(mixedLibrary, mixedTaste, [], now);
+        Check(mixed.Zip(mixed.Skip(1)).All(pair => pair.First.Genre != pair.Second.Genre), "Radio never plays the same genre twice in a row");
+        Check(mixed.Take(3).Select(t => t.Genre).Distinct().Count() == 3 && mixed.Take(3).All(t => t.Genre != "Pop"), "The first three radio songs come from the three genres the listener plays");
         var big = Enumerable.Range(0, 6000).Select(i => new MusicTrack { Id = "big" + i, Channel = "Band " + (i % 400), Genre = "Pop", Duration = 100 }).ToList();
         var clock = System.Diagnostics.Stopwatch.StartNew();
         Check(ListeningRecommendations.Rank(big, summary, [], now).Count == 6000, "A 6000 song library ranks every song");

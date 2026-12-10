@@ -4378,4 +4378,8 @@
   <data name="Solve a few puzzles to see how you play." xml:space="preserve"><value>Solve a few puzzles to see how you play.</value></data>
   <data name="Mistakes per puzzle: {0}. Notes used in {1}% of puzzles. Undos per puzzle: {2}." xml:space="preserve"><value>Mistakes per puzzle: {0}. Notes used in {1}% of puzzles. Undos per puzzle: {2}.</value></data>
   <data name="No puzzles solved yet." xml:space="preserve"><value>No puzzles solved yet.</value></data>
+  <data name="Puzzles solved" xml:space="preserve"><value>Puzzles solved</value></data>
+  <data name="Best time" xml:space="preserve"><value>Best time</value></data>
+  <data name="Daily puzzles" xml:space="preserve"><value>Daily puzzles</value></data>
+  <data name="Solve a Sudoku puzzle to appear for this period." xml:space="preserve"><value>Solve a Sudoku puzzle to appear for this period.</value></data>
 </root>

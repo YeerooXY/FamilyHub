@@ -6,8 +6,12 @@
 </div>
 
 @code {
-    private static readonly (string Value, string Label)[] Choices =
+    private (string Value, string Label)[] Choices => Category == "sudoku" ? SudokuChoices : WordleChoices;
+    private static readonly (string Value, string Label)[] WordleChoices =
         [("win_rate", "Win rate"), ("longest_streak", "Longest streak"), ("avg_guesses", "Average guesses"), ("hard_won", "Hard mode")];
+    private static readonly (string Value, string Label)[] SudokuChoices =
+        [("solved", "Puzzles solved"), ("best_seconds", "Best time"), ("longest_streak", "Longest streak"), ("daily_solved", "Daily puzzles")];
+    [Parameter] public string Category { get; set; } = "wordle";
     [Parameter, EditorRequired] public string Selected { get; set; } = "";
     [Parameter] public EventCallback<string> OnSelect { get; set; }
 }

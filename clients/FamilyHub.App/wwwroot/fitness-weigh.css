@@ -30,9 +30,7 @@
 .fit-weigh-axis { fill:var(--fh-ink); font-size:var(--fh-text-sm); font-weight:600; font-variant-numeric:tabular-nums; }
 .fit-weigh-date { fill:var(--fh-ink); font-size:var(--fh-text-sm); font-weight:700; text-anchor:middle; font-variant-numeric:tabular-nums; }
 .fit-weigh-month { fill:var(--fh-faint); font-size:var(--fh-text-xs); font-weight:600; text-anchor:middle; }
-.fit-weigh-now-date { fill:#ff9a4a; }
-.fit-weigh-end { text-anchor:end; }
-.fit-weigh-goal-label { fill:var(--fh-ink); font-size:var(--fh-text-xs); font-weight:600; }
+.fit-weigh-now-date { fill:#ff9a4a; }.fit-weigh-goal-label { fill:var(--fh-ink); font-size:var(--fh-text-xs); font-weight:600; }
 
 .fit-weigh-nav { display:grid; grid-template-columns:1fr 1fr; gap:var(--fh-space-3); margin-top:auto; padding-top:var(--fh-space-5); }
 .fit-page .fit-weigh-nav button { min-height:var(--fh-control-lg); border:0; border-radius:var(--fh-radius-pill); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-lead); font-weight:700; cursor:pointer; }

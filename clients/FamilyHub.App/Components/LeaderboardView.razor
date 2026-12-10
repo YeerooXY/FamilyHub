@@ -7,9 +7,9 @@
     <section class="lb-main" aria-label="@L["Leaderboard"].Value">
         <LeaderboardPeriodSwitch Selected="@period" OnSelect="SelectPeriod" />
         <div class="lb-controls">
-            @if (category == "wordle")
+            @if (category is "wordle" or "sudoku")
             {
-                <LeaderboardStatChips Selected="@(sort ?? "win_rate")" OnSelect="SelectSort" />
+                <LeaderboardStatChips Category="@category" Selected="@(sort ?? DefaultSort)" OnSelect="SelectSort" />
             }
             <div class="lb-audience lb-segments" role="group" aria-label="@L["Leaderboard view"].Value">
                 <button id="lb-everyone" type="button" aria-pressed="@StatsFormatting.Aria(!personal)" @onclick="() => personal = false">@L["Everyone"]</button>

@@ -14,6 +14,7 @@ public partial class LeaderboardView
     private ElementReference surface;
     private string category = "wordle", period = "month";
     private string? sort, error;
+    private string DefaultSort => category == "sudoku" ? "solved" : "win_rate";
     private (string Server, string User, bool Connected) identity;
     private LeaderboardResult? data;
     private int presentation, accountVersion;
@@ -81,7 +82,7 @@ public partial class LeaderboardView
 
     private Task SelectSort(string value)
     {
-        if ((sort ?? "win_rate") == value) return Task.CompletedTask;
+        if ((sort ?? DefaultSort) == value) return Task.CompletedTask;
         sort = value;
         return ChangeSelection();
     }
@@ -118,7 +119,7 @@ public partial class LeaderboardView
         using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         active = request;
         var token = request.Token;
-        var (requestedCategory, requestedPeriod, requestedSort) = (category, period, category == "wordle" ? sort ?? "win_rate" : sort);
+        var (requestedCategory, requestedPeriod, requestedSort) = (category, period, category is "wordle" or "sudoku" ? sort ?? DefaultSort : sort);
         var requestedAccount = (Session.Server, Session.User);
         loading = !quietly;
         if (!quietly) { error = null; snapshotWarning = false; }
@@ -193,6 +194,7 @@ public partial class LeaderboardView
         "wordle" => "Finish a Wordle puzzle to appear for this period.",
         "music" => "Listen with history enabled to appear for this period.",
         "movies" => "Watch a movie to appear for this period.",
+        "sudoku" => "Solve a Sudoku puzzle to appear for this period.",
         _ => "Records appear here as your family plays, listens and watches."
     };
 

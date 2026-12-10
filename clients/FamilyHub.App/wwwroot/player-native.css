@@ -186,16 +186,12 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 .device-text strong { font-size:var(--fh-text-md); font-weight:700; line-height:1.4; }
 .device-text small { font-size:var(--fh-text-sm); color:var(--fh-muted); }
 .device-text small.is-playing { display:flex; align-items:center; gap:var(--fh-space-1); color:var(--fh-accent); }
-.device-text small.is-playing>span:last-child { overflow:hidden; text-overflow:ellipsis; }
-.connect-empty { margin:var(--fh-space-2) var(--fh-space-4) 0; font-size:var(--fh-text-sm); line-height:1.5; color:var(--fh-muted); }
-.connect-outputs { margin-top:var(--fh-space-4); }
+.device-text small.is-playing>span:last-child { overflow:hidden; text-overflow:ellipsis; }.connect-outputs { margin-top:var(--fh-space-4); }
 .connect-outputs h3 { margin:0; padding:var(--fh-space-2) var(--fh-space-4); font-size:var(--fh-text-sm); font-weight:700; color:var(--fh-muted); }
 .audio-output-option { display:flex; align-items:center; gap:var(--fh-space-4); width:100%; min-height:48px; padding:var(--fh-space-2) var(--fh-space-4); border:0; border-radius:var(--fh-radius-md); text-align:left; font-size:var(--fh-text-sm); color:var(--fh-ink); background:transparent; }
 .audio-output-option:hover { background:var(--fh-raised); }
 .audio-output-option[aria-pressed=true] { color:var(--fh-accent); }
-.audio-output-option .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); flex-shrink:0; }
-.connect-error { margin:var(--fh-space-3) var(--fh-space-5) 0; font-size:var(--fh-text-sm); line-height:1.5; color:#f3727f; }
-.connect-spacer { flex:1; min-height:24px; }
+.audio-output-option .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); flex-shrink:0; }.connect-spacer { flex:1; min-height:24px; }
 .connect-help { display:grid; padding:0 var(--fh-space-2); }
 .connect-help-row { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); width:100%; min-height:56px; padding:0 var(--fh-space-3); border:0; border-radius:var(--fh-radius-md); text-align:left; font-size:var(--fh-text-md); font-weight:700; color:var(--fh-ink); background:transparent; }
 .connect-help-row:hover { background:var(--fh-raised); transform:none; }
