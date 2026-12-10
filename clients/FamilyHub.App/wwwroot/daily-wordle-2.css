@@ -265,6 +265,9 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 /* Wordle-style warnings: a few short pills over the top of the board. */
 @keyframes dw-toast-in { from { opacity: 0; transform: translateY(-6px) scale(.96); } to { opacity: 1; transform: none; } }
 .daily-wordle .dw-play-area { position: relative; }
+/* The grade badges pop in (scale 1.3) beside the rows and wait outside a board that has not narrowed yet. They must never widen the
+   page: on iOS a wider page moves the fixed family row out of sight and lets the screen scroll sideways (10 Dec 2026). */
+.daily-wordle, .daily-wordle .dw-screen, .daily-wordle .dw-play-area { overflow-x: clip; }
 .daily-wordle .dw-toasts {
     position: absolute; inset-inline: 0; top: 8px; z-index: 5; display: grid; justify-items: center; gap: var(--fh-space-1);
     pointer-events: none;

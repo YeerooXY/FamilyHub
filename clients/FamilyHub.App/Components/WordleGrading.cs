@@ -35,7 +35,8 @@ public partial class DailyWordle
         {
             if (puzzle is not { Guesses.Length: > 0 } done || !Finished) return [];
             var review = practice ? practiceReview : done.Review;
-            var key = done.Date + ":" + string.Join(",", done.Guesses.Select(g => g.Word)) + (review?.Grades is null ? "" : ":review");
+            // The answer is part of the key: grades made before it arrived (it comes with the server's result) must be made again.
+            var key = done.Date + ":" + string.Join(",", done.Guesses.Select(g => g.Word)) + ":" + (done.Answer ?? done.LocalSolution) + (review?.Grades is null ? "" : ":review");
             if (key == gradeKey) return gradeRows;
             gradeKey = key;
             var pool = AllowedWords.Value.ToList();
