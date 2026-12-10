@@ -28,8 +28,25 @@ public partial class LeaderboardView
         return Load();
     }
 
+    private bool refocusSort;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // The table is inert while it reloads, which drops focus from the column header that was used.
+        if (refocusSort && !loading && data is { } shown)
+        {
+            refocusSort = false;
+            try
+            {
+                // The new table can appear a moment after this render (the crossfade swaps it in), so try again briefly.
+                for (var attempt = 0; attempt < 4 && !disposed && module is not null; attempt++)
+                {
+                    if (await module.InvokeAsync<bool>("restoreSortFocus", "lb-sort-" + shown.Sort)) break;
+                    await Task.Delay(60);
+                }
+            }
+            catch (JSDisconnectedException) { }
+        }
         if (!firstRender) return;
         try
         {
@@ -84,6 +101,7 @@ public partial class LeaderboardView
     {
         if ((sort ?? DefaultSort) == value) return Task.CompletedTask;
         sort = value;
+        refocusSort = true;
         return ChangeSelection();
     }
 

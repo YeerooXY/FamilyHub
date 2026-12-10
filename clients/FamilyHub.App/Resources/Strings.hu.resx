@@ -4382,4 +4382,6 @@
   <data name="Best time" xml:space="preserve"><value>Legjobb idő</value></data>
   <data name="Daily puzzles" xml:space="preserve"><value>Napi feladványok</value></data>
   <data name="Solve a Sudoku puzzle to appear for this period." xml:space="preserve"><value>Oldj meg egy Sudoku feladványt, hogy megjelenj ebben az időszakban.</value></data>
+  <data name="All records" xml:space="preserve"><value>Összes rekord</value></data>
+  <data name="Close records" xml:space="preserve"><value>Rekordok bezárása</value></data>
 </root>

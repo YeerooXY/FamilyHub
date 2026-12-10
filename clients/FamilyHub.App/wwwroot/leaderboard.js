@@ -27,7 +27,7 @@ export async function bindLeaderboard(screen, receiver) {
         const backward = ['ArrowLeft', 'ArrowUp'].includes(event.key);
         const step = backward ? -1 : 1;
         let next;
-        if (group && horizontal === (type !== 'categories' || phone.matches)) {
+        if (group && horizontal) {
             const buttons = [...group.querySelectorAll('button')].filter(visible);
             const index = buttons.indexOf(current);
             if (index >= 0) next = buttons[(index + step + buttons.length) % buttons.length];
@@ -35,7 +35,7 @@ export async function bindLeaderboard(screen, receiver) {
             const categories = screen.querySelector('[data-lb-group=categories]');
             const periods = screen.querySelector('[data-lb-group=periods]');
             const rows = [...screen.querySelectorAll('[data-lb-row]')].filter(node => visible(node) && !node.closest('[inert]'));
-            if (type === 'categories' && event.key === 'ArrowRight') next = selected(periods);
+            if (type === 'categories' && event.key === 'ArrowDown') next = selected(periods);
             else if (type === 'periods' && event.key === 'ArrowDown') next = rows[0];
             else if (type === 'periods' && event.key === 'ArrowUp') next = selected(categories);
             else if (current.matches('[data-lb-row]')) {
@@ -78,4 +78,15 @@ function bindCrossfade(screen, signal) {
 export function unbindLeaderboard(screen) {
     bindings.get(screen)?.abort();
     bindings.delete(screen);
+}
+
+// Puts focus back on the column header that ranked the table, unless the user has already moved to another control.
+// Returns true when focus is settled, false when the header is not there yet.
+export function restoreSortFocus(id) {
+    const button = document.getElementById(id);
+    const active = document.activeElement;
+    if (active && active !== button && active.isConnected && !active.closest('[inert]') && active.matches('button,a,input,select,textarea,[tabindex="0"]')) return true;
+    if (!button) return false;
+    button.focus({preventScroll: true});
+    return document.activeElement === button;
 }

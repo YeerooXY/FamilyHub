@@ -4382,4 +4382,6 @@
   <data name="Best time" xml:space="preserve"><value>Best time</value></data>
   <data name="Daily puzzles" xml:space="preserve"><value>Daily puzzles</value></data>
   <data name="Solve a Sudoku puzzle to appear for this period." xml:space="preserve"><value>Solve a Sudoku puzzle to appear for this period.</value></data>
+  <data name="All records" xml:space="preserve"><value>All records</value></data>
+  <data name="Close records" xml:space="preserve"><value>Close records</value></data>
 </root>

@@ -1,0 +1,46 @@
+@inject IJSRuntime JS
+
+@* One line with the most recent record and a button that opens every record in a dialog. *@
+<div class="lb-record-strip">
+    <span class="lb-record-line"><span class="lb-record-label">@L["Record"]</span> @Latest</span>
+    <button id="lb-records-open" class="lb-pill" type="button" aria-haspopup="dialog" aria-controls="lb-records-sheet"
+            aria-expanded="@StatsFormatting.Aria(open)" @onclick="Open">@L["All records"]</button>
+    <dialog id="lb-records-sheet" class="popup-panel lb-records-sheet" aria-labelledby="lb-records-title" @onclose="() => open = false">
+        @if (open)
+        {
+            <header class="dialog-heading">
+                <h2 id="lb-records-title">@L["Records"]</h2>
+                <button id="lb-records-close" class="quiet" type="button" aria-label="@L["Close records"].Value" data-popup-close><MusicIcon Name="close" /></button>
+            </header>
+            <LeaderboardRecordsShelf Records="Records" Period="@Period" UserId="@UserId" />
+        }
+    </dialog>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public LeaderboardRecord[] Records { get; set; } = [];
+    [Parameter, EditorRequired] public string Period { get; set; } = "";
+    [Parameter] public string? UserId { get; set; }
+    private bool open, openAfterRender;
+
+    private string Latest
+    {
+        get
+        {
+            var record = Records.Where(item => item.AllTime?.Day is { Length: > 0 }).OrderByDescending(item => item.AllTime!.Day, StringComparer.Ordinal).FirstOrDefault();
+            if (record?.AllTime is not { } holding) return "";
+            var holder = holding.Holder?.Name;
+            var value = LeaderboardFormatting.Value(L, Language, holding.Value, holding.Unit ?? LeaderboardFormatting.RecordUnit(record.Id));
+            return string.Join(", ", new[] { holder, L[LeaderboardFormatting.RecordTitle(record)].Value, value }.Where(part => !string.IsNullOrEmpty(part)));
+        }
+    }
+
+    private void Open() => open = openAfterRender = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!openAfterRender) return;
+        openAfterRender = false;
+        await JS.InvokeVoidAsync("familyhub.showDialog", "lb-records-sheet", "lb-records-close", "lb-records-open");
+    }
+}

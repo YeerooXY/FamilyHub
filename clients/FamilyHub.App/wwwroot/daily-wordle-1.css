@@ -8,9 +8,9 @@
     --dw-filled: #72767b;
     --dw-key: #818384;
     --dw-soft: #f0f1f2;
-    --dw-green: #538d4e;
-    --dw-yellow: #b59f3b;
-    --dw-gray: #3a3a3c;
+    --dw-green: var(--fh-tile-green);
+    --dw-yellow: var(--fh-tile-yellow);
+    --dw-gray: var(--fh-tile-gray);
     --dw-mark-ink: var(--fh-ink);
     --dw-error: #922c2c;
     color-scheme: light;

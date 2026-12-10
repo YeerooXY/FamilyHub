@@ -26,7 +26,6 @@ async function check(name, engine, profile) {
     const categoryRail = board.getByRole('navigation', {name: 'Leaderboard categories'});
     const periodSwitch = board.getByRole('group', {name: 'Leaderboard period'});
     const rows = results.locator('.lb-ranking-row');
-    const podium = board.getByRole('list', {name: 'Top three', exact: true});
     const categoryButton = label => categoryRail.getByRole('button', {name: label, exact: true});
     const periodButton = label => periodSwitch.getByRole('button', {name: label, exact: true});
     const focused = locator => locator.evaluate(node => node === document.activeElement);
@@ -56,30 +55,18 @@ async function check(name, engine, profile) {
         await open('leaderboard-ready');
         await ready('wordle', 'month');
         await rows.nth(3).waitFor();
-        const disc = podium.locator('.lb-disc').first();
-        assert.equal(await disc.evaluate(node => getComputedStyle(node).animationName),
-            profile.reducedMotion === 'reduce' ? 'none' : 'lb-rise');
         const stats = board.getByRole('group', {name: 'Rank by'});
         const average = stats.getByRole('button', {name: 'Average guesses'});
         await average.press('Space');
-        await podium.locator('[data-place="1"]').getByText('Kit').waitFor();
-        assert(await focused(average));
-        await stats.getByRole('button', {name: 'Hard mode'}).press('Enter');
-        await podium.locator('[data-place="1"]').getByText('Sam').waitFor();
+        await rows.first().getByText('Kit').waitFor();
+        await page.waitForFunction(() => document.activeElement?.id === 'lb-sort-avg_guesses', null, {timeout: 3000});
+        await stats.getByRole('button', {name: 'Hard mode wins', exact: true}).press('Enter');
+        await rows.first().getByText('Sam').waitFor();
         await stats.getByRole('button', {name: 'Win rate'}).click();
-        await podium.locator('[data-place="1"]').getByText('Alex').waitFor();
+        await rows.first().getByText('Alex').waitFor();
         await capture('wordle');
 
         if (profile.isMobile) {
-            const summary = rows.first().getByRole('button');
-            await summary.tap();
-            assert((await summary.boundingBox()).height >= 44);
-            await page.waitForFunction(node => node.getAttribute('aria-expanded') === 'true', await summary.elementHandle());
-            assert.equal(await summary.getAttribute('aria-expanded'), 'true');
-            await rows.first().getByText('Favourite word').waitFor();
-            await summary.press('Enter');
-            await page.waitForFunction(node => node.getAttribute('aria-expanded') === 'false', await summary.elementHandle());
-            assert.equal(await summary.getAttribute('aria-expanded'), 'false');
             const openSheet = board.getByRole('button', {name: 'Online now', exact: true});
             await openSheet.tap();
             const sheet = board.getByRole('dialog', {name: 'Online now'});
@@ -100,11 +87,9 @@ async function check(name, engine, profile) {
             await online.waitFor({state: 'hidden'});
             await board.getByRole('button', {name: 'Show online list'}).click();
             await online.waitFor();
-            await categoryRail.getByRole('button', {name: 'Collapse categories'}).press('Enter');
-            await categoryRail.getByRole('button', {name: 'Expand categories'}).press('Enter');
         }
 
-        await categoryButton('Wordle').press(profile.isMobile ? 'ArrowRight' : 'ArrowDown');
+        await categoryButton('Wordle').press('ArrowRight');
         assert(await focused(categoryButton('Music')));
         await periodButton('Monthly').press('ArrowLeft');
         assert(await focused(periodButton('Weekly')));
@@ -114,7 +99,7 @@ async function check(name, engine, profile) {
         assert(await focused(periodButton('Weekly')));
 
         if (name === 'television') {
-            await categoryButton('Wordle').press('ArrowRight');
+            await categoryButton('Wordle').press('ArrowDown');
             assert(await focused(periodButton('Monthly')));
             await page.keyboard.press('ArrowDown');
             assert(await focused(rows.first()));
@@ -133,15 +118,25 @@ async function check(name, engine, profile) {
                 await periodButton(range).press('Enter');
                 await ready(category, period);
                 assert(await focused(periodButton(range)));
-                assert.equal(await podium.getByRole('listitem').count(), 3);
+                assert(await rows.count() > 0, `${name} ${label} ${range} lists people`);
+                const fit = await page.evaluate(() => { const c = document.querySelector('#content'); return [document.documentElement.scrollHeight - innerHeight, c.scrollHeight - c.clientHeight]; });
+                assert(fit[0] <= 1 && fit[1] <= 1, `${name} ${label} ${range} fits the window without page scroll ${fit}`);
                 assert(await checkWidth(), `${name} ${label} ${range} fits the viewport`);
             }
             if (category === 'music') await results.getByText(/Genre, song and artist use the last 12 months/).waitFor();
             if (category === 'records') {
-                const plaques = results.locator('.lb-plaque');
+                const all = board.getByRole('button', {name: 'All records', exact: true});
+                await all.click();
+                const sheet = board.getByRole('dialog', {name: 'Records'});
+                await sheet.waitFor();
+                const plaques = sheet.locator('.lb-plaque');
+                await plaques.first().waitFor({timeout: 4000});
                 assert.equal(await plaques.count(), 10);
-                assert.equal(await results.locator('.lb-newest').count(), 1);
+                assert.equal(await sheet.locator('.lb-newest').count(), 1);
                 assert.equal(await plaques.first().locator('dt').count(), 2);
+                await page.keyboard.press('Escape');
+                await sheet.waitFor({state: 'hidden'});
+                assert(await focused(all));
             }
             if (category !== 'wordle') await capture(category);
         }
@@ -159,7 +154,6 @@ async function check(name, engine, profile) {
         await periodButton('Today').click();
         await results.getByText('Results appear when everyone has finished.', {exact: true}).waitFor();
         assert.equal(await rows.count(), 1);
-        assert.equal(await podium.count(), 0);
         assert.equal(await results.getByText('June', {exact: true}).count(), 0);
         await board.getByRole('button', {name: 'Me', exact: true}).click();
         assert.equal(await me.getByRole('columnheader', {name: 'Rank', exact: true}).count(), 0);
@@ -170,7 +164,6 @@ async function check(name, engine, profile) {
         await periodButton('Today').click();
         await results.getByText('Listen with history enabled to appear for this period.').waitFor();
         assert.equal(await rows.count(), 0);
-        assert.equal(await podium.count(), 0);
         await capture('empty');
 
         await open('leaderboard-movie-minutes');

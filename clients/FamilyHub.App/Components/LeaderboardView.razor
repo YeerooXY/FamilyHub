@@ -3,14 +3,12 @@
 @inject IJSRuntime JS
 
 <div class="leaderboard-page lb-screen" data-category="@category" aria-labelledby="view-title" @ref="surface">
-    <LeaderboardCategoryRail Selected="@category" OnSelect="SelectCategory" />
-    <section class="lb-main" aria-label="@L["Leaderboard"].Value">
+    <div class="lb-top">
+        <LeaderboardCategoryRail Selected="@category" OnSelect="SelectCategory" />
         <LeaderboardPeriodSwitch Selected="@period" OnSelect="SelectPeriod" />
+    </div>
+    <section class="lb-main" aria-label="@L["Leaderboard"].Value">
         <div class="lb-controls">
-            @if (category is "wordle" or "sudoku")
-            {
-                <LeaderboardStatChips Category="@category" Selected="@(sort ?? DefaultSort)" OnSelect="SelectSort" />
-            }
             <div class="lb-audience lb-segments" role="group" aria-label="@L["Leaderboard view"].Value">
                 <button id="lb-everyone" type="button" aria-pressed="@StatsFormatting.Aria(!personal)" @onclick="() => personal = false">@L["Everyone"]</button>
                 <button id="lb-me" type="button" aria-pressed="@StatsFormatting.Aria(personal)" @onclick="() => personal = true">@Language.Culture.TextInfo.ToTitleCase(L["me"].Value)</button>
@@ -33,7 +31,6 @@
                 var hidden = result.Hidden is not null;
                 var own = result.Rows.FirstOrDefault(row => row.ProfileId == Session.User);
                 var rows = hidden ? result.Rows.Where(row => row.ProfileId == Session.User).ToArray() : result.Rows;
-                var selected = result.Stats.FirstOrDefault(stat => stat.Id == result.Sort);
                 <div class="lb-results-content" data-loading="@StatsFormatting.Aria(loading)" data-account-version="@accountVersion"
                      data-private="@StatsFormatting.Aria(hidden || result.Category == "wordle" && result.Period == "today")"
                      inert="@loading" @key="presentation">
@@ -44,10 +41,6 @@
                     @if (snapshotWarning)
                     {
                         <p class="lb-message" role="status">@L["Showing the last loaded statistics."]</p>
-                    }
-                    @if (!hidden && !personal && rows.Any(row => row.Rank > 0))
-                    {
-                        <LeaderboardPodium Rows="rows" Selected="selected" />
                     }
                     @foreach (var note in result.Notes.Distinct().Where(note => !string.IsNullOrWhiteSpace(note) && note != "Music rankings cover the last 12 months."))
                     {
@@ -63,23 +56,18 @@
                     }
                     else if (rows.Length > 0)
                     {
-                        <ol class="lb-ranking" aria-label="@L["Rankings"].Value">
-                            @foreach (var row in rows)
-                            {
-                                <LeaderboardRankedRow @key="row.ProfileId" Category="@result.Category" Row="row"
-                                                      Stats="result.Stats" Selected="selected" Phone="@(phone == true)" Hidden="hidden" />
-                            }
-                        </ol>
+                        <LeaderboardTable Rows="rows" Stats="result.Stats" Category="@result.Category" SelectedId="@result.Sort"
+                                          Phone="@(phone == true)" Hidden="hidden" OnSelect="SelectSort" />
                     }
                     else if (!hidden && result.Records?.Length is not > 0)
                     {
                         <p class="lb-message lb-empty-period" role="status">@L[EmptyMessage(result.Category)]</p>
                     }
-                    @if (!hidden && result.Records is { Length: > 0 } records)
-                    {
-                        <LeaderboardRecordsShelf Records="records" Period="@result.Period" UserId="@(personal ? Session.User : null)" />
-                    }
                 </div>
+                @if (!hidden && result.Records is { Length: > 0 } records)
+                {
+                    <LeaderboardRecordStrip Records="records" Period="@result.Period" UserId="@(personal ? Session.User : null)" />
+                }
             }
             else if (loading)
             {

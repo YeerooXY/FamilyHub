@@ -1,0 +1,74 @@
+@inject MusicSession Session
+
+@* One row per person with every statistic side by side. The header cells rank by that statistic. Wordle-style tiles carry the rank. *@
+<div class="lb-table" aria-label="@L["Rankings"].Value">
+    <div class="lb-table-head" style="--n:@Shown.Length">
+        <span class="lb-col-rank">@L["Rank"]</span>
+        <span class="lb-col-person">@L["Name"]</span>
+        <div class="lb-sorts" role="group" aria-label="@L["Rank by"].Value" data-lb-group="stats">
+            @foreach (var stat in Shown)
+            {
+                <button type="button" id="lb-sort-@stat.Id" aria-pressed="@StatsFormatting.Aria(stat.Id == SelectedId)" @onclick="() => Choose(stat)">
+                    @L[LeaderboardFormatting.StatLabel(stat.Id)]
+                </button>
+            }
+        </div>
+    </div>
+    <ol class="lb-ranking" aria-label="@L["Rankings"].Value">
+        @foreach (var row in Rows)
+        {
+            <li class="lb-ranking-row lb-row-@Category" data-profile-key="@row.ProfileId" style="--n:@Shown.Length" tabindex="0" data-lb-row @key="row.ProfileId">
+                <span class="lb-col-rank">
+                    @if (!Hidden && row.Rank is > 0)
+                    {
+                        <span class="lb-tile" data-place="@(row.Rank <= 3 ? row.Rank : 4)" aria-label="@L["Rank {0}", row.Rank.Value].Value">@row.Rank</span>
+                    }
+                </span>
+                <span class="lb-col-person lb-row-identity">
+                    <ProfileAvatar Profile="LeaderboardFormatting.Profile(Session, row.ProfileId, row.Name)" Size="32" ShowCrown="false" />
+                    <strong>@row.Name</strong>
+                </span>
+                <span class="lb-cells">
+                    @foreach (var stat in Shown)
+                    {
+                        <span data-stat="@stat.Id" data-best="@(IsBest(row, stat) ? "" : null)">@Display(row, stat)</span>
+                    }
+                </span>
+            </li>
+        }
+    </ol>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public LeaderboardRow[] Rows { get; set; } = [];
+    [Parameter, EditorRequired] public LeaderboardStat[] Stats { get; set; } = [];
+    [Parameter, EditorRequired] public string Category { get; set; } = "";
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public bool Phone { get; set; }
+    [Parameter] public bool Hidden { get; set; }
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    private LeaderboardStat[] Columns => Stats.Where(stat => Rows.Any(row => LeaderboardFormatting.ShowStat(Category, row, stat))).ToArray();
+
+    // Phones show three statistics: the ranked one and the two after it. Ranking by another one brings the next into view.
+    private LeaderboardStat[] Shown
+    {
+        get
+        {
+            var all = Columns;
+            if (!Phone || all.Length <= 3) return all;
+            var start = Math.Max(0, Array.FindIndex(all, stat => stat.Id == SelectedId));
+            return Enumerable.Range(0, 3).Select(step => all[(start + step) % all.Length]).ToArray();
+        }
+    }
+
+    private Task Choose(LeaderboardStat stat) => stat.Id == SelectedId ? Task.CompletedTask : OnSelect.InvokeAsync(stat.Id);
+    private string Display(LeaderboardRow row, LeaderboardStat stat) => LeaderboardFormatting.Value(L, Language, row.Values.GetValueOrDefault(stat.Id), stat.Unit);
+
+    private bool IsBest(LeaderboardRow row, LeaderboardStat stat)
+    {
+        if (Hidden || LeaderboardFormatting.Number(row.Values.GetValueOrDefault(stat.Id)) is not { } mine) return false;
+        var all = Rows.Select(other => LeaderboardFormatting.Number(other.Values.GetValueOrDefault(stat.Id))).OfType<double>().ToList();
+        return all.Count > 1 && mine == (stat.HigherIsBetter ? all.Max() : all.Min());
+    }
+}
