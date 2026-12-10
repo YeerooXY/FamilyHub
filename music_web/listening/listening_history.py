@@ -90,8 +90,13 @@ class ListeningHistory:
                 raise ValueError('Listening seconds and position must fit the duration.')
             if event['outcome'] not in ('completed', 'skipped', 'stopped'):
                 raise ValueError('Invalid listening outcome.')
-            if not isinstance(event['source'], str) or not re.fullmatch(r'(?:search|playlist:[A-Za-z0-9_-]{1,128}|radio|auto_dj|queue|library|other)', event['source']):
+            if not isinstance(event['source'], str):
                 raise ValueError('Invalid listening source.')
+            if not re.fullmatch(r'(?:search|playlist:[A-Za-z0-9_-]{1,128}|radio|auto_dj|quick_play|queue|library|other)', event['source']):
+                # Apps send their queued events in batches; a source added by a newer app must not block every later play.
+                if not re.fullmatch(r'[a-z_]{1,32}', event['source']):
+                    raise ValueError('Invalid listening source.')
+                event['source'] = 'other'
             if event['device_kind'] not in ('windows', 'android', 'iphone'):
                 raise ValueError('Invalid device kind.')
             track = event.get('track', {})

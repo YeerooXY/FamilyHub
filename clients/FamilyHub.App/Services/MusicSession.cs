@@ -181,7 +181,8 @@ public sealed partial class MusicSession
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var stats = await api.GetServerStatsAsync(timeout.Token, background: true);
+            // The family statistics: server statistics are admin-only, so other profiles were refused every 10 minutes.
+            var stats = await api.GetServerStatsAsync(timeout.Token, leaderboard: true, background: true);
             if (version == accountVersion) UpdateTopListener(stats);
         }
         catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException or System.Text.Json.JsonException) { }
