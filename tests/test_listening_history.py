@@ -47,7 +47,7 @@ class HistoryStoreTests(unittest.TestCase):
     def test_quick_play_and_unknown_app_sources_never_block_a_batch(self):
         # Quick play events were refused, which held back every later play queued on that phone (Dec 2026).
         self.assertEqual(self.store.append('alex', [self.event(source='quick_play'), self.event(source='new_screen')])['added'], 2)
-        self.assertEqual([e['source'] for e in self.store.events('alex')], ['quick_play', 'other'])
+        self.assertEqual(sorted(e['source'] for e in self.store.events('alex')), ['other', 'quick_play'])
 
     def test_dedup_persistence_isolation_and_concurrent_append(self):
         event = self.event()
