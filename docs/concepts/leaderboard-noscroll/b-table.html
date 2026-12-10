@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Concept B</title><link rel=stylesheet href=shared.css>
+<style>
+.hero{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 16px;background:linear-gradient(135deg,#89b4ff26,var(--r) 60%)}
+.hero .av{width:64px;height:64px;font-size:26px}.hero h2{font-size:22px}.hero .crown{font-size:28px}
+.grid{display:grid;grid-template-columns:30px 1.4fr repeat(var(--cols),1fr);align-items:center;padding:0 12px;gap:6px}
+.head{color:var(--m);font-size:12px;padding:0 12px}
+.table{display:grid;gap:6px;align-content:start}
+.line{padding:10px 12px;border-radius:12px;background:var(--r);font-variant-numeric:tabular-nums}
+.line.me{box-shadow:0 0 0 1px #89b4ff66,0 0 16px #89b4ff22}
+.line .who{display:flex;align-items:center;gap:8px;min-width:0}.line .av{width:30px;height:30px;font-size:13px}
+.best{color:var(--a);font-weight:800}
+.chips{display:flex;gap:8px;justify-content:space-between}
+@media(max-width:560px){.grid{--cols:2!important}.hide-s{display:none}}
+</style>
+<div class=app style="grid-template-rows:auto auto auto 1fr auto">
+ <div class="seg"><button>Wordle</button><button aria-pressed=true>Sudoku</button><button>Music</button><button>Movies</button><button>Records</button></div>
+ <div class="seg"><button>Today</button><button>Weekly</button><button aria-pressed=true>Monthly</button><button>All time</button></div>
+ <section class="card hero"><div class=av style=background:#89b4ff>S</div><div><h2>Szabi leads</h2><span class=muted>42 solved, 3:05 best</span></div><span></span></section>
+ <section class=table aria-label=Rankings>
+  <div class="grid head" style="--cols:4"><span></span><span></span><span>Solved</span><span>Best</span><span class=hide-s>Streak</span><span class=hide-s>Daily</span></div>
+  <div class="grid line me" style="--cols:4"><span>1</span><span class=who><i class=av style=background:#89b4ff>S</i>Szabi</span><b class=best>42</b><span>3:05</span><span class=hide-s>9</span><span class=hide-s>20</span></div>
+  <div class="grid line" style="--cols:4"><span>2</span><span class=who><i class=av style=background:#7fd1b9>M</i>Mum</span><b>31</b><span class=best>2:48</span><span class=hide-s>14</span><span class=hide-s>25</span></div>
+  <div class="grid line" style="--cols:4"><span>3</span><span class=who><i class=av style=background:#f1a8c4>E</i>Eszter</span><b>18</b><span>4:10</span><span class=hide-s>5</span><span class=hide-s>11</span></div>
+  <div class="grid line" style="--cols:4"><span>4</span><span class=who><i class=av style=background:#e8c46a>D</i>Dad</span><b>11</b><span>5:32</span><span class=hide-s>3</span><span class=hide-s>7</span></div>
+  <div class="grid line" style="--cols:4"><span>5</span><span class=who><i class=av style=background:#c4a8f1>N</i>Nagyi</span><b>4</b><span>9:01</span><span class=hide-s>2</span><span class=hide-s>4</span></div>
+ </section>
+ <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px"><span><span class=muted>Record</span> Szabi fastest Hard, 4:12</span><button class=pill>All records</button></div>
+</div>

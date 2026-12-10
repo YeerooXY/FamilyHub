@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Concept A</title><link rel=stylesheet href=shared.css>
+<style>
+.top{display:grid;gap:8px}
+.stage{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:10px;padding:8px 0 0}
+.pod{display:grid;justify-items:center;gap:6px;text-align:center}
+.pod .av{width:var(--size);height:var(--size);font-size:calc(var(--size)/2.4)}
+.pod .bar{width:100%;border-radius:14px 14px 0 0;background:linear-gradient(var(--c),#ffffff08);height:var(--h);display:grid;place-items:center;font-size:28px;font-weight:800;color:#0b0b0b}
+.pod b{font-size:15px}.pod small{color:var(--m)}
+.rest{display:grid;gap:6px;align-content:center}
+.row{display:grid;grid-template-columns:28px 36px 1fr auto;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:var(--r)}
+.row .av{width:36px;height:36px}.row .v{font-weight:800}
+.foot{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.rec{display:flex;gap:10px;align-items:center;padding:10px 14px;min-width:0}.rec span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav{display:grid;gap:8px}
+@media(min-width:900px){.app{grid-template-columns:1.1fr 1fr;grid-template-rows:auto 1fr auto;column-gap:28px}.top{grid-column:1/-1}.stage{align-self:stretch;--k:1}.foot{grid-column:1/-1}.stage .pod:nth-child(2) .bar{--h:200px!important}.stage .pod:nth-child(1) .bar{--h:140px!important}.stage .pod:nth-child(3) .bar{--h:100px!important}.rest{padding-bottom:12px}}
+</style>
+<div class=app>
+ <div class="top"><div class="seg"><button>Wordle</button><button aria-pressed=true>Sudoku</button><button>Music</button><button>Movies</button><button>Records</button></div>
+ <div class="seg"><button>Today</button><button>Weekly</button><button aria-pressed=true>Monthly</button><button>All time</button></div></div>
+ <section class=stage aria-label=Podium>
+  <div class=pod style="--size:56px;--c:var(--silver);--h:90px"><div class=av style=background:#7fd1b9>M</div><b>Mum</b><small>31 solved</small><div class=bar>2</div></div>
+  <div class=pod style="--size:72px;--c:var(--gold);--h:130px"><div class=av style=background:#89b4ff>S</div><b>Szabi</b><small>42 solved</small><div class=bar>1</div></div>
+  <div class=pod style="--size:56px;--c:var(--bronze);--h:64px"><div class=av style=background:#f1a8c4>E</div><b>Eszter</b><small>18 solved</small><div class=bar>3</div></div>
+ </section>
+ <section class=rest aria-label=Rankings>
+  <div class=row><span class=muted>4</span><div class=av style=background:#e8c46a>D</div><b>Dad</b><span class=v>11</span></div>
+  <div class=row><span class=muted>5</span><div class=av style=background:#c4a8f1>N</div><b>Nagyi</b><span class=v>4</span></div>
+ </section>
+ <div class=foot><div class="card rec"><span class=muted>Record</span><span><b>Szabi</b> fastest Hard, 4:12</span></div><button class=pill>All records</button></div>
+</div>
