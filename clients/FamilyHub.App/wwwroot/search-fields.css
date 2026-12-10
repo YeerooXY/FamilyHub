@@ -20,6 +20,8 @@ html body :is(#search-form, .movie-search, .settings-search, .files-search, .col
   flex: none; width: var(--fh-icon-md); height: var(--fh-icon-md); color: var(--fh-muted);
 }
 html body :is(#search-form, .movie-search, .settings-search, .files-search, .collection-search) button {
+  /* In the row, never absolute: the older shell.css field placed its buttons over padded text. */
+  position: static; inset: auto;
   display: grid; place-items: center; flex: none; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0;
   border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--fh-muted);
 }

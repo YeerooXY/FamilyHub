@@ -150,6 +150,9 @@ class YouTubeGate:
 
     def result(self, caller, rc, error, media=False):
         refused = rc and re.search(r"\b(?:403|429)\b|too many requests|rate.?limit|forbidden", error, re.I)
+        # A refused media URL concerns that one song: its fetch asks again for a new URL, so no cooldown for everyone.
+        if refused and media and expired_media(error) and not re.search(r"\b429\b|too many requests|rate.?limit", error, re.I):
+            refused = None
         with self.condition:
             if refused:
                 self.refusals[caller] += 1

@@ -119,7 +119,7 @@ public sealed partial class MusicSession
                 {
                     if (action is not null && notice is null && !cancellationToken.IsCancellationRequested && version == accountVersion)
                     {
-                        UpdateMessage("Opening the audio stream", "info", playback: true);
+                        UpdateMessage("Opening the audio stream", "wait", playback: true);
                         notice = MessageRevision;
                         Changed?.Invoke();
                     }
@@ -287,7 +287,7 @@ public sealed partial class MusicSession
         {
             if (!allowPreview || action is null || cancellationToken.IsCancellationRequested || version != accountVersion
                 || (notice is not null && (notice != MessageRevision || Message == step))) return;
-            UpdateMessage(step, "info", playback: true);
+            UpdateMessage(step, "wait", playback: true);
             notice = MessageRevision;
             Changed?.Invoke();
         }

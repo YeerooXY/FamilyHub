@@ -74,10 +74,11 @@ def resolved_audio(url, vid):
     return None
 
 
-def audio_command_base():
+def audio_command_base(fast=True):
     # visionOS formats stream at once; yt-dlp 2026.11 otherwise picks TV formats that wait out a 6 s ad.
-    return [tool("yt-dlp"), "--ignore-config", "--no-playlist", "--extractor-args", "youtube:player_client=visionos,default",
-            "-f", "bestaudio"]
+    # YouTube sometimes refuses one visionOS download (403), so a retry uses the default clients.
+    clients = ["--extractor-args", "youtube:player_client=visionos,default"] if fast else []
+    return [tool("yt-dlp"), "--ignore-config", "--no-playlist", *clients, "-f", "bestaudio"]
 
 
 def warm_metadata(vid):
@@ -130,15 +131,15 @@ def cmd_fetch(args):
         try:
             return fetch_audio(args, vid, metadata)
         except MediaExpired:
-            return fetch_audio(args, vid, None)
+            return fetch_audio(args, vid, None, fast=False)
 
 
-def fetch_audio(args, vid, meta):
+def fetch_audio(args, vid, meta, fast=True):
     ws = real_dir(args.workspace, "workspace")
     url = WATCH + vid  # canonical form drops playlist and tracking parameters
     tool("ffmpeg"), tool("ffprobe")
     # bestaudio only: without an audio-only format yt-dlp fails here; nothing substitutes a video download.
-    base = audio_command_base()
+    base = audio_command_base(fast)
     stage = getattr(args, "stage", lambda _: None)
     err = ""
     if meta is None:

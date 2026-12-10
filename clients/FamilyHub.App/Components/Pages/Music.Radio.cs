@@ -11,6 +11,7 @@ public partial class Music
 {
     private CancellationTokenSource? radioCancellation;
     private string? radioProgress;
+    private bool radioPaused => radioProgress?.StartsWith("Radio preparation paused", StringComparison.Ordinal) == true;
     // The normal library refresh is every three minutes; radio needs each new recording now.
     private async Task FillRadioQueue(MusicPlaylist radio, MusicTrack seed, string identity, bool startedSeed, CancellationToken token)
     {

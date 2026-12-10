@@ -87,6 +87,15 @@ class YouTubeTests(unittest.TestCase):
         mi.YOUTUBE.result('fetch', 0, '')
         self.assertEqual(mi.YOUTUBE.backoff, 0)
 
+    def test_refused_media_url_affects_only_its_song(self):
+        # One refused download URL (403) re-reads that song with the default clients; nobody else cools down.
+        mi.YOUTUBE.result('fetch', 1, 'ERROR: unable to download video data: HTTP Error 403: Forbidden', media=True)
+        self.assertEqual((mi.YOUTUBE.until, mi.YOUTUBE.refusals['fetch']), (0, 0))
+        mi.YOUTUBE.result('fetch', 1, 'HTTP Error 429: Too Many Requests', media=True)
+        self.assertGreater(mi.YOUTUBE.until, 0)
+        self.assertIn('visionos', ' '.join(mi.audio_command_base()))
+        self.assertNotIn('--extractor-args', mi.audio_command_base(fast=False))
+
     def test_foreground_passes_queued_background_and_calls_serialize(self):
         order = []
         def request(caller, background):

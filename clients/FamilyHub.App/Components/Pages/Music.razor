@@ -77,7 +77,7 @@ else
                    FocusTarget="@(view == "Home" ? "#open-home" : view == "Library" ? "#open-library" : "#open-hub")" />
     <ServiceStatus Active="@searchBanner" Detail="@L["Reconnect to search for songs."].Value"
                    RetryLabel="@L["Retry search"].Value" Retry="RetrySongSearch" Busy="retryingSearch" AutoRetry="true" FocusTarget="#q" />
-    <Notice Id="feedback" Level="@(error is not null ? "error" : radioProgress is not null ? "info" : Session.MessageLevel)"
+    <Notice Id="feedback" Level="@(error is not null ? "error" : radioProgress is not null ? (radioPaused ? "info" : "wait") : Session.MessageLevel)"
         Message="@(restartBanner is not null || searchBanner || connectionBanner ? null : error ?? radioProgress ?? (!ConnectionLost && Session.DownloadingId is null && Session.MessageLevel != "success" ? Session.Message : ""))"
         ActionLabel="@(restartBanner is not null || searchBanner || connectionBanner ? null : RecoveryLabel)" Action="RetryNotice" FocusTarget="@(searchFailed ? "#view-title" : "#play")" />
     </div>

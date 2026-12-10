@@ -36,8 +36,9 @@
     [Parameter] public bool Attached { get; set; }
     [Parameter] public bool Announce { get; set; } = true;
 
-    // A message ending in an ellipsis is a wait: it shows the shared spinner and no tinted box (owner, 10 Dec 2026).
-    private bool Waiting => ActionLabel is null && Level == "info" && Message is { } text && (text.EndsWith('…') || text.EndsWith("..."));
+    // A wait (level "wait", or info ending in an ellipsis) shows the shared spinner and no tinted box (owner, 10 Dec 2026).
+    private bool Waiting => ActionLabel is null && !string.IsNullOrWhiteSpace(Message)
+        && (Level == "wait" || Level == "info" && (Message.EndsWith('…') || Message.EndsWith("...")));
     private Task RunAction() => Busy ? Task.CompletedTask : Action.InvokeAsync();
     private string Icon => Level switch
     {

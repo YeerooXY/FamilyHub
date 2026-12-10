@@ -19,8 +19,7 @@
                     <button id="@RadioId(seed.Key)" @key="seed.Key" class="home-card"
                             @onclick="() => StartShortcut(seed.Key, seed.Tracks)"
                             aria-disabled="@(!Session.Connected || RadioBusy || FollowingHost ? "true" : "false")" aria-label="Play @seed.Label">
-                        @* Mixes share Quick play's tile: one accent square and one line icon (owner, 8 Dec 2026). *@
-                        <span class="cover mix-art" aria-hidden="true"><MusicIcon Name="radio" /></span>
+                        <RadioCover Tracks="seed.Tracks" />
                         <strong>@seed.Label</strong>
                     </button>
                 }

@@ -1,0 +1,36 @@
+@* A mix shows covers from its own songs so each card is recognisable; a radio badge marks it as a mix.
+   Four different covers make a 2x2 grid, one to three show the first; a mix without artwork keeps the plain tile. *@
+@if (covers.Count > 0)
+{
+    <span class="cover mix-cover" data-count="@covers.Count" aria-hidden="true">
+        @foreach (var track in covers)
+        {
+            <TrackCover @key="@("mix-cover-" + track.Id)" Track="track" />
+        }
+        <span class="mix-cover-badge"><MusicIcon Name="radio" /></span>
+    </span>
+}
+else
+{
+    <span class="cover mix-art" aria-hidden="true"><MusicIcon Name="radio" /></span>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MusicTrack> Tracks { get; set; } = [];
+    private List<MusicTrack> covers = [];
+    private IReadOnlyList<MusicTrack>? picked;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(picked, Tracks)) return;
+        picked = Tracks;
+        // Different artists first, so the grid shows the mix's range rather than four covers of one album.
+        var withArt = Tracks.Where(HasArtwork).ToList();
+        var chosen = withArt.DistinctBy(t => t.Channel.Trim().ToLowerInvariant()).Take(4).ToList();
+        if (chosen.Count < 4) chosen.AddRange(withArt.Where(t => !chosen.Contains(t)).Take(4 - chosen.Count));
+        covers = chosen.Count >= 4 ? chosen : chosen.Take(1).ToList();
+    }
+
+    // Same rule as TrackCover: only recordings with a video id have server artwork.
+    private static bool HasArtwork(MusicTrack track) => System.Text.RegularExpressions.Regex.IsMatch(track.Id, "^[A-Za-z0-9_-]{11}$");
+}

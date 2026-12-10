@@ -110,7 +110,12 @@ public sealed partial class MusicPlayer
         if (playActions.Remove(deck, out var replaced) && replaced != action
             && !replaced.Stages.Contains("playing") && !replaced.Stages.Contains("fallback_playing") && !replaced.Stages.Contains("failed"))
             Report(replaced, "cancelled");
-        deck.Stop(); session.PinPlayback(null); session.PinPreparingPlayback(track.Id);
+        // The song that is playing stays audible while a new one is prepared, so starting a song never leaves
+        // seconds of silence (owner, 10 Dec 2026). The new file replaces it; a failure stops it.
+        var holding = play && !retry && !useFallback && openedNext is null && previousTrack is not null
+            && previousTrack.Id != track.Id && deck.Playing && !FollowingHost && !RemoteActive;
+        if (!holding) deck.Stop();
+        session.PinPlayback(null); session.PinPreparingPlayback(track.Id);
 #if ANDROID
         openingAttempt = (version, action);
 #endif
@@ -163,6 +168,7 @@ public sealed partial class MusicPlayer
             MarkStream(deck, path);
             if (action is not null) playActions[deck] = action;
             resumeStartPending = PlaybackRequested && resumePosition is > 0;
+            if (holding) deck.Stop();
             deck.PlayFile(path, track.Title, track.Channel, PlaybackRequested && !resumeStartPending, background);
             if (PlaybackRequested && action is not null) _ = WatchPlaybackStartAsync(deck, action, version);
         }
@@ -170,6 +176,7 @@ public sealed partial class MusicPlayer
         {
             if (version != requestVersion) { Report(action, "cancelled"); return; }
             if (retrySource is null) Report(action, "failed", "timeout");
+            if (holding) deck.Stop();
             sourceReady = false; Restore();
             throw new InvalidOperationException("The server took too long to prepare this song. Try playing it again.", error);
         }
@@ -177,6 +184,7 @@ public sealed partial class MusicPlayer
         {
             if (version != requestVersion) return;
             if (retrySource is null) Report(action, "failed", FailureReason(error));
+            if (holding) deck.Stop();
             sourceReady = false; Restore(); throw;
         }
         finally
