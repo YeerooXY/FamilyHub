@@ -385,7 +385,7 @@ class MetadataWarmup(Base):
             mi.warm_metadata(vid)
         self.assertEqual(mi.resolved_audio(url, vid), data)
         self.assertIs(mi.SEARCH_CACHE[url], cached)
-        run.assert_called_once_with(["yt-dlp", "--ignore-config", "--no-playlist", "-f", "bestaudio",
+        run.assert_called_once_with(["yt-dlp", "--ignore-config", "--no-playlist", "--extractor-args", "youtube:player_client=visionos,default", "-f", "bestaudio",
                                      "--dump-single-json", "--", url], 120, "yt-dlp metadata", True,
                                     caller="search", background=True, warm_vid=vid)
         args = SimpleNamespace(url=url, workspace=str(self.ws))

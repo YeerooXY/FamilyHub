@@ -75,7 +75,9 @@ def resolved_audio(url, vid):
 
 
 def audio_command_base():
-    return [tool("yt-dlp"), "--ignore-config", "--no-playlist", "-f", "bestaudio"]
+    # visionOS formats stream at once; yt-dlp 2026.11 otherwise picks TV formats that wait out a 6 s ad.
+    return [tool("yt-dlp"), "--ignore-config", "--no-playlist", "--extractor-args", "youtube:player_client=visionos,default",
+            "-f", "bestaudio"]
 
 
 def warm_metadata(vid):
