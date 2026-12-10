@@ -13,7 +13,8 @@ def register(app, ctx):
 
     @app.errorhandler(HTTPException)
     def http_error(e):
-        if e.code == 400:
+        # The jam watchdog's loopback probe is rejected on purpose every 15 s (see guard_routes); it is not a client fault.
+        if e.code == 400 and not (request.path == "/api/health" and request.host.startswith("127.0.0.1:")):
             # Names the failed check (for example a missing CSRF session token); never logs token values.
             app.logger.warning("Rejected request at %s", request.endpoint)
         text = HTTP_TEXT.get(e.code, "Request failed.")

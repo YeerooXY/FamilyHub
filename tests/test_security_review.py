@@ -98,6 +98,11 @@ class RequestBoundaries(Base):
         self.assertEqual((bad_host.status_code, bad_origin.status_code), (400, 403))
         self.assertNotIn(bearer, '\n'.join(logs.output))
 
+    def test_watchdog_probe_is_rejected_without_a_warning(self):
+        with self.assertNoLogs(self.app.logger, 'WARNING'):
+            probe = self.app.test_client().get('/api/health', base_url='http://127.0.0.1:8765')
+        self.assertEqual(probe.status_code, 400)
+
     def test_documented_activity_fields_remove_urls_and_credential_text(self):
         from music_web.feedback import log_text
         self.assertEqual(log_text('Film https://fixture.test/hidden?api_key=secret token=hidden', 120),
