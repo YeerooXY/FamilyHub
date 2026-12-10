@@ -11,9 +11,18 @@ public sealed partial class MusicPlayer
             Index = queue.Take(index).Count(t => !t.IsDeezerSuggestion), Position = Math.Max(0, Position),
             Shuffle = Shuffle, RepeatMode = RepeatMode, Autoplay = Autoplay } : null;
 
+    // Set while the restored queue is missing songs the phone could not find yet (no connection, library still loading).
+    // The saved queue must not be overwritten by this shorter one; the full queue is restored when the songs are known.
+    private PlaybackResume? partialRestore;
+    public bool PartialRestore => partialRestore is not null;
+
     public void RestoreResume(PlaybackResume state, IEnumerable<MusicTrack> available)
     {
-        if (Current is not null && (sourceReady || preparing || PlaybackRequested) || FollowingHost || !state.IsValid) return;
+        var live = Current is not null && (sourceReady || preparing || PlaybackRequested);
+        // A partly restored queue that is already playing the saved song is completed in place, without touching playback.
+        var completing = live && partialRestore is { } partial && Current is { } playing && partial.Index < partial.TrackIds.Count
+            && state.TrackIds.Count > queue.Count && state.TrackIds[state.Index] == playing.Id;
+        if (live && !completing || FollowingHost || !state.IsValid) return;
         var recordings = available.DistinctBy(t => t.Id).ToDictionary(t => t.Id);
         var restored = state.TrackIds.Select((id, at) => (id, at)).Where(row => recordings.ContainsKey(row.id)).ToList();
         if (restored.Count == 0) return;
@@ -21,9 +30,12 @@ public sealed partial class MusicPlayer
         // play). The queue is still restored, starting at the next saved song that exists, or the last one before it.
         var exact = restored.FindIndex(row => row.at == state.Index);
         var start = exact >= 0 ? exact : restored.FindIndex(row => row.at > state.Index) is var later and >= 0 ? later : restored.Count - 1;
+        partialRestore = restored.Count < state.TrackIds.Count ? state : null;
         queueSnapshot = null; queue.Clear(); queue.AddRange(restored.Select(row => recordings[row.id]));
         order = queue.ToList();
-        index = start; Current = queue[index];
+        index = start;
+        if (completing) { Changed?.Invoke(); return; }
+        Current = queue[index];
         resumePosition = exact < 0 ? null : Current.Duration > 0 ? Math.Min(state.Position, Current.Duration) : state.Position;
         queueSource = "other"; sourceReady = false; PlaybackRequested = false; Changed?.Invoke();
     }

@@ -1,6 +1,13 @@
-<div id="@Id" class="fh-notice" data-level="@Level" data-attached="@(Attached ? "" : null)" data-notice-focus="@FocusTarget" hidden="@string.IsNullOrWhiteSpace(Message)">
+<div id="@Id" class="fh-notice" data-level="@Level" data-attached="@(Attached ? "" : null)" data-waiting="@(Waiting ? "" : null)" data-notice-focus="@FocusTarget" hidden="@string.IsNullOrWhiteSpace(Message)">
     <span class="fh-notice-copy">
-        <span class="fh-notice-icon"><MusicIcon Name="@Icon" /></span>
+        @if (Waiting)
+        {
+            <span class="fh-spinner fh-notice-spinner" aria-hidden="true"></span>
+        }
+        else
+        {
+            <span class="fh-notice-icon"><MusicIcon Name="@Icon" /></span>
+        }
         <span class="fh-notice-text" role="@(Announce ? Level == "error" ? "alert" : "status" : null)"
               aria-live="@(Announce && Level != "error" ? "polite" : null)" aria-atomic="@(Announce ? "true" : null)">@(Message is null ? null : L[Message].Value)</span>
     </span>
@@ -29,6 +36,8 @@
     [Parameter] public bool Attached { get; set; }
     [Parameter] public bool Announce { get; set; } = true;
 
+    // A message ending in an ellipsis is a wait: it shows the shared spinner and no tinted box (owner, 10 Dec 2026).
+    private bool Waiting => ActionLabel is null && Level == "info" && Message is { } text && (text.EndsWith('…') || text.EndsWith("..."));
     private Task RunAction() => Busy ? Task.CompletedTask : Action.InvokeAsync();
     private string Icon => Level switch
     {

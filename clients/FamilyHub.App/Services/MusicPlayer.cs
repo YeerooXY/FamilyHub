@@ -246,6 +246,6 @@ public sealed partial class MusicPlayer(MusicSession session)
         ++requestVersion; preparation?.Cancel(); preparation = null;
         preparing = false; sourceReady = false; PlaybackRequested = false; resumeStartPending = false;
         CancelUpcoming(); deck?.Stop(); session.PinPlayback(null); session.PinPreparingPlayback(null);
-        resumePosition = null; Current = null; queueSnapshot = null; queue.Clear(); manualQueue.Clear(); index = -1; Changed?.Invoke();
+        resumePosition = null; Current = null; partialRestore = null; queueSnapshot = null; queue.Clear(); manualQueue.Clear(); index = -1; Changed?.Invoke();
     });
 }

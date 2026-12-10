@@ -98,6 +98,7 @@ public sealed partial class MusicPlayer
         preparation = cancellation;
         preparing = true; waitingForNext = false; PlaybackRequested = play; sourceReady = false; resumeStartPending = false;
         if (!ReferenceEquals(sequence, queue)) queueSnapshot = null;
+        partialRestore = null;
         queue.Clear(); queue.AddRange(selected); index = selectedIndex;
         if (!advance) order = selected.ToList();
         if (!advance) manualQueue.Clear(); else manualQueue.Remove(selected[selectedIndex]);

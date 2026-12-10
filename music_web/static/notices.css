@@ -141,3 +141,9 @@
 @media (prefers-reduced-motion: reduce) {
   .fh-toast-stack .fh-notice { animation: none; }
 }
+
+/* Waiting notices: the shared spinner and text on the page, no pill (owner, 10 Dec 2026). The spinner is centred on the text line. */
+.fh-notice[data-waiting] { padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; color:var(--notice-muted); }
+.fh-notice[data-waiting] > .fh-notice-copy { align-items:center; gap:var(--notice-gap); }
+.fh-notice[data-waiting] .fh-notice-spinner { --fh-spinner-size:18px; }
+.fh-notice[data-waiting] .fh-notice-text { padding:0; }

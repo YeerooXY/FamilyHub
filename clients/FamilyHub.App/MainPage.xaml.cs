@@ -82,6 +82,7 @@ public partial class MainPage : ContentPage
     }
     private string? restoredProfile;
     private bool restoringPlayback, restoredOnline;
+    private int restoredLibrarySize;
     private readonly IDispatcherTimer checkpointTimer;
     private DateTime lastPlaybackSave;
     private double lastPlaybackPosition;
@@ -90,7 +91,7 @@ public partial class MainPage : ContentPage
     private long lastActivityControlRevision, lastActivitySeekRevision;
     private void SavePlayback(bool background = true)
     {
-        if (player.RemoteActive || restoringPlayback || restoredProfile != session.Server + "|" + session.User) return;
+        if (player.RemoteActive || restoringPlayback || player.PartialRestore || restoredProfile != session.Server + "|" + session.User) return;
         var checkpoint = (player.Current?.Id, player.QueueIndex, player.QueueSnapshot);
         if (lastCheckpoint == checkpoint)
         {
@@ -219,7 +220,8 @@ public partial class MainPage : ContentPage
         if (Dispatcher.IsDispatchRequired) { Dispatcher.Dispatch(RestorePlayback); return; }
         var profile = session.Server + "|" + session.User;
         if (string.IsNullOrEmpty(session.User)) { restoredProfile = null; restoredOnline = false; return; }
-        if (restoringPlayback || session.Library.Count + session.Downloads.Count == 0 || restoredProfile == profile && (!session.Connected || restoredOnline)) return;
+        if (restoringPlayback || session.Library.Count + session.Downloads.Count == 0 || restoredProfile == profile && (!session.Connected || restoredOnline) && !(player.PartialRestore && session.Library.Count + session.Downloads.Count != restoredLibrarySize)) return;
+        restoredLibrarySize = session.Library.Count + session.Downloads.Count;
         restoringPlayback = true; restoredProfile = profile; restoredOnline = session.Connected;
         try
         {
