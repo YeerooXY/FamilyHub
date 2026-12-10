@@ -101,3 +101,38 @@ def pick_equivalent(track, candidates):
     if len({row['duration'] for _, row in plausible}) != 1:
         return None
     return min(plausible, key=lambda option: option[0])[1]
+
+
+_NOISE_LABEL = r'(?:spotify singles[^()\[\]]*|(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4}|\s+version)?)'
+_STREAMING_NOISE = re.compile(r'(?:\s+-\s+' + _NOISE_LABEL + r'|\s*[(\[]\s*' + _NOISE_LABEL + r'\s*[)\]])\s*$', re.I)
+CLOSE_PICK_SECONDS = 5
+
+
+def _plain_title(title, artist):
+    title = _STREAMING_NOISE.sub('', title or '')
+    return _equivalent_title(_STREAMING_NOISE.sub('', presentation_title(title, artist)), artist)
+
+
+def pick_artist_exact(track, candidates, tolerance=CLOSE_PICK_SECONDS):
+    """Choose the artist's own upload (or its Topic channel) whose title equals the wanted title once streaming-service
+    labels are removed and whose length is within a few seconds. Live, remix and similar editions never qualify because
+    their labels stay in the title. Among several such uploads of one song the closest length wins; the order given
+    (already ranked) breaks ties."""
+    artist = track.get('artist') or ''
+    wanted = _plain_title(track.get('title') or '', artist)
+    expected = track.get('duration')
+    if not wanted or not isinstance(expected, (int, float)):
+        return None
+    credits = {normal(artist), normal(artist.split(',')[0])} - {''}
+    best = None
+    for row in candidates:
+        channel = normal(row.get('channel')).removesuffix(' topic')
+        actual = row.get('duration')
+        if channel not in credits and row.get('kind') != 'topic':
+            continue
+        if _plain_title(row.get('title') or '', artist) != wanted or not close_duration(expected, actual, tolerance):
+            continue
+        gap = abs(expected - actual)
+        if best is None or gap < best[0]:
+            best = (gap, row)
+    return best[1] if best else None

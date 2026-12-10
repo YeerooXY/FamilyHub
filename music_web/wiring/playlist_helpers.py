@@ -4,7 +4,7 @@ import time
 from types import SimpleNamespace
 from flask import g
 from ..playlist.playlists import PlaylistError, rank_matches, reuse_library_match
-from ..library.review_confidence import pick_equivalent
+from ..library.review_confidence import pick_artist_exact, pick_equivalent
 from ..resources import waiting
 from ..playlist import link_playlists
 from ..listening import radio
@@ -36,14 +36,16 @@ def register(app, ctx):
         # Re-evaluate persisted choices before making another network request.
         if track.get("candidates"):
             track["candidates"] = rank_matches(track, track["candidates"])
-            cached = pick_equivalent(track, track["candidates"]) or preferred_match(track["candidates"])
+            cached = (pick_equivalent(track, track["candidates"]) or preferred_match(track["candidates"])
+                      or pick_artist_exact(track, track["candidates"]))
             if cached is not None:
                 return cached
         progress("Searching YouTube")
         query = (track["artist"].split(",")[0] + " " + track["title"])[:200]
         found = matching_search(SimpleNamespace(query=query, limit=30, offset=0))["results"]
         track["candidates"] = rank_matches(track, found, search=matching_search)
-        return pick_equivalent(track, track["candidates"]) or preferred_match(track["candidates"])
+        return (pick_equivalent(track, track["candidates"]) or preferred_match(track["candidates"])
+                or pick_artist_exact(track, track["candidates"]))
 
     def queue_playlist_recording(user, pid, row, source_replacement=False, requested=False):
         with app.app_context():
