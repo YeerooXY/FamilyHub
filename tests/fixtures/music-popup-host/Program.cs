@@ -469,6 +469,13 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                     }
                     break;
                 case "/api/movies/matches":
+                    // Get all seasons: a search for Lighthouse finds a series outside the library (11 Dec 2026).
+                    using (var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)))
+                        if (payload.RootElement.GetProperty("query").GetString() == "Lighthouse")
+                        {
+                            json = """{"matches":[{"kind":"tv","id":77,"title":"Lighthouse Keepers","year":"2019"}]}""";
+                            break;
+                        }
                     json = """{"series_id":42,"seasons":[{"number":1,"episode_count":1},{"number":2,"episode_count":2},{"number":3,"episode_count":1}]}""";
                     break;
                 case "/api/movies/downloads":
@@ -479,9 +486,14 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                     using (var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)))
                     {
                         var owned = payload.RootElement.GetProperty("owned").EnumerateArray().Select(item => item.GetInt32()).ToArray();
+                        await Task.Delay(400, token);
+                        if (payload.RootElement.GetProperty("series").GetInt64() == 77 && owned.Length == 0)
+                        {
+                            json = """{"missing":[1,2,3,4],"not_found":[4],"plan":[{"title":"Lighthouse.Keepers.S01-S03.COMPLETE.2160p.WEB-DL-FIXTURE","seasons":[1,2,3],"size":31200000000,"seeders":9,"source":"Fixture","guid":"fixtureMissingSeasons002","indexerId":1,"height":2160}]}""";
+                            break;
+                        }
                         if (payload.RootElement.GetProperty("series").GetInt64() != 42 || !owned.SequenceEqual([1]))
                             return new(HttpStatusCode.BadRequest);
-                        await Task.Delay(400, token);
                         json = """{"missing":[2,3],"not_found":[],"plan":[{"title":"Harbour.Town.S02-S03.1080p.WEB-DL.DDP5.1.H.264-FIXTURE","seasons":[2,3],"size":8400000000,"seeders":21,"source":"Fixture","guid":"fixtureMissingSeasons001","indexerId":1,"height":1080}]}""";
                     }
                     break;

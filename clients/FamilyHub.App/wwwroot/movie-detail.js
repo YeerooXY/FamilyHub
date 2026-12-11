@@ -4,6 +4,7 @@ import { homeBackgrounds, titleSectionIds } from "./movie-preferences.js";
 import { playPath, preloadDetailImages, quietMotion, renderTitleFacts, seriesCardItem, titleIdentity, titleKey } from "./movie-helpers.js";
 import { downloadPercent, sameDownloadedTitle } from "./movie-downloads-data.js";
 import { attachSeriesSeasons } from "./movie-seasons.js";
+import { attachMissingSeasons } from "./movie-missing-seasons.js";
 
 export function createMovieDetail(ctx) {
     const { app, session, preview, status, relatedFailures, searchLibrary, largeBackdrop, clearPlaybackNotice } = ctx;
@@ -281,6 +282,9 @@ export function createMovieDetail(ctx) {
             find.setAttribute("aria-label", t("Find {0}", item.Name));
             find.prepend(icon("m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"));
             actions.append(find);
+            const series = isSeries && titleIdentity(item)?.tmdb_id;
+            if (series) attachMissingSeasons(ctx, {item, actions, anchor: list, signal,
+                fallbackFocus: () => find}).update({series});
         } else if (!lookup && !demo) actions.append(playButton, remove, ...[favorite].filter(Boolean));
         view.syncContinue = () => {
             if (demo || job || lookup || signal.aborted) return;

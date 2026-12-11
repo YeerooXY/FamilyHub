@@ -17,13 +17,15 @@ function quality(height) {
 
 export function attachMissingSeasons(ctx, {item, actions, anchor, signal, onSent, fallbackFocus}) {
     const { call, preferenceViewer } = ctx;
-    const open = button(t("Get missing seasons"), () => void find());
+    // A series outside the library has no seasons yet: the button fetches every aired season.
+    const outside = Boolean(item.FamilyHubLookup);
+    const open = button(outside ? t("Get all seasons") : t("Get missing seasons"), () => void find());
     open.className = "movie-title-shuffle movie-missing-open";
     open.prepend(icon("M12 4v11m-5-5 5 5 5-5M5 20h14"));
     open.hidden = true;
     actions.append(open);
 
-    const panel = el("section"), heading = el("h3", t("Missing seasons")), status = el("p"), list = el("ol"), gaps = el("p");
+    const panel = el("section"), heading = el("h3", outside ? t("All seasons") : t("Missing seasons")), status = el("p"), list = el("ol"), gaps = el("p");
     const footer = el("div");
     panel.className = "movie-missing";
     panel.hidden = true;
@@ -37,7 +39,7 @@ export function attachMissingSeasons(ctx, {item, actions, anchor, signal, onSent
     panel.append(heading, status, list, gaps, footer);
     anchor.before(panel);
 
-    let series = null, owned = [], missing = [], plan = [], busy = false;
+    let series = null, owned = [], missing = outside ? null : [], plan = [], busy = false;
     const download = button("", () => void sendAll());
     download.className = "movie-missing-download";
     const retry = button(t("Try again"), () => void find());
@@ -71,7 +73,7 @@ export function attachMissingSeasons(ctx, {item, actions, anchor, signal, onSent
         list.replaceChildren();
         gaps.textContent = "";
         footer.replaceChildren(close);
-        showStatus(t("Looking for {0}…", seasonsLabel(missing)), true);
+        showStatus(missing ? t("Looking for {0}…", seasonsLabel(missing)) : t("Looking for every season…"), true);
         const reply = await call("MovieMissingSeasons", series, item.Name, owned).catch(() => null);
         setBusy(open, false);
         if (signal.aborted) return;
@@ -146,7 +148,7 @@ export function attachMissingSeasons(ctx, {item, actions, anchor, signal, onSent
             owned = [...next.available].filter(([, season]) => season.episodes.length).map(([number]) => number);
             missing = [...next.available].filter(([number, season]) => number > 0 && !season.episodes.length).map(([number]) => number);
         }
-        const show = Boolean(ctx.session?.downloads_enabled && series && missing.length);
+        const show = Boolean(ctx.session?.downloads_enabled && series && (!missing || missing.length));
         // Every season arrived while the button had focus: the seasons take focus over.
         if (!show && open === document.activeElement) fallbackFocus().focus({preventScroll: true});
         open.hidden = !show;

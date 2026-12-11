@@ -52,6 +52,33 @@ async function check(name, engine, options, touch) {
         await press(panel.getByRole('button', {name: 'Close', exact: true}));
         await panel.waitFor({state: 'hidden'});
         await focused('movie-missing-open');
+
+        // A series outside the library offers every aired season from its search result page.
+        await press(detail.getByRole('button', {name: 'Back to titles'}));
+        const input = page.getByRole('searchbox', {name: 'Search movies and TV'});
+        await input.fill('Lighthouse');
+        await input.press('Enter');
+        await press(page.locator('[data-movie-matches]').getByRole('button', {name: /Lighthouse Keepers/}).first());
+        const lookup = page.getByRole('region', {name: 'Lighthouse Keepers', exact: true});
+        await lookup.waitFor();
+        const all = lookup.getByRole('button', {name: 'Get all seasons'});
+        await all.waitFor();
+        await press(all);
+        const allPanel = lookup.getByRole('region', {name: 'All seasons'});
+        await allPanel.waitFor();
+        await focused('movie-missing-download');
+        assert.match(await allPanel.locator('.movie-missing-status').textContent(), /One download holds Seasons 1 to 3/);
+        assert.match(await allPanel.locator('li').textContent(), /Seasons 1 to 3.*31\.2 GB, 9 sharing.*4K/);
+        assert.equal(await allPanel.locator('.movie-missing-gaps').textContent(), 'No download found for Season 4.');
+        assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth + 1),
+            'The plan adds no sideways scroll');
+        if (capture) await page.screenshot({path: path.join(capture, name + '-all-seasons.png')});
+        const get = allPanel.getByRole('button', {name: 'Download', exact: true});
+        if (touch) await get.tap(); else { await get.focus(); await page.keyboard.press('Enter'); }
+        await allPanel.getByText('Sent', {exact: true}).waitFor();
+        await focused('movie-missing-download');
+        await press(allPanel.getByRole('button', {name: 'Close', exact: true}));
+        await focused('movie-missing-open');
         assert.deepEqual(errors, []);
         console.log(name + ': missing seasons passed');
     } finally { await browser.close(); }
