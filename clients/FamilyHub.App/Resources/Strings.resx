@@ -4449,4 +4449,6 @@
   <data name="None of these songs can be played." xml:space="preserve"><value>None of these songs can be played.</value></data>
   <data name="Imported from {0}" xml:space="preserve"><value>Imported from {0}</value></data>
   <data name="Press Tab to use the copied link" xml:space="preserve"><value>Press Tab to use the copied link</value></data>
+  <data name="In Hungarian" xml:space="preserve"><value>In Hungarian</value></data>
+  <data name="Tab" xml:space="preserve"><value>Tab</value></data>
 </root>

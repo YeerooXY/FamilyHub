@@ -472,6 +472,7 @@ async function wordleExplanation(engine, profile, scenario, word, {effectsOff = 
         if (word === 'crate') {
             await card.getByText('/kreɪt/', {exact: true}).waitFor();
             await card.getByText('Erős láda áruk szállítására.').waitFor();
+            assert.equal(await card.locator('.dw-explanation-hu [lang="hu"]').innerText(), 'láda, rekesz', 'the Hungarian words show under the word');
             await card.getByText('To pack goods into boxes so they can be stored, shipped or handled safely.').waitFor();
             assert.equal(await card.getByRole('listitem').count(), 2);
             await card.getByText('Fixture illustration').waitFor();
@@ -482,6 +483,7 @@ async function wordleExplanation(engine, profile, scenario, word, {effectsOff = 
             const copy = await card.locator('.dw-explanation-copy').boundingBox();
             assert(art.y + art.height <= copy.y, 'the picture sits above the word');
             assert(art.width >= 240, 'the picture is shown large, not ' + art.width + ' px wide');
+            if (capture) await page.screenshot({path: require('node:path').join(capture, `explanation-${profile.viewport?.width || 'default'}.png`)});
         } else {
             assert.equal(await card.locator('figure').count(), 0);
             if (word === 'worth') await card.getByText('Valaminek az értéke vagy jelentősége.').waitFor();

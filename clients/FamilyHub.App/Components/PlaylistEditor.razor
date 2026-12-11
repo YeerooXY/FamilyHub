@@ -95,7 +95,7 @@
                     @if (link.Length > 0) { <button type="button" aria-label="@L["Clear link"].Value" @onclick="ClearLink"><MusicIcon Name="close" /></button> }
                     else
                     {
-                        if (Suggested is not null) { <kbd class="pe-tab-hint" id="pe-link-hint" aria-label="@L["Press Tab to use the copied link"].Value">Tab</kbd> }
+                        if (Suggested is not null) { <kbd class="pe-tab-hint" id="pe-link-hint" aria-label="@L["Press Tab to use the copied link"].Value">@L["Tab"]</kbd> }
                         <button class="pe-paste" type="button" aria-label="@L["Paste"].Value" title="@L["Paste"].Value" @onclick="PasteLink"><MusicIcon Name="paste" /></button>
                     }
                 </div>

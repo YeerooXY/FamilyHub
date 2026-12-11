@@ -24,6 +24,7 @@ from ..http_limits import WORDLE_PICTURE_LIMIT
 from ..movie.movie_metadata import GuideText
 from ..resources import lower_background_priority
 from ..state import state_path
+from .wiktionary_hu import hungarian_words
 from .wordle_rules import words as word_deck
 
 try:
@@ -35,7 +36,7 @@ except ImportError:
 DICTIONARY = "https://api.dictionaryapi.dev/api/v2/entries/en/"
 WIKTIONARY = "https://en.wiktionary.org/api/rest_v1/page/definition/"
 WIKIPEDIA = "https://en.wikipedia.org/api/rest_v1/page/summary/"
-TRANSLATE_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "translate_hu.py"
+TRANSLATE_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "translate_hu.py"
 THUMBNAIL_LIMIT = 1 << 20
 RETRY_SECONDS = 24 * 60 * 60
 TEXT_FIELDS = ("meaning_en", "meaning_hu", "phonetic")
@@ -197,6 +198,7 @@ class Explanations:
         self.translator = cfg.get("WORDLE_TRANSLATOR")
         self.meshy = cfg.get("WORDLE_MESHY_ENABLED") is True
         self.fetch = fetcher
+        self.hungarian_fetch = cfg.get("WORDLE_HUNGARIAN_FETCH") or fetcher
         self.log = logger
         self.lock = Lock()
         self.queue = deque()
@@ -215,15 +217,18 @@ class Explanations:
     def get(self, word, past):
         with self.lock, closing(self.connect()) as db:
             row = db.execute("SELECT payload, retry_at FROM explanation WHERE word = ?", (word,)).fetchone()
-            if row and (not past or not row[1] or row[1] > time()):
-                return json.loads(row[0])
+            cached = json.loads(row[0]) if row else None
+            fresh = row and (not past or not row[1] or row[1] > time())
+            # Entries saved before Hungarian words existed are shown as they are and filled in behind.
+            if fresh and (not past or "hungarian" in cached or not cached.get("meanings")):
+                return cached
             if past and word not in self.pending:
                 self.pending.add(word)
-                self.queue.append((word, json.loads(row[0]) if row else {}))
+                self.queue.append((word, cached or {}))
                 if self.worker is None:
                     self.worker = Thread(target=self.run, name="wordle-explanations", daemon=True)
                     self.worker.start()
-        return None
+        return cached if fresh else None
 
     def run(self):
         lower_background_priority()
@@ -236,7 +241,10 @@ class Explanations:
             try:
                 payload, retry, image, mime = self.lookup(word, previous)
                 with closing(self.connect()) as db, db:
-                    db.execute("INSERT OR REPLACE INTO explanation VALUES (?, ?, ?, ?, ?)",
+                    # A refresh without a new picture keeps the one already saved.
+                    db.execute("""INSERT INTO explanation VALUES (?, ?, ?, ?, ?) ON CONFLICT(word) DO UPDATE SET
+                                  payload = excluded.payload, retry_at = excluded.retry_at,
+                                  image = COALESCE(excluded.image, image), mime = COALESCE(excluded.mime, mime)""",
                                (word, json.dumps(payload), time() + RETRY_SECONDS if retry else 0, image, mime))
             except (OSError, ValueError, sqlite3.Error):
                 self.log.exception("Could not cache Wordle explanation")
@@ -244,10 +252,10 @@ class Explanations:
                 with self.lock:
                     self.pending.remove(word)
 
-    def download(self, url, limit):
+    def download(self, url, limit, fetch=None):
         sleep(max(0, self.next_fetch - monotonic()))
         self.next_fetch = monotonic() + 1
-        raw = self.fetch(url, limit)
+        raw = (fetch or self.fetch)(url, limit)
         if len(raw) > limit:
             raise ValueError("Wordle source response exceeded its limit")
         return raw
@@ -258,9 +266,22 @@ class Explanations:
         except (OSError, HTTPException, ValueError, RecursionError):
             return None
 
+    def hungarian(self, payload, word):
+        """Adds Hungarian words; after a failed request the key stays missing, so a later view tries again."""
+        try:
+            payload["hungarian"] = hungarian_words(lambda url, limit: self.download(url, limit, self.hungarian_fetch),
+                                                   word)
+        except (OSError, HTTPException, ValueError, RecursionError):
+            pass
+
     def lookup(self, word, previous):
         if previous.get("meanings"):
             payload = previous
+            if "hungarian" not in payload:
+                self.hungarian(payload, word)
+                if previous.get("picture") or not tangible(word, [(m.get("part_of_speech"), m.get("definition_en"))
+                                                                  for m in payload["meanings"]]):
+                    return payload, False, None, None
         else:
             phonetic, senses = dictionary_entry(self.json_source(DICTIONARY + word))
             credit = None
@@ -278,6 +299,7 @@ class Explanations:
             payload = dict(phonetic=phonetic, meanings=meanings, picture=None)
             if credit:
                 payload["credit"] = credit
+            self.hungarian(payload, word)
             if not tangible(word, senses):
                 return payload, False, None, None
 

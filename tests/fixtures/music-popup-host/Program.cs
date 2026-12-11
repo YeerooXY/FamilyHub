@@ -755,7 +755,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json")
             };
             if (path == "/api/wordle/explanation/word")
-                return Json(new { date = "practice", word = "crate", special = false, phonetic = "/kreɪt/", picture = (object?)null, pending = false,
+                return Json(new { date = "practice", word = "crate", special = false, phonetic = "/kreɪt/", picture = (object?)null, pending = false, hungarian = new[] { "láda", "rekesz" },
                     meanings = new[] { new { part_of_speech = "noun", definition_en = "A sturdy box for transporting goods.", definition_hu = "Erős láda áruk szállítására." } } });
             if (path == "/api/wordle/explanation")
             {
@@ -786,7 +786,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 else if (word == "crate")
                     meanings = [.. meanings, new { part_of_speech = "verb",
                         definition_en = "To pack goods into boxes so they can be stored, shipped or handled safely.", definition_hu = (string?)null }];
-                return Json(new { date, word, phonetic, meanings, special = word == "lunda", pending,
+                string[] hungarian = word switch { "grape" => ["szőlő"], "worth" => ["érték"], "lunda" => [], _ => ["láda", "rekesz"] };
+                return Json(new { date, word, phonetic, meanings, special = word == "lunda", pending, hungarian,
                     picture = pending ? null : word == "crate" ? (object)new { url = "/api/wordle/fixtures/crate.png", credit = "Fixture illustration" }
                         : Startup == "wordle-lunda-preview" ? new { url = "/api/wordle/fixtures/lunda.png", credit = "Image: FamilyHub" } : null });
             }

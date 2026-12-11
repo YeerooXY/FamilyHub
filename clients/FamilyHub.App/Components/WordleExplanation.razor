@@ -37,6 +37,10 @@
                 {
                     <p class="dw-explanation-muted" lang="en">@entry.Phonetic</p>
                 }
+                @if (entry.Hungarian is { Length: > 0 } hungarian)
+                {
+                    <p class="dw-explanation-hu"><span class="dw-explanation-part">@L["In Hungarian"]</span> <span lang="hu">@string.Join(", ", hungarian)</span></p>
+                }
                 @if (StatusText is { } status)
                 {
                     <p class="dw-explanation-muted">@L[status]</p>
@@ -81,7 +85,7 @@
         [property: JsonPropertyName("definition_hu")] string? DefinitionHu);
     private sealed record Picture(string Url, string Credit);
     private sealed record Explanation(string Date, string Word, string? Phonetic, Meaning[] Meanings,
-        Picture? Picture, bool Pending);
+        Picture? Picture, bool Pending, string[]? Hungarian = null);
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(3);
     private readonly CancellationTokenSource lifetime = new();

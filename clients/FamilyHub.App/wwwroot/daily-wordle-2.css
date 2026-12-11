@@ -104,6 +104,7 @@
 .daily-wordle .dw-explanation :is(.dw-explanation-muted, .dw-explanation-part, figcaption) { color: var(--dw-muted); }
 .daily-wordle .dw-explanation :is(.dw-explanation-part, figcaption) { font-size: var(--fh-text-xs); }
 .daily-wordle .dw-explanation-part { font-weight: 700; }
+.daily-wordle .dw-explanation-hu { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--fh-space-1) var(--fh-space-2); margin-top: var(--fh-space-1); font-size: var(--fh-text-lead); font-weight: 600; }
 @media (min-width: 721px) {
     .daily-wordle .dw-explanation-body[data-picture] { grid-template-columns: minmax(0, 1fr) minmax(0, 32%); }
     .daily-wordle .dw-explanation-body figure { grid-area: 1 / 2; }

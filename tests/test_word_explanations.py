@@ -1,4 +1,5 @@
 """Wordle explanation routes with local dates, translations and source fixtures."""
+from contextlib import closing
 from datetime import timedelta
 from io import BytesIO
 import json
@@ -10,10 +11,12 @@ from threading import Event
 from time import monotonic, sleep
 from unittest import skipUnless
 from unittest.mock import Mock, patch
+from urllib.parse import quote
 from urllib.error import HTTPError
 import zlib
 
 from music_web.wordgame import word_explanations as explanations
+from music_web.wordgame import wiktionary_hu
 from music_web.wordgame import wordle
 from music_web.http_limits import WORDLE_PICTURE_LIMIT
 from tests import test_wordle
@@ -51,6 +54,10 @@ class WordExplanationTests(Base):
 
     def setUp(self):
         self.sources = {}
+        self.hungarian = {}
+        self.wiktionary = Mock(side_effect=lambda url, limit: json.dumps({"query": {"pages": [
+            {"title": title, "revisions": [{"slots": {"main": {"content": text}}}]}
+            for title, text in self.hungarian.items() if quote(title) in url]}}).encode("utf-8"))
         self.fetcher = Mock(side_effect=self.fetch)
         self.answers = {DAY: "apple", OLD: "apple"}
         self.extra = {
@@ -59,6 +66,7 @@ class WordExplanationTests(Base):
             "WORDLE_DAILY_ANSWER": lambda day: self.answers[day],
             "WORDLE_EXPLANATION_FETCH": self.fetcher,
             "WORDLE_TRANSLATOR": "translator-python",
+            "WORDLE_HUNGARIAN_FETCH": self.wiktionary,
         }
         super().setUp()
         self.day = self.enterContext(patch.object(wordle, "current_day", return_value=DAY))
@@ -258,6 +266,38 @@ class WordExplanationTests(Base):
         self.assertEqual(after["meanings"], before["meanings"])
         self.assertEqual(self.fetcher.call_count, 2)
         self.translate.assert_not_called()
+
+    def test_hungarian_words_come_from_english_translation_tables(self):
+        player, _ = self.selected("sample-b")
+        self.apple_picture()
+        self.hungarian["apple"] = ("==English==\n===Noun===\n====Translations====\n* Hungarian: {{t+|hu|alma}}, "
+                                   "{{t|hu|almafa}}\n* German: {{t+|de|Apfel}}\n----\n==French==\n* {{t|hu|nem}}")
+        result = self.ready(player)
+        self.assertEqual(result["hungarian"], ["alma", "almafa"])
+
+    def test_saved_entries_get_hungarian_words_and_keep_their_picture(self):
+        player, _ = self.selected("sample-b")
+        self.apple_picture()
+        with patch.object(wiktionary_hu, "hungarian_words", return_value=[]):
+            first = self.ready(player)
+        legacy = dict(first)
+        store = explanations.Explanations(self.settings, self.fetcher, self.app.logger)
+        payload = {key: first[key] for key in ("phonetic", "meanings", "picture")}
+        with closing(store.connect()) as db, db:
+            db.execute("UPDATE explanation SET payload = ? WHERE word = 'apple'", (json.dumps(payload),))
+        picture = store.cached_picture("apple")[0]
+        self.hungarian["apple/translations"] = "{{trans-top|fruit}}\n* Hungarian: {{t+|hu|alma}}"
+        self.assertEqual(self.explain(player).json["meanings"], legacy["meanings"])
+        deadline = monotonic() + 4
+        while monotonic() < deadline and "hungarian" not in self.explain(player).json:
+            sleep(0.01)
+        self.assertEqual(self.explain(player).json["hungarian"], ["alma"])
+        self.assertEqual(store.cached_picture("apple")[0], picture)
+
+    def test_hungarian_wiktionary_fallback_reads_only_the_english_entry(self):
+        page = "{{engfn}}\n# [[polgármester]]; [[elöljáró]]\n{{engl}}\n\n{{espmell}}\n# [[nagyobb]]"
+        self.assertEqual(wiktionary_hu.from_hungarian(page), ["polgármester", "elöljáró"])
+        self.assertEqual(wiktionary_hu.clean("alkalmazási [[terület]] (''informatika'')"), "alkalmazási terület")
 
     def test_translator_failure_keeps_english_and_caches_result(self):
         player, _ = self.selected("sample-b")
