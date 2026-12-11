@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject MusicSession Session
+@inject MusicPlayer Player
+
+@{
+    var songs = Songs is null ? [] : Songs.Tracks.Select(track => track.Saved ? Session.CurrentRecording(track) : track).DistinctBy(track => track.Id).ToList();
+    var disabled = Player.FollowingHost || Player.RemoteActive || songs.Count == 0;
+    var site = MusicLinks.SiteName(Playlist.Site);
+}
+<section class="artist-page online-page" aria-labelledby="view-title">
+    <button class="quiet playlist-back" @onclick="GoBack"><MusicIcon Name="back" />@L["Back"]</button>
+    <header class="online-hero">
+        <span class="online-cover"><TrackCover Track="Playlist.Cover" /></span>
+        <div>
+            <p class="online-site"><MusicIcon Name="@("site-" + Playlist.Site)" /><span>@(Playlist.Owner.Length > 0 && Playlist.Owner != site ? L["{0}, by {1}", site, Playlist.Owner].Value : site)</span></p>
+            <h1 id="view-title" tabindex="-1">@Playlist.Name</h1>
+            <p>@(Songs is not null ? L["{0} songs, {1} in your library", Songs.Count, songs.Count(track => track.Saved)].Value : Playlist.Count > 0 ? L["{0} songs", Playlist.Count].Value : "")</p>
+        </div>
+    </header>
+    <div class="artist-actions">
+        <button id="play-online" class="primary round playlist-play" aria-label="@L["Play {0}", Playlist.Name]" title="@L["Play"].Value" aria-disabled="@Aria(disabled)" @onclick="() => disabled ? Task.CompletedTask : Play.InvokeAsync((songs, false))"><MusicIcon Name="play" /></button>
+        <button class="quiet artist-shuffle" aria-label="@L["Shuffle {0}", Playlist.Name]" title="@L["Shuffle"].Value" aria-disabled="@Aria(disabled)" @onclick="() => disabled ? Task.CompletedTask : Play.InvokeAsync((songs, true))"><MusicIcon Name="shuffle" /></button>
+        <button id="save-online" class="pe-pill" type="button" aria-disabled="@Aria(!Session.Connected)" @onclick="() => Session.Connected ? Save.InvokeAsync(Playlist) : Task.CompletedTask"><MusicIcon Name="plus" />@L["Save to my playlists"]</button>
+    </div>
+    <Notice Id="online-status" Level="@(Error is not null ? "error" : "wait")" Message="@(Error ?? (Loading ? "Reading the playlist…" : null))"
+            ActionLabel="@(Error is not null ? L["Try again"].Value : null)" Action="Load" Busy="Loading" FocusTarget="#view-title" />
+    @if (Songs is not null && songs.Count == 0) { <Notice Level="empty" Message="@L["None of these songs can be played."].Value" FocusTarget="#view-title" /> }
+    <div class="artist-songs library-list unified-song-list">
+        @foreach (var (track, position) in songs.Take(Shown("online:" + Playlist.Url)).Select((track, position) => (track, position)))
+        { @TrackRow(track, songs, false, position) }
+    </div>
+    @PageEnd(songs.Count)
+</section>
+
+@code {
+    [Parameter, EditorRequired] public OnlinePlaylist Playlist { get; set; } = null!;
+    [Parameter] public OnlinePlaylistSongs? Songs { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback GoBack { get; set; }
+    [Parameter] public EventCallback Load { get; set; }
+    [Parameter] public EventCallback<(List<MusicTrack> Songs, bool Shuffle)> Play { get; set; }
+    [Parameter] public EventCallback<OnlinePlaylist> Save { get; set; }
+    [Parameter, EditorRequired] public Func<string, int> Shown { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<int, RenderFragment> PageEnd { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<MusicTrack, List<MusicTrack>, bool, int?, RenderFragment> TrackRow { get; set; } = null!;
+
+    protected override void OnInitialized() { Session.Changed += Refresh; Player.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Session.Changed -= Refresh; Player.Changed -= Refresh; }
+    private static string Aria(bool value) => value ? "true" : "false";
+}

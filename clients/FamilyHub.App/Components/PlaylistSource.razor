@@ -1,0 +1,9 @@
+@* Where a playlist was imported from. *@
+@if (MusicLinks.Site(Playlist.SourceUrl) is { } site)
+{
+    <span class="playlist-source" title="@L["Imported from {0}", MusicLinks.SiteName(site)].Value"><MusicIcon Name="@("site-" + site)" /><span class="sr">@L["Imported from {0}", MusicLinks.SiteName(site)]</span></span>
+}
+
+@code {
+    [Parameter, EditorRequired] public MusicPlaylist Playlist { get; set; } = null!;
+}

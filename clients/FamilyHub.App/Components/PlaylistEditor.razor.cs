@@ -16,6 +16,7 @@ public partial class PlaylistEditor
     /// <summary>What a new playlist starts with.</summary>
     [Parameter] public string Name { get; set; } = "";
     [Parameter] public List<MusicTrack>? Songs { get; set; }
+    [Parameter] public string StartLink { get; set; } = "";
     [Parameter] public EventCallback<MusicPlaylist> Saved { get; set; }
     /// <summary>Raised when the person leaves; the argument continues whatever they were going to do.</summary>
     [Parameter] public EventCallback<Func<Task>?> Left { get; set; }
@@ -47,7 +48,7 @@ public partial class PlaylistEditor
         Show(Playlist);
         tab = Adding || Playlist is null ? "add" : "songs";
         writing = Playlist is null;
-        if (Playlist is null) { name = Name; foreach (var song in Songs ?? []) draft.Add(song); if (Songs is { Count: > 0 }) tab = "songs"; }
+        if (Playlist is null) { name = Name; foreach (var song in Songs ?? []) draft.Add(song); if (Songs is { Count: > 0 }) tab = "songs"; if (StartLink.Length > 0) (link, source) = (StartLink, "import"); }
         Session.Changed += SessionChanged;
     }
 

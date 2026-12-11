@@ -4437,4 +4437,15 @@
   <data name="Go to {0}" xml:space="preserve"><value>Ugrás: {0}</value></data>
   <data name="Open artist {0}" xml:space="preserve"><value>{0} előadó megnyitása</value></data>
   <data name="Artist, {0} songs in your library" xml:space="preserve"><value>Előadó, {0} dal a könyvtáradban</value></data>
+  <data name="Searching for playlists" xml:space="preserve"><value>Listák keresése</value></data>
+  <data name="{0} playlists found" xml:space="preserve"><value>{0} lista található</value></data>
+  <data name="playlists" xml:space="preserve"><value>listák</value></data>
+  <data name="{0}, {1} songs" xml:space="preserve"><value>{0}, {1} dal</value></data>
+  <data name="{0}, by {1}" xml:space="preserve"><value>{0}, készítette: {1}</value></data>
+  <data name="{0} songs, {1} in your library" xml:space="preserve"><value>{0} dal, ebből {1} a könyvtáradban</value></data>
+  <data name="Save to my playlists" xml:space="preserve"><value>Mentés a listáim közé</value></data>
+  <data name="Reading the playlist…" xml:space="preserve"><value>Lista beolvasása…</value></data>
+  <data name="This playlist could not be read. Try again." xml:space="preserve"><value>A lista nem olvasható be. Próbáld újra.</value></data>
+  <data name="None of these songs can be played." xml:space="preserve"><value>Ezek közül egyik dal sem játszható le.</value></data>
+  <data name="Imported from {0}" xml:space="preserve"><value>Forrás: {0}</value></data>
 </root>

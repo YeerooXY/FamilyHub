@@ -48,7 +48,8 @@ public sealed record MusicTrack : IJsonOnDeserializing
             PlaybackInfoUrl = $"/api/library/{Id}/playback-info"
         };
     }
-    [JsonIgnore] public bool IsDeezerSuggestion => Id.StartsWith("deezer:", StringComparison.Ordinal);
+    /// <summary>A song known by name only. The server finds its recording when it is about to play.</summary>
+    [JsonIgnore] public bool IsDeezerSuggestion => Id.StartsWith("deezer:", StringComparison.Ordinal) || Id.StartsWith("spotify:", StringComparison.Ordinal);
     [JsonPropertyName("title")] public string Title { get; init; } = "";
     [JsonIgnore] public string DisplayTitle => SongTitles.Display(Title, Channel);
     public static string CompactTitle(string title) => SongTitles.Display(title);

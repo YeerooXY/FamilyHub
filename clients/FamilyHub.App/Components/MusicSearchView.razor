@@ -7,6 +7,7 @@
 @if (!Searching && !HasError && Results.Count == 0 && Status.Length > 0) { <Notice Level="empty" Message="@L["No songs match this search."].Value" ActionLabel="@L["Edit search"].Value" Action='() => JS.InvokeVoidAsync("familyhub.focus", "q").AsTask()' FocusTarget="#view-title" /> }
 <SearchMatches Query="@MatchQuery" Tracks="@(Session.Connected ? Session.Library : Session.Downloads)" Disabled="@(Player.FollowingHost || Player.RemoteActive)"
                PlayMix="PlayArtistMix" PlayAlbum="PlayAlbumMatch" OpenAlbum="OpenAlbum" />
+<OnlinePlaylistShelf Playlists="OnlinePlaylists" Finding="FindingPlaylists" Open="OpenOnlinePlaylist" />
 <div id="pick" class="search-workspace" aria-busy="@Aria(Searching)"><span class="sr" role="status">@L[Status]</span><div class="search-loading song-placeholders" aria-hidden="true">@for (var i = 0; i < 5; i++) { <div class="song-placeholder"><span class="placeholder-cover"></span><span class="placeholder-text"><span></span><span></span></span><span class="placeholder-action"></span></div> }</div><div id="results" class="library-list unified-song-list search-results" tabindex="0" aria-label="@L["Search results"].Value"><Virtualize Items="Results" Context="track" ItemSize="100" OverscanCount="3">@TrackRow(track, Results, false, null)</Virtualize>@if (NextOffset is not null) { <div id="search-more-sentinel"><button id="search-more" data-notice-focus="#results" class="quiet" @onclick="LoadMore" aria-disabled="@Aria(LoadingMore)">@L[LoadingMore ? "Loading more songs..." : MoreFailed ? "Retry loading songs" : "More songs"]</button></div> }</div></div>
 
 @code {
@@ -27,6 +28,9 @@
     [Parameter] public EventCallback<ArtistMatch> PlayArtistMix { get; set; }
     [Parameter] public EventCallback<AlbumMatch> PlayAlbumMatch { get; set; }
     [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> OpenAlbum { get; set; }
+    [Parameter] public List<OnlinePlaylist> OnlinePlaylists { get; set; } = [];
+    [Parameter] public bool FindingPlaylists { get; set; }
+    [Parameter] public EventCallback<OnlinePlaylist> OpenOnlinePlaylist { get; set; }
     [Parameter] public EventCallback LoadMore { get; set; }
     [Parameter] public Func<MusicTrack, List<MusicTrack>, bool, int?, RenderFragment> TrackRow { get; set; } = null!;
 
@@ -37,12 +41,12 @@
 
     private readonly record struct RenderInputs(string Language, string Query, string Status, List<MusicTrack> Results, int Count,
         int? NextOffset, bool Searching, bool HasError, bool LoadingMore, bool MoreFailed, bool Online, bool PlaybackDisabled,
-        bool ShowPause, string? CurrentId, RowInputs Rows);
+        bool ShowPause, List<OnlinePlaylist> OnlinePlaylists, bool FindingPlaylists, string? CurrentId, RowInputs Rows);
 
     private RenderInputs? renderedInputs;
     // Search replaces the list for a new query and appends pages in place.
     private RenderInputs Inputs => new(Language.Language, MatchQuery, Status, Results, Results.Count, NextOffset, Searching, HasError, LoadingMore,
-            MoreFailed, Session.Connected, Player.FollowingHost || Player.RemoteActive, ShowPause, Player.Current?.Id,
+            MoreFailed, Session.Connected, Player.FollowingHost || Player.RemoteActive, ShowPause, OnlinePlaylists, FindingPlaylists, Player.Current?.Id,
             new(Session.Server, Session.User, Session.Library, Session.Downloads, Session.PlaybackAvailability.Index, Session.Playlists, Session.PlaylistsEditRevision,
                 Session.DownloadingId, Session.DownloadFailure));
 

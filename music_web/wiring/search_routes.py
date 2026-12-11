@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import re, threading, time
 from types import SimpleNamespace
 from flask import g, jsonify, session
+from ..playlist import online_playlists
 from ..playlist.playlists import PlaylistError
 from ..library import audio_quality
 from .. import feedback
@@ -98,16 +99,16 @@ def register(app, ctx):
     @app.post("/api/recommendations/match")
     def match_recommendation():
         identifier = body().get("id")
-        if not isinstance(identifier, str) or not re.fullmatch(r"deezer:[0-9]{1,15}", identifier):
-            raise ApiError("Invalid Deezer song.")
+        if not isinstance(identifier, str) or not re.fullmatch(r"deezer:[0-9]{1,15}|spotify:[A-Za-z0-9]{22}", identifier):
+            raise ApiError("Invalid online song.")
         with lock:
             if not allow("match-recommendation:" + g.user, 40, 60):
                 raise ApiError("Too many recordings requested. Wait a minute.", 429)
         try:
-            track = similar_songs.recording(identifier)
+            track = online_playlists.spotify_song(identifier) if identifier.startswith("spotify:") else similar_songs.recording(identifier)
             row = match_playlist_recording(g.user, track, lambda _: None)
         except PlaylistError:
-            raise ApiError("This song is unavailable in Deezer. Choose another song.", 404)
+            raise ApiError("This song is unavailable. Choose another song.", 404)
         except (OSError, ValueError, app.intake.IntakeError):
             raise ApiError("The recording could not be checked. Try again later.", 503)
         if row is None:

@@ -276,7 +276,7 @@
                         var key = PlaylistKey(playlist);
                         <button id="@("playlist-card-" + key)" data-playlist-key="@key" class="playlist-card glass-panel" @key="key" @onclick="() => OpenPlaylist.InvokeAsync(playlist)">
                             <PlaylistCover Playlist="playlist" /><strong>@playlist.Name</strong><PlaylistAttribution Playlist="playlist" />
-                            <span>@L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count]</span>
+                            <span class="playlist-card-count"><PlaylistSource Playlist="playlist" />@L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count]</span>
                         </button>
                     }
                 </div>

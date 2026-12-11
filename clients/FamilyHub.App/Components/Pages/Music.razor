@@ -82,7 +82,7 @@ else
         Message="@(restartBanner is not null || searchBanner || connectionBanner ? null : error ?? radioProgress ?? (!ConnectionLost && Session.DownloadingId is null && Session.MessageLevel != "success" ? Session.Message : ""))"
         ActionLabel="@(restartBanner is not null || searchBanner || connectionBanner ? null : RecoveryLabel)" Action="RetryNotice" FocusTarget="@(searchFailed ? "#view-title" : "#play")" />
     </div>
-    @if (view is not ("Album" or "Artist" or "Hub" or "Games" or "Wordle" or "Sudoku" or "Preferences") && ActiveSlot is not ("PlaylistDetail" or "PlaylistEditor"))
+    @if (view is not ("Album" or "Artist" or "OnlinePlaylist" or "Hub" or "Games" or "Wordle" or "Sudoku" or "Preferences") && ActiveSlot is not ("PlaylistDetail" or "PlaylistEditor"))
     { <h1 id="view-title" class='@(view is "Home" or "Playlists" ? "sr" : null)' tabindex="-1">@NavLabel(view)</h1> }
     @if (error is not null && playbackRetry is not null)
     { <button id="report-playback-problem" class="quiet" type="button" aria-haspopup="dialog" @onclick="OpenPlaybackFeedback">@L["Report this problem"]</button> }
@@ -126,6 +126,11 @@ else
                 <ArtistView Name="@artist" Songs="artistSongs" Loading="artistLoading" Failed="artistFailed" GoBack="GoBack" Load="LoadArtist"
                             Play="PlayArtist" MakePlaylist="MakeArtistPlaylist" Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
             }
+            else if (slot == "OnlinePlaylist" && selectedOnline is { } online)
+            {
+                <OnlinePlaylistView Playlist="online" Songs="onlineSongs" Loading="onlineLoading" Error="@onlineError" GoBack="GoBack" Load="LoadOnline"
+                                    Play="PlayArtist" Save="SaveOnlinePlaylist" Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
+            }
             else if (slot == "Library")
             {
                 <LibraryView Active="active" View='@(view == "Downloads" ? "Downloads" : "Library")' @bind-Filter="filter" @bind-Genre="genre" ShowPlaybackCache="showPlaybackCache"
@@ -156,7 +161,7 @@ else
             }
             else if (slot == "PlaylistEditor" && editing is { } edit)
             {
-                <PlaylistEditor @ref="playlistEditor" Playlist="edit.Playlist" Adding="edit.Adding" Name="@edit.Name" Songs="edit.Songs" Saved="PlaylistEdited" Left="EditorLeft" />
+                <PlaylistEditor @ref="playlistEditor" Playlist="edit.Playlist" Adding="edit.Adding" Name="@edit.Name" Songs="edit.Songs" StartLink="@edit.Link" Saved="PlaylistEdited" Left="EditorLeft" />
             }
             else if (slot == "PlaylistDetail" && Selected is { } selected)
             {
@@ -187,7 +192,7 @@ else
                 <MusicSearchView MatchQuery="@(string.IsNullOrWhiteSpace(query) ? "" : matchQuery)" Searching="searching" HasError="@(active && error is not null)"
                                  Results="searchResults" Status="@searchStatus" NextOffset="nextSearchOffset" LoadingMore="loadingMore"
                                  MoreFailed="moreSearchFailed" ShowPause="ShowPause" PlayArtistMix="PlayArtistMix" PlayAlbumMatch="PlayAlbumMatch"
-                                 OpenAlbum="OpenAlbum" LoadMore="() => LoadMoreSearch(searchVersion)" TrackRow="SearchTrackRow" />
+                                 OpenAlbum="OpenAlbum" OnlinePlaylists="onlinePlaylists" FindingPlaylists="@(onlineWaiting > 0)" OpenOnlinePlaylist="OpenOnlinePlaylist" LoadMore="() => LoadMoreSearch(searchVersion)" TrackRow="SearchTrackRow" />
             }
         </div>
     }

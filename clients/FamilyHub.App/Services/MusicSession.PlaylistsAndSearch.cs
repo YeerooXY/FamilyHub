@@ -191,6 +191,24 @@ public sealed partial class MusicSession
         }
     }
 
+    /// <summary>Public playlists found on one site.</summary>
+    public async Task<List<OnlinePlaylist>> OnlinePlaylistsAsync(string site, string query, CancellationToken cancellationToken)
+    {
+        var version = accountVersion;
+        var found = await OnlineApi().RequestJsonAsync<OnlinePlaylistList>(HttpMethod.Get,
+            "/api/online-playlists?provider=" + site + "&q=" + Uri.EscapeDataString(query), null, cancellationToken, background: true);
+        EnsureCurrent(version);
+        return found.Results;
+    }
+
+    public async Task<OnlinePlaylistSongs> OpenOnlinePlaylistAsync(string url, CancellationToken cancellationToken)
+    {
+        var version = accountVersion;
+        var found = await OnlineApi().RequestJsonAsync<OnlinePlaylistSongs>(HttpMethod.Post, "/api/online-playlists/open", new { url }, cancellationToken);
+        EnsureCurrent(version);
+        return found;
+    }
+
     /// <summary>The artist's own songs, most played first, including releases that are not in the library yet.</summary>
     public async Task<ArtistSongs> ArtistSongsAsync(string artist, CancellationToken cancellationToken = default)
     {

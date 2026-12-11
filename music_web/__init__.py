@@ -44,7 +44,7 @@ from .library.lyrics import LyricsCache
 from .worker_activity import WorkerActivity, stage_summary
 from .resources import ResourceGovernor, TransferResources, enabled, transfer_limit, waiting, background_command, audio_command
 from .playlist import link_playlists
-from .playlist import playlist_match_routes
+from .playlist import online_playlists, playlist_match_routes
 from .listening import similar_songs
 from .listening import quick_play_routes
 from .library import song_facts
@@ -438,6 +438,7 @@ def create_app(test_config=None):
     playlist_match_routes.register(app, cfg, ApiError, STEP_TEXT, allow, body, catalogue_lock, family_mode, job_changed,
                                    playlist_preparation, playlist_store, editable_playlist_owner, saved_source, library_record,
                                    visible_playlist, matching_search, fetch_metadata, new_job, start)
+    online_playlists.register(app, ApiError, allow, body, library_tracks, log)
     quick_play_routes.register(app, library_tracks, listening_history, song_facts_store, body, allow, lock, ApiError)
     library_lite.register(app, lambda: library_index, library_tracks, listening_history, ApiError)
     song_index.register(app, cfg, allow)

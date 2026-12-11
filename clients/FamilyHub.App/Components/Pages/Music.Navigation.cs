@@ -95,14 +95,14 @@ public partial class Music
 
     private static readonly HashSet<string> LibraryViews = ["Library", "Playlists", "Downloads"];
     private sealed record ViewRoute(string Tab, string Playlist = "",
-        (string Name, string Artist, List<MusicTrack> Tracks, string Opener)? Album = null, string? Movie = null, string? Artist = null);
+        (string Name, string Artist, List<MusicTrack> Tracks, string Opener)? Album = null, string? Movie = null, string? Artist = null, OnlinePlaylist? Online = null);
     private readonly ViewHistory<ViewRoute> viewHistory = new();
     private MoviesView? moviesView;
     private FilesView? filesView;
     private string? movieRoute;
     private bool steppingHistory, keepMovieInitialFocus;
     private ViewRoute CurrentRoute => new(view, view == "Playlists" && Selected is not null ? selectedId : "",
-        view == "Album" ? selectedAlbum : null, view == "Movies & TV" ? movieRoute : null, view == "Artist" ? selectedArtist : null);
+        view == "Album" ? selectedAlbum : null, view == "Movies & TV" ? movieRoute : null, view == "Artist" ? selectedArtist : null, view == "OnlinePlaylist" ? selectedOnline : null);
     private string NavLabel(string tab) => L[tab == "Downloads" ? "Downloaded" : tab].Value;
     private string? lastRoute;
     [SupplyParameterFromQuery(Name = "view")] private string? RouteView { get; set; }
@@ -190,6 +190,7 @@ public partial class Music
         if (musicDisposed || profile != AppearanceKey) return;
         if (tab != "Album") CancelAlbumLookup();
         if (tab != "Artist") CancelArtistLookup();
+        if (tab != "OnlinePlaylist") CancelOnline();
         if (tab != "Search") PauseSearch();
         initialPlaylistReviewIndex = null;
         if (tab == "Playlists" && view == tab && Selected is not null) await AllPlaylists();
@@ -247,7 +248,8 @@ public partial class Music
                 fullAlbum = preparedAlbum = null;
                 albumFailed = false; albumWaiting = null;
             }
-            CancelArtistLookup();
+            CancelArtistLookup(); CancelOnline();
+            if (destination.Online is { } online && selectedOnline != online) ShowOnline(online);
             if (destination.Artist is { } artist && selectedArtist != artist) ShowArtist(artist);
             if (view != destination.Tab)
             {
@@ -276,6 +278,7 @@ public partial class Music
                     view switch { "Wordle" => "daily-wordle-title", "Sudoku" => "sudoku-title", "Games" => "games-title", _ => "view-title" });
             if (view == "Album" && fullAlbum is null) _ = LoadAlbum();
             if (view == "Artist" && artistSongs is null) _ = LoadArtist();
+            if (view == "OnlinePlaylist" && onlineSongs is null) _ = LoadOnline();
         }
         finally { steppingHistory = false; }
     }

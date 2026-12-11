@@ -8,7 +8,7 @@ namespace FamilyHub.App.Components.Pages;
 public partial class Music
 {
     // The playlist editor covers the Playlists view. Opening another view keeps the draft, so coming back shows it again.
-    private sealed record EditorTarget(MusicPlaylist? Playlist, bool Adding, string Profile, string Name = "", List<MusicTrack>? Songs = null);
+    private sealed record EditorTarget(MusicPlaylist? Playlist, bool Adding, string Profile, string Name = "", List<MusicTrack>? Songs = null, string Link = "");
     private EditorTarget? editing;
     private PlaylistEditor? playlistEditor;
     private bool EditorOpen => editing is { } target && target.Profile == AppearanceKey;

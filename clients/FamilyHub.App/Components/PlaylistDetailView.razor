@@ -19,7 +19,7 @@
         }
         else { <PlaylistCover Playlist="selected" /> }
         <div class="playlist-heading">
-            <span class="playlist-kind">@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value</span>
+            <span class="playlist-kind"><PlaylistSource Playlist="selected" />@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value</span>
             <h1 id="view-title" tabindex="-1">@selected.Name</h1>
             @if (!string.IsNullOrWhiteSpace(selected.Description)) { <div class="playlist-description"><ClampedText Text="@selected.Description" /></div> }
             <div class="playlist-summary"><ProfileAvatar Profile="PlaylistOwner(selected)" Size="28" /><strong>@PlaylistOwner(selected).Name</strong><span>@L[selected.Tracks.Count == 1 ? "{0} song" : "{0} songs", selected.Tracks.Count]</span><span>@PlaylistLength(selected)</span>

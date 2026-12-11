@@ -4437,4 +4437,15 @@
   <data name="Go to {0}" xml:space="preserve"><value>Go to {0}</value></data>
   <data name="Open artist {0}" xml:space="preserve"><value>Open artist {0}</value></data>
   <data name="Artist, {0} songs in your library" xml:space="preserve"><value>Artist, {0} songs in your library</value></data>
+  <data name="Searching for playlists" xml:space="preserve"><value>Searching for playlists</value></data>
+  <data name="{0} playlists found" xml:space="preserve"><value>{0} playlists found</value></data>
+  <data name="playlists" xml:space="preserve"><value>playlists</value></data>
+  <data name="{0}, {1} songs" xml:space="preserve"><value>{0}, {1} songs</value></data>
+  <data name="{0}, by {1}" xml:space="preserve"><value>{0}, by {1}</value></data>
+  <data name="{0} songs, {1} in your library" xml:space="preserve"><value>{0} songs, {1} in your library</value></data>
+  <data name="Save to my playlists" xml:space="preserve"><value>Save to my playlists</value></data>
+  <data name="Reading the playlist…" xml:space="preserve"><value>Reading the playlist…</value></data>
+  <data name="This playlist could not be read. Try again." xml:space="preserve"><value>This playlist could not be read. Try again.</value></data>
+  <data name="None of these songs can be played." xml:space="preserve"><value>None of these songs can be played.</value></data>
+  <data name="Imported from {0}" xml:space="preserve"><value>Imported from {0}</value></data>
 </root>

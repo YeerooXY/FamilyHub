@@ -1,0 +1,31 @@
+@if (Finding || Playlists.Count > 0)
+{
+    <section class="online-playlists home-collection" aria-labelledby="online-playlists-title" aria-busy="@(Finding ? "true" : "false")">
+        <h2 id="online-playlists-title" tabindex="-1">@L["Playlists"]</h2>
+        <span class="sr" role="status">@(Finding ? L["Searching for playlists"] : L["{0} playlists found", Playlists.Count])</span>
+        @if (Finding)
+        {
+            <div class="home-shelf online-waiting" aria-hidden="true">@for (var i = 0; i < 6; i++) { <div class="home-card"><span class="cover"></span><strong></strong><span></span></div> }</div>
+        }
+        else
+        {
+            <ShelfArrows Target="online-playlists-shelf" Label="@L["playlists"].Value"><div class="home-shelf" id="online-playlists-shelf">
+                @foreach (var playlist in Playlists)
+                {
+                    <button class="home-card online-card" type="button" @key="playlist.Url" @onclick="() => Open.InvokeAsync(playlist)">
+                        <span class="online-cover"><TrackCover Track="playlist.Cover" /><span class="site-badge"><MusicIcon Name="@("site-" + playlist.Site)" /></span></span>
+                        <strong>@playlist.Name</strong>
+                        <span>@(playlist.Count > 0 ? L["{0}, {1} songs", MusicLinks.SiteName(playlist.Site), playlist.Count].Value
+                            : playlist.Owner.Length > 0 && playlist.Owner != MusicLinks.SiteName(playlist.Site) ? L["{0}, by {1}", MusicLinks.SiteName(playlist.Site), playlist.Owner].Value : MusicLinks.SiteName(playlist.Site))</span>
+                    </button>
+                }
+            </div></ShelfArrows>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public List<OnlinePlaylist> Playlists { get; set; } = [];
+    [Parameter] public bool Finding { get; set; }
+    [Parameter] public EventCallback<OnlinePlaylist> Open { get; set; }
+}

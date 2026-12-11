@@ -17,7 +17,7 @@ public partial class Music
     private bool loadingMore, moreSearchFailed, hadSearchMore;
     private (string View, int Version, int? Offset, bool Searching, bool LoadingMore, bool MoreFailed)? searchObserverKey;
     private List<MusicTrack> searchResults = [];
-    private async Task ClearSearch() { query = ""; CancelSearch(); searchResults = []; await JS.InvokeVoidAsync("familyhub.focus", "q"); }
+    private async Task ClearSearch() { query = ""; CancelSearch(); ClearPlaylists(); searchResults = []; await JS.InvokeVoidAsync("familyhub.focus", "q"); }
     private (List<MusicTrack> Library, string Query)? cachedSearchSeedKey;
     private List<MusicTrack> cachedSearchSeed = [];
 
@@ -62,6 +62,7 @@ public partial class Music
     {
         query = args.Value?.ToString() ?? "";
         CancelSearch();
+        if (query.Trim() != onlineQuery) ClearPlaylists();
         if (query.Trim().Length < 2) { searchResults = []; return; }
         var cancellation = searchCancellation = new CancellationTokenSource();
         var version = searchVersion;
@@ -74,6 +75,7 @@ public partial class Music
         CancelSearch();
         if (string.IsNullOrWhiteSpace(query)) { await JS.InvokeVoidAsync("familyhub.focus", "q"); return; }
         searchCancellation = new CancellationTokenSource();
+        FindPlaylists(query.Trim());
         await SearchResults(searchVersion, searchCancellation.Token, submitted: true);
     }
     private async Task RetrySongSearch()

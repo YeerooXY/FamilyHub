@@ -7,6 +7,9 @@ public static partial class MusicLinks
 {
     public static readonly string[] Sites = ["spotify", "youtube", "soundcloud", "deezer"];
 
+    /// <summary>A site's name as people know it.</summary>
+    public static string SiteName(string? site) => site switch { "spotify" => "Spotify", "youtube" => "YouTube", "soundcloud" => "SoundCloud", "deezer" => "Deezer", _ => "" };
+
     /// <summary>The site of one playlist or album link, or the video links when everything pasted is a YouTube video.</summary>
     public static (string? Site, List<string> Videos) Read(string pasted)
     {
