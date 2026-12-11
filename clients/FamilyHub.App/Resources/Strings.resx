@@ -4448,4 +4448,5 @@
   <data name="This playlist could not be read. Try again." xml:space="preserve"><value>This playlist could not be read. Try again.</value></data>
   <data name="None of these songs can be played." xml:space="preserve"><value>None of these songs can be played.</value></data>
   <data name="Imported from {0}" xml:space="preserve"><value>Imported from {0}</value></data>
+  <data name="Press Tab to use the copied link" xml:space="preserve"><value>Press Tab to use the copied link</value></data>
 </root>

@@ -72,6 +72,7 @@ public partial class PlaylistEditor
             self = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("familyhub.bindImagePaste", "playlist-editor", self);
             await JS.InvokeVoidAsync("familyhub.bindSongOrder", "pe-rows", self);
+            if (source == "import") await OfferClipboardLink();
         }
         if (pendingFocus is { } ids)
         {

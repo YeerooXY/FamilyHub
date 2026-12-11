@@ -4448,4 +4448,5 @@
   <data name="This playlist could not be read. Try again." xml:space="preserve"><value>A lista nem olvasható be. Próbáld újra.</value></data>
   <data name="None of these songs can be played." xml:space="preserve"><value>Ezek közül egyik dal sem játszható le.</value></data>
   <data name="Imported from {0}" xml:space="preserve"><value>Forrás: {0}</value></data>
+  <data name="Press Tab to use the copied link" xml:space="preserve"><value>Nyomd meg a Tabot a másolt link beillesztéséhez</value></data>
 </root>

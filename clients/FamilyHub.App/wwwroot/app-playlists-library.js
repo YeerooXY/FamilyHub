@@ -41,6 +41,15 @@ const appPlaylistsLibrary = {
             dialog._pasteReference = reference;
             if (dialog._pasteBound) return;
             dialog._pasteBound = true;
+            // Tab in an empty field with a suggested link fills it in; Shift+Tab still moves back.
+            dialog.addEventListener('keydown', event => {
+                const field = event.target;
+                if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+                if (!(field instanceof HTMLInputElement) || field.value || !field.dataset.suggest) return;
+                event.preventDefault();
+                field.value = field.dataset.suggest;
+                field.dispatchEvent(new Event('input', {bubbles: true}));
+            });
             dialog.addEventListener('paste', async event => {
                 const file = [...(event.clipboardData?.items || [])].find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile();
                 if (!file) return;

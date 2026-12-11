@@ -63,6 +63,19 @@ async function check(name, engine, profile) {
             return field.left - icon.right;
         });
         assert(spacing >= 4, 'The link icon covers the text');
+        const ends = await page.locator('.pe-link').evaluate(node => {
+            const box = node.getBoundingClientRect(), icon = node.querySelector(':scope > .icon').getBoundingClientRect();
+            const button = node.querySelector('button .icon').getBoundingClientRect();
+            return {start: icon.left - box.left, end: box.right - button.right};
+        });
+        assert(Math.abs(ends.start - ends.end) <= 4, `The paste icon sits as far from the end as the link icon from the start: ${JSON.stringify(ends)}`);
+        // A copied link offered in the empty field is taken with Tab.
+        await page.locator('#pe-link').evaluate(node => { node.dataset.suggest = 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'; node.focus(); });
+        await page.keyboard.press('Tab');
+        await page.waitForFunction(() => document.querySelector('#pe-link').value.includes('spotify') && document.activeElement.id === 'pe-link');
+        await page.locator('.pe-link button').waitFor();
+        await page.locator('.pe-link button').click();
+        await page.waitForFunction(() => document.querySelector('#pe-link').value === '' && document.activeElement.id === 'pe-link');
         await page.locator('#pe-add-description').click();
         await page.waitForFunction(() => document.activeElement.id === 'pe-description');
         await fits('writing');

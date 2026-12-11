@@ -85,7 +85,12 @@ html body .playlist-editor .pe-cover .image-picker-caption { opacity: 1; }
 .pe-import { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: var(--fh-space-3); }
 .pe-import .create-file-choice { overflow: hidden; }
 .pe-import .create-file-choice input[type="file"] { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-html body .pe-link.collection-search button.pe-paste { width: auto; padding: 0 var(--fh-space-3); border-radius: var(--fh-radius-pill); color: var(--fh-ink); font-size: var(--fh-text-sm); }
+/* Same inset at both ends: the clear and paste buttons sit as far from the edge as the link icon. */
+html body .pe-link.collection-search { padding-inline-end: var(--fh-space-3); }
+html body .pe-link.collection-search button { width: 36px; height: 36px; margin-inline-end: calc(var(--fh-space-1) * -1); }
+html body .pe-link.collection-search button.pe-paste { color: var(--fh-ink); }
+.pe-tab-hint { flex: none; padding: 2px var(--fh-space-2); border-radius: var(--fh-radius-sm); background: var(--fh-raised); color: var(--fh-muted); font: inherit; font-size: var(--fh-text-xs); font-weight: var(--fh-weight-bold); }
+@media (hover: none) { .pe-tab-hint { display: none; } }
 .pe-settings .create-options { display: grid; margin-bottom: var(--fh-space-3); }
 
 /* Two lines of text and a More button when there is more */

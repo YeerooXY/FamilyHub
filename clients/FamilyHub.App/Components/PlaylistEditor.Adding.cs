@@ -19,6 +19,7 @@ public partial class PlaylistEditor
         if (source == id || Working) return;
         CancelSearch();
         source = id;
+        if (id == "import") _ = OfferClipboardLink();
         if (id == "online" && query.Trim().Length >= 2) _ = Search(query.Trim(), 0);
     }
 
@@ -148,6 +149,24 @@ public partial class PlaylistEditor
         var changed = LinkChanged();
         await JS.InvokeVoidAsync("familyhub.focus", "pe-link");
         await changed;
+    }
+
+    // A music link already on the clipboard is offered in the empty field; Tab or the paste button takes it.
+    // Only the app's own clipboard is read here, so the browser never asks for permission without a tap.
+    private string? clipboardLink;
+    private string? Suggested => link.Length == 0 && clipboardLink is { } copied ? copied : null;
+
+    private async Task OfferClipboardLink()
+    {
+        string? value = null;
+        try { value = await MainThread.InvokeOnMainThreadAsync(Clipboard.Default.GetTextAsync); }
+        catch (Exception exception) when (exception is not OperationCanceledException) { } // A suggestion only: any failure leaves the field as it is.
+        value = value?.Trim();
+        var (site, videos) = string.IsNullOrEmpty(value) || value.Length > 2000 ? (null, []) : MusicLinks.Read(value);
+        var offer = site is not null || videos.Count > 0 ? value : null;
+        if (offer == clipboardLink) return;
+        clipboardLink = offer;
+        StateHasChanged();
     }
 
     private async Task PasteLink()

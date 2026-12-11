@@ -91,9 +91,13 @@
             @* Stays loaded while another source shows, so chosen files are kept. *@
             <div class="pe-import" hidden="@(source != "import")">
                 <div class="pe-link collection-search"><MusicIcon Name="link" />
-                    <input id="pe-link" type="url" maxlength="20000" autocomplete="off" spellcheck="false" aria-label="@L["Playlist or YouTube video link"].Value" placeholder="@L["Paste a playlist or YouTube video link"].Value" @bind="link" @bind:event="oninput" @bind:after="LinkChanged" disabled="@Working" />
+                    <input id="pe-link" type="url" maxlength="20000" autocomplete="off" spellcheck="false" aria-label="@L["Playlist or YouTube video link"].Value" placeholder="@(Suggested ?? L["Paste a playlist or YouTube video link"].Value)" data-suggest="@Suggested" aria-describedby="@(Suggested is null ? null : "pe-link-hint")" @bind="link" @bind:event="oninput" @bind:after="LinkChanged" disabled="@Working" />
                     @if (link.Length > 0) { <button type="button" aria-label="@L["Clear link"].Value" @onclick="ClearLink"><MusicIcon Name="close" /></button> }
-                    else { <button class="pe-paste" type="button" @onclick="PasteLink">@L["Paste"]</button> }
+                    else
+                    {
+                        if (Suggested is not null) { <kbd class="pe-tab-hint" id="pe-link-hint" aria-label="@L["Press Tab to use the copied link"].Value">Tab</kbd> }
+                        <button class="pe-paste" type="button" aria-label="@L["Paste"].Value" title="@L["Paste"].Value" @onclick="PasteLink"><MusicIcon Name="paste" /></button>
+                    }
                 </div>
                 <Notice Level="@(Link.Kind == LinkKind.Unknown ? "warning" : "info")" Message="@LinkStatus" />
                 <MusicProviders Sites="MusicLinks.Sites" Detected="@Link.Site" />
