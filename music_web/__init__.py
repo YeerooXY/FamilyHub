@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 from flask import Flask, Response, g, jsonify, render_template, request, session
 from flask_wtf.csrf import CSRFProtect
-from .playlist import preparing_guard
+from .playlist import playlist_lossless, preparing_guard
 from .library.catalog_search import NoRedirect
 from .library.genres import GenreLabels
 from .playlist.playlist_preparation import PlaylistPreparation
@@ -435,6 +435,10 @@ def create_app(test_config=None):
     moved_status_work = status_work.register(app, SimpleNamespace(automatic_downloads=automatic_downloads, background_idle=background_idle, catalogue_lock=catalogue_lock, catalogue_review=catalogue_review, cfg=cfg, deezer_chart=deezer_chart, family_mode=family_mode, foreground=foreground, jobs=jobs, lib=lib, listening_history=listening_history, listening_stats=listening_stats, lock=lock, metadata_lookup=metadata_lookup, playlist_preparation=playlist_preparation, profile_store=profile_store, resources=resources, songs_added=songs_added, source_scan=source_scan, word_puzzles_now=lambda: word_puzzles, worker_snapshot=worker_snapshot))
     server_work = moved_status_work.build_server_work
     moved_playback_activity_routes = playback_activity_routes.register(app, SimpleNamespace(allow=allow, body=body, catalogue_lock=catalogue_lock, cfg=cfg, csrf=csrf, family_mode=family_mode, file_version=file_version, jobs=jobs, listener_identity=listener_identity, listening_history=listening_history, listening_stats=listening_stats, lock=lock, opus_warmer=opus_warmer, playback_devices=playback_devices, profile_store=profile_store, promote_job=promote_job, resources=resources))
+    app.extensions["music"].lossless_finder = finder
+    if finder is not None:
+        finder.playlist_marks = lambda: playlist_lossless.start_marked(
+            playlist_store, catalogue_lock, saved_source, finder.start_request, log.info)
     playlist_match_routes.register(app, cfg, ApiError, STEP_TEXT, allow, body, catalogue_lock, family_mode, job_changed,
                                    playlist_preparation, playlist_store, editable_playlist_owner, saved_source, library_record,
                                    visible_playlist, matching_search, fetch_metadata, new_job, start)

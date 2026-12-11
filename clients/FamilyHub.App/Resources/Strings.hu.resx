@@ -4466,4 +4466,13 @@
   <data name="YouTube audio, about 128 kbps Opus" xml:space="preserve"><value>YouTube-hang, kb. 128 kbps Opus</value></data>
   <data name="Connect to your server to find recordings." xml:space="preserve"><value>Csatlakozz a szerveredhez a felvételek kereséséhez.</value></data>
   <data name="Could not find recordings. Try again." xml:space="preserve"><value>Nem sikerült felvételeket találni. Próbáld újra.</value></data>
+  <data name="Album downloads" xml:space="preserve"><value>Albumletöltések</value></data>
+  <data name="Plays now from YouTube, then switches to the album copy when the download finishes." xml:space="preserve"><value>Most a YouTube-ról szól, a letöltés végeztével átvált az album példányára.</value></data>
+  <data name="Album download" xml:space="preserve"><value>Albumletöltés</value></data>
+  <data name="Replace with the album download {0}" xml:space="preserve"><value>Csere erre az albumletöltésre: {0}</value></data>
+  <data name="Album, {0} sharing" xml:space="preserve"><value>Album, {0} megosztó</value></data>
+  <data name="Album download requested. The song switches to it when the download finishes." xml:space="preserve"><value>Az albumletöltés elindult. A dal a letöltés végeztével átvált rá.</value></data>
+  <data name="Could not search for albums. Try again." xml:space="preserve"><value>Nem sikerült albumokat keresni. Próbáld újra.</value></data>
+  <data name="Too many searches. Wait a minute." xml:space="preserve"><value>Túl sok keresés. Várj egy percet.</value></data>
+  <data name="{0} sharing" xml:space="preserve"><value>{0} megosztó</value></data>
 </root>

@@ -49,6 +49,29 @@
             </li>
         }
     </ol>
+    @if (releases.Count > 0)
+    {
+        <section class="rr-albums" aria-labelledby="rr-albums-title">
+            <h3 id="rr-albums-title">@L["Album downloads"]</h3>
+            <p>@L["Plays now from YouTube, then switches to the album copy when the download finishes."]</p>
+            <ol class="rr-list" aria-labelledby="rr-albums-title">
+                @for (var i = 0; i < releases.Count; i++)
+                {
+                    var release = releases[i]; var position = i;
+                    <li @key="@("rr-album-" + i)" class="rr-row">
+                        <span class="rr-cover rr-album-cover" aria-hidden="true"><MusicIcon Name="cloud-download" /></span>
+                        <span class="rr-text" title="@release.Title"><strong>@(albumName ?? release.Title)</strong><small>@ReleaseNote(release)</small></span>
+                        <span class="rr-duration">@Size(release.Size)</span>
+                        <span class="rr-source" role="img" aria-label="@L["Album download"].Value" title="@L["Album download"].Value"><MusicIcon Name="download" /></span>
+                        <span class="rr-quality"><span class="song-quality @(release.Slot == "lossless" ? "is-lossless" : "")">@release.Badge</span></span>
+                        <span class="rr-no-preview" aria-hidden="true"></span>
+                        <button id="@("rr-album-replace-" + position)" class="rr-replace" type="button" aria-disabled="@(saving || choices.Count == 0 ? "true" : "false")"
+                                aria-label="@L["Replace with the album download {0}", release.Title]" @onclick="() => ReplaceWithAlbum(position)">@L["Replace"]</button>
+                    </li>
+                }
+            </ol>
+        </section>
+    }
 </section>
 
 @code {
@@ -60,6 +83,16 @@
 
     private sealed record Choices([property: JsonPropertyName("candidates")] List<MusicTrack>? Candidates);
     private sealed record ChoicesResponse([property: JsonPropertyName("track")] Choices? Track, [property: JsonPropertyName("revision")] int? Revision);
+
+    private sealed record Release([property: JsonPropertyName("slot")] string Slot, [property: JsonPropertyName("badge")] string Badge,
+        [property: JsonPropertyName("title")] string Title, [property: JsonPropertyName("size")] long? Size, [property: JsonPropertyName("seeders")] int? Seeders);
+    private sealed record Releases([property: JsonPropertyName("releases")] List<Release>? Rows, [property: JsonPropertyName("album")] string? Album);
+    private string? albumName;
+    private List<Release> releases = [];
+    private string Size(long? bytes) => bytes is > 0 ? L["{0} MB", Math.Round(bytes.Value / 1048576.0)].Value : "";
+    // Raw release names are long and noisy, so a row shows the album name, then size and sharers to tell releases apart.
+    private string ReleaseNote(Release release) => string.Join(", ", new[] { Size(release.Size),
+        release.Seeders is { } seeders ? L["{0} sharing", seeders].Value : "" }.Where(part => part.Length > 0));
 
     private readonly CancellationTokenSource lifetime = new();
     private PlaylistTrack entry = new();
@@ -82,6 +115,7 @@
         query = (entry.Artist.Split(',')[0] + " " + entry.Title).Trim();
         Player.Changed += PlayerChanged;
         _ = TrackProgress();
+        _ = LoadReleases();
         await Load(null);
     }
 
@@ -142,6 +176,39 @@
         }
         catch (OperationCanceledException) { }
         catch (FamilyHubApiException failure) { error = failure.Message; await JS.InvokeVoidAsync("familyhub.focus", "rr-replace-" + choice); }
+        catch (HttpRequestException) { error = "Could not save this recording choice. Try again."; }
+        finally { saving = false; }
+    }
+
+    // Album releases load beside the YouTube search; a slow or failed torrent search only leaves this part empty.
+    private async Task LoadReleases()
+    {
+        if (Session.Api is not { } api) return;
+        try
+        {
+            var found = await api.RequestJsonAsync<Releases>(HttpMethod.Get, $"{Path}/torrents?index={Index}&{OwnerQuery}", cancellationToken: lifetime.Token);
+            releases = found.Rows ?? [];
+            albumName = string.IsNullOrWhiteSpace(found.Album) ? null : found.Album.Trim();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or FamilyHubApiException or HttpRequestException or System.Text.Json.JsonException) { }
+    }
+
+    // The best YouTube recording goes in now; the server requests the album and swaps the lossless song in later.
+    private async Task ReplaceWithAlbum(int position)
+    {
+        if (saving || loading || choices.Count == 0 || Session.Api is not { } api) return;
+        saving = true; error = null;
+        try
+        {
+            await api.RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Post, Path + "/recording",
+                new { index = Index, choice = 0, source_id = choices[0].Id, revision, owner_id = Playlist.OwnerId, lossless = true }, lifetime.Token);
+            Session.SetMessage(L["Album download requested. The song switches to it when the download finishes."].Value, "success");
+            await Session.RefreshAsync();
+            await Closed.InvokeAsync(true);
+        }
+        catch (OperationCanceledException) { }
+        catch (FamilyHubApiException failure) { error = failure.Message; await JS.InvokeVoidAsync("familyhub.focus", "rr-album-replace-" + position); }
         catch (HttpRequestException) { error = "Could not save this recording choice. Try again."; }
         finally { saving = false; }
     }

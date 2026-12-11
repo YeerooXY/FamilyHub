@@ -4466,4 +4466,13 @@
   <data name="YouTube audio, about 128 kbps Opus" xml:space="preserve"><value>YouTube audio, about 128 kbps Opus</value></data>
   <data name="Connect to your server to find recordings." xml:space="preserve"><value>Connect to your server to find recordings.</value></data>
   <data name="Could not find recordings. Try again." xml:space="preserve"><value>Could not find recordings. Try again.</value></data>
+  <data name="Album downloads" xml:space="preserve"><value>Album downloads</value></data>
+  <data name="Plays now from YouTube, then switches to the album copy when the download finishes." xml:space="preserve"><value>Plays now from YouTube, then switches to the album copy when the download finishes.</value></data>
+  <data name="Album download" xml:space="preserve"><value>Album download</value></data>
+  <data name="Replace with the album download {0}" xml:space="preserve"><value>Replace with the album download {0}</value></data>
+  <data name="Album, {0} sharing" xml:space="preserve"><value>Album, {0} sharing</value></data>
+  <data name="Album download requested. The song switches to it when the download finishes." xml:space="preserve"><value>Album download requested. The song switches to it when the download finishes.</value></data>
+  <data name="Could not search for albums. Try again." xml:space="preserve"><value>Could not search for albums. Try again.</value></data>
+  <data name="Too many searches. Wait a minute." xml:space="preserve"><value>Too many searches. Wait a minute.</value></data>
+  <data name="{0} sharing" xml:space="preserve"><value>{0} sharing</value></data>
 </root>

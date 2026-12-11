@@ -147,6 +147,11 @@ def register(app, cfg, workspace, upgrades, saved_source, allow, require_family,
             add_rest=cfg.get('lossless_add_rest_of_album', True) is True, saved_source=saved_source)
         finder.requests = Requests(state_path(cfg, '.better-quality.json'), finder.album, finder.clock)
         wake = Event()
+        # Playlists reach the shared search and the request queue through these (playlist_lossless).
+        finder.audio_picks = cached_search
+        finder.start_request = lambda owner, song: finder.requests.start(owner, song, api_error)
+        finder.wake = wake.set
+        finder.playlist_marks = None
 
         def run():
             next_automatic = time.monotonic() + 180
@@ -160,6 +165,11 @@ def register(app, cfg, workspace, upgrades, saved_source, allow, require_family,
                 automatic_due = time.monotonic() >= next_automatic
                 if automatic_due:
                     next_automatic = time.monotonic() + 300
+                try:
+                    if finder.playlist_marks is not None and finder.playlist_marks():
+                        wake.set()
+                except Exception as error:
+                    log.warning('playlist lossless pass failed: %s', type(error).__name__)
                 try:
                     if idle() and (automatic_due or finder.requests.active()):
                         finder.step(run_automatic=automatic_due)

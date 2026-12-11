@@ -40,9 +40,11 @@ async function check(name, engine, profile, phone) {
         assert.equal(await page.locator('dialog[open]').count(), 0, 'No popup opens');
         assert.match(await pageView.locator('#replace-title').textContent(), /Station Lights/);
         assert.equal(await page.locator('#q').inputValue().catch(() => ''), '', 'The row no longer starts a general search');
+        await pageView.locator('.rr-albums .rr-row').waitFor();
+        assert.match(await pageView.locator('.rr-albums .song-quality').textContent(), /UHD/);
         // Every row shares the same column edges.
         const columns = await pageView.locator('.rr-row').evaluateAll(rows => rows.map(row =>
-            ['.rr-quality', '.rr-preview', '.rr-replace'].map(selector => Math.round(row.querySelector(selector).getBoundingClientRect().left))));
+            ['.rr-duration', '.rr-source', '.rr-quality', '.rr-replace'].map(selector => Math.round(row.querySelector(selector).getBoundingClientRect().left))));
         for (const edges of columns) assert.deepEqual(edges, columns[0], 'columns line up');
         // No column overlaps the next one, including the widest quality tag.
         const overlaps = await pageView.locator('.rr-row').evaluateAll(rows => rows.flatMap(row => {

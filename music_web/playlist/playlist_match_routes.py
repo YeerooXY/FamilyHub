@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from flask import g, jsonify, request
 
 from .. import feedback
-from . import link_playlists
+from . import link_playlists, playlist_lossless
 from .playlists import PlaylistError, rank_matches
 
 
@@ -135,12 +135,37 @@ def register(app, cfg, ApiError, STEP_TEXT, allow, body, catalogue_lock, family_
                 except ApiError as error:
                     if error.code != 503: raise
             track.update(source_id=source, match=selected, state=state)
+            # A torrent row was chosen: this recording plays now, and its lossless album is requested once it is saved.
+            finder = app.extensions["music"].lossless_finder
+            if data.get("lossless") is True and finder is not None and str(track.get("album") or "").strip():
+                track["lossless_wanted"] = {"by": g.user}
+            else:
+                track.pop("lossless_wanted", None)
             track.pop("job_id", None)
             track.pop("backlog_retry", None)
             track.pop("replacement_origins", None)
             playlist["revision"] += 1
             playlist_store.save(owner, playlist)
+        if track.get("lossless_wanted") and getattr(finder, "wake", None): finder.wake()
         return jsonify(playlist=visible_playlist(playlist, owner))
+
+    @app.get("/api/playlists/<pid>/torrents")
+    def playlist_torrents(pid):
+        """Album releases for one entry from the torrent search, shown under the YouTube recordings."""
+        index = request.args.get("index", type=int)
+        with catalogue_lock:
+            owner = editable_playlist_owner(pid, {})
+            playlist = playlist_store.read(owner, pid)
+            if type(index) is not int or not 0 <= index < len(playlist["tracks"]):
+                raise ApiError("Invalid playlist entry.")
+            track = dict(playlist["tracks"][index])
+        finder = app.extensions["music"].lossless_finder
+        if finder is None or not str(track.get("album") or "").strip():
+            return jsonify(releases=[])
+        if not allow("playlist-torrents:" + g.user, 20, 60): raise ApiError("Too many searches. Wait a minute.", 429)
+        try: releases = playlist_lossless.picks(finder.audio_picks, track.get("artist"), track.get("album"))
+        except Exception: raise ApiError("Could not search for albums. Try again.", 502)
+        return jsonify(releases=releases, album=track.get("album"))
 
     @app.post("/api/playlists/<pid>/match")
     def match_playlist_track(pid):
