@@ -5,6 +5,7 @@ from flask import abort, g, jsonify, request, send_file
 from ..playlist.playlists import PlaylistError, library_match_key, reuse_library_match
 from .. import feedback
 from ..playlist.playlist_artwork import ArtworkError
+from ..playlist import playlist_edits
 from ..listening import radio
 from ..library import library_lite
 from .app_errors import ApiError
@@ -215,23 +216,27 @@ def register(app, ctx):
                 return jsonify(deleted=True)
             operation = set(data) - {"revision", "owner_id"}
             tracks = playlist["tracks"]
-            if operation == {"details"}:
-                details = data["details"]
-                if not isinstance(details, dict) or not details or set(details) - {"name", "description", "shared", "cover_image"}:
-                    raise ApiError("Choose valid playlist details.")
-                name = playlist_name(details.get("name", playlist["name"]))
-                description = details.get("description", playlist.get("description", ""))
-                if not isinstance(description, str) or len(description) > 2000 or any(ord(c) < 32 and c not in "\n\r\t" for c in description):
-                    raise ApiError("Description can contain up to 2,000 characters.")
-                if "shared" in details:
-                    if owner != g.user: raise ApiError("Only the owner can change sharing.", 403)
-                    if type(details["shared"]) is not bool: raise ApiError("Shared must be true or false.")
-                if "cover_image" in details and prepared_cover is None:
-                    raise ArtworkError('Choose a JPEG or PNG image.')
-                digest = prepared_cover
-                playlist.update(name=name, description=description)
-                if "shared" in details: playlist["shared"] = details["shared"]
-                if digest: playlist["cover_sha256"] = digest
+            if operation and operation <= {"details", "tracks"}:
+                if "details" in operation:
+                    details = data["details"]
+                    if not isinstance(details, dict) or not details or set(details) - {"name", "description", "shared", "cover_image"}:
+                        raise ApiError("Choose valid playlist details.")
+                    name = playlist_name(details.get("name", playlist["name"]))
+                    description = details.get("description", playlist.get("description", ""))
+                    if not isinstance(description, str) or len(description) > 2000 or any(ord(c) < 32 and c not in "\n\r\t" for c in description):
+                        raise ApiError("Description can contain up to 2,000 characters.")
+                    if "shared" in details:
+                        if owner != g.user: raise ApiError("Only the owner can change sharing.", 403)
+                        if type(details["shared"]) is not bool: raise ApiError("Shared must be true or false.")
+                    if "cover_image" in details and prepared_cover is None:
+                        raise ArtworkError('Choose a JPEG or PNG image.')
+                    digest = prepared_cover
+                    playlist.update(name=name, description=description)
+                    if "shared" in details: playlist["shared"] = details["shared"]
+                    if digest: playlist["cover_sha256"] = digest
+                if "tracks" in operation:
+                    try: playlist["tracks"] = playlist_edits.arrange(tracks, data["tracks"], g.user, saved_source, append_saved_entry)
+                    except playlist_edits.EditError as error: raise ApiError(str(error))
             elif operation == {"name"}:
                 playlist["name"] = playlist_name(data["name"])
             elif operation == {"cover_image"}:
