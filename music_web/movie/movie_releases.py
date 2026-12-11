@@ -74,6 +74,26 @@ def merge_indexed(pages, film, season):
     return [row.copy() for row, _ in groups.values()]
 
 
+def search_prowlarr(prowlarr, api_key, ids, term, timeout):
+    """One Prowlarr search as release rows, or None when the source did not answer in time."""
+    if timeout <= 0:
+        return None
+    params = urllib.parse.urlencode({'query': term, 'type': 'search', 'indexerIds': ids, 'limit': 50}, doseq=True)
+    req = urllib.request.Request(prowlarr + '/api/v1/search?' + params,
+        headers={'X-Api-Key': api_key, 'Accept': 'application/json'})
+    try:
+        with urllib.request.build_opener(NoRedirect).open(req, timeout=timeout) as reply:
+            rows = json.loads(reply.read(1024 * 1024))
+        return [dict(title=cleaned[:250], source=row.get('indexer', '')[:80], size=row.get('size'),
+                     seeders=row.get('seeders'), leechers=row.get('leechers'),
+                     torrent_hash=movie_import.release_hash(row.get('infoHash'), row.get('magnetUrl')),
+                     torrent_title=cleaned[:4096],
+                     guid=row.get('guid'), indexerId=row.get('indexerId', ids[0] if len(ids) == 1 else None)) for row in rows
+                if isinstance(row.get('title'), str) and (cleaned := movie_search.plain_title(row['title']))]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def register(app, ctx):
     allow, app, body, cached_search, cfg, configured_indexers, grab_lock, grab_refs, indexers, prowlarr, release_access, releases, request_user, search_lock, slow_followups, slow_indexers, source_details = ctx.allow, ctx.app, ctx.body, ctx.cached_search, ctx.cfg, ctx.configured_indexers, ctx.grab_lock, ctx.grab_refs, ctx.indexers, ctx.prowlarr, ctx.release_access, ctx.releases, ctx.request_user, ctx.search_lock, ctx.slow_followups, ctx.slow_indexers, ctx.source_details
 
@@ -169,22 +189,7 @@ def register(app, ctx):
             timeout = deadline - monotonic()
             if not slow:
                 timeout = min(timeout, 4 if season is not None else 8)
-            if timeout <= 0:
-                return None
-            params = urllib.parse.urlencode({'query': term, 'type': 'search', 'indexerIds': ids, 'limit': 50}, doseq=True)
-            req = urllib.request.Request(prowlarr + '/api/v1/search?' + params,
-                headers={'X-Api-Key': releases['api_key'], 'Accept': 'application/json'})
-            try:
-                with urllib.request.build_opener(NoRedirect).open(req, timeout=timeout) as reply:
-                    rows = json.loads(reply.read(1024 * 1024))
-                return [dict(title=cleaned[:250], source=row.get('indexer', '')[:80], size=row.get('size'),
-                             seeders=row.get('seeders'), leechers=row.get('leechers'),
-                             torrent_hash=movie_import.release_hash(row.get('infoHash'), row.get('magnetUrl')),
-                             torrent_title=cleaned[:4096],
-                             guid=row.get('guid'), indexerId=row.get('indexerId', ids[0] if len(ids) == 1 else None)) for row in rows
-                        if isinstance(row.get('title'), str) and (cleaned := movie_search.plain_title(row['title']))]
-            except (OSError, ValueError, KeyError, TypeError, AttributeError):
-                return None
+            return search_prowlarr(prowlarr, releases['api_key'], ids, term, timeout)
 
         def lookup(indexer):
             if season is None:

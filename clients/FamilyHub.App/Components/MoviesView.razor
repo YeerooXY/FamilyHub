@@ -168,6 +168,11 @@
     [JSInvokable]
     public Task<string> MovieSeasonEpisodes(int series, int season) => SendMovieRequest("/api/movies/season-episodes", new { series, season });
 
+    // Plans downloads for every aired season the library lacks (11 Dec 2026).
+    [JSInvokable]
+    public Task<string> MovieMissingSeasons(long series, string title, int[] owned) =>
+        SendMovieRequest("/api/movies/missing-seasons", new { series, title, owned });
+
     [JSInvokable]
     public Task<string> MovieReleaseSearch(string query, string kind = "", long tmdbId = 0) =>
         SendMovieRequest("/api/movies/releases", ReleaseBody(query, kind, tmdbId));

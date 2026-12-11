@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text;
@@ -473,6 +473,20 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                     break;
                 case "/api/movies/downloads":
                     json = """{"available":true,"items":[{"name":"Harbour.Town.S02.1080p","state":"Downloading","progress":0.3,"eta":125}]}""";
+                    break;
+                case "/api/movies/missing-seasons":
+                    // Get missing seasons: the library has season 1, so one pack holds seasons 2 and 3 (11 Dec 2026).
+                    using (var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)))
+                    {
+                        var owned = payload.RootElement.GetProperty("owned").EnumerateArray().Select(item => item.GetInt32()).ToArray();
+                        if (payload.RootElement.GetProperty("series").GetInt64() != 42 || !owned.SequenceEqual([1]))
+                            return new(HttpStatusCode.BadRequest);
+                        await Task.Delay(400, token);
+                        json = """{"missing":[2,3],"not_found":[],"plan":[{"title":"Harbour.Town.S02-S03.1080p.WEB-DL.DDP5.1.H.264-FIXTURE","seasons":[2,3],"size":8400000000,"seeders":21,"source":"Fixture","guid":"fixtureMissingSeasons001","indexerId":1,"height":1080}]}""";
+                    }
+                    break;
+                case "/api/movies/download":
+                    json = """{"state":"sent"}""";
                     break;
                 case "/api/movies/season-episodes":
                     using (var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)))

@@ -1,0 +1,72 @@
+/* Get missing seasons (11 Dec 2026): the plan sits above the season picker in the plain surface frame. */
+.movie-library .movie-missing {
+    display: grid;
+    gap: var(--fh-space-3);
+    margin-block: var(--fh-space-3);
+    padding: var(--fh-space-4) var(--fh-space-5);
+    border-radius: var(--fh-radius-lg);
+    background: var(--fh-raised);
+}
+.movie-library .movie-missing[hidden] { display: none; }
+.movie-library .movie-missing h3 { margin: 0; font-size: var(--fh-text-lg); }
+.movie-library .movie-missing h3:focus { outline: none; }
+.movie-library .movie-missing-status { display: flex; align-items: center; gap: var(--fh-space-2); margin: 0; color: var(--fh-muted); }
+.movie-library .movie-missing-status:empty { display: none; }
+.movie-library .movie-missing-status .fh-spinner { --fh-spinner-size: var(--fh-icon-md); flex: none; }
+.movie-library .movie-missing ol { display: grid; gap: var(--fh-space-2); margin: 0; padding: 0; list-style: none; }
+.movie-library .movie-missing ol:empty { display: none; }
+/* One row per download: seasons, release name, size and sharing, quality, then the send state. */
+.movie-library .movie-missing li {
+    display: grid;
+    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto auto;
+    grid-template-areas: "seasons release meta quality" "seasons state state state";
+    align-items: center;
+    column-gap: var(--fh-space-3);
+    padding: var(--fh-space-3) var(--fh-space-4);
+    border-radius: var(--fh-radius-md);
+    background: var(--fh-raised-2);
+}
+.movie-library .movie-missing li > strong { grid-area: seasons; }
+.movie-library .movie-missing-release { grid-area: release; overflow: hidden; color: var(--fh-muted); font-size: var(--fh-text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.movie-library .movie-missing-meta { grid-area: meta; color: var(--fh-muted); font-size: var(--fh-text-sm); white-space: nowrap; }
+.movie-library .movie-missing-quality {
+    grid-area: quality;
+    padding: var(--fh-space-1) var(--fh-space-2);
+    border-radius: var(--fh-radius-pill);
+    background: color-mix(in srgb, var(--fh-accent) 18%, transparent);
+    font-size: var(--fh-text-xs);
+    font-weight: var(--fh-weight-bold);
+}
+.movie-library .movie-missing-quality[hidden] { display: none; }
+.movie-library .movie-missing-state { grid-area: state; font-size: var(--fh-text-sm); }
+.movie-library .movie-missing-state:empty { display: none; }
+.movie-library .movie-missing-state[data-result="sent"] { color: var(--fh-success); }
+.movie-library .movie-missing-state[data-result="failed"] { color: var(--fh-danger); }
+.movie-library .movie-missing-gaps { margin: 0; color: var(--fh-warning); }
+.movie-library .movie-missing-gaps:empty { display: none; }
+.movie-library .movie-missing-actions { display: flex; flex-wrap: wrap; gap: var(--fh-space-2); }
+.movie-library .movie-missing-actions > button {
+    min-height: var(--movie-target);
+    padding: 0 var(--fh-space-5);
+    border: 0;
+    border-radius: var(--fh-radius-pill);
+    background: color-mix(in srgb, var(--fh-ink) 10%, transparent);
+    color: var(--fh-ink);
+    font: inherit;
+    font-weight: var(--fh-weight-bold);
+}
+.movie-library .movie-missing-actions > .movie-missing-download { background: linear-gradient(135deg, var(--fh-accent), var(--fh-accent-2)); color: var(--fh-on-accent); }
+.movie-library .movie-missing-actions > button[aria-disabled="true"] { opacity: .6; }
+.movie-library .movie-missing-actions > button:focus-visible { scale: 1.04; box-shadow: 0 0 0 var(--fh-ring) color-mix(in srgb, var(--fh-accent) 45%, transparent); outline: none; }
+@media (max-width: 720px) {
+    .movie-library .movie-missing { padding: var(--fh-space-3); }
+    .movie-library .movie-missing li {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "seasons quality" "release release" "meta meta" "state state";
+        row-gap: var(--fh-space-1);
+    }
+    .movie-library .movie-missing-actions > button { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .movie-library .movie-missing-actions > button:focus-visible { scale: none; }
+}

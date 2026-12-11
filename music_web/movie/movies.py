@@ -43,6 +43,7 @@ from types import SimpleNamespace
 from . import movie_catalogue
 from . import movie_index_routes
 from . import movie_releases
+from . import missing_seasons_routes
 from . import movie_torrents
 from .movie_sources import fetch_source_icon, service_url
 from .movie_session import authenticate, MovieAccountError
@@ -354,6 +355,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
     ctx.movie_index, ctx.movie_index_builder = movie_index
     movie_torrents.register(app, ctx)
     movie_releases.register(app, ctx)
+    missing_seasons_routes.register(app, ctx)
     movie_index_routes.register(app, ctx)
     from ..leaderboards.leaderboard_movies import movie_reader
     return movie_reader(base if public else '', cfg.get('JELLYFIN_PROFILES', {}), cached_search)

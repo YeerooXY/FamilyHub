@@ -4495,4 +4495,21 @@
   <data name="You X/6" xml:space="preserve"><value>You X/6</value></data>
   <data name="Not played" xml:space="preserve"><value>Not played</value></data>
   <data name="{0}, the word was {1}, {2}" xml:space="preserve"><value>{0}, the word was {1}, {2}</value></data>
+  <data name="Get missing seasons" xml:space="preserve"><value>Get missing seasons</value></data>
+  <data name="Missing seasons" xml:space="preserve"><value>Missing seasons</value></data>
+  <data name="Looking for {0}…" xml:space="preserve"><value>Looking for {0}…</value></data>
+  <data name="The search did not finish. Try again." xml:space="preserve"><value>The search did not finish. Try again.</value></data>
+  <data name="Every aired season is already in your library." xml:space="preserve"><value>Every aired season is already in your library.</value></data>
+  <data name="No downloads found for {0}." xml:space="preserve"><value>No downloads found for {0}.</value></data>
+  <data name="One download holds {0}." xml:space="preserve"><value>One download holds {0}.</value></data>
+  <data name="{0} downloads hold {1}." xml:space="preserve"><value>{0} downloads hold {1}.</value></data>
+  <data name="No download found for {0}." xml:space="preserve"><value>No download found for {0}.</value></data>
+  <data name="Download all {0}" xml:space="preserve"><value>Download all {0}</value></data>
+  <data name="{0} GB, {1} sharing" xml:space="preserve"><value>{0} GB, {1} sharing</value></data>
+  <data name="Sent" xml:space="preserve"><value>Sent</value></data>
+  <data name="Not sent. Try again." xml:space="preserve"><value>Not sent. Try again.</value></data>
+  <data name="Downloads started. The seasons appear in your library when they finish." xml:space="preserve"><value>Downloads started. The seasons appear in your library when they finish.</value></data>
+  <data name="Downloads started" xml:space="preserve"><value>Downloads started</value></data>
+  <data name="{0} of {1} downloads started. Try again for the rest." xml:space="preserve"><value>{0} of {1} downloads started. Try again for the rest.</value></data>
+  <data name="Seasons {0}" xml:space="preserve"><value>Seasons {0}</value></data>
 </root>

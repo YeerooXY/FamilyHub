@@ -4495,4 +4495,21 @@
   <data name="You X/6" xml:space="preserve"><value>Te X/6</value></data>
   <data name="Not played" xml:space="preserve"><value>Nem játszott</value></data>
   <data name="{0}, the word was {1}, {2}" xml:space="preserve"><value>{0}, a szó: {1}, {2}</value></data>
+  <data name="Get missing seasons" xml:space="preserve"><value>Hiányzó évadok letöltése</value></data>
+  <data name="Missing seasons" xml:space="preserve"><value>Hiányzó évadok</value></data>
+  <data name="Looking for {0}…" xml:space="preserve"><value>{0} keresése…</value></data>
+  <data name="The search did not finish. Try again." xml:space="preserve"><value>A keresés nem fejeződött be. Próbáld újra.</value></data>
+  <data name="Every aired season is already in your library." xml:space="preserve"><value>Minden leadott évad megvan a könyvtáradban.</value></data>
+  <data name="No downloads found for {0}." xml:space="preserve"><value>Nem található letöltés ehhez: {0}.</value></data>
+  <data name="One download holds {0}." xml:space="preserve"><value>Egy letöltés tartalmazza: {0}.</value></data>
+  <data name="{0} downloads hold {1}." xml:space="preserve"><value>{0} letöltés tartalmazza: {1}.</value></data>
+  <data name="No download found for {0}." xml:space="preserve"><value>Nem található letöltés ehhez: {0}.</value></data>
+  <data name="Download all {0}" xml:space="preserve"><value>Mind a {0} letöltése</value></data>
+  <data name="{0} GB, {1} sharing" xml:space="preserve"><value>{0} GB, {1} megosztó</value></data>
+  <data name="Sent" xml:space="preserve"><value>Elküldve</value></data>
+  <data name="Not sent. Try again." xml:space="preserve"><value>Nem sikerült elküldeni. Próbáld újra.</value></data>
+  <data name="Downloads started. The seasons appear in your library when they finish." xml:space="preserve"><value>A letöltések elindultak. Az évadok a befejezés után jelennek meg a könyvtáradban.</value></data>
+  <data name="Downloads started" xml:space="preserve"><value>Letöltések elindítva</value></data>
+  <data name="{0} of {1} downloads started. Try again for the rest." xml:space="preserve"><value>{1} letöltésből {0} elindult. A többihez próbáld újra.</value></data>
+  <data name="Seasons {0}" xml:space="preserve"><value>{0}. évad</value></data>
 </root>

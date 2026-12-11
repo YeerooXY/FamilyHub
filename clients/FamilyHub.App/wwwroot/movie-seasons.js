@@ -5,6 +5,7 @@ import { movieLoading, shuffledEpisodes } from "./movie-preferences.js";
 import { hasResumePosition, plural, progressOf, quietMotion, searchTitle } from "./movie-helpers.js";
 import { downloadPercent } from "./movie-downloads-data.js";
 import { createSeasonRow } from "./movie-season-row.js";
+import { attachMissingSeasons } from "./movie-missing-seasons.js";
 
 export function attachSeriesSeasons(ctx, {item, view, section, heading, summary, list, actions, episodesColumn,
     playButton, details, job, preferredSeason, prepareSignal, signal, updateEpisodeScroll, updateJob,
@@ -45,6 +46,8 @@ export function attachSeriesSeasons(ctx, {item, view, section, heading, summary,
     shuffle.hidden = true;
     actions.append(shuffle);
     const seasonFocus = () => pills.get(selectedSeason) ?? heading;
+    const missingSeasons = job ? null : attachMissingSeasons(ctx, {item, actions, anchor: seasons, signal,
+        onSent: () => view.updateDownload(), fallbackFocus: seasonFocus});
     function updateSeasonArrows() {
         const selected = pills.get(selectedSeason);
         seasonOutline.hidden = !selected;
@@ -270,6 +273,7 @@ export function attachSeriesSeasons(ctx, {item, view, section, heading, summary,
                 renderSeason(first);
                 summarize();
                 view.updateDownload();
+                missingSeasons?.update({series: tmdbId, available: metadata ? available : new Map()});
             }, requestSignal);
         } finally {
             busy = false;
