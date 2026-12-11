@@ -211,6 +211,10 @@ GET /api/discovery
 POST /api/discovery/<identifier>/play
 POST /api/discovery/<identifier>/state
 GET /api/discovery/covers/<image_id>.jpg
+GET /api/artists/photos/<digest>.jpg
+GET /api/online-playlists
+GET /api/online-playlists/covers/<digest>.jpg
+POST /api/online-playlists/open
 GET /api/discovery/follow
 POST /api/discovery/follow
 GET /api/feedback
