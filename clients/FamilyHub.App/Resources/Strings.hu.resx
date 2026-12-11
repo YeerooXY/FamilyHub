@@ -4512,4 +4512,7 @@
   <data name="Downloads started" xml:space="preserve"><value>Letöltések elindítva</value></data>
   <data name="{0} of {1} downloads started. Try again for the rest." xml:space="preserve"><value>{1} letöltésből {0} elindult. A többihez próbáld újra.</value></data>
   <data name="Seasons {0}" xml:space="preserve"><value>{0}. évad</value></data>
+  <data name="Get all seasons" xml:space="preserve"><value>Összes évad letöltése</value></data>
+  <data name="All seasons" xml:space="preserve"><value>Összes évad</value></data>
+  <data name="Looking for every season…" xml:space="preserve"><value>Az összes évad keresése…</value></data>
 </root>

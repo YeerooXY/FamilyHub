@@ -4512,4 +4512,7 @@
   <data name="Downloads started" xml:space="preserve"><value>Downloads started</value></data>
   <data name="{0} of {1} downloads started. Try again for the rest." xml:space="preserve"><value>{0} of {1} downloads started. Try again for the rest.</value></data>
   <data name="Seasons {0}" xml:space="preserve"><value>Seasons {0}</value></data>
+  <data name="Get all seasons" xml:space="preserve"><value>Get all seasons</value></data>
+  <data name="All seasons" xml:space="preserve"><value>All seasons</value></data>
+  <data name="Looking for every season…" xml:space="preserve"><value>Looking for every season…</value></data>
 </root>
