@@ -1,0 +1,171 @@
+@* Replacing a playlist song the server could not match (owner, 11 Dec 2026): a page like search, not a popup.
+   Each choice can be heard first; Replace puts it in the same playlist position. Columns have fixed widths so the
+   duration, source, quality, preview and Replace line up on every row. *@
+@implements IDisposable
+@inject MusicSession Session
+@inject MusicPlayer Player
+@inject IJSRuntime JS
+@using System.Text.Json.Serialization
+
+<section class="replace-recording" aria-labelledby="replace-title">
+    <header class="rr-head">
+        <button id="replace-back" class="rr-back" type="button" aria-label="@L["Back to {0}", Playlist.Name]" @onclick="() => Close(false)"><MusicIcon Name="back" /></button>
+        <div class="rr-heading">
+            <small>@L["Replacing in {0}", Playlist.Name]</small>
+            <h2 id="replace-title" tabindex="-1"><span>@entry.Title</span> <span class="rr-artist">@entry.Artist</span></h2>
+        </div>
+    </header>
+    <form class="collection-search rr-search" role="search" aria-label="@L["Search for a recording"].Value" @onsubmit="SearchAgain" @onsubmit:preventDefault>
+        <MusicIcon Name="search" />
+        <input id="replace-query" type="search" autocomplete="off" spellcheck="false" maxlength="200" aria-label="@L["Search for a recording"].Value" @bind="query" @bind:event="oninput" />
+        @if (loading) { <span class="fh-spinner rr-spinner" role="presentation"></span> }
+    </form>
+    <div class="rr-status" role="status" aria-live="polite">
+        @if (loading) { <Notice Level="wait" Message="@L["Finding recordings"].Value" /> }
+        else if (error is not null) { <Notice Level="error" Message="@L[error].Value" /> }
+        else if (choices.Count == 0) { <Notice Level="empty" Message="@L["No recordings found. Change the search and press Enter."].Value" /> }
+    </div>
+    <ol class="rr-list" aria-label="@L["Recordings"].Value" aria-busy="@(loading ? "true" : "false")">
+        @for (var i = 0; i < choices.Count; i++)
+        {
+            var choice = i; var recording = choices[i];
+            var previewing = Player.Current?.Id == recording.Id;
+            var playing = previewing && Player.Playing;
+            var badge = recording.Quality?.Badge ?? (recording.Saved ? null : "HD");
+            <li @key="@("rr-" + recording.Id)" class="rr-row @(previewing ? "is-previewing" : "")">
+                <span class="rr-cover"><TrackCover Track="recording" /></span>
+                <span class="rr-text"><strong>@recording.DisplayTitle</strong><small>@recording.Channel</small></span>
+                <span class="rr-duration">@Time(recording.Duration)</span>
+                <span class="rr-source" role="img" aria-label="@L[recording.Saved ? "On your server" : "From YouTube"].Value" title="@L[recording.Saved ? "On your server" : "From YouTube"].Value"><MusicIcon Name="@(recording.Saved ? "cloud-check" : "site-youtube")" /></span>
+                <span class="rr-quality">@if (badge is not null) { <span class="song-quality @(recording.Quality?.Lossless == true ? "is-lossless" : "")" title="@QualityName(recording)">@badge</span> }</span>
+                <button id="@("rr-preview-" + choice)" class="rr-preview" type="button" aria-pressed="@(playing ? "true" : "false")"
+                        aria-label="@L[playing ? "Pause {0}" : "Listen to {0}", recording.DisplayTitle]" @onclick="() => Preview(recording)"><MusicIcon Name="@(playing ? "pause" : "play")" /></button>
+                <button id="@("rr-replace-" + choice)" class="rr-replace" type="button" aria-disabled="@(saving ? "true" : "false")"
+                        aria-label="@L["Replace with {0} from {1}", recording.DisplayTitle, recording.Channel]" @onclick="() => Replace(choice, recording)">@L["Replace"]</button>
+                @if (previewing && Player.Duration > 0)
+                {
+                    <span class="rr-progress" aria-hidden="true"><span style="width:@((Math.Clamp(Player.Position / Player.Duration, 0, 1) * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
+                }
+            </li>
+        }
+    </ol>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public MusicPlaylist Playlist { get; set; } = null!;
+    [Parameter] public int Index { get; set; }
+    // True after a replacement; the playlist then focuses the replaced row.
+    [Parameter] public EventCallback<bool> Closed { get; set; }
+    [Parameter] public EventCallback<Func<long, Task>> RunPlaybackAt { get; set; }
+
+    private sealed record Choices([property: JsonPropertyName("candidates")] List<MusicTrack>? Candidates);
+    private sealed record ChoicesResponse([property: JsonPropertyName("track")] Choices? Track, [property: JsonPropertyName("revision")] int? Revision);
+
+    private readonly CancellationTokenSource lifetime = new();
+    private PlaylistTrack entry = new();
+    private List<MusicTrack> choices = [];
+    private string query = "";
+    private int revision;
+    private bool loading = true, saving, focusTitle = true;
+    private string? error;
+    private PeriodicTimer? progressTimer;
+
+    private string Path => "/api/playlists/" + Playlist.Id;
+    private string OwnerQuery => "owner_id=" + Uri.EscapeDataString(Playlist.OwnerId);
+    private static string Time(double seconds) => seconds > 0 ? $"{(int)seconds / 60}:{(int)seconds % 60:00}" : "";
+    private string QualityName(MusicTrack recording) => recording.Quality is { } quality
+        ? L[quality.AccessibleNameKey, quality.Format ?? "", quality.BitrateKbps ?? 0].Value : L["YouTube audio, about 128 kbps Opus"].Value;
+
+    protected override async Task OnInitializedAsync()
+    {
+        entry = Playlist.Tracks[Index];
+        query = (entry.Artist.Split(',')[0] + " " + entry.Title).Trim();
+        Player.Changed += PlayerChanged;
+        _ = TrackProgress();
+        await Load(null);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusTitle) return;
+        focusTitle = false;
+        await JS.InvokeVoidAsync("familyhub.focus", "replace-title");
+    }
+
+    private async Task Load(string? search)
+    {
+        if (Session.Api is not { } api) { error = "Connect to your server to find recordings."; loading = false; return; }
+        loading = true; error = null;
+        try
+        {
+            var current = await api.RequestJsonAsync<ChoicesResponse>(HttpMethod.Get, $"{Path}/match?index={Index}&{OwnerQuery}", cancellationToken: lifetime.Token);
+            revision = current.Revision ?? Playlist.Revision;
+            choices = current.Track?.Candidates ?? [];
+            if (search is not null || choices.Count == 0)
+            {
+                await api.RequestJsonAsync<ChoicesResponse>(HttpMethod.Post, Path + "/match",
+                    new { index = Index, revision, owner_id = Playlist.OwnerId, query = search }, lifetime.Token);
+                current = await api.RequestJsonAsync<ChoicesResponse>(HttpMethod.Get, $"{Path}/match?index={Index}&{OwnerQuery}", cancellationToken: lifetime.Token);
+                revision = current.Revision ?? revision;
+                choices = current.Track?.Candidates ?? [];
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (FamilyHubApiException failure) { error = failure.Message; }
+        catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException) { error = "Could not find recordings. Try again."; }
+        finally { loading = false; }
+    }
+
+    private async Task SearchAgain()
+    {
+        if (loading || saving) return;
+        var search = query.Trim();
+        await Load(search.Length == 0 ? null : search);
+        // Phones hide the keyboard and move to the first choice; desktops keep typing in the field.
+        await JS.InvokeVoidAsync("familyhub.dismissKeyboard", "replace-query", choices.Count > 0 ? "rr-preview-0" : "replace-title");
+    }
+
+    private Task Preview(MusicTrack recording) => Player.Current?.Id == recording.Id
+        ? Player.ToggleAsync()
+        : RunPlaybackAt.InvokeAsync(requestedAt => Player.PlayAsync(recording, [recording], 0, source: "search", requestedAt: requestedAt));
+
+    private async Task Replace(int choice, MusicTrack recording)
+    {
+        if (saving || loading || Session.Api is not { } api) return;
+        saving = true; error = null;
+        try
+        {
+            await api.RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Post, Path + "/recording",
+                new { index = Index, choice, source_id = recording.Id, revision, owner_id = Playlist.OwnerId }, lifetime.Token);
+            await Session.RefreshAsync();
+            await Closed.InvokeAsync(true);
+        }
+        catch (OperationCanceledException) { }
+        catch (FamilyHubApiException failure) { error = failure.Message; await JS.InvokeVoidAsync("familyhub.focus", "rr-replace-" + choice); }
+        catch (HttpRequestException) { error = "Could not save this recording choice. Try again."; }
+        finally { saving = false; }
+    }
+
+    private Task Close(bool replaced) => Closed.InvokeAsync(replaced);
+
+    // The preview line moves once a second, only while a choice on this page is playing.
+    private async Task TrackProgress()
+    {
+        progressTimer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await progressTimer.WaitForNextTickAsync(lifetime.Token))
+                if (Player.Playing && choices.Any(choice => choice.Id == Player.Current?.Id)) await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void PlayerChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Player.Changed -= PlayerChanged;
+        lifetime.Cancel();
+        progressTimer?.Dispose();
+    }
+}

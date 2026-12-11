@@ -1,0 +1,55 @@
+/* Replace a playlist song (owner, 11 Dec 2026): a page like search. Every row uses the same fixed columns, so
+   duration, source, quality, preview and Replace stay in line whatever the title or quality text. */
+.replace-recording { display: flex; flex-direction: column; gap: var(--fh-space-4); min-height: 0; max-width: 960px; }
+.replace-recording .rr-head { display: flex; align-items: center; gap: var(--fh-space-3); }
+.replace-recording .rr-back { display: grid; place-items: center; flex: none; width: var(--fh-target); height: var(--fh-target); padding: 0; border: 0; border-radius: 50%; background: var(--fh-raised); color: var(--fh-ink); }
+.replace-recording .rr-heading { display: grid; gap: 2px; min-width: 0; }
+.replace-recording .rr-heading small { color: var(--fh-muted); font-size: var(--fh-text-sm); }
+.replace-recording .rr-heading h2:focus { outline: none; box-shadow: none; background: none; }
+.replace-recording .rr-heading h2 { margin: 0; font-size: var(--fh-text-xl); line-height: 1.2; overflow-wrap: anywhere; }
+.replace-recording .rr-artist { color: var(--fh-muted); font-weight: 400; }
+.replace-recording .rr-spinner { --fh-spinner-size: 20px; }
+.replace-recording .rr-status:empty { display: none; }
+.replace-recording .rr-list { display: grid; gap: var(--fh-space-1); margin: 0; padding: 0; list-style: none; }
+.replace-recording .rr-row {
+  --rr-columns: 48px minmax(0, 1fr) 56px 32px 72px var(--fh-target) 112px;
+  position: relative; display: grid; grid-template-columns: var(--rr-columns); align-items: center; gap: var(--fh-space-3);
+  min-height: 64px; padding: var(--fh-space-2) var(--fh-space-3); border-radius: var(--fh-radius-md);
+  transition: background-color var(--fh-fast) var(--fh-ease);
+}
+.replace-recording .rr-row:is(:hover, :focus-within, .is-previewing) { background: color-mix(in srgb, var(--fh-accent) 10%, var(--fh-raised)); }
+.replace-recording .rr-cover { width: 48px; height: 48px; border-radius: var(--fh-radius-md); overflow: hidden; }
+.replace-recording .rr-cover > * { width: 100%; height: 100%; }
+.replace-recording .rr-text { display: grid; min-width: 0; }
+.replace-recording .rr-text :is(strong, small) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.replace-recording .rr-text small { color: var(--fh-muted); font-size: var(--fh-text-sm); }
+.replace-recording .rr-duration { color: var(--fh-muted); font-size: var(--fh-text-sm); font-variant-numeric: tabular-nums; text-align: end; }
+.replace-recording .rr-source { display: grid; place-items: center; color: var(--fh-muted); }
+.replace-recording .rr-source .icon { width: var(--fh-icon-md); height: var(--fh-icon-md); }
+.replace-recording .rr-quality { display: flex; justify-content: center; }
+.replace-recording :is(.rr-preview, .rr-replace) { border: 0; color: var(--fh-ink); font: inherit; transition: scale var(--fh-fast) var(--fh-ease), box-shadow var(--fh-fast) var(--fh-ease), background-color var(--fh-fast) var(--fh-ease); }
+.replace-recording .rr-preview { display: grid; place-items: center; width: var(--fh-target); height: var(--fh-target); padding: 0; border-radius: 50%; background: var(--fh-raised-2); }
+.replace-recording .rr-replace { height: 40px; padding: 0 var(--fh-space-4); border-radius: var(--fh-radius-pill); background: var(--fh-raised-2); font-size: var(--fh-text-sm); font-weight: var(--fh-weight-bold); }
+.replace-recording .rr-row:is(:hover, :focus-within) .rr-replace { background: var(--fh-accent); color: var(--fh-on-accent); }
+.replace-recording :is(.rr-preview, .rr-replace, .rr-back):focus-visible { outline: none; scale: 1.06; box-shadow: 0 0 18px color-mix(in srgb, var(--fh-accent) 45%, transparent); }
+.replace-recording .rr-replace[aria-disabled="true"] { opacity: .6; }
+.replace-recording .rr-progress { position: absolute; inset: auto var(--fh-space-3) 2px calc(48px + var(--fh-space-3) * 2 + var(--fh-space-3)); height: 3px; border-radius: var(--fh-radius-pill); background: var(--fh-raised-2); }
+.replace-recording .rr-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--fh-accent); transition: width 1s linear; }
+/* Phones: duration moves under the title, the preview sits on the cover; quality and Replace keep their columns. */
+@media (max-width: 720px) {
+  .replace-recording .rr-row { --rr-columns: 48px minmax(0, 1fr) 76px 84px; gap: var(--fh-space-2); padding-inline: var(--fh-space-2); }
+  .replace-recording :is(.rr-duration, .rr-source) { display: none; }
+  .replace-recording :is(.rr-cover, .rr-preview) { grid-column: 1; grid-row: 1; }
+  .replace-recording .rr-preview { z-index: 1; width: 48px; height: 48px; border-radius: var(--fh-radius-md); background: color-mix(in srgb, var(--fh-bg) 45%, transparent); }
+  .replace-recording .rr-text { grid-column: 2; grid-row: 1; }
+  .replace-recording .rr-quality { grid-column: 3; grid-row: 1; }
+  .replace-recording .rr-replace { grid-column: 4; grid-row: 1; padding: 0 var(--fh-space-3); }
+  .replace-recording .rr-progress { inset-inline-start: calc(48px + var(--fh-space-2) * 2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .replace-recording :is(.rr-preview, .rr-replace, .rr-back):focus-visible { scale: none; }
+  .replace-recording .rr-progress > span { transition: none; }
+}
+/* The playlist stays mounted under the replace page; its wrapper adds no box of its own. */
+.playlist-view-slot { display: contents; }
+.playlist-view-slot[hidden] { display: none; }

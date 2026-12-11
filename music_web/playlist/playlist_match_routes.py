@@ -160,7 +160,11 @@ def register(app, cfg, ApiError, STEP_TEXT, allow, body, catalogue_lock, family_
         revision = playlist["revision"]
         track = playlist["tracks"][index]
         if not allow("search:" + g.user, 40, 60): raise ApiError("Search limit reached. Resume matching in a minute.", 429)
-        query = (track["artist"].split(",")[0] + " " + track["title"])[:200]
+        # The replace page can send its own search text; otherwise the entry's artist and title are used.
+        typed = data.get("query")
+        if typed is not None and (type(typed) is not str or not 1 <= len(typed.strip()) <= 200):
+            raise ApiError("Enter a search of up to 200 characters.")
+        query = typed.strip() if typed else (track["artist"].split(",")[0] + " " + track["title"])[:200]
         def manual_search(args):
             return matching_search(args, background=False)
         try: found = manual_search(SimpleNamespace(query=query, limit=30, offset=0))["results"]

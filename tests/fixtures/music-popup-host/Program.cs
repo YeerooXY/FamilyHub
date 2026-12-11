@@ -1040,7 +1040,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                  "trimming_total":1,"trimming":[{"id":"00000000002","title":"Evening Signals – Part 2","artist":"North Atlas","positions":[8.5],"requested_by":["June"]}],
                  "playlist_gaps_total":1,"playlist_gaps":[{"playlist_id":"mix7","owner_id":"fixture","playlist_name":"First Listen","index":4,"title":"Station Lights","artist":"North Atlas","state":"review","can_edit":true}]}
                 """,
-            "/api/playlists/mix7/match" => """{"revision":0,"track":{"candidates":[{"id":"Station0001","title":"Station Lights","channel":"North Atlas","duration":192}]}}""",
+            "/api/playlists/mix7/match" => """{"revision":0,"track":{"candidates":[{"id":"Station0001","title":"Station Lights","channel":"North Atlas","duration":192},{"id":"Station0002","title":"Station Lights (Live at the Harbour, 2019 Remaster)","channel":"North Atlas Official","duration":248,"saved":true,"quality":{"codec":"mp3","bitrate_kbps":128,"lossless":false}}]}}""",
+            "/api/playlists/mix7/recording" => """{"playlist":{}}""",
             "/api/admin/discovery" => """{"artists":[{"name":"North Atlas","deezer_id":345912,"status":"verified"},{"name":"June Echo","status":"quarantined"},{"name":"Glass Harbor","status":"pending"}]}""",
             "/api/activity/online" => TakeOnline(),
             "/api/server/stats" or "/api/activity/stats" => """

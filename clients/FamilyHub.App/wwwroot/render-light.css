@@ -34,6 +34,13 @@
     contain-intrinsic-size: auto 56px;
 }
 
+/* WebKit can leave a skipped row unpainted, and deaf to taps, when focus returns into it as its list reappears
+   (the playlist after replacing a song, 11 Dec 2026). A row holding focus is always drawn. */
+.library-list > .song-row:focus-within,
+.search-results .song-row:focus-within {
+    content-visibility: visible;
+}
+
 .playlist-grid > .playlist-card {
     content-visibility: auto;
     contain-intrinsic-size: auto 230px;

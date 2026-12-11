@@ -4452,4 +4452,18 @@
   <data name="In Hungarian" xml:space="preserve"><value>In Hungarian</value></data>
   <data name="Tab" xml:space="preserve"><value>Tab</value></data>
   <data name="Choose a recording for {0}" xml:space="preserve"><value>Choose a recording for {0}</value></data>
+  <data name="Back to {0}" xml:space="preserve"><value>Back to {0}</value></data>
+  <data name="Replacing in {0}" xml:space="preserve"><value>Replacing in {0}</value></data>
+  <data name="Search for a recording" xml:space="preserve"><value>Search for a recording</value></data>
+  <data name="No recordings found. Change the search and press Enter." xml:space="preserve"><value>No recordings found. Change the search and press Enter.</value></data>
+  <data name="Recordings" xml:space="preserve"><value>Recordings</value></data>
+  <data name="On your server" xml:space="preserve"><value>On your server</value></data>
+  <data name="From YouTube" xml:space="preserve"><value>From YouTube</value></data>
+  <data name="Pause {0}" xml:space="preserve"><value>Pause {0}</value></data>
+  <data name="Listen to {0}" xml:space="preserve"><value>Listen to {0}</value></data>
+  <data name="Replace with {0} from {1}" xml:space="preserve"><value>Replace with {0} from {1}</value></data>
+  <data name="Replace" xml:space="preserve"><value>Replace</value></data>
+  <data name="YouTube audio, about 128 kbps Opus" xml:space="preserve"><value>YouTube audio, about 128 kbps Opus</value></data>
+  <data name="Connect to your server to find recordings." xml:space="preserve"><value>Connect to your server to find recordings.</value></data>
+  <data name="Could not find recordings. Try again." xml:space="preserve"><value>Could not find recordings. Try again.</value></data>
 </root>

@@ -1,6 +1,13 @@
 @inject MusicSession Session
 @inject MusicPlayer Player
 
+@if (replacing is { } replacingAt && replacingAt < Playlist.Tracks.Count)
+{
+    <ReplaceRecording @key="@(SelectedId + "-" + replacingAt)" Playlist="Playlist" Index="replacingAt" Closed="ReplaceClosed" RunPlaybackAt="RunPlaybackAt" />
+}
+@* The list stays mounted while a song is replaced, so Back keeps its scroll position. Re-creating it left WebKit
+   with an unpainted content-visibility row that ignored taps. *@
+<div class="playlist-view-slot" hidden="@(replacing is not null)" inert="@(replacing is not null)">
 @{
     var selected = Playlist;
     var playlistPositions = VisiblePlaylistPositions(selected);
@@ -101,6 +108,7 @@
     }
     </ChildContent>
 </PlaylistTransfer>
+</div>
 
 @code {
     [Parameter, EditorRequired] public MusicPlaylist Playlist { get; set; } = null!;
@@ -202,8 +210,20 @@
     // The chosen recording replaces this entry in place; the row's play button keeps the focus afterwards.
     private Task ChooseFromRow(int position) => ChooseRecordingAt(position, "-play");
     private Task ChooseFromWarning(int position) => ChooseRecordingAt(position, "-review");
-    private Task ChooseRecordingAt(int position, string opener) =>
-        playlistTransfer?.ChooseRecording(position, PlaylistRowOptionsId(position) + opener, PlaylistRowOptionsId(position) + "-play") ?? Task.CompletedTask;
+    // Opens the replace page in place of the list; Back returns to the control that opened it, Replace to the row.
+    private int? replacing;
+    private string replaceOpener = "";
+    private Task ChooseRecordingAt(int position, string opener)
+    {
+        replacing = position; replaceOpener = PlaylistRowOptionsId(position) + opener;
+        return Task.CompletedTask;
+    }
+    private Task ReplaceClosed(bool replaced)
+    {
+        var position = replacing ?? 0;
+        replacing = null;
+        return SetPendingFocus.InvokeAsync(replaced ? PlaylistRowOptionsId(position) + "-play" : replaceOpener);
+    }
     private Task MoveEntry(MusicPlaylist playlist, int from, int to) => RunAction.InvokeAsync(async () =>
     {
         await Session.EditPlaylistAsync(playlist, new { move_from = from, move_to = to });

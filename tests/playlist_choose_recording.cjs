@@ -24,24 +24,51 @@ async function check(name, engine, profile, phone) {
         await row.waitFor();
         const play = row.locator('.song-primary');
         const playId = await play.getAttribute('id');
-        const dialog = page.locator('#transfer-review-dialog');
         const warning = row.getByRole('button', {name: 'Choose a recording for Station Lights'});
-        if (!phone) {
-            assert(await warning.isVisible(), 'The warning is a button for playlist editors');
-            await warning.press('Enter');
-        } else {
-            await play.click();
-        }
-        await dialog.locator('.transfer-candidate').first().waitFor();
-        assert.equal(await dialog.locator('.transfer-review-song strong').textContent(), 'Station Lights');
-        assert(await dialog.evaluate(node => node.contains(document.activeElement)), 'The choices take the focus');
-        if (process.env.CHOOSE_RECORDING_CAPTURE) await page.screenshot({path: path.join(process.env.CHOOSE_RECORDING_CAPTURE, name + '-choices.png')});
-        await page.keyboard.press('Escape');
-        await dialog.waitFor({state: 'hidden'});
-        // Escape returns to the control that opened the choices; choosing a recording returns to the row.
-        const opener = phone ? playId : await warning.getAttribute('id');
-        await focused(opener).catch(async error => { throw new Error('Focus is on ' + await page.evaluate(() => document.activeElement.id || document.activeElement.tagName)); });
+        const openReplace = async () => {
+            await play.evaluate(node => node.scrollIntoView({block: 'center'}));
+            // WebKit drops a tap while the list settles after Back; tap once the row is what lies under the finger.
+            await page.waitForFunction(id => { const node = document.getElementById(id), r = node.getBoundingClientRect();
+                return node.closest('.song-row').contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }, playId);
+            if (!phone) await warning.press('Enter'); else await play.click();
+            await page.locator('.replace-recording .rr-row').first().waitFor();
+            await focused('replace-title');
+        };
+        if (!phone) assert(await warning.isVisible(), 'The warning is a button for playlist editors');
+        await openReplace();
+        const pageView = page.locator('.replace-recording');
+        assert.equal(await page.locator('dialog[open]').count(), 0, 'No popup opens');
+        assert.match(await pageView.locator('#replace-title').textContent(), /Station Lights/);
         assert.equal(await page.locator('#q').inputValue().catch(() => ''), '', 'The row no longer starts a general search');
+        // Every row shares the same column edges.
+        const columns = await pageView.locator('.rr-row').evaluateAll(rows => rows.map(row =>
+            ['.rr-quality', '.rr-preview', '.rr-replace'].map(selector => Math.round(row.querySelector(selector).getBoundingClientRect().left))));
+        for (const edges of columns) assert.deepEqual(edges, columns[0], 'columns line up');
+        // No column overlaps the next one, including the widest quality tag.
+        const overlaps = await pageView.locator('.rr-row').evaluateAll(rows => rows.flatMap(row => {
+            const boxes = ['.rr-text', '.rr-duration', '.rr-source', '.rr-quality > *', '.rr-preview', '.rr-replace']
+                .map(selector => row.querySelector(selector)).filter(node => node && node.getClientRects().length && getComputedStyle(node).display !== 'none')
+                .filter(node => !(node.matches('.rr-preview') && node.style.gridColumn === '' && getComputedStyle(node).gridColumnStart === '1'))
+                .map(node => [node.className, node.getBoundingClientRect()]);
+            return boxes.slice(1).filter(([, box], i) => box.left < boxes[i][1].right - 0.5).map(([name], i) => boxes[i][0] + ' > ' + name);
+        }));
+        assert.deepEqual(overlaps, [], 'columns overlap');
+        const fits = await page.evaluate(() => [...document.querySelectorAll('.rr-row')].every(row => row.scrollWidth <= row.clientWidth + 1)
+            && document.documentElement.scrollWidth <= innerWidth);
+        assert(fits, 'rows fit without sideways scroll');
+        if (process.env.CHOOSE_RECORDING_CAPTURE) await page.screenshot({path: path.join(process.env.CHOOSE_RECORDING_CAPTURE, name + '-replace.png')});
+        // Listening first starts the choice in the player.
+        await pageView.locator('#rr-preview-0').click();
+        await page.waitForFunction(() => document.getElementById('now-title')?.textContent.includes('Station Lights'));
+        // Back returns to the control that opened the page.
+        await pageView.locator('#replace-back').click();
+        await row.waitFor();
+        await focused(phone ? playId : await warning.getAttribute('id'));
+        // Replace returns to the same row.
+        await openReplace();
+        await pageView.locator('#rr-replace-0').click();
+        await row.waitFor();
+        await focused(playId);
         assert.deepEqual(errors, []);
         console.log(name + ' passed');
     } catch (error) {
