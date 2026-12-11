@@ -1,0 +1,232 @@
+@* Past words (owner, 11 Dec 2026, concept 3): earlier days on the left, the chosen day on the right with its word,
+   meaning, Hungarian words and everyone's ranked boards. Phones show the list, then the day in its place.
+   A page inside Wordle, not a popup. *@
+@implements IDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+@using System.Text.Json.Serialization
+@using static FamilyHub.App.Components.WordleModels
+
+<section class="dw-past" data-view="@(selected is null ? "list" : "detail")" aria-labelledby="dw-past-title">
+    <header class="dw-past-head">
+        <button id="dw-past-back" class="dw-icon" type="button" aria-label="@BackLabel" title="@BackLabel" @onclick="Back"><MusicIcon Name="back" /></button>
+        <h2 id="dw-past-title" tabindex="-1">@L["Past words"]</h2>
+    </header>
+    <div class="dw-past-grid">
+        <nav class="dw-past-days" aria-label="@L["Days"].Value">
+            @if (days.Count == 0)
+            {
+                <div role="status">
+                    @if (loading) { <Notice Level="wait" Message="@L["Loading past words"].Value" /> }
+                    else if (error is not null) { <Notice Level="error" Message="@L[error].Value" /> <button class="dw-past-more" type="button" @onclick="() => LoadDays(null)">@L["Retry"]</button> }
+                    else { <Notice Level="empty" Message="@L["Past words appear after the first day you play."].Value" /> }
+                </div>
+            }
+            <ol>
+                @foreach (var day in days)
+                {
+                    var current = day.Date == selected?.Date;
+                    <li @key="@("dw-day-" + day.Date)">
+                        <button id="@("dw-day-" + day.Date)" class="dw-past-day" type="button" aria-current="@(current ? "true" : null)"
+                                aria-label="@DayLabel(day)" @onclick="() => Select(day)">
+                            <span class="dw-past-date">@ShortDay(day.Date)</span>
+                            <span class="dw-past-word" aria-hidden="true">@foreach (var letter in day.Word) { <i>@letter</i> }</span>
+                            <span class="dw-past-you" aria-hidden="true">@YouResult(day)</span>
+                        </button>
+                    </li>
+                }
+            </ol>
+            @if (more)
+            {
+                <button id="dw-past-more" class="dw-past-more" type="button" aria-disabled="@(loading ? "true" : "false")" @onclick="LoadOlder">@L["Show earlier days"]</button>
+            }
+        </nav>
+        <div class="dw-past-detail" aria-live="polite">
+            @if (selected is { } shown)
+            {
+                <h3 id="dw-past-day-title" class="dw-past-day-title" tabindex="-1">@DayName(shown.Date)</h3>
+                <p class="dw-past-answer" aria-label="@L["The word was {0}", shown.Word].Value">@foreach (var letter in shown.Word) { <span class="dw-tile correct" aria-hidden="true">@letter</span> }</p>
+                <WordleExplanation @key="@("dw-past-ex-" + shown.Date)" Date="@shown.Date" IsVisible="AlwaysVisible" InRecap="true" />
+                <h3 class="dw-past-section">@L["Family results"]</h3>
+                @if (boards is null)
+                {
+                    <div role="status">@if (boardsError is not null) { <Notice Level="error" Message="@L[boardsError].Value" /> } else { <Notice Level="wait" Message="@L["Loading results"].Value" /> }</div>
+                }
+                else if (Ranked.Count == 0)
+                {
+                    <p class="dw-note">@L["Nobody played this day."]</p>
+                }
+                else
+                {
+                    <ol class="dw-past-players">
+                        @for (var i = 0; i < Ranked.Count; i++)
+                        {
+                            var board = Ranked[i]; var rank = i + 1; var open = expanded == board.Id;
+                            var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
+                            <li @key="@("dw-player-" + board.Id)" class="dw-past-player @(open ? "is-open" : "")">
+                                <button id="@("dw-player-" + board.Id)" class="dw-past-player-head" type="button" aria-expanded="@(open ? "true" : "false")"
+                                        aria-controls="@("dw-player-board-" + board.Id)" @onclick="() => Toggle(board.Id)">
+                                    <span class="dw-rank" aria-hidden="true">@rank</span>
+                                    <ProfileAvatar Profile="profile" Size="40" ShowCrown="@(rank == 1 && Solved(board))" />
+                                    <span class="dw-past-player-text"><strong>@Name(board)</strong><small>@Summary(board)</small></span>
+                                    <span class="dw-mini" aria-hidden="true">@for (var t = 0; t < 30; t++) { <i class="@(t / 5 < board.Rows.Length ? board.Rows[t / 5][t % 5] : "")"></i> }</span>
+                                    <span class="dw-past-chevron" aria-hidden="true"><MusicIcon Name="chevron-down" /></span>
+                                </button>
+                                <div id="@("dw-player-board-" + board.Id)" class="dw-past-board" hidden="@(!open)">
+                                    @if (open && board.Rows.Length > 0)
+                                    {
+                                        <WordleInspectRows Rows="board.Rows" Guesses="board.Guesses" Review="board.Review" />
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                    <p class="dw-note">@L["Fewest guesses wins. A tie goes to the game that followed Hard Mode rules, then to the faster time."]</p>
+                }
+            }
+            else if (days.Count > 0)
+            {
+                <p class="dw-note dw-past-pick">@L["Choose a day to see the word and everyone's boards."]</p>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public string? InitialDate { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+
+    public sealed record PastResult(string Id, string Name, string Status, int Guesses);
+    public sealed record PastDay(string Date, string Word, PastResult? You, PastResult[] Family);
+    private sealed record PastPage(PastDay[] Days, bool More);
+    private sealed record DayBoards(FamilyBoard[] Family);
+
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly List<PastDay> days = [];
+    private PastDay? selected;
+    private FamilyBoard[]? boards;
+    private string? error, boardsError, expanded, focusTarget = "dw-past-title";
+    private bool loading = true, more;
+    private int boardsRequest;
+    private static bool AlwaysVisible() => true;
+
+    private string BackLabel => selected is not null && narrow ? L["Back to past words"].Value : L["Back to Wordle"].Value;
+    private bool narrow;
+
+    // The layout is known only after the first render; phones open on the list, wider windows on a day.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            narrow = await JS.InvokeAsync<bool>("familyhub.isPhone");
+            await LoadDays(null);
+            StateHasChanged();
+        }
+        if (focusTarget is { } target)
+        {
+            focusTarget = null;
+            await JS.InvokeVoidAsync("familyhub.focus", target);
+        }
+    }
+
+    private async Task LoadDays(string? before)
+    {
+        if (Session.Api is not { } api) { error = "Connect to your server to see past words."; loading = false; return; }
+        loading = true; error = null;
+        try
+        {
+            var path = "/api/wordle/history" + (before is null ? "" : "?before=" + Uri.EscapeDataString(before));
+            var page = await api.RequestJsonAsync<PastPage>(HttpMethod.Get, path, cancellationToken: lifetime.Token);
+            days.AddRange(page.Days.Where(day => days.All(known => known.Date != day.Date)));
+            more = page.More;
+            if (before is null && !narrow && selected is null && days.Count > 0)
+                await Select(days.FirstOrDefault(day => day.Date == InitialDate) ?? days[0], focus: false);
+            else if (before is null && InitialDate is { } date && days.FirstOrDefault(day => day.Date == date) is { } initial)
+                await Select(initial, focus: false);
+        }
+        catch (OperationCanceledException) { }
+        catch (FamilyHubApiException failure) { error = failure.Message; }
+        catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException) { error = "Could not load past words. Try again."; }
+        finally { loading = false; }
+    }
+
+    private async Task LoadOlder()
+    {
+        if (loading || days.Count == 0) return;
+        var first = days.Count;
+        await LoadDays(days[^1].Date);
+        focusTarget = days.Count > first ? "dw-day-" + days[first].Date : "dw-past-more";
+    }
+
+    private async Task Select(PastDay day, bool focus = true)
+    {
+        selected = day; boards = null; boardsError = null; expanded = null;
+        if (focus) focusTarget = "dw-past-day-title";
+        var request = ++boardsRequest;
+        if (Session.Api is not { } api) { boardsError = "Connect to your server to see past words."; return; }
+        try
+        {
+            var found = await api.RequestJsonAsync<DayBoards>(HttpMethod.Get, "/api/wordle/family?date=" + Uri.EscapeDataString(day.Date), cancellationToken: lifetime.Token);
+            if (request != boardsRequest) return;
+            boards = found.Family.Where(board => board.Rows.Length > 0).ToArray();
+            expanded = Ranked.FirstOrDefault()?.Id;
+        }
+        catch (OperationCanceledException) { }
+        catch (FamilyHubApiException failure) { if (request == boardsRequest) boardsError = failure.Message; }
+        catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException)
+        { if (request == boardsRequest) boardsError = "Could not load this day's results. Try again."; }
+        StateHasChanged();
+    }
+
+    private Task Back()
+    {
+        if (selected is { } day && narrow)
+        {
+            selected = null; boards = null; focusTarget = "dw-day-" + day.Date;
+            return Task.CompletedTask;
+        }
+        return Closed.InvokeAsync();
+    }
+
+    private void Toggle(string id) => expanded = expanded == id ? null : id;
+
+    private static bool Solved(FamilyBoard board) => board.Rows.LastOrDefault()?.All(mark => mark == "correct") == true;
+
+    // The same order as today's results: fewest guesses, then Hard Mode rules, then the faster time.
+    private List<FamilyBoard> Ranked => (boards ?? []).Where(board => board.Finished || selected?.Date != Today)
+        .OrderBy(board => Solved(board) ? board.Rows.Length : 7)
+        .ThenByDescending(board => board.Review?.HardRules == true)
+        .ThenBy(board => board.ActiveMs ?? long.MaxValue).ToList();
+
+    private static string Today => DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string Name(FamilyBoard board) => board.Id == Session.User ? L["{0} (you)", board.Name].Value : board.Name;
+
+    private string Summary(FamilyBoard board)
+    {
+        var result = Solved(board)
+            ? L[board.Rows.Length == 1 ? "Solved in {0} guess" : "Solved in {0} guesses", board.Rows.Length].Value
+            : board.Finished ? L["Unsolved"].Value : L["Not finished"].Value;
+        return board.ActiveMs is { } spent ? $"{result}, {FormatActiveTime(spent)}" : result;
+    }
+
+    private string DayName(string date)
+    {
+        if (date == Today) return L["Today"].Value;
+        if (date == DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)) return L["Yesterday"].Value;
+        return FormatDay(Language, date);
+    }
+
+    // The list uses a short date so it fits one line on phones; the day's heading keeps the full date.
+    private string ShortDay(string date) => date == Today || date == DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+        ? DayName(date)
+        : DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed)
+            ? parsed.ToString(Language.Hungarian ? "MMM d., ddd" : "ddd d MMM", Language.Culture) : date;
+
+    private string YouResult(PastDay day) => day.You is { Status: "won" } you ? L["You {0}/6", you.Guesses].Value
+        : day.You is { Status: "lost" } ? L["You X/6"].Value : L["Not played"].Value;
+
+    private string DayLabel(PastDay day) => L["{0}, the word was {1}, {2}", DayName(day.Date), day.Word, YouResult(day)].Value;
+
+    public void Dispose() => lifetime.Cancel();
+}

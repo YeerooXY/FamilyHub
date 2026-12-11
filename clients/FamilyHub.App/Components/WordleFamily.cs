@@ -33,6 +33,16 @@ public partial class DailyWordle
             : null);
 
     private void OpenResults() { resultsOpen = true; showResults = true; }
+    // Past words replaces the board while it is open; closing returns focus to its button (owner, 11 Dec 2026).
+    private bool pastOpen;
+    private void OpenPastWords() => pastOpen = true;
+    private async Task ClosePastWords()
+    {
+        pastOpen = false;
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.focus", "dw-past-open");
+    }
 
     // Every finished board of the day, with its words, for the full-screen results.
     private List<WordleResults.ResultBoard> ResultBoards => familyBoards

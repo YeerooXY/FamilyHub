@@ -5,7 +5,7 @@
 
 <section class="daily-wordle" aria-labelledby="daily-wordle-title" @ref="surface" tabindex="-1"
          data-playing="@((puzzle?.Status == "playing").ToString().ToLowerInvariant())">
-    <div class="dw-screen">
+    <div class="dw-screen" hidden="@pastOpen">
     <aside class="dw-family-rail" aria-label="@L["Family boards"].Value">
         @foreach (var (board, rows) in familyBoards.Select(board => (Board: board, Rows: BoardRows(board)))
             .OrderBy(entry => IsSolved(entry.Rows) ? entry.Rows.Length : 7)
@@ -41,6 +41,9 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg>
                     </button>
                 }
+                <button id="dw-past-open" class="dw-icon" type="button" aria-label="@L["Past words"].Value" title="@L["Past words"].Value" @onclick="OpenPastWords">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg>
+                </button>
                 @if (practice || (Finished && GradesShown))
                 {
                     <button id="dw-practice-stats-open" class="dw-icon" type="button" aria-label="@L["Free play stats"].Value" title="@L["Free play stats"].Value" @onclick="OpenPracticeStats">
@@ -173,6 +176,10 @@
     </div>
 
     </div>
+    @if (pastOpen)
+    {
+        <WordlePastWords InitialDate="@puzzle?.Date" Closed="ClosePastWords" />
+    }
 
     <dialog class="dw-dialog dw-results-dialog" aria-labelledby="dw-results-title" @ref="resultsDialog" data-return-focus @onclose="() => resultsOpen = false">
         <div class="dw-dialog-content">

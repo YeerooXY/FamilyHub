@@ -734,6 +734,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             art.Headers.ContentType = new("image/png");
             return new(HttpStatusCode.OK) { Content = art };
         }
+        if (path is "/api/wordle/history" or "/api/wordle/family" && WordlePastFixture.Reply(path, request.RequestUri!, DateTimeOffset.UtcNow >= WordleReset ? "2026-11-22" : "2026-11-21") is { } past)
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(past), Encoding.UTF8, "application/json") };
         if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation" or "/api/wordle/explanation/word" or "/api/wordle/preview" or "/api/wordle/random" or "/api/wordle/practice-review" or "/api/wordle/practice-stats")
         {
             var nextDay = DateTimeOffset.UtcNow >= WordleReset;

@@ -4475,4 +4475,24 @@
   <data name="Could not search for albums. Try again." xml:space="preserve"><value>Could not search for albums. Try again.</value></data>
   <data name="Too many searches. Wait a minute." xml:space="preserve"><value>Too many searches. Wait a minute.</value></data>
   <data name="{0} sharing" xml:space="preserve"><value>{0} sharing</value></data>
+  <data name="Past words" xml:space="preserve"><value>Past words</value></data>
+  <data name="Days" xml:space="preserve"><value>Days</value></data>
+  <data name="Loading past words" xml:space="preserve"><value>Loading past words</value></data>
+  <data name="Past words appear after the first day you play." xml:space="preserve"><value>Past words appear after the first day you play.</value></data>
+  <data name="Show earlier days" xml:space="preserve"><value>Show earlier days</value></data>
+  <data name="The word was {0}" xml:space="preserve"><value>The word was {0}</value></data>
+  <data name="Family results" xml:space="preserve"><value>Family results</value></data>
+  <data name="Loading results" xml:space="preserve"><value>Loading results</value></data>
+  <data name="Nobody played this day." xml:space="preserve"><value>Nobody played this day.</value></data>
+  <data name="Choose a day to see the word and everyone's boards." xml:space="preserve"><value>Choose a day to see the word and everyone's boards.</value></data>
+  <data name="Back to past words" xml:space="preserve"><value>Back to past words</value></data>
+  <data name="Back to Wordle" xml:space="preserve"><value>Back to Wordle</value></data>
+  <data name="Connect to your server to see past words." xml:space="preserve"><value>Connect to your server to see past words.</value></data>
+  <data name="Could not load past words. Try again." xml:space="preserve"><value>Could not load past words. Try again.</value></data>
+  <data name="Could not load this day's results. Try again." xml:space="preserve"><value>Could not load this day's results. Try again.</value></data>
+  <data name="Not finished" xml:space="preserve"><value>Not finished</value></data>
+  <data name="You {0}/6" xml:space="preserve"><value>You {0}/6</value></data>
+  <data name="You X/6" xml:space="preserve"><value>You X/6</value></data>
+  <data name="Not played" xml:space="preserve"><value>Not played</value></data>
+  <data name="{0}, the word was {1}, {2}" xml:space="preserve"><value>{0}, the word was {1}, {2}</value></data>
 </root>

@@ -70,8 +70,12 @@ async function dailyPlay(name, engine, options) {
         await page.keyboard.press('Escape');
         await help.waitFor({state: 'hidden'});
         assert(await helpButton.evaluate(node => node === document.activeElement));
+        // Past words sits between How to play and the theme button (11 Dec 2026).
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'dw-past-open');
         await page.keyboard.press('Tab');
         assert(await theme.evaluate(node => node === document.activeElement));
+        await page.keyboard.press('Shift+Tab');
         await page.keyboard.press('Shift+Tab');
         assert(await helpButton.evaluate(node => node === document.activeElement));
         await theme.press('Enter');

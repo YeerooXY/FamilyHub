@@ -42,8 +42,9 @@ export function bind(surface, receiver) {
     if (!surface.contains(document.activeElement)) surface.focus({preventScroll: true});
 
     surface.addEventListener('keydown', event => {
-        if (surface.dataset.playing !== 'true' || event.defaultPrevented || event.isComposing ||
-            event.altKey || event.ctrlKey || event.metaKey || event.target.closest('dialog,input,textarea,select,[contenteditable=true],.dw-stats-page')) return;
+        // Past words covers the board, so keys never reach the game while it is open.
+        if (surface.dataset.playing !== 'true' || surface.querySelector('.dw-past') || event.defaultPrevented || event.isComposing ||
+            event.altKey || event.ctrlKey || event.metaKey || event.target.closest('dialog,input,textarea,select,[contenteditable=true],.dw-stats-page,.dw-past')) return;
         const key = event.key;
         if (key === 'Enter' && event.target.closest('button,a')) return;
         if (!(key === 'Enter' || key === 'Backspace' || /^[a-z]$/i.test(key))) return;

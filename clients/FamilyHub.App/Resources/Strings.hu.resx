@@ -4475,4 +4475,24 @@
   <data name="Could not search for albums. Try again." xml:space="preserve"><value>Nem sikerült albumokat keresni. Próbáld újra.</value></data>
   <data name="Too many searches. Wait a minute." xml:space="preserve"><value>Túl sok keresés. Várj egy percet.</value></data>
   <data name="{0} sharing" xml:space="preserve"><value>{0} megosztó</value></data>
+  <data name="Past words" xml:space="preserve"><value>Korábbi szavak</value></data>
+  <data name="Days" xml:space="preserve"><value>Napok</value></data>
+  <data name="Loading past words" xml:space="preserve"><value>Korábbi szavak betöltése</value></data>
+  <data name="Past words appear after the first day you play." xml:space="preserve"><value>A korábbi szavak az első játéknapod után jelennek meg.</value></data>
+  <data name="Show earlier days" xml:space="preserve"><value>Korábbi napok</value></data>
+  <data name="The word was {0}" xml:space="preserve"><value>A szó: {0}</value></data>
+  <data name="Family results" xml:space="preserve"><value>A család eredményei</value></data>
+  <data name="Loading results" xml:space="preserve"><value>Eredmények betöltése</value></data>
+  <data name="Nobody played this day." xml:space="preserve"><value>Ezen a napon senki sem játszott.</value></data>
+  <data name="Choose a day to see the word and everyone's boards." xml:space="preserve"><value>Válassz egy napot a szóhoz és mindenki tábláihoz.</value></data>
+  <data name="Back to past words" xml:space="preserve"><value>Vissza a korábbi szavakhoz</value></data>
+  <data name="Back to Wordle" xml:space="preserve"><value>Vissza a Wordle-höz</value></data>
+  <data name="Connect to your server to see past words." xml:space="preserve"><value>Csatlakozz a szerveredhez a korábbi szavakhoz.</value></data>
+  <data name="Could not load past words. Try again." xml:space="preserve"><value>Nem sikerült betölteni a korábbi szavakat. Próbáld újra.</value></data>
+  <data name="Could not load this day's results. Try again." xml:space="preserve"><value>Nem sikerült betölteni a nap eredményeit. Próbáld újra.</value></data>
+  <data name="Not finished" xml:space="preserve"><value>Nincs befejezve</value></data>
+  <data name="You {0}/6" xml:space="preserve"><value>Te {0}/6</value></data>
+  <data name="You X/6" xml:space="preserve"><value>Te X/6</value></data>
+  <data name="Not played" xml:space="preserve"><value>Nem játszott</value></data>
+  <data name="{0}, the word was {1}, {2}" xml:space="preserve"><value>{0}, a szó: {1}, {2}</value></data>
 </root>
