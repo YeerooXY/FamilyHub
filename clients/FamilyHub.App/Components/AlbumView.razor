@@ -14,7 +14,7 @@
             <TrackCover Track="album.Tracks[0]" />
             <div class="playlist-heading">
                 <h1 id="view-title" tabindex="-1">@album.Name</h1>
-                <p class="playlist-summary">@album.Artist</p>
+                <p class="playlist-summary"><button class="artist-link" type="button" @onclick="() => OpenArtist?.Invoke(album.Artist) ?? Task.CompletedTask">@album.Artist</button></p>
                 <p id="album-library-count" class="playlist-summary" role="status"><span>@(entries is not null ? L["{0} of {1} in your library", count, tracks.Count] : Loading ? L["Loading full album…"] : L["{0} library songs", tracks.Count])</span></p>
             </div>
         </div>
@@ -37,6 +37,7 @@
 
 @code {
     [Parameter] public (string Name, string Artist, List<MusicTrack> Tracks, string Opener) Album { get; set; }
+    [CascadingParameter] public Func<string, Task>? OpenArtist { get; set; }
     [Parameter] public MusicPlaylist? Entries { get; set; }
     [Parameter] public bool Loading { get; set; }
     [Parameter] public bool Failed { get; set; }

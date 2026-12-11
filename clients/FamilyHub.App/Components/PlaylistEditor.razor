@@ -1,0 +1,141 @@
+@implements IDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+
+@* One screen for a new playlist and an existing one. Every change stays in the draft until Save. *@
+<section id="playlist-editor" class="playlist-editor @(describing ? "is-writing" : "")" data-tab="@tab" aria-labelledby="view-title">
+    <header class="pe-head">
+        <div class="pe-actions">
+            <button id="pe-back" class="pe-pill pe-back" type="button" aria-label="@L["Cancel"].Value" @onclick="Leave"><MusicIcon Name="back" /><span>@L["Cancel"]</span></button>
+            <button id="pe-settings" class="pe-pill" type="button" aria-haspopup="dialog" @onclick="OpenSettings">@L["Settings"]</button>
+            <button id="pe-save" class="pe-pill pe-save" type="button" aria-disabled="@Aria(!CanSave)" @onclick="Save">@L[saving ? "Saving..." : "Save"]</button>
+        </div>
+        <label class="pe-cover playlist-image-picker">
+            @if (cover is not null) { <span class="cover"><img src="@cover" alt="" /></span> }
+            else if (target is not null) { <PlaylistCover Playlist="target" /> }
+            else { <span class="cover pe-cover-empty" aria-hidden="true"><MusicIcon Name="image" /></span> }
+            <span class="image-picker-caption" aria-hidden="true"><MusicIcon Name="image" /><span>@L["Edit cover"]</span></span>
+            <InputFile id="pe-cover" OnChange="ChooseCover" accept="image/jpeg,image/png" aria-label="@L["Choose playlist image"].Value" />
+        </label>
+        <div class="pe-text">
+            @if (writing)
+            {
+                <h1 id="view-title" class="sr" tabindex="-1">@L[target is null ? "New playlist" : "Edit playlist"]</h1>
+                <div class="pe-name-row">
+                    <label class="sr" for="pe-name">@L["Playlist name"]</label>
+                    <input id="pe-name" class="pe-field" type="text" maxlength="200" autocomplete="off" placeholder="@NamePlaceholder" @bind="name" @bind:event="oninput" @onkeydown="NameKey" />
+                    @if (describing || target is not null)
+                    { <button id="pe-done-writing" class="pe-icon" type="button" aria-label="@L["Finish editing text"].Value" @onclick="FinishWriting"><MusicIcon Name="check" /></button> }
+                </div>
+                @if (describing)
+                {
+                <div class="pe-description">
+                    <label class="sr" for="pe-description">@L["Description"]</label>
+                    <textarea id="pe-description" class="pe-field" maxlength="@DescriptionLimit" placeholder="@L["Add a description"].Value" aria-describedby="pe-description-count" @bind="description" @bind:event="oninput"></textarea>
+                    <span id="pe-description-count" class="pe-count">@L["{0} of {1}", description.Length, DescriptionLimit]</span>
+                </div>
+                }
+                else
+                { <button id="pe-add-description" class="pe-add-description" type="button" @onclick='() => StartWriting("pe-description")'>@L["Add a description"]</button> }
+            }
+            else
+            {
+                <div class="pe-name-row">
+                    <h1 id="view-title" tabindex="-1">@(name.Trim().Length > 0 ? name : NamePlaceholder)</h1>
+                    <button id="pe-write" class="pe-icon" type="button" aria-label="@L["Edit name and description"].Value" @onclick='() => StartWriting("pe-name")'><MusicIcon Name="pencil" /></button>
+                </div>
+                @if (string.IsNullOrWhiteSpace(description))
+                { <button id="pe-add-description" class="pe-add-description" type="button" @onclick='() => StartWriting("pe-description")'>@L["Add a description"]</button> }
+                else { <div class="pe-description"><ClampedText Text="@description" /></div> }
+            }
+        </div>
+    </header>
+
+    <Notice Level="@(error is null ? "warning" : "error")" Message="@(error ?? problem)" />
+
+    <div class="pe-tabs" role="group" aria-label="@L["Playlist sections"].Value">
+        <button id="pe-tab-songs" class="pe-pill" type="button" aria-pressed="@Aria(tab == "songs")" @onclick='() => tab = "songs"'>@L["Songs"]<span class="pe-chip">@draft.Rows.Count</span></button>
+        <button id="pe-tab-add" class="pe-pill" type="button" aria-pressed="@Aria(tab == "add")" @onclick='() => tab = "add"'>@L["Add songs"]</button>
+    </div>
+
+    <div class="pe-lists">
+        <section class="pe-column pe-songs" aria-labelledby="pe-songs-title">
+            <div class="pe-bar"><h2 id="pe-songs-title" tabindex="-1">@L["In this playlist"]</h2><span class="pe-chip">@L[draft.Rows.Count == 1 ? "{0} song" : "{0} songs", draft.Rows.Count]</span></div>
+            <div class="collection-search pe-find" role="search" aria-label="@L["Find in this playlist"].Value">
+                <MusicIcon Name="search" /><input id="pe-find" type="search" aria-label="@L["Find in this playlist"].Value" placeholder="@L["Find in this playlist"].Value" maxlength="200" @bind="find" @bind:event="oninput" />
+            </div>
+            <div id="pe-rows" class="pe-rows" role="list">
+                @{ var songs = VisibleSongs; }
+                @if (songs.Count == 0)
+                { <p class="pe-empty">@L[draft.Rows.Count == 0 ? "Songs you add appear here." : "No songs match."]</p> }
+                <Virtualize Items="songs" Context="row" ItemSize="60" OverscanCount="8">
+                    @{ var song = SongOf(row); }
+                    <div class="pe-row" role="listitem" data-key="@row.Key" data-position="@PositionOf(row)" @key="row.Key">
+                        @if (CanReorder)
+                        { <button id="@("pe-grip-" + row.Key)" class="pe-grip" type="button" aria-label="@L["Move {0}", song.DisplayTitle]" aria-description="@L["Use the up and down arrow keys."].Value"><MusicIcon Name="grip" /></button> }
+                        <TrackCover Track="song" />
+                        <span class="pe-song"><strong>@song.DisplayTitle</strong><small>@song.Channel</small></span>
+                        <button id="@("pe-remove-" + row.Key)" class="pe-icon" type="button" aria-label="@L["Remove {0}", song.DisplayTitle]" @onclick="() => Remove(row)"><MusicIcon Name="close" /></button>
+                    </div>
+                </Virtualize>
+            </div>
+        </section>
+
+        <section class="pe-column pe-adding" aria-labelledby="pe-add-title">
+            <div class="pe-bar"><h2 id="pe-add-title" tabindex="-1">@L["Add songs"]</h2>
+                <div class="pe-sources" role="group" aria-label="@L["Where to look for songs"].Value">
+                    @foreach (var (id, label) in Sources)
+                    { <button @key="id" id="@("pe-source-" + id)" class="pe-pill" type="button" aria-pressed="@Aria(source == id)" @onclick="() => ChooseSource(id)">@L[label]</button> }
+                </div>
+            </div>
+            @* Stays loaded while another source shows, so chosen files are kept. *@
+            <div class="pe-import" hidden="@(source != "import")">
+                <div class="pe-link collection-search"><MusicIcon Name="link" />
+                    <input id="pe-link" type="url" maxlength="20000" autocomplete="off" spellcheck="false" aria-label="@L["Playlist or YouTube video link"].Value" placeholder="@L["Paste a playlist or YouTube video link"].Value" @bind="link" @bind:event="oninput" @bind:after="LinkChanged" disabled="@Working" />
+                    @if (link.Length > 0) { <button type="button" aria-label="@L["Clear link"].Value" @onclick="ClearLink"><MusicIcon Name="close" /></button> }
+                    else { <button class="pe-paste" type="button" @onclick="PasteLink">@L["Paste"]</button> }
+                </div>
+                <Notice Level="@(Link.Kind == LinkKind.Unknown ? "warning" : "info")" Message="@LinkStatus" />
+                <MusicProviders Sites="MusicLinks.Sites" Detected="@Link.Site" />
+                <UploadSongs @ref="uploader" Prefix="pe-upload" SubmitId="pe-save" Illustrated="true" Disabled="Working" Changed="StateHasChanged" />
+            </div>
+            @if (source != "import")
+            {
+                <div class="collection-search pe-find" role="search" aria-label="@SearchLabel">
+                    <MusicIcon Name="search" /><input id="pe-search" type="search" aria-label="@SearchLabel" placeholder="@SearchLabel" maxlength="200" @bind="query" @bind:event="oninput" @bind:after="QueryChanged" @onkeydown="SearchKey" />
+                    @if (searching) { <span class="fh-spinner pe-searching" aria-hidden="true"></span> }
+                </div>
+                <span class="sr" role="status">@SearchStatus</span>
+                <div id="pe-choices" class="pe-rows">
+                    @{ var choices = Choices; }
+                    @if (choices.Count == 0 && EmptyMessage is { } empty) { <p class="pe-empty">@L[empty]</p> }
+                    <Virtualize Items="choices" Context="song" ItemSize="60" OverscanCount="8">
+                        @{ var ticked = draft.Contains(song.Id); }
+                        <button @key="song.Id" id="@("pe-choice-" + song.Id)" class="pe-row pe-choice" type="button" role="checkbox" aria-checked="@Aria(ticked)" @onclick="() => Toggle(song)">
+                            <TrackCover Track="song" /><span class="pe-song"><strong>@song.DisplayTitle</strong><small>@song.Channel</small></span>
+                            <span class="pe-check" aria-hidden="true">@if (ticked) { <MusicIcon Name="check" /> }</span>
+                        </button>
+                    </Virtualize>
+                    @if (source == "online" && !searching && (searchFailed || nextOffset is not null))
+                    { <button id="pe-more" class="pe-pill pe-more" type="button" @onclick="SearchMore">@L[searchFailed ? "Retry search" : "More songs"]</button> }
+                </div>
+            }
+        </section>
+    </div>
+
+    <dialog id="pe-settings-dialog" class="popup-panel popup-centered pe-dialog create-playlist-screen pe-settings" aria-labelledby="pe-settings-title" data-return-focus="pe-settings">
+        <div class="dialog-heading"><h2 id="pe-settings-title">@L["Playlist settings"]</h2><button id="pe-settings-close" class="quiet" aria-label="@L["Close playlist settings"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+        <div class="create-options">
+            @if (target is null || target.CanManageAuthors)
+            { <label class="create-toggle"><span><strong>@L["Share with the family"]</strong><small>@L["Everyone on this server can see and play it."]</small></span><input type="checkbox" role="switch" @bind="shared" /></label> }
+            <label class="create-toggle"><span><strong>@L["Download songs to the server"]</strong><small>@L["Applies to songs imported from a link."]</small></span><input type="checkbox" role="switch" @bind="download" /></label>
+        </div>
+        <button id="pe-paste-cover" class="pe-pill" type="button" @onclick="PasteCover"><MusicIcon Name="image" />@L["Paste copied image as cover"]</button>
+        <Notice Level="error" Message="@coverError" />
+    </dialog>
+    <dialog id="pe-discard-dialog" class="popup-panel popup-centered pe-dialog" aria-labelledby="pe-discard-title" data-return-focus="pe-back">
+        <div class="dialog-heading"><h2 id="pe-discard-title">@L["Discard changes?"]</h2></div>
+        <p>@L[target is null ? "This playlist hasn't been saved." : "Your changes to this playlist haven't been saved."]</p>
+        <div class="actions"><button id="pe-keep" class="primary" type="button" @onclick="KeepEditing">@L["Keep editing"]</button><button id="pe-discard" type="button" @onclick="Discard">@L["Discard"]</button></div>
+    </dialog>
+</section>

@@ -107,7 +107,7 @@ public partial class Music
         }
         startupUpdate = release;
     }
-    private bool updateDialogOpened, createPlaylistOpen;
+    private bool updateDialogOpened;
     private void ShowAvailableUpdate(AppRelease release) { startupUpdate = release; updateNoticeDismissed = false; updateDialogOpened = false; }
     private async Task LaterUpdate() { updateNoticeDismissed = true; await JS.InvokeVoidAsync("familyhub.closeDialog", "update-dialog"); }
     private DotNetObjectReference<Music>? resizeReference;
@@ -229,18 +229,7 @@ public partial class Music
         if (startupUpdate is not null && !updateNoticeDismissed && !updateDialogOpened)
         { updateDialogOpened = true; await RenderJs("familyhub.showDialog", "update-dialog", "update-later"); }
         if (deletePlaylistOpen) { deletePlaylistOpen = false; await RenderJs("familyhub.showDialog", "delete-playlist-dialog", "cancel-delete-playlist"); }
-        if (createPlaylistOpen) { createPlaylistOpen = false; await RenderJs("familyhub.showDialog", "create-playlist-dialog", "create-playlist-heading", "create-playlist"); }
         if (preloadOpen) { preloadOpen = false; await RenderJs("familyhub.showDialog", "preload-dialog", "preload-" + preloadQuality, "keep-playlist"); }
-        if (songPickerOpen) { songPickerOpen = false; await RenderJs("familyhub.showDialog", "add-song-dialog", "add-song-filter"); }
-        var matches = songPickerShown ? SongPickerMatches : null;
-        if (!ReferenceEquals(matches, renderedPickerMatches))
-        {
-            var pickerRows = matches?.Take(60).Select(song => "add-saved-song-" + song.Id).ToHashSet() ?? [];
-            foreach (var removed in songPickerRows.Except(pickerRows))
-                await RenderJs("familyhub.restoreFocus", removed, songPickerShown ? "add-song-filter" : "playlist-menu-toggle");
-            songPickerRows = pickerRows;
-            renderedPickerMatches = matches;
-        }
         await RenderJs("familyhub.syncChrome");
         await RenderJs("familyhub.observePanel");
         await RenderJs("familyhub.tintPlaylistHeader");

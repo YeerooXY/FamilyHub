@@ -4384,4 +4384,57 @@
   <data name="Solve a Sudoku puzzle to appear for this period." xml:space="preserve"><value>Solve a Sudoku puzzle to appear for this period.</value></data>
   <data name="All records" xml:space="preserve"><value>All records</value></data>
   <data name="Close records" xml:space="preserve"><value>Close records</value></data>
+  <data name="Plays now, download copy on its way" xml:space="preserve"><value>Plays now, download copy on its way</value></data>
+  <data name="A playlist named {0} was created. You can finish it here." xml:space="preserve"><value>A playlist named {0} was created. You can finish it here.</value></data>
+  <data name="Applies to songs imported from a link." xml:space="preserve"><value>Applies to songs imported from a link.</value></data>
+  <data name="Close playlist settings" xml:space="preserve"><value>Close playlist settings</value></data>
+  <data name="Copy a link first, then paste it here." xml:space="preserve"><value>Copy a link first, then paste it here.</value></data>
+  <data name="Create one with this song" xml:space="preserve"><value>Create one with this song</value></data>
+  <data name="Discard" xml:space="preserve"><value>Discard</value></data>
+  <data name="Discard changes?" xml:space="preserve"><value>Discard changes?</value></data>
+  <data name="Edit cover" xml:space="preserve"><value>Edit cover</value></data>
+  <data name="Edit name and description" xml:space="preserve"><value>Edit name and description</value></data>
+  <data name="Edit playlist" xml:space="preserve"><value>Edit playlist</value></data>
+  <data name="Find in this playlist" xml:space="preserve"><value>Find in this playlist</value></data>
+  <data name="Finish editing text" xml:space="preserve"><value>Finish editing text</value></data>
+  <data name="In this playlist" xml:space="preserve"><value>In this playlist</value></data>
+  <data name="Its songs will be added when you save." xml:space="preserve"><value>Its songs will be added when you save.</value></data>
+  <data name="Keep editing" xml:space="preserve"><value>Keep editing</value></data>
+  <data name="Less" xml:space="preserve"><value>Less</value></data>
+  <data name="Link or files" xml:space="preserve"><value>Link or files</value></data>
+  <data name="Move {0}" xml:space="preserve"><value>Move {0}</value></data>
+  <data name="No songs found." xml:space="preserve"><value>No songs found.</value></data>
+  <data name="No songs match." xml:space="preserve"><value>No songs match.</value></data>
+  <data name="Paste a playlist or YouTube video link" xml:space="preserve"><value>Paste a playlist or YouTube video link</value></data>
+  <data name="Paste copied image as cover" xml:space="preserve"><value>Paste copied image as cover</value></data>
+  <data name="Playlist or YouTube video link" xml:space="preserve"><value>Playlist or YouTube video link</value></data>
+  <data name="Playlist saved." xml:space="preserve"><value>Playlist saved.</value></data>
+  <data name="Playlist sections" xml:space="preserve"><value>Playlist sections</value></data>
+  <data name="Playlist settings" xml:space="preserve"><value>Playlist settings</value></data>
+  <data name="Reconnect to save this playlist." xml:space="preserve"><value>Reconnect to save this playlist.</value></data>
+  <data name="Search online" xml:space="preserve"><value>Search online</value></data>
+  <data name="Search your library" xml:space="preserve"><value>Search your library</value></data>
+  <data name="Songs you add appear here." xml:space="preserve"><value>Songs you add appear here.</value></data>
+  <data name="Start empty or import a link" xml:space="preserve"><value>Start empty or import a link</value></data>
+  <data name="The search could not finish. Try again." xml:space="preserve"><value>The search could not finish. Try again.</value></data>
+  <data name="This playlist hasn't been saved." xml:space="preserve"><value>This playlist hasn't been saved.</value></data>
+  <data name="This playlist is no longer available." xml:space="preserve"><value>This playlist is no longer available.</value></data>
+  <data name="Type a song or an artist." xml:space="preserve"><value>Type a song or an artist.</value></data>
+  <data name="Use the up and down arrow keys." xml:space="preserve"><value>Use the up and down arrow keys.</value></data>
+  <data name="Where to look for songs" xml:space="preserve"><value>Where to look for songs</value></data>
+  <data name="Your changes to this playlist haven't been saved." xml:space="preserve"><value>Your changes to this playlist haven't been saved.</value></data>
+  <data name="{0} video will be added when you save." xml:space="preserve"><value>{0} video will be added when you save.</value></data>
+  <data name="{0} videos will be added when you save." xml:space="preserve"><value>{0} videos will be added when you save.</value></data>
+  <data name="Shuffle {0}" xml:space="preserve"><value>Shuffle {0}</value></data>
+  <data name="Make a playlist" xml:space="preserve"><value>Make a playlist</value></data>
+  <data name="{0} song in your library" xml:space="preserve"><value>{0} song in your library</value></data>
+  <data name="{0} songs in your library" xml:space="preserve"><value>{0} songs in your library</value></data>
+  <data name="The most played songs could not load." xml:space="preserve"><value>The most played songs could not load.</value></data>
+  <data name="Finding the most played songs…" xml:space="preserve"><value>Finding the most played songs…</value></data>
+  <data name="Popular" xml:space="preserve"><value>Popular</value></data>
+  <data name="Show fewer" xml:space="preserve"><value>Show fewer</value></data>
+  <data name="More in your library" xml:space="preserve"><value>More in your library</value></data>
+  <data name="Go to {0}" xml:space="preserve"><value>Go to {0}</value></data>
+  <data name="Open artist {0}" xml:space="preserve"><value>Open artist {0}</value></data>
+  <data name="Artist, {0} songs in your library" xml:space="preserve"><value>Artist, {0} songs in your library</value></data>
 </root>

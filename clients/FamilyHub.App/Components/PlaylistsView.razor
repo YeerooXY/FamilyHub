@@ -2,7 +2,7 @@
 @using System.Globalization
 @using PlaylistCollection = FamilyHub.App.Components.Pages.Music.PlaylistCollection
 
-<div class="playlist-tools">
+<div class="playlist-tools playlists-bar">
     <div class="genre-pills playlist-filters" role="group" aria-label="@L["Filter playlists"].Value">
         @foreach (var chip in new[] { "All", "Mine", "Shared with me", "Radio & mixes" })
         { <button id="@(chip == "All" ? "playlist-filter-all" : null)" aria-pressed="@Aria(Filter == chip)" @onclick="() => FilterChanged.InvokeAsync(chip)">@L[chip]</button> }
@@ -21,9 +21,9 @@
     </dialog>
 </div>
 <span class="sr" role="status">@L[Playlists.Count == 1 ? "{0} playlist" : "{0} playlists", Playlists.Count]</span>
-@PlaylistShelf(pinned, "Pinned")
-@PlaylistShelf(recent, "Recent")
-@PlaylistShelf(more, pinned.Count + recent.Count > 0 ? "More playlists" : null)
+@PlaylistShelf(pinned, "Pinned", !WholeList || pinned.Count == 0 ? null : NewCard)
+@PlaylistShelf(recent, "Recent", !WholeList || pinned.Count > 0 || recent.Count == 0 ? null : NewCard)
+@PlaylistShelf(more, pinned.Count + recent.Count > 0 ? "More playlists" : null, !WholeList || pinned.Count + recent.Count > 0 ? null : NewCard)
 @if (Playlists.Count == 0)
 { <Notice Level="empty" Message="@(!HasPlaylists ? "No playlists yet." : "No playlists match.")"
           ActionLabel="@(!HasPlaylists ? null : "Reset playlist filters")" Action="ClearPlaylistFilters" FocusTarget="#playlist-search" /> }
@@ -56,6 +56,10 @@
     [Parameter] public EventCallback OpenPlaylistSort { get; set; }
     [Parameter] public EventCallback<string> SortPlaylists { get; set; }
 
+    [Parameter] public EventCallback NewPlaylist { get; set; }
+
+    // The card to start a playlist leads the list; a search shows only what it found.
+    private bool WholeList => string.IsNullOrWhiteSpace(Search);
     private List<MusicPlaylist> pinned = [], recent = [], more = [];
     private string? builtState, currentState, renderedState;
 
@@ -256,18 +260,23 @@
 
     private static string Aria(bool value) => value ? "true" : "false";
 
-    private RenderFragment PlaylistShelf(List<MusicPlaylist> playlists, string? heading) => @<text>
-        @if (playlists.Count > 0)
+    private RenderFragment NewCard => @<button id="create-playlist" class="playlist-card playlist-new-card" type="button" @key="@("new-playlist")" @onclick="NewPlaylist">
+        <span class="cover" aria-hidden="true"><MusicIcon Name="plus" /></span><strong>@L["New playlist"]</strong><span>@L["Start empty or import a link"]</span>
+    </button>;
+
+    private RenderFragment PlaylistShelf(List<MusicPlaylist> playlists, string? heading, RenderFragment? first) => @<text>
+        @if (playlists.Count > 0 || first is not null)
         {
             <section class="playlist-collection" aria-label="@L[heading ?? "Playlists"]">
                 @if (heading is not null) { <h2>@L[heading]</h2> }
                 <div class="playlist-grid">
+                    @first
                     @foreach (var playlist in playlists)
                     {
                         var key = PlaylistKey(playlist);
                         <button id="@("playlist-card-" + key)" data-playlist-key="@key" class="playlist-card glass-panel" @key="key" @onclick="() => OpenPlaylist.InvokeAsync(playlist)">
                             <PlaylistCover Playlist="playlist" /><strong>@playlist.Name</strong><PlaylistAttribution Playlist="playlist" />
-                            <span>@playlist.Tracks.Count @(playlist.Tracks.Count == 1 ? "song" : "songs")</span>
+                            <span>@L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count]</span>
                         </button>
                     }
                 </div>

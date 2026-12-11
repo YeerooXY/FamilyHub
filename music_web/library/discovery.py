@@ -50,11 +50,19 @@ def cover_hash(*records):
 
 @lru_cache(maxsize=64)
 def cover_jpeg(digest):
-    # Rebuild the URL on the image CDN. The browser's image policy is same-origin.
-    url = cover_address(digest)
+    return _image_jpeg(cover_address(digest), 262144)
+
+
+@lru_cache(maxsize=16)
+def artist_jpeg(digest):
+    return _image_jpeg(f'https://cdn-images.dzcdn.net/images/artist/{digest}/1000x1000-000000-80-0-0.jpg', 1048576)
+
+
+def _image_jpeg(url, limit):
+    # The URL is rebuilt on the image CDN. The browser's image policy is same-origin.
     with PROVIDERS['deezer'].request(max_wait=8), urllib.request.build_opener(catalog_search.NoRedirect).open(url, timeout=5) as response:
-        data = response.read(262145)
-        if response.headers.get_content_type() != 'image/jpeg' or len(data) > 262144 or not data.startswith(b'\xff\xd8\xff'):
+        data = response.read(limit + 1)
+        if response.headers.get_content_type() != 'image/jpeg' or len(data) > limit or not data.startswith(b'\xff\xd8\xff'):
             raise ValueError('Invalid cover image')
     return data
 
@@ -375,6 +383,15 @@ def register(app, workspace, body, admins, tracks, worker=True, allow_background
             if not digest or not re.fullmatch(r'[a-f0-9]{32}', digest):
                 abort(404)
             image = cover_jpeg(digest)
+        except (OSError, ValueError):
+            abort(404)
+        return send_file(io.BytesIO(image), mimetype='image/jpeg', max_age=86400)
+
+    @app.get('/api/artists/photos/<digest>.jpg')
+    def artist_photo(digest):
+        if not re.fullmatch(r'[a-f0-9]{32}', digest): abort(404)
+        try:
+            image = artist_jpeg(digest)
         except (OSError, ValueError):
             abort(404)
         return send_file(io.BytesIO(image), mimetype='image/jpeg', max_age=86400)

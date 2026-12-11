@@ -327,22 +327,7 @@ async function audit(name, engine, options) {
         const sort = await open(target('playlist-sort'), 'playlist-sort-options');
         await capture('playlist-sort', sort, true);
         await closeByEscape(sort);
-        const create = await open(target('create-playlist'), 'create-playlist-dialog');
-        await capture('create-playlist', create);
-        if (!before) {
-            await focused('create-playlist-heading');
-            await page.keyboard.press('Shift+Tab');
-            await focused('create-playlist-submit');
-            await page.keyboard.press('Tab');
-            assert.equal(await create.getByRole('button', {name:'Close create playlist'}).evaluate(button => button === document.activeElement), true);
-            await page.emulateMedia({reducedMotion: 'no-preference'});
-            assert.equal(await create.evaluate(node => getComputedStyle(node).animationName), 'popup-fade-in');
-        }
-        await closeByEscape(create);
-        if (!before) {
-            await focused('create-playlist');
-            await page.emulateMedia({reducedMotion: 'reduce'});
-        }
+        if (!before) await page.emulateMedia({reducedMotion: 'reduce'});
         await select(playlistCard('fixture:mix0'));
         await heading('Late Night Mix').waitFor();
         await page.locator('.playlist-hero[data-tint-source]').waitFor();
@@ -353,11 +338,8 @@ async function audit(name, engine, options) {
         await closeByEscape(preload);
         const menu = await playlistMenu();
         await capture('playlist-menu', menu, true);
-        await open(target('playlist-saved-songs'), 'add-song-dialog');
-        await capture('choose-saved-songs', target('add-song-dialog'));
-        await closeByEscape(target('add-song-dialog'));
+        await closeByEscape(menu);
         for (const [button, id, state] of [
-            ['playlist-details-open', 'playlist-details-dialog', 'playlist-details'],
             ['playlist-coauthors', 'playlist-coauthors-dialog', 'playlist-coauthors'],
             ['delete-playlist', 'delete-playlist-dialog', 'delete-playlist']
         ]) {
@@ -366,11 +348,6 @@ async function audit(name, engine, options) {
             await capture(state, target(id));
             await closeByEscape(target(id));
         }
-        await playlistMenu();
-        await select(target('playlist-import-link'));
-        const transfer = target('add-songs-dialog').or(target('transfer-import-dialog')).filter({visible:true});
-        await capture('playlist-import', transfer);
-        await closeByEscape(transfer);
         if (before) {
             const songSort = await open(target('playlist-song-sort'), 'playlist-song-sort-options');
             await capture('song-sort', songSort, true);

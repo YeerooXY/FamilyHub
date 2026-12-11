@@ -71,17 +71,13 @@ async function checkPlaylist(browser, options, width, profile) {
             const filters = node.querySelector('.playlist-filters');
             const search = node.querySelector('.playlist-search').getBoundingClientRect();
             const sort = node.querySelector('#playlist-sort').getBoundingClientRect();
-            const switchRow = document.querySelector('.playlist-switch-row');
-            const tabs = switchRow.querySelector('.library-switch').getBoundingClientRect();
-            const create = switchRow.querySelector('#create-playlist').getBoundingClientRect();
             return {
                 overflow: Math.max(document.documentElement.scrollWidth - innerWidth, node.scrollWidth - node.clientWidth),
                 singleFilterRow: new Set([...filters.children].map(pill => pill.offsetTop)).size === 1,
-                sameRow: Math.abs(search.top + search.height / 2 - sort.top - sort.height / 2) < 2,
-                createRow: !tabs.width || Math.abs(tabs.top + tabs.height / 2 - create.top - create.height / 2) < 2
+                sameRow: Math.abs(search.top + search.height / 2 - sort.top - sort.height / 2) < 2
             };
         });
-        assert.ok(layout.overflow <= 1 && layout.singleFilterRow && layout.sameRow && layout.createRow, JSON.stringify({width, ...layout}));
+        assert.ok(layout.overflow <= 1 && layout.singleFilterRow && layout.sameRow, JSON.stringify({width, ...layout}));
         await page.screenshot({path: path.join(captures, `${profile}-${width}-playlists.png`)});
         await page.keyboard.press('Tab');
         await page.locator('#playlist-sort').focus();

@@ -78,9 +78,25 @@ def suggestions(artist, title, library, *, read=None):
     return results
 
 
+_PHOTO = re.compile(r"https://(?:cdn-images|e-cdns-images)\.dzcdn\.net/images/artist/([0-9a-f]{32})/[^?#]{1,60}\.jpg")
+
+
+def artist_photo(identifier, read):
+    """The address of the artist's photo on this server, or "" when Deezer has none."""
+    try:
+        found = _PHOTO.fullmatch(read(f"artist/{identifier}").get("picture_xl") or "")
+    except (OSError, HTTPException, ValueError, TypeError, AttributeError):
+        return ""
+    return f"/api/artists/photos/{found[1]}.jpg" if found else ""
+
+
 def artist_songs(artist, library, *, read=None, limit=50):
-    """The artist's own most played songs on Deezer. Songs already in the library come back as library songs;
-    the rest are Deezer songs that play from the web when they are reached."""
+    return artist_page(artist, library, read=read, limit=limit)["results"]
+
+
+def artist_page(artist, library, *, read=None, limit=50, photo=False):
+    """The artist's own most played songs on Deezer, most played first, and their photo. Songs already in the library come
+    back as library songs; the rest are Deezer songs that play from the web when they are reached."""
     reader = read or _bounded_reader(20)
     url, _ = radio.seed(artist, "", read=reader)
     match = radio.URL.fullmatch(url)
@@ -102,8 +118,11 @@ def artist_songs(artist, library, *, read=None, limit=50):
         saved = reuse_library_match(song, library)
         found = saved if saved is not None else {"id": identifier, "title": row["title"], "channel": name,
                                                  "duration": row.get("duration"), "saved": False}
+        cover = row.get("md5_image") or (row.get("album") or {}).get("md5_image")
+        if saved is None and isinstance(cover, str) and re.fullmatch(r"[0-9a-f]{32}", cover):
+            found["cover_url"] = f"/api/discovery/covers/{cover}.jpg"
         results.setdefault(found["id"], found)
-    return list(results.values())
+    return {"results": list(results.values()), "photo": artist_photo(match[2], reader) if photo else ""}
 
 
 def recording(identifier):

@@ -90,7 +90,7 @@ public partial class Music
         CancelSearch();
         viewHistory.Clear(); movieRoute = null;
         CancelAlbumLookup(); fullAlbum = preparedAlbum = null; albumWaiting = null;
-        view = "Hub"; profileMenu = false; addingProfile = false; selectedId = ""; selectedAlbum = null;
+        view = "Hub"; profileMenu = false; addingProfile = false; selectedId = ""; selectedAlbum = null; selectedArtist = null; artistSongs = null; editing = null; CancelArtistLookup();
         searchResults = []; filter = ""; genre = ""; showPlaybackCache = false;
         playlistFilter = "All"; playlistSearch = ""; playlistSort = "Recent";
         pendingFocus = "content";

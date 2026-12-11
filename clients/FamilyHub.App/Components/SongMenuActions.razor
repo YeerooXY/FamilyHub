@@ -21,6 +21,10 @@
     </button>
     @if (Failure is { } failure) { <Notice Level="error" Message="@failure" /> }
 }
+@if (!FindRecording && OpenArtist is { } openArtist && ArtistNames.First(Track.Channel) is { Length: > 0 } artist)
+{
+    <button @onclick="() => openArtist(artist)"><MusicIcon Name="person" /><span>@L["Go to {0}", artist]</span></button>
+}
 @if (!FindRecording)
 {
     <button aria-disabled="@(followBusy || !Session.Connected ? "true" : "false")" @onclick="FollowArtist">
@@ -45,6 +49,7 @@
 
 @code {
     [Parameter, EditorRequired] public MusicTrack Track { get; set; } = null!;
+    [CascadingParameter] public Func<string, Task>? OpenArtist { get; set; }
     [Parameter] public EventCallback Keep { get; set; }
     [Parameter] public bool FindRecording { get; set; }
     [Parameter] public string? CloseButtonId { get; set; }

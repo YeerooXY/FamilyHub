@@ -191,14 +191,14 @@ public sealed partial class MusicSession
         }
     }
 
-    /// <summary>The artist's own songs, including releases that are not in the library yet.</summary>
-    public async Task<List<MusicTrack>> ArtistSongsAsync(string artist, CancellationToken cancellationToken = default)
+    /// <summary>The artist's own songs, most played first, including releases that are not in the library yet.</summary>
+    public async Task<ArtistSongs> ArtistSongsAsync(string artist, CancellationToken cancellationToken = default)
     {
-        if (!Connected || artist.Length == 0) return [];
+        if (!Connected || artist.Length == 0) return new();
         var version = accountVersion;
-        var result = await OnlineApi().RequestJsonAsync<Results>(HttpMethod.Post, "/api/artist-songs",
+        var result = await OnlineApi().RequestJsonAsync<ArtistSongs>(HttpMethod.Post, "/api/artist-songs",
             new { artist = artist[..Math.Min(artist.Length, 120)] }, cancellationToken, background: true);
         EnsureCurrent(version);
-        return result.Tracks;
+        return result;
     }
 }

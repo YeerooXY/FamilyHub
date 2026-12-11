@@ -43,6 +43,17 @@ class ArtistSongs(unittest.TestCase):
         with self.assertRaises(OSError):
             similar_songs.artist_songs("Sisi", [], read=reader(table))
 
+    def test_the_artist_page_adds_the_photo_and_covers(self):
+        digest, cover = "0123456789abcdef" * 2, "f" * 32
+        table = pages([dict(song(1, "Sisi", "Hit One"), md5_image=cover), dict(song(2, "Sisi", "Two"), md5_image="../x")])
+        table["artist/7"] = {"picture_xl": f"https://cdn-images.dzcdn.net/images/artist/{digest}/1000x1000-000000-80-0-0.jpg"}
+        page = similar_songs.artist_page("Sisi", [], read=reader(table), photo=True)
+        self.assertEqual(page["photo"], f"/api/artists/photos/{digest}.jpg")
+        self.assertEqual([row.get("cover_url") for row in page["results"]], [f"/api/discovery/covers/{cover}.jpg", None])
+        for other in ({}, {"picture_xl": None}, {"picture_xl": "https://example.com/images/artist/" + digest + "/a.jpg"}, []):
+            table["artist/7"] = other
+            self.assertEqual(similar_songs.artist_page("Sisi", [], read=reader(table), photo=True)["photo"], "")
+
 
 if __name__ == "__main__":
     unittest.main()

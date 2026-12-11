@@ -30,6 +30,7 @@ public partial class Music
 
     private string ActiveSlot => view switch
     {
+        "Playlists" when EditorOpen => "PlaylistEditor",
         "Playlists" when Selected is not null => "PlaylistDetail",
         "Downloads" => "Library",
         _ => view
@@ -37,7 +38,8 @@ public partial class Music
 
     private IEnumerable<string> ViewSlots => RetainableViews
         .Where(slot => slot == ActiveSlot || recentProfile == AppearanceKey && recentViews.Contains(slot))
-        .Concat(RetainableViews.Contains(ActiveSlot) ? [] : new[] { ActiveSlot });
+        .Concat(RetainableViews.Contains(ActiveSlot) ? [] : new[] { ActiveSlot })
+        .Concat(EditorOpen && ActiveSlot != "PlaylistEditor" ? ["PlaylistEditor"] : []);
 
     private void KeepView(string tab)
     {
@@ -93,14 +95,14 @@ public partial class Music
 
     private static readonly HashSet<string> LibraryViews = ["Library", "Playlists", "Downloads"];
     private sealed record ViewRoute(string Tab, string Playlist = "",
-        (string Name, string Artist, List<MusicTrack> Tracks, string Opener)? Album = null, string? Movie = null);
+        (string Name, string Artist, List<MusicTrack> Tracks, string Opener)? Album = null, string? Movie = null, string? Artist = null);
     private readonly ViewHistory<ViewRoute> viewHistory = new();
     private MoviesView? moviesView;
     private FilesView? filesView;
     private string? movieRoute;
     private bool steppingHistory, keepMovieInitialFocus;
     private ViewRoute CurrentRoute => new(view, view == "Playlists" && Selected is not null ? selectedId : "",
-        view == "Album" ? selectedAlbum : null, view == "Movies & TV" ? movieRoute : null);
+        view == "Album" ? selectedAlbum : null, view == "Movies & TV" ? movieRoute : null, view == "Artist" ? selectedArtist : null);
     private string NavLabel(string tab) => L[tab == "Downloads" ? "Downloaded" : tab].Value;
     private string? lastRoute;
     [SupplyParameterFromQuery(Name = "view")] private string? RouteView { get; set; }
@@ -142,6 +144,7 @@ public partial class Music
         if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return true;
         if (await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false)) return true;
         if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return true;
+        if (ActiveSlot == "PlaylistEditor") { await LeaveEditor(() => Task.CompletedTask); StateHasChanged(); return true; }
         if (EntryScreen)
         {
             if (protectedProfile is not null && view != "Settings") { ClosePasswordCard(); StateHasChanged(); return true; }
@@ -181,10 +184,12 @@ public partial class Music
     {
         navigationDelay?.Cancel();
         var profile = AppearanceKey;
+        if (tab == "Playlists" && ActiveSlot == "PlaylistEditor" && !await LeaveEditor(() => Navigate(tab))) return;
         if (view != tab || tab == "Playlists" && Selected is not null)
             await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.holdViewFocus", view);
         if (musicDisposed || profile != AppearanceKey) return;
         if (tab != "Album") CancelAlbumLookup();
+        if (tab != "Artist") CancelArtistLookup();
         if (tab != "Search") PauseSearch();
         initialPlaylistReviewIndex = null;
         if (tab == "Playlists" && view == tab && Selected is not null) await AllPlaylists();
@@ -221,6 +226,11 @@ public partial class Music
     {
         navigationDelay?.Cancel();
         if (steppingHistory) return;
+        if (ActiveSlot == "PlaylistEditor")
+        {
+            var open = await LeaveEditor(() => forward ? StepHistory(true, header) : Task.CompletedTask);
+            if (!open || !forward) return;
+        }
         if (header && !forward && view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
         var current = CurrentRoute;
         ViewRoute destination;
@@ -237,6 +247,8 @@ public partial class Music
                 fullAlbum = preparedAlbum = null;
                 albumFailed = false; albumWaiting = null;
             }
+            CancelArtistLookup();
+            if (destination.Artist is { } artist && selectedArtist != artist) ShowArtist(artist);
             if (view != destination.Tab)
             {
                 await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.holdViewFocus", view);
@@ -263,6 +275,7 @@ public partial class Music
                     FilteredPlaylists().Any(playlist => PlaylistKey(playlist) == current.Playlist) ? "playlist-card-" + current.Playlist :
                     view switch { "Wordle" => "daily-wordle-title", "Sudoku" => "sudoku-title", "Games" => "games-title", _ => "view-title" });
             if (view == "Album" && fullAlbum is null) _ = LoadAlbum();
+            if (view == "Artist" && artistSongs is null) _ = LoadArtist();
         }
         finally { steppingHistory = false; }
     }

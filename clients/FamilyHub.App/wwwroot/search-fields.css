@@ -30,7 +30,7 @@ html body :is(#search-form, .movie-search, .settings-search, .files-search, .col
 html body :is(#search-form, .movie-search, .settings-search, .files-search, .collection-search) input::placeholder { color: var(--fh-muted); opacity: 1; }
 
 /* Search inputs without a wrapper get the same pill directly. */
-html body :is(#playlist-song-search, [id="add-song-filter"], #artist-mapping-search, #genre-search) {
+html body :is(#playlist-song-search, #artist-mapping-search) {
   box-sizing: border-box; min-height: var(--fh-target); padding: 0 var(--fh-space-4);
   border: 1px solid transparent; border-radius: var(--fh-radius-pill); background: var(--fh-raised-2); box-shadow: none;
   color: var(--fh-ink); font: inherit; font-size: var(--fh-text-md);
@@ -38,7 +38,7 @@ html body :is(#playlist-song-search, [id="add-song-filter"], #artist-mapping-sea
 html body #artist-mapping-search {
   padding-inline-start: calc(var(--fh-space-3) + var(--fh-icon-md) + var(--fh-space-2));
 }
-html body :is(#playlist-song-search, [id="add-song-filter"], #artist-mapping-search, #genre-search)::placeholder { color: var(--fh-muted); opacity: 1; }
+html body :is(#playlist-song-search, #artist-mapping-search)::placeholder { color: var(--fh-muted); opacity: 1; }
 
 /* The desktop window's title bar is compact. */
 html body.native-titlebar #search-form { min-height: var(--fh-control-sm); }

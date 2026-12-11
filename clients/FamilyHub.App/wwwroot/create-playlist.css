@@ -15,10 +15,6 @@
 
 .create-playlist-screen .create-link :is(input,textarea) { margin:0; }.create-link-icon { position:absolute; left:16px; display:grid; place-items:center; width:var(--fh-icon-xl); height:var(--fh-icon-xl); color:var(--muted); pointer-events:none; }
 .create-link-icon .icon,.create-link-icon .site-icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
-.create-playlist-screen .create-link-with-paste input { padding-inline-start:84px; }
-.create-playlist-screen .create-link-paste { position:absolute; inset-inline-start:7px; min-height:42px; padding:0 var(--fh-space-3); border-radius:var(--fh-radius-xl); font-size:var(--fh-text-sm); }
-.create-clipboard-preview { display:block; padding-inline:var(--fh-space-2); color:var(--muted); font-size:var(--fh-text-sm); overflow-wrap:anywhere; white-space:pre-wrap; }
-.create-clipboard-preview:empty { display:none; }
 .create-link-clear { position:absolute; right:8px; display:grid; place-items:center; width:40px; height:40px; min-height:40px; padding:0; border:0; border-radius:50%; background:transparent; }
 .create-link-clear .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .create-link.is-unknown input { border-color:#e36a6a88; }
@@ -36,9 +32,6 @@
 
 /* Folding section: grid rows animate from the content's height to zero. The form's 24px gap
    is taken back with a negative margin so nothing is left behind. */
-.create-collapse { grid-template-rows:1fr; transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1),opacity .22s ease,margin-top .32s cubic-bezier(.2,.8,.2,1); }
-.create-collapse>div { display:grid; gap:var(--fh-space-3); min-height:0; overflow:hidden; }
-.create-collapse.is-collapsed { grid-template-rows:0fr; margin-top:-24px; opacity:0; }
 
 /* Big device buttons, the same choices as the upload dialog. */
 .create-files { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--fh-space-3); }
@@ -86,8 +79,6 @@
 
 .create-playlist-form .actions { display:flex; justify-content:space-between; gap:var(--fh-space-3); margin:0; }
 .create-playlist-form .actions .primary { min-height:48px; margin-inline-start:auto; padding:0 var(--fh-space-5); border-radius:var(--fh-radius-xl); font-size:var(--fh-text-md); }
-#create-playlist-dialog .actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
-#create-playlist-dialog .actions > button { justify-content:center; min-height:var(--fh-target); margin:0; padding:var(--fh-space-2) var(--fh-space-3); border-radius:var(--fh-radius-xl); font-size:var(--fh-text-md); line-height:1.2; }
 
 @media(max-width:720px) {
  .create-files { gap:var(--fh-space-2); }

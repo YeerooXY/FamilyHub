@@ -62,15 +62,6 @@
         @if (!reviewLoading && choices.Count == 0 && string.IsNullOrEmpty(reviewError)) { <Notice Level="empty" Message="@L["No recording choices found."].Value" /> }
         <button class="quiet" @onclick="SearchChoicesAgain" aria-disabled="@Aria(reviewLoading || requesting)"><MusicIcon Name="search" />@L["Search again"]</button>
     </dialog>
-    <dialog id="transfer-import-dialog" class="popup-panel" aria-labelledby="transfer-import-heading">
-        <div class="dialog-heading"><h2 id="transfer-import-heading">@L["Import playlist link"]</h2><button class="quiet" aria-label="@L["Close playlist import"].Value" @onclick="CloseImport"><MusicIcon Name="close" /></button></div>
-        <form @onsubmit="Import" @onsubmit:preventDefault>
-            <label for="transfer-url">@L["Playlist link"]</label><input id="transfer-url" type="url" @bind="url" required />
-            <p>@L["Spotify, YouTube, Deezer or SoundCloud. Songs already in this playlist are skipped."]</p>
-            <Notice Level="error" Message="@error" />
-            <div class="actions"><button class="primary" type="submit" aria-disabled="@Aria(requesting)">@L[requesting ? "Starting..." : "Import playlist"]</button><button type="button" @onclick="CloseImport">@L["Cancel"]</button></div>
-        </form>
-    </dialog>
 }
 @ChildContent?.Invoke(this)
 
@@ -170,7 +161,7 @@
     private CancellationTokenSource? lifetime;
     private string key = "", provider = "spotify", url = "";
     private string? error, watchError;
-    private bool requesting, dismissed, openDialog, closeDialog, polling, disposed, wasConnected;
+    private bool requesting, dismissed, polling, disposed, wasConnected;
     private (string Phase, string State, int Revision, int Processed, int Saved, int Found, int Review, int Failed)? published;
     private CancellationToken pollingToken;
     private bool Working => Status?.State is "running" or "pausing" || Status is { State: "done", DownloadAfterMatching: true };
@@ -259,21 +250,7 @@
         previousControls = controls;
         if (reviewOpen) { reviewOpen = false; await JS.InvokeVoidAsync("familyhub.showDialog", "transfer-review-dialog", "transfer-review-close"); }
         if (reviewClose) { reviewClose = false; await JS.InvokeVoidAsync("familyhub.closeDialog", "transfer-review-dialog", "playlist-transfer-progress"); }
-        if (openDialog) { openDialog = false; await JS.InvokeVoidAsync("familyhub.showDialog", "transfer-import-dialog", "transfer-url"); }
-        if (closeDialog) { closeDialog = false; await JS.InvokeVoidAsync("familyhub.closeDialog", "transfer-import-dialog", "playlist-transfer-progress"); }
     }
-    private void OpenImport(string value)
-    {
-        if (Working || requesting) return;
-        appendImport = false; provider = value; url = ""; error = null; openDialog = true;
-    }
-    public async Task OpenAppendImport()
-    {
-        if (Working || requesting) { await JS.InvokeVoidAsync("familyhub.focus", "transfer-progress-action"); return; }
-        OpenImport("auto"); appendImport = true;
-        await InvokeAsync(StateHasChanged);
-    }
-    private Task CloseImport() => JS.InvokeVoidAsync("familyhub.closeDialog", "transfer-import-dialog", "playlist-menu-toggle").AsTask();
     private async Task Import()
     {
         if (requesting || Working) return;
@@ -282,7 +259,7 @@
         {
             bool? download = RetryableImport && url == Status?.ImportUrl ? Status.DownloadAfterMatching : null;
             Status = await Api.RequestJsonAsync<TransferStatus>(HttpMethod.Post, Path + "/import", new { provider, url, revision = Playlist.Revision, append = appendImport, download, owner_id = Playlist.OwnerId }, lifetime!.Token);
-            dismissed = false; published = null; watchError = null; closeDialog = true;
+            dismissed = false; published = null; watchError = null;
             _ = Poll(lifetime.Token);
         }
         catch (OperationCanceledException) { }

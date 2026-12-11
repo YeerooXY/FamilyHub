@@ -50,18 +50,11 @@ public sealed record MusicTrack : IJsonOnDeserializing
     }
     [JsonIgnore] public bool IsDeezerSuggestion => Id.StartsWith("deezer:", StringComparison.Ordinal);
     [JsonPropertyName("title")] public string Title { get; init; } = "";
-    [JsonIgnore] public string DisplayTitle => CompactTitle(Title);
-    private static readonly string[] OriginalMixSuffixes = [" (Original Mix)", " [Original Mix]", " - Original Mix", " – Original Mix", " — Original Mix"];
-
-    public static string CompactTitle(string title)
-    {
-        foreach (var suffix in OriginalMixSuffixes)
-            if (title.Length > suffix.Length && title.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-                return title[..^suffix.Length].TrimEnd();
-        return title;
-    }
+    [JsonIgnore] public string DisplayTitle => SongTitles.Display(Title, Channel);
+    public static string CompactTitle(string title) => SongTitles.Display(title);
 
     [JsonPropertyName("channel")] public string Channel { get; init; } = "";
+    [JsonPropertyName("cover_url")] public string CoverUrl { get; init; } = "";
     [JsonPropertyName("library_album")] public string LibraryAlbum { get; init; } = "";
     [JsonPropertyName("genre")] public string Genre { get; init; } = "";
     [JsonPropertyName("playback_gain_db")] public double? PlaybackGainDb { get; init; }

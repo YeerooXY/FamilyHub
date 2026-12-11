@@ -29,13 +29,13 @@ def register(app, ctx):
         with lock:
             cached = artist_song_cache.get(key)
             if cached and time.time() - cached[0] < 3600:
-                return jsonify(results=cached[1])
+                return jsonify(cached[1])
             if not allow("search:" + g.user, 40, 60):
                 raise ApiError("Too many searches. Wait a minute.", 429)
         try:
-            found = similar_songs.artist_songs(artist, library_tracks_now()())
+            found = similar_songs.artist_page(artist, library_tracks_now()(), photo=True)
         except PlaylistError:
-            return jsonify(results=[])
+            return jsonify(results=[], photo="")
         except (OSError, ValueError) as error:
             log.warning("artist songs: Deezer failed (%s)", type(error).__name__)
             raise ApiError("Songs by this artist are unavailable right now.", 503)
@@ -43,7 +43,7 @@ def register(app, ctx):
             artist_song_cache[key] = (time.time(), found)
             while len(artist_song_cache) > 64:
                 artist_song_cache.popitem(last=False)
-        return jsonify(results=found)
+        return jsonify(found)
 
     @app.post("/api/recommendations")
     def recommendations():

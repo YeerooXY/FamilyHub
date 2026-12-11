@@ -30,7 +30,8 @@
         if (key == requestKey) return;
         requestKey = key; inline = false;
         cancellation?.Cancel(); cancellation?.Dispose(); cancellation = null;
-        artwork = HasArtwork(Track) && Session.Offline is not null ? MusicSession.TrackArtworkUrl(Session.ArtworkScope, Track!.Id) : null;
+        artwork = Session.Offline is null ? null : HasArtwork(Track) ? MusicSession.TrackArtworkUrl(Session.ArtworkScope, Track!.Id)
+            : Track?.CoverUrl.StartsWith("/api/", StringComparison.Ordinal) == true ? MusicSession.ArtworkUrl(Session.ArtworkScope, Track.CoverUrl) : null;
     }
 
     private async Task UseFallback()

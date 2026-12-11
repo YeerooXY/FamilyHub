@@ -21,16 +21,25 @@ async function check(browser, options, profile, mobile) {
         await page.waitForFunction(() => document.body.dataset.view === 'home');
         if (mobile) await page.getByRole('button', {name: 'Search', exact: true}).first().click();
         const search = page.locator('#q');
+        // A fill that lands while the screen redraws can be dropped by the fixture's connection, so it is repeated.
+        const searchFor = async text => {
+            for (let attempt = 0; attempt < 5; attempt++) {
+                await search.fill(text);
+                await page.waitForTimeout(400);
+                if (await search.inputValue() === text) break;
+            }
+            await search.press('Enter');
+        };
         const matches = page.getByRole('region', {name: 'Top matches'});
 
-        // Artist: one card, one button, only that artist's songs play.
-        await search.fill('north atlas');
-        await search.press('Enter');
+        // Artist: the card opens the artist, and its play button plays only their songs.
+        await searchFor('north atlas');
         const mix = matches.getByRole('button', {name: 'Play North Atlas mix'});
         await mix.waitFor();
-        assert.match(await mix.textContent(), /Artist mix, 6 songs/, profile);
-        const box = await mix.boundingBox();
-        assert.ok(box.height >= 44 && box.width >= 200, profile + ': the card is a comfortable target');
+        const artist = matches.getByRole('button', {name: 'Open artist North Atlas'});
+        assert.match(await artist.textContent(), /Artist, 6 songs in your library/, profile);
+        const box = await artist.boundingBox();
+        assert.ok(box.height >= 44 && (await mix.boundingBox()).width >= 40 && box.width >= 200, profile + ': the card is a comfortable target');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, profile + ': no sideways scroll');
         await mix.click();
         await page.locator('#now-artist').getByText('North Atlas').waitFor();
@@ -45,8 +54,7 @@ async function check(browser, options, profile, mobile) {
         if (mobile) await page.getByRole('button', {name: 'Search', exact: true}).first().click();
 
         // Album: the card opens the album, and its play button starts it.
-        await search.fill('evening signals');
-        await search.press('Enter');
+        await searchFor('evening signals');
         const open = matches.getByRole('button', {name: 'Open album Evening Signals by North Atlas'});
         await open.waitFor();
         assert.match(await open.textContent(), /Album by North Atlas, 3 songs/, profile);
@@ -65,12 +73,14 @@ async function check(browser, options, profile, mobile) {
 
         // No match: no card.
         if (mobile) await page.getByRole('button', {name: 'Search', exact: true}).first().click();
-        await page.locator('#q').fill('zzzz nothing');
-        await page.locator('#q').press('Enter');
-        await page.waitForTimeout(600);
+        await searchFor('zzzz nothing');
+        await page.getByRole('region', {name: 'Top matches'}).waitFor({state: 'detached'});
         assert.equal(await page.getByRole('region', {name: 'Top matches'}).count(), 0, profile + ': no card without a match');
         assert.notEqual(await page.evaluate(() => document.activeElement.tagName), 'BODY', profile);
         assert.deepEqual(errors, [], profile);
+    } catch (error) {
+        await page.screenshot({path: path.join(root, '.local', 'matches-failed.png')}).catch(() => {});
+        throw new Error(profile + ': ' + error.message, {cause: error});
     } finally {
         await page.close();
     }

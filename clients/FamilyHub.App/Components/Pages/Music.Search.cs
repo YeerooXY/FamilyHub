@@ -166,7 +166,7 @@ public partial class Music
             // The queue still belongs to this mix while a song from it is playing.
             for (var wait = 0; wait < 20 && Player.Current is null; wait++) await Task.Delay(500);
             if (identity != AppearanceKey || Player.FollowingHost || Player.RemoteActive || Player.Current is not { } current || !mixIds.Contains(current.Id)) return;
-            foreach (var track in found.OrderBy(_ => Random.Shared.Next()))
+            foreach (var track in found.Tracks.OrderBy(_ => Random.Shared.Next()))
                 if (!mixIds.Contains(track.Id) && known.Add(Similarity.SongKey(track)) && !Player.Queue.Any(t => t.Id == track.Id))
                     Player.AddToQueue(track, manual: false);
         }

@@ -1,0 +1,10 @@
+@* Two lines of text, with a More button that appears only when there is more to read. *@
+<clamped-text class="fh-clamped" data-open="@(open ? "true" : null)">
+    <p>@Text</p>
+    <button type="button" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">@L[open ? "Less" : "More"]</button>
+</clamped-text>
+
+@code {
+    [Parameter] public string Text { get; set; } = "";
+    private bool open;
+}

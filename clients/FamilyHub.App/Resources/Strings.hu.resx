@@ -4385,4 +4385,56 @@
   <data name="All records" xml:space="preserve"><value>Összes rekord</value></data>
   <data name="Close records" xml:space="preserve"><value>Rekordok bezárása</value></data>
   <data name="Plays now, download copy on its way" xml:space="preserve"><value>Lejátszható, a letölthető példány készül</value></data>
+  <data name="A playlist named {0} was created. You can finish it here." xml:space="preserve"><value>Létrejött a(z) {0} lejátszási lista. Itt befejezheted.</value></data>
+  <data name="Applies to songs imported from a link." xml:space="preserve"><value>A linkről importált dalokra vonatkozik.</value></data>
+  <data name="Close playlist settings" xml:space="preserve"><value>Lista beállításainak bezárása</value></data>
+  <data name="Copy a link first, then paste it here." xml:space="preserve"><value>Előbb másolj ki egy linket, aztán illeszd be ide.</value></data>
+  <data name="Create one with this song" xml:space="preserve"><value>Új lista ezzel a dallal</value></data>
+  <data name="Discard" xml:space="preserve"><value>Elvetés</value></data>
+  <data name="Discard changes?" xml:space="preserve"><value>Elveted a módosításokat?</value></data>
+  <data name="Edit cover" xml:space="preserve"><value>Borító cseréje</value></data>
+  <data name="Edit name and description" xml:space="preserve"><value>Név és leírás szerkesztése</value></data>
+  <data name="Edit playlist" xml:space="preserve"><value>Lista szerkesztése</value></data>
+  <data name="Find in this playlist" xml:space="preserve"><value>Keresés ebben a listában</value></data>
+  <data name="Finish editing text" xml:space="preserve"><value>Szöveg szerkesztésének befejezése</value></data>
+  <data name="In this playlist" xml:space="preserve"><value>Ebben a listában</value></data>
+  <data name="Its songs will be added when you save." xml:space="preserve"><value>A dalai mentéskor kerülnek a listára.</value></data>
+  <data name="Keep editing" xml:space="preserve"><value>Szerkesztés folytatása</value></data>
+  <data name="Less" xml:space="preserve"><value>Kevesebb</value></data>
+  <data name="Link or files" xml:space="preserve"><value>Link vagy fájlok</value></data>
+  <data name="Move {0}" xml:space="preserve"><value>{0} áthelyezése</value></data>
+  <data name="No songs found." xml:space="preserve"><value>Nincs találat.</value></data>
+  <data name="No songs match." xml:space="preserve"><value>Nincs egyező dal.</value></data>
+  <data name="Paste a playlist or YouTube video link" xml:space="preserve"><value>Illessz be egy lista- vagy YouTube-linket</value></data>
+  <data name="Paste copied image as cover" xml:space="preserve"><value>Másolt kép beillesztése borítónak</value></data>
+  <data name="Playlist or YouTube video link" xml:space="preserve"><value>Lejátszási lista vagy YouTube-videó linkje</value></data>
+  <data name="Playlist saved." xml:space="preserve"><value>Lejátszási lista mentve.</value></data>
+  <data name="Playlist sections" xml:space="preserve"><value>A lista részei</value></data>
+  <data name="Playlist settings" xml:space="preserve"><value>Lista beállításai</value></data>
+  <data name="Reconnect to save this playlist." xml:space="preserve"><value>Csatlakozz újra a lista mentéséhez.</value></data>
+  <data name="Search online" xml:space="preserve"><value>Keresés a neten</value></data>
+  <data name="Search your library" xml:space="preserve"><value>Keresés a könyvtáradban</value></data>
+  <data name="Songs you add appear here." xml:space="preserve"><value>A hozzáadott dalok itt jelennek meg.</value></data>
+  <data name="Start empty or import a link" xml:space="preserve"><value>Üres lista vagy importálás linkről</value></data>
+  <data name="The search could not finish. Try again." xml:space="preserve"><value>A keresés nem fejeződött be. Próbáld újra.</value></data>
+  <data name="This playlist hasn't been saved." xml:space="preserve"><value>Ez a lista még nincs mentve.</value></data>
+  <data name="This playlist is no longer available." xml:space="preserve"><value>Ez a lista már nem érhető el.</value></data>
+  <data name="Type a song or an artist." xml:space="preserve"><value>Írj be egy dalt vagy előadót.</value></data>
+  <data name="Use the up and down arrow keys." xml:space="preserve"><value>Használd a fel és le nyilakat.</value></data>
+  <data name="Where to look for songs" xml:space="preserve"><value>Hol keressünk dalokat</value></data>
+  <data name="Your changes to this playlist haven't been saved." xml:space="preserve"><value>A lista módosításai nincsenek mentve.</value></data>
+  <data name="{0} video will be added when you save." xml:space="preserve"><value>{0} videó kerül a listára mentéskor.</value></data>
+  <data name="{0} videos will be added when you save." xml:space="preserve"><value>{0} videó kerül a listára mentéskor.</value></data>
+  <data name="Shuffle {0}" xml:space="preserve"><value>{0} véletlen sorrendben</value></data>
+  <data name="Make a playlist" xml:space="preserve"><value>Lista készítése</value></data>
+  <data name="{0} song in your library" xml:space="preserve"><value>{0} dal a könyvtáradban</value></data>
+  <data name="{0} songs in your library" xml:space="preserve"><value>{0} dal a könyvtáradban</value></data>
+  <data name="The most played songs could not load." xml:space="preserve"><value>A legnépszerűbb dalok nem töltődtek be.</value></data>
+  <data name="Finding the most played songs…" xml:space="preserve"><value>Legnépszerűbb dalok keresése…</value></data>
+  <data name="Popular" xml:space="preserve"><value>Népszerű</value></data>
+  <data name="Show fewer" xml:space="preserve"><value>Kevesebb mutatása</value></data>
+  <data name="More in your library" xml:space="preserve"><value>Továbbiak a könyvtáradban</value></data>
+  <data name="Go to {0}" xml:space="preserve"><value>Ugrás: {0}</value></data>
+  <data name="Open artist {0}" xml:space="preserve"><value>{0} előadó megnyitása</value></data>
+  <data name="Artist, {0} songs in your library" xml:space="preserve"><value>Előadó, {0} dal a könyvtáradban</value></data>
 </root>

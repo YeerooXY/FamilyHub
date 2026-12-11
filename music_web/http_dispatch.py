@@ -59,7 +59,7 @@ class RequestDispatcher:
         elif request.command == "GET" and (path in ("/api/activity/stats", "/api/server/stats", "/api/server/stats/now",
                                                    "/api/server/seeding") or path.startswith("/api/catalogue/")):
             lane = "snapshot"
-        elif path.startswith(('/api/artwork/', '/api/discovery/covers/', '/api/profile-images/')) or '/artwork/' in path:
+        elif path.startswith(('/api/artwork/', '/api/discovery/covers/', '/api/artists/photos/', '/api/profile-images/')) or '/artwork/' in path:
             lane = 'artwork'
         elif path.startswith('/api/movies/media/') and request.command in ('GET', 'HEAD', 'OPTIONS'):
             lane = 'movie-media'

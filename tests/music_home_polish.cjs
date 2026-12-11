@@ -167,8 +167,6 @@ ${shelf('home-albums-shelf', 'Albums for you', albums.map((title,i) => `<div cla
    await page.locator('#home-radio-1').focus();
    await page.evaluate(()=>{document.getElementById('home-radio-1').remove();familyhub.restoreFocus('home-radio-1','home-radio-0');});
    assert.equal(await page.evaluate(()=>document.activeElement.id),'home-radio-0');
-   await page.locator('#create-playlist').focus();
-   assert(Number(await page.locator('#create-playlist>strong').evaluate(node=>getComputedStyle(node).fontWeight))>=800);
    await page.emulateMedia({reducedMotion:'reduce'});
    assert.equal(await page.locator('#album-save').evaluate(node=>getComputedStyle(node).transitionDuration),'0s');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

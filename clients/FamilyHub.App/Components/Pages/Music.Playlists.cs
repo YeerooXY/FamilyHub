@@ -58,46 +58,14 @@ public partial class Music
         if (tracks.Any(track => track.Id == Player.Current?.Id)) await Player.StopAsync();
         await Session.RemoveDownloadsAsync(tracks);
     });
-    private bool songPickerOpen, songPickerShown, playlistTransitionPending;
+    private bool playlistTransitionPending;
     private int? initialPlaylistReviewIndex;
-    private string songFilter = "";
-    // Library refreshes publish a new list, including same-count recording updates.
-    private (List<MusicTrack> Library, string Filter)? songPickerKey;
-    private List<MusicTrack> songPickerMatches = [];
-    private List<MusicTrack> SongPickerMatches
-    {
-        get
-        {
-            var key = (Library: Session.Library, Filter: songFilter);
-            if (songPickerKey is { } cached && cached == key) return songPickerMatches;
-            songPickerMatches = key.Library.Where(t => string.IsNullOrWhiteSpace(key.Filter) ||
-                (t.Title + " " + t.Channel).Contains(key.Filter, StringComparison.OrdinalIgnoreCase)).Take(61).ToList();
-            songPickerKey = key;
-            return songPickerMatches;
-        }
-    }
-
-    private List<MusicTrack>? renderedPickerMatches;
-    private HashSet<string> songPickerRows = [];
-    private async Task OpenSongPicker()
-    {
-        await JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-options", "playlist-menu-toggle");
-        songFilter = ""; error = null; songPickerOpen = songPickerShown = true;
-    }
-    private async Task AddPickedSong(MusicTrack song)
-    {
-        if (busy || Selected is not { } playlist) return;
-        await Run(async () => {
-            await Session.EditPlaylistAsync(playlist, new { add_source_id = song.Id });
-            await JS.InvokeVoidAsync("familyhub.closeDialog", "add-song-dialog", "playlist-menu-toggle");
-        });
-    }
     private string selectedId = "";
     private string playlistFilter = "All", playlistSearch = "", playlistSort = "Recent";
     public sealed record PlaylistCollection(List<string> Pinned, List<string> Recent);
     private PlaylistCollection playlistCollection = new([], []);
     private string songSearch = "", songSort = "Custom order";
-    private bool songSearchOpen, mixesOnly, songDescending;
+    private bool songSearchOpen, songDescending;
     private int playlistLimit = ListPage;
     private void ToggleSongSearch()
     {
@@ -109,7 +77,6 @@ public partial class Music
     {
         if (args.Key == "Escape") { songSearch = ""; pendingFocus = "playlist-song-search"; }
     }
-    private void ToggleMixFilter() { mixesOnly = !mixesOnly; pendingFocus = "playlist-mixes"; }
     private void AppendPlaylistPage(string playlist, int limit)
     {
         if (view == "Playlists" && playlist == selectedId && limit == playlistLimit) playlistLimit += ListPage;
@@ -183,8 +150,8 @@ public partial class Music
     private Task PlaylistEmptyAction()
     {
         if (Selected is { Tracks.Count: 0 } playlist)
-            return playlist.CanEdit ? OpenSongPicker() : Navigate("Playlists");
-        songSearch = ""; mixesOnly = false; shown = ListPage;
+            return playlist.CanEdit ? EditPlaylist(playlist, true) : Navigate("Playlists");
+        songSearch = ""; shown = ListPage;
         return Task.CompletedTask;
     }
     private async Task AllPlaylists()
@@ -200,11 +167,16 @@ public partial class Music
     { query = entry.Artist + " " + entry.Title; await Search(); pendingFocus = "q"; }
     private async Task OpenPlaylist(MusicPlaylist playlist)
     {
+        if (editing is not null)
+        {
+            if (view != "Playlists") await Navigate("Playlists");
+            if (!await LeaveEditor(() => OpenPlaylist(playlist))) return;
+        }
         await JS.InvokeVoidAsync("familyhub.beginPlaylistTransition", PlaylistKey(playlist), true);
         if (view != "Playlists") await Navigate("Playlists");
         viewHistory.Visit(CurrentRoute, new("Playlists", PlaylistKey(playlist)));
         selectedId = PlaylistKey(playlist); playlistTransitionPending = true;
-        playlistLimit = ListPage; songDescending = false; songSearch = ""; songSort = "Custom order"; songSearchOpen = false; mixesOnly = false;
+        playlistLimit = ListPage; songDescending = false; songSearch = ""; songSort = "Custom order"; songSearchOpen = false;
         await RememberPlaylist(playlist);
         pendingFocus = "view-title";
     }
@@ -264,14 +236,6 @@ public partial class Music
     }
     private static string PlaylistKey(MusicPlaylist playlist) => playlist.OwnerId + ":" + playlist.Id;
     private MusicPlaylist? Selected => Session.Playlists.FirstOrDefault(p => PlaylistKey(p) == selectedId);
-    private async Task NewPlaylist() { await Navigate("Playlists"); pendingFocus = "create-playlist"; createPlaylistOpen = true; }
-    private async Task PlaylistCreated(MusicPlaylist playlist)
-    {
-        if (view == "Playlists") viewHistory.Visit(CurrentRoute, new("Playlists", PlaylistKey(playlist)));
-        selectedId = PlaylistKey(playlist);
-        pendingFocus = "view-title";
-        await RememberPlaylist(playlist);
-    }
     private void PlaylistEntryMoved((int Position, string FocusId) entry)
     {
         shown = Math.Max(shown, entry.Position + 1);

@@ -5,12 +5,15 @@
         @for (var i = 0; i < matches.Artists.Count; i++)
         {
             var artist = matches.Artists[i];
-            <button id="match-artist-@i" type="button" class="match-card match-artist" aria-disabled="@Flag(Disabled)"
-                    aria-label="@L["Play {0} mix", artist.Name].Value" @onclick="() => PlayMix.InvokeAsync(artist)">
-                <TrackCover Track="artist.Tracks[0]" />
-                <span class="match-text"><strong>@artist.Name</strong><span>@L[Online ? "Artist mix, {0} songs and more online" : "Artist mix, {0} songs", artist.Tracks.Count]</span></span>
-                <span class="match-play" aria-hidden="true"><MusicIcon Name="play" /></span>
-            </button>
+            <div class="match-card match-artist">
+                <button id="match-artist-@i" type="button" class="match-open" aria-label="@L["Open artist {0}", artist.Name].Value"
+                        @onclick="() => OpenArtist?.Invoke(artist.Name) ?? Task.CompletedTask">
+                    <TrackCover Track="artist.Tracks[0]" />
+                    <span class="match-text"><strong>@artist.Name</strong><span>@L["Artist, {0} songs in your library", artist.Tracks.Count]</span></span>
+                </button>
+                <button type="button" class="match-play primary round" aria-disabled="@Flag(Disabled)"
+                        aria-label="@L["Play {0} mix", artist.Name].Value" @onclick="() => PlayMix.InvokeAsync(artist)"><MusicIcon Name="play" /></button>
+            </div>
         }
         @for (var i = 0; i < matches.Albums.Count; i++)
         {
@@ -33,7 +36,7 @@
     [Parameter] public string Query { get; set; } = "";
     [Parameter] public IReadOnlyList<MusicTrack> Tracks { get; set; } = [];
     [Parameter] public bool Disabled { get; set; }
-    [Parameter] public bool Online { get; set; }
+    [CascadingParameter] public Func<string, Task>? OpenArtist { get; set; }
     [Parameter] public EventCallback<ArtistMatch> PlayMix { get; set; }
     [Parameter] public EventCallback<AlbumMatch> PlayAlbum { get; set; }
     [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> OpenAlbum { get; set; }

@@ -1,0 +1,104 @@
+@implements IDisposable
+@inject MusicSession Session
+@inject MusicPlayer Player
+
+@{
+    var popular = Popular;
+    var rest = Rest(popular);
+    var songs = popular.Concat(rest).ToList();
+    var saved = songs.Where(track => track.Saved).ToList();
+    var disabled = Player.FollowingHost || Player.RemoteActive || songs.Count == 0;
+}
+<section class="artist-page" aria-labelledby="view-title">
+    <header class="artist-hero @(photo is null ? "" : "has-photo")">
+        @if (photo is not null) { <img class="artist-photo" src="@photo" alt="" decoding="async" @onerror="() => photo = null" /> }
+        <button class="quiet playlist-back" @onclick="GoBack"><MusicIcon Name="back" />@L["Back"]</button>
+        <h1 id="view-title" tabindex="-1">@Name</h1>
+        <p>@L[LibrarySongs.Count == 1 ? "{0} song in your library" : "{0} songs in your library", LibrarySongs.Count]</p>
+    </header>
+    <div class="artist-actions">
+        <button id="play-artist" class="primary round playlist-play" aria-label="@L["Play {0}", Name]" title="@L["Play"].Value" aria-disabled="@Aria(disabled)" @onclick="() => disabled ? Task.CompletedTask : Play.InvokeAsync((songs, false))"><MusicIcon Name="play" /></button>
+        <button class="quiet artist-shuffle" aria-label="@L["Shuffle {0}", Name]" title="@L["Shuffle"].Value" aria-disabled="@Aria(disabled)" @onclick="() => disabled ? Task.CompletedTask : Play.InvokeAsync((songs, true))"><MusicIcon Name="shuffle" /></button>
+        <button class="pe-pill" type="button" aria-disabled="@Aria(saved.Count == 0)" @onclick="() => saved.Count == 0 ? Task.CompletedTask : MakePlaylist.InvokeAsync(saved)"><MusicIcon Name="plus" />@L["Make a playlist"]</button>
+    </div>
+    <Notice Id="artist-status" Level="@(Failed ? "error" : "wait")" Message="@(Failed ? "The most played songs could not load." : Loading ? "Finding the most played songs…" : null)"
+            ActionLabel="@(Failed ? L["Try again"].Value : null)" Action="Load" Busy="Loading" FocusTarget="#view-title" />
+    <div class="artist-lists @(popular.Count > 0 && rest.Count > 0 ? "has-both" : "")">
+        @if (popular.Count > 0)
+        {
+            <section aria-labelledby="artist-popular"><h2 id="artist-popular" tabindex="-1">@L["Popular"]</h2>
+                <ol class="artist-songs is-ranked library-list unified-song-list">
+                    @foreach (var (track, position) in popular.Take(all ? popular.Count : Short).Select((track, position) => (track, position)))
+                    { <li @key="track.Id">@TrackRow(track, songs, false, position)</li> }
+                </ol>
+                @if (popular.Count > Short) { <button id="artist-more" class="pe-pill" type="button" aria-expanded="@Aria(all)" @onclick="() => all = !all">@L[all ? "Show fewer" : "Show more"]</button> }
+            </section>
+        }
+        @if (rest.Count > 0)
+        {
+            <section aria-labelledby="artist-library"><h2 id="artist-library" tabindex="-1">@L[popular.Count > 0 ? "More in your library" : "In your library"]</h2>
+                <div class="artist-songs library-list unified-song-list">
+                    @foreach (var (track, position) in rest.Take(Shown("artist:" + Name)).Select((track, position) => (track, position)))
+                    { @TrackRow(track, songs, false, popular.Count + position) }
+                </div>
+                @PageEnd(rest.Count)
+            </section>
+        }
+    </div>
+</section>
+
+@code {
+    private const int Short = 10;
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public ArtistSongs? Songs { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool Failed { get; set; }
+    [Parameter] public EventCallback GoBack { get; set; }
+    [Parameter] public EventCallback Load { get; set; }
+    [Parameter] public EventCallback<(List<MusicTrack> Songs, bool Shuffle)> Play { get; set; }
+    [Parameter] public EventCallback<List<MusicTrack>> MakePlaylist { get; set; }
+    [Parameter, EditorRequired] public Func<string, int> Shown { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<int, RenderFragment> PageEnd { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<MusicTrack, List<MusicTrack>, bool, int?, RenderFragment> TrackRow { get; set; } = null!;
+
+    private bool all;
+    private string? photo, shownFor;
+    private (object? Source, string Name) foundIn;
+    private List<MusicTrack> librarySongs = [];
+
+    // The library list is replaced when it changes, so the same list means the same songs.
+    private List<MusicTrack> LibrarySongs
+    {
+        get
+        {
+            var source = Session.Connected ? Session.Library : Session.Downloads;
+            if (ReferenceEquals(foundIn.Source, source) && foundIn.Name == Name) return librarySongs;
+            foundIn = (source, Name);
+            return librarySongs = ArtistNames.Songs(source, Name);
+        }
+    }
+
+    private List<MusicTrack> Popular => Songs is null ? [] : Songs.Tracks.Select(track => track.Saved ? Session.CurrentRecording(track) : track)
+        .DistinctBy(track => track.Id).ToList();
+
+    private List<MusicTrack> Rest(List<MusicTrack> popular)
+    {
+        var shown = popular.Select(track => track.Id).ToHashSet();
+        return LibrarySongs.Where(track => !shown.Contains(track.Id)).ToList();
+    }
+
+    protected override void OnInitialized() { Session.Changed += Refresh; Player.Changed += Refresh; }
+
+    protected override void OnParametersSet()
+    {
+        var key = Name + "\n" + Songs?.Photo;
+        if (key == shownFor) return;
+        if (shownFor?.StartsWith(Name + "\n", StringComparison.Ordinal) != true) all = false;
+        shownFor = key;
+        photo = Songs is { Photo.Length: > 0 } found && Session.Offline is not null ? MusicSession.ArtworkUrl(Session.ArtworkScope, found.Photo) : null;
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Session.Changed -= Refresh; Player.Changed -= Refresh; }
+    private static string Aria(bool value) => value ? "true" : "false";
+}

@@ -3,19 +3,20 @@
 
 @* Merge: adds the songs of this playlist that another playlist lacks to that playlist. The source stays as it is, so nothing
    is lost; the dialog shares the Add to playlist picker's design. *@
-<dialog id="playlist-merge-dialog" class="popup-panel song-playlist-picker" aria-labelledby="playlist-merge-heading">
+<dialog id="playlist-merge-dialog" class="popup-panel popup-centered song-playlist-picker" aria-labelledby="playlist-merge-heading">
     <div class="dialog-heading"><h2 id="playlist-merge-heading">@L["Merge into another playlist"]</h2><button id="playlist-merge-close" class="quiet" aria-label="@L["Close merge dialog"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
-    <label class="picker-filter"><MusicIcon Name="search" /><input id="playlist-merge-filter" aria-label="@L["Find a playlist"].Value" placeholder="@L["Find a playlist"].Value" @bind="filter" @bind:event="oninput" /></label>
-    <div class="picker-playlists" aria-label="@L["Your playlists"].Value">
+    <div class="collection-search" role="search"><MusicIcon Name="search" /><input id="playlist-merge-filter" aria-label="@L["Find a playlist"].Value" placeholder="@L["Find a playlist"].Value" @bind="filter" @bind:event="oninput" /></div>
+    <div class="pe-rows add-playlists" role="radiogroup" aria-label="@L["Your playlists"].Value">
         @foreach (var playlist in Targets)
         {
-            <label class="picker-choice" @key="Key(playlist)"><PlaylistCover Playlist="playlist" /><span><strong>@playlist.Name</strong><small>@L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count]</small></span><input type="radio" name="merge-target" aria-label="@playlist.Name" checked="@(chosen == Key(playlist))" @onchange="() => chosen = Key(playlist)" disabled="@merging" /></label>
+            var ticked = chosen == Key(playlist);
+            <label class="pe-row pe-choice" data-checked="@(ticked ? "true" : null)" @key="Key(playlist)"><PlaylistCover Playlist="playlist" /><span class="pe-song"><strong>@playlist.Name</strong><small>@L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count]</small></span><input class="sr" type="radio" name="merge-target" aria-label="@playlist.Name" checked="@ticked" @onchange="() => chosen = Key(playlist)" disabled="@merging" /><span class="pe-check" aria-hidden="true">@if (ticked) { <MusicIcon Name="check" /> }</span></label>
         }
         @if (!Targets.Any()) { <Notice Level="empty" Message="@(filter.Length > 0 ? "No playlists match this search." : "You have no other editable playlists.")" /> }
     </div>
     <p class="setting-help">@L["Songs already in the chosen playlist are skipped. This playlist stays as it is."]</p>
     <Notice Level="error" Message="@message" />
-    <div class="actions picker-footer"><button class="quiet" @onclick="Close" aria-disabled="@(merging ? "true" : "false")">@L["Cancel"]</button><button id="playlist-merge-done" class="primary" @onclick="Merge" aria-disabled="@(merging || chosen == "" ? "true" : "false")">@L[merging ? "Saving..." : "Merge"]</button></div>
+    <button id="playlist-merge-done" class="pe-pill pe-save add-done" @onclick="Merge" aria-disabled="@(merging || chosen == "" ? "true" : "false")">@L[merging ? "Saving..." : "Merge"]</button>
 </dialog>
 
 @code {

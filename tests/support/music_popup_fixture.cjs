@@ -73,7 +73,7 @@ function sceneSurfaceName(name) { return name.endsWith('/update'); }
 function checkGeometry(metrics, name, phone, connect) {
     const {style, box, title, close, rows} = metrics;
     const anchored = name.endsWith('/profile-menu');
-    const centered = /\/(create-playlist|genre)$/.test(name);
+    const centered = /\/(song-playlist-picker|genre)$/.test(name);
     const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 0.11,
         name + ' ' + label + ' was ' + actual + ', expected ' + expected);
     if (connect && !anchored && !centered) {

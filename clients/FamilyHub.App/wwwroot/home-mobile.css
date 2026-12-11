@@ -3,12 +3,6 @@
 
 /* Navigation: the phone shows three tabs; desktop keeps its full sidebar list. */
 .phone-nav,.library-switch { display:none; }
-.playlist-switch-row { display:flex; align-items:center; justify-content:flex-end; gap:var(--fh-space-2); margin-bottom:var(--fh-space-3); }
-.playlist-switch-row .library-switch { min-width:0; gap:var(--fh-space-1); margin:0; padding:3px; overflow-x:auto; scrollbar-width:none; }
-.playlist-switch-row .library-switch button { flex:none; min-height:var(--fh-control-sm); padding:0 clamp(9px,3vw,16px); border:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); border-radius:var(--fh-radius-pill); font-size:var(--fh-text-sm); white-space:nowrap; }
-.playlist-switch-row .library-switch button[aria-pressed=true] { border-color:transparent; background:var(--accent-blue); color:var(--on-accent,var(--fh-surface)); }
-.playlist-switch-row #create-playlist { display:grid; place-items:center; flex:0 0 44px; width:44px; height:44px; padding:0; border-radius:50%; }
-.playlist-switch-row #create-playlist .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 #profile-menu .profile-phone-link { display:none; }
 #profile-menu hr.profile-phone-link { height:1px; margin:var(--fh-space-1) var(--fh-space-1); border:0; background:color-mix(in srgb, var(--fh-ink) 8%, transparent); }
 
@@ -73,7 +67,6 @@
  .sidebar>.panel-sky { display:none; }
  .player-bar:not(.is-expanded) { align-self:end; box-shadow:0 8px 24px color-mix(in srgb, var(--fh-bg) 53%, transparent); }
  .library-switch { display:flex; gap:var(--fh-space-2); margin:0 0 var(--fh-space-3); overflow-x:auto; scrollbar-width:none; }
- .playlist-switch-row { justify-content:space-between; }
  .library-switch button { min-height:var(--fh-control-sm); padding:0 var(--fh-space-4); border:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); border-radius:var(--fh-radius-lg); font-size:var(--fh-text-sm); color:var(--ink); background:transparent; transition:background-color .18s ease,color .18s ease; }
  .library-switch button[aria-pressed=true] { border-color:transparent; background:var(--accent-blue); color:var(--on-accent,var(--fh-surface)); }
 

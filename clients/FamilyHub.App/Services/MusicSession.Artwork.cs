@@ -19,6 +19,9 @@ public sealed partial class MusicSession
 
     public static string TrackArtworkUrl(string scope, string trackId) => $"fh-art/t/{trackId}?s={scope}";
 
+    /// <summary>An image the server keeps, such as an artist photo, at an address starting with /api/.</summary>
+    public static string ArtworkUrl(string scope, string path) => $"fh-art/p?u={Uri.EscapeDataString(path)}&s={scope}";
+
     public static string PlaylistArtworkUrl(string scope, MusicPlaylist playlist) =>
         $"fh-art/p?u={Uri.EscapeDataString(playlist.CoverUrl)}&v={Uri.EscapeDataString(playlist.CoverSha256)}&s={scope}";
 

@@ -21,26 +21,6 @@
         <button @onclick="RemovePlaylistDownloads" aria-disabled="@Aria(Busy)">@L["Remove from this device"]</button>
     </div>
 </dialog>
-<dialog id="add-song-dialog" class="popup-panel song-picker-dialog" aria-labelledby="add-song-heading" @onclose="() => SongPickerShownChanged.InvokeAsync(false)">
-    <div class="dialog-heading"><h2 id="add-song-heading">@L["Choose saved songs"]</h2><button class="quiet" aria-label="@L["Close song picker"].Value" @onclick="CloseSongPicker"><MusicIcon Name="close" /></button></div>
-    <label class="sr" for="add-song-filter">@L["Search saved songs"]</label><input id="add-song-filter" type="search" placeholder="@L["Search saved songs"].Value" value="@SongFilter" @oninput='args => SongFilterChanged.InvokeAsync(args.Value?.ToString() ?? "")' />
-    <Notice Level="error" Message="@Error" />
-    <div class="song-picker-results">
-        @* Rows exist only while the picker is open, and at most 60 at a time. *@
-        @if (SongPickerShown)
-        {
-        var matches = SongPickerMatches;
-        @foreach (var song in matches.Take(60))
-        {
-            <button id="@("add-saved-song-" + song.Id)" class="song-picker-row" @key="song.Id" @onclick="() => AddPickedSong.InvokeAsync(song)" aria-disabled="@Aria(Busy)"><TrackCover Track="song" /><span><strong>@song.Title</strong><small>@song.Channel</small></span><MusicIcon Name="plus" /></button>
-        }
-        @if (matches.Count > 60) { <p class="song-picker-more">@L["Type to find more songs."]</p> }
-        @if (matches.Count == 0 && Session.Library.Count > 0) { <Notice Level="empty" Message="@L["No saved songs match this search."].Value" ActionLabel="@L["Reset saved song search"].Value" Action='() => SongFilterChanged.InvokeAsync("")' FocusTarget="#add-song-filter" /> }
-        }
-        @if (Session.Library.Count == 0) { <Notice Level="empty" Message="@L["No saved songs."].Value" /> }
-    </div>
-</dialog>
-
 @ChildContent
 
 <dialog id="delete-playlist-dialog" class="popup-panel" aria-labelledby="delete-playlist-heading">
@@ -58,16 +38,9 @@
     [Parameter] public IReadOnlyList<MusicTrack> PreloadTracks { get; set; } = [];
     [Parameter] public string PreloadQuality { get; set; } = "max";
     [Parameter] public EventCallback<string> PreloadQualityChanged { get; set; }
-    [Parameter] public bool SongPickerShown { get; set; }
-    [Parameter] public EventCallback<bool> SongPickerShownChanged { get; set; }
-    [Parameter] public string SongFilter { get; set; } = "";
-    [Parameter] public EventCallback<string> SongFilterChanged { get; set; }
-    [Parameter] public IReadOnlyList<MusicTrack> SongPickerMatches { get; set; } = [];
     [Parameter] public EventCallback ClosePreload { get; set; }
     [Parameter] public EventCallback CloseRemovePlaylistDownloads { get; set; }
     [Parameter] public EventCallback RemovePlaylistDownloads { get; set; }
-    [Parameter] public EventCallback CloseSongPicker { get; set; }
-    [Parameter] public EventCallback<MusicTrack> AddPickedSong { get; set; }
     [Parameter] public EventCallback CloseDeletePlaylist { get; set; }
     [Parameter] public EventCallback DeletePlaylist { get; set; }
     [Parameter] public EventCallback<IEnumerable<MusicTrack>> RunDeviceDownload { get; set; }

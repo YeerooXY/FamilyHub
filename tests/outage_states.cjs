@@ -136,7 +136,7 @@ async function nativeScreens(browser, profile, options) {
             }
             if (screen === "playlist-picker") {
                 // The first playlist already holds the fixture song, so checking it changes nothing to save.
-                await page.getByRole("checkbox", {checked: false}).first().check();
+                await page.getByRole("checkbox", {checked: false}).first().click();
                 await page.getByRole("button", { name: "Done", exact: true }).click();
             }
             if (screen === "report-song") await page.locator("#report-quality").click();

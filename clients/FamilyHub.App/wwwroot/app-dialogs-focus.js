@@ -62,6 +62,8 @@ const appDialogsFocus = {
             dialog.showModal();
             (document.getElementById(focusId) || dialog.querySelector('button,input'))?.focus({preventScroll:true});
         };
+        // Leaving for another page: nothing stays open on top of it.
+        window.familyhub.closeDialogs = () => { for (const dialog of [...document.querySelectorAll('dialog[open]')].reverse()) dialog.close(); };
         window.familyhub.closeDialog = (id, successorId) => {
             const dialog = document.getElementById(id);
             if (!dialog) return;
