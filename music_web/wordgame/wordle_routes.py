@@ -4,6 +4,7 @@ import secrets
 from datetime import timedelta
 from flask import g, jsonify, request
 from . import word_explanations
+from . import wordle_history
 from ..leaderboards.leaderboard_periods import PERIODS, first_day
 from ..state import state_path
 from .wordle_practice import GAME_ID as PRACTICE_GAME, PracticeGames
@@ -31,8 +32,28 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
     @app.get("/api/wordle/family")
     def wordle_family():
         require_family()
-        day = W.current_day()
-        response = jsonify(date=day.isoformat(), **puzzles.family_boards(g.user, day, profiles.list()))
+        today = W.current_day()
+        day = today if request.args.get("date") is None else wordle_history.iso_day(request.args.get("date"))
+        if day is None or day > today:
+            raise api_error("Use a past date in YYYY-MM-DD format.")
+        extra = {}
+        if day < today:
+            if puzzles.memory_answer(day) is None:
+                raise api_error("Nobody played that day's word.", 404)
+            extra["word"] = puzzles.memory_answer(day).upper()
+        response = jsonify(date=day.isoformat(), **extra,
+                           **puzzles.family_boards(g.user, day, profiles.list(), past=day < today))
+        response.cache_control.no_store = True
+        return response
+
+    @app.get("/api/wordle/history")
+    def wordle_history_days():
+        require_family()
+        before = request.args.get("before")
+        cutoff = None if before is None else wordle_history.iso_day(before)
+        if before is not None and cutoff is None:
+            raise api_error("Use a date in YYYY-MM-DD format.")
+        response = jsonify(wordle_history.history(puzzles, g.user, W.current_day(), profiles.list(), cutoff))
         response.cache_control.no_store = True
         return response
 

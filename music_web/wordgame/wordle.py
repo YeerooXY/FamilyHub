@@ -162,6 +162,11 @@ class WordPuzzles:
             partial.replace(self.overrides_file)
         return chosen
 
+    def memory_answer(self, day):
+        with self.activity_lock:
+            row = self.memory.execute("SELECT answer FROM puzzle WHERE day = ?", (day.isoformat(),)).fetchone()
+        return row[0] if row else None
+
     def answer(self, day, key, *, wait=True):
         statement = "SELECT answer FROM puzzle WHERE day = ?"
         with self.activity_lock:
@@ -294,11 +299,12 @@ class WordPuzzles:
     def everyone_finished(self, db, day, profiles):
         return bool(profiles) and all(self.finished(db, person["id"], day) for person in profiles)
 
-    def family_boards(self, profile, day, profiles):
+    def family_boards(self, profile, day, profiles, past=False):
+        """past: a finished day, where every board is shown because nobody can still play it."""
         key = day.isoformat()
         with self.activity_lock:
             db = self.memory
-            reveal = self.everyone_finished(db, key, profiles)
+            reveal = past or self.everyone_finished(db, key, profiles)
             # A player who has finished already knows the answer, so seeing other finished boards spoils nothing.
             viewer_done = self.finished(db, profile, key)
             records = db.execute("""
