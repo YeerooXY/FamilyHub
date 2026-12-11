@@ -33,12 +33,17 @@
         var storage = StorageState;
         var retryDevice = PlaylistColumns && storage.Style == "is-device-error";
         var retryServer = PlaylistColumns && storage.Style == "is-failed" && RetryServerDownload.HasDelegate;
+        var chooseRecording = PlaylistColumns && storage.Style == "is-review" && ChooseRecording.HasDelegate;
         var statusHint = retryDevice ? L[DownloadError ?? ""].Value + " " + L["Retry the song download."].Value
             : L[retryServer ? "The server could not download this song. Retry the server download." : storage.Label].Value;
     }
     <span class="storage-state @storage.Style @(PlaylistColumns ? "playlist-storage" : "")"
-          role="@(retryDevice || retryServer ? null : "img")" aria-label="@(retryDevice || retryServer ? null : L[storage.Label].Value)" title="@statusHint">
-        @if (retryDevice || retryServer)
+          role="@(retryDevice || retryServer || chooseRecording ? null : "img")" aria-label="@(retryDevice || retryServer || chooseRecording ? null : L[storage.Label].Value)" title="@statusHint">
+        @if (chooseRecording)
+        {
+            <button id="@(moreId + "-review")" class="quiet storage-retry" aria-label="@L["Choose a recording for {0}", Track.Title]" @onclick="ChooseRecording"><MusicIcon Name="@storage.Icon" /></button>
+        }
+        else if (retryDevice || retryServer)
         {
             <button class="quiet storage-retry" aria-label="@L[retryDevice ? "Retry device download for {0}" : "Retry server download for {0}", Track.Title]"
                     aria-disabled="@((retryDevice ? DownloadUnavailable : ServerRetryUnavailable) ? "true" : "false")"
@@ -118,6 +123,7 @@
     [Parameter] public bool FindRecording { get; set; }
     [Parameter] public (string State, double? Percent) ServerDownload { get; set; }
     [Parameter] public EventCallback RetryServerDownload { get; set; }
+    [Parameter] public EventCallback ChooseRecording { get; set; }
     [Parameter] public bool ServerRetryUnavailable { get; set; }
     [Parameter] public string RemoveLabel { get; set; } = "Remove";
     private readonly string defaultMoreId = "song-more-" + Guid.NewGuid().ToString("N");

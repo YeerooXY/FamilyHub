@@ -4451,4 +4451,5 @@
   <data name="Press Tab to use the copied link" xml:space="preserve"><value>Press Tab to use the copied link</value></data>
   <data name="In Hungarian" xml:space="preserve"><value>In Hungarian</value></data>
   <data name="Tab" xml:space="preserve"><value>Tab</value></data>
+  <data name="Choose a recording for {0}" xml:space="preserve"><value>Choose a recording for {0}</value></data>
 </root>

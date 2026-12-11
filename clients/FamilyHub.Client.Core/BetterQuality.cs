@@ -27,7 +27,10 @@ public sealed record TrackQuality(string? Codec, [property: JsonPropertyName("bi
     };
 
     [JsonIgnore] public bool ShowBitrate => !Lossless && Format is not (null or "YouTube") && BitrateKbps is > 0;
-    [JsonIgnore] public string? Badge => ShowBitrate ? $"{Format} {BitrateKbps}" : Format;
+    // Owner, 11 Dec 2026: lossless copies read UHD and Opus copies (128 kbps or close) read HD; the exact format
+    // and bitrate stay in the accessible name and tooltip.
+    [JsonIgnore] public string? Badge => Lossless && Format is not null ? "UHD" : Format == "Opus" ? "HD"
+        : ShowBitrate ? $"{Format} {BitrateKbps}" : Format;
     [JsonIgnore] public string AccessibleNameKey => Lossless ? "Lossless {0}" : ShowBitrate ? "Lossy {0} {1} kbps" : "Lossy {0}";
 }
 

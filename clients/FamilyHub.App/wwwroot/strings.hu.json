@@ -418,6 +418,7 @@
 "Choose a profile": "Profil kiválasztása",
 "Choose a recording": "Felvétel kiválasztása",
 "Choose a recording before downloading": "Letöltés előtt válassz felvételt",
+"Choose a recording for {0}": "Felvétel választása ehhez: {0}",
 "Choose a title from the results.": "Válassz egy címet a találatok közül.",
 "Choose an artist and your songs appear here.": "Válassz egy előadót, és itt jelennek meg a dalaid.",
 "Choose an artist or genre to play.": "Válassz előadót vagy műfajt a lejátszáshoz.",

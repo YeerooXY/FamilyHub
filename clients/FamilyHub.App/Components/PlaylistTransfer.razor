@@ -79,6 +79,12 @@
     private string? reviewError;
     private List<MusicTrack> choices = [];
     private static string RecordingTime(double seconds) => $"{(int)Math.Max(0, seconds) / 60}:{(int)Math.Max(0, seconds) % 60:00}";
+    // Opened from a song row's warning: the chosen recording takes that entry's place, and focus returns to the row.
+    // Safari does not focus a tapped button, so the opener is named for Escape and the close button.
+    public Task ChooseRecording(int index, string opener, string returnFocus)
+    { reviewOpener = opener; reviewReturnFocus = returnFocus; return OpenReview(index); }
+    private string reviewReturnFocus = "playlist-transfer-progress";
+    private string? reviewOpener;
     private async Task OpenReview(int index)
     {
         if (Working || requesting || reviewLoading || index < 0 || index >= Playlist.Tracks.Count) return;
@@ -126,7 +132,7 @@
         catch (Exception ex) { reviewError = ReviewError(ex, "Could not save this recording choice. Try again."); }
         finally { requesting = false; }
     }
-    private Task CloseReview() => JS.InvokeVoidAsync("familyhub.closeDialog", "transfer-review-dialog", "playlist-transfer-progress").AsTask();
+    private Task CloseReview() => JS.InvokeVoidAsync("familyhub.closeDialog", "transfer-review-dialog", reviewOpener ?? reviewReturnFocus).AsTask();
     private static string ReviewError(Exception error, string fallback) => error switch
     {
         FamilyHubApiException { StatusCode: 403 } => "Only the playlist owner or a co-author can choose a recording.",
@@ -248,8 +254,8 @@
         foreach (var removed in previousControls.Except(controls))
             await JS.InvokeVoidAsync("familyhub.restoreFocus", removed, "playlist-transfer-progress");
         previousControls = controls;
-        if (reviewOpen) { reviewOpen = false; await JS.InvokeVoidAsync("familyhub.showDialog", "transfer-review-dialog", "transfer-review-close"); }
-        if (reviewClose) { reviewClose = false; await JS.InvokeVoidAsync("familyhub.closeDialog", "transfer-review-dialog", "playlist-transfer-progress"); }
+        if (reviewOpen) { reviewOpen = false; await JS.InvokeVoidAsync("familyhub.showDialog", "transfer-review-dialog", "transfer-review-close", reviewOpener); }
+        if (reviewClose) { reviewClose = false; await JS.InvokeVoidAsync("familyhub.closeDialog", "transfer-review-dialog", reviewReturnFocus); }
     }
     private async Task Import()
     {

@@ -4451,4 +4451,5 @@
   <data name="Press Tab to use the copied link" xml:space="preserve"><value>Nyomd meg a Tabot a másolt link beillesztéséhez</value></data>
   <data name="In Hungarian" xml:space="preserve"><value>Magyarul</value></data>
   <data name="Tab" xml:space="preserve"><value>Tab</value></data>
+  <data name="Choose a recording for {0}" xml:space="preserve"><value>Felvétel választása ehhez: {0}</value></data>
 </root>

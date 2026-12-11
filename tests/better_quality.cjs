@@ -61,13 +61,14 @@ async function verify(browser, name, profile) {
     await page.goto(origin);
     await page.locator('.hub-grid .hub-music').click();
     await openLibrary();
-    assert.equal(await badge('00000000001').innerText(), 'FLAC');
+    assert.equal(await badge('00000000001').innerText(), 'UHD');
     assert.equal(await badge('00000000001').getAttribute('aria-label'), 'Lossless FLAC');
     assert.equal(await badge('00000000002').innerText(), 'MP3 320');
     assert.equal(await badge('00000000002').getAttribute('aria-label'), 'Lossy MP3 320 kbps');
     assert.equal(await badge('00000000003').innerText(), 'YouTube');
     assert.equal(await badge('00000000011').count(), 0);
-    assert.equal(await badge('00000000012').innerText(), 'Opus 128');
+    assert.equal(await badge('00000000012').innerText(), 'HD');
+    assert.equal(await badge('00000000012').getAttribute('aria-label'), 'Lossy Opus 128 kbps');
     assert.equal((await row('00000000002').boundingBox()).height, (await row('00000000011').boundingBox()).height);
     await noOverflow();
     await page.screenshot({path: path.join(screenshots, name + '-songs.png')});
@@ -152,7 +153,7 @@ async function verify(browser, name, profile) {
     await activity.waitFor({state: 'hidden'});
     await focus(activityButton);
     await badge('local-0123456789abcdef').waitFor();
-    assert.equal(await badge('local-0123456789abcdef').innerText(), 'FLAC');
+    assert.equal(await badge('local-0123456789abcdef').innerText(), 'UHD');
     assert.equal(await badge('00000000002').count(), 0);
     if (name === 'windows-chromium') {
         const idleReads = (await counts()).reads;
@@ -170,7 +171,7 @@ async function verify(browser, name, profile) {
     } else {
         await page.locator('#show-queue').click();
     }
-    await page.locator('#queue [data-recording-id="00000000002"] .song-quality', {hasText: 'FLAC'}).waitFor();
+    await page.locator('#queue [data-recording-id="00000000002"] .song-quality', {hasText: 'UHD'}).waitFor();
     await noOverflow();
 
     await navigate('Playlists');
@@ -201,7 +202,7 @@ async function verify(browser, name, profile) {
     const rendering = await searchBadge.evaluate(node => ({
         text: node.textContent, paintedText: node.innerText, box: node.getBoundingClientRect().toJSON()
     }));
-    assert.equal(rendering.paintedText, 'Opus 128', `${name} ${JSON.stringify(rendering)}`);
+    assert.equal(rendering.paintedText, 'HD', `${name} ${JSON.stringify(rendering)}`);
     await noOverflow();
     assert.deepEqual(errors, [], name);
 }

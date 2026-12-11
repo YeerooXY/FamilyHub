@@ -84,7 +84,8 @@
         var metadata = track ?? PlaylistSongs.CatalogueTrack(entry);
         <SongRow PlaylistColumns="true" Number="@(position + 1)" Album="@PlaylistSongs.Album(entry, track)" AddedAt="@entry.AddedAt" AddedBy="@PlaylistContributor(selected, entry)"
             @key="(SelectedId, position)" Track="metadata" FindRecording="@(track is null)" Current="@(track is not null && Player.Current?.Id == track.Id)" Playing="ShowPause"
-            Play="() => track is null ? FindPlaylistRecording.InvokeAsync(entry) : PlayEntry(selected, playlistPositions, position)" AddToPlaylist="OpenPlaylistPicker" Report="OpenReportSong"
+            Play="() => track is null ? (selected.CanEdit && playlistTransfer is not null ? ChooseFromRow(position) : FindPlaylistRecording.InvokeAsync(entry)) : PlayEntry(selected, playlistPositions, position)"
+            ChooseRecording="@(selected.CanEdit ? EventCallback.Factory.Create(this, () => ChooseFromWarning(position)) : default)" AddToPlaylist="OpenPlaylistPicker" Report="OpenReportSong"
             Queue="() => QueueTrack.InvokeAsync(metadata)" Keep="() => Download.InvokeAsync(metadata)" ServerDownload="@transfer.SongDownload(position)"
             RetryServerDownload="@(selected.CanEdit ? EventCallback.Factory.Create(transfer, transfer.StartDownload) : default)"
             ServerRetryUnavailable="retryUnavailable"
@@ -198,6 +199,11 @@
     }
 
     private static string PlaylistRowOptionsId(int position) => $"playlist-row-options-{position}";
+    // The chosen recording replaces this entry in place; the row's play button keeps the focus afterwards.
+    private Task ChooseFromRow(int position) => ChooseRecordingAt(position, "-play");
+    private Task ChooseFromWarning(int position) => ChooseRecordingAt(position, "-review");
+    private Task ChooseRecordingAt(int position, string opener) =>
+        playlistTransfer?.ChooseRecording(position, PlaylistRowOptionsId(position) + opener, PlaylistRowOptionsId(position) + "-play") ?? Task.CompletedTask;
     private Task MoveEntry(MusicPlaylist playlist, int from, int to) => RunAction.InvokeAsync(async () =>
     {
         await Session.EditPlaylistAsync(playlist, new { move_from = from, move_to = to });
