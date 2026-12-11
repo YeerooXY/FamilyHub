@@ -64,6 +64,13 @@ def start(app, ctx):
             return True
 
         prepare_retry = {}
+        playlist_songs = {'checked': 0.0, 'ids': set()}
+
+        def in_a_playlist():
+            # With thousands of songs left, the ones people put in playlists get their finished version first.
+            if time.monotonic() >= playlist_songs['checked']:
+                playlist_songs.update(checked=time.monotonic() + 300, ids=ctx.playlist_recordings())
+            return playlist_songs['ids']
 
         def prepare_library_audio(proceed):
             """Purify one library song that has no finished version yet (folder imports skip this at import time).
@@ -77,7 +84,8 @@ def start(app, ctx):
                 done = {name[:-5] for name in os.listdir(finished_audio.directory) if name.endswith('.json')}
             except OSError:
                 done = set()
-            for identifier, folders, dependencies in rows:
+            wanted = in_a_playlist()
+            for identifier, folders, dependencies in sorted(rows, key=lambda row: row[0] not in wanted):
                 if not background_idle() or library_index.wake.is_set() or not proceed():
                     return False
                 if time.monotonic() < prepare_retry.get(identifier, 0):

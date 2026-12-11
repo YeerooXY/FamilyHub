@@ -4384,4 +4384,5 @@
   <data name="Solve a Sudoku puzzle to appear for this period." xml:space="preserve"><value>Oldj meg egy Sudoku feladványt, hogy megjelenj ebben az időszakban.</value></data>
   <data name="All records" xml:space="preserve"><value>Összes rekord</value></data>
   <data name="Close records" xml:space="preserve"><value>Rekordok bezárása</value></data>
+  <data name="Plays now, download copy on its way" xml:space="preserve"><value>Lejátszható, a letölthető példány készül</value></data>
 </root>

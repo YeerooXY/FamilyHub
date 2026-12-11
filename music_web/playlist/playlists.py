@@ -324,6 +324,14 @@ class PlaylistStore:
     def list(self,user, *, snapshot=False):
         folder=self.directory(user)
         return [self.read(user,p.stem,snapshot=snapshot) for p in sorted(folder.glob("*.json"))[:100]]
+    def recordings(self):
+        """Every recording any profile keeps in a playlist. An unreadable file is skipped; this only orders background work."""
+        found = set()
+        for path in self.root.glob("*/*.json"):
+            try: tracks = json.loads(path.read_text(encoding="utf-8")).get("tracks", [])
+            except (OSError, ValueError, AttributeError): continue
+            found.update(track.get("source_id") or (track.get("match") or {}).get("id") for track in tracks if isinstance(track, dict))
+        return found - {None}
 
 
 def fetch_youtube_playlist(url, intake):

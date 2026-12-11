@@ -54,6 +54,14 @@ class PlaylistEdits(Base):
         saved = self.store.read('sample-a', self.pid)
         self.assertEqual((saved['name'], saved['revision'], len(saved['tracks'])), ('Mix', 1, 3))
 
+    def test_every_playlist_recording_is_known_to_background_work(self):
+        self.store.save('sample-b', {'id': 'f' * 22, 'name': 'Other', 'revision': 1, 'tracks': [
+            {'title': 'A', 'artist': 'B', 'duration': 1, 'source_id': native.FIRST},
+            {'title': 'C', 'artist': 'D', 'duration': 1, 'match': {'id': native.SECOND}}]})
+        (self.store.root / 'broken').mkdir()
+        (self.store.root / 'broken' / 'x.json').write_text('{')
+        self.assertEqual(self.store.recordings(), {native.FIRST, native.SECOND})
+
 
 if __name__ == '__main__':
     import unittest
