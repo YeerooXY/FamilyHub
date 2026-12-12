@@ -50,11 +50,12 @@ public sealed record MusicTrack : IJsonOnDeserializing
     }
     /// <summary>A song known by name only. The server finds its recording when it is about to play.</summary>
     [JsonIgnore] public bool IsDeezerSuggestion => Id.StartsWith("deezer:", StringComparison.Ordinal) || Id.StartsWith("spotify:", StringComparison.Ordinal);
-    [JsonPropertyName("title")] public string Title { get; init; } = "";
+    [JsonPropertyName("title")] public string Title { get; init => field = value ?? ""; } = "";
     [JsonIgnore] public string DisplayTitle => SongTitles.Display(Title, Channel);
     public static string CompactTitle(string title) => SongTitles.Display(title);
 
-    [JsonPropertyName("channel")] public string Channel { get; init; } = "";
+    // Saved search results can carry a null channel; the screens read text (12 Dec 2026).
+    [JsonPropertyName("channel")] public string Channel { get; init => field = value ?? ""; } = "";
     [JsonPropertyName("cover_url")] public string CoverUrl { get; init; } = "";
     [JsonPropertyName("library_album")] public string LibraryAlbum { get; init; } = "";
     [JsonPropertyName("genre")] public string Genre { get; init; } = "";

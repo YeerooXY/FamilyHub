@@ -20,8 +20,11 @@ public static partial class SongTitles
 
     private static readonly ConcurrentDictionary<(string, string), string> Known = new();
 
-    public static string Display(string title, string artist = "")
+    public static string Display(string? title, string? artist = "")
     {
+        // Saved search results can lack a channel or title (YouTube uploads without one); show what is there.
+        title ??= "";
+        artist ??= "";
         if (Known.TryGetValue((title, artist), out var known)) return known;
         if (Known.Count > 50_000) Known.Clear();
         return Known[(title, artist)] = Clean(title, artist);

@@ -14,6 +14,11 @@ static class PlaylistSongChecks
         var original = current with { Title = "This Is My Life (Original Mix)" };
         Check(original.DisplayTitle == "This Is My Life" && original.Title.EndsWith("(Original Mix)"),
             "Compact titles must preserve the recording edition for details and matching");
+        // A replacement choice saved with a null channel crashed the replace page on Windows (12 Dec 2026).
+        var nameless = JsonSerializer.Deserialize<MusicTrack>("{\"id\":\"kino\",\"title\":\"Kino - The Last Hero / Кино - Последний Герой\",\"channel\":null}")!;
+        Check(nameless.Channel == "" && nameless.DisplayTitle == "Kino - The Last Hero / Кино - Последний Герой", "A choice without a channel lost its title");
+        var untitled = JsonSerializer.Deserialize<MusicTrack>("{\"id\":\"none\",\"title\":null,\"channel\":null}")!;
+        Check(untitled.Title == "" && untitled.DisplayTitle == "" && SongTitles.Display(null, null) == "", "A choice without a title crashed");
         foreach (var title in new[] { "This Is My Life (Extended Mix)", "This Is My Life (Live)", "Original Mix" })
             Check(MusicTrack.CompactTitle(title) == title, "A distinctive recording title was hidden");
 

@@ -12,6 +12,16 @@ class RepeatedEditionTests(unittest.TestCase):
         self.assertFalse(rank_matches(dict(track, title='Halo'), [row])[0]['recommended'])
         self.assertFalse(rank_matches(dict(track, title='Halo - Sunset Mix'), [row])[0]['recommended'])
 
+class NamelessUploadTests(unittest.TestCase):
+    def test_choice_without_channel_is_saved_as_text(self):
+        # A Kino upload came back with no channel; the Windows app crashed showing it (12 Dec 2026).
+        track = dict(title='Последний герой', artist='Kino', duration=200)
+        row = dict(id='abcdefghijk', title='Kino - The Last Hero / Кино - Последний Герой', channel=None, duration=200)
+        choice = rank_matches(track, [row, dict(id='untitled', title=None, channel=None)])
+        self.assertEqual([(r['title'], r['channel']) for r in choice],
+                         [('Kino - The Last Hero / Кино - Последний Герой', ''), ('', '')])
+
+
 class PlaylistRankingTests(unittest.TestCase):
     def test_source_tiers_and_official_sources_beat_reuploads(self):
         track = dict(title='Dynamite', artist='Taio Cruz', duration=203)

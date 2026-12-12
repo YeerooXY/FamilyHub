@@ -187,6 +187,8 @@ def rank_matches(track, candidates, search=None):
             continue
         seen.add(row.get("id"))
         candidate = {k: row.get(k) for k in ("id", "url", "title", "channel", "duration", "original_duration", "kind")}
+        # Some uploads come back without a channel or title name; the apps expect text (12 Dec 2026).
+        candidate["title"], candidate["channel"] = candidate["title"] or "", candidate["channel"] or ""
         raw_title = plain_edition_removed(row.get("title"))
         text = normalized(raw_title + " " + (row.get("channel") or ""))
         parts = re.split(r"\s+[-\u2013\u2014]\s+", raw_title)
