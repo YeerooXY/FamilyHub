@@ -138,6 +138,10 @@ for platform in platforms:
     temporary.write_text(json.dumps(data)+'\n')
     shutil.chown(temporary,user='familyhub-writer',group='familyhub-writer')
     os.replace(temporary,active)
+    # Keep the newest 5 packages per platform; older ones only filled the disk (owner, 12 Dec 2026: 36 GB).
+    packages=sorted((f for f in directory.glob('FamilyHub-Music-*') if f.is_file() and not f.is_symlink()),key=lambda f:f.stat().st_mtime,reverse=True)
+    for old in packages[5:]:
+        if old.name!=data['file']:old.unlink()
 if not assets_only:
     # The torrent recorder runs from its own systemd timer, so it is swapped in place without a service restart.
     recorder=pathlib.Path('/usr/local/lib/familyhub/torrent-ratio-audit.py')
