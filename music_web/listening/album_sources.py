@@ -20,7 +20,8 @@ MBID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 
 def loose(value):
     """Letters and digits only, without accents: "Kamakawiwoʻole" and "Kamakawiwo'ole" match."""
-    value = unicodedata.normalize("NFKD", value or "").casefold()
+    # lower(), not casefold(): the app computes the same key with ToLowerInvariant.
+    value = unicodedata.normalize("NFKD", value or "").lower()
     return "".join(c for c in value if unicodedata.category(c)[0] in "LN" and unicodedata.category(c) != "Lm")
 
 

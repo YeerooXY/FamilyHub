@@ -121,6 +121,7 @@ else
                 <AlbumView Album="album" Entries="AlbumEntries" Loading="albumLoading" Failed="albumFailed" Starting="albumStarting"
                            Waiting="@(albumWaiting is not null)" GoBack="GoBack" LoadAlbum="LoadAlbum" PlayAlbum="() => PlayAlbum()"
                            BackLabel="@albumOrigin" Missing="albumMissing" Completing="albumCompleting" MarkComplete="MarkAlbumComplete" Saved="SavedAlbum" Saving="albumSaving" SaveError="@albumSaveError" SaveAlbum="SaveAlbum" OpenSaved="OpenSavedAlbum"
+                           Request="albumRequest" Getting="albumGetting" GetError="@albumGetError" GetAlbum="GetAlbum"
                            Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
             }
             else if (slot == "Artist" && selectedArtist is { } artist)
@@ -155,13 +156,15 @@ else
             }
             else if (slot == "Playlists")
             {
-                    <PlaylistsView Active="active" Filter="@playlistFilter" FilterChanged="(string value) => playlistFilter = value"
+                    <PlaylistsView Active="active" Filter="@playlistFilter" FilterChanged="SetPlaylistFilter"
                                    Search="@playlistSearch" Sort="@playlistSort" Collection="playlistCollection" Playlists="@(active ? FilteredPlaylists().ToList() : [])"
                                    HasPlaylists="@(Session.Playlists.Count > 0)" PlaylistKey="PlaylistKey" OpenPlaylist="OpenPlaylist"
                                    SearchPlaylists="SearchPlaylists" ClearPlaylistSearch="ClearPlaylistSearch" ClearPlaylistFilters="ClearPlaylistFilters"
                                    OpenPlaylistSort="OpenPlaylistSort" SortPlaylists="SortPlaylists" NewPlaylist="NewPlaylist"
                                    Albums="@(active && playlistFilter == "Albums" ? ShownLibraryAlbums() : [])" HasAlbums="@(Session.Library.Count > 0)"
-                                   AlbumsShown="albumsShown" AlbumsShownChanged="(int value) => albumsShown = value" OpenAlbum="OpenAlbum" />
+                                   AlbumsShown="albumsShown" AlbumsShownChanged="(int value) => albumsShown = value" OpenAlbum="OpenAlbum"
+                                   FoundAlbums="@(active && playlistFilter == "Albums" ? FoundAlbums() : [])" FoundLoading="catalogueSearching"
+                                   FoundFailed="catalogueSearchFailed" CatalogueRevision="catalogueRevision" />
             }
             else if (slot == "PlaylistEditor" && editing is { } edit)
             {

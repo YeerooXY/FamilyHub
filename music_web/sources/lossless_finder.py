@@ -113,6 +113,8 @@ class Finder:
         self.lock = threading.RLock()
         self.automatic, self.add_rest, self.saved_source = automatic, add_rest, saved_source
         self.requests = None
+        self.album_requests = None
+        self.forget_keys = set()
         try:
             self.state = json.loads(self.path.read_text(encoding='utf-8'))
         except (OSError, ValueError):
@@ -158,8 +160,16 @@ class Finder:
                 target = job['song']
                 albums.setdefault(key, dict(artist=target['artist'], album=target['album'], songs=[target['id']],
                                             target=target, manual=True, user=job['owner'], status='searching'))
+            # Whole albums from the album page: no library song to upgrade, every song of the release is imported.
+            while self.forget_keys:
+                albums.pop(self.forget_keys.pop(), None)
+            wanted = self.album_requests.pending() if self.album_requests else {}
+            for key, job in wanted.items():
+                albums.setdefault(key, dict(artist=job['artist'], album=job['album'], songs=[], target=None, whole=True,
+                                            manual=True, user=job['owner'], status='searching'))
             for key in list(albums):
-                if key.startswith('manual:') and key not in pending:
+                if key.startswith('manual:') and key not in pending or key.startswith('album:') and key not in wanted \
+                        and albums[key]['status'] not in ('done', 'no_release', 'failed'):
                     del albums[key]
             manual_searches = 0
             for key, row in list(albums.items()):
@@ -201,7 +211,7 @@ class Finder:
 
     def _search_manual(self, row, now):
         target = row['target']
-        if not self._check_target(row, now):
+        if target and not self._check_target(row, now):
             return
         query = f"{row['artist']} {row['album'] or target['title']} FLAC"
         try:
@@ -212,6 +222,11 @@ class Finder:
             return
         release = best_release([item for item in results if (item.get('infohash') or '').lower() not in row.get('checked', ())],
                                row['artist'], row['album'])
+        if release is None and row.get('whole'):   # a whole album in 320 kbps beats song-by-song downloads
+            try:
+                release = best_release(self.search(f"{row['artist']} {row['album']} 320"), row['artist'], row['album'], lossy=True)
+            except Exception as error:
+                self.log(f'lossless finder: search failed: {type(error).__name__}')
         if release is None:
             row.update(status='no_release', tried=now)
         else:
@@ -282,7 +297,7 @@ class Finder:
     def _advance(self, row, now):
         if row['status'] == 'found':
             if self._active() < MAX_ACTIVE and not self._same_download(row, row['hash']):
-                if not self._check_target(row, now):
+                if row.get('target') and not self._check_target(row, now):
                     return
                 if self.torrents.info(row['hash']) is None:
                     self.torrents.add(row['link'])
@@ -314,6 +329,16 @@ class Finder:
         if folder is None:
             row.update(status='failed', tried=now, error='release folder unavailable',
                        reason='The downloaded album is unavailable on the server.')
+            return
+        if row.get('whole'):
+            try:
+                self.upgrades.add_album(folder, row['artist'], row['album'], row.get('user', self.user))
+            except Exception as error:
+                self.log(f'lossless finder: album import failed: {type(error).__name__}')
+                row.update(status='failed', tried=now, reason='Some album tracks could not be imported.')
+            else:
+                row.update(status='done', finished=now)
+            self.torrents.limit(row['hash'])
             return
         target = row.get('target')
         status = decisions.get(target['id'], {}) if target else {}

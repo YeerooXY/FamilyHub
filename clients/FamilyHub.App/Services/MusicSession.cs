@@ -432,7 +432,7 @@ public sealed partial class MusicSession
     private FamilyHubApi OnlineApi() => Connected && Api is not null ? Api : throw new InvalidOperationException("Connect to edit playlists or search.");
     private void EnsureCurrent(int version)
     { if (version != accountVersion) throw new OperationCanceledException("The server account changed."); }
-    private sealed record RadioResponse(MusicPlaylist Playlist);
+    private sealed record RadioResponse(MusicPlaylist Playlist, AlbumRequestState? Request = null);
     private sealed record HomeRadioResponse(List<HomeRadioShortcut> Shortcuts);
 
     private sealed record ProfileImageResponse(ListenerProfile Profile);

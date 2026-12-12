@@ -317,3 +317,52 @@ class FinderTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class WholeAlbumTests(FinderTests):
+    """Get album (owner, 12 Dec 2026): a torrent of the whole album first, the songs one by one when none is found."""
+
+    def requests(self, worker):
+        from music_web.sources.album_requests import AlbumRequests
+        requests = AlbumRequests(Path(self.temporary.name) / 'album-requests.json', worker.album, worker.clock,
+                                 worker.forget_keys.add)
+        worker.album_requests = requests
+        return requests
+
+    def test_whole_album_downloads_and_imports_every_song(self):
+        worker = self.make()
+        worker.automatic = False
+        requests = self.requests(worker)
+        requests.start('listener', 'pid1', 'Queen', 'The Works')
+        self.assertEqual(requests.public('Queen', 'The Works'), dict(state='searching'))
+        worker.step(run_automatic=False)
+        self.assertEqual(requests.public('Queen', 'The Works'), dict(state='searching'))   # found, waiting to start
+        worker.step(run_automatic=False)
+        self.assertEqual(requests.public('Queen', 'The Works'), dict(state='downloading', percent=0))
+        self.torrents.progress['1' * 40] = 1
+        worker.step(run_automatic=False)
+        self.assertEqual(requests.public('Queen', 'The Works'), dict(state='done'))
+        self.assertEqual(self.upgrades.added_albums[0][1:4], ('Queen', 'The Works', 'listener'))
+        self.assertEqual(self.upgrades.approved, [], 'no library song is swapped for a whole album')
+        fallbacks = []
+        requests.settle(lambda owner, pid: fallbacks.append(pid))
+        self.assertEqual(fallbacks, [])
+
+    def test_no_release_downloads_the_songs_one_by_one(self):
+        worker = self.make()
+        worker.automatic = False
+        requests = self.requests(worker)
+        requests.start('listener', 'pid2', 'Nobody', 'Unknown Songs')
+        worker.step(run_automatic=False)
+        self.assertIn('Nobody Unknown Songs 320', self.queries, 'a 320 kbps album is tried before songs one by one')
+        self.assertEqual(requests.public('Nobody', 'Unknown Songs'), dict(state='songs'))
+        fallbacks = []
+        requests.settle(lambda owner, pid: fallbacks.append((owner, pid)))
+        requests.settle(lambda owner, pid: fallbacks.append((owner, pid)))
+        self.assertEqual(fallbacks, [('listener', 'pid2')])
+        # Asking again later searches again instead of reusing the old answer.
+        self.now[0] += 60
+        requests.start('listener', 'pid3', 'Nobody', 'Unknown Songs')
+        self.assertEqual(requests.public('Nobody', 'Unknown Songs'), dict(state='searching'))
+        worker.step(run_automatic=False)
+        self.assertEqual(self.queries.count('Nobody Unknown Songs FLAC'), 2)

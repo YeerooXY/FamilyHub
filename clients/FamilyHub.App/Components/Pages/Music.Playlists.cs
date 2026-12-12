@@ -110,10 +110,12 @@ public partial class Music
         if (string.IsNullOrWhiteSpace(playlistSearch) && !string.IsNullOrWhiteSpace(text) && playlistFilter != "Albums") playlistFilter = "All";
         if (playlistFilter == "Albums") albumsShown = AlbumsGrid.Page;
         playlistSearch = text;
+        if (playlistFilter == "Albums") ScheduleCatalogueSearch();
     }
     private async Task ClearPlaylistSearch()
     {
         playlistSearch = "";
+        ScheduleCatalogueSearch();
         await JS.InvokeVoidAsync("familyhub.focus", "playlist-search");
     }
     private void ClearPlaylistFilters()

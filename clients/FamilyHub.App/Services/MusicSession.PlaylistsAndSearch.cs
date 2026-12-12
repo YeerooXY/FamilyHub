@@ -39,15 +39,21 @@ public sealed partial class MusicSession
         catch (Exception) { }
     }
 
-    public async Task<MusicPlaylist> HomeAlbumAsync(string recordingId, string? albumId = null, CancellationToken cancellationToken = default, bool save = false, string? artist = null)
+    public async Task<MusicPlaylist> HomeAlbumAsync(string recordingId, string? albumId = null, CancellationToken cancellationToken = default, bool save = false, string? artist = null) =>
+        (await AlbumCallAsync(albumId is null ? "/api/home/album" : save ? "/api/home/album/save" : "/api/home/album/play",
+            AlbumAnchor.Of(recordingId), albumId, artist, cancellationToken)).Playlist;
+
+    /// <summary>An album page call. The anchor is a library song, or a Deezer id for an album found by the Albums search.</summary>
+    public async Task<(MusicPlaylist Playlist, AlbumRequestState? Request)> AlbumCallAsync(string path, AlbumAnchor anchor, string? albumId,
+        string? artist, CancellationToken cancellationToken = default)
     {
         var version = accountVersion;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         // Deezer under each credited name, then MusicBrainz at about one request a second: allow 20 s.
         timeout.CancelAfter(TimeSpan.FromSeconds(20));
-        var path = albumId is null ? "/api/home/album" : save ? "/api/home/album/save" : "/api/home/album/play";
+        var save = path == "/api/home/album/save";
         var response = await OnlineApi().RequestJsonAsync<RadioResponse>(HttpMethod.Post, path,
-            new { recording_id = recordingId, album_id = albumId, artist }, timeout.Token);
+            new { recording_id = anchor.RecordingId, deezer_id = anchor.DeezerId, album_id = albumId, artist }, timeout.Token);
         EnsureCurrent(version);
         if (albumId is not null)
         {
@@ -60,7 +66,41 @@ public sealed partial class MusicSession
             await SavePlaylistsAsync();
             EnsureCurrent(version);
         }
-        return response.Playlist;
+        return (response.Playlist, response.Request);
+    }
+
+    // The album catalogue (covers, song counts, release types) changes slowly while the server works through the
+    // library, so it is read when Albums opens and at most every 10 minutes.
+    public AlbumCatalogue? AlbumCatalogue { get; private set; }
+    private DateTimeOffset albumCatalogueAt;
+
+    public async Task<bool> RefreshAlbumCatalogueAsync(CancellationToken cancellationToken = default)
+    {
+        if (!Connected || AlbumCatalogue is not null && DateTimeOffset.UtcNow - albumCatalogueAt < TimeSpan.FromMinutes(10)) return false;
+        var version = accountVersion;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        var root = await OnlineApi().RequestJsonAsync<JsonElement>(HttpMethod.Get, "/api/albums/catalogue", cancellationToken: timeout.Token, background: true);
+        EnsureCurrent(version);
+        AlbumCatalogue = LibraryAlbumCatalogue.Parse(root);
+        albumCatalogueAt = DateTimeOffset.UtcNow;
+        return true;
+    }
+
+    /// <summary>Marks the catalogue for a fresh read, after an album was marked complete.</summary>
+    public void ForgetAlbumCatalogue() => albumCatalogueAt = default;
+
+    private sealed record CatalogueAlbumsResponse([property: JsonPropertyName("albums")] List<CatalogueAlbum> Albums);
+
+    public async Task<List<CatalogueAlbum>> SearchAlbumsAsync(string query, CancellationToken cancellationToken = default)
+    {
+        var version = accountVersion;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(12));
+        var response = await OnlineApi().RequestJsonAsync<CatalogueAlbumsResponse>(HttpMethod.Get,
+            "/api/albums/search?q=" + Uri.EscapeDataString(query), cancellationToken: timeout.Token);
+        EnsureCurrent(version);
+        return response.Albums ?? [];
     }
 
     /// <summary>Marks an album that no catalogue lists as complete for the whole family (or undoes it).</summary>

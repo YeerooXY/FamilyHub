@@ -22,6 +22,9 @@ async function check(name, engine, options, phone) {
         await page.getByRole('button', {name: 'Albums', exact: true}).click();
         const cards = page.locator('.album-card');
         await cards.first().waitFor();
+        // The server's catalogue: a one-song album nobody lists and a single leave; Greatest Hits shows its full count.
+        await page.waitForFunction(() => !document.body.textContent.includes('Lonely Album') && !document.body.textContent.includes('Some Single'));
+        assert.match(await cards.filter({hasText: 'North Atlas'}).filter({hasText: 'Greatest Hits'}).textContent(), /1 of 12 songs in your library/);
         const names = (await cards.locator('strong').allTextContents()).map(s => s.trim());
         console.log(name, names.join(' | '));
         assert.equal(names[0], 'Ábránd', name + ' accented names sit with their letter');
@@ -58,6 +61,22 @@ async function check(name, engine, options, phone) {
         if (process.env.MUSIC_CAPTURE) await page.screenshot({path: `${process.env.MUSIC_CAPTURE}/album-complete-${name}.png`});
         await page.locator('.playlist-back').click();
         await page.waitForFunction(() => document.activeElement?.classList.contains('album-card') && /1999/.test(document.activeElement.textContent));
+        // Albums outside the library: the search also lists albums to get; Get album starts a whole-album download.
+        await page.locator('#playlist-search').fill('volt');
+        await page.getByRole('heading', {name: 'More albums to get'}).waitFor();
+        await page.locator('#albums-found-0').filter({hasText: 'High Voltage'}).click();
+        await page.locator('#view-title').filter({hasText: 'High Voltage'}).waitFor();
+        await page.getByText('0 of 2 in your library').waitFor();
+        assert.equal(await page.locator('.unified-song-list').getByText('High Voltage', {exact: true}).count(), 0, name + ' the cover entry is not listed');
+        await page.locator('#album-get').click();
+        await page.getByText('Downloading the whole album…').waitFor();
+        await page.waitForFunction(() => document.activeElement?.id === 'play-album');
+        assert.equal(await page.locator('#album-get').count(), 0, name + ' Get album leaves while downloading');
+        assert.equal(await page.evaluate(() => document.querySelector('.album-get-progress > span').style.width), '40%');
+        if (process.env.MUSIC_CAPTURE) await page.screenshot({path: `${process.env.MUSIC_CAPTURE}/album-get-${name}.png`});
+        await page.locator('.playlist-back').click();
+        // Back returns focus to the opened card; WebKit loses typing that races that focus move.
+        await page.waitForFunction(() => document.activeElement?.id === 'albums-found-0');
         await page.locator('#playlist-search').fill('abrand');
         await page.waitForFunction(() => document.querySelectorAll('.album-card').length === 1);
         await page.locator('#playlist-search').fill('');
@@ -89,11 +108,27 @@ async function check(name, engine, options, phone) {
         await back.click();
         await page.waitForFunction(id => document.activeElement?.id === id, opener);
         await page.locator('#playlist-filter-all').click();
-        await page.locator('.playlist-card strong', {hasText: 'Night Windows'}).first().waitFor();
+        // The saved album is the last card; WebKit reports off-screen cards as hidden, so bring it into view first.
+        await page.waitForFunction(() => {
+            const card = [...document.querySelectorAll('.playlist-card strong')].find(s => s.textContent.trim() === 'Night Windows');
+            if (!card) return false;
+            card.scrollIntoView({block: 'nearest'});
+            const r = card.getBoundingClientRect();
+            return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && card.checkVisibility({opacityProperty: true});
+        }, null, {polling: 200});
         assert.equal(await page.locator('.playlist-card strong', {hasText: 'Hidden album view'}).count(), 0, name + ' album views stay hidden');
         await page.screenshot({path: path.join(captures, name + '-saved.png')});
         assert.deepEqual(errors, []);
         console.log(name + ': albums passed');
+    } catch (error) {
+        const open = browser.contexts().flatMap(c => c.pages())[0];
+        if (open) {
+            await open.screenshot({path: path.join(captures, name + '-failure.png')}).catch(() => {});
+            console.log(name, 'failure state', await open.evaluate(() => ({focus: document.activeElement?.id || document.activeElement?.tagName,
+                filter: document.querySelector('[aria-pressed=true][id^=playlist-filter]')?.id, cards: [...document.querySelectorAll('.playlist-card strong')].map(s => s.textContent).join('|'), side: [...document.querySelectorAll('nav[aria-label="Your playlists"] strong, nav[aria-label="Your playlists"] .name')].map(s => s.textContent).join('|'),
+                title: document.querySelector('#view-title')?.textContent})).catch(e => e.message));
+        }
+        throw error;
     } finally { await browser.close(); }
 }
 

@@ -49,7 +49,7 @@ from .listening import similar_songs
 from .listening import quick_play_routes
 from .library import song_facts
 from .library import song_index
-from .listening import album_sources, home_albums
+from .listening import album_catalogue, album_sources, home_albums
 from .listening import home_radio
 from .listening import radio
 from .library import library_lite
@@ -446,8 +446,10 @@ def create_app(test_config=None):
     quick_play_routes.register(app, library_tracks, listening_history, song_facts_store, body, allow, lock, ApiError)
     library_lite.register(app, lambda: library_index, library_tracks, listening_history, ApiError)
     song_index.register(app, cfg, allow)
-    home_albums.register(app, body, allow, library_tracks, playlist_store, playlist_preparation, catalogue_lock, visible_playlist,
-                         album_sources.CompleteAlbums(state_path(cfg, ".complete-albums.json")))
+    complete_albums = album_sources.CompleteAlbums(state_path(cfg, ".complete-albums.json"))
+    home_albums.register(app, body, allow, library_tracks, playlist_store, playlist_preparation, catalogue_lock, visible_playlist, complete_albums)
+    album_catalogue.register(app, album_catalogue.AlbumCatalogue(state_path(cfg, ".album-catalogue.json"), library_tracks, background_idle, log.info),
+                             complete_albums, allow, start=test_config is None)
     home_radio.register(app, allow, library_tracks, lambda: library_index, listening_history, profile_store if family_mode else None)
     from .library.discovery import register as register_discovery
     register_discovery(app, cfg, body, cfg["ADMIN_USERS"], library_tracks,

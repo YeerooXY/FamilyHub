@@ -27,9 +27,9 @@
                 <button id="@opener" class="playlist-card glass-panel album-card" type="button" @key="@("albums-card-" + album.Key)"
                         data-letter="@(heading ? album.Letter.ToString() : null)"
                         aria-label="@L["Open {0} by {1}", album.Name, album.Artist].Value"
-                        @onclick="() => OpenAlbum.InvokeAsync((album.Name, album.Artist, album.Tracks, opener))">
-                    <TrackCover Track="@(album.Tracks[0] with { Title = album.Name })" /><strong>@album.Name</strong><span class="album-card-artist">@album.Artist</span>
-                    <span class="playlist-card-count">@L[album.Tracks.Count == 1 ? "{0} song in your library" : "{0} songs in your library", album.Tracks.Count]</span>
+                        @onclick="() => OpenAlbum.InvokeAsync((album.Name, album.Artist, AlbumMarker.Opened(album, HasArtwork(album)), opener))">
+                    <TrackCover Track="@CoverTrack(album)" /><strong>@album.Name</strong><span class="album-card-artist">@album.Artist</span>
+                    <span class="playlist-card-count">@Count(album)</span>
                 </button>
             }
         </div>
@@ -41,10 +41,36 @@
         </button>
     }
 }
-else
+else if (!Searching || !FoundLoading && Found.Count == 0)
 {
     <Notice Level="empty" Message="@(HasAlbums ? "No albums match." : "No albums in the library yet.")"
             ActionLabel="@(HasAlbums ? "Clear album search" : null)" Action="ClearSearch" FocusTarget="#playlist-search" />
+}
+@if (Searching)
+{
+    @* Albums outside the library (owner, 12 Dec 2026): searched on Deezer, opened with their full tracklist and fetched with Get album. *@
+    <section class="playlist-collection albums-collection albums-found" aria-labelledby="albums-found-heading">
+        <h2 id="albums-found-heading" class="albums-found-heading">@L["More albums to get"]</h2>
+        @if (FoundLoading) { <Notice Level="wait" Message="@L["Searching albums…"].Value" /> }
+        else if (FoundFailed) { <Notice Level="error" Message="@L["Album search is unavailable. Try again."].Value" /> }
+        else if (Found.Count == 0) { <Notice Level="empty" Message="@L["No other albums found."].Value" /> }
+        else
+        {
+            <div class="playlist-grid">
+                @for (var index = 0; index < Found.Count; index++)
+                {
+                    var album = Found[index];
+                    var opener = "albums-found-" + index;
+                    <button id="@opener" class="playlist-card glass-panel album-card" type="button" @key="@("albums-found-" + album.DeezerId)"
+                            aria-label="@L["Open {0} by {1}", album.Name, album.Artist].Value"
+                            @onclick="() => OpenAlbum.InvokeAsync((album.Name, album.Artist, AlbumMarker.Opened(album, false), opener))">
+                        <TrackCover Track="@CoverTrack(album)" /><strong>@album.Name</strong><span class="album-card-artist">@album.Artist</span>
+                        <span class="playlist-card-count">@Count(album)</span>
+                    </button>
+                }
+            </div>
+        }
+    </section>
 }
 
 @code {
@@ -56,6 +82,24 @@ else
     [Parameter] public EventCallback<int> ShownChanged { get; set; }
     [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> OpenAlbum { get; set; }
     [Parameter] public EventCallback ClearSearch { get; set; }
+    [Parameter] public bool Searching { get; set; }
+    [Parameter] public IReadOnlyList<LibraryAlbum> Found { get; set; } = [];
+    [Parameter] public bool FoundLoading { get; set; }
+    [Parameter] public bool FoundFailed { get; set; }
+
+    private static bool HasArtwork(LibraryAlbum album) =>
+        album.Tracks.Any(t => System.Text.RegularExpressions.Regex.IsMatch(t.Id, "^[A-Za-z0-9_-]{11}$"));
+
+    // A song's own artwork first, then the catalogue cover, then the album's initial.
+    private static MusicTrack CoverTrack(LibraryAlbum album) =>
+        HasArtwork(album) ? album.Tracks.First(t => System.Text.RegularExpressions.Regex.IsMatch(t.Id, "^[A-Za-z0-9_-]{11}$")) with { Title = album.Name }
+        : album.Cover.Length > 0 || album.Tracks.Count == 0 ? AlbumMarker.Cover(album.Name, album.Artist, album.Cover, album.DeezerId)
+        : album.Tracks[0] with { Title = album.Name };
+
+    private string Count(LibraryAlbum album) =>
+        album.DeezerId.Length > 0 ? (album.Total > 0 ? L[album.Total == 1 ? "{0} song" : "{0} songs", album.Total].Value : L["Album"].Value)
+        : album.Total > album.Tracks.Count ? L["{0} of {1} songs in your library", album.Tracks.Count, album.Total].Value
+        : L[album.Tracks.Count == 1 ? "{0} song in your library" : "{0} songs in your library", album.Tracks.Count].Value;
 
     // The letter strip only makes sense for the A to Z order of the whole list.
     private List<char> JumpLetters => Sorted == "Alphabetical" ? Albums.Select(a => a.Letter).Distinct().ToList() : [];

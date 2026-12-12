@@ -207,6 +207,9 @@ POST /api/catalogue/trimming
 POST /api/catalogue/trimming/<identifier>/resolve
 POST /api/client-metrics
 GET /api/connect
+GET /api/albums/catalogue
+GET /api/albums/covers/<mbid>.jpg
+GET /api/albums/search
 GET /api/discovery
 POST /api/discovery/<identifier>/play
 POST /api/discovery/<identifier>/state
@@ -339,6 +342,7 @@ GET /api/home/radio
 POST /api/home/album
 POST /api/home/album/play
 POST /api/home/album/complete
+POST /api/home/album/get
 POST /api/home/album/save
 POST /api/radio
 POST /api/artist-songs

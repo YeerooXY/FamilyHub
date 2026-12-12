@@ -3,7 +3,15 @@ using System.Globalization;
 namespace FamilyHub.Client.Core;
 
 /// <summary>An album with at least one song in the library. <see cref="Letter"/> is A to Z, or '#' for every other start.</summary>
-public sealed record LibraryAlbum(string Name, string Artist, List<MusicTrack> Tracks, string Key, char Letter);
+public sealed record LibraryAlbum(string Name, string Artist, List<MusicTrack> Tracks, string Key, char Letter)
+{
+    /// <summary>Songs on the whole album from Deezer or MusicBrainz; 0 when unknown.</summary>
+    public int Total { get; init; }
+    /// <summary>The catalogue cover, a server address, for albums whose songs have no artwork.</summary>
+    public string Cover { get; init; } = "";
+    /// <summary>An album from the Albums search that is not in the library: its Deezer id.</summary>
+    public string DeezerId { get; init; } = "";
+}
 
 /// <summary>
 /// Every album in the family library, for the Albums view in Playlists (owner, 12 Dec 2026). Built from the library already
@@ -206,7 +214,7 @@ public static class LibraryAlbums
         });
     }
 
-    private static readonly string[] CreditSeparators = [", ", " & ", " feat. ", " Feat. ", " ft. ", " Ft. ", " x ", " X ", "; ", " / "];
+    internal static readonly string[] CreditSeparators = [", ", " & ", " feat. ", " Feat. ", " ft. ", " Ft. ", " x ", " X ", "; ", " / "];
 
     /// <summary>The names in one artist credit: "Mehringer, sosehol" is Mehringer and sosehol.</summary>
     public static IEnumerable<string> Credits(string channel) =>

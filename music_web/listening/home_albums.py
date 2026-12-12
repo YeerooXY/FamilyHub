@@ -148,8 +148,22 @@ def register(app, body, allow, library_tracks, store, preparation, lock, visible
         return {"id": hashlib.sha256(identifier.encode()).hexdigest()[:22], "name": anchor["library_album"][:200], "url": "",
                 "tracks": match_tracks(rows, library), "notice": "", "complete": True}
 
+    def catalogue_album(identifier, library):
+        """An album found by the Albums search, by its Deezer id: nothing of it needs to be in the library."""
+        if not allow("home-album:" + g.user, 24, 60):
+            return None, (jsonify(error="Wait a minute before retrying the album."), 429)
+        address = f"https://www.deezer.com/album/{identifier}"
+        try:
+            album = catalogue.cached(("deezer-id", identifier), lambda: fetch_deezer_playlist(
+                address, read=lambda path: _deezer(path, timeout=5, max_wait=2)))
+        except (OSError, HTTPException, ValueError, OverflowError, TypeError, AttributeError, KeyError):
+            return None, (jsonify(error="The full album could not load. Retry the album."), 503)
+        return {**album, "tracks": match_tracks(album["tracks"], library)}, None
+
     def load(data):
-        recording = data.get("recording_id")
+        recording, identifier = data.get("recording_id"), data.get("deezer_id")
+        if isinstance(identifier, str) and re.fullmatch(r"[0-9]{1,20}", identifier) and recording is None:
+            return catalogue_album(identifier, library_tracks())
         if not isinstance(recording, str) or not 1 <= len(recording) <= 160:
             return None, (jsonify(error="Choose an album from your library."), 400)
         if not allow("home-album:" + g.user, 24, 60):
@@ -176,10 +190,21 @@ def register(app, body, allow, library_tracks, store, preparation, lock, visible
         return None, (jsonify(error="No full tracklist was found for this album, so only your library songs are shown.",
                               code="album_not_found"), 404)
 
+    def requests_for():
+        return getattr(getattr(app.extensions.get("music"), "lossless_finder", None), "album_requests", None)
+
+    def request_state(data, album):
+        requests = requests_for()
+        artist = data.get("artist")
+        if requests is None or not isinstance(artist, str) or not artist.strip():
+            return None
+        return requests.public(artist.strip(), album["name"])
+
     @app.post("/api/home/album")
     def home_album():
-        album, failure = load(body(4096))
-        return failure or jsonify(playlist=album)
+        data = body(4096)
+        album, failure = load(data)
+        return failure or jsonify(playlist=album, request=request_state(data, album))
 
     def kept(playlists):
         """Playlists that count toward the 100 limit: album views from Albums are not listed, so they do not count."""
@@ -238,6 +263,34 @@ def register(app, body, allow, library_tracks, store, preparation, lock, visible
             except ValueError as error:
                 return jsonify(error=str(error)), 409
             return jsonify(playlist=visible(store.read(g.user, pid), g.user))
+
+    finder = getattr(app.extensions.get("music"), "lossless_finder", None)
+    if finder is not None:
+        finder.album_fallback = lambda owner, pid: preparation.start(owner, pid, "download", actor=owner)
+
+    @app.post("/api/home/album/get")
+    def get_home_album():
+        """Get album: a torrent of the whole album when the server can search torrents, else the songs one by one."""
+        data = body(4096)
+        artist = data.get("artist")
+        if not isinstance(artist, str) or not 0 < len(artist.strip()) <= 200:
+            return jsonify(error="Choose an album from your library."), 400
+        with lock:
+            playlist, failure = ensure(data, save=False)
+            if failure:
+                return failure
+            pid, missing = playlist["id"], any(t["state"] != "saved" for t in playlist["tracks"])
+            requests = requests_for()
+            try:
+                if missing and requests is not None:
+                    requests.start(g.user, pid, artist.strip(), playlist["name"])
+                    getattr(getattr(app.extensions.get("music"), "lossless_finder", None), "wake", lambda: None)()
+                elif missing:
+                    preparation.start(g.user, pid, "download", actor=g.user)
+            except ValueError as error:
+                return jsonify(error=str(error)), 409
+            state = request_state(data, playlist) if requests is not None and missing else dict(state="songs" if missing else "done")
+            return jsonify(playlist=visible(store.read(g.user, pid), g.user), request=state)
 
     @app.post("/api/home/album/complete")
     def complete_home_album():

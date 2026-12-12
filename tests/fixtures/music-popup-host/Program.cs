@@ -195,7 +195,8 @@ static MusicSession MakeSession(string repo)
             ("Кукушка", "Звезда по имени Солнце", "Kino"), ("Пачка сигарет", "Звезда по имени Солнце", "Kino"),
             ("Hit One", "Greatest Hits", "North Atlas"), ("Hit Two", "Greatest Hits", "Glass Harbor"),
             ("Summer Mix 1", "Summer Party", "Artist A"), ("Summer Mix 2", "Summer Party", "Artist B"), ("Summer Mix 3", "Summer Party", "Artist C"),
-            ("Loose Song", "Selected recordings", "Someone"), ("90s Song", "1999", "Glass Harbor")];
+            ("Loose Song", "Selected recordings", "Someone"), ("90s Song", "1999", "Glass Harbor"),
+            ("Lonely Track", "Lonely Album", "Solo Act"), ("Single Song", "Some Single", "Single Act")];
         library.AddRange(extra.Select((song, i) => new MusicTrack { Id = $"shelf{i:D6}", Title = song.Title, LibraryAlbum = song.Album,
             Channel = song.Artist, Duration = 200, Saved = true }));
     }
@@ -675,6 +676,29 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 } : [])
             ];
             return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { shortcuts }) };
+        }
+        if (Startup == "music-shelves" && path == "/api/albums/catalogue")
+            // The server's background matches: a one-song album nobody lists and a single are hidden; Greatest Hits has 12 songs.
+            return new(HttpStatusCode.OK) { Content = new StringContent("""
+                {"albums": {"lonelyalbum\nsoloact": ["", 0, ""], "somesingle\nsingleact": ["single", 1, ""],
+                 "greatesthits\nnorthatlas": ["album", 12, ""]}, "complete": [], "checked": 3, "total": 3}
+                """, System.Text.Encoding.UTF8, "application/json") };
+        if (Startup == "music-shelves" && path == "/api/albums/search")
+            return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { albums = request.RequestUri!.Query.Contains("volt")
+                ? new[] { new { id = "77", name = "High Voltage", artist = "AC/DC", cover = "", total = 2 } } : [] }) };
+        if (Startup == "music-shelves" && path.StartsWith("/api/home/album", StringComparison.Ordinal)
+            && (await request.Content!.ReadAsStringAsync(token)).Contains("\"deezer_id\":\"77\"", StringComparison.Ordinal))
+        {
+            // An album from the Albums search: none of it is in the library; Get album starts a whole-album download.
+            var voltage = new MusicPlaylist
+            {
+                Id = "album-voltage", Name = "High Voltage", OwnerId = path == "/api/home/album" ? "" : "fixture", HomeAlbum = "album-voltage",
+                AlbumView = path != "/api/home/album",
+                Tracks = [new PlaylistTrack { Title = "T.N.T.", Artist = "AC/DC", Album = "High Voltage", Duration = 214, SpotifyUri = "deezer:701", State = "unmatched" },
+                          new PlaylistTrack { Title = "Live Wire", Artist = "AC/DC", Album = "High Voltage", Duration = 349, SpotifyUri = "deezer:702", State = "unmatched" }]
+            };
+            object? state = path == "/api/home/album/get" ? new { state = "downloading", percent = 40 } : null;
+            return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { playlist = voltage, request = state }) };
         }
         if (Startup == "music-shelves" && path.StartsWith("/api/home/album", StringComparison.Ordinal))
         {

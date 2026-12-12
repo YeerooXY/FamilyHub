@@ -4544,4 +4544,15 @@
   <data name="Mark as complete" xml:space="preserve"><value>Teljesnek jelölés</value></data>
   <data name="Marking…" xml:space="preserve"><value>Jelölés…</value></data>
   <data name="The full album could not load." xml:space="preserve"><value>A teljes album nem töltődött be.</value></data>
+  <data name="More albums to get" xml:space="preserve"><value>További beszerezhető albumok</value></data>
+  <data name="Searching albums…" xml:space="preserve"><value>Albumok keresése…</value></data>
+  <data name="Album search is unavailable. Try again." xml:space="preserve"><value>Az albumkeresés nem érhető el. Próbáld újra.</value></data>
+  <data name="No other albums found." xml:space="preserve"><value>Nincs több találat.</value></data>
+  <data name="{0} of {1} songs in your library" xml:space="preserve"><value>{0} / {1} dal a könyvtárban</value></data>
+  <data name="Get album" xml:space="preserve"><value>Album beszerzése</value></data>
+  <data name="Looking for a download of the whole album…" xml:space="preserve"><value>A teljes album letöltésének keresése…</value></data>
+  <data name="Downloading the whole album…" xml:space="preserve"><value>A teljes album letöltése…</value></data>
+  <data name="Adding the album to your library…" xml:space="preserve"><value>Az album hozzáadása a könyvtárhoz…</value></data>
+  <data name="No whole-album download was found, so the songs download one by one." xml:space="preserve"><value>A teljes album nem található, ezért a dalok egyenként töltődnek le.</value></data>
+  <data name="The album download finished." xml:space="preserve"><value>Az album letöltése befejeződött.</value></data>
 </root>

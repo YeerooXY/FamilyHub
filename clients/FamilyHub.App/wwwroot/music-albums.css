@@ -71,3 +71,27 @@
     .albums-letters .albums-letter { transition: none; }
     .albums-letters .albums-letter:focus-visible { scale: none; }
 }
+
+/* Get album (12 Dec 2026): the wait style, the shared spinner and plain text; a thin line carries the download progress. */
+.album-get-status[hidden] { display: none; }
+.album-get-status {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--fh-space-2);
+    margin: var(--fh-space-3) 0 0; font-size: var(--fh-text-sm); color: var(--fh-ink);
+}
+.album-get-status .fh-spinner { width: var(--fh-icon-md); height: var(--fh-icon-md); }
+.album-get-progress {
+    flex-basis: 100%; height: 4px; border-radius: var(--fh-radius-pill); overflow: hidden;
+    background: color-mix(in srgb, var(--fh-ink) 14%, transparent);
+}
+.album-get-progress > span { display: block; height: 100%; background: var(--fh-accent); transition: width .4s ease; }
+.playlist-action-bar .album-get .fh-spinner { width: var(--fh-icon-md); height: var(--fh-icon-md); }
+.playlist-action-bar .album-get[aria-disabled=true] { cursor: progress; }
+.albums-found { margin-top: var(--fh-space-5); }
+.albums-found-heading { margin: 0 0 var(--fh-space-3); font-size: var(--fh-text-lg); font-weight: var(--fh-weight-bold); }
+@media (prefers-reduced-motion: reduce) { .album-get-progress > span { transition: none; } }
+/* Desktop: the action strip has its own side padding and a 40 px fade below; status and errors sit inside it, level with the buttons. */
+@media (min-width: 721px) {
+    .home-album-hero .album-get-status, .home-album-hero .album-save-error {
+        margin: calc(var(--fh-space-1) - 40px) 0 var(--fh-space-4); padding: 0 var(--fh-space-5);
+    }
+}

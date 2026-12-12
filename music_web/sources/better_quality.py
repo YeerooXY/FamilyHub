@@ -16,6 +16,7 @@ from . import lossless_upgrade
 from . import release_picker
 from . import source_search
 from ..library.library_index import SOURCE_ID
+from .album_requests import AlbumRequests
 from .lossless_album import copy_audio
 from ..state import state_path
 
@@ -146,6 +147,11 @@ def register(app, cfg, workspace, upgrades, saved_source, allow, require_family,
             log.info, canary=cfg.get('LOSSLESS_UPGRADE_CANARY', True), automatic=automatic,
             add_rest=cfg.get('lossless_add_rest_of_album', True) is True, saved_source=saved_source)
         finder.requests = Requests(state_path(cfg, '.better-quality.json'), finder.album, finder.clock)
+        def forget(key):   # never waits for the finder's lock: a pass can search for minutes
+            finder.forget_keys.add(key)
+            wake.set()
+        finder.album_requests = AlbumRequests(state_path(cfg, '.album-requests.json'), finder.album, finder.clock, forget)
+        finder.album_fallback = None   # set by home_albums: starts the album playlist's song-by-song download
         wake = Event()
         # Playlists reach the shared search and the request queue through these (playlist_lossless).
         finder.audio_picks = cached_search
@@ -156,7 +162,7 @@ def register(app, cfg, workspace, upgrades, saved_source, allow, require_family,
         def run():
             next_automatic = time.monotonic() + 180
             while True:
-                active = finder.requests.active()
+                active = finder.requests.active() or bool(finder.album_requests.pending())
                 delay = max(0, next_automatic - time.monotonic())
                 if active:
                     delay = min(15, delay)
@@ -171,8 +177,10 @@ def register(app, cfg, workspace, upgrades, saved_source, allow, require_family,
                 except Exception as error:
                     log.warning('playlist lossless pass failed: %s', type(error).__name__)
                 try:
-                    if idle() and (automatic_due or finder.requests.active()):
+                    if idle() and (automatic_due or active):
                         finder.step(run_automatic=automatic_due)
+                    if finder.album_fallback is not None:
+                        finder.album_requests.settle(finder.album_fallback)
                 except Exception as error:
                     log.warning('lossless finder pass failed: %s', type(error).__name__)
 

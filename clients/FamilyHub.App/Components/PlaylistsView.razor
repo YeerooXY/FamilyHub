@@ -25,7 +25,8 @@
 @if (AlbumMode)
 {
     <AlbumsGrid Albums="Albums" HasAlbums="HasAlbums" Sorted="@ShownSort" Shown="AlbumsShown" ShownChanged="AlbumsShownChanged"
-                OpenAlbum="OpenAlbum" ClearSearch="ClearPlaylistSearch" />
+                OpenAlbum="OpenAlbum" ClearSearch="ClearPlaylistSearch" Searching="@(Search.Trim().Length > 0)"
+                Found="FoundAlbums" FoundLoading="FoundLoading" FoundFailed="FoundFailed" />
 }
 else
 {
@@ -69,6 +70,10 @@ else
     [Parameter] public EventCallback NewPlaylist { get; set; }
     [Parameter] public IReadOnlyList<LibraryAlbum> Albums { get; set; } = [];
     [Parameter] public bool HasAlbums { get; set; }
+    [Parameter] public IReadOnlyList<LibraryAlbum> FoundAlbums { get; set; } = [];
+    [Parameter] public bool FoundLoading { get; set; }
+    [Parameter] public bool FoundFailed { get; set; }
+    [Parameter] public int CatalogueRevision { get; set; }
     [Parameter] public int AlbumsShown { get; set; } = AlbumsGrid.Page;
     [Parameter] public EventCallback<int> AlbumsShownChanged { get; set; }
     [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> OpenAlbum { get; set; }
@@ -175,6 +180,11 @@ else
         hash.Add(AlbumMode ? Albums.Count : -1);
         hash.Add(AlbumMode ? AlbumsShown : 0);
         if (AlbumMode && Albums.Count > 0) { hash.Add(Albums[0].Key); hash.Add(Albums[^1].Key); }
+        if (AlbumMode)
+        {
+            hash.Add(CatalogueRevision); hash.Add(FoundLoading); hash.Add(FoundFailed);
+            foreach (var album in FoundAlbums) hash.Add(album.DeezerId);
+        }
         hash.Add(Session.Server);
         hash.Add(Session.User);
         hash.Add(Session.PlaylistsEditRevision);

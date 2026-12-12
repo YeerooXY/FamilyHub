@@ -4544,4 +4544,15 @@
   <data name="Mark as complete" xml:space="preserve"><value>Mark as complete</value></data>
   <data name="Marking…" xml:space="preserve"><value>Marking…</value></data>
   <data name="The full album could not load." xml:space="preserve"><value>The full album could not load.</value></data>
+  <data name="More albums to get" xml:space="preserve"><value>More albums to get</value></data>
+  <data name="Searching albums…" xml:space="preserve"><value>Searching albums…</value></data>
+  <data name="Album search is unavailable. Try again." xml:space="preserve"><value>Album search is unavailable. Try again.</value></data>
+  <data name="No other albums found." xml:space="preserve"><value>No other albums found.</value></data>
+  <data name="{0} of {1} songs in your library" xml:space="preserve"><value>{0} of {1} songs in your library</value></data>
+  <data name="Get album" xml:space="preserve"><value>Get album</value></data>
+  <data name="Looking for a download of the whole album…" xml:space="preserve"><value>Looking for a download of the whole album…</value></data>
+  <data name="Downloading the whole album…" xml:space="preserve"><value>Downloading the whole album…</value></data>
+  <data name="Adding the album to your library…" xml:space="preserve"><value>Adding the album to your library…</value></data>
+  <data name="No whole-album download was found, so the songs download one by one." xml:space="preserve"><value>No whole-album download was found, so the songs download one by one.</value></data>
+  <data name="The album download finished." xml:space="preserve"><value>The album download finished.</value></data>
 </root>

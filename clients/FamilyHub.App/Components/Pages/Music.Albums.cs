@@ -20,17 +20,87 @@ public partial class Music
 
     // The Albums view: grouped once per library version (about 13,000 songs in a few milliseconds), then searched and sorted.
     private List<LibraryAlbum> libraryAlbums = [];
-    private (object? Source, int Count) libraryAlbumsSource;
+    private (object? Source, int Count, AlbumCatalogue? Catalogue) libraryAlbumsSource;
     private int albumsShown = AlbumsGrid.Page;
     private List<LibraryAlbum> AllLibraryAlbums()
     {
-        var source = (Session.Library as object, Session.Library.Count);
-        if (!ReferenceEquals(libraryAlbumsSource.Source, source.Item1) || libraryAlbumsSource.Count != source.Count)
+        var source = (Session.Library as object, Session.Library.Count, Session.AlbumCatalogue);
+        if (!ReferenceEquals(libraryAlbumsSource.Source, source.Item1) || libraryAlbumsSource.Count != source.Count
+            || !ReferenceEquals(libraryAlbumsSource.Catalogue, source.AlbumCatalogue))
         {
-            libraryAlbums = LibraryAlbums.Build(Session.Library);
+            // The server's catalogue adds covers and song counts, and hides singles and one-song albums nobody lists.
+            libraryAlbums = LibraryAlbumCatalogue.Apply(LibraryAlbums.Build(Session.Library), Session.AlbumCatalogue,
+                LibraryAlbums.LabelChannels(Session.Library));
             libraryAlbumsSource = source;
         }
         return libraryAlbums;
+    }
+
+    // Albums outside the library: the Albums search also asks Deezer, a moment after typing stops.
+    private List<CatalogueAlbum> catalogueResults = [];
+    private string catalogueQuery = "";
+    private bool catalogueSearching, catalogueSearchFailed, catalogueRefreshing;
+    private int catalogueRevision;
+    private CancellationTokenSource? catalogueSearch;
+
+    private void SetPlaylistFilter(string value)
+    {
+        playlistFilter = value;
+        if (value != "Albums") return;
+        _ = RefreshAlbumCatalogue();
+        ScheduleCatalogueSearch();
+    }
+
+    private async Task RefreshAlbumCatalogue()
+    {
+        if (catalogueRefreshing) return;
+        catalogueRefreshing = true;
+        try
+        {
+            if (await Session.RefreshAlbumCatalogueAsync()) { catalogueRevision++; await InvokeAsync(StateHasChanged); }
+        }
+        catch (Exception) { }   // Albums works from the library alone; the catalogue only adds covers and counts
+        finally { catalogueRefreshing = false; }
+    }
+
+    private void ScheduleCatalogueSearch()
+    {
+        catalogueSearch?.Cancel(); catalogueSearch?.Dispose(); catalogueSearch = null;
+        var query = playlistSearch.Trim();
+        catalogueSearchFailed = false;
+        if (query.Length < 2 || !Session.Connected || playlistFilter != "Albums")
+        {
+            catalogueResults = []; catalogueQuery = ""; catalogueSearching = false;
+            return;
+        }
+        var search = catalogueSearch = new();
+        catalogueSearching = true;
+        _ = RunCatalogueSearch(query, search.Token);
+    }
+
+    private async Task RunCatalogueSearch(string query, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(450, token);
+            var found = await Session.SearchAlbumsAsync(query, token);
+            if (token.IsCancellationRequested) return;
+            catalogueResults = found; catalogueQuery = query;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+        catch (Exception) { if (token.IsCancellationRequested) return; catalogueResults = []; catalogueSearchFailed = true; }
+        catalogueSearching = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // Searched albums the library already has are left out: the library card above already opens them.
+    private List<LibraryAlbum> FoundAlbums()
+    {
+        if (catalogueSearching || catalogueQuery != playlistSearch.Trim()) return [];
+        var owned = AllLibraryAlbums().Select(a => LibraryAlbumCatalogue.Key(a.Name, a.Artist)).ToHashSet();
+        return catalogueResults.Where(a => !owned.Contains(LibraryAlbumCatalogue.Key(a.Name, a.Artist)))
+            .Select(a => new LibraryAlbum(a.Name, a.Artist, [], "deezer:" + a.Id, LibraryAlbums.LetterOf(a.Name))
+                { Total = a.Total, Cover = a.Cover, DeezerId = a.Id }).ToList();
     }
     private (List<LibraryAlbum> Source, string Search, string Sort, List<LibraryAlbum> Result)? shownAlbums;
     private List<LibraryAlbum> ShownLibraryAlbums()
@@ -56,7 +126,7 @@ public partial class Music
         selectedAlbum = album;
         albumSaveError = "";
         fullAlbum = preparedAlbum = null;
-        albumFailed = albumMissing = false; albumWaiting = null;
+        albumFailed = albumMissing = false; albumWaiting = null; albumRequest = null; albumGetError = "";
         _ = Session.PrewarmSongSourcesAsync(album.Artist, album.Name);
         await Navigate("Album");
         pendingFocus = "view-title";
@@ -73,12 +143,14 @@ public partial class Music
         await InvokeAsync(StateHasChanged);
         try
         {
-            var result = await Session.HomeAlbumAsync(album.Tracks[0].Id, cancellationToken: token, artist: album.Artist);
+            var (result, request) = await Session.AlbumCallAsync("/api/home/album", AlbumMarker.Anchor(album.Tracks), null, album.Artist, token);
+            albumRequest = request;
             if (token.IsCancellationRequested || identity != AppearanceKey || view != "Album") return;
             await JS.InvokeVoidAsync("familyhub.focusIfWithin", "#album-lookup-status .fh-notice-action, .unified-song-list .song-primary, .unified-song-list .row-action", "view-title");
             if (token.IsCancellationRequested || view != "Album") return;
             fullAlbum = result;
             albumFailed = albumMissing = false;
+            WatchAlbumRequest();
         }
         // No catalogue having an album is an answer, not a failure: say so in the summary and offer no Retry (12 Dec 2026).
         catch (FamilyHubApiException failure) when (failure.ErrorCode == "album_not_found") { if (!token.IsCancellationRequested && identity == AppearanceKey) albumMissing = true; }
@@ -105,7 +177,7 @@ public partial class Music
         albumSaving = true; albumSaveError = "";
         try
         {
-            await Session.HomeAlbumAsync(album.Tracks[0].Id, full.Id, save: true, artist: album.Artist);
+            await Session.AlbumCallAsync("/api/home/album/save", AlbumMarker.Anchor(album.Tracks), full.Id, album.Artist);
             if (view == "Album" && selectedAlbum == album)
             {
                 await JS.InvokeVoidAsync("FamilyHubNotices.toast", L["Saved {0} as a playlist.", album.Name].Value);
@@ -129,7 +201,8 @@ public partial class Music
         albumCompleting = true; albumSaveError = "";
         try
         {
-            await Session.CompleteAlbumAsync(album.Tracks[0].Id, album.Artist, complete: true);
+            await Session.CompleteAlbumAsync(AlbumMarker.Songs(album.Tracks)[0].Id, album.Artist, complete: true);
+            Session.ForgetAlbumCatalogue();
             if (view == "Album" && selectedAlbum == album)
             {
                 albumCompleting = false;
@@ -146,6 +219,65 @@ public partial class Music
         finally { albumCompleting = false; }
     }
 
+    // Get album (owner, 12 Dec 2026): a torrent of the whole album first, else the songs one by one. While the
+    // download runs, the page asks the server every 20 seconds and picks up the songs as they arrive.
+    private AlbumRequestState? albumRequest;
+    private bool albumGetting;
+    private string albumGetError = "";
+    private CancellationTokenSource? albumRequestWatch;
+
+    private async Task GetAlbum()
+    {
+        if (albumGetting || albumRequest is { Active: true } || fullAlbum is not { } full || selectedAlbum is not { } album || !Session.Connected) return;
+        albumGetting = true; albumGetError = "";
+        try
+        {
+            var (_, request) = await Session.AlbumCallAsync("/api/home/album/get", AlbumMarker.Anchor(album.Tracks), full.Id, album.Artist);
+            if (view != "Album" || selectedAlbum != album) return;
+            albumRequest = request ?? new("songs");
+            pendingFocus = "play-album";   // Get album leaves while the download runs; Play is the next control
+            WatchAlbumRequest();
+        }
+        catch (FamilyHubApiException failure) when (failure.RequiresSignIn)
+        {
+            await Session.ReconnectAsync();
+            albumGetError = Session.Connected ? "Your session was restored. Try the action again." : NoticeText.Error(failure);
+        }
+        catch (Exception exception) { albumGetError = NoticeText.Error(exception); }
+        finally { albumGetting = false; }
+    }
+
+    // Songs fetched one by one arrive over minutes, so the page keeps checking while any are still missing.
+    private bool AlbumStillArriving(AlbumRequestState? request) =>
+        request is { Active: true } || request is { State: "songs" } && fullAlbum is { } full && full.Tracks.Any(t => t.State != "saved");
+
+    private void WatchAlbumRequest()
+    {
+        albumRequestWatch?.Cancel(); albumRequestWatch?.Dispose(); albumRequestWatch = null;
+        if (!AlbumStillArriving(albumRequest) || selectedAlbum is not { } album) return;
+        var watch = albumRequestWatch = new();
+        _ = FollowAlbumRequest(album, watch.Token);
+    }
+
+    private async Task FollowAlbumRequest((string Name, string Artist, List<MusicTrack> Tracks, string Opener) album, CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(20), token);
+                if (view != "Album" || selectedAlbum != album || !Session.Connected) return;
+                var (result, request) = await Session.AlbumCallAsync("/api/home/album", AlbumMarker.Anchor(album.Tracks), null, album.Artist, token);
+                if (token.IsCancellationRequested || view != "Album" || selectedAlbum != album) return;
+                fullAlbum = result; albumRequest = request;
+                await InvokeAsync(StateHasChanged);
+                if (!AlbumStillArriving(request)) return;
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception) { }   // the next visit reads the state again
+    }
+
     private Task OpenSavedAlbum() => SavedAlbum is { } playlist ? OpenPlaylist(playlist) : Task.CompletedTask;
 
     private Task PlayAlbum(int? position = null)
@@ -153,7 +285,7 @@ public partial class Music
         if ((albumLoading && position is null) || albumStarting || albumWaiting is not null || Player.FollowingHost || Player.RemoteActive || selectedAlbum is not { } album)
             return Task.CompletedTask;
         var start = position ?? 0;
-        if (fullAlbum is not { } full) return PlayPlaylist(album.Tracks.Skip(start), "library");
+        if (fullAlbum is not { } full) return PlayPlaylist(AlbumMarker.Songs(album.Tracks).Skip(start), "library");
         var entries = AlbumEntries ?? full;
         if (!Session.Connected || entries.Tracks.All(t => Session.Resolve(t) is not null))
             return PlayPlaylist(entries.Tracks.Skip(start).Select(Session.Resolve).OfType<MusicTrack>(), "library");
@@ -167,7 +299,7 @@ public partial class Music
             var request = playbackNoticeVersion;
             try
             {
-                var playlist = await Session.HomeAlbumAsync(album.Tracks[0].Id, full.Id, artist: album.Artist);
+                var (playlist, _) = await Session.AlbumCallAsync("/api/home/album/play", AlbumMarker.Anchor(album.Tracks), full.Id, album.Artist);
                 if (identity != AppearanceKey || view != "Album" || selectedAlbum != album || !Session.Connected
                     || request != playbackNoticeVersion || Player.UserPlaybackRevision != revision || Player.FollowingHost || Player.RemoteActive) return;
                 preparedAlbum = playlist;

@@ -53,6 +53,23 @@ static class LibraryAlbumChecks
             "A single was listed as an album: " + string.Join(", ", spelled.Select(Label)));
         Check(spelled.Single(a => a.Name == "Anachronic").Artist == "Spor" && spelled.Single(a => a.Name == "Spectrum EP").Artist == "Muzzy",
             "The artist in the title was not used for a label channel");
+        // The server's catalogue (12 Dec 2026): covers and song counts, singles and unknown one-song albums hidden.
+        Check(LibraryAlbumCatalogue.Loose("Kamakawiwoʻole Ő!") == "kamakawiwooleo" && LibraryAlbumCatalogue.Loose("Звезда") == "звезда",
+            "Album keys differ from the server's: " + LibraryAlbumCatalogue.Loose("Kamakawiwoʻole Ő!"));
+        var listed = LibraryAlbums.Build([Song("Meteora", "Linkin Park", "Numb"), Song("Lonely", "Nobody"), Song("Pair", "Duo"), Song("Pair", "Duo"),
+            Song("Unchecked", "Someone"), Song("Afraid", "Kuuro"), Song("Anachronic", "UKF Drum & Bass", "Spor - Count My Blessings"),
+            Song("Marked", "Family Band")]);
+        var catalogue = LibraryAlbumCatalogue.Parse(System.Text.Json.JsonDocument.Parse("""
+            {"albums": {"meteora\nlinkinpark": ["album", 13, "/api/discovery/covers/aa.jpg"], "lonely\nnobody": ["", 0, ""],
+             "pair\nduo": ["", 0, ""], "afraid\nkuuro": ["single", 1, ""], "anachronic\nspor": ["ep", 6, "https://elsewhere/x.jpg"],
+             "marked\nfamilyband": ["", 0, ""]}, "complete": ["marked\nfamilyband"]}
+            """).RootElement);
+        var applied = LibraryAlbumCatalogue.Apply(listed, catalogue, LibraryAlbums.LabelChannels(listed.SelectMany(a => a.Tracks)));
+        Check(string.Join(",", applied.Select(a => a.Name)) == "Anachronic,Marked,Meteora,Pair,Unchecked",
+            "Catalogue filter: " + string.Join(",", applied.Select(a => a.Name)));
+        Check(applied.Single(a => a.Name == "Meteora") is { Total: 13, Cover: "/api/discovery/covers/aa.jpg" }
+            && applied.Single(a => a.Name == "Anachronic") is { Total: 6, Cover: "" } && applied.Single(a => a.Name == "Marked").Total == 1,
+            "Catalogue counts or covers were wrong, or an outside cover address was kept");
         var meteora = albums.Single(a => a.Name == "Meteora");
         Check(meteora.Tracks.Count == 3, "A duplicated song or a lower-case album name split the album");
         Check(albums.Single(a => a.Artist == LibraryAlbums.VariousArtists).Tracks.Count == 3, "A compilation lost songs");

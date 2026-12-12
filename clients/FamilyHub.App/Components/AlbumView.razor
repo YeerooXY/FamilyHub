@@ -4,7 +4,7 @@
 @{
     var album = Album;
     var entries = Entries;
-    var tracks = entries is null ? album.Tracks : entries.Tracks.Select(t => Session.Resolve(t) ?? PlaylistSongs.CatalogueTrack(t)).ToList();
+    var tracks = entries is null ? AlbumMarker.Songs(album.Tracks) : entries.Tracks.Select(t => Session.Resolve(t) ?? PlaylistSongs.CatalogueTrack(t)).ToList();
     var count = tracks.Count(t => t.Saved);
 }
 <section class="playlist-hero glass-panel home-album-hero">
@@ -22,6 +22,7 @@
     <div class="playlist-action-bar">
         @{ var playLabel = entries is null && !Loading ? "Play library songs" : "Play album"; }
         @{ var missingSongs = Session.Connected && entries is not null && count < tracks.Count; }
+        @{ var getting = Request is { Active: true } || Request is { State: "songs" } && missingSongs; }
         <button id="play-album" class="primary round playlist-play" @onclick="PlayAlbum" aria-label="@L[playLabel]" title="@L[playLabel]" aria-describedby="@(missingSongs ? "album-play-detail" : null)" aria-disabled="@Aria(Player.FollowingHost || Player.RemoteActive || Loading || Starting || Waiting)"><MusicIcon Name="play" /></button>
         @if (Saved is not null)
         { <button id="album-open-playlist" class="quiet album-save" type="button" @onclick="OpenSaved"><MusicIcon Name="playlist" /><span>@L["Open playlist"]</span></button> }
@@ -40,9 +41,35 @@
                 <span>@L[Completing ? "Marking…" : "Mark as complete"]</span>
             </button>
         }
-        @if (missingSongs) { <span id="album-play-detail" class="playlist-summary">@L["Playing downloads missing songs."]</span> }
+        @if (missingSongs && !getting)
+        {
+            @* Get album: one icon button with its name as label and tooltip (lesson of 19 Nov 2026). *@
+            <button id="album-get" class="quiet round album-get" type="button" aria-label="@L["Get album"].Value" title="@L["Get album"].Value"
+                    aria-disabled="@Aria(Getting)" aria-describedby="@(GetError.Length > 0 ? "album-get-error" : null)" @onclick="GetAlbum">
+                @if (Getting) { <span class="fh-spinner" aria-hidden="true"></span> } else { <MusicIcon Name="download" /> }
+            </button>
+        }
+        @if (missingSongs && !getting) { <span id="album-play-detail" class="playlist-summary">@L["Playing downloads missing songs."]</span> }
     </div>
     @if (SaveError.Length > 0) { <p id="album-save-error" class="album-save-error" role="alert">@L[SaveError]</p> }
+    @if (GetError.Length > 0) { <p id="album-get-error" class="album-save-error" role="alert">@L[GetError]</p> }
+    @* The live region stays in place so each new download state is announced. *@
+    <div id="album-get-status" class="album-get-status" role="status" hidden="@(!(getting || Request is { State: "done" }))">
+    @if (getting || Request is { State: "done" })
+    {
+            @if (getting) { <span class="fh-spinner" aria-hidden="true"></span> }
+            <span>@L[Request?.State switch
+            {
+                "searching" => "Looking for a download of the whole album…",
+                "downloading" => "Downloading the whole album…",
+                "importing" => "Adding the album to your library…",
+                "songs" => "No whole-album download was found, so the songs download one by one.",
+                _ => "The album download finished."
+            }]</span>
+            @if (Request is { State: "downloading" } downloading)
+            { <span class="album-get-progress" aria-hidden="true"><span style="width:@(Math.Clamp(downloading.Percent, 0, 100))%"></span></span> }
+    }
+    </div>
 </section>
 <Notice Id="album-lookup-status" Level="error" Message="@(Failed ? "The full album could not load." : null)"
         ActionLabel="@L["Retry album"].Value" Action="LoadAlbum" Busy="Loading" FocusTarget="#view-title" />
@@ -66,6 +93,10 @@
     [Parameter] public EventCallback PlayAlbum { get; set; }
     [Parameter] public string BackLabel { get; set; } = "Home";
     [Parameter] public bool Missing { get; set; }
+    [Parameter] public AlbumRequestState? Request { get; set; }
+    [Parameter] public bool Getting { get; set; }
+    [Parameter] public string GetError { get; set; } = "";
+    [Parameter] public EventCallback GetAlbum { get; set; }
     [Parameter] public bool Completing { get; set; }
     [Parameter] public EventCallback MarkComplete { get; set; }
     [Parameter] public MusicPlaylist? Saved { get; set; }
