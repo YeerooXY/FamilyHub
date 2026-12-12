@@ -84,6 +84,28 @@ class HomeAlbumsTests(unittest.TestCase):
                 self.assertNotIn("album_view", client.post("/api/home/album/play", json=play).json["playlist"])
                 self.assertEqual(len(store.list("alex")), 1)
 
+    def test_guest_credits_find_the_album_and_missing_albums_say_so(self):
+        # 12 Dec 2026: "A bálban" by "Mehringer, sosehol" was not found, and an album Deezer lacks offered a Retry that never worked.
+        app = Flask(__name__)
+        app.before_request(lambda: setattr(g, "user", "alex"))
+        guest = {**library_track("01234567890", "First Light"), "channel": "North Atlas, Guest Singer"}
+        missing = {**library_track("01234567891", "Over the Rainbow"), "library_album": "Alone In Iz World"}
+        home_albums.register(app, lambda limit: request.get_json(), lambda *args: True, lambda: [guest, missing],
+                             PlaylistStore(TemporaryDirectory().name), Mock(), RLock(), lambda p, owner: p)
+        client = app.test_client()
+        with patch.object(home_albums, "_deezer", side_effect=deezer):
+            found = client.post("/api/home/album", json={"recording_id": guest["id"]})
+            self.assertEqual(found.status_code, 200)
+            self.assertEqual(len(found.json["playlist"]["tracks"]), 2)
+            self.assertEqual(client.post("/api/home/album", json={"recording_id": guest["id"], "artist": "North Atlas"}).status_code, 200)
+        absent = lambda path, **kwargs: {"data": []} if path.startswith("search/album?") else deezer(path)
+        with patch.object(home_albums, "_deezer", side_effect=absent) as read:
+            first = client.post("/api/home/album", json={"recording_id": missing["id"]})
+            self.assertEqual((first.status_code, first.json["code"]), (404, "album_not_found"))
+            calls = read.call_count
+            self.assertEqual(client.post("/api/home/album", json={"recording_id": missing["id"]}).status_code, 404)
+            self.assertEqual(read.call_count, calls, "a miss is remembered instead of asking Deezer again")
+
     def test_album_views_do_not_fill_the_playlist_limit(self):
         with TemporaryDirectory() as directory:
             app = Flask(__name__)

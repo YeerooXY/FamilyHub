@@ -4536,4 +4536,7 @@
   <data name="Close sort albums" xml:space="preserve"><value>Close sort albums</value></data>
   <data name="Save as playlist" xml:space="preserve"><value>Save as playlist</value></data>
   <data name="Old drive" xml:space="preserve"><value>Old drive</value></data>
+  <data name="{0} library song. This album is not on Deezer." xml:space="preserve"><value>{0} library song. This album is not on Deezer.</value></data>
+  <data name="{0} library songs. This album is not on Deezer." xml:space="preserve"><value>{0} library songs. This album is not on Deezer.</value></data>
+  <data name="Making up {0}'s workout" xml:space="preserve"><value>Making up {0}'s workout</value></data>
 </root>

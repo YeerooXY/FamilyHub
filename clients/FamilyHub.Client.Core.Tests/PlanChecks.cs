@@ -6,6 +6,19 @@ internal static class PlanChecks
     {
         var checks = 0;
         void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
+        // Missed workouts (12 Dec 2026): a rest day makes up the next one in order, one a day; a lift day stays itself.
+        int[] liftDays = [0, 2, 4];
+        Check(PlanEngine.TrainingDay(liftDays, 5, 0) == 0, "Saturday after a missed week must make up Monday");
+        Check(PlanEngine.TrainingDay(liftDays, 6, 1) == 2, "Sunday after one make-up must make up Wednesday");
+        Check(PlanEngine.TrainingDay(liftDays, 5, 3) == 5, "A week done in full keeps Saturday a rest day");
+        Check(PlanEngine.TrainingDay(liftDays, 4, 0) == 4, "A lift day stays itself");
+        Check(PlanEngine.TrainingDay(liftDays, 3, 1) == 2, "Thursday after Monday's session only makes up Wednesday");
+        Check(PlanEngine.TrainingDay(liftDays, 1, 0) == 0, "Tuesday after a missed Monday makes up Monday");
+        Check(PlanEngine.TrainingDay([], 3, 0) == 3, "No plan keeps the day");
+        var saturday = new DateOnly(2026, 12, 12);
+        DateTimeOffset At(int day, int hour) => new(new DateTime(2026, 12, day, hour, 0, 0, DateTimeKind.Local));
+        Check(PlanEngine.SessionsBefore([At(7, 9), At(7, 18), At(9, 10), At(12, 8), At(5, 10)], saturday) == 2,
+            "Sessions this week before today: one per day, today and last week not counted");
         var available = MuscleGroups.All.ToDictionary(group => group, group => (IReadOnlyList<string>)ExerciseCatalog.In(group).Select(e => e.Id).ToList());
         var max = new Dictionary<string, double> { ["bench-press"] = 80, ["squat"] = 100 };
         var monday = new DateOnly(2026, 12, 7);

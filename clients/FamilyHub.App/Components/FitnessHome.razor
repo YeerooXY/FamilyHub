@@ -83,7 +83,11 @@
     ];
 
     DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
-    static int TodayIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
+    static int CalendarIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
+    // A rest day after missed workouts makes up the next one (PlanEngine.TrainingDay), the same rule as the lift screen.
+    int TodayIndex => PlanEngine.TrainingDay(Week is { } week ? week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day)
+            : State.Choices?.Days ?? [], CalendarIndex,
+        PlanEngine.SessionsBefore(Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), Today));
     static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     // This week's plan, once the lift screen has built it; before that the saved lift days decide.
@@ -106,7 +110,7 @@
                 return L["{0} exercises, about {1} min", plan.Items.Count.ToString(CultureInfo.InvariantCulture), PlanEngine.Minutes(plan).ToString(CultureInfo.InvariantCulture)].Value;
             }
             if (TodayPlan is not null) return L["Your plan for today is ready"].Value;
-            var next = Enumerable.Range(1, 7).FirstOrDefault(offset => State.Choices?.Days.Contains((TodayIndex + offset) % 7) == true);
+            var next = Enumerable.Range(1, 7).FirstOrDefault(offset => State.Choices?.Days.Contains((CalendarIndex + offset) % 7) == true);
             return next switch
             {
                 0 => "",

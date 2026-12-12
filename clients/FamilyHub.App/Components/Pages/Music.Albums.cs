@@ -9,7 +9,7 @@ public partial class Music
     private (string Name, string Artist, List<MusicTrack> Tracks, string Opener)? selectedAlbum;
     private MusicPlaylist? fullAlbum, preparedAlbum;
     private CancellationTokenSource? albumLookup;
-    private bool albumLoading, albumFailed, albumStarting, albumSaving;
+    private bool albumLoading, albumFailed, albumMissing, albumStarting, albumSaving;
     private string albumOrigin = "Home", albumSaveError = "";
     // Save as playlist (owner, 12 Dec 2026): the saved album is a normal playlist, so it shows in Playlists and the sidebar.
     private MusicPlaylist? SavedAlbum => fullAlbum is { Id.Length: > 0 } full
@@ -56,7 +56,7 @@ public partial class Music
         selectedAlbum = album;
         albumSaveError = "";
         fullAlbum = preparedAlbum = null;
-        albumFailed = false; albumWaiting = null;
+        albumFailed = albumMissing = false; albumWaiting = null;
         _ = Session.PrewarmSongSourcesAsync(album.Artist, album.Name);
         await Navigate("Album");
         pendingFocus = "view-title";
@@ -73,13 +73,15 @@ public partial class Music
         await InvokeAsync(StateHasChanged);
         try
         {
-            var result = await Session.HomeAlbumAsync(album.Tracks[0].Id, cancellationToken: token);
+            var result = await Session.HomeAlbumAsync(album.Tracks[0].Id, cancellationToken: token, artist: album.Artist);
             if (token.IsCancellationRequested || identity != AppearanceKey || view != "Album") return;
             await JS.InvokeVoidAsync("familyhub.focusIfWithin", "#album-lookup-status .fh-notice-action, .unified-song-list .song-primary, .unified-song-list .row-action", "view-title");
             if (token.IsCancellationRequested || view != "Album") return;
             fullAlbum = result;
             albumFailed = false;
         }
+        // Deezer not having an album is an answer, not a failure: say so in the summary and offer no Retry (12 Dec 2026).
+        catch (FamilyHubApiException failure) when (failure.ErrorCode == "album_not_found") { if (!token.IsCancellationRequested && identity == AppearanceKey) albumMissing = true; }
         catch (Exception) { if (!token.IsCancellationRequested && identity == AppearanceKey) albumFailed = true; }
         finally
         {
@@ -103,7 +105,7 @@ public partial class Music
         albumSaving = true; albumSaveError = "";
         try
         {
-            await Session.HomeAlbumAsync(album.Tracks[0].Id, full.Id, save: true);
+            await Session.HomeAlbumAsync(album.Tracks[0].Id, full.Id, save: true, artist: album.Artist);
             if (view == "Album" && selectedAlbum == album)
             {
                 await JS.InvokeVoidAsync("FamilyHubNotices.toast", L["Saved {0} as a playlist.", album.Name].Value);
@@ -140,7 +142,7 @@ public partial class Music
             var request = playbackNoticeVersion;
             try
             {
-                var playlist = await Session.HomeAlbumAsync(album.Tracks[0].Id, full.Id);
+                var playlist = await Session.HomeAlbumAsync(album.Tracks[0].Id, full.Id, artist: album.Artist);
                 if (identity != AppearanceKey || view != "Album" || selectedAlbum != album || !Session.Connected
                     || request != playbackNoticeVersion || Player.UserPlaybackRevision != revision || Player.FollowingHost || Player.RemoteActive) return;
                 preparedAlbum = playlist;

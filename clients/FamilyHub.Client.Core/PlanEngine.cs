@@ -66,6 +66,23 @@ public static class PlanEngine
 
     public static DateOnly MondayOf(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
 
+    /// <summary>
+    /// The plan day to train today (0 is Monday). A lift day is itself. On a rest day, when fewer workouts were done this week
+    /// before today than were planned before today, the next workout in order is made up today, one a day (owner, 12 Dec 2026:
+    /// after days without training the app said "Rest day"). Today's own sessions are not counted, so the choice holds all day.
+    /// </summary>
+    public static int TrainingDay(IEnumerable<int> liftDays, int today, int sessionsBeforeToday)
+    {
+        var ordered = liftDays.Distinct().Order().ToList();
+        if (ordered.Contains(today)) return today;
+        var planned = ordered.Count(day => day < today);
+        return sessionsBeforeToday < planned ? ordered[Math.Max(0, sessionsBeforeToday)] : today;
+    }
+
+    /// <summary>Distinct days this week, before today, with at least one logged lift.</summary>
+    public static int SessionsBefore(IEnumerable<DateTimeOffset> lifts, DateOnly today) =>
+        lifts.Select(when => DateOnly.FromDateTime(when.LocalDateTime)).Where(day => day >= MondayOf(today) && day < today).Distinct().Count();
+
     public static DayType TypeFor(string goal, int week, int liftDayIndex)
     {
         if (liftDayIndex == 0 && week % 4 == 3) return DayType.Max;

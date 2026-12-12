@@ -22,6 +22,7 @@
                     <h2 id="fit-screen-title" tabindex="-1" data-strong="@(Today.Strong && Today.Type != DayType.Rest ? "true" : null)">@L[Today.Type == DayType.Rest ? "Rest day" : FocusLabel(PlanEngine.Focus(Today))]</h2>
                     @if (Today.Type != DayType.Rest)
                     {
+                        @if (MakingUp) { <span class="fit-makeup">@L["Making up {0}'s workout", DayName(TodayIndex)]</span> }
                         @* Feeling strong: a dashed ring when off; on, the button catches fire and so does the day's name. *@
                         <button type="button" id="fit-strong" class="fit-flame" aria-pressed="@(Today.Strong ? "true" : "false")" aria-label="@L["Feeling strong"].Value" @onclick="ToggleStrong">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.1-3.6 2.3-4.6.2 1.7 1 2.8 2.2 3.1C11 9 11.2 5.6 12 3z" /></svg>
@@ -121,9 +122,13 @@
     PlanWeek week = null!;
     Dictionary<string, double> logged = [], maxes = [], heaviest = [];
 
-    static int TodayIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
+    static int CalendarIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
+    // The plan day trained today: a missed workout is made up on a rest day (PlanEngine.TrainingDay).
+    int TodayIndex => PlanEngine.TrainingDay(week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day), CalendarIndex,
+        PlanEngine.SessionsBefore(Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), DateOnly.FromDateTime(DateTime.Now)));
+    bool MakingUp => TodayIndex != CalendarIndex;
     PlanDay Today => week.Days[TodayIndex];
-    PlanDay? NextDay => week.Days.FirstOrDefault(day => day.Type != DayType.Rest && day.Day > TodayIndex);
+    PlanDay? NextDay => week.Days.FirstOrDefault(day => day.Type != DayType.Rest && day.Day > CalendarIndex);
     double BodyKg => LiftEstimates.BodyKg(State) ?? 70;
     int? Age => State.Person is { } person ? Nutrition.Age(person.Birth, DateOnly.FromDateTime(DateTime.Now)) : null;
     double MetHour => LiftEstimates.MetHourKcal(State, DateOnly.FromDateTime(DateTime.Now));

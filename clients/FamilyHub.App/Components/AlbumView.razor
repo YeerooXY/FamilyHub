@@ -15,7 +15,7 @@
             <div class="playlist-heading">
                 <h1 id="view-title" tabindex="-1">@album.Name</h1>
                 <p class="playlist-summary"><button class="artist-link" type="button" @onclick="() => OpenArtist?.Invoke(album.Artist) ?? Task.CompletedTask">@album.Artist</button></p>
-                <p id="album-library-count" class="playlist-summary" role="status"><span>@(entries is not null ? L["{0} of {1} in your library", count, tracks.Count] : Loading ? L["Loading full album…"] : L["{0} library songs", tracks.Count])</span></p>
+                <p id="album-library-count" class="playlist-summary" role="status"><span>@(entries is not null ? L["{0} of {1} in your library", count, tracks.Count] : Loading ? L["Loading full album…"] : Missing ? L[tracks.Count == 1 ? "{0} library song. This album is not on Deezer." : "{0} library songs. This album is not on Deezer.", tracks.Count] : L["{0} library songs", tracks.Count])</span></p>
             </div>
         </div>
     </div>
@@ -57,6 +57,7 @@
     [Parameter] public EventCallback LoadAlbum { get; set; }
     [Parameter] public EventCallback PlayAlbum { get; set; }
     [Parameter] public string BackLabel { get; set; } = "Home";
+    [Parameter] public bool Missing { get; set; }
     [Parameter] public MusicPlaylist? Saved { get; set; }
     [Parameter] public bool Saving { get; set; }
     [Parameter] public string SaveError { get; set; } = "";

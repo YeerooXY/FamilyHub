@@ -4536,4 +4536,7 @@
   <data name="Close sort albums" xml:space="preserve"><value>Albumrendezés bezárása</value></data>
   <data name="Save as playlist" xml:space="preserve"><value>Mentés lejátszási listaként</value></data>
   <data name="Old drive" xml:space="preserve"><value>Régi meghajtó</value></data>
+  <data name="{0} library song. This album is not on Deezer." xml:space="preserve"><value>{0} dal a könyvtárban. Ez az album nincs meg a Deezeren.</value></data>
+  <data name="{0} library songs. This album is not on Deezer." xml:space="preserve"><value>{0} dal a könyvtárban. Ez az album nincs meg a Deezeren.</value></data>
+  <data name="Making up {0}'s workout" xml:space="preserve"><value>Pótlás: {0} edzése</value></data>
 </root>

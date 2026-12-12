@@ -42,6 +42,15 @@ async function check(name, engine, options, phone) {
         // Letter strip, then search with accents ignored.
         await page.getByRole('button', {name: 'Albums that start with another letter or a number'}).click();
         await page.waitForFunction(() => document.activeElement?.classList.contains('album-card') && /1999/.test(document.activeElement.textContent));
+        // An album Deezer lacks: a plain line, no error box and no Retry; its library songs still play.
+        await page.keyboard.press('Enter');
+        await page.locator('#view-title').filter({hasText: '1999'}).waitFor();
+        await page.getByText('1 library song. This album is not on Deezer.').waitFor();
+        assert.equal(await page.getByRole('button', {name: 'Retry album'}).count(), 0, name + ' no Retry for a missing album');
+        assert.equal(await page.locator('#album-lookup-status .fh-notice, #album-lookup-status[role=alert]').count(), 0, name + ' no error box');
+        assert.equal(await page.locator('#play-album').getAttribute('aria-disabled'), 'false');
+        await page.locator('.playlist-back').click();
+        await page.waitForFunction(() => document.activeElement?.classList.contains('album-card') && /1999/.test(document.activeElement.textContent));
         await page.locator('#playlist-search').fill('abrand');
         await page.waitForFunction(() => document.querySelectorAll('.album-card').length === 1);
         await page.locator('#playlist-search').fill('');

@@ -39,14 +39,14 @@ public sealed partial class MusicSession
         catch (Exception) { }
     }
 
-    public async Task<MusicPlaylist> HomeAlbumAsync(string recordingId, string? albumId = null, CancellationToken cancellationToken = default, bool save = false)
+    public async Task<MusicPlaylist> HomeAlbumAsync(string recordingId, string? albumId = null, CancellationToken cancellationToken = default, bool save = false, string? artist = null)
     {
         var version = accountVersion;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(12));
         var path = albumId is null ? "/api/home/album" : save ? "/api/home/album/save" : "/api/home/album/play";
         var response = await OnlineApi().RequestJsonAsync<RadioResponse>(HttpMethod.Post, path,
-            new { recording_id = recordingId, album_id = albumId }, timeout.Token);
+            new { recording_id = recordingId, album_id = albumId, artist }, timeout.Token);
         EnsureCurrent(version);
         if (albumId is not null)
         {

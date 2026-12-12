@@ -40,17 +40,17 @@ public static class LibraryAlbums
         foreach (var (key, tracks) in byName)
         {
             var songs = tracks.DistinctBy(t => t.Id).ToList();
-            var artists = songs.GroupBy(t => LibrarySearch.Normalize(t.Channel)).ToList();
+            var artists = ArtistGroups(songs);
             var name = MostCommon(songs.Select(t => t.LibraryAlbum.Trim()));
-            if (artists.Count >= 3 && artists.All(group => group.Count() == 1))
+            if (artists.Count >= 3 && artists.All(group => group.Count == 1))
             {
                 albums.Add(new(name, VariousArtists, songs, key + "\n*", LetterOf(name)));
                 continue;
             }
             foreach (var group in artists)
             {
-                var artist = MostCommon(group.Select(t => t.Channel.Trim()));
-                albums.Add(new(name, artist, group.ToList(), key + "\n" + group.Key, LetterOf(name)));
+                var artist = MainArtist(group);
+                albums.Add(new(name, artist, group, key + "\n" + LibrarySearch.Normalize(artist), LetterOf(name)));
             }
         }
         albums.Sort(Order);
@@ -90,6 +90,35 @@ public static class LibraryAlbums
             return words.All(word => text.Contains(word, StringComparison.Ordinal));
         });
     }
+
+    private static readonly string[] CreditSeparators = [", ", " & ", " feat. ", " Feat. ", " ft. ", " Ft. ", " x ", " X ", "; ", " / "];
+
+    /// <summary>The names in one artist credit: "Mehringer, sosehol" is Mehringer and sosehol.</summary>
+    public static IEnumerable<string> Credits(string channel) =>
+        channel.Split(CreditSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(LibrarySearch.Normalize).Where(name => name.Length > 0).DefaultIfEmpty(LibrarySearch.Normalize(channel));
+
+    /// <summary>
+    /// Songs of one album name whose credits share an artist are one album: "Mehringer" and "Mehringer, sosehol" belong
+    /// together (12 Dec 2026, owner: the same album showed several times). Credits that share nobody stay apart.
+    /// </summary>
+    private static List<List<MusicTrack>> ArtistGroups(List<MusicTrack> songs)
+    {
+        var parent = Enumerable.Range(0, songs.Count).ToArray();
+        int Find(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
+        var owner = new Dictionary<string, int>();
+        for (var i = 0; i < songs.Count; i++)
+            foreach (var credit in Credits(songs[i].Channel))
+                if (owner.TryGetValue(credit, out var other)) parent[Find(i)] = Find(other);
+                else owner[credit] = i;
+        return songs.Select((song, i) => (song, root: Find(i))).GroupBy(x => x.root).Select(g => g.Select(x => x.song).ToList()).ToList();
+    }
+
+    /// <summary>The shortest credit, so the main artist shows rather than a list with guests; the commonest breaks a tie.</summary>
+    private static string MainArtist(List<MusicTrack> songs) =>
+        songs.Select(t => t.Channel.Trim()).Where(c => c.Length > 0).GroupBy(c => c)
+            .OrderBy(g => g.Key.Length).ThenByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => g.Key).FirstOrDefault() ?? "";
 
     private static string MostCommon(IEnumerable<string> values) =>
         values.Where(v => v.Length > 0).GroupBy(v => v).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)

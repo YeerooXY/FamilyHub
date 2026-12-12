@@ -120,7 +120,7 @@ else
             {
                 <AlbumView Album="album" Entries="AlbumEntries" Loading="albumLoading" Failed="albumFailed" Starting="albumStarting"
                            Waiting="@(albumWaiting is not null)" GoBack="GoBack" LoadAlbum="LoadAlbum" PlayAlbum="() => PlayAlbum()"
-                           BackLabel="@albumOrigin" Saved="SavedAlbum" Saving="albumSaving" SaveError="@albumSaveError" SaveAlbum="SaveAlbum" OpenSaved="OpenSavedAlbum"
+                           BackLabel="@albumOrigin" Missing="albumMissing" Saved="SavedAlbum" Saving="albumSaving" SaveError="@albumSaveError" SaveAlbum="SaveAlbum" OpenSaved="OpenSavedAlbum"
                            Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
             }
             else if (slot == "Artist" && selectedArtist is { } artist)

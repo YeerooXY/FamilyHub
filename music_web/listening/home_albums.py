@@ -15,6 +15,11 @@ from ..playlist.playlists import PlaylistError, library_match_key, reuse_library
 from .radio import _key
 
 MAX_ALBUM_VIEWS = 30
+CREDIT_SEPARATORS = re.compile(r", | & | feat\. | ft\. | x |; | / ", re.I)
+
+
+class AlbumNotFound(PlaylistError):
+    """Deezer has no album with this name and artist: retrying cannot help."""
 
 
 class AlbumCatalogue:
@@ -29,11 +34,20 @@ class AlbumCatalogue:
             cached = self.cache.get(key)
             if cached and cached[0] > monotonic():
                 self.cache.move_to_end(key)
+                if cached[1] is None:
+                    raise AlbumNotFound("Deezer could not find this album.")
                 return cached[1]
         if not self.requests.acquire(blocking=False):
             raise PlaylistError("Album lookup is busy. Try again.")
         try:
-            album = self._fetch(name, artist, key, read)
+            try:
+                album = self._fetch(name, artist, key, read)
+            except AlbumNotFound:
+                with self.lock:  # Remember a miss for 6 hours so reopening the album does not ask Deezer again.
+                    self.cache[key] = (monotonic() + 6 * 3600, None)
+                    if len(self.cache) > 128:
+                        self.cache.popitem(last=False)
+                raise
             with self.lock:
                 self.cache[key] = (monotonic() + 86400, album)
                 self.cache.move_to_end(key)
@@ -73,7 +87,7 @@ class AlbumCatalogue:
                 ):
                     raise PlaylistError("Deezer returned an incomplete album.")
                 return album
-        raise PlaylistError("Deezer could not find this album.")
+        raise AlbumNotFound("Deezer could not find this album.")
 
 
 def match_tracks(rows, library):
@@ -103,11 +117,25 @@ def register(app, body, allow, library_tracks, store, preparation, lock, visible
         anchor = next((t for t in library if t["id"] == recording), None)
         if not anchor or not anchor.get("library_album") or not anchor.get("channel"):
             return None, (jsonify(error="This album could not be found in your library."), 404)
-        try:
-            album = catalogue.lookup(anchor["library_album"], anchor["channel"])
-        except (OSError, HTTPException, ValueError, OverflowError, TypeError, AttributeError, KeyError):
-            return None, (jsonify(error="The full album could not load from Deezer. Retry the album or play your library songs."), 503)
-        return {**album, "tracks": match_tracks(album["tracks"], library)}, None
+        # Albums lists an album under its main artist, while a song's credit can name guests too ("Mehringer, sosehol"):
+        # try the album's artist, then the whole credit, then each credited name (12 Dec 2026).
+        wanted = data.get("artist")
+        artists = [wanted] if isinstance(wanted, str) and 0 < len(wanted.strip()) <= 200 else []
+        artists += [anchor["channel"], *CREDIT_SEPARATORS.split(anchor["channel"])]
+        tried = set()
+        for artist in artists:
+            artist = artist.strip()
+            if not artist or _key(artist) in tried:
+                continue
+            tried.add(_key(artist))
+            try:
+                album = catalogue.lookup(anchor["library_album"], artist)
+            except AlbumNotFound:
+                continue
+            except (OSError, HTTPException, ValueError, OverflowError, TypeError, AttributeError, KeyError):
+                return None, (jsonify(error="The full album could not load from Deezer. Retry the album or play your library songs."), 503)
+            return {**album, "tracks": match_tracks(album["tracks"], library)}, None
+        return None, (jsonify(error="Deezer does not have this album, so only your library songs are shown.", code="album_not_found"), 404)
 
     @app.post("/api/home/album")
     def home_album():

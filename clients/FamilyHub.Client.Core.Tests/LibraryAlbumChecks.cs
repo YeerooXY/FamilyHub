@@ -17,6 +17,8 @@ static class LibraryAlbumChecks
             Song("Звезда по имени Солнце", "Kino"), Song("1999", "Prince"), Song("¡Uno!", "Green Day"),
             Song("Greatest Hits", "Queen"), Song("Greatest Hits", "Queen"), Song("Greatest Hits", "ABBA"),
             Song("Summer Party", "A1"), Song("Summer Party", "B2"), Song("Summer Party", "C3"),
+            Song("A bálban", "Mehringer"), Song("A bálban", "Mehringer, sosehol"), Song("A bálban", "Mehringer, Atka, bennz, Ocean"),
+            Song("A bálban", "Mehringer, sosehol, Váradi Roma Café"), Song("ad astra", "imago mundi"), Song("ad astra", "imago mundi, Mehringer"),
             Song("Selected recordings", "Someone"), Song("Unknown album", "Someone"), Song("mp3", "Someone"), Song("", "Nobody"),
         };
         library.Add(library[0]);
@@ -24,9 +26,12 @@ static class LibraryAlbumChecks
         string Label(LibraryAlbum a) => a.Name + "/" + a.Artist;
         var labels = albums.Select(Label).ToList();
         Check(labels.SequenceEqual([
-            "Ábránd/Kati", "Apple/A", "Greatest Hits/ABBA", "Greatest Hits/Queen", "Meteora/Linkin Park",
+            "A bálban/Mehringer", "Ábránd/Kati", "ad astra/imago mundi", "Apple/A", "Greatest Hits/ABBA", "Greatest Hits/Queen", "Meteora/Linkin Park",
             "Summer Party/Various artists", "¡Uno!/Green Day", "Zebra/Z", "1999/Prince", "Звезда по имени Солнце/Kino"]),
             "Album order: " + string.Join(", ", labels));
+        Check(albums.Single(a => a.Name == "A bálban").Tracks.Count == 4, "Featured artists split an album");
+        Check(LibraryAlbums.Credits("Earth, Wind & Fire").Count() == 3 && LibraryAlbums.Build([Song("Gratitude", "Earth, Wind & Fire", "September"),
+            Song("Gratitude", "Earth, Wind & Fire", "Boogie")]).Single().Artist == "Earth, Wind & Fire", "A band name with a comma was cut");
         var meteora = albums.Single(a => a.Name == "Meteora");
         Check(meteora.Tracks.Count == 3, "A duplicated song or a lower-case album name split the album");
         Check(albums.Single(a => a.Artist == LibraryAlbums.VariousArtists).Tracks.Count == 3, "A compilation lost songs");

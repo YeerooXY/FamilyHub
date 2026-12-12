@@ -679,6 +679,9 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             // Albums (12 Dec 2026): the full album for whichever library song was opened; Save returns a listed playlist.
             using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
             var anchor = library.First(t => t.Id == payload.RootElement.GetProperty("recording_id").GetString());
+            if (anchor.LibraryAlbum == "1999")
+                return new(HttpStatusCode.NotFound) { Content = System.Net.Http.Json.JsonContent.Create(new
+                    { error = "Deezer does not have this album, so only your library songs are shown.", code = "album_not_found" }) };
             var songs = library.Where(t => t.LibraryAlbum == anchor.LibraryAlbum && t.Channel == anchor.Channel).ToList();
             var album = new MusicPlaylist
             {

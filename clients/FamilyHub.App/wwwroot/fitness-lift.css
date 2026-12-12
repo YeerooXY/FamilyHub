@@ -114,3 +114,6 @@ main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
     .fit-lift > .fit-body, .fit-lift .fit-body:not(.fit-ex .fit-body) { padding:var(--fh-space-2) var(--fh-space-4); }
     .fit-page .fit-lift > .fit-body .fit-fig { width:44px; }
 }
+/* Making up a missed workout on a rest day (12 Dec 2026): a quiet line under the day's name. */
+.fit-lift-name:has(.fit-makeup) { flex-wrap:wrap; row-gap:var(--fh-space-1); }
+.fit-lift-name .fit-makeup { flex-basis:100%; order:3; text-align:center; font-size:var(--fh-text-sm); color:var(--fh-muted); }

@@ -246,7 +246,7 @@ public partial class Music
             {
                 selectedAlbum = album;
                 fullAlbum = preparedAlbum = null;
-                albumFailed = false; albumWaiting = null;
+                albumFailed = albumMissing = false; albumWaiting = null;
             }
             CancelArtistLookup(); CancelOnline();
             if (destination.Online is { } online && selectedOnline != online) ShowOnline(online);
