@@ -4518,4 +4518,22 @@
   <data name="{0} is playing, {1} of 6 guesses" xml:space="preserve"><value>{0} még játszik, {1} tipp a 6-ból</value></data>
   <data name="Playing now, guess {0} of 6" xml:space="preserve"><value>Most játszik, {0}. tipp a 6-ból</value></data>
   <data name="Still playing, guess {0} of 6" xml:space="preserve"><value>Még játszik, {0}. tipp a 6-ból</value></data>
+  <data name="Playlist, {0}" xml:space="preserve"><value>Lejátszási lista, {0}</value></data>
+  <data name="Albums" xml:space="preserve"><value>Albumok</value></data>
+  <data name="Jump to letter" xml:space="preserve"><value>Ugrás betűre</value></data>
+  <data name="Albums that start with another letter or a number" xml:space="preserve"><value>Más betűvel vagy számmal kezdődő albumok</value></data>
+  <data name="Albums starting with {0}" xml:space="preserve"><value>{0} betűvel kezdődő albumok</value></data>
+  <data name="{0} album" xml:space="preserve"><value>{0} album</value></data>
+  <data name="{0} albums" xml:space="preserve"><value>{0} album</value></data>
+  <data name="Show more albums" xml:space="preserve"><value>További albumok</value></data>
+  <data name="{0} more" xml:space="preserve"><value>még {0}</value></data>
+  <data name="No albums match." xml:space="preserve"><value>Nincs ilyen album.</value></data>
+  <data name="No albums in the library yet." xml:space="preserve"><value>A könyvtárban még nincs album.</value></data>
+  <data name="Clear album search" xml:space="preserve"><value>Albumkeresés törlése</value></data>
+  <data name="Search albums" xml:space="preserve"><value>Albumok keresése</value></data>
+  <data name="Sort albums" xml:space="preserve"><value>Albumok rendezése</value></data>
+  <data name="Sort albums: {0}" xml:space="preserve"><value>Albumok rendezése: {0}</value></data>
+  <data name="Close sort albums" xml:space="preserve"><value>Albumrendezés bezárása</value></data>
+  <data name="Save as playlist" xml:space="preserve"><value>Mentés lejátszási listaként</value></data>
+  <data name="Old drive" xml:space="preserve"><value>Régi meghajtó</value></data>
 </root>

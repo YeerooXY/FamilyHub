@@ -325,7 +325,8 @@ class PlaylistStore:
         self.changed(user, pid)
     def list(self,user, *, snapshot=False):
         folder=self.directory(user)
-        return [self.read(user,p.stem,snapshot=snapshot) for p in sorted(folder.glob("*.json"))[:100]]
+        # 100 playlists plus up to 30 hidden album views from Albums (12 Dec 2026), with room for views still downloading.
+        return [self.read(user,p.stem,snapshot=snapshot) for p in sorted(folder.glob("*.json"))[:200]]
     def recordings(self):
         """Every recording any profile keeps in a playlist. An unreadable file is skipped; this only orders background work."""
         found = set()

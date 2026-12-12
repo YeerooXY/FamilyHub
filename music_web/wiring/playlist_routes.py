@@ -133,7 +133,7 @@ def register(app, ctx):
         name = playlist_name(body().get("name"))
         feedback.note(playlist_name=name)
         with catalogue_lock:
-            if len(playlist_store.list(g.user)) >= 100:
+            if sum(not p.get("album_view") for p in playlist_store.list(g.user)) >= 100:
                 raise ApiError("You can save up to 100 playlists.")
             pid = "".join(secrets.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") for _ in range(22))
             playlist = {"id": pid, "name": name, "revision": 1, "tracks": [], "notice": "", "url": "", "shared": True}
@@ -159,7 +159,7 @@ def register(app, ctx):
                                404 if isinstance(error, PlaylistError) else 503)
             url, name = '', (radio.clean_title(artist, title) or artist) + ' Radio'
         with catalogue_lock:
-            if len(playlist_store.list(g.user)) >= 100:
+            if sum(not p.get("album_view") for p in playlist_store.list(g.user)) >= 100:
                 raise ApiError("You can save up to 100 playlists.")
             pid = "".join(secrets.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") for _ in range(22))
             playlist = {"id": pid, "name": name[:200], "revision": 1, "tracks": [], "notice": "", "url": "", "shared": True,

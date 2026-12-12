@@ -1,0 +1,73 @@
+/* Albums in Playlists (owner, 12 Dec 2026): a letter strip above an album grid, and Save as playlist on the album page. */
+.albums-letters {
+    display: flex;
+    gap: var(--fh-space-1);
+    margin: 0 0 var(--fh-space-4);
+    padding-bottom: var(--fh-space-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.albums-letters::-webkit-scrollbar { display: none; }
+.albums-letters .albums-letter {
+    flex: none;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 var(--fh-space-2);
+    border: 0;
+    border-radius: var(--fh-radius-pill);
+    background: transparent;
+    color: var(--fh-muted);
+    font-size: var(--fh-text-sm);
+    font-weight: var(--fh-weight-medium);
+    transition: background-color var(--fh-fast) var(--fh-ease), color var(--fh-fast) var(--fh-ease), scale var(--fh-fast) var(--fh-ease);
+}
+.albums-letters .albums-letter:hover,
+.albums-letters .albums-letter:focus-visible {
+    background: color-mix(in srgb, var(--fh-accent) 18%, transparent);
+    color: var(--fh-ink);
+    outline: none;
+}
+.albums-letters .albums-letter:focus-visible { scale: 1.08; box-shadow: 0 0 0 2px color-mix(in srgb, var(--fh-accent) 45%, transparent); }
+.album-card .album-card-artist { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.album-card[data-letter] { scroll-margin-top: calc(var(--fh-space-8) * 2); }
+.albums-more {
+    display: flex;
+    align-items: center;
+    gap: var(--fh-space-3);
+    margin: var(--fh-space-5) auto 0;
+    min-height: var(--fh-target);
+    padding: 0 var(--fh-space-5);
+    border-radius: var(--fh-radius-pill);
+}
+.albums-more .albums-more-count {
+    padding: 2px var(--fh-space-2);
+    border-radius: var(--fh-radius-pill);
+    background: color-mix(in srgb, var(--fh-accent) 20%, transparent);
+    color: var(--fh-ink);
+    font-size: var(--fh-text-sm);
+}
+/* The shared action bar sizes every .quiet button as a 44 px icon square; this one carries a label. */
+.home-album-hero .playlist-action-bar > .quiet.album-save {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fh-space-2);
+    width: auto;
+    height: auto;
+    min-height: var(--fh-target);
+    padding: 0 var(--fh-space-4);
+    border-radius: var(--fh-radius-pill);
+    color: var(--fh-ink);
+    font-weight: var(--fh-weight-medium);
+    white-space: nowrap;
+}
+.home-album-hero .playlist-action-bar > .album-save[aria-disabled=true] { opacity: .7; cursor: progress; }
+.playlist-action-bar .album-save .fh-spinner { width: var(--fh-icon-md); height: var(--fh-icon-md); }
+.album-save-error { margin: var(--fh-space-2) 0 0; color: var(--fh-danger); font-size: var(--fh-text-sm); }
+@media (max-width: 720px) {
+    .home-album-hero .playlist-action-bar { flex-wrap: wrap; }
+    .home-album-hero .playlist-action-bar > #album-play-detail { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .albums-letters .albums-letter { transition: none; }
+    .albums-letters .albums-letter:focus-visible { scale: none; }
+}

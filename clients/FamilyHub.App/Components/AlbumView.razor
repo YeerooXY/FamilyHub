@@ -9,7 +9,7 @@
 }
 <section class="playlist-hero glass-panel home-album-hero">
     <div class="playlist-band">
-        <button class="quiet playlist-back" @onclick="GoBack"><MusicIcon Name="back" />@L["Home"]</button>
+        <button class="quiet playlist-back" @onclick="GoBack"><MusicIcon Name="back" />@L[BackLabel]</button>
         <div class="playlist-identity">
             <TrackCover Track="album.Tracks[0]" />
             <div class="playlist-heading">
@@ -23,8 +23,18 @@
         @{ var playLabel = entries is null && !Loading ? "Play library songs" : "Play album"; }
         @{ var missingSongs = Session.Connected && entries is not null && count < tracks.Count; }
         <button id="play-album" class="primary round playlist-play" @onclick="PlayAlbum" aria-label="@L[playLabel]" title="@L[playLabel]" aria-describedby="@(missingSongs ? "album-play-detail" : null)" aria-disabled="@Aria(Player.FollowingHost || Player.RemoteActive || Loading || Starting || Waiting)"><MusicIcon Name="play" /></button>
+        @if (Saved is not null)
+        { <button id="album-open-playlist" class="quiet album-save" type="button" @onclick="OpenSaved"><MusicIcon Name="playlist" /><span>@L["Open playlist"]</span></button> }
+        else if (entries is not null && Session.Connected)
+        {
+            <button id="album-save" class="quiet album-save" type="button" aria-disabled="@Aria(Saving)" aria-describedby="@(SaveError.Length > 0 ? "album-save-error" : null)" @onclick="SaveAlbum">
+                @if (Saving) { <span class="fh-spinner" aria-hidden="true"></span> } else { <MusicIcon Name="plus" /> }
+                <span>@L[Saving ? "Saving…" : "Save as playlist"]</span>
+            </button>
+        }
         @if (missingSongs) { <span id="album-play-detail" class="playlist-summary">@L["Playing downloads missing songs."]</span> }
     </div>
+    @if (SaveError.Length > 0) { <p id="album-save-error" class="album-save-error" role="alert">@L[SaveError]</p> }
 </section>
 <Notice Id="album-lookup-status" Level="error" Message="@(Failed ? "The full album could not load from Deezer." : null)"
         ActionLabel="@L["Retry album"].Value" Action="LoadAlbum" Busy="Loading" FocusTarget="#view-title" />
@@ -46,6 +56,12 @@
     [Parameter] public EventCallback GoBack { get; set; }
     [Parameter] public EventCallback LoadAlbum { get; set; }
     [Parameter] public EventCallback PlayAlbum { get; set; }
+    [Parameter] public string BackLabel { get; set; } = "Home";
+    [Parameter] public MusicPlaylist? Saved { get; set; }
+    [Parameter] public bool Saving { get; set; }
+    [Parameter] public string SaveError { get; set; } = "";
+    [Parameter] public EventCallback SaveAlbum { get; set; }
+    [Parameter] public EventCallback OpenSaved { get; set; }
     [Parameter, EditorRequired] public Func<string, int> Shown { get; set; } = null!;
     [Parameter, EditorRequired] public Func<int, RenderFragment> PageEnd { get; set; } = null!;
     [Parameter, EditorRequired] public Func<MusicTrack, List<MusicTrack>, bool, int?, RenderFragment> TrackRow { get; set; } = null!;

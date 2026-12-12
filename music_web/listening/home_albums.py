@@ -5,7 +5,7 @@ from http.client import HTTPException
 import re
 from secrets import token_hex
 from threading import BoundedSemaphore, Lock
-from time import monotonic
+from time import monotonic, time
 from urllib.parse import urlencode
 
 from flask import g, jsonify
@@ -13,6 +13,8 @@ from flask import g, jsonify
 from ..playlist.link_playlists import MAX_TRACKS, _deezer, fetch_deezer_playlist
 from ..playlist.playlists import PlaylistError, library_match_key, reuse_library_match
 from .radio import _key
+
+MAX_ALBUM_VIEWS = 30
 
 
 class AlbumCatalogue:
@@ -112,26 +114,56 @@ def register(app, body, allow, library_tracks, store, preparation, lock, visible
         album, failure = load(body(4096))
         return failure or jsonify(playlist=album)
 
-    @app.post("/api/home/album/play")
-    def prepare_home_album():
-        data = body(4096)
+    def kept(playlists):
+        """Playlists that count toward the 100 limit: album views from Albums are not listed, so they do not count."""
+        return [p for p in playlists if not p.get("album_view")]
+
+    def prune_album_views(playlists):
+        """Keep the newest album views. One that is still downloading stays until it finishes."""
+        views = sorted((p for p in playlists if p.get("album_view")), key=lambda p: p.get("album_view_at", 0))
+        extra = len(views) - (MAX_ALBUM_VIEWS - 1)
+        for old in views:
+            if extra <= 0:
+                break
+            if not preparation.is_active(g.user, old["id"]):
+                store.delete(g.user, old["id"])
+                extra -= 1
+
+    def ensure(data, save):
+        """The album as one of this profile's playlists. Played albums stay hidden album views; saving lists them."""
         album, failure = load(data)
         if failure:
-            return failure
+            return None, failure
         if album["id"] != data.get("album_id"):
-            return jsonify(error="The album changed. Reopen it from Home and try again."), 409
+            return None, (jsonify(error="The album changed. Reopen it and try again."), 409)
+        playlists = store.list(g.user)
+        entries = [t["spotify_uri"] for t in album["tracks"]]
+        previous = next((p for p in playlists if p.get("home_album") == album["id"]
+                         and [t.get("spotify_uri") for t in p["tracks"]] == entries), None)
+        listed = previous is not None and not previous.get("album_view")
+        if save and not listed and len(kept(playlists)) >= 100:
+            return None, (jsonify(error="Delete a playlist before saving another album. You can save up to 100 playlists."), 409)
+        if previous is None:
+            if not save:
+                prune_album_views(playlists)
+            playlist = {**album, "home_album": album["id"], "id": token_hex(11), "shared": False, "revision": 1}
+            if not save:
+                playlist.update(album_view=True, album_view_at=time())
+            store.save(g.user, playlist)
+        elif save and previous.get("album_view"):
+            playlist = {key: value for key, value in previous.items() if key not in ("album_view", "album_view_at")}
+            playlist["revision"] = previous.get("revision", 0) + 1
+            store.save(g.user, playlist)
+        else:
+            playlist = previous
+        return playlist, None
+
+    @app.post("/api/home/album/play")
+    def prepare_home_album():
         with lock:
-            playlists = store.list(g.user)
-            entries = [t["spotify_uri"] for t in album["tracks"]]
-            previous = next((p for p in playlists if p.get("home_album") == album["id"]
-                             and [t.get("spotify_uri") for t in p["tracks"]] == entries), None)
-            if previous is None and len(playlists) >= 100:
-                return jsonify(error="Delete a playlist before preparing another album. You can save up to 100 playlists."), 409
-            if previous is None:
-                playlist = {**album, "home_album": album["id"], "id": token_hex(11), "shared": False, "revision": 1}
-                store.save(g.user, playlist)
-            else:
-                playlist = previous
+            playlist, failure = ensure(body(4096), save=False)
+            if failure:
+                return failure
             pid = playlist["id"]
             try:
                 if any(t["state"] != "saved" for t in playlist["tracks"]):
@@ -139,3 +171,12 @@ def register(app, body, allow, library_tracks, store, preparation, lock, visible
             except ValueError as error:
                 return jsonify(error=str(error)), 409
             return jsonify(playlist=visible(store.read(g.user, pid), g.user))
+
+    @app.post("/api/home/album/save")
+    def save_home_album():
+        # Save as playlist (owner, 12 Dec 2026): the album becomes a normal playlist in Playlists and the sidebar.
+        with lock:
+            playlist, failure = ensure(body(4096), save=True)
+            if failure:
+                return failure
+            return jsonify(playlist=visible(store.read(g.user, playlist["id"]), g.user))

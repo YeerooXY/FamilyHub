@@ -186,6 +186,19 @@ static MusicSession MakeSession(string repo)
         library[1] = library[1] with { Title = "Second Track" };
         library[2] = library[2] with { Title = "Third Track" };
     }
+    if (FixtureApi.Startup == "music-shelves")
+    {
+        // Albums and sidebar shortcuts (12 Dec 2026): accented and Cyrillic names, a compilation, one album name shared by
+        // two artists, and a placeholder album that must stay out of Albums.
+        (string Title, string Album, string Artist)[] extra = [
+            ("Ősz", "Ábránd", "Kati Hegedűs"), ("Tél", "Ábránd", "Kati Hegedűs"),
+            ("Кукушка", "Звезда по имени Солнце", "Kino"), ("Пачка сигарет", "Звезда по имени Солнце", "Kino"),
+            ("Hit One", "Greatest Hits", "North Atlas"), ("Hit Two", "Greatest Hits", "Glass Harbor"),
+            ("Summer Mix 1", "Summer Party", "Artist A"), ("Summer Mix 2", "Summer Party", "Artist B"), ("Summer Mix 3", "Summer Party", "Artist C"),
+            ("Loose Song", "Selected recordings", "Someone"), ("90s Song", "1999", "Glass Harbor")];
+        library.AddRange(extra.Select((song, i) => new MusicTrack { Id = $"shelf{i:D6}", Title = song.Title, LibraryAlbum = song.Album,
+            Channel = song.Artist, Duration = 200, Saved = true }));
+    }
     if (FixtureApi.Startup == "library-pages")
         library.AddRange(Enumerable.Range(1, 101).Select(i =>
             library[0] with { Id = $"extra{i:D6}", Title = $"Library page song {i}" }));
@@ -661,6 +674,23 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             ];
             return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { shortcuts }) };
         }
+        if (Startup == "music-shelves" && path.StartsWith("/api/home/album", StringComparison.Ordinal))
+        {
+            // Albums (12 Dec 2026): the full album for whichever library song was opened; Save returns a listed playlist.
+            using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
+            var anchor = library.First(t => t.Id == payload.RootElement.GetProperty("recording_id").GetString());
+            var songs = library.Where(t => t.LibraryAlbum == anchor.LibraryAlbum && t.Channel == anchor.Channel).ToList();
+            var album = new MusicPlaylist
+            {
+                Id = "album-" + anchor.Id, Name = anchor.LibraryAlbum, OwnerId = path == "/api/home/album" ? "" : "fixture", CanEdit = path != "/api/home/album",
+                HomeAlbum = "album-" + anchor.Id, AlbumView = path == "/api/home/album/play",
+                Tracks = songs.Select((t, i) => new PlaylistTrack { Title = t.Title, Artist = t.Channel, Album = t.LibraryAlbum, Duration = t.Duration,
+                    SpotifyUri = "deezer:" + (500 + i), SourceId = t.Id, State = "saved" })
+                    .Append(new PlaylistTrack { Title = "Bonus Track", Artist = anchor.Channel, Album = anchor.LibraryAlbum, Duration = 180, SpotifyUri = "deezer:599", State = "unmatched" }).ToList()
+            };
+            if (path == "/api/home/album/save") await Task.Delay(300, token);
+            return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { playlist = album }) };
+        }
         if (Startup == "home-151" && (path is "/api/home/album" or "/api/home/album/play"))
         {
             if (path == "/api/home/album" && Interlocked.Increment(ref AlbumLookups) == 1)
@@ -703,6 +733,13 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 active_downloads = new[] { new { index = PlaylistStep + 2, file_phase = "downloading" } }
             }) };
         }
+        if (Startup == "music-shelves" && path == "/api/playlists")
+            return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { playlists =
+                Enumerable.Range(1, 14).Select(i => new MusicPlaylist { Id = $"shelf{i:D2}", Name = i == 3 ? "A playlist with a rather long name for the sidebar" : $"Playlist {i}",
+                    OwnerId = i % 4 == 0 ? "june" : "fixture", OwnerName = i % 4 == 0 ? "June" : "Alex", Shared = i % 4 == 0, CanEdit = i % 4 != 0,
+                    Tracks = library.Skip(i % 5).Take(2).Select(t => new PlaylistTrack { Title = t.Title, Artist = t.Channel, Duration = t.Duration,
+                        SourceId = t.Id, State = "saved", SpotifyUri = "deezer:" + t.Id }).ToList() })
+                .Append(HomeAlbum(true) with { Id = "album-view-hidden", Name = "Hidden album view", AlbumView = true }) }) };
         if (Startup == "playlist-follow" && path == "/api/playlists")
             return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { playlists = new[] { FollowingPlaylist(library) } }) };
         if (path == "/api/feedback" || path.StartsWith("/api/feedback/", StringComparison.Ordinal))

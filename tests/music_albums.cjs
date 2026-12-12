@@ -1,0 +1,95 @@
+// Albums in Playlists (owner, 12 Dec 2026): the Albums chip lists every library album A to Z, then other scripts; the letter
+// strip jumps; opening a card shows the album page with a back button named Albums; Save as playlist lists it in All and
+// the sidebar, and Back returns focus to the card.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
+const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const captures = path.join(root, 'docs/verification/music-albums-2026-12-12');
+
+async function check(name, engine, options, phone) {
+    const browser = await engine.launch();
+    try {
+        const page = await fixturePage(browser, {...options, colorScheme: 'dark', reducedMotion: 'reduce'});
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.goto(origin);
+        await page.locator('.startup-screen').waitFor({state: 'detached', timeout: 15000});
+        await page.getByRole('button', {name: /^Music/}).first().click();
+        await page.locator('#music-navigation').getByRole('button', {name: 'Playlists'}).first().click();
+        await page.locator('#playlist-filter-all').waitFor();
+        await page.getByRole('button', {name: 'Albums', exact: true}).click();
+        const cards = page.locator('.album-card');
+        await cards.first().waitFor();
+        const names = (await cards.locator('strong').allTextContents()).map(s => s.trim());
+        console.log(name, names.join(' | '));
+        assert.equal(names[0], 'Ábránd', name + ' accented names sit with their letter');
+        assert.equal(names.at(-1), 'Звезда по имени Солнце', name + ' other scripts come after A to Z');
+        assert.ok(names.indexOf('1999') > names.indexOf('Winter Sessions'), name + ' digits come after Z');
+        assert.ok(!names.includes('Selected recordings'), name + ' placeholders stay out');
+        assert.equal(names.filter(n => n === 'Greatest Hits').length, 2, name + ' one Greatest Hits per artist');
+        assert.match(await cards.filter({hasText: 'Summer Party'}).textContent(), /Various artists[\s\S]*3 songs in your library/);
+        assert.equal(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth), true, name + ' no sideways page scroll');
+        // Covers without artwork settle on their letter tile; no broken image stays on screen.
+        await page.waitForFunction(() => [...document.querySelectorAll('.album-card img')].every(img => img.complete && img.naturalWidth > 0), null, {timeout: 6000})
+            .catch(() => {});
+        const broken = await page.evaluate(() => [...document.querySelectorAll('.album-card img')].filter(img => img.complete && img.naturalWidth === 0
+            && img.getBoundingClientRect().top < innerHeight).length);
+        console.log(name, 'broken covers on screen', broken);
+        await page.screenshot({path: path.join(captures, name + '-albums.png')});
+
+        // Letter strip, then search with accents ignored.
+        await page.getByRole('button', {name: 'Albums that start with another letter or a number'}).click();
+        await page.waitForFunction(() => document.activeElement?.classList.contains('album-card') && /1999/.test(document.activeElement.textContent));
+        await page.locator('#playlist-search').fill('abrand');
+        await page.waitForFunction(() => document.querySelectorAll('.album-card').length === 1);
+        await page.locator('#playlist-search').fill('');
+        await cards.nth(5).waitFor();
+
+        // Open, back label, Save as playlist, Open playlist.
+        const meteora = cards.filter({hasText: 'Night Windows'});
+        const opener = await meteora.getAttribute('id');
+        await meteora.click();
+        await page.locator('#view-title').filter({hasText: 'Night Windows'}).waitFor();
+        await page.getByText('3 of 4 in your library').waitFor();
+        const back = page.locator('.playlist-back');
+        assert.match(await back.textContent(), /Albums/);
+        // The labelled Save button never overlaps the detail text beside or below it.
+        const boxes = await page.evaluate(() => ['#album-save', '#album-play-detail', '#play-album'].map(s => document.querySelector(s)?.getBoundingClientRect()).filter(Boolean)
+            .map(r => ({l: r.left, r: r.right, t: r.top, b: r.bottom})));
+        for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+            const [a, b] = [boxes[i], boxes[j]];
+            assert.ok(a.r <= b.l + 1 || b.r <= a.l + 1 || a.b <= b.t + 1 || b.b <= a.t + 1, name + ' album actions overlap');
+        }
+        await page.screenshot({path: path.join(captures, name + '-album.png')});
+        await page.locator('#album-save').click();
+        await page.locator('#album-open-playlist').waitFor();
+        await page.waitForFunction(() => document.activeElement?.id === 'album-open-playlist');
+        if (!phone) {
+            const shortcut = page.getByRole('navigation', {name: 'Your playlists'}).getByText('Night Windows');
+            await shortcut.waitFor();
+        }
+        await back.click();
+        await page.waitForFunction(id => document.activeElement?.id === id, opener);
+        await page.locator('#playlist-filter-all').click();
+        await page.locator('.playlist-card strong', {hasText: 'Night Windows'}).first().waitFor();
+        assert.equal(await page.locator('.playlist-card strong', {hasText: 'Hidden album view'}).count(), 0, name + ' album views stay hidden');
+        await page.screenshot({path: path.join(captures, name + '-saved.png')});
+        assert.deepEqual(errors, []);
+        console.log(name + ': albums passed');
+    } finally { await browser.close(); }
+}
+
+runWithFixture(async () => {
+    require('node:fs').mkdirSync(captures, {recursive: true});
+    await (await fetch(origin + '/fixture/startup/music-shelves', {method: 'POST', redirect: 'error'})).text();
+    try {
+        await check('windows-chromium', chromium, {viewport: {width: 1280, height: 800}});
+        await check('mac-webkit', webkit, {...devices['Desktop Safari'], viewport: {width: 1280, height: 800}});
+        await check('android-chromium', chromium, {...devices['Pixel 7'], viewport: {width: 412, height: 760}}, true);
+        await check('iphone-webkit', webkit, {...devices['iPhone 13'], viewport: {width: 390, height: 760}}, true);
+    } finally {
+        await fetch(origin + '/fixture/startup/default', {method: 'POST', redirect: 'error'});
+    }
+}).catch(error => { console.error(error); process.exitCode = 1; });

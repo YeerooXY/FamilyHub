@@ -17,6 +17,9 @@ SPACES = ('family', 'mine')
 BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f]')
 RESERVED = re.compile(r'(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?', re.I)
 MAX_NAME, MAX_DEPTH, CHUNK = 120, 12, 1 << 20
+# Folders brought in from elsewhere (an old drive) keep their names: longer names and deeper trees are opened as they are.
+IMPORTED_NAME, IMPORTED_DEPTH = 255, 32
+EXTRA_KEY = re.compile(r'[a-z][a-z0-9-]{0,19}')
 EXPIRY_HOURS = (1, 24, 24 * 7, 24 * 30)
 GIB = 1 << 30
 
@@ -46,16 +49,24 @@ def clean_name(value):
     return name
 
 
-def clean_path(value):
+def existing_name(value):
+    """A name already on an imported drive: kept as it is, but never a separator, a control character or a dot name."""
+    if (not isinstance(value, str) or not value or len(value) > IMPORTED_NAME or value in ('.', '..') or value.startswith('.')
+            or BAD_NAME.search(value)):
+        raise FileError('That item is not available.', 404)
+    return value
+
+
+def clean_path(value, imported=False):
     """A relative path inside a space, as a list of safe names. The empty path is the space itself."""
     if value in (None, '', '/'):
         return []
-    if not isinstance(value, str) or len(value) > 2000:
+    if not isinstance(value, str) or len(value) > (IMPORTED_DEPTH * (IMPORTED_NAME + 1) if imported else 2000):
         raise FileError('That folder is not valid.')
     parts = [p for p in value.split('/') if p != '']
-    if len(parts) > MAX_DEPTH:
+    if len(parts) > (IMPORTED_DEPTH if imported else MAX_DEPTH):
         raise FileError('That folder is nested too deeply.')
-    return [clean_name(p) for p in parts]
+    return [existing_name(p) if imported else clean_name(p) for p in parts]
 
 
 def unique_name(folder, name):
@@ -94,6 +105,14 @@ class Store:
         self.reserve = int(cfg.get('FILES_FREE_RESERVE', 20 * GIB))
         self.max_link_days = int(cfg.get('FILES_LINK_MAX_DAYS', 30))
         self.public_url = (cfg.get('FILES_PUBLIC_URL') or '').rstrip('/')
+        # Imported folders shown to named profiles only (12 Dec 2026: the old drive, for its owner), e.g.
+        # {"drive": {"label": "Old drive", "path": "/srv/.../old-4tb", "profiles": ["<profile id>"]}}.
+        self.extra = {}
+        for key, item in (cfg.get('FILES_EXTRA_SPACES') or {}).items():
+            folder = os.path.realpath(str((item or {}).get('path') or ''))
+            profiles = [str(p) for p in (item or {}).get('profiles') or []]
+            if EXTRA_KEY.fullmatch(key) and key not in SPACES + ('profiles',) and profiles and os.path.isdir(folder):
+                self.extra[key] = dict(label=str(item.get('label') or key)[:40], path=folder, profiles=profiles)
         for sub in ('family', 'profiles', '.uploading'):
             folder = os.path.join(self.root, sub)
             if os.path.normcase(os.path.realpath(folder)) != os.path.normcase(folder):
@@ -113,7 +132,18 @@ class Store:
             os.unlink(os.path.join(self.root, '.uploading', leftover))
 
     # ---- paths ----
+    def extra_spaces(self, user):
+        """Imported folders this profile may open, in configuration order."""
+        return [dict(space=key, label=item['label']) for key, item in self.extra.items() if user in item['profiles']]
+
+    def imported(self, space):
+        return space in self.extra
+
     def base(self, space, user):
+        if space in self.extra:
+            if user not in self.extra[space]['profiles']:
+                raise FileError('That space is not available.', 404)
+            return self.extra[space]['path']
         if space == 'family':
             return os.path.join(self.root, 'family')
         if space == 'mine':
@@ -127,7 +157,8 @@ class Store:
         base = self.base(space, user)
         if os.path.normcase(os.path.realpath(base)) != os.path.normcase(base):
             raise FileError('That space is not available.', 404)
-        os.makedirs(base, exist_ok=True)
+        if space not in self.extra:
+            os.makedirs(base, exist_ok=True)
         path = base
         for part in parts:
             path = os.path.join(path, part)
@@ -161,7 +192,7 @@ class Store:
 
     def may_change(self, space, parts, user, admin):
         """Private files belong to their profile. In the shared folder the uploader or an administrator may change an item."""
-        if space == 'mine' or admin:
+        if space != 'family' or admin:
             return True
         return self.owner(space, parts) in (None, user)
 
@@ -181,11 +212,11 @@ class Store:
     def free_bytes(self):
         return shutil.disk_usage(self.root).free
 
-    def check_room(self, base, incoming):
-        """Check capacity with the store lock held, including admitted uploads."""
+    def check_room(self, base, incoming, quota=True):
+        """Check capacity with the store lock held, including admitted uploads. Imported folders have no quota."""
         if incoming > self.max_upload:
             raise FileError('Files can be up to %d GB.' % (self.max_upload // GIB), 413)
-        if self.quota:
+        if self.quota and quota:
             pending = sum(upload.size for upload in self.uploads.values() if upload.base == base)
             if tree_size(base) + pending + incoming > self.quota:
                 raise FileError('This folder is full (%d GB limit).' % (self.quota // GIB), 507)

@@ -51,11 +51,13 @@ def register_files(app, cfg, body, allow, is_admin, private_access, csrf_exempt)
 
     def space_and_parts(data):
         space = data.get('space')
-        if space not in SPACES:
+        if space not in SPACES and not store.imported(space):
             raise FileError('Choose family files or your files.')
-        if space == 'mine' and not private_access():
+        if space != 'family' and not private_access():
             raise FileError('Ask the server owner to set a profile password to use your private files.', 403)
-        return space, clean_path(data.get('path'))
+        if store.imported(space):
+            store.base(space, g.user)  # 404 for any other profile, before the path is read
+        return space, clean_path(data.get('path'), imported=store.imported(space))
 
     def listing(space, parts):
         folder = store.resolve(space, g.user, parts)
@@ -78,7 +80,8 @@ def register_files(app, cfg, body, allow, is_admin, private_access, csrf_exempt)
         try:
             space, parts = space_and_parts(request.args)
             return jsonify(space=space, path='/'.join(parts), entries=listing(space, parts), free_bytes=store.free_bytes(),
-                           max_upload=store.max_upload, quota=store.quota)
+                           max_upload=store.max_upload, quota=0 if store.imported(space) else store.quota,
+                           spaces=store.extra_spaces(g.user) if private_access() else [])
         except FileError as error:
             return fail(error)
 
@@ -122,7 +125,7 @@ def register_files(app, cfg, body, allow, is_admin, private_access, csrf_exempt)
                 if not os.path.isdir(folder):
                     raise FileError('That is not a folder.')
                 base = os.path.normcase(store.base(space, g.user))
-                store.check_room(base, size)
+                store.check_room(base, size, quota=not store.imported(space))
                 upload = Upload(base, folder, os.stat(folder), size)
                 store.uploads[temporary] = upload
             received = 0
@@ -145,7 +148,7 @@ def register_files(app, cfg, body, allow, is_admin, private_access, csrf_exempt)
                         current = None
                     if upload.identity is None or current is None or not os.path.samestat(upload.identity, current):
                         raise FileError('The destination folder changed. Open the folder you want and upload again.', 409)
-                    store.check_room(base, 0)
+                    store.check_room(base, 0, quota=not store.imported(space))
                     final = unique_name(folder, name)
                     os.replace(temporary, os.path.join(folder, final))
                     del store.uploads[temporary]

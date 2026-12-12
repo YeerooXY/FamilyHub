@@ -107,7 +107,8 @@ public partial class Music
     private void SearchPlaylists(ChangeEventArgs args)
     {
         var text = args.Value?.ToString() ?? "";
-        if (string.IsNullOrWhiteSpace(playlistSearch) && !string.IsNullOrWhiteSpace(text)) playlistFilter = "All";
+        if (string.IsNullOrWhiteSpace(playlistSearch) && !string.IsNullOrWhiteSpace(text) && playlistFilter != "Albums") playlistFilter = "All";
+        if (playlistFilter == "Albums") albumsShown = AlbumsGrid.Page;
         playlistSearch = text;
     }
     private async Task ClearPlaylistSearch()
@@ -264,7 +265,7 @@ public partial class Music
                 if (!Current()) return;
                 await Session.RefreshCatalogueAsync(timeout.Token);
                 if (!Current()) return;
-                var updated = Session.Playlists.FirstOrDefault(p => PlaylistKey(p) == PlaylistKey(playlist));
+                var updated = Session.FindPlaylist(playlist.OwnerId, playlist.Id);
                 if (updated is null) return;
                 var active = PlaylistSongs.PreparationActive(status);
                 var ready = PlaylistSongs.NewlyPrepared(updated, Session.Resolve, originalEntries, queued, active);

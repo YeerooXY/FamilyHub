@@ -8,6 +8,26 @@
     @foreach (var tab in new[] { "Downloads", "Playlists" })
     { <button class="nav-button desktop-nav" aria-label="@NavLabel(tab)" title="@NavLabel(tab)" aria-current="@(View == tab ? "page" : null)" @onclick="() => Navigate.InvokeAsync(tab)"><MusicIcon Name="@NavIcon(tab)" /><span class="nav-label">@NavLabel(tab)</span></button> }
     </nav>
+    @if (shortcuts.Count > 0)
+    {
+        @* Playlist shortcuts (owner, 12 Dec 2026): pinned, then recently played, then the rest, scrolling in the sidebar. *@
+        <nav class="sidebar-playlists" aria-label="@L["Your playlists"].Value">
+            <ul>
+                @foreach (var (playlist, index) in shortcuts.Select((playlist, index) => (playlist, index)))
+                {
+                    var key = PlaylistsView.KeyOf(playlist);
+                    <li @key="key">
+                        <button id="@("sidebar-playlist-" + index)" class="sidebar-playlist" type="button" title="@playlist.Name"
+                                aria-current="@(key == CurrentPlaylist ? "page" : null)" @onclick="() => OpenPlaylist.InvokeAsync(playlist)"
+                                @onkeydown="args => MoveFocus(args, index)">
+                            <PlaylistCover Playlist="playlist" />
+                            <span class="sidebar-playlist-text"><strong>@playlist.Name</strong><small>@Attribution(playlist)</small></span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
     <div id="sidebar-resize" role="separator" tabindex="0" aria-label="@L["Resize library sidebar"].Value" aria-orientation="vertical" aria-valuemin="72" aria-valuemax="420" aria-valuenow="@(Width)"></div>
 </aside>
 
@@ -16,13 +36,54 @@
     [Parameter] public int Width { get; set; }
     [Parameter] public EventCallback<string> Navigate { get; set; }
     [Parameter] public EventCallback OpenSearchTab { get; set; }
+    [Parameter] public IReadOnlyList<MusicPlaylist> Playlists { get; set; } = [];
+    [Parameter] public FamilyHub.App.Components.Pages.Music.PlaylistCollection? Collection { get; set; }
+    [Parameter] public string CurrentPlaylist { get; set; } = "";
+    [Parameter] public long Revision { get; set; }
+    [Parameter] public EventCallback<MusicPlaylist> OpenPlaylist { get; set; }
+    [Inject] private MusicSession Session { get; set; } = null!;
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
+    private List<MusicPlaylist> shortcuts = [];
+    private string shortcutsKey = "";
+
+    protected override void OnParametersSet()
+    {
+        var collection = Collection ?? new([], []);
+        // Recently played order is read when the list changes, not on every open, so a clicked row never jumps away.
+        var key = string.Join('|', Playlists.Select(PlaylistsView.KeyOf)) + "#" + string.Join('|', collection.Pinned) + "#" + Revision;
+        if (key == shortcutsKey) return;
+        shortcutsKey = key;
+        var visible = Playlists.Where(playlist => !playlist.AlbumView).ToList();
+        var (pinned, recent, more) = PlaylistsView.BuildSections(visible, true, collection, PlaylistsView.KeyOf);
+        shortcuts = [.. pinned, .. recent, .. more];
+    }
+
+    private string Attribution(MusicPlaylist playlist) =>
+        playlist.OwnerId.Length == 0 || playlist.OwnerId == Session.User || playlist.OwnerName.Length == 0
+            ? L["Playlist"].Value : L["Playlist, {0}", playlist.OwnerName].Value;
+
+    // Up and Down move between shortcuts; Home and End jump to the ends of the list.
+    private async Task MoveFocus(KeyboardEventArgs args, int index)
+    {
+        var target = args.Key switch
+        {
+            "ArrowDown" => Math.Min(index + 1, shortcuts.Count - 1),
+            "ArrowUp" => Math.Max(index - 1, 0),
+            "Home" => 0,
+            "End" => shortcuts.Count - 1,
+            _ => index
+        };
+        if (target != index) await JS.InvokeVoidAsync("familyhub.focus", "sidebar-playlist-" + target);
+    }
 
     private string NavLabel(string tab) => L[tab == "Downloads" ? "Downloaded" : tab].Value;
     private static string NavIcon(string tab) => tab == "Downloads" ? "down" : "playlist";
 
-    private (string, string, int)? renderedInputs;
-    private (string, string, int) Inputs =>
-        (Language.Language, View is "Home" or "Library" or "Search" or "Downloads" or "Playlists" ? View : "", Width);
+    private (string, string, int, string, string)? renderedInputs;
+    private (string, string, int, string, string) Inputs =>
+        (Language.Language, View is "Home" or "Library" or "Search" or "Downloads" or "Playlists" ? View : "", Width, shortcutsKey,
+            View == "Playlists" ? CurrentPlaylist : "");
 
     protected override bool ShouldRender() => renderedInputs is not { } previous || previous != Inputs;
 }

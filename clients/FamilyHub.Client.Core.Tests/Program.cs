@@ -713,6 +713,7 @@ finally { Directory.Delete(folder, true); }
 checks += await HistoryChecks.RunAsync();
 checks += ListeningChecks.Run();
 checks += PlaylistSongChecks.Run();
+checks += LibraryAlbumChecks.Run();
 checks += await SessionChecks.RunAsync();
 checks += await EditionChecks.RunAsync();
 checks += await CompactListChecks.RunAsync();

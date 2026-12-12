@@ -9,15 +9,52 @@ public partial class Music
     private (string Name, string Artist, List<MusicTrack> Tracks, string Opener)? selectedAlbum;
     private MusicPlaylist? fullAlbum, preparedAlbum;
     private CancellationTokenSource? albumLookup;
-    private bool albumLoading, albumFailed, albumStarting;
+    private bool albumLoading, albumFailed, albumStarting, albumSaving;
+    private string albumOrigin = "Home", albumSaveError = "";
+    // Save as playlist (owner, 12 Dec 2026): the saved album is a normal playlist, so it shows in Playlists and the sidebar.
+    private MusicPlaylist? SavedAlbum => fullAlbum is { Id.Length: > 0 } full
+        ? Session.Playlists.FirstOrDefault(p => p.HomeAlbum == full.Id && IsPlaylistOwner(p)) : null;
     private long? albumWaiting;
     private MusicPlaylist? AlbumEntries => preparedAlbum is { } prepared
-        ? Session.Playlists.FirstOrDefault(p => PlaylistKey(p) == PlaylistKey(prepared)) ?? prepared : fullAlbum;
+        ? Session.FindPlaylist(prepared.OwnerId, prepared.Id) ?? prepared : fullAlbum;
+
+    // The Albums view: grouped once per library version (about 13,000 songs in a few milliseconds), then searched and sorted.
+    private List<LibraryAlbum> libraryAlbums = [];
+    private (object? Source, int Count) libraryAlbumsSource;
+    private int albumsShown = AlbumsGrid.Page;
+    private List<LibraryAlbum> AllLibraryAlbums()
+    {
+        var source = (Session.Library as object, Session.Library.Count);
+        if (!ReferenceEquals(libraryAlbumsSource.Source, source.Item1) || libraryAlbumsSource.Count != source.Count)
+        {
+            libraryAlbums = LibraryAlbums.Build(Session.Library);
+            libraryAlbumsSource = source;
+        }
+        return libraryAlbums;
+    }
+    private (List<LibraryAlbum> Source, string Search, string Sort, List<LibraryAlbum> Result)? shownAlbums;
+    private List<LibraryAlbum> ShownLibraryAlbums()
+    {
+        var all = AllLibraryAlbums();
+        if (shownAlbums is { } cached && ReferenceEquals(cached.Source, all) && cached.Search == playlistSearch && cached.Sort == playlistSort)
+            return cached.Result;
+        var found = LibraryAlbums.Search(all, playlistSearch);
+        List<LibraryAlbum> result = playlistSort switch
+        {
+            "Most songs" => found.OrderByDescending(a => a.Tracks.Count).ThenBy(a => a, Comparer<LibraryAlbum>.Create(LibraryAlbums.Order)).ToList(),
+            "Artist" => found.OrderBy(a => a.Artist, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a, Comparer<LibraryAlbum>.Create(LibraryAlbums.Order)).ToList(),
+            _ => found.ToList()
+        };
+        shownAlbums = (all, playlistSearch, playlistSort, result);
+        return result;
+    }
 
     private async Task OpenAlbum((string Name, string Artist, List<MusicTrack> Tracks, string Opener) album)
     {
         if (view == "Album") viewHistory.Visit(CurrentRoute, new("Album", Album: album));
+        else albumOrigin = view == "Playlists" ? "Albums" : view == "Search" ? "Search" : "Home";
         selectedAlbum = album;
+        albumSaveError = "";
         fullAlbum = preparedAlbum = null;
         albumFailed = false; albumWaiting = null;
         _ = Session.PrewarmSongSourcesAsync(album.Artist, album.Name);
@@ -59,6 +96,30 @@ public partial class Music
         albumLookup?.Cancel(); albumLookup?.Dispose(); albumLookup = null;
         albumLoading = false;
     }
+
+    private async Task SaveAlbum()
+    {
+        if (albumSaving || SavedAlbum is not null || fullAlbum is not { } full || selectedAlbum is not { } album || !Session.Connected) return;
+        albumSaving = true; albumSaveError = "";
+        try
+        {
+            await Session.HomeAlbumAsync(album.Tracks[0].Id, full.Id, save: true);
+            if (view == "Album" && selectedAlbum == album)
+            {
+                await JS.InvokeVoidAsync("FamilyHubNotices.toast", L["Saved {0} as a playlist.", album.Name].Value);
+                pendingFocus = "album-open-playlist";
+            }
+        }
+        catch (FamilyHubApiException failure) when (failure.RequiresSignIn)
+        {
+            await Session.ReconnectAsync();
+            albumSaveError = Session.Connected ? "Your session was restored. Try the action again." : NoticeText.Error(failure);
+        }
+        catch (Exception exception) { albumSaveError = NoticeText.Error(exception); }
+        finally { albumSaving = false; }
+    }
+
+    private Task OpenSavedAlbum() => SavedAlbum is { } playlist ? OpenPlaylist(playlist) : Task.CompletedTask;
 
     private Task PlayAlbum(int? position = null)
     {

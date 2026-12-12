@@ -1,0 +1,78 @@
+@* Albums in Playlists (owner, 12 Dec 2026): every album with at least one library song, A to Z first, then other scripts.
+   Built on the device from the library; opening a card shows the album page with the full tracklist. *@
+@inject IJSRuntime JS
+
+@if (JumpLetters.Count > 1)
+{
+    <nav class="albums-letters" aria-label="@L["Jump to letter"].Value">
+        @foreach (var letter in JumpLetters)
+        {
+            var label = letter == '#' ? L["Other"].Value : letter.ToString();
+            <button type="button" class="albums-letter" @key="@("albums-letter-" + letter)"
+                    aria-label="@(letter == '#' ? L["Albums that start with another letter or a number"].Value : L["Albums starting with {0}", label].Value)"
+                    @onclick="() => Jump(letter)">@label</button>
+        }
+    </nav>
+}
+<span class="sr" role="status">@L[Albums.Count == 1 ? "{0} album" : "{0} albums", Albums.Count]</span>
+@if (Albums.Count > 0)
+{
+    <section class="playlist-collection albums-collection" aria-label="@L["Albums"].Value">
+        <div class="playlist-grid">
+            @for (var index = 0; index < Math.Min(Shown, Albums.Count); index++)
+            {
+                var album = Albums[index];
+                var opener = "albums-card-" + index;
+                var heading = Sorted == "Alphabetical" && (index == 0 || Albums[index - 1].Letter != album.Letter);
+                <button id="@opener" class="playlist-card glass-panel album-card" type="button" @key="@("albums-card-" + album.Key)"
+                        data-letter="@(heading ? album.Letter.ToString() : null)"
+                        aria-label="@L["Open {0} by {1}", album.Name, album.Artist].Value"
+                        @onclick="() => OpenAlbum.InvokeAsync((album.Name, album.Artist, album.Tracks, opener))">
+                    <TrackCover Track="@(album.Tracks[0] with { Title = album.Name })" /><strong>@album.Name</strong><span class="album-card-artist">@album.Artist</span>
+                    <span class="playlist-card-count">@L[album.Tracks.Count == 1 ? "{0} song in your library" : "{0} songs in your library", album.Tracks.Count]</span>
+                </button>
+            }
+        </div>
+    </section>
+    @if (Shown < Albums.Count)
+    {
+        <button id="albums-more" class="quiet albums-more" type="button" @onclick="ShowMore">
+            <span>@L["Show more albums"]</span><span class="albums-more-count">@L["{0} more", Albums.Count - Shown]</span>
+        </button>
+    }
+}
+else
+{
+    <Notice Level="empty" Message="@(HasAlbums ? "No albums match." : "No albums in the library yet.")"
+            ActionLabel="@(HasAlbums ? "Clear album search" : null)" Action="ClearSearch" FocusTarget="#playlist-search" />
+}
+
+@code {
+    public const int Page = 120;
+    [Parameter] public IReadOnlyList<LibraryAlbum> Albums { get; set; } = [];
+    [Parameter] public bool HasAlbums { get; set; }
+    [Parameter] public string Sorted { get; set; } = "Alphabetical";
+    [Parameter] public int Shown { get; set; } = Page;
+    [Parameter] public EventCallback<int> ShownChanged { get; set; }
+    [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> OpenAlbum { get; set; }
+    [Parameter] public EventCallback ClearSearch { get; set; }
+
+    // The letter strip only makes sense for the A to Z order of the whole list.
+    private List<char> JumpLetters => Sorted == "Alphabetical" ? Albums.Select(a => a.Letter).Distinct().ToList() : [];
+
+    private async Task ShowMore()
+    {
+        var first = Shown;
+        await ShownChanged.InvokeAsync(Math.Min(Albums.Count, Shown + Page));
+        await JS.InvokeVoidAsync("familyhub.focus", "albums-card-" + first);
+    }
+
+    private async Task Jump(char letter)
+    {
+        var index = Albums.ToList().FindIndex(a => a.Letter == letter);
+        if (index < 0) return;
+        if (index >= Shown) await ShownChanged.InvokeAsync(Math.Min(Albums.Count, index + Page));
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.focus", "albums-card-" + index);
+    }
+}

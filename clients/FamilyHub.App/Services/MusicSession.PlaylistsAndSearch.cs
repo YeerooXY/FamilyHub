@@ -39,21 +39,23 @@ public sealed partial class MusicSession
         catch (Exception) { }
     }
 
-    public async Task<MusicPlaylist> HomeAlbumAsync(string recordingId, string? albumId = null, CancellationToken cancellationToken = default)
+    public async Task<MusicPlaylist> HomeAlbumAsync(string recordingId, string? albumId = null, CancellationToken cancellationToken = default, bool save = false)
     {
         var version = accountVersion;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(12));
-        var path = albumId is null ? "/api/home/album" : "/api/home/album/play";
+        var path = albumId is null ? "/api/home/album" : save ? "/api/home/album/save" : "/api/home/album/play";
         var response = await OnlineApi().RequestJsonAsync<RadioResponse>(HttpMethod.Post, path,
             new { recording_id = recordingId, album_id = albumId }, timeout.Token);
         EnsureCurrent(version);
         if (albumId is not null)
         {
             var playlist = response.Playlist;
+            var all = Playlists.Concat(AlbumViews).Where(p => p.Id != playlist.Id || p.OwnerId != playlist.OwnerId).ToList();
             var index = Playlists.FindIndex(p => p.Id == playlist.Id && p.OwnerId == playlist.OwnerId);
-            if (index < 0) Playlists.Add(playlist);
-            else Playlists[index] = playlist;
+            if (index >= 0 && !playlist.AlbumView) all.Insert(index, playlist); else all.Add(playlist);
+            Playlists = all;
+            if (save) PlaylistsEditRevision++;
             await SavePlaylistsAsync();
             EnsureCurrent(version);
         }

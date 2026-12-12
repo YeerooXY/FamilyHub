@@ -55,7 +55,18 @@ public sealed partial class MusicSession
     private List<MusicTrack> downloads = [];
     private Dictionary<string, MusicTrack> downloadsById = [];
     public List<MusicTrack> Downloads { get => downloads; private set { downloads = value; downloadsById = value.DistinctBy(t => t.Id).ToDictionary(t => t.Id); } }
-    public List<MusicPlaylist> Playlists { get; private set; } = [];
+    private List<MusicPlaylist> playlists = [];
+    // Albums played from Albums are kept by the server for their downloads but listed nowhere until saved (12 Dec 2026),
+    // so every playlist list and picker reads Playlists and only album pages read AlbumViews.
+    public List<MusicPlaylist> Playlists
+    {
+        get => playlists;
+        private set { playlists = value.Where(p => !p.AlbumView).ToList(); AlbumViews = value.Where(p => p.AlbumView).ToList(); }
+    }
+    public List<MusicPlaylist> AlbumViews { get; private set; } = [];
+    /// <summary>A listed playlist or an album view, by owner and id.</summary>
+    public MusicPlaylist? FindPlaylist(string ownerId, string id) =>
+        playlists.FirstOrDefault(p => p.Id == id && p.OwnerId == ownerId) ?? AlbumViews.FirstOrDefault(p => p.Id == id && p.OwnerId == ownerId);
     internal long PlaylistsEditRevision { get; private set; }
     public (string TrackId, string Message)? DownloadFailure { get; private set; }
     private System.Collections.Immutable.ImmutableHashSet<string> pendingDeviceDownloads = [];

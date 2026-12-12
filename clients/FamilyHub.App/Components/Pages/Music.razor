@@ -65,7 +65,8 @@ else
              StepHistory="forward => StepHistory(forward, true)" Navigate="NavigationInput.Navigate" Search="Search" SearchInput="SearchInput" ClearSearch="ClearSearch"
              ShowAvailableUpdate="ShowAvailableUpdate" ToggleAppFullscreen="ToggleAppFullscreen" OpenProfileMenu="OpenProfileMenu"
              ProfileMenuClosed="() => profileMenu = false" SwitchProfile="SwitchProfile" OpenSettings="OpenSettings" OpenProfileFeedback="OpenProfileFeedback" />
-<MusicNavigation View="@view" Width="@(sidebarCollapsed ? 72 : sidebarWidth)" Navigate="NavigationInput.Navigate" OpenSearchTab="NavigationInput.OpenSearch" />
+<MusicNavigation View="@view" Width="@(sidebarCollapsed ? 72 : sidebarWidth)" Navigate="NavigationInput.Navigate" OpenSearchTab="NavigationInput.OpenSearch"
+                 Playlists="Session.Playlists" Collection="playlistCollection" CurrentPlaylist="@selectedId" Revision="Session.PlaylistsEditRevision" OpenPlaylist="OpenPlaylist" />
 <CascadingValue Value="ArtistOpener" IsFixed="true">
 <div class="workspace" data-app-view="@view" data-editing="@(ActiveSlot == "PlaylistEditor" ? "true" : null)"><main id="content" class="@(Session.ReconnectingToServer ? "server-reconnecting" : null)" tabindex="-1">
     @{ var restartBanner = Session.ServerStatusMessage;
@@ -119,6 +120,7 @@ else
             {
                 <AlbumView Album="album" Entries="AlbumEntries" Loading="albumLoading" Failed="albumFailed" Starting="albumStarting"
                            Waiting="@(albumWaiting is not null)" GoBack="GoBack" LoadAlbum="LoadAlbum" PlayAlbum="() => PlayAlbum()"
+                           BackLabel="@albumOrigin" Saved="SavedAlbum" Saving="albumSaving" SaveError="@albumSaveError" SaveAlbum="SaveAlbum" OpenSaved="OpenSavedAlbum"
                            Shown="Shown" PageEnd="PageEnd" TrackRow="TrackRow" />
             }
             else if (slot == "Artist" && selectedArtist is { } artist)
@@ -157,7 +159,9 @@ else
                                    Search="@playlistSearch" Sort="@playlistSort" Collection="playlistCollection" Playlists="@(active ? FilteredPlaylists().ToList() : [])"
                                    HasPlaylists="@(Session.Playlists.Count > 0)" PlaylistKey="PlaylistKey" OpenPlaylist="OpenPlaylist"
                                    SearchPlaylists="SearchPlaylists" ClearPlaylistSearch="ClearPlaylistSearch" ClearPlaylistFilters="ClearPlaylistFilters"
-                                   OpenPlaylistSort="OpenPlaylistSort" SortPlaylists="SortPlaylists" NewPlaylist="NewPlaylist" />
+                                   OpenPlaylistSort="OpenPlaylistSort" SortPlaylists="SortPlaylists" NewPlaylist="NewPlaylist"
+                                   Albums="@(active && playlistFilter == "Albums" ? ShownLibraryAlbums() : [])" HasAlbums="@(Session.Library.Count > 0)"
+                                   AlbumsShown="albumsShown" AlbumsShownChanged="(int value) => albumsShown = value" OpenAlbum="OpenAlbum" />
             }
             else if (slot == "PlaylistEditor" && editing is { } edit)
             {

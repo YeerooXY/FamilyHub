@@ -4,22 +4,31 @@
 
 <div class="playlist-tools playlists-bar">
     <div class="genre-pills playlist-filters" role="group" aria-label="@L["Filter playlists"].Value">
-        @foreach (var chip in new[] { "All", "Mine", "Shared with me", "Radio & mixes" })
+        @foreach (var chip in new[] { "All", "Mine", "Shared with me", "Radio & mixes", "Albums" })
         { <button id="@(chip == "All" ? "playlist-filter-all" : null)" aria-pressed="@Aria(Filter == chip)" @onclick="() => FilterChanged.InvokeAsync(chip)">@L[chip]</button> }
     </div>
-    <div class="collection-search playlist-search" role="search" aria-label="@L["Search playlists"].Value">
-        <MusicIcon Name="search" /><label class="sr" for="playlist-search">@L["Search playlists"]</label>
-        <input id="playlist-search" type="search" placeholder="@L["Search playlists"].Value" maxlength="200" value="@Search" @oninput="SearchPlaylists" />
+    @{ var searchLabel = AlbumMode ? "Search albums" : "Search playlists"; }
+    <div class="collection-search playlist-search" role="search" aria-label="@L[searchLabel].Value">
+        <MusicIcon Name="search" /><label class="sr" for="playlist-search">@L[searchLabel]</label>
+        <input id="playlist-search" type="search" placeholder="@L[searchLabel].Value" maxlength="200" value="@Search" @oninput="SearchPlaylists" />
         @if (Search.Length > 0)
-        { <button class="quiet collection-search-clear" type="button" aria-label="@L["Clear playlist search"].Value" @onclick="ClearPlaylistSearch"><MusicIcon Name="close" /></button> }
+        { <button class="quiet collection-search-clear" type="button" aria-label="@L[AlbumMode ? "Clear album search" : "Clear playlist search"].Value" @onclick="ClearPlaylistSearch"><MusicIcon Name="close" /></button> }
     </div>
-    <button id="playlist-sort" class="quiet" aria-label="@L["Sort playlists: {0}", L[Sort].Value]" title="@L["Sort playlists: {0}", L[Sort].Value]" aria-haspopup="dialog" aria-controls="playlist-sort-options" @onclick="OpenPlaylistSort"><span>@L[Sort]</span><MusicIcon Name="sort" /></button>
+    @{ var sortTitle = AlbumMode ? "Sort albums" : "Sort playlists"; }
+    <button id="playlist-sort" class="quiet" aria-label="@L[sortTitle + ": {0}", L[ShownSort].Value]" title="@L[sortTitle + ": {0}", L[ShownSort].Value]" aria-haspopup="dialog" aria-controls="playlist-sort-options" @onclick="OpenPlaylistSort"><span>@L[ShownSort]</span><MusicIcon Name="sort" /></button>
     <dialog id="playlist-sort-options" class="popup-panel popup-menu playlist-options playlist-sort-options" aria-labelledby="playlist-sort-options-heading">
-        <div class="dialog-heading"><h2 id="playlist-sort-options-heading">@L["Sort playlists"]</h2><button class="quiet" aria-label="@L["Close sort playlists"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
-        @foreach (var order in new[] { "Recent", "Alphabetical", "Most songs" })
-        { <button id="@(order == "Recent" ? "playlist-sort-recent" : null)" class="quiet" aria-pressed="@Aria(Sort == order)" @onclick="() => SortPlaylists.InvokeAsync(order)"><MusicIcon Name="@(Sort == order ? "check" : "sort")" /><span>@L[order]</span></button> }
+        <div class="dialog-heading"><h2 id="playlist-sort-options-heading">@L[sortTitle]</h2><button class="quiet" aria-label="@L[AlbumMode ? "Close sort albums" : "Close sort playlists"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+        @foreach (var (order, index) in (AlbumMode ? AlbumOrders : PlaylistOrders).Select((order, index) => (order, index)))
+        { <button id="@(index == 0 ? "playlist-sort-recent" : null)" class="quiet" aria-pressed="@Aria(ShownSort == order)" @onclick="() => SortPlaylists.InvokeAsync(order)"><MusicIcon Name="@(ShownSort == order ? "check" : "sort")" /><span>@L[order]</span></button> }
     </dialog>
 </div>
+@if (AlbumMode)
+{
+    <AlbumsGrid Albums="Albums" HasAlbums="HasAlbums" Sorted="@ShownSort" Shown="AlbumsShown" ShownChanged="AlbumsShownChanged"
+                OpenAlbum="OpenAlbum" ClearSearch="ClearPlaylistSearch" />
+}
+else
+{
 <span class="sr" role="status">@L[Playlists.Count == 1 ? "{0} playlist" : "{0} playlists", Playlists.Count]</span>
 @PlaylistShelf(pinned, "Pinned", !WholeList || pinned.Count == 0 ? null : NewCard)
 @PlaylistShelf(recent, "Recent", !WholeList || pinned.Count > 0 || recent.Count == 0 ? null : NewCard)
@@ -27,6 +36,7 @@
 @if (Playlists.Count == 0)
 { <Notice Level="empty" Message="@(!HasPlaylists ? "No playlists yet." : "No playlists match.")"
           ActionLabel="@(!HasPlaylists ? null : "Reset playlist filters")" Action="ClearPlaylistFilters" FocusTarget="#playlist-search" /> }
+}
 
 @code {
     private sealed record SnapshotKey(
@@ -57,6 +67,16 @@
     [Parameter] public EventCallback<string> SortPlaylists { get; set; }
 
     [Parameter] public EventCallback NewPlaylist { get; set; }
+    [Parameter] public IReadOnlyList<LibraryAlbum> Albums { get; set; } = [];
+    [Parameter] public bool HasAlbums { get; set; }
+    [Parameter] public int AlbumsShown { get; set; } = AlbumsGrid.Page;
+    [Parameter] public EventCallback<int> AlbumsShownChanged { get; set; }
+    [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> OpenAlbum { get; set; }
+
+    private static readonly string[] PlaylistOrders = ["Recent", "Alphabetical", "Most songs"], AlbumOrders = ["Alphabetical", "Most songs", "Artist"];
+    private bool AlbumMode => Filter == "Albums";
+    // Albums have no play history, so the playlists' Recent order shows them A to Z.
+    private string ShownSort => AlbumMode && !AlbumOrders.Contains(Sort) ? "Alphabetical" : !AlbumMode && !PlaylistOrders.Contains(Sort) ? "Recent" : Sort;
 
     // The card to start a playlist leads the list; a search shows only what it found.
     private bool WholeList => string.IsNullOrWhiteSpace(Search);
@@ -152,6 +172,9 @@
         hash.Add(Search);
         hash.Add(Sort);
         hash.Add(HasPlaylists);
+        hash.Add(AlbumMode ? Albums.Count : -1);
+        hash.Add(AlbumMode ? AlbumsShown : 0);
+        if (AlbumMode && Albums.Count > 0) { hash.Add(Albums[0].Key); hash.Add(Albums[^1].Key); }
         hash.Add(Session.Server);
         hash.Add(Session.User);
         hash.Add(Session.PlaylistsEditRevision);
@@ -223,7 +246,7 @@
         return true;
     }
 
-    private static (List<MusicPlaylist> Pinned, List<MusicPlaylist> Recent, List<MusicPlaylist> More) BuildSections(
+    internal static (List<MusicPlaylist> Pinned, List<MusicPlaylist> Recent, List<MusicPlaylist> More) BuildSections(
         IReadOnlyList<MusicPlaylist> playlists, bool showSections, PlaylistCollection collection, Func<MusicPlaylist, string> keyOf)
     {
         if (!showSections || playlists.Count == 0)

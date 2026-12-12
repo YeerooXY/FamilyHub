@@ -75,6 +75,41 @@ class HomeAlbumsTests(unittest.TestCase):
                 self.assertEqual([t["state"] for t in first["tracks"]], ["saved", "unmatched"])
                 preparation.start.assert_called_with("alex", first["id"], "download", actor="alex")
                 self.assertEqual(read.call_count, 4)
+                # Played from Albums: a hidden album view until saved (owner, 12 Dec 2026).
+                self.assertTrue(first["album_view"])
+                saved = client.post("/api/home/album/save", json=play).json["playlist"]
+                self.assertEqual(saved["id"], first["id"])
+                self.assertNotIn("album_view", saved)
+                self.assertEqual(saved["revision"], first["revision"] + 1)
+                self.assertNotIn("album_view", client.post("/api/home/album/play", json=play).json["playlist"])
+                self.assertEqual(len(store.list("alex")), 1)
+
+    def test_album_views_do_not_fill_the_playlist_limit(self):
+        with TemporaryDirectory() as directory:
+            app = Flask(__name__)
+            app.before_request(lambda: setattr(g, "user", "alex"))
+            store = PlaylistStore(directory)
+            for number in range(100):
+                store.save("alex", {"id": f"kept{number:018}", "name": f"Kept {number}", "revision": 1, "tracks": []})
+            for number in range(home_albums.MAX_ALBUM_VIEWS):
+                store.save("alex", {"id": f"view{number:018}", "name": "View", "revision": 1, "tracks": [],
+                                    "album_view": True, "album_view_at": number})
+            preparation = Mock(is_active=Mock(side_effect=lambda user, pid: pid == "view" + "0" * 18))
+            anchor = library_track("01234567890", "First Light")
+            home_albums.register(app, lambda limit: request.get_json(), lambda *args: True,
+                                 lambda: [anchor], store, preparation, RLock(), lambda p, owner: p)
+            client = app.test_client()
+            with patch.object(home_albums, "_deezer", side_effect=deezer):
+                album = client.post("/api/home/album", json={"recording_id": anchor["id"]}).json["playlist"]
+                play = {"recording_id": anchor["id"], "album_id": album["id"]}
+                self.assertEqual(client.post("/api/home/album/play", json=play).status_code, 200)
+                ids = {p["id"] for p in store.list("alex")}
+                self.assertIn("view" + "0" * 18, ids, "an album view still downloading stays")
+                self.assertNotIn("view" + "0" * 17 + "1", ids, "the oldest finished album view makes room")
+                self.assertEqual(sum(bool(p.get("album_view")) for p in store.list("alex")), home_albums.MAX_ALBUM_VIEWS)
+                full = client.post("/api/home/album/save", json=play)
+                self.assertEqual(full.status_code, 409)
+                self.assertIn("100 playlists", full.json["error"])
 
 
 class HomeRadioTests(unittest.TestCase):

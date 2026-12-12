@@ -272,7 +272,7 @@ public partial class Music
                 if (arrow is not null && view == destination.Tab && movieRoute == destination.Movie) pendingFocus = arrow;
             }
             else
-                pendingFocus = arrow ?? (view == "Home" && current.Album is { } previousAlbum ? previousAlbum.Opener :
+                pendingFocus = arrow ?? (view is "Home" or "Playlists" && current.Album is { } previousAlbum ? previousAlbum.Opener :
                     view == "Playlists" && Selected is null && current.Playlist.Length > 0 &&
                     FilteredPlaylists().Any(playlist => PlaylistKey(playlist) == current.Playlist) ? "playlist-card-" + current.Playlist :
                     view switch { "Wordle" => "daily-wordle-title", "Sudoku" => "sudoku-title", "Games" => "games-title", _ => "view-title" });

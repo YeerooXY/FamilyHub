@@ -18,7 +18,7 @@ const SORT_BY = {
 };
 const VIEW_KEY = "familyhub.files.view";
 
-export function createFilesList({ root, toolbar, tabButtons, status, outage, progress, day, emptyUpload,
+export function createFilesList({ root, toolbar, tabButtons, status, outage, progress, day, emptyUpload, getSpaceLabel,
     getSpace, getPath, getEntries, navigate, here, readFile, openPreview, download, openMenu, menuContains, shareSheet, deleteMany }) {
     let tileCount = 0;
     const selected = new Set();
@@ -95,7 +95,7 @@ export function createFilesList({ root, toolbar, tabButtons, status, outage, pro
             b.onclick = () => navigate(getSpace(), target);
             return b;
         };
-        crumbs.append(make(getSpace() === "mine" ? t("My files") : t("Family"), "", !parts.length));
+        crumbs.append(make(getSpaceLabel(), "", !parts.length));
         parts.forEach((part, i) => {
             crumbs.append(icon("m9 5 7 7-7 7"), make(part, parts.slice(0, i + 1).join("/"), i === parts.length - 1));
         });

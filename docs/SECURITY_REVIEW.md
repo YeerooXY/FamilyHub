@@ -304,6 +304,7 @@ POST /api/movies/videa-download
 POST /api/movies/videa-search
 POST /api/movies/youtube-download
 POST /api/movies/youtube-metadata
+POST /api/movies/missing-seasons
 POST /api/playback/activity
 POST /api/playback/control
 GET /api/playback/devices
@@ -322,6 +323,7 @@ POST /api/playlists/<pid>/match
 DELETE,GET,POST /api/playlists/<pid>/prepare
 POST /api/playlists/<pid>/recording
 GET /api/playlists/link-name
+GET /api/playlists/<pid>/torrents
 POST /api/playlists/spotify
 POST /api/playlists/youtube
 GET /api/profile-images/<owner_key>/<digest>.jpg
@@ -336,6 +338,7 @@ POST /api/queue
 GET /api/home/radio
 POST /api/home/album
 POST /api/home/album/play
+POST /api/home/album/save
 POST /api/radio
 POST /api/artist-songs
 POST /api/recommendations
@@ -393,6 +396,7 @@ POST /api/watch/<key>/join
 POST /api/watch/<key>/leave
 POST /api/wordle/practice-review
 GET /api/wordle/practice-stats
+GET /api/wordle/history
 POST /api/wordle/preview
 POST /api/wordle/recap
 PUT /api/wordle/overrides

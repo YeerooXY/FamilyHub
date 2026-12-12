@@ -42,6 +42,7 @@ export function openFiles(host, app, viewer) {
     const q = (p) => encodeURIComponent(p);
     const here = (name) => (path ? path + "/" : "") + name;
     const getSpace = () => space, getPath = () => path, getNavigation = () => navigation;
+    const getSpaceLabel = () => spaceLabels[space] ?? space;
     const getEntries = () => entries;
 
     // ---- layout ----
@@ -49,12 +50,22 @@ export function openFiles(host, app, viewer) {
     const tabs = el("div", "files-tabs");
     tabs.setAttribute("role", "tablist");
     tabs.setAttribute("aria-label", t("Whose files"));
-    const tabButtons = {};
-    for (const [key, label] of [["mine", t("My files")], ["family", t("Family")]]) {
+    const tabButtons = {}, spaceLabels = { mine: t("My files"), family: t("Family") };
+    function addTab(key, label) {
         const b = el("button", "files-tab", label);
         b.type = "button"; b.setAttribute("role", "tab"); b.dataset.space = key;
+        b.setAttribute("aria-selected", String(key === space)); b.tabIndex = key === space ? 0 : -1;
         b.onclick = () => { if (space !== key) navigate(key, "", b); };
         tabButtons[key] = b; tabs.append(b);
+    }
+    for (const [key, label] of Object.entries(spaceLabels)) addTab(key, label);
+    // Imported folders the server opens to this profile only, such as an old drive (12 Dec 2026).
+    function addSpaces(list) {
+        for (const item of Array.isArray(list) ? list : []) {
+            if (typeof item?.space !== "string" || tabButtons[item.space]) continue;
+            spaceLabels[item.space] = t(String(item.label || item.space));
+            addTab(item.space, spaceLabels[item.space]);
+        }
     }
     const toolbarActions = el("div", "files-actions");
     const upload = button("files-primary", t("Upload files"), UPLOAD);
@@ -80,7 +91,7 @@ export function openFiles(host, app, viewer) {
     const transfer = createFilesPreviewTransfer({ root, app, signal: life.signal, here, getSpace, getNavigation,
         day, shown: () => fileList.shown(), openSheet: actions.openSheet, shareSheet, status });
     const fileList = createFilesList({ root, toolbar, tabButtons, status, outage, progress, day, emptyUpload,
-        getSpace, getPath, getEntries, navigate, here, readFile: transfer.readFile, openPreview: transfer.openPreview,
+        getSpace, getSpaceLabel, getPath, getEntries, navigate, here, readFile: transfer.readFile, openPreview: transfer.openPreview,
         download: transfer.download, openMenu: actions.openMenu, menuContains: actions.menuContains, shareSheet, deleteMany: actions.deleteMany });
     const { currentCrumb, drawLocation, empty, emptyText } = fileList;
 
@@ -111,6 +122,7 @@ export function openFiles(host, app, viewer) {
         }
         outage.clear();
         entries = r.ok ? r.body.entries : [];
+        if (r.ok) addSpaces(r.body.spaces);
         status.textContent = r.ok ? notice : [r.error, notice].filter(Boolean).join(" ");
         const isEmpty = r.ok && !entries.length;
         const focused = document.activeElement;

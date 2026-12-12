@@ -130,6 +130,9 @@ public sealed record MusicPlaylist
     [JsonPropertyName("can_delete")] public bool CanDelete { get; init; }
     [JsonPropertyName("shared")] public bool Shared { get; init; }
     [JsonPropertyName("radio")] public bool Radio { get; init; }
+    // An album opened from Albums and played: kept for its downloads, listed only once saved (12 Dec 2026).
+    [JsonPropertyName("album_view")] public bool AlbumView { get; init; }
+    [JsonPropertyName("home_album")] public string HomeAlbum { get; init => field = value ?? ""; } = "";
     [JsonPropertyName("url")] public string SourceUrl { get; init; } = "";
     [JsonPropertyName("tracks")] public List<PlaylistTrack> Tracks { get; init; } = [];
 }
