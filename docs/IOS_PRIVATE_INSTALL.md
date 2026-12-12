@@ -46,11 +46,12 @@ Add the SideStore source once: `https://github.com/YeerooXY/FamilyHub/releases/l
 1. Set VPN → LocalDevVPN → Connect.
 2. Wait 2 seconds.
 3. Open URL → `sidestore://install?url=` followed by Shortcut Input (URL-encode the input first).
-4. Wait until SideStore reports the install, then Set VPN → LocalDevVPN → Disconnect.
+4. Wait 150 seconds. Shortcuts cannot see when SideStore finishes, so the wait covers the download (about 32 MB) and signing. A 30-second wait cut off the download (owner, 12 Dec 2026). Leave SideStore on screen meanwhile.
+5. Set VPN → Tailscale → Connect. iOS runs one VPN at a time, so this turns LocalDevVPN off and reconnects FamilyHub to the server.
 
 In FamilyHub, tick **I added the "Update FamilyHub" Shortcut** under the update button. The button then reads **Update FamilyHub** and runs the Shortcut with the release's IPA link, so the person taps once in FamilyHub and confirms once in SideStore. Without the tick, the button opens SideStore as before.
 
-**Shortcut "Refresh FamilyHub signing"**: Set VPN → Connect, SideStore "Refresh All Apps", Set VPN → Disconnect. Create a Personal Automation (home Wi-Fi joined, or charger connected, daily) that runs it with **Run Immediately**. Several daily triggers give a failed run retries before the 7-day expiry.
+**Shortcut "Refresh FamilyHub signing"**: Set VPN → LocalDevVPN → Connect, SideStore "Refresh All Apps", wait 90 seconds, Set VPN → Tailscale → Connect. Create a Personal Automation (home Wi-Fi joined, or charger connected, daily) that runs it with **Run Immediately**. Several daily triggers give a failed run retries before the 7-day expiry.
 
 **Shortcut "Update FamilyHub automatically"** (closest to a background update on iPhone, untested): iOS gives apps no way to install other apps, so the app cannot do this itself. A Personal Automation can, once a day while the phone charges on home Wi-Fi: Get contents of URL `https://github.com/YeerooXY/FamilyHub/releases/latest/download/sidestore.json`, Get Dictionary Value `apps` then the first item, then `version`. If it differs from the version FamilyHub shows under Settings, About, run the "Update FamilyHub" Shortcut with that item's `downloadURL`. SideStore still asks for one confirmation, so this saves the trip into FamilyHub and the reminder, not the tap.
 
@@ -70,4 +71,4 @@ The app does not bypass HTTPS certificate validation. Configure a trusted HTTPS 
 ## Troubleshooting (9 Dec 2026)
 
 - `NSURLErrorDomain -1001` (timed out) from the Update FamilyHub Shortcut or from SideStore's Refresh All is SideStore's connection, not the IPA link. On the owner's iPhone, changing the anisette server in SideStore's Settings fixed it. Test with Refresh All first; if that fails, change the anisette server before suspecting the Shortcut.
-- Keep the Shortcut's wait before disconnecting LocalDevVPN at about 90 seconds, so signing can finish.
+- Keep the Shortcut's wait before switching to Tailscale at about 150 seconds for an update and 90 seconds for Refresh All, so the download and signing finish.
