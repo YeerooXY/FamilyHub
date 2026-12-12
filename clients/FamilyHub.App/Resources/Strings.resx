@@ -4539,4 +4539,9 @@
   <data name="{0} library song. This album is not on Deezer." xml:space="preserve"><value>{0} library song. This album is not on Deezer.</value></data>
   <data name="{0} library songs. This album is not on Deezer." xml:space="preserve"><value>{0} library songs. This album is not on Deezer.</value></data>
   <data name="Making up {0}'s workout" xml:space="preserve"><value>Making up {0}'s workout</value></data>
+  <data name="{0} library song. No full tracklist was found online." xml:space="preserve"><value>{0} library song. No full tracklist was found online.</value></data>
+  <data name="{0} library songs. No full tracklist was found online." xml:space="preserve"><value>{0} library songs. No full tracklist was found online.</value></data>
+  <data name="Mark as complete" xml:space="preserve"><value>Mark as complete</value></data>
+  <data name="Marking…" xml:space="preserve"><value>Marking…</value></data>
+  <data name="The full album could not load." xml:space="preserve"><value>The full album could not load.</value></data>
 </root>

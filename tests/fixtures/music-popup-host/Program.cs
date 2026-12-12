@@ -376,6 +376,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     public static int OnlineRequests;
     public static string TakeOnline() { Interlocked.Increment(ref OnlineRequests); return Online; }
     public static volatile string Startup = "none";
+    // Profiles run in parallel against one host: each session has its own handler, so the album mark lives here.
+    private bool albumComplete;
     public static volatile string HealthState = "ready";
     public static volatile string Outage = "";
     public static volatile bool BlockPlaybackDiagnostics;
@@ -679,9 +681,14 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             // Albums (12 Dec 2026): the full album for whichever library song was opened; Save returns a listed playlist.
             using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
             var anchor = library.First(t => t.Id == payload.RootElement.GetProperty("recording_id").GetString());
-            if (anchor.LibraryAlbum == "1999")
+            if (path == "/api/home/album/complete")
+            {
+                albumComplete = payload.RootElement.GetProperty("complete").GetBoolean();
+                return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { ok = true }) };
+            }
+            if (anchor.LibraryAlbum == "1999" && !albumComplete)
                 return new(HttpStatusCode.NotFound) { Content = System.Net.Http.Json.JsonContent.Create(new
-                    { error = "Deezer does not have this album, so only your library songs are shown.", code = "album_not_found" }) };
+                    { error = "No full tracklist was found for this album, so only your library songs are shown.", code = "album_not_found" }) };
             var songs = library.Where(t => t.LibraryAlbum == anchor.LibraryAlbum && t.Channel == anchor.Channel).ToList();
             var album = new MusicPlaylist
             {
@@ -689,7 +696,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 HomeAlbum = "album-" + anchor.Id, AlbumView = path == "/api/home/album/play",
                 Tracks = songs.Select((t, i) => new PlaylistTrack { Title = t.Title, Artist = t.Channel, Album = t.LibraryAlbum, Duration = t.Duration,
                     SpotifyUri = "deezer:" + (500 + i), SourceId = t.Id, State = "saved" })
-                    .Append(new PlaylistTrack { Title = "Bonus Track", Artist = anchor.Channel, Album = anchor.LibraryAlbum, Duration = 180, SpotifyUri = "deezer:599", State = "unmatched" }).ToList()
+                    .Concat(anchor.LibraryAlbum == "1999" ? [] : [new PlaylistTrack { Title = "Bonus Track", Artist = anchor.Channel, Album = anchor.LibraryAlbum, Duration = 180, SpotifyUri = "deezer:599", State = "unmatched" }]).ToList()
             };
             if (path == "/api/home/album/save") await Task.Delay(300, token);
             return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { playlist = album }) };

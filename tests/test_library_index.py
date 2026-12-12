@@ -53,6 +53,22 @@ class LibraryIndexTests(unittest.TestCase):
         row.update(self.overrides.get(identifier, {}))
         return row, '2026-11-24', 'a' * 64, 'local', self.overrides.get(identifier, {})
 
+    def test_version_one_index_repairs_code_page_names_in_place(self):
+        # 12 Dec 2026: Windows-1250 tags showed "tûzbõl" for "tűzből"; the saved index is repaired once, without a rebuild.
+        import sqlite3
+        from contextlib import closing
+        self.write(A, 'Adj még a tûzbõl!')
+        self.assertTrue(self.index.reconcile())
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute('PRAGMA user_version = 1')
+            db.commit()
+        self.reads.clear()
+        reopened = self.open_index()
+        self.assertTrue(reopened.reconcile())
+        self.assertEqual(reopened.get(A)['title'], 'Adj még a tűzből!')
+        self.assertEqual([t['id'] for t in reopened.query(words=search_words('tűzből'))], [A])
+        self.assertEqual(self.reads, [], 'repaired in place, not rebuilt')
+
     def test_build_and_reopen_without_manifest_reads(self):
         self.write(A)
         self.assertIsNone(self.index.query())

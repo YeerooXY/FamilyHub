@@ -43,7 +43,8 @@ public sealed partial class MusicSession
     {
         var version = accountVersion;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(12));
+        // Deezer under each credited name, then MusicBrainz at about one request a second: allow 20 s.
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
         var path = albumId is null ? "/api/home/album" : save ? "/api/home/album/save" : "/api/home/album/play";
         var response = await OnlineApi().RequestJsonAsync<RadioResponse>(HttpMethod.Post, path,
             new { recording_id = recordingId, album_id = albumId, artist }, timeout.Token);
@@ -60,6 +61,16 @@ public sealed partial class MusicSession
             EnsureCurrent(version);
         }
         return response.Playlist;
+    }
+
+    /// <summary>Marks an album that no catalogue lists as complete for the whole family (or undoes it).</summary>
+    public async Task CompleteAlbumAsync(string recordingId, string artist, bool complete)
+    {
+        var version = accountVersion;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+        await OnlineApi().RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Post, "/api/home/album/complete",
+            new { recording_id = recordingId, artist, complete }, timeout.Token);
+        EnsureCurrent(version);
     }
 
     /// <summary>"Song Radio": a new playlist of similar songs the server finds and downloads.</summary>

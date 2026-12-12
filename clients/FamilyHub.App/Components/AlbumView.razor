@@ -15,7 +15,7 @@
             <div class="playlist-heading">
                 <h1 id="view-title" tabindex="-1">@album.Name</h1>
                 <p class="playlist-summary"><button class="artist-link" type="button" @onclick="() => OpenArtist?.Invoke(album.Artist) ?? Task.CompletedTask">@album.Artist</button></p>
-                <p id="album-library-count" class="playlist-summary" role="status"><span>@(entries is not null ? L["{0} of {1} in your library", count, tracks.Count] : Loading ? L["Loading full album…"] : Missing ? L[tracks.Count == 1 ? "{0} library song. This album is not on Deezer." : "{0} library songs. This album is not on Deezer.", tracks.Count] : L["{0} library songs", tracks.Count])</span></p>
+                <p id="album-library-count" class="playlist-summary" role="status"><span>@(entries is not null ? L["{0} of {1} in your library", count, tracks.Count] : Loading ? L["Loading full album…"] : Missing ? L[tracks.Count == 1 ? "{0} library song. No full tracklist was found online." : "{0} library songs. No full tracklist was found online.", tracks.Count] : L["{0} library songs", tracks.Count])</span></p>
             </div>
         </div>
     </div>
@@ -32,11 +32,19 @@
                 <span>@L[Saving ? "Saving…" : "Save as playlist"]</span>
             </button>
         }
+        @if (Missing && entries is null && Session.Connected)
+        {
+            @* Found in no catalogue: the family can say the library songs are the whole album (owner, 12 Dec 2026). *@
+            <button id="album-complete" class="quiet album-save" type="button" aria-disabled="@Aria(Completing)" @onclick="MarkComplete">
+                @if (Completing) { <span class="fh-spinner" aria-hidden="true"></span> } else { <MusicIcon Name="check" /> }
+                <span>@L[Completing ? "Marking…" : "Mark as complete"]</span>
+            </button>
+        }
         @if (missingSongs) { <span id="album-play-detail" class="playlist-summary">@L["Playing downloads missing songs."]</span> }
     </div>
     @if (SaveError.Length > 0) { <p id="album-save-error" class="album-save-error" role="alert">@L[SaveError]</p> }
 </section>
-<Notice Id="album-lookup-status" Level="error" Message="@(Failed ? "The full album could not load from Deezer." : null)"
+<Notice Id="album-lookup-status" Level="error" Message="@(Failed ? "The full album could not load." : null)"
         ActionLabel="@L["Retry album"].Value" Action="LoadAlbum" Busy="Loading" FocusTarget="#view-title" />
 <Notice Message="@(Starting || Waiting ? "Preparing album songs…" : null)" />
 <div class="library-list unified-song-list">
@@ -58,6 +66,8 @@
     [Parameter] public EventCallback PlayAlbum { get; set; }
     [Parameter] public string BackLabel { get; set; } = "Home";
     [Parameter] public bool Missing { get; set; }
+    [Parameter] public bool Completing { get; set; }
+    [Parameter] public EventCallback MarkComplete { get; set; }
     [Parameter] public MusicPlaylist? Saved { get; set; }
     [Parameter] public bool Saving { get; set; }
     [Parameter] public string SaveError { get; set; } = "";

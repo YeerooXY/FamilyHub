@@ -99,12 +99,62 @@ class HomeAlbumsTests(unittest.TestCase):
             self.assertEqual(len(found.json["playlist"]["tracks"]), 2)
             self.assertEqual(client.post("/api/home/album", json={"recording_id": guest["id"], "artist": "North Atlas"}).status_code, 200)
         absent = lambda path, **kwargs: {"data": []} if path.startswith("search/album?") else deezer(path)
-        with patch.object(home_albums, "_deezer", side_effect=absent) as read:
+        with patch.object(home_albums, "_deezer", side_effect=absent) as read, \
+                patch.object(home_albums, "musicbrainz_album", return_value=None) as brainz:
             first = client.post("/api/home/album", json={"recording_id": missing["id"]})
             self.assertEqual((first.status_code, first.json["code"]), (404, "album_not_found"))
             calls = read.call_count
             self.assertEqual(client.post("/api/home/album", json={"recording_id": missing["id"]}).status_code, 404)
             self.assertEqual(read.call_count, calls, "a miss is remembered instead of asking Deezer again")
+            self.assertEqual(brainz.call_count, 1, "MusicBrainz is asked once, after every Deezer name")
+
+    def test_musicbrainz_tracklist_and_albums_marked_complete(self):
+        # 12 Dec 2026: Deezer lacks Alone In Iz World; MusicBrainz has it. An album found nowhere can be marked complete.
+        from music_web.listening.album_sources import CompleteAlbums, musicbrainz_album
+        mbid = "0" * 8 + "-1111-2222-3333-" + "4" * 12
+        recording = "5" * 8 + "-1111-2222-3333-" + "6" * 12
+
+        def brainz(path, **query):
+            if path == "release":
+                return {"releases": [
+                    {"id": "9" * 8 + "-1111-2222-3333-" + "9" * 12, "title": "Alone in IZ World", "status": "Official",
+                     "release-group": {"primary-type": "Single"}, "artist-credit": [{"name": "Israel Kamakawiwoʻole"}]},
+                    {"id": mbid, "title": "Alone in IZ World", "status": "Official", "release-group": {"primary-type": "Album"},
+                     "artist-credit": [{"name": "Israel Kamakawiwoʻole"}]}]}
+            self.assertEqual((path, query), ("release/" + mbid, {"inc": "recordings+artist-credits"}))
+            return {"title": "Alone in IZ World", "artist-credit": [{"name": "Israel Kamakawiwoʻole"}], "media": [{"tracks": [
+                {"title": "Over the Rainbow", "length": 210000, "recording": {"id": recording}},
+                {"title": "La Elima", "length": 180000, "recording": {"id": recording.replace("6", "7")}}]}]}
+
+        album = musicbrainz_album("Alone In Iz World", ["Israel Kamakawiwo'ole"], read=brainz)
+        self.assertEqual([(t["title"], t["artist"], t["duration"]) for t in album["tracks"]],
+                         [("Over the Rainbow", "Israel Kamakawiwoʻole", 210), ("La Elima", "Israel Kamakawiwoʻole", 180)])
+        self.assertIsNone(musicbrainz_album("Alone In Iz World", ["Somebody Else"], read=brainz))
+
+        app = Flask(__name__)
+        app.before_request(lambda: setattr(g, "user", "alex"))
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        songs = [{**library_track(f"0123456789{n}", title), "library_album": "Animusic", "channel": "Wayne Lytle"}
+                 for n, title in enumerate(("Future Retro", "Pipe Dream"))]
+        home_albums.register(app, lambda limit: request.get_json(), lambda *args: True, lambda: songs,
+                             PlaylistStore(folder.name), Mock(), RLock(), lambda p, owner: p,
+                             CompleteAlbums(folder.name + "/complete.json"))
+        client = app.test_client()
+        absent = lambda path, **kwargs: {"data": []}
+        with patch.object(home_albums, "_deezer", side_effect=absent), \
+                patch.object(home_albums, "musicbrainz_album", return_value=None):
+            self.assertEqual(client.post("/api/home/album", json={"recording_id": songs[0]["id"]}).status_code, 404)
+            marked = client.post("/api/home/album/complete", json={"recording_id": songs[0]["id"], "complete": True,
+                                                                    "artist": "Wayne Lytle"})
+            self.assertEqual(marked.status_code, 200)
+            shown = client.post("/api/home/album", json={"recording_id": songs[1]["id"], "artist": "Wayne Lytle"})
+            self.assertEqual(shown.status_code, 200)
+            playlist = shown.json["playlist"]
+            self.assertTrue(playlist["complete"])
+            self.assertEqual([(t["title"], t["state"]) for t in playlist["tracks"]], [("Future Retro", "saved"), ("Pipe Dream", "saved")])
+            client.post("/api/home/album/complete", json={"recording_id": songs[0]["id"], "complete": False})
+            self.assertEqual(client.post("/api/home/album", json={"recording_id": songs[0]["id"]}).status_code, 404)
 
     def test_album_views_do_not_fill_the_playlist_limit(self):
         with TemporaryDirectory() as directory:

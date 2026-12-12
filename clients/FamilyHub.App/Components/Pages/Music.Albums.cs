@@ -9,7 +9,7 @@ public partial class Music
     private (string Name, string Artist, List<MusicTrack> Tracks, string Opener)? selectedAlbum;
     private MusicPlaylist? fullAlbum, preparedAlbum;
     private CancellationTokenSource? albumLookup;
-    private bool albumLoading, albumFailed, albumMissing, albumStarting, albumSaving;
+    private bool albumLoading, albumFailed, albumMissing, albumStarting, albumSaving, albumCompleting;
     private string albumOrigin = "Home", albumSaveError = "";
     // Save as playlist (owner, 12 Dec 2026): the saved album is a normal playlist, so it shows in Playlists and the sidebar.
     private MusicPlaylist? SavedAlbum => fullAlbum is { Id.Length: > 0 } full
@@ -78,9 +78,9 @@ public partial class Music
             await JS.InvokeVoidAsync("familyhub.focusIfWithin", "#album-lookup-status .fh-notice-action, .unified-song-list .song-primary, .unified-song-list .row-action", "view-title");
             if (token.IsCancellationRequested || view != "Album") return;
             fullAlbum = result;
-            albumFailed = false;
+            albumFailed = albumMissing = false;
         }
-        // Deezer not having an album is an answer, not a failure: say so in the summary and offer no Retry (12 Dec 2026).
+        // No catalogue having an album is an answer, not a failure: say so in the summary and offer no Retry (12 Dec 2026).
         catch (FamilyHubApiException failure) when (failure.ErrorCode == "album_not_found") { if (!token.IsCancellationRequested && identity == AppearanceKey) albumMissing = true; }
         catch (Exception) { if (!token.IsCancellationRequested && identity == AppearanceKey) albumFailed = true; }
         finally
@@ -119,6 +119,31 @@ public partial class Music
         }
         catch (Exception exception) { albumSaveError = NoticeText.Error(exception); }
         finally { albumSaving = false; }
+    }
+
+    // Mark as complete: the server lists the library songs as the whole album from now on, so the page reloads as a
+    // complete album and focus moves to Save as playlist, which replaces the button.
+    private async Task MarkAlbumComplete()
+    {
+        if (albumCompleting || selectedAlbum is not { } album || !Session.Connected) return;
+        albumCompleting = true; albumSaveError = "";
+        try
+        {
+            await Session.CompleteAlbumAsync(album.Tracks[0].Id, album.Artist, complete: true);
+            if (view == "Album" && selectedAlbum == album)
+            {
+                albumCompleting = false;
+                await LoadAlbum();
+                pendingFocus = fullAlbum is not null ? "album-save" : "play-album";
+            }
+        }
+        catch (FamilyHubApiException failure) when (failure.RequiresSignIn)
+        {
+            await Session.ReconnectAsync();
+            albumSaveError = Session.Connected ? "Your session was restored. Try the action again." : NoticeText.Error(failure);
+        }
+        catch (Exception exception) { albumSaveError = NoticeText.Error(exception); }
+        finally { albumCompleting = false; }
     }
 
     private Task OpenSavedAlbum() => SavedAlbum is { } playlist ? OpenPlaylist(playlist) : Task.CompletedTask;

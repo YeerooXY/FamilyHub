@@ -4539,4 +4539,9 @@
   <data name="{0} library song. This album is not on Deezer." xml:space="preserve"><value>{0} dal a könyvtárban. Ez az album nincs meg a Deezeren.</value></data>
   <data name="{0} library songs. This album is not on Deezer." xml:space="preserve"><value>{0} dal a könyvtárban. Ez az album nincs meg a Deezeren.</value></data>
   <data name="Making up {0}'s workout" xml:space="preserve"><value>Pótlás: {0} edzése</value></data>
+  <data name="{0} library song. No full tracklist was found online." xml:space="preserve"><value>{0} dal a könyvtárban. A teljes számlista nem található meg az interneten.</value></data>
+  <data name="{0} library songs. No full tracklist was found online." xml:space="preserve"><value>{0} dal a könyvtárban. A teljes számlista nem található meg az interneten.</value></data>
+  <data name="Mark as complete" xml:space="preserve"><value>Teljesnek jelölés</value></data>
+  <data name="Marking…" xml:space="preserve"><value>Jelölés…</value></data>
+  <data name="The full album could not load." xml:space="preserve"><value>A teljes album nem töltődött be.</value></data>
 </root>

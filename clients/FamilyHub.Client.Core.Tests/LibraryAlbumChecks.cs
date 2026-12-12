@@ -32,6 +32,27 @@ static class LibraryAlbumChecks
         Check(albums.Single(a => a.Name == "A bálban").Tracks.Count == 4, "Featured artists split an album");
         Check(LibraryAlbums.Credits("Earth, Wind & Fire").Count() == 3 && LibraryAlbums.Build([Song("Gratitude", "Earth, Wind & Fire", "September"),
             Song("Gratitude", "Earth, Wind & Fire", "Boogie")]).Single().Artist == "Earth, Wind & Fire", "A band name with a comma was cut");
+        // 12 Dec 2026, owner: spellings of one album showed three times; singles were listed as albums; label channels hid the artist.
+        var spelled = LibraryAlbums.Build([
+            Song("A Csillagok Háborognak", "Irigy Hónaljmirigy"), Song("A Csillagok Háborognak", "Irigy Hónaljmirigy"),
+            Song("A Csillagok H Borognak", "Irigy Hónaljmirigy"), Song("A Csillagok Haborognak - Archívum", "Irigy Hónaljmirigy"),
+            Song("Hits Part 1", "Band"), Song("Hits Part 1", "Band"), Song("Hits Part 2", "Band"), Song("Hits Part 2", "Band"),
+            Song("Afraid of the Dark (feat. Sophiya) [Hayve Remix] - Single", "Nightblue Music", "KUURO - Afraid of the Dark"),
+            Song("Future Retro", "Wayne Lytle", "Future Retro"), Song("Blessings", "UKF Drum & Bass", "Spor - Blessings"),
+            Song("Anachronic", "UKF Drum & Bass", "Spor - Count My Blessings"), Song("Spectrum EP", "Muzzy", "Muzzy - Spectrum"),
+            Song("A Csillagok Haborognak - Archívum", "Irigy Hónaljmirigy", "Utolsó szám - Zűr az űrben II."),
+            Song("Total Terror Part I", "Front Line Assembly"), Song("Total Terror Part II", "Front Line Assembly"),
+            Song("Invaders Must Die [Bonus Tracks]", "The Prodigy"), Song("Invaders Must Die", "The Prodigy")]);
+        Check(spelled.Count(a => a.Artist == "Irigy Hónaljmirigy") == 1
+            && spelled.Single(a => a.Artist == "Irigy Hónaljmirigy") is { Name: "A Csillagok Háborognak", Tracks.Count: 5 }
+            && spelled.Count(a => a.Name.StartsWith("Total Terror", StringComparison.Ordinal)) == 2
+            && spelled.Single(a => a.Artist == "The Prodigy").Name == "Invaders Must Die",
+            "Spellings of one album were not merged: " + string.Join(", ", spelled.Select(Label)));
+        Check(spelled.Count(a => a.Artist == "Band") == 2, "Part 1 and Part 2 merged");
+        Check(spelled.All(a => !a.Name.EndsWith("Single", StringComparison.Ordinal) && a.Name != "Future Retro" && a.Name != "Blessings"),
+            "A single was listed as an album: " + string.Join(", ", spelled.Select(Label)));
+        Check(spelled.Single(a => a.Name == "Anachronic").Artist == "Spor" && spelled.Single(a => a.Name == "Spectrum EP").Artist == "Muzzy",
+            "The artist in the title was not used for a label channel");
         var meteora = albums.Single(a => a.Name == "Meteora");
         Check(meteora.Tracks.Count == 3, "A duplicated song or a lower-case album name split the album");
         Check(albums.Single(a => a.Artist == LibraryAlbums.VariousArtists).Tracks.Count == 3, "A compilation lost songs");

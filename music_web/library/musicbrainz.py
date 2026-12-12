@@ -34,7 +34,7 @@ def retry_delay(header):
 
 def read(path, **parameters):
     global _next, _cooldown
-    if not re.fullmatch(r'(?:artist|recording)(?:/[0-9a-f-]{36})?/?', path):
+    if not re.fullmatch(r'(?:artist|recording|release)(?:/[0-9a-f-]{36})?/?', path):
         raise ValueError('Invalid metadata endpoint.')
     query=urllib.parse.urlencode(dict(parameters,fmt='json'))
     # MusicBrainz allows about one request a second per server and answers 503 when asked

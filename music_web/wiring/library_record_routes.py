@@ -4,7 +4,7 @@ import io, os, re, urllib.error, urllib.parse, urllib.request
 from flask import abort, g, request, send_file
 from ..library.catalog_search import NoRedirect
 from ..library.genres import artist_name
-from ..library import audio_quality
+from ..library import audio_quality, text_repair
 from ..library import mobile_audio
 from ..library.review_confidence import recording_labels
 from ..resources import PROVIDERS, background_activity
@@ -52,8 +52,9 @@ def register(app, ctx):
             raise ApiError("Recording unavailable.", 404)
         metadata = catalogue_review.overrides(recording_id,record["library_sha256"])
         title, artist = recording_labels(source, record)
+        title, artist, album = text_repair.repair([title, artist, record["album"]])
         track = {"id": recording_id, "url": source.get("url", ""), "title": metadata.get("title",title),
-                 "channel": metadata.get("artist",artist), "library_album": metadata.get("album",record["album"]),
+                 "channel": metadata.get("artist",artist), "library_album": metadata.get("album",album),
                  "genre": metadata.get("genre") or genre_labels.get(metadata.get("artist") or artist_name(source, record)), "duration": manifest["audio"]["duration"],
                  "saved": True, "added_at": record.get("added_at"), "download_url": "/api/library/" + recording_id + "/download",
                  "download_size": stat.st_size, "download_sha256": record["library_sha256"],
