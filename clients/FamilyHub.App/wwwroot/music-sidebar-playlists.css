@@ -3,6 +3,7 @@
 .sidebar .sidebar-playlists {
     flex: 1 1 auto;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     margin-top: var(--fh-space-3);
@@ -38,7 +39,11 @@
 .sidebar .sidebar-playlist:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--fh-accent) 45%, transparent); }
 .sidebar .sidebar-playlist[aria-current="page"] { background: color-mix(in srgb, var(--fh-accent) 22%, transparent); }
 .sidebar .sidebar-playlist[aria-current="page"] strong { color: var(--fh-accent); }
-body[data-navigation=compact] .sidebar .sidebar-playlist { grid-template-columns: 48px; justify-content: center; padding-inline: 0; }
+/* Collapsed (owner, 12 Dec 2026): covers only, no scrollbar or sideways bar; the list still scrolls by wheel, touch and keys. */
+body[data-navigation=compact] .sidebar .sidebar-playlists { scrollbar-width: none; }
+body[data-navigation=compact] .sidebar .sidebar-playlists::-webkit-scrollbar { display: none; }
+body[data-navigation=compact] .sidebar .sidebar-playlist { grid-template-columns: 44px; justify-content: center; padding-inline: 0; min-height: 52px; }
+body[data-navigation=compact] .sidebar .sidebar-playlist .cover { width: 44px; height: 44px; }
 body[data-navigation=compact] .sidebar .sidebar-playlist-text { display: none; }
 @media (max-width: 720px) {
     .sidebar .sidebar-playlists { display: none; }

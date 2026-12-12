@@ -8,7 +8,7 @@ const {origin, runWithFixture, fixturePage} = require('./music_popup_unification
 const capture = process.env.MUSIC_CAPTURE;
 
 async function check(name, engine, options, phone) {
-    const browser = await engine.launch();
+    const browser = await engine.launch(engine === chromium ? {ignoreDefaultArgs: ['--hide-scrollbars']} : {});
     try {
         const page = await fixturePage(browser, {...options, colorScheme: 'dark', reducedMotion: 'reduce'});
         const errors = [];
@@ -54,10 +54,19 @@ async function check(name, engine, options, phone) {
         await page.keyboard.press('Enter');
         await page.locator('#view-title').filter({hasText: lastName}).waitFor();
 
-        await page.evaluate(() => { document.body.dataset.navigation = 'compact'; });
+        await page.evaluate(() => { document.body.dataset.navigation = 'compact'; document.body.style.setProperty('--sidebar-width', '72px'); });
+        await page.waitForTimeout(400);
         const text = await rows.first().locator('.sidebar-playlist-text').isVisible();
         assert.equal(text, false, name + ' collapsed sidebar shows covers only');
         assert.ok((await rows.first().getAttribute('title')).length > 0, name + ' the name stays as a tooltip');
+        // Collapsed: no sideways overflow and no scrollbar eating the 72 px column; every cover sits inside the sidebar.
+        const fit = await shortcuts.evaluate(node => {
+            const side = node.closest('.sidebar').getBoundingClientRect();
+            return {sideways: node.scrollWidth - node.clientWidth, bar: node.offsetWidth - node.clientWidth,
+                inside: [...node.querySelectorAll('.cover')].every(c => { const r = c.getBoundingClientRect(); return r.left >= side.left && r.right <= side.right; }),
+                scrolls: node.scrollHeight > node.clientHeight};
+        });
+        assert.deepEqual(fit, {sideways: 0, bar: 0, inside: true, scrolls: true}, name + ' collapsed list fits');
         if (capture) await page.screenshot({path: path.join(capture, name + '-sidebar-compact.png')});
         assert.deepEqual(errors, []);
         console.log(name + ': sidebar playlists passed');
