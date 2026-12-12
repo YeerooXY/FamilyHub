@@ -77,10 +77,13 @@ class DailyWordTests(Base):
             with self.subTest(owner=owner):
                 snapshot = self.go(client, "GET", family).json
                 self.assertFalse(snapshot["family_revealed"])
-                # Whoever has finished sees the other finished boards; the player still guessing sees only their own.
-                visible = [owner] if owner == created.json["profile"]["id"] else ["sample-a", "sample-b"]
+                # Whoever has finished sees every started board, finished or still being played (owner, 12 Dec 2026);
+                # the player still guessing sees only their own.
+                third = created.json["profile"]["id"]
+                visible = [owner] if owner == third else ["sample-a", "sample-b", third]
                 self.assertEqual([row["id"] for row in snapshot["family"]], visible)
-                self.assertTrue(all(row["finished"] for row in snapshot["family"]) or owner == created.json["profile"]["id"])
+                self.assertEqual([row["finished"] for row in snapshot["family"]],
+                                 [False] if owner == third else [True, True, False])
                 self.assertEqual(self.go(client, "GET", TODAY + "?local=1").json["family"], snapshot["family"])
                 stats = self.go(client, "GET", STATS).json
                 everyone = ("sample-a", "sample-b", created.json["profile"]["id"])
@@ -241,6 +244,30 @@ class DailyWordTests(Base):
         self.assertNotIn("hard_rules", wordle.review(("level", "eerie", "steer"), "steer"))
         self.assertNotIn("hard_rules", wordle.review(("steer",), "steer"))
         self.assertNotIn("hard_rules", wordle.review(("black", "steer"), "steer"))
+
+    def test_a_finished_player_watches_boards_still_being_played(self):
+        # Owner, 12 Dec 2026: after finishing, the family boards still being played fill in live.
+        family = "/api/wordle/family"
+        a, token = self.selected("sample-a")
+        b, other = self.selected("sample-b")
+        self.guess(b, other, "alley")
+        self.go(b, "PUT", "/api/wordle/activity", headers={"X-CSRFToken": other},
+                json={"date": DAY.isoformat(), "view": "b" * 32, "row": 1, "draft_count": 2})
+        before = {p["id"]: p for p in self.go(a, "GET", family).json["family"]}
+        self.assertEqual(set(before), {"sample-a"})
+        self.guess(a, token, "apple")
+        boards = {p["id"]: p for p in self.go(a, "GET", family).json["family"]}
+        watched = boards["sample-b"]
+        self.assertFalse(watched["finished"])
+        self.assertEqual([g["word"] for g in watched["guesses"]], ["alley"])
+        self.assertEqual((watched["playing_now"], watched["draft_count"]), (True, 2))
+        self.assertNotIn("review", watched)
+        self.assertNotIn("playing_now", boards["sample-a"])
+        # The player still on the puzzle sees only their own board.
+        self.assertEqual([p["id"] for p in self.go(b, "GET", family).json["family"]], ["sample-b"])
+        self.go(b, "PUT", "/api/wordle/activity", headers={"X-CSRFToken": other},
+                json={"date": DAY.isoformat(), "view": "b" * 32, "row": None, "draft_count": 0})
+        self.assertNotIn("playing_now", {p["id"]: p for p in self.go(a, "GET", family).json["family"]}["sample-b"])
 
     def test_live_activity_is_only_shared_by_online_now(self):
         a, token = self.selected("sample-a")

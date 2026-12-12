@@ -4515,4 +4515,7 @@
   <data name="Get all seasons" xml:space="preserve"><value>Összes évad letöltése</value></data>
   <data name="All seasons" xml:space="preserve"><value>Összes évad</value></data>
   <data name="Looking for every season…" xml:space="preserve"><value>Az összes évad keresése…</value></data>
+  <data name="{0} is playing, {1} of 6 guesses" xml:space="preserve"><value>{0} még játszik, {1} tipp a 6-ból</value></data>
+  <data name="Playing now, guess {0} of 6" xml:space="preserve"><value>Most játszik, {0}. tipp a 6-ból</value></data>
+  <data name="Still playing, guess {0} of 6" xml:space="preserve"><value>Még játszik, {0}. tipp a 6-ból</value></data>
 </root>

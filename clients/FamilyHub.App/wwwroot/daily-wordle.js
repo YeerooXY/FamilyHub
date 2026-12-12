@@ -86,6 +86,8 @@ export const dialogOpen = () => document.querySelector('dialog[open]') !== null;
 export function open(dialog, openerId) {
     if (!dialog || dialog.open) return;
     const opener = document.getElementById(openerId) ?? document.activeElement;
+    // Safari does not focus a button on click, so on close it returns focus to whatever held it before the click.
+    const before = document.activeElement;
     const backdrop = new AbortController();
     if (dialog.hasAttribute('data-dismiss-backdrop')) {
         const outside = event => {
@@ -102,7 +104,9 @@ export function open(dialog, openerId) {
     }
     dialog.addEventListener('close', () => {
         backdrop.abort();
-        if (document.activeElement === document.body || dialog.contains(document.activeElement) || dialog.hasAttribute('data-return-focus')) {
+        const restoredByBrowser = document.activeElement === before && before !== opener;
+        if (document.activeElement === document.body || dialog.contains(document.activeElement) || restoredByBrowser
+            || dialog.hasAttribute('data-return-focus')) {
             // Look the opener up again: a button that appeared while the dialog was open is a better destination.
             const later = openerId ? document.getElementById(openerId) : null;
             const target = later?.isConnected ? later : opener;

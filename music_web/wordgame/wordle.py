@@ -305,14 +305,18 @@ class WordPuzzles:
         with self.activity_lock:
             db = self.memory
             reveal = past or self.everyone_finished(db, key, profiles)
-            # A player who has finished already knows the answer, so seeing other finished boards spoils nothing.
+            # A player who has finished already knows the answer, so every board spoils nothing: finished
+            # boards and the ones still being played, which they can watch fill in (owner, 12 Dec 2026).
             viewer_done = self.finished(db, profile, key)
             records = db.execute("""
                 SELECT profile, guesses, answer, status, active_ms, guess_times_ms FROM progress
-                JOIN puzzle USING(day) WHERE day = ? AND (profile = ? OR ? OR (? AND status IN ('won', 'lost')))
+                JOIN puzzle USING(day) WHERE day = ? AND (profile = ? OR ? OR ?)
                 """, (key, profile, reveal, viewer_done))
             boards = {owner: (json.loads(guesses), answer, status, active_ms, raw_times)
                       for owner, guesses, answer, status, active_ms, raw_times in records}
+            now = monotonic()
+            live = {owner: view.count for owner, view in self.activity.items()
+                    if view.day == key and now - view.seen < ACTIVITY_TIMEOUT} if viewer_done and not past else {}
         family = []
         for person in profiles:
             owner = person["id"]
@@ -322,6 +326,9 @@ class WordPuzzles:
             rows = [marks_for(word, answer) for word in guesses]
             entry = dict(id=owner, name=person["name"], rows=rows, finished=status != "playing",
                          guesses=[dict(word=word, marks=marks) for word, marks in zip(guesses, rows)])
+            if status == "playing" and owner != profile and owner in live:
+                # On the puzzle screen now: how many letters of the next guess are typed, never the letters.
+                entry.update(playing_now=True, draft_count=live[owner])
             if status != "playing":
                 entry["active_ms"] = active_ms
                 if reveal or viewer_done:

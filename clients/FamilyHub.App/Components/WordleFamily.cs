@@ -92,7 +92,7 @@ public partial class DailyWordle
         if (!revealed) { recap = null; showRecap = false; recapOpen = false; }
         lastFamilySnapshot = null;
         familyBoards = boards.Where(b =>
-            b is not null && !string.IsNullOrWhiteSpace(b.Id) && (revealed || b.Id == Session.User || b.Finished) &&
+            b is not null && !string.IsNullOrWhiteSpace(b.Id) && (revealed || b.Id == Session.User || b.Finished || DailyDone) &&
             b.Rows is { Length: <= 6 } &&
             b.Rows.All(row => row is { Length: 5 } && row.All(mark => Array.IndexOf(Marks, mark) >= 0)))
             .Select(board => board with { Guesses = board.Guesses?.Where(ValidGuess).Take(6).ToArray() }).ToArray();
@@ -100,6 +100,31 @@ public partial class DailyWordle
 
     // While a free-play word is on the board, the family boards keep showing the daily result.
     private Puzzle? DailyPuzzle => practice ? dailySnapshot : puzzle;
+    private bool DailyDone => DailyPuzzle?.Status is "won" or "lost";
+
+    // Watching (owner, 12 Dec 2026): once your daily word is done, the boards still being played refresh every few
+    // seconds while Wordle is on screen, and stop when everyone has finished or the page is hidden.
+    private bool watchLoopRunning;
+    private bool Watching => DailyDone && liveVisible && Session.UiActive && !disposed &&
+        familyBoards.Any(board => board.Id != Session.User && !board.Finished);
+
+    private void StartWatching()
+    {
+        if (watchLoopRunning || !Watching) return;
+        watchLoopRunning = true;
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                while (Watching)
+                {
+                    await Task.Delay(4000);
+                    if (Watching) await RefreshFamily();
+                }
+            }
+            finally { watchLoopRunning = false; }
+        });
+    }
     private string[][] BoardRows(FamilyBoard board) => WordleModels.BoardRows(board, Session.User, DailyPuzzle);
     private long? BoardTime(FamilyBoard board) => WordleModels.BoardTime(board, Session.User, DailyPuzzle);
 
@@ -123,6 +148,7 @@ public partial class DailyWordle
         liveVisible = visible;
         PublishActivity();
         if (visible && Session.UiActive && Finished) await RefreshFamily();
+        StartWatching();
     });
 
     private async Task RefreshFamily()
@@ -150,6 +176,7 @@ public partial class DailyWordle
                 ApplyFamily(boards, data.FamilyRevealed);
                 lastFamilySnapshot = snapshot;
                 StateHasChanged();
+                StartWatching();
                 if (revealChanged) await LoadStats();
             }
         }

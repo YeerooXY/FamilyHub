@@ -13,10 +13,11 @@
         {
             var own = board.Id == Session.User;
             var name = own ? L["{0} (you)", board.Name].Value : board.Name;
-            var label = L["{0}, {1} of 6 guesses", name, rows.Length].Value;
-            var count = own && !practice ? draft.Length : 0;
+            var live = !own && !board.Finished;
+            var label = live ? L["{0} is playing, {1} of 6 guesses", name, rows.Length].Value : L["{0}, {1} of 6 guesses", name, rows.Length].Value;
+            var count = own && !practice ? draft.Length : board.PlayingNow ? Math.Clamp(board.DraftCount, 0, 5) : 0;
             var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
-            <button id="@("dw-board-" + board.Id)" class="dw-family-card" @key="board.Id" type="button" title="@label"
+            <button id="@("dw-board-" + board.Id)" class="dw-family-card" @key="board.Id" type="button" title="@label" data-live="@(live ? (board.PlayingNow ? "now" : "away") : null)"
                     aria-haspopup="dialog" aria-label="@BoardDescription(label, rows)" @onclick="() => OpenFamilyBoard(board.Id)">
                 <ProfileAvatar Profile="profile" Size="40" ShowCrown="false" />
                 <span class="dw-mini" aria-hidden="true">

@@ -82,6 +82,7 @@ app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
 {
     FixtureApi.SimilarRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
     FixtureApi.PlaylistStep = 0;
+    FixtureApi.WordleWatchCalls = 0;
     FixtureApi.PlaylistPaused = false;
     FixtureApi.BlockPlaybackDiagnostics = false;
     FixtureApi.PlaybackDiagnostics.Clear();
@@ -345,6 +346,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     internal static (int Count, bool Submitted) WordleMember { get; set; } = (-1, false);
     internal static string WordleActivity { get; private set; } = "{}";
     internal static int WordleRecapClaimed;
+    internal static int WordleWatchCalls;
     internal static int WordleExplanationCalls;
     internal static int WordlePracticeSaved;
     private readonly List<(string Word, string[] Marks)> wordleGuesses = [];
@@ -953,6 +955,16 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                         active_ms = (int?)74000, review = finishedBoard ? new { remaining = new[] { 1200, 150, 12, 0 }, hard_rules = true } : (object?)null, finished = true },
                     new { id = "zaza", name = "Zaza", rows = zazaGuesses.Select(guess => guess.marks).ToArray(), guesses = finishedBoard ? zazaGuesses : (object?)null,
                         active_ms = (int?)142000, review = finishedBoard ? new { remaining = new[] { 900, 400, 60, 20, 8, 3 }, outcome = "unlucky", final_options = 3 } : (object?)null, finished = true }];
+            }
+            if (Startup == "wordle-watch" && finishedBoard && path == "/api/wordle/family")
+            {
+                // Watching (12 Dec 2026): June is still playing, and each refresh shows one more of her guesses.
+                var step = Math.Min(++WordleWatchCalls, 3);
+                var watched = new[] { new { word = "grape", marks = juneMarks }, new { word = "slate", marks = new[] { "absent", "absent", "correct", "correct", "correct" } },
+                    new { word = "brace", marks = new[] { "absent", "correct", "correct", "absent", "correct" } } }.Take(step).ToArray();
+                return Json(new { date = day, family_revealed = false, family = new object[] { family[0],
+                    new { id = "june", name = "June", rows = watched.Select(guess => guess.marks).ToArray(), guesses = watched, finished = false,
+                        playing_now = true, draft_count = step < 3 ? 2 : 0 } } });
             }
             if (!familyRevealed && !(partial && finishedBoard)) family = family[..1];
             if (path == "/api/wordle/family") return Json(new { date = day, family, family_revealed = familyRevealed });

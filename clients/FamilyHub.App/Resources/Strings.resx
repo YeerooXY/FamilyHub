@@ -4515,4 +4515,7 @@
   <data name="Get all seasons" xml:space="preserve"><value>Get all seasons</value></data>
   <data name="All seasons" xml:space="preserve"><value>All seasons</value></data>
   <data name="Looking for every season…" xml:space="preserve"><value>Looking for every season…</value></data>
+  <data name="{0} is playing, {1} of 6 guesses" xml:space="preserve"><value>{0} is playing, {1} of 6 guesses</value></data>
+  <data name="Playing now, guess {0} of 6" xml:space="preserve"><value>Playing now, guess {0} of 6</value></data>
+  <data name="Still playing, guess {0} of 6" xml:space="preserve"><value>Still playing, guess {0} of 6</value></data>
 </root>

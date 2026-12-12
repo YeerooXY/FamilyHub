@@ -36,6 +36,10 @@
                         @if (review?.HardRules == true) { <p>@L["Played with hard-mode rules"]</p> }
                     </div>
                 }
+                else if (inspected.Id != UserId && !inspected.Finished)
+                {
+                    <p class="dw-member-live" role="status">@L[inspected.PlayingNow ? "Playing now, guess {0} of 6" : "Still playing, guess {0} of 6", rows.Length + 1]</p>
+                }
                 else if (rows.Length == 0) { <p>@L["No guesses yet."]</p> }
                 @if (review is { Outcome: "lucky" or "unlucky", FinalOptions: > 1 } verdict)
                 {

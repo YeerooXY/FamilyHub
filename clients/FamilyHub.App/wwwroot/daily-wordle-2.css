@@ -296,3 +296,28 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 .daily-wordle .dw-practice-word { font-weight: 700; letter-spacing: .08em; }
 .daily-wordle .dw-practice-result { padding: 1px var(--fh-space-2); border-radius: var(--fh-radius-pill); background: var(--dw-soft); font-size: var(--fh-text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
 .daily-wordle .dw-practice-result.won { background: var(--dw-green); color: var(--dw-mark-ink); }
+
+/* Watching a board still being played (12 Dec 2026): a dot on the avatar while they are on the puzzle, and tiles
+   that fade in as guesses and typed letters arrive. */
+.dw-mini i { transition: background-color .25s ease, border-color .25s ease; }
+.daily-wordle .dw-family-card[data-live]::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 34px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--dw-paper);
+    background: var(--dw-muted);
+}
+.daily-wordle .dw-family-card[data-live="now"]::after { background: var(--dw-green); animation: dw-live 1.6s ease-in-out infinite; }
+@keyframes dw-live { 50% { opacity: .45; } }
+.dw-member-live { color: var(--dw-muted); }
+@media (max-width: 720px) {
+    .daily-wordle .dw-family-card[data-live]::after { top: 1px; left: 24px; width: 8px; height: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dw-mini i { transition: none; }
+    .daily-wordle .dw-family-card[data-live="now"]::after { animation: none; }
+}

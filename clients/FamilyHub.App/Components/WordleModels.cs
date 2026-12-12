@@ -25,7 +25,10 @@ public sealed record Puzzle(string Date, string Status, Guess[] Guesses, string?
 
 public sealed record FamilyBoard(string Id, string Name, string[][] Rows, Guess[]? Guesses,
     [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null,
-    [property: JsonPropertyName("finished")] bool Finished = false);
+    [property: JsonPropertyName("finished")] bool Finished = false,
+    // A board still being played, shown to someone who has finished: on the puzzle now, and letters typed (12 Dec 2026).
+    [property: JsonPropertyName("playing_now")] bool PlayingNow = false,
+    [property: JsonPropertyName("draft_count")] int DraftCount = 0);
 
 public sealed record FamilySnapshot(string Date, FamilyBoard[] Family,
     [property: JsonPropertyName("family_revealed")] bool FamilyRevealed);
