@@ -260,9 +260,9 @@ public sealed partial class FamilyHubApi
     public Task<AppRelease> GetAppReleaseAsync(string platform, CancellationToken cancellationToken = default) =>
         RequestJsonAsync<AppRelease>(HttpMethod.Get, "/api/app-updates/" + Uri.EscapeDataString(platform), cancellationToken: cancellationToken, background: true);
 
-    public async Task<HttpResponseMessage> OpenAppUpdateAsync(AppRelease release, CancellationToken cancellationToken = default)
+    public async Task<HttpResponseMessage> OpenAppUpdateAsync(AppRelease release, CancellationToken cancellationToken = default, long offset = 0)
     {
-        var response = await SendAsync(HttpMethod.Get, release.DownloadUrl, null, cancellationToken);
+        var response = await SendAsync(HttpMethod.Get, release.DownloadUrl, null, cancellationToken, offset);
         try
         {
             await EnsureSuccessAsync(response, cancellationToken);

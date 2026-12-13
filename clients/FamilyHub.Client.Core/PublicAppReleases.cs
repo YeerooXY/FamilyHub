@@ -91,13 +91,16 @@ public sealed class PublicAppReleases(HttpClient http)
             throw new InvalidDataException("This update does not match the official GitHub release.");
     }
 
-    public async Task<HttpResponseMessage> OpenDownloadAsync(AppRelease release, string platform, CancellationToken token)
+    /// <summary>Opens the GitHub package, from <paramref name="offset"/> onward when part of it is already saved.</summary>
+    public async Task<HttpResponseMessage> OpenDownloadAsync(AppRelease release, string platform, CancellationToken token, long offset = 0)
     {
         if (!IsPublic(release, platform)) throw new InvalidDataException("Invalid public update URL.");
         var uri = new Uri(release.DownloadUrl);
         for (var hops = 0; hops < 4; hops++)
         {
-            var response = await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token);
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            if (offset > 0) request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(offset, null);
+            var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
             if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308)) return response;
             using (response)
             {

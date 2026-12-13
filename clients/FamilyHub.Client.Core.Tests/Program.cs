@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
@@ -812,6 +812,64 @@ using (var saved = new MemoryStream())
 using (var altered = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[package.Length]) })
     await Throws<InvalidDataException>(() => PublicAppReleases.WriteVerifiedPackageAsync(altered, Stream.Null, publishedUpdate, _ => { }, default),
         "A replaced package of the same size failed to trigger an integrity error");
+
+// Closing the app mid-download keeps the partial file; the next attempt asks only for the missing bytes.
+string? rangeSeen = null;
+using (var http = new HttpClient(new Handler(request =>
+{
+    if (request.RequestUri!.Host == "github.com")
+    {
+        var redirect = new HttpResponseMessage(HttpStatusCode.Redirect);
+        redirect.Headers.Location = new Uri("https://release-assets.githubusercontent.com/package");
+        return Task.FromResult(redirect);
+    }
+    rangeSeen = request.Headers.Range?.ToString();
+    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(package) });
+})))
+using (await new PublicAppReleases(http).OpenDownloadAsync(publishedUpdate, "windows-x64", default, 7))
+    Check(rangeSeen == "bytes=7-", "A resumed update did not ask GitHub for the remaining bytes");
+var resumeDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(resumeDirectory);
+try
+{
+    var partial = Path.Combine(resumeDirectory, UpdateDownload.PartialName(publishedUpdate));
+    var half = package.Length / 2;
+    long? askedFrom = null;
+    Task<HttpResponseMessage> Ranged(long offset, CancellationToken _)
+    {
+        askedFrom = offset;
+        var response = new HttpResponseMessage(HttpStatusCode.PartialContent) { Content = new ByteArrayContent(package[(int)offset..]) };
+        response.Content.Headers.ContentRange = new ContentRangeHeaderValue(offset, package.Length - 1, package.Length);
+        return Task.FromResult(response);
+    }
+    File.WriteAllBytes(partial, package[..half]);
+    var percents = new List<int>();
+    await UpdateDownload.CompleteAsync(partial, publishedUpdate, Ranged, percents.Add, default);
+    Check(askedFrom == half && File.ReadAllBytes(partial).SequenceEqual(package) && percents[0] > 40 && percents[^1] == 100,
+        "An interrupted update did not continue from its saved bytes");
+    File.WriteAllBytes(partial, package[..10]);
+    await UpdateDownload.CompleteAsync(partial, publishedUpdate,
+        (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(package) }), _ => { }, default);
+    Check(File.ReadAllBytes(partial).SequenceEqual(package), "A server that ignored the range did not restart the update cleanly");
+    var damaged = package[..half];
+    damaged[0] ^= 0xFF;
+    File.WriteAllBytes(partial, damaged);
+    await Throws<InvalidDataException>(() => UpdateDownload.CompleteAsync(partial, publishedUpdate, Ranged, _ => { }, default),
+        "Damaged saved bytes passed the update check");
+    Check(new FileInfo(partial).Length == 0, "A damaged partial update was kept for the next attempt");
+    File.WriteAllBytes(partial, package);
+    askedFrom = null;
+    await UpdateDownload.CompleteAsync(partial, publishedUpdate, Ranged, _ => { }, default);
+    Check(askedFrom is null, "A finished partial update was downloaded again");
+    File.WriteAllBytes(partial, package[..half]);
+    await Throws<InvalidDataException>(() => UpdateDownload.CompleteAsync(partial, publishedUpdate, (offset, token) =>
+    {
+        var wrong = Ranged(offset, token).Result;
+        wrong.Content.Headers.ContentRange = new ContentRangeHeaderValue(0, package.Length - 1, package.Length);
+        return Task.FromResult(wrong);
+    }, _ => { }, default), "A reply for the wrong part of the update was accepted");
+}
+finally { Directory.Delete(resumeDirectory, true); }
 
 var downloadDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(downloadDirectory);

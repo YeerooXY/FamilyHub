@@ -63,6 +63,10 @@ public static class AppUpdater
 #endif
     }
 
+    // One download at a time. A download the person starts stops the background one and continues its partial file.
+    private static readonly SemaphoreSlim downloadGate = new(1, 1);
+    private static CancellationTokenSource? backgroundDownload;
+
     /// <summary>Downloads and verifies the update in the background without installing it. Returns true when it is ready.</summary>
     public static async Task<bool> PrepareAsync(FamilyHubApi? api, PublicAppReleases publicReleases, AppRelease release)
     {
@@ -70,60 +74,98 @@ public static class AppUpdater
         if (platform is null || platform == "ios") return false;
         using var metadataTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
         await publicReleases.RequireInstallableAsync(release, platform, Version.Parse(CurrentVersion), metadataTimeout.Token);
-        RemoveStalePrepared(release.Version);
+        if (!await downloadGate.WaitAsync(0)) return false;
+        var cancel = new CancellationTokenSource(TimeSpan.FromMinutes(15));
+        backgroundDownload = cancel;
+        try
+        {
+            RemoveStale(release);
+            if (IsPrepared(release)) return true;
 #if WINDOWS
-        if (WindowsPrepared(release.Version)) return true;
-        var stage = await StageWindowsAsync(api, publicReleases, release, platform, _ => { });
-        var ready = ReadyDirectory(release.Version);
-        try
-        {
-            if (Directory.Exists(ready)) Directory.Delete(ready, true);
-            Directory.Move(stage, ready);
-            File.WriteAllText(Path.Combine(ready, "ready.json"), "{\"version\":\"" + release.Version + "\"}");
-            return true;
-        }
-        catch { if (Directory.Exists(stage)) Directory.Delete(stage, true); throw; }
+            var stage = await StageWindowsAsync(api, publicReleases, release, platform, _ => { }, cancel.Token);
+            var ready = ReadyDirectory(release.Version);
+            try
+            {
+                if (Directory.Exists(ready)) Directory.Delete(ready, true);
+                Directory.Move(stage, ready);
+                File.WriteAllText(Path.Combine(ready, "ready.json"), "{\"version\":\"" + release.Version + "\"}");
+                return true;
+            }
+            catch { if (Directory.Exists(stage)) Directory.Delete(stage, true); throw; }
 #elif ANDROID
-        var target = AndroidPackage(release.Version);
-        if (File.Exists(target)) return true;
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        var partial = target + ".partial";
-        try
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(15));
-            using var response = await publicReleases.OpenDownloadAsync(release, platform, timeout.Token);
-            await using (var output = File.Create(partial))
-                await PublicAppReleases.WriteVerifiedPackageAsync(response, output, release, _ => { }, timeout.Token);
-            File.Move(partial, target);
+            await DownloadAndroidAsync(publicReleases, release, platform, _ => { }, cancel.Token);
             return true;
-        }
-        catch { File.Delete(partial); throw; }
 #else
-        return false;
+            return false;
 #endif
+        }
+        finally
+        {
+            backgroundDownload = null;
+            cancel.Dispose();
+            downloadGate.Release();
+        }
     }
 
-    /// <summary>Removes downloads of releases other than the one to keep.</summary>
-    public static void RemoveStalePrepared(string keepVersion)
+    private static async Task TakeOverDownloadAsync()
+    {
+        try { backgroundDownload?.Cancel(); } catch (ObjectDisposedException) { }
+        await downloadGate.WaitAsync();
+    }
+
+    /// <summary>
+    /// Removes what earlier downloads left behind: prepared releases other than <paramref name="keep"/> (or, without one,
+    /// any not newer than this app), partial downloads of other packages, and unpack folders from an interrupted attempt.
+    /// </summary>
+    public static void RemoveStale(AppRelease? keep)
     {
         try
         {
+            var installed = Version.Parse(CurrentVersion);
+            bool KeepVersion(string version) => keep is not null ? version == keep.Version
+                : Version.TryParse(version, out var parsed) && parsed > installed;
+            bool KeepPartial(string file) => keep is not null ? Path.GetFileName(file) == UpdateDownload.PartialName(keep)
+                : DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < TimeSpan.FromDays(14);
 #if WINDOWS
             if (!Directory.Exists(UpdatesRoot)) return;
-            foreach (var directory in Directory.EnumerateDirectories(UpdatesRoot, "ready-*"))
+            foreach (var directory in Directory.EnumerateDirectories(UpdatesRoot))
             {
-                var version = Path.GetFileName(directory)["ready-".Length..];
-                if (version != keepVersion) Directory.Delete(directory, true);
+                var name = Path.GetFileName(directory);
+                var stale = name.StartsWith("ready-", StringComparison.Ordinal) ? !KeepVersion(name["ready-".Length..])
+                    // Unpack folders live for seconds; the update script removes the one it installs from.
+                    : DateTime.UtcNow - Directory.GetLastWriteTimeUtc(directory) > TimeSpan.FromHours(1);
+                if (stale) TryDelete(() => Directory.Delete(directory, true));
             }
+            foreach (var file in Directory.EnumerateFiles(UpdatesRoot, "download-*.partial"))
+                if (!KeepPartial(file)) TryDelete(() => File.Delete(file));
 #elif ANDROID
-            var folder = Path.Combine(FileSystem.CacheDirectory, "app-updates");
-            if (!Directory.Exists(folder)) return;
-            foreach (var file in Directory.EnumerateFiles(folder, "FamilyHub-ready-*"))
-                if (Path.GetFileName(file) != $"FamilyHub-ready-{keepVersion}.apk") File.Delete(file);
+            if (!Directory.Exists(AndroidFolder)) return;
+            foreach (var file in Directory.EnumerateFiles(AndroidFolder))
+            {
+                var name = Path.GetFileName(file);
+                var stale = name.StartsWith("download-", StringComparison.Ordinal) ? !KeepPartial(file)
+                    : !(name.StartsWith("FamilyHub-ready-", StringComparison.Ordinal) && name.EndsWith(".apk", StringComparison.Ordinal)
+                        && KeepVersion(name["FamilyHub-ready-".Length..^".apk".Length]));
+                if (stale) TryDelete(() => File.Delete(file));
+            }
 #endif
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
+
+    /// <summary>Clears leftovers from earlier updates when the app starts, unless a download is already running.</summary>
+    public static void CleanUpOnStart()
+    {
+        if (Platform is not ("windows-x64" or "android") || !downloadGate.Wait(0)) return;
+        try { RemoveStale(null); }
+        finally { downloadGate.Release(); }
+    }
+
+    private static void TryDelete(Action delete)
+    {
+        try { delete(); } catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+    }
+
 #if WINDOWS
     private static string UpdatesRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamilyHub", "AppUpdates");
     private static string ReadyDirectory(string version) => Path.Combine(UpdatesRoot, "ready-" + version);
@@ -147,25 +189,24 @@ public static class AppUpdater
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
-    private static async Task<string> StageWindowsAsync(FamilyHubApi? api, PublicAppReleases publicReleases, AppRelease release, string platform, Action<int> progress)
+    private static async Task<string> StageWindowsAsync(FamilyHubApi? api, PublicAppReleases publicReleases, AppRelease release, string platform,
+        Action<int> progress, CancellationToken token)
     {
         var fromGitHub = PublicAppReleases.IsPublic(release, platform);
+        if (!fromGitHub && api is null) throw new InvalidOperationException("Connect to your FamilyHub server or open Release history.");
         var install = AppContext.BaseDirectory;
         var probe = Path.Combine(install, ".update-write-test-" + Guid.NewGuid().ToString("N"));
         try { File.WriteAllText(probe, ""); File.Delete(probe); }
         catch (UnauthorizedAccessException) { throw new InvalidOperationException("Move FamilyHub to a folder you can write to, then try the update again."); }
+        // The package downloads into a partial file named after its digest, so closing the app mid-download loses nothing.
+        var archive = Path.Combine(UpdatesRoot, UpdateDownload.PartialName(release));
+        await UpdateDownload.CompleteAsync(archive, release, (offset, t) => fromGitHub
+            ? publicReleases.OpenDownloadAsync(release, platform, t, offset)
+            : api!.OpenAppUpdateAsync(release, t, offset), progress, token);
         var stage = Path.Combine(UpdatesRoot, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
         try
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(15));
-            using var response = fromGitHub
-                ? await publicReleases.OpenDownloadAsync(release, platform, timeout.Token)
-                : await (api ?? throw new InvalidOperationException("Connect to your FamilyHub server or open Release history."))
-                    .OpenAppUpdateAsync(release, timeout.Token);
-            var archive = Path.Combine(stage, "update.zip");
-            await using (var output = File.Create(archive))
-                await PublicAppReleases.WriteVerifiedPackageAsync(response, output, release, progress, timeout.Token);
             var extracted = Path.Combine(stage, "extracted");
             using (var zip = ZipFile.OpenRead(archive))
             {
@@ -207,7 +248,19 @@ public static class AppUpdater
         using var updater = Process.Start(start) ?? throw new InvalidOperationException("The updater could not start.");
     }
 #elif ANDROID
-    private static string AndroidPackage(string version) => Path.Combine(FileSystem.CacheDirectory, "app-updates", $"FamilyHub-ready-{version}.apk");
+    private static string AndroidFolder => Path.Combine(FileSystem.CacheDirectory, "app-updates");
+    private static string AndroidPackage(string version) => Path.Combine(AndroidFolder, $"FamilyHub-ready-{version}.apk");
+
+    private static async Task<string> DownloadAndroidAsync(PublicAppReleases publicReleases, AppRelease release, string platform,
+        Action<int> progress, CancellationToken token)
+    {
+        var target = AndroidPackage(release.Version);
+        if (File.Exists(target)) return target;
+        var partial = Path.Combine(AndroidFolder, UpdateDownload.PartialName(release));
+        await UpdateDownload.CompleteAsync(partial, release, (offset, t) => publicReleases.OpenDownloadAsync(release, platform, t, offset), progress, token);
+        File.Move(partial, target, overwrite: true);
+        return target;
+    }
     private static Task<bool> OpenAndroidInstaller(string package) => Launcher.Default.OpenAsync(new OpenFileRequest("Install FamilyHub update",
         new ReadOnlyFile(package, "application/vnd.android.package-archive")));
 #endif
@@ -218,41 +271,38 @@ public static class AppUpdater
         using var metadataTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
         await publicReleases.RequireInstallableAsync(release, platform, Version.Parse(CurrentVersion), metadataTimeout.Token);
 #if WINDOWS
-        var prepared = WindowsPrepared(release.Version);
-        var stage = prepared ? ReadyDirectory(release.Version) : await StageWindowsAsync(api, publicReleases, release, platform, progress);
-        var handedOff = false;
+        await TakeOverDownloadAsync();
         try
         {
-            progress(100);
-            StartApply(stage, restart: true);
-            handedOff = true;
-            Application.Current!.Quit();
-        }
-        finally
-        {
-            if (!handedOff && !prepared) Directory.Delete(stage, true);
-        }
-#elif ANDROID
-        var ready = AndroidPackage(release.Version);
-        if (File.Exists(ready))
-        {
-            progress(100);
-            if (!await OpenAndroidInstaller(ready)) throw new InvalidOperationException("Could not open the Android package installer.");
-            return;
-        }
-        var folder = Path.Combine(FileSystem.CacheDirectory, "app-updates");
-        Directory.CreateDirectory(folder);
-        foreach (var previous in Directory.EnumerateFiles(folder, "FamilyHub-*.apk")) File.Delete(previous);
-        var package = Path.Combine(folder, $"FamilyHub-{Guid.NewGuid():N}.apk");
-        try
-        {
+            RemoveStale(release);
+            var prepared = WindowsPrepared(release.Version);
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(15));
-            using var response = await publicReleases.OpenDownloadAsync(release, platform, timeout.Token);
-            await using (var output = File.Open(package, FileMode.CreateNew))
-                await PublicAppReleases.WriteVerifiedPackageAsync(response, output, release, progress, timeout.Token);
+            var stage = prepared ? ReadyDirectory(release.Version) : await StageWindowsAsync(api, publicReleases, release, platform, progress, timeout.Token);
+            var handedOff = false;
+            try
+            {
+                progress(100);
+                StartApply(stage, restart: true);
+                handedOff = true;
+                Application.Current!.Quit();
+            }
+            finally
+            {
+                if (!handedOff && !prepared) Directory.Delete(stage, true);
+            }
+        }
+        finally { downloadGate.Release(); }
+#elif ANDROID
+        await TakeOverDownloadAsync();
+        try
+        {
+            RemoveStale(release);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(15));
+            var package = await DownloadAndroidAsync(publicReleases, release, platform, progress, timeout.Token);
+            progress(100);
             if (!await OpenAndroidInstaller(package)) throw new InvalidOperationException("Could not open the Android package installer.");
         }
-        catch { File.Delete(package); throw; }
+        finally { downloadGate.Release(); }
 #elif IOS
         if (OneTapUpdate)
         {

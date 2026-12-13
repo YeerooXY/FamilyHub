@@ -7,6 +7,8 @@ public partial class App : Application
 	{
 		InitializeComponent();
         this.mainPage = mainPage;
+        // Downloads from earlier versions, and unpack folders an interrupted update left, are removed off the main thread.
+        _ = Task.Run(Services.AppUpdater.CleanUpOnStart);
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)
