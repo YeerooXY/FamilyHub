@@ -388,9 +388,11 @@ class NativeMusicApi(Base):
                 edited = {}
 
                 def search(_):
-                    response = self.mutate(client, token, playlist, change)
-                    self.assertEqual(response.status_code, 200)
-                    edited.update(response.json['playlist'])
+                    # Edit once: an unmatched song also gets a second search on the artist's channel.
+                    if not edited:
+                        response = self.mutate(client, token, playlist, change)
+                        self.assertEqual(response.status_code, 200)
+                        edited.update(response.json['playlist'])
                     return {'results': [{'id': FIRST, 'url': 'https://www.youtube.com/watch?v=' + FIRST,
                                          'title': 'First search result', 'channel': 'Artist', 'duration': 0.02}]}
 

@@ -119,6 +119,7 @@ def reuse_library_match(track, recordings):
 PLAIN_EDITION = re.compile(
     r"\s*[(\[]\s*(?:\d{4}\s+)?(?:album|original|single)\s+version\s*[)\]]"
     r"|\s*[(\[][^()\[\]]*\bremaster(?:ed)?\b[^()\[\]]*[)\]]"
+    r"|\s*[(\[][^()\[\]]*\b(?:deluxe|expanded|anniversary|special|collector'?s?)\b[^()\[\]]*\bedition\b[^()\[\]]*[)\]]"
     r"|\s+-\s+(?:\d{4}\s+)?(?:remaster(?:ed)?(?:\s+\d{4})?|(?:album|original|single)\s+version)\s*$", re.I)
 
 
@@ -134,6 +135,8 @@ def matching_title(value):
     value = re.sub(r"[([]\s*(?:feat\.?|ft\.?|featuring)\s+[^)\]]*[)\]]", " ", value, flags=re.I)
     value = re.sub(r"\b(?:feat\.?|ft\.?|featuring)\s+.*$", " ", value, flags=re.I)
     value = re.sub(r"[([][^)\]]*\b(?:release|official audio|official video|lyrics?|visualizer)\b[^)\]]*[)\]]", " ", value, flags=re.I)
+    # Film and series uploads name their source: (From "Soul"/Audio Only), (From the Motion Picture "X"), -From "X"-.
+    value = re.sub(r"[([]\s*from\s[^)\]]*[)\]]|\s-\s?from\s.*-\s*$|[([]\s*audio\s+only\s*[)\]]", " ", value, flags=re.I)
     value = re.sub(r"\b(official|audio|video|music|lyrics?|hd|4k|visualizer)\b", " ", value, flags=re.I)
     return normalized(value)
 
@@ -172,9 +175,18 @@ def source_tier(candidate, artist):
 
 def rank_matches(track, candidates, search=None):
     candidates = list(candidates)
-    if search is not None and not any(source_tier(row, track["artist"]) <= 2 for row in candidates):
+    ranked = _ranked(track, candidates)
+    # Ask once more for the artist's Topic channel when only fan uploads came back, and also when nothing is a confident
+    # match: YouTube does not return the artist's own upload every time, and a studio channel's soundtrack upload used
+    # to stop this second search.
+    if search is not None and (not any(row["recommended"] for row in ranked)
+                               or not any(source_tier(row, track["artist"]) <= 2 for row in candidates)):
         query = (track["artist"].split(",")[0] + " - Topic " + track["title"])[:200]
-        candidates.extend(search(SimpleNamespace(query=query, limit=30, offset=0))["results"])
+        ranked = _ranked(track, candidates + list(search(SimpleNamespace(query=query, limit=30, offset=0))["results"]))
+    return ranked
+
+
+def _ranked(track, candidates):
     wanted_title = plain_edition_removed(track["title"])
     title = matching_title(wanted_title)
     artist = normalized(track["artist"].split(",")[0])
@@ -201,12 +213,20 @@ def rank_matches(track, candidates, search=None):
         if topic_channel(row):
             # The artist's name inside the title does not make another artist's Topic upload theirs.
             artist_match = artist_match and topic_is_artist(row, track["artist"])
+        elif (not artist_match and len(parts) == 1 and normalized(row.get("channel") or "").endswith("vevo")
+              and re.search(r"[(\[]\s*from\s", raw_title, re.I)):
+            # Film studios upload score cues as 'Cue (From "Film"/Audio Only)' with no composer named. The film note
+            # and the studio channel stand in for the artist; a title that names another artist still does not.
+            artist_match = True
         close = duration_matches(track, row)
         altered = set(re.findall(variants, normalized(raw_title))) != expected_versions
         candidate["recommended"] = bool(title_match and artist_match and close and not altered)
         candidate["source_tier"] = source_tier(row, track["artist"])
         score = title_match * 5 + artist_match * 4 + close * 3 - altered * 10 + SequenceMatcher(None, title, normalized(raw_title)).ratio()
-        ranked.append((candidate["recommended"], -candidate["source_tier"], score, candidate))
+        # Recommended rows prefer the artist's own channels. The rest sort by similarity, so a close upload on another
+        # channel is not pushed out of the shortlist by unrelated songs from the artist's Topic channel.
+        tier = -candidate["source_tier"] if candidate["recommended"] else 0
+        ranked.append((candidate["recommended"], tier, score, candidate))
     return [row for _, _, _, row in sorted(ranked, key=lambda item: item[:3], reverse=True)[:5]]
 
 

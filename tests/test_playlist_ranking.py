@@ -131,3 +131,53 @@ class PlainEditionTests(unittest.TestCase):
                       "Mariah Carey - Auld Lang Syne (The New Year's Anthem) Karaoke"):
             self.assertFalse(self.recommended(title), title)
         self.assertFalse(self.recommended("Mariah Carey - Auld Lang Syne (The New Year's Anthem)", duration=300))
+
+
+class SoundtrackAndEditionTests(unittest.TestCase):
+    """Found by running a Guardians of the Galaxy playlist through the finder (13 Dec 2026)."""
+
+    def test_film_upload_that_names_its_source_matches(self):
+        track = dict(title='Telekinesis', artist='John Murphy', duration=101)
+        vevo = dict(id='vevo', title='John Murphy - Telekinesis (From "The Guardians of the Galaxy Holiday Special"/Audio Only)',
+                    channel='MarvelMusicVEVO', duration=104)
+        self.assertTrue(rank_matches(track, [vevo])[0]['recommended'])
+        anime = dict(title='Koinu no Carnival -From "Minute Waltz"-', artist='EHAMIC', duration=190)
+        self.assertTrue(rank_matches(anime, [dict(id='t', title='Koinu no Carnival', channel='EHAMIC - Topic',
+                                                  duration=190, kind='topic')])[0]['recommended'])
+
+    def test_edition_label_on_the_wanted_title_is_ignored(self):
+        track = dict(title='Spirit In The Sky (Deluxe Edition)', artist='Norman Greenbaum', duration=243)
+        row = dict(id='a', title='Spirit in the Sky', channel='Norman Greenbaum', duration=241)
+        self.assertTrue(rank_matches(track, [row])[0]['recommended'])
+        live = dict(row, title='Spirit in the Sky (Live)')
+        self.assertFalse(rank_matches(track, [live])[0]['recommended'])
+
+    def test_close_upload_keeps_its_place_beside_other_songs_from_the_artist(self):
+        track = dict(title='Who We Are', artist='John Murphy', duration=140)
+        others = [dict(id=f'o{i}', title=f'Other Cue {i}', channel='John Murphy - Topic', duration=90 + i, kind='topic')
+                  for i in range(6)]
+        close = dict(id='close', title='John Murphy - Who We Are (Extended)', channel='OST Movie Score', duration=150)
+        self.assertEqual(rank_matches(track, others + [close])[0]['id'], 'close')
+
+    def test_artist_channel_is_searched_when_a_studio_upload_does_not_match(self):
+        track = dict(title='How Yondu Ruined Christmas', artist='John Murphy', duration=93)
+        studio = dict(id='studio', title='How Yondu Ruined Christmas (From "The Guardians of the Galaxy Holiday Special"/Audio Only)',
+                      channel='MarvelMusicVEVO', duration=140)  # an extended cut: too long to be this cue
+        topic = dict(id='topic', title='How Yondu Ruined Christmas', channel='John Murphy - Topic', duration=94, kind='topic')
+        search = Mock(return_value={'results': [topic]})
+        self.assertEqual(preferred_match(rank_matches(track, [studio], search))['id'], 'topic')
+        self.assertIn('John Murphy - Topic', search.call_args[0][0].query)
+        search.reset_mock()
+        rank_matches(track, [topic], search)
+        search.assert_not_called()
+
+    def test_studio_score_upload_without_the_composer_matches(self):
+        track = dict(title='Kevin at Home', artist='John Murphy', duration=117)
+        cue = dict(id='cue', title='Kevin at Home (From "The Guardians of the Galaxy Holiday Special"/Audio Only)',
+                   channel='MarvelMusicVEVO', duration=120)
+        self.assertTrue(rank_matches(track, [cue])[0]['recommended'])
+        cover = dict(title='Let It Go', artist='Piano Cover Band', duration=224)
+        for upload in (dict(id='o', title='Idina Menzel - Let It Go (From "Frozen"/Soundtrack Version)', channel='DisneyMusicVEVO', duration=224),
+                       dict(id='p', title='Let It Go', channel='DisneyMusicVEVO', duration=224),
+                       dict(id='q', title='Let It Go (From "Frozen")', channel='Movie Hits', duration=224)):
+            self.assertFalse(rank_matches(cover, [upload])[0]['recommended'], upload['title'])
