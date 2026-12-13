@@ -23,6 +23,12 @@
 @media(min-width:721px) {
   body:has(#device-strip) { --popup-player-bottom:calc(var(--player-height) + 32px); }
 }
+/* Screens that hide the player (hub.css) keep no room for it: popups and the poke sheet sit on the bottom edge or the
+   phone navigation instead of floating a player's height above it (owner, 13 Dec 2026). */
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Fitness"], [data-app-view="Leaderboard"], [data-app-view="Preferences"])):not(:has(.fit-page[data-player]:not([inert] *))) {
+  --popup-player-bottom:8px;
+  --popup-player-space:0px;
+}
 
 .popup-panel:is([open],.is-open), #profile-menu.popup-panel[open] {
   position:fixed;
@@ -262,7 +268,7 @@
   
   .player-bar .player-tools.popup-panel.is-open :is(#mute-toggle,.volume-meter) { display:none; }
   .popup-panel.lyrics-view.is-open {
-    inset:0 0 calc(var(--player-height) + var(--phone-nav-height,66px) + env(safe-area-inset-bottom)) 0;
+    inset:0 0 calc(var(--popup-player-space, var(--player-height)) + var(--phone-nav-height,66px) + env(safe-area-inset-bottom)) 0;
     max-height:none;
   }
   .lyrics-header .dialog-heading {
@@ -274,7 +280,7 @@
   .lyrics-song > div:not(.lyrics-timing) { flex:1; }
   .lyrics-song > .lyrics-timing { flex:0 0 100%; justify-content:center; margin:0; }
   .popup-panel.listening-poke.is-open {
-    bottom:calc(var(--player-height) + var(--phone-nav-height,66px) + env(safe-area-inset-bottom));
+    bottom:calc(var(--popup-player-space, var(--player-height)) + var(--phone-nav-height,66px) + env(safe-area-inset-bottom));
     max-height:60dvh;
   }
 }
