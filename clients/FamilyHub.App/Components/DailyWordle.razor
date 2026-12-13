@@ -143,10 +143,17 @@
         <ServiceStatus Active="@(puzzle is null && loadAttempted)" Detail="@L["Reconnect to load today's puzzle."].Value"
                        RetryLabel="@L["Retry puzzle"].Value" Retry="Reload" Busy="loading" AutoRetry="true" FocusTarget=".daily-wordle" />
         </div>
-        @{ var freePlayShown = Finished && GradesShown; }
+        @{ var freePlayShown = Finished && GradesShown;
+           var openerShown = !practice && puzzle is { Status: "playing", Guesses.Length: 0, Opener.Length: 5 } && !Finished; }
         @* The slot is always there, so the button fades in without pushing the board or the keyboard. *@
-        <div class="dw-freeplay" data-shown="@(freePlayShown ? "true" : null)">
-            <button id="dw-practice-open" class="dw-preview-again" type="button" aria-disabled="@(practiceLoading ? "true" : null)" tabindex="@(freePlayShown ? null : "-1")" aria-hidden="@(freePlayShown ? null : "true")" @onclick="StartPractice">@L["Play a random word"]</button>
+        <div class="dw-freeplay" data-shown="@(freePlayShown || openerShown ? "true" : null)">
+            @if (openerShown)
+            {
+                <button id="dw-opener" class="dw-preview-again dw-opener" type="button" aria-disabled="@(openerTyping || submitting ? "true" : null)" @onclick="PlayOpener">
+                    <span class="dw-opener-icon" aria-hidden="true"></span>@L["Start with the family word"]
+                </button>
+            }
+            <button id="dw-practice-open" class="dw-preview-again" hidden="@openerShown" type="button" aria-disabled="@(practiceLoading ? "true" : null)" tabindex="@(freePlayShown ? null : "-1")" aria-hidden="@(freePlayShown ? null : "true")" @onclick="StartPractice">@L["Play a random word"]</button>
         </div>
         <div class="dw-keyboard" role="group" aria-label="@L["On-screen keyboard"].Value">
             @for (var row = 0; row < KeyboardRows.Length; row++)

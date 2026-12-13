@@ -279,9 +279,33 @@ public partial class DailyWordle
         if (await ReloadAfterConflict(quiet: true)) StateHasChanged();
     });
 
+    private bool openerTyping;
+
+    // Types the family's word for the day letter by letter, then submits it as the first guess.
+    private async Task PlayOpener()
+    {
+        if (openerTyping || submitting || practice || puzzle is not { Status: "playing", Guesses.Length: 0, Opener: { Length: 5 } word }) return;
+        openerTyping = true;
+        draft = "";
+        try
+        {
+            foreach (var letter in word.ToUpperInvariant())
+            {
+                draft += letter;
+                StateHasChanged();
+                await Task.Delay(90, lifetime.Token);
+            }
+        }
+        catch (OperationCanceledException) { return; }
+        finally { openerTyping = false; }
+        // The button leaves with the first guess; typing carries on from the board.
+        focusBoard = true;
+        await Submit();
+    }
+
     private async Task Press(string key)
     {
-        if (disposed || puzzle?.Status != "playing" || submitting) return;
+        if (disposed || puzzle?.Status != "playing" || submitting || openerTyping) return;
         if (key == "Enter") { await Submit(); return; }
         if (key == "Backspace")
         {

@@ -38,6 +38,7 @@ from .wordle_rules import (
     analyze_guesses,
     average,
     choose_answer,
+    family_opener,
     current_day,
     feedback_groups,
     followed_hard_rules,
@@ -265,7 +266,7 @@ class WordPuzzles:
                         self.activity[profile] = ActiveView(activity.view, key, len(guesses), 0, now, activity.seen)
         wait_for_write(done)
         result = dict(date=key, next_reset=next_reset(day), status=status, special=key in self.overrides(),
-                      max_guesses=MAX_GUESSES, word_length=WORD_LENGTH,
+                      max_guesses=MAX_GUESSES, word_length=WORD_LENGTH, opener=family_opener(day, answer),
                       guesses=[dict(word=guess, marks=marks_for(guess, answer)) for guess in guesses])
         if status != "playing":
             result["answer"] = answer

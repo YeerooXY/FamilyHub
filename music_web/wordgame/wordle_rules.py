@@ -59,6 +59,20 @@ def choose_answer(day, seed):
     return deck[(day - date(1970, 1, 1)).days % len(deck)]
 
 
+def family_opener(day, answer):
+    """One first guess for the whole family each day, to see what everyone makes of it (owner, 13 Dec 2026).
+    A common word without X or J, no letter three times, never the answer and never more than two letters in place."""
+    deck = sorted(words("answers"))
+    start = int.from_bytes(hashlib.sha256(f"opener:{day.isoformat()}".encode()).digest()[:4], "little")
+    for step in range(len(deck)):
+        word = deck[(start + step * 7919) % len(deck)]
+        if ("x" in word or "j" in word or max(word.count(letter) for letter in word) >= 3 or word == answer
+                or sum(a == b for a, b in zip(word, answer)) > 2):
+            continue
+        return word
+    return None
+
+
 def marks_for(word, answer):
     remaining = list(answer)
     marks = ["absent"] * WORD_LENGTH

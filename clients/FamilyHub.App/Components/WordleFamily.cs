@@ -53,7 +53,8 @@ public partial class DailyWordle
             var words = (own ? DailyPuzzle?.Guesses ?? board.Guesses : board.Guesses)?.Select(guess => guess.Word).ToArray() ?? [];
             var review = own ? DailyPuzzle?.Review ?? board.Review : board.Review;
             var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
-            return new WordleResults.ResultBoard(board.Id, board.Name, profile, own, rows, words, BoardTime(board), review?.HardRules == true, review?.Outcome);
+            var opener = DailyPuzzle?.Opener is { Length: 5 } family && words.FirstOrDefault() == family;
+            return new WordleResults.ResultBoard(board.Id, board.Name, profile, own, rows, words, BoardTime(board), review?.HardRules == true, review?.Outcome, opener);
         })
         .Where(board => board.Rows.Length > 0 && (board.Rows[^1].All(mark => mark == "correct") || board.Rows.Length == 6))
         .ToList();

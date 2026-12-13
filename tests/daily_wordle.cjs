@@ -86,10 +86,14 @@ async function dailyPlay(name, engine, options) {
         assert.equal(await panel.locator('.dw-stats-page').count(), 0, name + ' statistics moved to Leaderboard');
         assert(await panel.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight + 1));
 
+        const familyWord = panel.getByRole('button', {name: 'Start with the family word'});
         if (options.isMobile) {
-            for (const letter of 'SLATE') await keyboard.getByRole('button', {name: letter, exact: true}).tap();
-            await keyboard.getByRole('button', {name: 'Submit guess'}).tap();
+            // Phones start with the family's word of the day (SLATE in the fixture): it types itself and submits.
+            await familyWord.tap();
+            await familyWord.waitFor({state: 'detached'});
+            await page.waitForFunction(() => document.activeElement && document.activeElement !== document.body);
         } else {
+            assert.equal(await familyWord.isVisible(), true, name + ' family word button before the first guess');
             await theme.press('Space');
             const selectedTheme = await theme.getAttribute('aria-pressed');
             assert(await theme.evaluate(node => node === document.activeElement));

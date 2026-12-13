@@ -379,3 +379,12 @@ body[data-effects="off"] .daily-wordle :is(button.dw-key:is(.dw-turn-0, .dw-turn
 @keyframes dw-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .daily-wordle .dw-typing-tile.dw-typed, .daily-wordle .dw-typing-tile.dw-caret::after { animation: none; } }
 body[data-effects="off"] .daily-wordle .dw-typing-tile.dw-typed, body[data-effects="off"] .daily-wordle .dw-typing-tile.dw-caret::after { animation: none; }
+
+/* The family's word of the day (13 Dec 2026): a start button in the free-play slot, and a small mark in the results. */
+.daily-wordle .dw-freeplay button[hidden] { display: none; }
+.daily-wordle .dw-freeplay button.dw-opener { display: inline-flex; align-items: center; justify-content: center; gap: var(--fh-space-2); }
+.daily-wordle .dw-opener-icon, .daily-wordle .dw-results-opener {
+    display: inline-block; flex: none; width: 18px; height: 18px; background: url("./wordle-family-opener.svg") center / contain no-repeat;
+}
+.daily-wordle .dw-results-opener { margin-inline-start: var(--fh-space-2); vertical-align: -3px; }
+.daily-wordle .dw-freeplay button.dw-opener[aria-disabled="true"] { opacity: .6; }

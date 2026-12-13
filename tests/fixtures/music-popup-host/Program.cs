@@ -1057,6 +1057,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 family,
                 family_revealed = familyRevealed,
                 local_solution = Startup is "wordle-delayed" or "wordle-lucky" or "wordle-unlucky" ? "crate" : null,
+                opener = "slate",
                 next_reset = nextDay ? WordleReset.AddDays(1) : WordleReset
             });
         }

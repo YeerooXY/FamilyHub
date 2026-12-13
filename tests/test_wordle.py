@@ -155,6 +155,7 @@ class DailyWordTests(Base):
             puzzles.set_activity(profile, "two", key, 0, 2)
             clock.return_value = 93
             result = puzzles.play(profile, DAY, "apple", 0)
+            self.assertRegex(result["opener"], "^[a-z]{5}$")
             self.assertEqual(result["active_ms"], 12000)
             self.assertEqual(result["review"]["guess_times_ms"], [12000])
             self.assertEqual(puzzles.play(profile, DAY, "apple", 0), result)
@@ -206,6 +207,19 @@ class DailyWordTests(Base):
         self.assertEqual(result["review"]["guess_times_ms"], [3400, 2700])
         self.assertEqual(result["active_ms"], 6100)
         self.assertEqual(puzzles.play("sample-a", DAY, "apple", 1, 9000), result)
+
+    def test_the_family_opener_is_one_fair_word_a_day(self):
+        days = [date(2026, 12, 1) + timedelta(days=n) for n in range(120)]
+        for day in days:
+            answer = wordle_rules.choose_answer(day, "family")
+            word = wordle_rules.family_opener(day, answer)
+            self.assertEqual(word, wordle_rules.family_opener(day, answer))
+            self.assertNotEqual(word, answer)
+            self.assertFalse(set("xj") & set(word))
+            self.assertLess(max(word.count(letter) for letter in word), 3)
+            self.assertLessEqual(sum(a == b for a, b in zip(word, answer)), 2)
+            self.assertIn(word, wordle_rules.allowed_guesses() | set(wordle_rules.words("answers")))
+        self.assertGreater(len({wordle_rules.family_opener(day, "zzzzz") for day in days}), 100)
 
     def test_grades_follow_the_odds_beaten_and_the_words_left(self):
         pool = tuple(f"{a}{b}ke{c}" for a in "bcdfghjklm" for b in "aeiou" for c in "sdr")

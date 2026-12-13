@@ -7,7 +7,7 @@
                 <span class="dw-results-crown" aria-hidden="true"><MusicIcon Name="crown" /></span>
                 <ProfileAvatar Profile="winner.Profile" Size="56" ShowCrown="false" />
                 <div>
-                    <h3 id="dw-results-winner-title">@Name(winner)</h3>
+                    <h3 id="dw-results-winner-title">@Name(winner)@OpenerMark(winner)</h3>
                     <p>@Summary(winner)</p>
                     @Badges(winner)
                 </div>
@@ -31,7 +31,7 @@
                 <div class="dw-results-info">
                     <div class="dw-results-name">
                         <ProfileAvatar Profile="board.Profile" Size="32" ShowCrown="false" />
-                        <h3>@Name(board)</h3>
+                        <h3>@Name(board)@OpenerMark(board)</h3>
                     </div>
                     <p>@Summary(board)</p>
                     @Badges(board)
@@ -43,7 +43,7 @@
 
 @code {
     public sealed record ResultBoard(string Id, string Name, ListenerProfile Profile, bool Own, string[][] Rows, string[] Words,
-        long? ActiveMs, bool Hard, string? Outcome);
+        long? ActiveMs, bool Hard, string? Outcome, bool FamilyOpener = false);
 
     [Parameter, EditorRequired] public IReadOnlyList<ResultBoard> Boards { get; set; } = [];
 
@@ -76,6 +76,14 @@
         var seconds = Math.Max(0, duration) / 1000;
         return $"{seconds / 60}:{seconds % 60:00}";
     }
+
+    // A small mark for players who started with the family's word of the day.
+    private RenderFragment OpenerMark(ResultBoard board) => @<text>
+        @if (board.FamilyOpener)
+        {
+            <span class="dw-results-opener" role="img" aria-label="@L["Started with the family word"].Value" title="@L["Started with the family word"].Value"></span>
+        }
+    </text>;
 
     private RenderFragment Badges(ResultBoard board) => @<text>
         @if (board.Hard || board.Outcome is "lucky" or "unlucky")
@@ -112,6 +120,7 @@
             var letters = marks.Select((mark, column) => column < word.Length ? $"{char.ToUpperInvariant(word[column])}, {MarkLabel(mark)}" : MarkLabel(mark));
             return L["Guess {0}: {1}", index + 1, string.Join(", ", letters)].Value;
         });
-        return $"{Name(board)}. {Summary(board)}. {string.Join(". ", rows)}";
+        var opener = board.FamilyOpener ? L["Started with the family word"].Value + ". " : "";
+        return $"{Name(board)}. {Summary(board)}. {opener}{string.Join(". ", rows)}";
     }
 }

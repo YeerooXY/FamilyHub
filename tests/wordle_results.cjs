@@ -45,11 +45,16 @@ async function check(name, engine, options) {
         assert.equal(await winner.locator('.dw-results-board-large .dw-tile span:not(:empty)').count(), 10);
         const others = dialog.locator('.dw-results-others > li');
         assert.deepEqual(await others.locator('h3').allTextContents(), ['Alex (you)', 'Nemozoli', 'Zaza']);
+        // Alex and Nemozoli started with the family word (SLATE); June and Zaza did not.
+        assert.deepEqual(await others.locator('h3').evaluateAll(headings => headings.map(h => !!h.querySelector('.dw-results-opener'))), [true, true, false]);
+        assert.equal(await winner.locator('.dw-results-opener').count(), 0);
+        await others.nth(0).getByRole('img', {name: 'Started with the family word', exact: true}).waitFor();
+        assert.match(await others.nth(1).locator('.dw-results-board').getAttribute('aria-label'), /Started with the family word\. Guess 1: S, absent/);
         await others.nth(1).getByText('Solved in 4 guesses, 1:14').waitFor();
         await others.nth(1).getByText('Hard Mode rules').waitFor();
         await others.nth(2).getByText('Unsolved, 2:22').waitFor();
         await others.nth(2).getByText('Unlucky finish').waitFor();
-        assert.match(await others.nth(1).locator('[role=img]').getAttribute('aria-label'), /Nemozoli\. Solved in 4 guesses.*Guess 4: C, right spot/);
+        assert.match(await others.nth(1).locator('.dw-results-board').getAttribute('aria-label'), /Nemozoli\. Solved in 4 guesses.*Guess 4: C, right spot/);
 
         // The column scrolls downward and nothing overflows sideways.
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, name + ' fits the viewport');

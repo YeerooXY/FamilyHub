@@ -4561,4 +4561,6 @@
   <data name="Bangi" xml:space="preserve"><value>Bangi</value></data>
   <data name="A few words still fit, differing in one letter. Any of them was a fair pick, so this one was down to luck." xml:space="preserve"><value>Néhány szó még illett, egyetlen betűben különböztek. Bármelyik jó választás volt, ez most a szerencsén múlt.</value></data>
   <data name="A family word. It always earns the cat." xml:space="preserve"><value>Családi szó. Mindig a cicát kapja.</value></data>
+  <data name="Start with the family word" xml:space="preserve"><value>Kezdés a család szavával</value></data>
+  <data name="Started with the family word" xml:space="preserve"><value>A család szavával kezdett</value></data>
 </root>
