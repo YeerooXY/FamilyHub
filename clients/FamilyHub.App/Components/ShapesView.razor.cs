@@ -150,7 +150,10 @@ public partial class ShapesView : IAsyncDisposable
         StateHasChanged();
     });
 
-    private void Hover(int row, int column) => hover = new Square(row, column);
+    // Hovering only changes the drop preview, so with no piece picked there is nothing to redraw.
+    private bool skipRender;
+    protected override bool ShouldRender() { var render = !skipRender; skipRender = false; return render; }
+    private void Hover(int row, int column) { hover = new Square(row, column); skipRender = selected is null; }
     private void Focused(int row, int column) { cursor = new(row, column); hover = cursor; }
 
     // Grooves and rounded corners where a placed piece meets the edge or another piece.
