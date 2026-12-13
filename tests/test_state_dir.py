@@ -118,3 +118,25 @@ class StateDirectoryTests(TestCase):
         self.assertEqual(backups[0].name, 'state-2026-11-03')
         self.assert_database(backups[-1] / db_path.name)
         self.assertEqual((backups[-1] / '.family-profiles.json').read_bytes(), b'{}')
+
+    def test_an_unreadable_file_is_skipped_and_the_rest_backed_up(self):
+        # 13 Dec 2026: root-owned repair copies in .playlists stopped every nightly backup.
+        root = self.cfg['STATE_DIR']
+        playlists = root / '.playlists' / 'owner'
+        playlists.mkdir(parents=True)
+        (playlists / 'kept.json').write_text('{"ok": 1}', encoding='utf-8')
+        (playlists / 'locked.json.before-null-fix').write_text('{}', encoding='utf-8')
+        (root / '.family-profiles.json').write_text('{}', encoding='utf-8')
+        real = Path.open
+
+        def opened(path, mode='r', *args, **kwargs):
+            if path.name.endswith('.before-null-fix') and 'r' in mode:
+                raise PermissionError(13, 'Permission denied', str(path))
+            return real(path, mode, *args, **kwargs)
+
+        with patch.object(Path, 'open', opened), self.assertLogs('music_web.state', 'WARNING') as logs:
+            backup_state(self.cfg, date(2026, 12, 13))
+        copy_root = self.cfg['STATE_BACKUP_DIR'] / 'state-2026-12-13'
+        self.assertEqual((copy_root / '.playlists' / 'owner' / 'kept.json').read_text(encoding='utf-8'), '{"ok": 1}')
+        self.assertFalse((copy_root / '.playlists' / 'owner' / 'locked.json.before-null-fix').exists())
+        self.assertIn('locked.json.before-null-fix', logs.output[0])

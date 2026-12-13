@@ -69,6 +69,9 @@ def _copy_verified(source, target):
             except FileNotFoundError:
                 if path.exists():
                     raise
+            except PermissionError:
+                # One unreadable file (a root-owned copy left by a manual repair) skips that file, not the whole night.
+                log.warning('State backup skipped %s: the service cannot read it', path)
     elif target.suffix in ('.db', '.sqlite3'):
         with closing(sqlite3.connect(source.resolve().as_uri() + '?mode=ro', uri=True)) as db, \
                 closing(sqlite3.connect(target)) as snapshot:
