@@ -168,6 +168,8 @@ public partial class Music
     {
         if (musicDisposed || !Session.UiActive && chromeReady) return;
         ValueTask<bool> RenderJs(string identifier, params object?[] args) => PlaybackInterop.TryInvokeVoidAsync(JS, identifier, args);
+        // Screens laid out for a phone held upright stay upright on phones (owner, 13 Dec 2026); films still turn to landscape.
+        FamilyHub.App.Services.PlayerScreen.SetPortrait(view is "Hub" or "Games" or "Leaderboard" || GameViews.Is(view));
         var fullscreen = AppFullscreen;
         if (SupportsAppFullscreen && renderedAppFullscreen != fullscreen)
         {
