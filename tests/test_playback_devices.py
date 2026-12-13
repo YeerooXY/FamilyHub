@@ -195,3 +195,51 @@ class Routes(Base):
         self.assertEqual((command['action'], command['device_id'], command['epoch']), ('pause', PHONE, 2))
         self.assertIsNone(report(PC, 30, 3).json['command'])
         self.assertEqual(report(PHONE, 20, 2).json['command']['device_id'], PC)
+
+
+class HostedListenTogetherMoves(unittest.TestCase):
+    """A host moves playback to another device and the room goes with it (owner, 13 Dec 2026)."""
+
+    def setUp(self):
+        from music_web.listening.listening_rooms import ListeningRooms, RoomError
+        self.RoomError = RoomError
+        self.clock = Clock(); self.devices = Devices(self.clock); self.rooms = ListeningRooms(clock=self.clock)
+        self.phone, self.pc, self.mum = ('me', 'phone-sid'), ('me', 'pc-sid'), ('mum', 'mum-sid')
+        self.devices.report('me', PHONE, dict(name='Pixel', kind='android'), True, session=self.phone)
+        self.devices.report('me', PC, dict(name='Desk PC', kind='windows'), False, session=self.pc)
+        state = dict(queue=[dict(id='abcdefghijk', title='Song', channel='A')], index=0, position=10, playing=True,
+                     auto_dj=False, crossfading=False)
+        self.state = state
+        self.room = self.rooms.create(self.phone, 'Me', state)['id']
+        self.rooms.join(self.room, self.mum)
+
+    def test_room_follows_the_music_and_listeners_keep_playing(self):
+        sent = self.devices.transfer('me', PHONE, PC, RESUME, True, self.rooms)
+        command = self.devices.report_command('me', PC, dict(name='Desk PC'), False)
+        self.assertEqual(command['listening_room'], self.room)
+        with self.assertRaises(self.RoomError) as moving:
+            self.rooms.update(self.room, self.phone, dict(self.state, playing=False))
+        self.assertEqual(moving.exception.status, 409, 'the old host cannot pause everyone while it moves')
+        self.clock.now = 5
+        self.assertEqual(self.rooms.read(self.room, self.mum)['position'], 15, 'listeners keep the room clock')
+        self.rooms.update(self.room, self.pc, self.state)
+        self.devices.report_command('me', PC, dict(name='Desk PC'), True, dict(id=RESUME['track_ids'][1]))
+        self.assertEqual(self.devices.handoff_status('me', sent['id'])['state'], 'ready')
+        with self.assertRaises(self.RoomError) as moved:
+            self.rooms.update(self.room, self.phone, self.state)
+        self.assertEqual(moved.exception.status, 410)
+        self.assertEqual(self.rooms.read(self.room, self.mum)['listeners'], 2)
+
+    def test_failed_move_hands_the_room_back(self):
+        self.devices.transfer('me', PHONE, PC, RESUME, True, self.rooms)
+        self.clock.now = 16  # the handoff expires after 15 s, before the room's 30 s
+        self.devices.report('me', PHONE, dict(name='Pixel'), True, session=self.phone)
+        self.assertTrue(self.rooms.update(self.room, self.phone, self.state)['is_host'])
+        with self.assertRaises(self.RoomError):
+            self.rooms.update(self.room, self.pc, self.state)
+
+    def test_listeners_still_cannot_move_playback(self):
+        self.devices.report('mum', OTHER, dict(name='Mum phone'), False, session=self.mum)
+        self.devices.report('mum', PC, dict(name='Mum PC'), False, session=('mum', 'other'))
+        with self.assertRaises(DeviceError):
+            self.devices.transfer('mum', OTHER, PC, RESUME, True, self.rooms)

@@ -192,9 +192,30 @@ class ListeningRooms:
                 room['members'][identity] = self.clock()
             return self.snapshot(room, identity, known_queue)
 
+    def move_host(self, key, source, target):
+        """Hands hosting to the device playback is moving to. Called with self.lock held."""
+        room = self.rooms[key]
+        room['members'].pop(target, None)
+        room.update(host=target, moving=source)
+
+    def finish_move(self, key, moved):
+        with self.lock:
+            room = self.rooms.get(key)
+            if room is None or room.get('moving') is None:
+                return
+            source = room.pop('moving')
+            if moved:
+                room['moved_from'] = source
+            elif room['host'] != source:
+                room['host'] = source
+
     def update(self, key, identity, data, background=False):
         with self.lock:
             room = self.access(key)
+            if room.get('moving') == identity:
+                raise RoomError('Listen Together is moving to your other device.', 409)
+            if room.get('moved_from') == identity:
+                raise RoomError('Listen Together moved to your other device.', 410)
             if room['host'] != identity:
                 raise RoomError('Only the host can control playback.', 403)
             state = self.validate(data, room['state']['queue'])

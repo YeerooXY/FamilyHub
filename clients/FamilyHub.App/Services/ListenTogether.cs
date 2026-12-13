@@ -1,4 +1,4 @@
-using FamilyHub.Client.Core;
+﻿using FamilyHub.Client.Core;
 
 namespace FamilyHub.App.Services;
 
@@ -84,7 +84,12 @@ public sealed class ListenTogether(MusicSession session, MusicPlayer player)
     }
     private IEnumerable<MusicTrack> RoomQueue() => player.Current is { IsDeezerSuggestion: false } && player.QueueIndex >= 0
         ? player.Queue.Where(t => !t.IsDeezerSuggestion) : [];
-    public async Task StartAsync()
+    /// <summary>Hosts the session this device received playback from: listeners carry on, nothing is re-synchronised.</summary>
+    public Task AdoptAsync() => StartAsync(adopt: true);
+
+    public Task StartAsync() => StartAsync(adopt: false);
+
+    private async Task StartAsync(bool adopt)
     {
         pendingPoke = null;
         if (Room is not null || joining) return;
@@ -99,8 +104,8 @@ public sealed class ListenTogether(MusicSession session, MusicPlayer player)
             var created = await connection.RequestJsonAsync<ListeningRoomResponse>(HttpMethod.Post, "/api/listening/rooms", state, timeout.Token);
             if (!ReferenceEquals(connection, session.Api) || identity != ProfileIdentity) return;
             api = connection; Room = created.Room;
-            if (Room.Resumed && Room.Queue is { Count: 0 }) await player.StopAsync();
-            if (Room.Resumed && Room.Queue is { Count: > 0 } restored)
+            if (Room.Resumed && !adopt && Room.Queue is { Count: 0 }) await player.StopAsync();
+            if (Room.Resumed && !adopt && Room.Queue is { Count: > 0 } restored)
             {
                 player.FollowingHost = true;
                 try { await player.SynchronizeHostAsync(restored, Room.Index, Room.Position, Room.Playing, Room.AutoDj, Room.Crossfading, Room.FadePosition, Room.FadeElapsed, Room.FadeDuration, Room.ControlRevision); }
@@ -227,6 +232,11 @@ public sealed class ListenTogether(MusicSession session, MusicPlayer player)
                 }
                 Changed?.Invoke();
             }
+            // Playback moved to this profile's other device and took the session with it.
+            catch (FamilyHubApiException error) when (room.IsHost && error.StatusCode == 410)
+            { if (run == generation) await ClearAsync(error.Message); return; }
+            catch (FamilyHubApiException error) when (room.IsHost && error.StatusCode == 409)
+            { if (run == generation) { Message = error.Message; Changed?.Invoke(); } }
             catch (FamilyHubApiException error) when (error.StatusCode is 401 or 403 or 404)
             { if (run == generation) await ClearAsync("This listening session has ended."); return; }
             catch (Exception error) when (error is HttpRequestException or IOException or FamilyHubApiException or OperationCanceledException or ObjectDisposedException)

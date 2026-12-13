@@ -1,8 +1,8 @@
-using FamilyHub.Client.Core;
+﻿using FamilyHub.Client.Core;
 
 namespace FamilyHub.App.Services;
 
-public sealed class PlaybackConnection(MusicSession session, MusicPlayer player)
+public sealed class PlaybackConnection(MusicSession session, MusicPlayer player, ListenTogether listenTogether)
 {
     private const string Failure = "Playback could not move. Check that FamilyHub is open on both devices and try again.";
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(18);
@@ -66,7 +66,10 @@ public sealed class PlaybackConnection(MusicSession session, MusicPlayer player)
             if (receipt.SourcePaused == false) session.SetMessage("Playback moved. Check whether the previous device paused.", "warning");
             return null;
         }
-        catch (Exception e) when (ConnectionError(e)) { return Failure; }
+        // The server says why it refused (Leave Listen Together first, That device is offline): show that, not the generic text.
+        catch (FamilyHubApiException e) when (e.StatusCode is >= 400 and < 500 && !e.RequiresSignIn && !string.IsNullOrWhiteSpace(e.Message))
+        { session.ReportCode("music", "handoff_refused", "HTTP" + e.StatusCode); return e.Message; }
+        catch (Exception e) when (ConnectionError(e)) { session.Report("music", "handoff_failed", e); return Failure; }
         finally { localStatus?.TrySetCanceled(); localStatus = null; localResult = null; ConnectingTo = null; UpdatePending(); }
     }
 
@@ -114,6 +117,12 @@ public sealed class PlaybackConnection(MusicSession session, MusicPlayer player)
             }
             applied = await player.ApplyPlaybackCommandAsync(command, session.Library.Concat(session.Downloads), ConfirmAsync, token);
             if (pause && applied && ReferenceEquals(api, session.Api)) session.AcknowledgePlaybackCommand(command.Id);
+            // The music came from a Listen Together host: this device hosts the session from now on, so listeners carry on.
+            if (!pause && applied && command.ListeningRoom is not null && ReferenceEquals(api, session.Api))
+            {
+                try { await listenTogether.AdoptAsync(); }
+                catch (Exception e) when (ConnectionError(e)) { session.Report("music", "listen_together_adopt_failed", e); }
+            }
         }
         catch (Exception e) when (ConnectionError(e)) { }
         finally

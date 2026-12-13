@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -39,6 +39,8 @@ public sealed record PlaybackHandover
     [JsonPropertyName("status")] public string? Status { get; init; }
     [JsonPropertyName("duration")] public double? Duration { get; init; }
     [JsonPropertyName("track")] public PlaybackDeviceTrack? Track { get; init; }
+    /// <summary>The Listen Together session this device hosts from now on, when the music came from its host.</summary>
+    [JsonPropertyName("listening_room")] public string? ListeningRoom { get; init; }
 }
 public sealed record PlaybackDevice
 {

@@ -66,6 +66,7 @@ class PlaybackDevices:
 
     def __init__(self, clock=time.monotonic, presence=None):
         self.clock = clock
+        self.rooms = None
         self.presence = presence
         self.lock = threading.Lock()
         self.devices = {}
@@ -211,6 +212,8 @@ class PlaybackDevices:
         handoff = self.pending.pop(user)
         handoff['state'] = state
         handoff['command'] = None
+        if handoff.get('room') and self.rooms is not None:
+            self.rooms.finish_move(handoff['room'], state == 'ready')
 
     def _confirm_handoff(self, user, handoff, device, track, position, acks, now):
         # The collecting check-in describes playback BEFORE delivery, even if it already matches.
@@ -296,13 +299,21 @@ class PlaybackDevices:
                 raise DeviceError('Playback has moved to another device.', 409)
             if device['following'] or sender and sender['following']:
                 raise DeviceError('Leave Listen Together first.', 409)
+            hosted = None
             if rooms:
-                sessions = (sender['session'] if sender else None, device['session'])
                 with rooms.lock:
                     rooms.prune()
-                    if any(identity == room['host'] or identity in room['members']
-                           for identity in sessions for room in rooms.rooms.values()):
-                        raise DeviceError('Leave Listen Together first.', 409)
+                    for room in rooms.rooms.values():
+                        # A device that listens along cannot take playback over, and neither can one that hosts.
+                        if device['session'] in (room['host'], *room['members']) or sender and sender['session'] in room['members']:
+                            raise DeviceError('Leave Listen Together first.', 409)
+                        if sender and room['host'] == sender['session'] and not room.get('moving'):
+                            hosted = room
+                    if hosted is not None:
+                        # The host's session goes with the music: listeners keep the room's clock while it moves, and the
+                        # new device takes hosting over when it starts. A failed move hands it back (_finish_handoff).
+                        rooms.move_host(hosted['id'], sender['session'], device['session'])
+                self.rooms = rooms
             if resume is None:
                 if not sender or not sender['queue'] or not sender['queue']['track_ids']:
                     raise DeviceError('The source device has no playback queue.', 409)
@@ -320,8 +331,12 @@ class PlaybackDevices:
             epoch = active['epoch'] if active else 0
             command = dict(id=command_id, action='play', from_name=sender['name'] if sender else '',
                            resume=resume, playing=playing, epoch=epoch, activation=epoch)
+            if hosted is not None:
+                command['listening_room'] = hosted['id']
             handoff = {'id': command_id, 'from': source, 'to': target, 'resume': resume, 'playing': playing,
                        'state': 'pending', 'created': now, 'delivered': False, 'command': command}
+            if hosted is not None:
+                handoff['room'] = hosted['id']
             self.handoffs[user, command_id] = self.pending[user] = handoff
             self.controls.pop((user, target), None)
             result = dict(id=command_id, target=device['name'])
