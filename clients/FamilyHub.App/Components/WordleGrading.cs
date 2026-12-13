@@ -48,9 +48,12 @@ public partial class DailyWordle
                 var won = guess.Marks.All(mark => mark == "correct");
                 var before = pool.Count;
                 var possible = pool.Contains(guess.Word);
+                var coinFlip = possible && CoinFlip(pool);
                 pool = pool.Where(word => MarksFor(guess.Word, word).SequenceEqual(guess.Marks)).ToList();
                 var after = won ? 0 : pool.Count;
-                var kind = GradeKind(before, after, won, possible, index == 0 && BookOpeners.Contains(guess.Word), 6 - index);
+                var kind = EasterEggs.TryGetValue(guess.Word, out var egg) && !won ? egg
+                    : coinFlip && !won && before > 1 ? "dice"
+                    : GradeKind(before, after, won, possible, index == 0 && BookOpeners.Contains(guess.Word), 6 - index);
                 // The suggested word comes from the server's review, which uses the same grades.
                 var better = review?.Grades?.ElementAtOrDefault(index) is { } graded && graded.Kind == kind && IsPuzzleWord(graded.Better) ? graded.Better : null;
                 rows.Add(new(kind, before, after, better));
@@ -60,6 +63,13 @@ public partial class DailyWordle
     }
 
     private static readonly HashSet<string> BookOpeners = ["adieu", "arise", "crate", "raise", "slate", "stare", "trace"];
+    // Family words with their own badge whenever they are guessed (owner, 13 Dec 2026). Same list as the server.
+    private static readonly Dictionary<string, string> EasterEggs = new() { ["bangi"] = "bangi" };
+
+    // The words still possible differ in one place only (DIVER, RIVER, LIVER): picking any of them is a roll of the dice,
+    // not a blunder (owner, 13 Dec 2026). Same rule as the server.
+    private static bool CoinFlip(List<string> words) =>
+        words.Count is >= 2 and <= 26 && Enumerable.Range(0, 5).Count(i => words.All(word => word[i] == words[0][i])) >= 4;
 
     private static string GradeKind(int count, int after, bool won, bool possible, bool bookOpener, int turns)
     {

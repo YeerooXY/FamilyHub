@@ -20,9 +20,11 @@ public partial class DailyWordle
     private string? message, scheduledReset, statsRequestedKey;
     private int revealRow = -1;
 
-    // The tiles flip one after another. Until the last one has turned, the keyboard keeps its old colours (they would give
-    // the answer away early) and the word's picture waits, so nothing steals the moment.
-    private Dictionary<char, string>? heldKeyboard;
+    // The tiles flip one after another, and each key turns with the tile that reveals it (owner, 13 Dec 2026), so no key
+    // gives a letter away before its tile. A repeated letter can turn its key twice (grey then green); the word's picture
+    // waits until the last tile, so nothing steals the moment.
+    private Dictionary<char, WordleKeyTurn>? keyTurns;
+    private int keyTurnRound;
     private long keyboardReleaseAt, explanationNotBefore;
     private const int RevealPadding = 450;
 
@@ -33,6 +35,13 @@ public partial class DailyWordle
     private string DayLabel => puzzle is { } loaded ? FormatDay(Language, loaded.Date) : L["Daily puzzle"].Value;
 
     private string KeyLabel(string key, string mark) => WordleModels.KeyLabel(L, key, mark);
+
+    // A turning key runs the tile's flip: the old colour folds away and the new one unfolds. Each round alternates the
+    // animation names, so a key that turns again in the next guess starts a fresh animation.
+    private string KeyTurnClass(WordleKeyTurn? turn) => turn is null ? "" : $"dw-turn dw-turn-{keyTurnRound % 2}{(turn.SecondMs is null ? "" : " dw-turn-twice")}";
+    private static string? KeyTurnStyle(WordleKeyTurn? turn) => turn is null ? null
+        : $"--dw-key-from:var(--dw-key-{(turn.From.Length == 0 ? "none" : turn.From)});--dw-key-at:{turn.FirstMs}ms"
+          + (turn.SecondMs is { } second ? $";--dw-key-mid:var(--dw-key-{turn.Mid});--dw-key-again:{second}ms" : "");
     private string MarkLabel(string mark) => WordleModels.MarkLabel(L, mark);
     private string RowLabel(int row, string letters, Guess? guess) => WordleModels.RowLabel(L, row, letters, guess);
 
@@ -42,7 +51,10 @@ public partial class DailyWordle
         // The flip ends at RevealMilliseconds; a win adds the bounce, which ends a little later.
         var settled = now + RevealMilliseconds + (status == "won" ? 800 : RevealPadding);
         var release = now + RevealMilliseconds + RevealPadding;
-        heldKeyboard = keysBefore;
+        keyTurns = puzzle?.Guesses.LastOrDefault() is { } guess
+            ? WordleKeyTurns.Plan(keysBefore, guess.Word, Enumerable.Range(0, guess.Word.Length).Select(column => GuessMark(guess, column)).ToArray())
+            : null;
+        keyTurnRound++;
         keyboardReleaseAt = release;
         if (status != "playing") explanationNotBefore = settled;
         _ = ReleaseKeyboard(release);
@@ -52,7 +64,7 @@ public partial class DailyWordle
     {
         await Task.Delay((int)Math.Max(0, release - Environment.TickCount64));
         if (disposed || keyboardReleaseAt != release) return;
-        heldKeyboard = null;
+        keyTurns = null;
         await InvokeAsync(StateHasChanged);
     }
 
@@ -227,7 +239,7 @@ public partial class DailyWordle
         if (puzzle?.Date != value.Date)
         {
             stats = null; statsError = false; resultRevealUntil = 0;
-            heldKeyboard = null; keyboardReleaseAt = 0; explanationNotBefore = 0;
+            keyTurns = null; keyboardReleaseAt = 0; explanationNotBefore = 0;
             recap = null; showRecap = false; recapOpen = false; familyRevealed = false; explanationReady = false;
             familyBoards = []; lastFamilySnapshot = null;
         }

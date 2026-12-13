@@ -28,7 +28,9 @@ public sealed record FamilyBoard(string Id, string Name, string[][] Rows, Guess[
     [property: JsonPropertyName("finished")] bool Finished = false,
     // A board still being played, shown to someone who has finished: on the puzzle now, and letters typed (12 Dec 2026).
     [property: JsonPropertyName("playing_now")] bool PlayingNow = false,
-    [property: JsonPropertyName("draft_count")] int DraftCount = 0);
+    [property: JsonPropertyName("draft_count")] int DraftCount = 0,
+    // The typed letters themselves, for someone who has finished and is watching (owner, 13 Dec 2026).
+    [property: JsonPropertyName("draft")] string Draft = "");
 
 public sealed record FamilySnapshot(string Date, FamilyBoard[] Family,
     [property: JsonPropertyName("family_revealed")] bool FamilyRevealed);
@@ -133,6 +135,7 @@ internal static class WordleModels
     {
         "brilliant" => "Brilliant", "great" => "Great", "best" => "Best", "excellent" => "Excellent", "good" => "Good",
         "book" => "Book", "inaccuracy" => "Inaccuracy", "mistake" => "Mistake", "blunder" => "Blunder", "miss" => "Miss",
+        "dice" => "Dice roll", "bangi" => "Bangi",
         _ => null
     };
 
@@ -148,6 +151,8 @@ internal static class WordleModels
         "mistake" => "This guess left most of the words still possible.",
         "blunder" => "This guess left almost every word still possible, or could not win on the last turn.",
         "miss" => "The answer was within reach, and this guess was not it.",
+        "dice" => "A few words still fit, differing in one letter. Any of them was a fair pick, so this one was down to luck.",
+        "bangi" => "A family word. It always earns the cat.",
         _ => ""
     };
 

@@ -4555,4 +4555,10 @@
   <data name="Adding the album to your library…" xml:space="preserve"><value>Az album hozzáadása a könyvtárhoz…</value></data>
   <data name="No whole-album download was found, so the songs download one by one." xml:space="preserve"><value>A teljes album nem található, ezért a dalok egyenként töltődnek le.</value></data>
   <data name="The album download finished." xml:space="preserve"><value>Az album letöltése befejeződött.</value></data>
+  <data name="Typing: {0}" xml:space="preserve"><value>Gépel: {0}</value></data>
+  <data name="Typing" xml:space="preserve"><value>Gépel</value></data>
+  <data name="Dice roll" xml:space="preserve"><value>Kockadobás</value></data>
+  <data name="Bangi" xml:space="preserve"><value>Bangi</value></data>
+  <data name="A few words still fit, differing in one letter. Any of them was a fair pick, so this one was down to luck." xml:space="preserve"><value>Néhány szó még illett, egyetlen betűben különböztek. Bármelyik jó választás volt, ez most a szerencsén múlt.</value></data>
+  <data name="A family word. It always earns the cat." xml:space="preserve"><value>Családi szó. Mindig a cicát kapja.</value></data>
 </root>

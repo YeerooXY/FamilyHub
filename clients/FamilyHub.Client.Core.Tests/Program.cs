@@ -725,6 +725,7 @@ checks += WorkoutChecks.Run();
 checks += PlanChecks.Run();
 checks += FitnessRecordsChecks.Run();
 checks += SudokuChecks.Run();
+checks += WordleKeyChecks.Run();
 checks += await TreadmillSessionChecks.RunAsync();
 checks += await CardioChecks.RunAsync();
 checks += LiftSimulationChecks.Run();

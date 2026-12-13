@@ -118,13 +118,21 @@ public partial class DailyWordle
             {
                 while (Watching)
                 {
-                    await Task.Delay(4000);
+                    // An open board that someone is typing into refreshes faster, so the letters keep up with them.
+                    await Task.Delay(await WatchingTyping() ? 1500 : 4000);
                     if (Watching) await RefreshFamily();
                 }
             }
             finally { watchLoopRunning = false; }
         });
     }
+    private async Task<bool> WatchingTyping()
+    {
+        if (InspectedBoard is not { PlayingNow: true, Finished: false } || module is null || familyDialogs is null) return false;
+        try { return await module.InvokeAsync<bool>("isOpen", familyDialogs.MemberDialog); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { return false; }
+    }
+
     private string[][] BoardRows(FamilyBoard board) => WordleModels.BoardRows(board, Session.User, DailyPuzzle);
     private long? BoardTime(FamilyBoard board) => WordleModels.BoardTime(board, Session.User, DailyPuzzle);
 

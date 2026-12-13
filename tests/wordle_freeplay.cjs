@@ -46,10 +46,21 @@ async function check(name, engine, options) {
         await panel.locator('.dw-toast', {hasText: 'Not in word list'}).waitFor();
         await panel.locator('.dw-toast').waitFor({state: 'detached', timeout: 4000});
         for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace');
-        // Two guesses: a first one that leaves words, then the winning one.
-        await page.keyboard.type('slate');
+        // Two guesses: a first one that leaves words, then the winning one. GEESE against CRATE turns the E key twice:
+        // grey with the second tile, then green with the last (owner, 13 Dec 2026).
+        await page.keyboard.type('geese');
         await page.keyboard.press('Enter');
-        await page.waitForTimeout(2200);
+        const keyboard = panel.getByRole('group', {name: 'On-screen keyboard'});
+        const keyE = keyboard.getByRole('button', {name: /^E\b/});
+        await page.waitForFunction(() => [...document.querySelectorAll('.dw-key')].some(key => key.textContent.trim() === 'E' && key.classList.contains('dw-turn-twice')));
+        const turns = await keyboard.locator('.dw-key.dw-turn').evaluateAll(keys => Object.fromEntries(keys.map(key => [key.textContent.trim(), key.getAttribute('style')])));
+        assert.deepEqual(Object.keys(turns).sort(), ['E', 'G', 'S'], name + ' only the guessed letters turn: ' + Object.keys(turns));
+        assert.match(turns.E, /--dw-key-from:var\(--dw-key-none\);--dw-key-at:300ms;--dw-key-mid:var\(--dw-key-absent\);--dw-key-again:1200ms/);
+        assert.match(turns.G, /--dw-key-at:0ms/);
+        assert.match(await keyE.getAttribute('aria-label'), /^E$/, name + ' the key does not announce its colour before the tile turns');
+        await page.waitForFunction(() => !document.querySelector('.dw-key.dw-turn'), null, {timeout: 4000});
+        assert.match(await keyE.getAttribute('class'), /\bcorrect\b/);
+        await page.waitForTimeout(300);
         await page.keyboard.type('crate');
         await page.keyboard.press('Enter');
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'false');
@@ -72,6 +83,11 @@ async function check(name, engine, options) {
         await opener.click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         assert.equal(await filled(), 0, name + ' fresh board');
+        // The new board slides in; with reduced motion no copy of the old board is drawn, and the class leaves after the slide.
+        assert.equal(await panel.locator('.dw-board-leaving').count(), 0, name + ' no sliding copy with reduced motion');
+        await page.waitForFunction(() => !document.querySelector('.dw-board.dw-board-new'), null, {timeout: 3000});
+        // The button leaves with the old word; focus moves to the Wordle area, so typing goes straight to the new board.
+        await page.waitForFunction(() => document.activeElement !== document.body && document.querySelector('.daily-wordle')?.contains(document.activeElement), null, {timeout: 3000});
         console.log(name + ': random word passed');
     } finally { await browser.close(); }
 }

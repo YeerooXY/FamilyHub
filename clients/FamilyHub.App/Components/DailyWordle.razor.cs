@@ -31,7 +31,7 @@ public partial class DailyWordle
     private int confirmed;
     private bool syncing, syncFailed;
 
-    private sealed record Activity(string Date, int? Row, int DraftCount);
+    private sealed record Activity(string Date, int? Row, int DraftCount, string Draft);
     private readonly string activityView = Guid.NewGuid().ToString("N");
     private Activity? lastActivity, pendingActivity;
     private Task activityTask = Task.CompletedTask;
@@ -78,7 +78,7 @@ public partial class DailyWordle
         UpdateClock();
         var playing = liveVisible && Session.UiActive && puzzle.Status == "playing";
         if (!playing && lastActivity?.Row is null) return;
-        var activity = new Activity(puzzle.Date, playing ? puzzle.Guesses.Length : null, playing ? draft.Length : 0);
+        var activity = new Activity(puzzle.Date, playing ? puzzle.Guesses.Length : null, playing ? draft.Length : 0, playing ? draft : "");
         var now = Environment.TickCount64;
         if (activity == lastActivity && now < nextHeartbeat) return;
         lastActivity = pendingActivity = activity;
@@ -88,7 +88,7 @@ public partial class DailyWordle
 
     private object ActivityPayload(Activity activity) => new
     {
-        view = activityView, date = activity.Date, row = activity.Row, draft_count = activity.DraftCount
+        view = activityView, date = activity.Date, row = activity.Row, draft_count = activity.DraftCount, draft = activity.Draft
     };
 
     private async Task SendActivity()
@@ -109,7 +109,7 @@ public partial class DailyWordle
         try
         {
             await api.RequestJsonAsync<JsonElement>(HttpMethod.Put, "/api/wordle/activity",
-                ActivityPayload(new Activity(activity.Date, null, 0)), timeout.Token, background: true);
+                ActivityPayload(new Activity(activity.Date, null, 0, "")), timeout.Token, background: true);
         }
         catch (Exception error) when (IsRequestError(error)) { Session.Report("wordle", "activity_failed", error); }
     }

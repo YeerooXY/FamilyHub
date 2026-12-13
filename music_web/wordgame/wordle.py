@@ -315,7 +315,7 @@ class WordPuzzles:
             boards = {owner: (json.loads(guesses), answer, status, active_ms, raw_times)
                       for owner, guesses, answer, status, active_ms, raw_times in records}
             now = monotonic()
-            live = {owner: view.count for owner, view in self.activity.items()
+            live = {owner: view for owner, view in self.activity.items()
                     if view.day == key and now - view.seen < ACTIVITY_TIMEOUT} if viewer_done and not past else {}
         family = []
         for person in profiles:
@@ -327,8 +327,9 @@ class WordPuzzles:
             entry = dict(id=owner, name=person["name"], rows=rows, finished=status != "playing",
                          guesses=[dict(word=word, marks=marks) for word, marks in zip(guesses, rows)])
             if status == "playing" and owner != profile and owner in live:
-                # On the puzzle screen now: how many letters of the next guess are typed, never the letters.
-                entry.update(playing_now=True, draft_count=live[owner])
+                # On the puzzle screen now: the letters of the next guess as they are typed. Only a viewer who has
+                # finished gets them, so they spoil nothing (owner, 13 Dec 2026).
+                entry.update(playing_now=True, draft_count=live[owner].count, draft=live[owner].letters)
             if status != "playing":
                 entry["active_ms"] = active_ms
                 if reveal or viewer_done:
@@ -353,7 +354,7 @@ class WordPuzzles:
         wait_for_write(done)
         return True
 
-    def set_activity(self, profile, view, day, row, count):
+    def set_activity(self, profile, view, day, row, count, letters=""):
         done = None
         with self.activity_lock:
             before = self.activity.get(profile)
@@ -380,7 +381,7 @@ class WordPuzzles:
                 else:
                     checkpoint = before.checkpoint
             if row is not None:
-                self.activity[profile] = ActiveView(view, day, row, count, checkpoint, now)
+                self.activity[profile] = ActiveView(view, day, row, count, checkpoint, now, letters)
             else:
                 del self.activity[profile]
         wait_for_write(done)

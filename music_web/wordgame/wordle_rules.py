@@ -131,6 +131,15 @@ def analyze_guesses(guesses, answer):
 
 
 BOOK_OPENERS = frozenset(("adieu", "arise", "crate", "raise", "slate", "stare", "trace"))
+# Family words with their own badge whenever they are guessed (owner, 13 Dec 2026).
+EASTER_EGGS = {"bangi": "bangi"}
+
+
+def coin_flip(candidates):
+    """The words still possible differ in one place only (DIVER, RIVER, LIVER): any of them is a fair pick."""
+    if not 2 <= len(candidates) <= 26:
+        return False
+    return sum(len({word[i] for word in candidates}) == 1 for i in range(5)) >= 4
 
 
 def feedback_groups(guess, candidates):
@@ -164,8 +173,13 @@ def grade_guess(candidates, guess, answer, turns, clues=None):
     if guess == answer:
         # Most solves come from 5-20 words left; more than 20 is a lucky hit.
         return ("brilliant" if count > 20 else "great" if count > 5 else "best"), None
+    if guess in EASTER_EGGS:
+        return EASTER_EGGS[guess], None
     if count == 1:
         return ("miss" if turns > 1 else "blunder"), answer
+    # Picking one of a few words that differ in one letter is a roll of the dice, not a blunder (owner, 13 Dec 2026).
+    if guess in candidates and coin_flip(candidates):
+        return "dice", None
     marks = marks_for(guess, answer)
     left = sum(marks_for(guess, word) == marks for word in candidates)
     share = left / count
@@ -208,6 +222,7 @@ class ActiveView:
     count: int
     checkpoint: float
     seen: float
+    letters: str = ""
 
 
 def summarize(results, today):

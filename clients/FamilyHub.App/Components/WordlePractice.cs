@@ -9,7 +9,7 @@ namespace FamilyHub.App.Components;
 // to the player's free-play stats on the server, apart from the daily results; leaving the page returns to the daily result.
 public partial class DailyWordle
 {
-    private bool practice, practiceLoading;
+    private bool practice, practiceLoading, boardEntering;
     private Puzzle? dailySnapshot;
     private GuessReview? practiceReview;
     private string practiceGame = "";
@@ -40,11 +40,18 @@ public partial class DailyWordle
             if (!IsPuzzleWord(word)) throw new JsonException("Invalid random word response.");
             PauseClock();
             clock = null;
+            // The finished board slides away as a picture while the new one slides in (owner, 13 Dec 2026).
+            if (module is not null)
+            {
+                try { await module.InvokeVoidAsync("leaveBoard", surface); }
+                catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+            }
+            boardEntering = true;
+            _ = EndBoardEntry(practiceGame = Guid.NewGuid().ToString("N"));
             dailySnapshot = practice ? dailySnapshot : puzzle;
             practiceReview = null;
-            practiceGame = Guid.NewGuid().ToString("N");
             practice = true;
-            draft = ""; revealRow = -1; message = null; shake = false; heldKeyboard = null; keyboardReleaseAt = 0;
+            draft = ""; revealRow = -1; message = null; shake = false; keyTurns = null; keyboardReleaseAt = 0;
             announcement = "New word. Guess a five-letter word.";
             LoadPuzzle(puzzle with { Status = "playing", Guesses = [], Answer = null, LocalSolution = word, Review = null, ActiveMs = null });
             focusBoard = true;
@@ -59,6 +66,15 @@ public partial class DailyWordle
             practiceLoading = false;
             if (!disposed) StateHasChanged();
         }
+    }
+
+    // The entry class only lives for the slide, so it never overrides the typing pop or the flip of the new word.
+    private async Task EndBoardEntry(string game)
+    {
+        await Task.Delay(1000);
+        if (disposed || practiceGame != game || !boardEntering) return;
+        boardEntering = false;
+        await InvokeAsync(StateHasChanged);
     }
 
     // Saves a finished free-play game and fetches its suggested better words; the badges already show without them.

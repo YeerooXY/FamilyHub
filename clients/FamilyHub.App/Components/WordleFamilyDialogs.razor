@@ -52,6 +52,19 @@
                 {
                     <WordleInspectRows Rows="rows" Guesses="words" Review="review" Interactive="true" ResetKey="MemberResetKey" />
                 }
+                @if (inspected.Id != UserId && inspected is { Finished: false, PlayingNow: true } && rows.Length < 6)
+                {
+                    @* The guess being typed, letter by letter (owner, 13 Dec 2026). *@
+                    var typed = inspected.Draft.Length > 0 ? inspected.Draft : new string(' ', Math.Clamp(inspected.DraftCount, 0, 5));
+                    <div class="dw-typing" aria-label="@(inspected.Draft.Length > 0 ? L["Typing: {0}", string.Join(", ", inspected.Draft.ToCharArray())].Value : L["Typing"].Value)" role="img">
+                        <span class="dw-inspect-number" aria-hidden="true">@(rows.Length + 1)</span>
+                        @for (var column = 0; column < 5; column++)
+                        {
+                            var letter = column < typed.Length ? typed[column].ToString().Trim() : "";
+                            <span class="dw-inspect-tile dw-typing-tile @(column < typed.Length ? "dw-typed" : "") @(column == typed.Length ? "dw-caret" : "")" @key="@("typing-" + column + letter)" aria-hidden="true">@letter</span>
+                        }
+                    </div>
+                }
                 @if (inspected.Id == UserId && Finished && review is null)
                 {
                     <p role="status">@L[SyncFailed ? "Guess ratings will appear after your board syncs." : "Loading guess ratings…"]</p>

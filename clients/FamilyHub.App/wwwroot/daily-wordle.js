@@ -180,3 +180,22 @@ export function protectFamilyFocus(surface, closeMember) {
 export function isOpen(dialog) {
     return Boolean(dialog?.open);
 }
+
+// Free play (13 Dec 2026): the finished board slides away while the new empty board slides in. The copy is a picture of
+// the old board: inert, hidden from assistive technology, removed when its animation ends.
+export function leaveBoard(surface) {
+    const board = surface?.querySelector('.dw-board');
+    if (!board || matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.effects === 'off') return;
+    const area = board.parentElement;
+    const from = board.getBoundingClientRect(), within = area.getBoundingClientRect();
+    const copy = board.cloneNode(true);
+    copy.removeAttribute('tabindex');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    copy.classList.add('dw-board-leaving');
+    Object.assign(copy.style, {top: `${from.top - within.top + area.scrollTop}px`, left: `${from.left - within.left}px`, width: `${from.width}px`, height: `${from.height}px`});
+    area.append(copy);
+    const remove = () => copy.remove();
+    copy.addEventListener('animationend', event => { if (event.target === copy) remove(); });
+    setTimeout(remove, 900);
+}

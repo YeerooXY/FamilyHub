@@ -321,3 +321,61 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
     .dw-mini i { transition: none; }
     .daily-wordle .dw-family-card[data-live="now"]::after { animation: none; }
 }
+
+/* Keys turn with their tiles (owner, 13 Dec 2026): the old colour folds away and the new one unfolds, 300 ms per tile.
+   A repeated letter can turn twice (grey then green, yellow then green); between the turns the key shows the middle colour.
+   Rounds alternate the animation names, so a key that turns again in the next guess starts afresh. */
+.daily-wordle {
+    --dw-key-none: var(--dw-key); --dw-key-absent: #3a3a3c; --dw-key-present: var(--dw-yellow); --dw-key-correct: var(--dw-green);
+}
+@keyframes dw-key-in-a-0 { from, to { background: var(--dw-key-from); } from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+@keyframes dw-key-in-a-1 { from, to { background: var(--dw-key-from); } from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+@keyframes dw-key-in-b-0 { from, to { background: var(--dw-key-mid); } from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+@keyframes dw-key-in-b-1 { from, to { background: var(--dw-key-mid); } from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+@keyframes dw-key-out-0 { from { transform: rotateX(-90deg); } to { transform: rotateX(0); } }
+@keyframes dw-key-out-1 { from { transform: rotateX(-90deg); } to { transform: rotateX(0); } }
+.daily-wordle button.dw-key.dw-turn-0 {
+    animation: dw-key-in-a-0 250ms var(--dw-key-at) ease-in backwards, dw-key-out-0 250ms calc(var(--dw-key-at) + 250ms) ease-out;
+}
+.daily-wordle button.dw-key.dw-turn-1 {
+    animation: dw-key-in-a-1 250ms var(--dw-key-at) ease-in backwards, dw-key-out-1 250ms calc(var(--dw-key-at) + 250ms) ease-out;
+}
+/* Later animations win: the first turn's old colour holds until it turns, then the middle colour holds until the second turn. */
+.daily-wordle button.dw-key.dw-turn-0.dw-turn-twice {
+    animation: dw-key-in-b-0 250ms var(--dw-key-again) ease-in backwards, dw-key-in-a-0 250ms var(--dw-key-at) ease-in backwards,
+               dw-key-out-0 250ms calc(var(--dw-key-at) + 250ms) ease-out, dw-key-out-0 250ms calc(var(--dw-key-again) + 250ms) ease-out;
+}
+.daily-wordle button.dw-key.dw-turn-1.dw-turn-twice {
+    animation: dw-key-in-b-1 250ms var(--dw-key-again) ease-in backwards, dw-key-in-a-1 250ms var(--dw-key-at) ease-in backwards,
+               dw-key-out-1 250ms calc(var(--dw-key-at) + 250ms) ease-out, dw-key-out-1 250ms calc(var(--dw-key-again) + 250ms) ease-out;
+}
+
+/* A new free-play word: the finished board slides out to the left and the empty one slides in from the right. */
+.daily-wordle .dw-play-area { position: relative; }
+.daily-wordle .dw-board-leaving { position: absolute; margin: 0; pointer-events: none; animation: dw-board-out 420ms cubic-bezier(.4, 0, .2, 1) forwards; }
+.daily-wordle .dw-board.dw-board-new { animation: dw-board-in 460ms 80ms cubic-bezier(.2, .7, .2, 1) backwards; }
+.daily-wordle .dw-board.dw-board-new .dw-tile:not(.dw-filled) { animation: dw-tile-settle 360ms calc(120ms + var(--dw-delay) / 5) ease-out backwards; }
+@keyframes dw-board-out { to { transform: translateX(-28%) scale(.94); opacity: 0; } }
+@keyframes dw-board-in { from { transform: translateX(28%) scale(.94); opacity: 0; } }
+@keyframes dw-tile-settle { from { transform: scale(.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .daily-wordle button.dw-key:is(.dw-turn-0, .dw-turn-1), .daily-wordle .dw-board.dw-board-new, .daily-wordle .dw-board.dw-board-new .dw-tile { animation: none; }
+}
+body[data-effects="off"] .daily-wordle :is(button.dw-key:is(.dw-turn-0, .dw-turn-1), .dw-board.dw-board-new, .dw-board.dw-board-new .dw-tile) { animation: none; }
+
+/* Watching a board being played: the guess being typed, letter by letter, under the finished rows (owner, 13 Dec 2026). */
+.daily-wordle .dw-member-dialog .dw-typing {
+    --dw-inspect-size: clamp(22px, 7.5vw, 52px); --dw-inspect-font: clamp(16px, 4vw, 27px);
+    display: grid; grid-template-columns: 1.1em repeat(5, var(--dw-inspect-size)) minmax(0, 1fr);
+    align-items: center; gap: clamp(3px, 1vw, 6px); margin-block: calc(var(--fh-space-1) * -1) var(--fh-space-3);
+}
+.daily-wordle .dw-typing-tile { box-sizing: border-box; border: 2px solid var(--dw-line); color: var(--dw-ink); }
+.daily-wordle .dw-typing-tile.dw-typed { border-color: var(--dw-filled); animation: dw-pop 110ms ease-out; }
+.daily-wordle .dw-typing-tile.dw-caret { position: relative; }
+.daily-wordle .dw-typing-tile.dw-caret::after {
+    content: ""; position: absolute; inset-block: 25%; inset-inline-start: 50%; width: 2px; border-radius: 1px;
+    background: var(--dw-muted); animation: dw-caret 1.1s steps(1) infinite;
+}
+@keyframes dw-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .daily-wordle .dw-typing-tile.dw-typed, .daily-wordle .dw-typing-tile.dw-caret::after { animation: none; } }
+body[data-effects="off"] .daily-wordle .dw-typing-tile.dw-typed, body[data-effects="off"] .daily-wordle .dw-typing-tile.dw-caret::after { animation: none; }

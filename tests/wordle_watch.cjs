@@ -34,8 +34,8 @@ async function check(name, engine, options) {
         const label = await june.getAttribute('aria-label');
         assert.match(label, /^June is playing, [123] of 6 guesses/);
         assert.equal(await june.getAttribute('data-live'), 'now');
-        // Typed letters of her next guess show as filled tiles, never as letters.
-        if (!label.includes(', 3 of 6')) assert.equal(await june.locator('.dw-mini i.dw-draft').count(), 2);
+        // On the small card the typed letters of her next guess are filled tiles; the open board shows the letters.
+        assert.equal(await june.locator('.dw-mini i.dw-draft').count(), 2);
         assert.equal(await june.locator('.dw-mini').textContent(), '');
         // Finishing opens your own board first; close it to reach the family cards.
         const own = page.locator('dialog.dw-member-dialog[open]');
@@ -50,6 +50,11 @@ async function check(name, engine, options) {
         // The open board keeps filling in while it is watched.
         await dialog.getByText('Playing now, guess 4 of 6', {exact: true}).waitFor({timeout: 15000});
         assert.match(await dialog.textContent(), /BRACE|brace/i);
+        // Live letters (owner, 13 Dec 2026): the guess she is typing shows letter by letter under her rows.
+        const typing = dialog.getByRole('img', {name: 'Typing: C, R'});
+        await typing.waitFor();
+        assert.equal((await typing.locator('.dw-typed').allTextContents()).join(''), 'CR');
+        assert.equal(await typing.locator('.dw-caret').count(), 1);
         assert.match(await june.getAttribute('aria-label'), /^June is playing, 3 of 6 guesses/);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, name + ' fits the viewport');
         if (capture) await page.screenshot({path: path.join(capture, name + '-watch-dialog.png')});

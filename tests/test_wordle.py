@@ -229,7 +229,15 @@ class DailyWordTests(Base):
             self.assertIsNone(better)
             self.assertNotIn(kind, {"inaccuracy", "mistake", "blunder"})
         self.assertEqual(wordle.grade_guess(("bakes",), "cakes", "bakes", 3), ("miss", "bakes"))
-        self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "cakes", "bakes", 1), ("miss", None))
+        self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "cakes", "bakes", 1), ("dice", None))
+        # A coin flip among words that differ in one letter is a dice roll, never a blunder (owner, 13 Dec 2026).
+        iver = ("diver", "fiver", "giver", "liver", "river")
+        self.assertEqual(wordle.grade_guess(iver, "river", "diver", 3), ("dice", None))
+        self.assertNotEqual(wordle.grade_guess(iver + ("dives",), "river", "diver", 3)[0], "dice")
+        self.assertNotEqual(wordle.grade_guess(iver, "zzzzz", "diver", 3)[0], "dice")
+        # The family's cat word has its own badge, and the game accepts it.
+        self.assertEqual(wordle.grade_guess(iver, "bangi", "diver", 3), ("bangi", None))
+        self.assertIn("bangi", wordle.allowed_guesses())
         self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "zzzzz", "bakes", 1), ("blunder", None))
 
     def test_rare_words_are_accepted_but_not_counted_as_possible_answers(self):
@@ -252,15 +260,16 @@ class DailyWordTests(Base):
         b, other = self.selected("sample-b")
         self.guess(b, other, "alley")
         self.go(b, "PUT", "/api/wordle/activity", headers={"X-CSRFToken": other},
-                json={"date": DAY.isoformat(), "view": "b" * 32, "row": 1, "draft_count": 2})
+                json={"date": DAY.isoformat(), "view": "b" * 32, "row": 1, "draft_count": 2, "draft": "CR"})
         before = {p["id"]: p for p in self.go(a, "GET", family).json["family"]}
+        self.assertNotIn("draft", before["sample-a"])
         self.assertEqual(set(before), {"sample-a"})
         self.guess(a, token, "apple")
         boards = {p["id"]: p for p in self.go(a, "GET", family).json["family"]}
         watched = boards["sample-b"]
         self.assertFalse(watched["finished"])
         self.assertEqual([g["word"] for g in watched["guesses"]], ["alley"])
-        self.assertEqual((watched["playing_now"], watched["draft_count"]), (True, 2))
+        self.assertEqual((watched["playing_now"], watched["draft_count"], watched["draft"]), (True, 2, "CR"))
         self.assertNotIn("review", watched)
         self.assertNotIn("playing_now", boards["sample-a"])
         # The player still on the puzzle sees only their own board.
@@ -281,6 +290,10 @@ class DailyWordTests(Base):
 
         self.assertEqual(self.go(a, "PUT", activity, json={}).status_code, 400)
         self.assertEqual(publish(True).status_code, 400)
+        for letters in ("cr", "CRA", "C1", 5):
+            reply = self.go(a, "PUT", activity, headers={"X-CSRFToken": token},
+                            json={"date": DAY.isoformat(), "view": view, "row": 0, "draft_count": 2, "draft": letters})
+            self.assertEqual(reply.status_code, 400, letters)
         self.assertEqual(publish(3).status_code, 200)
         for client in (a, b):
             board = self.go(client, "GET", "/api/wordle/family").json["family"][0]

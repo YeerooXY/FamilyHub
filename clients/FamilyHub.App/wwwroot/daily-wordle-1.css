@@ -225,6 +225,9 @@
 .daily-wordle .dw-grade-icon.mistake { --grade: 7; }
 .daily-wordle .dw-grade-icon.blunder { --grade: 8; }
 .daily-wordle .dw-grade-icon.miss { --grade: 9; }
+/* Grades drawn as their own images (13 Dec 2026): a coin-flip guess among near-identical words, and the family's cat word. */
+.daily-wordle .dw-grade-icon.dice { background: url("./wordle-grade-dice.svg") center / 20px 20px no-repeat; }
+.daily-wordle .dw-grade-icon.bangi { background: url("./wordle-grade-bangi.svg") center / 20px 20px no-repeat; }
 .daily-wordle .dw-grade-detail {
     grid-column: 2 / -1; margin: 2px 0 var(--fh-space-2); padding: var(--fh-space-2) var(--fh-space-2);
     border-inline-start: 2px solid var(--dw-line); font-size: var(--fh-text-sm);

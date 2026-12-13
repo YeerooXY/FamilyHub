@@ -62,14 +62,17 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         require_family()
         data = body(limit=256)
         view, day, row, count = (data.get(key) for key in ("view", "date", "row", "draft_count"))
+        letters = data.get("draft", "")
         if not isinstance(view, str) or not re.fullmatch("[a-f0-9]{32}", view):
             raise api_error("Invalid Wordle view.")
         if day != W.current_day().isoformat():
             raise api_error("The puzzle day changed. Open today's puzzle and try again.", 409)
         if (row is not None and (type(row) is not int or not 0 <= row < W.MAX_GUESSES)
-                or type(count) is not int or not 0 <= count <= W.WORD_LENGTH):
+                or type(count) is not int or not 0 <= count <= W.WORD_LENGTH
+                or not isinstance(letters, str) or not re.fullmatch("[A-Z]{0,%d}" % W.WORD_LENGTH, letters)
+                or letters and len(letters) != count):
             raise api_error("Invalid Wordle activity.")
-        puzzles.set_activity(g.user, view, day, row, count)
+        puzzles.set_activity(g.user, view, day, row, count, letters)
         playing(g.user)
         return jsonify(ok=True)
 

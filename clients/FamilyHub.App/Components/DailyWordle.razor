@@ -110,7 +110,7 @@
         <ServiceStatus Active="syncFailed" Detail="@L["Your guesses are saved on this device."].Value"
                        RetryLabel="@L["Retry guess sync"].Value" Retry="SyncGuesses" Busy="syncing" AutoRetry="true" FocusTarget=".daily-wordle" />
         @{ var grades = RowGrades; var gradeStart = revealRow >= 0 ? RevealMilliseconds + 1100 : 300; }
-        <div class="dw-board @(grades.Length > 0 ? "dw-graded" : "")" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
+        <div class="dw-board @(grades.Length > 0 ? "dw-graded" : "") @(boardEntering ? "dw-board-new" : "")" @key="practiceGame" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
             @for (var row = 0; row < 6; row++)
             {
                 var guess = puzzle?.Guesses.ElementAtOrDefault(row);
@@ -160,8 +160,9 @@
                     @foreach (var letter in KeyboardRows[row])
                     {
                         var key = letter.ToString();
-                        var mark = (heldKeyboard ?? keyboard).GetValueOrDefault(letter) ?? "";
-                        <button class="dw-key @mark" type="button" aria-label="@KeyLabel(key, mark)"
+                        var mark = keyboard.GetValueOrDefault(letter) ?? "";
+                        var turn = keyTurns?.GetValueOrDefault(letter);
+                        <button class="dw-key @mark @KeyTurnClass(turn)" style="@KeyTurnStyle(turn)" type="button" aria-label="@KeyLabel(key, turn is null ? mark : turn.From)"
                                 aria-disabled="@KeysDisabled" tabindex="@KeyTabIndex" @onclick="() => Press(key)">@key</button>
                     }
                     @if (row == 2)

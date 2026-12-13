@@ -1035,7 +1035,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                     new { word = "brace", marks = new[] { "absent", "correct", "correct", "absent", "correct" } } }.Take(step).ToArray();
                 return Json(new { date = day, family_revealed = false, family = new object[] { family[0],
                     new { id = "june", name = "June", rows = watched.Select(guess => guess.marks).ToArray(), guesses = watched, finished = false,
-                        playing_now = true, draft_count = step < 3 ? 2 : 0 } } });
+                        playing_now = true, draft_count = 2, draft = new[] { "SL", "BR", "CR" }[step - 1] } } });
             }
             if (!familyRevealed && !(partial && finishedBoard)) family = family[..1];
             if (path == "/api/wordle/family") return Json(new { date = day, family, family_revealed = familyRevealed });
