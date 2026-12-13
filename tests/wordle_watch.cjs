@@ -43,6 +43,11 @@ async function check(name, engine, options) {
         await own.getByRole('button', {name: 'Close family board'}).click();
         await own.waitFor({state: 'detached'}).catch(() => {});
         await page.waitForFunction(() => !document.querySelector('dialog.dw-member-dialog[open]'));
+        // Free play (owner, 13 Dec 2026): a random word on your own board keeps the daily boards you watch, letters included.
+        const freePlay = panel.getByRole('button', {name: 'Play a random word'});
+        await freePlay.waitFor({timeout: 15000});
+        await freePlay.click();
+        await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         await june.click();
         const dialog = page.getByRole('dialog', {name: 'June'});
         await dialog.waitFor();

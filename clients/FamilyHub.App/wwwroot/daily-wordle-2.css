@@ -49,7 +49,7 @@
     color: inherit;
     background: var(--dw-paper);
 }
-.daily-wordle .dw-family-card:hover { border-color: var(--dw-muted); }
+@media (hover: hover) { .daily-wordle .dw-family-card:hover { background: var(--dw-soft); } }
 .daily-wordle .dw-mini {
     display: grid;
     grid-template-columns: repeat(5, 6px);
@@ -239,12 +239,15 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 @keyframes dw-bubble-in { 0% { transform: scale(0); } 55% { transform: scale(1.3); } 78% { transform: scale(.9); } 100% { transform: scale(1); } }
 @keyframes dw-count { from { --dw-left: var(--from); } to { --dw-left: var(--to); } }
 /* On narrow screens the board narrows to make room for the badges. That waits until the winning row has flipped and
-   bounced (1.7 s + 0.6 s), so a smaller board never gives away the result. Boards opened already finished start narrow. */
+   bounced (1.7 s + 0.6 s), so a smaller board never gives away the result. */
 .daily-wordle .dw-board.dw-graded {
     width: min(calc(100% - 2 * var(--dw-grade-room, 52px)), calc(5 * var(--dw-tile) + 4 * var(--dw-gap)));
     transition: width 350ms ease 2300ms;
 }
 @media (prefers-reduced-motion: reduce) { .daily-wordle .dw-board.dw-graded { transition: width 0s linear 2300ms; } }
+/* A board opened already finished makes room at once: its badges start at 300 ms and must not wait outside the board while it
+   narrows (owner, 13 Dec 2026). */
+.daily-wordle .dw-board.dw-graded.dw-graded-now { transition-delay: 0s; }
 .daily-wordle .dw-row { position: relative; }
 .daily-wordle .dw-row-grade {
     position: absolute; inset-block: 0; left: calc(100% + 8px); width: calc(var(--dw-grade-room, 52px) - 8px);
@@ -263,14 +266,16 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
     .daily-wordle .dw-row-grade, .daily-wordle .dw-row-grade .dw-left { animation: none; --dw-left: var(--to); }
 }
 
-/* Wordle-style warnings: a few short pills over the top of the board. */
-@keyframes dw-toast-in { from { opacity: 0; transform: translateY(-6px) scale(.96); } to { opacity: 1; transform: none; } }
+/* Wordle-style warnings: a few short pills just above the board. */
+@keyframes dw-toast-in { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
 .daily-wordle .dw-play-area { position: relative; }
 /* The grade badges pop in (scale 1.3) beside the rows and wait outside a board that has not narrowed yet. They must never widen the
    page: on iOS a wider page moves the fixed family row out of sight and lets the screen scroll sideways (10 Dec 2026). */
 .daily-wordle, .daily-wordle .dw-screen, .daily-wordle .dw-play-area { overflow-x: clip; }
+/* The pills sit in the gap above the board, not over the first row of letters (owner, 13 Dec 2026). The play area clips only
+   sideways, so they may rise past its top edge. */
 .daily-wordle .dw-toasts {
-    position: absolute; inset-inline: 0; top: 8px; z-index: 5; display: grid; justify-items: center; gap: var(--fh-space-1);
+    position: absolute; inset-inline: 0; bottom: calc(100% + var(--fh-space-1)); z-index: 5; display: grid; justify-items: center; gap: var(--fh-space-1);
     pointer-events: none;
 }
 .daily-wordle .dw-toast {
@@ -317,6 +322,11 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 @media (max-width: 720px) {
     .daily-wordle .dw-family-card[data-live]::after { top: 1px; left: 24px; width: 8px; height: 8px; }
 }
+/* A family too big for the phone's top row shows avatars only; a solved board rings its avatar green. */
+.daily-wordle .dw-family-rail.dw-rail-compact { gap: 2px; }
+.daily-wordle .dw-family-rail.dw-rail-compact .dw-family-card { padding: 3px; gap: 0; border-color: transparent; background: transparent; }
+.daily-wordle .dw-family-rail.dw-rail-compact .dw-mini { display: none; }
+.daily-wordle .dw-family-rail.dw-rail-compact .dw-family-card[data-solved] .profile-avatar { box-shadow: 0 0 0 2px var(--dw-green); }
 @media (prefers-reduced-motion: reduce) {
     .dw-mini i { transition: none; }
     .daily-wordle .dw-family-card[data-live="now"]::after { animation: none; }

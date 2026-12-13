@@ -1,6 +1,6 @@
 """Leaderboard Wordle totals and records from the existing result store."""
 from ..listening.listening_stats import longest_streak
-from ..wordgame.wordle_rules import member_insights, summarize
+from ..wordgame.wordle_rules import member_insights, summarize, words_before_win
 from ..wordgame.wordle_statistics import outcomes, read_favourites, read_games
 
 
@@ -39,7 +39,7 @@ def values(puzzles, profiles, today, start, viewer, *, today_only):
 
 
 def records(games, profiles):
-    streaks, times, guesses = [], [], []
+    streaks, times, guesses, luck = [], [], [], []
     for profile in profiles:
         owner = profile['id']
         wins = [game for game in games[owner] if game.status == 'won']
@@ -48,11 +48,16 @@ def records(games, profiles):
             streaks.append((-streak['days'], streak['end_day'], owner))
         times.extend((game.active_ms, game.day, owner) for game in wins if game.active_ms and game.active_ms > 0)
         guesses.extend((len(game.guesses), game.day, owner) for game in wins)
+        # The luckiest win: the most words still possible when the answer was typed. Wins after the third guess
+        # rarely beat more than a handful, so they are left out to keep a cold start quick.
+        luck.extend((-words_before_win(tuple(game.guesses), game.answer), game.day, owner)
+                    for game in wins if len(game.guesses) <= 3)
 
     for ident, title, candidates in (
         ('wordle-streak', 'Longest Wordle streak', streaks),
         ('wordle-fastest', 'Fastest Wordle win', times),
         ('wordle-fewest-guesses', 'Fewest guesses in a Wordle win', guesses),
+        ('wordle-luckiest', 'Luckiest Wordle win', luck),
     ):
         if candidates:
             value, day, owner = min(candidates)

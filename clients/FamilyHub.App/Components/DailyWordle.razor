@@ -17,7 +17,7 @@
             var label = live ? L["{0} is playing, {1} of 6 guesses", name, rows.Length].Value : L["{0}, {1} of 6 guesses", name, rows.Length].Value;
             var count = own && !practice ? draft.Length : board.PlayingNow ? Math.Clamp(board.DraftCount, 0, 5) : 0;
             var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
-            <button id="@("dw-board-" + board.Id)" class="dw-family-card" @key="board.Id" type="button" title="@label" data-live="@(live ? (board.PlayingNow ? "now" : "away") : null)"
+            <button id="@("dw-board-" + board.Id)" class="dw-family-card" @key="board.Id" type="button" title="@label" data-live="@(live ? (board.PlayingNow ? "now" : "away") : null)" data-solved="@(IsSolved(rows) ? "true" : null)"
                     aria-haspopup="dialog" aria-label="@BoardDescription(label, rows)" @onclick="() => OpenFamilyBoard(board.Id)">
                 <ProfileAvatar Profile="profile" Size="40" ShowCrown="false" />
                 <span class="dw-mini" aria-hidden="true">
@@ -110,7 +110,7 @@
         <ServiceStatus Active="syncFailed" Detail="@L["Your guesses are saved on this device."].Value"
                        RetryLabel="@L["Retry guess sync"].Value" Retry="SyncGuesses" Busy="syncing" AutoRetry="true" FocusTarget=".daily-wordle" />
         @{ var grades = RowGrades; var gradeStart = revealRow >= 0 ? RevealMilliseconds + 1100 : 300; }
-        <div class="dw-board @(grades.Length > 0 ? "dw-graded" : "") @(boardEntering ? "dw-board-new" : "")" @key="practiceGame" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
+        <div class="dw-board @(grades.Length > 0 ? (revealRow >= 0 ? "dw-graded" : "dw-graded dw-graded-now") : "") @(boardEntering ? "dw-board-new" : "")" @key="practiceGame" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
             @for (var row = 0; row < 6; row++)
             {
                 var guess = puzzle?.Guesses.ElementAtOrDefault(row);
@@ -246,7 +246,8 @@
             }
         </div>
     </dialog>
-    <WordleFamilyDialogs @ref="familyDialogs" InspectedBoard="InspectedBoard" Puzzle="puzzle" Finished="Finished"
+    @* Family boards always belong to the daily word: during free play they keep the daily board and its result (owner, 13 Dec 2026). *@
+    <WordleFamilyDialogs @ref="familyDialogs" InspectedBoard="InspectedBoard" Puzzle="DailyPuzzle" Finished="DailyDone"
                          SyncFailed="syncFailed" MemberResetKey="memberResetKey" Recap="recap" RecapOpen="recapOpen"
                          UserId="@Session.User" Api="Session.Api" CanFetchExplanation="CanFetchExplanation"
                          RecapClosed="() => recapOpen = false" />

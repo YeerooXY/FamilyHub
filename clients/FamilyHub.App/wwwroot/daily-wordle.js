@@ -40,6 +40,7 @@ export function bind(surface, receiver) {
     }, {signal: abort.signal});
     systemTheme.addEventListener('change', updateTheme, {signal: abort.signal});
     if (!surface.contains(document.activeElement)) surface.focus({preventScroll: true});
+    fitFamilyRail(surface, abort.signal);
 
     surface.addEventListener('keydown', event => {
         // Past words covers the board, so keys never reach the game while it is open.
@@ -52,6 +53,25 @@ export function bind(surface, receiver) {
         if (key !== 'Enter' && event.target.closest('button,a')) surface.focus({preventScroll: true});
         receiver.invokeMethodAsync('TypeKey', key.length === 1 ? key.toUpperCase() : key).catch(() => {});
     }, {signal: abort.signal});
+}
+
+// Phones keep the family row in one line between Home and the profile button. When the full cards do not all fit, every
+// card shows just the avatar, so the whole family stays in view with no hidden sideways scrolling (owner, 13 Dec 2026).
+function fitFamilyRail(surface, signal) {
+    let frame = 0;
+    const fit = () => {
+        const rail = surface.querySelector('.dw-family-rail');
+        if (!rail) return;
+        rail.classList.remove('dw-rail-compact');
+        if (getComputedStyle(rail).flexWrap === 'nowrap' && rail.scrollWidth > rail.clientWidth + 1) rail.classList.add('dw-rail-compact');
+    };
+    const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
+    const rail = surface.querySelector('.dw-family-rail');
+    const changes = new MutationObserver(later);
+    if (rail) changes.observe(rail, {childList: true});
+    window.addEventListener('resize', later, {signal});
+    fit();
+    signal.addEventListener('abort', () => { changes.disconnect(); cancelAnimationFrame(frame); }, {once: true});
 }
 
 export function unbind(surface) {

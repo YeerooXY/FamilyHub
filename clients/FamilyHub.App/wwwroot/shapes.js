@@ -22,6 +22,8 @@ export function bind(surface, receiver) {
         receiver.invokeMethodAsync('OnKey', event.key, onBoard).catch(() => {});
     }, {signal});
 
+    fitTray(surface, signal);
+
     let drag = null;
     let suppressUntil = 0;
     const cellAt = (x, y) => {
@@ -135,6 +137,35 @@ function ghost(surface, drag) {
 function place(element, drag, x, y) {
     const size = Number(element.dataset.size);
     element.style.translate = `${x - (drag.grab[1] + .5) * size}px ${y - (drag.grab[0] + .5) * size}px`;
+}
+
+// The tray's squares get the largest size at which every piece shows whole, so the tray never scrolls or cuts a piece off.
+// The size only shrinks while playing: placing pieces leaves it alone, so the pieces left never jump in size. A piece coming back,
+// a new board or a new window size works it out again from the largest size.
+const TRAY_MIN = 10;
+function fitTray(surface, signal) {
+    let count = -1, width = 0, height = 0, frame = 0;
+    const fit = force => {
+        const tray = surface.querySelector('.sh-tray');
+        const play = surface.querySelector('.sh-play');
+        if (!tray || !play) { count = -1; return; }
+        const pieces = tray.querySelectorAll('.sh-piece').length;
+        const resized = play.clientWidth !== width || play.clientHeight !== height;
+        if (!force && !resized && pieces <= count) { count = pieces; return; }
+        count = pieces; width = play.clientWidth; height = play.clientHeight;
+        tray.style.removeProperty('--sh-tray-cell');
+        const largest = Math.floor(parseFloat(getComputedStyle(tray).getPropertyValue('--sh-tray-cell')) || 26);
+        for (let size = largest; size > TRAY_MIN && tray.scrollHeight > tray.clientHeight + 1; size--)
+            tray.style.setProperty('--sh-tray-cell', (size - 1) + 'px');
+    };
+    const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => fit(false)); };
+    const resize = new ResizeObserver(later);
+    const watch = () => { const play = surface.querySelector('.sh-play'); if (play) resize.observe(play); };
+    const changes = new MutationObserver(() => { watch(); later(); });
+    changes.observe(surface, {childList: true, subtree: true});
+    watch();
+    fit(true);
+    signal.addEventListener('abort', () => { resize.disconnect(); changes.disconnect(); cancelAnimationFrame(frame); });
 }
 
 export function unbind(surface) {

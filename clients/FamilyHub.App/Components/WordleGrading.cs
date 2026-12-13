@@ -64,7 +64,7 @@ public partial class DailyWordle
 
     private static readonly HashSet<string> BookOpeners = ["adieu", "arise", "crate", "raise", "slate", "stare", "trace"];
     // Family words with their own badge whenever they are guessed (owner, 13 Dec 2026). Same list as the server.
-    private static readonly Dictionary<string, string> EasterEggs = new() { ["bangi"] = "bangi" };
+    private static readonly Dictionary<string, string> EasterEggs = new() { ["bangi"] = "bangi", ["donut"] = "donut", ["zebra"] = "zebra", ["ebony"] = "ebony" };
 
     // The words still possible differ in one place only (DIVER, RIVER, LIVER): picking any of them is a roll of the dice,
     // not a blunder (owner, 13 Dec 2026). Same rule as the server.
@@ -73,8 +73,8 @@ public partial class DailyWordle
 
     private static string GradeKind(int count, int after, bool won, bool possible, bool bookOpener, int turns)
     {
-        // Most solves come from 5-20 words left; more than 20 is a lucky hit.
-        if (won) return count > 20 ? "brilliant" : count > 5 ? "great" : "best";
+        // Most solves come from 5-20 words left; more than 20 is a lucky hit and more than 200 legendary. Same as the server.
+        if (won) return count > 200 ? "legendary" : count > 20 ? "brilliant" : count > 5 ? "great" : "best";
         if (count == 1) return turns > 1 ? "miss" : "blunder";
         if (turns == 1) return possible ? "miss" : "blunder";
         if (count >= 1000 && after < 10) return "brilliant";
@@ -83,9 +83,9 @@ public partial class DailyWordle
         return share switch { <= 0.06 => "excellent", <= 0.15 => "good", <= 0.35 => "inaccuracy", <= 0.6 => "mistake", _ => "blunder" };
     }
 
-    // Win celebration tiers by words left before the winning guess: 6-20, 21-100, 101-400, more.
+    // Win celebration tiers by words left before the winning guess: 6-20, 21-100, 101-200, legendary (more than 200).
     private int WinLuck => puzzle is { Status: "won" } && RowGrades is { Length: > 0 } rows
-        ? rows[^1].From switch { <= 5 => 0, <= 20 => 1, <= 100 => 2, <= 400 => 3, _ => 4 } : 0;
+        ? rows[^1].From switch { <= 5 => 0, <= 20 => 1, <= 100 => 2, <= 200 => 3, _ => 4 } : 0;
 
     private string GradeLabel(RowGrade grade) =>
         L["{0}, {1} words left", L[GradeName(grade.Kind) ?? ""].Value, grade.To].Value;

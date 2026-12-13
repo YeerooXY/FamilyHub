@@ -58,6 +58,7 @@ internal static class LeaderboardFormatting
             "seconds" or "second" or "s" => StatsFormatting.Duration(l, number),
             "milliseconds" or "ms" => l["{0} s", (number / 1000).ToString("0.##", language.Culture)].Value,
             "days" or "day" => l[number == 1 ? "{0} day" : "{0} days", formatted].Value,
+            "words" => l["{0} words still possible", number.ToString("N0", language.Culture)].Value,
             _ => formatted
         };
     }
@@ -82,6 +83,7 @@ internal static class LeaderboardFormatting
         "wordle-streak" => "Longest Wordle streak",
         "wordle-fastest" or "wordle-fastest-win" => "Fastest Wordle win",
         "wordle-fewest-guesses" => "Fewest guesses in a Wordle win",
+        "wordle-luckiest" => "Luckiest Wordle win",
         "movies-biggest-day" or "movies-most-minutes" => "Most minutes watched in one day",
         _ => string.IsNullOrWhiteSpace(record.TitleKey) ? StatsFormatting.Label(record.Id) : record.TitleKey
     };
@@ -95,6 +97,7 @@ internal static class LeaderboardFormatting
         "wordle-fastest" or "wordle-fastest-win" => "milliseconds",
         "movies-biggest-day" or "movies-most-minutes" => "minutes",
         "first-listening-day" => "date",
+        "wordle-luckiest" => "words",
         _ => null
     };
 }

@@ -207,13 +207,15 @@ class LeaderboardTests(Base):
             with self.subTest(period=period):
                 data = self.get('records', period)
                 records = {r['id']: r for r in data['records']}
-                self.assertEqual(len(records), 11)
+                self.assertEqual(len(records), 12)
                 movie = records['movies-day']
                 self.assertEqual(movie['period']['holder']['profile_id'], holder)
                 self.assertEqual(movie['all_time'], dict(holder=dict(profile_id='sample-a', name=self.name('sample-a', data)),
                                                          value=75, day='2026-11-28'))
                 self.assertEqual(records['wordle-fastest']['period']['value'], 500 if period == 'today' else 100)
                 self.assertEqual(records['wordle-fewest-guesses']['period']['value'], 1)
+                # A first-guess win beat every word the game accepts: the luckiest win there can be.
+                self.assertGreater(records['wordle-luckiest']['period']['value'], 10000)
                 self.assertEqual(records['wordle-streak']['period']['value'], 1 if period == 'today' else 2)
                 self.assertEqual(records['family-day']['period']['holder'], dict(profile_id=None, name='Family'))
                 counts = {row['profile_id']: row['values']['records_held'] for row in data['rows']}

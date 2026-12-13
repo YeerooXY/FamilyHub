@@ -146,7 +146,18 @@ def analyze_guesses(guesses, answer):
 
 BOOK_OPENERS = frozenset(("adieu", "arise", "crate", "raise", "slate", "stare", "trace"))
 # Family words with their own badge whenever they are guessed (owner, 13 Dec 2026).
-EASTER_EGGS = {"bangi": "bangi"}
+EASTER_EGGS = {word: word for word in ("bangi", "donut", "zebra", "ebony")}
+LEGENDARY = 200
+
+
+@lru_cache(maxsize=8192)
+def words_before_win(guesses, answer):
+    """How many words still fitted the clues when the winning guess was typed: the odds the winner beat."""
+    candidates = allowed_guesses() | {answer}
+    for guess in guesses[:-1]:
+        marks = marks_for(guess, answer)
+        candidates = [word for word in candidates if marks_for(guess, word) == marks]
+    return len(candidates)
 
 
 def coin_flip(candidates):
@@ -185,8 +196,9 @@ def grade_guess(candidates, guess, answer, turns, clues=None):
     """Grade a guess by what it did: a win by the odds it beat, any other guess by how many words it left."""
     count = len(candidates)
     if guess == answer:
-        # Most solves come from 5-20 words left; more than 20 is a lucky hit.
-        return ("brilliant" if count > 20 else "great" if count > 5 else "best"), None
+        # Most solves come from 5-20 words left; more than 20 is a lucky hit, and more than 200 one of the luckiest
+        # there is (DIODE in two, 13 Dec 2026).
+        return ("legendary" if count > LEGENDARY else "brilliant" if count > 20 else "great" if count > 5 else "best"), None
     if guess in EASTER_EGGS:
         return EASTER_EGGS[guess], None
     if count == 1:

@@ -66,6 +66,8 @@ async function check(name, engine, options) {
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'false');
         const badge = panel.locator('.dw-board .dw-row-grade');
         assert.equal(await badge.count(), 2, name + ' a badge sits beside each guess');
+        // A word solved just now keeps the board wide until the last row has flipped; only a board opened finished narrows at once.
+        assert.equal(await panel.locator('.dw-board.dw-graded-now').count(), 0, name + ' a word just solved waits before making room');
         assert.equal(await opener.count(), 0, name + ' the button waits for the badges to settle');
         // The meaning opens by itself once the counts have settled.
         const meaning = page.locator('dialog.dw-explanation-dialog[open]');

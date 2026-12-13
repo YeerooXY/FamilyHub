@@ -4637,4 +4637,17 @@
   <data name="{0} of {1} placed" xml:space="preserve"><value>{0} of {1} placed</value></data>
   <data name="{0}: piece {1}" xml:space="preserve"><value>{0}: piece {1}</value></data>
   <data name="Days with today's puzzle solved: {0}." xml:space="preserve"><value>Days with today's puzzle solved: {0}.</value></data>
+  <data name="Clear board" xml:space="preserve"><value>Clear board</value></data>
+  <data name="Every piece is back in the tray." xml:space="preserve"><value>Every piece is back in the tray.</value></data>
+  <data name="Legendary" xml:space="preserve"><value>Legendary</value></data>
+  <data name="Solved with more than 200 words still possible. One of the luckiest guesses there is." xml:space="preserve"><value>Solved with more than 200 words still possible. One of the luckiest guesses there is.</value></data>
+  <data name="Solved with 21 to 200 words still possible. A lucky hit." xml:space="preserve"><value>Solved with 21 to 200 words still possible. A lucky hit.</value></data>
+  <data name="Donut" xml:space="preserve"><value>Donut</value></data>
+  <data name="Zebra" xml:space="preserve"><value>Zebra</value></data>
+  <data name="Ebony" xml:space="preserve"><value>Ebony</value></data>
+  <data name="A family word. It always earns the doughnut." xml:space="preserve"><value>A family word. It always earns the doughnut.</value></data>
+  <data name="A family word. It always earns the zebra." xml:space="preserve"><value>A family word. It always earns the zebra.</value></data>
+  <data name="A family word. It always earns the piano keys." xml:space="preserve"><value>A family word. It always earns the piano keys.</value></data>
+  <data name="Luckiest Wordle win" xml:space="preserve"><value>Luckiest Wordle win</value></data>
+  <data name="{0} words still possible" xml:space="preserve"><value>{0} words still possible</value></data>
 </root>

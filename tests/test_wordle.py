@@ -226,6 +226,10 @@ class DailyWordTests(Base):
         grade = lambda guess, answer, turns=3, candidates=pool: wordle.grade_guess(candidates, guess, answer, turns)[0]
         self.assertEqual(len(pool), 150)
         self.assertEqual(grade("bakes", "bakes"), "brilliant")
+        # More than 200 words still possible makes a win legendary (DIODE in two, 13 Dec 2026).
+        many = tuple(f"{a}{b}k{d}{c}" for a in "bcdfghjklm" for b in "aeiou" for d in "ei" for c in "sdr")
+        self.assertGreater(len(many), 200)
+        self.assertEqual(grade(many[0], many[0], candidates=many), "legendary")
         self.assertEqual(grade("bakes", "bakes", candidates=pool[:12]), "great")
         self.assertEqual(grade("bakes", "bakes", candidates=pool[:4]), "best")
         # Cutting four digits of words down to single digits is brilliant even without a win.
@@ -251,6 +255,10 @@ class DailyWordTests(Base):
         self.assertNotEqual(wordle.grade_guess(iver, "zzzzz", "diver", 3)[0], "dice")
         # The family's cat word has its own badge, and the game accepts it.
         self.assertEqual(wordle.grade_guess(iver, "bangi", "diver", 3), ("bangi", None))
+        for word in ("donut", "zebra", "ebony"):
+            self.assertEqual(wordle.grade_guess(iver, word, "diver", 3), (word, None))
+        self.assertEqual(wordle_rules.words_before_win(("slate", "diode"), "diode"), 499)
+        self.assertEqual(wordle_rules.words_before_win(("diode",), "diode"), len(wordle_rules.allowed_guesses() | {"diode"}))
         self.assertIn("bangi", wordle.allowed_guesses())
         self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "zzzzz", "bakes", 1), ("blunder", None))
 

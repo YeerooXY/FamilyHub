@@ -30,6 +30,16 @@ async function check(name, engine, options) {
         await own.waitFor();
         await own.getByRole('button', {name: 'Close family board'}).press('Space');
         await own.waitFor({state: 'hidden'});
+        // Every family member shows in the top row: on a phone a crowded row turns to avatars, with no hidden scrolling.
+        await page.waitForFunction(() => document.querySelectorAll('.dw-family-card').length === 4);
+        await page.waitForFunction(() => {
+            const rail = document.querySelector('.dw-family-rail').getBoundingClientRect();
+            return [...document.querySelectorAll('.dw-family-card')].every(card => {
+                const box = card.getBoundingClientRect();
+                return box.width > 0 && box.left >= rail.left - 1 && box.right <= rail.right + 1 && box.right <= innerWidth;
+            });
+        }, null, {timeout: 3000}).catch(() => assert.fail(name + ' a family member is cut off in the top row'));
+        if (capture) await page.screenshot({path: path.join(capture, name + '-family-row.png')});
         const opener = panel.getByRole('button', {name: 'Everyone’s results'});
         await opener.waitFor();
         await opener.click();

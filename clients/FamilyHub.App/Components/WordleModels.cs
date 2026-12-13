@@ -135,15 +135,16 @@ internal static class WordleModels
 
     public static string? GradeName(string? grade) => grade switch
     {
-        "brilliant" => "Brilliant", "great" => "Great", "best" => "Best", "excellent" => "Excellent", "good" => "Good",
+        "legendary" => "Legendary", "brilliant" => "Brilliant", "great" => "Great", "best" => "Best", "excellent" => "Excellent", "good" => "Good",
         "book" => "Book", "inaccuracy" => "Inaccuracy", "mistake" => "Mistake", "blunder" => "Blunder", "miss" => "Miss",
-        "dice" => "Dice roll", "bangi" => "Bangi",
+        "dice" => "Dice roll", "bangi" => "Bangi", "donut" => "Donut", "zebra" => "Zebra", "ebony" => "Ebony",
         _ => null
     };
 
     public static string GradeExplanation(string grade) => grade switch
     {
-        "brilliant" => "Solved with more than 20 words still possible. A lucky hit.",
+        "legendary" => "Solved with more than 200 words still possible. One of the luckiest guesses there is.",
+        "brilliant" => "Solved with 21 to 200 words still possible. A lucky hit.",
         "great" => "Solved with 6 to 20 words still possible.",
         "best" => "Solved with 5 or fewer words still possible.",
         "excellent" => "This guess left very few words: at most 6% of those still possible.",
@@ -155,6 +156,9 @@ internal static class WordleModels
         "miss" => "The answer was within reach, and this guess was not it.",
         "dice" => "A few words still fit, differing in one letter. Any of them was a fair pick, so this one was down to luck.",
         "bangi" => "A family word. It always earns the cat.",
+        "donut" => "A family word. It always earns the doughnut.",
+        "zebra" => "A family word. It always earns the zebra.",
+        "ebony" => "A family word. It always earns the piano keys.",
         _ => ""
     };
 

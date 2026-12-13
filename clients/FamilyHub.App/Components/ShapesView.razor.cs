@@ -155,6 +155,8 @@ public partial class ShapesView : IAsyncDisposable
     protected override bool ShouldRender() { var render = !skipRender; skipRender = false; return render; }
     private void Hover(int row, int column) { hover = new Square(row, column); skipRender = selected is null; }
     private void Focused(int row, int column) { cursor = new(row, column); hover = cursor; }
+    // The preview follows the pointer: once it leaves the board, no outline stays behind on the last square.
+    private void LeaveBoard() { skipRender = selected is null || hover is null; hover = null; }
 
     // Grooves and rounded corners where a placed piece meets the edge or another piece.
     private string Edges(int[,] owners, int row, int column)
@@ -169,6 +171,8 @@ public partial class ShapesView : IAsyncDisposable
     {
         if (game.Solved) return;
         selected = selected == piece ? null : piece;
+        // A piece picked from the tray has no square yet; the last tapped square is not where it goes.
+        hover = null;
         announcement = selected is null ? L["No piece picked."].Value : L["Piece {0} picked. Choose a square on the board.", piece + 1].Value;
     }
 
@@ -212,6 +216,16 @@ public partial class ShapesView : IAsyncDisposable
         if (game.Solved || selected is not { } piece || !game[piece].OnBoard) return;
         game.Remove(piece);
         announcement = L["Piece {0} is back in the tray.", piece + 1].Value;
+        Changed();
+    }
+
+    private void ClearBoard()
+    {
+        if (game.Solved || game.PlacedCount == 0) return;
+        foreach (var piece in game.Puzzle.Pieces.Where(piece => game[piece.Id].OnBoard)) game.Remove(piece.Id);
+        selected = null; hover = null;
+        announcement = L["Every piece is back in the tray."].Value;
+        focusSelector = ".sh-piece";
         Changed();
     }
 

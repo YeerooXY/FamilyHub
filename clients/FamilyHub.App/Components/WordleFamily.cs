@@ -156,7 +156,7 @@ public partial class DailyWordle
         if (disposed) return;
         liveVisible = visible;
         PublishActivity();
-        if (visible && Session.UiActive && Finished) await RefreshFamily();
+        if (visible && Session.UiActive && DailyDone) await RefreshFamily();
         StartWatching();
     });
 

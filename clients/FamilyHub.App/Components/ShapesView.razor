@@ -32,7 +32,7 @@
         </p>
         @{ var owners = game.Owners(); var preview = Preview(); }
         <div class="sh-play">
-            <div class="sh-board @(celebrate ? "sh-celebrate" : "")" style="@(selected is { } held ? $"--preview:var(--fh-piece-{held % 12})" : null)" role="grid" aria-label="@L["Board"].Value" aria-readonly="@(game.Solved ? "true" : null)">
+            <div class="sh-board @(celebrate ? "sh-celebrate" : "")" style="@(selected is { } held ? $"--preview:var(--fh-piece-{held % 12})" : null)" role="grid" aria-label="@L["Board"].Value" aria-readonly="@(game.Solved ? "true" : null)" @onmouseleave="LeaveBoard">
                 @for (var row = 0; row < game.Puzzle.Rows; row++)
                 {
                     <div class="sh-row" role="row">
@@ -92,6 +92,9 @@
                 </button>
                 <button class="sd-tool" type="button" aria-disabled="@(selected is not { } chosen || !game[chosen].OnBoard ? "true" : null)" aria-keyshortcuts="Delete" @onclick="TakeBack">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>@L["Take back"]</span>
+                </button>
+                <button class="sd-tool" type="button" aria-disabled="@(game.PlacedCount == 0 ? "true" : null)" @onclick="ClearBoard">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 9 6 6M15 9l-6 6"/></svg><span>@L["Clear board"]</span>
                 </button>
             </div>
         }

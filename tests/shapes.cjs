@@ -65,6 +65,9 @@ async function check(name, engine, options, reducedMotion) {
                 style(element).getPropertyValue('--sh-cell')].join(' ')).join(' | ');
         });
         assert.ok(Math.abs(one.width - one.height) < 1.5 && one.width >= 28, `${name}: cells are ${one.width} by ${one.height}: ${sizes}`);
+        const trayFits = what => page.waitForFunction(() => { const tray = document.querySelector('.sh-tray'); return tray.scrollHeight <= tray.clientHeight + 1; }, null, {timeout: 3000})
+            .catch(() => assert.fail(name + ': the tray cuts pieces off ' + what));
+        await trayFits('at the start');
         await shot('2-start');
 
         // Turns the picked piece to its solution's orientation with the buttons (or keys).
@@ -80,9 +83,15 @@ async function check(name, engine, options, reducedMotion) {
         await trayPiece(0).click();
         await pressed(0, 'true');
         await orient(today.pieces[0].orientation, false);
+        const padBefore = await screen.locator('.sh-pad').boundingBox();
         await cell(...today.pieces[0].first).click();
         await isPlaced(0);
         await status.getByText(`Piece 1 placed. 1 of ${pieces} placed.`).waitFor();
+        const padAfter = await screen.locator('.sh-pad').boundingBox();
+        assert.ok(Math.abs(padAfter.y - padBefore.y) < 1 && Math.abs(padAfter.height - padBefore.height) < 1,
+            `${name}: the buttons moved when a piece was placed (${padBefore.y}/${padBefore.height} to ${padAfter.y}/${padAfter.height})`);
+        // Every piece in the tray is whole: the tray never needs scrolling.
+        await trayFits('after a piece is placed');
 
         // Tapping a placed piece picks it; Take back returns it to the tray, and it can be placed again.
         await cell(...today.pieces[0].first).click();
@@ -90,6 +99,25 @@ async function check(name, engine, options, reducedMotion) {
         await trayPiece(0).waitFor();
         assert.equal(await placed(), 0, name + ': Take back empties the board');
         // The piece stays picked, ready for another square.
+        await pressed(0, 'true');
+        await cell(...today.pieces[0].first).click();
+        await isPlaced(0);
+
+        // Clear board puts every piece back and hands focus to the tray; no outline is left on the board.
+        if (pieces > 1 && !name.includes('iphone') && !name.includes('android')) {
+            await trayPiece(pieces - 1).click();
+            await pressed(pieces - 1, 'true');
+            await cell(0, 0).hover();
+            await screen.locator('.sh-tray').hover();
+            assert.equal(await screen.locator('.sh-preview, .sh-blocked').count(), 0, name + ': an outline stayed after the pointer left the board');
+        }
+        await button('Clear board').click();
+        await page.waitForFunction(() => !document.querySelector('.sh-cell.sh-filled'));
+        await page.waitForFunction(() => document.activeElement?.matches('.sh-piece'));
+        assert.equal(await button('Clear board').getAttribute('aria-disabled'), 'true', name + ': Clear board waits for a placed piece');
+
+        // Piece 1 keeps its turn in the tray, so it goes straight back.
+        await trayPiece(0).click();
         await pressed(0, 'true');
         await cell(...today.pieces[0].first).click();
         await isPlaced(0);

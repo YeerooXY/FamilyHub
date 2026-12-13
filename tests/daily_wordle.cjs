@@ -113,6 +113,11 @@ async function dailyPlay(name, engine, options) {
         await typed('zzzzz');
         await page.keyboard.press('Enter');
         await panel.locator('.dw-toast', {hasText: 'Not in word list'}).waitFor();
+        // The pill sits in the gap above the board, never over the first row of letters (owner, 13 Dec 2026).
+        const pill = await panel.locator('.dw-toast').first().boundingBox();
+        const firstRow = await panel.locator('.dw-row').first().boundingBox();
+        assert.ok(pill.y + pill.height <= firstRow.y + 1, `${name}: the warning covers the first row (${pill.y + pill.height} > ${firstRow.y})`);
+        if (capture) await page.screenshot({path: path.join(capture, name + '-not-in-list.png')});
         assert.equal(await row(2).locator('.dw-filled').count(), 5);
         await erase();
         await typed('plate');

@@ -4637,4 +4637,17 @@
   <data name="{0} of {1} placed" xml:space="preserve"><value>{1} elemből {0} lerakva</value></data>
   <data name="{0}: piece {1}" xml:space="preserve"><value>{0}: {1}. elem</value></data>
   <data name="Days with today's puzzle solved: {0}." xml:space="preserve"><value>Napok, amikor megoldottad a napi feladványt: {0}.</value></data>
+  <data name="Clear board" xml:space="preserve"><value>Tábla ürítése</value></data>
+  <data name="Every piece is back in the tray." xml:space="preserve"><value>Minden elem visszakerült a tálcára.</value></data>
+  <data name="Legendary" xml:space="preserve"><value>Legendás</value></data>
+  <data name="Solved with more than 200 words still possible. One of the luckiest guesses there is." xml:space="preserve"><value>Megoldva úgy, hogy még több mint 200 szó volt lehetséges. Az egyik legszerencsésebb tipp, ami létezik.</value></data>
+  <data name="Solved with 21 to 200 words still possible. A lucky hit." xml:space="preserve"><value>Megoldva úgy, hogy még 21–200 szó volt lehetséges. Szerencsés találat.</value></data>
+  <data name="Donut" xml:space="preserve"><value>Fánk</value></data>
+  <data name="Zebra" xml:space="preserve"><value>Zebra</value></data>
+  <data name="Ebony" xml:space="preserve"><value>Ébenfa</value></data>
+  <data name="A family word. It always earns the doughnut." xml:space="preserve"><value>Családi szó. Mindig a fánkot kapja.</value></data>
+  <data name="A family word. It always earns the zebra." xml:space="preserve"><value>Családi szó. Mindig a zebrát kapja.</value></data>
+  <data name="A family word. It always earns the piano keys." xml:space="preserve"><value>Családi szó. Mindig a zongorabillentyűket kapja.</value></data>
+  <data name="Luckiest Wordle win" xml:space="preserve"><value>Legszerencsésebb Wordle-megfejtés</value></data>
+  <data name="{0} words still possible" xml:space="preserve"><value>{0} lehetséges szó</value></data>
 </root>

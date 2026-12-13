@@ -228,6 +228,23 @@
 /* Grades drawn as their own images (13 Dec 2026): a coin-flip guess among near-identical words, and the family's cat word. */
 .daily-wordle .dw-grade-icon.dice { background: url("./wordle-grade-dice.svg") center / 20px 20px no-repeat; }
 .daily-wordle .dw-grade-icon.bangi { background: url("./wordle-grade-bangi.svg") center / 20px 20px no-repeat; }
+.daily-wordle .dw-grade-icon.donut { background: url("./wordle-grade-donut.svg") center / 20px 20px no-repeat; }
+.daily-wordle .dw-grade-icon.zebra { background: url("./wordle-grade-zebra.svg") center / 20px 20px no-repeat; }
+.daily-wordle .dw-grade-icon.ebony { background: url("./wordle-grade-ebony.svg") center / 20px 20px no-repeat; }
+/* Legendary: the Brilliant mark inside a ring of turning colours, wherever the board is shown (owner, 13 Dec 2026).
+   Reduced motion keeps the ring still. */
+@keyframes dw-legend-turn { to { rotate: 360deg; } }
+.daily-wordle .dw-grade-icon.legendary { --grade: 0; position: relative; isolation: isolate; border-radius: 50%; }
+.daily-wordle .dw-grade-icon.legendary::before {
+    content: ""; position: absolute; inset: -4px; z-index: -1; border-radius: 50%;
+    /* The whole colour wheel from one token: a longer-hue gradient from a colour back to itself goes all the way round. */
+    background: var(--fh-accent);
+    background: conic-gradient(in oklch longer hue, var(--fh-accent), var(--fh-accent));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    animation: dw-legend-turn 2.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .daily-wordle .dw-grade-icon.legendary::before { animation: none; } }
 .daily-wordle .dw-grade-detail {
     grid-column: 2 / -1; margin: 2px 0 var(--fh-space-2); padding: var(--fh-space-2) var(--fh-space-2);
     border-inline-start: 2px solid var(--dw-line); font-size: var(--fh-text-sm);
