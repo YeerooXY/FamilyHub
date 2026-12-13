@@ -89,7 +89,7 @@ public partial class Music
         _ = Session.RefreshCatalogueForViewAsync(view, catalogueVisit.Token);
     }
 
-    private string SwitcherApp => view is "Hub" or "Games" or "Wordle" or "Sudoku" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" ? HubApps.AppRoute(view) : "Home";
+    private string SwitcherApp => view is "Hub" or "Games" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" || GameViews.Is(view) ? HubApps.AppRoute(view) : "Home";
 
     private async Task OpenHub() => await QueueNavigation("Hub");
 
@@ -116,9 +116,9 @@ public partial class Music
         var uri = new Uri(lastRoute);
         var target = uri.Fragment.TrimStart('#');
         if (target.Length == 0) target = RouteView ?? uri.AbsolutePath.Trim('/');
-        if (target is "hub" or "wordle" or "games" or "sudoku")
+        if (target is "hub" or "games" || GameViews.FromRoute(target) is not null)
         {
-            view = target switch { "hub" => "Hub", "wordle" => "Wordle", "games" => "Games", _ => "Sudoku" };
+            view = target switch { "hub" => "Hub", "games" => "Games", _ => GameViews.FromRoute(target)! };
             pendingFocus = "content";
             return;
         }
@@ -204,7 +204,7 @@ public partial class Music
         if (tab == "Playlists") selectedId = "";
         profileMenu = false; error = null; playbackRetry = null; genre = "";
         if (tab == "Settings") server = Session.Server;
-        pendingFocus = tab switch { "Wordle" => "daily-wordle-title", "Sudoku" => "sudoku-title", "Games" => "games-title", "Settings" => "server", _ => "view-title" };
+        pendingFocus = GameViews.TitleId(tab) ?? tab switch { "Games" => "games-title", "Settings" => "server", _ => "view-title" };
         if (tab == "Search") ResumeSearch();
     }
     private Task GoBack() => StepHistory(false);
@@ -275,7 +275,7 @@ public partial class Music
                 pendingFocus = arrow ?? (view is "Home" or "Playlists" && current.Album is { } previousAlbum ? previousAlbum.Opener :
                     view == "Playlists" && Selected is null && current.Playlist.Length > 0 &&
                     FilteredPlaylists().Any(playlist => PlaylistKey(playlist) == current.Playlist) ? "playlist-card-" + current.Playlist :
-                    view switch { "Wordle" => "daily-wordle-title", "Sudoku" => "sudoku-title", "Games" => "games-title", _ => "view-title" });
+                    GameViews.TitleId(view) ?? (view == "Games" ? "games-title" : "view-title"));
             if (view == "Album" && fullAlbum is null) _ = LoadAlbum();
             if (view == "Artist" && artistSongs is null) _ = LoadArtist();
             if (view == "OnlinePlaylist" && onlineSongs is null) _ = LoadOnline();

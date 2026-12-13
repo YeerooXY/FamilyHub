@@ -1,0 +1,118 @@
+@using FamilyHub.Client.Core
+@* Word Families: sixteen words that sort into four groups of four. It shares Sudoku's paper, header, chips and dialogs. *@
+<section class="sudoku word-families" aria-labelledby="word-families-title" @ref="surface" tabindex="-1" data-finished="@(Finished ? "true" : null)">
+    <div class="sd-shell">
+        <header class="sd-header">
+            <button id="wf-help-open" class="sd-icon" type="button" aria-label="@L["How to play"].Value" title="@L["How to play"].Value" aria-haspopup="dialog" @onclick="OpenHelp">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .6-1.6 1.3-1.6 2.6m0 2.5h.01"/></svg>
+            </button>
+            <h1 id="word-families-title" tabindex="-1">@L["Word Families"]</h1>
+            <div class="sd-actions">
+                <button id="wf-stats-open" class="sd-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" aria-haspopup="dialog" @onclick="OpenStats">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
+                </button>
+                <button id="wf-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" @onclick="OpenNew">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>
+                </button>
+                <button class="sd-icon sd-theme" type="button" aria-label="@L["Dark theme"].Value" title="@L["Dark theme"].Value" aria-pressed="false">
+                    <svg class="sd-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.1A9 9 0 0 1 10.9 3 9 9 0 1 0 21 13.1Z"/></svg>
+                    <svg class="sd-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+                </button>
+            </div>
+        </header>
+        <div class="sd-context">
+            <span class="sd-chip">@L[game.Daily ? "Today's puzzle" : "Free play"]</span>
+            <span class="wf-lives" role="img" aria-label="@L[game.MistakesLeft == 1 ? "1 mistake left" : "{0} mistakes left", game.MistakesLeft].Value">
+                @for (var life = 0; life < WordFamilies.MistakesAllowed; life++)
+                {
+                    <i class="@(life < game.MistakesLeft ? "wf-life" : "wf-life wf-life-lost")" @key="@("life-" + life)"></i>
+                }
+            </span>
+        </div>
+        <div class="wf-play">
+            <div class="wf-board @(shake ? "wf-shake" : "")" role="group" aria-label="@L["Words"].Value">
+                @foreach (var group in ShownGroups)
+                {
+                    <div class="wf-group wf-level-@group.Level @(group.Level == newGroup ? "wf-new" : "")" role="group" aria-label="@GroupLabel(group)" @key="@("group-" + group.Level)">
+                        <strong>@group.Name</strong>
+                        <span>@string.Join(", ", group.Words)</span>
+                    </div>
+                }
+                @foreach (var (word, index) in Remaining.Select((word, index) => (word, index)))
+                {
+                    var picked = selected.Contains(word);
+                    var order = picked ? selected.IndexOf(word) : 0;
+                    <button type="button" class="wf-tile @(picked ? "wf-picked" : "") @(picked && hopping ? "wf-hop" : "") @(word.Length >= 9 ? "wf-long" : "")"
+                            data-tile="@index" style="--wf-order:@order" aria-pressed="@(picked ? "true" : "false")"
+                            aria-disabled="@(Finished || checking ? "true" : null)" @key="@("tile-" + word)" @onclick="() => Toggle(word)">@word</button>
+                }
+            </div>
+        </div>
+        <div class="sd-status" role="status">@announcement</div>
+        @if (Finished)
+        {
+            <div class="sd-done">
+                <p id="wf-done-title" class="sd-done-title" tabindex="-1">@DoneTitle()</p>
+                <p class="sd-done-note">@DoneNote()</p>
+                <div class="sd-done-actions">
+                    <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play another puzzle"]</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="wf-pad">
+                <button class="sd-tool" type="button" aria-disabled="@(checking ? "true" : null)" @onclick="Shuffle">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>@L["Shuffle"]</span>
+                </button>
+                <button class="sd-tool" type="button" aria-disabled="@(selected.Count == 0 || checking ? "true" : null)" @onclick="ClearSelection">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>@L["Clear"]</span>
+                </button>
+                <button id="wf-check" class="sd-primary wf-check" type="button" aria-disabled="@(selected.Count != WordFamilies.Size || checking ? "true" : null)" @onclick="Submit">@L["Check"]</button>
+            </div>
+        }
+    </div>
+
+    <dialog class="sd-dialog" aria-labelledby="wf-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus @onclose="() => newOpen = false">
+        <div class="sd-dialog-content">
+            <header class="sd-dialog-header">
+                <h2 id="wf-new-title">@L["New puzzle"]</h2>
+                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (newOpen)
+            {
+                <p>@L["Today's puzzle is the same for the whole family. A new puzzle is yours alone."]</p>
+                <button class="sd-choice sd-choice-daily" type="button" @onclick="PlayDaily">
+                    <span>@L["Today's puzzle"]</span><small>@L[DailyFinished ? "Finished" : "Not finished"]</small>
+                </button>
+                <button class="sd-choice wf-choice-free" type="button" @onclick="PlayFree">
+                    <span>@L["Random puzzle"]</span><small>@L["Four new groups from the word bank"]</small>
+                </button>
+            }
+        </div>
+    </dialog>
+    <dialog class="sd-dialog" aria-labelledby="wf-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => statsOpen = false">
+        <div class="sd-dialog-content">
+            <header class="sd-dialog-header">
+                <h2 id="wf-stats-title">@L["Statistics"]</h2>
+                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close statistics"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (statsOpen)
+            {
+                <WordFamiliesStats Stats="stats" />
+            }
+        </div>
+    </dialog>
+    <dialog class="sd-dialog" aria-labelledby="wf-help-title" @ref="helpDialog" data-dismiss-backdrop data-return-focus>
+        <div class="sd-dialog-content">
+            <header class="sd-dialog-header">
+                <h2 id="wf-help-title">@L["How to play"]</h2>
+                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close how to play"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            <p>@L["Sort the sixteen words into four groups of four. Pick four words that share something, then press Check."]</p>
+            <p>@L["Each puzzle has one group of each colour, from green, the plainest link, to red, the trickiest. Some words seem to fit more than one group; only one way uses all sixteen."]</p>
+            <p>@L["You can make four mistakes. When three of your four words belong together, the game tells you."]</p>
+            <p>@L["Keyboard: arrows move between words, Enter or Space picks a word."]</p>
+        </div>
+    </dialog>
+</section>

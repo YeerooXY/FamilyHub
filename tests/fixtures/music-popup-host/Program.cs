@@ -108,6 +108,12 @@ app.MapGet("/fixture/online-requests", () => Volatile.Read(ref FixtureApi.Online
 app.MapPost("/fixture/outage/{state}", (string state) => { FixtureApi.Outage = state; });
 app.MapPost("/fixture/fitness/api/{state}", (string state) => { MusicPopupHost.FitnessStoreFixture.Fail = state == "fail"; });
 app.MapPost("/fixture/fitness/reset", () => MusicPopupHost.FitnessStoreFixture.Reset());
+app.MapGet("/fixture/fitness/list/{kind}", (string kind) => Results.Text(MusicPopupHost.FitnessStoreFixture.List(kind).ToJsonString(), "application/json"));
+// Saved games of one kind (wordfamilies-...), so each browser profile starts on a fresh puzzle.
+app.MapPost("/fixture/preferences/forget/{prefix}", (string prefix) => ((MemoryPreferences)Preferences.Default).RemovePrefix(prefix));
+// Word Families: the groups of today's puzzle (Budapest date, as the app uses), so a test can solve it.
+app.MapGet("/fixture/word-families/today", () => FamilyHub.Client.Core.WordFamilies.Daily(DateOnly.FromDateTime(
+    TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime)).Groups);
 // Any saved result, and a record photo, for screens that show records.
 app.MapPost("/fixture/fitness/entry/{id}", async (string id, HttpRequest request) => MusicPopupHost.FitnessStoreFixture.Put(id, await new StreamReader(request.Body).ReadToEndAsync()));
 app.MapPost("/fixture/fitness/photo/{id}", async (string id, HttpRequest request) => { using var memory = new MemoryStream(); await request.Body.CopyToAsync(memory); MusicPopupHost.FitnessStoreFixture.PutPhoto(id, memory.ToArray()); });
@@ -279,6 +285,7 @@ sealed class MemoryPreferences : IPreferences
     public void Clear(string? sharedName = null) => data.Clear();
     public void Set<T>(string key, T value, string? sharedName = null) => data[key] = value;
     public T Get<T>(string key, T defaultValue, string? sharedName = null) => data.TryGetValue(key, out var value) && value is T result ? result : defaultValue;
+    public void RemovePrefix(string prefix) { foreach (var key in data.Keys.Where(key => key.StartsWith(prefix, StringComparison.Ordinal))) data.TryRemove(key, out _); }
 }
 
 static class PlatformStubs

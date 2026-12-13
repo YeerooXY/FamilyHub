@@ -1,0 +1,54 @@
+@using FamilyHub.Client.Core
+@* The statistics dialog's contents: headline numbers, the mistakes chart and the order groups are found in. *@
+@if (Stats is { Played: > 0 } summary)
+{
+    <dl class="wf-totals">
+        <div><dt>@L["Played"]</dt><dd>@summary.Played</dd></div>
+        <div><dt>@L["Win %"]</dt><dd>@summary.WinPercent</dd></div>
+        <div><dt>@L["Current streak"]</dt><dd>@summary.CurrentStreak</dd></div>
+        <div><dt>@L["Longest streak"]</dt><dd>@summary.LongestStreak</dd></div>
+    </dl>
+    <h3>@L["Mistakes"]</h3>
+    var most = Math.Max(1, summary.Mistakes.Max());
+    <dl class="wf-chart" aria-label="@L["Games by mistakes made"].Value">
+        @for (var count = 0; count < summary.Mistakes.Count; count++)
+        {
+            var games = summary.Mistakes[count];
+            <div class="@(count == 4 ? "wf-chart-lost" : count == 0 ? "wf-chart-perfect" : "")">
+                <dt>@L[count switch { 0 => "Perfect", 1 => "1 mistake", 2 => "2 mistakes", 3 => "3 mistakes", _ => "Not solved" }]</dt>
+                <dd><span class="wf-chart-bar" style="--share:@(games * 100 / most)%" aria-hidden="true"></span><span>@games</span></dd>
+            </div>
+        }
+    </dl>
+    <h3>@L["Which group you find first"]</h3>
+    var firsts = Math.Max(1, summary.FoundFirst.Sum());
+    <dl class="wf-chart">
+        @for (var level = 1; level <= 4; level++)
+        {
+            var share = summary.FoundFirst[level - 1] * 100 / firsts;
+            <div class="wf-first wf-level-@level">
+                <dt>@L[LevelName(level)]</dt>
+                <dd><span class="wf-chart-bar" style="--share:@(share)%" aria-hidden="true"></span><span>@(share)%</span></dd>
+            </div>
+        }
+    </dl>
+    <p class="sd-stat-small">@(summary.AverageMs is { } average && summary.FastestMs is { } fastest
+        ? L["Average solve {0}, fastest {1}. Solved with the red group first: {2}.", Time(average), Time(fastest), summary.HardestFirst].Value
+        : L["Solve a puzzle to see your times."].Value)</p>
+}
+else
+{
+    <p>@L["No puzzles played yet."]</p>
+}
+
+@code {
+    [Parameter] public WordFamiliesStatistics? Stats { get; set; }
+
+    public static string LevelName(int level) => level switch { 1 => "Green: plainest", 2 => "Yellow", 3 => "Blue", _ => "Red: trickiest" };
+
+    public static string Time(long ms)
+    {
+        var seconds = Math.Max(0, ms) / 1000;
+        return seconds >= 3600 ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}" : $"{seconds / 60}:{seconds % 60:00}";
+    }
+}

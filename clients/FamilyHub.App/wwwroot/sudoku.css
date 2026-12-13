@@ -1,7 +1,7 @@
 /* Games screen and Sudoku. Sudoku shares Wordle's palette, keys and dialogs, and the same light/dark setting. */
-.workspace:is([data-app-view="Sudoku"], [data-app-view="Games"]) { margin:0; border-radius:0; }
+.workspace:is([data-app-view="Sudoku"], [data-app-view="WordFamilies"], [data-app-view="Shapes"], [data-app-view="Games"]) { margin:0; border-radius:0; }
 .workspace[data-app-view="Games"] > main { padding:0; overflow:auto; }
-.workspace[data-app-view="Sudoku"] > main { padding:0; container-type:size; scroll-padding:0; }
+.workspace:is([data-app-view="Sudoku"], [data-app-view="WordFamilies"], [data-app-view="Shapes"]) > main { padding:0; container-type:size; scroll-padding:0; }
 
 /* Games: the hub's tiles, two side by side, capped so they never stretch across a wide window. */
 .games-apps { grid-template-rows:auto minmax(0,1fr); }

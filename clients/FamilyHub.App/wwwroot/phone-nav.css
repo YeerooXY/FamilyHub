@@ -42,15 +42,15 @@
     inset: auto 8px calc(74px + env(safe-area-inset-bottom)) auto; max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
   }
 
-  /* Wordle and Sudoku put shell navigation above the board and leave the bottom to the keys. */
-  html body:not(.native-titlebar):has(.app-header):has(.workspace:is([data-app-view="Wordle"], [data-app-view="Sudoku"])) {
+  /* Games put shell navigation above the board and leave the bottom to the keys. */
+  html body:not(.native-titlebar):has(.app-header):has(.workspace[data-game]) {
     --game-nav-row: calc(52px + env(safe-area-inset-top));
     --game-nav-end: 60px;
     &:has(.sidebar-account > .app-update) { --game-nav-end: 112px; }
     grid-template: "header" var(--game-nav-row) "main" minmax(0, 1fr) / minmax(0, 1fr);
     gap:0; padding:0;
   }
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Wordle"], [data-app-view="Sudoku"])) {
+  html body:not(.native-titlebar):has(.workspace[data-game]) {
     .app-header {
       display:grid; grid-area:header; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center;
       padding:env(safe-area-inset-top) var(--fh-space-2) 0; background:var(--fh-surface);

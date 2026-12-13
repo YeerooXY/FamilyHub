@@ -10,22 +10,7 @@ export function bind(surface, receiver) {
     bound.set(surface, abort);
     const signal = abort.signal;
 
-    const themeButton = surface.querySelector('.sd-theme');
-    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-    let preference;
-    try { preference = localStorage.getItem(themeKey); } catch {}
-    const updateTheme = () => {
-        const dark = preference === 'dark' || (preference !== 'light' && systemTheme.matches);
-        surface.dataset.theme = dark ? 'dark' : 'light';
-        themeButton?.setAttribute('aria-pressed', String(dark));
-    };
-    updateTheme();
-    themeButton?.addEventListener('click', () => {
-        preference = surface.dataset.theme === 'dark' ? 'light' : 'dark';
-        try { localStorage.setItem(themeKey, preference); } catch {}
-        updateTheme();
-    }, {signal});
-    systemTheme.addEventListener('change', updateTheme, {signal});
+    bindTheme(surface, signal);
 
     surface.addEventListener('keydown', event => {
         if (event.defaultPrevented || event.isComposing || event.altKey || event.target.closest('dialog,input,textarea,select')) return;
@@ -42,6 +27,26 @@ export function bind(surface, receiver) {
 
     const visibility = () => receiver.invokeMethodAsync('Visible', !document.hidden).catch(() => {});
     document.addEventListener('visibilitychange', visibility, {signal});
+}
+
+// The light or dark setting, shared by Wordle, Sudoku and Word Families.
+export function bindTheme(surface, signal) {
+    const themeButton = surface.querySelector('.sd-theme');
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    let preference;
+    try { preference = localStorage.getItem(themeKey); } catch {}
+    const updateTheme = () => {
+        const dark = preference === 'dark' || (preference !== 'light' && systemTheme.matches);
+        surface.dataset.theme = dark ? 'dark' : 'light';
+        themeButton?.setAttribute('aria-pressed', String(dark));
+    };
+    updateTheme();
+    themeButton?.addEventListener('click', () => {
+        preference = surface.dataset.theme === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem(themeKey, preference); } catch {}
+        updateTheme();
+    }, {signal});
+    systemTheme.addEventListener('change', updateTheme, {signal});
 }
 
 export function unbind(surface) {

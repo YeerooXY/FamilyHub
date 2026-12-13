@@ -30,6 +30,12 @@
   --fh-tile-green: #538d4e;
   --fh-tile-yellow: #b59f3b;
   --fh-tile-gray: #3a3a3c;
+  /* Group colours for word and shape games (13 Dec 2026): Sudoku's green and yellow, then blue and red. */
+  --fh-tile-blue: #3f73b8;
+  --fh-tile-red: #b5513b;
+  --fh-tile-green-light: #78c47d;
+  --fh-tile-green-deep: #3f8a4a;
+  --fh-tile-green-card: #2f5a3a;
 
   /* Fonts: three in total (owner, 8 Dec 2026). The system font for the interface, a serif for game titles only,
      and a monospace for file previews only. */

@@ -1,0 +1,281 @@
+using System.Text.Json;
+using FamilyHub.App.Services;
+using FamilyHub.Client.Core;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace FamilyHub.App.Components;
+
+// One Word Families game on the device: today's family puzzle or a random one. Every guess is saved on the device,
+// so leaving the screen or closing the app keeps the game.
+public partial class WordFamiliesView : IAsyncDisposable
+{
+    [Inject] private MusicSession Session { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    private const int HopMs = 650, ShakeMs = 450, RevealMs = 500;
+    private static readonly TimeZoneInfo Budapest = FindBudapest();
+    private ElementReference surface, newDialog, helpDialog, statsDialog;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<WordFamiliesView>? receiver;
+    private bool disposed, reducedMotion, checking, hopping, shake, newOpen, showNew, showHelp, showStats;
+    private WordFamiliesGame game = new(WordFamilies.Daily(Today()), true);
+    private readonly List<string> selected = [];
+    private readonly List<int> revealed = [];
+    private int? newGroup;
+    private string announcement = "";
+    private string? focusSelector;
+    private long runningSince = -1;
+    private readonly CancellationTokenSource lifetime = new();
+
+    private string Key(string seed) => $"wordfamilies-{Session.User}-{seed}";
+    private string CurrentKey => $"wordfamilies-{Session.User}-current";
+
+    private bool Finished => game.Finished || elsewhere is not null;
+    private bool DailyFinished => game.Daily && Finished || results.Any(result => result.Seed == WordFamilies.DailySeed(Today()));
+
+    // Found groups in the order found; after a loss the rest appear one by one; a game finished elsewhere shows all four.
+    private IEnumerable<WordFamily> ShownGroups => elsewhere is not null && !game.Finished
+        ? game.Puzzle.Groups.OrderBy(group => group.Level)
+        : game.FoundGroups.Concat(revealed.Select(level => game.Puzzle.Groups.First(group => group.Level == level)));
+
+    private IEnumerable<string> Remaining => Finished ? [] : game.Remaining;
+
+    protected override void OnInitialized()
+    {
+        var current = Preferences.Default.Get(CurrentKey, "");
+        if (Load(current) is { } saved && (!saved.Daily || saved.Puzzle.Seed == WordFamilies.DailySeed(Today()))) Use(saved);
+        else Begin(WordFamilies.DailySeed(Today()), true);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        if (firstRender)
+        {
+            try
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./word-families.js");
+                receiver = DotNetObjectReference.Create(this);
+                reducedMotion = await module.InvokeAsync<bool>("bind", surface, receiver);
+                if (await module.InvokeAsync<bool>("isVisible")) Resume();
+                _ = LoadResultsAsync();
+            }
+            catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { return; }
+        }
+        if (module is null) return;
+        try
+        {
+            if (showNew) { showNew = false; await module.InvokeVoidAsync("open", newDialog, "wf-new-open"); }
+            if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "wf-help-open"); }
+            if (showStats) { showStats = false; await module.InvokeVoidAsync("open", statsDialog, "wf-stats-open"); }
+            if (focusSelector is { } target) { focusSelector = null; await module.InvokeVoidAsync("focus", surface, target); }
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+
+    private static DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Budapest).DateTime);
+
+    private static TimeZoneInfo FindBudapest()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"); }
+        catch (Exception error) when (error is TimeZoneNotFoundException or InvalidTimeZoneException) { return TimeZoneInfo.Local; }
+    }
+
+    private WordFamiliesGame? Load(string seed)
+    {
+        if (seed.Length == 0) return null;
+        try { return JsonSerializer.Deserialize<WordFamiliesSave>(Preferences.Default.Get(Key(seed), "")) is { } save ? WordFamiliesGame.Restore(save) : null; }
+        catch (JsonException) { return null; }
+    }
+
+    private void Use(WordFamiliesGame next)
+    {
+        game = next;
+        selected.Clear();
+        revealed.Clear();
+        // A lost game shows every group again when it is reopened.
+        if (game.Lost) revealed.AddRange(game.Puzzle.Groups.Select(group => group.Level).Where(level => !game.Found.Contains(level)).Order());
+        elsewhere = null;
+        newGroup = null;
+        announcement = "";
+        Remember();
+    }
+
+    private void Begin(string seed, bool daily)
+    {
+        Use(Load(seed) is { } saved && saved.Daily == daily ? saved : new WordFamiliesGame(WordFamilies.Generate(seed), daily));
+        ApplyRemoteResult();
+        Save();
+    }
+
+    private void Remember() => Preferences.Default.Set(CurrentKey, game.Puzzle.Seed);
+
+    private void Save()
+    {
+        Remember();
+        Preferences.Default.Set(Key(game.Puzzle.Seed), JsonSerializer.Serialize(game.Save() with { ActiveMs = ActiveMs }));
+    }
+
+    // Time counts only while the screen is open and visible.
+    private long ActiveMs => game.ActiveMs + (runningSince >= 0 ? Environment.TickCount64 - runningSince : 0);
+    private void Resume() { if (!Finished && runningSince < 0) runningSince = Environment.TickCount64; }
+    private void Pause() { game.ActiveMs = ActiveMs; runningSince = -1; }
+
+    [JSInvokable]
+    public Task Visible(bool visible) => InvokeAsync(() =>
+    {
+        if (disposed) return;
+        if (visible) Resume();
+        else { Pause(); Save(); }
+    });
+
+    private void Toggle(string word)
+    {
+        if (Finished || checking) return;
+        if (!selected.Remove(word))
+        {
+            if (selected.Count >= WordFamilies.Size) { announcement = L["Four words are picked. Check them or clear one first."].Value; return; }
+            selected.Add(word);
+        }
+        announcement = "";
+    }
+
+    private void ClearSelection()
+    {
+        if (checking || selected.Count == 0) return;
+        selected.Clear();
+        announcement = L["Selection cleared."].Value;
+    }
+
+    private void Shuffle()
+    {
+        if (Finished || checking) return;
+        game.Shuffle(Random.Shared);
+        Save();
+        announcement = L["Words shuffled."].Value;
+    }
+
+    private async Task Submit()
+    {
+        if (Finished || checking) return;
+        if (selected.Count != WordFamilies.Size) { announcement = L["Pick four words, then check."].Value; return; }
+        checking = hopping = true;
+        newGroup = null;
+        announcement = "";
+        StateHasChanged();
+        if (!await Wait(HopMs)) return;
+        hopping = false;
+        var (result, group) = game.Submit([.. selected]);
+        switch (result)
+        {
+            case WordGuess.Found:
+                newGroup = group!.Level;
+                selected.Clear();
+                announcement = L["Found: {0}.", group.Name].Value;
+                break;
+            case WordGuess.Repeated:
+                announcement = L["You already tried these four."].Value;
+                break;
+            default:
+                announcement = L[result == WordGuess.OneAway ? "Close: three of these four belong together." : "These four are not a group."].Value;
+                shake = true;
+                break;
+        }
+        Save();
+        StateHasChanged();
+        if (shake)
+        {
+            if (!await Wait(ShakeMs)) return;
+            shake = false;
+        }
+        checking = false;
+        if (game.Finished) await Finish();
+        StateHasChanged();
+    }
+
+    private async Task Finish()
+    {
+        Pause();
+        Save();
+        _ = SubmitResultAsync();
+        if (game.Lost)
+        {
+            // The groups not found appear one after another, plainest first.
+            foreach (var level in game.Puzzle.Groups.Select(group => group.Level).Where(level => !game.Found.Contains(level)).Order())
+            {
+                revealed.Add(level);
+                newGroup = level;
+                StateHasChanged();
+                if (!await Wait(RevealMs)) return;
+            }
+        }
+        announcement = DoneTitle();
+        focusSelector = "#wf-done-title";
+    }
+
+    private async Task<bool> Wait(int ms)
+    {
+        if (reducedMotion) return !disposed;
+        try { await Task.Delay(ms, lifetime.Token); }
+        catch (OperationCanceledException) { return false; }
+        return !disposed;
+    }
+
+    private string DoneTitle() => elsewhere is { } other && !game.Finished
+        ? L[other.Won ? "Solved on another device" : "Finished on another device"].Value
+        : game.Won ? game.Mistakes switch
+        {
+            0 => L["Perfect: no mistakes"].Value,
+            1 => L["Solved with 1 mistake"].Value,
+            var count => L["Solved with {0} mistakes", count].Value
+        } : L["Not solved this time"].Value;
+
+    private string DoneNote()
+    {
+        var time = WordFamiliesStats.Time(elsewhere is { } other && !game.Finished ? other.ActiveMs : game.ActiveMs);
+        return game.Daily && stats is { } summary
+            ? L["Time {0}. Daily streak: {1}.", time, summary.CurrentStreak].Value
+            : L["Time {0}.", time].Value;
+    }
+
+    private string GroupLabel(WordFamily group) =>
+        L["{0}: {1}. {2}", L[WordFamiliesStats.LevelName(group.Level)].Value, group.Name, string.Join(", ", group.Words)].Value;
+
+    private void OpenNew() { newOpen = true; showNew = true; }
+    private void OpenHelp() => showHelp = true;
+    private void OpenStats() { Recompute(); statsOpen = true; showStats = true; }
+
+    private Task PlayDaily() => Start(WordFamilies.DailySeed(Today()), true);
+    private Task PlayFree() => Start(Guid.NewGuid().ToString("N")[..16], false);
+
+    private async Task Start(string seed, bool daily)
+    {
+        Pause();
+        Save();
+        Begin(seed, daily);
+        Resume();
+        announcement = L[daily ? "Today's puzzle" : "Random puzzle"].Value;
+        StateHasChanged();
+        await Task.Yield();
+        if (module is null) return;
+        try { await module.InvokeVoidAsync("closeDialog", newDialog, surface, Finished ? "#wf-done-title" : ".wf-tile"); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (disposed) return;
+        disposed = true;
+        lifetime.Cancel();
+        Pause();
+        Save();
+        if (module is not null)
+        {
+            try { await module.InvokeVoidAsync("unbind", surface); await module.DisposeAsync(); }
+            catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+        }
+        receiver?.Dispose();
+        lifetime.Dispose();
+    }
+}

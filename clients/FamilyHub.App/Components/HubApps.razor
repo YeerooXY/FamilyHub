@@ -21,14 +21,14 @@ else
     private static readonly (string Route, string Label, string Icon, string Art, string Note)[] Apps =
     [
         ("Home", "Music", "music", "music", "Songs, playlists and radio"),
-        ("Games", "Games", "wordle", "word", "Daily Wordle and Sudoku"),
+        ("Games", "Games", "wordle", "word", "Daily Wordle, Sudoku and word puzzles"),
         ("Movies & TV", "Movies & TV", "film", "movies", "Browse or continue watching"),
         ("Files", "Files", "folder", "files", "Family and private folders"),
         ("Fitness", "Fitness", "fitness", "fitness", "Treadmill and workouts"),
         ("Leaderboard", "Leaderboard", "crown", "leaderboard", "Music, movies and Wordle")
     ];
-    // Wordle and Sudoku live inside Games, so the app switcher marks Games for them.
-    public static string AppRoute(string view) => view is "Wordle" or "Sudoku" ? "Games" : view;
+    // Every game lives inside Games, so the app switcher marks Games for them.
+    public static string AppRoute(string view) => GameViews.Is(view) ? "Games" : view;
     public static string AppIcon(string route) => Apps.FirstOrDefault(app => app.Route == AppRoute(route)).Icon ?? "home";
     public static string AppLabel(string route) => Apps.FirstOrDefault(app => app.Route == route).Label ?? "FamilyHub";
 

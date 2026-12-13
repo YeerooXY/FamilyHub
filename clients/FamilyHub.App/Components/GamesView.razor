@@ -15,13 +15,22 @@
             </span>
             <span class="hub-text"><span class="hub-label">@L["Sudoku"]</span><span class="hub-note">@L["A new family puzzle every day"]</span></span>
         </button>
+        <button id="game-word-families" type="button" class="hub-card hub-families" @ref="cards[2]" @onkeydown="e => MoveFocus(2, e)" @onclick='() => Open.InvokeAsync("WordFamilies")'>
+            <span class="hub-art" aria-hidden="true">
+                <span class="hub-families-board">@foreach (var mark in FamilyMarks) { <i class="@mark"></i> }</span>
+            </span>
+            <span class="hub-text"><span class="hub-label">@L["Word Families"]</span><span class="hub-note">@L["Sort sixteen words into four groups"]</span></span>
+        </button>
     </nav>
 </section>
 
 @code {
     [Parameter] public EventCallback<string> Open { get; set; }
 
-    private readonly ElementReference[] cards = new ElementReference[2];
+    private readonly ElementReference[] cards = new ElementReference[4];
+
+    // A Word Families board part way through: the green group found as a bar, two tiles picked, the rest waiting. No words.
+    public static readonly string[] FamilyMarks = ["bar", .. Enumerable.Range(0, 12).Select(i => i is 5 or 10 ? "picked" : "tile")];
 
     // A corner of a board in progress, six by six: filled cells, the picked cell and its row and column.
     // It has no digits, so the art stays text-free.

@@ -4563,4 +4563,51 @@
   <data name="A family word. It always earns the cat." xml:space="preserve"><value>A family word. It always earns the cat.</value></data>
   <data name="Start with the family word" xml:space="preserve"><value>Start with the family word</value></data>
   <data name="Started with the family word" xml:space="preserve"><value>Started with the family word</value></data>
+  <data name="Word Families" xml:space="preserve"><value>Word Families</value></data>
+  <data name="Sort sixteen words into four groups" xml:space="preserve"><value>Sort sixteen words into four groups</value></data>
+  <data name="Daily Wordle, Sudoku and word puzzles" xml:space="preserve"><value>Daily Wordle, Sudoku and word puzzles</value></data>
+  <data name="Check" xml:space="preserve"><value>Check</value></data>
+  <data name="Close: three of these four belong together." xml:space="preserve"><value>Close: three of these four belong together.</value></data>
+  <data name="Current streak" xml:space="preserve"><value>Current streak</value></data>
+  <data name="Each puzzle has one group of each colour, from green, the plainest link, to red, the trickiest. Some words seem to fit more than one group; only one way uses all sixteen." xml:space="preserve"><value>Each puzzle has one group of each colour, from green, the plainest link, to red, the trickiest. Some words seem to fit more than one group; only one way uses all sixteen.</value></data>
+  <data name="Finished on another device" xml:space="preserve"><value>Finished on another device</value></data>
+  <data name="Solved on another device" xml:space="preserve"><value>Solved on another device</value></data>
+  <data name="Found: {0}." xml:space="preserve"><value>Found: {0}.</value></data>
+  <data name="Four new groups from the word bank" xml:space="preserve"><value>Four new groups from the word bank</value></data>
+  <data name="Four words are picked. Check them or clear one first." xml:space="preserve"><value>Four words are picked. Check them or clear one first.</value></data>
+  <data name="Free play" xml:space="preserve"><value>Free play</value></data>
+  <data name="Games by mistakes made" xml:space="preserve"><value>Games by mistakes made</value></data>
+  <data name="Green: plainest" xml:space="preserve"><value>Green: plainest</value></data>
+  <data name="Yellow" xml:space="preserve"><value>Yellow</value></data>
+  <data name="Red: trickiest" xml:space="preserve"><value>Red: trickiest</value></data>
+  <data name="Keyboard: arrows move between words, Enter or Space picks a word." xml:space="preserve"><value>Keyboard: arrows move between words, Enter or Space picks a word.</value></data>
+  <data name="Mistakes" xml:space="preserve"><value>Mistakes</value></data>
+  <data name="No puzzles played yet." xml:space="preserve"><value>No puzzles played yet.</value></data>
+  <data name="Not solved" xml:space="preserve"><value>Not solved</value></data>
+  <data name="Not solved this time" xml:space="preserve"><value>Not solved this time</value></data>
+  <data name="Perfect" xml:space="preserve"><value>Perfect</value></data>
+  <data name="Perfect: no mistakes" xml:space="preserve"><value>Perfect: no mistakes</value></data>
+  <data name="Pick four words, then check." xml:space="preserve"><value>Pick four words, then check.</value></data>
+  <data name="Play another puzzle" xml:space="preserve"><value>Play another puzzle</value></data>
+  <data name="Random puzzle" xml:space="preserve"><value>Random puzzle</value></data>
+  <data name="Selection cleared." xml:space="preserve"><value>Selection cleared.</value></data>
+  <data name="Solve a puzzle to see your times." xml:space="preserve"><value>Solve a puzzle to see your times.</value></data>
+  <data name="Solved with 1 mistake" xml:space="preserve"><value>Solved with 1 mistake</value></data>
+  <data name="Solved with {0} mistakes" xml:space="preserve"><value>Solved with {0} mistakes</value></data>
+  <data name="1 mistake" xml:space="preserve"><value>1 mistake</value></data>
+  <data name="2 mistakes" xml:space="preserve"><value>2 mistakes</value></data>
+  <data name="3 mistakes" xml:space="preserve"><value>3 mistakes</value></data>
+  <data name="1 mistake left" xml:space="preserve"><value>1 mistake left</value></data>
+  <data name="{0} mistakes left" xml:space="preserve"><value>{0} mistakes left</value></data>
+  <data name="Sort the sixteen words into four groups of four. Pick four words that share something, then press Check." xml:space="preserve"><value>Sort the sixteen words into four groups of four. Pick four words that share something, then press Check.</value></data>
+  <data name="These four are not a group." xml:space="preserve"><value>These four are not a group.</value></data>
+  <data name="Time {0}." xml:space="preserve"><value>Time {0}.</value></data>
+  <data name="Time {0}. Daily streak: {1}." xml:space="preserve"><value>Time {0}. Daily streak: {1}.</value></data>
+  <data name="Which group you find first" xml:space="preserve"><value>Which group you find first</value></data>
+  <data name="Words" xml:space="preserve"><value>Words</value></data>
+  <data name="Words shuffled." xml:space="preserve"><value>Words shuffled.</value></data>
+  <data name="You already tried these four." xml:space="preserve"><value>You already tried these four.</value></data>
+  <data name="You can make four mistakes. When three of your four words belong together, the game tells you." xml:space="preserve"><value>You can make four mistakes. When three of your four words belong together, the game tells you.</value></data>
+  <data name="{0}: {1}. {2}" xml:space="preserve"><value>{0}: {1}. {2}</value></data>
+  <data name="Average solve {0}, fastest {1}. Solved with the red group first: {2}." xml:space="preserve"><value>Average solve {0}, fastest {1}. Solved with the red group first: {2}.</value></data>
 </root>

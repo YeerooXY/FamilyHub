@@ -4563,4 +4563,51 @@
   <data name="A family word. It always earns the cat." xml:space="preserve"><value>Családi szó. Mindig a cicát kapja.</value></data>
   <data name="Start with the family word" xml:space="preserve"><value>Kezdés a család szavával</value></data>
   <data name="Started with the family word" xml:space="preserve"><value>A család szavával kezdett</value></data>
+  <data name="Word Families" xml:space="preserve"><value>Szócsaládok</value></data>
+  <data name="Sort sixteen words into four groups" xml:space="preserve"><value>Rendezz tizenhat szót négy csoportba</value></data>
+  <data name="Daily Wordle, Sudoku and word puzzles" xml:space="preserve"><value>Napi Wordle, Sudoku és szójátékok</value></data>
+  <data name="Check" xml:space="preserve"><value>Ellenőrzés</value></data>
+  <data name="Close: three of these four belong together." xml:space="preserve"><value>Közel: ebből a négyből három összetartozik.</value></data>
+  <data name="Current streak" xml:space="preserve"><value>Jelenlegi sorozat</value></data>
+  <data name="Each puzzle has one group of each colour, from green, the plainest link, to red, the trickiest. Some words seem to fit more than one group; only one way uses all sixteen." xml:space="preserve"><value>Minden rejtvényben minden színből egy csoport van, a zöldtől, a legegyszerűbb kapcsolattól, a pirosig, a legtrükkösebbig. Néhány szó több csoportba is illeni látszik; csak egy beosztás használja fel mind a tizenhat szót.</value></data>
+  <data name="Finished on another device" xml:space="preserve"><value>Egy másik eszközön befejezve</value></data>
+  <data name="Solved on another device" xml:space="preserve"><value>Egy másik eszközön megfejtve</value></data>
+  <data name="Found: {0}." xml:space="preserve"><value>Megtalálva: {0}.</value></data>
+  <data name="Four new groups from the word bank" xml:space="preserve"><value>Négy új csoport a szótárból</value></data>
+  <data name="Four words are picked. Check them or clear one first." xml:space="preserve"><value>Négy szó ki van választva. Ellenőrizd őket, vagy előbb vegyél ki egyet.</value></data>
+  <data name="Free play" xml:space="preserve"><value>Szabad játék</value></data>
+  <data name="Games by mistakes made" xml:space="preserve"><value>Játékok a hibák száma szerint</value></data>
+  <data name="Green: plainest" xml:space="preserve"><value>Zöld: a legegyszerűbb</value></data>
+  <data name="Yellow" xml:space="preserve"><value>Sárga</value></data>
+  <data name="Red: trickiest" xml:space="preserve"><value>Piros: a legtrükkösebb</value></data>
+  <data name="Keyboard: arrows move between words, Enter or Space picks a word." xml:space="preserve"><value>Billentyűzet: a nyilak a szavak között lépnek, az Enter vagy a szóköz kiválaszt egy szót.</value></data>
+  <data name="Mistakes" xml:space="preserve"><value>Hibák</value></data>
+  <data name="No puzzles played yet." xml:space="preserve"><value>Még nem játszottál rejtvényt.</value></data>
+  <data name="Not solved" xml:space="preserve"><value>Nem sikerült</value></data>
+  <data name="Not solved this time" xml:space="preserve"><value>Ez most nem sikerült</value></data>
+  <data name="Perfect" xml:space="preserve"><value>Hibátlan</value></data>
+  <data name="Perfect: no mistakes" xml:space="preserve"><value>Hibátlan: egy hiba sem</value></data>
+  <data name="Pick four words, then check." xml:space="preserve"><value>Válassz négy szót, aztán ellenőrizd.</value></data>
+  <data name="Play another puzzle" xml:space="preserve"><value>Új rejtvény</value></data>
+  <data name="Random puzzle" xml:space="preserve"><value>Véletlen rejtvény</value></data>
+  <data name="Selection cleared." xml:space="preserve"><value>Kijelölés törölve.</value></data>
+  <data name="Solve a puzzle to see your times." xml:space="preserve"><value>Fejts meg egy rejtvényt, és itt látod az időidet.</value></data>
+  <data name="Solved with 1 mistake" xml:space="preserve"><value>Megfejtve 1 hibával</value></data>
+  <data name="Solved with {0} mistakes" xml:space="preserve"><value>Megfejtve {0} hibával</value></data>
+  <data name="1 mistake" xml:space="preserve"><value>1 hiba</value></data>
+  <data name="2 mistakes" xml:space="preserve"><value>2 hiba</value></data>
+  <data name="3 mistakes" xml:space="preserve"><value>3 hiba</value></data>
+  <data name="1 mistake left" xml:space="preserve"><value>Még 1 hibát véthetsz</value></data>
+  <data name="{0} mistakes left" xml:space="preserve"><value>Még {0} hibát véthetsz</value></data>
+  <data name="Sort the sixteen words into four groups of four. Pick four words that share something, then press Check." xml:space="preserve"><value>Rendezd a tizenhat szót négy négyes csoportba. Válassz ki négy szót, amelyekben van valami közös, majd nyomd meg az Ellenőrzés gombot.</value></data>
+  <data name="These four are not a group." xml:space="preserve"><value>Ez a négy nem egy csoport.</value></data>
+  <data name="Time {0}." xml:space="preserve"><value>Idő: {0}.</value></data>
+  <data name="Time {0}. Daily streak: {1}." xml:space="preserve"><value>Idő: {0}. Napi sorozat: {1}.</value></data>
+  <data name="Which group you find first" xml:space="preserve"><value>Melyik csoportot találod meg először</value></data>
+  <data name="Words" xml:space="preserve"><value>Szavak</value></data>
+  <data name="Words shuffled." xml:space="preserve"><value>Szavak megkeverve.</value></data>
+  <data name="You already tried these four." xml:space="preserve"><value>Ezt a négyet már kipróbáltad.</value></data>
+  <data name="You can make four mistakes. When three of your four words belong together, the game tells you." xml:space="preserve"><value>Négy hibát véthetsz. Ha a négy szavadból három összetartozik, a játék szól.</value></data>
+  <data name="{0}: {1}. {2}" xml:space="preserve"><value>{0}: {1}. {2}</value></data>
+  <data name="Average solve {0}, fastest {1}. Solved with the red group first: {2}." xml:space="preserve"><value>Átlagos megfejtés {0}, a leggyorsabb {1}. Piros csoporttal kezdve megfejtve: {2}.</value></data>
 </root>
