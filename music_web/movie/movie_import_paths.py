@@ -4,6 +4,7 @@ from pathlib import Path, PurePosixPath
 import re
 
 from . import movie_subtitle_import
+from ..logs import swallowed
 
 
 VIDEO = {'.mkv', '.mp4', '.m4v', '.avi', '.mov', '.ts', '.m2ts', '.mpg', '.mpeg', '.webm'}
@@ -161,6 +162,7 @@ def related_files(source, code, listed, release_folder):
                     elif (path not in listed and path.suffix.lower() in movie_subtitle_import.FORMATS_SUBTITLE
                           and entry.is_file(follow_symlinks=False) and matches(path, False)):
                         paths.add(path)
-        except OSError:
+        except OSError as error:
+            swallowed(__name__, "matches", error)
             continue
     return paths

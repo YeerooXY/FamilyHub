@@ -178,11 +178,11 @@ else
         if (loading) return;
         loading = true;
         try { await JS.InvokeVoidAsync("familyhub.focus", "wk-retry"); }
-        catch (Exception) { }
+        catch (Exception unexpected) { Session.Report("fitness", "workout_view_unexpected_1", unexpected); }
         await Load();
         if (disposed || workout is not null || loadFailed) return;
         try { await JS.InvokeVoidAsync("familyhub.focusIfWithin", "#wk-retry", "wk-history"); }
-        catch (Exception) { }
+        catch (Exception unexpected) { Session.Report("fitness", "workout_view_unexpected_2", unexpected); }
     }
 
     void ChangeExercise(string value) { exercise = value; error = invalidField = null; }
@@ -295,14 +295,14 @@ else
         if (disposed || focus is not { } target) return;
         focus = null;
         try { await JS.InvokeVoidAsync("familyhub.focus", target); }
-        catch (Exception) { }
+        catch (Exception unexpected) { Session.Report("fitness", "workout_view_unexpected_3", unexpected); }
     }
 
     async Task HoldFocus()
     {
         moving = true;
         try { await heading.FocusAsync(preventScroll: true); }
-        catch (Exception) { }
+        catch (Exception unexpected) { Session.Report("fitness", "workout_view_unexpected_4", unexpected); }
         finally { moving = false; }
     }
 

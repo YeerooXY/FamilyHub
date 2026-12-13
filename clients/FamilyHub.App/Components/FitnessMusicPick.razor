@@ -57,16 +57,16 @@
 
     protected override void OnInitialized()
     {
-        try { saved = Preferences.Default.Get(Key, "quick"); } catch (Exception) { }
+        try { saved = Preferences.Default.Get(Key, "quick"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_music_pick_unexpected_1", unexpected); }
     }
 
     async Task Pick(Choice choice)
     {
         saved = choice.Key;
         open = false;
-        try { Preferences.Default.Set(Key, saved); } catch (Exception) { }
+        try { Preferences.Default.Set(Key, saved); } catch (Exception unexpected) { Session.Report("fitness", "fitness_music_pick_unexpected_2", unexpected); }
         StateHasChanged();
-        try { await JS.InvokeVoidAsync("familyhub.focus", Id); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", Id); } catch (Exception unexpected) { Session.Report("fitness", "fitness_music_pick_unexpected_3", unexpected); }
         if (Live) await Play(choice);
     }
 
@@ -86,6 +86,6 @@
             var tracks = choice.Key == "quick" ? Session.QuickPlayQueue() : choice.Tracks.ToList();
             if (tracks.Count > 0) await Player.PlayAsync(tracks[0], tracks, source: choice.Key == "quick" ? "auto_dj" : "library");
         }
-        catch (Exception) { } // Music never stops the workout.
+        catch (Exception unexpected) { Session.Report("fitness", "fitness_music_pick_unexpected_4", unexpected); } // Music never stops the workout.
     }
 }

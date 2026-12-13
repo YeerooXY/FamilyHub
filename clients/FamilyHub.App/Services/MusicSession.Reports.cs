@@ -37,8 +37,14 @@ public sealed partial class MusicSession
     {
         // A network failure while the app already knows it is offline says nothing new; the network log covers it.
         if (!Connected && error is HttpRequestException or TimeoutException or OperationCanceledException or IOException) return;
+        // A page that closed mid-call, or work the app cancelled itself, is not a fault (13 Dec 2026).
+        if (error is Microsoft.JSInterop.JSDisconnectedException || error is OperationCanceledException { InnerException: not TimeoutException }) return;
         ReportCode(area, @event, Cause(error));
     }
+
+    // One fault inside a timer or a render loop reports once a minute, never once a frame.
+    private readonly Dictionary<string, long> lastReported = [];
+    private const long RepeatReportMs = 60_000;
 
     /// <summary>Reports an event with a short code as its cause, such as a network transport name.</summary>
     public void ReportCode(string area, string @event, string? code)
@@ -47,6 +53,11 @@ public sealed partial class MusicSession
         {
             lock (appReportLock)
             {
+                var now = Environment.TickCount64;
+                var key = area + "/" + @event + "/" + code;
+                if (lastReported.TryGetValue(key, out var last) && now - last < RepeatReportMs) return;
+                lastReported[key] = now;
+                if (lastReported.Count > 500) lastReported.Clear();
                 var queue = AppReportQueue();
                 if (queue.Count >= AppReportsKept) queue.Dequeue();
                 queue.Enqueue(new(area, @event, code, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));

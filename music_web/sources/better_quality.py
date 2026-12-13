@@ -19,6 +19,7 @@ from ..library.library_index import SOURCE_ID
 from .album_requests import AlbumRequests
 from .lossless_album import copy_audio
 from ..state import state_path
+from ..logs import swallowed
 
 
 DAY = 86400
@@ -107,7 +108,8 @@ def stage_local(owner, path, *, workspace, intake, meta, new_job, enqueue, chang
             value = lossless_upgrade.clean_field(fallback[key])
             try:
                 intake.safe_name(value, key)
-            except intake.IntakeError:
+            except intake.IntakeError as error:
+                swallowed(__name__, "stage_local", error)
                 continue
             fields[key] = value
         fields['track'] = fallback['track']

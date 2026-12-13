@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* One muscle: rank and score, last trained, hard sets this week, why it is flagged and exercises for it. The app's shared sheet
    (familyhub.showDialog) moves focus in and back, closes on Escape, the close button and a downward swipe. *@
 @using System.Globalization
@@ -102,7 +103,7 @@
         if (!show) return;
         show = false;
         opening = true;
-        try { await JS.InvokeVoidAsync("familyhub.showDialog", DialogId, "fit-mm-sheet-title", Opener); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.showDialog", DialogId, "fit-mm-sheet-title", Opener); } catch (Exception unexpected) { Session.Report("fitness", "fitness_muscle_sheet_unexpected_1", unexpected); }
         finally { opening = false; }
     }
 
@@ -110,6 +111,6 @@
     public async ValueTask DisposeAsync()
     {
         if (shown is null) return;
-        try { await JS.InvokeVoidAsync("familyhub.closeDialog", DialogId); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.closeDialog", DialogId); } catch (Exception unexpected) { Session.Report("fitness", "fitness_muscle_sheet_unexpected_2", unexpected); }
     }
 }

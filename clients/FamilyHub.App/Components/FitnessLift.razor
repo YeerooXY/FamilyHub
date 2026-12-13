@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* Today's lifting: the day's name with the "Feeling strong" flame, one bar with its size (exercises, minutes, sets, energy), a
    panel to make the session longer or shorter or add the cardio, the muscles worked next to the ones trained lately, one card
    per exercise and the cardio last. Every change is saved to this week's plan. *@
@@ -288,7 +289,7 @@
     {
         if (args.Key != "Escape" || !panelOpen) return;
         panelOpen = false;
-        try { await JS.InvokeVoidAsync("familyhub.focus", "fit-sum-handle"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", "fit-sum-handle"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_lift_unexpected_1", unexpected); }
     }
 
     // Plain − and + around a rolling number. A limit marks the button unavailable instead of disabling it, so focus stays.
@@ -311,15 +312,15 @@
         if (focusNext is { } target)
         {
             focusNext = null;
-            try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+            try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "fitness_lift_unexpected_2", unexpected); }
         }
         if (watching || running is not null) return;
-        try { await JS.InvokeVoidAsync("fitLift.watch", "fit-lift-top"); watching = true; } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("fitLift.watch", "fit-lift-top"); watching = true; } catch (Exception unexpected) { Session.Report("fitness", "fitness_lift_unexpected_3", unexpected); }
     }
 
     public async ValueTask DisposeAsync()
     {
-        try { await JS.InvokeVoidAsync("fitLift.unwatch", "fit-lift-top"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("fitLift.unwatch", "fit-lift-top"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_lift_unexpected_4", unexpected); }
     }
 
     void SetToday(IReadOnlyList<PlanItem> items)
@@ -384,7 +385,7 @@
         running = null;
         watching = false;
         await Running.InvokeAsync(false);
-        try { await JS.InvokeVoidAsync("familyhub.focus", "fit-start-day"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", "fit-start-day"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_lift_unexpected_5", unexpected); }
     }
 
     static string Name(string id) => ExerciseCatalog.Find(id)?.Name ?? id;

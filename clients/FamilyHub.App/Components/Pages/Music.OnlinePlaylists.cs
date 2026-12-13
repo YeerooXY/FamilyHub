@@ -35,7 +35,7 @@ public partial class Music
     {
         List<OnlinePlaylist> found = [];
         try { found = await Session.OnlinePlaylistsAsync(site, text, token); }
-        catch (Exception) { } // The other sites still show theirs.
+        catch (Exception unexpected) { Session.Report("music", "music_unexpected_1", unexpected); } // The other sites still show theirs.
         await InvokeAsync(() =>
         {
             if (token.IsCancellationRequested) return;

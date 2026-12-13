@@ -7,6 +7,7 @@ import urllib.request
 from . import movie_import
 from ..sources import torrent_seeding
 from .movie_sources import service_url
+from ..logs import swallowed
 
 
 TORRENT_HASH = re.compile(r'[0-9a-f]{40}')
@@ -56,6 +57,6 @@ def read_downloads(qb, cfg=None):
         return dict(available=True, items=items)
     except urllib.error.HTTPError as error:
         error.close()
-    except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError, OverflowError):
-        pass
+    except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError, OverflowError) as error:
+        swallowed(__name__, "read_downloads", error)
     return dict(available=False, reason='The download server is unavailable.')

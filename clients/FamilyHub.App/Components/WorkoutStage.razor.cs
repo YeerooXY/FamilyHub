@@ -102,11 +102,11 @@ public partial class WorkoutStage
         {
             // The card's numbers travel to their places on "How did it go?".
             flip = false;
-            try { await JS.InvokeVoidAsync("familyhub.flipNumbers", new[] { new[] { "wk-num-kg", "wk-sheet-kg" }, new[] { "wk-num-reps", "wk-sheet-reps" } }); } catch (Exception) { }
+            try { await JS.InvokeVoidAsync("familyhub.flipNumbers", new[] { new[] { "wk-num-kg", "wk-sheet-kg" }, new[] { "wk-num-reps", "wk-sheet-reps" } }); } catch (Exception unexpected) { Session.Report("fitness", "workout_stage_unexpected_1", unexpected); }
         }
         if (focusNext is not { } target) return;
         focusNext = null;
-        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "workout_stage_unexpected_2", unexpected); }
     }
 
     void Primary()
@@ -178,7 +178,7 @@ public partial class WorkoutStage
 
     async Task Buzz(int ms)
     {
-        try { await JS.InvokeVoidAsync("navigator.vibrate", ms); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("navigator.vibrate", ms); } catch (Exception unexpected) { Session.Report("fitness", "workout_stage_unexpected_3", unexpected); }
     }
 
     void Pause() { if (paused) return; paused = true; pausedAt = DateTimeOffset.UtcNow; focusNext = "wk-resume"; }

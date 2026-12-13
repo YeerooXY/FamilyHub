@@ -26,6 +26,7 @@ from ..resources import lower_background_priority
 from ..state import state_path
 from .wiktionary_hu import hungarian_words
 from .wordle_rules import words as word_deck
+from ..logs import swallowed
 
 try:
     from PIL import Image
@@ -82,8 +83,8 @@ def picture_path(folder, name):
     try:
         if not folder.is_symlink() and not path.is_symlink() and path.is_file():
             return path
-    except OSError:
-        pass
+    except OSError as error:
+        swallowed(__name__, "picture_path", error)
     return None
 
 
@@ -271,8 +272,8 @@ class Explanations:
         try:
             payload["hungarian"] = hungarian_words(lambda url, limit: self.download(url, limit, self.hungarian_fetch),
                                                    word)
-        except (OSError, HTTPException, ValueError, RecursionError):
-            pass
+        except (OSError, HTTPException, ValueError, RecursionError) as error:
+            swallowed(__name__, "hungarian", error)
 
     def lookup(self, word, previous):
         if previous.get("meanings"):

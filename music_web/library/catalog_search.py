@@ -5,6 +5,7 @@ import urllib.parse
 import urllib.request
 from ..resources import PROVIDERS
 from .review_confidence import close_duration
+from ..logs import swallowed
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -61,7 +62,8 @@ def candidates(seed, core_title, normal):
             found.append(dict(source='Deezer', artist=str((row.get('artist') or {}).get('name', ''))[:120], album=str(album.get('title', ''))[:120],
                               album_type=kind, genre=genre, url=str(row.get('link', ''))[:200]))
             if sum(c['source'] == 'Deezer' for c in found) >= 3: break
-    except (OSError, ValueError): pass
+    except (OSError, ValueError) as error:
+        swallowed(__name__, "candidates", error)
     try:
         for row in (_get('itunes', 'https://itunes.apple.com/search?' + urllib.parse.urlencode(dict(term=term, entity='song', limit=10))).get('results') or [])[:10]:
             if core_title(row.get('trackName', '')) != wanted or normal(first_artist(row.get('artistName'))) != credit: continue
@@ -71,7 +73,8 @@ def candidates(seed, core_title, normal):
             found.append(dict(source='iTunes', artist=str(row.get('artistName', ''))[:120], album=album, album_type=kind,
                               genre=str(row.get('primaryGenreName', ''))[:80], url=str(row.get('trackViewUrl', '')).split('?')[0][:200]))
             if sum(c['source'] == 'iTunes' for c in found) >= 3: break
-    except (OSError, ValueError): pass
+    except (OSError, ValueError) as error:
+        swallowed(__name__, "candidates", error)
     return found
 
 def agreed_album(found, normal):

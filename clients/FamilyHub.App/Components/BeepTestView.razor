@@ -213,7 +213,7 @@
         StateHasChanged();
     });
 
-    static async Task Safely(Func<Task> action) { try { await action(); } catch (Exception) { } }
+    async Task Safely(Func<Task> action) { try { await action(); } catch (Exception unexpected) { Session.Report("fitness", "beep_test_view_unexpected_1", unexpected); } }
 
     async Task RunAsync(BeepTestRunner current)
     {

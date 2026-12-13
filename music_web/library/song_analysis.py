@@ -14,6 +14,7 @@ from ..state import state_path
 from ..sources.source_quality import FFMPEG_LOCK, ScanPaused
 from ..worker_activity import WorkerActivity
 from ..resources import observe, audio_command, background_command, lower_background_priority
+from ..logs import swallowed
 
 
 def measure(path, duration, idle, ffmpeg, governor=None):
@@ -45,8 +46,8 @@ def measure(path, duration, idle, ffmpeg, governor=None):
                             try:
                                 output, _ = process.communicate(timeout=.2)
                                 break
-                            except subprocess.TimeoutExpired:
-                                pass
+                            except subprocess.TimeoutExpired as error:
+                                swallowed(__name__, "measure", error)
                         else:
                             raise TimeoutError('Song analysis timed out')
                     if process.returncode:

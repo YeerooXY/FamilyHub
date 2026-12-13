@@ -139,7 +139,7 @@
                     StateHasChanged();
                 });
             }
-            catch (Exception) { }
+            catch (Exception unexpected) { Session.Report("music", "lyrics_view_unexpected_1", unexpected); }
         });
         _ = Collapse();
     }

@@ -21,6 +21,7 @@ from .movie_media_urls import (
     ITEM, LIBRARY_PRIVATE_FIELDS, MEDIA_PATH, QUERY_SECRET, URI_ATTRIBUTE, USAGE_QUERY,
     clean_query, library_json, playlist_urls, strip_base_path,
 )
+from ..logs import swallowed
 
 
 TICKET = re.compile(r'[A-Za-z0-9_-]{43}')
@@ -317,8 +318,8 @@ def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_
                         video = target_path(source)
                         with opened(video.parent, directory=True) as folder:
                             timing = timing_snapshot(video, folder, include_unrecorded=managed)
-                    except (OSError, ValueError, AttributeError):
-                        pass
+                    except (OSError, ValueError, AttributeError) as error:
+                        swallowed(__name__, "item", error)
                     for track in source.get('MediaStreams') or []:
                         if not isinstance(track, dict) or track.get('Type') != 'Subtitle':
                             continue
@@ -356,8 +357,8 @@ def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_
                 logout = urllib.request.Request(base + '/Sessions/Logout', b'', {'Authorization': grant.authorization})
                 with urllib.request.build_opener(NoRedirect).open(logout, timeout=3):
                     pass
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as error:
+                swallowed(__name__, "movie_media_close", error)
         return jsonify(closed=True, usage=usage)
 
     @app.route('/api/movies/media/<ticket>/<path:resource>', methods=['GET', 'HEAD', 'OPTIONS'])
@@ -440,7 +441,8 @@ def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_
                     while chunk := upstream.read(256 << 10):
                         yield chunk
                         count(len(chunk))
-                except (OSError, http.client.HTTPException):
+                except (OSError, http.client.HTTPException) as error:
+                    swallowed(__name__, "stream", error)
                     return
 
         response = Response(stream(), upstream.status, response_headers, mimetype=content_type)

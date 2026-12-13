@@ -5,6 +5,7 @@ from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 from ..state import state_path
+from ..logs import swallowed
 
 
 def register(app, ctx):
@@ -51,7 +52,8 @@ def register(app, ctx):
                     and (ids is None or (name[3:14] if name.startswith('yt-') else name) in ids)):
                 try:
                     yield app.intake.read_manifest(str(path))[1]
-                except (OSError, ValueError, app.intake.IntakeError):
+                except (OSError, ValueError, app.intake.IntakeError) as error:
+                    swallowed(__name__, "music_manifests", error)
                     continue
 
     def songs_added(year):

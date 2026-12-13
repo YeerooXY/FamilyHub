@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* The cool-down after a workout (concept 25 A): six stretches for the day, each side held for 30 seconds. One soft meshed card
    with the line drawing, a ring counting down the hold, the stretch's name and side; the next stretch below; then Pause,
    Skip and Done. The holds move on by themselves, left side then right. *@
@@ -98,7 +99,7 @@
     {
         if (focus is not { } target) return;
         focus = null;
-        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "fitness_stretch_unexpected_1", unexpected); }
     }
 
     async Task Tick(CancellationToken token)

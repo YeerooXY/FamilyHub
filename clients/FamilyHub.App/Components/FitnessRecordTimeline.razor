@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* One exercise's records, newest first. The current record is a black card with a glowing gold edge: the lift and the date
    on the left, and one square slot on the right holding the record photo, or the white drawing when no photo was taken. Earlier records hang below on a gold line, one short card each. The large card grows out
    of the card that was tapped and shrinks back into it on Back. *@
@@ -70,15 +71,15 @@
         await Watch();
         if (shown) return;
         shown = true;
-        try { await JS.InvokeVoidAsync("scrollTo", 0, 0); } catch (Exception) { }
-        if (From is { } rect) { try { await JS.InvokeVoidAsync("familyhub.morphFrom", rect, "fit-rec-hero"); } catch (Exception) { } }
-        try { await JS.InvokeVoidAsync("familyhub.focus", "fit-record-title"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("scrollTo", 0, 0); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_timeline_unexpected_1", unexpected); }
+        if (From is { } rect) { try { await JS.InvokeVoidAsync("familyhub.morphFrom", rect, "fit-rec-hero"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_timeline_unexpected_2", unexpected); } }
+        try { await JS.InvokeVoidAsync("familyhub.focus", "fit-record-title"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_timeline_unexpected_3", unexpected); }
     }
 
     async Task Leave()
     {
         double[]? rect = null;
-        try { rect = await JS.InvokeAsync<double[]?>("familyhub.rectOf", "fit-rec-hero"); } catch (Exception) { }
+        try { rect = await JS.InvokeAsync<double[]?>("familyhub.rectOf", "fit-rec-hero"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_timeline_unexpected_4", unexpected); }
         await Back.InvokeAsync(rect);
     }
 
@@ -104,7 +105,7 @@
     async Task Watch()
     {
         if (watching) return;
-        try { await JS.InvokeVoidAsync("fitLift.watch", "fit-rec-top-tl"); watching = true; } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("fitLift.watch", "fit-rec-top-tl"); watching = true; } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_timeline_unexpected_5", unexpected); }
     }
 
     public void Dispose() { if (watching) _ = JS.InvokeVoidAsync("fitLift.unwatch", "fit-rec-top-tl").AsTask().ContinueWith(_ => { }); }

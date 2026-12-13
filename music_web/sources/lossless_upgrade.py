@@ -16,6 +16,7 @@ from pathlib import Path
 from ..library.audio_quality import is_lossless
 from ..library.library_index import source_id
 from .lossless_album import JUNK, album_folder, audio_files, fields, linked
+from ..logs import swallowed
 
 STATE = '.lossless-upgrades.json'
 DURATION_TOLERANCE = 8.0          # a remaster can differ from the older master by a few seconds
@@ -67,7 +68,8 @@ def library_records(workspace):
             if linked(manifest.parent) or linked(manifest) or manifest.stat().st_size > 1 << 20:
                 continue
             data = json.loads(manifest.read_text(encoding='utf-8'))
-        except (OSError, ValueError):
+        except (OSError, ValueError) as error:
+            swallowed(__name__, "library_records", error)
             continue
         if (isinstance(data, dict) and not data.get('edit') and isinstance(data.get('import'), dict)
                 and isinstance(data.get('audio'), dict)):
@@ -107,7 +109,8 @@ def release_files(folder, probe_file, seen):
             if seen.get(str(path), (None,))[0] != stamp:
                 seen[str(path)] = (stamp, probe_file(path))
             info = seen[str(path)][1]
-        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            swallowed(__name__, "release_files", error)
             continue
         if info and info.get('duration', 0) > 0:
             yield path, info
@@ -166,8 +169,8 @@ def wait_for_import(job, lock, tmp, seconds=IMPORT_SECONDS):
             job.update(state='cancelled', message='Cancelled')
     try:
         os.unlink(tmp)
-    except OSError:
-        pass
+    except OSError as error:
+        swallowed(__name__, "wait_for_import", error)
     raise TimeoutError('The import is waiting for the server.')
 
 

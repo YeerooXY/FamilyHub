@@ -77,7 +77,7 @@ else
     protected override void OnInitialized()
     {
         photos = new(Session);
-        try { showAll = Preferences.Default.Get(ShowAllKey, false); } catch (Exception) { }
+        try { showAll = Preferences.Default.Get(ShowAllKey, false); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_list_unexpected_1", unexpected); }
     }
 
     protected override async Task OnParametersSetAsync()
@@ -94,11 +94,11 @@ else
         if (back is { } rect && opener is { } card)
         {
             back = null;
-            try { await JS.InvokeVoidAsync("familyhub.morphFrom", rect, card); } catch (Exception) { }
+            try { await JS.InvokeVoidAsync("familyhub.morphFrom", rect, card); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_list_unexpected_2", unexpected); }
         }
         if (focus is not { } target) return;
         focus = null;
-        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_list_unexpected_3", unexpected); }
     }
 
     RenderFragment Lift(LiftRecord record) => __builder =>
@@ -119,12 +119,12 @@ else
     void ShowAll()
     {
         showAll = !showAll;
-        try { Preferences.Default.Set(ShowAllKey, showAll); } catch (Exception) { }
+        try { Preferences.Default.Set(ShowAllKey, showAll); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_list_unexpected_4", unexpected); }
     }
 
     async Task Open(string name, Exercise? exercise, string card)
     {
-        if (watching) { watching = false; try { await JS.InvokeVoidAsync("fitLift.unwatch", "fit-rec-top"); } catch (Exception) { } }
+        if (watching) { watching = false; try { await JS.InvokeVoidAsync("fitLift.unwatch", "fit-rec-top"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_list_unexpected_5", unexpected); } }
         try { from = await JS.InvokeAsync<double[]?>("familyhub.rectOf", card); } catch (Exception) { from = null; }
         (opened, opener, returning) = ((name, exercise), card, false);
     }
@@ -138,7 +138,7 @@ else
     async Task Watch()
     {
         if (watching || opened is not null) return;
-        try { await JS.InvokeVoidAsync("fitLift.watch", "fit-rec-top"); watching = true; } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("fitLift.watch", "fit-rec-top"); watching = true; } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_list_unexpected_6", unexpected); }
     }
 
     public void Dispose() { if (watching) _ = JS.InvokeVoidAsync("fitLift.unwatch", "fit-rec-top").AsTask().ContinueWith(_ => { }); }

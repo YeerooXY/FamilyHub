@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 import os
 from .app_settings import MAX_VERIFIED_SOURCES
+from ..logs import swallowed
 
 
 def register(app, ctx):
@@ -49,8 +50,8 @@ def register(app, ctx):
                         if key in saved_cache:
                             saved_cache.move_to_end(key)
                     return result
-            except (OSError, app.intake.IntakeError):
-                pass
+            except (OSError, app.intake.IntakeError) as error:
+                swallowed(__name__, "saved_source", error)
             with saved_lock:
                 if saved_cache.get(key) is cached:
                     del saved_cache[key]
@@ -97,7 +98,8 @@ def register(app, ctx):
                 if checked != manifest or signature != source_signature(result):
                     continue
                 return result, signature
-            except (app.intake.IntakeError, OSError):
+            except (app.intake.IntakeError, OSError) as error:
+                swallowed(__name__, "validate_source", error)
                 continue
 
     return SimpleNamespace(saved_source=saved_source)

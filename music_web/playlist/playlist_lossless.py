@@ -10,6 +10,7 @@ import json
 from ..library import audio_quality
 from ..sources import lossless_upgrade
 from ..sources.release_picker import audio_picks
+from ..logs import swallowed
 
 BADGE = {"lossless": "UHD", "lossy": "MP3 320"}
 
@@ -27,7 +28,8 @@ def _marked(store):
     for path in store.root.glob("*/*.json"):
         try:
             tracks = json.loads(path.read_text(encoding="utf-8")).get("tracks", [])
-        except (OSError, ValueError, AttributeError):
+        except (OSError, ValueError, AttributeError) as error:
+            swallowed(__name__, "_marked", error)
             continue
         for track in tracks:
             if isinstance(track, dict) and isinstance(track.get("lossless_wanted"), dict):
@@ -68,6 +70,6 @@ def start_marked(store, lock, saved_source, start_request, log):
         for path, source in finished:
             try:
                 _clear(path, source)
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as error:
+                swallowed(__name__, "start_marked", error)
     return len(finished)

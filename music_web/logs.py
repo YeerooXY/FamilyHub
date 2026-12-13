@@ -29,6 +29,26 @@ def ok(self, message, *args, **kwargs):
 logging.Logger.ok = ok
 
 
+_SWALLOWED = {}
+_SWALLOWED_SECONDS = 600
+
+
+def swallowed(source, what, error):
+    """A failure the code recovers from on purpose (a skipped file, an unreachable site): one WARN line per source and
+    place every ten minutes, so it is never silent and never floods the journal (13 Dec 2026). Never raises."""
+    try:
+        key = (source, what, type(error).__name__)
+        now = time.monotonic()
+        if now - _SWALLOWED.get(key, -_SWALLOWED_SECONDS) < _SWALLOWED_SECONDS:
+            return
+        if len(_SWALLOWED) > 2000:
+            _SWALLOWED.clear()
+        _SWALLOWED[key] = now
+        logging.getLogger(source).warning("%s skipped after %s: %s", what, type(error).__name__, str(error)[:200])
+    except Exception:  # noqa: BLE001 - logging must never break the caller
+        pass
+
+
 class LevelFormatter(logging.Formatter):
     def __init__(self, colour=False):
         super().__init__()

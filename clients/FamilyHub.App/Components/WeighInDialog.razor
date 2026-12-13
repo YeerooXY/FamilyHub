@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* The weigh-in: a full screen with the weight in large gradient figures, the ruler to set it, and the recent weigh-ins as
    a line chart. Today's ruler value is the chart's last point, so the change shows while dragging; a dashed line marks the
    goal weight when it is near the chart's range. Later closes without saving. Saving shows a green check that draws itself
@@ -143,9 +144,9 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusNext is { } target) { focusNext = null; try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { } }
+        if (focusNext is { } target) { focusNext = null; try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "weigh_in_dialog_unexpected_1", unexpected); } }
         if (!firstRender) return;
-        try { await JS.InvokeVoidAsync("familyhub.showDialog", "fit-weigh-dialog", "fit-weigh-ruler", "fit-tile-lift"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.showDialog", "fit-weigh-dialog", "fit-weigh-ruler", "fit-tile-lift"); } catch (Exception unexpected) { Session.Report("fitness", "weigh_in_dialog_unexpected_2", unexpected); }
     }
 
     // The saved weigh-ins spread evenly and today's ruler value at the right edge. The range covers them with a little room,

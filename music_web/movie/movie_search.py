@@ -19,6 +19,7 @@ from threading import RLock
 from time import monotonic
 from urllib.parse import parse_qs, urlsplit
 from ..library.catalog_search import NoRedirect
+from ..logs import swallowed
 
 log = logging.getLogger('music_web.movie.movie_search')
 
@@ -134,8 +135,8 @@ def enrich(ids, run=None, which=None, *, make_url=video_url):
                 text=True, encoding='utf-8', errors='replace')
             if not done.returncode:
                 cache_metadata(ident, dict(metadata(json.loads(done.stdout), ident), webpage_url=url))
-        except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, AttributeError):
-            pass
+        except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, AttributeError) as error:
+            swallowed(__name__, "fetch", error)
 
     def forget(ident):
         with metadata_lock:

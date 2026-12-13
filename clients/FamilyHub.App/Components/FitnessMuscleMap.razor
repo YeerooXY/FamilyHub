@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* Muscle map: the overall rank, the body coloured by strength or by days since training, then the gaps to fix and every region
    with its muscles. A muscle opens a sheet (FitnessMuscleSheet). Added exercises go into this week's plan, as on the Lift screen. *@
 @using System.Globalization
@@ -214,7 +215,7 @@
 
     async Task Call(string function, string id)
     {
-        try { await JS.InvokeVoidAsync(function, id); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync(function, id); } catch (Exception unexpected) { Session.Report("fitness", "fitness_muscle_map_unexpected_1", unexpected); }
     }
 
     async Task Toggle(Exercise exercise, string control)

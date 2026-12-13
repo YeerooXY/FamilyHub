@@ -6,6 +6,7 @@ import re
 
 from .library_index import file_stamp
 from ..state import write_json
+from ..logs import swallowed
 
 
 def parse_measurement(log):
@@ -41,8 +42,8 @@ def read_measurement(intake, path):
                 type(value) in (int, float) and math.isfinite(value) for value in values
             ):
                 return row
-    except (OSError, ValueError, OverflowError, intake.IntakeError):
-        pass
+    except (OSError, ValueError, OverflowError, intake.IntakeError) as error:
+        swallowed(__name__, "read_measurement", error)
     return None
 
 

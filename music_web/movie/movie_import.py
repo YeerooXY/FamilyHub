@@ -32,6 +32,7 @@ from .movie_search import plain_title
 from .movie_youtube_downloads import FREE_RESERVE
 from ..resources import lower_background_priority
 from ..state import state_path
+from ..logs import swallowed
 
 
 log = logging.getLogger(__name__)
@@ -255,7 +256,8 @@ def import_hungarian_audio(video, source, files, ffmpeg, ffprobe):
             if stamp[:2] == video_stamp[:2]:
                 continue
             streams = audio_tracks.probe_audio(ffprobe, path, stamp)
-        except movie_subtitle_import.MEDIA_ERRORS:
+        except movie_subtitle_import.MEDIA_ERRORS as error:
+            swallowed(__name__, "named_hungarian", error)
             continue
         track = next((stream for stream in streams if hungarian(stream)), None)
         if (not track and len(streams) == 1 and streams[0]['language'] == 'und'

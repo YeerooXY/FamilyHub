@@ -12,6 +12,7 @@ import time
 from werkzeug.security import generate_password_hash
 
 from .state import files_database_path
+from .logs import swallowed
 
 SPACES = ('family', 'mine')
 BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f]')
@@ -88,8 +89,8 @@ def tree_size(folder, budget=5.0):
         for name in names:
             try:
                 total += os.lstat(os.path.join(base, name)).st_size
-            except OSError:
-                pass
+            except OSError as error:
+                swallowed(__name__, "tree_size", error)
         if time.monotonic() > stop:
             raise FileError('The server could not check the folder size in time. Try again.', 503)
     return total

@@ -9,6 +9,7 @@ import urllib.request
 import unicodedata
 from ..state import state_path
 from .musicbrainz import Throttled, read as musicbrainz
+from ..logs import swallowed
 
 GROUPS = {
     'Hip-hop': ('hip hop', 'hip-hop', 'rap'),
@@ -91,7 +92,8 @@ class GenreLabels:
             except Throttled:
                 # MusicBrainz asked to slow down: keep the artist queued and try again later.
                 time.sleep(30); continue
-            except (OSError, ValueError, KeyError): pass
+            except (OSError, ValueError, KeyError) as error:
+                swallowed(__name__, "_drain", error)
             with self.lock:
                 self.cache[artist.casefold()] = {'genre': genre, 'musicbrainz_id': artist_id}
                 self.pending.pop(0)
@@ -99,5 +101,6 @@ class GenreLabels:
             try:
                 temp = self.path.with_suffix('.tmp')
                 temp.write_text(json.dumps(snapshot), encoding='utf-8'); temp.replace(self.path)
-            except OSError: pass
+            except OSError as error:
+                swallowed(__name__, "_drain", error)
             time.sleep(1.1)

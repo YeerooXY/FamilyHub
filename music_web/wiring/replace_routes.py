@@ -7,6 +7,7 @@ from ..sources import better_quality
 from ..sources import lossless_upgrade
 from ..library.review_confidence import normal, presentation_title
 from .app_errors import ApiError
+from ..logs import swallowed
 
 
 def register(app, ctx):
@@ -159,7 +160,8 @@ def register(app, ctx):
         with catalogue_lock:
             try:
                 records = json.loads(journal.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+            except (OSError, ValueError) as error:
+                swallowed(__name__, "purge_replaced", error)
                 return
             if old_id in records:
                 records[old_id]["purged"] = True

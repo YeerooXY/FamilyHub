@@ -22,6 +22,7 @@ from .movie_download_items import read_downloads
 from .movie_index_routes import clean, integer
 from .movie_sources import service_url
 from ..state import state_path
+from ..logs import swallowed
 
 
 log = logging.getLogger('music_web.movie.movies')
@@ -450,8 +451,8 @@ def register(app, ctx):
                     return cap_reply('existing', used)
                 if error.code in (401, 403):
                     return jsonify(error='Seerr could not accept this request. Check your request permissions and limits with the server owner.'), 403
-            except (OSError, ValueError, TypeError, AttributeError, sqlite3.Error):
-                pass
+            except (OSError, ValueError, TypeError, AttributeError, sqlite3.Error) as error:
+                swallowed(__name__, "cap_reply", error)
             log.warning('Seerr collection request could not be confirmed')
             return jsonify(error='Could not confirm the request. Try again.'), 503
         finally:

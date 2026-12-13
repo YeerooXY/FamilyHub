@@ -14,6 +14,7 @@ from collections import defaultdict, deque
 from ..state import state_path
 from ..resources import background_request
 from ..library.review_confidence import close_duration, normal, presentation_title, recording_labels
+from ..logs import swallowed
 
 def track_identities(track):
     """Keys that make two playlist entries the same song: recording, Spotify URI or normalized title and artist."""
@@ -352,7 +353,9 @@ class PlaylistStore:
         found = set()
         for path in self.root.glob("*/*.json"):
             try: tracks = json.loads(path.read_text(encoding="utf-8")).get("tracks", [])
-            except (OSError, ValueError, AttributeError): continue
+            except (OSError, ValueError, AttributeError) as error:
+                swallowed(__name__, "recordings", error)
+                continue
             found.update(track.get("source_id") or (track.get("match") or {}).get("id") for track in tracks if isinstance(track, dict))
         return found - {None}
 

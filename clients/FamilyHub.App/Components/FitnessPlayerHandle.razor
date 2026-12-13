@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* The music sheet over a workout or the treadmill: a grab line, the player bar, and below it the next songs in the queue, one
    per row, filling the space down to the bottom edge, under a "Change music" row that offers Quick play and the playlists. Dragging the line sets the sheet's height, from the player bar alone up
    to about half the screen (Arrow Up and Down do the same); pulling it past the bottom edge or tapping it hides the sheet and
@@ -68,7 +69,7 @@
     {
         hidden = StartCollapsed;
         if (!StartCollapsed)
-            try { hidden = Preferences.Default.Get(Key, false); } catch (Exception) { }
+            try { hidden = Preferences.Default.Get(Key, false); } catch (Exception unexpected) { Session.Report("fitness", "fitness_player_handle_unexpected_1", unexpected); }
         shownQueue = QueueKey;
         Player.Changed += Changed;
     }
@@ -82,7 +83,7 @@
     async Task Toggle()
     {
         hidden = !hidden;
-        try { Preferences.Default.Set(Key, hidden); } catch (Exception) { }
+        try { Preferences.Default.Set(Key, hidden); } catch (Exception unexpected) { Session.Report("fitness", "fitness_player_handle_unexpected_2", unexpected); }
         StateHasChanged();
         // Safari does not focus a button on click; keep focus on the line so the next tap or key press reaches it.
         try { await handle.FocusAsync(); } catch (JSDisconnectedException) { } catch (JSException) { } catch (InvalidOperationException) { }

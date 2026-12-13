@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* "How did it go?" fades in over the exercise card, on the dark background: the planned weight and reps come preselected, so a set done as planned is one tap on Save. Weight
    steps by the lifter's increment and reps by one; zero reps (a red 0) is a failed lift and fixes reps in reserve at zero. Escape returns to the set. Reps in reserve are four choices (0, 1–2, 3–4, 5+) and are left out for warm-ups. *@
 @using System.Globalization
@@ -57,7 +58,7 @@
     {
         if (focused) return;
         focused = true;
-        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-sheet-title"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-sheet-title"); } catch (Exception unexpected) { Session.Report("fitness", "workout_set_sheet_unexpected_1", unexpected); }
     }
 
     void StepKg(int direction) => kg = Math.Clamp(Math.Round((kg + direction * Increment) / Increment) * Increment, 0, WorkoutSession.MaxWeightKg);

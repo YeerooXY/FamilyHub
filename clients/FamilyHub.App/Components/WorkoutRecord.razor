@@ -73,9 +73,9 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-pr-continue"); } catch (Exception) { }
-        try { await JS.InvokeVoidAsync("familyhub.confetti", "wk-pr-confetti"); } catch (Exception) { }
-        try { await JS.InvokeVoidAsync("navigator.vibrate", new[] { 120, 80, 120, 80, 300 }); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-pr-continue"); } catch (Exception unexpected) { Session.Report("fitness", "workout_record_unexpected_1", unexpected); }
+        try { await JS.InvokeVoidAsync("familyhub.confetti", "wk-pr-confetti"); } catch (Exception unexpected) { Session.Report("fitness", "workout_record_unexpected_2", unexpected); }
+        try { await JS.InvokeVoidAsync("navigator.vibrate", new[] { 120, 80, 120, 80, 300 }); } catch (Exception unexpected) { Session.Report("fitness", "workout_record_unexpected_3", unexpected); }
     }
 
     async Task Continue()
@@ -108,7 +108,7 @@
         }
         catch (Exception reportError) { Session.Report("fitness", "share_failed", reportError); shareError = true; }
         finally { sharing = false; }
-        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-pr-share"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", "wk-pr-share"); } catch (Exception unexpected) { Session.Report("fitness", "workout_record_unexpected_4", unexpected); }
     }
 
     // The photo is resized on the phone (1280 px, smaller if the JPEG would pass 900 KB), kept on this device with the

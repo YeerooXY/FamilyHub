@@ -324,7 +324,7 @@ public partial class TreadmillView
     void SetHeartZone(string? zone)
     {
         heartZone = zone;
-        try { if (zone is null) Preferences.Default.Remove(HeartZoneKey); else Preferences.Default.Set(HeartZoneKey, zone); } catch (Exception) { }
+        try { if (zone is null) Preferences.Default.Remove(HeartZoneKey); else Preferences.Default.Set(HeartZoneKey, zone); } catch (Exception unexpected) { Session.Report("treadmill", "treadmill_view_unexpected_1", unexpected); }
         focus = "tm-heart-" + (zone ?? "off");
     }
 

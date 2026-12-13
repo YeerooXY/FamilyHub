@@ -23,6 +23,7 @@ from ..library.catalog_search import NoRedirect
 from .movie_media import ITEM
 from .movie_subtitle_sidecars import (MAX_FILE, SRT_START, TIMESTAMP, SubtitleError, read_sidecar,
                                      sidecar_exists, subtitle_bytes, subtitle_text, write_sidecar)
+from ..logs import swallowed
 
 
 API = 'https://api.opensubtitles.com/api/v1'
@@ -138,8 +139,8 @@ def quota_reset(reply):
             reset = datetime.fromisoformat(value.replace('Z', '+00:00'))
             reset = reset.replace(tzinfo=timezone.utc) if reset.tzinfo is None else reset.astimezone(timezone.utc)
             return reset.timestamp(), reset.strftime('%Y-%m-%d %H:%M UTC')
-        except (ValueError, OverflowError, OSError):
-            pass
+        except (ValueError, OverflowError, OSError) as error:
+            swallowed(__name__, "quota_reset", error)
     value = reply.get('reset_time')
     if isinstance(value, str):
         match = re.fullmatch(r'(?:(\d{1,2}) hours?(?: and )?)?(?:(\d{1,2}) minutes?)?', value, re.ASCII)
@@ -310,8 +311,8 @@ def fetch_for_import(provider, lock, mark_tried, title, year, episode, source, l
         with opened(source) as fd, open(fd, 'rb', closefd=False) as file:
             if hashed := moviehash(file):
                 params['moviehash'] = hashed
-    except (OSError, ValueError, AttributeError):
-        pass
+    except (OSError, ValueError, AttributeError) as error:
+        swallowed(__name__, "fetch_for_import", error)
     try:
         with lock:
             return provider.fetch(params, source.stem)
@@ -438,7 +439,8 @@ def register(app, cfg, body, allow, library_for, http=None):
                     try:
                         if sidecar_exists(folder, name):
                             states[code] = timing[name]
-                    except (OSError, SubtitleError):
+                    except (OSError, SubtitleError) as error:
+                        swallowed(__name__, "movie_subtitle_sync", error)
                         continue
                 return jsonify(states), 200, {'Cache-Control': 'no-store'}
         except SubtitleError as error:

@@ -4,6 +4,7 @@ import os
 import re
 import time
 from contextlib import suppress
+from ..logs import swallowed
 
 
 def scratch_size(workspace, library, intake):
@@ -29,8 +30,8 @@ def scratch_size(workspace, library, intake):
                     if intake.inside(target, library):
                         intake.regular_file(target, "published audio")
                         dirs.remove(name)
-                except (OSError, ValueError, intake.IntakeError):
-                    pass
+                except (OSError, ValueError, intake.IntakeError) as error:
+                    swallowed(__name__, "scratch_size", error)
         for name in files:
             path = os.path.join(root, name)
             with suppress(OSError):

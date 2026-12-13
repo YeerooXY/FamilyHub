@@ -16,6 +16,7 @@ from .movie_subtitles import (LANGUAGES, MAX_FILE, TIMESTAMP, SubtitleError, sid
                               subtitle_text, read_sidecar, write_sidecar)
 from ..resources import background_command
 from . import subtitle_sync
+from ..logs import swallowed
 
 
 log = logging.getLogger(__name__)
@@ -129,7 +130,8 @@ def select_text(paths, source, wanted):
             score = (not variant, extension == '.srt', lines)
             if code not in best or score > best[code][0]:
                 best[code] = score, data
-        except (OSError, ValueError, SubtitleError):
+        except (OSError, ValueError, SubtitleError) as error:
+            swallowed(__name__, "select_text", error)
             continue
     return {code: value[1] for code, value in best.items()}
 
@@ -150,7 +152,8 @@ def ocr_english(paths, source):
             if not any(track.lower() in (b'en', b'eng') for track in tracks):
                 continue
             bitmap = read_file(sub, 64 << 20)
-        except (OSError, ValueError):
+        except (OSError, ValueError) as error:
+            swallowed(__name__, "ocr_english", error)
             continue
         try:
             with TemporaryDirectory(prefix='movie-vobsub-') as directory:
@@ -252,8 +255,8 @@ def silence_report(ffmpeg, video):
             return media_command(ffmpeg, video, ['-nostats', '-map', '0:a:0', '-vn', '-sn', '-dn', '-t', '900',
                                  '-af', 'silencedetect=noise=-35dB:d=0.6', '-f', 'null', '-'],
                                  timeout=120, diagnostics=True)
-        except MEDIA_ERRORS:
-            pass
+        except MEDIA_ERRORS as error:
+            swallowed(__name__, "silence_report", error)
     return b''
 
 
@@ -274,8 +277,8 @@ def time_subtitle(video, folder, code, data, ffmpeg, ffprobe, *, embedded=None, 
                 english = subtitle_bytes(english, 'en')
                 if english != data:
                     reference, method = english, 'english'
-            except (OSError, ValueError, SubtitleError):
-                pass
+            except (OSError, ValueError, SubtitleError) as error:
+                swallowed(__name__, "time_subtitle", error)
     if aligned := subtitle_sync.align(video, data, reference):
         return aligned, method
     diagnostics = report() if report is not None else silence_report(ffmpeg, video)

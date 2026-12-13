@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* Fitness settings: six coloured tiles (You, Goal, Schedule, Equipment, Strength, Devices).
    A tile opens its own part of the setup, filled with what is saved. The tiles fill the screen without scrolling. Start over is
    a red button in the You tile; it first shows a warning over the tiles, with Cancel. *@
@@ -49,7 +50,7 @@
     {
         if (focusNext is not { } target) return;
         focusNext = null;
-        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "fitness_settings_unexpected_1", unexpected); }
     }
 
     // One tile: the name as live text over a meshed colour, with a large outline drawing. The values show inside each part.

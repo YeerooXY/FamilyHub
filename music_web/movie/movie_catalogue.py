@@ -14,6 +14,7 @@ from . import movie_search
 from . import tmdb
 from ..library.catalog_search import NoRedirect
 from .movie_titles import SEASON_QUERY
+from ..logs import swallowed
 
 
 log = logging.getLogger('music_web.movie.movies')
@@ -283,8 +284,8 @@ def register(app, ctx):
                 return jsonify(state='existing')
             if error.code in (401, 403):
                 return jsonify(error='Seerr could not accept this request. Check your request permissions and limits with the server owner.'), 403
-        except (OSError, ValueError, TypeError, AttributeError):
-            pass
+        except (OSError, ValueError, TypeError, AttributeError) as error:
+            swallowed(__name__, "movie_request", error)
         log.warning('Seerr request could not be confirmed')
         return jsonify(error='Could not confirm the request. Try again.'), 503
     return source_details

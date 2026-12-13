@@ -293,9 +293,9 @@
         if (!disposed) await Safely(() => RunningChanged.InvokeAsync(false));
     }
 
-    static async Task Safely(Func<Task> action)
+    async Task Safely(Func<Task> action)
     {
-        try { await action(); } catch (Exception) { }
+        try { await action(); } catch (Exception unexpected) { Session.Report("fitness", "cardio_run_panel_unexpected_1", unexpected); }
     }
 
     public void Dispose()

@@ -89,7 +89,7 @@
     private async Task Report(string name, long sent, long total)
     {
         try { if (screen is not null && !closed.IsCancellationRequested) await screen.InvokeVoidAsync("progress", name, sent, total); }
-        catch (Exception) { }
+        catch (Exception unexpected) { Session.Report("files", "files_view_unexpected_1", unexpected); }
     }
 
     // Pick files and stream each one to the server; the file is never held in memory.

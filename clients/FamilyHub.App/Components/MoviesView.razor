@@ -113,7 +113,7 @@
                 await api.RequestJsonAsync<System.Text.Json.JsonElement?>(HttpMethod.Post, "/api/movies/report",
                     new { kind, method, title, minutes, diagnostics }, cancellationToken: closed.Token);
         }
-        catch (Exception) { }
+        catch (Exception unexpected) { Session.Report("movies", "movies_view_unexpected_1", unexpected); }
     }
 
     // A title missing from the library: ask the server where it can be watched. Answers as JSON text; the search text is not logged.

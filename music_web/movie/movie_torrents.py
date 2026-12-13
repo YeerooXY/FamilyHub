@@ -21,6 +21,7 @@ from .movie_download_items import TORRENT_HASH, read_downloads
 from .movie_sources import service_url
 from .movie_titles import SEASON_QUERY
 from .movie_videa import VIDEA_EPISODE_CODE, VIDEA_HUNGARIAN_SEASON, videa_download_item, videa_matches, videa_player_url, videa_search_url, videa_season, videa_title
+from ..logs import swallowed
 
 
 log = logging.getLogger('music_web.movie.movies')
@@ -78,7 +79,8 @@ def register(app, ctx):
             if not opener:
                 return
             rows = movie_import.torrent_rows(opener, url + '/api/v2/torrents/info?hashes=' + '|'.join(hashes[:200]), 2)
-        except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError):
+        except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError) as error:
+            swallowed(__name__, "add_live_torrent_details", error)
             return
         live = {row.get('hash'): row for row in rows if isinstance(row, dict)}
         for item in result['items']:

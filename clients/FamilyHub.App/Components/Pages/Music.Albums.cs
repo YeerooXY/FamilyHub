@@ -59,7 +59,7 @@ public partial class Music
         {
             if (await Session.RefreshAlbumCatalogueAsync()) { catalogueRevision++; await InvokeAsync(StateHasChanged); }
         }
-        catch (Exception) { }   // Albums works from the library alone; the catalogue only adds covers and counts
+        catch (Exception unexpected) { Session.Report("music", "music_unexpected_1", unexpected); }   // Albums works from the library alone; the catalogue only adds covers and counts
         finally { catalogueRefreshing = false; }
     }
 
@@ -275,7 +275,7 @@ public partial class Music
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception) { }   // the next visit reads the state again
+        catch (Exception unexpected) { Session.Report("music", "music_unexpected_2", unexpected); }   // the next visit reads the state again
     }
 
     private Task OpenSavedAlbum() => SavedAlbum is { } playlist ? OpenPlaylist(playlist) : Task.CompletedTask;

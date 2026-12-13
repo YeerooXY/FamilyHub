@@ -10,6 +10,7 @@ from threading import Lock
 from time import monotonic
 
 from ..movie.movie_session import authenticate, logout
+from ..logs import swallowed
 
 
 PAGE_SIZE = 200
@@ -51,8 +52,8 @@ def watched_items(base, accounts, owner, deadline):
     finally:
         try:
             logout(opener, base, authorization, .5)
-        except READ_ERRORS:
-            pass
+        except READ_ERRORS as error:
+            swallowed(__name__, "watched_items", error)
 
 
 def item_summary(item):

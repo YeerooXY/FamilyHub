@@ -3,6 +3,7 @@ import json, os
 
 from .app_settings import DEFAULTS
 from ..state import state_path
+from ..logs import swallowed
 
 
 def load_config(test_config):
@@ -26,6 +27,6 @@ def load_password_hashes(cfg):
     try:
         saved = json.loads(password_file.read_text(encoding="utf-8"))
         password_hashes.update({key: value for key, value in saved.items() if isinstance(key, str) and isinstance(value, str)})
-    except (OSError, ValueError, AttributeError):
-        pass
+    except (OSError, ValueError, AttributeError) as error:
+        swallowed(__name__, "load_password_hashes", error)
     return password_file, password_hashes

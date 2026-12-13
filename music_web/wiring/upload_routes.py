@@ -4,6 +4,7 @@ import json, os, re, secrets, shutil, time
 from contextlib import suppress
 from flask import g, jsonify, request
 from .app_errors import ApiError
+from ..logs import swallowed
 
 
 def register(app, ctx):
@@ -26,7 +27,8 @@ def register(app, ctx):
         if automatic:
             filename = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', ' ', os.path.splitext(os.path.basename(f.filename))[0]).strip()[:120]
             try: app.intake.safe_name(filename, "title"); fallback["title"] = filename
-            except app.intake.IntakeError: pass
+            except app.intake.IntakeError as error:
+                swallowed(__name__, "create_upload", error)
             m = meta({key: value or fallback[key] for key, value in fields.items()})
         else: m = meta(request.form)
         target_id = request.form.get("playlist_id")

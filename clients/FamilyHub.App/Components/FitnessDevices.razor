@@ -87,7 +87,7 @@
     {
         if (focusNext is not { } target) return;
         focusNext = null;
-        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "fitness_devices_unexpected_1", unexpected); }
     }
 
     void Refresh() { if (!disposed) _ = InvokeAsync(StateHasChanged); }

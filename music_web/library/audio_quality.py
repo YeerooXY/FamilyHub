@@ -3,6 +3,7 @@
 import os
 
 from .library_index import library_folders
+from ..logs import swallowed
 
 LOSSLESS = {'flac', 'alac', 'wav', 'ape', 'wavpack', 'tta', 'shorten', 'mlp', 'truehd'}
 
@@ -37,7 +38,8 @@ def search_quality(results, index, workspace, intake):
         for folder in sorted(folders.get(identifier, ())):
             try:
                 _, manifest = intake.read_manifest(os.path.join(workspace, folder))
-            except (OSError, intake.IntakeError):
+            except (OSError, intake.IntakeError) as error:
+                swallowed(__name__, "search_quality", error)
                 continue
             if manifest['source'].get('id') == identifier:
                 stored = manifest

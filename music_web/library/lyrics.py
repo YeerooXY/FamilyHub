@@ -13,6 +13,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from ..logs import swallowed
 
 API = 'https://lrclib.net/api/'
 TOLERANCE = 4.0
@@ -117,7 +118,8 @@ class LyricsCache:
             try:
                 with open(path, encoding='utf-8') as handle: cached = json.load(handle)
                 if cached.get('state') != 'none' or time.time() - cached.get('checked', 0) < self.RETRY_MISS: return cached
-            except (OSError, ValueError): pass
+            except (OSError, ValueError) as error:
+                swallowed(__name__, "get", error)
             hit = self.lookup(title, channel, duration, artist)
             if not hit: result = {'state': 'none'}
             elif hit['instrumental']: result = {'state': 'instrumental'}

@@ -9,6 +9,7 @@ from ..library.review_confidence import recording_labels
 from .app_settings import MAX_PREVIEWS
 from .scratch import preview_victims
 from .app_text import STEP_TEXT, upload_failure, FAIL_TEXT, DONE_TEXT
+from ..logs import swallowed
 
 
 def register(app, ctx):
@@ -80,8 +81,8 @@ def register(app, ctx):
                     retire(old, preview_only=True)
                     old["assets"].clear()
                     old["preview_state"] = "expired"
-        except (OSError, app.intake.IntakeError):
-            pass
+        except (OSError, app.intake.IntakeError) as error:
+            swallowed(__name__, "publish_assets", error)
 
     def settle(job, state, message):
         with job_changed:
@@ -327,8 +328,8 @@ def register(app, ctx):
             if "gain_db" not in job.get("playback", {}):
                 try:
                     job["playback"] = profile(intake, job["item"], manifest, measure=True)
-                except (ValueError, OSError, intake.IntakeError):
-                    pass
+                except (ValueError, OSError, intake.IntakeError) as error:
+                    swallowed(__name__, "analyze_job", error)
             if manifest["audio"]["duration"] > 600:
                 job["analysis"] = {"reliable": False, "reason": "Beat analysis is limited to ten minutes"}
                 return

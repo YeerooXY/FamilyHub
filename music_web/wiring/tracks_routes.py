@@ -8,6 +8,7 @@ from ..library.review_confidence import recording_labels
 from ..library.library_index import file_stamp, library_folders, source_id as folder_source_id
 from ..library import library_loudness
 from .app_errors import ApiError
+from ..logs import swallowed
 
 
 def register(app, ctx):
@@ -22,7 +23,8 @@ def register(app, ctx):
                 if record and manifest['edit'] is None and manifest['source']['kind'] in ('youtube', 'local'):
                     found.append([folder, manifest['audio']['file'], record['path'], record['library_sha256'],
                                   artist_name(manifest['source'], record)])
-            except (OSError, ValueError, app.intake.IntakeError):
+            except (OSError, ValueError, app.intake.IntakeError) as error:
+                swallowed(__name__, "library_dependencies", error)
                 continue
         return found
 
@@ -55,8 +57,8 @@ def register(app, ctx):
                 track, _ = library_record(result, allow_unfinished=True, measure_missing=False)
                 digest = record['library_sha256']
                 return track, record.get('added_at'), digest, source['kind'], catalogue_review.overrides(identifier, digest)
-        except (OSError, ValueError, ApiError, app.intake.IntakeError):
-            pass
+        except (OSError, ValueError, ApiError, app.intake.IntakeError) as error:
+            swallowed(__name__, "project_library_record", error)
 
     def refresh_library_item(path):
         if library_index_now() is not None:

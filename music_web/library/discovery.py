@@ -17,6 +17,7 @@ from ..state import state_path
 from . import catalog_search
 from ..listening.radio import _key
 from ..resources import PROVIDERS, background_request
+from ..logs import swallowed
 
 
 def valid_artist_id(value):
@@ -343,7 +344,8 @@ class Discovery:
                     try:
                         if allow_background():
                             self.refresh_one()
-                    except (OSError, sqlite3.Error): pass
+                    except (OSError, sqlite3.Error) as error:
+                        swallowed(__name__, "run", error)
                     self.wake.wait(60)
                     self.wake.clear()
             self.thread = threading.Thread(target=run, name='release-discovery', daemon=True)

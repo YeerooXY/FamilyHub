@@ -4,6 +4,7 @@ import math
 import os
 import re
 import secrets
+from ..logs import swallowed
 
 
 def measure_loudness(intake, source, filters="", target=-16, peak=-1.5):
@@ -59,8 +60,8 @@ def profile(intake, item, manifest, measure=False):
                 and 0 <= data["start"] < data["end"] <= data["duration"]
                 and -60 <= data["gain_db"] <= 12):
             return data
-    except (OSError, ValueError, TypeError, KeyError, intake.IntakeError):
-        pass
+    except (OSError, ValueError, TypeError, KeyError, intake.IntakeError) as error:
+        swallowed(__name__, "profile", error)
     if not measure:
         return {"duration": manifest["audio"]["duration"]}
     audio = os.path.join(item, manifest["audio"]["file"])

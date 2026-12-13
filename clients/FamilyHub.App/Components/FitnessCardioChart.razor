@@ -1,3 +1,4 @@
+@inject MusicSession Session
 @* The cardio session as two stepped lines over time: speed in white on the left scale, incline in yellow on the right scale, each stretch filled in the colour of its effort.
    Each stretch has a handle on both lines; dragging one changes that stretch's speed or incline, with the value shown above
    it while dragging (fitness-chart.js). The rows under the chart offer the same changes to the keyboard and screen readers,
@@ -120,12 +121,12 @@
     {
         if (bound) return;
         self ??= DotNetObjectReference.Create(this);
-        try { await JS.InvokeVoidAsync("fitChart.bind", "fit-cardio-chart", self); bound = true; } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("fitChart.bind", "fit-cardio-chart", self); bound = true; } catch (Exception unexpected) { Session.Report("fitness", "fitness_cardio_chart_unexpected_1", unexpected); }
     }
 
     public async ValueTask DisposeAsync()
     {
-        try { await JS.InvokeVoidAsync("fitChart.unbind", "fit-cardio-chart"); } catch (Exception) { }
+        try { await JS.InvokeVoidAsync("fitChart.unbind", "fit-cardio-chart"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_cardio_chart_unexpected_2", unexpected); }
         self?.Dispose();
     }
 

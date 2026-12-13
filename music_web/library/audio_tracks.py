@@ -18,6 +18,7 @@ from .audio_track_sync import audio_features, convolution, estimate_sync, fft, f
 from ..movie.movie_media import ITEM
 from ..movie.movie_search import plain
 from ..resources import background_command
+from ..logs import swallowed
 
 
 log = logging.getLogger(__name__)
@@ -110,7 +111,8 @@ def candidates():
                             episodes += bool(EPISODE.search(path.stem))
                     if episodes > 1:
                         yield root, directory, True
-        except (FileNotFoundError, NotADirectoryError, PermissionError):
+        except (FileNotFoundError, NotADirectoryError, PermissionError) as error:
+            swallowed(__name__, "candidates", error)
             continue
 
 
