@@ -4610,4 +4610,31 @@
   <data name="You can make four mistakes. When three of your four words belong together, the game tells you." xml:space="preserve"><value>Négy hibát véthetsz. Ha a négy szavadból három összetartozik, a játék szól.</value></data>
   <data name="{0}: {1}. {2}" xml:space="preserve"><value>{0}: {1}. {2}</value></data>
   <data name="Average solve {0}, fastest {1}. Solved with the red group first: {2}." xml:space="preserve"><value>Átlagos megfejtés {0}, a leggyorsabb {1}. Piros csoporttal kezdve megfejtve: {2}.</value></data>
+  <data name="Best time at {0}: {1}. Boards solved at this level: {2}." xml:space="preserve"><value>Legjobb idő ({0}): {1}. Megoldott táblák ezen a szinten: {2}.</value></data>
+  <data name="Board" xml:space="preserve"><value>Tábla</value></data>
+  <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins." xml:space="preserve"><value>Fedd le az egész táblát az összes elemmel. Az elemek nem fedhetik egymást és nem lóghatnak ki; bármelyik kirakás nyer, amely kitölti a táblát.</value></data>
+  <data name="Fastest" xml:space="preserve"><value>Leggyorsabb</value></data>
+  <data name="Fit every piece into the board" xml:space="preserve"><value>Illeszd az összes elemet a táblába</value></data>
+  <data name="Flip" xml:space="preserve"><value>Tükrözés</value></data>
+  <data name="Keyboard: arrows move on the board, Enter places or picks, R turns, F flips and Delete takes back." xml:space="preserve"><value>Billentyűzet: a nyilak a táblán lépnek, az Enter lerak vagy kiválaszt, az R forgat, az F tükröz, a Delete visszavesz.</value></data>
+  <data name="No piece picked." xml:space="preserve"><value>Nincs kiválasztott elem.</value></data>
+  <data name="Pick a piece first, then a square." xml:space="preserve"><value>Előbb válassz egy elemet, aztán egy mezőt.</value></data>
+  <data name="Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray." xml:space="preserve"><value>Válassz egy elemet, aztán koppints arra a mezőre, amelyet fednie kell, vagy húzd a táblára. A Forgatás és a Tükrözés a kiválasztott elemet változtatja; a Visszavétel visszateszi a tálcára.</value></data>
+  <data name="Piece {0} did not fit after turning and went back to the tray." xml:space="preserve"><value>A(z) {0}. elem forgatás után nem fért el, ezért visszakerült a tálcára.</value></data>
+  <data name="Piece {0} does not fit there." xml:space="preserve"><value>A(z) {0}. elem oda nem fér el.</value></data>
+  <data name="Piece {0} flipped." xml:space="preserve"><value>A(z) {0}. elem tükrözve.</value></data>
+  <data name="Piece {0} is back in the tray." xml:space="preserve"><value>A(z) {0}. elem visszakerült a tálcára.</value></data>
+  <data name="Piece {0} picked. Choose a square on the board." xml:space="preserve"><value>A(z) {0}. elem kiválasztva. Válassz egy mezőt a táblán.</value></data>
+  <data name="Piece {0} placed. {1} of {2} placed." xml:space="preserve"><value>A(z) {0}. elem lerakva. {2} elemből {1} a táblán.</value></data>
+  <data name="Piece {0} turned." xml:space="preserve"><value>A(z) {0}. elem elforgatva.</value></data>
+  <data name="Piece {0}: {1} squares, {2} wide and {3} tall" xml:space="preserve"><value>{0}. elem: {1} mező, {2} széles és {3} magas</value></data>
+  <data name="Pieces" xml:space="preserve"><value>Elemek</value></data>
+  <data name="Pieces moved per board: {0}. Turns and flips per board: {1}." xml:space="preserve"><value>Lépések táblánként: {0}. Forgatások és tükrözések táblánként: {1}.</value></data>
+  <data name="Shapes" xml:space="preserve"><value>Alakzatok</value></data>
+  <data name="Take back" xml:space="preserve"><value>Visszavétel</value></data>
+  <data name="Times by level" xml:space="preserve"><value>Idők szintenként</value></data>
+  <data name="Turn" xml:space="preserve"><value>Forgatás</value></data>
+  <data name="{0} of {1} placed" xml:space="preserve"><value>{1} elemből {0} lerakva</value></data>
+  <data name="{0}: piece {1}" xml:space="preserve"><value>{0}: {1}. elem</value></data>
+  <data name="Days with today's puzzle solved: {0}." xml:space="preserve"><value>Napok, amikor megoldottad a napi feladványt: {0}.</value></data>
 </root>

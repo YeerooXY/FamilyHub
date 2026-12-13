@@ -8,7 +8,7 @@ internal static class ShapesChecks
         void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
 
         // Turning and flipping: four turns come back, a flip twice comes back, and every orientation keeps the shape.
-        var ell = new[] { new Cell(0, 0), new Cell(1, 0), new Cell(2, 0), new Cell(2, 1) };
+        var ell = new[] { new Square(0, 0), new Square(1, 0), new Square(2, 0), new Square(2, 1) };
         for (var o = 0; o < 8; o++)
         {
             Check(Shapes.Turned(Shapes.Turned(Shapes.Turned(Shapes.Turned(o)))) == o, "Four turns return to " + o);
@@ -17,9 +17,9 @@ internal static class ShapesChecks
         }
         var piece = new ShapePiece(0, ell);
         // A quarter turn clockwise lays the L on its back: three across, the foot hanging below the left end.
-        Check(piece.Oriented(Shapes.Turned(0)).SequenceEqual([new Cell(0, 0), new Cell(0, 1), new Cell(0, 2), new Cell(1, 0)]), "A turn is clockwise");
+        Check(piece.Oriented(Shapes.Turned(0)).SequenceEqual([new Square(0, 0), new Square(0, 1), new Square(0, 2), new Square(1, 0)]), "A turn is clockwise");
         // A flip mirrors left to right: the foot moves to the other side.
-        Check(piece.Oriented(Shapes.Flipped(0)).SequenceEqual([new Cell(0, 1), new Cell(1, 1), new Cell(2, 0), new Cell(2, 1)]), "A flip mirrors");
+        Check(piece.Oriented(Shapes.Flipped(0)).SequenceEqual([new Square(0, 1), new Square(1, 1), new Square(2, 0), new Square(2, 1)]), "A flip mirrors");
         // Flipping then turning is the same as turning back then flipping.
         Check(piece.Oriented(Shapes.Turned(Shapes.Flipped(0))).SequenceEqual(piece.Oriented(Shapes.Flipped(Shapes.Turned(Shapes.Turned(Shapes.Turned(0)))))), "Turns and flips compose");
 
@@ -55,7 +55,9 @@ internal static class ShapesChecks
 
         // Solving: place every piece where the generator cut it, using a solver over all orientations.
         var solved = new ShapesGame(Shapes.Generate("check-solve", ShapesLevel.Medium), true);
-        Check(Solve(solved, 0), "The board can be solved");
+        Check(ShapesSolver.Solve(solved.Puzzle) is { } answer && Apply(solved, answer), "The board can be solved");
+        for (var day = 0; day < 21; day++)
+            Check(ShapesSolver.Solve(Shapes.Daily(start.AddDays(day))) is { Length: > 0 }, "Daily board solves on day " + day);
         Check(solved.Solved && solved.Owners().Cast<int>().All(owner => owner >= 0), "Every cell is covered when solved");
         var restored = ShapesGame.Restore(solved.Save())!;
         Check(restored.Solved && restored.Moves == solved.Moves, "A solved save restores");
@@ -71,39 +73,25 @@ internal static class ShapesChecks
         return checks;
     }
 
-    private static bool Connected(IReadOnlyList<Cell> cells)
+    private static bool Connected(IReadOnlyList<Square> cells)
     {
-        var seen = new HashSet<Cell> { cells[0] };
-        var stack = new Stack<Cell>([cells[0]]);
+        var seen = new HashSet<Square> { cells[0] };
+        var stack = new Stack<Square>([cells[0]]);
         while (stack.TryPop(out var cell))
             foreach (var next in cells.Where(other => Math.Abs(other.Row - cell.Row) + Math.Abs(other.Column - cell.Column) == 1))
                 if (seen.Add(next)) stack.Push(next);
         return seen.Count == cells.Count;
     }
 
-    // Depth-first: fill the first empty cell with some unplaced piece in some orientation.
-    private static bool Solve(ShapesGame game, int depth)
+    // Plays a solution the way a person would: turn each piece to its orientation, then place it.
+    private static bool Apply(ShapesGame game, Placement[] answer)
     {
-        var owners = game.Owners();
-        Cell? empty = null;
-        for (var r = 0; r < game.Puzzle.Rows && empty is null; r++)
-            for (var c = 0; c < game.Puzzle.Columns && empty is null; c++)
-                if (owners[r, c] < 0) empty = new Cell(r, c);
-        if (empty is not { } target) return true;
-        for (var piece = 0; piece < game.Puzzle.Pieces.Count; piece++)
+        for (var piece = 0; piece < answer.Length; piece++)
         {
-            if (game[piece].OnBoard) continue;
-            for (var o = 0; o < 8; o++)
-            {
-                game.Reorient(piece, o == 4);
-                var first = game.Puzzle.Pieces[piece].Oriented(game[piece].Orientation)[0];
-                if (game.Place(piece, target.Row - first.Row, target.Column - first.Column))
-                {
-                    if (Solve(game, depth + 1)) return true;
-                    game.Remove(piece);
-                }
-            }
+            if (answer[piece].Orientation >= 4) game.Reorient(piece, true);
+            while (game[piece].Orientation != answer[piece].Orientation) game.Reorient(piece, false);
+            if (!game.Place(piece, answer[piece].Row, answer[piece].Column)) return false;
         }
-        return false;
+        return true;
     }
 }

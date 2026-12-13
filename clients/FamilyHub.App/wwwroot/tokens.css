@@ -36,6 +36,10 @@
   --fh-tile-green-light: #78c47d;
   --fh-tile-green-deep: #3f8a4a;
   --fh-tile-green-card: #2f5a3a;
+  /* Shapes pieces (13 Dec 2026): twelve colours that stay apart from each other on light and dark paper. */
+  --fh-piece-0: #e07a5f; --fh-piece-1: #3d9a8b; --fh-piece-2: #e8a92c; --fh-piece-3: #5b7fd1;
+  --fh-piece-4: #b65fb0; --fh-piece-5: #6fae4f; --fh-piece-6: #e5677e; --fh-piece-7: #3fa7d1;
+  --fh-piece-8: #a07b52; --fh-piece-9: #8a6fe0; --fh-piece-10: #cf7d33; --fh-piece-11: #4f8f6a;
 
   /* Fonts: three in total (owner, 8 Dec 2026). The system font for the interface, a serif for game titles only,
      and a monospace for file previews only. */

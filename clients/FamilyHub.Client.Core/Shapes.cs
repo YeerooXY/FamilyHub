@@ -5,13 +5,13 @@ namespace FamilyHub.Client.Core;
 public enum ShapesLevel { Easy, Medium, Hard }
 
 /// <summary>A cell of a piece or the board: row, then column.</summary>
-public readonly record struct Cell(int Row, int Column);
+public readonly record struct Square(int Row, int Column);
 
 /// <summary>One piece: its cells in its starting orientation, with the top-left of its bounding box at 0,0.</summary>
-public sealed record ShapePiece(int Id, IReadOnlyList<Cell> Cells)
+public sealed record ShapePiece(int Id, IReadOnlyList<Square> Cells)
 {
     /// <summary>The piece turned and flipped: orientations 0 to 3 are quarter turns, 4 to 7 the same after a mirror flip.</summary>
-    public IReadOnlyList<Cell> Oriented(int orientation) => Shapes.Normalize(Cells.Select(cell => Shapes.Transform(cell, orientation)));
+    public IReadOnlyList<Square> Oriented(int orientation) => Shapes.Normalize(Cells.Select(cell => Shapes.Transform(cell, orientation)));
 }
 
 /// <summary>A board of rows and columns cut into pieces of different shapes. Any way of covering the board with every piece wins.</summary>
@@ -69,21 +69,21 @@ public static class Shapes
     }
 
     // Grows regions one at a time from the emptiest corner of what is left, so no cell is cut off on its own.
-    private static List<List<Cell>>? Cut(int rows, int columns, int smallest, int largest, Random random)
+    private static List<List<Square>>? Cut(int rows, int columns, int smallest, int largest, Random random)
     {
         var owner = new int[rows, columns];
         for (var r = 0; r < rows; r++) for (var c = 0; c < columns; c++) owner[r, c] = -1;
-        var regions = new List<List<Cell>>();
+        var regions = new List<List<Square>>();
         var left = rows * columns;
         while (left > 0)
         {
-            var start = Enumerable.Range(0, rows * columns).Select(i => new Cell(i / columns, i % columns))
+            var start = Enumerable.Range(0, rows * columns).Select(i => new Square(i / columns, i % columns))
                 .Where(cell => owner[cell.Row, cell.Column] < 0)
                 .OrderBy(cell => Neighbours(cell, rows, columns).Count(n => owner[n.Row, n.Column] < 0)).ThenBy(_ => random.Next()).First();
             var target = left <= largest ? left : random.Next(smallest, largest + 1);
             if (left - target is > 0 and var rest && rest < smallest) target = left - smallest;
             if (target < smallest) return null;
-            var region = new List<Cell> { start };
+            var region = new List<Square> { start };
             owner[start.Row, start.Column] = regions.Count;
             while (region.Count < target)
             {
@@ -109,7 +109,7 @@ public static class Shapes
         {
             if (owner[r, c] >= 0 || seen[r, c]) continue;
             var size = 0;
-            var stack = new Stack<Cell>([new Cell(r, c)]);
+            var stack = new Stack<Square>([new Square(r, c)]);
             seen[r, c] = true;
             while (stack.TryPop(out var cell))
             {
@@ -122,7 +122,7 @@ public static class Shapes
         return false;
     }
 
-    private static IEnumerable<Cell> Neighbours(Cell cell, int rows, int columns)
+    private static IEnumerable<Square> Neighbours(Square cell, int rows, int columns)
     {
         if (cell.Row > 0) yield return cell with { Row = cell.Row - 1 };
         if (cell.Row < rows - 1) yield return cell with { Row = cell.Row + 1 };
@@ -131,7 +131,7 @@ public static class Shapes
     }
 
     /// <summary>Quarter turns clockwise for orientations 0 to 3; 4 to 7 mirror the piece first.</summary>
-    public static Cell Transform(Cell cell, int orientation)
+    public static Square Transform(Square cell, int orientation)
     {
         var (row, column) = orientation >= 4 ? (cell.Row, -cell.Column) : (cell.Row, cell.Column);
         for (var turn = 0; turn < orientation % 4; turn++) (row, column) = (column, -row);
@@ -142,16 +142,16 @@ public static class Shapes
     public static int Turned(int orientation) => orientation >= 4 ? 4 + (orientation + 1) % 4 : (orientation + 1) % 4;
     public static int Flipped(int orientation) => orientation >= 4 ? (8 - orientation) % 4 : 4 + (4 - orientation) % 4;
 
-    public static IReadOnlyList<Cell> Normalize(IEnumerable<Cell> cells)
+    public static IReadOnlyList<Square> Normalize(IEnumerable<Square> cells)
     {
         var list = cells.ToList();
         var top = list.Min(cell => cell.Row);
         var left = list.Min(cell => cell.Column);
-        return list.Select(cell => new Cell(cell.Row - top, cell.Column - left)).OrderBy(cell => cell.Row).ThenBy(cell => cell.Column).ToList();
+        return list.Select(cell => new Square(cell.Row - top, cell.Column - left)).OrderBy(cell => cell.Row).ThenBy(cell => cell.Column).ToList();
     }
 
     /// <summary>One text per shape, the same for every turn and flip of it.</summary>
-    public static string Canonical(IEnumerable<Cell> cells)
+    public static string Canonical(IEnumerable<Square> cells)
     {
         var list = cells.ToList();
         return Enumerable.Range(0, 8).Select(orientation => string.Join(";", Normalize(list.Select(cell => Transform(cell, orientation)))

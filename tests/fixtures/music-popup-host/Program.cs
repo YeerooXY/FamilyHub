@@ -114,6 +114,22 @@ app.MapPost("/fixture/preferences/forget/{prefix}", (string prefix) => ((MemoryP
 // Word Families: the groups of today's puzzle (Budapest date, as the app uses), so a test can solve it.
 app.MapGet("/fixture/word-families/today", () => FamilyHub.Client.Core.WordFamilies.Daily(DateOnly.FromDateTime(
     TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime)).Groups);
+// Shapes: one solution of today's board. For each piece: its turn and flip, the board square of its first square, and every square it covers.
+app.MapGet("/fixture/shapes/today", () =>
+{
+    var puzzle = FamilyHub.Client.Core.Shapes.Daily(DateOnly.FromDateTime(
+        TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime));
+    var answer = FamilyHub.Client.Core.ShapesSolver.Solve(puzzle)!;
+    return new
+    {
+        puzzle.Rows, puzzle.Columns, Level = puzzle.Level.ToString(),
+        Pieces = answer.Select((at, piece) =>
+        {
+            var cells = puzzle.Pieces[piece].Oriented(at.Orientation).Select(cell => new[] { cell.Row + at.Row, cell.Column + at.Column }).ToArray();
+            return new { at.Orientation, First = cells[0], Cells = cells };
+        })
+    };
+});
 // Any saved result, and a record photo, for screens that show records.
 app.MapPost("/fixture/fitness/entry/{id}", async (string id, HttpRequest request) => MusicPopupHost.FitnessStoreFixture.Put(id, await new StreamReader(request.Body).ReadToEndAsync()));
 app.MapPost("/fixture/fitness/photo/{id}", async (string id, HttpRequest request) => { using var memory = new MemoryStream(); await request.Body.CopyToAsync(memory); MusicPopupHost.FitnessStoreFixture.PutPhoto(id, memory.ToArray()); });

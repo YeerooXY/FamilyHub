@@ -34,8 +34,8 @@ public sealed class ShapesGame
     public bool Solved => pieces.All(piece => piece.OnBoard);
     public int PlacedCount => pieces.Count(piece => piece.OnBoard);
 
-    public IEnumerable<Cell> CellsOf(int piece, Placement at) =>
-        Puzzle.Pieces[piece].Oriented(at.Orientation).Select(cell => new Cell(cell.Row + at.Row, cell.Column + at.Column));
+    public IEnumerable<Square> CellsOf(int piece, Placement at) =>
+        Puzzle.Pieces[piece].Oriented(at.Orientation).Select(cell => new Square(cell.Row + at.Row, cell.Column + at.Column));
 
     /// <summary>The piece covering each board cell, or -1.</summary>
     public int[,] Owners()

@@ -1,0 +1,116 @@
+/* Shapes: Sudoku's paper, header, chips and dialogs, with a board of squares and a tray of coloured pieces.
+   Pieces on the board join into one block: a groove runs only where two different pieces meet. */
+.shapes {
+    --sh-empty:color-mix(in srgb, var(--sd-ink) 7%, var(--sd-paper)); --sh-grid:color-mix(in srgb, var(--sd-ink) 14%, var(--sd-paper));
+    --sh-groove:var(--sd-paper); --sh-gap:clamp(2px, .5cqw, 4px);
+}
+.shapes[data-theme="dark"] { --sh-empty:var(--fh-raised); --sh-grid:var(--fh-raised-2); }
+.shapes .sd-shell.sh-shell { width:min(100%,560px); }
+
+/* The board takes what the tray leaves; the tray sits below it on phones and beside it on wide windows. */
+.shapes .sh-play { container-type:size; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr); justify-items:center; align-content:start; gap:var(--fh-space-3); padding-top:var(--fh-space-2); }
+/* The square size is worked out once, as a whole-pixel length, on the board and on the tray. Whole pixels keep the
+   board's background from showing as hairlines between the squares of one piece. */
+@property --sh-cell { syntax:'<length>'; inherits:true; initial-value:40px; }
+@property --sh-tray-cell { syntax:'<length>'; inherits:true; initial-value:20px; }
+.shapes .sh-play :is(.sh-board, .sh-tray) { --sh-cell:round(down, min(calc((100cqw - var(--fh-space-2)) / var(--cols)), calc(58cqh / var(--rows))), 1px); }
+.shapes .sh-play .sh-tray { --sh-tray-cell:max(14px, min(calc(var(--sh-cell) * .5), 26px)); }
+@media (min-width:900px) {
+    .shapes .sd-shell.sh-shell { width:min(100%,960px); }
+    .shapes .sh-play { grid-template-rows:none; grid-template-columns:auto minmax(0,1fr); align-items:center; align-content:center; }
+    .shapes .sh-play :is(.sh-board, .sh-tray) { --sh-cell:round(down, min(calc(58cqw / var(--cols)), calc((100cqh - var(--fh-space-4)) / var(--rows)), 76px), 1px); }
+    .shapes .sh-play .sh-tray { --sh-tray-cell:min(calc(var(--sh-cell) * .5), 30px); }
+}
+.shapes .sh-board { display:grid; grid-template-rows:repeat(var(--rows), var(--sh-cell)); padding:var(--sh-gap); border-radius:var(--fh-radius-md); background:var(--sh-grid);
+    touch-action:manipulation; }
+.shapes .sh-row { display:grid; grid-template-columns:repeat(var(--cols), var(--sh-cell)); }
+.shapes .sh-gridcell { display:contents; }
+.shapes .sh-cell { --et:0 0 transparent; --er:0 0 transparent; --eb:0 0 transparent; --el:0 0 transparent;
+    width:100%; height:100%; min-width:0; min-height:0; padding:0; border-radius:0; background:var(--sh-empty); box-shadow:inset 0 0 0 1px var(--sh-grid);
+    transition:background-color 180ms ease, box-shadow 180ms ease, scale 160ms ease; }
+.shapes .sh-cell.sh-filled { background:var(--piece); cursor:grab; touch-action:none; animation:sh-land 260ms cubic-bezier(.2,.8,.3,1.3);
+    box-shadow:var(--et), var(--er), var(--eb), var(--el); }
+/* The light top edge runs only along a piece's top, so one piece reads as one block. */
+.shapes .sh-cell.sh-et { --et:inset 0 var(--sh-gap) 0 var(--sh-groove), inset 0 calc(var(--sh-gap) + 2px) 0 color-mix(in srgb, var(--fh-ink) 24%, transparent); }
+.shapes .sh-cell.sh-er { --er:inset calc(var(--sh-gap) * -1) 0 0 var(--sh-groove); }
+.shapes .sh-cell.sh-eb { --eb:inset 0 calc(var(--sh-gap) * -1) 0 var(--sh-groove); }
+.shapes .sh-cell.sh-el { --el:inset var(--sh-gap) 0 0 var(--sh-groove); }
+.shapes .sh-cell.sh-et.sh-el { border-top-left-radius:var(--fh-radius-sm); }
+.shapes .sh-cell.sh-et.sh-er { border-top-right-radius:var(--fh-radius-sm); }
+.shapes .sh-cell.sh-eb.sh-el { border-bottom-left-radius:var(--fh-radius-sm); }
+.shapes .sh-cell.sh-eb.sh-er { border-bottom-right-radius:var(--fh-radius-sm); }
+@keyframes sh-land { from { scale:.82; filter:brightness(1.25); } }
+.shapes .sh-cell.sh-selected { filter:brightness(1.12); box-shadow:var(--et), var(--er), var(--eb), var(--el), 0 0 14px color-mix(in srgb, var(--fh-accent) 60%, transparent); z-index:1; }
+
+/* Where the picked or dragged piece would land: its colour faintly when it fits, a red tint when it does not. */
+.shapes .sh-cell:is(.sh-preview, .sh-drop-ok) { background:color-mix(in srgb, var(--preview, var(--fh-accent)) 45%, var(--sh-empty)); }
+.shapes .sh-cell:is(.sh-blocked, .sh-drop-bad) { background:color-mix(in srgb, var(--sd-error) 30%, var(--sh-empty)); }
+.shapes .sh-cell:focus-visible { outline:none; scale:1.08; z-index:2; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 70%, transparent), 0 0 16px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
+@media (hover:hover) { .shapes .sh-cell:not(.sh-filled):not(.sh-preview):not(.sh-blocked):hover { background:color-mix(in srgb, var(--sd-ink) 12%, var(--sd-paper)); } }
+
+/* The tray: each piece drawn on its own small grid, in the turn and flip it will be placed with. */
+.shapes .sh-tray { display:flex; flex-wrap:wrap; justify-content:center; align-content:flex-start; align-items:center; gap:var(--fh-space-3); width:100%; min-height:0; overflow:auto; padding:var(--fh-space-1); }
+.shapes .sh-piece { display:grid; grid-template-columns:repeat(var(--w), var(--sh-tray-cell)); grid-template-rows:repeat(var(--h), var(--sh-tray-cell)); gap:2px;
+    padding:var(--fh-space-2); border-radius:var(--fh-radius-md); background:transparent; cursor:grab; touch-action:none;
+    transition:scale 180ms ease, background-color 180ms ease, box-shadow 200ms ease; }
+.shapes .sh-piece i { border-radius:calc(var(--fh-radius-sm) * .6); background:var(--piece); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 25%, transparent); }
+.shapes .sh-piece.sh-picked { scale:1.1; background:color-mix(in srgb, var(--piece) 16%, transparent); box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
+.shapes .sh-piece:focus-visible { outline:none; scale:1.08; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 60%, transparent), 0 0 16px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
+@media (hover:hover) { .shapes .sh-piece:not(.sh-picked):hover { background:color-mix(in srgb, var(--sd-ink) 7%, transparent); } }
+.shapes .sh-piece.sh-lifted { opacity:.3; }
+@media (min-width:900px) { .shapes .sh-tray { align-content:center; max-height:100%; } }
+
+/* A piece in the hand while dragging: drawn at board size under the finger or pointer. */
+.sh-ghost { position:fixed; left:0; top:0; z-index:1000; display:grid; gap:0; pointer-events:none; filter:drop-shadow(0 10px 16px color-mix(in srgb, var(--fh-bg) 55%, transparent)); opacity:.92; }
+.sh-ghost i { background:var(--piece); border-radius:calc(var(--fh-radius-sm) * .6); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--fh-bg) 18%, transparent); }
+
+.shapes .sh-pad { display:flex; justify-content:center; flex-wrap:wrap; gap:var(--fh-space-2); padding:var(--fh-space-1) 0 var(--fh-space-2); }
+.shapes .sh-pad .sd-tool svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.shapes .sh-pad .sd-tool[aria-disabled="true"] { opacity:.45; cursor:default; }
+
+/* Solved: a wave runs across the board from the top-left corner. */
+@keyframes sh-wave { 0%, 100% { scale:1; filter:none; } 45% { scale:1.1; filter:brightness(1.3); } }
+.shapes .sh-celebrate .sh-cell { animation:sh-wave 520ms var(--sh-wave) ease-in-out both; }
+/* Once solved the tray is gone, so the board takes its space. */
+.shapes[data-solved] .sh-play { align-content:center; }
+.shapes[data-solved] .sh-play .sh-board { --sh-cell:round(down, min(calc((100cqw - var(--fh-space-2)) / var(--cols)), calc((100cqh - var(--fh-space-4)) / var(--rows)), 76px), 1px); }
+.shapes[data-solved] .sd-status { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* Statistics. */
+.shapes .sh-totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--fh-space-2); margin:0; text-align:center; }
+.shapes .sh-totals div { display:flex; flex-direction:column; }
+.shapes .sh-totals dd { order:-1; margin:0; font-size:var(--fh-text-xl); font-weight:800; font-variant-numeric:tabular-nums; }
+.shapes .sh-totals dt { color:var(--sd-muted); font-size:var(--fh-text-xs); }
+.shapes .sh-levels { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.shapes .sh-levels :is(th, td) { padding:var(--fh-space-2) var(--fh-space-1); text-align:right; border-bottom:1px solid var(--sd-line); }
+.shapes .sh-levels :is(th:first-child) { text-align:left; }
+.shapes .sh-levels thead th { color:var(--sd-muted); font-size:var(--fh-text-xs); font-weight:600; }
+.shapes .sh-stat-small { color:var(--sd-muted); font-size:var(--fh-text-sm); }
+.shapes .sd-dialog h3 { margin:0; font-size:var(--fh-text-md); }
+
+@media (prefers-reduced-motion:reduce) {
+    .shapes :is(.sh-cell, .sh-cell.sh-filled, .sh-celebrate .sh-cell, .sh-piece) { animation:none; transition:none; }
+    .shapes :is(.sh-cell:focus-visible, .sh-piece:focus-visible, .sh-piece.sh-picked) { scale:1; }
+}
+body[data-effects="off"] .shapes :is(.sh-cell, .sh-cell.sh-filled, .sh-celebrate .sh-cell, .sh-piece) { animation:none; transition:none; }
+
+/* Games tile art: a board nearly full, the last piece lifted above its gap. Text-free. */
+.hub-shapes { --card-glow:color-mix(in srgb, var(--fh-piece-3) 45%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-0) 40%, transparent); }
+.hub-shapes-board, .hub-shapes-piece { position:absolute; display:grid; grid-auto-rows:1fr; gap:calc(var(--art) * .012); }
+.hub-shapes-board { right:6%; top:16%; height:70%; aspect-ratio:5 / 4; grid-template-columns:repeat(5,1fr); padding:calc(var(--art) * .03); border-radius:var(--fh-radius-md);
+    background:linear-gradient(160deg,var(--fh-raised-2),var(--fh-raised));
+    box-shadow:0 calc(var(--art) * .08) calc(var(--art) * .1) color-mix(in srgb, var(--fh-bg) 67%, transparent), inset 0 1px color-mix(in srgb, var(--fh-ink) 15%, transparent);
+    transform:perspective(900px) rotateY(-12deg) rotateX(6deg) rotate(-3deg); transition:transform .3s cubic-bezier(.2,.7,.2,1); }
+.hub-shapes-piece { right:9%; top:7%; height:42%; aspect-ratio:2 / 3; grid-template-columns:repeat(2,1fr); rotate:14deg;
+    filter:drop-shadow(0 calc(var(--art) * .05) calc(var(--art) * .04) color-mix(in srgb, var(--fh-bg) 60%, transparent)); transition:translate .3s cubic-bezier(.2,.7,.2,1), rotate .3s ease; }
+.hub-shapes-board i, .hub-shapes-piece i { border-radius:var(--fh-radius-sm); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 25%, transparent); }
+.hub-shapes-board .hole { background:color-mix(in srgb, var(--fh-bg) 40%, transparent); box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--fh-ink) 10%, transparent); }
+.hub-shapes-piece .none { visibility:hidden; }
+.hub-shapes :is(.p0) { background:var(--fh-piece-0); } .hub-shapes .p1 { background:var(--fh-piece-1); } .hub-shapes .p2 { background:var(--fh-piece-2); }
+.hub-shapes .p3 { background:var(--fh-piece-3); } .hub-shapes .p4 { background:var(--fh-piece-4); }
+@media (hover:hover) { .hub-card:hover .hub-shapes-piece { translate:-6% 12%; rotate:4deg; } }
+@media (max-width:650px) {
+    .hub-shapes-board { right:calc(var(--art) * .05); top:calc(var(--art) * .22); height:calc(var(--art) * 1.1); }
+    .hub-shapes-piece { right:calc(var(--art) * .12); top:calc(var(--art) * .06); height:calc(var(--art) * .62); }
+}
+@media (prefers-reduced-motion:reduce) { .hub-shapes-board, .hub-shapes-piece { transition:none; } }

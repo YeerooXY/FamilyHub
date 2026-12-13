@@ -135,8 +135,9 @@ appMusicPlayer.registerSeek();
         const button = target.closest?.('button[title],button[data-tooltip],button[aria-label],.storage-state[title],.storage-state[data-tooltip],.playlist-column-label,.playlist-track-album,.playlist-track-date');
         if (!button || (!button.hasAttribute('title') && !button.dataset.tooltip && button.textContent.trim())) return;
         // The movie player names its transport buttons itself, above the seek row (movie-player.css); the workout's music
-        // grab line moves under the pointer while dragged, so a tooltip would be left behind.
-        if (button.closest('.movie-ui-transport, .fit-player-handle')) return;
+        // grab line moves under the pointer while dragged, so a tooltip would be left behind. Shapes squares and pieces are
+        // dragged too, and their names are for screen readers; the board itself shows what they are.
+        if (button.closest('.movie-ui-transport, .fit-player-handle, .sh-board, .sh-tray')) return;
         if (active === button) return;
         hide(); active = button;
         if (!tip) { tip = document.createElement('div'); tip.id = 'app-control-tooltip'; tip.className = 'app-tooltip'; tip.setAttribute('role','tooltip'); document.body.append(tip); }
