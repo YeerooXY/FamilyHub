@@ -33,17 +33,23 @@ def register(app, ctx):
         ready = reuse_library_match(track, library_tracks_now()())
         if ready is not None:
             return ready
+        # Uploads YouTube refused (age-restricted, removed) never come back as choices for this entry.
+        failed = set(track.get("failed_sources") or ())
+        usable = lambda rows: [row for row in rows if row.get("id") not in failed]
         # Re-evaluate persisted choices before making another network request.
         if track.get("candidates"):
-            track["candidates"] = rank_matches(track, track["candidates"])
+            track["candidates"] = rank_matches(track, usable(track["candidates"]))
             cached = (pick_equivalent(track, track["candidates"]) or preferred_match(track["candidates"])
                       or pick_artist_exact(track, track["candidates"]))
             if cached is not None:
                 return cached
         progress("Searching YouTube")
         query = (track["artist"].split(",")[0] + " " + track["title"])[:200]
-        found = matching_search(SimpleNamespace(query=query, limit=30, offset=0))["results"]
-        track["candidates"] = rank_matches(track, found, search=matching_search)
+        def search(args):
+            answer = matching_search(args)
+            return {**answer, "results": usable(answer["results"])}
+        found = search(SimpleNamespace(query=query, limit=30, offset=0))["results"]
+        track["candidates"] = rank_matches(track, found, search=search)
         return (pick_equivalent(track, track["candidates"]) or preferred_match(track["candidates"])
                 or pick_artist_exact(track, track["candidates"]))
 

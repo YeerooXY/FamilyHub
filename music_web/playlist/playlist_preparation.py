@@ -4,7 +4,7 @@ import time
 from contextlib import ExitStack
 from copy import deepcopy
 from .playlist_operation import RETRY_DELAYS, _PlaylistOperation, log, recheck_equivalent_reviews, record_attempt
-from .playlists import PlaylistError, entry_identity
+from .playlists import PlaylistError, entry_identity, forget_source, unusable_source
 from ..worker_activity import WorkerActivity
 from ..resources import observe, background_request, enabled
 
@@ -203,6 +203,8 @@ class PlaylistPreparation:
                     track.update(match=row, state="saved")
                 else:
                     track["state"] = "error"
+                    if job.get("source_unavailable"):
+                        forget_source(track)
                 self._complete_backlog(key, track)
             if refresh:
                 self.backlog_playlists = {(owner, data["id"]): data for owner in owners for data in self.store.list(owner)}
@@ -276,8 +278,10 @@ class PlaylistPreparation:
                             and (not self.resources or self.resources.background_slots(1, 1)) and admit()):
                         try:
                             job = acquire(owner, pid, row)
-                        except Exception:
+                        except Exception as error:
                             track["state"] = "error"
+                            if unusable_source(error):
+                                forget_source(track)
                         else:
                             self.backlog_running[key] = (original, track, job)
                             return True

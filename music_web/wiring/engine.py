@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from ..sources import lossless_upgrade
 from ..sources.lossless_album import track_number
 from ..library.review_confidence import recording_labels
+from ..playlist.playlists import unusable_source
 from .app_settings import MAX_PREVIEWS
 from .scratch import preview_victims
 from .app_text import STEP_TEXT, upload_failure, FAIL_TEXT, DONE_TEXT
@@ -290,6 +291,8 @@ def register(app, ctx):
                 save_bulk_queue()
                 return
             reason = upload_failure(e) if isinstance(e, intake.IntakeError) else None
+            # The playlist backlog then tries another upload of the song instead of retrying this one for weeks.
+            job["source_unavailable"] = isinstance(e, intake.IntakeError) and unusable_source(e)
             log.warning("job %s failed at %s: %s%s", job["id"], step, type(e).__name__, f" ({reason[0]})" if reason else "")
             outcome = (("cancelled", "Cancelled") if job["cancel"].is_set() and not job.get("committed") else
                        ("error", FAIL_TEXT[step] if isinstance(e, intake.IntakeError) or step == "prepare" else "Import failed unexpectedly."))

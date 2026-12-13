@@ -93,7 +93,37 @@ def fetch_playlist(url, progress=None):
     return {"artist": fetch_public_artist, "album": fetch_public_album}.get(kind, fetch_public_playlist)(url, progress=progress)
 
 def normalized(value):
-    return re.sub(r"[^\w]+"," ",unicodedata.normalize("NFKD",value).encode("ascii","ignore").decode().lower()).strip()
+    # Accents go, letters of every script stay: dropping non-ASCII letters made every Cyrillic title blank, so no
+    # Kino song could ever match (13 Dec 2026).
+    value = "".join(c for c in unicodedata.normalize("NFKD", value) if not unicodedata.combining(c))
+    return re.sub(r"[^\w]+", " ", value.casefold()).strip()
+
+
+CYRILLIC = dict(zip("абвгдежзийклмнопрстуфхцчшщъыьэюяіїєґ",
+                    "a b v g d e zh z i i k l m n o p r s t u f kh ts ch sh shch _ y _ e yu ya i yi ye g".split()))
+
+
+def latin(value):
+    """Spotify spells Russian bands in Latin letters (Kino) while their uploads use Cyrillic (Группа КИНО)."""
+    return "".join(CYRILLIC.get(c, c) for c in normalized(value)).replace("_", "")
+
+
+# YouTube's reasons for an upload that will not download for anyone, unlike rate limits and bot checks.
+UNUSABLE_SOURCE = re.compile(r"confirm your age|age.restricted|inappropriate for some users|private video|"
+                             r"video unavailable|video (?:has been removed|is not available)|"
+                             r"not made this video available in your country|members.only", re.I)
+
+
+def unusable_source(text):
+    return bool(UNUSABLE_SOURCE.search(str(text or "")))
+
+
+def forget_source(track):
+    """Set aside an upload YouTube refuses, so the next attempt picks another match for the same song."""
+    source = track.pop("source_id", None) or (track.get("match") or {}).get("id")
+    track.pop("match", None)
+    if source and source not in track.setdefault("failed_sources", []):
+        track["failed_sources"].append(source)
 
 def duration_matches(track, recording):
     """Compare catalogue length with either the source or its purified playback edition."""
@@ -103,6 +133,12 @@ def duration_matches(track, recording):
     return any(type(value) in (int, float) and math.isfinite(value) and value > 0
                and abs(value - expected) <= max(8, expected * .07)
                for value in (recording.get("duration"), recording.get("original_duration")))
+
+
+def music_video_length(track, recording):
+    expected, actual = track.get("duration"), recording.get("duration")
+    return (all(type(value) in (int, float) and math.isfinite(value) and value > 0 for value in (expected, actual))
+            and .8 <= actual / expected <= 1.35)
 
 
 def library_match_key(title, artist):
@@ -133,12 +169,15 @@ def matching_title(value):
     # Preserve named remixes and versions; remove only presentation/featured-credit labels.
     # Distributor metadata sometimes repeats the same edition label twice.
     value = re.sub(r"(\([^()]{1,80}\))(?:\s+\1)+", r"\1", value, flags=re.I)
+    # Producer credits: "Amikor Feladtam // prod. BEATó & Krúbi", "Song (prod. X)", "Song prod. by X".
+    value = re.sub(r"\s//\s.*$", " ", value)
+    value = re.sub(r"[([]\s*prod(?:uced)?\.?\s[^)\]]*[)\]]|\s(?:prod(?:uced)?\.?\s+by|prod\.)\s.*$", " ", value, flags=re.I)
     value = re.sub(r"[([]\s*(?:feat\.?|ft\.?|featuring)\s+[^)\]]*[)\]]", " ", value, flags=re.I)
     value = re.sub(r"\b(?:feat\.?|ft\.?|featuring)\s+.*$", " ", value, flags=re.I)
-    value = re.sub(r"[([][^)\]]*\b(?:release|official audio|official video|lyrics?|visualizer)\b[^)\]]*[)\]]", " ", value, flags=re.I)
+    value = re.sub(r"[([][^)\]]*\b(?:release|official audio|official video|lyrics?|visuali[sz]er)\b[^)\]]*[)\]]", " ", value, flags=re.I)
     # Film and series uploads name their source: (From "Soul"/Audio Only), (From the Motion Picture "X"), -From "X"-.
     value = re.sub(r"[([]\s*from\s[^)\]]*[)\]]|\s-\s?from\s.*-\s*$|[([]\s*audio\s+only\s*[)\]]", " ", value, flags=re.I)
-    value = re.sub(r"\b(official|audio|video|music|lyrics?|hd|4k|visualizer)\b", " ", value, flags=re.I)
+    value = re.sub(r"\b(official|audio|video|music|musicvideo|lyrics?|hd|4k|visuali[sz]er)\b", " ", value, flags=re.I)
     return normalized(value)
 
 
@@ -163,12 +202,12 @@ def source_tier(candidate, artist):
     channel = normalized(candidate.get("channel") or "")
     if topic_channel(candidate):
         return 1 if topic_is_artist(candidate, artist) else 3
-    artist = normalized(artist.split(",")[0])
+    artist = latin(artist.split(",")[0])
     # Fan, lyrics and tribute channels often carry the artist's name ("pendulumfanmusic").
     if re.search(r"fan(s|music|channel|page)?\b|unofficial|lyrics?\b|tribute", channel):
         return 3
     if (channel.endswith(("vevo", "official", "records"))
-            or artist and artist.replace(" ", "") in channel.replace(" ", "")
+            or artist and artist.replace(" ", "") in latin(channel).replace(" ", "")
             or re.search(r"\b(universal|sony music|warner music|atlantic|columbia|polydor|parlophone|republic|def jam|interscope|spinnin|armada|monstercat)\b", channel)):
         return 2
     return 3
@@ -210,6 +249,7 @@ def _ranked(track, candidates):
         title_match = bool(title) and title in titles
         channel_artist = re.sub(r"(?:\s*-\s*Topic|VEVO|Official)$", "", row.get("channel") or "", flags=re.I)
         artist_match = bool(artist) and (all(word in text.split() for word in artist.split())
+            or all(word in latin(text).split() for word in latin(artist).split())
             or normalized(channel_artist).replace(" ", "") == artist.replace(" ", ""))
         if topic_channel(row):
             # The artist's name inside the title does not make another artist's Topic upload theirs.
@@ -221,8 +261,12 @@ def _ranked(track, candidates):
             artist_match = True
         close = duration_matches(track, row)
         altered = set(re.findall(variants, normalized(raw_title))) != expected_versions
-        candidate["recommended"] = bool(title_match and artist_match and close and not altered)
         candidate["source_tier"] = source_tier(row, track["artist"])
+        if not close and title_match and artist_match and not altered and candidate["source_tier"] == 2:
+            # Artists who publish only music videos (much Hungarian rap) add intros or trim the ending, so their own
+            # channel's upload of the exact title passes from 20 % shorter to 35 % longer than the catalogue length.
+            close = music_video_length(track, row)
+        candidate["recommended"] = bool(title_match and artist_match and close and not altered)
         score = title_match * 5 + artist_match * 4 + close * 3 - altered * 10 + SequenceMatcher(None, title, normalized(raw_title)).ratio()
         # Recommended rows prefer the artist's own channels. The rest sort by similarity, so a close upload on another
         # channel is not pushed out of the shortlist by unrelated songs from the artist's Topic channel.
