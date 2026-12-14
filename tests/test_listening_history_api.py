@@ -44,6 +44,17 @@ class HistoryApiTests(Base):
         self.assertEqual(self.go(other, 'GET', '/api/listening/summary').json['recent_history'], [])
         self.assertEqual(self.go(self.app.test_client(), 'GET', '/api/listening/summary').status_code, 401)
 
+    def test_summary_is_compressed_and_answers_unchanged_with_304(self):
+        import gzip, json
+        admin, _ = self.select()
+        plain = self.go(admin, 'GET', '/api/listening/summary')
+        compressed = self.go(admin, 'GET', '/api/listening/summary', headers={'Accept-Encoding': 'gzip'})
+        self.assertEqual(compressed.headers['Content-Encoding'], 'gzip')
+        self.assertEqual(json.loads(gzip.decompress(compressed.data)), plain.json)
+        unchanged = self.go(admin, 'GET', '/api/listening/summary', headers={'If-None-Match': plain.headers['ETag']})
+        self.assertEqual(unchanged.status_code, 304)
+        self.assertEqual(unchanged.data, b'')
+
     def test_yearly_and_family_visibility_with_owned_library_adds(self):
         alice, alice_token = self.select()
         bob, bob_token = self.select('sample-b')

@@ -52,6 +52,8 @@ def parse_measurement(log, duration):
 def profile(intake, item, manifest, measure=False):
     path = os.path.join(os.path.dirname(item), ".playback-" + manifest["audio"]["sha256"] + ".json")
     try:
+        if not os.path.lexists(path):
+            raise FileNotFoundError(path)  # Not measured yet: no warning, measured below when asked.
         intake.regular_file(path, "playback measurements")
         with open(path, encoding="utf-8") as f:
             data = json.loads(f.read(8192))
@@ -60,6 +62,8 @@ def profile(intake, item, manifest, measure=False):
                 and 0 <= data["start"] < data["end"] <= data["duration"]
                 and -60 <= data["gain_db"] <= 12):
             return data
+    except FileNotFoundError:
+        pass
     except (OSError, ValueError, TypeError, KeyError, intake.IntakeError) as error:
         swallowed(__name__, "profile", error)
     if not measure:

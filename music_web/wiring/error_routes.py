@@ -1,9 +1,25 @@
 """Routes and helpers moved out of create_app. Dependencies arrive in `ctx`, so every body keeps its original names."""
+import os
+import traceback
+
 from flask import jsonify, render_template, request
 from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException
 from .app_text import HTTP_TEXT
 from .app_errors import ApiError
+
+SERVER_CODE = (os.sep + "music_web" + os.sep, os.sep + "music_intake" + os.sep)
+
+
+def failing_line(error):
+    """' at playlist_operation.py:91 in status' for the deepest frame in the server's own code, or ''."""
+    try:
+        frames = traceback.extract_tb(error.__traceback__)
+        own = [frame for frame in frames if any(part in frame.filename for part in SERVER_CODE)]
+        frame = (own or frames)[-1]
+        return f" at {os.path.basename(frame.filename)}:{frame.lineno} in {frame.name}"
+    except Exception:  # noqa: BLE001 - the error log must never fail
+        return ""
 
 
 def register(app, ctx):
@@ -22,7 +38,8 @@ def register(app, ctx):
 
     @app.errorhandler(Exception)
     def unexpected_error(error):
-        app.logger.error("Request failed at %s: %s", request.endpoint, type(error).__name__)
+        # The innermost server frame names the failing line; values stay out of the journal.
+        app.logger.error("Request failed at %s: %s%s", request.endpoint, type(error).__name__, failing_line(error))
         if request.path.startswith("/api/"):
             return jsonify(error="Request failed."), 500
         return "Request failed.", 500

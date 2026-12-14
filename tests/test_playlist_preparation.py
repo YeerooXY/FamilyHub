@@ -377,6 +377,24 @@ class CoordinatorTests(unittest.TestCase):
         self.assertEqual(coordinator.status("alex", PID)["state"], "paused")
         self.assertEqual(self.store.read("alex", PID)["preparation"]["processed"], 4)
 
+    def test_empty_preparation_record_reads_as_idle(self):
+        # A playlist saved with "preparation": {} answered every status poll with a KeyError (13 Dec 2026).
+        data = self.store.read("alex", PID); data["preparation"] = {}; self.store.save("alex", data)
+        coordinator = PlaylistPreparation(self.store, self.lock, lambda *args: None)
+        self.assertEqual(coordinator.status("alex", PID)["state"], "idle")
+        data["preparation"] = {"mode": "download", "processed": 2}; self.store.save("alex", data)
+        self.assertEqual(coordinator.status("alex", PID)["state"], "idle")
+        self.assertEqual(coordinator.status("alex", PID)["mode"], "download")
+
+    def test_appended_import_without_preparation_saves_no_empty_record(self):
+        self.store.import_playlist("alex", {"id": PID, "tracks": [entry("One")]}, append=True)
+        self.assertNotIn("preparation", self.store.read("alex", PID))
+        status = {"state": "running", "mode": "match"}
+        self.store.import_playlist("alex", {"id": PID, "tracks": [entry("Two")], "preparation": status}, append=True)
+        self.assertEqual(self.store.read("alex", PID)["preparation"], status)
+        self.store.import_playlist("alex", {"id": PID, "tracks": [entry("Three")]}, append=True)
+        self.assertEqual(self.store.read("alex", PID)["preparation"], status)
+
     def test_three_search_limit_out_of_order_pause_preserves_results(self):
         data = self.store.read("alex", PID); data["tracks"] = [entry(str(i)) for i in range(6)]; self.store.save("alex", data)
         entered = [threading.Event() for _ in range(6)]

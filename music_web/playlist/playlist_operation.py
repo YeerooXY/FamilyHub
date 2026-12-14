@@ -83,7 +83,10 @@ class _PlaylistOperation:
     def status(self, user, pid):
         with self.lock:
             data = self.store.read(user, pid)
-            status = data.get("preparation", {"state": "idle", "mode": "match"})
+            status = data.get("preparation") or {}
+            if "state" not in status:
+                # An appended import used to save an empty record; an app polling such a playlist got a 500 every 30 s (13 Dec 2026).
+                status = {"state": "idle", "mode": "match", **status}
             if status["state"] in ("running", "pausing") and self.active != (user, pid):
                 needs_read = status.get("phase") == "reading" or status.get("partial_import")
                 status = {**status, "state": "paused", "message": "Server restarted. Import the playlist again." if needs_read else "Server restarted. Resume to continue."}

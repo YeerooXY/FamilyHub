@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 import re
 
 from .library_index import file_stamp
@@ -31,6 +32,8 @@ def measurement_path(directory, digest):
 
 
 def read_measurement(intake, path):
+    if not os.path.lexists(path):
+        return None  # Not measured yet; the caller measures when it needs the value.
     try:
         intake.real_dir(path.parent, "library loudness directory")
         intake.regular_file(path, "library loudness measurements")

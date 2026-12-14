@@ -164,8 +164,9 @@ def register(app, ctx):
                 "img-src 'self';", "img-src 'self' https://image.tmdb.org;")
         resp.headers.setdefault("Referrer-Policy", "no-referrer" if request.endpoint == "movie_media" else "same-origin")
         # The apps refresh these lists every few minutes. An unchanged list answers 304 with
-        # no body, and a changed one is gzip-compressed (about a fifth of the size).
-        if (request.method == "GET" and request.path in ("/api/library", "/api/playlists")
+        # no body, and a changed one is gzip-compressed (about a fifth of the size). The listening
+        # summary was the largest download (175 KB a call, 1.4 GB a week on 14 Dec 2026).
+        if (request.method == "GET" and request.path in ("/api/library", "/api/playlists", "/api/listening/summary")
                 and resp.status_code == 200 and resp.mimetype == "application/json" and not resp.direct_passthrough):
             resp.add_etag()
             resp.make_conditional(request)

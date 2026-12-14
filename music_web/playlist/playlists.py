@@ -346,8 +346,9 @@ class PlaylistStore:
             for track in fresh:
                 track["added_at"] = datetime.now(timezone.utc).isoformat()
                 track["added_by"] = actor or user
-            data = {**previous, "tracks": previous["tracks"] + fresh,
-                    "preparation": data.get("preparation", previous.get("preparation", {}))}
+            merged = {**previous, "tracks": previous["tracks"] + fresh}
+            if "preparation" in data: merged["preparation"] = data["preparation"]
+            data = merged
             data["revision"] = previous.get("revision", 0) + 1
             self.save(user, data)
             return data

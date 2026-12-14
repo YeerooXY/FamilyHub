@@ -118,6 +118,8 @@ class LyricsCache:
             try:
                 with open(path, encoding='utf-8') as handle: cached = json.load(handle)
                 if cached.get('state') != 'none' or time.time() - cached.get('checked', 0) < self.RETRY_MISS: return cached
+            except FileNotFoundError:
+                pass  # Not looked up yet: the normal first visit.
             except (OSError, ValueError) as error:
                 swallowed(__name__, "get", error)
             hit = self.lookup(title, channel, duration, artist)
