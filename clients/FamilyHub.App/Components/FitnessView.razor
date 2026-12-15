@@ -189,7 +189,7 @@
     {
         var entry = PendingFitness.WeighIn(kg, DateTimeOffset.UtcNow);
         if (!await SaveAsync(entry) || state is null) return false;
-        state.LastKg = kg; state.LastWeighIn = DateOnly.FromDateTime(DateTime.Now);
+        state.AddWeighIn(kg, DateTimeOffset.FromUnixTimeSeconds(entry.At));
         return true;
     }
 

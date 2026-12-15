@@ -62,8 +62,19 @@ internal static class MuscleChecks
 
         // Women are scored against women's standards: the same relative strength gives the same score.
         var woman = MuscleMap.ExerciseScore("bench-press", [Lift("bench-press", AtStandard("bench-press", 60) * 0.6, 8)], 60, "female", now);
-        var womanLegs = MuscleMap.ExerciseScore("squat", [Lift("squat", AtStandard("squat", 60) * 0.75, 8)], 60, "female", now);
-        Check(woman is { } upper && Math.Abs(upper - 50) < 2 && womanLegs is { } lower && Math.Abs(lower - 50) < 2, "women's standards: 60 percent upper body, 75 percent legs");
+        var womanLegs = MuscleMap.ExerciseScore("squat", [Lift("squat", AtStandard("squat", 60) * 0.8, 8)], 60, "female", now);
+        Check(woman is { } upper && Math.Abs(upper - 50) < 2 && womanLegs is { } lower && Math.Abs(lower - 50) < 2, "women's standards: 60 percent upper body, 80 percent legs");
+
+        // Starting weights and ranks share one rule (owner, 8 Dec 2026: they said 0.8 and 0.75). A hinge filed under back counts as lower body in both.
+        Check(StrengthScaling.LowerBody("deadlift") && StrengthScaling.LowerBody("squat") && !StrengthScaling.LowerBody("bench-press"), "hinges and squats are lower body, presses are not");
+        foreach (var id in new[] { "squat", "deadlift", "bench-press", "barbell-row" })
+        {
+            var exercise = ExerciseCatalog.Find(id)!;
+            var startShare = LiftEstimates.StartingMax(exercise, 60, "female", null) / LiftEstimates.StartingMax(exercise, 60, "male", null);
+            var rankShare = MuscleMap.ExerciseScore(id, [Lift(id, 50, 5)], 60, "male", now) / MuscleMap.ExerciseScore(id, [Lift(id, 50, 5)], 60, "female", now);
+            Check(startShare is { } s && rankShare is { } r && Math.Abs(s - r) < 0.02, $"{id}: starting weights and ranks scale women the same ({startShare:0.00} and {rankShare:0.00})");
+        }
+        Check(Math.Abs(StrengthScaling.Factor("squat", "other") - 0.9) < 1e-9 && Math.Abs(StrengthScaling.Factor("bench-press", "other") - 0.8) < 1e-9, "other takes the midpoint");
 
         // Bodyweight work counts: 20 push-ups at 80 kg is about intermediate.
         var pushUps = MuscleMap.ExerciseScore("push-up", [Lift("push-up", 0, 20)], 80, "male", now);

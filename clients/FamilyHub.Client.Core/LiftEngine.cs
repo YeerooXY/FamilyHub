@@ -9,10 +9,12 @@ public sealed record SetTarget(double WeightKg, int Reps, int Rir);
 /// <summary>
 /// Set-by-set load selection for weight training. Every logged set gives an estimate of the heaviest single rep
 /// (Epley: weight x (1 + reps to failure / 30), where reps to failure = reps + RIR). The next set is the weight that
-/// would take the target reps at the target RIR, rounded to the weights the lifter owns. Doing more than planned or
-/// leaving more in reserve raises the estimate; missing reps lowers it.
+/// would take the target reps at the target RIR, rounded to the weights the lifter owns (<paramref name="Weights"/>, or a grid
+/// of <paramref name="IncrementKg"/> without them). Doing more than planned or leaving more in reserve raises the estimate;
+/// missing reps lowers it. A step up is <paramref name="StepShare"/> of the weight or more (<see cref="LoadSteps"/>).
 /// </summary>
-public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, int TargetRir = 2, int MaxSets = 5)
+public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, int TargetRir = 2, int MaxSets = 5,
+    IReadOnlyList<double>? Weights = null, double StepShare = LoadSteps.CompoundShare)
 {
     public static double EstimatedMax(LiftSet set) => set.WeightKg * (1 + (set.Reps + LiftProgression.Reserve(set.Rir)) / 30.0);
 
@@ -20,23 +22,42 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
     public static double Blend(LiftSet latest, double? previousMax) =>
         previousMax is { } before ? 0.7 * EstimatedMax(latest) + 0.3 * before : EstimatedMax(latest);
 
-    public double Round(double kg) => Math.Max(IncrementKg, Math.Round(kg / IncrementKg, MidpointRounding.AwayFromZero) * IncrementKg);
+    public double Round(double kg) => LoadSteps.Nearest(kg, Weights, IncrementKg);
+
+    /// <summary>The next heavier weight: at least <see cref="StepShare"/> heavier, on the loadable weights.</summary>
+    public double Up(double kg) => LoadSteps.Up(kg, Weights, StepShare, IncrementKg);
 
     public double WeightFor(double max, int reps, int rir) => Round(max / (1 + (reps + rir) / 30.0));
 
     /// <summary>
+    /// Whether the estimate allows a step up: at least <see cref="TargetReps"/> minus 2 reps to failure at the heavier weight, so
+    /// one strong set never jumps a small lift to a far heavier dumbbell. The plan between sessions uses the same rule.
+    /// </summary>
+    public bool CanStep(double fromKg, double max) => Up(fromKg) is var up && up > fromKg + 1e-9 && up <= max / (1 + (TargetReps - LiftProgression.StepReserve) / 30.0) + 1e-9;
+
+    /// <summary>
     /// The next set after the one just logged. A set that hits the goal (target reps with at least 1 rep left) keeps its weight,
-    /// one with 2 reps or 2 reps in reserve to spare moves up one step, and a missed set follows the estimate, never heavier.
+    /// one with 2 reps or 2 reps in reserve to spare moves up one step when the estimate allows it, and a missed set follows the
+    /// estimate, never heavier.
     /// </summary>
     public SetTarget Next(LiftSet latest, double? previousMax = null)
     {
         var reserve = LiftProgression.Reserve(latest.Rir);
-        var estimated = WeightFor(Blend(latest, previousMax), TargetReps, TargetRir);
+        var max = Blend(latest, previousMax);
+        var estimated = WeightFor(max, TargetReps, TargetRir);
         var weight = latest.Reps < TargetReps ? Math.Min(estimated, latest.WeightKg)
-            : latest.Reps >= TargetReps + 2 || reserve >= TargetRir + 2 ? Round(latest.WeightKg + IncrementKg)
+            : (latest.Reps >= TargetReps + 2 || reserve >= TargetRir + 2) && CanStep(latest.WeightKg, max) ? Up(latest.WeightKg)
             : reserve >= 1 ? latest.WeightKg : Math.Min(estimated, latest.WeightKg);
         return new(weight, TargetReps, TargetRir);
     }
+
+    /// <summary>
+    /// Whether the next set should try the next weight although the estimate holds it back: the set reached the planned reps with
+    /// "5+" left. That answer only bounds the estimate from below, so 4 kg x 15 @5+ cannot tell 20 reps to failure from 40, and a
+    /// lifter far stronger than the light weight would otherwise never leave it. One set at the next weight measures it.
+    /// </summary>
+    public bool Probe(LiftSet latest, double? previousMax) => latest.Reps >= TargetReps && latest.Rir >= WorkoutSession.MaxRirChoice
+        && Up(latest.WeightKg) > latest.WeightKg + 1e-9 && !CanStep(latest.WeightKg, Blend(latest, previousMax));
 
     public SetTarget First(double max) => new(WeightFor(max, TargetReps, TargetRir), TargetReps, TargetRir);
 
@@ -52,13 +73,16 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
         return sets;
     }
 
-    /// <summary>True when the session has done enough: the set limit, reps falling by 2 from the first set, or the estimate dropping over 5 percent.</summary>
+    /// <summary>
+    /// True when the session has done enough: the set limit, reps falling by 2 from the first set, or the estimate dropping over 5
+    /// percent. A set with 5+ left only bounds the estimate from below, so it never counts as a drop.
+    /// </summary>
     public bool ShouldStop(IReadOnlyList<LiftSet> working)
     {
         if (working.Count >= MaxSets) return true;
         if (working.Count < 2) return false;
         var best = working.Max(EstimatedMax);
         return working[0].Reps - working[^1].Reps >= 2 && Math.Abs(working[^1].WeightKg - working[0].WeightKg) < 0.01
-            || EstimatedMax(working[^1]) < best * 0.95;
+            || working[^1].Rir < WorkoutSession.MaxRirChoice && EstimatedMax(working[^1]) < best * 0.95;
     }
 }

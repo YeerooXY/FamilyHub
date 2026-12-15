@@ -129,9 +129,11 @@ var day = new PlanDay(0, DayType.Hypertrophy, [new("bench-press", 3, 10, 60, 90)
         Check(Nutrition.Age(new DateOnly(1990, 12, 7), new DateOnly(2026, 12, 6)) == 35 && Nutrition.Age(new DateOnly(1990, 12, 6), new DateOnly(2026, 12, 6)) == 36, "Age counts whole years");
         Check(Math.Abs(Nutrition.RestingKcal("male", 80, 180, 30) - 1780) < 1, "Resting energy for a 30-year-old man is 1780");
         var maintenance = Nutrition.MaintenanceKcal("female", 80, 168, 35, 3);
-        Check(Nutrition.DailyKcal("lose", maintenance, 80, 76, 60) == (int)Math.Round((maintenance - 513.3) / 10) * 10, "A 4 kg loss over 60 days takes about 513 kcal a day off");
-        Check(Nutrition.DailyKcal("lose", maintenance, 80, 60, 30) == (int)Math.Round((maintenance - 750) / 10) * 10, "The deficit is limited to 750");
-        Check(Nutrition.DailyKcal("bulk", maintenance, 80, null, 90) > maintenance, "A bulk adds calories");
+        Athlete Woman(string type, double? target, int days) => new(monday, new FitnessProfile(monday.AddYears(-35), "female", 168),
+            new FitnessGoal(type, monday, monday.AddDays(days), 80, target), new WeightEstimate(80, WeightSource.Trend, monday), [0, 2, 4]);
+        Check(Nutrition.Target(Woman("lose", 76, 60)) is { Reason: EnergyReason.Goal } loss && loss.Kcal == (int)Math.Round((maintenance - 513.3) / 10) * 10, "A 4 kg loss over 60 days takes about 513 kcal a day off");
+        Check(Nutrition.Target(Woman("lose", 60, 30)) is { Reason: EnergyReason.Pace } fast && fast.Kcal == (int)Math.Round((maintenance - 750) / 10) * 10, "The deficit is limited to 750 and says so");
+        Check(Nutrition.Target(Woman("bulk", null, 90))!.Kcal > maintenance, "A bulk adds calories");
         Check(GoalClock.WeighInDue(null, monday) && !GoalClock.WeighInDue(monday, monday.AddDays(2)) && GoalClock.WeighInDue(monday, monday.AddDays(3)), "A weigh-in is due every third day");
         Check(GoalClock.DaysLeft(monday.AddDays(10), monday) == 10 && GoalClock.DaysLeft(monday, monday.AddDays(5)) == 0 && GoalClock.Over(monday, monday.AddDays(1)) && !GoalClock.Over(monday, monday), "The goal clock counts days left");
         // Treadmill programs.
@@ -175,6 +177,8 @@ var day = new PlanDay(0, DayType.Hypertrophy, [new("bench-press", 3, 10, 60, 90)
         Check(near is 70 or 80 && nearReps >= 5 && nearReps <= 12, "A far-apart pair of weights keeps the reps close to the target");
         var (heavy, heavyReps) = new WeightLadder([new(60, 0, 60), new(70, 0, 70)]).Pick(100, 8, 2);
         Check(heavy == 70 || heavy == 60, "A ladder of single weights works");
+        // Dumbbells of 2, 4 and 6 kg for a 6.5 kg max: 6 kg leaves 1 rep, so 4 kg at 11 reps (the target plus 3), not 6 kg x 1.
+        Check(new WeightLadder([new(2, 2, 6)]).Pick(6.5, 8, 2) == (4, 11), "A step that leaves too few reps gives way to the lighter weight");
         Check(new WeightLadder([new(20, 2.5, 150)]).Weights.Count == 53, "A barbell ladder counts every plate step");
         Check(!new WeightLadder([new(10, 5, 5)]).Usable && !new WeightLadder([]).Usable, "Broken ladders are not usable");
         var bare = new PlanContext([]);

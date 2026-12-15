@@ -34,8 +34,10 @@ public partial class TreadmillView
     bool busy, starting, programsLoaded, programsFailed, disposed, beepOpen, manualRunning;
     TreadmillState seenState;
 
-    double Kg => State.LastKg ?? 70;
-    int? Age => State.Person is { } person ? Nutrition.Age(person.Birth, DateOnly.FromDateTime(DateTime.Now)) : null;
+    // Body weight and age from the same snapshot as calories and the lift screen (the weigh-in trend, Athlete).
+    Athlete Athlete => State.AthleteOn(DateOnly.FromDateTime(DateTime.Now));
+    double Kg => Athlete.KgOrDefault;
+    int? Age => Athlete.Age;
     bool Connected => treadmill?.State is TreadmillState.Ready or TreadmillState.Running;
     bool CanIncline => !Connected || treadmill!.CanSetIncline;
     SpeedRange Speeds => Connected ? treadmill!.Speeds with

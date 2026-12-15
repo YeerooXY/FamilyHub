@@ -87,6 +87,9 @@ public sealed record WeightLadder(IReadOnlyList<LadderStep> Steps)
         int RepsAt(double weight) => Math.Max(1, (int)Math.Round((estimatedMax / weight - 1) * 30 - rir));
         var lower = (Kg: below, Reps: RepsAt(below));
         var upper = (Kg: above, Reps: RepsAt(above));
+        // A heavier weight that leaves fewer than the target less 3 reps is too big a step (6 kg dumbbells for a 7 kg max): the
+        // lighter one wins, at up to 3 reps over the target.
+        if (upper.Reps < targetReps - LiftProgression.RepRangeTolerance && lower.Kg < upper.Kg) return (lower.Kg, Math.Min(lower.Reps, LiftProgression.TopReps(targetReps)));
         return Math.Abs(lower.Reps - targetReps) <= Math.Abs(upper.Reps - targetReps) ? lower : upper;
     }
 }

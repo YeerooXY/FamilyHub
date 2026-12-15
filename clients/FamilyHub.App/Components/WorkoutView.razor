@@ -82,6 +82,8 @@ else
 @code {
     // A planned exercise runs on the full-screen stage: the plan's reps, sets and rest, the day's name and totals so far.
     [Parameter] public PlanItem? Item { get; set; }
+    /// <summary>The weights the lifter can load for this exercise; null rounds to 2.5 kg.</summary>
+    [Parameter] public IReadOnlyList<double>? Weights { get; set; }
     [Parameter] public string DayTitle { get; set; } = "";
     [Parameter] public int Tone { get; set; }
     [Parameter] public double? BestMax { get; set; }
@@ -199,7 +201,8 @@ else
             focus = invalidField = invalidName ? "wk-exercise" : "wk-start-kg";
             return;
         }
-        var plan = Item is { } item ? new LiftEngine(TargetReps: item.Reps > 0 ? item.Reps : 8, MaxSets: item.Sets > 0 ? item.Sets : 5) : null;
+        var plan = Item is { } item ? new LiftEngine(TargetReps: item.Reps > 0 ? item.Reps : 8, MaxSets: item.Sets > 0 ? item.Sets : 5,
+            Weights: Weights, StepShare: LoadSteps.Share(ExerciseCatalog.Find(item.Exercise))) : null;
         var starting = new WorkoutSession(exercise, kg, PreviousMax, DateTimeOffset.UtcNow, plan);
         await HoldFocus();
         workout = starting;

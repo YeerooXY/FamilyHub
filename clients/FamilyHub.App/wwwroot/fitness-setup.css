@@ -120,6 +120,10 @@ main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-dir
 .fit-row-goal .fit-goal-art { position:absolute; right:22px; top:50%; height:62%; max-height:68px; aspect-ratio:1; transform:translateY(-50%); fill:none; stroke:var(--fh-ink); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 .fit-page button.fit-row-goal[aria-pressed="true"] { border-color:var(--fh-ink); box-shadow:0 0 0 1px var(--fh-ink), 0 0 12px color-mix(in srgb, var(--fh-ink) 80%, transparent), 0 0 30px color-mix(in srgb, var(--fh-ink) 40%, transparent); }
 .fit-step-body h2.fit-center { text-align:center; }
+.fit-lead.fit-center { text-align:center; margin-top:calc(-1 * var(--fh-space-2)); }
+/* A target or pace warning under a ruler. The live region stays in the page while empty, taking no room, so it is announced when it fills. */
+.fit-lead.fit-warning { margin:0; color:#ffc46b; text-align:center; }
+.fit-lead.fit-warning:empty { margin-top:calc(-1 * var(--fh-space-4)); }
 @media (prefers-reduced-motion:reduce) { .fit-row-big::before, .fit-row-goal::before { transition:none; } }
 
 /* Days a week: a big drum wheel with its unit beside it, and the planned week below. */

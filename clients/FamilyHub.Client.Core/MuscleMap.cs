@@ -7,7 +7,7 @@ public sealed record Muscle(string Id, string Name, string Region, bool Front);
 /// of the body weight it moves, and percent shares per muscle.</summary>
 public sealed record MuscleWork(string Exercise, double Standard, double BodyShare, IReadOnlyDictionary<string, int> Shares)
 {
-    /// <summary>Legs and hinges: women's standards are 75 percent of men's here and 60 percent for the upper body.</summary>
+    /// <summary>Legs and hinges: at least half the work on the hips, legs and lower back (see <see cref="StrengthScaling"/>).</summary>
     public bool LowerBody => Shares.Where(pair => MuscleMap.LowerBody.Contains(pair.Key)).Sum(pair => pair.Value) >= 50;
 }
 
@@ -66,7 +66,7 @@ public static class MuscleMap
         if (!Work.TryGetValue(exerciseId, out var work) || work.Standard <= 0 || bodyKg <= 0) return null;
         var loaded = logs.Select(log => log with { Sets = log.Sets.Select(set => set with { Kg = set.Kg + work.BodyShare * bodyKg }).ToList() });
         if (LiftProgression.Estimate(loaded, now) is not { } max || max <= 0) return null;
-        var standard = work.Standard * bodyKg * (sex == "female" ? work.LowerBody ? 0.75 : 0.6 : 1);
+        var standard = work.Standard * bodyKg * StrengthScaling.Factor(exerciseId, sex);
         return Math.Clamp(50 * max / standard, 0, 100);
     }
 

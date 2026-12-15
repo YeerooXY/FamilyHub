@@ -731,6 +731,8 @@ checks += WordleKeyChecks.Run();
 checks += await TreadmillSessionChecks.RunAsync();
 checks += await CardioChecks.RunAsync();
 checks += LiftSimulationChecks.Run();
+checks += FoundationChecks.Run();
+checks += FitnessPeopleChecks.Run();
 checks += MuscleChecks.Run();
 var quickLibrary = new List<MusicTrack>
 {

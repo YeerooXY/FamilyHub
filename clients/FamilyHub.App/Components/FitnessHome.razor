@@ -35,11 +35,15 @@
                         <div id="fit-stat-weight" data-ring="weight"><dt>@L["Weight"]</dt><dd><b>@kg.ToString("0.0", Language.Culture)</b> kg</dd></div>
                     }
                     <div id="fit-stat-week" data-ring="week"><dt>@L["This week"]</dt><dd><b>@L["{0} of {1}", DoneThisWeek.ToString(CultureInfo.InvariantCulture), Planned.ToString(CultureInfo.InvariantCulture)]</b></dd></div>
-                    @if (Kcal is { } kcal)
+                    @if (Energy is { } energy)
                     {
-                        <div id="fit-stat-kcal"><dt>@L["Daily target"]</dt><dd><b>@kcal.ToString("N0", Language.Culture)</b> kcal</dd></div>
+                        <div id="fit-stat-kcal"><dt>@L["Daily target"]</dt><dd><b>@energy.Kcal.ToString("N0", Language.Culture)</b> kcal</dd></div>
                     }
                 </dl>
+                @if (Energy is { Reason: not EnergyReason.Goal } adjusted)
+                {
+                    <p id="fit-kcal-note" class="fit-goal-note">@EnergyNote(adjusted)</p>
+                }
             </div>
         </section>
     }
@@ -68,8 +72,11 @@
     // The overall rank for the muscle map button. Read again each time, because a weigh-in changes State in place.
     (Rank? Rank, double Scored) body;
 
-    protected override void OnParametersSet() =>
-        body = MuscleRank.Overall(MuscleMap.States(Entries.Select(WorkoutRecents.Read).OfType<LiftLog>().ToList(), LiftEstimates.BodyKg(State) ?? 70, State.Person?.Sex, DateTimeOffset.Now));
+    protected override void OnParametersSet()
+    {
+        var athlete = State.AthleteOn(Today);
+        body = MuscleRank.Overall(MuscleMap.States(Entries.Select(WorkoutRecents.Read).OfType<LiftLog>().ToList(), athlete.KgOrDefault, athlete.Sex, DateTimeOffset.Now));
+    }
 
     // White outline icons on the 24 px grid, rounded caps and joins.
     static readonly (string, string, string)[] Shortcuts =
@@ -131,10 +138,19 @@
         yield return ("fit-ring-week", 28, Planned == 0 ? 0 : Math.Min(1, DoneThisWeek / (double)Planned));
     }
 
-    int? Kcal => State is { Person: { } person, Choices: { } choices, Target: { } goal } && State.LastKg is { } kg
-        ? Nutrition.DailyKcal(goal.Type, Nutrition.MaintenanceKcal(person.Sex, kg, person.HeightCm, Nutrition.Age(person.Birth, Today), choices.Days.Count),
-            kg, goal.TargetKg, GoalClock.DaysLeft(goal.End, Today))
-        : null;
+    // The daily target from the body weight trend, with the safety rules applied (Nutrition.Target). A changed target says why.
+    EnergyTarget? Energy => Nutrition.Target(State.AthleteOn(Today));
+
+    string EnergyNote(EnergyTarget energy) => energy.Reason switch
+    {
+        EnergyReason.Reached => L["You reached your target weight. The daily target now keeps your weight steady."].Value,
+        EnergyReason.Ended => L["Your goal period has ended. The daily target keeps your weight steady until you set a new goal."].Value,
+        EnergyReason.Minor => L["Under 18, the daily target keeps your weight steady. Talk to a doctor before trying to lose weight."].Value,
+        EnergyReason.Underweight => L["Your weight is under the healthy range for your height, so the daily target keeps it steady."].Value,
+        EnergyReason.Pace => L["The daily target takes off at most 750 kcal a day and 1% of your weight a week, so the goal may take longer."].Value,
+        EnergyReason.Floor => L["The daily target stops at {0} kcal. Eating less needs a doctor or dietitian.", energy.Kcal.ToString("N0", Language.Culture)].Value,
+        _ => ""
+    };
 
     static string DayLabel(DayType type) => type switch { DayType.Strength => "Strength day", DayType.Max => "Max check", _ => "Hypertrophy day" };
     static string GoalName(string type) => type switch { "lose" => "Lose weight", "bulk" => "Bulk", "cut" => "Cut", "maintain" => "Maintain", _ => "Gain strength" };

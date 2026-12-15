@@ -3,12 +3,16 @@ namespace FamilyHub.Client.Core;
 /// <summary>Puts exercises for a muscle into this week's plan. Days count from 0 (Monday), as in <see cref="PlanDay"/>.</summary>
 public static class MusclePlan
 {
-    /// <summary>This week's saved plan, or a new one from the setup when the saved plan is from another week.</summary>
+    /// <summary>
+    /// This week's saved plan, or a new one from the setup when the saved plan is from another week. A saved week with a max check
+    /// is rebuilt for someone under 18 (plans saved before the age rule could have one).
+    /// </summary>
     public static PlanWeek Current(FitnessState state, DateOnly today, IReadOnlyDictionary<string, double> maxes, PlanContext? context)
     {
         var monday = PlanEngine.MondayOf(today);
-        return state.Week is { } saved && saved.Monday == monday ? saved
-            : PlanEngine.Build(monday, state.Choices!.Days, state.Choices.Exercises, state.Target!.Type, maxes, context: context);
+        var maxChecks = state.AthleteOn(today).MaxChecks;
+        return state.Week is { } saved && saved.Monday == monday && (maxChecks || saved.Days.All(day => day.Type != DayType.Max)) ? saved
+            : PlanEngine.Build(monday, state.Choices!.Days, state.Choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks);
     }
 
     /// <summary>Exercises for a muscle that the lifter can do, scored lifts first.</summary>

@@ -4,7 +4,9 @@ namespace FamilyHub.Client.Core;
 /// Session-to-session progression for weighted lifts (double progression with a back-off and a break rule):
 /// <list type="bullet">
 /// <item>Hitting the goal (every working set at the top weight reaches the target reps with at least 1 rep left) moves the next
-/// session up one weight step.</item>
+/// session up one weight step (<see cref="LoadSteps"/>), when the estimate allows at least the target minus 2 reps there. When the
+/// next weight is too heavy for that (a 5 kg lateral raise whose next dumbbell is 7.5 kg), the next session adds one rep at the
+/// same weight instead, up to the target plus 3, until the estimate allows the step (double progression).</item>
 /// <item>Two sessions in a row that miss reps at the same weight drop the weight by about 10 percent.</item>
 /// <item>Anything in between repeats the weight.</item>
 /// <item>After more than three weeks without the lift, or when the rep range changes (a strength day after a hypertrophy day),
@@ -14,6 +16,8 @@ namespace FamilyHub.Client.Core;
 /// </summary>
 public static class LiftProgression
 {
+    /// <summary>A step up needs the estimate to allow the target reps less this many at the heavier weight.</summary>
+    public const int StepReserve = 2;
     public const int BreakDays = 21, RepRangeTolerance = 3;
     public const double BackOff = 0.9;
 
@@ -47,41 +51,59 @@ public static class LiftProgression
         return estimate ?? 0;
     }
 
+    /// <summary>The next session's weight and reps for one exercise.</summary>
+    public sealed record NextLoad(double Kg, int Reps);
+
+    /// <summary>The most reps the plan adds at one weight while the next weight is too heavy: the target plus 3.</summary>
+    public static int TopReps(int targetReps) => targetReps + RepRangeTolerance;
+
     /// <summary>
-    /// The weight for the next session of an exercise, or null when there is no history (the plan then uses its estimate).
-    /// <paramref name="up"/> and <paramref name="down"/> give the next owned weight above, and the nearest owned weight at or
-    /// below, a weight.
+    /// The load for the next session of an exercise, or null when there is no history (the plan then uses its estimate).
+    /// <paramref name="up"/> and <paramref name="down"/> give the next loadable weight up (<see cref="LoadSteps.Up"/>), and the
+    /// nearest loadable weight at or below, a weight.
     /// </summary>
-    public static double? NextWeight(IEnumerable<LiftLog> logs, DateTimeOffset now, int targetReps, int targetRir,
-        Func<double, double> up, Func<double, double> down, Func<double, int, int, double> fromEstimate)
+    public static NextLoad? Next(IEnumerable<LiftLog> logs, DateTimeOffset now, int targetReps, int targetRir,
+        Func<double, double> up, Func<double, double> down, Func<double, int, int, NextLoad> fromEstimate)
     {
         var sessions = Sessions(logs).ToList();
         if (sessions.Count == 0) return null;
         var last = sessions[0];
         var typical = (int)Math.Round(last.Working.Where(set => set.Reps > 0).Average(set => set.Reps));
-        if ((now - last.When).TotalDays > BreakDays || Math.Abs(typical - targetReps) > RepRangeTolerance)
-            return Estimate(sessions, now) is { } max ? fromEstimate(max, targetReps, targetRir) : null;
+        // After a break, a lighter rep range, or sessions 3 or more reps under the target (5-rep strength sets before an 8-rep
+        // day), the load starts again from the estimate.
+        if ((now - last.When).TotalDays > BreakDays || typical - targetReps > RepRangeTolerance || targetReps - typical >= 3)
+            return Estimate(sessions, now) is { } fresh ? fromEstimate(fresh, targetReps, targetRir) : null;
 
         var (weight, outcome) = Outcome(last, targetReps);
-        // A step up needs the estimate to allow at least target minus 3 reps to failure at the new weight, so one heavy
-        // attempt or a light step on dumbbells never outruns the lifter.
+        // The weakest set at the working weight sets the reps: extra reps come only once every set has them.
+        var fewest = last.Working.Where(set => set.Reps > 0 && Math.Abs(set.Kg - weight) < 0.01).Select(set => set.Reps).DefaultIfEmpty(targetReps).Min();
         if (outcome == Result.Hit)
-            return Estimate(sessions, now) is { } max && up(weight) <= max / (1 + (targetReps - 3) / 30.0) + 1e-9 ? up(weight) : weight;
+        {
+            var heavier = up(weight);
+            // A step up needs the estimate to allow at least target minus 2 reps to failure at the new weight, so one heavy
+            // attempt or a far heavier dumbbell never outruns the lifter. Until then the reps climb at this weight.
+            if (Estimate(sessions, now) is { } max && heavier > weight + 1e-9 && heavier <= max / (1 + (targetReps - StepReserve) / 30.0) + 1e-9)
+                return new(heavier, targetReps);
+            return new(weight, Math.Clamp(fewest + 1, targetReps, TopReps(targetReps)));
+        }
         if (outcome == Result.Missed && sessions.Count > 1 && (last.When - sessions[1].When).TotalDays <= BreakDays
             && Outcome(sessions[1], targetReps) is var before && before.Kind == Result.Missed && Math.Abs(before.Weight - weight) < 0.01)
-            return down(weight * BackOff);
-        return weight;
+            return new(down(weight * BackOff), targetReps);
+        // A set at its limit or a single miss repeats the weight at the normal reps.
+        return new(weight, targetReps);
     }
 
     public enum Result { Hit, Held, Missed }
 
     /// <summary>How a session went at its working weight: the heaviest weight that reached the target reps in some set
-    /// (a heavier set that fell short counts as an attempt), or the heaviest weight when no set reached them.</summary>
+    /// (a heavier set that fell short counts as an attempt), or, when no set reached them, the weight most sets used (the
+    /// heavier on a tie), so one heavier try never sets the next session.</summary>
     public static (double Weight, Result Kind) Outcome(LiftLog log, int targetReps)
     {
         var working = log.Working.Where(set => set.Reps > 0 || set.Kg > 0).ToList();
         var reached = working.Where(set => set.Reps >= targetReps).ToList();
-        var weight = (reached.Count > 0 ? reached : working).Max(set => set.Kg);
+        var weight = reached.Count > 0 ? reached.Max(set => set.Kg)
+            : working.GroupBy(set => set.Kg).OrderByDescending(group => group.Count()).ThenByDescending(group => group.Key).First().Key;
         var top = working.Where(set => Math.Abs(set.Kg - weight) < 0.01).ToList();
         if (top.Any(set => set.Reps < targetReps)) return (weight, Result.Missed);
         return (weight, top.All(set => Reserve(set.Rir) >= 1) ? Result.Hit : Result.Held);
@@ -99,14 +121,15 @@ public static class LiftProgression
                 return item;
             var date = week.Monday.AddDays(day.Day);
             var before = logs.Where(log => WorkoutRecents.Matches(log, exercise.Name) && DateOnly.FromDateTime(log.When.LocalDateTime) < date).ToList();
-            var reps = day.Type == DayType.Strength ? (exercise.Compound ? 5 : 8) : (exercise.Compound ? 8 : 12);
-            var weights = context?.LadderFor(exercise).Weights ?? [];
-            double Up(double kg) => weights.Count == 0 ? kg + 2.5 : weights.Where(w => w > kg + 1e-9).DefaultIfEmpty(kg).Min();
-            double Down(double kg) => weights.Count == 0 ? Math.Max(2.5, Math.Floor(kg / 2.5) * 2.5) : weights.Where(w => w <= kg + 1e-9).DefaultIfEmpty(weights[0]).Max();
-            double FromEstimate(double max, int target, int rir) => context is null ? new LiftEngine().WeightFor(max, target, rir) : context.LadderFor(exercise).Pick(max, target, rir).Kg;
+            var reps = PlanEngine.BaseReps(day.Type, exercise);
+            var weights = context?.LadderFor(exercise).Weights;
+            var share = LoadSteps.Share(exercise);
+            // From the estimate the ladder sets the reps too: 6 kg dumbbells for a 7 kg max are 4 reps, not the target 8.
+            NextLoad FromEstimate(double max, int target, int rir) =>
+                context?.LadderFor(exercise).Pick(max, target, rir) is { } pick ? new(pick.Kg, pick.Reps) : new(new LiftEngine().WeightFor(max, target, rir), target);
             var when = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue));
-            return NextWeight(before, when < now ? now : when, reps, PlanEngine.Rir(day.Type, item), Up, Down, FromEstimate) is { } kg && kg > 0
-                ? item with { Kg = kg, Reps = reps } : item;
+            return Next(before, when < now ? now : when, reps, PlanEngine.Rir(day.Type, item), kg => LoadSteps.Up(kg, weights, share), kg => LoadSteps.Down(kg, weights), FromEstimate)
+                is { Kg: > 0 } load ? item with { Kg = load.Kg, Reps = load.Reps } : item;
         }
         return week with { Days = week.Days.Select(day => day.Day < fromDay ? day : day with { Items = day.Items.Select(item => Fresh(item, day)).ToList() }).ToList() };
     }

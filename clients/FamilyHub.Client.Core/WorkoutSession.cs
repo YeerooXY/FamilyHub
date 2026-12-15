@@ -66,6 +66,8 @@ public sealed class WorkoutSession
         if (engine.ShouldStop(working)) return Finish();
 
         next = engine.Next(latest, previousMax);
+        // One try a session at the next weight when "5+" hides how strong the lifter is; a miss there steps straight back.
+        if (working.Count == 1 && engine.Probe(latest, previousMax)) next = next with { WeightKg = engine.Up(latest.WeightKg) };
         var limit = rir == 0 ? kg : MaxWeightKg;
         next = next with { WeightKg = Math.Min(next.WeightKg, limit) };
         return true;

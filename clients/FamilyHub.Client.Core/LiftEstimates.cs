@@ -27,23 +27,27 @@ public static class LiftEstimates
             ("back", "hinge") => 1.2, ("back", "traps") => 1.0, ("back", _) => 0.6,
             ("chest", "press") => 0.75, ("chest", "fly") => 0.25, ("chest", _) => 0.5,
             ("shoulders", "press") => 0.45, ("shoulders", _) => 0.12,
-            ("arms", "forearms") => 0.2, ("arms", _) => 0.3,
+            // A close-grip press is a bench press with the hands in: about 87 percent of the bench, not a curl's 0.3.
+            ("arms", "triceps") when exercise.Compound => 0.65, ("arms", "forearms") => 0.2, ("arms", _) => 0.3,
             _ => 0.3
         };
         if (!exercise.Compound && exercise.Group is "legs" or "chest" or "back") ratio *= 0.6;
         // Dumbbells and kettlebells are loaded per hand.
         if (exercise.Required.Any(need => need is "dumbbell" or "kettlebell")) ratio *= 0.4;
-        var sexScale = sex == "female" ? exercise.Group == "legs" ? 0.8 : 0.6 : 1.0;
-        return Math.Round(bodyKg * ratio * LevelScale[level] * sexScale, 1);
+        return Math.Round(bodyKg * ratio * LevelScale[level] * StrengthScaling.Factor(exercise.Id, sex), 1);
     }
 
     /// <summary>Logged maxes, with a starting estimate for every exercise that has none yet.</summary>
-    public static Dictionary<string, double> Maxes(IEnumerable<FitnessEntry> entries, FitnessState state)
+    public static Dictionary<string, double> Maxes(IEnumerable<FitnessEntry> entries, FitnessState state) =>
+        Maxes(entries.Select(WorkoutRecents.Read).OfType<LiftLog>().ToList(), state.AthleteOn(DateOnly.FromDateTime(DateTime.Now)), state.Choices?.Strength, DateTimeOffset.UtcNow);
+
+    /// <summary>Maxes from the logs up to <paramref name="now"/>, with starting estimates from the athlete's body weight and sex for the rest.</summary>
+    public static Dictionary<string, double> Maxes(IReadOnlyList<LiftLog> logs, Athlete athlete, IReadOnlyDictionary<string, int>? strength, DateTimeOffset now)
     {
-        var maxes = WorkoutRecents.Maxes(entries);
-        if (state.Person is not { } person || BodyKg(state) is not { } kg) return maxes;
+        var maxes = WorkoutRecents.Maxes(logs.Where(log => log.When <= now), now);
+        if (athlete.Sex is not { } sex || athlete.Kg is not { } kg) return maxes;
         foreach (var exercise in ExerciseCatalog.All)
-            if (!maxes.ContainsKey(exercise.Id) && StartingMax(exercise, kg, person.Sex, state.Choices?.Strength) is { } max)
+            if (!maxes.ContainsKey(exercise.Id) && StartingMax(exercise, kg, sex, strength) is { } max)
                 maxes[exercise.Id] = max;
         return maxes;
     }
@@ -68,17 +72,15 @@ public static class LiftEstimates
     /// <summary>A planned set is a personal record when its weight is above the heaviest weight ever lifted for the exercise.</summary>
     public static bool Record(PlanItem item, double? heaviestKg) => heaviestKg is { } best && item.Kg > best + 1e-9 && item.Reps > 0;
 
-    public static double? BodyKg(FitnessState state) => state.LastKg ?? state.Target?.StartKg;
-
     /// <summary>
     /// Energy of one MET-hour for this person. The textbook MET (1 kcal per kg per hour) overstates resting energy for women,
     /// older and heavier people, so the MET is corrected to the person's own resting rate (Mifflin-St Jeor), as Kozey and
     /// colleagues (2010) recommend. Falls back to body weight when the profile is missing.
     /// </summary>
-    public static double MetHourKcal(FitnessState state, DateOnly today)
+    public static double MetHourKcal(Athlete athlete)
     {
-        var kg = BodyKg(state) ?? 70;
-        return state.Person is { } person ? Nutrition.RestingKcal(person.Sex, kg, person.HeightCm, Nutrition.Age(person.Birth, today)) / 24 : kg;
+        var kg = athlete.KgOrDefault;
+        return athlete is { Person: { } person, Age: { } age } ? Nutrition.RestingKcal(person.Sex, kg, person.HeightCm, age) / 24 : kg;
     }
 
     /// <summary>

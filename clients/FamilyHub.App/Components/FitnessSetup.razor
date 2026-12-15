@@ -101,8 +101,9 @@
                 break;
             case "goal":
                 <h2 id="fit-step-title" class="fit-center" tabindex="-1">@L["Your goal"]</h2>
-                <div class="fit-rows" role="group" aria-labelledby="fit-step-title" style="--n:5">
-                    @foreach (var (key, label, symbol) in Goals)
+                <p id="fit-goal-bmi" class="fit-lead fit-center">@BmiAdvice</p>
+                <div class="fit-rows" role="group" aria-labelledby="fit-step-title" aria-describedby="fit-goal-bmi" style="@($"--n:{OfferedGoals.Count}")">
+                    @foreach (var (key, label, symbol) in OfferedGoals)
                     {
                         <button type="button" id="@("fit-goal-" + key)" class="fit-row fit-row-big fit-row-goal" data-kind="@key" aria-pressed="@(goalType == key ? "true" : "false")" @onclick="() => SetGoal(key)">
                             <span>@L[label]</span>
@@ -115,11 +116,13 @@
                 <h2 id="fit-step-title" tabindex="-1">@L["Your target weight"]</h2>
                 <RulerPicker Id="fit-target" Label="@L["Target weight in kilograms"].Value" Value="target" ValueChanged="v => target = v" Min="@TargetMin" Max="@TargetMax" Step="0.1" Labelled="5" Unit="kg" Vertical="true" Tick="1" Accent="true"
                              ReferenceLabel="@L["Current weight"].Value" ReferenceText="@(weight.ToString("0.0", Language.Culture) + " kg")" />
+                <p id="fit-target-warning" class="fit-lead fit-warning" role="status">@TargetWarningText</p>
                 break;
             case "time":
                 <h2 id="fit-step-title" tabindex="-1">@L["How many weeks?"]</h2>
                 <RulerPicker Id="fit-weeks" Label="@L["Weeks to reach the goal"].Value" Value="weeks" ValueChanged="v => weeks = (int)v" Min="2" Max="52" Step="1" Labelled="4" Unit="@L["weeks"].Value" Format="0" Vertical="true" Tick="1" Accent="true"
                              ReferenceLabel="@(Pace is null ? null : L["Pace"].Value)" ReferenceText="@Pace" />
+                <p id="fit-time-warning" class="fit-lead fit-warning" role="status">@PaceWarningText</p>
                 break;
             case "done":
                 <div class="fit-done" role="status">
@@ -345,23 +348,42 @@
     // A cut or weight loss can only go down from here, a bulk only up; getting stronger may go either way.
     double TargetMin => goalType == "bulk" ? Math.Round(weight, 1) : 30;
     double TargetMax => goalType is "lose" or "cut" ? Math.Round(weight, 1) : 220;
-    double HeightM => Math.Max(1.2, height / 100);
-    double WeightAt(double bmi) => bmi * HeightM * HeightM;
-    // Losing aims at a healthy BMI of about 22 but never more than a tenth of the body weight; a cut takes off a small slice; a bulk adds about 5 %.
-    double DefaultTarget(string type) => Math.Round(type switch
+    // Targets and weeks follow GoalAdvice: a loss aims at BMI 22 and never starts below 18.5, at 0.7 % of body weight a week.
+    double DefaultTarget(string type) => GoalAdvice.DefaultTarget(type, weight, height);
+    int SuggestedWeeks() => GoalAdvice.SuggestedWeeks(goalType ?? "strength", weight, target);
+
+    // BMI from the answers so far. Adult categories only apply from 18, and losing weight is offered from BMI 18.5 and age 18.
+    int AgeNow => birth is { } born ? Nutrition.Age(born, Today) : 30;
+    double BmiNow => GoalAdvice.Bmi(weight, height);
+    List<(string, string, string)> OfferedGoals => Goals.Where(goal => GoalAdvice.Offered(goal.Item1, BmiNow, AgeNow)).ToList();
+    string BmiAdvice
     {
-        "lose" => weight - Math.Clamp(weight - WeightAt(22), 2, weight * 0.10),
-        "cut" => weight - Math.Max(2, weight * 0.04),
-        "bulk" => weight + Math.Max(2, weight * 0.05),
-        _ => weight
-    }, 1);
-    // Weeks follow from the distance and a pace that is neither too quick nor too slow: 0.7 % of body weight per week down, 0.25 % up.
-    int SuggestedWeeks() => goalType switch
+        get
+        {
+            if (AgeNow < Athlete.AdultAge) return L["Under 18, the plan builds strength and fitness. Losing weight is not offered."].Value;
+            var bmi = BmiNow.ToString("0.0", Language.Culture);
+            return GoalAdvice.Category(BmiNow) switch
+            {
+                "under" => L["Your BMI is {0}, under the healthy range of 18.5 to 24.9, so losing weight is not offered. Suggested: Bulk.", bmi].Value,
+                "over" => L["Your BMI is {0}, above the healthy range of 18.5 to 24.9. Suggested: Cut or Gain strength. BMI reads high for muscular people.", bmi].Value,
+                "obese" => L["Your BMI is {0}, in the obese range of 30 or more. Suggested: Lose weight. BMI reads high for muscular people.", bmi].Value,
+                _ => L["Your BMI is {0}, in the healthy range of 18.5 to 24.9.", bmi].Value
+            };
+        }
+    }
+
+    string TargetWarningText => GoalAdvice.Check(goalType ?? "", weight, target, height, int.MaxValue) switch
     {
-        "lose" or "cut" => (int)Math.Clamp(Math.Round(Math.Abs(weight - target) / (weight * 0.007)), 4, 52),
-        "bulk" => (int)Math.Clamp(Math.Round(Math.Abs(target - weight) / (weight * 0.0025)), 8, 52),
-        _ => 12
+        TargetWarning.UnderHealthy => L["This target is under the healthy range for your height. BMI 18.5 is {0} kg.",
+            (Math.Ceiling(GoalAdvice.WeightAt(GoalAdvice.Underweight, height) * 10) / 10).ToString("0.0", Language.Culture)].Value,
+        TargetWarning.BulkPastObese => L["This target is in the obese range for your height (BMI 30 or more)."].Value,
+        _ => ""
     };
+
+    // The pace has its own warning, so a target under BMI 18.5 still shows that 4 weeks is too fast for it.
+    string PaceWarningText => GoalAdvice.TooFast(goalType ?? "", weight, target, weeks)
+        ? L["This is faster than the daily target allows. It takes about {0} weeks.", GoalAdvice.FewestWeeks(weight, target).ToString(CultureInfo.InvariantCulture)].Value
+        : "";
     string? Pace => Math.Abs(target - weight) < 0.05 ? null : L["{0} kg a week", (Math.Abs(target - weight) / weeks).ToString("0.0", Language.Culture)].Value;
     static void Toggle<T>(HashSet<T> set, T item) { if (!set.Remove(item)) set.Add(item); }
     void ToggleMachine(string id)
@@ -375,7 +397,7 @@
     {
         "birth" when birth is not { } b || b > Today.AddYears(-10) || b < new DateOnly(1920, 1, 1) => "Enter your birth date.",
         "sex" when sex is null => "Choose one.",
-        "goal" when goalType is null => "Choose your goal.",
+        "goal" when goalType is null || !GoalAdvice.Offered(goalType, BmiNow, AgeNow) => "Choose your goal.",
         "ladder-dumbbell" when !dumbbells.Values.Any(count => count > 0) => "Add at least one dumbbell.",
         var ladderStep when ladderStep is not ("ladder-dumbbell" or "ladder-bars" or "ladder-plates") && ladderStep.StartsWith("ladder-") && !LadderFor(ladderStep[7..]).Usable => "Check your weights: each row needs a start, a step and an end.",
         _ => null
@@ -413,7 +435,10 @@
         var today = Today;
         var choices = ChoicesNow(Days);
         var goal = new FitnessGoal(goalType!, today, today.AddDays(weeks * 7), weight, target);
-        var plan = PlanEngine.Build(PlanEngine.MondayOf(today), choices.Days, choices.Exercises, goal.Type, LiftEstimates.Maxes([], new FitnessState { Person = new(birth!.Value, sex!, height), Choices = choices, Target = goal, LastKg = weight }), context: choices.Context);
+        // The first plan reads the same snapshot of the person as every later one (Athlete), built from the answers.
+        var athlete = new FitnessState { Person = new(birth!.Value, sex!, height), Choices = choices, Target = goal, LastKg = weight }.AthleteOn(today);
+        var plan = PlanEngine.Build(PlanEngine.MondayOf(today), choices.Days, choices.Exercises, goal.Type, LiftEstimates.Maxes([], athlete, choices.Strength, now),
+            context: choices.Context, maxChecks: athlete.MaxChecks);
         var saved = await Save(FitnessSetupEntries.Profile(new(birth!.Value, sex!, height), now))
             && await Save(FitnessSetupEntries.Setup(choices, now)) && await Save(FitnessSetupEntries.Goal(goal, now))
             && await Save(FitnessSetupEntries.Plan(plan, now)) && await Save(PendingFitness.WeighIn(weight, now));

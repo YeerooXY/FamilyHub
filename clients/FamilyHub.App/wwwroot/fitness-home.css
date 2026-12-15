@@ -118,6 +118,8 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 .fit-ring-time { stroke:#a16bff; } .fit-ring-weight { stroke:#2ee6b8; } .fit-ring-week { stroke:var(--fh-ink); }
 .fit-goal-facts { display:grid; gap:var(--fh-space-2); min-width:0; flex:1; }
 .fit-goal-facts h3 { margin:0; font-size:var(--fh-text-lg); }
+/* Why the daily target differs from the goal (reached, minimum, pace limit): one quiet line under the numbers. */
+.fit-goal-note { margin:0; color:var(--fh-muted); font-size:var(--fh-text-sm); line-height:1.35; overflow-wrap:anywhere; }
 .fit-home .fit-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--fh-space-2) var(--fh-space-3); }
 .fit-home .fit-stats dt { font-size:var(--fh-text-sm); white-space:nowrap; text-align:left; }
 .fit-home .fit-stats dd { white-space:nowrap; }

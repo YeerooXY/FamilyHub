@@ -10,7 +10,7 @@
     @if (running is { } current)
     {
         <WorkoutView @key="current" PlannedExercise="@Name(current.Exercise)" PlannedKg="current.Kg" Strong="Today.Strong" RunningChanged="Ran"
-                     Item="current" DayTitle="@DayTitle" Tone="ToneOf(current)" BestMax="logged.TryGetValue(current.Exercise, out var best) ? best : maxes.GetValueOrDefault(current.Exercise)" HeaviestKg="heaviest.TryGetValue(current.Exercise, out var top) ? top : null"
+                     Item="current" Weights="WeightsFor(current)" DayTitle="@DayTitle" Tone="ToneOf(current)" BestMax="logged.TryGetValue(current.Exercise, out var best) ? best : maxes.GetValueOrDefault(current.Exercise)" HeaviestKg="heaviest.TryGetValue(current.Exercise, out var top) ? top : null"
                      MetHour="MetHour" WorkoutStarted="workoutStarted ?? DateTimeOffset.UtcNow" PausedBefore="pausedSoFar" KcalBefore="kcalSoFar"
                      NextName="@NextName(current)" Leave="LeaveExercise" />
     }
@@ -94,7 +94,7 @@
             @if (Cardio is { } program)
             {
                 <FitnessCardioCard Program="program" Suggestion="Suggested ?? TreadmillPrograms.Starter" Suggested="chosenCardio is null" Saved="savedPrograms"
-                                   BodyKg="BodyKg" Age="Age" Sex="@State.Person?.Sex" Added="cardioAdded" Open="cardioOpen" Toggled="() => cardioOpen = !cardioOpen"
+                                   BodyKg="BodyKg" Age="Age" Sex="@Athlete.Sex" Added="cardioAdded" Open="cardioOpen" Toggled="() => cardioOpen = !cardioOpen"
                                    AddToggled="() => cardioAdded = !cardioAdded" Changed="SetCardio" Save="Save" Stored="Remember" />
             }
             <FitnessMusicPick @ref="music" />
@@ -130,9 +130,11 @@
     bool MakingUp => TodayIndex != CalendarIndex;
     PlanDay Today => week.Days[TodayIndex];
     PlanDay? NextDay => week.Days.FirstOrDefault(day => day.Type != DayType.Rest && day.Day > CalendarIndex);
-    double BodyKg => LiftEstimates.BodyKg(State) ?? 70;
-    int? Age => State.Person is { } person ? Nutrition.Age(person.Birth, DateOnly.FromDateTime(DateTime.Now)) : null;
-    double MetHour => LiftEstimates.MetHourKcal(State, DateOnly.FromDateTime(DateTime.Now));
+    // One snapshot of the person (weigh-in trend, age) for every estimate on this screen.
+    Athlete Athlete => State.AthleteOn(DateOnly.FromDateTime(DateTime.Now));
+    double BodyKg => Athlete.KgOrDefault;
+    int? Age => Athlete.Age;
+    double MetHour => LiftEstimates.MetHourKcal(Athlete);
     PlanItem? NextExtra => State.Choices is { } choices ? PlanEngine.Extra(Today, choices.Exercises, maxes, Context) : null;
 
     // Cardio is suggested when the goal is losing weight, cutting or keeping it steady; a session picked in the editor replaces it.
@@ -261,6 +263,9 @@
 
     // The setup's context with the progression levels earned in logged workouts.
     PlanContext? Context => State.Choices?.Context is { } context ? context with { Earned = earned } : null;
+
+    // The weights the lifter can load for an exercise, so steps during the workout land on real dumbbells and plates.
+    IReadOnlyList<double>? WeightsFor(PlanItem item) => ExerciseCatalog.Find(item.Exercise) is { } exercise ? Context?.LadderFor(exercise).Weights : null;
     IReadOnlyDictionary<string, int> earned = new Dictionary<string, int>();
 
     IReadOnlyCollection<string> Favourites => State.Choices?.Favourites ?? [];

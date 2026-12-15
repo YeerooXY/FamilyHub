@@ -4650,4 +4650,20 @@
   <data name="A family word. It always earns the piano keys." xml:space="preserve"><value>A family word. It always earns the piano keys.</value></data>
   <data name="Luckiest Wordle win" xml:space="preserve"><value>Luckiest Wordle win</value></data>
   <data name="{0} words still possible" xml:space="preserve"><value>{0} words still possible</value></data>
+  <data name="Lose weight" xml:space="preserve"><value>Lose weight</value></data>
+  <data name="Cut" xml:space="preserve"><value>Cut</value></data>
+  <data name="You reached your target weight. The daily target now keeps your weight steady." xml:space="preserve"><value>You reached your target weight. The daily target now keeps your weight steady.</value></data>
+  <data name="Your goal period has ended. The daily target keeps your weight steady until you set a new goal." xml:space="preserve"><value>Your goal period has ended. The daily target keeps your weight steady until you set a new goal.</value></data>
+  <data name="Under 18, the daily target keeps your weight steady. Talk to a doctor before trying to lose weight." xml:space="preserve"><value>Under 18, the daily target keeps your weight steady. Talk to a doctor before trying to lose weight.</value></data>
+  <data name="Your weight is under the healthy range for your height, so the daily target keeps it steady." xml:space="preserve"><value>Your weight is under the healthy range for your height, so the daily target keeps it steady.</value></data>
+  <data name="The daily target takes off at most 750 kcal a day and 1% of your weight a week, so the goal may take longer." xml:space="preserve"><value>The daily target takes off at most 750 kcal a day and 1% of your weight a week, so the goal may take longer.</value></data>
+  <data name="The daily target stops at {0} kcal. Eating less needs a doctor or dietitian." xml:space="preserve"><value>The daily target stops at {0} kcal. Eating less needs a doctor or dietitian.</value></data>
+  <data name="Under 18, the plan builds strength and fitness. Losing weight is not offered." xml:space="preserve"><value>Under 18, the plan builds strength and fitness. Losing weight is not offered.</value></data>
+  <data name="Your BMI is {0}, under the healthy range of 18.5 to 24.9, so losing weight is not offered. Suggested: Bulk." xml:space="preserve"><value>Your BMI is {0}, under the healthy range of 18.5 to 24.9, so losing weight is not offered. Suggested: Bulk.</value></data>
+  <data name="Your BMI is {0}, above the healthy range of 18.5 to 24.9. Suggested: Cut or Gain strength. BMI reads high for muscular people." xml:space="preserve"><value>Your BMI is {0}, above the healthy range of 18.5 to 24.9. Suggested: Cut or Gain strength. BMI reads high for muscular people.</value></data>
+  <data name="Your BMI is {0}, in the obese range of 30 or more. Suggested: Lose weight. BMI reads high for muscular people." xml:space="preserve"><value>Your BMI is {0}, in the obese range of 30 or more. Suggested: Lose weight. BMI reads high for muscular people.</value></data>
+  <data name="Your BMI is {0}, in the healthy range of 18.5 to 24.9." xml:space="preserve"><value>Your BMI is {0}, in the healthy range of 18.5 to 24.9.</value></data>
+  <data name="This target is under the healthy range for your height. BMI 18.5 is {0} kg." xml:space="preserve"><value>This target is under the healthy range for your height. BMI 18.5 is {0} kg.</value></data>
+  <data name="This target is in the obese range for your height (BMI 30 or more)." xml:space="preserve"><value>This target is in the obese range for your height (BMI 30 or more).</value></data>
+  <data name="This is faster than the daily target allows. It takes about {0} weeks." xml:space="preserve"><value>This is faster than the daily target allows. It takes about {0} weeks.</value></data>
 </root>

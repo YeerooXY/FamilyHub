@@ -6,7 +6,7 @@
 <section class="tm-page" aria-label="@L["Treadmill"].Value">
     @if (runProgram is not null)
     {
-        <CardioRunPanel Program="runProgram" Weight="Kg" Age="Age" Sex="@State.Person?.Sex" Treadmill="treadmill!" Clock="clock" Target="HeartTarget"
+        <CardioRunPanel Program="runProgram" Weight="Kg" Age="Age" Sex="@Athlete.Sex" Treadmill="treadmill!" Clock="clock" Target="HeartTarget"
                         SaveRun="SaveQueuedAsync" RunningChanged="Running" Done="Done" />
     }
     else if (beepOpen)
@@ -21,7 +21,7 @@
         var (expanded, sources) = TreadmillPrograms.Expand(program);
         var plan = Supported(expanded);
         var calories = plan.Kilocalories(Kg);
-        var heart = new TreadmillHeartEstimate(Age ?? 35, State.Person?.Sex);
+        var heart = new TreadmillHeartEstimate(Age ?? 35, Athlete.Sex);
         var level = heart.Level(plan);
         var runIssue = RunIssue(plan, valid);
         var current = selected >= 0 ? SupportedBlock(editor.Rows[selected].Block) : null;

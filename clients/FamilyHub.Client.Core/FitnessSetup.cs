@@ -18,6 +18,8 @@ public sealed record FitnessSetupChoices(IReadOnlyList<int> Days, IReadOnlyDicti
 
 public sealed record FitnessGoal(string Type, DateOnly Start, DateOnly End, double StartKg, double? TargetKg);
 
+public sealed record WeighIn(DateTimeOffset When, double Kg);
+
 /// <summary>Everything the setup collects, as the app holds it. Each part is saved as one entry kind and replaced when it changes.</summary>
 public sealed class FitnessState
 {
@@ -31,7 +33,32 @@ public sealed class FitnessState
     public double? LastKg { get; set; }
     public Dictionary<string, string> Ids { get; } = [];
 
+    /// <summary>Every weigh-in, oldest first. The body weight the calculators use is a trend over these (<see cref="Athlete"/>).</summary>
+    public IReadOnlyList<WeighIn> WeighIns => weighIns;
+    readonly List<WeighIn> weighIns = [];
+    Athlete? athlete;
+
     public bool Ready => Person is not null && Choices is not null && Target is not null;
+
+    /// <summary>A weigh-in saved on this device, shown at once without loading the entries again.</summary>
+    public void AddWeighIn(double kg, DateTimeOffset when)
+    {
+        weighIns.Add(new(when, kg));
+        weighIns.Sort((a, b) => a.When.CompareTo(b.When));
+        LastKg = weighIns[^1].Kg;
+        LastWeighIn = DateOnly.FromDateTime(weighIns[^1].When.LocalDateTime);
+        athlete = null;
+    }
+
+    /// <summary>
+    /// The person as every calculator sees them on <paramref name="today"/>: one snapshot, so calories, starting weights, ranks and
+    /// treadmill effort never disagree. Built once per day and rebuilt after a weigh-in.
+    /// </summary>
+    public Athlete AthleteOn(DateOnly today)
+    {
+        if (athlete is { } known && known.Today == today && ReferenceEquals(known.Person, Person) && ReferenceEquals(known.Goal, Target)) return known;
+        return athlete = Athlete.From(this, today);
+    }
 
     /// <summary>Keeps the newest entry of each kind. The entries arrive newest first.</summary>
     public static FitnessState From(IEnumerable<FitnessEntry> entries)
@@ -64,12 +91,19 @@ public sealed class FitnessState
                         state.Ids[GoalKind] = entry.Id; break;
                     case "plan" when state.Week is null:
                         state.Week = ReadWeek(entry.Data); state.Ids[PlanKind] = entry.Id; break;
-                    case "weighin" when state.LastKg is null:
-                        state.LastKg = entry.Data.GetProperty("kg").GetDouble();
-                        state.LastWeighIn = DateOnly.FromDateTime(entry.When.UtcDateTime); break;
+                    case "weighin":
+                        var kg = entry.Data.GetProperty("kg").GetDouble();
+                        if (double.IsFinite(kg) && kg > 0) state.weighIns.Add(new(entry.When, kg));
+                        break;
                 }
             }
             catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException) { }
+        }
+        state.weighIns.Reverse();
+        if (state.weighIns.Count > 0)
+        {
+            state.LastKg = state.weighIns[^1].Kg;
+            state.LastWeighIn = DateOnly.FromDateTime(state.weighIns[^1].When.LocalDateTime);
         }
         return state;
     }

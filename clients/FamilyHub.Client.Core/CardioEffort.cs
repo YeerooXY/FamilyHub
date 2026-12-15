@@ -25,10 +25,12 @@ public static class CardioEffort
         < 0.40 => "easy", < 0.60 => "moderate", < 0.85 => "hard", _ => "max"
     };
 
-    /// <summary>The share of the oxygen reserve a stretch takes, from 0 to 1, with the fitness ceiling from age and sex.</summary>
+    /// <summary>The share of the oxygen reserve a stretch takes, from 0 to 1, with the fitness ceiling from age and sex ("other"
+    /// takes the midpoint of the two formulas, the same rule as calories and strength).</summary>
     public static double Reserve(CardioBlock block, int age, string? sex)
     {
-        var ceiling = Math.Max(6, sex == "female" ? 14.7 - 0.13 * age : 18 - 0.15 * age);
+        double women = 14.7 - 0.13 * age, men = 18 - 0.15 * age;
+        var ceiling = Math.Max(6, sex switch { "female" => women, "other" => (women + men) / 2, _ => men });
         return Math.Clamp((CardioProgram.Met(block.SpeedKmh, block.InclinePercent) - 1) / (ceiling - 1), 0, 1);
     }
 

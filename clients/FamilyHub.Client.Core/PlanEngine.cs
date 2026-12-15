@@ -83,15 +83,16 @@ public static class PlanEngine
     public static int SessionsBefore(IEnumerable<DateTimeOffset> lifts, DateOnly today) =>
         lifts.Select(when => DateOnly.FromDateTime(when.LocalDateTime)).Where(day => day >= MondayOf(today) && day < today).Distinct().Count();
 
-    public static DayType TypeFor(string goal, int week, int liftDayIndex)
+    /// <summary>The day's type. Without <paramref name="maxChecks"/> (under 18, <see cref="Athlete.MaxChecks"/>) the fourth week's max check is a strength day.</summary>
+    public static DayType TypeFor(string goal, int week, int liftDayIndex, bool maxChecks = true)
     {
-        if (liftDayIndex == 0 && week % 4 == 3) return DayType.Max;
+        if (liftDayIndex == 0 && week % 4 == 3 && maxChecks) return DayType.Max;
         var strengthShare = goal == "strength" ? 2 : 1;
         return (week + liftDayIndex) % 3 < strengthShare ? DayType.Strength : DayType.Hypertrophy;
     }
 
     public static PlanWeek Build(DateOnly monday, IReadOnlyList<int> liftDays, IReadOnlyDictionary<string, IReadOnlyList<string>> available,
-                                 string goal, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine? engine = null, PlanContext? context = null)
+                                 string goal, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine? engine = null, PlanContext? context = null, bool maxChecks = true)
     {
         engine ??= new LiftEngine();
         var week = WeekNumber(monday);
@@ -103,7 +104,7 @@ public static class PlanEngine
         {
             var index = days.IndexOf(day);
             if (index < 0) { plan.Add(new(day, DayType.Rest, [])); continue; }
-            var type = TypeFor(goal, week, index);
+            var type = TypeFor(goal, week, index, maxChecks);
             var items = new List<PlanItem>();
             foreach (var group in split[index])
             {
@@ -111,6 +112,8 @@ public static class PlanEngine
                 var pool = Pool(names, context);
                 // A max-strength day tests big lifts only.
                 if (type == DayType.Max) pool = pool.Where(exercise => exercise.Compound).ToList();
+                // A weight whose lightest load is too heavy for the day's reps (an empty 20 kg bar for a 17 kg row) gives way to one that fits.
+                else if (pool.Where(exercise => Fits(exercise, type, estimatedMax, context)).ToList() is { Count: > 0 } fitting) pool = fitting;
                 if (pool.Count == 0) continue;
                 // Compound lifts lead; the pick rotates each week, and one exercise is not used twice in a day or twice in a row across days.
                 var fresh = pool.Where(exercise => !used.Contains(exercise.Id)).ToList();
@@ -148,6 +151,20 @@ public static class PlanEngine
             found = found.Select(exercise => exercise.Chain is { } chain ? ExerciseCatalog.AtLevel(chain, context.Level(chain), context.Owned) ?? exercise : exercise)
                 .DistinctBy(exercise => exercise.Id).ToList();
         return found.OrderByDescending(exercise => exercise.Compound).ToList();
+    }
+
+    /// <summary>The reps a lift day aims for: 5 for big lifts and 8 for small ones on strength days, 8 and 12 otherwise.</summary>
+    public static int BaseReps(DayType type, Exercise exercise) => type == DayType.Strength ? (exercise.Compound ? 5 : 8) : (exercise.Compound ? 8 : 12);
+
+    /// <summary>
+    /// Whether the lightest load the lifter has allows the day's reps, less the 3 the plan may drop, with 2 in reserve. Bodyweight
+    /// work, holds and lifts without an estimate always fit.
+    /// </summary>
+    public static bool Fits(Exercise exercise, DayType type, IReadOnlyDictionary<string, double> estimatedMax, PlanContext? context)
+    {
+        if (context is null || exercise.Bodyweight || exercise.Hold || !estimatedMax.TryGetValue(exercise.Id, out var max)) return true;
+        var weights = context.LadderFor(exercise).Weights;
+        return weights.Count == 0 || weights[0] <= max / (1 + (BaseReps(type, exercise) - LiftProgression.RepRangeTolerance + 2) / 30.0) + 1e-9;
     }
 
     private static PlanItem ItemFor(Exercise exercise, DayType type, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine engine, PlanContext? context)

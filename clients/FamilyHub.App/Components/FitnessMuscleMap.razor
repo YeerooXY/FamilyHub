@@ -163,7 +163,8 @@
     {
         now = DateTimeOffset.Now;
         var logs = Entries.Select(WorkoutRecents.Read).OfType<LiftLog>().ToList();
-        states = MuscleMap.States(logs, LiftEstimates.BodyKg(State) ?? 70, State.Person?.Sex, now);
+        var athlete = State.AthleteOn(DateOnly.FromDateTime(now.LocalDateTime));
+        states = MuscleMap.States(logs, athlete.KgOrDefault, athlete.Sex, now);
         byId = states.ToDictionary(state => state.Muscle.Id);
         gaps = MuscleMap.Gaps(states, now);
         // A muscle can have several gaps; the list shows the most important one and the sheet all of them.

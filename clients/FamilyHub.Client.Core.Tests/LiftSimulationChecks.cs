@@ -10,9 +10,24 @@ using FamilyHub.Client.Core;
 /// </summary>
 internal static class LiftSimulationChecks
 {
-    sealed record Lifter(string Name, double StartMax, double Ceiling, double GainPerSession, int BreakAfterWeek = 0, int BreakWeeks = 0, int Seed = 1, int IllFromWeek = 0);
+    sealed record Lifter(string Name, double StartMax, double Ceiling, double GainPerSession, int BreakAfterWeek = 0, int BreakWeeks = 0, int Seed = 1, int IllFromWeek = 0,
+        Lift? Exercise = null, double? FirstEstimate = null);
 
-    sealed record Session(int Week, DateTimeOffset When, double PlannedKg, string Sets, double TrueMax, double Estimate);
+    /// <summary>The exercise simulated: four sets of eight on the bench press by default, without counted weights.</summary>
+    sealed record Lift(string Id, int Sets, int Reps, PlanContext? Context = null)
+    {
+        public static readonly Lift Bench = new("bench-press", 4, 8);
+        /// <summary>The catalogue name: the plan finds earlier sessions by it.</summary>
+        public string Name => ExerciseCatalog.Find(Id)!.Name;
+        public IReadOnlyList<double>? Weights => Context?.LadderFor(ExerciseCatalog.Find(Id)!).Weights;
+        public double Share => LoadSteps.Share(ExerciseCatalog.Find(Id));
+    }
+
+    sealed record Session(int Week, DateTimeOffset When, double PlannedKg, string Sets, double TrueMax, double Estimate, int PlannedReps = 8, double DoneKg = 0)
+    {
+        /// <summary>The heaviest weight lifted for the planned reps, or the planned weight if none was.</summary>
+        public double Base => Math.Max(PlannedKg, DoneKg);
+    }
 
     public static int Run()
     {
@@ -58,6 +73,36 @@ internal static class LiftSimulationChecks
         Check(next == 27.5, $"after the owner's example the next session plans 27.5 kg x 8 (the top weight missed once, the 27.5 kg set hit), got {next}");
         report.Append(CultureInfo.InvariantCulture, $"\n## The owner's example\n\nLogged 15x8 @5+ and 20x8 @5+ (warm-ups), 25x8 @3-4, 27.5x8 @1-2, 30x4 @0. Next session: {next} kg x 8.\n");
 
+        // Small lifts (owner, 8 Dec 2026: a fixed 2.5 kg is 25 to 50 percent on a 5 to 10 kg lateral raise). Steps follow the
+        // dumbbells the lifter owns; when the next one is far heavier, the reps climb first.
+        PlanContext Dumbbells(params double[] weights) => new(["dumbbell"], Kit: new KitInventory(20, new Dictionary<double, int>(), weights.ToDictionary(kg => kg, _ => 2)));
+        var raise = new Lift("lateral-raise", 3, 12, Dumbbells(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+        var fine = Simulate(new Lifter("Lateral raise, 1 kg dumbbell steps", 7.6, 11, 0.012, Seed: 11, Exercise: raise, FirstEstimate: 7.6), 16, report);
+        Check(fine.Zip(fine.Skip(1)).All(pair => pair.Second.PlannedKg <= pair.First.PlannedKg * 1.25 + 1e-9), "a small lift never steps up more than one 1 kg dumbbell (20 percent at 5 kg)");
+        Check(fine[^1].PlannedKg >= fine[0].PlannedKg + 1, $"the lateral raise climbs at least one dumbbell in 16 weeks ({fine[0].PlannedKg} to {fine[^1].PlannedKg})");
+        Check(fine.Any(session => session.PlannedReps > 12), "the reps climb before a heavier dumbbell");
+        Check(fine.All(session => session.PlannedKg <= session.TrueMax / (1 + 8 / 30.0) + 1e-9), "every planned weight allows at least 8 reps");
+
+        var gapped = raise with { Context = Dumbbells(5, 7.5, 10) };
+        var wide = Simulate(new Lifter("Lateral raise, 2.5 kg dumbbell steps", 7.6, 9, 0.012, Seed: 13, Exercise: gapped, FirstEstimate: 7.6), 12, report);
+        Check(wide.All(session => session.PlannedKg <= 5 + 1e-9), "a lifter who cannot do 10 reps with 7.5 kg is never planned 7.5 kg (a 50 percent jump)");
+        Check(wide.Max(session => session.PlannedReps) == LiftProgression.TopReps(12) && wide.All(session => session.PlannedReps <= LiftProgression.TopReps(12)), "the reps climb to 15 and stop there");
+
+        // A woman's squat from the setup estimate (60 kg, 11 to 25 bodyweight squats: 60 x 1.0 x 0.75 x 0.8 = 36 kg), on a 20 kg bar with plates.
+        var plates = new Dictionary<double, int> { [1.25] = 2, [2.5] = 2, [5] = 2, [10] = 2, [15] = 2, [20] = 2 };
+        var squat = new Lift("squat", 4, 8, new(["barbell", "rack", "plates"], Kit: new KitInventory(20, plates, new Dictionary<double, int>())));
+        var startingSquat = LiftEstimates.StartingMax(ExerciseCatalog.Find("squat")!, 60, "female", new Dictionary<string, int> { ["squat"] = 2 })!.Value;
+        Check(startingSquat == 36, $"the starting squat estimate for a 60 kg woman is 36 kg (got {startingSquat})");
+        var woman = Simulate(new Lifter("Woman, squat from the setup estimate", 45, 70, 0.01, Seed: 17, Exercise: squat, FirstEstimate: startingSquat), 12, report);
+        Check(woman[0].PlannedKg <= 45 / (1 + 10 / 30.0) + 1e-9, $"her first squat allows 8 reps with 2 to spare ({woman[0].PlannedKg} kg)");
+        Check(woman[^1].PlannedKg >= woman[0].PlannedKg + 5, $"her squat climbs at least 5 kg in 12 weeks ({woman[0].PlannedKg} to {woman[^1].PlannedKg})");
+        // The first session finds her level (27.5 kg planned, 32.5 kg x 8 done); after that each plan is at most one plate pair above what she lifted.
+        Check(woman.Zip(woman.Skip(1)).All(pair => pair.Second.PlannedKg - pair.First.Base <= 2.5 + 1e-9), "her squat goes up one plate pair at a time from what she lifted");
+        var bench = new Lift("bench-press", 4, 8, squat.Context);
+        var startingBench = LiftEstimates.StartingMax(ExerciseCatalog.Find("bench-press")!, 60, "female", new Dictionary<string, int> { ["push"] = 1 })!.Value;
+        var womanBench = Simulate(new Lifter("Woman, bench press from the setup estimate", 30, 45, 0.01, Seed: 19, Exercise: bench, FirstEstimate: startingBench), 12, report);
+        Check(womanBench.All(session => session.PlannedKg >= 20) && womanBench[^1].PlannedKg > womanBench[0].PlannedKg, $"her bench starts at the empty bar or more and climbs ({womanBench[0].PlannedKg} to {womanBench[^1].PlannedKg})");
+
         Save(report);
         return checks;
     }
@@ -67,27 +112,32 @@ internal static class LiftSimulationChecks
         if (report is not null && Environment.GetEnvironmentVariable("LIFT_SIMULATION_REPORT") is { Length: > 0 } path) File.WriteAllText(path, report.ToString());
     }
 
-    static double NextPlanned(IReadOnlyList<LiftLog> logs, DateTimeOffset day)
+    static double NextPlanned(IReadOnlyList<LiftLog> logs, DateTimeOffset day) => NextItem(logs, day, Lift.Bench).Kg;
+
+    static PlanItem NextItem(IReadOnlyList<LiftLog> logs, DateTimeOffset day, Lift lift)
     {
         var date = DateOnly.FromDateTime(day.LocalDateTime);
         var monday = PlanEngine.MondayOf(date);
         var index = date.DayNumber - monday.DayNumber;
         var days = Enumerable.Range(0, 7).Select(at => at == index
-            ? new PlanDay(at, DayType.Hypertrophy, [new PlanItem("bench-press", 4, 8, 20, 120)])
+            ? new PlanDay(at, DayType.Hypertrophy, [new PlanItem(lift.Id, lift.Sets, lift.Reps, 20, 120)])
             : new PlanDay(at, DayType.Rest, [])).ToList();
-        var week = LiftProgression.Refresh(new PlanWeek(monday, days), index, logs, null, day);
-        return week.Days[index].Items[0].Kg;
+        var week = LiftProgression.Refresh(new PlanWeek(monday, days), index, logs, lift.Context, day);
+        return week.Days[index].Items[0];
     }
 
     static List<Session> Simulate(Lifter lifter, int weeks, StringBuilder report)
     {
+        var lift = lifter.Exercise ?? Lift.Bench;
         var random = new Random(lifter.Seed);
         var trueMax = lifter.StartMax;
         var logs = new List<LiftLog>();
         var sessions = new List<Session>();
         var first = new DateTimeOffset(2026, 9, 7, 18, 0, 0, TimeSpan.Zero);
-        // The first session starts from a cautious estimate, as the setup questions give.
-        var planned = new LiftEngine().WeightFor(lifter.StartMax * 0.9, 8, 2);
+        // The first session starts from a cautious estimate, as the setup questions give, on a weight the lifter can load.
+        var estimate0 = lifter.FirstEstimate ?? lifter.StartMax * 0.9;
+        var planned = lift.Context is { } owned ? owned.LadderFor(ExerciseCatalog.Find(lift.Id)!).Pick(estimate0, lift.Reps, 2).Kg : new LiftEngine().WeightFor(estimate0, lift.Reps, 2);
+        var plannedReps = lift.Reps;
         report.Append(CultureInfo.InvariantCulture, $"\n## {lifter.Name}\n\nTrue max at the start {lifter.StartMax} kg, ceiling {lifter.Ceiling} kg.\n\n| Week | Planned | Sets | True max | Estimate |\n|---|---|---|---|---|\n");
         for (var week = 1; week <= weeks; week++)
         {
@@ -96,29 +146,33 @@ internal static class LiftSimulationChecks
             {
                 var when = first.AddDays((week - 1) * 7 + dayOffset);
                 if (onBreak) { trueMax *= 0.9975 * 0.9975 * 0.9975; continue; } // About 1 percent a week lost while away.
-                if (logs.Count > 0) planned = NextPlanned(logs, when);
+                if (logs.Count > 0) (planned, plannedReps) = NextItem(logs, when, lift) is var item ? (item.Kg, item.Reps) : default;
                 var sick = lifter.IllFromWeek > 0 && week >= lifter.IllFromWeek && week < lifter.IllFromWeek + 2 ? 0.88 : 1;
                 var today = trueMax * sick * (1 + (random.NextDouble() - 0.5) * 0.06);
-                var workout = new WorkoutSession("Bench press", planned, logs.Count == 0 ? null : LiftProgression.Estimate(logs, when), when,
-                    new LiftEngine(TargetReps: 8, MaxSets: 4));
+                var workout = new WorkoutSession(lift.Name, planned, logs.Count == 0 ? null : LiftProgression.Estimate(logs, when), when,
+                    new LiftEngine(TargetReps: plannedReps, MaxSets: lift.Sets, Weights: lift.Weights, StepShare: lift.Share));
                 while (workout.IsWarmup) workout.SkipWarmup();
                 var setNumber = 0;
+                var hard = 0;
                 while (!workout.IsFinished && workout.Target is { } target)
                 {
                     var toFailure = (int)Math.Floor(30 * (today / target.WeightKg - 1)) - setNumber;
                     var reps = Math.Clamp(Math.Min(target.Reps, toFailure), 0, 30);
                     var left = Math.Max(0, toFailure - reps);
+                    // A set counts toward gains when it ends within four reps of failure with at least five reps done.
+                    if (reps >= 5 && left <= 4) hard++;
                     workout.Log(target.WeightKg, reps, WorkoutMoments.RirChoice(left), at: when.AddMinutes(setNumber * 3));
                     setNumber++;
-                    if (setNumber >= 4 && !workout.IsFinished) workout.Finish();
+                    if (setNumber >= lift.Sets && !workout.IsFinished) workout.Finish();
                 }
                 var log = workout.Result();
                 logs.Add(log);
-                if (log.Working.Count(set => set.Reps >= 8 && set.Kg >= trueMax * 0.65) >= 2) trueMax += (lifter.Ceiling - trueMax) * lifter.GainPerSession * 4;
+                if (hard >= 2) trueMax += (lifter.Ceiling - trueMax) * lifter.GainPerSession * 4;
                 var sets = string.Join(", ", log.Working.Select(set => $"{set.Kg.ToString("0.#", CultureInfo.InvariantCulture)}x{set.Reps} @{Button(set.Rir)}"));
                 var estimate = LiftProgression.Estimate(logs, when) ?? 0;
-                sessions.Add(new(week, when, planned, sets, Math.Round(today, 1), Math.Round(estimate, 1)));
-                report.Append(CultureInfo.InvariantCulture, $"| {week} | {planned:0.#} kg | {sets} | {today:0.#} kg | {estimate:0.#} kg |\n");
+                var done = log.Working.Where(set => set.Reps >= plannedReps).Select(set => set.Kg).DefaultIfEmpty(0).Max();
+                sessions.Add(new(week, when, planned, sets, Math.Round(today, 1), Math.Round(estimate, 1), plannedReps, done));
+                report.Append(CultureInfo.InvariantCulture, $"| {week} | {planned:0.#} kg x {plannedReps} | {sets} | {today:0.#} kg | {estimate:0.#} kg |\n");
             }
             if (onBreak) report.Append(CultureInfo.InvariantCulture, $"| {week} | break | | {trueMax:0.#} kg | |\n");
         }
