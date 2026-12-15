@@ -12,7 +12,7 @@ public sealed partial class MusicPlayer
 
     private bool downloadingUpcoming;
 
-    private MusicTrack? failedNext, attemptedCacheNext;
+    private MusicTrack? failedNext, attemptedCacheNext, unavailableNext;
 
     private int warmupFailures;
 

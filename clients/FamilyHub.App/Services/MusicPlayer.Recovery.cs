@@ -188,7 +188,7 @@ public sealed partial class MusicPlayer
             if (Autoplay && RepeatMode == "one" && !FollowingHost && Current is { } repeated)
                 await PlayCoreAsync(repeated, queue, index, true, true, background: true);
             else if (Autoplay && (index + 1 < queue.Count || RepeatMode == "all" && !FollowingHost))
-                await NextWhenServerAnswersAsync();
+                await NextSkippingUnavailableAsync();
             else { waitingForNext = Autoplay && !FollowingHost; PlaybackRequested = false; deck?.SetPlaying(false); Changed?.Invoke(); }
         }
         catch (Exception) { session.SetMessage("The next song could not start. Choose a song from the queue.", "error"); }
@@ -204,6 +204,28 @@ public sealed partial class MusicPlayer
             var version = requestVersion;
             if (!await WaitForServerAsync(version)) throw;
             await NextCoreAsync(background: true);
+        }
+    }
+
+    // A suggested song the server finds no recording for is dropped and the queue goes on (15 Dec 2026: Auto DJ stopped
+    // after "Unholy" twice with "The next song could not start"). Three in a row still stop with the message.
+    private async Task NextSkippingUnavailableAsync()
+    {
+        var wanted = PlaybackRequested;
+        for (var skipped = 0; ; skipped++)
+        {
+            unavailableNext = null;
+            var version = requestVersion;
+            try { await NextWhenServerAnswersAsync(); return; }
+            catch (FamilyHubApiException error) when (error.StatusCode == 404 && skipped < 3 && unavailableNext is { } gone
+                && !FollowingHost && version + 1 == requestVersion && queue.IndexOf(gone) > index)
+            {
+                queue.Remove(gone); order.Remove(gone); manualQueue.Remove(gone); queueSnapshot = null;
+                if (ReferenceEquals(preparedTrack, gone) || ReferenceEquals(failedNext, gone)) { failedNext = null; CancelUpcoming(); }
+                Changed?.Invoke();
+                if (index + 1 >= queue.Count && (RepeatMode != "all" || queue.Count <= 1)) throw;
+                PlaybackRequested = wanted;
+            }
         }
     }
 

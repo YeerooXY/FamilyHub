@@ -678,6 +678,19 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
     Check(!player.PlaybackRequested, "Repeat off did not stop at the end");
 }
 {
+    // 15 Dec 2026: Auto DJ stopped with "The next song could not start" when a suggestion had no recording on the server.
+    var (session, player) = Setup(); player.AutoDj = false;
+    var radio = new List<MusicTrack> { new("seed", "Unholy", "Sam Smith"), new("deezer:1", "Gone", "A"), new("deezer:2", "Also gone", "B"), new("deezer:3", "Plays", "C") };
+    session.MissingIds.UnionWith(["deezer:1", "deezer:2"]);
+    await player.PlayAsync(radio[0], radio); WindowsAudioPlayer.Last!.Tick(30); WindowsAudioPlayer.Last.RaiseEnded(); await Task.Delay(20);
+    Check(player.Current?.Id == "deezer:3" && player.Playing && session.Messages.Count == 0, "An unavailable suggestion stopped the queue");
+    Check(player.Queue.Select(t => t.Id).SequenceEqual(["seed", "deezer:3"]), "Unavailable suggestions stayed in the queue");
+    var (stuckSession, stuck) = Setup(); stuck.AutoDj = false;
+    stuckSession.MissingIds.UnionWith(radio.Skip(1).Select(t => t.Id));
+    await stuck.PlayAsync(radio[0], radio); WindowsAudioPlayer.Last!.Tick(30); WindowsAudioPlayer.Last.RaiseEnded(); await Task.Delay(20);
+    Check(stuck.Current?.Id == "seed" && !stuck.PlaybackRequested && stuckSession.Messages.Count == 1, "A queue of unavailable songs did not stop with one message");
+}
+{
     var session = new MusicSession(); var player = new MusicPlayer(session);
     var currentDeck = new WindowsAudioPlayer(); var nextDeck = new WindowsAudioPlayer();
     player.AttachDecks(currentDeck, nextDeck); player.RepeatMode = "one";
@@ -964,8 +977,9 @@ namespace FamilyHub.App.Services
             StageTimes[(action, stage)] = elapsed;
             StageReasons[(action, stage)] = reason;
         }
+        public HashSet<string> MissingIds { get; } = [];
         public Task<string?> GetKeptPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false) =>
-            Task.FromResult(Delay || Stream ? null : FailPlayback ? "fail" : "fixture");
+            MissingIds.Contains(track.Id) ? Task.FromException<string?>(new FamilyHubApiException(404)) : Task.FromResult(Delay || Stream ? null : FailPlayback ? "fail" : "fixture");
         public int CacheReads { get; private set; }
         public Dictionary<string, string> CachedPaths { get; } = [];
         public Task<string?> GetCachedPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false)
