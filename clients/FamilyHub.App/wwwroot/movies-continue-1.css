@@ -54,7 +54,7 @@
     .movie-library .movie-hero-actions .movie-hero-play { padding-inline: var(--fh-space-3); }
     .movie-shelf-scroll .movie-caption { padding-inline: var(--fh-space-1); font-size: var(--fh-text-xs); }
     .movie-shelf-scroll .movie-art::before { font-size: var(--fh-text-xl); }
-    :is(.movie-hero, .movie-hero-slide)::after { background: linear-gradient(0deg, var(--fh-surface) 0%, color-mix(in srgb, var(--fh-surface) 65%, transparent) 58%, color-mix(in srgb, var(--fh-surface) 20%, transparent)); }
+    :is(.movie-hero, .movie-hero-slide)::after { background: linear-gradient(0deg, var(--movie-hero-fade, var(--fh-surface)) 0%, color-mix(in srgb, var(--movie-hero-fade, var(--fh-surface)) 65%, transparent) 58%, color-mix(in srgb, var(--movie-hero-fade, var(--fh-surface)) 20%, transparent)); }
 }
 @media (prefers-reduced-motion: reduce) {
     .movie-library .movie-shelf-scroll .movie-card { --movie-grow: 1; transition: none; }

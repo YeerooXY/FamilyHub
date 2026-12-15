@@ -205,9 +205,20 @@ export function createMovieHero(ctx) {
         if (heroVisible() && heroItems.length && !heroItems.includes(heroPick) && !heroSlide.contains(document.activeElement)) ctx.renderHome();
         else scheduleHero();
     }));
+    // The banner runs under the top bar, which turns solid once the page scrolls (movie-home-banner.css).
+    const scrollHost = library.closest(".workspace > main");
+    const markScrolled = () => {
+        const scrolled = scrollHost.scrollTop > 0;
+        if (scrolled !== scrollHost.hasAttribute("data-movie-scrolled")) scrollHost.toggleAttribute("data-movie-scrolled", scrolled);
+    };
+    if (scrollHost) {
+        scrollHost.addEventListener("scroll", markScrolled, {passive: true, signal: life.signal});
+        markScrolled();
+    }
     life.signal.addEventListener("abort", () => {
         heroObserver.disconnect();
         heroPreload = heroChoice = undefined;
+        scrollHost?.removeAttribute("data-movie-scrolled");
         scheduleHero();
     });
 

@@ -45,7 +45,7 @@
 }
 .movie-hero-slide[inert] { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .movie-hero:has(.movie-hero-pager:not([hidden])) .movie-hero-slide { padding-bottom: var(--fh-space-4); }
-:is(.movie-hero, .movie-hero-slide)::after { background: linear-gradient(90deg, color-mix(in srgb, var(--fh-surface) 95%, transparent) 0%, color-mix(in srgb, var(--fh-surface) 61%, transparent) 36%, transparent 75%), linear-gradient(0deg, var(--fh-surface), transparent 55%); }
+:is(.movie-hero, .movie-hero-slide)::after { background: linear-gradient(90deg, color-mix(in srgb, var(--movie-hero-fade, var(--fh-surface)) 95%, transparent) 0%, color-mix(in srgb, var(--movie-hero-fade, var(--fh-surface)) 61%, transparent) 36%, transparent 75%), linear-gradient(0deg, var(--movie-hero-fade, var(--fh-surface)), transparent 55%); }
 .movie-hero-logo { display: block; max-width: min(100%, 23rem); height: clamp(3rem, 8vh, 7rem); object-fit: contain; object-position: left center; }
 .movie-hero-logo[hidden], .movie-favorite-status:empty { display: none; }
 .movie-preview-label {
@@ -157,6 +157,24 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
 /* Touch screens have no page chevrons, so the next poster peeks in to show the row scrolls. */
 @media (hover: none), (pointer: coarse), (max-width: 600px) {
     .movie-catalogue, .movie-session-loading { --movie-peek: .15; }
+}
+/* A film page fills the window, while the home's rows sit inside the window's and the workspace's insets. The film page
+   takes the home's row width and pads its sides by that inset, so its poster, text and related posters line up with the
+   home's banner text and shelves, and its related row is clipped at the same edges (owner, 15 Dec 2026). The backdrop
+   still fills the window, and the back arrow stays under the top bar's first icon. The row width is a registered length,
+   so it is measured once against the window; the related row's own size container inherits that length. */
+@property --movie-film-row-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.movie-catalogue:has(> .movie-film-detail:not([hidden])) {
+    --movie-title-inset: calc(var(--fh-space-2) + var(--fh-space-5));
+    --movie-film-row-width: calc(100cqi - 2 * var(--movie-title-inset));
+    --movie-row-width: var(--movie-film-row-width);
+}
+.movie-library .movie-catalogue > .movie-film-detail { padding-inline: var(--movie-title-inset); }
+.movie-library .movie-catalogue > .movie-film-detail > .movie-title-back {
+    margin-inline-start: calc(var(--movie-header-icon-left, 24px) - 8px - var(--movie-title-inset));
+}
+@media (max-width: 720px) {
+    .movie-catalogue:has(> .movie-film-detail:not([hidden])) { --movie-title-inset: calc(var(--fh-space-2) + var(--fh-space-4)); }
 }
 .movie-library .movie-shelf > h2 { padding-inline-start: var(--movie-peek-edge); }
 .movie-shelf-scroll {

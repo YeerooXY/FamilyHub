@@ -197,8 +197,7 @@ export function createMovieDetail(ctx) {
         section.addEventListener("keydown", event => {
             if (event.key === "Escape" && !event.target.closest("dialog, select")) { event.stopPropagation(); closeSeries(); }
         });
-        const job = handoff?.job ?? ctx.trackedDownloads.get(item.Id) ??
-            [...ctx.downloadRows.values()].find(row => row.job?.item.Id === item.Id)?.job;
+        const job = handoff?.job ?? ctx.titleDownloadJob(item);
         const view = { item, job, historySeason: preferredSeason, section, opener, controller, fromResults, parent,
             scrollTop: ctx.scrollHost.scrollTop, episodesColumn };
         const staged = Boolean(handoff);
@@ -285,7 +284,7 @@ export function createMovieDetail(ctx) {
             const series = isSeries && titleIdentity(item)?.tmdb_id;
             if (series) attachMissingSeasons(ctx, {item, actions, anchor: list, signal,
                 fallbackFocus: () => find}).update({series});
-        } else if (!lookup && !demo) actions.append(playButton, remove, ...[favorite].filter(Boolean));
+        } else if (!demo && (!lookup || job)) actions.append(playButton, remove, ...[favorite].filter(Boolean));
         view.syncContinue = () => {
             if (demo || job || lookup || signal.aborted) return;
             continuing = ctx.resumeShelf.items.find(entry => titleKey(entry) === titleKey(item));
@@ -297,7 +296,7 @@ export function createMovieDetail(ctx) {
             playButton.setMovie(next, Boolean(continuing), next?.Id === removed || next?.FamilyHubResumeHidden);
         };
         view.syncContinue();
-        if (!demo && !job && !lookup && !isSeries && session.downloads_enabled) list.before(ctx.audioJobSlot(item));
+        if (!demo && !job && !lookup && !isSeries && session.audio_tracks_enabled) list.before(ctx.audioJobSlot(item));
         const trackStatus = el("p");
         if (job) {
             trackStatus.className = "movie-download-tracks";

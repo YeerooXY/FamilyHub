@@ -126,8 +126,9 @@ appMusicPlayer.registerSeek();
         if (!text) return hide();
         tip.classList.toggle('is-stats-point', active.classList.contains('stats-chart-point-button'));
         tip.textContent = text;
-        const r = active.getBoundingClientRect(), t = tip.getBoundingClientRect();
-        tip.style.left = Math.max(6, Math.min(innerWidth - t.width - 6, r.left + (r.width - t.width) / 2)) + 'px';
+        // clientWidth leaves out the page scrollbar, which innerWidth counts; a tip clamped to innerWidth ran under it.
+        const r = active.getBoundingClientRect(), t = tip.getBoundingClientRect(), width = document.documentElement.clientWidth;
+        tip.style.left = Math.max(6, Math.min(width - t.width - 6, r.left + (r.width - t.width) / 2)) + 'px';
         tip.style.top = (r.top > t.height + 12 ? r.top - t.height - 9 : r.bottom + 9) + 'px';
         tip.classList.add('is-visible');
     };

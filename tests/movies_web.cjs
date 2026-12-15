@@ -46,7 +46,7 @@ async function openSearch(browser, outcome, options = { viewport: { width: 412, 
         const { openMovies, saveMoviePreferences } = await import("/movies.js");
         if (outcome === "videa") saveMoviePreferences({server: jellyfin + "/", profile: "viewer"}, {screen: "1080"});
         window.movies = window.openMovieFixture(openMovies, document.querySelector("main"), { url: jellyfin, user: "u", token: "t", device: "0123456789abcdef0123456789abcdef", requests_enabled: ["requests", "trinity"].includes(outcome),
-            release_search_enabled: outcome === "videa", downloads_enabled: outcome === "videa" },
+            release_search_enabled: outcome === "videa", downloads_enabled: outcome === "videa", audio_tracks_enabled: outcome === "videa" },
             { invokeMethodAsync: (name, ...args) => {
                 if (name === "MovieDownloads") return JSON.stringify({available: true, items: window.queue});
                 // The Home layout read (round 5) is not part of these search checks.

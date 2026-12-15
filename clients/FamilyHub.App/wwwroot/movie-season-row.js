@@ -179,7 +179,7 @@ export function createSeasonRow(ctx) {
                 action.append(indicator);
             }
             entry.append(action);
-            if (episode && session.downloads_enabled) entry.append(ctx.audioJobSlot(episode));
+            if (episode && session.audio_tracks_enabled) entry.append(ctx.audioJobSlot(episode));
             items.append(entry);
         }
         updateSeasonState(row, job, pill);

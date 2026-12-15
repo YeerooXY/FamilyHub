@@ -136,7 +136,7 @@ body[data-effects="off"] .movie-hero-slide .movie-hero-trailer { display:none; }
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(0deg, var(--fh-surface) 0%, color-mix(in srgb, var(--fh-surface) 91%, transparent) 31%, color-mix(in srgb, var(--fh-surface) 0%, transparent) 100%);
+    background: linear-gradient(0deg, var(--movie-hero-fade, var(--fh-surface)) 0%, color-mix(in srgb, var(--movie-hero-fade, var(--fh-surface)) 91%, transparent) 31%, color-mix(in srgb, var(--movie-hero-fade, var(--fh-surface)) 0%, transparent) 100%);
 }
 .movie-hero-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--fh-space-2); max-width: 38rem; }
 .movie-hero-title { margin: 0; font-size: clamp(1.65rem, 5.2vw, 4.4rem); line-height: 1.05; text-wrap: balance; text-shadow: 0 .1rem 1rem color-mix(in srgb, var(--fh-bg) 67%, transparent); }

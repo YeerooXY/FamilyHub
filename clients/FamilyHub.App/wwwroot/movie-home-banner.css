@@ -1,0 +1,95 @@
+/* Home banner edge to edge (owner, 15 Dec 2026). While the Movies home shows its banner, the banner runs from the
+   window's top edge, under the top bar, to both sides of the window. The window's and the workspace's insets move onto
+   main's side padding, so the shelves keep their position and size: only the banner reaches into that padding, and
+   never past main's own edge, so the page gains no sideways scroll. The top bar stays clear over the artwork and turns
+   solid once the page scrolls (data-movie-scrolled on main, set by movie-hero.js). The condition matches the hero's
+   own heroVisible(), plus the loading placeholder's banner so the first screen does not jump when the real one
+   arrives: a film page, search results or the expanded player hide the browse area or the library, and the shell's
+   usual insets return. */
+body:has(.workspace[data-app-view="Movies & TV"] > main .movie-library:not([hidden], [inert] *)
+        :is(.movie-browse:not([hidden], [data-banner-off="true"]), .movie-home-skeleton) > .movie-hero:not([hidden])):not(.movie-expanded-page body) {
+    /* What the window and the workspace used to inset the content by, now main's side padding. */
+    --movie-home-edge: calc(var(--fh-space-2) + var(--fh-space-5));
+    /* The top of the window above the bar: the body's top padding without a native title bar. */
+    --movie-banner-top: max(var(--fh-space-2), env(safe-area-inset-top));
+    /* Where the banner used to start, so it grows upward by that much and the shelves below stay put. */
+    --movie-banner-lift: calc(var(--movie-banner-top) + var(--caption-height, var(--fullscreen-header-height, 56px))
+        + var(--panel-gap, var(--fh-space-2)) + var(--fh-space-5));
+    padding-top: 0;
+    padding-inline: 0;
+
+    &.native-titlebar { --movie-banner-top: 0px; }
+
+    .workspace {
+        grid-row: header-start / main-end;
+        margin: 0;
+        border-radius: 0;
+    }
+    .workspace > main {
+        padding-top: 0;
+        padding-inline: var(--movie-home-edge);
+        border-radius: 0;
+    }
+    .app-header {
+        position: relative;
+        z-index: 2;
+        margin-inline: 0;
+        width: auto;
+        padding-top: var(--movie-banner-top);
+        background-color: transparent;
+        transition: background-color .2s ease;
+    }
+    &:has(.workspace > main[data-movie-scrolled]) .app-header { background-color: var(--frame-bg, var(--fh-bg)); }
+
+    .movie-library .movie-hero {
+        /* Without the card frame, the banner fades into the page's black instead of ending on a grey edge. */
+        --movie-hero-fade: var(--fh-bg);
+        margin-inline: calc(-1 * var(--movie-home-edge));
+        min-height: calc(max(21rem, 54vh) + var(--movie-banner-lift));
+        border-radius: 0;
+    }
+    .movie-hero-body { padding-inline: calc(var(--movie-home-edge) + var(--movie-peek-edge)); }
+    .movie-hero-pager { inset-inline-end: calc(var(--movie-home-edge) + var(--movie-peek-edge)); }
+    /* A shade under the top bar keeps its icons and the window buttons readable over a bright sky. */
+    .movie-hero-slide::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: -1;
+        height: calc(var(--movie-banner-lift) + var(--fh-space-6));
+        background: linear-gradient(180deg, color-mix(in srgb, var(--fh-bg) 62%, transparent), transparent);
+        pointer-events: none;
+    }
+    &[data-effects="off"] :is(.app-header, .header-search) { transition: none; }
+    @media (prefers-reduced-motion: reduce) {
+        :is(.app-header, .header-search) { transition: none; }
+    }
+}
+@media (min-width: 721px) {
+    body:has(.workspace[data-app-view="Movies & TV"] > main .movie-library:not([hidden], [inert] *)
+            :is(.movie-browse:not([hidden], [data-banner-off="true"]), .movie-home-skeleton) > .movie-hero:not([hidden])):not(.movie-expanded-page body) {
+        grid-template-rows: calc(var(--caption-height, var(--fullscreen-header-height, 56px)) + var(--movie-banner-top)) minmax(0, 1fr);
+    }
+}
+/* Phones: the top row holds only the search field and the bottom row the navigation, so the banner slides under the
+   search row; the bottom row keeps its place. */
+@media (max-width: 720px) {
+    body:not(.native-titlebar):has(.workspace[data-app-view="Movies & TV"] > main .movie-library:not([hidden], [inert] *)
+            :is(.movie-browse:not([hidden], [data-banner-off="true"]), .movie-home-skeleton) > .movie-hero:not([hidden])):not(.movie-expanded-page body) {
+        --movie-home-edge: calc(var(--fh-space-2) + var(--fh-space-4));
+        --movie-banner-lift: calc(var(--fh-target, 44px) + var(--fh-space-3) + var(--fh-space-4));
+
+        .workspace > main { padding-inline: var(--movie-home-edge); }
+        .header-search {
+            position: relative;
+            z-index: 2;
+            background-color: transparent;
+            transition: background-color .2s ease;
+        }
+        &:has(.workspace > main[data-movie-scrolled]) .header-search { background-color: var(--fh-bg); }
+        &[data-effects="off"] .header-search { transition: none; }
+        @media (prefers-reduced-motion: reduce) {
+            .header-search { transition: none; }
+        }
+    }
+}

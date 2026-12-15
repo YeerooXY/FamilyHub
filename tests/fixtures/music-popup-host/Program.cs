@@ -493,7 +493,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             switch (path)
             {
                 case "/api/movies/session":
-                    json = """{"media_ticket":"fixture","url":"https://movies.fixture.test/","media_url":"https://music.fixture.test/","user":"viewer","downloads_enabled":true}""";
+                    json = """{"media_ticket":"fixture","url":"https://movies.fixture.test/","media_url":"https://music.fixture.test/","user":"viewer","downloads_enabled":true,"audio_tracks_enabled":true}""";
                     break;
                 case "/api/movies/library":
                     using (var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)))

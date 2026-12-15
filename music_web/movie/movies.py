@@ -128,8 +128,13 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
                     and g.user in cfg.get('JELLYFIN_PROFILES', {}))
 
     def download_access():
-        return (g.user in cfg['ADMIN_USERS'] and g.user in downloads.get('profiles', [])
-                and g.user in cfg.get('JELLYFIN_PROFILES', {}))
+        """Start downloads and follow them in the queue: any linked profile on the movie downloads list
+        (owner decision, 15 December 2026)."""
+        return g.user in downloads.get('profiles', []) and g.user in cfg.get('JELLYFIN_PROFILES', {})
+
+    def audio_access():
+        """Add audio tracks to library files and delete their sources: administrators on the downloads list."""
+        return g.user in cfg['ADMIN_USERS'] and download_access()
 
     cached_search = source_cache.get
 
@@ -138,7 +143,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
         cfg.get('JELLYFIN_API_KEY'), lambda path: subtitle_imported(path) if subtitle_imported else False, cached_search,
         watching)
     movie_trakt.register(app, cfg, body, allow, base)
-    audio_items = audio_tracks.register(app, cfg, body, allow, download_access, audio_library)
+    audio_items = audio_tracks.register(app, cfg, body, allow, audio_access, audio_library)
     subtitle_provider = movie_subtitles.register(app, cfg, body, allow, audio_library)
     subtitle_imported = movie_import.start(cfg, service_url(qb.get('url')), base, subtitle_provider)
 
@@ -338,6 +343,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
             if release_access():
                 connection['release_search_enabled'] = True
             connection['downloads_enabled'] = download_access()
+            connection['audio_tracks_enabled'] = audio_access()
             response = jsonify(connection)
             response.headers['Cache-Control'] = 'no-store'
             return response

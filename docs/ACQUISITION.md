@@ -77,7 +77,7 @@ Best match puts shared 1080p and higher releases first, followed by shared lower
 
 - [ ] Follow the [download VPN check](#connect-the-download-vpn), then create a qBittorrent category named `familyhub`. Set its save path under the downloads directory and configure the agreed 2.0 share ratio in qBittorrent.
 - [ ] In Prowlarr under **Settings → Download Clients**, add or select the qBittorrent client used for direct Prowlarr searches. Set its category to `familyhub`, test the connection, and select that client for the applicable torrent indexers. [Prowlarr download client settings](https://wiki.servarr.com/prowlarr/settings#download-clients)
-- [ ] Configure release search above and add this block to FamilyHub's private JSON configuration. Use the private qBittorrent Web API URL. Give the profiles that start downloads or view **On the server** a linked Jellyfin account, membership in `ADMIN_USERS` and an entry in `MOVIE_DOWNLOADS.profiles`. Release tiles also require release-search access.
+- [ ] Configure release search above and add this block to FamilyHub's private JSON configuration. Use the private qBittorrent Web API URL. Give the profiles that start downloads a linked Jellyfin account and an entry in `MOVIE_DOWNLOADS.profiles`; they also see the download queue. Adding audio tracks and the seeding page also require `ADMIN_USERS`. Release tiles also require release-search access.
 
   ```json
   "MOVIE_DOWNLOADS": {

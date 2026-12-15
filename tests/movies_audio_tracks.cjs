@@ -89,7 +89,7 @@ verifyMovieProfiles(async (browser, profile, options) => {
             }
         };
         window.movies = window.openMovieFixture(openMovies, document.querySelector("main"),
-            {url: jellyfin, user: "owner", device: "fixture", token: "fixture", downloads_enabled: true},
+            {url: jellyfin, user: "owner", device: "fixture", token: "fixture", downloads_enabled: true, audio_tracks_enabled: true},
             {invokeMethodAsync: async (method, ...args) => JSON.stringify(handlers[method]?.(...args))},
             {profile: "owner"});
     }, {jellyfin, movie});

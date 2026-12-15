@@ -13,3 +13,4 @@
 @import url("movie-picks-rows.css");   /* Recommended releases as three full-screen rows */
 @import url("movies-show-phone.css");   /* Series page on a phone: stacked header, full-width actions, read-more synopsis */
 @import url("movie-missing-seasons.css");   /* Get missing seasons: the download plan on a series page */
+@import url("movie-home-banner.css");   /* Home banner edge to edge, under the top bar */

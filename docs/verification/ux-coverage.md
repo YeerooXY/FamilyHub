@@ -1,5 +1,14 @@
 # Interface verification
 
+## 15 December 2026 Movies home banner edge to edge and film page edge
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Movies home with banner: top, scrolled, loading placeholder, banner off, native title bar | Real app shell captures at 1280 × 800, 1440 × 900, 2560 × 1400, Pixel 7 and iPhone 13. Windows Chromium and Mac WebKit desktop, Android Chromium and iPhone WebKit emulated. No sideways scroll; shelves unmoved. | Bar colour fades on scroll; none under reduced motion or effects off. | Tab order search, banner, shelves, Downloads in Chromium and WebKit; focused cards scroll clear of the bar. | Unchanged controls and names. | No wording changes. |
+| Film page left edge | Poster, title block and related row line up with the home's banner text at 1100, 1280, 1440 and 2560 px, Pixel 7 and iPhone 13 (emulated). No sideways scroll. | None. | Unchanged. | Unchanged. | No wording changes. |
+
+[Captures and probes](movies-home-banner-2026-12-15/README.md). Real-device checks remain for macOS and iOS rendering, the iPhone notch and the Windows caption buttons over bright artwork.
+
 ## 9 December 2026 Treadmill setup and run
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

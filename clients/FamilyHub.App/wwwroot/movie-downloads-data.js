@@ -147,10 +147,9 @@ export function createDownloadTracking(ctx) {
         }
     }
 
-    function updateCardDownload(card, job) {
-        const badge = card.querySelector(".movie-download-badge");
-        const key = card.dataset.downloadKey;
-        const matches = job ? [] : ctx.downloadItems.filter(item => {
+    // Queue entries whose release name is this title: the name, then release tags such as the year or the season.
+    function titleQueueEntries({key, year: wantedYear, season, episode}) {
+        return ctx.downloadItems.filter(item => {
             if (typeof item?.name !== "string") return false;
             const name = searchTitle(item.name);
             if (name === key) return true;
@@ -158,14 +157,33 @@ export function createDownloadTracking(ctx) {
             const suffix = name.slice(key.length + 1);
             if (!releaseTail.test(suffix)) return false;
             const year = /^(?:19|20)\d\d\b/.exec(suffix)?.[0];
-            if (year && card.dataset.downloadYear && year !== card.dataset.downloadYear) return false;
-            const season = card.dataset.downloadSeason;
+            if (year && wantedYear && year !== wantedYear) return false;
             const span = season !== undefined ? releaseSeasons(item.name.replaceAll("_", " ")) : null;
             if (span) return Number(season) >= span[0] && Number(season) <= span[1];
             const tag = season !== undefined ? releaseSeason(suffix) : null;
             return !tag || (Number(tag[1] ?? tag[3]) === Number(season) &&
-                (!tag[2] || !card.dataset.downloadEpisode || Number(tag[2]) === Number(card.dataset.downloadEpisode)));
+                (!tag[2] || !episode || Number(tag[2]) === Number(episode)));
         });
+    }
+
+    // The download a title page shows. A film's page finds it wherever the page was opened from: the job this device saved
+    // for the same film, or a download in the server's queue (started on another device) with the film's name and year.
+    // Series pages show their downloads per season.
+    function titleDownloadJob(item) {
+        const rows = [...(ctx.downloadRows?.values() ?? [])].map(row => row.job).filter(job => job?.item);
+        const exact = trackedDownloads.get(item.Id) ?? rows.find(job => job.item.Id === item.Id);
+        if (exact || item.Type !== "Movie" || !session.downloads_enabled) return exact;
+        const saved = [...trackedDownloads.values(), ...rows].find(job => job.item.Type === "Movie" && sameDownloadedTitle(job.item, item));
+        if (saved) return saved;
+        const year = item.ProductionYear ? String(item.ProductionYear) : undefined;
+        const entry = runningMovieDownloads(titleQueueEntries({key: searchTitle(item.Name), year}))[0];
+        return entry ? {item, release: entry.name, last: entry} : undefined;
+    }
+
+    function updateCardDownload(card, job) {
+        const badge = card.querySelector(".movie-download-badge");
+        const matches = job ? [] : titleQueueEntries({key: card.dataset.downloadKey, year: card.dataset.downloadYear,
+            season: card.dataset.downloadSeason, episode: card.dataset.downloadEpisode});
         const download = job ? queueEntry(job) ?? {progress: 0} : runningMovieDownloads(matches)[0];
         badge.hidden = !download;
         const bar = badge.nextElementSibling;
@@ -203,6 +221,6 @@ export function createDownloadTracking(ctx) {
     return Object.assign(ctx, {
         saveDownloads, seriesCatalogue, queueEntry, seasonDownload,
         downloadedLibraryTitle, loadDownloadMetadata, openDownloadedTitle,
-        updateCardDownload, attachCardDownload
+        updateCardDownload, attachCardDownload, titleDownloadJob
     });
 }

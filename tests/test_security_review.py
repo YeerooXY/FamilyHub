@@ -358,11 +358,23 @@ class MovieGrants(Base):
         snapshot = self.post(client, csrf, route, json=data).json['result']
         self.assertEqual((snapshot['bytes'], snapshot['cellularBytes']), (6, 3))
 
-    def test_movie_download_allowlist_cannot_grant_admin_access(self):
+    @patch('music_web.movie.movies.urllib.request.build_opener')
+    def test_movie_download_allowlist_downloads_without_admin_access(self, opener):
+        # Owner decision, 15 December 2026: the download list alone lets a profile start downloads and follow the
+        # queue. Changing library files (audio tracks) and seeding controls stay with administrators.
         client, csrf = self.select()
-        self.assertEqual(self.go(client, 'GET', '/api/movies/downloads').status_code, 403)
+        granted = self.grant(client, csrf, opener)
+        self.assertEqual((granted['downloads_enabled'], granted['audio_tracks_enabled']), (True, False))
+        self.assertEqual(self.go(client, 'GET', '/api/movies/downloads').status_code, 200)
         for path in ('download', 'youtube-download'):
-            self.assertEqual(self.post(client, csrf, '/api/movies/' + path, json={}).status_code, 403)
+            self.assertEqual(self.post(client, csrf, '/api/movies/' + path, json={}).status_code, 400)
+        self.assertEqual(self.post(client, csrf, '/api/movies/audio-sources', json={'item': 'a' * 32}).status_code, 403)
+        self.assertEqual(self.go(client, 'GET', '/api/server/seeding').status_code, 403)
+        stranger, stranger_csrf = self.select('sample-b')
+        self.assertEqual(self.grant(stranger, stranger_csrf, opener, 'other-viewer')['downloads_enabled'], False)
+        self.assertEqual(self.go(stranger, 'GET', '/api/movies/downloads').status_code, 403)
+        for path in ('download', 'youtube-download'):
+            self.assertEqual(self.post(stranger, stranger_csrf, '/api/movies/' + path, json={}).status_code, 403)
 
     def test_route_inventory_matches_flask_registration(self):
         review = (Path(__file__).resolve().parents[1] / 'docs' / 'SECURITY_REVIEW.md').read_text(encoding='utf-8')

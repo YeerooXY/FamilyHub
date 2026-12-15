@@ -103,6 +103,22 @@ async function verify(browser, profile, options) {
         const makeOwned = await openFixture(page);
         if (effectsOff) await page.evaluate(() => { document.body.dataset.effects = "off"; });
         const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        // A download this device did not start (another device, another page) shows on the film's page in place of Find.
+        await page.evaluate(name => {
+            window.queue = [{name, progress: .42, size: 5 * 1024 ** 3, state: "Downloading"}];
+            document.dispatchEvent(new Event("visibilitychange")); // returning to the app reads the queue
+        }, filmRelease);
+        await page.clock.fastForward(200);
+        const searchbox = page.getByRole("searchbox", {name: "Search movies and TV"});
+        await searchbox.fill(movie);
+        await searchbox.press("Enter");
+        await page.locator("[data-movie-matches] .movie-card").first().press("Enter");
+        const elsewhere = page.locator(".movie-film-detail");
+        await elsewhere.locator(".movie-hero-play").getByText("2.1 / 5.0 GB", {exact: true}).waitFor();
+        assert.equal(await elsewhere.getByRole("button", {name: "Find " + movie, exact: true}).count(), 0);
+        await elsewhere.getByRole("button", {name: "Back to titles"}).click();
+        await page.evaluate(() => { window.queue = []; document.dispatchEvent(new Event("visibilitychange")); });
+        await page.clock.fastForward(200);
         const rows = await search(page, movie);
         const metric = (name, value) => rows.locator(".movie-release-" + name + " .movie-release-stat-value").filter({hasText: value});
         for (const [value, color] of [["5.0 GB", "green"], ["15.0 GB", "amber"], ["30.0 GB", "orange"]])

@@ -132,7 +132,7 @@ async function render(browser, label, options) {
         const host = document.querySelector(".movie-library");
         if (native) host.dataset.nativeFullscreen = "true";
         window.openMovieHome = () => window.openMovieFixture(openMovies, host,
-            { url: jellyfin, user: "u", token: "t", device: "0123456789abcdef0123456789abcdef", downloads_enabled: true, release_search_enabled: true },
+            { url: jellyfin, user: "u", token: "t", device: "0123456789abcdef0123456789abcdef", downloads_enabled: true, audio_tracks_enabled: true, release_search_enabled: true },
             { invokeMethodAsync: async (method, query, season) => {
                 if (method === "MovieNavigationChanged") (window.movieRoutes ??= []).push([query, season]);
                 if (method === "MovieConnectionKind") return "wifi";

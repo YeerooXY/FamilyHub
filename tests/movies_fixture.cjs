@@ -208,7 +208,7 @@ async function movieHomeFixture(page, {preview = false, matches = [], resumeItem
         }};
         window.movies = preview ? openMovies(host, null, bridge, viewer) :
             window.openMovieFixture(openMovies, host, {url: jellyfin, user: "u", token: "t",
-                downloads_enabled: downloads, release_search_enabled: releaseSearch}, bridge, viewer);
+                downloads_enabled: downloads, audio_tracks_enabled: downloads, release_search_enabled: releaseSearch}, bridge, viewer);
     }, {preview, jellyfin, matches, downloads, releaseSearch, movieReplies});
     await page.locator(".app-header .movie-search input:enabled").waitFor();
     return {library, favoriteWrites};
@@ -332,7 +332,7 @@ async function movieDetailFixture(page, {denseSeries = false, extras = false} = 
             if (window.movies) await window.movies.close();
             saveMoviePreferences(viewer, {backgroundStyle: style, screen: "1080", ...preferences});
             window.movies = window.openMovieFixture(openMovies, host,
-                {url: jellyfin, user: "u", token: "t", release_search_enabled: true, downloads_enabled: denseSeries,
+                {url: jellyfin, user: "u", token: "t", release_search_enabled: true, downloads_enabled: denseSeries, audio_tracks_enabled: denseSeries,
                     requests_enabled: extras}, bridge, viewer);
         };
         await window.openDetailFixture("auto");

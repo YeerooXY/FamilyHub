@@ -34,7 +34,7 @@ root.contains = target => target === point || target === refresh;
 root.querySelector = () => point.isConnected ? point : null;
 elements.app = body;
 const document = {
-    body, activeElement: body, hidden: false,
+    body, activeElement: body, hidden: false, documentElement: {clientWidth: 800},
     addEventListener: (type, handler) => { (handlers[type] ??= []).push(handler); },
     createElement: () => (tooltip = control('app-control-tooltip')),
     querySelector: selector => selector === '.server-stats' ? root : null,
