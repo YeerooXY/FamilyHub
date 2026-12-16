@@ -185,8 +185,7 @@ public sealed partial class MusicPlayer
             if (version != requestVersion) return;
             if (retrySource is null) Report(action, "failed", FailureReason(error));
             if (holding) deck.Stop();
-            unavailableNext = advance && error is FamilyHubApiException { StatusCode: 404 } && selected[selectedIndex].IsDeezerSuggestion
-                ? selected[selectedIndex] : null;
+            unavailableNext = advance && error is FamilyHubApiException { StatusCode: 404 or 410 } ? selected[selectedIndex] : null;
             sourceReady = false; Restore(); throw;
         }
         finally

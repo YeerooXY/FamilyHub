@@ -131,7 +131,7 @@ public sealed partial class MusicPlayer
             return Task.CompletedTask;
         waitingForNext = false;
         PlaybackRequested = true;
-        return NextCoreAsync(background: true);
+        return NextSkippingUnavailableAsync(() => NextCoreAsync(background: true));
     });
 
     private int Enqueue(IEnumerable<MusicTrack> tracks, bool manual, bool playNext)

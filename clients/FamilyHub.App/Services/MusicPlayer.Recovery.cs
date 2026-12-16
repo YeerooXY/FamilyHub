@@ -139,7 +139,7 @@ public sealed partial class MusicPlayer
                 resumePosition = null;
                 try
                 {
-                    await NextCoreAsync(background: true, directStream: true);
+                    await NextSkippingUnavailableAsync(() => NextCoreAsync(background: true, directStream: true));
                     if (requestVersion == version + 1)
                         session.RecordPlaybackObservation(action.Id, "stream_skipped", checkpoint ?? 0, null);
                 }
@@ -207,17 +207,19 @@ public sealed partial class MusicPlayer
         }
     }
 
-    // A suggested song the server finds no recording for is dropped and the queue goes on (15 Dec 2026: Auto DJ stopped
-    // after "Unholy" twice with "The next song could not start"). Three in a row still stop with the message.
-    private async Task NextSkippingUnavailableAsync()
+    // A song the server has no recording for (a suggestion it cannot match, a removed library song) is dropped from the
+    // queue and the queue goes on (15 Dec 2026: Auto DJ stopped after "Unholy" twice with "The next song could not start").
+    // Every automatic advance goes through here; three missing songs in a row still stop with the message.
+    private async Task NextSkippingUnavailableAsync(Func<Task>? advance = null)
     {
+        advance ??= NextWhenServerAnswersAsync;
         var wanted = PlaybackRequested;
         for (var skipped = 0; ; skipped++)
         {
             unavailableNext = null;
             var version = requestVersion;
-            try { await NextWhenServerAnswersAsync(); return; }
-            catch (FamilyHubApiException error) when (error.StatusCode == 404 && skipped < 3 && unavailableNext is { } gone
+            try { await advance(); return; }
+            catch (FamilyHubApiException error) when (error.StatusCode is 404 or 410 && skipped < 3 && unavailableNext is { } gone
                 && !FollowingHost && version + 1 == requestVersion && queue.IndexOf(gone) > index)
             {
                 queue.Remove(gone); order.Remove(gone); manualQueue.Remove(gone); queueSnapshot = null;

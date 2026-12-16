@@ -414,8 +414,10 @@ public partial class MainPage : ContentPage
             Dispatcher.Dispatch(async () =>
             {
                 if (activation != session.PlaybackActivation || !ReferenceEquals(api, session.Api)) return;
+                // A dispatched handler has no caller: an escaping error (a 404 for the next song) would end the app.
                 try { await player.ApplyRemoteControlAsync(control); }
                 catch (Exception error) when (error is InvalidOperationException or IOException) { }
+                catch (Exception) { session.SetMessage("The next song could not start. Choose a song from the queue.", "error"); }
             });
         };
         session.PlaybackHandedOver += handover =>

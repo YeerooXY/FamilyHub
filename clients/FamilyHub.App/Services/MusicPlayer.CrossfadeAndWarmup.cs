@@ -276,8 +276,12 @@ public sealed partial class MusicPlayer
             {
                 Report(action, "failed");
                 blending = false; blendTarget = -1; preparedTrack = null; incoming.Stop(); blendGain = 0; ApplyVolumes();
-                session.SetMessage("The transition could not finish. Choose a song from the queue.", "error"); Changed?.Invoke();
-                if (outgoing.Duration > 0 && TracePosition(outgoing) >= outgoing.Duration - .1) await NextCoreAsync(background: true);
+                Changed?.Invoke();
+                // The outgoing song already ended: start the next song plainly instead of leaving the queue stopped.
+                if (outgoing.Duration > 0 && TracePosition(outgoing) >= outgoing.Duration - .1)
+                    try { await NextSkippingUnavailableAsync(() => NextCoreAsync(background: true)); }
+                    catch (Exception) { session.SetMessage("The next song could not start. Choose a song from the queue.", "error"); }
+                else session.SetMessage("The transition could not finish. Choose a song from the queue.", "error");
             }
         }
         finally { if (ReferenceEquals(upcomingPreparation, cancellation)) upcomingPreparation = null; }

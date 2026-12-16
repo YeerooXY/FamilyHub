@@ -310,7 +310,7 @@ public sealed partial class MusicPlayer
         {
             case "play": await ToggleCoreAsync(false, true); break;
             case "pause": await ToggleCoreAsync(false, false); break;
-            case "next": await NextCoreAsync(background: true); break;
+            case "next": await NextSkippingUnavailableAsync(() => NextCoreAsync(background: true)); break;
             case "previous": await PreviousAsync(background: true); break;
             case "seek" when control.Position is { } seconds: await SeekAsync(seconds, background: true); break;
         }

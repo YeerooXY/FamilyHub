@@ -691,6 +691,15 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
     Check(stuck.Current?.Id == "seed" && !stuck.PlaybackRequested && stuckSession.Messages.Count == 1, "A queue of unavailable songs did not stop with one message");
 }
 {
+    // Next pressed on another device and a removed library song (410) skip the same way.
+    var (session, player) = Setup(); player.AutoDj = false;
+    var mixed = new List<MusicTrack> { new("seed", "Seed", "A"), new("removed", "Removed", "B"), new("deezer:9", "Plays", "C") };
+    session.MissingIds.Add("removed");
+    await player.PlayAsync(mixed[0], mixed);
+    await player.ApplyRemoteControlAsync(new() { Action = "next" });
+    Check(player.Current?.Id == "deezer:9" && player.Playing && session.Messages.Count == 0, "Remote Next stopped on a missing song");
+}
+{
     var session = new MusicSession(); var player = new MusicPlayer(session);
     var currentDeck = new WindowsAudioPlayer(); var nextDeck = new WindowsAudioPlayer();
     player.AttachDecks(currentDeck, nextDeck); player.RepeatMode = "one";
@@ -979,7 +988,7 @@ namespace FamilyHub.App.Services
         }
         public HashSet<string> MissingIds { get; } = [];
         public Task<string?> GetKeptPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false) =>
-            MissingIds.Contains(track.Id) ? Task.FromException<string?>(new FamilyHubApiException(404)) : Task.FromResult(Delay || Stream ? null : FailPlayback ? "fail" : "fixture");
+            MissingIds.Contains(track.Id) ? Task.FromException<string?>(new FamilyHubApiException(track.IsDeezerSuggestion ? 404 : 410)) : Task.FromResult(Delay || Stream ? null : FailPlayback ? "fail" : "fixture");
         public int CacheReads { get; private set; }
         public Dictionary<string, string> CachedPaths { get; } = [];
         public Task<string?> GetCachedPlaybackPathAsync(MusicTrack track, CancellationToken token, bool background = false)
