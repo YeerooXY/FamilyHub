@@ -384,6 +384,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     private readonly List<string> feedbackReplies = [];
     internal static DateTimeOffset WordleReset { get; set; } = DateTimeOffset.UtcNow.AddDays(1);
     internal static (int Count, bool Submitted) WordleMember { get; set; } = (-1, false);
+    // The special word a preview run plays (SPECIAL_WORD), to check a real special day before it goes live.
+    internal static string SpecialPreviewWord => Environment.GetEnvironmentVariable("SPECIAL_WORD") is { Length: 5 } chosen ? chosen.ToLowerInvariant() : "lunda";
     internal static string WordleActivity { get; private set; } = "{}";
     internal static int WordleRecapClaimed;
     internal static int WordleWatchCalls;
@@ -853,7 +855,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
         if (path == "/api/wordle/fixtures/lunda.png" && Environment.GetEnvironmentVariable("LUNDA_IMAGE") is { Length: > 0 } lundaImage && File.Exists(lundaImage))
         {
             var photo = new ByteArrayContent(await File.ReadAllBytesAsync(lundaImage));
-            photo.Headers.ContentType = new("image/png");
+            photo.Headers.ContentType = new(lundaImage.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg");
             return new(HttpStatusCode.OK) { Content = photo };
         }
         if (path == "/api/wordle/fixtures/crate.png")
@@ -873,7 +875,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             var solution = Startup switch
             {
                 "wordle-explanation-abstract" => "worth",
-                "wordle-explanation-special" or "wordle-lunda-preview" => "lunda",
+                "wordle-explanation-special" => "lunda",
+                "wordle-lunda-preview" => SpecialPreviewWord,
                 _ => "crate"
             };
             if (day != wordleDate) { wordleGuesses.Clear(); wordleDate = day; }
@@ -912,13 +915,13 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 var meanings = new[] { new { part_of_speech = "noun", definition_en = definitionEn, definition_hu = definitionHu } };
                 if (pending) meanings = [];
                 else if (Startup == "wordle-lunda-preview")
-                    meanings = [new { part_of_speech = "", definition_en = "Má’s favourite animal, who we all wish a Happy BirdDay to!",
+                    meanings = [new { part_of_speech = "", definition_en = Environment.GetEnvironmentVariable("SPECIAL_MEANING") ?? "Má’s favourite animal, who we all wish a Happy BirdDay to!",
                         definition_hu = (string?)null }];
                 else if (word == "crate")
                     meanings = [.. meanings, new { part_of_speech = "verb",
                         definition_en = "To pack goods into boxes so they can be stored, shipped or handled safely.", definition_hu = (string?)null }];
                 string[] hungarian = word switch { "grape" => ["szőlő"], "worth" => ["érték"], "lunda" => [], _ => ["láda", "rekesz"] };
-                return Json(new { date, word, phonetic, meanings, special = word == "lunda", pending, hungarian,
+                return Json(new { date, word, phonetic, meanings, special = word == "lunda" || Startup == "wordle-lunda-preview", pending, hungarian,
                     picture = pending ? null : word == "crate" ? (object)new { url = "/api/wordle/fixtures/crate.png", credit = "Fixture illustration" }
                         : Startup == "wordle-lunda-preview" ? new { url = "/api/wordle/fixtures/lunda.png", credit = "Image: FamilyHub" } : null });
             }

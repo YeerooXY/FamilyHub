@@ -164,7 +164,7 @@
                 StateHasChanged();
             }
             catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException
-                or InvalidOperationException or IOException or ArgumentException) { }
+                or InvalidOperationException or IOException or InvalidDataException or ArgumentException) { } // The card shows without its picture.
         }
         // Tell the host once the content, including the picture, is settled.
         if (Current() && Popup && explanation is { Pending: false } settled && (settled.Meanings.Length > 0 || picture is not null))

@@ -9,7 +9,7 @@
         @* Quick play is the first tile of the radio grid, so it lines up with the mixes instead of floating beside the heading. *@
         <ShelfArrows Target="home-radio-shelf" Label="@L["radio"].Value"><div class="home-shelf" id="home-radio-shelf">
             <button id="open-quick-play" type="button" class="home-card home-quick-play" @onclick="OpenQuickPlay">
-                <span class="cover mix-art" aria-hidden="true"><MusicIcon Name="sparkle" /></span>
+                <span class="cover mix-art quick-play-art" aria-hidden="true"><MusicIcon Name="sparkle" /></span>
                 <strong>@L["Quick play"]</strong>
             </button>
             @if (radioSeeds.Count > 0)

@@ -151,7 +151,16 @@ appMusicPlayer.registerSeek();
         if (active?.contains(event.target) && !active.contains(event.relatedTarget)
             && !(active.classList.contains('stats-chart-point-button') && active === document.activeElement)) hide();
     });
-    document.addEventListener('focusin', event => { if (event.target.matches?.(':focus-visible')) show(event.target); });
+    // Touch screens: a popup that moves focus to its close button would show the label under the finger (Wordle's
+    // About the word on iPhone, 16 Dec 2026), so there focus shows labels only after a real key press.
+    let keyedAt = 0;
+    document.addEventListener('keydown', () => { keyedAt = Date.now(); }, true);
+    const touchOnly = matchMedia('(hover: none)');
+    document.addEventListener('focusin', event => {
+        if (!event.target.matches?.(':focus-visible')) return;
+        if (touchOnly.matches && Date.now() - keyedAt > 1500) return;
+        show(event.target);
+    });
     document.addEventListener('focusout', event => { if (active?.contains(event.target)) hide(); });
     document.addEventListener('pointerdown', hide);
     document.addEventListener('click', event => { if (event.target.closest?.('.stats-chart-point-button')) show(event.target); });
