@@ -41,6 +41,7 @@ builder.Services.AddScoped(service => {
 });
 builder.Services.AddSingleton<PerformanceReporter>();
 builder.Services.AddScoped<ListenTogether>();
+builder.Services.AddScoped<UploadQueue>();
 builder.Services.AddScoped<PlaybackConnection>();
 builder.Services.AddScoped<PlaybackDevicePoll>();
 builder.Services.AddScoped<MusicPopupHost.FitnessFixture>();
@@ -56,6 +57,8 @@ typeof(SecureStorage).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
 typeof(Launcher).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
     .Single(f => f.FieldType == typeof(ILauncher)).SetValue(null, new FixtureLauncher());
 var patcher = new Harmony("familyhub.fixture");
+// Tests choose songs through the page's file field; the system picker only exists in the app.
+FamilyHub.App.LocalAudioFolderPicker.NativeFiles = false;
 patcher.Patch(AccessTools.PropertyGetter(typeof(MainThread), "PlatformIsMainThread"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.OnMainThread)));
 patcher.Patch(AccessTools.Method(typeof(MusicPlayer), "PrepareFile"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.CachedFile)));
 patcher.Patch(AccessTools.Method(typeof(MusicSession), "OfflineError"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.LogOfflineError)));
@@ -706,6 +709,10 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 {"albums": {"lonelyalbum\nsoloact": ["", 0, ""], "somesingle\nsingleact": ["single", 1, ""],
                  "greatesthits\nnorthatlas": ["album", 12, ""]}, "complete": [], "checked": 3, "total": 3}
                 """, System.Text.Encoding.UTF8, "application/json") };
+        if (Startup == "artist-page" && path == "/api/albums/search")
+            return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { albums = request.RequestUri!.Query.Contains("winter")
+                ? new[] { new { id = "88", name = "Winter Album", artist = "June Echo", cover = "", total = 11 },
+                          new { id = "89", name = "Snow Songs", artist = "North Atlas", cover = "", total = 9 } } : [] }) };
         if (Startup == "music-shelves" && path == "/api/albums/search")
             return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { albums = request.RequestUri!.Query.Contains("volt")
                 ? new[] { new { id = "77", name = "High Voltage", artist = "AC/DC", cover = "", total = 2 } } : [] }) };

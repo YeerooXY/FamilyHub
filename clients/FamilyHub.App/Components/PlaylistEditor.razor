@@ -101,7 +101,12 @@
                 </div>
                 <Notice Level="@(Link.Kind == LinkKind.Unknown ? "warning" : "info")" Message="@LinkStatus" />
                 <MusicProviders Sites="MusicLinks.Sites" Detected="@Link.Site" />
-                <UploadSongs @ref="uploader" Prefix="pe-upload" SubmitId="pe-save" Illustrated="true" Disabled="Working" Changed="StateHasChanged" />
+                <UploadSongs @ref="uploader" Prefix="pe-upload" SubmitId="pe-save" Illustrated="true" Disabled="Working" Changed="UploaderChanged" />
+                @if (folderCover && cover is not null)
+                {
+                    <p class="create-link-status pe-folder-cover">@L["The folder's pictures become the playlist picture."]
+                        <button id="pe-folder-cover-off" type="button" class="quiet" @onclick="DropFolderCover">@L["Don't use them"]</button></p>
+                }
             </div>
             @if (source != "import")
             {

@@ -1,0 +1,37 @@
+@implements IDisposable
+@inject UploadQueue Queue
+
+@* The background upload into this playlist, so it shows after the editor that started it closed. *@
+@if (Queue.Current is { } batch && batch.PlaylistKey == PlaylistKey && (batch.Working || batch.Problems.Count > 0 || batch.Error is not null))
+{
+    <div class="upload-progress-line" role="status">
+        @if (batch.Working)
+        {
+            <span class="fh-spinner" aria-hidden="true"></span>
+            <span>@L["Uploading songs: {0} of {1} saved", batch.Completed.Count, batch.Files.Count]</span>
+            <button id="upload-progress-stop" type="button" class="quiet" aria-disabled="@(batch.Stopping ? "true" : "false")" @onclick="batch.Stop">
+                @L[batch.Stopping ? "Stopping after this song..." : "Stop after this song"]</button>
+        }
+        else
+        {
+            <span>@L["{0} of {1} songs uploaded. Open Edit to see what went wrong.", batch.Completed.Count, batch.Files.Count]</span>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string PlaylistKey { get; set; } = "";
+    private bool disposed;
+    protected override void OnInitialized() => Queue.Changed += Refresh;
+    private (object?, bool, bool, int, int) shown;
+    // Byte progress changes many times a second; this line only shows counts, so it redraws when they change.
+    private void Refresh()
+    {
+        var batch = Queue.Current;
+        var now = ((object?)batch, batch?.Working == true, batch?.Stopping == true, batch?.Completed.Count ?? 0, batch?.Problems.Count ?? 0);
+        if (disposed || now == shown) return;
+        shown = now;
+        _ = InvokeAsync(StateHasChanged);
+    }
+    public void Dispose() { disposed = true; Queue.Changed -= Refresh; }
+}

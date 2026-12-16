@@ -40,7 +40,7 @@ public partial class PlaylistEditor
         ? L[findingName ? "Finding the name on {0}..." : "Name from {0}", MusicProviders.SiteName(Link.Site!)].Value
         : uploader?.FolderName is { Length: > 0 } folder ? folder : L["My playlist"].Value;
 
-    public bool Dirty => saving || draft.Changed || cover is not null || link.Trim().Length > 0 || uploader is { SelectedCount: > 0, Finished: false }
+    public bool Dirty => saving || draft.Changed || cover is not null || link.Trim().Length > 0 || uploader is { SelectedCount: > 0 } or { HoldsUpload: true }
         || name.Trim() != (target?.Name ?? "") || description != (target?.Description ?? "") || target is not null && shared != target.Shared;
 
     protected override void OnInitialized()
@@ -59,7 +59,7 @@ public partial class PlaylistEditor
         name = playlist?.Name ?? "";
         description = playlist?.Description ?? "";
         shared = playlist?.Shared ?? true;
-        cover = null;
+        cover = null; folderCover = false;
         visibleKey = null;
     }
 
@@ -138,6 +138,33 @@ public partial class PlaylistEditor
 
     // Cover
 
+    // Pictures in an uploaded folder become the playlist picture when the playlist has none of its own
+    // (owner, 16 Dec 2026: several pictures share it as a split thumbnail). A picture chosen by hand always wins.
+    private bool folderCover;
+    private IReadOnlyList<LocalAudioImage>? coverSource;
+    private async Task UploaderChanged()
+    {
+        StateHasChanged();
+        if (uploader?.Images is not { } images || ReferenceEquals(images, coverSource)) return;
+        coverSource = images;
+        if (images.Count == 0) { if (folderCover) { cover = null; folderCover = false; } return; }
+        if (cover is not null && !folderCover || target is { CoverSha256.Length: > 0 }) return;
+        try
+        {
+            if (await FolderCover.ComposeAsync(JS, images, CancellationToken.None) is { } composed
+                && ReferenceEquals(coverSource, images) && (cover is null || folderCover))
+                (cover, folderCover) = (composed, true);
+        }
+        catch (JSException) { }
+        StateHasChanged();
+    }
+
+    private void DropFolderCover()
+    {
+        (cover, folderCover) = (null, false);
+        pendingFocus = "pe-cover";
+    }
+
     private async Task ChooseCover(InputFileChangeEventArgs args)
     {
         try
@@ -148,7 +175,7 @@ public partial class PlaylistEditor
             using var output = new MemoryStream();
             await stream.CopyToAsync(output);
             cover = "data:image/jpeg;base64," + Convert.ToBase64String(output.ToArray());
-            error = null;
+            folderCover = false; error = null;
         }
         catch (Exception exception) { error = NoticeText.Error(exception); }
     }
@@ -165,7 +192,7 @@ public partial class PlaylistEditor
     [JSInvokable]
     public void PasteImage(string image)
     {
-        if (image.StartsWith("data:image/jpeg;base64,", StringComparison.Ordinal) && image.Length <= 1_400_000) (cover, coverError) = (image, null);
+        if (image.StartsWith("data:image/jpeg;base64,", StringComparison.Ordinal) && image.Length <= 1_400_000) (cover, coverError, folderCover) = (image, null, false);
         else coverError = "That image couldn't be used. Try another one.";
         StateHasChanged();
     }

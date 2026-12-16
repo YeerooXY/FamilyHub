@@ -1,16 +1,28 @@
 @implements IDisposable
 @inject MusicSession Session
 @inject IJSRuntime JS
+@inject UploadQueue Queue
 
 @using System.Text.Json
 
 <div class="create-files @(Illustrated ? "illustrated-file-choices" : "")">
-    <label class="create-file-choice choose-songs" aria-disabled="@Aria(Disabled || Busy)">
-        <MusicIcon Name="music" /><span class="create-file-text"><strong>@L["Choose songs"]</strong></span>
-        <InputFile @key="fileInputGeneration" id="@(Prefix + "-audio-file")" OnChange="Choose"
-                   accept="audio/*,.mp3,.flac,.m4a,.opus,.ogg,.oga,.wav,.aac,.webm,.mka,.wv,.aiff,.aif"
-                   multiple disabled="@(Disabled || Busy)" aria-label="@L["Choose songs"].Value" />
-    </label>
+    @if (NativePickers)
+    {
+        @* The system picker's files stay readable after this page closes, so the upload can carry on in the background. *@
+        <button id="@(Prefix + "-audio-file")" type="button" class="create-file-choice choose-songs" @onclick="ChooseFiles"
+                aria-disabled="@Aria(Disabled || Busy)">
+            <MusicIcon Name="music" /><span class="create-file-text"><strong>@L["Choose songs"]</strong></span>
+        </button>
+    }
+    else
+    {
+        <label class="create-file-choice choose-songs" aria-disabled="@Aria(Disabled || Busy)">
+            <MusicIcon Name="music" /><span class="create-file-text"><strong>@L["Choose songs"]</strong></span>
+            <InputFile @key="fileInputGeneration" id="@(Prefix + "-audio-file")" OnChange="Choose"
+                       accept="audio/*,.mp3,.flac,.m4a,.opus,.ogg,.oga,.wav,.aac,.webm,.mka,.wv,.aiff,.aif"
+                       multiple disabled="@(Disabled || Busy)" aria-label="@L["Choose songs"].Value" />
+        </label>
+    }
     @if (OperatingSystem.IsWindows() || OperatingSystem.IsAndroid())
     {
         <button id="@(Prefix + "-folder")" type="button" class="create-file-choice choose-folder" @onclick="ChooseFolder"
@@ -30,33 +42,34 @@
     }
 </div>
     @if (picking) { <Notice Message="@L["Reading folder…"].Value" /> }
-    @if (files.Count > 0) {
-        <section class="upload-selection" aria-labelledby="@(Prefix + "-selection-title")"><div><strong id="@(Prefix + "-selection-title")">@L[files.Count == 1 ? "{0} song" : "{0} songs", files.Count]</strong><span>@((files.Sum(f => f.Size) / 1048576d).ToString("0.0")) MB</span></div>
-        <ul>@foreach (var song in files.Take(6)) { <li><MusicIcon Name="music" /><span>@song.Name</span>@if (completed.Contains(song)) { <MusicIcon Name="check-circle" /> }</li> }</ul>
-        @if (files.Count > 6) { <small>@L["and {0} more", files.Count - 6]</small> }
+    @if (Shown.Count > 0) {
+        <section class="upload-selection" aria-labelledby="@(Prefix + "-selection-title")"><div><strong id="@(Prefix + "-selection-title")">@L[Shown.Count == 1 ? "{0} song" : "{0} songs", Shown.Count]</strong><span>@((Shown.Sum(f => f.Size) / 1048576d).ToString("0.0")) MB</span></div>
+        <ul>@foreach (var song in Shown.Take(6)) { <li><MusicIcon Name="music" /><span>@song.Name</span>@if (batch?.Completed.Contains(song) == true) { <MusicIcon Name="check-circle" /> }</li> }</ul>
+        @if (Shown.Count > 6) { <small>@L["and {0} more", Shown.Count - 6]</small> }
         </section>
     }
     @if (selectionNote is not null) { <Notice Message="@selectionNote" /> }
-    @if (problems.Count > 0 || otherFiles > 0)
+    @if (Problems.Count > 0 || otherFiles > 0)
     {
         <section class="upload-problems" aria-labelledby="@(Prefix + "-problems-title")">
-            <strong id="@(Prefix + "-problems-title")">@L[problems.Count == 1 ? "1 file wasn't added" : "{0} files weren't added", problems.Count]</strong>
-            <ul>@foreach (var problem in problems.Take(40)) { <li><MusicIcon Name="music" /><span><span class="upload-problem-name">@problem.Name</span><small>@L[problem.Reason]</small></span></li> }</ul>
-            @if (problems.Count > 40) { <small>@L["and {0} more", problems.Count - 40]</small> }
+            <strong id="@(Prefix + "-problems-title")">@L[Problems.Count == 1 ? "1 file wasn't added" : "{0} files weren't added", Problems.Count]</strong>
+            <ul>@foreach (var problem in Problems.Take(40)) { <li><MusicIcon Name="music" /><span><span class="upload-problem-name">@problem.Name</span><small>@L[problem.Reason]</small></span></li> }</ul>
+            @if (Problems.Count > 40) { <small>@L["and {0} more", Problems.Count - 40]</small> }
             @if (otherFiles > 0) { <small class="upload-problem-other">@L[otherFiles == 1 ? "1 other file isn't audio ({1}), so it was left out." : "{0} other files aren't audio ({1}), so they were left out.", otherFiles, string.Join(", ", otherTypes)]</small> }
         </section>
     }
-    @if (working || completed.Count > 0) { <div class="upload-status" role="status"><div><strong>@L[status]</strong><span>@L["{0} / {1} saved", completed.Count, files.Count]</span></div>@if (currentName is not null) { <small>@currentName</small> }@if (uploading) { <progress aria-label="@L["Uploading song"].Value" max="100" value="@percent"></progress> } else if (working) { <progress aria-label="@L["Preparing song on server"].Value"></progress> }</div> }
-    <ServiceStatus Active="statusUnavailable" Detail="@L["Check the status of the accepted upload."].Value"
+    @if (batch is { } shown && (shown.Working || shown.Completed.Count > 0)) { <div class="upload-status" role="status"><div><strong>@L[shown.Status]</strong><span>@L["{0} / {1} saved", shown.Completed.Count, shown.Files.Count]</span></div>@if (shown.CurrentName is not null) { <small>@shown.CurrentName</small> }@if (shown.Uploading) { <progress aria-label="@L["Uploading song"].Value" max="100" value="@shown.Percent"></progress> } else if (shown.Working) { <progress aria-label="@L["Preparing song on server"].Value"></progress> }</div> }
+    @if (batch is { Working: true, BoundToPage: false }) { <p class="create-link-status">@L["The upload keeps going if you leave this page."]</p> }
+    <ServiceStatus Active="@(batch is { Working: false, StatusUnavailable: true })" Detail="@L["Check the status of the accepted upload."].Value"
                    RetryLabel="@L["Retry upload status"].Value" Retry="RetryUploadStatus" Busy="Busy" FocusTarget="@("#" + SubmitId)" />
-    <ServiceStatus Active="uploadConnectionFailed" Detail="@L["Check the library before resubmitting the song."].Value"
+    <ServiceStatus Active="@(batch is { Working: false, ConnectionFailed: true })" Detail="@L["Check the library before resubmitting the song."].Value"
                    RetryLabel="@L["Retry upload connection"].Value" Retry="RetryUploadConnection"
                    Busy="@(Busy || checkingConnection)" FocusTarget="@("#" + SubmitId)" />
-    @if (error is not null) { <Notice Level="error" Message="@error" /> }
-@if (working)
+    @if ((error ?? batch?.Error) is { } shownError) { <Notice Level="error" Message="@shownError" /> }
+@if (batch is { Working: true } running)
 {
-    <button id="@(Prefix + "-stop")" type="button" class="quiet upload-stop" @onclick="() => stopping = true"
-            aria-disabled="@Aria(stopping)">@L[stopping ? "Stopping after this song..." : "Stop after this song"]</button>
+    <button id="@(Prefix + "-stop")" type="button" class="quiet upload-stop" @onclick="running.Stop"
+            aria-disabled="@Aria(running.Stopping)">@L[running.Stopping ? "Stopping after this song..." : "Stop after this song"]</button>
 }
 
 @code {
@@ -66,17 +79,25 @@
     [Parameter] public bool Illustrated { get; set; }
     [Parameter] public EventCallback Changed { get; set; }
     [Parameter] public EventCallback<LibraryAddition> JobChanged { get; set; }
+    /// <summary>Songs chosen here and not handed to an upload yet.</summary>
     public int SelectedCount => files.Count;
-    public bool Busy => working || picking;
-    public bool Finished => files.Count > 0 && Remaining == 0 && !working;
-    public string? CreatedPlaylistKey { get; private set; }
+    public bool Busy => Queue.Busy || picking;
+    /// <summary>The last upload saved every song and nothing new is chosen.</summary>
+    public bool Finished => files.Count == 0 && batch is { Finished: true };
+    /// <summary>An upload that stops when this page closes (files from the page's own file field).</summary>
+    public bool HoldsUpload => batch is { Working: true, BoundToPage: true };
+    public string? CreatedPlaylistKey => batch?.PlaylistKey;
+    /// <summary>The chosen songs went to an upload that carries on after this page closes.</summary>
+    public bool HandedOff => files.Count == 0 && batch is { BoundToPage: false, Error: null } handed && (handed.Working || handed.Finished);
     public string FolderName { get; private set; } = "";
+    /// <summary>Pictures from the chosen folder, for the playlist picture.</summary>
+    public IReadOnlyList<LocalAudioImage> Images { get; private set; } = [];
+    private static bool NativePickers => LocalAudioFolderPicker.NativeFiles;
     private static string Aria(bool value) => value ? "true" : "false";
 
     public Task UploadInto(string name, bool shared) => Upload(null, name.Trim(), shared);
     public Task UploadTo(MusicPlaylist? playlist) => Upload(playlist, null, true);
-    private bool statusUnavailable, uploadConnectionFailed, checkingConnection;
-    private Task RetryUploadStatus() => Upload(null, null, true, acceptedOnly: true);
+    private Task RetryUploadStatus() => Retry(acceptedOnly: true);
     private async Task RetryUploadConnection()
     {
         if (checkingConnection || Busy) return;
@@ -85,22 +106,23 @@
         {
             if (!Session.Connected) await Session.ReconnectAsync();
             else await Session.RefreshAsync();
-            uploadConnectionFailed = !Session.Connected;
+            if (Session.Connected) await Retry(acceptedOnly: false);
         }
         finally { checkingConnection = false; }
     }
-    public void Clear() { if (!Busy) { ResetSelection(); CreatedPlaylistKey = null; fileInputGeneration++; } }
+    public void Clear() { if (!Busy) { ResetSelection(); if (batch is { } done) Queue.Dismiss(done); batch = null; fileInputGeneration++; } }
 
+    private UploadBatch? batch;
     private List<LocalAudioFile> files = [];
-    private readonly HashSet<LocalAudioFile> completed = [];
-    private readonly Dictionary<LocalAudioFile,string> acceptedJobs = [];
+    private bool boundToPage, checkingConnection;
     private string sourceIdentity = "";
     private bool selectionInvalidated;
     private int fileInputGeneration;
-    private string status = "";
-    private string? error, selectionNote, currentName, pendingFocus;
+    private string? error, selectionNote, pendingFocus;
+    private IReadOnlyList<LocalAudioFile> Shown => files.Count > 0 || batch is null ? files : batch.Files;
     // Files left out of this upload, each with a reason someone can act on.
     private readonly List<(string Name, string Reason)> problems = [];
+    private List<(string Name, string Reason)> Problems => files.Count == 0 && batch is { } shown ? [.. problems, .. shown.Problems] : problems;
     private int otherFiles;
     private List<string> otherTypes = [];
     private void AddSkips(IEnumerable<LocalAudioSkip> skips)
@@ -112,14 +134,30 @@
         otherTypes = other.Select(s => Path.GetExtension(s.Name).ToLowerInvariant()).Where(e => e.Length > 0).Distinct().Take(5).ToList();
         foreach (var skip in list.Where(s => s.Reason == "empty")) problems.Add((skip.Name, "The file is empty."));
     }
-    private bool working, uploading, picking, stopping, disposed;
-    private int percent;
-    private int Remaining => files.Count - completed.Count;
+    private bool picking, disposed, wasWorking;
     private readonly CancellationTokenSource lifetime = new();
     private string Identity => Session.Server + "\n" + Session.User;
-    protected override void OnInitialized() { sourceIdentity = Identity; Session.Changed += SessionChanged; }
+    protected override void OnInitialized()
+    {
+        sourceIdentity = Identity;
+        Session.Changed += SessionChanged;
+        Queue.Changed += QueueChanged;
+        // An upload started earlier is still running or has results to show: follow it here.
+        batch = Queue.Current;
+        wasWorking = batch?.Working == true;
+    }
+    private void QueueChanged() { if (!disposed) _ = InvokeAsync(async () =>
+    {
+        if (disposed) return;
+        if (Queue.Current is { } current && !ReferenceEquals(current, batch) && files.Count == 0) batch = current;
+        var finished = wasWorking && batch is { Working: false };
+        wasWorking = batch?.Working == true;
+        StateHasChanged();
+        await Changed.InvokeAsync();
+        if (finished) await JS.InvokeVoidAsync("familyhub.restoreUploadFocus", Prefix + "-stop", SubmitId);
+    }); }
     private void ClearChangedIdentity() { ResetSelection(); sourceIdentity = Identity; selectionInvalidated = false; fileInputGeneration++; pendingFocus = (Prefix + "-audio-file"); }
-    private void SessionChanged() { if (!disposed) _ = InvokeAsync(() => { if (sourceIdentity != Identity) { selectionInvalidated = true; stopping = true; if (!working && !picking) ClearChangedIdentity(); StateHasChanged(); } }); }
+    private void SessionChanged() { if (!disposed) _ = InvokeAsync(() => { if (sourceIdentity != Identity) { selectionInvalidated = true; if (!picking) ClearChangedIdentity(); StateHasChanged(); } }); }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (pendingFocus is { } id)
@@ -130,13 +168,17 @@
     }
     private void ResetSelection()
     {
-        files = []; FolderName = ""; completed.Clear(); acceptedJobs.Clear();
-        statusUnavailable = uploadConnectionFailed = false;
-        error = selectionNote = currentName = null; status = ""; problems.Clear(); otherFiles = 0; otherTypes = [];
+        files = []; FolderName = ""; Images = []; boundToPage = false;
+        error = selectionNote = null; problems.Clear(); otherFiles = 0; otherTypes = [];
+    }
+    private void StartSelection()
+    {
+        ResetSelection();
+        if (batch is { Working: false } done) { Queue.Dismiss(done); batch = null; }
     }
     private void Choose(InputFileChangeEventArgs args)
     {
-        if (Disabled || Busy) return; ResetSelection(); CreatedPlaylistKey = null;
+        if (Disabled || Busy) return; StartSelection(); boundToPage = true;
         var skips = new List<LocalAudioSkip>();
         foreach (var file in args.GetMultipleFiles(args.FileCount)) {
             if (!LocalAudioFolderPicker.IsSupported(file.Name)) { skips.Add(new(file.Name, "not-audio")); continue; }
@@ -152,135 +194,57 @@
         if (files.Count == 0) error = "No supported audio files found.";
         pendingFocus = files.Count > 0 ? SubmitId : Prefix + "-audio-file";
     }
-    private async Task ChooseFolder()
+    private Task ChooseFolder() => Pick(LocalAudioFolderPicker.PickAsync, Prefix + "-folder");
+    private Task ChooseFiles() => Pick(LocalAudioFolderPicker.PickFilesAsync, Prefix + "-audio-file");
+    private async Task Pick(Func<CancellationToken, Task<LocalAudioFolderSelection?>> picker, string opener)
     {
         if (Disabled || Busy) return; picking = true; error = null;
-        try { var selected = await LocalAudioFolderPicker.PickAsync(lifetime.Token); if (selected is not null && !selectionInvalidated) { ResetSelection(); CreatedPlaylistKey = null; files = selected.Files.ToList(); AddSkips(selected.SkippedFiles ?? []); FolderName = selected.Name.Trim().Length <= 200 ? selected.Name.Trim() : ""; SelectionReady(selected.LimitReached); } }
-        catch (OperationCanceledException) { }
-        catch (Exception exception) { error = NoticeText.Error(exception); }
-        finally { picking = false; if (selectionInvalidated) ClearChangedIdentity(); pendingFocus ??= Prefix + "-folder"; await Changed.InvokeAsync(); }
-    }
-    private async Task Upload(MusicPlaylist? playlist, string? newName, bool shared, bool acceptedOnly = false)
-    {
-        if (Busy || Remaining == 0 || Session.Api is not { } api || !Session.Connected) return;
-        var identity = Identity;
-        bool Current() => !selectionInvalidated && ReferenceEquals(api, Session.Api) && identity == Identity;
-        working = true;
-        stopping = false;
-        error = null;
-        var token = lifetime.Token;
-        var playlistFailures = 0;
         try
         {
-            await Changed.InvokeAsync();
-            if (newName is not null)
+            var selected = await picker(lifetime.Token);
+            if (selected is not null && !selectionInvalidated)
             {
-                playlist = Session.Playlists.FirstOrDefault(p => p.CanEdit && p.OwnerId + ":" + p.Id == CreatedPlaylistKey);
-                if (playlist is null)
-                {
-                    status = "Creating playlist...";
-                    await InvokeAsync(StateHasChanged);
-                    await Session.CreatePlaylistAsync(newName);
-                    if (!Current()) return;
-                    playlist = Session.Playlists.LastOrDefault(p => p.Name == newName && p.CanEdit)
-                        ?? throw new InvalidOperationException("The playlist could not be created.");
-                    CreatedPlaylistKey = playlist.OwnerId + ":" + playlist.Id;
-                    if (!shared) await Session.EditPlaylistAsync(playlist, new { shared = false });
-                }
+                StartSelection();
+                files = selected.Files.ToList(); AddSkips(selected.SkippedFiles ?? []); Images = selected.Images ?? [];
+                FolderName = selected.Name.Trim().Length <= 200 ? selected.Name.Trim() : "";
+                SelectionReady(selected.LimitReached);
             }
-            foreach (var file in files.Where(f => !completed.Contains(f) && (!acceptedOnly || acceptedJobs.ContainsKey(f))).ToArray())
-            {
-                if (stopping || !Current()) break;
-                currentName = file.Name;
-                try
-                {
-                    LibraryAddition? job = null;
-                    if (!acceptedJobs.TryGetValue(file, out var acceptedId))
-                    {
-                        uploading = true;
-                        percent = 0;
-                        status = "Uploading song...";
-                        await InvokeAsync(StateHasChanged);
-                        await using var stream = await file.OpenRead(token);
-                        if (!Current()) break;
-                        var response = await api.UploadAudioAsync(stream, file.Size, file.Name, "", "", "",
-                            new Progress<DownloadProgress>(p =>
-                            {
-                                percent = (int)(p.Received * 100 / Math.Max(1, p.Total));
-                                if (!disposed) _ = InvokeAsync(StateHasChanged);
-                            }), token, playlist, JobChanged.HasDelegate);
-                        job = response.Deserialize<LibraryAdditionStatus>(FamilyHubApi.JsonOptions)?.Job
-                            ?? throw new InvalidDataException("The server did not confirm the upload.");
-                        acceptedJobs[file] = acceptedId = job.Id;
-                        uploadConnectionFailed = false;
-                        if (Current()) await JobChanged.InvokeAsync(job);
-                    }
-
-                    uploading = false;
-                    status = job?.Message ?? "Checking upload status...";
-                    await InvokeAsync(StateHasChanged);
-                    if (job is null || job.Pending)
-                    {
-                        await foreach (var update in api.WatchJobStatusAsync<LibraryAdditionStatus>("/api/jobs/" + Uri.EscapeDataString(acceptedId), token))
-                        {
-                            if (!Current()) break;
-                            job = update.Job;
-                            statusUnavailable = false;
-                            status = job.Message;
-                            await JobChanged.InvokeAsync(job);
-                            await InvokeAsync(StateHasChanged);
-                        }
-                    }
-                    if (!Current()) break;
-                    if (job is null || job.Pending)
-                    {
-                        statusUnavailable = true;
-                        break;
-                    }
-                    acceptedJobs.Remove(file);
-                    statusUnavailable = false;
-                    if (!job.Saved && job.State != "done")
-                        throw new InvalidOperationException(job.Message.Length > 0 ? job.Message : "The song could not be prepared.");
-                    completed.Add(file);
-                    if (job.PlaylistError is not null) playlistFailures++;
-                }
-                catch (OperationCanceledException) { throw; }
-                catch (Exception exception)
-                {
-                    if (exception is HttpRequestException or FamilyHubApiException { StatusCode: >= 500 })
-                    {
-                        if (acceptedJobs.ContainsKey(file)) statusUnavailable = true;
-                        else uploadConnectionFailed = true;
-                        break;
-                    }
-                    problems.Add((file.Name, exception switch
-                    {
-                        FamilyHubApiException { StatusCode: 404 } when acceptedJobs.ContainsKey(file) => "This upload status expired. Check the library before selecting this song again.",
-                        FamilyHubApiException or InvalidOperationException => NoticeText.Error(exception, "The song could not be uploaded. Try again."),
-                        _ => "Could not finish the upload. Check the connection and try again."
-                    }));
-                    if (acceptedJobs.ContainsKey(file) || !Current() || !Session.Connected || exception is HttpRequestException) break;
-                }
-                finally { uploading = false; }
-            }
-            if (Current()) await Session.RefreshAsync(background: true);
-            status = stopping ? "Upload stopped" : Remaining == 0 ? "Saved on server" : "Upload finished";
-            if (playlistFailures > 0) error = $"{playlistFailures} saved {(playlistFailures == 1 ? "song could" : "songs could")} not be added to the playlist. Add them from your library.";
         }
         catch (OperationCanceledException) { }
-        catch (Exception exception) { error = NoticeText.Error(exception, "The upload could not finish. Try again."); }
-        finally
-        {
-            working = uploading = false;
-            currentName = null;
-            if (selectionInvalidated) ClearChangedIdentity();
-            if (!disposed)
-            {
-                await Changed.InvokeAsync();
-                await InvokeAsync(StateHasChanged);
-                await JS.InvokeVoidAsync("familyhub.restoreUploadFocus", Prefix + "-stop", SubmitId);
-            }
-        }
+        catch (Exception exception) { error = NoticeText.Error(exception); }
+        finally { picking = false; if (selectionInvalidated) ClearChangedIdentity(); pendingFocus ??= opener; await Changed.InvokeAsync(); }
     }
-    public void Dispose() { disposed = true; Session.Changed -= SessionChanged; lifetime.Cancel(); lifetime.Dispose(); }
+    private async Task Upload(MusicPlaylist? playlist, string? newName, bool shared)
+    {
+        if (Busy || files.Count == 0 || !Session.Connected) return;
+        error = null;
+        try
+        {
+            batch = Queue.Start(files, playlist, newName, shared, boundToPage, JobChanged.HasDelegate);
+            wasWorking = true;
+            files = []; FolderName = ""; Images = [];
+        }
+        catch (InvalidOperationException exception) { error = NoticeText.Error(exception); }
+        await Changed.InvokeAsync();
+        // A page that holds the files waits here, as before; the others return at once and the upload carries on.
+        if (batch is { BoundToPage: true } held)
+            while (held.Working && !disposed) await Task.Delay(250);
+    }
+    // Repeat the songs that did not finish, keeping the uploads the server already accepted.
+    private async Task Retry(bool acceptedOnly)
+    {
+        if (Busy || batch is not { Working: false } last) return;
+        var remaining = last.Files.Where(file => !last.Completed.Contains(file) && (!acceptedOnly || last.AcceptedJobs.ContainsKey(file))).ToList();
+        if (remaining.Count == 0) return;
+        var playlist = last.PlaylistKey is { } key ? Session.Playlists.FirstOrDefault(p => p.OwnerId + ":" + p.Id == key) : null;
+        try { batch = Queue.Start(remaining, playlist, null, true, last.BoundToPage, last.ShowInAdditions, last.AcceptedJobs); wasWorking = true; }
+        catch (InvalidOperationException exception) { error = NoticeText.Error(exception); }
+        await Changed.InvokeAsync();
+    }
+    public void Dispose()
+    {
+        disposed = true; Session.Changed -= SessionChanged; Queue.Changed -= QueueChanged;
+        batch?.PageClosed();
+        lifetime.Cancel(); lifetime.Dispose();
+    }
 }

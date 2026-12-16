@@ -32,6 +32,7 @@ builder.Services.AddScoped(_ =>
     return session;
 });
 builder.Services.AddScoped<MusicPlayer>();
+builder.Services.AddScoped<UploadQueue>();
 builder.Services.AddScoped<ListenTogether>();
 builder.Services.AddScoped<PlaybackConnection>();
 builder.Services.AddScoped<PlaybackDevicePoll>();

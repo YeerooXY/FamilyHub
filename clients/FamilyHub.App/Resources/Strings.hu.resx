@@ -4666,4 +4666,20 @@
   <data name="This target is under the healthy range for your height. BMI 18.5 is {0} kg." xml:space="preserve"><value>Ez a cél a magasságodhoz tartozó egészséges tartomány alatt van. A 18,5-ös BMI {0} kg.</value></data>
   <data name="This target is in the obese range for your height (BMI 30 or more)." xml:space="preserve"><value>Ez a cél a magasságodhoz mérten az elhízott tartományba esik (BMI 30 vagy több).</value></data>
   <data name="This is faster than the daily target allows. It takes about {0} weeks." xml:space="preserve"><value>Ez gyorsabb, mint amit a napi cél enged. Körülbelül {0} hét kell hozzá.</value></data>
+  <data name="The upload keeps going if you leave this page." xml:space="preserve"><value>A feltöltés akkor is folytatódik, ha elhagyod ezt az oldalt.</value></data>
+  <data name="Uploading songs: {0} of {1} saved" xml:space="preserve"><value>Dalok feltöltése: {0} / {1} mentve</value></data>
+  <data name="{0} of {1} songs uploaded. Open Edit to see what went wrong." xml:space="preserve"><value>{0} / {1} dal feltöltve. A hibákat a Szerkesztés alatt látod.</value></data>
+  <data name="Uploading songs. You can keep using the app." xml:space="preserve"><value>A dalok feltöltése folyamatban. Közben nyugodtan használhatod az appot.</value></data>
+  <data name="The folder&#x27;s pictures become the playlist picture." xml:space="preserve"><value>A mappa képei lesznek a lejátszási lista képe.</value></data>
+  <data name="Don&#x27;t use them" xml:space="preserve"><value>Ne használd</value></data>
+  <data name="Wait for the current upload to finish." xml:space="preserve"><value>Várd meg, amíg a mostani feltöltés befejeződik.</value></data>
+  <data name="Reconnect to upload songs." xml:space="preserve"><value>Csatlakozz újra a dalok feltöltéséhez.</value></data>
+  <data name="The songs could not be selected or read. Choose files that the app can access and try again." xml:space="preserve"><value>A dalokat nem sikerült kiválasztani vagy beolvasni. Válassz olyan fájlokat, amelyekhez az app hozzáfér, és próbáld újra.</value></data>
+  <data name="albums" xml:space="preserve"><value>albumok</value></data>
+  <data name="{0} album found" xml:space="preserve"><value>{0} album található</value></data>
+  <data name="{0} albums found" xml:space="preserve"><value>{0} album található</value></data>
+  <data name="{0}, {1} song" xml:space="preserve"><value>{0}, {1} dal</value></data>
+  <data name="Open Tailscale" xml:space="preserve"><value>Tailscale megnyitása</value></data>
+  <data name="Turn on Tailscale" xml:space="preserve"><value>Tailscale bekapcsolása</value></data>
+  <data name="Turning on Tailscale..." xml:space="preserve"><value>Tailscale bekapcsolása...</value></data>
 </root>

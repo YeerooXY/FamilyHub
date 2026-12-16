@@ -1,0 +1,37 @@
+@* Albums the library lacks, found by the same album search as Albums (16 Dec 2026: "Peter Gabriel i/o" in the
+   search bar found only loose YouTube songs, while the Albums search had the album). Opening one shows its
+   tracklist with Get album. Shown together once found, so cards never move under a finger. *@
+@if (Finding || Albums.Count > 0)
+{
+    <section class="online-albums home-collection" aria-labelledby="online-albums-title" aria-busy="@(Finding ? "true" : "false")">
+        <h2 id="online-albums-title" tabindex="-1">@L["Albums"]</h2>
+        <span class="sr" role="status">@(Finding ? L["Searching albums…"] : L[Albums.Count == 1 ? "{0} album found" : "{0} albums found", Albums.Count])</span>
+        @if (Finding)
+        {
+            <div class="home-shelf online-waiting" aria-hidden="true">@for (var i = 0; i < 6; i++) { <div class="home-card"><span class="cover"></span><strong></strong><span></span></div> }</div>
+        }
+        else
+        {
+            <ShelfArrows Target="online-albums-shelf" Label="@L["albums"].Value"><div class="home-shelf" id="online-albums-shelf">
+                @for (var index = 0; index < Albums.Count; index++)
+                {
+                    var album = Albums[index];
+                    var opener = "search-album-" + index;
+                    <button id="@opener" class="home-card online-card" type="button" @key="@("search-album-" + album.DeezerId)"
+                            aria-label="@L["Open {0} by {1}", album.Name, album.Artist].Value"
+                            @onclick="() => Open.InvokeAsync((album.Name, album.Artist, AlbumMarker.Opened(album, false), opener))">
+                        <span class="online-cover"><TrackCover Track="@AlbumMarker.Cover(album.Name, album.Artist, album.Cover, album.DeezerId)" /></span>
+                        <strong>@album.Name</strong>
+                        <span>@(album.Total > 0 ? L[album.Total == 1 ? "{0}, {1} song" : "{0}, {1} songs", album.Artist, album.Total].Value : album.Artist)</span>
+                    </button>
+                }
+            </div></ShelfArrows>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<LibraryAlbum> Albums { get; set; } = [];
+    [Parameter] public bool Finding { get; set; }
+    [Parameter] public EventCallback<(string Name, string Artist, List<MusicTrack> Tracks, string Opener)> Open { get; set; }
+}

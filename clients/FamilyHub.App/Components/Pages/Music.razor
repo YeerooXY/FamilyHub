@@ -199,7 +199,7 @@ else
                 <MusicSearchView MatchQuery="@(string.IsNullOrWhiteSpace(query) ? "" : matchQuery)" Searching="searching" HasError="@(active && error is not null)"
                                  Results="searchResults" Status="@searchStatus" NextOffset="nextSearchOffset" LoadingMore="loadingMore"
                                  MoreFailed="moreSearchFailed" ShowPause="ShowPause" PlayArtistMix="PlayArtistMix" PlayAlbumMatch="PlayAlbumMatch"
-                                 OpenAlbum="OpenAlbum" OnlinePlaylists="onlinePlaylists" FindingPlaylists="@(onlineWaiting > 0)" OpenOnlinePlaylist="OpenOnlinePlaylist" LoadMore="() => LoadMoreSearch(searchVersion)" TrackRow="SearchTrackRow" />
+                                 OpenAlbum="OpenAlbum" OnlinePlaylists="onlinePlaylists" FindingPlaylists="@(onlineWaiting > 0)" OnlineAlbums="onlineAlbums" FindingAlbums="findingAlbums" OpenOnlinePlaylist="OpenOnlinePlaylist" LoadMore="() => LoadMoreSearch(searchVersion)" TrackRow="SearchTrackRow" />
             }
         </div>
     }

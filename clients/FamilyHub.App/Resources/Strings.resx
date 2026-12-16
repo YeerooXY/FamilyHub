@@ -4666,4 +4666,20 @@
   <data name="This target is under the healthy range for your height. BMI 18.5 is {0} kg." xml:space="preserve"><value>This target is under the healthy range for your height. BMI 18.5 is {0} kg.</value></data>
   <data name="This target is in the obese range for your height (BMI 30 or more)." xml:space="preserve"><value>This target is in the obese range for your height (BMI 30 or more).</value></data>
   <data name="This is faster than the daily target allows. It takes about {0} weeks." xml:space="preserve"><value>This is faster than the daily target allows. It takes about {0} weeks.</value></data>
+  <data name="The upload keeps going if you leave this page." xml:space="preserve"><value>The upload keeps going if you leave this page.</value></data>
+  <data name="Uploading songs: {0} of {1} saved" xml:space="preserve"><value>Uploading songs: {0} of {1} saved</value></data>
+  <data name="{0} of {1} songs uploaded. Open Edit to see what went wrong." xml:space="preserve"><value>{0} of {1} songs uploaded. Open Edit to see what went wrong.</value></data>
+  <data name="Uploading songs. You can keep using the app." xml:space="preserve"><value>Uploading songs. You can keep using the app.</value></data>
+  <data name="The folder&#x27;s pictures become the playlist picture." xml:space="preserve"><value>The folder's pictures become the playlist picture.</value></data>
+  <data name="Don&#x27;t use them" xml:space="preserve"><value>Don't use them</value></data>
+  <data name="Wait for the current upload to finish." xml:space="preserve"><value>Wait for the current upload to finish.</value></data>
+  <data name="Reconnect to upload songs." xml:space="preserve"><value>Reconnect to upload songs.</value></data>
+  <data name="The songs could not be selected or read. Choose files that the app can access and try again." xml:space="preserve"><value>The songs could not be selected or read. Choose files that the app can access and try again.</value></data>
+  <data name="albums" xml:space="preserve"><value>albums</value></data>
+  <data name="{0} album found" xml:space="preserve"><value>{0} album found</value></data>
+  <data name="{0} albums found" xml:space="preserve"><value>{0} albums found</value></data>
+  <data name="{0}, {1} song" xml:space="preserve"><value>{0}, {1} song</value></data>
+  <data name="Open Tailscale" xml:space="preserve"><value>Open Tailscale</value></data>
+  <data name="Turn on Tailscale" xml:space="preserve"><value>Turn on Tailscale</value></data>
+  <data name="Turning on Tailscale..." xml:space="preserve"><value>Turning on Tailscale...</value></data>
 </root>

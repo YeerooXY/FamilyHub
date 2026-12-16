@@ -13,12 +13,17 @@
         </div>
         <p class="service-status-timing" aria-live="off"><span class="service-status-clock"></span>@(Status is null ? null : L[Status].Value)</p>
     </div>
-    @if (RetryLabel is not null || Secondary is not null)
+    @if (RetryLabel is not null || Secondary is not null || ShowTailscale)
     {
         <div class="service-status-actions">
             @if (RetryLabel is not null)
             {
                 <button type="button" class="service-status-retry" aria-disabled="@(Busy || restoring ? "true" : null)" @onclick="RunRetry">@L[RetryLabel]</button>
+            }
+            @if (ShowTailscale)
+            {
+                <button type="button" class="service-status-retry service-status-tailscale" aria-disabled="@(turningOn ? "true" : null)" @onclick="TurnOnTailscale">
+                    @L[!Tailscale.CanConnectHere ? "Open Tailscale" : turningOn ? "Turning on Tailscale..." : "Turn on Tailscale"]</button>
             }
             @Secondary
         </div>
@@ -41,6 +46,40 @@
     [Parameter] public bool FullSection { get; set; }
 
     private ElementReference card;
+
+    // Tailscale is installed here and off: offer to turn it on. One check serves every notice on screen.
+    private static Task<bool?>? tailscaleCheck;
+    private static long tailscaleCheckedAt;
+    private bool tailscaleOff, turningOn;
+    private bool ShowTailscale => Active && Title == ServerOutageTitle && !Session.Connected && (tailscaleOff || turningOn);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Active || Title != ServerOutageTitle || Session.Connected || turningOn) return;
+        if (tailscaleCheck is null || Environment.TickCount64 - tailscaleCheckedAt > 15_000)
+        {
+            tailscaleCheckedAt = Environment.TickCount64;
+            tailscaleCheck = Tailscale.IsOnAsync(CancellationToken.None);
+        }
+        var off = await tailscaleCheck == false;
+        if (off != tailscaleOff) { tailscaleOff = off; StateHasChanged(); }
+    }
+
+    private async Task TurnOnTailscale()
+    {
+        if (turningOn) return;
+        turningOn = true;
+        try
+        {
+            await Tailscale.TurnOnAsync(CancellationToken.None);
+            tailscaleCheck = null;
+            // The button stays until the notice closes, so focus never falls to the page; the notice's own
+            // recovery moves focus on once the server answers.
+            if (Tailscale.CanConnectHere && await Tailscale.IsOnAsync(CancellationToken.None) == true) await RunRetry();
+        }
+        catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { }
+        finally { turningOn = false; }
+    }
     private IJSObjectReference? module;
     private bool configured;
 

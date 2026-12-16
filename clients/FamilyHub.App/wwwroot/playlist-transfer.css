@@ -54,3 +54,8 @@
 .transfer-candidate-actions { display:flex; justify-content:flex-end; gap:var(--fh-space-2); margin-top:var(--fh-space-3); }
 .transfer-candidate-actions button { display:inline-flex; align-items:center; gap:var(--fh-space-2); min-height:var(--fh-target); }
 .transfer-review-dialog .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
+/* A background upload into this playlist: shared spinner and plain text, no tinted box. */
+.upload-progress-line { display:flex; flex-wrap:wrap; align-items:center; gap:var(--fh-space-2); margin-top:var(--fh-space-2); color:var(--ink); font-variant-numeric:tabular-nums; }
+.upload-progress-line .fh-spinner { flex:none; }
+.upload-progress-line > button { min-height:44px; }
+.pe-folder-cover { display:flex; flex-wrap:wrap; align-items:center; gap:var(--fh-space-2); }

@@ -15,6 +15,33 @@
         disconnectedCallback() { this.resize?.disconnect(); this.changes?.disconnect(); }
     });
 
+    // A playlist picture from the pictures in an uploaded folder: one picture fills the square, two sit side by
+    // side, three put the first on the left and two stacked on the right, four make a 2x2 grid. Each picture is
+    // cropped to fill its cell. Returns a 512 px JPEG data URL, or null when no picture could be read.
+    window.familyhub.composeCover = async (sources) => {
+        const images = [];
+        for (const source of sources.slice(0, 4)) {
+            const image = new Image();
+            image.src = source;
+            try { await image.decode(); if (image.naturalWidth > 0) images.push(image); } catch { }
+        }
+        if (images.length === 0) return null;
+        const size = 512, half = size / 2, canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#000'; context.fillRect(0, 0, size, size);
+        const cells = [[[0, 0, size, size]], [[0, 0, half, size], [half, 0, half, size]],
+            [[0, 0, half, size], [half, 0, half, half], [half, half, half, half]],
+            [[0, 0, half, half], [half, 0, half, half], [0, half, half, half], [half, half, half, half]]][images.length - 1];
+        images.forEach((image, index) => {
+            const [x, y, w, h] = cells[index];
+            const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
+            const sw = w / scale, sh = h / scale;
+            context.drawImage(image, (image.naturalWidth - sw) / 2, (image.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+        });
+        return canvas.toDataURL('image/jpeg', 0.86);
+    };
+
     const ROW = 60, EDGE = 48;
     window.familyhub.bindSongOrder = (id, reference) => {
         const list = document.getElementById(id);

@@ -33,6 +33,7 @@
                 @if (selected.Tracks.Count > 0)
                 { <span class="playlist-server-count" role="status">@L["{0} of {1} on server", transfer.OnServerCount, selected.Tracks.Count]</span> }
             </div>
+            <UploadProgressLine PlaylistKey="@(selected.OwnerId + ":" + selected.Id)" />
         </div>
         </div>
         </div>

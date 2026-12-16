@@ -44,6 +44,15 @@ async function check(name, engine, profile) {
         assert.notEqual(await page.evaluate(() => document.activeElement.tagName), 'BODY');
         const fits = async label => assert.deepEqual(await page.evaluate(() => ({page: document.documentElement.scrollWidth - innerWidth,
             main: (m => m.scrollWidth - m.clientWidth)(document.getElementById('content'))})), {page: 0, main: 0}, name + ' ' + label);
+        // Albums the library lacks come from the album search, above the playlists (16 Dec 2026).
+        const albums = page.locator('#online-albums-shelf .online-card');
+        await albums.first().waitFor();
+        assert.equal(await albums.count(), 2);
+        assert.match(await albums.nth(0).textContent(), /Winter Album\s+June Echo, 11 songs/);
+        assert.ok(await page.evaluate(() => {
+            const shelves = [...document.querySelectorAll('.online-albums, .online-playlists')];
+            return shelves.length === 2 && shelves[0].classList.contains('online-albums');
+        }), 'Albums shelf is not above the playlists');
         await fits('search');
         await shot('online-search');
         await cards.nth(0).press('Enter');

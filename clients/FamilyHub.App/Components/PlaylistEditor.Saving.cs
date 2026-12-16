@@ -42,9 +42,15 @@ public partial class PlaylistEditor
             link = autoName = "";
             fresh = null;
             Show(playlist);
-            if (uploader is { SelectedCount: > 0, Finished: false } files && !await Upload(files, playlist)) return;
+            var uploading = false;
+            if (uploader is { SelectedCount: > 0 } files)
+            {
+                if (!await Upload(files, playlist)) return;
+                uploading = files.HandedOff;
+            }
             await Saved.InvokeAsync(Current(playlist) ?? playlist);
-            await JS.InvokeVoidAsync("FamilyHubNotices.toast", L[pasted.Kind == LinkKind.Playlist ? "Playlist import started." : "Playlist saved."].Value);
+            await JS.InvokeVoidAsync("FamilyHubNotices.toast", L[uploading ? "Uploading songs. You can keep using the app."
+                : pasted.Kind == LinkKind.Playlist ? "Playlist import started." : "Playlist saved."].Value);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -91,6 +97,8 @@ public partial class PlaylistEditor
         source = "import"; tab = "add";
         await files.UploadTo(playlist);
         if (Current(playlist) is { } now) Show(now);
+        // An upload the app runs in the background lets the editor close at once.
+        if (files.HandedOff) return true;
         if (!files.Finished) pendingFocus = "pe-save";
         return files.Finished;
     }

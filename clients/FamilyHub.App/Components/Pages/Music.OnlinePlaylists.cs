@@ -12,6 +12,8 @@ public partial class Music
     private readonly Dictionary<string, List<OnlinePlaylist>> onlineFound = [];
     private List<OnlinePlaylist> onlinePlaylists = [];
     private int onlineWaiting;
+    private List<LibraryAlbum> onlineAlbums = [];
+    private bool findingAlbums;
     private CancellationTokenSource? onlineLookup;
 
     private OnlinePlaylist? selectedOnline;
@@ -29,6 +31,27 @@ public partial class Music
         var lookup = onlineLookup = new();
         onlineWaiting = PlaylistSites.Length;
         foreach (var site in PlaylistSites) _ = FindPlaylists(site, text, lookup.Token);
+        findingAlbums = true;
+        _ = FindAlbums(text, lookup.Token);
+    }
+
+    // Albums the library lacks, from the Albums search; the library's own albums already show as matches above.
+    private async Task FindAlbums(string text, CancellationToken token)
+    {
+        List<CatalogueAlbum> found = [];
+        try { found = await Session.SearchAlbumsAsync(text, token); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+        catch (Exception unexpected) { Session.Report("music", "music_unexpected_1", unexpected); } // Songs and playlists still show.
+        await InvokeAsync(() =>
+        {
+            if (token.IsCancellationRequested) return;
+            var owned = AllLibraryAlbums().Select(a => LibraryAlbumCatalogue.Key(a.Name, a.Artist)).ToHashSet();
+            onlineAlbums = found.Where(a => !owned.Contains(LibraryAlbumCatalogue.Key(a.Name, a.Artist))).Take(12)
+                .Select(a => new LibraryAlbum(a.Name, a.Artist, [], "deezer:" + a.Id, LibraryAlbums.LetterOf(a.Name))
+                    { Total = a.Total, Cover = a.Cover, DeezerId = a.Id }).ToList();
+            findingAlbums = false;
+            StateHasChanged();
+        });
     }
 
     private async Task FindPlaylists(string site, string text, CancellationToken token)
@@ -52,6 +75,7 @@ public partial class Music
         onlineLookup?.Cancel(); onlineLookup?.Dispose(); onlineLookup = null;
         onlineQuery = ""; onlineWaiting = 0;
         onlineFound.Clear(); onlinePlaylists = [];
+        findingAlbums = false; onlineAlbums = [];
     }
 
     private async Task OpenOnlinePlaylist(OnlinePlaylist playlist)
