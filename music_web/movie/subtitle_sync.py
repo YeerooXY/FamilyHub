@@ -1,7 +1,5 @@
 """Align and record the timing of FamilyHub movie subtitle sidecars."""
-import csv
 from datetime import datetime, timezone
-import io
 import json
 import logging
 import math
@@ -9,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 from tempfile import TemporaryDirectory
 from threading import Lock, Thread
@@ -40,14 +39,41 @@ def cue_end_times(data):
     return ends
 
 
-def bind_mount(source, target, *, readonly=False):
-    # Docker parses mount fields as CSV, including filenames containing commas or quotes.
-    fields = ['type=bind', f'source={source}', f'target={target}']
-    if readonly:
-        fields.append('readonly')
-    options = io.StringIO()
-    csv.writer(options).writerow(fields)
-    return options.getvalue().rstrip('\r\n')
+# alass 2.0.0 (GPL-3.0, github.com/kaegi/alass), the official static Linux build, installed by
+# scripts/server/install-alass.sh with this checksum. It runs inside the web service's systemd sandbox.
+ALASS = Path('/usr/local/lib/familyhub/bin/alass')
+# The web service shares one memory limit with its tools; a film peaks near 100 MB, so this cap only stops a runaway.
+ADDRESS_LIMIT = 2 << 30
+MISSING = Lock()
+missing_logged = False
+
+
+def alass_path():
+    global missing_logged
+    if ALASS.is_file() and os.access(ALASS, os.X_OK):
+        return ALASS
+    with MISSING:
+        if not missing_logged:
+            missing_logged = True
+            log.error('Subtitle timing is off: %s is missing. Run scripts/server/install-alass.sh on the server.', ALASS)
+    return None
+
+
+def run_tool(command, cwd, env, timeout):
+    # alass starts ffmpeg; a timeout ends the whole process group so no decoder is left running.
+    process = subprocess.Popen(command, cwd=cwd, env=env, start_new_session=True,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        code = process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        process.wait()
+        raise
+    if code:
+        raise subprocess.CalledProcessError(code, command[0])
 
 
 def align(video, subtitle_bytes, reference_bytes=None):
@@ -56,8 +82,11 @@ def align(video, subtitle_bytes, reference_bytes=None):
     if reference_bytes is not None and (len(reference_bytes) > MAX_FILE or reference_bytes == subtitle_bytes):
         return None
     video = Path(video)
-    docker, probe = shutil.which('docker'), shutil.which('ffprobe')
-    if not docker or not probe or not hasattr(os, 'geteuid') or video.suffix.lower() not in FORMATS:
+    ffmpeg, probe, prlimit = shutil.which('ffmpeg'), shutil.which('ffprobe'), shutil.which('prlimit')
+    if not ffmpeg or not probe or not prlimit or video.suffix.lower() not in FORMATS:
+        return None
+    alass = alass_path()
+    if alass is None:
         return None
     try:
         duration = float(media_command(probe, video, ['-show_entries', 'format=duration', '-of',
@@ -68,26 +97,15 @@ def align(video, subtitle_bytes, reference_bytes=None):
         with TemporaryDirectory(prefix='movie-alass-') as directory:
             scratch = Path(directory)
             (scratch / 'incorrect.srt').write_bytes(subtitle_bytes)
-            container = 'familyhub-alass-sync'
-            command = [docker, 'run', '--rm', '--pull=never', '--name', container, '--network=none',
-                       '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=64',
-                       '--memory=1g', '--cpus=1', '--cpu-shares=2', '--user', f'{os.geteuid()}:{os.getegid()}',
-                       '--mount', bind_mount(directory, '/work'), '--workdir', '/work']
-            reference = 'reference.srt'
             if reference_bytes is None:
-                reference = '/work/video' + video.suffix.lower()
-                command += ['--mount', bind_mount(video, reference, readonly=True)]
+                reference = str(video.resolve(strict=True))
             else:
+                reference = 'reference.srt'
                 (scratch / reference).write_bytes(reference_bytes)
-            command += ['familyhub-alass', reference, 'incorrect.srt', 'out.srt']
-            io_options = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            try:
-                subprocess.run(background_command(command, nice=19), check=True,
-                               timeout=600 if reference_bytes is None else 120, **io_options)
-            except subprocess.TimeoutExpired:
-                subprocess.run([docker, 'rm', '-f', container], timeout=5, check=False, **io_options)
-                raise
-            # The container can write to scratch. Read only a bounded regular file from it.
+            command = background_command([prlimit, f'--as={ADDRESS_LIMIT}', '--', str(alass), reference,
+                                          'incorrect.srt', 'out.srt'], nice=19)
+            env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'ALASS_FFMPEG_PATH': ffmpeg, 'ALASS_FFPROBE_PATH': probe}
+            run_tool(command, directory, env, 600 if reference_bytes is None else 120)
             from .movie_subtitle_import import read_file
             output = parse_subtitle(read_file(scratch / 'out.srt', MAX_FILE), 'en')
             cues = cue_end_times(output)

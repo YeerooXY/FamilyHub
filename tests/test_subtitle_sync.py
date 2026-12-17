@@ -12,6 +12,9 @@ from music_web.movie import movie_subtitle_import as importer
 from music_web.movie import subtitle_sync
 
 
+REAL_ALASS_PATH = subtitle_sync.alass_path
+
+
 def srt(seconds, text=b'Fixture'):
     return f'1\n00:00:{seconds:02},000 --> 00:00:{seconds + 1:02},000\n'.encode() + text + b'\n'
 
@@ -20,62 +23,72 @@ class AlignmentTests(unittest.TestCase):
     video = Path('/library/Film, part 1.mkv')
 
     def setUp(self):
-        self.enterContext(patch.object(subtitle_sync.shutil, 'which', side_effect=lambda name: name))
+        self.enterContext(patch.object(subtitle_sync.shutil, 'which', side_effect=lambda name: '/usr/bin/' + name))
+        self.enterContext(patch.object(subtitle_sync, 'alass_path', return_value=Path('/opt/alass')))
+        self.enterContext(patch.object(Path, 'resolve', lambda path, strict=False: path))
         self.enterContext(patch.object(subtitle_sync, 'media_command', return_value=b'20.0\n'))
-        self.enterContext(patch.object(subtitle_sync.os, 'geteuid', return_value=65534, create=True))
-        self.enterContext(patch.object(subtitle_sync.os, 'getegid', return_value=65534, create=True))
         self.priority = self.enterContext(patch.object(subtitle_sync, 'background_command', side_effect=lambda command, **_: command))
         self.enterContext(patch.object(importer, 'read_file', side_effect=lambda path, size: path.read_bytes()))
 
     def output(self, data):
-        def run(command, **kwargs):
-            mount = command[command.index('--mount') + 1]
-            scratch = Path(mount.removeprefix('type=bind,source=').removesuffix(',target=/work'))
+        def run(command, cwd, env, timeout):
+            scratch = Path(cwd)
             (scratch / 'out.srt').write_bytes(data)
             self.assertEqual((scratch / 'incorrect.srt').read_bytes(), srt(1))
             if command[-3] == 'reference.srt':
                 self.assertEqual((scratch / 'reference.srt').read_bytes(), srt(2))
-        return patch.object(subtitle_sync.subprocess, 'run', side_effect=run)
+        return patch.object(subtitle_sync, 'run_tool', side_effect=run)
 
-    def test_container_limits_and_reference_mounts(self):
+    def test_native_alass_limits_and_reference(self):
         for reference, timeout in ((None, 600), (srt(2), 120)):
             with self.subTest(timeout=timeout), self.output(srt(3)) as run:
                 self.assertEqual(subtitle_sync.align(self.video, srt(1), reference), srt(3))
-                command = run.call_args.args[0]
-                for flag in ('--rm', '--pull=never', '--network=none', '--read-only', '--cap-drop=ALL',
-                             '--security-opt=no-new-privileges', '--pids-limit=64', '--memory=1g', '--cpus=1',
-                             '--cpu-shares=2', '--user', '65534:65534'):
-                    self.assertIn(flag, command)
-                self.assertEqual(command[-4:], ['familyhub-alass', 'reference.srt' if reference else '/work/video.mkv',
-                                                'incorrect.srt', 'out.srt'])
-                self.assertEqual(command.count('--mount'), 1 if reference else 2)
-                if reference is None:
-                    self.assertIn(f'type=bind,"source={self.video}",target=/work/video.mkv,readonly', command)
-                self.assertEqual(run.call_args.kwargs['timeout'], timeout)
-                self.assertTrue(run.call_args.kwargs['check'])
+                command, cwd, env, limit = run.call_args.args
+                self.assertEqual(command[:3], ['/usr/bin/prlimit', f'--as={2 << 30}', '--'])
+                self.assertEqual(command[3:], [str(Path('/opt/alass')), 'reference.srt' if reference else str(self.video),
+                                               'incorrect.srt', 'out.srt'])
+                self.assertEqual(env['ALASS_FFMPEG_PATH'], '/usr/bin/ffmpeg')
+                self.assertEqual(env['ALASS_FFPROBE_PATH'], '/usr/bin/ffprobe')
+                self.assertEqual(limit, timeout)
                 self.assertEqual(self.priority.call_args.kwargs, {'nice': 19})
 
-    def test_unavailable_alass_timeout_and_invalid_output(self):
-        with patch.object(subtitle_sync.shutil, 'which', return_value=None), \
-                patch.object(subtitle_sync.subprocess, 'run') as run:
+    def test_unavailable_alass_failure_and_invalid_output(self):
+        with patch.object(subtitle_sync, 'alass_path', return_value=None), \
+                patch.object(subtitle_sync, 'run_tool') as run:
             self.assertIsNone(subtitle_sync.align(self.video, srt(1)))
             run.assert_not_called()
-        for error in (subprocess.CalledProcessError(125, 'docker'), subprocess.TimeoutExpired('docker', 600)):
-            with patch.object(subtitle_sync.subprocess, 'run', side_effect=[error, None]) as run:
+        for error in (subprocess.CalledProcessError(1, 'alass'), subprocess.TimeoutExpired('alass', 600)):
+            with patch.object(subtitle_sync, 'run_tool', side_effect=error):
                 self.assertIsNone(subtitle_sync.align(self.video, srt(1)))
-                if isinstance(error, subprocess.TimeoutExpired):
-                    container = run.call_args_list[0].args[0]
-                    self.assertEqual(run.call_args.args[0], ['docker', 'rm', '-f', container[container.index('--name') + 1]])
-                    self.assertEqual(run.call_args.kwargs['timeout'], 5)
-                else:
-                    run.assert_called_once()
         for invalid in (b'not a subtitle', srt(19).replace(b'20,000', b'21,000'),
                         srt(2) + b'\n' + srt(3), srt(2) + b'\nnot a cue'):
             with self.subTest(invalid=invalid), self.output(invalid):
                 self.assertIsNone(subtitle_sync.align(self.video, srt(1)))
-        with patch.object(subtitle_sync.subprocess, 'run') as run:
+        with patch.object(subtitle_sync, 'run_tool') as run:
             self.assertIsNone(subtitle_sync.align(self.video, srt(1), srt(1)))
             run.assert_not_called()
+
+    @unittest.skipUnless(os.name == 'posix', 'process groups are POSIX only')
+    def test_timeout_ends_the_whole_process_group(self):
+        with TemporaryDirectory() as directory:
+            marker = Path(directory) / 'child'
+            script = f'sleep 30 & echo $! > "{marker}"; wait'
+            with self.assertRaises(subprocess.TimeoutExpired):
+                subtitle_sync.run_tool(['sh', '-c', script], directory, None, 1)
+            child = int(marker.read_text())
+            with self.assertRaises(ProcessLookupError):
+                for _ in range(50):
+                    os.kill(child, 0)
+                    __import__('time').sleep(0.05)
+
+    def test_missing_alass_is_logged_once(self):
+        with patch.object(subtitle_sync, 'ALASS', Path('/nonexistent/alass')), \
+                patch.object(subtitle_sync, 'missing_logged', False), \
+                self.assertLogs(subtitle_sync.log, 'ERROR') as logs:
+            self.assertIsNone(REAL_ALASS_PATH())
+            self.assertIsNone(REAL_ALASS_PATH())
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn('install-alass.sh', logs.output[0])
 
 
 class ReferenceTests(unittest.TestCase):
