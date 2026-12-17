@@ -1,0 +1,178 @@
+@using static FamilyHub.App.Components.GroceryModels
+@* Recipes: the family's saved recipes as rows (a colour and initial each), a recipe page with a portions stepper and
+   one button that puts the ingredients still needed on the list, and an editor with one ingredient per line. *@
+
+@if (editing)
+{
+    <GroceryRecipeEditor Recipe="open" Saved="Saved" Cancel="CancelEdit" />
+}
+else if (open is { } recipe)
+{
+    var needed = recipe.Ingredients.Length - atHome.Count;
+    <article class="gro-recipe" aria-labelledby="gro-recipe-title">
+        <button id="gro-recipe-back" type="button" class="gro-back" @onclick="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><span>@L["Recipes"]</span>
+        </button>
+        <div class="gro-hero" data-hue="@Hue(recipe.Title)" aria-hidden="true">@Initial(recipe.Title)</div>
+        <h2 id="gro-recipe-title" class="gro-recipe-title" tabindex="-1">@recipe.Title</h2>
+        <div class="gro-stepper" role="group" aria-label="@L["Portions"].Value">
+            <button id="gro-portions-less" type="button" aria-label="@L["Fewer portions"].Value" aria-disabled="@(portions <= 1 ? "true" : null)" @onclick="() => Step(-1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+            </button>
+            <span aria-live="polite">@L[portions == 1 ? "{0} portion" : "{0} portions", portions]</span>
+            <button id="gro-portions-more" type="button" aria-label="@L["More portions"].Value" aria-disabled="@(portions >= 50 ? "true" : null)" @onclick="() => Step(1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+        </div>
+        <button id="gro-recipe-add" type="button" class="gro-primary gro-wide" aria-disabled="@(needed == 0 || adding ? "true" : null)" @onclick="AddToList">
+            @(needed == 1 ? L["Add 1 item to the list"] : L["Add {0} items to the list", needed])
+        </button>
+        <h3 class="gro-heading" id="gro-ingredients">@L["Ingredients"]</h3>
+        <p class="gro-hint">@L["Tick what you already have at home."]</p>
+        <ul class="gro-items" aria-labelledby="gro-ingredients">
+            @for (var i = 0; i < recipe.Ingredients.Length; i++)
+            {
+                var index = i;
+                var ingredient = recipe.Ingredients[index];
+                <li class="gro-item" data-done="@(atHome.Contains(index) ? "true" : null)">
+                    <button id="@($"gro-have-{index}")" type="button" role="checkbox" class="gro-check" aria-checked="@(atHome.Contains(index) ? "true" : "false")"
+                            aria-label="@L["{0}, at home", ingredient.Name].Value" @onclick="() => ToggleHome(index)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    </button>
+                    <span class="gro-name gro-static"><span class="gro-name-text">@ingredient.Name</span>
+                        @if (Scaled(ingredient) is { Length: > 0 } amount) { <span class="gro-amount">@amount</span> }</span>
+                </li>
+            }
+        </ul>
+        @if (recipe.Notes.Length > 0)
+        {
+            <h3 class="gro-heading">@L["Method"]</h3>
+            <p class="gro-notes">@recipe.Notes</p>
+        }
+        <div class="gro-recipe-actions">
+            <button id="gro-recipe-edit" type="button" class="gro-quiet" @onclick="Edit">@L["Edit"]</button>
+            <button id="gro-recipe-delete" type="button" class="gro-quiet gro-danger" @onclick="Delete">@L[confirmDelete ? "Delete for everyone" : "Delete"]</button>
+        </div>
+    </article>
+}
+else
+{
+    <ul class="gro-recipes" aria-label="@L["Recipes"].Value">
+        <li><button id="gro-recipe-new" type="button" class="gro-recipe-row gro-new" @onclick="New">
+            <span class="gro-tile gro-tile-new" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span>
+            <span class="gro-recipe-text"><b>@L["New recipe"]</b></span>
+        </button></li>
+        @foreach (var item in recipes ?? [])
+        {
+            <li @key="item.Id"><button id="@($"gro-recipe-{item.Id}")" type="button" class="gro-recipe-row" @onclick="() => Open(item)">
+                <span class="gro-tile" data-hue="@Hue(item.Title)" aria-hidden="true">@Initial(item.Title)</span>
+                <span class="gro-recipe-text"><b>@item.Title</b><span>@L[item.Portions == 1 ? "{0} portion" : "{0} portions", item.Portions]</span></span>
+            </button></li>
+        }
+    </ul>
+    @if (recipes is null && !failed)
+    {
+        <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading recipes..."]</p>
+    }
+    else if (failed)
+    {
+        <Notice Id="gro-recipes-error" Level="error" Message="@L["Recipes could not load. Check your connection and try again."].Value" ActionLabel="@L["Retry"].Value" Action="Load" FocusTarget="#gro-recipe-new" />
+    }
+    else if (recipes is { Length: 0 })
+    {
+        <p class="gro-empty">@L["No recipes yet. Save one, and its ingredients go on the list with one tap."]</p>
+    }
+}
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+
+    private Recipe[]? recipes;
+    private Recipe? open;
+    private readonly HashSet<int> atHome = [];
+    private int portions;
+    private bool editing, adding, failed, confirmDelete;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        failed = false;
+        var loaded = await Host.Send((api, token) => api.RequestJsonAsync<RecipesResponse>(HttpMethod.Get, "/api/recipes", null, token), "Recipes could not load. Check your connection and try again.");
+        recipes = loaded?.Recipes;
+        failed = loaded is null;
+    }
+
+    private string Scaled(Ingredient ingredient) => open is { } recipe && portions != recipe.Portions
+        ? ScaleAmount(ingredient.Amount, (double)portions / recipe.Portions) : ingredient.Amount;
+
+    private async Task Open(Recipe recipe)
+    {
+        (open, portions, confirmDelete) = (recipe, recipe.Portions, false);
+        atHome.Clear();
+        await Focus("gro-recipe-title");
+    }
+
+    private async Task Close()
+    {
+        var id = open?.Id;
+        open = null;
+        await Focus(id is null ? "gro-recipe-new" : $"gro-recipe-{id}");
+    }
+
+    private void Step(int change) => portions = Math.Clamp(portions + change, 1, 50);
+
+    private void ToggleHome(int index)
+    {
+        if (!atHome.Remove(index)) atHome.Add(index);
+    }
+
+    private async Task AddToList()
+    {
+        if (open is not { } recipe || adding || atHome.Count == recipe.Ingredients.Length) return;
+        adding = true;
+        var added = await Host.Send((api, token) => api.RequestJsonAsync<AddRecipeResponse>(HttpMethod.Post, $"/api/recipes/{recipe.Id}/add", new { portions, skip = atHome.ToArray() }, token), "The ingredients could not be added. Try again.");
+        adding = false;
+        if (added is null) return;
+        Host.Announce(added.Added == 1 ? L["1 item added to the list"].Value : L["{0} items added to the list", added.Added].Value);
+        await Host.ReloadList();
+    }
+
+    private async Task Delete()
+    {
+        if (open is not { } recipe) return;
+        // The first press asks again on the same button; a recipe belongs to the whole family.
+        if (!confirmDelete) { confirmDelete = true; return; }
+        var removed = await Host.Send((api, token) => api.RequestJsonAsync<RevisionResponse>(HttpMethod.Delete, $"/api/recipes/{recipe.Id}", null, token), "The recipe could not be deleted. Try again.");
+        confirmDelete = false;
+        if (removed is null) return;
+        recipes = recipes?.Where(item => item.Id != recipe.Id).ToArray();
+        open = null;
+        Host.Announce(L["{0} deleted", recipe.Title].Value);
+        await Focus("gro-recipe-new");
+    }
+
+    private void New() => (open, editing) = (null, true);
+
+    private void Edit() => editing = true;
+
+    private async Task CancelEdit()
+    {
+        editing = false;
+        await Focus(open is null ? "gro-recipe-new" : "gro-recipe-title");
+    }
+
+    private async Task Saved(Recipe recipe)
+    {
+        editing = false;
+        recipes = (recipes ?? []).Where(item => item.Id != recipe.Id).Append(recipe).OrderBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        await Open(recipe);
+    }
+
+    private async Task Focus(string id)
+    {
+        StateHasChanged();
+        await Task.Yield();
+        await Host.Focus(id);
+    }
+}

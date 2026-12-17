@@ -34,7 +34,7 @@ runWithFixture(async () => {
                     })
                 };
             });
-            assert.equal(metrics.tiles.length, 6);
+            assert.equal(metrics.tiles.length, 7); // Groceries joined on 17 Dec 2026
             assert.ok(metrics.fits, name + " hub fits the viewport");
             await page.screenshot({path: path.join(out, name + ".png"), animations: "disabled"});
             assert.ok(metrics.tiles.every(tile => tile.width >= 44 && tile.height >= 44 && tile.art), JSON.stringify(metrics.tiles));

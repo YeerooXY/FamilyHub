@@ -27,15 +27,15 @@
 
   /* Hub and full-screen apps: the bottom row holds only the two ends, on the shared surface. */
   html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
-      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) {
+      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) {
     grid-template: "header" auto "main" minmax(0, 1fr) "sidebar" calc(66px + env(safe-area-inset-bottom)) / minmax(0, 1fr);
   }
   html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
-      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) .sidebar {
+      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) .sidebar {
     display: flex; grid-area: sidebar; background: var(--fh-surface);
   }
   html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
-      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) #music-navigation { visibility: hidden; }
+      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) #music-navigation { visibility: hidden; }
 
   /* The profile menu opens upward from the picture in the bottom row. */
   html body:not(.native-titlebar) #profile-menu.popup-panel[open] {

@@ -1,0 +1,172 @@
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.GroceryModels
+@* The shopping list: one field adds an item ("2 l milk"), items sit under their aisle in shop order, and a ticked item
+   moves to In the basket. Tapping a name opens a sheet to change it, move it to another aisle or delete it.
+   The add button is never marked disabled for an empty field: Enter submits by clicking it, app.js drops clicks on
+   aria-disabled controls, and the mark lags the last keystrokes, so a quick Enter after typing was lost. *@
+
+<form class="gro-add" @onsubmit="Add" @onsubmit:preventDefault>
+    <label class="sr" for="gro-add-field">@L["Add an item"]</label>
+    <input id="gro-add-field" @bind="entry" @bind:event="oninput" placeholder="@L["Add an item"].Value" maxlength="120" autocomplete="off" enterkeyhint="done" />
+    <button id="gro-add-button" type="submit" aria-label="@L["Add to the list"].Value" title="@L["Add to the list"].Value" aria-disabled="@(adding ? "true" : null)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+</form>
+
+@if (!Loaded)
+{
+    <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading the list..."]</p>
+}
+else if (Items.Count == 0)
+{
+    <p class="gro-empty">@L["The list is empty. Add what the family needs, or add a recipe's ingredients from Recipes."]</p>
+}
+else
+{
+    @foreach (var (aisle, label) in Aisles)
+    {
+        var group = Items.Where(item => !item.Done && item.Aisle == aisle).ToList();
+        if (group.Count == 0) continue;
+        <h2 class="gro-heading" id="@($"gro-aisle-{aisle}")">@L[label]</h2>
+        <ul class="gro-items" aria-labelledby="@($"gro-aisle-{aisle}")">
+            @foreach (var item in group) { @Row(item) }
+        </ul>
+    }
+    var basket = Items.Where(item => item.Done).OrderBy(item => item.DoneAt).ToList();
+    @if (basket.Count > 0)
+    {
+        <div class="gro-basket-heading">
+            <h2 class="gro-heading" id="gro-basket">@L["In the basket"]</h2>
+            <button id="gro-clear" type="button" class="gro-quiet" @onclick="Clear">@L["Clear"]</button>
+        </div>
+        <ul class="gro-items" aria-labelledby="gro-basket">
+            @foreach (var item in basket) { @Row(item) }
+        </ul>
+    }
+}
+
+<dialog id="gro-item-sheet" class="popup-panel animated-dialog gro-sheet" aria-labelledby="gro-sheet-title" data-return-focus="gro-add-field">
+    @if (editing is { } edited)
+    {
+        <div class="dialog-heading">
+            <h2 id="gro-sheet-title">@edited.Name</h2>
+            <button type="button" id="gro-sheet-close" aria-label="@L["Close {0}", edited.Name].Value" data-popup-close><MusicIcon Name="close" /></button>
+        </div>
+        <form class="gro-sheet-form" @onsubmit="Save" @onsubmit:preventDefault>
+            <label for="gro-edit-name">@L["Item"]</label>
+            <input id="gro-edit-name" @bind="editName" maxlength="80" autocomplete="off" />
+            <label for="gro-edit-amount">@L["Amount"]</label>
+            <input id="gro-edit-amount" @bind="editAmount" maxlength="30" autocomplete="off" placeholder="@L["For example 500 g"].Value" />
+            <fieldset class="gro-aisles">
+                <legend>@L["Aisle"]</legend>
+                @foreach (var (aisle, label) in Aisles)
+                {
+                    <label class="gro-aisle-choice"><input type="radio" name="gro-aisle" checked="@(editAisle == aisle)" @onchange="() => editAisle = aisle" /><span>@L[label]</span></label>
+                }
+            </fieldset>
+            <div class="gro-sheet-actions">
+                <button type="button" id="gro-delete" class="gro-quiet gro-danger" @onclick="Delete">@L["Delete"]</button>
+                <button type="submit" id="gro-save" class="gro-primary">@L["Save"]</button>
+            </div>
+        </form>
+    }
+</dialog>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter] public IReadOnlyList<Item> Items { get; set; } = [];
+    [Parameter] public bool Loaded { get; set; }
+
+    private string entry = "";
+    private bool adding;
+    private Item? editing;
+    private string editName = "", editAmount = "", editAisle = "other";
+
+    private RenderFragment Row(Item item) => @<li @key="item.Id" class="gro-item" data-done="@(item.Done ? "true" : null)">
+        <button id="@($"gro-check-{item.Id}")" type="button" role="checkbox" class="gro-check" aria-checked="@(item.Done ? "true" : "false")"
+                aria-label="@item.Name" @onclick="() => Toggle(item)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        </button>
+        <button id="@($"gro-open-{item.Id}")" type="button" class="gro-name" aria-haspopup="dialog" @onclick="() => Open(item)">
+            <span class="gro-name-text">@item.Name</span>
+            @if (item.Amount.Length > 0) { <span class="gro-amount">@item.Amount</span> }
+        </button>
+        @if (Host.Profiles.FirstOrDefault(profile => profile.Id == item.AddedBy) is { } adder)
+        {
+            <span class="gro-who" title="@L["Added by {0}", adder.Name].Value"><ProfileAvatar Profile="adder" Size="24" ShowCrown="false" /><span class="sr">@L["Added by {0}", adder.Name]</span></span>
+        }
+    </li>;
+
+    private async Task Add()
+    {
+        if (adding || string.IsNullOrWhiteSpace(entry)) return;
+        var (name, amount) = SplitEntry(entry);
+        adding = true;
+        var added = await Host.Send((api, token) => api.RequestJsonAsync<ItemResponse>(HttpMethod.Post, "/api/groceries/items", new { name, amount }, token), "The item could not be added. Try again.");
+        adding = false;
+        if (added is null) return;
+        entry = "";
+        Host.Replace(added.Item);
+        Host.Announce(L["{0} added to {1}", added.Item.Name, L[AisleLabel(added.Item.Aisle)].Value].Value);
+    }
+
+    private async Task Toggle(Item item)
+    {
+        // The row that takes the moved row's place: the next item in its group, else the previous one, else the field.
+        var group = Items.Where(other => other.Done == item.Done && (item.Done || other.Aisle == item.Aisle)).ToList();
+        var index = group.FindIndex(other => other.Id == item.Id);
+        var successor = index + 1 < group.Count ? group[index + 1] : index > 0 ? group[index - 1] : null;
+        var changed = await Host.Send((api, token) => api.RequestJsonAsync<ItemResponse>(HttpMethod.Patch, $"/api/groceries/items/{item.Id}", new { done = !item.Done }, token), "The item could not be ticked. Try again.");
+        if (changed is null) return;
+        Host.Replace(changed.Item);
+        Host.Announce(changed.Item.Done ? L["{0} is in the basket", item.Name].Value : L["{0} is back on the list", item.Name].Value);
+        StateHasChanged();
+        await Task.Yield();
+        await Host.FocusSuccessor($"gro-check-{item.Id}", successor is null ? "gro-add-field" : $"gro-check-{successor.Id}");
+    }
+
+    private async Task Clear()
+    {
+        var cleared = await Host.Send((api, token) => api.RequestJsonAsync<RevisionResponse>(HttpMethod.Post, "/api/groceries/clear", new { }, token), "The basket could not be cleared. Try again.");
+        if (cleared is null) return;
+        Host.Remove("", all: true);
+        Host.Announce(L["The basket is empty"].Value);
+        // Clear leaves with the basket; Safari never focused it on click, so hand focus over in every browser.
+        await Host.Focus("gro-add-field");
+    }
+
+    private async Task Open(Item item)
+    {
+        (editing, editName, editAmount, editAisle) = (item, item.Name, item.Amount, item.Aisle);
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "gro-item-sheet", "gro-edit-name", $"gro-open-{item.Id}");
+    }
+
+    private async Task Save()
+    {
+        if (editing is not { } item || string.IsNullOrWhiteSpace(editName)) return;
+        var changes = new Dictionary<string, object>();
+        if (editName.Trim() != item.Name) changes["name"] = editName.Trim();
+        if (editAmount.Trim() != item.Amount) changes["amount"] = editAmount.Trim();
+        if (editAisle != item.Aisle) changes["aisle"] = editAisle;
+        if (changes.Count > 0)
+        {
+            var changed = await Host.Send((api, token) => api.RequestJsonAsync<ItemResponse>(HttpMethod.Patch, $"/api/groceries/items/{item.Id}", changes, token), "The change could not be saved. Try again.");
+            if (changed is null) return;
+            Host.Replace(changed.Item);
+            if (changes.ContainsKey("aisle")) Host.Announce(L["{0} moved to {1}", changed.Item.Name, L[AisleLabel(editAisle)].Value].Value);
+        }
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "gro-item-sheet", $"gro-open-{item.Id}");
+    }
+
+    private async Task Delete()
+    {
+        if (editing is not { } item) return;
+        var removed = await Host.Send((api, token) => api.RequestJsonAsync<RevisionResponse>(HttpMethod.Delete, $"/api/groceries/items/{item.Id}", null, token), "The item could not be deleted. Try again.");
+        if (removed is null) return;
+        Host.Remove(item.Id);
+        Host.Announce(L["{0} deleted", item.Name].Value);
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "gro-item-sheet", "gro-add-field");
+    }
+}

@@ -4695,4 +4695,69 @@
   <data name="{0}: {1} word" xml:space="preserve"><value>{0}: {1} szó</value></data>
   <data name="{0}: {1} words" xml:space="preserve"><value>{0}: {1} szó</value></data>
   <data name="Words starting with {0}" xml:space="preserve"><value>{0} betűvel kezdődő szavak</value></data>
+  <data name="Groceries" xml:space="preserve"><value>Bevásárlás</value></data>
+  <data name="Shopping list and recipes" xml:space="preserve"><value>Bevásárlólista és receptek</value></data>
+  <data name="Groceries sections" xml:space="preserve"><value>Bevásárlás részei</value></data>
+  <data name="List" xml:space="preserve"><value>Lista</value></data>
+  <data name="Recipes" xml:space="preserve"><value>Receptek</value></data>
+  <data name="1 item added to the list" xml:space="preserve"><value>1 tétel felkerült a listára</value></data>
+  <data name="{0} items added to the list" xml:space="preserve"><value>{0} tétel felkerült a listára</value></data>
+  <data name="Add 1 item to the list" xml:space="preserve"><value>1 tétel a listára</value></data>
+  <data name="Add {0} items to the list" xml:space="preserve"><value>{0} tétel a listára</value></data>
+  <data name="Add an item" xml:space="preserve"><value>Új tétel</value></data>
+  <data name="Add to the list" xml:space="preserve"><value>Hozzáadás a listához</value></data>
+  <data name="Add at least one ingredient." xml:space="preserve"><value>Adj meg legalább egy hozzávalót.</value></data>
+  <data name="Added by {0}" xml:space="preserve"><value>Felírta: {0}</value></data>
+  <data name="Aisle" xml:space="preserve"><value>Részleg</value></data>
+  <data name="Amount" xml:space="preserve"><value>Mennyiség</value></data>
+  <data name="Produce" xml:space="preserve"><value>Zöldség és gyümölcs</value></data>
+  <data name="Meat and fish" xml:space="preserve"><value>Hús és hal</value></data>
+  <data name="Dairy and eggs" xml:space="preserve"><value>Tejtermék és tojás</value></data>
+  <data name="Bakery" xml:space="preserve"><value>Pékáru</value></data>
+  <data name="Pantry" xml:space="preserve"><value>Tartós élelmiszer</value></data>
+  <data name="Frozen" xml:space="preserve"><value>Fagyasztott</value></data>
+  <data name="Drinks" xml:space="preserve"><value>Italok</value></data>
+  <data name="Household" xml:space="preserve"><value>Háztartás</value></data>
+  <data name="Delete for everyone" xml:space="preserve"><value>Törlés mindenkinek</value></data>
+  <data name="Edit recipe" xml:space="preserve"><value>Recept szerkesztése</value></data>
+  <data name="New recipe" xml:space="preserve"><value>Új recept</value></data>
+  <data name="Fewer portions" xml:space="preserve"><value>Kevesebb adag</value></data>
+  <data name="More portions" xml:space="preserve"><value>Több adag</value></data>
+  <data name="For example 500 g" xml:space="preserve"><value>Például 500 g</value></data>
+  <data name="Give the recipe a name." xml:space="preserve"><value>Adj nevet a receptnek.</value></data>
+  <data name="In the basket" xml:space="preserve"><value>A kosárban</value></data>
+  <data name="Ingredients" xml:space="preserve"><value>Hozzávalók</value></data>
+  <data name="Item" xml:space="preserve"><value>Tétel</value></data>
+  <data name="Loading recipes..." xml:space="preserve"><value>Receptek betöltése...</value></data>
+  <data name="Loading the list..." xml:space="preserve"><value>Lista betöltése...</value></data>
+  <data name="Method" xml:space="preserve"><value>Elkészítés</value></data>
+  <data name="No recipes yet. Save one, and its ingredients go on the list with one tap." xml:space="preserve"><value>Még nincs recept. Ments el egyet, és a hozzávalói egy koppintással a listára kerülnek.</value></data>
+  <data name="One per line, amount first: 1 kg chicken thighs" xml:space="preserve"><value>Soronként egy, elöl a mennyiség: 1 kg csirkecomb</value></data>
+  <data name="Portions" xml:space="preserve"><value>Adag</value></data>
+  <data name="Portions go from 1 to 50." xml:space="preserve"><value>Az adag 1 és 50 között lehet.</value></data>
+  <data name="Recipes could not load. Check your connection and try again." xml:space="preserve"><value>A receptek nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Retry groceries" xml:space="preserve"><value>Bevásárlás újrapróbálása</value></data>
+  <data name="That was already changed on another device. The list is up to date now." xml:space="preserve"><value>Ezt egy másik eszközön már módosították. A lista most naprakész.</value></data>
+  <data name="The basket could not be cleared. Try again." xml:space="preserve"><value>A kosarat nem sikerült üríteni. Próbáld újra.</value></data>
+  <data name="The basket is empty" xml:space="preserve"><value>A kosár üres</value></data>
+  <data name="The change could not be saved. Try again." xml:space="preserve"><value>A módosítást nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="The ingredients could not be added. Try again." xml:space="preserve"><value>A hozzávalókat nem sikerült a listára tenni. Próbáld újra.</value></data>
+  <data name="The item could not be added. Try again." xml:space="preserve"><value>A tételt nem sikerült hozzáadni. Próbáld újra.</value></data>
+  <data name="The item could not be deleted. Try again." xml:space="preserve"><value>A tételt nem sikerült törölni. Próbáld újra.</value></data>
+  <data name="The item could not be ticked. Try again." xml:space="preserve"><value>A tételt nem sikerült kipipálni. Próbáld újra.</value></data>
+  <data name="The list is empty. Add what the family needs, or add a recipe&#x27;s ingredients from Recipes." xml:space="preserve"><value>A lista üres. Írd fel, amire a családnak szüksége van, vagy tedd fel egy recept hozzávalóit a Receptek közül.</value></data>
+  <data name="The list is full. Clear the basket first." xml:space="preserve"><value>A lista megtelt. Előbb ürítsd a kosarat.</value></data>
+  <data name="The list shows what was saved last. Changes need the server." xml:space="preserve"><value>A lista a legutóbb mentett állapotot mutatja. A módosításokhoz kell a szerver.</value></data>
+  <data name="The recipe could not be deleted. Try again." xml:space="preserve"><value>A receptet nem sikerült törölni. Próbáld újra.</value></data>
+  <data name="The recipe could not be saved. Try again." xml:space="preserve"><value>A receptet nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="The shopping list needs the server." xml:space="preserve"><value>A bevásárlólistához kell a szerver.</value></data>
+  <data name="Tick what you already have at home." xml:space="preserve"><value>Pipáld ki, ami már van otthon.</value></data>
+  <data name="{0} added to {1}" xml:space="preserve"><value>{0} felkerült ide: {1}</value></data>
+  <data name="{0} deleted" xml:space="preserve"><value>{0} törölve</value></data>
+  <data name="{0} is back on the list" xml:space="preserve"><value>{0} visszakerült a listára</value></data>
+  <data name="{0} is in the basket" xml:space="preserve"><value>{0} a kosárban</value></data>
+  <data name="{0} moved to {1}" xml:space="preserve"><value>{0} átkerült ide: {1}</value></data>
+  <data name="{0} portion" xml:space="preserve"><value>{0} adag</value></data>
+  <data name="{0} portions" xml:space="preserve"><value>{0} adag</value></data>
+  <data name="{0}, at home" xml:space="preserve"><value>{0}, van otthon</value></data>
 </root>

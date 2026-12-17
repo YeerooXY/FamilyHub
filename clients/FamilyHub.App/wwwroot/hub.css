@@ -4,13 +4,13 @@
 .hub-launcher .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); flex:none; }
 body[data-effects=off] #open-hub { transition:none; transform:none; }
 @media (prefers-reduced-motion:reduce) { #open-hub { transition:none; transform:none; } }
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) {
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) {
     grid-template: "header" var(--caption-height,var(--fullscreen-header-height,56px)) "main" minmax(0,1fr) / minmax(0,1fr);
 }
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) :is(.sidebar, .player-bar, .remote-mini, .device-strip) { display:none; }
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) :is(.sidebar, .player-bar, .remote-mini, .device-strip) { display:none; }
 /* Movies & TV keeps the centre column: movies.js places its search field there (docs/design/1-6-0-movies-spec.md). */
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Files"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .header-search { display:none; }
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .sidebar-account { grid-column: -2; }
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .header-search { display:none; }
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .sidebar-account { grid-column: -2; }
 .movie-expanded-page body:has(.workspace[data-app-view="Movies & TV"]) { grid-template-rows: 0 minmax(0,1fr); }
 .movie-expanded-page body :is(.app-header, .skip) { display:none; }
 .workspace[data-app-view="Wordle"] { margin:0; border-radius:0; }
@@ -120,3 +120,18 @@ body .workspace[data-app-view="Preferences"] { grid-area:main; }
 .hub-dial i:nth-child(1) { height:22%; } .hub-dial i:nth-child(2) { height:32%; } .hub-dial i:nth-child(3) { height:44%; }
 .hub-dial i:nth-child(4) { height:56%; } .hub-dial i:nth-child(5) { height:70%; }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) { .hub-card:hover .hub-dial { transform:translateY(-6px) scale(1.04); } .hub-dial { transition:transform .3s cubic-bezier(.2,.7,.2,1); } }
+
+/* Groceries draws a list card: one ticked row and two to buy (17 Dec 2026). */
+.hub-groceries { --card-glow:color-mix(in srgb, var(--fh-piece-6) 40%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-6) 40%, transparent); }
+.hub-list { right:7%; top:10%; width:calc(var(--art) * .62); height:calc(var(--art) * .78); box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;
+    gap:calc(var(--art) * .1); padding:0 calc(var(--art) * .1); border-radius:var(--fh-radius-lg); background:linear-gradient(160deg, var(--fh-raised-2), var(--fh-raised)); transform:rotate(5deg);
+    box-shadow:0 calc(var(--art) * .08) calc(var(--art) * .16) color-mix(in srgb, var(--fh-bg) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--fh-ink) 14%, transparent);
+    transition:transform .3s cubic-bezier(.2,.7,.2,1); }
+/* Sizes come from --art, not percentages: the card's width follows its height here, so percentages resolved to 0 on desktop. */
+.hub-list i { position:relative; display:block; width:calc(var(--art) * .3); height:calc(var(--art) * .07); margin-left:calc(var(--art) * .1);
+    border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-ink) 70%, transparent); }
+.hub-list i::before { content:""; position:absolute; left:calc(var(--art) * -.1); top:50%; width:calc(var(--art) * .06); aspect-ratio:1; translate:0 -50%; border-radius:var(--fh-radius-sm);
+    border:calc(var(--art) * .015) solid var(--fh-piece-2); }
+.hub-list i.is-done { width:calc(var(--art) * .2); background:color-mix(in srgb, var(--fh-ink) 30%, transparent); }
+.hub-list i.is-done::before { background:var(--fh-piece-2); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) { .hub-card:hover .hub-list { transform:translateY(-6px) rotate(3deg) scale(1.04); } }

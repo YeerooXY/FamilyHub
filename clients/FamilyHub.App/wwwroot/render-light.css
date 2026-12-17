@@ -8,8 +8,8 @@
 
 [data-view-slot][inert] *,
 [data-view-slot][aria-hidden="true"] *,
-.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"]) ~ :is(.sidebar, .player-bar, .remote-mini, .device-strip),
-.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"]) ~ :is(.sidebar, .player-bar, .remote-mini, .device-strip) * {
+.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"]) ~ :is(.sidebar, .player-bar, .remote-mini, .device-strip),
+.workspace:is([data-app-view="Hub"], [data-app-view="Wordle"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"]) ~ :is(.sidebar, .player-bar, .remote-mini, .device-strip) * {
     animation: none !important;
     transition: none !important;
 }

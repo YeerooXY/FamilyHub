@@ -25,6 +25,7 @@ else
         ("Movies & TV", "Movies & TV", "film", "movies", "Browse or continue watching"),
         ("Files", "Files", "folder", "files", "Family and private folders"),
         ("Fitness", "Fitness", "fitness", "fitness", "Treadmill and workouts"),
+        ("Groceries", "Groceries", "groceries", "groceries", "Shopping list and recipes"),
         ("Leaderboard", "Leaderboard", "crown", "leaderboard", "Music, movies and Wordle")
     ];
     // Every game lives inside Games, so the app switcher marks Games for them.
@@ -60,6 +61,10 @@ else
                         else if (route == "Fitness")
                         {
                             <span class="hub-dial"><i></i><i></i><i></i><i></i><i></i></span>
+                        }
+                        else if (route == "Groceries")
+                        {
+                            <span class="hub-list"><i class="is-done"></i><i></i><i></i></span>
                         }
                         else
                         {

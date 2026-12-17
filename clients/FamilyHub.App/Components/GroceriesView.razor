@@ -1,0 +1,180 @@
+@implements IAsyncDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.GroceryModels
+@* Groceries (17 Dec 2026, design A in docs/plans/groceries): the family's shopping list grouped by aisle, and saved
+   recipes. The list refreshes every 8 seconds while the app is in front; a device with the latest list downloads nothing. *@
+
+@* The section tabs sit outside the page: the page's entry animation leaves a transform on it while it runs, which
+   would anchor the phone's fixed bottom-row tabs to the page instead of the window (lesson, 10 Dec 2026). *@
+<div class="gro-tabs" id="groceries-tabs" role="group" aria-label="@L["Groceries sections"].Value">
+    <button id="gro-tab-list" type="button" aria-pressed="@(tab == "list" ? "true" : "false")" @onclick='() => Show("list")'>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg><span>@L["List"]</span>
+    </button>
+    <button id="gro-tab-recipes" type="button" aria-pressed="@(tab == "recipes" ? "true" : "false")" @onclick='() => Show("recipes")'>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" /></svg><span>@L["Recipes"]</span>
+    </button>
+</div>
+<section class="gro-page" aria-labelledby="view-title">
+    <span class="sr" role="status" aria-live="polite">@announcement</span>
+    @* One outage notice for the screen (the shell's strip stays hidden here). The list on screen stays usable to read. *@
+    <ServiceStatus Active="offline" Detail="@L[loaded ? "The list shows what was saved last. Changes need the server." : "The shopping list needs the server."].Value"
+                   RetryLabel="@L["Retry groceries"].Value" Retry="Retry" Busy="retrying" AutoRetry="true" FocusTarget="#gro-tab-list" />
+    <Notice Id="gro-error" Level="error" Message="@error" />
+    <CascadingValue Value="this" IsFixed="true">
+        @if (tab == "list")
+        {
+            <GroceryList Items="items" Loaded="loaded" />
+        }
+        else
+        {
+            <GroceryRecipes />
+        }
+    </CascadingValue>
+</section>
+
+@code {
+    private readonly CancellationTokenSource lifetime = new();
+    private IJSObjectReference? module;
+    private Item[] items = [];
+    private long? revision;
+    private string tab = "list";
+    private string? error, announcement;
+    private bool offline, retrying, loaded;
+
+    public IReadOnlyList<ListenerProfile> Profiles => Session.Profiles;
+    public string Me => Session.User ?? "";
+
+    protected override void OnInitialized() => _ = Poll();
+
+    private async Task Poll()
+    {
+        await Refresh();
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(8));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(lifetime.Token))
+                if (Session.UiActive) await Refresh();
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task Refresh()
+    {
+        if (Session.Api is not { } api) return;
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            var path = revision is { } known ? $"/api/groceries?since={known}" : "/api/groceries";
+            var answer = await api.RequestJsonAsync<ListResponse>(HttpMethod.Get, path, cancellationToken: timeout.Token, background: true);
+            if (answer.Changed && answer.Items is { } fresh) items = fresh;
+            revision = answer.Revision;
+            loaded = true;
+            offline = false;
+        }
+        catch (Exception problem) when (!lifetime.IsCancellationRequested)
+        {
+            // The list stays on screen; the outage notice says changes wait for the server and retries by itself.
+            if (!offline) Session.Report("groceries", "list_failed", problem);
+            offline = true;
+        }
+        catch (OperationCanceledException) { return; }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task Retry()
+    {
+        retrying = true;
+        await Refresh();
+        retrying = false;
+    }
+
+    private void Show(string next)
+    {
+        tab = next;
+        error = null;
+    }
+
+    public void Announce(string text)
+    {
+        announcement = text;
+        StateHasChanged();
+    }
+
+    // Runs one change against the server. The answer's revision is newer than the list on screen, so the next
+    // refresh downloads the list again and picks up changes from other devices in between.
+    public async Task<T?> Send<T>(Func<FamilyHub.Client.Core.FamilyHubApi, CancellationToken, Task<T>> request, string failure) where T : class
+    {
+        if (Session.Api is not { } api) return null;
+        try
+        {
+            error = null;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            return await request(api, timeout.Token);
+        }
+        catch (Exception problem) when (!lifetime.IsCancellationRequested)
+        {
+            Session.Report("groceries", "change_failed", problem);
+            error = FailureText(problem, failure);
+            StateHasChanged();
+            if (problem is FamilyHub.Client.Core.FamilyHubApiException { StatusCode: 404 }) _ = ReloadList();
+            return null;
+        }
+        catch (OperationCanceledException) { return null; }
+    }
+
+    // Errors say what happened in the person's language, never the server's English or an HTTP code. Something already
+    // removed on another device (404) reloads the list; a full list or recipe book (409) says what to clear.
+    private string FailureText(Exception problem, string failure) => problem switch
+    {
+        FamilyHub.Client.Core.FamilyHubApiException { StatusCode: 404 } => L["That was already changed on another device. The list is up to date now."].Value,
+        FamilyHub.Client.Core.FamilyHubApiException { StatusCode: 409 } => L["The list is full. Clear the basket first."].Value,
+        _ => L[failure].Value
+    };
+
+    public void Replace(Item item)
+    {
+        items = items.Any(existing => existing.Id == item.Id) ? items.Select(existing => existing.Id == item.Id ? item : existing).ToArray() : [.. items, item];
+        revision = null;
+        StateHasChanged();
+    }
+
+    public void Remove(string id, bool all = false)
+    {
+        items = all ? items.Where(item => !item.Done).ToArray() : items.Where(item => item.Id != id).ToArray();
+        revision = null;
+        StateHasChanged();
+    }
+
+    public async Task ReloadList()
+    {
+        revision = null;
+        await Refresh();
+    }
+
+    public Task FocusSuccessor(string movedId, string successorId) => Script("focusSuccessor", movedId, successorId);
+
+    public Task Focus(string id) => Script("focus", id);
+
+    private async Task Script(string name, params object[] arguments)
+    {
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./groceries.js");
+            await module.InvokeVoidAsync(name, arguments);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        lifetime.Cancel();
+        lifetime.Dispose();
+        if (module is not null)
+        {
+            try { await module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+    }
+}

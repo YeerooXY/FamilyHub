@@ -1,0 +1,69 @@
+@using static FamilyHub.App.Components.GroceryModels
+@* New or changed recipe: a name, portions, ingredients one per line ("1 kg chicken thighs") and the method. *@
+
+<form class="gro-editor" @onsubmit="Save" @onsubmit:preventDefault aria-labelledby="gro-editor-title">
+    <h2 id="gro-editor-title" class="gro-recipe-title" tabindex="-1">@L[Recipe is null ? "New recipe" : "Edit recipe"]</h2>
+    <label for="gro-editor-name">@L["Name"]</label>
+    <input id="gro-editor-name" @bind="title" @bind:event="oninput" maxlength="100" autocomplete="off" aria-invalid="@(showErrors && string.IsNullOrWhiteSpace(title) ? "true" : null)" aria-describedby="gro-editor-problem" />
+    <label for="gro-editor-portions">@L["Portions"]</label>
+    <input id="gro-editor-portions" type="number" inputmode="numeric" min="1" max="50" @bind="portions" />
+    <label for="gro-editor-ingredients">@L["Ingredients"]</label>
+    <p id="gro-editor-help" class="gro-hint">@L["One per line, amount first: 1 kg chicken thighs"]</p>
+    <textarea id="gro-editor-ingredients" rows="8" @bind="ingredients" @bind:event="oninput" aria-describedby="gro-editor-help gro-editor-problem"
+              aria-invalid="@(showErrors && ParseIngredients(ingredients).Length == 0 ? "true" : null)"></textarea>
+    <label for="gro-editor-notes">@L["Method"]</label>
+    <textarea id="gro-editor-notes" rows="6" @bind="notes" maxlength="4000"></textarea>
+    <p id="gro-editor-problem" class="gro-problem" role="alert">@(showErrors ? Problem(ParseIngredients(ingredients)) : null)</p>
+    <div class="gro-sheet-actions">
+        <button type="button" id="gro-editor-cancel" class="gro-quiet" @onclick="() => Cancel.InvokeAsync()">@L["Cancel"]</button>
+        <button type="submit" id="gro-editor-save" class="gro-primary" aria-disabled="@(saving ? "true" : null)">@L["Save"]</button>
+    </div>
+</form>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter] public Recipe? Recipe { get; set; }
+    [Parameter] public EventCallback<Recipe> Saved { get; set; }
+    [Parameter] public EventCallback Cancel { get; set; }
+
+    private string title = "", ingredients = "", notes = "";
+    private int portions = 4;
+    private bool saving, showErrors;
+
+    // Worked out from the fields as they stand, so the message leaves as soon as the field is fixed.
+    private string? Problem(Ingredient[] parsed) =>
+        string.IsNullOrWhiteSpace(title) ? L["Give the recipe a name."].Value
+        : parsed.Length == 0 ? L["Add at least one ingredient."].Value
+        : portions is < 1 or > 50 ? L["Portions go from 1 to 50."].Value : null;
+
+    protected override void OnInitialized()
+    {
+        if (Recipe is { } recipe)
+            (title, portions, ingredients, notes) = (recipe.Title, recipe.Portions, IngredientsText(recipe.Ingredients), recipe.Notes);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Host.Focus("gro-editor-title");
+    }
+
+    private async Task Save()
+    {
+        if (saving) return;
+        var parsed = ParseIngredients(ingredients);
+        showErrors = true;
+        if (Problem(parsed) is not null)
+        {
+            await Host.Focus(string.IsNullOrWhiteSpace(title) ? "gro-editor-name" : parsed.Length == 0 ? "gro-editor-ingredients" : "gro-editor-portions");
+            return;
+        }
+        saving = true;
+        var body = new { title = title.Trim(), portions, ingredients = parsed, notes = notes.Trim() };
+        var saved = Recipe is { } existing
+            ? await Host.Send((api, token) => api.RequestJsonAsync<CreatedResponse>(HttpMethod.Put, $"/api/recipes/{existing.Id}", body, token), "The recipe could not be saved. Try again.")
+            : await Host.Send((api, token) => api.RequestJsonAsync<CreatedResponse>(HttpMethod.Post, "/api/recipes", body, token), "The recipe could not be saved. Try again.");
+        saving = false;
+        if (saved is null) return;
+        await Saved.InvokeAsync(new Recipe(saved.Id, body.title, portions, parsed, body.notes, Recipe?.CreatedBy ?? Host.Me, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+    }
+}

@@ -30,6 +30,10 @@ else if (View == "Leaderboard")
 {
     <LeaderboardView @key="AppearanceKey" />
 }
+else if (View == "Groceries")
+{
+    <AreaStyles Area="groceries"><GroceriesView @key="AppearanceKey" /></AreaStyles>
+}
 else if (View == "Fitness")
 {
     <AreaStyles Area="fitness"><FitnessView @key="AppearanceKey" Leave="LeaveFitness" /></AreaStyles>

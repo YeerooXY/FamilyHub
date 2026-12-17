@@ -89,7 +89,7 @@ public partial class Music
         _ = Session.RefreshCatalogueForViewAsync(view, catalogueVisit.Token);
     }
 
-    private string SwitcherApp => view is "Hub" or "Games" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" || GameViews.Is(view) ? HubApps.AppRoute(view) : "Home";
+    private string SwitcherApp => view is "Hub" or "Games" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" or "Groceries" || GameViews.Is(view) ? HubApps.AppRoute(view) : "Home";
 
     private async Task OpenHub() => await QueueNavigation("Hub");
 

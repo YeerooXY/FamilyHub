@@ -25,7 +25,7 @@
 }
 /* Screens that hide the player (hub.css) keep no room for it: popups and the poke sheet sit on the bottom edge or the
    phone navigation instead of floating a player's height above it (owner, 13 Dec 2026). */
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Fitness"], [data-app-view="Leaderboard"], [data-app-view="Preferences"])):not(:has(.fit-page[data-player]:not([inert] *))) {
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"], [data-app-view="Preferences"])):not(:has(.fit-page[data-player]:not([inert] *))) {
   --popup-player-bottom:8px;
   --popup-player-space:0px;
 }

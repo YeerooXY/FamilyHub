@@ -71,7 +71,7 @@ else
 <div class="workspace" data-app-view="@view" data-game="@(GameViews.Is(view) ? "true" : null)" data-editing="@(ActiveSlot == "PlaylistEditor" ? "true" : null)"><main id="content" class="@(Session.ReconnectingToServer ? "server-reconnecting" : null)" tabindex="-1">
     @{ var restartBanner = Session.ServerStatusMessage;
        var searchBanner = restartBanner is null && view == "Search" && searchFailed && searchUnavailable;
-       var connectionBanner = restartBanner is null && !searchBanner && error is null && ConnectionLost && view is not ("Movies & TV" or "Files" or "Leaderboard" or "Games" or "Fitness") && !GameViews.Is(view) && !ServerSettingsOpen; }
+       var connectionBanner = restartBanner is null && !searchBanner && error is null && ConnectionLost && view is not ("Movies & TV" or "Files" or "Leaderboard" or "Games" or "Fitness" or "Groceries") && !GameViews.Is(view) && !ServerSettingsOpen; }
     <div class="shell-status">
     <Notice Id="server-restart-status" Level="@(Session.ReconnectingToServer ? "info" : "warning")" Message="@restartBanner" Announce="false" />
     <ServiceStatus Active="@connectionBanner"
@@ -99,7 +99,7 @@ else
         var active = slot == ActiveSlot;
         <div @key="(AppearanceKey, slot)" data-view-slot="@slot" style="@(active ? "display:contents" : "display:none")"
              inert="@(!active)" aria-hidden="@(active ? null : "true")">
-            @if (slot is "Hub" or "Games" or "Quick play" or "Leaderboard" or "Fitness" || GameViews.Is(slot))
+            @if (slot is "Hub" or "Games" or "Quick play" or "Leaderboard" or "Fitness" or "Groceries" || GameViews.Is(slot))
             {
                 <MusicHostedView View="@slot" AppearanceKey="@AppearanceKey" Navigate="NavigationInput.Navigate" PlayQuick="PlayQuick" />
             }
