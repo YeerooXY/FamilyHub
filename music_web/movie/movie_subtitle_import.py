@@ -9,7 +9,6 @@ import re
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
-from uuid import uuid4
 
 from ..library.audio_tracks import FORMATS, media_command, opened
 from .movie_subtitles import (LANGUAGES, MAX_FILE, TIMESTAMP, SubtitleError, sidecar_exists, subtitle_bytes,
@@ -136,10 +135,17 @@ def select_text(paths, source, wanted):
     return {code: value[1] for code, value in best.items()}
 
 
+# VobSub2SRT (GPL-3.0) at a pinned commit, built and installed by scripts/server/install-vobsub2srt.sh.
+VOBSUB2SRT = subtitle_sync.TOOLS / 'vobsub2srt'
+
+
 def ocr_english(paths, source):
-    docker = shutil.which('docker')
     pairs = {(path.parent, path.stem.casefold()): path for path in sorted(paths) if path.suffix.lower() == '.sub'}
-    if not docker or not pairs:
+    if not pairs:
+        return None
+    prlimit = shutil.which('prlimit')
+    tool = subtitle_sync.tool_path(VOBSUB2SRT, 'install-vobsub2srt.sh')
+    if not prlimit or tool is None:
         return None
     for idx in sorted((path for path in paths if path.suffix.lower() == '.idx'),
                       key=lambda path: (subtitle_label(path, source)[1], path)):
@@ -160,20 +166,9 @@ def ocr_english(paths, source):
                 scratch = Path(directory)
                 (scratch / 'subtitle.idx').write_bytes(index)
                 (scratch / 'subtitle.sub').write_bytes(bitmap)
-                container = 'familyhub-vobsub-' + uuid4().hex
-                command = [docker, 'run', '--rm', '--pull=never', '--name', container, '--network=none',
-                           '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=64',
-                           '--memory=512m', '--cpus=1', '--cpu-shares=2', '--user', f'{os.geteuid()}:{os.getegid()}',
-                           '--mount', f'type=bind,source={directory},target=/work', '--workdir', '/work',
-                           '--entrypoint', '/usr/bin/nice', 'vobsub-try', '-n', '19',
-                           '/src/build/bin/vobsub2srt', '--lang', 'en', 'subtitle']
-                try:
-                    subprocess.run(background_command(command, nice=19), timeout=90, check=True,
-                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                except subprocess.TimeoutExpired:
-                    subprocess.run([docker, 'rm', '-f', container], timeout=5, check=False,
-                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    raise
+                command = background_command([prlimit, f'--as={subtitle_sync.ADDRESS_LIMIT}', '--', str(tool),
+                                              '--lang', 'en', 'subtitle'], nice=19)
+                subtitle_sync.run_tool(command, directory, {'PATH': os.environ.get('PATH', '/usr/bin:/bin')}, 90)
                 return subtitle_bytes(read_file(scratch / 'subtitle.srt', MAX_FILE), 'en')
         except (OSError, ValueError, SubtitleError, subprocess.SubprocessError):
             log.warning('Movie import could not OCR the English subtitle.')

@@ -1,0 +1,28 @@
+diff --git a/src/vobsub2srt.c++ b/src/vobsub2srt.c++
+index 2f9e1a0..3b4629c 100644
+--- a/src/vobsub2srt.c++
++++ b/src/vobsub2srt.c++
+@@ -1,3 +1,6 @@
++#include <climits>
++#include <cstring>
++#define CONFIG_TESSERACT_NAMESPACE 1
+ /*
+  *  VobSub2SRT is a simple command line program to convert .idx/.sub subtitles
+  *  into .srt text subtitles by using OCR (tesseract). See README.
+@@ -31,6 +34,7 @@
+ #include <cstdio>
+ #include <vector>
+ using namespace std;
++using tesseract::TessBaseAPI;
+ 
+ #include "langcodes.h++"
+ #include "cmd_options.h++"
+@@ -270,7 +274,7 @@ int main(int argc, char **argv) {
+       }
+ 
+ #ifdef CONFIG_TESSERACT_NAMESPACE
+-      char *text = tess_base_api.TesseractRect(image, 1, stride, 0, 0, width, height);
++      char *text = (tess_base_api.SetImage(image, width, height, 1, stride), tess_base_api.GetUTF8Text());
+ #else
+       char *text = TessBaseAPI::TesseractRect(image, 1, stride, 0, 0, width, height);
+ #endif

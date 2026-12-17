@@ -39,24 +39,28 @@ def cue_end_times(data):
     return ends
 
 
+TOOLS = Path('/usr/local/lib/familyhub/bin')
 # alass 2.0.0 (GPL-3.0, github.com/kaegi/alass), the official static Linux build, installed by
-# scripts/server/install-alass.sh with this checksum. It runs inside the web service's systemd sandbox.
-ALASS = Path('/usr/local/lib/familyhub/bin/alass')
+# scripts/server/install-alass.sh with a pinned checksum. Tools run inside the web service's systemd sandbox.
+ALASS = TOOLS / 'alass'
 # The web service shares one memory limit with its tools; a film peaks near 100 MB, so this cap only stops a runaway.
 ADDRESS_LIMIT = 2 << 30
 MISSING = Lock()
-missing_logged = False
+missing_logged = set()
+
+
+def tool_path(path, installer):
+    if path.is_file() and os.access(path, os.X_OK):
+        return path
+    with MISSING:
+        if path not in missing_logged:
+            missing_logged.add(path)
+            log.error('%s is missing, so this subtitle step is off. Run scripts/server/%s on the server.', path, installer)
+    return None
 
 
 def alass_path():
-    global missing_logged
-    if ALASS.is_file() and os.access(ALASS, os.X_OK):
-        return ALASS
-    with MISSING:
-        if not missing_logged:
-            missing_logged = True
-            log.error('Subtitle timing is off: %s is missing. Run scripts/server/install-alass.sh on the server.', ALASS)
-    return None
+    return tool_path(ALASS, 'install-alass.sh')
 
 
 def run_tool(command, cwd, env, timeout):

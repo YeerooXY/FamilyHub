@@ -83,7 +83,7 @@ class AlignmentTests(unittest.TestCase):
 
     def test_missing_alass_is_logged_once(self):
         with patch.object(subtitle_sync, 'ALASS', Path('/nonexistent/alass')), \
-                patch.object(subtitle_sync, 'missing_logged', False), \
+                patch.object(subtitle_sync, 'missing_logged', set()), \
                 self.assertLogs(subtitle_sync.log, 'ERROR') as logs:
             self.assertIsNone(REAL_ALASS_PATH())
             self.assertIsNone(REAL_ALASS_PATH())

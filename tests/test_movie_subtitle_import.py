@@ -93,24 +93,26 @@ class SubtitleImportFileTests(unittest.TestCase):
         variant = subtitles.select_text([paths[0], paths[3], paths[4]], self.source, ('en',))
         self.assertEqual(variant, {'en': ASS_CONVERTED})
 
-    def test_ocr_only_after_text_sources_and_bounded_docker(self):
+    def test_ocr_only_after_text_sources_and_bounded_native_tool(self):
         text = self.file('Example.en.srt', srt(1000))
         idx = self.file('Subs/Example.idx', b'# VobSub index file, v7\nid: en, index: 0\n')
         sub = self.file('Subs/Example.sub', b'fixture bitmap')
         fallback = Mock(return_value=None)
 
-        def docker(command, **kwargs):
-            self.assertIn('vobsub-try', command)
-            self.assertEqual(command[-4:], ['/src/build/bin/vobsub2srt', '--lang', 'en', 'subtitle'])
-            self.assertEqual(kwargs['timeout'], 90)
-            mount = command[command.index('--mount') + 1]
-            scratch = Path(mount.removeprefix('type=bind,source=').removesuffix(',target=/work'))
+        tool = Path('/opt/vobsub2srt')
+
+        def native(command, cwd, env, timeout):
+            self.assertEqual(command[:3], ['/usr/bin/prlimit', f'--as={2 << 30}', '--'])
+            self.assertEqual(command[3:], [str(tool), '--lang', 'en', 'subtitle'])
+            self.assertEqual(timeout, 90)
+            scratch = Path(cwd)
             self.assertEqual((scratch / 'subtitle.sub').read_bytes(), b'fixture bitmap')
             (scratch / 'subtitle.srt').write_bytes(srt(2000))
 
-        with patch.object(subtitles.shutil, 'which', return_value='docker'), \
+        with patch.object(subtitles.shutil, 'which', return_value='/usr/bin/prlimit'), \
+                patch.object(subtitles.subtitle_sync, 'tool_path', return_value=tool), \
                 patch.object(subtitles, 'background_command', side_effect=lambda command, **kwargs: command), \
-                patch.object(subtitles.subprocess, 'run', side_effect=docker) as run:
+                patch.object(subtitles.subtitle_sync, 'run_tool', side_effect=native) as run:
             subtitles.import_subtitles(self.video, self.source, [text, idx, sub], ['en'], fallback, None, None)
             run.assert_not_called()
             output = self.video.with_suffix('.en.srt')
