@@ -45,6 +45,9 @@
                 <button id="dw-past-open" class="dw-icon" type="button" aria-label="@L["Past words"].Value" title="@L["Past words"].Value" @onclick="OpenPastWords">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg>
                 </button>
+                <button id="dw-words-open" class="dw-icon" type="button" aria-label="@L["Your words"].Value" title="@L["Your words"].Value" @onclick="OpenGuessedWords">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6m-3-3h6"/></svg>
+                </button>
                 @if (practice || (Finished && GradesShown))
                 {
                     <button id="dw-practice-stats-open" class="dw-icon" type="button" aria-label="@L["Free play stats"].Value" title="@L["Free play stats"].Value" @onclick="OpenPracticeStats">
@@ -98,7 +101,7 @@
         <div class="dw-toasts" role="status">
             @foreach (var toast in toasts)
             {
-                <div class="dw-toast" @key="toast.Id">@L[toast.Text]</div>
+                <div class="dw-toast @(toast.Found ? "is-found" : null)" @key="toast.Id">@L[toast.Text]</div>
             }
         </div>
         <div class="dw-visually-hidden" role="status">
@@ -212,6 +215,19 @@
             @if (practiceStatsOpen)
             {
                 <WordlePracticeStats @ref="practiceStats" />
+            }
+        </div>
+    </dialog>
+    <dialog class="dw-dialog dw-practice-dialog dw-words-dialog" aria-labelledby="dw-words-title" @ref="guessedWordsDialog" data-dismiss-backdrop data-return-focus
+            @onclose="() => guessedWordsOpen = false">
+        <div class="dw-dialog-content">
+            <header class="dw-dialog-header">
+                <h2 id="dw-words-title">@L["Your words"]</h2>
+                <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close your words"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (guessedWordsOpen)
+            {
+                <WordleWordsFound @ref="guessedWordsView" Loaded="GuessedWordsLoaded" />
             }
         </div>
     </dialog>

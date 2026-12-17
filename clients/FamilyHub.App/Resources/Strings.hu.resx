@@ -4682,4 +4682,17 @@
   <data name="Open Tailscale" xml:space="preserve"><value>Tailscale megnyitása</value></data>
   <data name="Turn on Tailscale" xml:space="preserve"><value>Tailscale bekapcsolása</value></data>
   <data name="Turning on Tailscale..." xml:space="preserve"><value>Tailscale bekapcsolása...</value></data>
+  <data name="New word" xml:space="preserve"><value>Új szó</value></data>
+  <data name="Your words" xml:space="preserve"><value>Szavaid</value></data>
+  <data name="Close your words" xml:space="preserve"><value>Szavaid bezárása</value></data>
+  <data name="Your words could not load. Check the connection and try again." xml:space="preserve"><value>A szavaid nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Loading your words..." xml:space="preserve"><value>Szavaid betöltése...</value></data>
+  <data name="Yours" xml:space="preserve"><value>Tiéd</value></data>
+  <data name="Word list" xml:space="preserve"><value>Szólista</value></data>
+  <data name="Every word you guess, in the daily puzzle or free play, joins your words." xml:space="preserve"><value>Minden szó, amit tippelsz a napi rejtvényben vagy a véletlen szavaknál, bekerül a szavaid közé.</value></data>
+  <data name="Latest" xml:space="preserve"><value>Legutóbbiak</value></data>
+  <data name="By letter" xml:space="preserve"><value>Betű szerint</value></data>
+  <data name="{0}: {1} word" xml:space="preserve"><value>{0}: {1} szó</value></data>
+  <data name="{0}: {1} words" xml:space="preserve"><value>{0}: {1} szó</value></data>
+  <data name="Words starting with {0}" xml:space="preserve"><value>{0} betűvel kezdődő szavak</value></data>
 </root>

@@ -212,16 +212,16 @@ button:active:not(:disabled):not([aria-disabled=true]),#search-form button:activ
 .mix-art { display:grid; place-items:center; background:color-mix(in srgb,var(--fh-accent) 22%,var(--fh-raised)); color:var(--fh-accent); }
 .mix-art .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 /* Quick play (owner, 16 Dec 2026: a "juicy" tile): a glossy tile in the accent, lit from the top left, with a white mark. */
-.quick-play-art { position:relative; overflow:hidden; isolation:isolate; color:#fff;
-  background:radial-gradient(90% 70% at 25% 15%, color-mix(in srgb,var(--fh-accent) 70%,#fff) 0%, transparent 60%),
-    linear-gradient(150deg, var(--fh-accent) 0%, color-mix(in srgb,var(--fh-accent) 55%,#3d1fd6) 50%, color-mix(in srgb,var(--fh-accent) 30%,#1a0b6e) 100%);
-  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 50%,transparent), inset 0 -12px 20px color-mix(in srgb,#000 30%,transparent), 0 6px 18px color-mix(in srgb,#3d1fd6 35%,transparent); }
+.quick-play-art { position:relative; overflow:hidden; isolation:isolate; color:var(--fh-ink);
+  background:radial-gradient(90% 70% at 25% 15%, color-mix(in srgb,var(--fh-accent) 70%,var(--fh-ink)) 0%, transparent 60%),
+    linear-gradient(150deg, var(--fh-accent) 0%, color-mix(in srgb,var(--fh-accent) 55%,var(--fh-quick-play-deep)) 50%, color-mix(in srgb,var(--fh-accent) 30%,var(--fh-quick-play-night)) 100%);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--fh-ink) 50%,transparent), inset 0 -12px 20px color-mix(in srgb,var(--fh-bg) 30%,transparent), 0 6px 18px color-mix(in srgb,var(--fh-quick-play-deep) 35%,transparent); }
 .quick-play-art::before { content:""; position:absolute; inset:0 0 52% 0; z-index:-1; border-radius:inherit;
-  background:linear-gradient(180deg, color-mix(in srgb,#fff 22%,transparent), transparent); }
+  background:linear-gradient(180deg, color-mix(in srgb,var(--fh-ink) 22%,transparent), transparent); }
 .quick-play-art::after { content:""; position:absolute; inset:-20% auto -20% -60%; width:40%; z-index:-1; rotate:20deg;
-  background:linear-gradient(90deg, transparent, color-mix(in srgb,#fff 35%,transparent), transparent); translate:0 0; transition:translate .7s ease; }
-.cover.quick-play-art .icon { color:#fff; fill:#fff; stroke:#fff; stroke-width:1.6; }
-.quick-play-art .icon { filter:drop-shadow(0 2px 3px color-mix(in srgb,#000 35%,transparent)); transition:scale .25s ease; }
+  background:linear-gradient(90deg, transparent, color-mix(in srgb,var(--fh-ink) 35%,transparent), transparent); translate:0 0; transition:translate .7s ease; }
+.cover.quick-play-art .icon { color:var(--fh-ink); fill:var(--fh-ink); stroke:var(--fh-ink); stroke-width:1.6; }
+.quick-play-art .icon { filter:drop-shadow(0 2px 3px color-mix(in srgb,var(--fh-bg) 35%,transparent)); transition:scale .25s ease; }
 :is(#show-queue, #open-quick-play):is(:hover, :focus-visible) .quick-play-art::after { translate:420% 0; }
 :is(#show-queue, #open-quick-play):is(:hover, :focus-visible) .quick-play-art .icon { scale:1.12; }
 @media (prefers-reduced-motion: reduce) { .quick-play-art::after { display:none; } .quick-play-art .icon { transition:none; } }

@@ -1,18 +1,24 @@
 namespace FamilyHub.App.Components;
 
-// Short Wordle-style warnings for a rejected guess: a few stacked pills over the board that fade on their own.
+// Short Wordle-style pills over the board that fade on their own: warnings for a rejected guess, and New word for a guess
+// the player has never typed before.
 public partial class DailyWordle
 {
     private const int MaxToasts = 3, ToastMilliseconds = 1800;
-    private readonly List<(int Id, string Text)> toasts = [];
+    private readonly List<(int Id, string Text, bool Found)> toasts = [];
     private int toastId;
 
     private void Warn(string text)
     {
         shake = true;
+        ShowToast(text, false);
+    }
+
+    private void ShowToast(string text, bool found)
+    {
         if (toasts.Any(toast => toast.Text == text)) return;
         var id = ++toastId;
-        toasts.Add((id, text));
+        toasts.Add((id, text, found));
         if (toasts.Count > MaxToasts) toasts.RemoveAt(0);
         _ = ExpireToast(id);
     }

@@ -179,6 +179,7 @@ public partial class DailyWordle
         revealRow = updated.Guesses.Length - 1;
         HoldReveal(keysBefore, updated.Status);
         announcement = RowLabel(revealRow, draft, updated.Guesses[^1]);
+        NoteGuessedWord(word);
         draft = "";
         PublishActivity();
         message = null;

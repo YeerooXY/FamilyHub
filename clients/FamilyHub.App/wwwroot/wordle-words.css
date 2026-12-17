@@ -1,0 +1,30 @@
+/* Your words (owner, 17 Dec 2026): every different word the player has guessed. A guess never typed before shows a green
+   New word pill where the warnings show; the collection opens from the header. */
+.daily-wordle .dw-toast.is-found { background: var(--dw-green); color: var(--dw-mark-ink); animation: dw-found-in 260ms var(--fh-ease, ease-out); }
+@keyframes dw-found-in { 0% { opacity: 0; transform: translateY(6px) scale(.9); } 60% { opacity: 1; transform: scale(1.06); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .daily-wordle .dw-toast.is-found { animation: none; } }
+
+.daily-wordle .dw-words { outline: none; }
+.daily-wordle .dw-practice-tiles.dw-words-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.daily-wordle .dw-words-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--fh-space-1); }
+.daily-wordle .dw-words-list li {
+  padding: var(--fh-space-1) var(--fh-space-2); border-radius: var(--fh-radius-sm); background: var(--dw-soft);
+  font-size: var(--fh-text-sm); font-weight: 700; letter-spacing: .08em;
+}
+.daily-wordle .dw-words-list[aria-live] { margin-top: var(--fh-space-3); }
+.daily-wordle .dw-words-letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: var(--fh-space-1); }
+.daily-wordle .dw-words-letters button {
+  display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 48px; padding: var(--fh-space-1) 0;
+  border: 0; border-radius: var(--fh-radius-sm); background: var(--dw-soft); color: inherit; font: inherit; font-weight: 700;
+  transition: background-color var(--fh-fast) var(--fh-ease), color var(--fh-fast) var(--fh-ease), scale var(--fh-fast) var(--fh-ease), box-shadow var(--fh-fast) var(--fh-ease);
+}
+.daily-wordle .dw-words-letters small { font-size: var(--fh-text-xs); font-weight: 400; color: var(--dw-muted); font-variant-numeric: tabular-nums; }
+.daily-wordle .dw-words-letters button[aria-pressed="true"] { background: var(--dw-green); color: var(--dw-mark-ink); scale: 1.04; }
+.daily-wordle .dw-words-letters button[aria-pressed="true"] small { color: inherit; }
+.daily-wordle .dw-words-letters button[aria-disabled="true"] { opacity: .45; }
+.daily-wordle .dw-words-letters button:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--fh-accent) 14%, var(--dw-soft)); }
+.daily-wordle .dw-words-letters button[aria-pressed="true"]:hover { background: var(--dw-green); }
+.daily-wordle .dw-words-letters button:focus-visible {
+  outline: none; scale: 1.08; box-shadow: 0 0 18px color-mix(in srgb, var(--fh-accent) 45%, transparent);
+}
+@media (prefers-reduced-motion: reduce) { .daily-wordle .dw-words-letters button { transition: none; } .daily-wordle .dw-words-letters button:focus-visible { scale: none; } }

@@ -1,0 +1,113 @@
+@inject MusicSession Session
+@implements IDisposable
+@* The player's collection of guessed words, daily and free play together, with the family's count beside it. *@
+<div class="dw-practice-stats dw-words" tabindex="-1" @ref="root" aria-busy="@(found is null && !failed ? "true" : null)">
+    @if (failed)
+    {
+        <p role="status">@L["Your words could not load. Check the connection and try again."]</p>
+        <button class="dw-preview-again" type="button" @onclick="Retry">@L["Retry"]</button>
+    }
+    else if (found is null)
+    {
+        <p role="status">@L["Loading your words..."]</p>
+    }
+    else
+    {
+        <dl class="dw-practice-tiles dw-words-tiles">
+            <div><dt>@L["Yours"]</dt><dd>@Number(found.Count)</dd></div>
+            <div><dt>@L["Family"]</dt><dd>@Number(found.Family)</dd></div>
+            <div><dt>@L["Word list"]</dt><dd>@Number(found.Total)</dd></div>
+        </dl>
+        @if (found.Words.Length == 0)
+        {
+            <p>@L["Every word you guess, in the daily puzzle or free play, joins your words."]</p>
+        }
+        else
+        {
+            <h3>@L["Latest"]</h3>
+            <ul class="dw-words-list">
+                @foreach (var word in found.Words.TakeLast(Latest).Reverse())
+                {
+                    <li @key="@("latest-" + word)">@word.ToUpperInvariant()</li>
+                }
+            </ul>
+            <h3 id="dw-words-letters-title">@L["By letter"]</h3>
+            <div class="dw-words-letters" role="group" aria-labelledby="dw-words-letters-title">
+                @foreach (var letter in Alphabet)
+                {
+                    var count = byLetter.TryGetValue(letter, out var list) ? list.Length : 0;
+                    <button id="@("dw-words-" + letter)" type="button" aria-pressed="@(letter == shown ? "true" : "false")"
+                            aria-disabled="@(count == 0 ? "true" : null)" aria-label="@L[count == 1 ? "{0}: {1} word" : "{0}: {1} words", letter, count].Value"
+                            @onclick="() => Show(letter)">
+                        <span aria-hidden="true">@letter</span><small aria-hidden="true">@count</small>
+                    </button>
+                }
+            </div>
+            <ul class="dw-words-list" aria-live="polite" aria-label="@L["Words starting with {0}", shown].Value">
+                @foreach (var word in byLetter.GetValueOrDefault(shown, []))
+                {
+                    <li @key="@("letter-" + word)">@word.ToUpperInvariant()</li>
+                }
+            </ul>
+        }
+    }
+</div>
+
+@code {
+    public sealed record Collection(string[] Words, int Count, int Family, int Total);
+
+    [Parameter] public Action<string[]>? Loaded { get; set; }
+
+    private const int Latest = 8;
+    private static readonly char[] Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
+    private readonly CancellationTokenSource lifetime = new();
+    private ElementReference root;
+    private Collection? found;
+    private Dictionary<char, string[]> byLetter = [];
+    private char shown = 'A';
+    private bool failed;
+
+    public ValueTask FocusAsync() => root.FocusAsync();
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        failed = false;
+        found = null;
+        if (Session.Api is not { } api) { failed = true; return; }
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            var loaded = await api.RequestJsonAsync<Collection>(HttpMethod.Get, "/api/wordle/collection",
+                cancellationToken: timeout.Token, background: true);
+            if (loaded is not { Words: not null } || loaded.Words.Any(word => word is not { Length: 5 } || !word.All(char.IsAsciiLetterLower))
+                || loaded.Total < loaded.Family || loaded.Family < loaded.Count)
+                throw new System.Text.Json.JsonException("Invalid word collection.");
+            byLetter = loaded.Words.Order(StringComparer.Ordinal).GroupBy(word => char.ToUpperInvariant(word[0]))
+                .ToDictionary(group => group.Key, group => group.ToArray());
+            shown = byLetter.Keys.DefaultIfEmpty('A').Min();
+            found = loaded;
+            Loaded?.Invoke(loaded.Words);
+        }
+        catch (Exception reportError) when (!lifetime.IsCancellationRequested) { Session.Report("wordle", "collection_failed", reportError); failed = true; }
+        catch (OperationCanceledException) { }
+    }
+
+    // A letter with no words keeps its place and focus, and changes nothing.
+    private void Show(char letter)
+    {
+        if (byLetter.ContainsKey(letter)) shown = letter;
+    }
+
+    private async Task Retry()
+    {
+        await Load();
+        await root.FocusAsync();
+    }
+
+    private static string Number(int value) => value.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

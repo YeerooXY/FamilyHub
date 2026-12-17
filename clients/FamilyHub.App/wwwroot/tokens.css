@@ -36,6 +36,9 @@
   --fh-tile-green-light: #78c47d;
   --fh-tile-green-deep: #3f8a4a;
   --fh-tile-green-card: #2f5a3a;
+  /* The Quick play tile's deep violet fade (16 Dec 2026). */
+  --fh-quick-play-deep: #3d1fd6;
+  --fh-quick-play-night: #1a0b6e;
   /* Shapes pieces (13 Dec 2026): twelve colours that stay apart from each other on light and dark paper. */
   --fh-piece-0: #e07a5f; --fh-piece-1: #3d9a8b; --fh-piece-2: #e8a92c; --fh-piece-3: #5b7fd1;
   --fh-piece-4: #b65fb0; --fh-piece-5: #6fae4f; --fh-piece-6: #e5677e; --fh-piece-7: #3fa7d1;

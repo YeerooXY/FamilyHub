@@ -40,6 +40,10 @@ class PracticeGames:
             db.execute("INSERT OR IGNORE INTO practice_game VALUES (?, ?, ?, ?, ?, ?)",
                        (profile, game, finished_at, word, status, json.dumps(guesses)))
 
+    def guess_rows(self):
+        with self.lock, closing(self.connect()) as db:
+            return db.execute("SELECT profile, finished_at, guesses FROM practice_game").fetchall()
+
     def summary(self, profile, since=None):
         with self.lock, closing(self.connect()) as db:
             rows = db.execute("""

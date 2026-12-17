@@ -27,6 +27,10 @@ internal static class WordlePastFixture
 
     public static object? Reply(string path, Uri uri, string today)
     {
+        // Your words (17 Dec 2026), oldest first, for tests/wordle_words.cjs.
+        if (path == "/api/wordle/collection")
+            return new { words = new[] { "slate", "brave", "grape", "adieu", "crane", "about", "sassy", "zebra", "abbey", "angle" },
+                count = 10, family = 41, total = 16081 };
         if (path == "/api/wordle/history")
             return new
             {

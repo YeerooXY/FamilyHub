@@ -1,12 +1,13 @@
 """Daily Our Word routes."""
 import re
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from flask import g, jsonify, request
 from . import word_explanations
 from . import wordle_history
 from ..leaderboards.leaderboard_periods import PERIODS, first_day
 from ..state import state_path
+from .wordle_collection import GuessedWords
 from .wordle_practice import GAME_ID as PRACTICE_GAME, PracticeGames
 
 
@@ -15,6 +16,10 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
     answer_for = daily_answer if daily_answer is not None else lambda day: W.choose_answer(day, app.secret_key)
     puzzles = W.WordPuzzles(workspace, answer_for, api_error, writer)
     practice = PracticeGames(workspace)
+    collection = GuessedWords()
+    with puzzles.activity_lock:
+        daily_rows = puzzles.memory.execute("SELECT profile, day, guesses FROM progress").fetchall()
+    collection.load(daily_rows, practice.guess_rows())
 
     @app.get("/api/wordle/today")
     def wordle_today():
@@ -93,7 +98,9 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         if measured_ms is not None and (type(measured_ms) is not int or not 0 <= measured_ms <= 25 * 60 * 60 * 1000):
             raise api_error("Invalid guess time.")
         playing(g.user)
-        return jsonify(puzzles.play(g.user, day, word.strip().lower(), expected, measured_ms))
+        state = puzzles.play(g.user, day, word.strip().lower(), expected, measured_ms)
+        collection.add(g.user, [word.strip().lower()], day.isoformat())
+        return jsonify(state)
 
     def clean_words(data):
         words = data.get("guesses", [])
@@ -147,7 +154,19 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
             if not isinstance(game, str) or not PRACTICE_GAME.fullmatch(game):
                 raise api_error("Invalid free-play game.")
             practice.save(g.user, game, word, guesses)
+        collection.add(g.user, guesses, datetime.now(timezone.utc).isoformat(timespec="seconds"))
         response = jsonify(review=W.review(guesses, word))
+        response.cache_control.no_store = True
+        return response
+
+    @app.get("/api/wordle/collection")
+    def wordle_collection():
+        require_family()
+        today = W.current_day().isoformat()
+        with puzzles.activity_lock:
+            # Past daily answers keep special-day words (PIGON) in the collection; today's stays out until it is over.
+            past = [answer for (answer,) in puzzles.memory.execute("SELECT answer FROM puzzle WHERE day < ?", (today,))]
+        response = jsonify(collection.summary(g.user, [person["id"] for person in profiles.list()], past))
         response.cache_control.no_store = True
         return response
 

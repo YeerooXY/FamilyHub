@@ -148,6 +148,7 @@ public partial class DailyWordle
             if (results is not null) await results.FocusAsync();
         }
         await ShowPracticeStatsDialog();
+        await ShowGuessedWordsDialog();
         if (showPreview)
         {
             showPreview = false;
@@ -200,6 +201,7 @@ public partial class DailyWordle
             if (disposed) return;
             RestoreLocalProgress(loaded);
             _ = SyncGuesses();
+            if (guessedWords is null) _ = LoadGuessedWords();
         }
         catch (Exception error) when (IsRequestError(error))
         {
@@ -350,6 +352,7 @@ public partial class DailyWordle
                 (updated.Status == "won" ? WinReviewMilliseconds : RevealMilliseconds);
             revealRow = updated.Guesses.Length - 1;
             HoldReveal(keysBefore, updated.Status);
+            NoteGuessedWord(draft);
             draft = "";
             if (updated.Guesses.LastOrDefault() is { } last)
                 announcement = RowLabel(revealRow, last.Word.ToUpperInvariant(), last);
