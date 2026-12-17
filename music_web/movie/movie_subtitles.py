@@ -243,7 +243,8 @@ class OpenSubtitles:
             raise SubtitleError(RATE_LIMIT, 429, int(remaining) + 1)
         if self.signs_in:
             self.login()
-        search = self.request(self.base + '/subtitles?' + urllib.parse.urlencode(params), token=self.token)
+        # OpenSubtitles redirects any search whose parameters are not in alphabetical order, and redirects are refused.
+        search = self.request(self.base + '/subtitles?' + urllib.parse.urlencode(sorted(params.items())), token=self.token)
         results = search.get('data')
         if not isinstance(results, list):
             raise SubtitleError(UNREACHABLE, 502)

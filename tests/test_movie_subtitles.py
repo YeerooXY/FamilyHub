@@ -75,6 +75,8 @@ class OpenSubtitlesTests(unittest.TestCase):
         login_request, search, download, file = [call.args[0] for call in self.http.open.call_args_list]
         self.assertEqual(login_request.full_url, subtitles.API + '/login')
         self.assertEqual(parse_qs(urlsplit(search.full_url).query), {'tmdb_id': ['123'], 'languages': ['en']})
+        # OpenSubtitles redirects unsorted searches, and the provider refuses redirects.
+        self.assertEqual(urlsplit(search.full_url).query, 'languages=en&tmdb_id=123')
         self.assertEqual(json.loads(download.data), {'file_id': 4, 'sub_format': 'srt'})
         self.assertTrue(download.get_header('Authorization').startswith('Bearer '))
         self.assertTrue(download.has_header('Api-key'))
