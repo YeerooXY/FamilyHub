@@ -79,7 +79,7 @@ public partial class DailyWordle
             // A free-play word shows its meaning once the badges have settled, every time it ends.
             if (!Finished) return;
             for (var polls = 0; polls < 50 && !disposed && !GradesShown; polls++) await Task.Delay(200);
-            if (!disposed && practice && Finished && GradesShown) await OpenExplanation();
+            if (!disposed && practice && Finished && GradesShown && await DialogsClosed() && practice && Finished) await OpenExplanation();
             return;
         }
         if (module is null || !CanFetchExplanation()) return;
@@ -92,15 +92,23 @@ public partial class DailyWordle
         catch (Exception error) when (error is JSException or JSDisconnectedException or InvalidOperationException) { }
         var wait = explanationNotBefore - Environment.TickCount64;
         if (wait > 0) await Task.Delay((int)wait);
-        // Another dialog (the player's own results) may already be open: wait for it, then open the popup.
+        if (await DialogsClosed()) await OpenExplanation();
+    }
+
+    // Another dialog (the player's own results, the lost-word roulette) may be open or about to open: the popup waits for it,
+    // and stays shut if it is still open after 20 seconds, so two dialogs never stack. The button below the board opens it.
+    private async Task<bool> DialogsClosed()
+    {
         for (var attempt = 0; attempt < 40 && !disposed && module is not null; attempt++)
         {
-            try { if (!await module.InvokeAsync<bool>("dialogOpen")) break; }
-            catch (Exception error) when (error is JSException or JSDisconnectedException or InvalidOperationException) { return; }
+            try
+            {
+                if (rouletteDue == 0 && !showRoulette && !rouletteOpen && !await module.InvokeAsync<bool>("dialogOpen")) return true;
+            }
+            catch (Exception error) when (error is JSException or JSDisconnectedException or InvalidOperationException) { return false; }
             await Task.Delay(500);
         }
-        if (disposed) return;
-        await OpenExplanation();
+        return false;
     }
 
     private async Task OpenExplanation()
@@ -130,10 +138,13 @@ public partial class DailyWordle
         {
             var remaining = Math.Max(0, resultRevealUntil - Environment.TickCount64);
             resultRevealUntil = 0;
-            if (finished.Status == "won" || finished.Review?.Outcome == "unlucky")
-                _ = ShowReviewAfterReveal(finished.Date, remaining, finished.Status == "won");
+            // A loss shows the roulette instead; its "See your board" button opens this review.
+            if (finished.Status == "won")
+                _ = ShowReviewAfterReveal(finished.Date, remaining, true);
         }
         if (Finished) _ = ShowGradesAfterAnimation();
+        if (rouletteDue != 0) _ = ShowRouletteAfterReveal();
+        await OpenRouletteDialog();
         if (focusBoard) { focusBoard = false; await module!.InvokeVoidAsync("restoreBoard", surface); }
         if (focusResult && Finished) { focusResult = false; await boardFocus.FocusAsync(preventScroll: true); }
         if (familyFocus is { } target)
@@ -351,6 +362,7 @@ public partial class DailyWordle
             if (Finished) resultRevealUntil = Environment.TickCount64 +
                 (updated.Status == "won" ? WinReviewMilliseconds : RevealMilliseconds);
             revealRow = updated.Guesses.Length - 1;
+            NoteLoss();
             HoldReveal(keysBefore, updated.Status);
             NoteGuessedWord(draft);
             draft = "";

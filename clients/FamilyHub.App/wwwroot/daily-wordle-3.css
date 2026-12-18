@@ -1,0 +1,42 @@
+/* Lost word roulette (18 Dec 2026): a reel of the words that still fitted spins, slows and stops on the answer. */
+.daily-wordle .dw-roulette-dialog .dw-dialog-content { max-width: 360px; }
+.daily-wordle .dw-roulette { --dw-reel-row: 48px; --dw-reel-spin: 3200ms; display: grid; gap: var(--fh-space-3); justify-items: center; }
+.daily-wordle .dw-reel {
+    position: relative; width: 100%; height: calc(3 * var(--dw-reel-row)); overflow: hidden;
+    mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+}
+/* The middle line is where the reel stops. */
+.daily-wordle .dw-reel::before {
+    content: ""; position: absolute; inset-inline: 12%; top: var(--dw-reel-row); height: var(--dw-reel-row);
+    border-radius: var(--fh-radius-md); background: var(--dw-soft);
+}
+@keyframes dw-reel-spin { from { translate: 0 0; } }
+.daily-wordle .dw-reel-strip {
+    position: relative; margin: 0; padding: 0; list-style: none;
+    translate: 0 calc(var(--dw-reel-end) * var(--dw-reel-row));
+}
+.daily-wordle .dw-reel-strip.dw-reel-spinning { animation: dw-reel-spin var(--dw-reel-spin) cubic-bezier(.1, .7, .15, 1) both; }
+.daily-wordle .dw-reel-strip li { display: flex; justify-content: center; align-items: center; gap: var(--fh-space-1); height: var(--dw-reel-row); }
+.daily-wordle .dw-reel-tile {
+    display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--fh-radius-sm);
+    border: 2px solid var(--dw-line); background: var(--dw-paper); color: var(--dw-ink); font-weight: 700; font-size: var(--fh-text-lg);
+}
+@keyframes dw-reel-land { 0% { scale: 1; } 50% { scale: 1.18; } 100% { scale: 1; background: var(--dw-green); border-color: var(--dw-green); color: var(--fh-ink); } }
+.daily-wordle .dw-reel-win .dw-reel-tile { animation: dw-reel-land 420ms calc(var(--dw-reel-spin) + var(--i, 0) * 80ms) ease-out both; }
+.daily-wordle .dw-reel-win .dw-reel-tile:nth-child(2) { --i: 1; }
+.daily-wordle .dw-reel-win .dw-reel-tile:nth-child(3) { --i: 2; }
+.daily-wordle .dw-reel-win .dw-reel-tile:nth-child(4) { --i: 3; }
+.daily-wordle .dw-reel-win .dw-reel-tile:nth-child(5) { --i: 4; }
+@keyframes dw-line-in { from { opacity: 0; translate: 0 6px; } }
+.daily-wordle .dw-roulette-line {
+    margin: 0; min-height: 3em; text-align: center; font-size: var(--fh-text-md, 1rem); line-height: 1.45;
+    animation: dw-line-in 400ms calc(var(--dw-reel-spin) + 500ms) ease-out both;
+}
+.daily-wordle .dw-roulette-actions { display: flex; justify-content: center; margin-top: var(--fh-space-3); }
+.daily-wordle .dw-roulette-actions .dw-preview-again { justify-self: center; }
+@media (prefers-reduced-motion: reduce) {
+    .daily-wordle .dw-reel-strip.dw-reel-spinning, .daily-wordle .dw-roulette-line { animation: none; }
+    .daily-wordle .dw-reel-win .dw-reel-tile { animation: dw-reel-land 1ms both; }
+}
+body[data-effects="off"] .daily-wordle :is(.dw-reel-strip.dw-reel-spinning, .dw-roulette-line) { animation: none; }
+body[data-effects="off"] .daily-wordle .dw-reel-win .dw-reel-tile { animation: dw-reel-land 1ms both; }

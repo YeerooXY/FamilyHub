@@ -29,6 +29,15 @@ public partial class DailyWordle
     }
     private RowGrade[] gradeRows = [];
 
+    // The badge whose meaning is open. It belongs to one finished board, so a new word closes it.
+    private (string? Key, int Row) openGrade = (null, -1);
+    private int OpenGrade => GradesShown && openGrade.Key == gradeKey ? openGrade.Row : -1;
+    private void ToggleGrade(int row) => openGrade = OpenGrade == row ? (null, -1) : (gradeKey, row);
+    private void GradeKey(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") openGrade = (null, -1);
+    }
+
     private RowGrade[] RowGrades
     {
         get
@@ -77,8 +86,8 @@ public partial class DailyWordle
         if (won) return count > 200 ? "legendary" : count > 20 ? "brilliant" : count > 5 ? "great" : "best";
         if (count == 1) return turns > 1 ? "miss" : "blunder";
         if (turns == 1) return possible ? "miss" : "blunder";
-        if (count >= 1000 && after < 10) return "brilliant";
         var share = after / (double)count;
+        if (count >= 1000 && (after < 10 || share <= 0.015)) return "brilliant";
         if (bookOpener && share > 0.06) return "book";
         return share switch { <= 0.06 => "excellent", <= 0.15 => "good", <= 0.35 => "inaccuracy", <= 0.6 => "mistake", _ => "blunder" };
     }

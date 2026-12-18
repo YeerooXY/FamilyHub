@@ -106,7 +106,7 @@
 .daily-wordle .dw-board {
     --dw-gap: 5px;
     --dw-board-pad: 12px;
-    --dw-tile: clamp(24px, calc((100cqh - var(--dw-board-space) - 5 * var(--dw-gap) - var(--dw-board-pad)) / 6), 61px);
+    --dw-tile: clamp(24px, calc((100cqh - var(--dw-board-space) - var(--dw-note-space, 0px) - 5 * var(--dw-gap) - var(--dw-board-pad)) / 6), 61px);
     display: grid;
     width: min(100%, calc(5 * var(--dw-tile) + 4 * var(--dw-gap)));
     margin-inline: auto;

@@ -169,7 +169,7 @@ public partial class ShapesView : IAsyncDisposable
 
     private void PickPiece(int piece)
     {
-        if (game.Solved) return;
+        if (game.Solved || clearing) return;
         selected = selected == piece ? null : piece;
         // A piece picked from the tray has no square yet; the last tapped square is not where it goes.
         hover = null;
@@ -178,7 +178,7 @@ public partial class ShapesView : IAsyncDisposable
 
     private void CellClick(int row, int column)
     {
-        if (game.Solved) return;
+        if (game.Solved || clearing) return;
         cursor = new(row, column);
         var owner = game.Owners()[row, column];
         if (owner >= 0 && owner != selected) { PickPiece(owner); return; }
@@ -219,14 +219,31 @@ public partial class ShapesView : IAsyncDisposable
         Changed();
     }
 
-    private void ClearBoard()
+    // Clearing sweeps the pieces off in a wave from the top-left corner, then they drop back into the tray (owner, 18 Dec 2026).
+    private bool clearing;
+    private HashSet<int> returning = [];
+    private async Task ClearBoard()
     {
-        if (game.Solved || game.PlacedCount == 0) return;
-        foreach (var piece in game.Puzzle.Pieces.Where(piece => game[piece.Id].OnBoard)) game.Remove(piece.Id);
+        if (game.Solved || game.PlacedCount == 0 || clearing) return;
+        var placed = game.Puzzle.Pieces.Where(piece => game[piece.Id].OnBoard).Select(piece => piece.Id).ToList();
+        var puzzle = game.Puzzle.Seed;
         selected = null; hover = null;
+        if (module is not null && await module.InvokeAsync<bool>("motionAllowed"))
+        {
+            clearing = true;
+            StateHasChanged();
+            await Task.Delay((game.Puzzle.Rows + game.Puzzle.Columns - 2) * 25 + 300);
+            clearing = false;
+            if (disposed || game.Puzzle.Seed != puzzle || game.Solved) return;
+        }
+        foreach (var piece in placed) game.Remove(piece);
+        returning = [.. placed];
         announcement = L["Every piece is back in the tray."].Value;
         focusSelector = ".sh-piece";
         Changed();
+        StateHasChanged();
+        await Task.Delay(900);
+        if (!disposed && returning.SetEquals(placed)) { returning = []; StateHasChanged(); }
     }
 
     private void Changed()

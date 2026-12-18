@@ -47,7 +47,7 @@
             }
             @if (expanded && grade is not null && gradeName is not null)
             {
-                <p class="dw-grade-detail" role="status"><strong>@gradeName.</strong> @L[GradeExplanation(grade.Kind)]
+                <p class="dw-grade-detail" role="status"><strong>@gradeName.</strong> @L[GradeExplanation(grade.Kind, row.All(mark => mark == "correct"))]
                     @if (IsPuzzleWord(grade.Better)) { @(" ") <span>@L["Suggested guess"] <strong>@grade.Better?.ToUpperInvariant()</strong>.</span> }
                     @if (duration is >= 0 && Review is { GuessTimes: { } times, Grades: { } grades })
                     {

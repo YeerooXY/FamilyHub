@@ -53,7 +53,8 @@ public partial class DailyWordle
             practice = true;
             draft = ""; revealRow = -1; message = null; shake = false; keyTurns = null; keyboardReleaseAt = 0;
             announcement = "New word. Guess a five-letter word.";
-            LoadPuzzle(puzzle with { Status = "playing", Guesses = [], Answer = null, LocalSolution = word, Review = null, ActiveMs = null });
+            // A random word belongs to no day, so the day's special note stays with the daily word.
+            LoadPuzzle(puzzle with { Status = "playing", Guesses = [], Answer = null, LocalSolution = word, Review = null, ActiveMs = null, Special = false });
             focusBoard = true;
         }
         catch (Exception error) when (IsRequestError(error))

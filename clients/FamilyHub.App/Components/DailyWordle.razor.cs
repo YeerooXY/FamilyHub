@@ -177,6 +177,7 @@ public partial class DailyWordle
         if (Finished && !practice) resultRevealUntil = Environment.TickCount64 +
             (updated.Status == "won" ? WinReviewMilliseconds : RevealMilliseconds);
         revealRow = updated.Guesses.Length - 1;
+        NoteLoss();
         HoldReveal(keysBefore, updated.Status);
         announcement = RowLabel(revealRow, draft, updated.Guesses[^1]);
         NoteGuessedWord(word);

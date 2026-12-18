@@ -141,9 +141,11 @@ internal static class WordleModels
         _ => null
     };
 
-    public static string GradeExplanation(string grade) => grade switch
+    // Brilliant names two feats: a lucky solve, and a guess that ruled out almost every word of a huge list without solving.
+    public static string GradeExplanation(string grade, bool solved = true) => grade switch
     {
         "legendary" => "Solved with more than 200 words still possible. One of the luckiest guesses there is.",
+        "brilliant" when !solved => "More than 1,000 words were still possible, and this guess ruled out almost all of them.",
         "brilliant" => "Solved with 21 to 200 words still possible. A lucky hit.",
         "great" => "Solved with 6 to 20 words still possible.",
         "best" => "Solved with 5 or fewer words still possible.",

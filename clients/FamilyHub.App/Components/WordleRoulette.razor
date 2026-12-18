@@ -1,0 +1,52 @@
+@* After a lost word: a reel spins through the words that still fitted on the last turn and stops on the answer (owner, 18 Dec 2026). *@
+<div class="dw-roulette">
+    <div class="dw-reel" aria-hidden="true" style="--dw-reel-end:@(landing == 0 ? 0 : 1 - landing)">
+        <ol class="dw-reel-strip @(landing > 1 ? "dw-reel-spinning" : "")">
+            @if (landing == 0) { <li @key="@("reel-empty")"></li> }
+            @for (var i = 0; i < strip.Length; i++)
+            {
+                var word = strip[i];
+                <li class="@(i == landing ? "dw-reel-win" : null)" @key="@("reel-" + i)">
+                    @foreach (var letter in word.ToUpperInvariant()) { <span class="dw-reel-tile">@letter</span> }
+                </li>
+            }
+        </ol>
+    </div>
+    <p class="dw-roulette-line" role="status">@Line</p>
+</div>
+
+@code {
+    // The words that fitted every clue before the last guess, the answer among them.
+    [Parameter, EditorRequired] public IReadOnlyList<string> Words { get; set; } = [];
+    [Parameter, EditorRequired] public string Answer { get; set; } = "";
+
+    private string[] strip = [];
+    private int variant, landing;
+
+    protected override void OnParametersSet()
+    {
+        // The same loss always spins the same way and says the same thing, so a re-render never reshuffles it.
+        var seed = Answer.Aggregate(17, (hash, letter) => unchecked(hash * 31 + letter)) ^ Words.Count;
+        var random = new Random(seed);
+        variant = random.Next(2);
+        var decoys = Words.Where(word => word != Answer).OrderBy(_ => random.Next()).Take(29).ToList();
+        var reel = new List<string>();
+        while (decoys.Count > 0 && reel.Count < 18) reel.AddRange(decoys);
+        // One more word waits under the answer, so the reel stops with a word above and below it.
+        strip = [.. reel.Take(29), Answer, .. decoys.Take(1)];
+        landing = Math.Min(reel.Count, 29);
+    }
+
+    private string Word => Answer.ToUpperInvariant();
+
+    private string Line => Words.Count switch
+    {
+        <= 1 => variant == 0 ? L["One word was left: {0}. Ouch.", Word].Value : L["It was {0} all along. So close.", Word].Value,
+        <= 5 => variant == 0 ? L["{0} words in the hat, and the hat picked {1}.", Words.Count, Word].Value
+            : L["A coin toss with extra steps: {0} words, and fate chose {1}.", Words.Count, Word].Value,
+        <= 30 => variant == 0 ? L["The wheel spun through {0} words and stopped on {1}.", Words.Count, Word].Value
+            : L["{0} words, one wheel, and it lands on {1}.", Words.Count, Word].Value,
+        _ => variant == 0 ? L["{0} words were still in play, and the wheel stopped on {1}. Nobody saw that coming.", Words.Count, Word].Value
+            : L["Out of {0} words it picked {1}. The wheel has a sense of humour.", Words.Count, Word].Value
+    };
+}

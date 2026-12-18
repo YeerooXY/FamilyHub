@@ -72,7 +72,8 @@
                 </button>
             </div>
         </header>
-        @if (puzzle?.Special == true)
+        @* The note helps while guessing; once the word is found it only takes room from the board. *@
+        @if (puzzle?.Special == true && !Finished)
         {
             <p class="dw-special" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3Z"/></svg><span>@L["Special day. Today’s word may follow a theme, and it may not be English."]</span></p>
         }
@@ -129,8 +130,12 @@
                     }
                     @if (grades.ElementAtOrDefault(row) is { } grade)
                     {
-                        <div class="dw-row-grade" style="--dw-grade-delay:@(gradeStart + row * 520)ms;--from:@grade.From;--to:@grade.To"
-                             title="@(L[GradeName(grade.Kind) ?? ""].Value)">
+                        var gradeRow = row;
+                        var open = OpenGrade == row;
+                        @* Each badge opens its meaning; a phone has no hover title (owner, 18 Dec 2026). *@
+                        <button type="button" class="dw-row-grade" id="@("dw-grade-" + row)" style="--dw-grade-delay:@(gradeStart + row * 520)ms;--from:@grade.From;--to:@grade.To"
+                             title="@(L[GradeName(grade.Kind) ?? ""].Value)" aria-expanded="@open.ToString().ToLowerInvariant()"
+                             aria-controls="@(open ? "dw-grade-pop" : null)" @onclick="() => ToggleGrade(gradeRow)" @onkeydown="GradeKey">
                             <span class="dw-grade-icon @grade.Kind" aria-hidden="true"></span>
                             <span class="dw-left" aria-hidden="true"></span>
                             @if (grade.Better is not null)
@@ -138,7 +143,14 @@
                                 <span class="dw-try" title="@L["Suggested guess"].Value @grade.Better.ToUpperInvariant()" aria-hidden="true">@grade.Better.ToUpperInvariant()</span>
                             }
                             <span class="dw-visually-hidden">@GradeLabel(grade)@(grade.Better is null ? "" : ". " + L["Suggested guess"].Value + " " + grade.Better.ToUpperInvariant())</span>
-                        </div>
+                        </button>
+                        @if (open)
+                        {
+                            <p id="dw-grade-pop" class="dw-grade-pop @(row >= 3 ? "dw-grade-pop-up" : "")" role="status">
+                                <strong>@L[GradeName(grade.Kind) ?? ""].</strong> @L[GradeExplanation(grade.Kind, grade.To == 0)]
+                                @if (grade.Better is not null) { @(" ") <span>@L["Suggested guess"] <strong>@grade.Better.ToUpperInvariant()</strong>.</span> }
+                            </p>
+                        }
                     }
                 </div>
             }
@@ -259,6 +271,28 @@
             {
                 <WordleExplanation @key="(completed.Date, Session.Api)" Date="@completed.Date" IsVisible="CanFetchExplanation"
                                    Popup="true" Ready="ExplanationReady" />
+            }
+        </div>
+    </dialog>
+    <dialog class="dw-dialog dw-roulette-dialog" aria-labelledby="dw-roulette-title" @ref="rouletteDialog" data-dismiss-backdrop data-return-focus @onclose="RouletteClosed">
+        <div class="dw-dialog-content">
+            <header class="dw-dialog-header">
+                <h2 id="dw-roulette-title">@L["Out of guesses"]</h2>
+                <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (rouletteOpen && roulette is { } spin)
+            {
+                <WordleRoulette Words="spin.Words" Answer="@spin.Answer" />
+                <form method="dialog" class="dw-roulette-actions">
+                    @if (practice)
+                    {
+                        <button class="dw-preview-again" type="submit" @onclick="() => rouletteToPractice = true">@L["Play a random word"]</button>
+                    }
+                    else
+                    {
+                        <button class="dw-preview-again" type="submit" @onclick="() => rouletteToBoard = true">@L["See your board"]</button>
+                    }
+                </form>
             }
         </div>
     </dialog>

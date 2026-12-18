@@ -4642,6 +4642,17 @@
   <data name="Legendary" xml:space="preserve"><value>Legendás</value></data>
   <data name="Solved with more than 200 words still possible. One of the luckiest guesses there is." xml:space="preserve"><value>Megoldva úgy, hogy még több mint 200 szó volt lehetséges. Az egyik legszerencsésebb tipp, ami létezik.</value></data>
   <data name="Solved with 21 to 200 words still possible. A lucky hit." xml:space="preserve"><value>Megoldva úgy, hogy még 21–200 szó volt lehetséges. Szerencsés találat.</value></data>
+  <data name="More than 1,000 words were still possible, and this guess ruled out almost all of them." xml:space="preserve"><value>Még több mint 1000 szó volt lehetséges, és ez a tipp szinte mindet kizárta.</value></data>
+  <data name="Out of guesses" xml:space="preserve"><value>Elfogytak a tippek</value></data>
+  <data name="See your board" xml:space="preserve"><value>Saját táblád</value></data>
+  <data name="One word was left: {0}. Ouch." xml:space="preserve"><value>Egyetlen szó maradt: {0}. Au.</value></data>
+  <data name="It was {0} all along. So close." xml:space="preserve"><value>Végig ez volt az: {0}. Nagyon közel volt.</value></data>
+  <data name="{0} words in the hat, and the hat picked {1}." xml:space="preserve"><value>{0} szó volt a kalapban, és a kalap ezt húzta: {1}.</value></data>
+  <data name="A coin toss with extra steps: {0} words, and fate chose {1}." xml:space="preserve"><value>Pénzfeldobás, csak több lépésben: {0} szó közül a sors ezt választotta: {1}.</value></data>
+  <data name="The wheel spun through {0} words and stopped on {1}." xml:space="preserve"><value>A kerék {0} szón pörgött végig, és itt állt meg: {1}.</value></data>
+  <data name="{0} words, one wheel, and it lands on {1}." xml:space="preserve"><value>{0} szó, egy kerék, és ez lett belőle: {1}.</value></data>
+  <data name="{0} words were still in play, and the wheel stopped on {1}. Nobody saw that coming." xml:space="preserve"><value>Még {0} szó volt játékban, és a kerék itt állt meg: {1}. Erre senki sem számított.</value></data>
+  <data name="Out of {0} words it picked {1}. The wheel has a sense of humour." xml:space="preserve"><value>{0} szó közül ezt választotta: {1}. A keréknek van humora.</value></data>
   <data name="Donut" xml:space="preserve"><value>Fánk</value></data>
   <data name="Zebra" xml:space="preserve"><value>Zebra</value></data>
   <data name="Ebony" xml:space="preserve"><value>Ébenfa</value></data>

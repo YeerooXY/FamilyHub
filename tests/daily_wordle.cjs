@@ -361,12 +361,13 @@ async function resultsPopup(scenario, reducedMotion) {
         const result = panel.getByRole('dialog', {name: 'Alex'});
         if (reducedMotion !== 'reduce') assert.equal(await result.isVisible(), false);
         if (!lucky) {
-            // A lost puzzle also opens the word's explanation on top of the results.
-            const about = panel.getByRole('dialog', {name: 'About the word'});
-            await about.waitFor();
-            await about.getByText('crate', {exact: true}).waitFor();
-            await page.keyboard.press('Escape');
-            await about.waitFor({state: 'hidden'});
+            // A lost puzzle spins the roulette over the words that still fitted (owner, 18 Dec 2026); its button opens the board.
+            const roulette = panel.getByRole('dialog', {name: 'Out of guesses'});
+            await roulette.waitFor();
+            await roulette.getByRole('status').getByText(/CRATE/).waitFor();
+            assert.equal(await panel.getByRole('dialog', {name: 'About the word'}).isVisible(), false, 'popups never stack');
+            await roulette.getByRole('button', {name: 'See your board'}).press('Enter');
+            await roulette.waitFor({state: 'hidden'});
         }
         await result.getByRole('heading', {name: lucky ? 'Lucky guess' : 'Unlucky finish'}).waitFor();
         await result.getByText('0:23 active time').waitFor();
@@ -379,7 +380,15 @@ async function resultsPopup(scenario, reducedMotion) {
         if (capture) await result.screenshot({path: path.join(capture, scenario + '.png')});
         await result.getByRole('button', {name: 'Close family board'}).press('Space');
         await result.waitFor({state: 'hidden'});
-        await page.waitForFunction(() => document.activeElement?.classList.contains('dw-board'));
+        if (!lucky) {
+            // The word's meaning waits until the board is closed, then returns focus to its own button.
+            const about = panel.getByRole('dialog', {name: 'About the word'});
+            await about.waitFor();
+            await about.getByText('crate', {exact: true}).waitFor();
+            await page.keyboard.press('Escape');
+            await about.waitFor({state: 'hidden'});
+            await page.waitForFunction(() => document.activeElement?.id === 'dw-explanation-open');
+        } else await page.waitForFunction(() => document.activeElement?.classList.contains('dw-board'));
         if (lucky) {
             assert.equal(await panel.locator('.dw-family-card').first().getAttribute('id'), 'dw-board-june');
             await panel.locator('#dw-board-june').press('Enter');

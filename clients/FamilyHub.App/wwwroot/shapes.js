@@ -175,6 +175,7 @@ export function unbind(surface) {
 }
 
 export function isVisible() { return !document.hidden; }
+export function motionAllowed() { return !matchMedia('(prefers-reduced-motion: reduce)').matches && document.body.dataset.effects !== 'off'; }
 
 export function focus(surface, selector) {
     surface.querySelector(selector)?.focus({preventScroll: true});

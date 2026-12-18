@@ -4642,6 +4642,17 @@
   <data name="Legendary" xml:space="preserve"><value>Legendary</value></data>
   <data name="Solved with more than 200 words still possible. One of the luckiest guesses there is." xml:space="preserve"><value>Solved with more than 200 words still possible. One of the luckiest guesses there is.</value></data>
   <data name="Solved with 21 to 200 words still possible. A lucky hit." xml:space="preserve"><value>Solved with 21 to 200 words still possible. A lucky hit.</value></data>
+  <data name="More than 1,000 words were still possible, and this guess ruled out almost all of them." xml:space="preserve"><value>More than 1,000 words were still possible, and this guess ruled out almost all of them.</value></data>
+  <data name="Out of guesses" xml:space="preserve"><value>Out of guesses</value></data>
+  <data name="See your board" xml:space="preserve"><value>See your board</value></data>
+  <data name="One word was left: {0}. Ouch." xml:space="preserve"><value>One word was left: {0}. Ouch.</value></data>
+  <data name="It was {0} all along. So close." xml:space="preserve"><value>It was {0} all along. So close.</value></data>
+  <data name="{0} words in the hat, and the hat picked {1}." xml:space="preserve"><value>{0} words in the hat, and the hat picked {1}.</value></data>
+  <data name="A coin toss with extra steps: {0} words, and fate chose {1}." xml:space="preserve"><value>A coin toss with extra steps: {0} words, and fate chose {1}.</value></data>
+  <data name="The wheel spun through {0} words and stopped on {1}." xml:space="preserve"><value>The wheel spun through {0} words and stopped on {1}.</value></data>
+  <data name="{0} words, one wheel, and it lands on {1}." xml:space="preserve"><value>{0} words, one wheel, and it lands on {1}.</value></data>
+  <data name="{0} words were still in play, and the wheel stopped on {1}. Nobody saw that coming." xml:space="preserve"><value>{0} words were still in play, and the wheel stopped on {1}. Nobody saw that coming.</value></data>
+  <data name="Out of {0} words it picked {1}. The wheel has a sense of humour." xml:space="preserve"><value>Out of {0} words it picked {1}. The wheel has a sense of humour.</value></data>
   <data name="Donut" xml:space="preserve"><value>Donut</value></data>
   <data name="Zebra" xml:space="preserve"><value>Zebra</value></data>
   <data name="Ebony" xml:space="preserve"><value>Ebony</value></data>

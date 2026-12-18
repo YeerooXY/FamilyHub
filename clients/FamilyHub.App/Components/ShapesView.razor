@@ -32,7 +32,7 @@
         </p>
         @{ var owners = game.Owners(); var preview = Preview(); }
         <div class="sh-play">
-            <div class="sh-board @(celebrate ? "sh-celebrate" : "")" style="@(selected is { } held ? $"--preview:var(--fh-piece-{held % 12})" : null)" role="grid" aria-label="@L["Board"].Value" aria-readonly="@(game.Solved ? "true" : null)" @onmouseleave="LeaveBoard">
+            <div class="sh-board @(celebrate ? "sh-celebrate" : "") @(clearing ? "sh-clearing" : "")" style="@(selected is { } held ? $"--preview:var(--fh-piece-{held % 12})" : null)" role="grid" aria-label="@L["Board"].Value" aria-readonly="@(game.Solved ? "true" : null)" @onmouseleave="LeaveBoard">
                 @for (var row = 0; row < game.Puzzle.Rows; row++)
                 {
                     <div class="sh-row" role="row">
@@ -58,8 +58,8 @@
                     {
                         var id = piece.Id;
                         var cells = piece.Oriented(game[id].Orientation);
-                        <button type="button" class="sh-piece @(id == selected ? "sh-picked" : "")" data-piece="@id" data-cells="@string.Join(";", cells.Select(cell => cell.Row + "," + cell.Column))"
-                                style="@PieceColour(id);--w:@(cells.Max(cell => cell.Column) + 1);--h:@(cells.Max(cell => cell.Row) + 1)" aria-pressed="@(id == selected ? "true" : "false")"
+                        <button type="button" class="sh-piece @(id == selected ? "sh-picked" : "") @(returning.Contains(id) ? "sh-returning" : "")" data-piece="@id" data-cells="@string.Join(";", cells.Select(cell => cell.Row + "," + cell.Column))"
+                                style="@PieceColour(id);--sh-i:@id;--w:@(cells.Max(cell => cell.Column) + 1);--h:@(cells.Max(cell => cell.Row) + 1)" aria-pressed="@(id == selected ? "true" : "false")"
                                 aria-label="@PieceLabel(id, cells)" @key="@("piece-" + id)" @onclick="() => PickPiece(id)">
                             @foreach (var cell in cells)
                             {
