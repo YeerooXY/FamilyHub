@@ -78,6 +78,19 @@ class Radio(unittest.TestCase):
         self.assertEqual(radio.seed("koven shockone", "Collecting Thoughts", read=pages.__getitem__)[0], "familyhub-radio:track:70")
         self.assertEqual(radio.seed("mazare runn", read=pages.__getitem__)[0], "familyhub-radio:artist:6")
 
+    def test_seed_finds_a_band_whose_name_has_an_extra_word(self):
+        pages = {"search?q=tnt+zenekar+Titkos+%C3%BCzenet&limit=10": {"data": []}, "search/artist?q=tnt+zenekar&limit=10": {"data": []},
+                 "search?q=Titkos+%C3%BCzenet&limit=10": {"data": [song(7, "DJ Edy", "Titkos üzenet"), song(8, "TNT", "Titkos üzenet")]}}
+        self.assertEqual(radio.seed("tnt zenekar", "Titkos üzenet", read=pages.__getitem__), ("familyhub-radio:songs:8", "Titkos üzenet Radio"))
+        # Deezer mixes this band up with another TNT, so only its own songs follow, without related artists or Deezer's mix.
+        pages |= {"track/8": song(8, "TNT", "Titkos üzenet"), "artist/1/top?limit=15": {"data": [song(80 + n, "TNT", f"Dal {n} (Radio Edit)") for n in range(9)]}}
+        data = radio.read_radio("familyhub-radio:songs:8", "Titkos üzenet Radio", read=pages.__getitem__)
+        self.assertEqual([row["title"] for row in data["tracks"]], ["Titkos üzenet"] + [f"Dal {n} (Radio Edit)" for n in range(9)])
+        # The same title by someone else is not this song.
+        pages["search?q=Titkos+%C3%BCzenet&limit=10"] = {"data": [song(7, "DJ Edy", "Titkos üzenet")]}
+        with self.assertRaises(PlaylistError):
+            radio.seed("tnt zenekar", "Titkos üzenet", read=pages.__getitem__)
+
     def test_song_radio_names_preserve_meaningful_title_text(self):
         def read(path):
             rows = [{"id": 5, "name": "beton hofi"}] if path.startswith("search/artist?") else []
@@ -93,7 +106,7 @@ class Radio(unittest.TestCase):
                 self.assertEqual(radio.seed("beton hofi", source, read=read)[1], expected)
 
     def test_seed_separates_no_match_from_deezer_failure(self):
-        empty = {"search?q=nobody+Song&limit=10": {"data": []}, "search/artist?q=nobody&limit=10": {"data": []}}
+        empty = {"search?q=nobody+Song&limit=10": {"data": []}, "search/artist?q=nobody&limit=10": {"data": []}, "search?q=Song&limit=10": {"data": []}}
         with self.assertRaises(PlaylistError): radio.seed("nobody", "Song", read=empty.__getitem__)
         def failing(path): raise PlaylistError("Deezer could not find this playlist. Check that it is public.")
         with self.assertRaises(OSError): radio.seed("nobody", "Song", read=failing)

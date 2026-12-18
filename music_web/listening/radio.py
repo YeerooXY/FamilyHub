@@ -14,7 +14,9 @@ from ..library.catalog_search import first_artist, clean_title
 
 SIZE = 50
 PER_ARTIST = 4
-URL = re.compile(r"familyhub-radio:(artist|track):(\d{1,15})")
+# "songs" is a song whose artist Deezer may mix up with another of the same name: only the artist's own best songs follow it.
+URL = re.compile(r"familyhub-radio:(artist|track|songs):(\d{1,15})")
+OWN_SONGS = 15
 VARIANT = re.compile(r"\b(remix|live|acoustic|instrumental|karaoke|sped up|slowed|nightcore|mix|edit|version)\b", re.I)
 _TITLE_NOISE = r"(?:official (?:music |lyric )?(?:audio|video)|lyrics?|lyric video|hd|hq|4k|original(?: [^()[\]]+ inspired)? song)"
 _TITLE_SUFFIX = re.compile(rf"(?:\s*(?:\(\s*{_TITLE_NOISE}\s*\)|\[\s*{_TITLE_NOISE}\s*\]))+\Z", re.I)
@@ -57,15 +59,19 @@ def seed(artist, title="", read=_deezer):
     else:
         title = re.sub(r"^" + re.escape(artist) + r"\s*[-–—]\s*", "", title, flags=re.I)
     title = _TITLE_SUFFIX.sub("", title).rstrip() or title
-    if title:
-        # Deezer search can find the base song when the upload names an edition.
-        query = re.sub(r"\s*[\[(][^\])]*[\])]", "", title).strip() or title
-        query = re.sub(r"\s+\b(?:HD|HQ|4K)$", "", query, flags=re.I).strip() or query
-        rows = search("search?" + urlencode(dict(q=artist + " " + query, limit=10)))
+    # Deezer search can find the base song when the upload names an edition.
+    query = re.sub(r"\s*[\[(][^\])]*[\])]", "", title).strip() or title
+    query = re.sub(r"\s+\b(?:HD|HQ|4K)$", "", query, flags=re.I).strip() or query
+
+    def song(words):
+        rows = search("search?" + urlencode(dict(q=words, limit=10)))
         songs = [row for row in rows if _key(query) in _key(row.get("title"))]
-        for row in [r for r in songs if _key(r.get("artist", {}).get("name")) == _key(artist)] \
-                 + [r for r in songs if _named_in(r.get("artist", {}).get("name"), artist)]:
-            return f"familyhub-radio:track:{int(row['id'])}", f"{title} Radio"
+        return next(iter([r for r in songs if _key(r.get("artist", {}).get("name")) == _key(artist)]
+                         + [r for r in songs if _named_in(r.get("artist", {}).get("name"), artist)]), None)
+
+    found = song(artist + " " + query) if title else None
+    if found:
+        return f"familyhub-radio:track:{int(found['id'])}", f"{title} Radio"
     # Several artists can share a name; the one with the most fans is meant.
     found = search("search/artist?" + urlencode(dict(q=artist, limit=10)))
     named = [row for row in found if _key(row.get("name")) == _key(artist)] \
@@ -73,6 +79,12 @@ def seed(artist, title="", read=_deezer):
     if named:
         row = max(named, key=lambda r: r.get("nb_fan") or 0)
         return f"familyhub-radio:artist:{int(row['id'])}", f"{row['name']} Radio" if not title else f"{title} Radio"
+    # An extra word in the artist's name hides the song and the artist from Deezer: "TNT Zenekar" finds nothing, because
+    # Deezer knows the band as TNT (18 Dec 2026). The title alone finds the song, and its artist must be named in ours.
+    # Deezer also keeps a Norwegian metal band in that same artist and takes the related artists from there, so they are left out.
+    found = song(query) if title else None
+    if found:
+        return f"familyhub-radio:songs:{int(found['id'])}", f"{title} Radio"
     raise PlaylistError("No radio found for this song. Try a song by another artist.")
 
 
@@ -82,7 +94,7 @@ def read_radio(url, name, progress=None, read=_deezer):
     if not match: raise PlaylistError("Invalid radio.")
     kind, identifier = match.groups()
     rows, first = [], None
-    if kind == "track":
+    if kind in ("track", "songs"):
         first = read(f"track/{identifier}")
         artist_id = (first.get("artist") or {}).get("id")
     else:
@@ -100,11 +112,12 @@ def read_radio(url, name, progress=None, read=_deezer):
             failures.append(error)
             return []
 
-    mix = optional(f"artist/{artist_id}/radio?limit=50")
-    if not mix:
-        mix = optional(f"artist/{artist_id}/top?limit=50")
-    related = optional(f"artist/{artist_id}/related?limit=8")[:8]
-    own_top = optional(f"artist/{artist_id}/top?limit=5")[:3]
+    if kind == "songs":
+        mix, related, own_top = [], [], optional(f"artist/{artist_id}/top?limit={OWN_SONGS}")
+    else:
+        mix = optional(f"artist/{artist_id}/radio?limit=50") or optional(f"artist/{artist_id}/top?limit=50")
+        related = optional(f"artist/{artist_id}/related?limit=8")[:8]
+        own_top = optional(f"artist/{artist_id}/top?limit=5")[:3]
     tops = []
     for position, artist in enumerate(related):
         tops.append(optional(f"artist/{int(artist['id'])}/top?limit=5"))
@@ -113,14 +126,15 @@ def read_radio(url, name, progress=None, read=_deezer):
     # song from each in turn), and Deezer's personalised mix only fills what is left. The mix alone jumps between styles.
     tops_flat = [song for group in zip(*[t + [None] * (5 - len(t)) for t in tops]) for song in group if song] if tops else []
     queue = own_top + tops_flat + mix
-    keep_variants = bool(first and VARIANT.search(first.get("title", "")))
+    keep_variants = kind == "songs" or bool(first and VARIANT.search(first.get("title", "")))
+    most = OWN_SONGS + 1 if kind == "songs" else PER_ARTIST
     seen, per_artist = set(), {}
     for song in ([first] if first else []) + queue:
         if not song or not song.get("title"): continue
         artist = (song.get("artist") or {}).get("name", "")
         key = (_key(artist), _key(re.sub(r"\s*[\[(][^\])]*[\])]", "", song["title"])))
         if key in seen or (not keep_variants and song is not first and VARIANT.search(song["title"])): continue
-        if per_artist.get(key[0], 0) >= PER_ARTIST and song is not first: continue
+        if per_artist.get(key[0], 0) >= most and song is not first: continue
         seen.add(key); per_artist[key[0]] = per_artist.get(key[0], 0) + 1
         rows.append(_row(song["title"], artist, song.get("duration"), "deezer:" + str(song.get("id", "")), (song.get("album") or {}).get("title", "")))
         if len(rows) >= SIZE: break

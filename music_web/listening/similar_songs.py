@@ -68,7 +68,7 @@ def suggestions(artist, title, library, *, read=None):
     results = []
     for row in playlist["tracks"]:
         identifier = row.get("spotify_uri", "")
-        if (kind == "track" and identifier == f"deezer:{seed_id}") or not re.fullmatch(r"deezer:[0-9]{1,15}", identifier):
+        if (kind != "artist" and identifier == f"deezer:{seed_id}") or not re.fullmatch(r"deezer:[0-9]{1,15}", identifier):
             continue
         saved = reuse_library_match(row, library)
         results.append(saved if saved is not None else {
