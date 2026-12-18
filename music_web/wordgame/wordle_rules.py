@@ -15,6 +15,7 @@ ACTIVITY_TIMEOUT = 12
 TIME_CHECKPOINT = 4
 DATA = Path(__file__).parents[1] / "wordle_data"
 ONE_DAY = timedelta(days=1)
+PLAYER_WINDOW = timedelta(days=7)
 BUDAPEST = "Europe/Budapest"
 
 

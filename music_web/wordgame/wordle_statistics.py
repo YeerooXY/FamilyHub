@@ -1,8 +1,16 @@
 """Read finished games and favourite guesses with the Wordle reveal rule."""
 import json
 from collections import defaultdict
+from datetime import date
 
-from .wordle_rules import Finished, followed_hard_rules
+from .wordle_rules import PLAYER_WINDOW, Finished, followed_hard_rules
+
+
+def players(db, day, profiles, viewer=None):
+    """Profiles that played a daily word in the last week, plus the viewer; a TV or test profile never blocks results."""
+    since = (date.fromisoformat(day) - PLAYER_WINDOW).isoformat()
+    active = {owner for owner, in db.execute("SELECT DISTINCT profile FROM progress WHERE day > ? AND day <= ?", (since, day))}
+    return [person for person in profiles if person["id"] in active or person["id"] == viewer]
 
 
 def read_games(db, start, end, profile, reveal):

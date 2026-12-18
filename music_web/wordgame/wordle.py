@@ -19,7 +19,7 @@ from flask import g, jsonify, request
 from . import word_explanations
 from ..state import StateWriter, state_path, wait_for_write
 from . import wordle_routes
-from .wordle_statistics import outcomes, read_favourites, read_games
+from .wordle_statistics import outcomes, players, read_favourites, read_games
 from .wordle_rules import (
     ACTIVITY_TIMEOUT,
     ActiveView,
@@ -297,15 +297,16 @@ class WordPuzzles:
         row = db.execute("SELECT status FROM progress WHERE profile = ? AND day = ?", (profile, day)).fetchone()
         return bool(row and row[0] in ("won", "lost"))
 
-    def everyone_finished(self, db, day, profiles):
-        return bool(profiles) and all(self.finished(db, person["id"], day) for person in profiles)
+    def everyone_finished(self, db, day, profiles, viewer=None):
+        playing = players(db, day, profiles, viewer)
+        return bool(playing) and all(self.finished(db, person["id"], day) for person in playing)
 
     def family_boards(self, profile, day, profiles, past=False):
         """past: a finished day, where every board is shown because nobody can still play it."""
         key = day.isoformat()
         with self.activity_lock:
             db = self.memory
-            reveal = past or self.everyone_finished(db, key, profiles)
+            reveal = past or self.everyone_finished(db, key, profiles, profile)
             # A player who has finished already knows the answer, so every board spoils nothing: finished
             # boards and the ones still being played, which they can watch fill in (owner, 12 Dec 2026).
             viewer_done = self.finished(db, profile, key)
@@ -321,7 +322,7 @@ class WordPuzzles:
         family = []
         for person in profiles:
             owner = person["id"]
-            if not reveal and owner != profile and owner not in boards:
+            if owner != profile and owner not in boards:
                 continue
             guesses, answer, status, active_ms, raw_times = boards.get(owner, ([], None, "playing", None, None))
             rows = [marks_for(word, answer) for word in guesses]
@@ -397,8 +398,9 @@ class WordPuzzles:
         key = day.isoformat()
         with self.activity_lock:
             db = self.memory
-            reveal = self.everyone_finished(db, key, profiles)
-            # Earlier days are open to everyone; only today's boards wait until every profile has finished.
+            reveal = self.everyone_finished(db, key, profiles, profile)
+            members = len(players(db, key, profiles, profile))
+            # Earlier days are open to everyone; only today's boards wait until every player has finished.
             seen = db.execute("SELECT day FROM wordle_recap WHERE profile = ?", (profile,)).fetchone()
             finished = read_games(db, start.isoformat(), key, profile, reveal)
             favorites = read_favourites(db, start.isoformat(), key, profile, reveal)
@@ -416,7 +418,7 @@ class WordPuzzles:
                              distribution=[sum(person["distribution"][index] for person in family)
                                            for index in range(MAX_GUESSES)],
                              today=dict(completed=len(today_results), won=today_results.count("won"),
-                                        members=len(family)) if reveal else None)
+                                        members=members) if reveal else None)
         insights = self.insights(day, profiles, finished)
         if seen and insights["recap"] and seen[0] >= insights["recap"]["date"]:
             insights["recap"] = None

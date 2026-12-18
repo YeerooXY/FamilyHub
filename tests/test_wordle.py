@@ -67,6 +67,8 @@ class DailyWordTests(Base):
         b, other_token = self.selected("sample-b")
         created = self.post(a, token, "/api/profiles", json={"name": "Third Player"})
         self.assertEqual(created.status_code, 201)
+        # A profile that never plays (a TV) does not hold back everyone's results.
+        self.assertEqual(self.post(a, token, "/api/profiles", json={"name": "Living room TV"}).status_code, 201)
         c, third_token = self.selected(created.json["profile"]["id"])
         first = self.guess(a, token, "alley").json["guesses"][0]
         last = self.guess(a, token, "apple").json["guesses"][-1]
@@ -87,7 +89,7 @@ class DailyWordTests(Base):
                 self.assertEqual(self.go(client, "GET", TODAY + "?local=1").json["family"], snapshot["family"])
                 stats = self.go(client, "GET", STATS).json
                 everyone = ("sample-a", "sample-b", created.json["profile"]["id"])
-                self.assertEqual({row["profile_id"]: row["played"] for row in stats["family"]},
+                self.assertEqual({row["profile_id"]: row["played"] for row in stats["family"] if row["profile_id"] in everyone},
                                  {person: int(person == owner and person != everyone[2]) for person in everyone})
                 self.assertIsNone(stats["family_totals"]["today"])
                 self.assertIsNone(stats["insights"]["recap"])
@@ -361,8 +363,8 @@ class DailyWordTests(Base):
         b, other_token = self.selected("sample-b")
         leaderboard = "/api/activity/stats"
         self.guess(a, token, "apple")
-        self.assertEqual(self.go(b, "GET", leaderboard).json["wordle"], [])
         self.guess(b, other_token, "alley")
+        self.assertEqual(self.go(b, "GET", leaderboard).json["wordle"], [])
         self.guess(b, other_token, "apple")
         rows = self.go(a, "GET", leaderboard).json["wordle"]
         self.assertEqual([(r["id"], r["won"], r["current_streak"], r["average_guesses"], r["today"]) for r in rows],
