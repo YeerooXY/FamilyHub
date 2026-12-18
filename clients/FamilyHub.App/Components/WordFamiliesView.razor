@@ -11,7 +11,7 @@
                 <button id="wf-stats-open" class="sd-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" aria-haspopup="dialog" @onclick="OpenStats">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
                 </button>
-                <button id="wf-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" @onclick="OpenNew">
+                <button id="wf-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" aria-disabled="@(checking ? "true" : null)" @onclick='() => OpenNew("wf-new-open")'>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>
                 </button>
                 <button class="sd-icon sd-theme" type="button" aria-label="@L["Dark theme"].Value" title="@L["Dark theme"].Value" aria-pressed="false">
@@ -21,7 +21,7 @@
             </div>
         </header>
         <div class="sd-context">
-            <span class="sd-chip">@L[game.Daily ? "Today's puzzle" : "Free play"]</span>
+            <span class="sd-chip" role="status" aria-atomic="true"><span @key="game.Puzzle.Seed">@L[game.Daily ? "Today's puzzle" : "Free play"]</span></span>
             <span class="wf-lives" role="img" aria-label="@L[game.MistakesLeft == 1 ? "1 mistake left" : "{0} mistakes left", game.MistakesLeft].Value">
                 @for (var life = 0; life < WordFamilies.MistakesAllowed; life++)
                 {
@@ -42,7 +42,7 @@
                 {
                     var picked = selected.Contains(word);
                     var order = picked ? selected.IndexOf(word) : 0;
-                    <button type="button" class="wf-tile @(picked ? "wf-picked" : "") @(picked && hopping ? "wf-hop" : "") @(word.Length >= 9 ? "wf-long" : "")"
+                    <button type="button" class="wf-tile @(picked ? "wf-picked" : "") @(picked && hopping ? "wf-hop" : "") @(word.Length >= 8 ? "wf-long" : "") @(word.Length >= 10 ? "wf-longest" : "")"
                             data-tile="@index" style="--wf-order:@order" aria-pressed="@(picked ? "true" : "false")"
                             aria-disabled="@(Finished || checking ? "true" : null)" @key="@("tile-" + word)" @onclick="() => Toggle(word)">@word</button>
                 }
@@ -55,7 +55,7 @@
                 <p id="wf-done-title" class="sd-done-title" tabindex="-1">@DoneTitle()</p>
                 <p class="sd-done-note">@DoneNote()</p>
                 <div class="sd-done-actions">
-                    <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play another puzzle"]</button>
+                    <button id="wf-again" class="sd-primary" type="button" aria-haspopup="dialog" aria-disabled="@(checking ? "true" : null)" @onclick='() => OpenNew("wf-again")'>@L["Play another puzzle"]</button>
                 </div>
             </div>
         }
@@ -73,22 +73,19 @@
         }
     </div>
 
-    <dialog class="sd-dialog" aria-labelledby="wf-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus @onclose="() => newOpen = false">
+    <dialog class="sd-dialog" aria-labelledby="wf-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus>
         <div class="sd-dialog-content">
             <header class="sd-dialog-header">
                 <h2 id="wf-new-title">@L["New puzzle"]</h2>
                 <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
             </header>
-            @if (newOpen)
-            {
-                <p>@L["Today's puzzle is the same for the whole family. A new puzzle is yours alone."]</p>
-                <button class="sd-choice sd-choice-daily" type="button" @onclick="PlayDaily">
-                    <span>@L["Today's puzzle"]</span><small>@L[DailyFinished ? "Finished" : "Not finished"]</small>
-                </button>
-                <button class="sd-choice wf-choice-free" type="button" @onclick="PlayFree">
-                    <span>@L["Random puzzle"]</span><small>@L["Four new groups from the word bank"]</small>
-                </button>
-            }
+            <p>@L["The family puzzle changes at midnight in Budapest."]</p>
+            <button class="sd-choice sd-choice-daily" type="button" @onclick="PlayDaily">
+                <span>@L["Today's puzzle"]</span><small>@L[DailyFinished ? "Finished" : "Not finished"]</small>
+            </button>
+            <button class="sd-choice wf-choice-free" type="button" @onclick="PlayFree">
+                <span>@L["Random puzzle"]</span>
+            </button>
         </div>
     </dialog>
     <dialog class="sd-dialog" aria-labelledby="wf-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => statsOpen = false">

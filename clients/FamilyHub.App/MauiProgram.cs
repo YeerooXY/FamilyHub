@@ -27,6 +27,7 @@ public static class MauiProgram
             handlers.AddHandler<CommunityToolkit.Maui.Views.MediaElement, LocalAudioHandler>());
 #endif
 		builder.Services.AddMauiBlazorWebView();
+        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton(_ => new AppStrings(Preferences.Default.Get(AppStrings.PreferenceKey, ""),
             System.Globalization.CultureInfo.CurrentUICulture));
         builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizer>(services => services.GetRequiredService<AppStrings>());

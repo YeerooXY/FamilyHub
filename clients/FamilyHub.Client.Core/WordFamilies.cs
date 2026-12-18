@@ -23,7 +23,11 @@ public static class WordFamilies
 {
     public const int Size = 4, MistakesAllowed = 4;
     private static readonly DateOnly Epoch = new(2026, 1, 1);
-    private static readonly Lazy<IReadOnlyList<WordGroup>> bank = new(LoadBank);
+    // Keep the original bank and its order for games saved before the calendar was added.
+    private static readonly Lazy<IReadOnlyList<WordGroup>> original = new(LoadBank);
+    private static readonly Lazy<WordFamiliesCalendar> calendar = new(WordFamiliesCalendar.Load);
+    private static readonly Lazy<IReadOnlyList<WordGroup>> bank = new(() =>
+        [.. original.Value, .. calendar.Value.Boards.Values.SelectMany(groups => groups)]);
 
     public static IReadOnlyList<WordGroup> Bank => bank.Value;
 
@@ -36,18 +40,28 @@ public static class WordFamilies
             DateOnly.TryParseExact(seed["daily-".Length..], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
     }
 
-    public static WordFamiliesPuzzle Daily(DateOnly day) => Build(DailySeed(day), day.DayNumber - Epoch.DayNumber);
+    public static WordFamiliesPuzzle Daily(DateOnly day)
+    {
+        var seed = DailySeed(day);
+        if (calendar.Value.Boards.TryGetValue(day, out var groups))
+            return Deal(seed, groups.Select(group => new WordFamily(group.Level, group.Name, group.Words)).ToArray(), new Random(StableHash(seed)));
 
-    public static WordFamiliesPuzzle Generate(string seed) => TryParseDaily(seed, out var day) ? Daily(day) : Build(seed, null);
+        return Build(seed, day.DayNumber - Epoch.DayNumber, day < calendar.Value.FirstDay ? original.Value : Bank);
+    }
 
-    // A daily puzzle walks each level's shuffled deck one group a day, so a group comes back only after the whole deck.
+    public static WordFamiliesPuzzle Generate(string seed) => TryParseDaily(seed, out var day) ? Daily(day) : Build(seed, null, Bank);
+
+    internal static WordFamiliesPuzzle OriginalPuzzle(string seed) =>
+        Build(seed, TryParseDaily(seed, out var day) ? day.DayNumber - Epoch.DayNumber : null, original.Value);
+
+    // Outside the calendar the daily steps through each level's shuffled deck one group a day.
     // A free-play puzzle picks groups at random. Either way a set of groups is kept only if every group still has four
     // words that no other group in the set claims.
-    private static WordFamiliesPuzzle Build(string seed, int? dayIndex)
+    private static WordFamiliesPuzzle Build(string seed, int? dayIndex, IReadOnlyList<WordGroup> source)
     {
         var decks = Enumerable.Range(1, 4).Select(level =>
         {
-            var deck = Bank.Where(group => group.Level == level).ToList();
+            var deck = source.Where(group => group.Level == level).ToList();
             Shuffle(deck, new Random(StableHash("deck-" + level)));
             return deck;
         }).ToArray();
@@ -71,22 +85,32 @@ public static class WordFamilies
                 families.Add(new(group.Level, group.Name, usable.Take(Size).ToArray()));
             }
             if (families.Count < 4) continue;
-            var deal = families.SelectMany(family => family.Words).ToList();
-            Shuffle(deal, random);
-            return new(seed, families, deal);
+            return Deal(seed, families, random);
         }
         throw new InvalidOperationException("The word bank has no four groups that fit together.");
+    }
+
+    private static WordFamiliesPuzzle Deal(string seed, IReadOnlyList<WordFamily> families, Random random)
+    {
+        var deal = families.SelectMany(family => family.Words).ToList();
+        Shuffle(deal, random);
+        return new(seed, families, deal);
     }
 
     /// <summary>True when the group lists the word or its rule claims it, so the word cannot appear in another group of the same puzzle.</summary>
     public static bool Blocks(WordGroup group, string word)
     {
         if (group.Words.Contains(word)) return true;
+        if (group.Rule.Length == 0) return false;
         var plain = Plain(word);
         var (kind, value) = group.Rule.IndexOf('=') is var at and >= 0 ? (group.Rule[..at], group.Rule[(at + 1)..]) : (group.Rule, "");
         return kind switch
         {
             "contains" => value.Split(',').Any(part => plain.Contains(part, StringComparison.Ordinal)),
+            "starts" => value.Split(',').Any(part => plain.StartsWith(part, StringComparison.Ordinal)),
+            "ends" => value.Split(',').Any(part => plain.EndsWith(part, StringComparison.Ordinal)),
+            "letters" => plain.Length > 0 && plain.All(value.Contains),
+            "change" => plain.Length == value.Length && plain.Where((letter, i) => letter != value[i]).Count() == 1,
             "anagram" => value.Split(',').Any(target => Sorted(target) == Sorted(plain)),
             "palindrome" => plain.Length >= 3 && plain.SequenceEqual(plain.Reverse()),
             "allvowels" => "AEIOU".All(plain.Contains),

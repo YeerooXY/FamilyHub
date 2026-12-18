@@ -72,8 +72,13 @@ public sealed class WordFamiliesGame
     {
         try
         {
+            if (string.IsNullOrEmpty(save.Seed) || save.Daily != WordFamilies.TryParseDaily(save.Seed, out _) ||
+                save.Deal is not { Length: 16 } || save.Found is null || save.Guesses is null) return null;
+            var words = save.Deal.ToHashSet(StringComparer.Ordinal);
             var puzzle = WordFamilies.Generate(save.Seed);
-            if (save.Deal.Length != 16 || save.Deal.Order().SequenceEqual(puzzle.Deal.Order()) is false) return null;
+            // An upgrade can happen halfway through either a random game or that day's old deal.
+            if (!words.SetEquals(puzzle.Deal)) puzzle = WordFamilies.OriginalPuzzle(save.Seed);
+            if (!words.SetEquals(puzzle.Deal)) return null;
             var game = new WordFamiliesGame(puzzle, save.Daily) { Deal = [.. save.Deal], ActiveMs = Math.Max(0, save.ActiveMs), Mistakes = Math.Clamp(save.Mistakes, 0, 4) };
             foreach (var level in save.Found.Where(level => level is >= 1 and <= 4).Distinct()) game.found.Add(level);
             game.guesses.AddRange(save.Guesses.Take(8));

@@ -26,6 +26,8 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents(options => 
 builder.Services.AddSingleton(new AppStrings(Environment.GetEnvironmentVariable("FAMILYHUB_LANGUAGE") ?? "en"));
 builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizer>(services => services.GetRequiredService<AppStrings>());
 builder.Services.AddScoped<MusicSession>(_ => MakeSession(repo));
+var wordFamiliesClock = new WordFamiliesClock();
+builder.Services.AddSingleton<TimeProvider>(wordFamiliesClock);
 builder.Services.AddScoped(_ => new FixtureDeck());
 builder.Services.AddSingleton(new FeedbackDrafts(feedbackDrafts));
 builder.Services.AddSingleton(_ => new PublicAppReleases(new HttpClient(new FixtureApi([]))));
@@ -115,9 +117,10 @@ app.MapPost("/fixture/fitness/reset", () => MusicPopupHost.FitnessStoreFixture.R
 app.MapGet("/fixture/fitness/list/{kind}", (string kind) => Results.Text(MusicPopupHost.FitnessStoreFixture.List(kind).ToJsonString(), "application/json"));
 // Saved games of one kind (wordfamilies-...), so each browser profile starts on a fresh puzzle.
 app.MapPost("/fixture/preferences/forget/{prefix}", (string prefix) => ((MemoryPreferences)Preferences.Default).RemovePrefix(prefix));
-// Word Families: the groups of today's puzzle (Budapest date, as the app uses), so a test can solve it.
+// Change only the test clock to exercise the midnight rollover and date-specific puzzles.
+app.MapPost("/fixture/word-families/time", (DateTimeOffset utc) => wordFamiliesClock.Set(utc));
 app.MapGet("/fixture/word-families/today", () => FamilyHub.Client.Core.WordFamilies.Daily(DateOnly.FromDateTime(
-    TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime)).Groups);
+    TimeZoneInfo.ConvertTime(wordFamiliesClock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime)).Groups);
 // Shapes: one solution of today's board. For each piece: its turn and flip, the board square of its first square, and every square it covers.
 app.MapGet("/fixture/shapes/today", () =>
 {
@@ -295,6 +298,13 @@ sealed class MemorySecureStorage : ISecureStorage
     public Task SetAsync(string key, string value) { values[key] = value; return Task.CompletedTask; }
     public bool Remove(string key) => values.TryRemove(key, out _);
     public void RemoveAll() => values.Clear();
+}
+
+sealed class WordFamiliesClock : TimeProvider
+{
+    private TimeSpan offset;
+    public void Set(DateTimeOffset utc) => offset = utc - DateTimeOffset.UtcNow;
+    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + offset;
 }
 
 sealed class MemoryPreferences : IPreferences

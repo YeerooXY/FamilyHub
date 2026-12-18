@@ -9,15 +9,19 @@ internal static class WordFamiliesChecks
 
         // The bank: every level has groups, every group has at least four different words, and rule groups follow their own rule.
         var bank = WordFamilies.Bank;
-        for (var level = 1; level <= 4; level++) Check(bank.Count(group => group.Level == level) >= 10, "Level " + level + " has enough groups");
+        for (var level = 1; level <= 4; level++) Check(bank.Count(group => group.Level == level) >= 365, "Level " + level + " has a year of groups");
+        var groups = bank.ToDictionary(group => (group.Level, group.Name));
         foreach (var group in bank)
         {
             Check(group.Words.Count >= 4 && group.Words.Distinct().Count() == group.Words.Count, group.Name + " has four different words");
             foreach (var word in group.Words) Check(WordFamilies.FitsOwnRule(group, word), group.Name + ": " + word + " breaks its own rule");
         }
 
-        // A year of daily puzzles: one group per level, sixteen different words, and no word that another group in the puzzle claims.
-        var start = new DateOnly(2026, 12, 13);
+        // Check the whole calendar, plus the generated puzzles on either side of it.
+        var firstNewDay = new DateOnly(2026, 12, 19);
+        var start = firstNewDay.AddDays(-6);
+        var calendarNames = new HashSet<string>();
+        var calendarAnswers = new HashSet<string>();
         var seen = new HashSet<string>();
         for (var day = 0; day < 400; day++)
         {
@@ -25,9 +29,28 @@ internal static class WordFamiliesChecks
             var puzzle = WordFamilies.Daily(date);
             Check(puzzle.Groups.Select(group => group.Level).Order().SequenceEqual([1, 2, 3, 4]), "One group of each level on " + date);
             Check(puzzle.Deal.Count == 16 && puzzle.Deal.Distinct().Count() == 16, "Sixteen different words on " + date);
+            var scheduled = date >= firstNewDay && date < firstNewDay.AddYears(1);
+            if (scheduled)
+            {
+                // A fifth category from another date can also form a valid-looking quartet.
+                foreach (var candidate in bank)
+                {
+                    var matching = puzzle.Deal.Where(word => WordFamilies.Blocks(candidate, word)).ToArray();
+                    if (matching.Length < WordFamilies.Size) continue;
+                    Check(matching.Length == WordFamilies.Size && puzzle.Groups.Any(group => matching.All(group.Words.Contains)),
+                        $"Extra matches for {candidate.Name} on {date}: {string.Join(", ", matching)}");
+                }
+            }
             foreach (var family in puzzle.Groups)
             {
-                var others = bank.Where(group => puzzle.Groups.Any(other => other != family && other.Name == group.Name && other.Level == group.Level));
+                if (scheduled)
+                {
+                    var source = groups[(family.Level, family.Name)];
+                    Check(family.Words.SequenceEqual(source.Words), "All four authored words appear on " + date);
+                    Check(calendarNames.Add(family.Name), "Repeated group on " + date + ": " + family.Name);
+                    Check(calendarAnswers.Add(string.Join("|", family.Words.Order(StringComparer.Ordinal))), "Repeated answer on " + date);
+                }
+                var others = puzzle.Groups.Where(other => other != family).Select(other => groups[(other.Level, other.Name)]);
                 foreach (var word in family.Words)
                     Check(others.All(other => !WordFamilies.Blocks(other, word)), $"{word} could also be {string.Join("/", others.Select(o => o.Name))} on {date}");
             }
@@ -38,10 +61,52 @@ internal static class WordFamiliesChecks
         Check(WordFamilies.Generate(WordFamilies.DailySeed(start)).Deal.SequenceEqual(WordFamilies.Daily(start).Deal), "A daily seed rebuilds its day");
         Check(!WordFamilies.Generate("free-one").Deal.SequenceEqual(WordFamilies.Generate("free-two").Deal), "Free play differs by seed");
 
+        var firstBoard = WordFamilies.Daily(firstNewDay);
+        Check(calendarNames.Count == 365 * 4, "One full year of different groups");
+        Check(firstBoard.Groups.Select(group => group.Name).SequenceEqual(
+            ["At a railway station", "Singing voices", "HIGH ___", "Start with a silent W"]), "The four groups for a date stay together");
+        Check(WordFamilies.Daily(new(2026, 12, 24)).Deal.Contains("ZSERBÓ"), "Accented words on the scheduled board");
+        Check(WordFamilies.Generate(firstBoard.Seed).Deal.SequenceEqual(firstBoard.Deal), "Reopening a dated board keeps its tile order");
+        var extra = new HashSet<int>();
+        for (int i = 0; i < 128; i++)
+        {
+            var puzzle = WordFamilies.Generate($"free-sample-{i}");
+            Check(puzzle.Deal.Distinct().Count() == 16, "Free play deals sixteen different words");
+            foreach (var group in puzzle.Groups)
+            {
+                var source = groups[(group.Level, group.Name)];
+                if (calendarNames.Contains(group.Name)) extra.Add(group.Level);
+                Check(puzzle.Deal.Count(word => WordFamilies.Blocks(source, word)) == 4, "A free-play group has no extra matches: " + group.Name);
+            }
+        }
+        Check(extra.Count == 4, "Free play mixes in new groups of every level");
+
+        // A shuffled game written by 3.2.0. Its seed selects different words from the expanded bank.
+        var beforeUpdate = new WordFamiliesSave("0123456789abcdef", false, [2], ["INCH|LEAGUE|MILE|YARD", "CIRCLE|CONE|END|OVAL"], 1,
+            ["MILE","YARD","INCH","LEAGUE","END","HEXAGON","WORM","SEARCH","OVAL","CONE","CHIPMUNK","SHOP","MAKER","PHARMACY","CIRCLE","ELEGANT"], 7654, false);
+        var carried = WordFamiliesGame.Restore(beforeUpdate)!;
+        Check(carried.FoundGroups.Single().Name == "Lengths" && carried.Mistakes == 1 && carried.ActiveMs == 7654 &&
+            carried.Guesses.SequenceEqual(beforeUpdate.Guesses) && carried.Deal.SequenceEqual(beforeUpdate.Deal), "A pre-update game keeps its progress");
+        Check(WordFamiliesGame.Restore(beforeUpdate with { Deal = Enumerable.Repeat("MILE", 16).ToArray() }) is null,
+            "The original bank cannot revive an invalid game");
+        var oldDaily = new WordFamiliesSave(firstBoard.Seed, true, [2], ["JAM|PASTE|SAP|TAR"], 0,
+            ["PASTE","TAR","SAP","JAM","BATON","JELLY","CHEESECAKE","NON","DRUM","COWARD","CRATE","SCOWL","BROWNIE","CANDLE","YARD","TRIFLE"], 1234, false);
+        Check(WordFamiliesGame.Restore(oldDaily)?.FoundGroups.Single().Name == "Sticky things", "A daily started before upgrading stays playable");
+        Check(WordFamiliesGame.Restore(oldDaily with { Daily = false }) is null, "A daily seed cannot restore as free play");
+        Check(WordFamiliesGame.Restore(oldDaily with { Deal = null! }) is null, "An incomplete saved board is ignored");
+        Check(WordFamilies.Daily(firstNewDay.AddDays(-1)).Groups.Select(group => group.Name)
+            .SequenceEqual(["Flowers", "Things you crack", "___DOG", "Animal anagrams"]), "Past daily seeds keep the original bank");
+
         // Rules: hidden words, anagrams, palindromes and vowels.
         var hidden = new WordGroup(4, "Hidden", ["CARPET"], "contains=CAT,DOG");
         Check(WordFamilies.Blocks(hidden, "SCATTER") && !WordFamilies.Blocks(hidden, "HORSE"), "contains rule");
         Check(WordFamilies.Blocks(new WordGroup(4, "A", [], "anagram=PEAR"), "REAP"), "anagram rule");
+        Check(WordFamilies.Blocks(new WordGroup(4, "S", [], "starts=WR,KN"), "KNOW"), "prefix rule");
+        Check(WordFamilies.Blocks(new WordGroup(4, "E", [], "ends=ORE,EAR"), "SORE"), "suffix rule");
+        Check(!WordFamilies.Blocks(new WordGroup(4, "L", [], "letters=ABC"), "CAGE"), "limited alphabet rule");
+        var change = new WordGroup(4, "C", [], "change=BUD");
+        Check(WordFamilies.Blocks(change, "BED") && !WordFamilies.Blocks(change, "BUD") &&
+            !WordFamilies.Blocks(change, "BEE"), "exactly one letter changes");
         Check(WordFamilies.Blocks(new WordGroup(4, "P", [], "palindrome"), "Level") && !WordFamilies.Blocks(new WordGroup(4, "P", [], "palindrome"), "LEVER"), "palindrome rule");
         Check(WordFamilies.Plain("PÉCS") == "PECS" && WordFamilies.Plain("GYŐR") == "GYOR", "Accents are ignored by the rules");
 

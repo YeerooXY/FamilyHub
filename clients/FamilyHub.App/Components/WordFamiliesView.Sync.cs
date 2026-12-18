@@ -17,7 +17,7 @@ public partial class WordFamiliesView
     private FitnessOutbox Outbox => outbox ??= new FitnessOutbox(Path.Combine(FileSystem.AppDataDirectory,
         "wordfamilies-outbox-" + Regex.Replace(Session.User, "[^A-Za-z0-9_-]", "_") + ".json"));
 
-    private void Recompute() => stats = WordFamiliesStatistics.From(results, Today());
+    private void Recompute() => stats = WordFamiliesStatistics.From(results, today);
 
     private async Task LoadResultsAsync()
     {
@@ -40,12 +40,13 @@ public partial class WordFamiliesView
     // Finished on another device: show every group and that result, and stop the clock here.
     private void ApplyRemoteResult()
     {
-        if (game.Finished || game.Found.Count > 0 || game.Mistakes > 0) return;
+        if (checking || game.Finished || game.Found.Count > 0 || game.Mistakes > 0) return;
         if (results.FirstOrDefault(result => result.Seed == game.Puzzle.Seed) is not { } remote) return;
         Pause();
         elsewhere = remote;
         selected.Clear();
         announcement = DoneTitle();
+        focusSelector = "#wf-done-title";
     }
 
     private async Task SubmitResultAsync()

@@ -1,5 +1,5 @@
 // Word Families screen: theme (shared with Wordle and Sudoku), arrow keys between words, focus and visibility for the play clock.
-export {open} from './daily-wordle.js';
+import {open as openDialog} from './daily-wordle.js';
 import {bindTheme} from './sudoku.js';
 
 const bound = new WeakMap();
@@ -36,14 +36,28 @@ export function unbind(surface) {
 
 export function isVisible() { return !document.hidden; }
 
-export function focus(surface, selector) {
+export function open(dialog, openerId) {
+    openDialog(dialog, openerId);
+    // At midnight the results panel and its Play another puzzle button can disappear under the dialog.
+    if (openerId === 'wf-again') dialog.addEventListener('close', () => {
+        const surface = dialog.closest('.word-families');
+        const active = document.activeElement;
+        if (active === surface || active === document.body || dialog.contains(active)) focus(surface, '#wf-new-open');
+    }, {once: true});
+}
+
+export function focus(surface, selector, afterChoice = false) {
+    if (!surface?.isConnected || surface.closest('[inert]') || document.querySelector('dialog[open]')) return;
+    // A midnight change or a synced result must leave focus on a surviving toolbar or navigation button.
+    const active = document.activeElement;
+    if (!afterChoice && active !== document.body && (!surface.contains(active) || active.closest('.sd-header button'))) return;
     surface.querySelector(selector)?.focus({preventScroll: true});
 }
 
 // After a new puzzle starts, focus goes to the board instead of back to the button that opened the dialog.
 // This listener runs after the one open() added, so it has the last word.
 export function closeDialog(dialog, surface, selector) {
-    if (!dialog?.open) return focus(surface, selector);
-    dialog.addEventListener('close', () => focus(surface, selector), {once: true});
+    if (!dialog?.open) return focus(surface, selector, true);
+    dialog.addEventListener('close', () => focus(surface, selector, true), {once: true});
     dialog.close();
 }

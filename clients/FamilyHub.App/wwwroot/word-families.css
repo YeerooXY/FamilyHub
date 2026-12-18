@@ -1,32 +1,40 @@
 /* Word Families: Sudoku's paper, header, chips and dialogs, with a four-by-four board of word tiles.
    Group colours follow the Sudoku levels: green plainest, yellow, blue, red trickiest. */
 .word-families {
+    --sd-green:color-mix(in srgb, var(--fh-tile-green) 80%, var(--fh-surface));
     --wf-tile:color-mix(in srgb, var(--sd-ink) 9%, var(--sd-paper)); --wf-tile-ink:var(--sd-ink);
     --wf-picked:var(--sd-ink); --wf-picked-ink:var(--sd-paper);
     --wf-1:var(--sd-green); --wf-2:var(--sd-yellow); --wf-3:var(--fh-tile-blue); --wf-4:var(--fh-tile-red);
     --wf-1-ink:var(--fh-ink); --wf-2-ink:var(--fh-surface); --wf-3-ink:var(--fh-ink); --wf-4-ink:var(--fh-ink);
     --wf-row:clamp(54px, calc((100cqh - 300px) / 4), 86px);
-    --wf-word:clamp(var(--fh-text-xs), 3.3cqw, var(--fh-text-lead)); --wf-word-long:clamp(calc(var(--fh-text-xs) * .75), 2.6cqw, var(--fh-text-md));
+    --wf-title:clamp(var(--fh-text-lead), 6cqw, var(--fh-text-2xl));
+    --wf-word:clamp(calc(var(--fh-text-xs) * .9), 3.45cqw, var(--fh-text-lead));
+    --wf-word-long:clamp(calc(var(--fh-text-xs) * .8), 3cqw, var(--fh-text-md));
+    --wf-word-longest:clamp(calc(var(--fh-text-xs) * .72), 2.6cqw, var(--fh-text-md));
     --wf-group-name:clamp(var(--fh-text-sm), 3.4cqw, var(--fh-text-lead));
 }
 .word-families[data-theme="dark"] { --wf-tile:var(--fh-raised-2); }
 
+.word-families .sd-header { grid-template-columns:minmax(44px,1fr) auto minmax(132px,1fr); }
+.word-families .sd-header h1 { font-size:var(--wf-title); }
+.word-families .sd-primary, .word-families .sd-tool { border-radius:var(--fh-radius-md); }
 .word-families .sd-context { align-items:center; gap:var(--fh-space-3); }
 .word-families .wf-lives { display:flex; gap:calc(var(--fh-space-1) * 1.5); }
 .word-families .wf-life { width:12px; height:12px; border-radius:var(--fh-radius-pill); background:var(--sd-ink); transition:transform 240ms ease, opacity 240ms ease; }
 .word-families .wf-life-lost { opacity:.18; transform:scale(.7); }
 
-.word-families .wf-play { display:grid; align-content:center; min-height:0; }
+.word-families .wf-play { display:grid; align-content:center; container-type:inline-size; }
 .word-families .wf-board { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:var(--wf-row); gap:clamp(5px,1.4vw,8px); }
 
 /* A word tile: the whole word on one line, smaller for long words; picked tiles turn to ink. */
 .word-families button.wf-tile {
-    display:grid; place-items:center; min-width:0; padding:0 var(--fh-space-1); border-radius:var(--fh-radius-md);
+    display:grid; place-items:center; min-width:0; padding:0 2px; border-radius:var(--fh-radius-md);
     background:var(--wf-tile); color:var(--wf-tile-ink); font-weight:800; letter-spacing:.02em; text-transform:uppercase;
     font-size:var(--wf-word); line-height:1.1; overflow-wrap:anywhere; text-align:center;
     transition:background-color 160ms ease, color 160ms ease, scale 160ms ease, box-shadow 200ms ease;
 }
 .word-families button.wf-tile.wf-long { font-size:var(--wf-word-long); letter-spacing:0; }
+.word-families button.wf-tile.wf-longest { font-size:var(--wf-word-longest); letter-spacing:-.025em; padding-inline:1px; }
 .word-families button.wf-tile.wf-picked { background:var(--wf-picked); color:var(--wf-picked-ink); scale:1.03; box-shadow:0 0 14px color-mix(in srgb, var(--fh-accent) 45%, transparent); }
 .word-families button.wf-tile:focus-visible { outline:none; scale:1.05; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 55%, transparent), 0 0 16px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
 @media (hover:hover) { .word-families button.wf-tile:not(.wf-picked):not([aria-disabled="true"]):hover { background:color-mix(in srgb, var(--sd-ink) 16%, var(--sd-paper)); } }
@@ -56,7 +64,38 @@
 .word-families .wf-pad { display:flex; justify-content:center; align-items:center; gap:var(--fh-space-2); padding:var(--fh-space-1) 0 var(--fh-space-2); flex-wrap:wrap; }
 .word-families .wf-pad .sd-primary.wf-check { margin-top:0; min-width:120px; }
 .word-families .sd-primary[aria-disabled="true"] { opacity:.45; cursor:default; filter:none; }
+.word-families .sd-choice.sd-choice-daily small { color:inherit; }
 .word-families .sd-choice.wf-choice-free { grid-auto-flow:column; justify-content:space-between; align-items:center; padding:var(--fh-space-3) var(--fh-space-4); box-shadow:inset 0 -4px 0 var(--wf-3); }
+
+@container (max-width:360px) {
+    .word-families .sd-header h1 { font-size:var(--fh-text-lead); }
+    .word-families .wf-pad { gap:var(--fh-space-1); }
+    .word-families .sd-tool { padding-inline:var(--fh-space-2); }
+    .word-families .wf-pad .sd-primary.wf-check { min-width:96px; padding-inline:var(--fh-space-3); }
+}
+
+/* A short landscape window has room beside the board for the actions and result. */
+@container (min-width:540px) and (max-height:465px) {
+    .word-families .sd-shell {
+        width:min(100%,760px); min-height:min-content; grid-template-columns:minmax(0,1fr) clamp(176px,28cqw,220px);
+        grid-template-rows:auto 1fr auto 1fr; column-gap:var(--fh-space-3);
+    }
+    .word-families .sd-header { grid-column:1 / -1; min-height:44px; }
+    .word-families .wf-play { grid-column:1; grid-row:2 / 5; min-height:min-content; }
+    .word-families .sd-context { align-self:end; flex-wrap:wrap; }
+    .word-families .wf-pad, .word-families .sd-done { grid-column:2; grid-row:4; align-self:start; }
+    .word-families .wf-pad { gap:var(--fh-space-1); }
+    .word-families .sd-tool { padding-inline:var(--fh-space-1); }
+    .word-families .sd-status { min-height:42px; }
+}
+@container (min-width:540px) and (max-height:300px) {
+    .word-families .wf-board { --wf-row:clamp(44px, calc((100cqh - 80px) / 4), 54px); gap:var(--fh-space-1); }
+    .word-families .sd-context, .word-families .wf-lives { gap:var(--fh-space-1); }
+    .word-families .wf-life { width:10px; height:10px; }
+    .word-families .sd-chip { padding-inline:var(--fh-space-1); }
+    .word-families .sd-done-title { font-size:var(--fh-text-lead); }
+    .word-families .sd-done-note { font-size:var(--fh-text-xs); }
+}
 
 /* Statistics: four headline numbers, then bar charts for mistakes and for the group found first. */
 .word-families .wf-totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--fh-space-2); margin:0; text-align:center; }

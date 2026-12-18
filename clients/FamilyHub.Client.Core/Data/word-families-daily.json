@@ -1,0 +1,2192 @@
+[
+  {"date":"2026-12-19","answers":[
+    {"level":0,"group":"At a railway station","members":["KIOSK","PLATFORM","TICKET","CLOCK"]},
+    {"level":1,"group":"Singing voices","members":["TENOR","ALTO","BASS","SOPRANO"]},
+    {"level":2,"group":"HIGH ___","members":["TIDE","FIVE","SCHOOL","NOON"]},
+    {"level":3,"group":"Start with a silent W","members":["WRIST","WREN","WRECK","WRAP"],"rule":"starts=WR"}
+  ]},
+  {"date":"2026-12-20","answers":[
+    {"level":0,"group":"Coffee orders","members":["MOCHA","LATTE","ESPRESSO","DECAF"]},
+    {"level":1,"group":"Move in a hurry","members":["RUSH","DASH","BOLT","SCURRY"]},
+    {"level":2,"group":"Things a referee uses","members":["WHISTLE","FLAG","CARD","WATCH"]},
+    {"level":3,"group":"___BEAN","members":["JELLY","KIDNEY","STRING","COCOA"]}
+  ]},
+  {"date":"2026-12-21","answers":[
+    {"level":0,"group":"Sources of light","members":["TORCH","LAMP","CANDLE","LANTERN"]},
+    {"level":1,"group":"Climb steadily","members":["RISE","MOUNT","ASCEND","SCALE"]},
+    {"level":2,"group":"Ways across a river","members":["FORD","BRIDGE","FERRY","TUNNEL"]},
+    {"level":3,"group":"Anagrams of EAST","members":["SEAT","TEAS","EATS","SATE"],"rule":"anagram=EAST"}
+  ]},
+  {"date":"2026-12-22","answers":[
+    {"level":0,"group":"Wind instruments","members":["FLUTE","BASSOON","OBOE","CORNET"]},
+    {"level":1,"group":"Go round","members":["SPIN","TURN","ROTATE","REVOLVE"]},
+    {"level":2,"group":"Parts of a lock","members":["PIN","BOLT","CYLINDER","KEYHOLE"]},
+    {"level":3,"group":"Hidden day abbreviations","members":["MONEY","WEDGE","FRILL","SATIN"],"rule":"contains=MON,WED,FRI,SAT"}
+  ]},
+  {"date":"2026-12-23","answers":[
+    {"level":0,"group":"Pie fillings","members":["APPLE","CHERRY","PUMPKIN","PECAN"]},
+    {"level":1,"group":"In a tool belt","members":["HAMMER","PLIERS","CHISEL","TAPE"]},
+    {"level":2,"group":"Things you can file","members":["REPORT","CLAIM","NAIL","COMPLAINT"]},
+    {"level":3,"group":"___PAPER","members":["WALL","SAND","NEWS","FLY"]}
+  ]},
+  {"date":"2026-12-24","answers":[
+    {"level":0,"group":"Hungarian festive treats","members":["BEJGLI","ZSERBÓ","KALÁCS","SZALONCUKOR"]},
+    {"level":1,"group":"At the wrapping table","members":["RIBBON","SCISSORS","TAG","BOW"]},
+    {"level":2,"group":"Things with branches","members":["BANK","TREE","RIVER","LIBRARY"]},
+    {"level":3,"group":"Silent K at the start","members":["KNOT","KNEE","KNIGHT","KNOB"],"rule":"starts=KN"}
+  ]},
+  {"date":"2026-12-25","answers":[
+    {"level":0,"group":"On a Christmas tree","members":["TINSEL","BAUBLE","LIGHTS","STAR"]},
+    {"level":1,"group":"Get together","members":["MEET","GATHER","ASSEMBLE","CONVENE"]},
+    {"level":2,"group":"Festive song title starts","members":["SILENT","JINGLE","DECK","AWAY"]},
+    {"level":3,"group":"SNOW___","members":["PEA","DROP","GLOBE","DRIFT"]}
+  ]},
+  {"date":"2026-12-26","answers":[
+    {"level":0,"group":"On an ice rink","members":["SKATES","PUCK","GOAL","STICK"]},
+    {"level":1,"group":"Take it easy","members":["REST","LOUNGE","RELAX","UNWIND"]},
+    {"level":2,"group":"Things you can return","members":["SERVE","GIFT","FAVOUR","CALL"]},
+    {"level":3,"group":"BOX___","members":["OFFICE","CAR","CUTTER","SCORE"]}
+  ]},
+  {"date":"2026-12-27","answers":[
+    {"level":0,"group":"Bowling alley","members":["LANE","PIN","BALL","GUTTER"]},
+    {"level":1,"group":"Hanging in an art gallery","members":["ETCHING","PORTRAIT","COLLAGE","PRINT"]},
+    {"level":2,"group":"Kinds of roll","members":["DRUM","CINNAMON","HONOUR","BREAD"]},
+    {"level":3,"group":"Change H in HOUSE","members":["MOUSE","LOUSE","DOUSE","ROUSE"],"rule":"ends=OUSE"}
+  ]},
+  {"date":"2026-12-28","answers":[
+    {"level":0,"group":"Soup ingredients","members":["BROTH","CELERY","CARROT","LENTILS"]},
+    {"level":1,"group":"Make a choice","members":["PICK","SELECT","CHOOSE","OPT"]},
+    {"level":2,"group":"Things with a handle","members":["DOOR","MUG","SUITCASE","PAN"]},
+    {"level":3,"group":"End in ANT","members":["MERCHANT","DISTANT","GRANT","PLANT"],"rule":"ends=ANT"}
+  ]},
+  {"date":"2026-12-29","answers":[
+    {"level":0,"group":"Winter footwear","members":["BOOTS","SKATES","GALOSHES","SNOWSHOES"]},
+    {"level":1,"group":"Narrow waterways","members":["STRAIT","CHANNEL","CANAL","NARROWS"]},
+    {"level":2,"group":"On a film set","members":["SLATE","CAMERA","SCRIPT","BOOM"]},
+    {"level":3,"group":"___CAST","members":["OVER","FORE","BROAD","TYPE"]}
+  ]},
+  {"date":"2026-12-30","answers":[
+    {"level":0,"group":"Beds and bedding","members":["DUVET","PILLOW","SHEET","QUILT"]},
+    {"level":1,"group":"Write down","members":["JOT","NOTE","RECORD","SCRIBBLE"]},
+    {"level":2,"group":"Turntable parts","members":["NEEDLE","PLATTER","BELT","TONEARM"]},
+    {"level":3,"group":"Repeat the first two letters","members":["DODO","TUTU","PAPA","MAMA"]}
+  ]},
+  {"date":"2026-12-31","answers":[
+    {"level":0,"group":"At a midnight party","members":["CONFETTI","TOAST","FIREWORKS","COUNTDOWN"]},
+    {"level":1,"group":"A fresh start","members":["REBOOT","RESET","RENEWAL","REVIVAL"]},
+    {"level":2,"group":"Things that can strike","members":["CLOCK","LIGHTNING","MATCH","SNAKE"]},
+    {"level":3,"group":"___ YEAR","members":["LEAP","LIGHT","SCHOOL","FISCAL"]}
+  ]},
+  {"date":"2027-01-01","answers":[
+    {"level":0,"group":"Calendar units","members":["MONTH","WEEK","DAY","YEAR"]},
+    {"level":1,"group":"Intended result","members":["AIM","TARGET","GOAL","OBJECTIVE"]},
+    {"level":2,"group":"In a running event","members":["START","FINISH","BIB","ROUTE"]},
+    {"level":3,"group":"NEW ___","members":["MOON","LEAF","JERSEY","POTATO"]}
+  ]},
+  {"date":"2027-01-02","answers":[
+    {"level":0,"group":"Citrus fruits","members":["LIME","ORANGE","LEMON","POMELO"]},
+    {"level":1,"group":"Things that buzz","members":["BEE","PHONE","DOORBELL","MOSQUITO"]},
+    {"level":2,"group":"Parts of a newspaper","members":["COLUMN","HEADLINE","EDITORIAL","BYLINE"]},
+    {"level":3,"group":"Body part homophones","members":["HARE","HEAL","KNOWS","WASTE"]}
+  ]},
+  {"date":"2027-01-03","answers":[
+    {"level":0,"group":"At a campsite","members":["TENT","PEG","STOVE","FIREWOOD"]},
+    {"level":1,"group":"Talk quietly","members":["WHISPER","MURMUR","MUTTER","MUMBLE"]},
+    {"level":2,"group":"Things you can light","members":["FUSE","MATCH","PIPE","CANDLE"]},
+    {"level":3,"group":"Hidden tree names","members":["CASHIER","HELMET","SPINET","SOAKED"],"rule":"contains=ASH,ELM,PINE,OAK"}
+  ]},
+  {"date":"2027-01-04","answers":[
+    {"level":0,"group":"Breakfast foods","members":["PORRIDGE","BAGEL","PANCAKE","YOGHURT"]},
+    {"level":1,"group":"Pack into a small space","members":["CRAM","STUFF","WEDGE","SQUEEZE"]},
+    {"level":2,"group":"Sounds on a call","members":["RING","BEEP","ECHO","STATIC"]},
+    {"level":3,"group":"___BAND","members":["RUBBER","WRIST","HEAD","BRASS"]}
+  ]},
+  {"date":"2027-01-05","answers":[
+    {"level":0,"group":"Pool events","members":["FREESTYLE","BUTTERFLY","BACKSTROKE","MEDLEY"]},
+    {"level":1,"group":"Disagree aloud","members":["OBJECT","PROTEST","ARGUE","DISSENT"]},
+    {"level":2,"group":"At a lost property desk","members":["UMBRELLA","SCARF","KEY","WALLET"]},
+    {"level":3,"group":"Words after DARK","members":["HORSE","ROOM","MATTER","CHOCOLATE"]}
+  ]},
+  {"date":"2027-01-06","answers":[
+    {"level":0,"group":"Pieces of luggage","members":["TRUNK","BACKPACK","DUFFEL","SUITCASE"]},
+    {"level":1,"group":"Speak highly of","members":["PRAISE","HAIL","APPLAUD","LAUD"]},
+    {"level":2,"group":"Parts of an orchestra","members":["BRASS","STRINGS","WOODWIND","PERCUSSION"]},
+    {"level":3,"group":"Put S in front for a new word","members":["LIP","LIME","NAIL","WING"]}
+  ]},
+  {"date":"2027-01-07","answers":[
+    {"level":0,"group":"Things you can read","members":["NOVEL","EMAIL","MAP","MENU"]},
+    {"level":1,"group":"Move on ice","members":["GLIDE","SKATE","SLIDE","SKID"]},
+    {"level":2,"group":"Members of a touring band","members":["DRUMMER","SINGER","BASSIST","GUITARIST"]},
+    {"level":3,"group":"Start with TEA","members":["TEACHER","TEAMMATE","TEASER","TEAPOT"],"rule":"starts=TEA"}
+  ]},
+  {"date":"2027-01-08","answers":[
+    {"level":0,"group":"Big cats","members":["JAGUAR","TIGER","LION","LEOPARD"]},
+    {"level":1,"group":"Part of a staircase","members":["TREAD","RISER","RAIL","LANDING"]},
+    {"level":2,"group":"A little bit","members":["DASH","HINT","TOUCH","PINCH"]},
+    {"level":3,"group":"___PATCH","members":["EYE","CABBAGE","ROUGH","PUMPKIN"]}
+  ]},
+  {"date":"2027-01-09","answers":[
+    {"level":0,"group":"Chocolate bar fillings","members":["NOUGAT","CARAMEL","WAFER","ALMOND"]},
+    {"level":1,"group":"Tell a secret","members":["SPILL","BLAB","DIVULGE","REVEAL"]},
+    {"level":2,"group":"Concert tickets may say","members":["ROW","SECTION","SEAT","PRICE"]},
+    {"level":3,"group":"Three consecutive vowels","members":["QUIET","BEAUTY","QUEUE","SUITE"]}
+  ]},
+  {"date":"2027-01-10","answers":[
+    {"level":0,"group":"Tastes","members":["SWEET","SOUR","BITTER","UMAMI"]},
+    {"level":1,"group":"Organise neatly","members":["SORT","FILE","ARRANGE","ORDER"]},
+    {"level":2,"group":"Types of crane","members":["TOWER","MOBILE","CRAWLER","GANTRY"]},
+    {"level":3,"group":"Spell a word in reverse","members":["STRESSED","DELIVER","DRAWER","REPAID"]}
+  ]},
+  {"date":"2027-01-11","answers":[
+    {"level":0,"group":"On a building site","members":["SCAFFOLD","CRANE","HARDHAT","CEMENT"]},
+    {"level":1,"group":"Board game supplies","members":["TOKEN","DICE","PAWN","CARDS"]},
+    {"level":2,"group":"Lose your temper","members":["SNAP","ERUPT","EXPLODE","RAGE"]},
+    {"level":3,"group":"___FOLD","members":["BLIND","TWO","TEN","BILL"]}
+  ]},
+  {"date":"2027-01-12","answers":[
+    {"level":0,"group":"Garden tools","members":["RAKE","HOE","SHEARS","TROWEL"]},
+    {"level":1,"group":"At the hairdresser","members":["COMB","DRYER","MIRROR","CAPE"]},
+    {"level":2,"group":"An animal's home","members":["DEN","LODGE","HIVE","BURROW"]},
+    {"level":3,"group":"___TAIL","members":["COCK","PONY","CAT","BOB"]}
+  ]},
+  {"date":"2027-01-13","answers":[
+    {"level":0,"group":"Modes of flight","members":["HOVER","GLIDE","FLAP","SOAR"]},
+    {"level":1,"group":"Playground equipment","members":["SWING","SLIDE","SEESAW","ROUNDABOUT"]},
+    {"level":2,"group":"Operate a vehicle","members":["DRIVE","PILOT","STEER","SAIL"]},
+    {"level":3,"group":"Only Roman numeral letters","members":["MIX","LIVID","CIVIL","MILD"],"rule":"letters=IVXLCDM"}
+  ]},
+  {"date":"2027-01-14","answers":[
+    {"level":0,"group":"Poultry","members":["TURKEY","CHICKEN","DUCK","GOOSE"]},
+    {"level":1,"group":"Fix a mistake","members":["CORRECT","AMEND","REVISE","RECTIFY"]},
+    {"level":2,"group":"Pieces of an email address","members":["DOT","DOMAIN","AT","USERNAME"]},
+    {"level":3,"group":"Coastal homophones","members":["SEE","TIED","SALE","PEER"]}
+  ]},
+  {"date":"2027-01-15","answers":[
+    {"level":0,"group":"Wild animals with horns","members":["BISON","RHINO","IBEX","ANTELOPE"]},
+    {"level":1,"group":"Sewing supplies","members":["NEEDLE","THREAD","THIMBLE","BUTTON"]},
+    {"level":2,"group":"Photography terms","members":["FOCUS","CONTRAST","EXPOSURE","APERTURE"]},
+    {"level":3,"group":"Hide a unit of weight","members":["POUNCE","BOUNCE","ANNOUNCE","PRONOUNCE"],"rule":"contains=OUNCE"}
+  ]},
+  {"date":"2027-01-16","answers":[
+    {"level":0,"group":"Signs of a cold","members":["COUGH","SNEEZE","SNIFFLE","FEVER"]},
+    {"level":1,"group":"Set loose","members":["RELEASE","FREE","UNLEASH","LIBERATE"]},
+    {"level":2,"group":"Pieces of a sentence","members":["VERB","SUBJECT","OBJECT","CLAUSE"]},
+    {"level":3,"group":"TWIN ___","members":["BEDS","PEAKS","ENGINES","CITIES"]}
+  ]},
+  {"date":"2027-01-17","answers":[
+    {"level":0,"group":"Office supplies","members":["STAPLER","ENVELOPE","FOLDER","TONER"]},
+    {"level":1,"group":"Ways to pay","members":["CARD","TRANSFER","CHEQUE","CASH"]},
+    {"level":2,"group":"Things you can pitch","members":["TENT","BALL","IDEA","VOICE"]},
+    {"level":3,"group":"Add one letter before EAR","members":["BEAR","HEAR","WEAR","YEAR"],"rule":"ends=EAR"}
+  ]},
+  {"date":"2027-01-18","answers":[
+    {"level":0,"group":"Countries on the Danube","members":["HUNGARY","AUSTRIA","SERBIA","ROMANIA"]},
+    {"level":1,"group":"Boat parts","members":["KEEL","HULL","MAST","RUDDER"]},
+    {"level":2,"group":"Water from clouds","members":["RAIN","SLEET","HAIL","SNOWFLAKE"]},
+    {"level":3,"group":"BRIDGE ___","members":["DECK","HAND","LOAN","TOLL"]}
+  ]},
+  {"date":"2027-01-19","answers":[
+    {"level":0,"group":"Items in a fridge door","members":["KETCHUP","MUSTARD","MAYO","JUICE"]},
+    {"level":1,"group":"Join together","members":["BIND","UNITE","MERGE","FUSE"]},
+    {"level":2,"group":"Seen on a weather map","members":["FRONT","ISOBAR","LOW","HIGH"]},
+    {"level":3,"group":"Start with a card suit","members":["HEARTY","CLUBHOUSE","SPADEWORK","DIAMONDBACK"],"rule":"starts=CLUB,HEART,SPADE,DIAMOND"}
+  ]},
+  {"date":"2027-01-20","answers":[
+    {"level":0,"group":"Baking ingredients","members":["FLOUR","YEAST","SUGAR","BUTTER"]},
+    {"level":1,"group":"Walk with confidence","members":["STRUT","SWAGGER","MARCH","STRIDE"]},
+    {"level":2,"group":"Parts of a violin","members":["BRIDGE","PEG","CHINREST","SOUNDPOST"]},
+    {"level":3,"group":"___STAGE","members":["BACK","MAIN","UP","DOWN"]}
+  ]},
+  {"date":"2027-01-21","answers":[
+    {"level":0,"group":"At a football match","members":["PITCH","REFEREE","STANDS","GOAL"]},
+    {"level":1,"group":"Sounds a cat makes","members":["PURR","HISS","MEOW","CHATTER"]},
+    {"level":2,"group":"Start a fire with one","members":["SPARK","MATCH","LIGHTER","FLINT"]},
+    {"level":3,"group":"Begin with an animal","members":["RATIFY","BATTER","MOLECULE","HENNA"],"rule":"starts=RAT,BAT,MOLE,HEN"}
+  ]},
+  {"date":"2027-01-22","answers":[
+    {"level":0,"group":"Outdoor clothing","members":["PARKA","ANORAK","PONCHO","WINDBREAKER"]},
+    {"level":1,"group":"Something to solve","members":["RIDDLE","EQUATION","MYSTERY","PUZZLE"]},
+    {"level":2,"group":"TABLE ___","members":["TENNIS","CLOTH","SPOON","SALT"]},
+    {"level":3,"group":"Change one letter in BREAD","members":["TREAD","BREAK","BROAD","BREED"],"rule":"change=BREAD"}
+  ]},
+  {"date":"2027-01-23","answers":[
+    {"level":0,"group":"Birds that cannot fly","members":["EMU","PENGUIN","OSTRICH","CASSOWARY"]},
+    {"level":1,"group":"Actions with your eyes","members":["BLINK","WINK","STARE","SQUINT"]},
+    {"level":2,"group":"In a play script","members":["ACT","SCENE","LINE","DIRECTION"]},
+    {"level":3,"group":"___MARK","members":["BENCH","BOOK","LAND","QUESTION"]}
+  ]},
+  {"date":"2027-01-24","answers":[
+    {"level":0,"group":"Things in a fish tank","members":["GRAVEL","FILTER","BUBBLES","WEED"]},
+    {"level":1,"group":"Travel on foot","members":["WALK","HIKE","STROLL","TRAMP"]},
+    {"level":2,"group":"Very small","members":["MINUTE","TINY","PETITE","WEE"]},
+    {"level":3,"group":"Musical note homophones","members":["RAY","TEA","SEW","DOUGH"]}
+  ]},
+  {"date":"2027-01-25","answers":[
+    {"level":0,"group":"Curry spices","members":["CUMIN","TURMERIC","GINGER","CHILLI"]},
+    {"level":1,"group":"Hold off","members":["DELAY","WAIT","STALL","PAUSE"]},
+    {"level":2,"group":"Things you can roll","members":["DICE","SLEEVE","DOUGH","CARPET"]},
+    {"level":3,"group":"Start with a silent G","members":["GNOME","GNAW","GNAT","GNARL"],"rule":"starts=GN"}
+  ]},
+  {"date":"2027-01-26","answers":[
+    {"level":0,"group":"Farm buildings","members":["BARN","STABLE","SILO","SHED"]},
+    {"level":1,"group":"Make a small cut","members":["NICK","SNIP","CLIP","NOTCH"]},
+    {"level":2,"group":"Essentials for a horse ride","members":["SADDLE","BRIDLE","REINS","HELMET"]},
+    {"level":3,"group":"___VAN","members":["PANEL","CAMPER","MOVING","DELIVERY"]}
+  ]},
+  {"date":"2027-01-27","answers":[
+    {"level":0,"group":"Desk accessories","members":["BLOTTER","PAD","ORGANISER","LAMP"]},
+    {"level":1,"group":"Bring to an end","members":["CEASE","HALT","STOP","QUIT"]},
+    {"level":2,"group":"Parts of a web browser","members":["TAB","BAR","HISTORY","BOOKMARK"]},
+    {"level":3,"group":"Anagrams of TEAM","members":["TAME","MATE","MEAT","META"],"rule":"anagram=TEAM"}
+  ]},
+  {"date":"2027-01-28","answers":[
+    {"level":0,"group":"Road markings","members":["ARROW","STRIPE","CROSSING","LINE"]},
+    {"level":1,"group":"Tennis serve terms","members":["ACE","FAULT","SPIN","LET"]},
+    {"level":2,"group":"Types of letter","members":["CAPITAL","COVER","LOVE","CHAIN"]},
+    {"level":3,"group":"___TRAP","members":["MOUSE","SPEED","SAND","BEAR"]}
+  ]},
+  {"date":"2027-01-29","answers":[
+    {"level":0,"group":"On a minted coin","members":["YEAR","PORTRAIT","RIM","VALUE"]},
+    {"level":1,"group":"What a dog might fetch","members":["STICK","SLIPPER","BALL","PAPER"]},
+    {"level":2,"group":"Ask to come over","members":["INVITE","SUMMON","CALL","BECKON"]},
+    {"level":3,"group":"Start with a boy's name","members":["TOMATO","BILLOW","JACKAL","BENCH"],"rule":"starts=TOM,BILL,JACK,BEN"}
+  ]},
+  {"date":"2027-01-30","answers":[
+    {"level":0,"group":"Ice cream flavours","members":["VANILLA","PISTACHIO","COFFEE","MINT"]},
+    {"level":1,"group":"Speak at length","members":["RAMBLE","DRONE","CHATTER","GAB"]},
+    {"level":2,"group":"Things with a belt","members":["ROBE","CAR","TROUSERS","CONVEYOR"]},
+    {"level":3,"group":"___DUST","members":["FAIRY","STAR","SAW","GOLD"]}
+  ]},
+  {"date":"2027-01-31","answers":[
+    {"level":0,"group":"Buildings on a high street","members":["BANK","BAKERY","PHARMACY","CINEMA"]},
+    {"level":1,"group":"Parts of a letter","members":["GREETING","SIGNATURE","BODY","ADDRESS"]},
+    {"level":2,"group":"Alarm clock options","members":["SNOOZE","DISMISS","EDIT","DELETE"]},
+    {"level":3,"group":"SANDWICH ___","members":["BAG","PRESS","SHOP","BOARD"]}
+  ]},
+  {"date":"2027-02-01","answers":[
+    {"level":0,"group":"Sea birds","members":["GULL","TERN","PUFFIN","ALBATROSS"]},
+    {"level":1,"group":"Head towards the ground","members":["FALL","DROP","PLUMMET","DIVE"]},
+    {"level":2,"group":"Ways to show approval","members":["NOD","CLAP","CHEER","APPLAUD"]},
+    {"level":3,"group":"___NET","members":["INTER","HAIR","DRAG","SAFETY"]}
+  ]},
+  {"date":"2027-02-02","answers":[
+    {"level":0,"group":"Household cleaning supplies","members":["MOP","SPONGE","BLEACH","BROOM"]},
+    {"level":1,"group":"Prepare by repetition","members":["DRILL","PRACTISE","REPEAT","TRAIN"]},
+    {"level":2,"group":"Things you can gather","members":["SPEED","DUST","EVIDENCE","FLOWERS"]},
+    {"level":3,"group":"Start with a metal","members":["IRONY","LEADERSHIP","TINDER","GOLDFINCH"],"rule":"starts=IRON,LEAD,TIN,GOLD"}
+  ]},
+  {"date":"2027-02-03","answers":[
+    {"level":0,"group":"Parts of a banana","members":["PEEL","STEM","FLESH","TIP"]},
+    {"level":1,"group":"Give someone information","members":["TELL","BRIEF","INFORM","NOTIFY"]},
+    {"level":2,"group":"Things with a cap","members":["BOTTLE","PEN","KNEE","TOOTH"]},
+    {"level":3,"group":"SPLIT ___","members":["PEA","SECOND","HAIRS","SCREEN"]}
+  ]},
+  {"date":"2027-02-04","answers":[
+    {"level":0,"group":"Melon varieties","members":["HONEYDEW","CANTALOUPE","GALIA","WATERMELON"]},
+    {"level":1,"group":"Camera accessories","members":["LENS","STRAP","FLASH","TRIPOD"]},
+    {"level":2,"group":"You can book one","members":["TABLE","ROOM","SEAT","FLIGHT"]},
+    {"level":3,"group":"A silent B at the end","members":["CRUMB","LAMB","THUMB","CLIMB"],"rule":"ends=MB"}
+  ]},
+  {"date":"2027-02-05","answers":[
+    {"level":0,"group":"Types of bread","members":["BAGUETTE","PITTA","RYE","SOURDOUGH"]},
+    {"level":1,"group":"Mail handling","members":["DELIVER","STAMP","SORT","SEND"]},
+    {"level":2,"group":"You can raise one","members":["EYEBROW","HAND","CHILD","SALARY"]},
+    {"level":3,"group":"___BOX","members":["LETTER","LUNCH","JUKE","TOOL"]}
+  ]},
+  {"date":"2027-02-06","answers":[
+    {"level":0,"group":"Outer space","members":["COMET","ASTEROID","NEBULA","GALAXY"]},
+    {"level":1,"group":"Something unexpected","members":["SHOCK","SURPRISE","BOMBSHELL","TWIST"]},
+    {"level":2,"group":"At a book signing","members":["AUTHOR","COPY","QUEUE","PEN"]},
+    {"level":3,"group":"FULL ___","members":["MOON","HOUSE","STOP","STEAM"]}
+  ]},
+  {"date":"2027-02-07","answers":[
+    {"level":0,"group":"Snack foods","members":["CRISPS","PRETZELS","POPCORN","NUTS"]},
+    {"level":1,"group":"In a race car","members":["SEAT","HARNESS","PEDAL","WHEEL"]},
+    {"level":2,"group":"Protect from harm","members":["SHIELD","GUARD","COVER","DEFEND"]},
+    {"level":3,"group":"Add one letter before OCK","members":["ROCK","LOCK","DOCK","SOCK"],"rule":"ends=OCK"}
+  ]},
+  {"date":"2027-02-08","answers":[
+    {"level":0,"group":"Kinds of soup","members":["CHOWDER","BISQUE","BROTH","GAZPACHO"]},
+    {"level":1,"group":"How to cross a pool","members":["SWIM","WADE","FLOAT","PADDLE"]},
+    {"level":2,"group":"Computer commands","members":["SAVE","PRINT","COPY","CUT"]},
+    {"level":3,"group":"___LINE","members":["FISHING","PUNCH","HEAD","DEAD"]}
+  ]},
+  {"date":"2027-02-09","answers":[
+    {"level":0,"group":"Hot drinks","members":["CHAI","COFFEE","COCOA","TODDY"]},
+    {"level":1,"group":"Pay close attention","members":["WATCH","LISTEN","FOCUS","CONCENTRATE"]},
+    {"level":2,"group":"Parts of a chessboard","members":["RANK","FILE","SQUARE","DIAGONAL"]},
+    {"level":3,"group":"GRAND ___","members":["PIANO","PRIX","TOTAL","SLAM"]}
+  ]},
+  {"date":"2027-02-10","answers":[
+    {"level":0,"group":"At the bakery","members":["OVEN","APRON","TRAY","LOAF"]},
+    {"level":1,"group":"Moves in boxing","members":["JAB","HOOK","UPPERCUT","BLOCK"]},
+    {"level":2,"group":"Things you can press","members":["BUTTON","FLOWER","SHIRT","BRAKES"]},
+    {"level":3,"group":"___RING","members":["EAR","WEDDING","KEY","BOXING"]}
+  ]},
+  {"date":"2027-02-11","answers":[
+    {"level":0,"group":"Animals with pouches","members":["KOALA","OPOSSUM","KANGAROO","WOMBAT"]},
+    {"level":1,"group":"Things with blades","members":["FAN","RAZOR","SKATE","SCISSORS"]},
+    {"level":2,"group":"A piece of information","members":["DETAIL","CLUE","FACT","TIP"]},
+    {"level":3,"group":"Change one letter in WALL","members":["WELL","WALK","WILL","MALL"],"rule":"change=WALL"}
+  ]},
+  {"date":"2027-02-12","answers":[
+    {"level":0,"group":"School subjects","members":["HISTORY","MATHS","PHYSICS","ENGLISH"]},
+    {"level":1,"group":"Hurry a person along","members":["URGE","PUSH","HUSTLE","PROD"]},
+    {"level":2,"group":"Hockey terms","members":["PUCK","GOALIE","RINK","ICING"]},
+    {"level":3,"group":"Top row of a QWERTY keyboard","members":["POWER","WRITER","QUIET","TYPE"],"rule":"letters=QWERTYUIOP"}
+  ]},
+  {"date":"2027-02-13","answers":[
+    {"level":0,"group":"Types of jacket","members":["BOMBER","BLAZER","PARKA","WINDBREAKER"]},
+    {"level":1,"group":"Something to aim at","members":["TARGET","GOAL","BULLSEYE","MARK"]},
+    {"level":2,"group":"First four Greek letters","members":["ALPHA","BETA","GAMMA","DELTA"]},
+    {"level":3,"group":"Anagrams of STOP","members":["SPOT","POST","TOPS","POTS"],"rule":"anagram=STOP"}
+  ]},
+  {"date":"2027-02-14","answers":[
+    {"level":0,"group":"Valentine gifts","members":["ROSES","CHOCOLATES","JEWELLERY","PERFUME"]},
+    {"level":1,"group":"Signs of affection","members":["KISS","HUG","CUDDLE","CARESS"]},
+    {"level":2,"group":"Things that beat","members":["DRUM","WINGS","HEART","METRONOME"]},
+    {"level":3,"group":"LOVE ___","members":["LETTER","SEAT","STORY","TRIANGLE"]}
+  ]},
+  {"date":"2027-02-15","answers":[
+    {"level":0,"group":"Animal babies","members":["PUP","CUB","CALF","FOAL"]},
+    {"level":1,"group":"In a radio studio","members":["MICROPHONE","HEADPHONES","MIXER","HOST"]},
+    {"level":2,"group":"Where you might find a crown","members":["TOOTH","TREE","HEAD","COIN"]},
+    {"level":3,"group":"Start with a season","members":["SPRINGBOARD","SUMMERTIME","WINTERGREEN","FALLACY"],"rule":"starts=SPRING,SUMMER,WINTER,FALL"}
+  ]},
+  {"date":"2027-02-16","answers":[
+    {"level":0,"group":"Winter sports","members":["LUGE","CURLING","BIATHLON","SKIING"]},
+    {"level":1,"group":"Conditions on the road","members":["WET","ICY","DRY","SLIPPERY"]},
+    {"level":2,"group":"Words for a photograph","members":["SHOT","SNAP","PRINT","PICTURE"]},
+    {"level":3,"group":"___FRAME","members":["DOOR","FREEZE","TIME","BED"]}
+  ]},
+  {"date":"2027-02-17","answers":[
+    {"level":0,"group":"At a supermarket checkout","members":["BELT","TILL","BAG","RECEIPT"]},
+    {"level":1,"group":"Ways to give someone money","members":["PAY","TIP","LEND","DONATE"]},
+    {"level":2,"group":"Guitar effects","members":["WAH","FUZZ","DELAY","CHORUS"]},
+    {"level":3,"group":"Only the vowel O","members":["ROBOT","SCHOOL","MONSOON","COCOON"]}
+  ]},
+  {"date":"2027-02-18","answers":[
+    {"level":0,"group":"Sent into space","members":["ASTRONAUT","SATELLITE","PROBE","ROVER"]},
+    {"level":1,"group":"Make a hole","members":["DRILL","PIERCE","PUNCH","BORE"]},
+    {"level":2,"group":"Spend too freely","members":["SPLURGE","WASTE","SQUANDER","BLOW"]},
+    {"level":3,"group":"Add one letter before EAST","members":["FEAST","YEAST","LEAST","BEAST"],"rule":"ends=EAST"}
+  ]},
+  {"date":"2027-02-19","answers":[
+    {"level":0,"group":"Pizza toppings","members":["HAM","OLIVES","MUSHROOMS","PEPPERONI"]},
+    {"level":1,"group":"Ways to cook an egg","members":["BOIL","BAKE","SCRAMBLE","POACH"]},
+    {"level":2,"group":"Places to see a star","members":["SKY","FLAG","STAGE","REVIEW"]},
+    {"level":3,"group":"NIGHT___","members":["MARE","LIFE","CLUB","FALL"]}
+  ]},
+  {"date":"2027-02-20","answers":[
+    {"level":0,"group":"Items on a workbench","members":["VICE","FILE","CLAMP","SAW"]},
+    {"level":1,"group":"Facts on a passport","members":["NAME","BIRTHPLACE","NUMBER","NATIONALITY"]},
+    {"level":2,"group":"A source of power","members":["BATTERY","WIND","COAL","SUN"]},
+    {"level":3,"group":"Start with a direction","members":["UPPER","LEFTOVER","RIGHTEOUS","DOWNY"],"rule":"starts=UP,LEFT,RIGHT,DOWN"}
+  ]},
+  {"date":"2027-02-21","answers":[
+    {"level":0,"group":"Small rodents","members":["HAMSTER","GERBIL","VOLE","MOUSE"]},
+    {"level":1,"group":"Ways to laugh","members":["CHUCKLE","SNICKER","GIGGLE","GUFFAW"]},
+    {"level":2,"group":"Seen at an election","members":["VOTE","POLL","CANDIDATE","BALLOT"]},
+    {"level":3,"group":"Two different doubled letters","members":["BALLOON","MATTRESS","SUCCESS","DUMBBELL"]}
+  ]},
+  {"date":"2027-02-22","answers":[
+    {"level":0,"group":"Main meals","members":["BREAKFAST","BRUNCH","LUNCH","DINNER"]},
+    {"level":1,"group":"Make a prediction","members":["FORECAST","GUESS","PROJECT","ESTIMATE"]},
+    {"level":2,"group":"Held by a string","members":["KITE","YO-YO","PUPPET","PENDANT"]},
+    {"level":3,"group":"Add C to the front","members":["RASH","LAW","RANK","HILL"]}
+  ]},
+  {"date":"2027-02-23","answers":[
+    {"level":0,"group":"Types of boat","members":["DINGHY","CANOE","KAYAK","YACHT"]},
+    {"level":1,"group":"On the dance floor","members":["TWIRL","DIP","SWAY","SPIN"]},
+    {"level":2,"group":"Editing commands","members":["DELETE","CLEAR","ERASE","UNDO"]},
+    {"level":3,"group":"MIDDLE ___","members":["NAME","GROUND","SEAT","AGES"]}
+  ]},
+  {"date":"2027-02-24","answers":[
+    {"level":0,"group":"In the orchestra pit","members":["BATON","CELLO","SCORE","CONDUCTOR"]},
+    {"level":1,"group":"Alone","members":["SOLO","LONE","SINGLE","SOLITARY"]},
+    {"level":2,"group":"Famous waterfalls","members":["NIAGARA","VICTORIA","ANGEL","IGUAZU"]},
+    {"level":3,"group":"Begin with a vegetable","members":["PEACE","PEARL","PEACOCK","PEANUT"],"rule":"starts=PEA"}
+  ]},
+  {"date":"2027-02-25","answers":[
+    {"level":0,"group":"Make a sandwich with these","members":["BREAD","HAM","LETTUCE","CHEESE"]},
+    {"level":1,"group":"Run out","members":["EXPIRE","LAPSE","END","ELAPSE"]},
+    {"level":2,"group":"Fiction genres","members":["THRILLER","FANTASY","MYSTERY","ROMANCE"]},
+    {"level":3,"group":"___CLUB","members":["GOLF","BOOK","NIGHT","FAN"]}
+  ]},
+  {"date":"2027-02-26","answers":[
+    {"level":0,"group":"Ways to prepare potatoes","members":["MASH","ROAST","FRY","BOIL"]},
+    {"level":1,"group":"Beneath the ground","members":["TUNNEL","ROOT","CELLAR","PIPE"]},
+    {"level":2,"group":"Things you sink","members":["SHIP","TEETH","PUTT","BASKET"]},
+    {"level":3,"group":"Hidden writing tool","members":["OPEN","SPEND","CHEAPEN","HAPPEN"],"rule":"contains=PEN"}
+  ]},
+  {"date":"2027-02-27","answers":[
+    {"level":0,"group":"On a train","members":["PASSENGER","CARRIAGE","DRIVER","AISLE"]},
+    {"level":1,"group":"Draw with these","members":["CHARCOAL","PENCIL","CHALK","CRAYON"]},
+    {"level":2,"group":"SILVER ___","members":["SCREEN","SPOON","LINING","MEDAL"]},
+    {"level":3,"group":"___SHEET","members":["WORK","BED","SPREAD","BALANCE"]}
+  ]},
+  {"date":"2027-02-28","answers":[
+    {"level":0,"group":"Months with thirty days","members":["APRIL","JUNE","SEPTEMBER","NOVEMBER"]},
+    {"level":1,"group":"Different kinds of race","members":["RELAY","SPRINT","MARATHON","HURDLES"]},
+    {"level":2,"group":"They have a base","members":["LAMP","STATUE","TRIANGLE","PYRAMID"]},
+    {"level":3,"group":"Rhymes with EIGHT","members":["WEIGHT","STRAIGHT","CRATE","FATE"]}
+  ]},
+  {"date":"2027-03-01","answers":[
+    {"level":0,"group":"Spring flowers","members":["CROCUS","TULIP","DAFFODIL","HYACINTH"]},
+    {"level":1,"group":"Words for a crowd","members":["THRONG","MASS","MOB","SWARM"]},
+    {"level":2,"group":"Things you can plant","members":["SEED","BUG","EVIDENCE","FLAG"]},
+    {"level":3,"group":"MARCH ___","members":["PAST","FORWARD","MADNESS","HARE"]}
+  ]},
+  {"date":"2027-03-02","answers":[
+    {"level":0,"group":"Kitchen appliances","members":["TOASTER","OVEN","BLENDER","KETTLE"]},
+    {"level":1,"group":"Ways of fastening","members":["ZIP","BUTTON","CLASP","BUCKLE"]},
+    {"level":2,"group":"Collectable sets","members":["STAMPS","CARDS","COINS","FIGURINES"]},
+    {"level":3,"group":"___POCKET","members":["AIR","PICK","HIP","HOT"]}
+  ]},
+  {"date":"2027-03-03","answers":[
+    {"level":0,"group":"In the bathroom","members":["SOAP","TOWEL","SHAMPOO","TOOTHBRUSH"]},
+    {"level":1,"group":"What the wind does","members":["BLOWS","HOWLS","WHISTLES","GUSTS"]},
+    {"level":2,"group":"Parts of a window","members":["PANE","SILL","FRAME","LATCH"]},
+    {"level":3,"group":"Goes before SHOWER","members":["BABY","METEOR","RAIN","BRIDAL"]}
+  ]},
+  {"date":"2027-03-04","answers":[
+    {"level":0,"group":"European capitals","members":["LISBON","ROME","VIENNA","PRAGUE"]},
+    {"level":1,"group":"Sounds from a car","members":["HONK","BEEP","REV","SCREECH"]},
+    {"level":2,"group":"Open with a code","members":["VAULT","SAFE","PHONE","LOCK"]},
+    {"level":3,"group":"Contains a vehicle","members":["CARBON","OSCAR","SCARLET","CARGO"],"rule":"contains=CAR"}
+  ]},
+  {"date":"2027-03-05","answers":[
+    {"level":0,"group":"Milk products","members":["BUTTER","CREAM","CHEESE","YOGHURT"]},
+    {"level":1,"group":"To deceive","members":["TRICK","FOOL","DUPE","MISLEAD"]},
+    {"level":2,"group":"Names before TOWER","members":["EIFFEL","LEANING","CN","TOKYO"]},
+    {"level":3,"group":"Change one letter in MILK","members":["SILK","MILE","MINK","MILD"],"rule":"change=MILK"}
+  ]},
+  {"date":"2027-03-06","answers":[
+    {"level":0,"group":"Sections of a theatre","members":["STALLS","BOX","BALCONY","CIRCLE"]},
+    {"level":1,"group":"Call to mind","members":["RECALL","REMEMBER","RECOLLECT","PICTURE"]},
+    {"level":2,"group":"Things you can sign","members":["PETITION","AUTOGRAPH","DEAL","LETTER"]},
+    {"level":3,"group":"Hide a verb for eating","members":["TREAT","SWEATER","HEAT","CREATE"],"rule":"contains=EAT"}
+  ]},
+  {"date":"2027-03-07","answers":[
+    {"level":0,"group":"Oceans","members":["ARCTIC","INDIAN","PACIFIC","ATLANTIC"]},
+    {"level":1,"group":"At the harbour","members":["DOCK","ANCHOR","PIER","BUOY"]},
+    {"level":2,"group":"Kinds of wave","members":["RADIO","SOUND","LIGHT","HEAT"]},
+    {"level":3,"group":"COLD ___","members":["SHOULDER","CALL","FRONT","SWEAT"]}
+  ]},
+  {"date":"2027-03-08","answers":[
+    {"level":0,"group":"Women in the family","members":["MOTHER","AUNT","NIECE","SISTER"]},
+    {"level":1,"group":"Words of agreement","members":["YES","SURE","ABSOLUTELY","INDEED"]},
+    {"level":2,"group":"Things with wings","members":["THEATRE","PLANE","BIRD","BUILDING"]},
+    {"level":3,"group":"Contain ART","members":["CARTON","HEART","PARTY","START"],"rule":"contains=ART"}
+  ]},
+  {"date":"2027-03-09","answers":[
+    {"level":0,"group":"Farm crops","members":["WHEAT","MAIZE","BARLEY","RYE"]},
+    {"level":1,"group":"Somewhere to sleep","members":["BED","COT","HAMMOCK","FUTON"]},
+    {"level":2,"group":"What a detective follows","members":["LEAD","TRAIL","SUSPECT","HUNCH"]},
+    {"level":3,"group":"Hidden bread roll","members":["ABUNDANT","BUNCH","BUNDLE","BUNGALOW"],"rule":"contains=BUN"}
+  ]},
+  {"date":"2027-03-10","answers":[
+    {"level":0,"group":"Eating utensils","members":["FORK","KNIFE","SPOON","CHOPSTICKS"]},
+    {"level":1,"group":"No need to chew","members":["SLURP","SIP","GULP","SWALLOW"]},
+    {"level":2,"group":"Use a pair of these","members":["EARRINGS","SHOES","MITTENS","CUFFLINKS"]},
+    {"level":3,"group":"Anagrams of SPARE","members":["PEARS","SPEAR","PARSE","REAPS"],"rule":"anagram=SPARE"}
+  ]},
+  {"date":"2027-03-11","answers":[
+    {"level":0,"group":"Pets in a cage","members":["BUDGIE","HAMSTER","CANARY","PARROT"]},
+    {"level":1,"group":"Sounds in a storm","members":["CRASH","RUMBLE","BOOM","HOWL"]},
+    {"level":2,"group":"Office departments","members":["SALES","FINANCE","MARKETING","LEGAL"]},
+    {"level":3,"group":"___BIRD","members":["MOCKING","HUMMING","BLACK","SONG"]}
+  ]},
+  {"date":"2027-03-12","answers":[
+    {"level":0,"group":"Volcanic features","members":["LAVA","CRATER","MAGMA","ASH"]},
+    {"level":1,"group":"Tones of red","members":["SCARLET","CRIMSON","RUBY","MAROON"]},
+    {"level":2,"group":"Make an impression","members":["STAMP","ENGRAVE","PRINT","EMBOSS"]},
+    {"level":3,"group":"HOT ___","members":["POTATO","HEAD","DOG","SPRING"]}
+  ]},
+  {"date":"2027-03-13","answers":[
+    {"level":0,"group":"Furniture in a study","members":["BOOKCASE","ARMCHAIR","DESK","SHELF"]},
+    {"level":1,"group":"Tools for a haircut","members":["CLIPPERS","RAZOR","COMB","SHEARS"]},
+    {"level":2,"group":"___ LINE","members":["PUNCH","BOTTOM","FINISH","ASSEMBLY"]},
+    {"level":3,"group":"___CUT","members":["SHORT","CREW","PAPER","UNDER"]}
+  ]},
+  {"date":"2027-03-14","answers":[
+    {"level":0,"group":"Savoury pies","members":["STEAK","CHICKEN","PORK","FISH"]},
+    {"level":1,"group":"Curved shapes","members":["CIRCLE","ELLIPSE","SPHERE","ARC"]},
+    {"level":2,"group":"Things you cut into slices","members":["BREAD","HAM","CAKE","LEMON"]},
+    {"level":3,"group":"Hidden PI","members":["TAPIR","SPINE","OPINION","EMPIRE"],"rule":"contains=PI"}
+  ]},
+  {"date":"2027-03-15","answers":[
+    {"level":0,"group":"Budapest landmarks","members":["PARLIAMENT","CITADEL","BASTION","BASILICA"]},
+    {"level":1,"group":"On a uniform","members":["BUTTON","BADGE","EPAULETTE","STRIPE"]},
+    {"level":2,"group":"Folk instruments","members":["FIDDLE","BANJO","ACCORDION","MANDOLIN"]},
+    {"level":3,"group":"Hidden units of length","members":["SMILE","SHIPYARD","PINCH","FOOTAGE"],"rule":"contains=MILE,YARD,INCH,FOOT"}
+  ]},
+  {"date":"2027-03-16","answers":[
+    {"level":0,"group":"Library services","members":["LEND","RENEW","RESERVE","RETURN"]},
+    {"level":1,"group":"Bottle closures","members":["CORK","CAP","STOPPER","LID"]},
+    {"level":2,"group":"Parts of a piano","members":["KEY","PEDAL","DAMPER","HAMMER"]},
+    {"level":3,"group":"Start with a letter sound","members":["BEECH","TEASE","SEEDY","EASY"]}
+  ]},
+  {"date":"2027-03-17","answers":[
+    {"level":0,"group":"Shades of green","members":["MINT","OLIVE","JADE","EMERALD"]},
+    {"level":1,"group":"In a parade","members":["FLOAT","DRUM","BANNER","BAND"]},
+    {"level":2,"group":"Irish cities","members":["DUBLIN","CORK","GALWAY","LIMERICK"]},
+    {"level":3,"group":"___LUCK","members":["GOOD","POT","DUMB","HARD"]}
+  ]},
+  {"date":"2027-03-18","answers":[
+    {"level":0,"group":"Fruit with stones","members":["CHERRY","APRICOT","NECTARINE","MANGO"]},
+    {"level":1,"group":"Warm up before a race","members":["STRETCH","JOG","SKIP","LUNGE"]},
+    {"level":2,"group":"Things you can wax","members":["CAR","FLOOR","SKI","SURFBOARD"]},
+    {"level":3,"group":"Found after HARD","members":["HAT","DRIVE","COPY","WATER"]}
+  ]},
+  {"date":"2027-03-19","answers":[
+    {"level":0,"group":"Parts of a ship","members":["BOW","STERN","CABIN","DECK"]},
+    {"level":1,"group":"To make smooth","members":["SAND","POLISH","FILE","BUFF"]},
+    {"level":2,"group":"Things that have a plot","members":["GARDEN","NOVEL","FILM","PLAY"]},
+    {"level":3,"group":"___MATE","members":["CHECK","ROOM","TEAM","SOUL"]}
+  ]},
+  {"date":"2027-03-20","answers":[
+    {"level":0,"group":"Kinds of soup noodle","members":["UDON","SOBA","RAMEN","VERMICELLI"]},
+    {"level":1,"group":"Recipe instructions","members":["STIR","DRAIN","TOSS","SEASON"]},
+    {"level":2,"group":"Can be brushed","members":["HAIR","TEETH","COAT","SHOES"]},
+    {"level":3,"group":"One letter from SPRING","members":["STRING","SPRANG","SPYING","SPRUNG"],"rule":"change=SPRING"}
+  ]},
+  {"date":"2027-03-21","answers":[
+    {"level":0,"group":"Moon phases","members":["NEW","FULL","CRESCENT","GIBBOUS"]},
+    {"level":1,"group":"On a flowering plant","members":["BUD","ROOT","STEM","LEAF"]},
+    {"level":2,"group":"Map features","members":["SCALE","LEGEND","KEY","COMPASS"]},
+    {"level":3,"group":"___FIELD","members":["CORN","MINE","PLAYING","BATTLE"]}
+  ]},
+  {"date":"2027-03-22","answers":[
+    {"level":0,"group":"In a first-aid kit","members":["BANDAGE","PLASTER","GAUZE","ANTISEPTIC"]},
+    {"level":1,"group":"Words for a stream","members":["BROOK","CREEK","RILL","BECK"]},
+    {"level":2,"group":"Things you can tap","members":["SCREEN","MAPLE","KEG","FOOT"]},
+    {"level":3,"group":"End in an article","members":["CLOTHE","LATHE","BATHE","BREATHE"],"rule":"ends=THE"}
+  ]},
+  {"date":"2027-03-23","answers":[
+    {"level":0,"group":"Played on a court","members":["TENNIS","SQUASH","BASKETBALL","BADMINTON"]},
+    {"level":1,"group":"Game officials","members":["JUDGE","UMPIRE","REFEREE","LINESMAN"]},
+    {"level":2,"group":"What you can serve","members":["MEAL","SENTENCE","NOTICE","BALL"]},
+    {"level":3,"group":"___COURT","members":["FOOD","ROYAL","SUPREME","DISTRICT"]}
+  ]},
+  {"date":"2027-03-24","answers":[
+    {"level":0,"group":"On a washing line","members":["PEG","SHIRT","TOWEL","SOCK"]},
+    {"level":1,"group":"Next to a sink","members":["DRAIN","TAP","SPONGE","SOAP"]},
+    {"level":2,"group":"A little rain","members":["MIST","SHOWER","DRIZZLE","SPRINKLE"]},
+    {"level":3,"group":"Change one letter in WASH","members":["WISH","DASH","CASH","WASP"],"rule":"change=WASH"}
+  ]},
+  {"date":"2027-03-25","answers":[
+    {"level":0,"group":"Garden visitors","members":["ROBIN","BUMBLEBEE","SNAIL","LADYBIRD"]},
+    {"level":1,"group":"Flower parts","members":["PETAL","STAMEN","PISTIL","SEPAL"]},
+    {"level":2,"group":"Produce a loud sound","members":["BLARE","BLAST","ROAR","THUNDER"]},
+    {"level":3,"group":"End with a fruit","members":["PINEAPPLE","CRABAPPLE","GRAPPLE","DAPPLE"],"rule":"ends=APPLE"}
+  ]},
+  {"date":"2027-03-26","answers":[
+    {"level":0,"group":"Books for reference","members":["ATLAS","ALMANAC","DICTIONARY","MANUAL"]},
+    {"level":1,"group":"In a hurry","members":["RUSHED","HASTY","FRANTIC","HURRIED"]},
+    {"level":2,"group":"At the tyre shop","members":["RIM","VALVE","TREAD","JACK"]},
+    {"level":3,"group":"___PRESS","members":["BENCH","PRINTING","GARLIC","FRENCH"]}
+  ]},
+  {"date":"2027-03-27","answers":[
+    {"level":0,"group":"Found in a nest","members":["EGG","DOWN","TWIG","CHICK"]},
+    {"level":1,"group":"Shapes made with dough","members":["KNOT","BRAID","RING","CRESCENT"]},
+    {"level":2,"group":"A point on a journey","members":["STOP","STATION","STAGE","MILESTONE"]},
+    {"level":3,"group":"Start with clothing","members":["HATCH","CAPTURE","TIEBREAKER","VESTIGE"],"rule":"starts=HAT,CAP,TIE,VEST"}
+  ]},
+  {"date":"2027-03-28","answers":[
+    {"level":0,"group":"Easter treats","members":["CHOCOLATE","BUN","JELLYBEAN","MARZIPAN"]},
+    {"level":1,"group":"Going on a hunt","members":["SEARCH","TRACK","SEEK","LOOK"]},
+    {"level":2,"group":"Egg preparations","members":["OMELETTE","SOUFFLÉ","CUSTARD","MERINGUE"]},
+    {"level":3,"group":"___HUNT","members":["EGG","SCAVENGER","TREASURE","WITCH"]}
+  ]},
+  {"date":"2027-03-29","answers":[
+    {"level":0,"group":"A day at the fair","members":["CAROUSEL","RIDE","PRIZE","BOOTH"]},
+    {"level":1,"group":"Move sideways","members":["SHUFFLE","SIDESTEP","SLIDE","DRIFT"]},
+    {"level":2,"group":"Collect over time","members":["ACCRUE","GATHER","BUILD","AMASS"]},
+    {"level":3,"group":"___WHEEL","members":["FERRIS","CART","WATER","SPINNING"]}
+  ]},
+  {"date":"2027-03-30","answers":[
+    {"level":0,"group":"Useful on a hike","members":["BOOTS","COMPASS","MAP","FLASK"]},
+    {"level":1,"group":"Signals at sea","members":["FLAG","FLARE","HORN","BEACON"]},
+    {"level":2,"group":"To change course","members":["TURN","SWERVE","VEER","PIVOT"]},
+    {"level":3,"group":"___WAY","members":["ONE","FREE","DRIVE","BROAD"]}
+  ]},
+  {"date":"2027-03-31","answers":[
+    {"level":0,"group":"Ends of a day","members":["DAWN","DUSK","SUNRISE","SUNSET"]},
+    {"level":1,"group":"Measure time","members":["CLOCK","TIMER","SUNDIAL","HOURGLASS"]},
+    {"level":2,"group":"Powers of two","members":["TWO","FOUR","EIGHT","SIXTEEN"]},
+    {"level":3,"group":"___ HAND","members":["UPPER","FARM","SECOND","HELPING"]}
+  ]},
+  {"date":"2027-04-01","answers":[
+    {"level":0,"group":"Practical jokes","members":["PRANK","TRICK","HOAX","GAG"]},
+    {"level":1,"group":"Laughing sounds","members":["GIGGLE","CACKLE","SNORT","CHUCKLE"]},
+    {"level":2,"group":"Fool someone","members":["KID","CON","DUPE","BLUFF"]},
+    {"level":3,"group":"___FOOL","members":["APRIL","COURT","ABSOLUTE","COMPLETE"]}
+  ]},
+  {"date":"2027-04-02","answers":[
+    {"level":0,"group":"Music on paper","members":["CLEF","NOTE","REST","BAR"]},
+    {"level":1,"group":"At the theatre","members":["STAGE","CURTAIN","TICKET","USHER"]},
+    {"level":2,"group":"A group of musicians","members":["BAND","ORCHESTRA","QUARTET","CHOIR"]},
+    {"level":3,"group":"Can go flat","members":["TYRE","SODA","BATTERY","HAIR"]}
+  ]},
+  {"date":"2027-04-03","answers":[
+    {"level":0,"group":"Forest animals","members":["FOX","STAG","BADGER","SQUIRREL"]},
+    {"level":1,"group":"Jobs on a film crew","members":["GAFFER","GRIP","EDITOR","DIRECTOR"]},
+    {"level":2,"group":"Words for a thief","members":["CROOK","BANDIT","ROBBER","BURGLAR"]},
+    {"level":3,"group":"End with a direction","members":["BACKUP","SETUP","WARMUP","MAKEUP"],"rule":"ends=UP"}
+  ]},
+  {"date":"2027-04-04","answers":[
+    {"level":0,"group":"Four-legged pets","members":["RABBIT","DOG","CAT","HAMSTER"]},
+    {"level":1,"group":"At an auction","members":["BID","LOT","GAVEL","SALE"]},
+    {"level":2,"group":"Make a small sound","members":["PEEP","CLICK","TICK","CHIRP"]},
+    {"level":3,"group":"Anagrams of STALE","members":["LEAST","SLATE","TALES","TEALS"],"rule":"anagram=STALE"}
+  ]},
+  {"date":"2027-04-05","answers":[
+    {"level":0,"group":"Inside a toolbox","members":["WRENCH","DRILL","BIT","SCREWS"]},
+    {"level":1,"group":"A reason to celebrate","members":["BIRTHDAY","WEDDING","WIN","PROMOTION"]},
+    {"level":2,"group":"Terms from a trial","members":["JURY","WITNESS","VERDICT","APPEAL"]},
+    {"level":3,"group":"___BRUSH","members":["TOOTH","PAINT","HAIR","AIR"]}
+  ]},
+  {"date":"2027-04-06","answers":[
+    {"level":0,"group":"Things on a wall","members":["MIRROR","CLOCK","PHOTO","POSTER"]},
+    {"level":1,"group":"Ordering a steak","members":["RARE","MEDIUM","WELL-DONE","BLUE"]},
+    {"level":2,"group":"Begin a journey","members":["GO","LEAVE","DEPART","START"]},
+    {"level":3,"group":"Hidden compass directions","members":["FEASTING","LOWEST","NORTHWARD","SOUTHPAW"],"rule":"contains=EAST,WEST,NORTH,SOUTH"}
+  ]},
+  {"date":"2027-04-07","answers":[
+    {"level":0,"group":"Tooth care","members":["FLOSS","BRUSH","PASTE","RINSE"]},
+    {"level":1,"group":"Parts of a train","members":["ENGINE","WHEEL","COUPLING","COACH"]},
+    {"level":2,"group":"Actors on a set","members":["LEAD","EXTRA","DOUBLE","STAND-IN"]},
+    {"level":3,"group":"Anagrams of NOTES","members":["STONE","TONES","ONSET","STENO"],"rule":"anagram=NOTES"}
+  ]},
+  {"date":"2027-04-08","answers":[
+    {"level":0,"group":"Fish from the sea","members":["COD","TUNA","HADDOCK","SARDINE"]},
+    {"level":1,"group":"Avoid a collision","members":["SWERVE","DODGE","DUCK","BRAKE"]},
+    {"level":2,"group":"What you can cast","members":["VOTE","LINE","SPELL","SHADOW"]},
+    {"level":3,"group":"Double letters back to back","members":["COFFEE","RACCOON","BOOKKEEPER","TOFFEE"]}
+  ]},
+  {"date":"2027-04-09","answers":[
+    {"level":0,"group":"On a desk calendar","members":["DATE","MONTH","YEAR","WEEKDAY"]},
+    {"level":1,"group":"Skateboard tricks","members":["OLLIE","KICKFLIP","GRIND","MANUAL"]},
+    {"level":2,"group":"Things with a nose","members":["PERSON","PLANE","HOUND","WINE"]},
+    {"level":3,"group":"WATER ___","members":["LILY","PARK","POLO","PISTOL"]}
+  ]},
+  {"date":"2027-04-10","answers":[
+    {"level":0,"group":"Cereal grains","members":["OATS","MILLET","RICE","WHEAT"]},
+    {"level":1,"group":"A form of payment","members":["CASH","CHEQUE","TOKEN","VOUCHER"]},
+    {"level":2,"group":"They can be drawn","members":["BATH","CURTAINS","CONCLUSION","BREATH"]},
+    {"level":3,"group":"GREEN ___","members":["LIGHT","THUMB","TEA","CARD"]}
+  ]},
+  {"date":"2027-04-11","answers":[
+    {"level":0,"group":"Drawing tools","members":["QUILL","STYLUS","MARKER","CRAYON"]},
+    {"level":1,"group":"Faint light","members":["GLINT","GLEAM","GLIMMER","GLOW"]},
+    {"level":2,"group":"On a string instrument","members":["FRET","NECK","BRIDGE","PEG"]},
+    {"level":3,"group":"Hide a relative","members":["HAUNT","TAUNT","DAUNT","GAUNTLET"],"rule":"contains=AUNT"}
+  ]},
+  {"date":"2027-04-12","answers":[
+    {"level":0,"group":"Things worn on the wrist","members":["BRACELET","WATCH","BANGLE","CUFF"]},
+    {"level":1,"group":"A long journey","members":["TREK","EXPEDITION","VOYAGE","ODYSSEY"]},
+    {"level":2,"group":"Words for a line of people","members":["QUEUE","FILE","COLUMN","ROW"]},
+    {"level":3,"group":"Can be changed into PACE","members":["FACE","RACE","PACK","PAGE"],"rule":"change=PACE"}
+  ]},
+  {"date":"2027-04-13","answers":[
+    {"level":0,"group":"Food for a picnic","members":["SANDWICH","LEMONADE","SALAD","GRAPES"]},
+    {"level":1,"group":"The body of a car","members":["BONNET","DOOR","BOOT","ROOF"]},
+    {"level":2,"group":"Distribute","members":["SHARE","DEAL","ISSUE","ALLOCATE"]},
+    {"level":3,"group":"___TRIP","members":["ROAD","FIELD","DAY","GUILT"]}
+  ]},
+  {"date":"2027-04-14","answers":[
+    {"level":0,"group":"Figures in geometry","members":["ANGLE","RAY","LINE","POINT"]},
+    {"level":1,"group":"Touches","members":["TAP","PRESS","POKE","STROKE"]},
+    {"level":2,"group":"Where you might find a lens","members":["CAMERA","PROJECTOR","GLASSES","EYE"]},
+    {"level":3,"group":"Words with a silent T","members":["CASTLE","LISTEN","WHISTLE","THISTLE"]}
+  ]},
+  {"date":"2027-04-15","answers":[
+    {"level":0,"group":"Suitcase contents","members":["SHIRTS","SOCKS","SHOES","TOILETRIES"]},
+    {"level":1,"group":"An organised trip","members":["CRUISE","TOUR","EXCURSION","OUTING"]},
+    {"level":2,"group":"Words on a timetable","members":["ARRIVAL","ROUTE","VIA","DEPARTURE"]},
+    {"level":3,"group":"Add one letter before AIR","members":["FAIR","HAIR","PAIR","LAIR"],"rule":"ends=AIR"}
+  ]},
+  {"date":"2027-04-16","answers":[
+    {"level":0,"group":"Birds of prey","members":["KITE","OSPREY","HAWK","FALCON"]},
+    {"level":1,"group":"Shoe fasteners","members":["LACES","BUCKLES","STRAPS","VELCRO"]},
+    {"level":2,"group":"What you can drop","members":["HINT","SUBJECT","ANCHOR","CALL"]},
+    {"level":3,"group":"___LAND","members":["GRASS","WONDER","HOME","FAIRY"]}
+  ]},
+  {"date":"2027-04-17","answers":[
+    {"level":0,"group":"Dog sounds","members":["BARK","WHINE","YELP","HOWL"]},
+    {"level":1,"group":"Reasons to raise a glass","members":["WEDDING","REUNION","VICTORY","BIRTHDAY"]},
+    {"level":2,"group":"Ways to help","members":["ASSIST","SUPPORT","AID","BACK"]},
+    {"level":3,"group":"Say one syllable twice","members":["CANCAN","BONBON","MURMUR","POMPOM"]}
+  ]},
+  {"date":"2027-04-18","answers":[
+    {"level":0,"group":"Musical ensembles","members":["QUINTET","DUO","OCTET","TRIO"]},
+    {"level":1,"group":"Things you can quit","members":["JOB","HABIT","GAME","SMOKING"]},
+    {"level":2,"group":"Everyday containers","members":["BOX","TIN","JAR","TUB"]},
+    {"level":3,"group":"Start with a drink","members":["RUMBLE","WINERY","MILKY","ALERT"],"rule":"starts=RUM,WINE,MILK,ALE"}
+  ]},
+  {"date":"2027-04-19","answers":[
+    {"level":0,"group":"Tropical fruit","members":["PAPAYA","MANGO","PINEAPPLE","GUAVA"]},
+    {"level":1,"group":"Makes a picture","members":["DRAWS","PAINTS","SKETCHES","SHOOTS"]},
+    {"level":2,"group":"Parts of a stage show","members":["ACT","INTERVAL","SCENE","FINALE"]},
+    {"level":3,"group":"___TAKE","members":["OUT","IN","OVER","DOUBLE"]}
+  ]},
+  {"date":"2027-04-20","answers":[
+    {"level":0,"group":"In a rescue kit","members":["WHISTLE","TORCH","ROPE","BLANKET"]},
+    {"level":1,"group":"Tell someone to stop","members":["HALT","WAIT","HOLD","FREEZE"]},
+    {"level":2,"group":"On a uniformed officer","members":["BADGE","CAP","BELT","RADIO"]},
+    {"level":3,"group":"Hidden musical instruments","members":["SHARP","ORGANIC","CONUNDRUM","HORNET"],"rule":"contains=HARP,ORGAN,DRUM,HORN"}
+  ]},
+  {"date":"2027-04-21","answers":[
+    {"level":0,"group":"Materials for building","members":["BRICK","TIMBER","STONE","CONCRETE"]},
+    {"level":1,"group":"Theatre staff","members":["DIRECTOR","USHER","PROMPTER","STAGEHAND"]},
+    {"level":2,"group":"Difficult to lift","members":["HEAVY","WEIGHTY","MASSIVE","HEFTY"]},
+    {"level":3,"group":"COFFEE ___","members":["TABLE","BREAK","BEAN","GRINDER"]}
+  ]},
+  {"date":"2027-04-22","answers":[
+    {"level":0,"group":"Renewable energy sources","members":["SUN","WIND","TIDES","RIVERS"]},
+    {"level":1,"group":"Sorting the recycling","members":["GLASS","CARDBOARD","PLASTIC","CANS"]},
+    {"level":2,"group":"Meanings of GREEN","members":["ENVIOUS","IMMATURE","FRESH","ECOLOGICAL"]},
+    {"level":3,"group":"EARTH ___","members":["QUAKE","WORM","DAY","SCIENCE"]}
+  ]},
+  {"date":"2027-04-23","answers":[
+    {"level":0,"group":"Items in a schoolbag","members":["TEXTBOOK","RULER","ERASER","LUNCHBOX"]},
+    {"level":1,"group":"Public transport","members":["METRO","BUS","TRAM","FERRY"]},
+    {"level":2,"group":"Things found in a story","members":["HERO","PLOT","THEME","SETTING"]},
+    {"level":3,"group":"Anagrams of LISTEN","members":["SILENT","ENLIST","TINSEL","INLETS"],"rule":"anagram=LISTEN"}
+  ]},
+  {"date":"2027-04-24","answers":[
+    {"level":0,"group":"Wild canines","members":["WOLF","COYOTE","JACKAL","FOX"]},
+    {"level":1,"group":"Ways to move a ball","members":["PASS","THROW","ROLL","KICK"]},
+    {"level":2,"group":"Can be tipped","members":["WAITER","DRIVER","HAT","SCALE"]},
+    {"level":3,"group":"DOG ___","members":["BISCUIT","COLLAR","SHOW","DAYS"]}
+  ]},
+  {"date":"2027-04-25","answers":[
+    {"level":0,"group":"Winged insects","members":["MOTH","CICADA","MAYFLY","DRAGONFLY"]},
+    {"level":1,"group":"Clothes at a wedding","members":["VEIL","TUXEDO","GOWN","TIE"]},
+    {"level":2,"group":"Things that can crack","members":["ICE","KNUCKLES","GLASS","VOICE"]},
+    {"level":3,"group":"Hide a unit of paper","members":["CREAM","DREAM","STREAM","SCREAM"],"rule":"contains=REAM"}
+  ]},
+  {"date":"2027-04-26","answers":[
+    {"level":0,"group":"On a computer desk","members":["MONITOR","MOUSE","KEYBOARD","SPEAKERS"]},
+    {"level":1,"group":"Stuff into a suitcase","members":["PACK","SQUEEZE","CRAM","JAM"]},
+    {"level":2,"group":"Financial paperwork","members":["IOU","BOND","NOTE","CHEQUE"]},
+    {"level":3,"group":"Keyboard keys","members":["SHIFT","ESCAPE","CONTROL","ENTER"]}
+  ]},
+  {"date":"2027-04-27","answers":[
+    {"level":0,"group":"Jobs in a restaurant","members":["CHEF","WAITER","HOST","CASHIER"]},
+    {"level":1,"group":"Smooth to the touch","members":["SILKY","SOFT","SATINY","SLEEK"]},
+    {"level":2,"group":"Things with a bill","members":["DUCK","PELICAN","PARLIAMENT","RESTAURANT"]},
+    {"level":3,"group":"Change a letter in COOK","members":["HOOK","LOOK","COOL","BOOK"],"rule":"change=COOK"}
+  ]},
+  {"date":"2027-04-28","answers":[
+    {"level":0,"group":"What a dog wears","members":["COLLAR","MUZZLE","HARNESS","TAG"]},
+    {"level":1,"group":"Hiding places","members":["CLOSET","ATTIC","CELLAR","CUPBOARD"]},
+    {"level":2,"group":"Types of nail","members":["FINGER","TOE","FINISH","BRAD"]},
+    {"level":3,"group":"___HOUND","members":["BLOOD","GREY","FOX","NEWS"]}
+  ]},
+  {"date":"2027-04-29","answers":[
+    {"level":0,"group":"Flavours of jam","members":["RASPBERRY","PLUM","APRICOT","STRAWBERRY"]},
+    {"level":1,"group":"Things to tie","members":["KNOT","SCORE","HAIR","SHOELACE"]},
+    {"level":2,"group":"Names for a short sleep","members":["NAP","SNOOZE","DOZE","KIP"]},
+    {"level":3,"group":"Start with a body part","members":["ARMOUR","LEGACY","HEADDRESS","EARLY"],"rule":"starts=ARM,LEG,HEAD,EAR"}
+  ]},
+  {"date":"2027-04-30","answers":[
+    {"level":0,"group":"Rhythm section","members":["DRUMS","BASS","GUITAR","PIANO"]},
+    {"level":1,"group":"Moves a horse makes","members":["CANTER","TROT","GALLOP","WALK"]},
+    {"level":2,"group":"Words for a party","members":["BASH","DO","BALL","GALA"]},
+    {"level":3,"group":"Hide a species of fish","members":["BARCODE","CODDLE","DECODE","CODA"],"rule":"contains=COD"}
+  ]},
+  {"date":"2027-05-01","answers":[
+    {"level":0,"group":"People on a building project","members":["BUILDER","ARCHITECT","ENGINEER","SURVEYOR"]},
+    {"level":1,"group":"A union might organise one","members":["STRIKE","MARCH","BALLOT","RALLY"]},
+    {"level":2,"group":"Run a meeting","members":["CHAIR","LEAD","HOST","MODERATE"]},
+    {"level":3,"group":"MAY ___","members":["DAY","POLE","QUEEN","FLY"]}
+  ]},
+  {"date":"2027-05-02","answers":[
+    {"level":0,"group":"Vegetables picked in pods","members":["PEAS","BEANS","OKRA","EDAMAME"]},
+    {"level":1,"group":"Grows on a house","members":["IVY","MOSS","LICHEN","VINE"]},
+    {"level":2,"group":"Things grown in a lab","members":["CRYSTAL","CULTURE","TISSUE","DIAMOND"]},
+    {"level":3,"group":"___ROOT","members":["CUBE","GRASS","SQUARE","BEET"]}
+  ]},
+  {"date":"2027-05-03","answers":[
+    {"level":0,"group":"Knitting supplies","members":["YARN","NEEDLES","WOOL","PATTERN"]},
+    {"level":1,"group":"On a spinning wheel","members":["SPOKE","RIM","HUB","AXLE"]},
+    {"level":2,"group":"Ways to entertain a child","members":["READ","SING","PLAY","DANCE"]},
+    {"level":3,"group":"Start with a silent P","members":["PSALM","PNEUMONIA","PSYCHIC","PTARMIGAN"],"rule":"starts=PS,PN,PT"}
+  ]},
+  {"date":"2027-05-04","answers":[
+    {"level":0,"group":"School exams","members":["ORAL","QUIZ","TEST","FINAL"]},
+    {"level":1,"group":"Things on a flagpole","members":["FLAG","ROPE","FINIAL","PULLEY"]},
+    {"level":2,"group":"At a graduation","members":["CAP","GOWN","DIPLOMA","SPEECH"]},
+    {"level":3,"group":"___FORCE","members":["AIR","BRUTE","TASK","WORK"]}
+  ]},
+  {"date":"2027-05-05","answers":[
+    {"level":0,"group":"At the cinema","members":["POPCORN","SCREEN","TRAILER","TICKET"]},
+    {"level":1,"group":"Words for an imitation","members":["FAKE","COPY","REPLICA","KNOCKOFF"]},
+    {"level":2,"group":"Steps in making a film","members":["CAST","SHOOT","EDIT","RELEASE"]},
+    {"level":3,"group":"___FEATURE","members":["DOUBLE","MAIN","SPECIAL","BONUS"]}
+  ]},
+  {"date":"2027-05-06","answers":[
+    {"level":0,"group":"Sailing terms","members":["PORT","STARBOARD","AFT","FORE"]},
+    {"level":1,"group":"Keep from moving","members":["PIN","TRAP","HOLD","RESTRAIN"]},
+    {"level":2,"group":"SLIDE ___","members":["TROMBONE","WHISTLE","GUITAR","RULE"]},
+    {"level":3,"group":"Homophones of time words","members":["OUR","DAZE","WEAK","THYME"]}
+  ]},
+  {"date":"2027-05-07","answers":[
+    {"level":0,"group":"Features of a hiking pack","members":["STRAP","BUCKLE","POCKET","FRAME"]},
+    {"level":1,"group":"Geological formations","members":["RIDGE","CANYON","CLIFF","VALLEY"]},
+    {"level":2,"group":"Things you can climb","members":["WALL","LADDER","TREE","RANKS"]},
+    {"level":3,"group":"Start with a musical genre","members":["POPPIES","ROCKER","RAPID","BLUEST"],"rule":"starts=POP,ROCK,RAP,BLUES"}
+  ]},
+  {"date":"2027-05-08","answers":[
+    {"level":0,"group":"At a spa","members":["SAUNA","POOL","STEAM","MASSAGE"]},
+    {"level":1,"group":"Change the shape of metal","members":["BEND","HAMMER","FORGE","TWIST"]},
+    {"level":2,"group":"At a science fair","members":["EXPERIMENT","MODEL","DISPLAY","PROJECT"]},
+    {"level":3,"group":"STEEL ___","members":["WOOL","DRUM","MILL","BEAM"]}
+  ]},
+  {"date":"2027-05-09","answers":[
+    {"level":0,"group":"In an airport","members":["RUNWAY","TERMINAL","HANGAR","GATE"]},
+    {"level":1,"group":"Depart quickly","members":["BOLT","DASH","FLEE","SCRAM"]},
+    {"level":2,"group":"Printer supplies","members":["INK","TONER","PAPER","CARTRIDGE"]},
+    {"level":3,"group":"Rhymes with PLANE","members":["REIGN","MANE","VAIN","CHAIN"]}
+  ]},
+  {"date":"2027-05-10","answers":[
+    {"level":0,"group":"Types of chocolate","members":["MILK","WHITE","DARK","BITTERSWEET"]},
+    {"level":1,"group":"Let someone in","members":["ADMIT","ALLOW","ACCEPT","WELCOME"]},
+    {"level":2,"group":"Parts of a house exterior","members":["EAVES","GUTTER","CHIMNEY","PORCH"]},
+    {"level":3,"group":"___BAR","members":["CROW","GOLD","SALAD","SPACE"]}
+  ]},
+  {"date":"2027-05-11","answers":[
+    {"level":0,"group":"Suits in a deck","members":["CLUBS","DIAMONDS","HEARTS","SPADES"]},
+    {"level":1,"group":"Things a car needs","members":["FUEL","OIL","TYRES","BATTERY"]},
+    {"level":2,"group":"Tennis score terms","members":["LOVE","DEUCE","ADVANTAGE","SET"]},
+    {"level":3,"group":"Change one letter in LOVE","members":["DOVE","MOVE","LOSE","LIVE"],"rule":"change=LOVE"}
+  ]},
+  {"date":"2027-05-12","answers":[
+    {"level":0,"group":"Water sports","members":["SURFING","DIVING","SAILING","ROWING"]},
+    {"level":1,"group":"In a waiting room","members":["MAGAZINE","CLOCK","CHAIR","RECEPTION"]},
+    {"level":2,"group":"The top of something","members":["CROWN","PEAK","TIP","APEX"]},
+    {"level":3,"group":"___CAP","members":["BOTTLE","KNEE","HUB","SWIM"]}
+  ]},
+  {"date":"2027-05-13","answers":[
+    {"level":0,"group":"Tall trees","members":["REDWOOD","CEDAR","POPLAR","PINE"]},
+    {"level":1,"group":"Spin around","members":["PIVOT","SWIVEL","ROTATE","TURN"]},
+    {"level":2,"group":"Kinds of table","members":["PERIODIC","DINING","COFFEE","TIMES"]},
+    {"level":3,"group":"Hidden tool","members":["OVERSAW","SEESAW","JIGSAW","HACKSAW"],"rule":"ends=SAW"}
+  ]},
+  {"date":"2027-05-14","answers":[
+    {"level":0,"group":"Baking equipment","members":["WHISK","SIEVE","MIXER","SCALES"]},
+    {"level":1,"group":"Openings in a wall","members":["WINDOW","DOOR","VENT","GAP"]},
+    {"level":2,"group":"Choose for a team","members":["PICK","DRAFT","SELECT","RECRUIT"]},
+    {"level":3,"group":"CROSS___","members":["BOW","WALK","WORD","FIRE"]}
+  ]},
+  {"date":"2027-05-15","answers":[
+    {"level":0,"group":"Flatfish","members":["SOLE","FLOUNDER","TURBOT","PLAICE"]},
+    {"level":1,"group":"At a bus stop","members":["SHELTER","BENCH","QUEUE","TIMETABLE"]},
+    {"level":2,"group":"Outside the main text","members":["PREFACE","BLURB","INDEX","GLOSSARY"]},
+    {"level":3,"group":"Change a letter in DEEP","members":["KEEP","DEER","DEED","SEEP"],"rule":"change=DEEP"}
+  ]},
+  {"date":"2027-05-16","answers":[
+    {"level":0,"group":"Kinds of pepper","members":["BELL","CHILLI","CAYENNE","JALAPEÑO"]},
+    {"level":1,"group":"Song structure","members":["INTRO","VERSE","CHORUS","BRIDGE"]},
+    {"level":2,"group":"You can shake one","members":["HAND","LEG","HEAD","FIST"]},
+    {"level":3,"group":"RED ___","members":["CARPET","PLANET","TAPE","FLAG"]}
+  ]},
+  {"date":"2027-05-17","answers":[
+    {"level":0,"group":"Art supplies","members":["PALETTE","CANVAS","EASEL","CHARCOAL"]},
+    {"level":1,"group":"Kinds of paint","members":["OIL","ACRYLIC","GOUACHE","WATERCOLOUR"]},
+    {"level":2,"group":"Materials for drinking straws","members":["GLASS","PAPER","BAMBOO","METAL"]},
+    {"level":3,"group":"___CRAFT","members":["AIR","WATER","HAND","SPACE"]}
+  ]},
+  {"date":"2027-05-18","answers":[
+    {"level":0,"group":"Lakes in Hungary","members":["BALATON","VELENCE","HÉVÍZ","TISZA"]},
+    {"level":1,"group":"At a sailing club","members":["YACHT","BUOY","JETTY","SAILOR"]},
+    {"level":2,"group":"Ways to lie down","members":["RECLINE","SPRAWL","LOUNGE","STRETCH"]},
+    {"level":3,"group":"Ends in a male relative","members":["SEASON","REASON","POISON","LESSON"],"rule":"ends=SON"}
+  ]},
+  {"date":"2027-05-19","answers":[
+    {"level":0,"group":"Types of boots","members":["RAIN","RIDING","HIKING","WORK"]},
+    {"level":1,"group":"Discuss a price","members":["BARGAIN","HAGGLE","NEGOTIATE","BARTER"]},
+    {"level":2,"group":"At a beach bar","members":["SHAKER","ICE","LIME","STRAW"]},
+    {"level":3,"group":"___SALE","members":["FLASH","BAKE","WHOLE","YARD"]}
+  ]},
+  {"date":"2027-05-20","answers":[
+    {"level":0,"group":"Reptiles","members":["GECKO","PYTHON","TORTOISE","IGUANA"]},
+    {"level":1,"group":"Parts of a drawer","members":["HANDLE","LINER","RUNNER","DIVIDER"]},
+    {"level":2,"group":"Shades of blue","members":["NAVY","COBALT","AZURE","CYAN"]},
+    {"level":3,"group":"End in a doubled letter","members":["BELL","PUFF","LOSS","JAZZ"]}
+  ]},
+  {"date":"2027-05-21","answers":[
+    {"level":0,"group":"Printed on road signs","members":["STOP","YIELD","DETOUR","EXIT"]},
+    {"level":1,"group":"Seen on a stage","members":["CURTAIN","SET","PROP","ACTOR"]},
+    {"level":2,"group":"Means of getting in","members":["TICKET","KEY","CODE","PASS"]},
+    {"level":3,"group":"Change one letter in SIDE","members":["RIDE","WIDE","SITE","SINE"],"rule":"change=SIDE"}
+  ]},
+  {"date":"2027-05-22","answers":[
+    {"level":0,"group":"Hair colours","members":["BLOND","BLACK","BROWN","AUBURN"]},
+    {"level":1,"group":"In a flower shop","members":["STEM","VASE","BOUQUET","RIBBON"]},
+    {"level":2,"group":"Hidden beneath your feet","members":["ROOT","WORM","PIPE","CABLE"]},
+    {"level":3,"group":"POT ___","members":["LUCK","ROAST","PLANT","HOLE"]}
+  ]},
+  {"date":"2027-05-23","answers":[
+    {"level":0,"group":"At a bank","members":["VAULT","TELLER","QUEUE","ATM"]},
+    {"level":1,"group":"A rushed departure","members":["DASH","BOLT","FLIGHT","ESCAPE"]},
+    {"level":2,"group":"Short pieces of writing","members":["MEMO","NOTE","POST","MESSAGE"]},
+    {"level":3,"group":"___CASE","members":["STAIR","SHOW","UPPER","BRIEF"]}
+  ]},
+  {"date":"2027-05-24","answers":[
+    {"level":0,"group":"A sailor's kit","members":["ROPE","COMPASS","KNIFE","CHART"]},
+    {"level":1,"group":"Garden path materials","members":["GRAVEL","STONE","BRICK","SLATE"]},
+    {"level":2,"group":"Things with a point","members":["PIN","ARGUMENT","PENCIL","NEEDLE"]},
+    {"level":3,"group":"Start with an insect","members":["ANTIQUE","BEECH","FLEABAG","FLYPAPER"],"rule":"starts=ANT,BEE,FLEA,FLY"}
+  ]},
+  {"date":"2027-05-25","answers":[
+    {"level":0,"group":"Kinds of chair","members":["ROCKING","FOLDING","OFFICE","DINING"]},
+    {"level":1,"group":"Types of test","members":["DRIVING","BLOOD","EYE","TASTE"]},
+    {"level":2,"group":"On a signed contract","members":["SIGNATURE","DATE","TERMS","CLAUSE"]},
+    {"level":3,"group":"___SONG","members":["THEME","SWAN","FOLK","LOVE"]}
+  ]},
+  {"date":"2027-05-26","answers":[
+    {"level":0,"group":"On a cold morning","members":["SCARF","GLOVES","HAT","COAT"]},
+    {"level":1,"group":"Part of a choir rehearsal","members":["SCORE","BEAT","CONDUCTOR","MELODY"]},
+    {"level":2,"group":"Taking a short break","members":["PAUSE","REST","STOP","INTERVAL"]},
+    {"level":3,"group":"Anagrams of STARE","members":["TARES","TEARS","RATES","ASTER"],"rule":"anagram=STARE"}
+  ]},
+  {"date":"2027-05-27","answers":[
+    {"level":0,"group":"Circus performers","members":["CLOWN","JUGGLER","ACROBAT","MAGICIAN"]},
+    {"level":1,"group":"Go up in the air","members":["RISE","FLOAT","FLY","SOAR"]},
+    {"level":2,"group":"Hair salon services","members":["CUT","DYE","PERM","WASH"]},
+    {"level":3,"group":"___BAG","members":["SLEEPING","HAND","SAND","TEA"]}
+  ]},
+  {"date":"2027-05-28","answers":[
+    {"level":0,"group":"Marks on a map","members":["BORDER","ROAD","RIVER","CITY"]},
+    {"level":1,"group":"Move quietly","members":["CREEP","TIPTOE","SNEAK","SLINK"]},
+    {"level":2,"group":"Breakable containers","members":["BOTTLE","VASE","GLASS","JAR"]},
+    {"level":3,"group":"DOWN___","members":["HILL","LOAD","TOWN","FALL"]}
+  ]},
+  {"date":"2027-05-29","answers":[
+    {"level":0,"group":"Animal coverings","members":["FUR","SCALES","WOOL","FEATHERS"]},
+    {"level":1,"group":"At a hotel desk","members":["RECEIPT","BELL","KEY","REGISTER"]},
+    {"level":2,"group":"A quick look","members":["PEEK","GLANCE","GLIMPSE","PEEP"]},
+    {"level":3,"group":"Each hides a pet","members":["SCATTER","EDUCATE","ALLOCATE","CATCHER"],"rule":"contains=CAT"}
+  ]},
+  {"date":"2027-05-30","answers":[
+    {"level":0,"group":"Tableware","members":["PLATE","CUP","BOWL","SAUCER"]},
+    {"level":1,"group":"Delivery services","members":["POST","COURIER","FREIGHT","SHIPPING"]},
+    {"level":2,"group":"Meanings of FAIR","members":["JUST","PALE","AVERAGE","CARNIVAL"]},
+    {"level":3,"group":"BLACK ___","members":["BELT","PEPPER","HOLE","MAGIC"]}
+  ]},
+  {"date":"2027-05-31","answers":[
+    {"level":0,"group":"Mountain features","members":["SUMMIT","SLOPE","RIDGE","CLIFF"]},
+    {"level":1,"group":"Words for an expert","members":["PRO","ACE","MASTER","GURU"]},
+    {"level":2,"group":"Spreads on bread","members":["HONEY","JAM","MARMALADE","BUTTER"]},
+    {"level":3,"group":"___TOP","members":["LAP","ROOF","TANK","TABLE"]}
+  ]},
+  {"date":"2027-06-01","answers":[
+    {"level":0,"group":"Summer clothes","members":["SHORTS","SANDALS","VEST","T-SHIRT"]},
+    {"level":1,"group":"Grows on vines","members":["GRAPE","MELON","CUCUMBER","PUMPKIN"]},
+    {"level":2,"group":"Tools for controlling a horse","members":["BIT","REINS","SPURS","BRIDLE"]},
+    {"level":3,"group":"Hidden fish","members":["PIKEMAN","CARPET","PERCHANCE","ENCODE"],"rule":"contains=PIKE,CARP,PERCH,COD"}
+  ]},
+  {"date":"2027-06-02","answers":[
+    {"level":0,"group":"Vehicles for deliveries","members":["LORRY","MOTORBIKE","VAN","SCOOTER"]},
+    {"level":1,"group":"Noises from a door","members":["KNOCK","CREAK","SLAM","CLICK"]},
+    {"level":2,"group":"You can miss one","members":["FLIGHT","CHANCE","CALL","SHOT"]},
+    {"level":3,"group":"___WINDOW","members":["BAY","SHOP","KITCHEN","TIME"]}
+  ]},
+  {"date":"2027-06-03","answers":[
+    {"level":0,"group":"Brass instruments","members":["CORNET","TUBA","TROMBONE","FLUGELHORN"]},
+    {"level":1,"group":"Types of lid","members":["SCREW","SNAP","FLIP","SLIDING"]},
+    {"level":2,"group":"Places to see a starfish","members":["SEA","TIDEPOOL","AQUARIUM","BEACH"]},
+    {"level":3,"group":"___TUNE","members":["FINE","AUTO","SHOW","THEME"]}
+  ]},
+  {"date":"2027-06-04","answers":[
+    {"level":0,"group":"Cooking over a flame","members":["GRILL","BARBECUE","ROAST","SEAR"]},
+    {"level":1,"group":"Things you can fan","members":["FLAMES","CARDS","FACE","SMOKE"]},
+    {"level":2,"group":"For a birthday cake","members":["CANDLE","ICING","MESSAGE","SPRINKLES"]},
+    {"level":3,"group":"___FEVER","members":["GOLD","CABIN","SCARLET","HAY"]}
+  ]},
+  {"date":"2027-06-05","answers":[
+    {"level":0,"group":"Sorts of bag","members":["SATCHEL","TOTE","PURSE","DUFFEL"]},
+    {"level":1,"group":"Materials that stretch","members":["RUBBER","ELASTIC","SPANDEX","LYCRA"]},
+    {"level":2,"group":"Pieces in a board game","members":["PAWN","TILE","TOKEN","COUNTER"]},
+    {"level":3,"group":"Start with a foot part","members":["TOEHOLD","HEELING","SOLEMN","ARCHIVE"],"rule":"starts=TOE,HEEL,SOLE,ARCH"}
+  ]},
+  {"date":"2027-06-06","answers":[
+    {"level":0,"group":"Locksmith supplies","members":["KEY","FILE","LOCK","PICK"]},
+    {"level":1,"group":"Dental tools","members":["MIRROR","PROBE","DRILL","FLOSS"]},
+    {"level":2,"group":"Words for a good deal","members":["STEAL","BARGAIN","VALUE","SAVING"]},
+    {"level":3,"group":"Letters in alphabetical order","members":["ALMOST","GHOST","CHINTZ","BEGIN"]}
+  ]},
+  {"date":"2027-06-07","answers":[
+    {"level":0,"group":"Kitchen smells","members":["GARLIC","CINNAMON","VANILLA","BASIL"]},
+    {"level":1,"group":"Types of dessert sauce","members":["FUDGE","CHOCOLATE","CARAMEL","CUSTARD"]},
+    {"level":2,"group":"Music speeds","members":["LARGO","ADAGIO","ALLEGRO","PRESTO"]},
+    {"level":3,"group":"___MINT","members":["PEPPER","SPEAR","APPLE","WATER"]}
+  ]},
+  {"date":"2027-06-08","answers":[
+    {"level":0,"group":"Units of mass","members":["GRAM","KILO","TONNE","OUNCE"]},
+    {"level":1,"group":"Bits of gossip","members":["RUMOUR","WHISPER","HEARSAY","STORY"]},
+    {"level":2,"group":"Parts of a tent","members":["POLE","CANVAS","ROPE","PEG"]},
+    {"level":3,"group":"Words with silent L","members":["CALM","WALK","YOLK","COULD"]}
+  ]},
+  {"date":"2027-06-09","answers":[
+    {"level":0,"group":"June wedding","members":["BRIDE","GROOM","VOWS","RINGS"]},
+    {"level":1,"group":"Hide from view","members":["COVER","MASK","CONCEAL","SCREEN"]},
+    {"level":2,"group":"Four ways to bind paper","members":["STAPLE","GLUE","CLIP","TAPE"]},
+    {"level":3,"group":"___KNOT","members":["SLIP","SQUARE","BOW","WINDSOR"]}
+  ]},
+  {"date":"2027-06-10","answers":[
+    {"level":0,"group":"Island groups","members":["AZORES","MALDIVES","HAWAII","CANARIES"]},
+    {"level":1,"group":"Ways to say goodbye","members":["FAREWELL","BYE","ADIEU","CIAO"]},
+    {"level":2,"group":"Art on a wall","members":["MURAL","GRAFFITI","FRIEZE","MOSAIC"]},
+    {"level":3,"group":"Can follow SEA","members":["SICK","LION","SHELL","HORSE"]}
+  ]},
+  {"date":"2027-06-11","answers":[
+    {"level":0,"group":"Spaces in a house","members":["PORCH","ATTIC","LOFT","CELLAR"]},
+    {"level":1,"group":"At a racecourse","members":["TRACK","JOCKEY","SADDLE","HORSE"]},
+    {"level":2,"group":"Something passed down","members":["HEIRLOOM","TRAIT","LEGEND","TRADITION"]},
+    {"level":3,"group":"___RACE","members":["RAT","RELAY","ARMS","SPACE"]}
+  ]},
+  {"date":"2027-06-12","answers":[
+    {"level":0,"group":"Tea service","members":["TEAPOT","CUP","SAUCER","STRAINER"]},
+    {"level":1,"group":"Garden pests","members":["APHID","SLUG","SNAIL","CATERPILLAR"]},
+    {"level":2,"group":"Places money is kept","members":["SAFE","VAULT","WALLET","BANK"]},
+    {"level":3,"group":"Hidden cities","members":["PARISH","ROMEO","BERLINER","DUBLINER"],"rule":"contains=PARIS,ROME,BERLIN,DUBLIN"}
+  ]},
+  {"date":"2027-06-13","answers":[
+    {"level":0,"group":"At a science lab","members":["BEAKER","PIPETTE","GOGGLES","FLASK"]},
+    {"level":1,"group":"Temperatures","members":["HOT","COLD","WARM","COOL"]},
+    {"level":2,"group":"A musician might take one","members":["BOW","BREAK","SOLO","REQUEST"]},
+    {"level":3,"group":"___TEST","members":["ACID","ROAD","LITMUS","CRASH"]}
+  ]},
+  {"date":"2027-06-14","answers":[
+    {"level":0,"group":"Film categories","members":["COMEDY","HORROR","WESTERN","DOCUMENTARY"]},
+    {"level":1,"group":"What an editor might do","members":["SPLICE","TRIM","REORDER","CUT"]},
+    {"level":2,"group":"Places to keep quiet","members":["LIBRARY","CHAPEL","EXAM","CINEMA"]},
+    {"level":3,"group":"Anagrams of REACT","members":["CRATE","TRACE","CATER","CARET"],"rule":"anagram=REACT"}
+  ]},
+  {"date":"2027-06-15","answers":[
+    {"level":0,"group":"Roadside stops","members":["MOTEL","DINER","GARAGE","CAFÉ"]},
+    {"level":1,"group":"To understand","members":["GRASP","FOLLOW","GET","COMPREHEND"]},
+    {"level":2,"group":"Different sorts of horn","members":["RHINO","FRENCH","CAR","AIR"]},
+    {"level":3,"group":"A sound at the start","members":["BANGKOK","BUZZARD","BARKING","POPLAR"],"rule":"starts=BANG,BUZZ,BARK,POP"}
+  ]},
+  {"date":"2027-06-16","answers":[
+    {"level":0,"group":"Parts of a coat","members":["LINING","COLLAR","POCKET","LAPEL"]},
+    {"level":1,"group":"Sounds on a farm","members":["MOO","BRAY","BLEAT","QUACK"]},
+    {"level":2,"group":"Follow a recipe","members":["WHISK","MEASURE","STIR","SIFT"]},
+    {"level":3,"group":"___PACK","members":["JET","SIX","ICE","FLAT"]}
+  ]},
+  {"date":"2027-06-17","answers":[
+    {"level":0,"group":"Coastal features","members":["BEACH","COVE","CLIFF","BAY"]},
+    {"level":1,"group":"Highly polished","members":["SMOOTH","SHINY","GLOSSY","SLICK"]},
+    {"level":2,"group":"Members of a crew","members":["CAPTAIN","MATE","COOK","ENGINEER"]},
+    {"level":3,"group":"Drop one letter for an animal","members":["SCAT","FRAT","BOWL","COX"]}
+  ]},
+  {"date":"2027-06-18","answers":[
+    {"level":0,"group":"Things that sting","members":["WASP","NETTLE","JELLYFISH","SCORPION"]},
+    {"level":1,"group":"Perks of a job","members":["BONUS","PENSION","LEAVE","DISCOUNT"]},
+    {"level":2,"group":"Get rid of","members":["DITCH","DUMP","SHED","DISCARD"]},
+    {"level":3,"group":"Colours plus one letter","members":["BRED","BLUES","PINKY","TANG"]}
+  ]},
+  {"date":"2027-06-19","answers":[
+    {"level":0,"group":"Caribbean islands","members":["CUBA","JAMAICA","BARBADOS","ARUBA"]},
+    {"level":1,"group":"Birds that mimic speech","members":["PARROT","MYNA","RAVEN","BUDGIE"]},
+    {"level":2,"group":"Different uses for a key","members":["TYPE","UNLOCK","DECODE","PLAY"]},
+    {"level":3,"group":"Change one letter in SAND","members":["SEND","SANK","BAND","SAID"],"rule":"change=SAND"}
+  ]},
+  {"date":"2027-06-20","answers":[
+    {"level":0,"group":"Small coins","members":["PENNY","CENT","DIME","NICKEL"]},
+    {"level":1,"group":"Pieces of a suit","members":["LAPEL","JACKET","WAISTCOAT","TROUSERS"]},
+    {"level":2,"group":"What a father may be called","members":["DAD","PAPA","POP","PA"]},
+    {"level":3,"group":"___FIGURE","members":["STICK","ACTION","FATHER","PUBLIC"]}
+  ]},
+  {"date":"2027-06-21","answers":[
+    {"level":0,"group":"Summer activities","members":["CAMPING","SWIMMING","FISHING","PICNICKING"]},
+    {"level":1,"group":"Sparkle in the light","members":["GLITTER","GLEAM","SHIMMER","GLISTEN"]},
+    {"level":2,"group":"On a set menu","members":["STARTER","MAIN","DESSERT","CHEESE"]},
+    {"level":3,"group":"SUN ___","members":["HAT","TAN","BED","SHADE"]}
+  ]},
+  {"date":"2027-06-22","answers":[
+    {"level":0,"group":"Travel on two wheels","members":["BIKE","SCOOTER","MOTORCYCLE","CHARIOT"]},
+    {"level":1,"group":"Road surfaces","members":["GRAVEL","ASPHALT","TARMAC","COBBLES"]},
+    {"level":2,"group":"At a petrol station","members":["PUMP","DIESEL","PRICE","NOZZLE"]},
+    {"level":3,"group":"___CYCLE","members":["LIFE","BUSINESS","WASH","NEWS"]}
+  ]},
+  {"date":"2027-06-23","answers":[
+    {"level":0,"group":"Things on a noticeboard","members":["MEMO","FLYER","POSTER","PIN"]},
+    {"level":1,"group":"Scents in a perfume","members":["MUSK","ROSE","LAVENDER","AMBER"]},
+    {"level":2,"group":"Paperwork for travel","members":["PASSPORT","TICKET","VISA","ITINERARY"]},
+    {"level":3,"group":"Add H in front for a new word","members":["OUR","EARTH","EDGE","ARM"]}
+  ]},
+  {"date":"2027-06-24","answers":[
+    {"level":0,"group":"Hair accessories","members":["BAND","CLIP","BOW","COMB"]},
+    {"level":1,"group":"A horse may wear one","members":["BRIDLE","SADDLE","BLANKET","SHOE"]},
+    {"level":2,"group":"Words for a section","members":["PART","SEGMENT","PORTION","DIVISION"]},
+    {"level":3,"group":"___TIE","members":["NECK","BLACK","ZIP","RAILROAD"]}
+  ]},
+  {"date":"2027-06-25","answers":[
+    {"level":0,"group":"Perfectly round","members":["MARBLE","BALL","GLOBE","SPHERE"]},
+    {"level":1,"group":"Go faster","members":["ACCELERATE","HURRY","SPRINT","RACE"]},
+    {"level":2,"group":"Pieces of a watch","members":["FACE","CROWN","HAND","STRAP"]},
+    {"level":3,"group":"Words that sound like trees","members":["BEACH","YOU","PLAIN","FUR"]}
+  ]},
+  {"date":"2027-06-26","answers":[
+    {"level":0,"group":"Music genres","members":["JAZZ","REGGAE","SOUL","TECHNO"]},
+    {"level":1,"group":"Tie down","members":["BIND","FASTEN","SECURE","LASH"]},
+    {"level":2,"group":"Types of road","members":["LANE","AVENUE","DRIVE","BOULEVARD"]},
+    {"level":3,"group":"___JACK","members":["CAR","BLACK","UNION","LUMBER"]}
+  ]},
+  {"date":"2027-06-27","answers":[
+    {"level":0,"group":"A trip to the optician","members":["FRAME","LENS","GLASSES","CHART"]},
+    {"level":1,"group":"In a spreadsheet","members":["ROW","COLUMN","CELL","FORMULA"]},
+    {"level":2,"group":"Things you can take","members":["PHOTO","BREAK","RISK","NOTE"]},
+    {"level":3,"group":"EYE___","members":["BROW","LASH","SIGHT","BALL"]}
+  ]},
+  {"date":"2027-06-28","answers":[
+    {"level":0,"group":"At the hair salon","members":["MIRROR","SHAMPOO","CONDITIONER","BRUSH"]},
+    {"level":1,"group":"A work of art","members":["SCULPTURE","MURAL","PAINTING","SKETCH"]},
+    {"level":2,"group":"One end of a queue","members":["FRONT","HEAD","BACK","TAIL"]},
+    {"level":3,"group":"End in the name of a herb","members":["MASSAGE","MESSAGE","USAGE","SAUSAGE"],"rule":"ends=SAGE"}
+  ]},
+  {"date":"2027-06-29","answers":[
+    {"level":0,"group":"Chocolate cake ingredients","members":["FLOUR","EGGS","SUGAR","COCOA"]},
+    {"level":1,"group":"Put out a flame","members":["DOUSE","SMOTHER","EXTINGUISH","QUENCH"]},
+    {"level":2,"group":"Parts of a radio","members":["AERIAL","DIAL","SPEAKER","TUNER"]},
+    {"level":3,"group":"Upside-down calculator words","members":["SOS","SIS","OIL","BOIL"]}
+  ]},
+  {"date":"2027-06-30","answers":[
+    {"level":0,"group":"Fishing tackle","members":["BAIT","REEL","LINE","FLOAT"]},
+    {"level":1,"group":"Shirt styles","members":["POLO","OXFORD","FLANNEL","HENLEY"]},
+    {"level":2,"group":"Things you can negotiate","members":["RENT","PRICE","DEAL","SALARY"]},
+    {"level":3,"group":"___HOOK","members":["CROCHET","COAT","FISH","SKY"]}
+  ]},
+  {"date":"2027-07-01","answers":[
+    {"level":0,"group":"Canadian cities","members":["OTTAWA","MONTREAL","CALGARY","TORONTO"]},
+    {"level":1,"group":"On an ice hockey team","members":["CENTRE","GOALIE","WINGER","DEFENDER"]},
+    {"level":2,"group":"Sweet toppings","members":["SYRUP","ICING","HONEY","FUDGE"]},
+    {"level":3,"group":"___LEAF","members":["CLOVER","BAY","MAPLE","GOLD"]}
+  ]},
+  {"date":"2027-07-02","answers":[
+    {"level":0,"group":"Breakfast on toast","members":["EGGS","BEANS","JAM","AVOCADO"]},
+    {"level":1,"group":"Make a choice on a screen","members":["CLICK","SELECT","TAP","CHECK"]},
+    {"level":2,"group":"Ways to copy a painting","members":["TRACE","PROJECT","PRINT","REPRODUCE"]},
+    {"level":3,"group":"One-letter element symbols","members":["CHIPS","COIN","PUNCH","BOOK"],"rule":"letters=BCFHIKNOPSUVWY"}
+  ]},
+  {"date":"2027-07-03","answers":[
+    {"level":0,"group":"Lively dances","members":["JIVE","SALSA","SAMBA","SWING"]},
+    {"level":1,"group":"On a dashboard","members":["SPEEDOMETER","ODOMETER","GAUGE","CLOCK"]},
+    {"level":2,"group":"Something you wear in a pool","members":["CAP","TRUNKS","GOGGLES","FLOATS"]},
+    {"level":3,"group":"Paired with a bow","members":["ARROW","VIOLIN","RIBBON","TIE"]}
+  ]},
+  {"date":"2027-07-04","answers":[
+    {"level":0,"group":"In a fireworks display","members":["SPARKLER","ROCKET","FOUNTAIN","FLARE"]},
+    {"level":1,"group":"Symbols on flags","members":["STAR","CRESCENT","CROSS","SUN"]},
+    {"level":2,"group":"A piece of music","members":["MARCH","HYMN","ANTHEM","WALTZ"]},
+    {"level":3,"group":"___WORKS","members":["FIRE","WATER","ROAD","IRON"]}
+  ]},
+  {"date":"2027-07-05","answers":[
+    {"level":0,"group":"At a garage sale","members":["PRICE","TAG","CHANGE","CASH"]},
+    {"level":1,"group":"A treasure hunter's kit","members":["SHOVEL","MAP","COMPASS","DETECTOR"]},
+    {"level":2,"group":"Words for a find","members":["DISCOVERY","CATCH","PRIZE","GEM"]},
+    {"level":3,"group":"Hidden currencies","members":["NEUROLOGY","CAYENNE","BRANDY","WONDER"],"rule":"contains=EURO,YEN,RAND,WON"}
+  ]},
+  {"date":"2027-07-06","answers":[
+    {"level":0,"group":"Green leaves in a salad","members":["ROCKET","LETTUCE","SPINACH","KALE"]},
+    {"level":1,"group":"On the runway","members":["LAND","TAXI","BRAKE","ACCELERATE"]},
+    {"level":2,"group":"Seen on a scoreboard","members":["NAME","TIME","SCORE","PERIOD"]},
+    {"level":3,"group":"Made of A, E, L and P","members":["PEAL","LEAP","PLEA","PALE"],"rule":"anagram=PALE"}
+  ]},
+  {"date":"2027-07-07","answers":[
+    {"level":0,"group":"On a bicycle tyre","members":["TREAD","VALVE","RUBBER","PUNCTURE"]},
+    {"level":1,"group":"In a chemistry set","members":["VIAL","PIPETTE","TONGS","BEAKER"]},
+    {"level":2,"group":"What a printer can make","members":["BANNER","PROOF","LABEL","POSTER"]},
+    {"level":3,"group":"Start with a planet","members":["MARSH","EARTHEN","VENUSIAN","SATURNINE"],"rule":"starts=MARS,EARTH,VENUS,SATURN"}
+  ]},
+  {"date":"2027-07-08","answers":[
+    {"level":0,"group":"At a swimming pool","members":["LANE","LADDER","TILE","LIFEGUARD"]},
+    {"level":1,"group":"Found in a pencil sharpener","members":["BLADE","SCREW","SHAVINGS","GRAPHITE"]},
+    {"level":2,"group":"Meanings of LIGHT","members":["PALE","IGNITE","WEIGHTLESS","LAMP"]},
+    {"level":3,"group":"___ TRAIN","members":["FREIGHT","WEDDING","EXPRESS","BULLET"]}
+  ]},
+  {"date":"2027-07-09","answers":[
+    {"level":0,"group":"Air travel reservations","members":["SEAT","DATE","CLASS","FARE"]},
+    {"level":1,"group":"To inspect carefully","members":["EXAMINE","SCRUTINISE","STUDY","SCAN"]},
+    {"level":2,"group":"You can hold one","members":["GRUDGE","AUDITION","BREATH","MEETING"]},
+    {"level":3,"group":"Drop the first letter for birds","members":["FOWL","THEN","STERN","CROOK"]}
+  ]},
+  {"date":"2027-07-10","answers":[
+    {"level":0,"group":"Volley over a net","members":["TENNIS","BADMINTON","VOLLEYBALL","PICKLEBALL"]},
+    {"level":1,"group":"Art museums","members":["LOUVRE","PRADO","UFFIZI","TATE"]},
+    {"level":2,"group":"What a bell can do","members":["TOLL","RING","CHIME","PEAL"]},
+    {"level":3,"group":"___ CARD","members":["REPORT","WILD","CREDIT","FLASH"]}
+  ]},
+  {"date":"2027-07-11","answers":[
+    {"level":0,"group":"Underground stations","members":["PLATFORM","TUNNEL","ESCALATOR","TURNSTILE"]},
+    {"level":1,"group":"Words for a puzzle","members":["ENIGMA","CONUNDRUM","RIDDLE","BRAINTEASER"]},
+    {"level":2,"group":"Pieces of an online address","members":["SLASH","COLON","DOT","DOMAIN"]},
+    {"level":3,"group":"Starts with a month in short","members":["MARCHING","MAYBE","JUNIOR","AUGUSTUS"],"rule":"starts=MAR,MAY,JUN,AUG"}
+  ]},
+  {"date":"2027-07-12","answers":[
+    {"level":0,"group":"Layers of a forest","members":["CANOPY","SHRUB","FLOOR","UNDERSTOREY"]},
+    {"level":1,"group":"On a measuring jug","members":["SPOUT","HANDLE","SCALE","RIM"]},
+    {"level":2,"group":"A runner might get one","members":["BLISTER","MEDAL","CRAMP","STITCH"]},
+    {"level":3,"group":"Change one letter in LIME","members":["DIME","TIME","LIVE","LIKE"],"rule":"change=LIME"}
+  ]},
+  {"date":"2027-07-13","answers":[
+    {"level":0,"group":"Toppings at a taco stand","members":["SALSA","LIME","ONION","CORIANDER"]},
+    {"level":1,"group":"Ways to respond","members":["NOD","REPLY","ANSWER","REACT"]},
+    {"level":2,"group":"Spill out in small amounts","members":["DRIP","TRICKLE","SEEP","OOZE"]},
+    {"level":3,"group":"Change one letter in LANE","members":["LINE","LATE","LONE","CANE"],"rule":"change=LANE"}
+  ]},
+  {"date":"2027-07-14","answers":[
+    {"level":0,"group":"French cities","members":["LYON","LILLE","NICE","BORDEAUX"]},
+    {"level":1,"group":"Crowd reactions","members":["CHEER","HISS","BOO","APPLAUSE"]},
+    {"level":2,"group":"At a press conference","members":["PODIUM","QUESTION","STATEMENT","REPORTER"]},
+    {"level":3,"group":"FRENCH ___","members":["PRESS","BEANS","WINDOW","HORN"]}
+  ]},
+  {"date":"2027-07-15","answers":[
+    {"level":0,"group":"Around a campfire","members":["EMBERS","LOGS","SMOKE","FLAMES"]},
+    {"level":1,"group":"Traces left by animals","members":["TRACK","FEATHER","PRINT","DROPPINGS"]},
+    {"level":2,"group":"Computer power options","members":["SLEEP","RESTART","HIBERNATE","SHUTDOWN"]},
+    {"level":3,"group":"End in an insect","members":["GIANT","PHEASANT","PLEASANT","VALIANT"],"rule":"ends=ANT"}
+  ]},
+  {"date":"2027-07-16","answers":[
+    {"level":0,"group":"On a cricket pitch","members":["WICKET","BAT","BALL","STUMPS"]},
+    {"level":1,"group":"Slightly wet","members":["DAMP","MISTY","MOIST","DEWY"]},
+    {"level":2,"group":"On a weather radar","members":["HAIL","RAIN","CLOUD","STORM"]},
+    {"level":3,"group":"___ BOWL","members":["SUGAR","SUPER","SALAD","DUST"]}
+  ]},
+  {"date":"2027-07-17","answers":[
+    {"level":0,"group":"Water containers","members":["JUG","FLASK","BUCKET","BOTTLE"]},
+    {"level":1,"group":"On an electrical circuit","members":["FUSE","SWITCH","WIRE","RESISTOR"]},
+    {"level":2,"group":"Meanings of CURRENT","members":["FLOW","PRESENT","TREND","STREAM"]},
+    {"level":3,"group":"End with a bird","members":["BOWL","SCOWL","PROWL","HOWL"],"rule":"ends=OWL"}
+  ]},
+  {"date":"2027-07-18","answers":[
+    {"level":0,"group":"At a driving lesson","members":["MIRROR","BRAKE","CLUTCH","GEAR"]},
+    {"level":1,"group":"Words for a failure","members":["FLOP","DUD","FIASCO","DISASTER"]},
+    {"level":2,"group":"Things people make up","members":["BED","MIND","EXCUSE","STORY"]},
+    {"level":3,"group":"Anagrams of STEAM","members":["MEATS","MATES","TEAMS","TAMES"],"rule":"anagram=STEAM"}
+  ]},
+  {"date":"2027-07-19","answers":[
+    {"level":0,"group":"Things an octopus has","members":["BEAK","SUCKERS","INK","ARMS"]},
+    {"level":1,"group":"Parts of a browser window","members":["TOOLBAR","TAB","SCROLLBAR","ADDRESS"]},
+    {"level":2,"group":"A long thin piece","members":["STRAND","FILAMENT","THREAD","FIBRE"]},
+    {"level":3,"group":"___ POOL","members":["CAR","TIDE","GENE","OFFICE"]}
+  ]},
+  {"date":"2027-07-20","answers":[
+    {"level":0,"group":"Spacecraft hardware","members":["THRUSTER","ANTENNA","CAPSULE","PAYLOAD"]},
+    {"level":1,"group":"Rough terrain","members":["BOULDER","RIDGE","RAVINE","SLOPE"]},
+    {"level":2,"group":"Chess moves","members":["CASTLE","CAPTURE","PROMOTE","CHECK"]},
+    {"level":3,"group":"MOON___","members":["WALK","SHINE","LIGHT","STONE"]}
+  ]},
+  {"date":"2027-07-21","answers":[
+    {"level":0,"group":"Inside a piano","members":["STRING","HAMMER","FELT","SOUNDBOARD"]},
+    {"level":1,"group":"Swimming gear for diving","members":["MASK","FINS","SNORKEL","WETSUIT"]},
+    {"level":2,"group":"What a reporter might get","members":["SCOOP","QUOTE","LEAD","INTERVIEW"]},
+    {"level":3,"group":"Hidden rainbow colours","members":["CREDIT","BLUEPRINT","GREENERY","REDUCE"],"rule":"contains=RED,BLUE,GREEN"}
+  ]},
+  {"date":"2027-07-22","answers":[
+    {"level":0,"group":"Kinds of bean","members":["PINTO","LIMA","BLACK","SOYA"]},
+    {"level":1,"group":"Parts of an envelope","members":["FLAP","SEAM","WINDOW","GUM"]},
+    {"level":2,"group":"Vanish","members":["FADE","DISAPPEAR","EVAPORATE","MELT"]},
+    {"level":3,"group":"End in a tree","members":["CASH","SPINE","CLOAK","HELM"],"rule":"ends=ASH,PINE,OAK,ELM"}
+  ]},
+  {"date":"2027-07-23","answers":[
+    {"level":0,"group":"Found on a dinner table","members":["NAPKIN","CUTLERY","PLATE","GLASS"]},
+    {"level":1,"group":"Take out of a box","members":["UNPACK","UNWRAP","REMOVE","EXTRACT"]},
+    {"level":2,"group":"Things to resolve","members":["CONFLICT","DISPUTE","ISSUE","MYSTERY"]},
+    {"level":3,"group":"Change one letter in DISH","members":["FISH","DASH","DISC","WISH"],"rule":"change=DISH"}
+  ]},
+  {"date":"2027-07-24","answers":[
+    {"level":0,"group":"Marine mammals","members":["WALRUS","DOLPHIN","SEAL","WHALE"]},
+    {"level":1,"group":"A small room","members":["CUBICLE","BOOTH","CELL","CABIN"]},
+    {"level":2,"group":"Parts of a web page","members":["FOOTER","HEADER","SIDEBAR","LINK"]},
+    {"level":3,"group":"___ STAND","members":["NIGHT","NEWS","HAND","BAND"]}
+  ]},
+  {"date":"2027-07-25","answers":[
+    {"level":0,"group":"On a snorkelling trip","members":["REEF","CORAL","FINS","MASK"]},
+    {"level":1,"group":"Things to keep in a safe","members":["BONDS","DEEDS","PASSPORT","JEWELS"]},
+    {"level":2,"group":"Pick up a skill","members":["LEARN","MASTER","STUDY","PRACTISE"]},
+    {"level":3,"group":"Start with a number","members":["TENDER","ONEROUS","TWOFOLD","SIXTH"],"rule":"starts=TEN,ONE,TWO,SIX"}
+  ]},
+  {"date":"2027-07-26","answers":[
+    {"level":0,"group":"In a bowl of cereal","members":["OATS","MILK","FLAKES","RAISINS"]},
+    {"level":1,"group":"In a spreadsheet formula","members":["SUM","AVERAGE","MIN","MAX"]},
+    {"level":2,"group":"Things that swing","members":["PENDULUM","BAT","MOOD","DOOR"]},
+    {"level":3,"group":"Anagrams of PART","members":["RAPT","TARP","TRAP","PRAT"],"rule":"anagram=PART"}
+  ]},
+  {"date":"2027-07-27","answers":[
+    {"level":0,"group":"On a family tree","members":["COUSIN","AUNT","NEPHEW","GRANDPA"]},
+    {"level":1,"group":"To put on display","members":["EXHIBIT","SHOW","PRESENT","UNVEIL"]},
+    {"level":2,"group":"A job in a newsroom","members":["EDITOR","REPORTER","WRITER","COLUMNIST"]},
+    {"level":3,"group":"Change a letter in NAME","members":["GAME","SAME","NAPE","LAME"],"rule":"change=NAME"}
+  ]},
+  {"date":"2027-07-28","answers":[
+    {"level":0,"group":"Desert animals","members":["CAMEL","FENNEC","SCORPION","MEERKAT"]},
+    {"level":1,"group":"Reduce in size","members":["SHRINK","CONTRACT","DWINDLE","DECREASE"]},
+    {"level":2,"group":"What a flag might show","members":["STRIPES","STARS","CROSS","CREST"]},
+    {"level":3,"group":"___ TRACK","members":["RUNNING","SOUND","FAST","RACE"]}
+  ]},
+  {"date":"2027-07-29","answers":[
+    {"level":0,"group":"On a yacht","members":["SAIL","BOOM","DECK","MAST"]},
+    {"level":1,"group":"Words for a small fight","members":["SPAT","TUSSLE","ROW","SQUABBLE"]},
+    {"level":2,"group":"Parts of a circle","members":["ARC","RADIUS","CHORD","CENTRE"]},
+    {"level":3,"group":"___ PIE","members":["HUMBLE","COTTAGE","PORK","CUTIE"]}
+  ]},
+  {"date":"2027-07-30","answers":[
+    {"level":0,"group":"Water park attractions","members":["SLIDE","POOL","RAPIDS","FOUNTAIN"]},
+    {"level":1,"group":"Mark a piece of fabric","members":["STAIN","PRINT","BLEACH","SCORCH"]},
+    {"level":2,"group":"At the drum kit","members":["SNARE","HI-HAT","PEDAL","CYMBAL"]},
+    {"level":3,"group":"Hiding a hot drink","members":["STEADY","INSTEAD","PLATEAU","STEAL"],"rule":"contains=TEA"}
+  ]},
+  {"date":"2027-07-31","answers":[
+    {"level":0,"group":"Pasta sauces","members":["PESTO","CARBONARA","BOLOGNESE","MARINARA"]},
+    {"level":1,"group":"Signs of sleepiness","members":["YAWN","NOD","STRETCH","BLINK"]},
+    {"level":2,"group":"Things you can pass","members":["TEST","TIME","SALT","TORCH"]},
+    {"level":3,"group":"End in TAIL","members":["RETAIL","DETAIL","COCKTAIL","CURTAIL"],"rule":"ends=TAIL"}
+  ]},
+  {"date":"2027-08-01","answers":[
+    {"level":0,"group":"On a sandy shore","members":["SHELL","PEBBLE","SEAWEED","DRIFTWOOD"]},
+    {"level":1,"group":"To read quickly","members":["SKIM","SCAN","BROWSE","GLANCE"]},
+    {"level":2,"group":"They have a spine","members":["BOOK","HEDGEHOG","CACTUS","HUMAN"]},
+    {"level":3,"group":"Anagrams of PASTEL","members":["PETALS","PLEATS","STAPLE","PLATES"],"rule":"anagram=PASTEL"}
+  ]},
+  {"date":"2027-08-02","answers":[
+    {"level":0,"group":"On a pool table","members":["CUE","CUSHION","POCKET","BALL"]},
+    {"level":1,"group":"Words for a loyal friend","members":["PAL","BUDDY","ALLY","MATE"]},
+    {"level":2,"group":"Watch over","members":["GUARD","MONITOR","PROTECT","SUPERVISE"]},
+    {"level":3,"group":"Start with a chess piece","members":["KINGDOM","QUEENLY","ROOKIE","PAWNSHOP"],"rule":"starts=KING,QUEEN,ROOK,PAWN"}
+  ]},
+  {"date":"2027-08-03","answers":[
+    {"level":0,"group":"Packed for a picnic","members":["BASKET","PLATES","NAPKINS","DRINKS"]},
+    {"level":1,"group":"Woven materials","members":["WICKER","CANVAS","LINEN","TWEED"]},
+    {"level":2,"group":"Forms of a verb","members":["PAST","PRESENT","INFINITIVE","PARTICIPLE"]},
+    {"level":3,"group":"DOUBLE ___","members":["AGENT","DUTCH","TAKE","VISION"]}
+  ]},
+  {"date":"2027-08-04","answers":[
+    {"level":0,"group":"African capitals","members":["CAIRO","NAIROBI","DAKAR","ACCRA"]},
+    {"level":1,"group":"On a telephone keypad","members":["STAR","HASH","ZERO","NUMBER"]},
+    {"level":2,"group":"A very high price","members":["FORTUNE","MINT","BUNDLE","BOMB"]},
+    {"level":3,"group":"One letter from COST","members":["CAST","LOST","COAT","COSY"],"rule":"change=COST"}
+  ]},
+  {"date":"2027-08-05","answers":[
+    {"level":0,"group":"In a salad dressing","members":["OIL","VINEGAR","MUSTARD","SALT"]},
+    {"level":1,"group":"To dig in the ground","members":["EXCAVATE","BURROW","SCOOP","TUNNEL"]},
+    {"level":2,"group":"Associated with a ring","members":["CIRCUS","BOXING","SATURN","BINDER"]},
+    {"level":3,"group":"___ BANK","members":["RIVER","BLOOD","PIGGY","MEMORY"]}
+  ]},
+  {"date":"2027-08-06","answers":[
+    {"level":0,"group":"Looking at the night sky","members":["PLANET","METEOR","STAR","COMET"]},
+    {"level":1,"group":"Write a name on it","members":["LABEL","AUTOGRAPH","SIGN","INSCRIBE"]},
+    {"level":2,"group":"They have a trunk","members":["ELEPHANT","CAR","TREE","BODY"]},
+    {"level":3,"group":"Words using D, E, I and T","members":["TIDE","TIED","DIET","EDIT"],"rule":"anagram=EDIT"}
+  ]},
+  {"date":"2027-08-07","answers":[
+    {"level":0,"group":"At an outdoor concert","members":["CROWD","STAGE","LIGHTS","SPEAKERS"]},
+    {"level":1,"group":"Search a crowd","members":["SCAN","SURVEY","SCOUR","COMB"]},
+    {"level":2,"group":"Meanings of PITCH","members":["THROW","FIELD","TAR","TONE"]},
+    {"level":3,"group":"Drop the first letter for food","members":["PRICE","SPEAR","TROLL","SHAM"]}
+  ]},
+  {"date":"2027-08-08","answers":[
+    {"level":0,"group":"Pet cat supplies","members":["LITTER","COLLAR","BOWL","SCRATCHER"]},
+    {"level":1,"group":"Patterned fabrics","members":["PLAID","TARTAN","GINGHAM","PAISLEY"]},
+    {"level":2,"group":"What can bring you to tears","members":["ONION","SMOKE","LAUGHTER","GRIEF"]},
+    {"level":3,"group":"CAT ___","members":["FLAP","WALK","NAP","FISH"]}
+  ]},
+  {"date":"2027-08-09","answers":[
+    {"level":0,"group":"Mountain sports","members":["CLIMBING","SKIING","HIKING","SLEDDING"]},
+    {"level":1,"group":"Places for plants to grow","members":["NURSERY","GREENHOUSE","GARDEN","FIELD"]},
+    {"level":2,"group":"Kinds of memory","members":["CACHE","MUSCLE","FLASH","VISUAL"]},
+    {"level":3,"group":"Contain a small number","members":["MONEY","HONEY","STONE","LONELY"],"rule":"contains=ONE"}
+  ]},
+  {"date":"2027-08-10","answers":[
+    {"level":0,"group":"Joints in the body","members":["ELBOW","KNEE","ANKLE","SHOULDER"]},
+    {"level":1,"group":"Walk with a heavy step","members":["TRUDGE","STOMP","PLOD","MARCH"]},
+    {"level":2,"group":"Things with a back","members":["BOOK","CHAIR","SOFA","SHIRT"]},
+    {"level":3,"group":"Hidden playing cards","members":["TRACE","BRACE","SPACE","RACEWAY"],"rule":"contains=ACE"}
+  ]},
+  {"date":"2027-08-11","answers":[
+    {"level":0,"group":"Parts of a trumpet","members":["VALVE","BELL","TUBING","MOUTHPIECE"]},
+    {"level":1,"group":"A way to say yes","members":["CERTAINLY","OKAY","YEP","AGREED"]},
+    {"level":2,"group":"To get smaller over time","members":["WANE","FADE","DWINDLE","EBB"]},
+    {"level":3,"group":"___ JAM","members":["TRAFFIC","PAPER","PEACH","STRAWBERRY"]}
+  ]},
+  {"date":"2027-08-12","answers":[
+    {"level":0,"group":"A weather station measures it","members":["RAINFALL","PRESSURE","WIND","HUMIDITY"]},
+    {"level":1,"group":"Move through the air","members":["FLUTTER","DRIFT","FLOAT","GLIDE"]},
+    {"level":2,"group":"Meanings of SHOWER","members":["RAIN","PARTY","SPRAY","WASH"]},
+    {"level":3,"group":"End with DAY","members":["HOLIDAY","YESTERDAY","BIRTHDAY","MAYDAY"],"rule":"ends=DAY"}
+  ]},
+  {"date":"2027-08-13","answers":[
+    {"level":0,"group":"In a geologist's collection","members":["QUARTZ","BASALT","SHALE","GRANITE"]},
+    {"level":1,"group":"A ship can do it","members":["CAPSIZE","SAIL","SINK","ANCHOR"]},
+    {"level":2,"group":"Ways to show an error","members":["CROSS","UNDERLINE","HIGHLIGHT","CIRCLE"]},
+    {"level":3,"group":"Change a letter in ROCK","members":["RACK","SOCK","ROOK","LOCK"],"rule":"change=ROCK"}
+  ]},
+  {"date":"2027-08-14","answers":[
+    {"level":0,"group":"Labels on coffee bags","members":["ARABICA","ROBUSTA","DECAF","BLEND"]},
+    {"level":1,"group":"On a jacket","members":["ZIP","CUFF","COLLAR","LAPEL"]},
+    {"level":2,"group":"Something you can blow","members":["HORN","WHISTLE","CHANCE","BUDGET"]},
+    {"level":3,"group":"Hiding a beverage","members":["TWINE","WATERFALL","RUMOUR","MILKMAN"],"rule":"contains=WATER,RUM,MILK,WINE"}
+  ]},
+  {"date":"2027-08-15","answers":[
+    {"level":0,"group":"In a community garden","members":["PLOT","COMPOST","SHED","HOSE"]},
+    {"level":1,"group":"Words for a smell","members":["ODOUR","STENCH","SCENT","AROMA"]},
+    {"level":2,"group":"Things you can trim","members":["HEDGE","BEARD","COSTS","SAIL"]},
+    {"level":3,"group":"Use the letters of RESIN","members":["REINS","RESIN","SIREN","RINSE"],"rule":"anagram=RESIN"}
+  ]},
+  {"date":"2027-08-16","answers":[
+    {"level":0,"group":"Spots to pitch a tent","members":["CAMPSITE","MEADOW","CLEARING","FIELD"]},
+    {"level":1,"group":"Carry with difficulty","members":["LUG","HAUL","DRAG","HEAVE"]},
+    {"level":2,"group":"Under a car bonnet","members":["BATTERY","RADIATOR","ENGINE","DIPSTICK"]},
+    {"level":3,"group":"___ BEAR","members":["POLAR","TEDDY","GRIZZLY","GUMMY"]}
+  ]},
+  {"date":"2027-08-17","answers":[
+    {"level":0,"group":"Volleyball moves","members":["SERVE","DIG","SPIKE","SET"]},
+    {"level":1,"group":"Walkways by the water","members":["PROMENADE","BOARDWALK","PIER","QUAY"]},
+    {"level":2,"group":"Tiny amounts of liquid","members":["DROP","SPLASH","DRIBBLE","TRICKLE"]},
+    {"level":3,"group":"Start with a doubled vowel","members":["AARDVARK","EERIE","OOPS","OOZE"],"rule":"starts=AA,EE,OO"}
+  ]},
+  {"date":"2027-08-18","answers":[
+    {"level":0,"group":"Preserved in a jar","members":["PICKLES","OLIVES","HONEY","JAM"]},
+    {"level":1,"group":"How a crowd might move","members":["SURGE","SCATTER","SWARM","GATHER"]},
+    {"level":2,"group":"Kinds of review","members":["PEER","BOOK","FILM","PERFORMANCE"]},
+    {"level":3,"group":"___ TIME","members":["BORROWED","PART","BED","PRIME"]}
+  ]},
+  {"date":"2027-08-19","answers":[
+    {"level":0,"group":"A bathroom cabinet","members":["LOTION","PLASTER","FLOSS","RAZOR"]},
+    {"level":1,"group":"Make a request","members":["ASK","BEG","IMPLORE","PETITION"]},
+    {"level":2,"group":"Paired with BOARD","members":["DIVING","SURF","NOTICE","CHESS"]},
+    {"level":3,"group":"___ BREAK","members":["WATER","COFFEE","LUNCH","SPRING"]}
+  ]},
+  {"date":"2027-08-20","answers":[
+    {"level":0,"group":"On 20 August in Budapest","members":["FIREWORKS","FLAG","PARADE","CONCERT"]},
+    {"level":1,"group":"Baked into a loaf","members":["FLOUR","WATER","SALT","YEAST"]},
+    {"level":2,"group":"Things worn by a monarch","members":["CROWN","MANTLE","ROBE","JEWELS"]},
+    {"level":3,"group":"Start with a noble title","members":["EARLY","COUNTDOWN","BARONESS","LORDSHIP"],"rule":"starts=EARL,COUNT,BARON,LORD"}
+  ]},
+  {"date":"2027-08-21","answers":[
+    {"level":0,"group":"Ice cream shop supplies","members":["SCOOP","CONE","TUB","SPOON"]},
+    {"level":1,"group":"At a jewellery store","members":["RING","PENDANT","BRACELET","BROOCH"]},
+    {"level":2,"group":"Types of chip","members":["POTATO","WOOD","MICRO","CHOCOLATE"]},
+    {"level":3,"group":"Animals spelt backwards","members":["GOD","TAB","TAR","DOC"]}
+  ]},
+  {"date":"2027-08-22","answers":[
+    {"level":0,"group":"In a hardware shop","members":["BOLTS","WASHERS","NAILS","SCREWS"]},
+    {"level":1,"group":"Ways to make a knot tighter","members":["PULL","TUG","YANK","CINCH"]},
+    {"level":2,"group":"Where a rope can be found","members":["RING","SWING","FLAGPOLE","WELL"]},
+    {"level":3,"group":"___ TOWN","members":["GHOST","HOME","CHINA","DOWN"]}
+  ]},
+  {"date":"2027-08-23","answers":[
+    {"level":0,"group":"At the hairdresser's sink","members":["BASIN","SHAMPOO","TOWEL","TAP"]},
+    {"level":1,"group":"Kinds of shelter","members":["IGLOO","HUT","TENT","CABIN"]},
+    {"level":2,"group":"Parts of a tower clock","members":["DIAL","HAND","BELL","GEARS"]},
+    {"level":3,"group":"Change a letter in SOAP","members":["SOAK","SOUP","SOAR","SNAP"],"rule":"change=SOAP"}
+  ]},
+  {"date":"2027-08-24","answers":[
+    {"level":0,"group":"Passengers wait here","members":["PLATFORM","GATE","STOP","TERMINAL"]},
+    {"level":1,"group":"Bring back to life","members":["REVIVE","REAWAKEN","RESURRECT","REVITALISE"]},
+    {"level":2,"group":"Things people change","members":["TYRE","BATTERY","MONEY","MIND"]},
+    {"level":3,"group":"Use only A, C, T and S","members":["ACTS","CAST","CATS","SCAT"],"rule":"anagram=ACTS"}
+  ]},
+  {"date":"2027-08-25","answers":[
+    {"level":0,"group":"Molluscs","members":["SNAIL","CLAM","SQUID","OYSTER"]},
+    {"level":1,"group":"A reply by email","members":["ACCEPT","DECLINE","CONFIRM","ACKNOWLEDGE"]},
+    {"level":2,"group":"Types of nut","members":["WING","LOCK","HEX","FLANGE"]},
+    {"level":3,"group":"SEA ___","members":["OTTER","URCHIN","BREEZE","LEVEL"]}
+  ]},
+  {"date":"2027-08-26","answers":[
+    {"level":0,"group":"Dog breeds that end in E","members":["BEAGLE","COLLIE","POODLE","MALAMUTE"]},
+    {"level":1,"group":"A light brown colour","members":["TAN","FAWN","CAMEL","SAND"]},
+    {"level":2,"group":"Ways to get around town","members":["TRAM","TAXI","BIKE","METRO"]},
+    {"level":3,"group":"Hidden kitchen vessel","members":["PANIC","EXPAND","SPANISH","PANEL"],"rule":"contains=PAN"}
+  ]},
+  {"date":"2027-08-27","answers":[
+    {"level":0,"group":"On a lakeside","members":["JETTY","REEDS","BOATS","DUCKS"]},
+    {"level":1,"group":"Place on top","members":["STACK","PILE","LAYER","HEAP"]},
+    {"level":2,"group":"They have a bow","members":["SHIP","VIOLIN","ARCHER","GIFT"]},
+    {"level":3,"group":"___ PATH","members":["FOOT","FLIGHT","CAREER","GARDEN"]}
+  ]},
+  {"date":"2027-08-28","answers":[
+    {"level":0,"group":"Machines in a gym","members":["TREADMILL","ROWER","BIKE","STEPPER"]},
+    {"level":1,"group":"To rest against something","members":["LEAN","PROP","LOUNGE","RECLINE"]},
+    {"level":2,"group":"Kinds of scale","members":["SLIDING","MUSICAL","FISH","KITCHEN"]},
+    {"level":3,"group":"Change one letter in RUN","members":["RAN","RUM","SUN","RUB"],"rule":"change=RUN"}
+  ]},
+  {"date":"2027-08-29","answers":[
+    {"level":0,"group":"At a campsite after dark","members":["LANTERN","CAMPFIRE","TORCH","STARS"]},
+    {"level":1,"group":"A way to store clothes","members":["FOLD","HANG","ROLL","STACK"]},
+    {"level":2,"group":"What a writer submits","members":["DRAFT","PITCH","OUTLINE","MANUSCRIPT"]},
+    {"level":3,"group":"Change one letter in TENT","members":["TEND","TEXT","DENT","RENT"],"rule":"change=TENT"}
+  ]},
+  {"date":"2027-08-30","answers":[
+    {"level":0,"group":"City parks","members":["BENCH","FOUNTAIN","PATH","LAWN"]},
+    {"level":1,"group":"Ways of colouring cloth","members":["DYE","PRINT","PAINT","BLEACH"]},
+    {"level":2,"group":"A newspaper may run one","members":["AD","STORY","COLUMN","CORRECTION"]},
+    {"level":3,"group":"___ PARK","members":["BALL","THEME","WATER","NATIONAL"]}
+  ]},
+  {"date":"2027-08-31","answers":[
+    {"level":0,"group":"Drawing a circle","members":["COMPASS","RADIUS","CENTRE","PENCIL"]},
+    {"level":1,"group":"Video controls","members":["STOP","REWIND","PAUSE","PLAY"]},
+    {"level":2,"group":"What a class might have","members":["PUPILS","TEACHER","TRIP","PET"]},
+    {"level":3,"group":"End with a floor covering","members":["DIPLOMAT","DOORMAT","FORMAT","AUTOMAT"],"rule":"ends=MAT"}
+  ]},
+  {"date":"2027-09-01","answers":[
+    {"level":0,"group":"School timetable","members":["MATHS","GEOGRAPHY","ART","SCIENCE"]},
+    {"level":1,"group":"Pronouns","members":["YOU","THEY","SHE","WE"]},
+    {"level":2,"group":"What a teacher hands out","members":["HOMEWORK","TEST","GRADES","WORKSHEET"]},
+    {"level":3,"group":"CLASS ___","members":["ROOM","PHOTO","CLOWN","MATE"]}
+  ]},
+  {"date":"2027-09-02","answers":[
+    {"level":0,"group":"Inside a computer","members":["PROCESSOR","MEMORY","FAN","DRIVE"]},
+    {"level":1,"group":"A break in the working day","members":["LUNCH","TEA","REST","PAUSE"]},
+    {"level":2,"group":"Make public","members":["ANNOUNCE","PUBLISH","RELEASE","DISCLOSE"]},
+    {"level":3,"group":"___ SPACE","members":["OUTER","PARKING","OFFICE","HEAD"]}
+  ]},
+  {"date":"2027-09-03","answers":[
+    {"level":0,"group":"Pastries","members":["DANISH","CROISSANT","STRUDEL","ÉCLAIR"]},
+    {"level":1,"group":"Objects made of clay","members":["POT","BRICK","TILE","VASE"]},
+    {"level":2,"group":"A loud protest","members":["OUTCRY","UPROAR","FUSS","CLAMOUR"]},
+    {"level":3,"group":"Hide a kitchen utensil","members":["FORKLIFT","KNIFEPOINT","SPOONFUL","WHISKER"],"rule":"contains=FORK,KNIFE,SPOON,WHISK"}
+  ]},
+  {"date":"2027-09-04","answers":[
+    {"level":0,"group":"In a beehive","members":["COMB","WORKER","QUEEN","DRONE"]},
+    {"level":1,"group":"Parts of a weighing scale","members":["PAN","DIAL","POINTER","SPRING"]},
+    {"level":2,"group":"Things that can be raised","members":["FLAG","TAXES","VOICE","QUESTION"]},
+    {"level":3,"group":"Change a letter in HIVE","members":["FIVE","DIVE","HAVE","HIRE"],"rule":"change=HIVE"}
+  ]},
+  {"date":"2027-09-05","answers":[
+    {"level":0,"group":"Towns around Lake Balaton","members":["SIÓFOK","TIHANY","KESZTHELY","FONYÓD"]},
+    {"level":1,"group":"A route on a map","members":["TRAIL","TRACK","ROAD","PATH"]},
+    {"level":2,"group":"Things in a pack","members":["CARDS","WOLVES","BATTERIES","GUM"]},
+    {"level":3,"group":"Begin with a direction at sea","members":["PORTION","PORTAL","PORTRAIT","PORTER"],"rule":"starts=PORT"}
+  ]},
+  {"date":"2027-09-06","answers":[
+    {"level":0,"group":"In a lunch box","members":["WRAP","APPLE","YOGHURT","CRACKERS"]},
+    {"level":1,"group":"Reach someone by phone","members":["PAGE","TEXT","CALL","BUZZ"]},
+    {"level":2,"group":"Jobs in a hotel","members":["PORTER","CONCIERGE","MAID","MANAGER"]},
+    {"level":3,"group":"Hide a building material","members":["BRICKWORK","MILESTONE","WOODWIND","STEELY"],"rule":"contains=BRICK,STONE,WOOD,STEEL"}
+  ]},
+  {"date":"2027-09-07","answers":[
+    {"level":0,"group":"Writing systems","members":["BRAILLE","CYRILLIC","LATIN","GREEK"]},
+    {"level":1,"group":"What magnets do","members":["ATTRACT","REPEL","STICK","PULL"]},
+    {"level":2,"group":"Types of power","members":["SOLAR","NUCLEAR","BUYING","VOTING"]},
+    {"level":3,"group":"Hiding a direction","members":["NORTHEAST","BEAST","FEAST","SOUTHEAST"],"rule":"contains=EAST"}
+  ]},
+  {"date":"2027-09-08","answers":[
+    {"level":0,"group":"At a post office counter","members":["ENVELOPE","PARCEL","STAMP","SCALES"]},
+    {"level":1,"group":"How a letter travels","members":["AIR","SEA","ROAD","RAIL"]},
+    {"level":2,"group":"Common email folders","members":["INBOX","SENT","SPAM","DRAFTS"]},
+    {"level":3,"group":"___ MAIL","members":["CHAIN","VOICE","FAN","DAILY"]}
+  ]},
+  {"date":"2027-09-09","answers":[
+    {"level":0,"group":"Signs of autumn","members":["ACORNS","LEAVES","CONKERS","PUMPKINS"]},
+    {"level":1,"group":"Recover from a setback","members":["RALLY","REBOUND","REVIVE","BOUNCE"]},
+    {"level":2,"group":"What a bicycle chain needs","members":["LINKS","OIL","TENSION","SPROCKET"]},
+    {"level":3,"group":"Change a letter in FALL","members":["BALL","FILL","FAIL","TALL"],"rule":"change=FALL"}
+  ]},
+  {"date":"2027-09-10","answers":[
+    {"level":0,"group":"Things with touchscreens","members":["PHONE","KIOSK","TABLET","SMARTWATCH"]},
+    {"level":1,"group":"Change a travel booking","members":["CANCEL","AMEND","UPGRADE","REBOOK"]},
+    {"level":2,"group":"A chef can beat one","members":["EGG","MIXTURE","BATTER","CREAM"]},
+    {"level":3,"group":"___ CODE","members":["POST","BAR","AREA","DRESS"]}
+  ]},
+  {"date":"2027-09-11","answers":[
+    {"level":0,"group":"Different kinds of wool","members":["MERINO","CASHMERE","ALPACA","MOHAIR"]},
+    {"level":1,"group":"Clothes in a laundry basket","members":["JEANS","SOCKS","JUMPER","BLOUSE"]},
+    {"level":2,"group":"Ways to undo a fastening","members":["UNZIP","UNTIE","UNBUTTON","UNHOOK"]},
+    {"level":3,"group":"Hidden birds","members":["CROWBAR","PIGEONHOLE","HENNA","HAWKISH"],"rule":"contains=CROW,PIGEON,HEN,HAWK"}
+  ]},
+  {"date":"2027-09-12","answers":[
+    {"level":0,"group":"In a conservatory","members":["PLANTS","WINDOWS","WICKER","TILES"]},
+    {"level":1,"group":"The end of a performance","members":["BOW","CURTAIN","ENCORE","APPLAUSE"]},
+    {"level":2,"group":"English football club nicknames","members":["EAGLES","CANARIES","MAGPIES","OWLS"]},
+    {"level":3,"group":"___ GLASS","members":["HOUR","WINE","SPY","MAGNIFYING"]}
+  ]},
+  {"date":"2027-09-13","answers":[
+    {"level":0,"group":"Written on a school report","members":["GRADE","SUBJECT","COMMENT","ABSENCE"]},
+    {"level":1,"group":"Copy someone else's voice","members":["MIMIC","IMITATE","IMPERSONATE","ECHO"]},
+    {"level":2,"group":"What a comic may use","members":["PUN","CALLBACK","PROP","IMPRESSION"]},
+    {"level":3,"group":"Start with a school subject","members":["ARTERY","ARTICLE","ARTHUR","ARTICHOKE"],"rule":"starts=ART"}
+  ]},
+  {"date":"2027-09-14","answers":[
+    {"level":0,"group":"Spices in mulled wine","members":["CLOVES","NUTMEG","CARDAMOM","CINNAMON"]},
+    {"level":1,"group":"Unwanted garden growth","members":["WEED","BRAMBLE","NETTLE","THISTLE"]},
+    {"level":2,"group":"Along a canal","members":["LOCK","TOWPATH","BARGE","BRIDGE"]},
+    {"level":3,"group":"One letter from SPICE","members":["SPACE","SPIKE","SPINE","SLICE"],"rule":"change=SPICE"}
+  ]},
+  {"date":"2027-09-15","answers":[
+    {"level":0,"group":"A tour of ancient Rome","members":["FORUM","COLOSSEUM","PANTHEON","AQUEDUCT"]},
+    {"level":1,"group":"Latin dances","members":["RUMBA","SALSA","TANGO","CHA-CHA"]},
+    {"level":2,"group":"A series of wins","members":["STREAK","RUN","STRING","SEQUENCE"]},
+    {"level":3,"group":"___ ROAD","members":["CROSS","SILK","RAIL","HIGH"]}
+  ]},
+  {"date":"2027-09-16","answers":[
+    {"level":0,"group":"On the front of a book","members":["TITLE","AUTHOR","COVER","ARTWORK"]},
+    {"level":1,"group":"Change a document","members":["REVISE","EDIT","AMEND","ALTER"]},
+    {"level":2,"group":"Ways a tale can end","members":["TWIST","CLIFFHANGER","REUNION","TRAGEDY"]},
+    {"level":3,"group":"PAPER___","members":["CLIP","BACK","WORK","WEIGHT"]}
+  ]},
+  {"date":"2027-09-17","answers":[
+    {"level":0,"group":"At a birthday party","members":["CANDLES","CAKE","BALLOONS","PRESENTS"]},
+    {"level":1,"group":"At a pottery class","members":["WHEEL","KILN","SLIP","GLAZE"]},
+    {"level":2,"group":"Can be left open","members":["CASE","QUESTION","DOOR","ACCOUNT"]},
+    {"level":3,"group":"___ DATE","members":["BLIND","DUE","EXPIRY","RELEASE"]}
+  ]},
+  {"date":"2027-09-18","answers":[
+    {"level":0,"group":"Rusty objects in a shed","members":["NAIL","SPADE","RAKE","CHAIN"]},
+    {"level":1,"group":"What a river can do","members":["FLOW","FLOOD","MEANDER","FREEZE"]},
+    {"level":2,"group":"In a court of law","members":["COUNSEL","JUDGE","CLERK","JURY"]},
+    {"level":3,"group":"___ KEY","members":["MASTER","SPARE","HOUSE","SKELETON"]}
+  ]},
+  {"date":"2027-09-19","answers":[
+    {"level":0,"group":"Pirate gear","members":["HOOK","CUTLASS","EYEPATCH","HAT"]},
+    {"level":1,"group":"A ship's cargo","members":["SPICES","TEA","SILK","GOLD"]},
+    {"level":2,"group":"On a treasure map","members":["ISLAND","CROSS","COMPASS","TRAIL"]},
+    {"level":3,"group":"Start with a pirate sound","members":["ARRIVE","ARROW","ARREST","ARRANGE"],"rule":"starts=ARR"}
+  ]},
+  {"date":"2027-09-20","answers":[
+    {"level":0,"group":"Large numbers","members":["MILLION","BILLION","TRILLION","GOOGOL"]},
+    {"level":1,"group":"Finish a job","members":["COMPLETE","WRAP","CLOSE","CONCLUDE"]},
+    {"level":2,"group":"You can put one in","members":["REQUEST","BID","ORDER","OFFER"]},
+    {"level":3,"group":"___ DAY","members":["PAY","BIRTH","RAINY","SUN"]}
+  ]},
+  {"date":"2027-09-21","answers":[
+    {"level":0,"group":"Countries in South America","members":["PERU","BRAZIL","ECUADOR","CHILE"]},
+    {"level":1,"group":"How to cushion a parcel","members":["PAD","WRAP","STUFF","PACK"]},
+    {"level":2,"group":"Things made from rubber","members":["ERASER","BAND","TYRE","GLOVE"]},
+    {"level":3,"group":"Start with a relation","members":["MUMBLE","DADDY","SONIC","SISTERHOOD"],"rule":"starts=MUM,DAD,SON,SISTER"}
+  ]},
+  {"date":"2027-09-22","answers":[
+    {"level":0,"group":"Signs of the zodiac","members":["LEO","LIBRA","VIRGO","TAURUS"]},
+    {"level":1,"group":"Souvenirs from a holiday","members":["MAGNET","POSTCARD","KEYRING","MUG"]},
+    {"level":2,"group":"Parts of a globe","members":["POLE","EQUATOR","TROPIC","MERIDIAN"]},
+    {"level":3,"group":"___ STAR","members":["POP","ROCK","SHOOTING","NORTH"]}
+  ]},
+  {"date":"2027-09-23","answers":[
+    {"level":0,"group":"Harvest crops","members":["CORN","WHEAT","PUMPKIN","SQUASH"]},
+    {"level":1,"group":"At a farm shop","members":["PRODUCE","SCALES","CRATE","STALL"]},
+    {"level":2,"group":"Ways to say equal","members":["EVEN","LEVEL","TIED","BALANCED"]},
+    {"level":3,"group":"Symbols on a weather app","members":["SUN","CLOUD","LIGHTNING","DROP"]}
+  ]},
+  {"date":"2027-09-24","answers":[
+    {"level":0,"group":"Playground games","members":["TAG","HOPSCOTCH","MARBLES","DODGEBALL"]},
+    {"level":1,"group":"Things ticked on a form","members":["BOX","OPTION","ANSWER","CHOICE"]},
+    {"level":2,"group":"Things with a fuse","members":["PLUG","FIREWORK","BOMB","CIRCUIT"]},
+    {"level":3,"group":"One letter from GAME","members":["FAME","GATE","GAVE","GAZE"],"rule":"change=GAME"}
+  ]},
+  {"date":"2027-09-25","answers":[
+    {"level":0,"group":"A Sunday roast","members":["GRAVY","POTATOES","BEEF","CARROTS"]},
+    {"level":1,"group":"Remove an outer layer","members":["PEEL","SHELL","STRIP","HUSK"]},
+    {"level":2,"group":"On a family crest","members":["LION","CROWN","SHIELD","MOTTO"]},
+    {"level":3,"group":"Contain a unit of time","members":["DAYLIGHT","WEEKEND","YEARBOOK","MIDDAY"],"rule":"contains=DAY,WEEK,YEAR"}
+  ]},
+  {"date":"2027-09-26","answers":[
+    {"level":0,"group":"London districts","members":["CAMDEN","WESTMINSTER","SOHO","CHELSEA"]},
+    {"level":1,"group":"To occur","members":["HAPPEN","ARISE","TRANSPIRE","UNFOLD"]},
+    {"level":2,"group":"They can be drawn up","members":["CONTRACT","PLAN","LIST","CHAIR"]},
+    {"level":3,"group":"___ TEA","members":["AFTERNOON","GREEN","BUBBLE","ICED"]}
+  ]},
+  {"date":"2027-09-27","answers":[
+    {"level":0,"group":"Mountain ranges","members":["ALPS","ANDES","HIMALAYAS","PYRENEES"]},
+    {"level":1,"group":"A memory aid","members":["PROMPT","NOTE","REMINDER","CUE"]},
+    {"level":2,"group":"Shapes with straight sides","members":["PENTAGON","SQUARE","TRIANGLE","HEXAGON"]},
+    {"level":3,"group":"Start with a girl's name","members":["ANNEX","GRACEFUL","ROSEMARY","CAROLINA"],"rule":"starts=ANN,GRACE,ROSE,CAROL"}
+  ]},
+  {"date":"2027-09-28","answers":[
+    {"level":0,"group":"At a riding school","members":["PONY","HELMET","INSTRUCTOR","ARENA"]},
+    {"level":1,"group":"On a vinyl record sleeve","members":["ARTIST","TITLE","TRACKS","LABEL"]},
+    {"level":2,"group":"What a satellite can do","members":["ORBIT","TRANSMIT","RELAY","OBSERVE"]},
+    {"level":3,"group":"Change one letter in RIDE","members":["SIDE","WIDE","RISE","RIPE"],"rule":"change=RIDE"}
+  ]},
+  {"date":"2027-09-29","answers":[
+    {"level":0,"group":"On a dentist's chair","members":["BIB","LAMP","DRILL","TRAY"]},
+    {"level":1,"group":"To check for illness","members":["EXAMINE","SCREEN","TEST","SCAN"]},
+    {"level":2,"group":"Parts of a newspaper article","members":["QUOTE","HEADLINE","PHOTO","CAPTION"]},
+    {"level":3,"group":"Hide a big cat","members":["DANDELION","STALLION","MILLION","MEDALLION"],"rule":"contains=LION"}
+  ]},
+  {"date":"2027-09-30","answers":[
+    {"level":0,"group":"Part of a raincoat","members":["HOOD","ZIP","POCKET","LINING"]},
+    {"level":1,"group":"A slow walk","members":["AMBLE","STROLL","SAUNTER","WANDER"]},
+    {"level":2,"group":"Can be left to someone","members":["MONEY","PROPERTY","MESSAGE","LEGACY"]},
+    {"level":3,"group":"___ CHECK","members":["RAIN","FACT","SPELL","REALITY"]}
+  ]},
+  {"date":"2027-10-01","answers":[
+    {"level":0,"group":"Parts of a coffee machine","members":["FILTER","GRINDER","STEAMER","TANK"]},
+    {"level":1,"group":"Flavours in a coffee syrup","members":["HAZELNUT","CARAMEL","VANILLA","COCONUT"]},
+    {"level":2,"group":"Cards a company issues","members":["GIFT","CREDIT","ID","LOYALTY"]},
+    {"level":3,"group":"___ SHOP","members":["PET","BARBER","SWEET","COFFEE"]}
+  ]},
+  {"date":"2027-10-02","answers":[
+    {"level":0,"group":"Animals milked for cheese","members":["GOAT","COW","SHEEP","YAK"]},
+    {"level":1,"group":"Places with a stage","members":["THEATRE","CLUB","SCHOOL","ARENA"]},
+    {"level":2,"group":"Things that go sour","members":["CREAM","MOOD","DEAL","FRIENDSHIP"]},
+    {"level":3,"group":"Words hiding a cup","members":["OCCUPY","PORCUPINE","OCCUPANT","HICCUP"],"rule":"contains=CUP"}
+  ]},
+  {"date":"2027-10-03","answers":[
+    {"level":0,"group":"Nordic capitals","members":["OSLO","STOCKHOLM","COPENHAGEN","HELSINKI"]},
+    {"level":1,"group":"How to clean a floor","members":["VACUUM","MOP","SWEEP","SCRUB"]},
+    {"level":2,"group":"Events on a racetrack","members":["LAP","CRASH","OVERTAKE","FINISH"]},
+    {"level":3,"group":"___ TABLE","members":["CARD","ROUND","POOL","TURN"]}
+  ]},
+  {"date":"2027-10-04","answers":[
+    {"level":0,"group":"In an animal shelter","members":["KENNEL","BLANKET","LEASH","CARRIER"]},
+    {"level":1,"group":"A mark on an animal","members":["SPOT","STRIPE","PATCH","BLAZE"]},
+    {"level":2,"group":"Can be adopted","members":["PET","CHILD","LAW","POLICY"]},
+    {"level":3,"group":"End with a pet","members":["POLECAT","COPYCAT","WILDCAT","BOBCAT"],"rule":"ends=CAT"}
+  ]},
+  {"date":"2027-10-05","answers":[
+    {"level":0,"group":"On a teacher's desk","members":["APPLE","REGISTER","CHALK","MARKER"]},
+    {"level":1,"group":"Describing good work","members":["EXCELLENT","SUPERB","FINE","GREAT"]},
+    {"level":2,"group":"To give someone a lesson","members":["TEACH","TRAIN","COACH","INSTRUCT"]},
+    {"level":3,"group":"Only musical note letters","members":["DECAF","BADGE","CAGE","BEAD"],"rule":"letters=ABCDEFG"}
+  ]},
+  {"date":"2027-10-06","answers":[
+    {"level":0,"group":"Creepy crawlies","members":["SPIDER","CENTIPEDE","BEETLE","EARWIG"]},
+    {"level":1,"group":"A sound made by the sea","members":["ROAR","CRASH","HISS","LAP"]},
+    {"level":2,"group":"Reasons for a delay","members":["TRAFFIC","FOG","STRIKE","BREAKDOWN"]},
+    {"level":3,"group":"___ STORM","members":["THUNDER","BRAIN","SNOW","SAND"]}
+  ]},
+  {"date":"2027-10-07","answers":[
+    {"level":0,"group":"In a camera bag","members":["LENS","BATTERY","FLASH","FILTER"]},
+    {"level":1,"group":"A frozen image","members":["STILL","FRAME","SHOT","SNAPSHOT"]},
+    {"level":2,"group":"Seen at the end of a film","members":["CREDITS","CAST","THANKS","LOGOS"]},
+    {"level":3,"group":"ROLL ___","members":["CALL","OVER","OUT","UP"]}
+  ]},
+  {"date":"2027-10-08","answers":[
+    {"level":0,"group":"On a ski slope","members":["LIFT","GOGGLES","POLES","SNOW"]},
+    {"level":1,"group":"A noisy celebration","members":["PARTY","BASH","FIESTA","RAVE"]},
+    {"level":2,"group":"What a train can do","members":["STOP","ARRIVE","DEPART","DERAIL"]},
+    {"level":3,"group":"___ PASS","members":["BOARDING","MOUNTAIN","BUS","OVER"]}
+  ]},
+  {"date":"2027-10-09","answers":[
+    {"level":0,"group":"In an artist's studio","members":["EASEL","MODEL","PALETTE","APRON"]},
+    {"level":1,"group":"Change the colour","members":["TINT","STAIN","DYE","PAINT"]},
+    {"level":2,"group":"What you can save","members":["TIME","FILE","FACE","MONEY"]},
+    {"level":3,"group":"Change a letter in TONE","members":["CONE","TUNE","TONS","BONE"],"rule":"change=TONE"}
+  ]},
+  {"date":"2027-10-10","answers":[
+    {"level":0,"group":"In a concert hall","members":["BALCONY","STAGE","SEATS","AISLE"]},
+    {"level":1,"group":"How a crowd applauds","members":["CLAPS","CHEERS","WHISTLES","ROARS"]},
+    {"level":2,"group":"Parts of a royal procession","members":["CARRIAGE","GUARD","HORSES","ESCORT"]},
+    {"level":3,"group":"End with Roman ten","members":["BOX","LYNX","WAX","MATRIX"],"rule":"ends=X"}
+  ]},
+  {"date":"2027-10-11","answers":[
+    {"level":0,"group":"Types of filled pasta","members":["RAVIOLI","TORTELLINI","AGNOLOTTI","CANNELLONI"]},
+    {"level":1,"group":"A small meal","members":["SNACK","BITE","NIBBLE","TREAT"]},
+    {"level":2,"group":"Ways to open a bottle","members":["TWIST","PULL","POP","PRY"]},
+    {"level":3,"group":"Radio alphabet code words","members":["FOXTROT","HOTEL","MIKE","UNIFORM"]}
+  ]},
+  {"date":"2027-10-12","answers":[
+    {"level":0,"group":"On an ambulance","members":["SIREN","STRETCHER","LIGHTS","MEDIC"]},
+    {"level":1,"group":"Things that fit in a purse","members":["COMPACT","LIPSTICK","CARD","CASH"]},
+    {"level":2,"group":"A page might have one","members":["NUMBER","MARGIN","FOOTNOTE","TITLE"]},
+    {"level":3,"group":"___ STATION","members":["FIRE","RADIO","SPACE","PETROL"]}
+  ]},
+  {"date":"2027-10-13","answers":[
+    {"level":0,"group":"At an intersection","members":["LIGHTS","CROSSING","SIGNAL","TRAFFIC"]},
+    {"level":1,"group":"In a traffic jam","members":["HONK","WAIT","CRAWL","BRAKE"]},
+    {"level":2,"group":"A hotel can charge for it","members":["MINIBAR","LAUNDRY","WIFI","PARKING"]},
+    {"level":3,"group":"End with DOWN","members":["TOUCHDOWN","SHUTDOWN","SHOWDOWN","MELTDOWN"],"rule":"ends=DOWN"}
+  ]},
+  {"date":"2027-10-14","answers":[
+    {"level":0,"group":"A baker uses these","members":["TIN","OVEN","WHISK","FLOUR"]},
+    {"level":1,"group":"Order at a café","members":["MUFFIN","SCONE","LATTE","BAGEL"]},
+    {"level":2,"group":"Words for a sharp increase","members":["SURGE","SPIKE","LEAP","BOOM"]},
+    {"level":3,"group":"One letter from BAKE","members":["BIKE","MAKE","BALE","BASE"],"rule":"change=BAKE"}
+  ]},
+  {"date":"2027-10-15","answers":[
+    {"level":0,"group":"Kinds of mushroom","members":["OYSTER","MOREL","BUTTON","SHIITAKE"]},
+    {"level":1,"group":"What a runway model does","members":["POSE","WALK","TURN","SMILE"]},
+    {"level":2,"group":"Places with a counter","members":["KITCHEN","BAR","SHOP","CAFÉ"]},
+    {"level":3,"group":"Begin with a day abbreviation","members":["MONSTER","SATURN","WEDDING","FRICTION"],"rule":"starts=MON,SAT,WED,FRI"}
+  ]},
+  {"date":"2027-10-16","answers":[
+    {"level":0,"group":"In an orchard","members":["PEARS","APPLES","PLUMS","CHERRIES"]},
+    {"level":1,"group":"Look for buried treasure","members":["SEARCH","DIG","SIFT","PAN"]},
+    {"level":2,"group":"What you can pick","members":["LOCK","FIGHT","NOSE","WINNER"]},
+    {"level":3,"group":"___ CREAM","members":["ICE","SOUR","SHAVING","HAND"]}
+  ]},
+  {"date":"2027-10-17","answers":[
+    {"level":0,"group":"On a rowing boat","members":["OAR","SEAT","HULL","ROWLOCK"]},
+    {"level":1,"group":"To give something up","members":["FORGO","SACRIFICE","QUIT","SURRENDER"]},
+    {"level":2,"group":"Something that can drift","members":["CLOUD","SMOKE","MIND","SNOW"]},
+    {"level":3,"group":"Hide a unit of money","members":["ACCENT","RECENT","PERCENT","CENTURY"],"rule":"contains=CENT"}
+  ]},
+  {"date":"2027-10-18","answers":[
+    {"level":0,"group":"Kinds of bridge","members":["SUSPENSION","ARCH","BEAM","DRAW"]},
+    {"level":1,"group":"Take a measurement","members":["WEIGH","TIME","COUNT","GAUGE"]},
+    {"level":2,"group":"To connect two things","members":["JOIN","COUPLE","UNITE","FASTEN"]},
+    {"level":3,"group":"Change one letter in LINK","members":["PINK","LICK","LINE","LANK"],"rule":"change=LINK"}
+  ]},
+  {"date":"2027-10-19","answers":[
+    {"level":0,"group":"Up for sale at an auction","members":["ANTIQUE","PAINTING","JEWEL","CAR"]},
+    {"level":1,"group":"Praise for a performance","members":["BRAVO","ENCORE","CHEERS","APPLAUSE"]},
+    {"level":2,"group":"To give away free","members":["DONATE","GIFT","CONTRIBUTE","OFFER"]},
+    {"level":3,"group":"___ SHOW","members":["PUPPET","TALK","GAME","SLIDE"]}
+  ]},
+  {"date":"2027-10-20","answers":[
+    {"level":0,"group":"Chocolate desserts","members":["BROWNIE","MOUSSE","TRUFFLE","FUDGE"]},
+    {"level":1,"group":"Warm colours","members":["OCHRE","ORANGE","CORAL","AMBER"]},
+    {"level":2,"group":"Parts of a chair","members":["ARM","BACK","LEG","SEAT"]},
+    {"level":3,"group":"End with double O","members":["KANGAROO","SHAMPOO","IGLOO","TATTOO"],"rule":"ends=OO"}
+  ]},
+  {"date":"2027-10-21","answers":[
+    {"level":0,"group":"Things in a bird's nest","members":["TWIG","EGG","FEATHER","MOSS"]},
+    {"level":1,"group":"At a wildlife reserve","members":["RANGER","TRAIL","HIDE","BINOCULARS"]},
+    {"level":2,"group":"Kinds of watch","members":["POCKET","WRIST","STOP","NIGHT"]},
+    {"level":3,"group":"End with a bird part","members":["SWING","DRAWING","SEWING","TOWING"],"rule":"ends=WING"}
+  ]},
+  {"date":"2027-10-22","answers":[
+    {"level":0,"group":"In a greenhouse","members":["SEEDLINGS","POTS","COMPOST","SPRINKLER"]},
+    {"level":1,"group":"Apply pressure","members":["SQUEEZE","PINCH","PRESS","CLAMP"]},
+    {"level":2,"group":"Something a newspaper has","members":["LEADER","COLUMN","DATE","CIRCULATION"]},
+    {"level":3,"group":"___ SEAT","members":["BACK","CAR","WINDOW","HOT"]}
+  ]},
+  {"date":"2027-10-23","answers":[
+    {"level":0,"group":"Rivers in Hungary","members":["DANUBE","TISZA","DRÁVA","RÁBA"]},
+    {"level":1,"group":"Parts of a flag","members":["FABRIC","POLE","ROPE","SEAM"]},
+    {"level":2,"group":"Public gatherings","members":["MARCH","PARADE","RALLY","VIGIL"]},
+    {"level":3,"group":"Hiding a type of tree","members":["SPINE","OPINE","PINEAPPLE","ALPINE"],"rule":"contains=PINE"}
+  ]},
+  {"date":"2027-10-24","answers":[
+    {"level":0,"group":"Pumpkin carving supplies","members":["KNIFE","SCOOP","STENCIL","CANDLE"]},
+    {"level":1,"group":"How to scare someone","members":["SPOOK","STARTLE","FRIGHTEN","ALARM"]},
+    {"level":2,"group":"In a witch's cupboard","members":["POTION","HERBS","VIAL","CAULDRON"]},
+    {"level":3,"group":"___ SPELL","members":["DRY","MAGIC","COLD","DIZZY"]}
+  ]},
+  {"date":"2027-10-25","answers":[
+    {"level":0,"group":"Classical music forms","members":["SONATA","CONCERTO","SYMPHONY","OPERA"]},
+    {"level":1,"group":"In a music lesson","members":["RHYTHM","CHORDS","SCALES","TEMPO"]},
+    {"level":2,"group":"Things you can score","members":["GOAL","POINT","FILM","TEST"]},
+    {"level":3,"group":"End with a note name","members":["TORNADO","EMPIRE","SALAMI","SOFA"],"rule":"ends=DO,RE,MI,FA"}
+  ]},
+  {"date":"2027-10-26","answers":[
+    {"level":0,"group":"Meals in a bowl","members":["STEW","SOUP","PORRIDGE","SALAD"]},
+    {"level":1,"group":"Make a small repair","members":["MEND","PATCH","FIX","DARN"]},
+    {"level":2,"group":"Parts of a fruit","members":["RIND","CORE","SEEDS","FLESH"]},
+    {"level":3,"group":"Words with two dots above","members":["NAÏVE","NOËL","ZÜRICH","MÜSLI"]}
+  ]},
+  {"date":"2027-10-27","answers":[
+    {"level":0,"group":"In an underground cave","members":["BAT","ROCK","STALACTITE","STALAGMITE"]},
+    {"level":1,"group":"Something concealed","members":["SECRET","CACHE","STASH","HIDEOUT"]},
+    {"level":2,"group":"What a torch can have","members":["WICK","FLAME","HANDLE","BATTERY"]},
+    {"level":3,"group":"Drop the first letter for verbs","members":["SCARE","BLEND","GLOVE","BREAD"]}
+  ]},
+  {"date":"2027-10-28","answers":[
+    {"level":0,"group":"A magician's props","members":["CAPE","WAND","RABBIT","DOVE"]},
+    {"level":1,"group":"To distract","members":["DIVERT","SIDETRACK","CONFUSE","MISLEAD"]},
+    {"level":2,"group":"People in special suits","members":["DIVER","SWIMMER","ASTRONAUT","FIREFIGHTER"]},
+    {"level":3,"group":"___ TRICK","members":["HAT","PARTY","ROPE","CARD"]}
+  ]},
+  {"date":"2027-10-29","answers":[
+    {"level":0,"group":"Haunted house sounds","members":["CREAK","GROAN","HOWL","SCREAM"]},
+    {"level":1,"group":"Moving out of sight","members":["VANISH","HIDE","DISAPPEAR","FADE"]},
+    {"level":2,"group":"A camera may capture one","members":["FACE","GHOST","MOMENT","SMILE"]},
+    {"level":3,"group":"Start with an exclamation","members":["BOOTH","BOOT","BOOMER","BOOST"],"rule":"starts=BOO"}
+  ]},
+  {"date":"2027-10-30","answers":[
+    {"level":0,"group":"Chocolate shapes","members":["BAR","COIN","BUTTON","EGG"]},
+    {"level":1,"group":"Things flavoured with mint","members":["GUM","TEA","TOOTHPASTE","CANDY"]},
+    {"level":2,"group":"Can be stuck to a window","members":["DECAL","TAPE","POSTER","STICKER"]},
+    {"level":3,"group":"End with a verb for eating","members":["TREAT","CHEAT","REPEAT","SEAT"],"rule":"ends=EAT"}
+  ]},
+  {"date":"2027-10-31","answers":[
+    {"level":0,"group":"Halloween costumes","members":["SKELETON","WITCH","VAMPIRE","ZOMBIE"]},
+    {"level":1,"group":"On a dark and windy night","members":["MOON","SHADOW","MIST","OWL"]},
+    {"level":2,"group":"Things with fangs","members":["BAT","SNAKE","SPIDER","WOLF"]},
+    {"level":3,"group":"___ NIGHT","members":["MID","FORT","GOOD","MOVIE"]}
+  ]},
+  {"date":"2027-11-01","answers":[
+    {"level":0,"group":"At a memorial","members":["WREATH","PLAQUE","FLOWERS","CANDLES"]},
+    {"level":1,"group":"To honour someone","members":["SALUTE","PRAISE","REMEMBER","CELEBRATE"]},
+    {"level":2,"group":"Things you can observe","members":["TRADITION","RULE","CUSTOM","SILENCE"]},
+    {"level":3,"group":"One letter from ROSE","members":["RISE","ROPE","ROSY","NOSE"],"rule":"change=ROSE"}
+  ]},
+  {"date":"2027-11-02","answers":[
+    {"level":0,"group":"Types of museum","members":["HISTORY","ART","SCIENCE","TRANSPORT"]},
+    {"level":1,"group":"In an exhibition","members":["DISPLAY","GUIDE","EXHIBIT","LABEL"]},
+    {"level":2,"group":"They have an opening","members":["JOB","DOOR","CHESS","SHOP"]},
+    {"level":3,"group":"Start with a tool","members":["SAWDUST","DRILLING","HAMMERHEAD","FILET"],"rule":"starts=SAW,DRILL,HAMMER,FILE"}
+  ]},
+  {"date":"2027-11-03","answers":[
+    {"level":0,"group":"Roast dinner sides","members":["PEAS","GRAVY","SPROUTS","PARSNIPS"]},
+    {"level":1,"group":"To add flavour","members":["SEASON","SPICE","SALT","MARINATE"]},
+    {"level":2,"group":"Things with layers","members":["ONION","CAKE","ROCK","CLOTHING"]},
+    {"level":3,"group":"___ SAUCE","members":["APPLE","SOY","TOMATO","HOT"]}
+  ]},
+  {"date":"2027-11-04","answers":[
+    {"level":0,"group":"Inside a classroom","members":["WHITEBOARD","DESKS","PUPILS","CLOCK"]},
+    {"level":1,"group":"To get ready","members":["PREPARE","PLAN","REHEARSE","PACK"]},
+    {"level":2,"group":"On a calculator keypad","members":["PLUS","MINUS","CLEAR","EQUALS"]},
+    {"level":3,"group":"Begin with a direction word","members":["EASTERN","WESTERN","NORTHBOUND","SOUTHERN"],"rule":"starts=EAST,WEST,NORTH,SOUTH"}
+  ]},
+  {"date":"2027-11-05","answers":[
+    {"level":0,"group":"Bonfire fuel","members":["STICKS","LOGS","TWIGS","PAPER"]},
+    {"level":1,"group":"A bright burst of light","members":["FLARE","GLINT","FLASH","GLARE"]},
+    {"level":2,"group":"Can produce sparks","members":["ENGINE","FIREWORK","WELDER","LIGHTER"]},
+    {"level":3,"group":"___ LAMP","members":["DESK","LAVA","OIL","FLOOR"]}
+  ]},
+  {"date":"2027-11-06","answers":[
+    {"level":0,"group":"At a barber's","members":["CHAIR","RAZOR","STROP","LATHER"]},
+    {"level":1,"group":"Hair on the face","members":["BEARD","MOUSTACHE","SIDEBURNS","EYEBROWS"]},
+    {"level":2,"group":"Can be split","members":["BILL","HAIR","LOG","OPINION"]},
+    {"level":3,"group":"Hidden musical note SOL","members":["SOLVE","GASOLINE","ABSOLUTE","PARASOL"],"rule":"contains=SOL"}
+  ]},
+  {"date":"2027-11-07","answers":[
+    {"level":0,"group":"Pieces of an aeroplane","members":["WING","FUSELAGE","TAIL","ENGINE"]},
+    {"level":1,"group":"A pilot uses one","members":["RADAR","COMPASS","MAP","HEADSET"]},
+    {"level":2,"group":"Where to find a strip","members":["COMIC","RUNWAY","FILM","MALL"]},
+    {"level":3,"group":"___ FLY","members":["DRAGON","BUTTER","FRUIT","FIRE"]}
+  ]},
+  {"date":"2027-11-08","answers":[
+    {"level":0,"group":"Metals used in jewellery","members":["GOLD","SILVER","PALLADIUM","COPPER"]},
+    {"level":1,"group":"A sign of age","members":["WRINKLE","RUST","PATINA","GREY"]},
+    {"level":2,"group":"You can strike it","members":["POSE","DEAL","MATCH","BALANCE"]},
+    {"level":3,"group":"Add one letter before ORE","members":["CORE","SORE","BORE","MORE"],"rule":"ends=ORE"}
+  ]},
+  {"date":"2027-11-09","answers":[
+    {"level":0,"group":"Languages from Europe","members":["POLISH","FINNISH","GERMAN","SPANISH"]},
+    {"level":1,"group":"Words for a language learner","members":["IDIOM","ACCENT","VOCABULARY","GRAMMAR"]},
+    {"level":2,"group":"What can be broken","members":["PROMISE","MIRROR","HABIT","CODE"]},
+    {"level":3,"group":"Silent first letter","members":["KNIFE","WRAP","HONOUR","PSALM"]}
+  ]},
+  {"date":"2027-11-10","answers":[
+    {"level":0,"group":"Angles in geometry","members":["ACUTE","RIGHT","OBTUSE","REFLEX"]},
+    {"level":1,"group":"In a maths textbook","members":["FORMULA","EXAMPLE","DIAGRAM","PROOF"]},
+    {"level":2,"group":"Typically in pairs","members":["EYES","GLOVES","WINGS","SOCKS"]},
+    {"level":3,"group":"___ POINT","members":["TURNING","DECIMAL","FREEZING","MATCH"]}
+  ]},
+  {"date":"2027-11-11","answers":[
+    {"level":0,"group":"At a veterans' ceremony","members":["SALUTE","MEDAL","UNIFORM","WREATH"]},
+    {"level":1,"group":"Military band instruments","members":["BUGLE","DRUM","PICCOLO","TUBA"]},
+    {"level":2,"group":"A band may have one","members":["LEADER","DRUMMER","SINGER","NAME"]},
+    {"level":3,"group":"Hidden word for help","members":["BRAID","PLAID","PAID","MAIDEN"],"rule":"contains=AID"}
+  ]},
+  {"date":"2027-11-12","answers":[
+    {"level":0,"group":"In a flower bouquet","members":["ROSE","LILY","TULIP","FREESIA"]},
+    {"level":1,"group":"Words for a cluster","members":["BUNCH","GROUP","CLUMP","BUNDLE"]},
+    {"level":2,"group":"What a radio might pick up","members":["SIGNAL","STATIC","STATION","VOICE"]},
+    {"level":3,"group":"One letter from BUD","members":["BID","BED","BAD","BUG"],"rule":"change=BUD"}
+  ]},
+  {"date":"2027-11-13","answers":[
+    {"level":0,"group":"Blue gemstones","members":["SAPPHIRE","TOPAZ","AQUAMARINE","LAPIS"]},
+    {"level":1,"group":"In a jeweller's toolkit","members":["LOUPE","FILE","PLIERS","POLISH"]},
+    {"level":2,"group":"Places for a band","members":["WRIST","FINGER","HAT","RADIO"]},
+    {"level":3,"group":"___ RUSH","members":["GOLD","SUGAR","HEAD","ADRENALINE"]}
+  ]},
+  {"date":"2027-11-14","answers":[
+    {"level":0,"group":"Apples at the market","members":["GALA","BRAEBURN","FUJI","EMPIRE"]},
+    {"level":1,"group":"Jobs in a printing house","members":["EDITOR","PRINTER","DESIGNER","BINDER"]},
+    {"level":2,"group":"Things you can publish","members":["BOOK","PAPER","ARTICLE","POST"]},
+    {"level":3,"group":"Start with a fruit","members":["FIGURE","DATEBOOK","PEARL","LIMESTONE"],"rule":"starts=FIG,DATE,PEAR,LIME"}
+  ]},
+  {"date":"2027-11-15","answers":[
+    {"level":0,"group":"On a supermarket shelf","members":["JARS","TINS","PACKETS","BOXES"]},
+    {"level":1,"group":"Ways to show a price","members":["LABEL","TAG","STICKER","SIGN"]},
+    {"level":2,"group":"You can run one up","members":["BILL","SCORE","TAB","FLAG"]},
+    {"level":3,"group":"___ LIST","members":["GUEST","WAIT","PLAY","SHORT"]}
+  ]},
+  {"date":"2027-11-16","answers":[
+    {"level":0,"group":"Office meeting supplies","members":["PROJECTOR","AGENDA","NOTEPAD","PENS"]},
+    {"level":1,"group":"What a manager can do","members":["HIRE","ASSIGN","REVIEW","PROMOTE"]},
+    {"level":2,"group":"Places with a reception","members":["HOTEL","OFFICE","CLINIC","SCHOOL"]},
+    {"level":3,"group":"Hidden type of hat","members":["CAPITAL","ESCAPE","LANDSCAPE","SCAPULA"],"rule":"contains=CAP"}
+  ]},
+  {"date":"2027-11-17","answers":[
+    {"level":0,"group":"Sports with a bat","members":["CRICKET","BASEBALL","SOFTBALL","ROUNDERS"]},
+    {"level":1,"group":"A tense contest","members":["THRILLER","CLIFFHANGER","NAIL-BITER","SQUEAKER"]},
+    {"level":2,"group":"In a football goalmouth","members":["KEEPER","POSTS","CROSSBAR","NET"]},
+    {"level":3,"group":"BALL ___","members":["PARK","ROOM","POINT","GAME"]}
+  ]},
+  {"date":"2027-11-18","answers":[
+    {"level":0,"group":"At a book fair","members":["AUTHOR","READER","PUBLISHER","BOOKSELLER"]},
+    {"level":1,"group":"Very old","members":["ANCIENT","ANTIQUE","VINTAGE","AGE-OLD"]},
+    {"level":2,"group":"A novel may have one","members":["SEQUEL","NARRATOR","PREFACE","VILLAIN"]},
+    {"level":3,"group":"Hide part of a book","members":["SPINEL","HISTORY","INDEXED","COVERAGE"],"rule":"contains=SPINE,STORY,INDEX,COVER"}
+  ]},
+  {"date":"2027-11-19","answers":[
+    {"level":0,"group":"Cities in Italy","members":["NAPLES","MILAN","VENICE","FLORENCE"]},
+    {"level":1,"group":"A course at an Italian dinner","members":["ANTIPASTO","PRIMO","SECONDO","DOLCE"]},
+    {"level":2,"group":"What a guide can give","members":["TOUR","ADVICE","TIP","DIRECTIONS"]},
+    {"level":3,"group":"___ BOOT","members":["HIKING","RAIN","CAR","SNOW"]}
+  ]},
+  {"date":"2027-11-20","answers":[
+    {"level":0,"group":"Places for an indoor swim","members":["POOL","SPA","GYM","HOTEL"]},
+    {"level":1,"group":"Ways to stay afloat","members":["BOB","FLOAT","PADDLE","TREAD"]},
+    {"level":2,"group":"Things you can dip","members":["TOE","BRUSH","CHIP","PEN"]},
+    {"level":3,"group":"One letter from SWIM","members":["SLIM","SWAM","SKIM","SWIG"],"rule":"change=SWIM"}
+  ]},
+  {"date":"2027-11-21","answers":[
+    {"level":0,"group":"Television equipment","members":["REMOTE","AERIAL","SCREEN","SPEAKER"]},
+    {"level":1,"group":"On a TV schedule","members":["CHANNEL","TITLE","TIME","RATING"]},
+    {"level":2,"group":"Forms of entertainment","members":["SPORT","DRAMA","COMEDY","MUSIC"]},
+    {"level":3,"group":"GAME ___","members":["SHOW","PLAN","OVER","NIGHT"]}
+  ]},
+  {"date":"2027-11-22","answers":[
+    {"level":0,"group":"At a bus depot","members":["DRIVER","GARAGE","ROUTE","TIMETABLE"]},
+    {"level":1,"group":"What a mechanic checks","members":["BRAKES","EXHAUST","OIL","STEERING"]},
+    {"level":2,"group":"What a customer can make","members":["ENQUIRY","PURCHASE","PAYMENT","COMPLAINT"]},
+    {"level":3,"group":"___ STOP","members":["PIT","FULL","BUS","EMERGENCY"]}
+  ]},
+  {"date":"2027-11-23","answers":[
+    {"level":0,"group":"What birds can build with","members":["STRAW","MUD","TWIGS","GRASS"]},
+    {"level":1,"group":"An audience may do it","members":["WATCH","LISTEN","CLAP","LAUGH"]},
+    {"level":2,"group":"Types of bank","members":["RIVER","BLOOD","FOOD","CENTRAL"]},
+    {"level":3,"group":"Words that rhyme with LAKE","members":["BRAKE","STEAK","ACHE","SHAKE"]}
+  ]},
+  {"date":"2027-11-24","answers":[
+    {"level":0,"group":"Berries in a fruit bowl","members":["BLUEBERRY","RASPBERRY","STRAWBERRY","BLACKBERRY"]},
+    {"level":1,"group":"Move things around","members":["SWAP","REARRANGE","SHUFFLE","ROTATE"]},
+    {"level":2,"group":"What a pie may have","members":["LATTICE","CRUST","FILLING","EDGE"]},
+    {"level":3,"group":"One letter from PIE","members":["PIT","TIE","PIG","DIE"],"rule":"change=PIE"}
+  ]},
+  {"date":"2027-11-25","answers":[
+    {"level":0,"group":"Thanksgiving foods","members":["TURKEY","STUFFING","GRAVY","CRANBERRIES"]},
+    {"level":1,"group":"To prepare a bird for roasting","members":["PLUCK","SEASON","STUFF","BASTE"]},
+    {"level":2,"group":"You can carve one","members":["PUMPKIN","STATUE","PATH","NICHE"]},
+    {"level":3,"group":"___ BREAD","members":["GINGER","CORN","SHORT","GARLIC"]}
+  ]},
+  {"date":"2027-11-26","answers":[
+    {"level":0,"group":"On a sale sign","members":["DISCOUNT","OFF","SAVE","CLEARANCE"]},
+    {"level":1,"group":"Words for a shopper","members":["CUSTOMER","BUYER","CONSUMER","CLIENT"]},
+    {"level":2,"group":"Kinds of order","members":["COURT","PECKING","ONLINE","PURCHASE"]},
+    {"level":3,"group":"___ DEAL","members":["BIG","RAW","GOOD","PACKAGE"]}
+  ]},
+  {"date":"2027-11-27","answers":[
+    {"level":0,"group":"On a country road","members":["HEDGE","DITCH","VERGE","BEND"]},
+    {"level":1,"group":"In a flight plan","members":["ALTITUDE","ROUTE","SPEED","DESTINATION"]},
+    {"level":2,"group":"What you can cancel","members":["BOOKING","DATE","ORDER","MEETING"]},
+    {"level":3,"group":"End with a direction word","members":["UPRIGHT","BRIGHT","COPYRIGHT","BIRTHRIGHT"],"rule":"ends=RIGHT"}
+  ]},
+  {"date":"2027-11-28","answers":[
+    {"level":0,"group":"Advent traditions","members":["WREATH","CANDLE","CALENDAR","CAROLS"]},
+    {"level":1,"group":"Mix flour and water","members":["STIR","KNEAD","FOLD","BEAT"]},
+    {"level":2,"group":"Kinds of ring","members":["BELL","ONION","WEDDING","BOXING"]},
+    {"level":3,"group":"TREE ___","members":["TRUNK","HOUSE","LINE","TOP"]}
+  ]},
+  {"date":"2027-11-29","answers":[
+    {"level":0,"group":"Equipment for home baking","members":["SIEVE","MOULD","TIN","MIXER"]},
+    {"level":1,"group":"Distribute in small amounts","members":["SPRINKLE","SCATTER","DRIZZLE","DUST"]},
+    {"level":2,"group":"Things you can grate","members":["CARROT","CHEESE","NUTMEG","LEMON"]},
+    {"level":3,"group":"End with a writing tool","members":["DEEPEN","RIPEN","OPEN","SHARPEN"],"rule":"ends=PEN"}
+  ]},
+  {"date":"2027-11-30","answers":[
+    {"level":0,"group":"At a Scottish celebration","members":["KILT","BAGPIPES","TARTAN","HAGGIS"]},
+    {"level":1,"group":"Islands near Scotland","members":["SKYE","MULL","ISLAY","ARRAN"]},
+    {"level":2,"group":"Under a bridge","members":["RIVER","TRAIN","ROAD","CANAL"]},
+    {"level":3,"group":"___ DANCE","members":["RAIN","TAP","FOLK","BREAK"]}
+  ]},
+  {"date":"2027-12-01","answers":[
+    {"level":0,"group":"Items in an Advent calendar","members":["SWEET","CHOCOLATE","TOY","STICKER"]},
+    {"level":1,"group":"In a winter wardrobe","members":["JUMPER","SCARF","MITTENS","COAT"]},
+    {"level":2,"group":"Northern European countries","members":["SWEDEN","FINLAND","NORWAY","DENMARK"]},
+    {"level":3,"group":"Start with ICE","members":["ICEBERG","ICECAP","ICEBOX","ICEMAN"],"rule":"starts=ICE"}
+  ]},
+  {"date":"2027-12-02","answers":[
+    {"level":0,"group":"At an indoor ice rink","members":["BLADES","LOCKER","BARRIER","BENCH"]},
+    {"level":1,"group":"Make a smooth turn","members":["GLIDE","CURVE","SWEEP","CARVE"]},
+    {"level":2,"group":"What you can spread","members":["BUTTER","RUMOUR","BLANKET","WINGS"]},
+    {"level":3,"group":"___ SKATE","members":["ROLLER","ICE","SPEED","INLINE"]}
+  ]},
+  {"date":"2027-12-03","answers":[
+    {"level":0,"group":"Inside a snow globe","members":["FLAKES","TREE","GLITTER","FIGURE"]},
+    {"level":1,"group":"Describing a clear night","members":["STARRY","CRISP","CLOUDLESS","STILL"]},
+    {"level":2,"group":"You can light it with a match","members":["LANTERN","CANDLE","FIRE","STOVE"]},
+    {"level":3,"group":"Change one letter in SNOW","members":["SHOW","SLOW","KNOW","SNOB"],"rule":"change=SNOW"}
+  ]},
+  {"date":"2027-12-04","answers":[
+    {"level":0,"group":"At a Christmas market","members":["STALL","LIGHTS","MUG","WREATH"]},
+    {"level":1,"group":"Turn down a request","members":["REFUSE","REJECT","DECLINE","DENY"]},
+    {"level":2,"group":"Things that can be charged","members":["PHONE","BATTERY","FEE","CARD"]},
+    {"level":3,"group":"Hide a farm animal","members":["HEDGEHOG","GROUNDHOG","WARTHOG","HOGWASH"],"rule":"contains=HOG"}
+  ]},
+  {"date":"2027-12-05","answers":[
+    {"level":0,"group":"Shine a pair of shoes","members":["BRUSH","POLISH","BUFF","WIPE"]},
+    {"level":1,"group":"Around a fireplace","members":["GRATE","MANTEL","HEARTH","POKER"]},
+    {"level":2,"group":"Things you can stuff","members":["STOCKING","PILLOW","TURKEY","ENVELOPE"]},
+    {"level":3,"group":"Begin with a colour","members":["REDWOOD","BLUEBIRD","BLACKBIRD","WHITEWASH"],"rule":"starts=RED,BLUE,BLACK,WHITE"}
+  ]},
+  {"date":"2027-12-06","answers":[
+    {"level":0,"group":"Mikulás treats","members":["MANDARIN","CHOCOLATE","PEANUT","WALNUT"]},
+    {"level":1,"group":"At the window","members":["SILL","LATCH","CURTAIN","GLASS"]},
+    {"level":2,"group":"Things worn in pairs","members":["BOOTS","GLOVES","SOCKS","EARRINGS"]},
+    {"level":3,"group":"One letter from GIFT","members":["LIFT","RIFT","GIST","GILT"],"rule":"change=GIFT"}
+  ]},
+  {"date":"2027-12-07","answers":[
+    {"level":0,"group":"Home heating","members":["FURNACE","RADIATOR","BOILER","STOVE"]},
+    {"level":1,"group":"At a woodpile","members":["AXE","LOGS","BARK","SAWDUST"]},
+    {"level":2,"group":"Things that have a pilot","members":["PLANE","SHOW","HELICOPTER","BALLOON"]},
+    {"level":3,"group":"___ WARMER","members":["HAND","LEG","EAR","BED"]}
+  ]},
+  {"date":"2027-12-08","answers":[
+    {"level":0,"group":"Tools for clearing snow","members":["SHOVEL","PLOUGH","SCRAPER","BROOM"]},
+    {"level":1,"group":"Something you can scoop","members":["ICE","SOUP","SAND","SNOW"]},
+    {"level":2,"group":"A small wooden building","members":["CABIN","HUT","SHED","CHALET"]},
+    {"level":3,"group":"Change a letter in COLD","members":["GOLD","CORD","COLT","HOLD"],"rule":"change=COLD"}
+  ]},
+  {"date":"2027-12-09","answers":[
+    {"level":0,"group":"Tastes in gingerbread","members":["CINNAMON","GINGER","CLOVE","HONEY"]},
+    {"level":1,"group":"Portions of a cake","members":["SLICE","WEDGE","PIECE","CRUMB"]},
+    {"level":2,"group":"What a mould can make","members":["CANDLE","SOAP","JELLY","STATUE"]},
+    {"level":3,"group":"___ MIX","members":["TRAIL","CAKE","CEMENT","PARTY"]}
+  ]},
+  {"date":"2027-12-10","answers":[
+    {"level":0,"group":"Pieces of an orchestra score","members":["BARS","NOTES","RESTS","CLEFS"]},
+    {"level":1,"group":"A rehearsal may need one","members":["PIANO","BATON","STAND","CONDUCTOR"]},
+    {"level":2,"group":"Make a small adjustment","members":["TWEAK","TUNE","NUDGE","REFINE"]},
+    {"level":3,"group":"All five vowels","members":["FACETIOUS","ABSTEMIOUS","EDUCATION","EQUATION"],"rule":"allvowels"}
+  ]},
+  {"date":"2027-12-11","answers":[
+    {"level":0,"group":"At a winter sports event","members":["SLALOM","CURLING","HOCKEY","LUGE"]},
+    {"level":1,"group":"What a winner takes home","members":["TROPHY","MEDAL","PRIZE","CERTIFICATE"]},
+    {"level":2,"group":"Words for a fast descent","members":["DIVE","PLUNGE","DROP","TUMBLE"]},
+    {"level":3,"group":"___ FALL","members":["FREE","WATER","DOWN","NIGHT"]}
+  ]},
+  {"date":"2027-12-12","answers":[
+    {"level":0,"group":"In a candle shop","members":["WAX","WICK","SCENT","MOULD"]},
+    {"level":1,"group":"Moving like a flame","members":["FLICKER","DANCE","WAVER","SWAY"]},
+    {"level":2,"group":"Words for sudden inspiration","members":["FLASH","SPARK","BRAINWAVE","IDEA"]},
+    {"level":3,"group":"LIGHT ___","members":["BULB","HOUSE","YEAR","SWITCH"]}
+  ]},
+  {"date":"2027-12-13","answers":[
+    {"level":0,"group":"At a writing desk","members":["INK","PAPER","PEN","BLOTTER"]},
+    {"level":1,"group":"Positions in a race","members":["FIRST","SECOND","THIRD","LAST"]},
+    {"level":2,"group":"Things you can send","members":["LETTER","PARCEL","MESSAGE","INVITATION"]},
+    {"level":3,"group":"Hide a word for mail","members":["OUTPOST","POSTER","IMPOSTOR","COMPOST"],"rule":"contains=POST"}
+  ]},
+  {"date":"2027-12-14","answers":[
+    {"level":0,"group":"Types of glove","members":["BOXING","OVEN","RUBBER","GOALKEEPER"]},
+    {"level":1,"group":"Signs of being cold","members":["SHIVER","CHATTER","TREMBLE","SHAKE"]},
+    {"level":2,"group":"Part of a snowman","members":["CARROT","COAL","SCARF","BUTTON"]},
+    {"level":3,"group":"___ WHITE","members":["SNOW","EGG","CHALK","OFF"]}
+  ]},
+  {"date":"2027-12-15","answers":[
+    {"level":0,"group":"Sledging equipment","members":["SLED","ROPE","RUNNERS","HELMET"]},
+    {"level":1,"group":"In a box of chocolates","members":["TRUFFLE","PRALINE","CARAMEL","NOUGAT"]},
+    {"level":2,"group":"Words for a difficult job","members":["CHALLENGE","ORDEAL","CHORE","TRIAL"]},
+    {"level":3,"group":"Rhymes with NIGHT","members":["DELIGHT","FLIGHT","BRIGHT","KITE"]}
+  ]},
+  {"date":"2027-12-16","answers":[
+    {"level":0,"group":"Parts of a scarf","members":["FRINGE","TASSEL","WOOL","STRIPES"]},
+    {"level":1,"group":"Fasten a parcel","members":["TIE","WRAP","SEAL","TAPE"]},
+    {"level":2,"group":"They can be pulled","members":["TOOTH","MUSCLE","STRING","SLEDGE"]},
+    {"level":3,"group":"Change one letter in GLOW","members":["GROW","BLOW","SLOW","GLOB"],"rule":"change=GLOW"}
+  ]},
+  {"date":"2027-12-17","answers":[
+    {"level":0,"group":"In a bowl of trail mix","members":["CASHEW","RAISIN","PRETZEL","ALMOND"]},
+    {"level":1,"group":"In an old clock","members":["WEIGHT","GEARS","PENDULUM","CHIME"]},
+    {"level":2,"group":"Types of shell","members":["EGG","SEA","NUT","TORTOISE"]},
+    {"level":3,"group":"___ CLOCK","members":["GRANDFATHER","ALARM","WALL","BODY"]}
+  ]},
+  {"date":"2027-12-18","answers":[
+    {"level":0,"group":"Things at a family gathering","members":["RELATIVES","DINNER","LAUGHTER","PHOTOS"]},
+    {"level":1,"group":"To find the answer","members":["SOLVE","CRACK","DECIPHER","DEDUCE"]},
+    {"level":2,"group":"Groups of four","members":["SEASONS","SUITS","QUARTERS","DIRECTIONS"]},
+    {"level":3,"group":"___ WORD","members":["CROSS","PASS","KEY","AFTER"]}
+  ]}
+]

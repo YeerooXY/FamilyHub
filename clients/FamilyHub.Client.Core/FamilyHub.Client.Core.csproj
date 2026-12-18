@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Data/word-families.txt" LogicalName="FamilyHub.WordFamilies.Bank" />
+    <EmbeddedResource Include="Data/word-families-daily.json" LogicalName="FamilyHub.WordFamilies.Daily" />
   </ItemGroup>
 </Project>
