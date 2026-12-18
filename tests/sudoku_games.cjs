@@ -78,6 +78,25 @@ async function check(name, engine, options) {
         const empty = [...givens].flatMap((digit, index) => digit === '0' ? [index] : []);
         const pad = digit => page.locator('.sd-digits').getByRole('button', {name: new RegExp(`^${digit},`)});
         const cell = index => board.locator(`.sd-cell[data-cell="${index}"]`);
+
+        // The screen stays open in the background: when the app returns on a new day, the daily grid follows the date.
+        // The first profile opens today's puzzle; later ones reopen the random game the previous profile left, which stays.
+        const shownGivens = () => cells.evaluateAll(nodes => nodes.map(node =>
+            (node.getAttribute('aria-label').match(/: (\d), given$/) || [0, '0'])[1]).join(''));
+        const clock = async utc => {
+            assert.ok((await page.request.post(origin + '/fixture/word-families/time?utc=' + utc)).ok());
+            await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        };
+        const dailyShown = /Today's puzzle/.test(await page.locator('.sd-chip').first().textContent());
+        await clock(new Date(Date.now() + 86400000).toISOString());
+        if (dailyShown) await page.waitForFunction(old => [...document.querySelectorAll('.sd-cell')].map(node =>
+            (node.getAttribute('aria-label').match(/: (\d), given$/) || [0, '0'])[1]).join('') !== old, givens, {timeout: 5000});
+        else await page.waitForTimeout(500);
+        assert.equal((await shownGivens()) !== givens, dailyShown, name + ': only a daily grid moves to the new day');
+        await clock(new Date().toISOString());
+        if (dailyShown) await page.waitForFunction(old => [...document.querySelectorAll('.sd-cell')].map(node =>
+            (node.getAttribute('aria-label').match(/: (\d), given$/) || [0, '0'])[1]).join('') === old, givens, {timeout: 5000});
+        assert.equal(await shownGivens(), givens, name + ': back on the same day, the same grid returns');
         // Blazor renders after each event, so wait for the attribute rather than reading it once.
         const until = (index, attribute, pattern) => page.waitForFunction(([i, a, source]) =>
             new RegExp(source).test(document.querySelector(`.sd-cell[data-cell="${i}"]`)?.getAttribute(a) ?? ''),

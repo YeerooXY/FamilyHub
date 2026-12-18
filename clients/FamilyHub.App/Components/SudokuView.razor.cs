@@ -12,6 +12,7 @@ public partial class SudokuView : IAsyncDisposable
 {
     [Inject] private MusicSession Session { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private sealed record Saved(string Seed, string Level, bool Daily, string Values, int[] Notes, long ActiveMs, bool Solved,
         int Moves = 0, int Mistakes = 0, int Undos = 0, int NoteToggles = 0, string UnitOrder = "");
@@ -22,7 +23,7 @@ public partial class SudokuView : IAsyncDisposable
     private IJSObjectReference? module;
     private DotNetObjectReference<SudokuView>? receiver;
     private bool disposed, noteMode, celebrate, newOpen, showNew, showHelp, focusGrid;
-    private SudokuPuzzle puzzle = Sudoku.Daily(Today());
+    private SudokuPuzzle puzzle = null!;
     private bool daily = true;
     private char[] values = new char[Sudoku.Cells];
     private int[] notes = new int[Sudoku.Cells];
@@ -31,6 +32,7 @@ public partial class SudokuView : IAsyncDisposable
     private long activeMs, runningSince = -1;
     private bool solved;
     private string announcement = "";
+    private readonly CancellationTokenSource lifetime = new();
 
     private bool[] conflicts = new bool[Sudoku.Cells];
     private string Key(string seed) => $"sudoku-{Session.User}-{seed}";
@@ -53,7 +55,8 @@ public partial class SudokuView : IAsyncDisposable
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./sudoku.js");
                 receiver = DotNetObjectReference.Create(this);
                 await module.InvokeVoidAsync("bind", surface, receiver);
-                if (await module.InvokeAsync<bool>("isVisible")) Resume();
+                if (await module.InvokeAsync<bool>("isVisible")) { RefreshDay(); Resume(); }
+                _ = WatchDayAsync();
                 _ = LoadResultsAsync();
             }
             catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { return; }
@@ -69,7 +72,36 @@ public partial class SudokuView : IAsyncDisposable
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
     }
 
-    private static DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Budapest).DateTime);
+    private DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), Budapest).DateTime);
+
+    // The screen stays open in the background, so a daily or finished game left from yesterday moves on to the new
+    // day's puzzle at midnight and when the app comes back, keeping the family on one grid. A random game in progress stays.
+    private async Task WatchDayAsync()
+    {
+        try
+        {
+            while (!disposed)
+            {
+                var now = Clock.GetUtcNow();
+                var midnight = TimeZoneInfo.ConvertTimeToUtc(Today().AddDays(1).ToDateTime(TimeOnly.MinValue), Budapest);
+                await Task.Delay(midnight - now.UtcDateTime + TimeSpan.FromMilliseconds(100), Clock, lifetime.Token);
+                await InvokeAsync(() => { if (RefreshDay()) StateHasChanged(); });
+            }
+        }
+        catch (OperationCanceledException) when (disposed) { }
+    }
+
+    private bool RefreshDay()
+    {
+        if (disposed || (!daily && !solved) || puzzle.Seed == Sudoku.DailySeed(Today())) return false;
+        Pause(); Save();
+        StartDaily();
+        Recompute();
+        Resume();
+        celebrate = false;
+        announcement = L["Today's puzzle, {0}", L[LevelName(puzzle.Level)].Value].Value;
+        return true;
+    }
 
     private static TimeZoneInfo FindBudapest()
     {
@@ -143,7 +175,7 @@ public partial class SudokuView : IAsyncDisposable
     public Task Visible(bool visible) => InvokeAsync(() =>
     {
         if (disposed) return;
-        if (visible) Resume();
+        if (visible) { if (RefreshDay()) StateHasChanged(); Resume(); }
         else { Pause(); Save(); }
     });
 
@@ -284,6 +316,8 @@ public partial class SudokuView : IAsyncDisposable
     {
         if (disposed) return;
         disposed = true;
+        lifetime.Cancel();
+        lifetime.Dispose();
         Pause();
         Save();
         if (module is not null)
