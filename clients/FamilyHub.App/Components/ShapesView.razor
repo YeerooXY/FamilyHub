@@ -22,15 +22,21 @@
             </div>
         </header>
         <p class="sd-context">
-            <span class="sd-chip">@L[game.Daily ? "Today's puzzle" : "New puzzle"]</span>
+            <span class="sd-chip">@(game.Daily && PastDay(game.Puzzle.Seed) is { } past ? DayName(past) : L[game.Daily ? "Today's puzzle" : "New puzzle"].Value)</span>
             <span class="sd-chip sd-level-@game.Puzzle.Level.ToString().ToLowerInvariant()">@L[LevelName(game.Puzzle.Level)]</span>
-            <span class="sd-chip sh-count">@L["{0} of {1} placed", game.PlacedCount, game.Puzzle.Pieces.Count]</span>
-            @if (!game.Solved && results.Any(result => result.Seed == game.Puzzle.Seed))
+            @if (!game.Solved)
             {
-                <span class="sd-chip">@L["Solved on another device"]</span>
+                <span class="sd-chip sh-count">@L["{0} of {1} placed", game.PlacedCount, game.Puzzle.Pieces.Count]</span>
             }
         </p>
-        @{ var owners = game.Owners(); var preview = Preview(); }
+        @{
+            // A solved board can be looked back at step by step, for anyone in the family who solved it.
+            var shown = Shown;
+            var replaying = step < shown.Steps.Count;
+            var latest = replaying ? shown.Steps[step - 1].Piece : -1;
+            var owners = shown.Owners(step);
+            var preview = Preview();
+        }
         <div class="sh-play">
             <div class="sh-board @(celebrate ? "sh-celebrate" : "") @(clearing ? "sh-clearing" : "")" style="@(selected is { } held ? $"--preview:var(--fh-piece-{held % 12})" : null)" role="grid" aria-label="@L["Board"].Value" aria-readonly="@(game.Solved ? "true" : null)" @onmouseleave="LeaveBoard">
                 @for (var row = 0; row < game.Puzzle.Rows; row++)
@@ -40,11 +46,12 @@
                         {
                             var (r, c) = (row, column);
                             var owner = owners[r, c];
+                            var wall = game.Puzzle.Blocked.Contains(new Square(r, c));
                             var mark = preview?.Cells.Contains(new Square(r, c)) == true ? (preview.Value.Fits ? "sh-preview" : "sh-blocked") : "";
                             <div role="gridcell" class="sh-gridcell">
-                                <button type="button" class="sh-cell @(owner >= 0 ? "sh-filled" : "") @(owner >= 0 && owner == selected ? "sh-selected" : "") @Edges(owners, r, c) @mark"
-                                        data-row="@r" data-col="@c" data-piece="@(owner >= 0 ? owner : null)" tabindex="@(r == cursor.Row && c == cursor.Column ? "0" : "-1")"
-                                        style="@(owner >= 0 ? PieceColour(owner) : null);--sh-wave:@((r + c) * 45)ms" aria-label="@CellLabel(r, c, owner)"
+                                <button type="button" class="sh-cell @(wall ? "sh-wall" : "") @(owner >= 0 ? "sh-filled" : "") @(owner >= 0 && (owner == selected || owner == latest) ? "sh-selected" : "") @Edges(owners, r, c) @mark"
+                                        data-row="@r" data-col="@c" data-piece="@(owner >= 0 ? owner : null)" data-wall="@(wall ? "" : null)" tabindex="@(r == cursor.Row && c == cursor.Column ? "0" : "-1")"
+                                        style="@(owner >= 0 ? PieceColour(owner) : null);--sh-wave:@((r + c) * 45)ms" aria-label="@CellLabel(r, c, owner, wall)"
                                         @onclick="() => CellClick(r, c)" @onmouseenter="() => Hover(r, c)" @onfocus="() => Focused(r, c)"></button>
                             </div>
                         }
@@ -54,44 +61,78 @@
             @if (!game.Solved)
             {
                 <div class="sh-tray" role="group" aria-label="@L["Pieces"].Value">
-                    @foreach (var piece in game.Puzzle.Pieces.Where(piece => !game[piece.Id].OnBoard))
+                    @* Every piece keeps its own square place in the tray, large enough for any turn, and the place stays when the piece is on
+                       the board. So turning, flipping or placing one piece never moves the others. *@
+                    @foreach (var piece in game.Puzzle.Pieces)
                     {
                         var id = piece.Id;
                         var cells = piece.Oriented(game[id].Orientation);
-                        <button type="button" class="sh-piece @(id == selected ? "sh-picked" : "") @(returning.Contains(id) ? "sh-returning" : "")" data-piece="@id" data-cells="@string.Join(";", cells.Select(cell => cell.Row + "," + cell.Column))"
-                                style="@PieceColour(id);--sh-i:@id;--w:@(cells.Max(cell => cell.Column) + 1);--h:@(cells.Max(cell => cell.Row) + 1)" aria-pressed="@(id == selected ? "true" : "false")"
-                                aria-label="@PieceLabel(id, cells)" @key="@("piece-" + id)" @onclick="() => PickPiece(id)">
-                            @foreach (var cell in cells)
+                        <div class="sh-slot" style="--n:@(piece.Cells.Max(cell => Math.Max(cell.Row, cell.Column)) + 1)" @key="@("slot-" + id)">
+                            @if (!game[id].OnBoard)
                             {
-                                <i style="grid-row:@(cell.Row + 1);grid-column:@(cell.Column + 1)"></i>
+                                <button type="button" class="sh-piece @(id == selected ? "sh-picked" : "") @(returning.Contains(id) ? "sh-returning" : "")" data-piece="@id" data-cells="@string.Join(";", cells.Select(cell => cell.Row + "," + cell.Column))"
+                                        style="@PieceColour(id);--sh-i:@id" aria-pressed="@(id == selected ? "true" : "false")"
+                                        aria-label="@PieceLabel(id, cells)" @onclick="() => PickPiece(id)">
+                                    <span class="sh-shape @(reoriented.Piece == id ? reoriented.Flip ? "sh-flipped" : "sh-turned" : "")" style="--w:@(cells.Max(cell => cell.Column) + 1);--h:@(cells.Max(cell => cell.Row) + 1)"
+                                          @key="@($"shape-{id}-{(reoriented.Piece == id ? reoriented.Count : 0)}")">
+                                        @foreach (var cell in cells)
+                                        {
+                                            <i style="grid-row:@(cell.Row + 1);grid-column:@(cell.Column + 1)"></i>
+                                        }
+                                    </span>
+                                </button>
                             }
-                        </button>
+                        </div>
                     }
+                </div>
+            }
+            else
+            {
+                <div class="sd-done sh-done">
+                    <p id="sh-done-title" class="sd-done-title" tabindex="-1">@L["Solved in {0}", Time(game.ActiveMs)]</p>
+                    <p class="sd-done-note">@(stats?.Levels.FirstOrDefault(level => level.Level == game.Puzzle.Level) is { BestMs: { } best } level ? L["Best time at {0}: {1}. Boards solved at this level: {2}.", L[LevelName(game.Puzzle.Level)].Value, Time(best), level.Solved].Value : "")</p>
+                    @if (solves.Count > 0)
+                    {
+                        <div class="sh-solvers" role="group" aria-label="@L["Solved by"].Value">
+                            @foreach (var (profile, solve) in solves.Prepend((Me, game)))
+                            {
+                                var id = profile.Id;
+                                <button type="button" class="sh-solver" aria-pressed="@(id == shownProfile ? "true" : "false")" @key="@("solver-" + id)" @onclick="() => ShowSolve(id)">
+                                    <ProfileAvatar Profile="profile" Size="28" ShowCrown="false" /><span>@profile.Name</span><small>@Time(solve.ActiveMs)</small>
+                                </button>
+                            }
+                        </div>
+                    }
+                    <div class="sd-done-actions">
+                        <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
+                    </div>
                 </div>
             }
         </div>
         <div class="sd-status" role="status">@announcement</div>
         @if (game.Solved)
         {
-            <div class="sd-done">
-                <p id="sh-done-title" class="sd-done-title" tabindex="-1">@L["Solved in {0}", Time(game.ActiveMs)]</p>
-                <p class="sd-done-note">@(stats?.Levels.FirstOrDefault(level => level.Level == game.Puzzle.Level) is { BestMs: { } best } level ? L["Best time at {0}: {1}. Boards solved at this level: {2}.", L[LevelName(game.Puzzle.Level)].Value, Time(best), level.Solved].Value : "")</p>
-                <div class="sd-done-actions">
-                    <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
-                </div>
+            <div class="sh-steps" role="group" aria-label="@L["Order of the shapes"].Value">
+                <button class="sd-tool" type="button" aria-label="@L["Previous shape"].Value" title="@L["Previous shape"].Value" aria-disabled="@(step <= 1 ? "true" : null)" aria-keyshortcuts="ArrowLeft" @onclick="() => Step(-1)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+                </button>
+                <span class="sh-step"><b>@L["{0} of {1}", step, shown.Steps.Count]</b><small>@Time(shown.Steps[step - 1].Ms)</small></span>
+                <button class="sd-tool" type="button" aria-keyshortcuts="ArrowRight" @onclick="() => Step(1)">
+                    <span>@L[replaying ? "Next shape" : "First shape"]</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                </button>
             </div>
         }
         else
         {
             <div class="sh-pad">
                 <button class="sd-tool" type="button" aria-disabled="@(selected is null ? "true" : null)" aria-keyshortcuts="R" @onclick="() => Reorient(false)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>@L["Turn"]</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>@L["Turn"]</span><kbd aria-hidden="true">R</kbd>
                 </button>
                 <button class="sd-tool" type="button" aria-disabled="@(selected is null ? "true" : null)" aria-keyshortcuts="F" @onclick="() => Reorient(true)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M8 7 3 12l5 5V7ZM16 7l5 5-5 5V7Z"/></svg><span>@L["Flip"]</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M8 7 3 12l5 5V7ZM16 7l5 5-5 5V7Z"/></svg><span>@L["Flip"]</span><kbd aria-hidden="true">F</kbd>
                 </button>
                 <button class="sd-tool" type="button" aria-disabled="@(selected is not { } chosen || !game[chosen].OnBoard ? "true" : null)" aria-keyshortcuts="Delete" @onclick="TakeBack">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>@L["Take back"]</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>@L["Take back"]</span><kbd aria-hidden="true">Del</kbd>
                 </button>
                 <button class="sd-tool" type="button" aria-disabled="@(game.PlacedCount == 0 ? "true" : null)" @onclick="ClearBoard">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 9 6 6M15 9l-6 6"/></svg><span>@L["Clear board"]</span>
@@ -122,6 +163,18 @@
                         </button>
                     }
                 </div>
+                @if (PastBoards() is { Count: > 0 } earlier)
+                {
+                    <h3>@L["Earlier boards you solved"]</h3>
+                    <div class="sd-choices">
+                        @foreach (var (day, result) in earlier)
+                        {
+                            <button class="sd-choice" type="button" @key="day" @onclick="() => Start(Shapes.Daily(day), true)">
+                                <span class="sh-day">@DayName(day)</span><small>@Time(result.ActiveMs)</small>
+                            </button>
+                        }
+                    </div>
+                }
             }
         </div>
     </dialog>
@@ -163,9 +216,10 @@
                 <h2 id="sh-help-title">@L["How to play"]</h2>
                 <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close how to play"].Value"><MusicIcon Name="close" /></button></form>
             </header>
-            <p>@L["Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins."]</p>
+            <p>@L["Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins. Some boards have barriers, which stay uncovered."]</p>
             <p>@L["Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray."]</p>
-            <p>@L["Keyboard: arrows move on the board, Enter places or picks, R turns, F flips and Delete takes back."]</p>
+            <p>@L["Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. Delete takes a piece back. Arrows move on the board and Enter places or picks."]</p>
+            <p>@L["After solving, step through the order of the shapes, and choose a family member to see how they did it."]</p>
             <p>@L["Monday and Tuesday are easy, Wednesday to Friday medium, and the weekend hard."]</p>
         </div>
     </dialog>

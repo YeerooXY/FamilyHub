@@ -14,12 +14,12 @@ public partial class WordFamiliesView : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
-    private const int HopMs = 650, ShakeMs = 450, RevealMs = 500;
+    private const int HopMs = 650, ShakeMs = 450, RevealMs = 500, LeaveMs = 320;
     private static readonly TimeZoneInfo Budapest = FindBudapest();
     private ElementReference surface, newDialog, helpDialog, statsDialog;
     private IJSObjectReference? module;
     private DotNetObjectReference<WordFamiliesView>? receiver;
-    private bool disposed, reducedMotion, checking, hopping, shake, showHelp, showStats;
+    private bool disposed, reducedMotion, checking, hopping, shake, showHelp, showStats, leaving;
     private string? newOpener;
     private WordFamiliesGame game = default!;
     private DateOnly today;
@@ -274,18 +274,37 @@ public partial class WordFamiliesView : IAsyncDisposable
             var count => L["Solved with {0} mistakes", count].Value
         } : L["Not solved this time"].Value;
 
-    private string DoneNote()
+    // The time and mistakes stand in the comparison beside the board, so the note carries only the daily streak.
+    private string DoneNote() => game.Daily && stats is { CurrentStreak: > 0 } summary ? L["Daily streak: {0}.", summary.CurrentStreak].Value : "";
+
+    // This game as a result, set against every other game the player finished on any device.
+    private WordFamiliesComparison? Compared()
     {
-        var time = WordFamiliesStats.Time(elsewhere is { } other && !game.Finished ? other.ActiveMs : game.ActiveMs);
-        return game.Daily && stats is { } summary
-            ? L["Time {0}. Daily streak: {1}.", time, summary.CurrentStreak].Value
-            : L["Time {0}.", time].Value;
+        var mine = elsewhere is { } other && !game.Finished ? other
+            : game.Finished ? new WordFamiliesResult(game.Puzzle.Seed, game.Daily, game.Won, game.Mistakes, game.ActiveMs, string.Concat(game.Found), DateTimeOffset.UtcNow)
+            : null;
+        return mine is null ? null : WordFamiliesComparison.From(results, mine);
     }
+
+    private string TimesLabel(WordFamiliesComparison compare) => compare.YourMs is { } ms && compare.FasterThan is { } faster
+        ? L["Solve times. This game took {0}, faster than {1}% of your other solves.", WordFamiliesStats.Time(ms), faster].Value
+        : L["Solve times of your games."].Value;
+
+    private string MistakesLabel(WordFamiliesComparison compare) => compare.FewerThan is { } fewer
+        ? L["Mistakes per game. This game had {0}, fewer than {1}% of your other games.", compare.YourMistakes, fewer].Value
+        : L["Mistakes per game."].Value;
 
     private string GroupLabel(WordFamily group) =>
         L["{0}: {1}. {2}", L[WordFamiliesStats.LevelName(group.Level)].Value, group.Name, string.Join(", ", group.Words)].Value;
 
-    private void OpenNew(string opener) { if (!checking) newOpener = opener; }
+    // With today's puzzle already finished there is nothing to choose, so a new random puzzle starts straight away.
+    private Task OpenNew(string opener)
+    {
+        if (checking || leaving) return Task.CompletedTask;
+        if (DailyFinished) return PlayFree();
+        newOpener = opener;
+        return Task.CompletedTask;
+    }
     private void OpenHelp() => showHelp = true;
     private void OpenStats() { Recompute(); statsOpen = true; showStats = true; }
 
@@ -294,6 +313,16 @@ public partial class WordFamiliesView : IAsyncDisposable
 
     private async Task Start(string seed, bool daily)
     {
+        if (leaving) return;
+        // The finished board and its comparison slide away first; the new words then deal in one after another.
+        if (Finished && !reducedMotion)
+        {
+            leaving = true;
+            StateHasChanged();
+            var waited = await Wait(LeaveMs);
+            leaving = false;
+            if (!waited) return;
+        }
         Pause();
         Save();
         Begin(seed, daily);

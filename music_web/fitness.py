@@ -80,6 +80,12 @@ class FitnessStore:
             rows = db.execute("SELECT owner, id, kind, at, data FROM entries WHERE kind = ? ORDER BY at DESC, id LIMIT ?", (kind, limit)).fetchall()
         return [{"id": id, "kind": kind, "at": at, "author": owner, "data": json.loads(data)} for owner, id, kind, at, data in rows]
 
+    def same(self, kind, id):
+        """Every profile's entry with one id, oldest first. A board's results share an id, so this is one board across the family."""
+        with self.lock, self.connect() as db:
+            rows = db.execute("SELECT owner, at, data FROM entries WHERE kind = ? AND id = ? ORDER BY at, owner", (kind, id)).fetchall()
+        return [{"id": id, "kind": kind, "at": at, "author": owner, "data": json.loads(data)} for owner, at, data in rows]
+
     def put(self, owner, id, kind, at, data):
         """Saves an entry. Sending the same id again replaces it, so a retry from the phone never duplicates a result."""
         with self.lock, self.connect() as db:
@@ -116,6 +122,19 @@ def register(app, cfg, require_family, body, api_error):
         # Treadmill patterns are shared inside the family: anyone can open one, and changing it saves a copy under their own profile.
         require_family()
         response = jsonify(entries=store.shared("program"))
+        response.cache_control.no_store = True
+        return response
+
+    @app.get("/api/fitness/shared/shapes/<entry_id>")
+    def fitness_shared_shapes(entry_id):
+        # How everyone filled one Shapes board. It would give the board away, so it stays empty until you have solved it too.
+        require_family()
+        if not ID.fullmatch(entry_id):
+            raise api_error("Invalid result id.")
+        entries = store.same("shapes", entry_id)
+        if not any(entry["author"] == g.user for entry in entries):
+            entries = []
+        response = jsonify(entries=entries)
         response.cache_control.no_store = True
         return response
 

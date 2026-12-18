@@ -12,12 +12,51 @@ public sealed record ShapePiece(int Id, IReadOnlyList<Square> Cells)
 {
     /// <summary>The piece turned and flipped: orientations 0 to 3 are quarter turns, 4 to 7 the same after a mirror flip.</summary>
     public IReadOnlyList<Square> Oriented(int orientation) => Shapes.Normalize(Cells.Select(cell => Shapes.Transform(cell, orientation)));
+
+    /// <summary>The square nearest the middle, in the given orientation. The piece is held by it, so it turns under the pointer instead of jumping away.</summary>
+    public Square Held(int orientation)
+    {
+        var (row, column) = (Cells.Average(cell => cell.Row), Cells.Average(cell => cell.Column));
+        var held = Cells.MinBy(cell => (cell.Row - row) * (cell.Row - row) + (cell.Column - column) * (cell.Column - column));
+        var turned = Cells.Select(cell => Shapes.Transform(cell, orientation)).ToList();
+        var at = Shapes.Transform(held, orientation);
+        return new(at.Row - turned.Min(cell => cell.Row), at.Column - turned.Min(cell => cell.Column));
+    }
 }
 
-/// <summary>A board of rows and columns cut into pieces of different shapes. Any way of covering the board with every piece wins.</summary>
-public sealed record ShapesPuzzle(string Seed, ShapesLevel Level, int Rows, int Columns, IReadOnlyList<ShapePiece> Pieces);
+/// <summary>A board of rows and columns cut into pieces of different shapes. Any way of covering every square except the barriers with every piece wins.</summary>
+public sealed record ShapesPuzzle(string Seed, ShapesLevel Level, int Rows, int Columns, IReadOnlyList<ShapePiece> Pieces, IReadOnlyList<Square> Blocked);
 
-// Shapes: cover a rectangle with every piece, each turned and flipped as needed, with no gaps and no overlaps.
+/// <summary>
+/// Random numbers from a seed (SplitMix64), the same on every device. Draw from it only in plain loops: inside a LINQ sort the
+/// number of draws depends on the build, and phones use another LINQ build than Windows, so each side cut its own daily board.
+/// </summary>
+internal sealed class SeededRandom(int seed)
+{
+    private ulong state = (ulong)(uint)seed;
+
+    public int Next(int below)
+    {
+        state += 0x9E3779B97F4A7C15;
+        var value = state;
+        value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9;
+        value = (value ^ (value >> 27)) * 0x94D049BB133111EB;
+        return (int)((value ^ (value >> 31)) % (ulong)below);
+    }
+
+    public T Pick<T>(IReadOnlyList<T> items) => items[Next(items.Count)];
+
+    public void Shuffle<T>(IList<T> items)
+    {
+        for (var i = items.Count - 1; i > 0; i--)
+        {
+            var j = Next(i + 1);
+            (items[i], items[j]) = (items[j], items[i]);
+        }
+    }
+}
+
+// Shapes: cover a rectangle with every piece, each turned and flipped as needed, with no gaps and no overlaps. Barriers stay uncovered.
 // The same seed always cuts the same board on every device, so the family shares one daily puzzle.
 public static class Shapes
 {
@@ -49,38 +88,68 @@ public static class Shapes
 
     public static ShapesPuzzle Daily(DateOnly day) => Generate(DailySeed(day), DailyLevel(day));
 
+    /// <summary>Goes up whenever the generator cuts different boards from the same seed, so a game saved on an older board is not laid over a new one.</summary>
+    public const int Version = 2;
+
     public static ShapesPuzzle Generate(string seed, ShapesLevel level)
     {
         var (rows, columns, smallest, largest) = Size(level);
-        var random = new Random(StableHash(seed + ":" + level));
+        var random = new SeededRandom(StableHash(seed + ":" + level));
         for (var attempt = 0; attempt < 5000; attempt++)
         {
-            if (Cut(rows, columns, smallest, largest, random) is not { } regions) continue;
+            // Drawn again each time: barriers can wall off a corner too small for any piece.
+            var blocked = Barriers(rows, columns, level, random);
+            if (Cut(rows, columns, smallest, largest, blocked, random) is not { } regions) continue;
             var shapes = regions.Select(region => Canonical(region)).ToList();
             if (shapes.Distinct().Count() != shapes.Count) continue;
             // Pieces are dealt in a random order and a random orientation, so the tray does not give the board away.
-            var pieces = regions.OrderBy(_ => random.Next())
-                .Select((region, index) => (region, index, orientation: random.Next(8)))
-                .Select(item => new ShapePiece(item.index, Normalize(item.region.Select(cell => Transform(cell, item.orientation)))))
-                .ToList();
-            return new(seed, level, rows, columns, pieces);
+            random.Shuffle(regions);
+            var pieces = new List<ShapePiece>();
+            foreach (var region in regions)
+            {
+                var orientation = random.Next(8);
+                pieces.Add(new(pieces.Count, Normalize(region.Select(cell => Transform(cell, orientation)))));
+            }
+            return new(seed, level, rows, columns, pieces, blocked);
         }
         throw new InvalidOperationException("Could not cut a board into different shapes.");
     }
 
-    // Grows regions one at a time from the emptiest corner of what is left, so no cell is cut off on its own.
-    private static List<List<Square>>? Cut(int rows, int columns, int smallest, int largest, Random random)
+    // Some boards have barriers: squares no piece may cover. They sit in pairs mirrored through the middle of the board, and a
+    // board with an odd side may also have one in the middle. Harder boards have them more often and have more of them.
+    private static List<Square> Barriers(int rows, int columns, ShapesLevel level, SeededRandom random)
     {
+        int[] choices = level switch { ShapesLevel.Easy => [0, 0, 1], ShapesLevel.Medium => [0, 1, 2], _ => [0, 1, 2, 2] };
+        var pairs = choices[random.Next(choices.Length)];
+        var blocked = new List<Square>();
+        if (pairs == 0) return blocked;
+        if (rows % 2 == 1 && columns % 2 == 1 && random.Next(2) == 0) blocked.Add(new(rows / 2, columns / 2));
+        for (var pair = 0; pair < pairs;)
+        {
+            var cell = new Square(random.Next(rows), random.Next(columns));
+            var mirrored = new Square(rows - 1 - cell.Row, columns - 1 - cell.Column);
+            if (cell == mirrored || blocked.Contains(cell)) continue;
+            blocked.Add(cell);
+            blocked.Add(mirrored);
+            pair++;
+        }
+        return blocked;
+    }
+
+    // Grows regions one at a time from the emptiest corner of what is left, so no cell is cut off on its own.
+    private static List<List<Square>>? Cut(int rows, int columns, int smallest, int largest, IReadOnlyList<Square> blocked, SeededRandom random)
+    {
+        // -1 is an empty square; a barrier belongs to no region and is never free.
         var owner = new int[rows, columns];
         for (var r = 0; r < rows; r++) for (var c = 0; c < columns; c++) owner[r, c] = -1;
+        foreach (var cell in blocked) owner[cell.Row, cell.Column] = int.MaxValue;
+        if (HasSmallPocket(owner, rows, columns, smallest)) return null;
         var regions = new List<List<Square>>();
-        var left = rows * columns;
+        var left = rows * columns - blocked.Count;
         while (left > 0)
         {
-            var start = Enumerable.Range(0, rows * columns).Select(i => new Square(i / columns, i % columns))
-                .Where(cell => owner[cell.Row, cell.Column] < 0)
-                .OrderBy(cell => Neighbours(cell, rows, columns).Count(n => owner[n.Row, n.Column] < 0)).ThenBy(_ => random.Next()).First();
-            var target = left <= largest ? left : random.Next(smallest, largest + 1);
+            var start = random.Pick(Tightest(owner, rows, columns));
+            var target = left <= largest ? left : smallest + random.Next(largest - smallest + 1);
             if (left - target is > 0 and var rest && rest < smallest) target = left - smallest;
             if (target < smallest) return null;
             var region = new List<Square> { start };
@@ -89,7 +158,7 @@ public static class Shapes
             {
                 var frontier = region.SelectMany(cell => Neighbours(cell, rows, columns)).Where(n => owner[n.Row, n.Column] < 0).Distinct().ToList();
                 if (frontier.Count == 0) return null;
-                var next = frontier[random.Next(frontier.Count)];
+                var next = random.Pick(frontier);
                 owner[next.Row, next.Column] = regions.Count;
                 region.Add(next);
             }
@@ -99,6 +168,23 @@ public static class Shapes
             if (HasSmallPocket(owner, rows, columns, smallest)) return null;
         }
         return regions;
+    }
+
+    // The empty squares with the fewest empty neighbours.
+    private static List<Square> Tightest(int[,] owner, int rows, int columns)
+    {
+        var tightest = new List<Square>();
+        var fewest = int.MaxValue;
+        for (var r = 0; r < rows; r++)
+        for (var c = 0; c < columns; c++)
+        {
+            if (owner[r, c] >= 0) continue;
+            var free = Neighbours(new(r, c), rows, columns).Count(n => owner[n.Row, n.Column] < 0);
+            if (free > fewest) continue;
+            if (free < fewest) { fewest = free; tightest.Clear(); }
+            tightest.Add(new(r, c));
+        }
+        return tightest;
     }
 
     private static bool HasSmallPocket(int[,] owner, int rows, int columns, int smallest)

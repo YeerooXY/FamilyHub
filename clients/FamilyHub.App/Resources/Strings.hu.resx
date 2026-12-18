@@ -4601,8 +4601,6 @@
   <data name="{0} mistakes left" xml:space="preserve"><value>Még {0} hibát véthetsz</value></data>
   <data name="Sort the sixteen words into four groups of four. Pick four words that share something, then press Check." xml:space="preserve"><value>Rendezd a tizenhat szót négy négyes csoportba. Válassz ki négy szót, amelyekben van valami közös, majd nyomd meg az Ellenőrzés gombot.</value></data>
   <data name="These four are not a group." xml:space="preserve"><value>Ez a négy nem egy csoport.</value></data>
-  <data name="Time {0}." xml:space="preserve"><value>Idő: {0}.</value></data>
-  <data name="Time {0}. Daily streak: {1}." xml:space="preserve"><value>Idő: {0}. Napi sorozat: {1}.</value></data>
   <data name="Which group you find first" xml:space="preserve"><value>Melyik csoportot találod meg először</value></data>
   <data name="Words" xml:space="preserve"><value>Szavak</value></data>
   <data name="Words shuffled." xml:space="preserve"><value>Szavak megkeverve.</value></data>
@@ -4612,11 +4610,11 @@
   <data name="Average solve {0}, fastest {1}. Solved with the red group first: {2}." xml:space="preserve"><value>Átlagos megfejtés {0}, a leggyorsabb {1}. Piros csoporttal kezdve megfejtve: {2}.</value></data>
   <data name="Best time at {0}: {1}. Boards solved at this level: {2}." xml:space="preserve"><value>Legjobb idő ({0}): {1}. Megoldott táblák ezen a szinten: {2}.</value></data>
   <data name="Board" xml:space="preserve"><value>Tábla</value></data>
-  <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins." xml:space="preserve"><value>Fedd le az egész táblát az összes elemmel. Az elemek nem fedhetik egymást és nem lóghatnak ki; bármelyik kirakás nyer, amely kitölti a táblát.</value></data>
+  <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins. Some boards have barriers, which stay uncovered." xml:space="preserve"><value>Fedd le az egész táblát az összes elemmel. Az elemek nem fedhetik egymást és nem lóghatnak ki; bármelyik kirakás nyer, amely kitölti a táblát. Némelyik táblán akadályok vannak, ezek fedetlenül maradnak.</value></data>
   <data name="Fastest" xml:space="preserve"><value>Leggyorsabb</value></data>
   <data name="Fit every piece into the board" xml:space="preserve"><value>Illeszd az összes elemet a táblába</value></data>
   <data name="Flip" xml:space="preserve"><value>Tükrözés</value></data>
-  <data name="Keyboard: arrows move on the board, Enter places or picks, R turns, F flips and Delete takes back." xml:space="preserve"><value>Billentyűzet: a nyilak a táblán lépnek, az Enter lerak vagy kiválaszt, az R forgat, az F tükröz, a Delete visszavesz.</value></data>
+  <data name="Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. Delete takes a piece back. Arrows move on the board and Enter places or picks." xml:space="preserve"><value>Billentyűzet: az R forgatja, az F tükrözi a kiválasztott, az egér alatti vagy az éppen húzott elemet. A Delete visszavesz egy elemet. A nyilak a táblán lépnek, az Enter lerak vagy kiválaszt.</value></data>
   <data name="No piece picked." xml:space="preserve"><value>Nincs kiválasztott elem.</value></data>
   <data name="Pick a piece first, then a square." xml:space="preserve"><value>Előbb válassz egy elemet, aztán egy mezőt.</value></data>
   <data name="Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray." xml:space="preserve"><value>Válassz egy elemet, aztán koppints arra a mezőre, amelyet fednie kell, vagy húzd a táblára. A Forgatás és a Tükrözés a kiválasztott elemet változtatja; a Visszavétel visszateszi a tálcára.</value></data>
@@ -4771,4 +4769,29 @@
   <data name="{0} portion" xml:space="preserve"><value>{0} adag</value></data>
   <data name="{0} portions" xml:space="preserve"><value>{0} adag</value></data>
   <data name="{0}, at home" xml:space="preserve"><value>{0}, van otthon</value></data>
+  <data name="Solved by" xml:space="preserve"><value>Megfejtették</value></data>
+  <data name="Order of the shapes" xml:space="preserve"><value>Az alakzatok sorrendje</value></data>
+  <data name="Previous shape" xml:space="preserve"><value>Előző alakzat</value></data>
+  <data name="Next shape" xml:space="preserve"><value>Következő</value></data>
+  <data name="First shape" xml:space="preserve"><value>Elölről</value></data>
+  <data name="Shape {0} of {1}, placed at {2}." xml:space="preserve"><value>{1} közül a(z) {0}. alakzat, lerakva ekkor: {2}.</value></data>
+  <data name="{0}: solved in {1}." xml:space="preserve"><value>{0}: megfejtve {1} alatt.</value></data>
+  <data name="{0}: barrier" xml:space="preserve"><value>{0}: akadály</value></data>
+  <data name="A barrier is on that square." xml:space="preserve"><value>Azon a mezőn akadály van.</value></data>
+  <data name="Earlier boards you solved" xml:space="preserve"><value>Korábban megfejtett táblák</value></data>
+  <data name="After solving, step through the order of the shapes, and choose a family member to see how they did it." xml:space="preserve"><value>A megfejtés után végiglépkedhetsz az alakzatok sorrendjén, és egy családtagot választva megnézheted, ő hogyan rakta ki.</value></data>
+  <data name="Against your other games" xml:space="preserve"><value>A többi játékodhoz mérve</value></data>
+  <data name="Your first game. The next ones show here against it." xml:space="preserve"><value>Ez az első játékod. A következők ehhez mérve jelennek meg itt.</value></data>
+  <data name="Beats {0}% of your solves" xml:space="preserve"><value>Gyorsabb, mint a megfejtéseid {0}%-a</value></data>
+  <data name="Beats {0}% of your games" xml:space="preserve"><value>Jobb, mint a játékaid {0}%-a</value></data>
+  <data name="{0} to {1}: 1 solve" xml:space="preserve"><value>{0} és {1} között: 1 megfejtés</value></data>
+  <data name="{0} to {1}: {2} solves" xml:space="preserve"><value>{0} és {1} között: {2} megfejtés</value></data>
+  <data name="{0} mistakes: 1 game" xml:space="preserve"><value>{0} hiba: 1 játék</value></data>
+  <data name="{0} mistakes: {1} games" xml:space="preserve"><value>{0} hiba: {1} játék</value></data>
+  <data name="Average {0}" xml:space="preserve"><value>Átlag: {0}</value></data>
+  <data name="Daily streak: {0}." xml:space="preserve"><value>Napi sorozat: {0}.</value></data>
+  <data name="Solve times. This game took {0}, faster than {1}% of your other solves." xml:space="preserve"><value>Megfejtési idők. Ez a játék {0} volt, gyorsabb, mint a többi megfejtésed {1}%-a.</value></data>
+  <data name="Solve times of your games." xml:space="preserve"><value>A játékaid megfejtési ideje.</value></data>
+  <data name="Mistakes per game. This game had {0}, fewer than {1}% of your other games." xml:space="preserve"><value>Hibák játékonként. Ebben a játékban {0} hiba volt, kevesebb, mint a többi játékod {1}%-ában.</value></data>
+  <data name="Mistakes per game." xml:space="preserve"><value>Hibák játékonként.</value></data>
 </root>

@@ -1,7 +1,8 @@
 namespace FamilyHub.Client.Core;
 
-/// <summary>One solved Shapes board as saved on the server.</summary>
-public sealed record ShapesResult(string Seed, ShapesLevel Level, bool Daily, long ActiveMs, int Moves, int Turns, DateTimeOffset When)
+/// <summary>One solved Shapes board as saved on the server. Results from before the steps were kept have none.</summary>
+public sealed record ShapesResult(string Seed, ShapesLevel Level, bool Daily, long ActiveMs, int Moves, int Turns, DateTimeOffset When,
+    IReadOnlyList<ShapesStep>? Steps = null)
 {
     public static ShapesResult? From(FitnessEntry entry)
     {
@@ -12,10 +13,14 @@ public sealed record ShapesResult(string Seed, ShapesLevel Level, bool Daily, lo
             if (!Enum.TryParse<ShapesLevel>(data.GetProperty("level").GetString(), out var level)) return null;
             int Number(string name) => data.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : 0;
             return new(data.GetProperty("seed").GetString() ?? "", level, data.GetProperty("daily").GetBoolean(),
-                data.GetProperty("active_ms").GetInt64(), Number("moves"), Number("turns"), entry.When);
+                data.GetProperty("active_ms").GetInt64(), Number("moves"), Number("turns"), entry.When,
+                data.TryGetProperty("steps", out var steps) ? [.. steps.EnumerateArray().Select(Step)] : null);
         }
-        catch (Exception error) when (error is KeyNotFoundException or InvalidOperationException or FormatException) { return null; }
+        catch (Exception error) when (error is KeyNotFoundException or InvalidOperationException or FormatException or IndexOutOfRangeException) { return null; }
     }
+
+    private static ShapesStep Step(System.Text.Json.JsonElement step) =>
+        new(step[0].GetInt32(), new(step[1].GetInt32(), step[2].GetInt32(), step[3].GetInt32()), step[4].GetInt64());
 }
 
 public sealed record ShapesLevelStats(ShapesLevel Level, int Solved, long? BestMs, long? AverageMs);

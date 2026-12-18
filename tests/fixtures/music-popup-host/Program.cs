@@ -121,21 +121,35 @@ app.MapPost("/fixture/preferences/forget/{prefix}", (string prefix) => ((MemoryP
 app.MapPost("/fixture/word-families/time", (DateTimeOffset utc) => wordFamiliesClock.Set(utc));
 app.MapGet("/fixture/word-families/today", () => FamilyHub.Client.Core.WordFamilies.Daily(DateOnly.FromDateTime(
     TimeZoneInfo.ConvertTime(wordFamiliesClock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime)).Groups);
-// Shapes: one solution of today's board. For each piece: its turn and flip, the board square of its first square, and every square it covers.
+// Shapes: one solution of today's board. For each piece: its turn and flip, the board square it is held by, its first square, and every square it covers.
+FamilyHub.Client.Core.ShapesPuzzle ShapesBoard(int daysAgo) => FamilyHub.Client.Core.Shapes.Daily(DateOnly.FromDateTime(
+    TimeZoneInfo.ConvertTime(wordFamiliesClock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime).AddDays(-daysAgo));
 app.MapGet("/fixture/shapes/today", () =>
 {
-    var puzzle = FamilyHub.Client.Core.Shapes.Daily(DateOnly.FromDateTime(
-        TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime));
+    var puzzle = ShapesBoard(0);
     var answer = FamilyHub.Client.Core.ShapesSolver.Solve(puzzle)!;
     return new
     {
-        puzzle.Rows, puzzle.Columns, Level = puzzle.Level.ToString(),
+        puzzle.Rows, puzzle.Columns, Level = puzzle.Level.ToString(), Blocked = puzzle.Blocked.Select(cell => new[] { cell.Row, cell.Column }),
         Pieces = answer.Select((at, piece) =>
         {
+            var held = puzzle.Pieces[piece].Held(at.Orientation);
             var cells = puzzle.Pieces[piece].Oriented(at.Orientation).Select(cell => new[] { cell.Row + at.Row, cell.Column + at.Column }).ToArray();
-            return new { at.Orientation, First = cells[0], Cells = cells };
+            return new { at.Orientation, Held = new[] { held.Row + at.Row, held.Column + at.Column }, First = cells[0], Cells = cells };
         })
     };
+});
+// A solved board by a family member, last piece first, three seconds a piece. The listener's own ("fixture") goes to the normal results.
+app.MapPost("/fixture/shapes/solve/{author}/{daysAgo:int}", (string author, int daysAgo) =>
+{
+    var game = new FamilyHub.Client.Core.ShapesGame(ShapesBoard(daysAgo), true);
+    var answer = FamilyHub.Client.Core.ShapesSolver.Solve(game.Puzzle)!;
+    for (var piece = answer.Length - 1; piece >= 0; piece--) game.Place(piece, answer[piece], 3000L * (answer.Length - piece));
+    game.ActiveMs = 3000L * answer.Length;
+    var result = game.Result(DateTimeOffset.UtcNow.AddDays(-daysAgo));
+    var json = "{\"kind\":\"shapes\",\"at\":" + result.At + ",\"data\":" + result.DataJson + "}";
+    if (author == "fixture") MusicPopupHost.FitnessStoreFixture.Put(result.Id, json);
+    else MusicPopupHost.FitnessStoreFixture.PutFamily(result.Id, author, json);
 });
 // Any saved result, and a record photo, for screens that show records.
 app.MapPost("/fixture/fitness/entry/{id}", async (string id, HttpRequest request) => MusicPopupHost.FitnessStoreFixture.Put(id, await new StreamReader(request.Body).ReadToEndAsync()));

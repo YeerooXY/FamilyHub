@@ -1,5 +1,6 @@
 // Word Families on the four default browser profiles: the Games tile, layout, picking, a wrong guess, a near miss,
-// keyboard use, a full solve, statistics, a new random puzzle and a lost game. Set WORDFAMILIES_CAPTURE to keep screenshots.
+// keyboard use, a full solve, the comparison with your other games, statistics, a new random puzzle
+// (straight away once today's is finished) and a lost game. Set WORDFAMILIES_CAPTURE to keep screenshots.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -66,7 +67,7 @@ async function check(name, engine, options, reducedMotion) {
         assert.ok(groups[0].words.includes('BEJGLI'), name + ': the dated board opened');
         assert.deepEqual((await tiles.allTextContents()).sort(), groups.flatMap(group => group.words).sort());
         const motion = await tiles.first().evaluate(node => getComputedStyle(node).animationName);
-        assert.equal(motion, reducedMotion === 'reduce' ? 'none' : 'wf-tile-in', name + ': tile entry');
+        assert.equal(motion, reducedMotion === 'reduce' ? 'none' : 'wf-deal', name + ': tile entry');
         const pick = async words => {
             for (const w of words) await word(w).click();
             await page.waitForFunction(count => document.querySelectorAll('.wf-tile[aria-pressed="true"]').length === count, words.length);
@@ -80,7 +81,14 @@ async function check(name, engine, options, reducedMotion) {
             const viewport = page.viewportSize();
             const label = name + ' ' + viewport.width + '×' + viewport.height;
             const board = await screen.locator('.wf-board').boundingBox();
-            for (const selector of ['.sd-header', '.sd-context', '.wf-pad, .sd-done']) {
+            for (const selector of ['.sd-header', '.sd-context', '.wf-pad, .sd-done', ...(await screen.locator('.wf-compare').isVisible() ? ['.wf-compare'] : [])]) {
+                if (selector === '.wf-compare') {
+                    // The comparison sits below or beside the board, and the result below it, all inside the window.
+                    const compare = await screen.locator(selector).boundingBox(), done = await screen.locator('.sd-done').boundingBox();
+                    assert.ok(compare.y + compare.height <= done.y + .5 || compare.x >= done.x + done.width, label + ': the comparison overlaps the result');
+                    assert.ok(compare.y + compare.height <= viewport.height + .5, label + ': the comparison runs below the window');
+                    continue;
+                }
                 const control = await screen.locator(selector).boundingBox();
                 assert.ok(board.y + board.height <= control.y || control.y + control.height <= board.y ||
                     board.x + board.width <= control.x, label + ': board overlaps ' + selector);
@@ -178,6 +186,13 @@ async function check(name, engine, options, reducedMotion) {
         await page.waitForFunction(() => document.activeElement?.id === 'wf-done-title');
         assert.equal(await screen.locator('.wf-group').count(), 4);
         await noSideScroll('solved');
+        // Beside the board: this game against your other games. The first game has nothing to beat yet.
+        const compare = screen.getByRole('region', {name: 'Against your other games'});
+        await compare.getByText('Your first game. The next ones show here against it.').waitFor();
+        assert.equal(await compare.locator('.wf-bar.wf-yours').count(), 2, name + ': one lit bar for time and one for mistakes');
+        assert.equal(await compare.locator('.wf-measure-head b').nth(1).textContent(), '2');
+        await compare.getByRole('img', {name: 'Mistakes per game.'}).waitFor();
+        await checkFit();
         await shot('5-solved');
         if (options.isMobile) {
             for (const viewport of [{width: 568, height: 320}, {width: 844, height: 390}]) {
@@ -206,23 +221,21 @@ async function check(name, engine, options, reducedMotion) {
         await stats.waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.activeElement?.id === 'wf-stats-open');
 
-        // A random puzzle starts with focus on the first word.
+        // Today's puzzle is finished, so Play another puzzle starts a random one at once, with focus on the first word.
+        const dialog = page.getByRole('dialog', {name: 'New puzzle'});
         const again = screen.getByRole('button', {name: 'Play another puzzle'});
+        assert.equal(await again.getAttribute('aria-haspopup'), null, name + ': no choice to make');
         if (options.isMobile) await again.tap();
         else await again.click();
-        const dialog = page.getByRole('dialog', {name: 'New puzzle'});
-        await dialog.waitFor();
-        await dialog.getByRole('button', {name: /^Today's puzzle/}).getByText('Finished').waitFor();
-        await dialog.getByText('The family puzzle changes at midnight in Budapest.').waitFor();
-        await shot('8-choice');
-        await page.keyboard.press('Escape');
-        await page.waitForFunction(() => document.activeElement?.id === 'wf-again');
-        await page.keyboard.press('Space');
-        await dialog.waitFor();
-        await dialog.getByRole('button', {name: /^Random puzzle/}).click();
-        await dialog.waitFor({state: 'hidden'});
+        if (reducedMotion !== 'reduce') {
+            await screen.locator('.wf-leaving').waitFor();
+            assert.equal(await screen.locator('.wf-group').first().evaluate(node => getComputedStyle(node).animationName), 'wf-leave');
+        }
         await screen.getByText('Free play', {exact: true}).waitFor();
         await page.waitForFunction(() => document.querySelectorAll('.wf-tile').length === 16 && document.activeElement?.classList.contains('wf-tile'));
+        assert.equal(await dialog.isVisible(), false, name + ': the choice dialog stayed shut');
+        assert.equal(await tiles.nth(15).evaluate(node => getComputedStyle(node).animationName), reducedMotion === 'reduce' ? 'none' : 'wf-deal');
+        await shot('8-new');
 
         // A free-play board survives the day change. Returning to Today opens the new date, not yesterday's result.
         const free = await tiles.allTextContents();
@@ -280,13 +293,19 @@ async function check(name, engine, options, reducedMotion) {
             await screen.locator('#wf-again:not([aria-disabled=true])').waitFor();
             assert.deepEqual(await screen.locator('.wf-group').evaluateAll(bars => bars.map(bar => bar.className.match(/wf-level-(\d)/)[1])), ['1', '2', '3', '4']);
             await shot('7-lost');
+            await screen.getByRole('region', {name: 'Against your other games'}).locator('.wf-measure-head b').first().getByText('Not solved').waitFor();
             await screen.locator('#wf-again').click();
-            await dialog.waitFor();
+            await screen.getByText('Free play', {exact: true}).waitFor();
+            await page.waitForFunction(() => document.activeElement?.classList.contains('wf-tile'));
+            // After midnight today's puzzle is new and unplayed, so New puzzle asks again.
             await time('2026-12-25T01:00:00Z');
             await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+            await screen.locator('#wf-new-open').click();
             await dialog.getByText('Not finished', {exact:true}).waitFor();
             await page.keyboard.press('Escape');
             await page.waitForFunction(() => document.activeElement?.id === 'wf-new-open');
+            await screen.locator('#wf-new-open').click();
+            await dialog.getByRole('button', {name: /^Today's puzzle/}).click();
             await word('TINSEL').waitFor();
         }
         assert.deepEqual(errors, [], name + ': uncaught page errors');
@@ -295,5 +314,6 @@ async function check(name, engine, options, reducedMotion) {
 }
 
 runWithFixture(async () => {
-    for (const [name, engine, options, motion] of profiles) await check(name, engine, options, motion);
+    const only = process.env.WORDFAMILIES_PROFILES?.split(',');
+    for (const [name, engine, options, motion] of profiles.filter(([name]) => !only || only.includes(name))) await check(name, engine, options, motion);
 }).catch(error => { console.error(error); process.exitCode = 1; });

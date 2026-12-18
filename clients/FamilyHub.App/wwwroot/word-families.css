@@ -59,7 +59,14 @@
 @keyframes wf-group-in { from { opacity:0; scale:.92; } 60% { opacity:1; scale:1.03; } to { scale:1; } }
 .word-families .wf-group.wf-new { animation:wf-group-in 420ms cubic-bezier(.2,.8,.2,1) backwards; }
 @keyframes wf-tile-in { from { opacity:0; } }
-.word-families button.wf-tile { animation:wf-tile-in 260ms ease backwards; }
+/* A new puzzle deals its words in one after another, row by row. */
+@keyframes wf-deal { from { opacity:0; translate:0 12px; scale:.86; } }
+.word-families button.wf-tile { animation:wf-deal 380ms calc(var(--wf-i, 0) * 28ms) cubic-bezier(.2,.8,.3,1.2) backwards; }
+.word-families .wf-pad { animation:wf-tile-in 300ms 220ms ease backwards; }
+/* Leaving a finished board for a new one: the groups and the comparison lift away first. */
+@keyframes wf-leave { to { opacity:0; translate:0 -14px; scale:.96; } }
+.word-families .wf-leaving :is(.wf-group, .wf-compare) { animation:wf-leave 280ms calc(var(--wf-i, 0) * 30ms) ease-in both; }
+.word-families:has(.wf-leaving) .wf-done { animation:wf-leave 240ms ease-in both; }
 
 .word-families .wf-pad { display:flex; justify-content:center; align-items:center; gap:var(--fh-space-2); padding:var(--fh-space-1) 0 var(--fh-space-2); flex-wrap:wrap; }
 .word-families .wf-pad .sd-primary.wf-check { margin-top:0; min-width:120px; }
@@ -116,10 +123,11 @@
 
 @media (prefers-reduced-motion:reduce) {
     .word-families button.wf-tile, .word-families button.wf-tile.wf-hop, .word-families .wf-shake button.wf-picked,
-    .word-families .wf-group.wf-new, .word-families .wf-life, .word-families .wf-chart-bar { animation:none; transition:none; }
+    .word-families .wf-group.wf-new, .word-families .wf-life, .word-families .wf-chart-bar, .word-families .wf-pad,
+    .word-families .wf-compare, .word-families .wf-bar i { animation:none; transition:none; }
     .word-families button.wf-tile:focus-visible, .word-families button.wf-tile.wf-picked { scale:1; }
 }
-body[data-effects="off"] .word-families :is(button.wf-tile, button.wf-tile.wf-hop, .wf-shake button.wf-picked, .wf-group.wf-new, .wf-life) { animation:none; transition:none; }
+body[data-effects="off"] .word-families :is(button.wf-tile, button.wf-tile.wf-hop, .wf-shake button.wf-picked, .wf-group.wf-new, .wf-life, .wf-pad, .wf-compare, .wf-bar i, .wf-leaving .wf-group) { animation:none; transition:none; }
 
 /* Games tile art: a tilted board with the green group found as a bar and two tiles picked. Text-free. */
 .hub-families { --card-glow:var(--fh-tile-green-card); --card-lit:color-mix(in srgb, var(--fh-tile-green-light) 40%, transparent); }
@@ -136,3 +144,50 @@ body[data-effects="off"] .word-families :is(button.wf-tile, button.wf-tile.wf-ho
 @media (prefers-reduced-motion:reduce) { .hub-families-board { transition:none; } }
 /* Once finished, the done panel shows the result, so the status line is read out but not drawn twice. */
 .word-families[data-finished] .sd-status { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* Beside a finished board: this game against the player's own other games, a card for time and one for mistakes. Each card has
+   the value, the share of other games it beat and a small bar chart with this game's bar lit. Below the board on phones,
+   beside it on wide windows. */
+.word-families[data-finished] .wf-board { --wf-row:clamp(40px, calc((100cqh - 560px) / 4), 72px); }
+.word-families .wf-compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--fh-space-2); width:100%; margin-top:var(--fh-space-3);
+    animation:wf-tile-in 420ms 160ms ease backwards; }
+.word-families .wf-compare h2 { grid-column:1 / -1; margin:0; color:var(--sd-muted); font-size:var(--fh-text-xs); font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.word-families .wf-compare p { margin:0; }
+.word-families .wf-first-game { grid-column:1 / -1; color:var(--sd-muted); font-size:var(--fh-text-sm); }
+.word-families .wf-measure { display:grid; gap:var(--fh-space-1); min-width:0; padding:var(--fh-space-3); border-radius:var(--fh-radius-lg); background:var(--wf-tile); }
+.word-families .wf-measure-head { display:flex; justify-content:space-between; align-items:baseline; gap:var(--fh-space-2); }
+.word-families .wf-measure-head span { color:var(--sd-muted); font-size:var(--fh-text-sm); font-weight:700; }
+.word-families .wf-measure-head b { font-size:var(--fh-text-xl); font-weight:800; font-variant-numeric:tabular-nums; }
+.word-families .wf-measure-head b.wf-none { font-size:var(--fh-text-sm); color:var(--sd-muted); white-space:nowrap; }
+.word-families .wf-beats { min-height:1.3em; font-size:var(--fh-text-sm); font-weight:700; line-height:1.3; }
+.word-families .wf-bars { display:grid; grid-template-columns:repeat(var(--wf-bars), minmax(0,1fr)); align-items:end; gap:2px; height:52px; margin-top:var(--fh-space-1); }
+.word-families .wf-bar { position:relative; display:flex; align-items:flex-end; height:100%; }
+.word-families .wf-bar i { width:100%; height:max(3px, var(--wf-share)); border-radius:var(--fh-radius-sm) var(--fh-radius-sm) 0 0; background:color-mix(in srgb, var(--sd-ink) 24%, transparent);
+    transform-origin:bottom; animation:wf-grow 520ms calc(220ms + var(--wf-i) * 40ms) cubic-bezier(.2,.8,.2,1) backwards; }
+.word-families .wf-bar.wf-yours i { background:var(--wf-1); box-shadow:0 0 10px color-mix(in srgb, var(--wf-1) 55%, transparent); }
+@keyframes wf-grow { from { scale:1 0; } }
+@media (hover:hover) {
+    .word-families .wf-bar:hover i { filter:brightness(1.35); }
+    .word-families .wf-bar:hover::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%; translate:-50% 0; z-index:3; padding:var(--fh-space-1) var(--fh-space-2);
+        border-radius:var(--fh-radius-sm); background:var(--sd-ink); color:var(--sd-paper); font-size:var(--fh-text-xs); font-weight:700; white-space:nowrap; pointer-events:none; }
+    .word-families .wf-bar:first-child:hover::after { left:0; translate:none; }
+    .word-families .wf-bar:last-child:hover::after { left:auto; right:0; translate:none; }
+}
+.word-families .wf-axis { display:flex; justify-content:space-between; color:var(--sd-muted); font-size:var(--fh-text-xs); font-variant-numeric:tabular-nums; }
+.word-families .wf-axis-numbered { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); text-align:center; }
+.word-families .wf-average { color:var(--sd-muted); font-size:var(--fh-text-xs); }
+@media (min-width:900px) {
+    .word-families[data-finished] .sd-shell { width:min(100%,900px); }
+    .word-families[data-finished] .wf-play { grid-template-columns:minmax(0,1fr) 290px; align-items:center; column-gap:var(--fh-space-5); }
+    .word-families[data-finished] .wf-board { --wf-row:clamp(54px, calc((100cqh - 300px) / 4), 86px); }
+    .word-families .wf-compare { grid-template-columns:1fr; margin-top:0; }
+    .word-families .wf-bars { height:72px; }
+}
+/* A shorter phone (iPhone 13 leaves 664 px) tightens the cards rather than the board. */
+@container (max-width:899px) and (max-height:720px) {
+    .word-families .wf-measure { padding:var(--fh-space-2) var(--fh-space-3); gap:2px; }
+    .word-families .wf-bars { height:40px; }
+    .word-families .wf-compare { margin-top:var(--fh-space-2); }
+}
+/* A short landscape phone has room for the board and the result only; the comparison waits for a taller window. */
+@container (min-width:540px) and (max-height:465px) { .word-families .wf-compare { display:none; } }

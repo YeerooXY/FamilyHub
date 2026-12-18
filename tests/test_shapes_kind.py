@@ -22,6 +22,13 @@ class ShapesKind(unittest.TestCase):
         self.assertIsNone(clean_shapes({k: v for k, v in GOOD.items() if k != "turns"}))
         self.assertIsNone(clean_shapes(None))
 
+    def test_steps_are_optional_and_checked(self):
+        steps = [[2, 5, 0, 1, 4200], [0, 0, 3, 3, 9000]]
+        self.assertEqual(clean_shapes({**GOOD, "steps": steps}), {**GOOD, "steps": steps})
+        for bad in ([], None, "2,5,0,1,4200", [[2, 5, 0, 1]], [[2, 8, 0, 1, 4200]], [[2, 5, -1, 1, 4200]], [[2, 5, 0, 1, 4.2]],
+                    [[2, 5, 0, 1, 4200], [2, 0, 3, 3, 9000]], [[piece, 0, 0, 0, 0] for piece in range(25)]):
+            self.assertIsNone(clean_shapes({**GOOD, "steps": bad}), bad)
+
 
 if __name__ == "__main__":
     unittest.main()

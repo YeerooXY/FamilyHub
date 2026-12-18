@@ -30,7 +30,17 @@ public partial class ShapesView
             foreach (var result in entries.Select(ShapesResult.From).OfType<ShapesResult>())
                 if (results.All(known => known.Seed != result.Seed)) results.Add(result);
             Recompute();
+            // Solved on another device: show it as solved here too.
+            if (!game.Solved && results.FirstOrDefault(result => result.Seed == game.Puzzle.Seed) is { } remote && ShapesGame.FromResult(remote, game.Puzzle) is { } solved)
+            {
+                await KeepFocusAsync();
+                Pause();
+                Use(solved);
+                Save();
+                announcement = L["Solved in {0}.", Time(game.ActiveMs)].Value;
+            }
             await InvokeAsync(StateHasChanged);
+            await LoadSolvesAsync();
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or FamilyHubApiException or IOException) { }
     }
@@ -39,7 +49,7 @@ public partial class ShapesView
     {
         var pending = game.Result(DateTimeOffset.UtcNow);
         results.RemoveAll(result => result.Seed == game.Puzzle.Seed);
-        results.Add(new(game.Puzzle.Seed, game.Puzzle.Level, game.Daily, game.ActiveMs, game.Moves, game.Turns, DateTimeOffset.UtcNow));
+        results.Add(new(game.Puzzle.Seed, game.Puzzle.Level, game.Daily, game.ActiveMs, game.Moves, game.Turns, DateTimeOffset.UtcNow, game.Steps));
         Recompute();
         Outbox.Add(pending);
         if (Session.Api is not { } api) return;
@@ -47,6 +57,7 @@ public partial class ShapesView
         {
             using var timeout = new CancellationTokenSource(RequestTimeout);
             await Outbox.FlushAsync(entry => api.SaveFitnessAsync(entry, timeout.Token));
+            await LoadSolvesAsync();
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or FamilyHubApiException or IOException) { }
     }

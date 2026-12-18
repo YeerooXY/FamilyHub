@@ -8,6 +8,7 @@ public static class ShapesSolver
     {
         var owner = new int[puzzle.Rows, puzzle.Columns];
         for (var r = 0; r < puzzle.Rows; r++) for (var c = 0; c < puzzle.Columns; c++) owner[r, c] = -1;
+        foreach (var cell in puzzle.Blocked) owner[cell.Row, cell.Column] = int.MaxValue;
         var placed = new Placement[puzzle.Pieces.Count];
         var used = new bool[puzzle.Pieces.Count];
         var shapes = puzzle.Pieces.Select(piece => Enumerable.Range(0, 8).Select(orientation => (orientation, cells: piece.Oriented(orientation)))

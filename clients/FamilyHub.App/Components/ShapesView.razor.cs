@@ -12,19 +12,24 @@ public partial class ShapesView : IAsyncDisposable
 {
     [Inject] private MusicSession Session { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private static readonly TimeZoneInfo Budapest = FindBudapest();
     private ElementReference surface, newDialog, helpDialog, statsDialog;
     private IJSObjectReference? module;
     private DotNetObjectReference<ShapesView>? receiver;
     private bool disposed, celebrate, newOpen, showNew, showHelp, showStats, focusBoard;
-    private ShapesGame game = new(Shapes.Daily(Today()), true);
+    private ShapesGame game = null!;
     private int? selected;
     private Square cursor;
     private Square? hover;
     private string announcement = "";
     private string? focusSelector;
     private long runningSince = -1;
+    private DateOnly openedOn;
+    private readonly CancellationTokenSource lifetime = new();
+    // The last turn or flip, so only that piece shows the movement in the tray.
+    private (int Piece, bool Flip, int Count) reoriented = (-1, false, 0);
 
     private string Key(string seed) => $"shapes-{Session.User}-{seed}";
     private string CurrentKey => $"shapes-{Session.User}-current";
@@ -47,6 +52,7 @@ public partial class ShapesView : IAsyncDisposable
                 receiver = DotNetObjectReference.Create(this);
                 await module.InvokeVoidAsync("bind", surface, receiver);
                 if (await module.InvokeAsync<bool>("isVisible")) Resume();
+                _ = WatchDayAsync();
                 _ = LoadResultsAsync();
             }
             catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { return; }
@@ -63,7 +69,42 @@ public partial class ShapesView : IAsyncDisposable
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
     }
 
-    private static DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Budapest).DateTime);
+    private DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), Budapest).DateTime);
+
+    // As in Sudoku: the screen stays open in the background, so a daily or finished board left from yesterday moves on to the
+    // new day's board at midnight and when the app comes back. A random board in progress stays.
+    private async Task WatchDayAsync()
+    {
+        try
+        {
+            while (!disposed)
+            {
+                var midnight = TimeZoneInfo.ConvertTimeToUtc(Today().AddDays(1).ToDateTime(TimeOnly.MinValue), Budapest);
+                await Task.Delay(midnight - Clock.GetUtcNow().UtcDateTime + TimeSpan.FromMilliseconds(100), Clock, lifetime.Token);
+                await InvokeAsync(RefreshDayAsync);
+            }
+        }
+        catch (OperationCanceledException) when (disposed) { }
+    }
+
+    private async Task RefreshDayAsync()
+    {
+        if (disposed || openedOn == Today() || !game.Daily && !game.Solved) return;
+        await KeepFocusAsync();
+        Pause(); Save();
+        Begin(Shapes.Daily(Today()), true);
+        Recompute();
+        Resume();
+        announcement = L["Today's puzzle, {0}", L[LevelName(game.Puzzle.Level)].Value].Value;
+        StateHasChanged();
+    }
+
+    // Another board takes over by itself: if the keyboard was on the old one, its control is about to go, so focus moves to the title.
+    private async Task KeepFocusAsync()
+    {
+        try { if (module is not null && await module.InvokeAsync<bool>("onBoard", surface)) focusSelector = "#shapes-title"; }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
 
     private static TimeZoneInfo FindBudapest()
     {
@@ -86,12 +127,19 @@ public partial class ShapesView : IAsyncDisposable
         cursor = new(0, 0);
         celebrate = false;
         announcement = "";
+        openedOn = Today();
+        reoriented = (-1, false, reoriented.Count);
+        ShowFinished();
         Remember();
     }
 
     private void Begin(ShapesPuzzle puzzle, bool daily)
     {
-        Use(Load(puzzle.Seed) is { } saved && saved.Daily == daily ? saved : new ShapesGame(puzzle, daily));
+        var saved = Load(puzzle.Seed) is { } found && found.Daily == daily ? found : null;
+        // Solved on another device: show that solution.
+        if (saved is not { Solved: true } && results.FirstOrDefault(result => result.Seed == puzzle.Seed) is { } remote)
+            saved = ShapesGame.FromResult(remote, puzzle) ?? saved;
+        Use(saved ?? new ShapesGame(puzzle, daily));
         Save();
     }
 
@@ -109,21 +157,33 @@ public partial class ShapesView : IAsyncDisposable
     private void Pause() { game.ActiveMs = ActiveMs; runningSince = -1; }
 
     [JSInvokable]
-    public Task Visible(bool visible) => InvokeAsync(() =>
+    public Task Visible(bool visible) => InvokeAsync(async () =>
     {
         if (disposed) return;
-        if (visible) Resume();
-        else { Pause(); Save(); }
+        if (!visible) { Pause(); Save(); return; }
+        await RefreshDayAsync();
+        Resume();
+        await LoadSolvesAsync();
     });
 
-    // Keys the board does not get from its buttons: arrows, R, F and Delete.
+    // Keys the board does not get from its buttons: arrows, R, F and Delete. On a solved board the arrows step through the order.
     [JSInvokable]
-    public Task OnKey(string key, bool fromBoard) => InvokeAsync(() =>
+    public Task OnKey(string key, bool fromBoard, int? under) => InvokeAsync(() =>
     {
-        if (disposed || game.Solved) return;
+        if (disposed || clearing) return;
+        if (game.Solved)
+        {
+            if (key is "ArrowLeft" or "ArrowRight") { Step(key == "ArrowLeft" ? -1 : 1); StateHasChanged(); }
+            return;
+        }
         var (rows, columns) = (game.Puzzle.Rows, game.Puzzle.Columns);
-        // On a placed piece, R, F and Delete act on that piece.
-        if (fromBoard && !key.StartsWith("Arrow", StringComparison.Ordinal) && game.Owners()[cursor.Row, cursor.Column] is >= 0 and var owner) selected = owner;
+        if (!key.StartsWith("Arrow", StringComparison.Ordinal))
+        {
+            // R and F act on the picked piece, or else on the piece under the keyboard cursor or the mouse. Delete takes back the piece under the cursor.
+            var owner = fromBoard ? game.Owners()[cursor.Row, cursor.Column] : -1;
+            if (owner >= 0 && (selected is null || key is "Delete" or "Backspace")) selected = owner;
+            else if (selected is null && under is >= 0 and var pointed && pointed < game.Puzzle.Pieces.Count) selected = pointed;
+        }
         switch (key)
         {
             case "ArrowUp": cursor = cursor with { Row = (cursor.Row + rows - 1) % rows }; break;
@@ -140,13 +200,21 @@ public partial class ShapesView : IAsyncDisposable
     });
 
     // A piece dragged onto the board: its top-left corner goes to that cell. Dropped outside, a placed piece goes back.
+    // Turns are the R and F keys pressed while it was dragged, in order.
     [JSInvokable]
-    public Task Drop(int piece, int row, int column, bool onBoard) => InvokeAsync(() =>
+    public Task Drop(int piece, int row, int column, bool onBoard, string turns) => InvokeAsync(() =>
     {
-        if (disposed || game.Solved || piece < 0 || piece >= game.Puzzle.Pieces.Count) return;
-        selected = piece;
-        if (!onBoard) { TakeBack(); StateHasChanged(); return; }
-        Put(piece, game[piece] with { Row = row, Column = column });
+        if (disposed || game.Solved || clearing || piece < 0 || piece >= game.Puzzle.Pieces.Count) return;
+        var orientation = turns.Aggregate(game[piece].Orientation, (now, turn) => turn == 'F' ? Shapes.Flipped(now) : Shapes.Turned(now));
+        // A piece turned in the hand keeps that turn when it ends up in the tray.
+        if (!onBoard && game[piece].OnBoard) { selected = piece; TakeBack(); }
+        game.TurnTo(piece, orientation, turns.Length);
+        if (onBoard)
+        {
+            selected = piece;
+            Put(piece, new(orientation, row, column));
+        }
+        if (!game.Solved) Save();
         StateHasChanged();
     });
 
@@ -184,28 +252,35 @@ public partial class ShapesView : IAsyncDisposable
         if (owner >= 0 && owner != selected) { PickPiece(owner); return; }
         if (owner >= 0) { selected = null; announcement = L["No piece picked."].Value; return; }
         if (selected is not { } piece) { announcement = L["Pick a piece first, then a square."].Value; return; }
-        // The picked piece covers the chosen square with its first square if it can, or with any other square that fits.
-        var cells = game.Puzzle.Pieces[piece].Oriented(game[piece].Orientation);
-        foreach (var cell in cells)
-        {
-            var at = game[piece] with { Row = row - cell.Row, Column = column - cell.Column };
-            if (game.Fits(piece, at)) { Put(piece, at); return; }
-        }
-        announcement = L["Piece {0} does not fit there.", piece + 1].Value;
+        if (game.Puzzle.Blocked.Contains(cursor)) { announcement = L["A barrier is on that square."].Value; return; }
+        Put(piece, PlaceOn(piece, cursor).At);
+    }
+
+    // Where a piece lands on a square: held by its middle square if it fits that way, otherwise by the nearest of its other squares that does.
+    private (Placement At, bool Fits) PlaceOn(int piece, Square at)
+    {
+        var now = game[piece];
+        var held = game.Puzzle.Pieces[piece].Held(now.Orientation);
+        Placement By(Square cell) => now with { Row = at.Row - cell.Row, Column = at.Column - cell.Column };
+        foreach (var cell in game.Puzzle.Pieces[piece].Oriented(now.Orientation).OrderBy(cell => Math.Abs(cell.Row - held.Row) + Math.Abs(cell.Column - held.Column)))
+            if (game.Fits(piece, By(cell))) return (By(cell), true);
+        return (By(held), false);
     }
 
     private void Put(int piece, Placement at)
     {
-        if (!game.Place(piece, at.Row, at.Column)) { announcement = L["Piece {0} does not fit there.", piece + 1].Value; return; }
+        if (!game.Place(piece, at, ActiveMs)) { announcement = L["Piece {0} does not fit there.", piece + 1].Value; return; }
         selected = null;
+        reoriented = (-1, false, reoriented.Count);
         announcement = L["Piece {0} placed. {1} of {2} placed.", piece + 1, game.PlacedCount, game.Puzzle.Pieces.Count].Value;
         Changed();
     }
 
     private void Reorient(bool flip)
     {
-        if (game.Solved || selected is not { } piece) return;
+        if (game.Solved || clearing || selected is not { } piece) return;
         var stayed = game.Reorient(piece, flip);
+        reoriented = (piece, flip, reoriented.Count + 1);
         announcement = !stayed ? L["Piece {0} did not fit after turning and went back to the tray.", piece + 1].Value
             : L[flip ? "Piece {0} flipped." : "Piece {0} turned.", piece + 1].Value;
         Changed();
@@ -215,6 +290,7 @@ public partial class ShapesView : IAsyncDisposable
     {
         if (game.Solved || selected is not { } piece || !game[piece].OnBoard) return;
         game.Remove(piece);
+        reoriented = (-1, false, reoriented.Count);
         announcement = L["Piece {0} is back in the tray.", piece + 1].Value;
         Changed();
     }
@@ -253,6 +329,7 @@ public partial class ShapesView : IAsyncDisposable
             Pause();
             celebrate = true;
             selected = null;
+            ShowFinished();
             _ = SubmitResultAsync();
             announcement = L["Solved in {0}.", Time(game.ActiveMs)].Value;
             focusSelector = "#sh-done-title";
@@ -263,20 +340,18 @@ public partial class ShapesView : IAsyncDisposable
     // Where the picked piece would go on the hovered or focused square, and whether it fits there.
     private (HashSet<Square> Cells, bool Fits)? Preview()
     {
-        if (selected is not { } piece || hover is not { } at || game.Solved || game.Owners()[at.Row, at.Column] >= 0) return null;
-        var cells = game.Puzzle.Pieces[piece].Oriented(game[piece].Orientation);
-        var place = cells.Select(cell => game[piece] with { Row = at.Row - cell.Row, Column = at.Column - cell.Column })
-            .FirstOrDefault(option => game.Fits(piece, option), game[piece] with { Row = at.Row - cells[0].Row, Column = at.Column - cells[0].Column });
+        if (selected is not { } piece || hover is not { } at || game.Solved || game.Puzzle.Blocked.Contains(at) || game.Owners()[at.Row, at.Column] >= 0) return null;
+        var (place, fits) = PlaceOn(piece, at);
         var covered = game.CellsOf(piece, place).Where(cell => cell.Row >= 0 && cell.Column >= 0 && cell.Row < game.Puzzle.Rows && cell.Column < game.Puzzle.Columns);
-        return (covered.ToHashSet(), game.Fits(piece, place));
+        return (covered.ToHashSet(), fits);
     }
 
     private static string PieceColour(int piece) => $"--piece:var(--fh-piece-{piece % 12})";
 
-    private string CellLabel(int row, int column, int owner)
+    private string CellLabel(int row, int column, int owner, bool wall)
     {
         var place = L["Row {0}, column {1}", row + 1, column + 1].Value;
-        return owner >= 0 ? L["{0}: piece {1}", place, owner + 1].Value : L["{0}: empty", place].Value;
+        return wall ? L["{0}: barrier", place].Value : owner >= 0 ? L["{0}: piece {1}", place, owner + 1].Value : L["{0}: empty", place].Value;
     }
 
     private string PieceLabel(int piece, IReadOnlyList<Square> cells) =>
@@ -305,7 +380,9 @@ public partial class ShapesView : IAsyncDisposable
         Save();
         Begin(puzzle, daily);
         Resume();
-        announcement = L[daily ? "Today's puzzle, {0}" : "New puzzle, {0}", L[LevelName(puzzle.Level)].Value].Value;
+        announcement = daily && PastDay(puzzle.Seed) is { } past ? DayName(past)
+            : L[daily ? "Today's puzzle, {0}" : "New puzzle, {0}", L[LevelName(puzzle.Level)].Value].Value;
+        _ = LoadSolvesAsync();
         StateHasChanged();
         await Task.Yield();
         if (module is null) return;
@@ -317,6 +394,8 @@ public partial class ShapesView : IAsyncDisposable
     {
         if (disposed) return;
         disposed = true;
+        lifetime.Cancel();
+        lifetime.Dispose();
         Pause();
         Save();
         if (module is not null)

@@ -35,6 +35,19 @@ class FitnessTests(Base):
         self.assertEqual(self.go(owner, "DELETE", f"{API}/{FIRST}", headers={"X-CSRF-Token": token}).status_code, 200)
         self.assertEqual(len(self.go(owner, "GET", API).json["entries"]), 1)
 
+    def test_a_shapes_board_opens_to_the_family_once_you_solved_it(self):
+        owner, token = self.selected("sample-a")
+        other, other_token = self.selected("sample-b")
+        path = f"{API}/shared/shapes/{FIRST}"
+        board = {"seed": "daily-2026-12-19", "level": "Hard", "daily": True, "active_ms": 412000, "moves": 31, "turns": 18, "steps": [[0, 0, 0, 0, 5000]]}
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "shapes", "at": 1797600000, "data": board}).status_code, 201)
+        self.assertEqual(self.go(other, "GET", path).json["entries"], [])
+        self.assertEqual(self.put(other, other_token, FIRST, {"kind": "shapes", "at": 1797600100, "data": {**board, "active_ms": 90000}}).status_code, 201)
+        entries = self.go(other, "GET", path).json["entries"]
+        self.assertEqual([(entry["author"], entry["data"]["active_ms"]) for entry in entries], [("sample-a", 412000), ("sample-b", 90000)])
+        self.assertEqual(self.go(other, "GET", f"{API}/shared/shapes/{SECOND}").json["entries"], [])
+        self.assertEqual(self.go(other, "GET", f"{API}/shared/shapes/short").status_code, 400)
+
     def test_invalid_results_are_refused(self):
         owner, token = self.selected("sample-a")
         for bad in ({"kind": "beep", "at": 1796000000, "data": {**BEEP, "stopped_by": "Quit"}},

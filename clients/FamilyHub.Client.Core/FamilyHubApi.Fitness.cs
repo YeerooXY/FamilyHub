@@ -40,6 +40,10 @@ public sealed partial class FamilyHubApi
     public async Task<IReadOnlyList<FitnessEntry>> GetSharedProgramsAsync(CancellationToken cancellationToken = default) =>
         (await RequestJsonAsync<FitnessEntries>(HttpMethod.Get, "/api/fitness/shared/programs", cancellationToken: cancellationToken)).Entries;
 
+    /// <summary>Everyone's result for one Shapes board, each with its author. Empty until this profile has solved the board too.</summary>
+    public async Task<IReadOnlyList<FitnessEntry>> GetSharedShapesAsync(string id, CancellationToken cancellationToken = default) =>
+        (await RequestJsonAsync<FitnessEntries>(HttpMethod.Get, "/api/fitness/shared/shapes/" + id, cancellationToken: cancellationToken)).Entries;
+
     public Task DeleteFitnessAsync(string id, CancellationToken cancellationToken = default) =>
         RequestJsonAsync<JsonElement>(HttpMethod.Delete, "/api/fitness/" + id, cancellationToken: cancellationToken);
 }

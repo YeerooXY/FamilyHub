@@ -1,5 +1,14 @@
 # Interface verification
 
+## 18 December 2026 Shapes replay and Word Families comparison
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Shapes: playing, dragging, barriers, solved with the order of the shapes for each family member, earlier boards, next day | Windows Chromium and Mac WebKit 1280 × 800, Pixel 7 and iPhone 13 (emulated). Board box unchanged when solved; tray and result fit without scroll; no sideways scroll. | Turn and flip spin in place, clear-board sweep; none under reduced motion. | R, F, Delete, arrows, Enter; step buttons keep focus; result title takes focus on solve. | Barrier squares named; step announcements. | English and Hungarian catalogue parity. |
+| Word Families: finished board with the time and mistakes cards, first game, lost game, new random puzzle without the dialog | 1280 × 800 beside the board; Pixel 7 and iPhone 13 under it; 568 × 320 and 844 × 390 without it. | Leave and deal sequence, bars grow; none under reduced motion. | Focus moves to the first word after a new puzzle starts. | Each chart is one image with a spoken summary; the cards are a named region. | English and Hungarian catalogue parity; Hungarian not reviewed on screen. |
+
+[Shapes](shapes-2026-12-18/README.md), [Word Families comparison](word-families-compare-2026-12-18/README.md). Real-device checks remain for iOS and macOS rendering and touch drags.
+
 ## 15 December 2026 Movies home banner edge to edge and film page edge
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

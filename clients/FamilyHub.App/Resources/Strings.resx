@@ -4601,8 +4601,6 @@
   <data name="{0} mistakes left" xml:space="preserve"><value>{0} mistakes left</value></data>
   <data name="Sort the sixteen words into four groups of four. Pick four words that share something, then press Check." xml:space="preserve"><value>Sort the sixteen words into four groups of four. Pick four words that share something, then press Check.</value></data>
   <data name="These four are not a group." xml:space="preserve"><value>These four are not a group.</value></data>
-  <data name="Time {0}." xml:space="preserve"><value>Time {0}.</value></data>
-  <data name="Time {0}. Daily streak: {1}." xml:space="preserve"><value>Time {0}. Daily streak: {1}.</value></data>
   <data name="Which group you find first" xml:space="preserve"><value>Which group you find first</value></data>
   <data name="Words" xml:space="preserve"><value>Words</value></data>
   <data name="Words shuffled." xml:space="preserve"><value>Words shuffled.</value></data>
@@ -4612,11 +4610,11 @@
   <data name="Average solve {0}, fastest {1}. Solved with the red group first: {2}." xml:space="preserve"><value>Average solve {0}, fastest {1}. Solved with the red group first: {2}.</value></data>
   <data name="Best time at {0}: {1}. Boards solved at this level: {2}." xml:space="preserve"><value>Best time at {0}: {1}. Boards solved at this level: {2}.</value></data>
   <data name="Board" xml:space="preserve"><value>Board</value></data>
-  <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins." xml:space="preserve"><value>Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins.</value></data>
+  <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins. Some boards have barriers, which stay uncovered." xml:space="preserve"><value>Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins. Some boards have barriers, which stay uncovered.</value></data>
   <data name="Fastest" xml:space="preserve"><value>Fastest</value></data>
   <data name="Fit every piece into the board" xml:space="preserve"><value>Fit every piece into the board</value></data>
   <data name="Flip" xml:space="preserve"><value>Flip</value></data>
-  <data name="Keyboard: arrows move on the board, Enter places or picks, R turns, F flips and Delete takes back." xml:space="preserve"><value>Keyboard: arrows move on the board, Enter places or picks, R turns, F flips and Delete takes back.</value></data>
+  <data name="Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. Delete takes a piece back. Arrows move on the board and Enter places or picks." xml:space="preserve"><value>Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. Delete takes a piece back. Arrows move on the board and Enter places or picks.</value></data>
   <data name="No piece picked." xml:space="preserve"><value>No piece picked.</value></data>
   <data name="Pick a piece first, then a square." xml:space="preserve"><value>Pick a piece first, then a square.</value></data>
   <data name="Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray." xml:space="preserve"><value>Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray.</value></data>
@@ -4771,4 +4769,29 @@
   <data name="{0} portion" xml:space="preserve"><value>{0} portion</value></data>
   <data name="{0} portions" xml:space="preserve"><value>{0} portions</value></data>
   <data name="{0}, at home" xml:space="preserve"><value>{0}, at home</value></data>
+  <data name="Solved by" xml:space="preserve"><value>Solved by</value></data>
+  <data name="Order of the shapes" xml:space="preserve"><value>Order of the shapes</value></data>
+  <data name="Previous shape" xml:space="preserve"><value>Previous shape</value></data>
+  <data name="Next shape" xml:space="preserve"><value>Next shape</value></data>
+  <data name="First shape" xml:space="preserve"><value>First shape</value></data>
+  <data name="Shape {0} of {1}, placed at {2}." xml:space="preserve"><value>Shape {0} of {1}, placed at {2}.</value></data>
+  <data name="{0}: solved in {1}." xml:space="preserve"><value>{0}: solved in {1}.</value></data>
+  <data name="{0}: barrier" xml:space="preserve"><value>{0}: barrier</value></data>
+  <data name="A barrier is on that square." xml:space="preserve"><value>A barrier is on that square.</value></data>
+  <data name="Earlier boards you solved" xml:space="preserve"><value>Earlier boards you solved</value></data>
+  <data name="After solving, step through the order of the shapes, and choose a family member to see how they did it." xml:space="preserve"><value>After solving, step through the order of the shapes, and choose a family member to see how they did it.</value></data>
+  <data name="Against your other games" xml:space="preserve"><value>Against your other games</value></data>
+  <data name="Your first game. The next ones show here against it." xml:space="preserve"><value>Your first game. The next ones show here against it.</value></data>
+  <data name="Beats {0}% of your solves" xml:space="preserve"><value>Beats {0}% of your solves</value></data>
+  <data name="Beats {0}% of your games" xml:space="preserve"><value>Beats {0}% of your games</value></data>
+  <data name="{0} to {1}: 1 solve" xml:space="preserve"><value>{0} to {1}: 1 solve</value></data>
+  <data name="{0} to {1}: {2} solves" xml:space="preserve"><value>{0} to {1}: {2} solves</value></data>
+  <data name="{0} mistakes: 1 game" xml:space="preserve"><value>{0} mistakes: 1 game</value></data>
+  <data name="{0} mistakes: {1} games" xml:space="preserve"><value>{0} mistakes: {1} games</value></data>
+  <data name="Average {0}" xml:space="preserve"><value>Average {0}</value></data>
+  <data name="Daily streak: {0}." xml:space="preserve"><value>Daily streak: {0}.</value></data>
+  <data name="Solve times. This game took {0}, faster than {1}% of your other solves." xml:space="preserve"><value>Solve times. This game took {0}, faster than {1}% of your other solves.</value></data>
+  <data name="Solve times of your games." xml:space="preserve"><value>Solve times of your games.</value></data>
+  <data name="Mistakes per game. This game had {0}, fewer than {1}% of your other games." xml:space="preserve"><value>Mistakes per game. This game had {0}, fewer than {1}% of your other games.</value></data>
+  <data name="Mistakes per game." xml:space="preserve"><value>Mistakes per game.</value></data>
 </root>

@@ -11,7 +11,7 @@
                 <button id="wf-stats-open" class="sd-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" aria-haspopup="dialog" @onclick="OpenStats">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
                 </button>
-                <button id="wf-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" aria-disabled="@(checking ? "true" : null)" @onclick='() => OpenNew("wf-new-open")'>
+                <button id="wf-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="@(DailyFinished ? null : "dialog")" aria-disabled="@(checking || leaving ? "true" : null)" @onclick='() => OpenNew("wf-new-open")'>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>
                 </button>
                 <button class="sd-icon sd-theme" type="button" aria-label="@L["Dark theme"].Value" title="@L["Dark theme"].Value" aria-pressed="false">
@@ -29,11 +29,11 @@
                 }
             </span>
         </div>
-        <div class="wf-play">
+        <div class="wf-play @(leaving ? "wf-leaving" : "")">
             <div class="wf-board @(shake ? "wf-shake" : "")" role="group" aria-label="@L["Words"].Value">
                 @foreach (var group in ShownGroups)
                 {
-                    <div class="wf-group wf-level-@group.Level @(group.Level == newGroup ? "wf-new" : "")" role="group" aria-label="@GroupLabel(group)" @key="@("group-" + group.Level)">
+                    <div class="wf-group wf-level-@group.Level @(group.Level == newGroup ? "wf-new" : "")" style="--wf-i:@group.Level" role="group" aria-label="@GroupLabel(group)" @key="@("group-" + group.Level)">
                         <strong>@group.Name</strong>
                         <span>@string.Join(", ", group.Words)</span>
                     </div>
@@ -43,19 +43,43 @@
                     var picked = selected.Contains(word);
                     var order = picked ? selected.IndexOf(word) : 0;
                     <button type="button" class="wf-tile @(picked ? "wf-picked" : "") @(picked && hopping ? "wf-hop" : "") @(word.Length >= 8 ? "wf-long" : "") @(word.Length >= 10 ? "wf-longest" : "")"
-                            data-tile="@index" style="--wf-order:@order" aria-pressed="@(picked ? "true" : "false")"
+                            data-tile="@index" style="--wf-order:@order;--wf-i:@index" aria-pressed="@(picked ? "true" : "false")"
                             aria-disabled="@(Finished || checking ? "true" : null)" @key="@("tile-" + word)" @onclick="() => Toggle(word)">@word</button>
                 }
             </div>
+            @if (Finished && Compared() is { } compare)
+            {
+                @* The finished game against the player's own other games: a bar for each spread of times or mistakes, this game's bar lit. *@
+                <section class="wf-compare" aria-labelledby="wf-compare-title">
+                    <h2 id="wf-compare-title">@L["Against your other games"]</h2>
+                    @if (compare.Others == 0)
+                    {
+                        <p class="wf-first-game">@L["Your first game. The next ones show here against it."]</p>
+                    }
+                    <div class="wf-measure">
+                        <p class="wf-measure-head"><span>@L["Time"]</span><b class="@(compare.YourMs is null ? "wf-none" : null)">@(compare.YourMs is { } ms ? WordFamiliesStats.Time(ms) : L["Not solved"].Value)</b></p>
+                        <p class="wf-beats">@(compare.FasterThan is { } faster ? L["Beats {0}% of your solves", faster].Value : "")</p>
+                        <WordFamiliesBars Bars="compare.Times" Label="@TimesLabel(compare)" Name="@(bar => L[bar.Games == 1 ? "{0} to {1}: 1 solve" : "{0} to {1}: {2} solves", WordFamiliesStats.Time(bar.From), WordFamiliesStats.Time(bar.To), bar.Games].Value)"
+                                      Ends="@(compare.Times.Count > 0 ? (WordFamiliesStats.Time(compare.Times[0].From), WordFamiliesStats.Time(compare.Times[^1].To)) : null)" />
+                        <p class="wf-average">@(compare.AverageMs is { } average ? L["Average {0}", WordFamiliesStats.Time(average)].Value : "")</p>
+                    </div>
+                    <div class="wf-measure">
+                        <p class="wf-measure-head"><span>@L["Mistakes"]</span><b>@compare.YourMistakes</b></p>
+                        <p class="wf-beats">@(compare.FewerThan is { } fewer ? L["Beats {0}% of your games", fewer].Value : "")</p>
+                        <WordFamiliesBars Bars="compare.Mistakes" Label="@MistakesLabel(compare)" Name="@(bar => L[bar.Games == 1 ? "{0} mistakes: 1 game" : "{0} mistakes: {1} games", bar.From, bar.Games].Value)" Numbered="true" />
+                        <p class="wf-average">@L["Average {0}", compare.AverageMistakes.ToString("0.#", Language.Culture)]</p>
+                    </div>
+                </section>
+            }
         </div>
         <div class="sd-status" role="status">@announcement</div>
         @if (Finished)
         {
-            <div class="sd-done">
+            <div class="sd-done wf-done">
                 <p id="wf-done-title" class="sd-done-title" tabindex="-1">@DoneTitle()</p>
                 <p class="sd-done-note">@DoneNote()</p>
                 <div class="sd-done-actions">
-                    <button id="wf-again" class="sd-primary" type="button" aria-haspopup="dialog" aria-disabled="@(checking ? "true" : null)" @onclick='() => OpenNew("wf-again")'>@L["Play another puzzle"]</button>
+                    <button id="wf-again" class="sd-primary" type="button" aria-haspopup="@(DailyFinished ? null : "dialog")" aria-disabled="@(checking || leaving ? "true" : null)" @onclick='() => OpenNew("wf-again")'>@L["Play another puzzle"]</button>
                 </div>
             </div>
         }

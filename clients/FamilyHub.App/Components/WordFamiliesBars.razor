@@ -1,0 +1,26 @@
+@using FamilyHub.Client.Core
+@* One small distribution beside a finished board: a bar per range, this game's bar lit. The bars are one picture for screen
+   readers (Label says what they show); each bar names its range and count on hover. *@
+<div class="wf-bars" role="img" aria-label="@Label" style="--wf-bars:@Bars.Count">
+    @{ var most = Math.Max(1, Bars.Count == 0 ? 1 : Bars.Max(bar => bar.Games)); }
+    @foreach (var (bar, index) in Bars.Select((bar, index) => (bar, index)))
+    {
+        <span class="wf-bar @(bar.Yours ? "wf-yours" : "")" style="--wf-share:@(bar.Games * 100 / most)%;--wf-i:@index" data-tip="@Name(bar)" @key="@("bar-" + bar.From)"><i></i></span>
+    }
+</div>
+@if (Numbered)
+{
+    <p class="wf-axis wf-axis-numbered" aria-hidden="true">@foreach (var bar in Bars) { <span @key="@("axis-" + bar.From)">@bar.From</span> }</p>
+}
+else if (Ends is { } ends)
+{
+    <p class="wf-axis" aria-hidden="true"><span>@ends.From</span><span>@ends.To</span></p>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<WordFamiliesBar> Bars { get; set; } = [];
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public Func<WordFamiliesBar, string> Name { get; set; } = _ => "";
+    [Parameter] public (string From, string To)? Ends { get; set; }
+    [Parameter] public bool Numbered { get; set; }
+}

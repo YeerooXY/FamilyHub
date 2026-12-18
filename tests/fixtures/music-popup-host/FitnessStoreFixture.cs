@@ -9,11 +9,13 @@ public static class FitnessStoreFixture
     static readonly object Gate = new();
     static readonly Dictionary<string, JsonObject> Entries = [];
     static readonly Dictionary<string, byte[]> Photos = [];
+    // Other family members' solved boards, by author.
+    static readonly Dictionary<(string Id, string Author), JsonObject> Family = [];
     public static volatile bool Fail;
 
     public static void PutPhoto(string id, byte[] data) { lock (Gate) Photos[id] = data; }
 
-    public static void Reset() { lock (Gate) { Entries.Clear(); Photos.Clear(); } Fail = false; }
+    public static void Reset() { lock (Gate) { Entries.Clear(); Photos.Clear(); Family.Clear(); } Fail = false; }
 
     /// <summary>A finished setup, so a test can start on the Fitness home screen. The weigh-in is today's, or 5 days old when asked.</summary>
     public static void SeedSetup(bool oldWeighIn)
@@ -34,6 +36,14 @@ public static class FitnessStoreFixture
         var entry = JsonNode.Parse(json)!.AsObject();
         entry["id"] = id;
         lock (Gate) Entries[id] = entry;
+    }
+
+    public static void PutFamily(string id, string author, string json)
+    {
+        var entry = JsonNode.Parse(json)!.AsObject();
+        entry["id"] = id;
+        entry["author"] = author;
+        lock (Gate) Family[(id, author)] = entry;
     }
 
     public static async Task<HttpResponseMessage> Reply(HttpRequestMessage request, CancellationToken token)
@@ -69,6 +79,17 @@ public static class FitnessStoreFixture
             var shared = List("program");
             shared.Add(JsonNode.Parse("""{"id":"ffffffffffffffffffffffffffffffff","kind":"program","at":1700000000,"author":"Sam","data":{"name":"Sam hills","blocks":[{"seconds":120,"kmh":6,"incline":0},{"seconds":120,"kmh":6,"incline":6}]}}"""));
             body = new { entries = shared };
+        }
+        else if (request.Method == HttpMethod.Get && path.Contains("/shared/shapes/", StringComparison.Ordinal))
+        {
+            // As on the server: the family's solutions open once the listener has solved the same board.
+            var id = path[(path.LastIndexOf('/') + 1)..];
+            lock (Gate)
+            {
+                var own = Entries.GetValueOrDefault(id)?.DeepClone().AsObject();
+                if (own is not null) own["author"] = "fixture";
+                body = new { entries = own is null ? [] : new JsonArray([own, .. Family.Where(item => item.Key.Id == id).Select(item => item.Value.DeepClone())]) };
+            }
         }
         else if (request.Method == HttpMethod.Get)
             body = new { entries = List(System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["kind"]) };

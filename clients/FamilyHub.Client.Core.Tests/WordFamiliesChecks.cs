@@ -144,6 +144,22 @@ internal static class WordFamiliesChecks
         Check(stats.HardestFirst == 2 && stats.FastestMs == 30000, "Hardest first and fastest");
         Check(WordFamiliesStatistics.From([Result(today.AddDays(-1), true, 0, "1234")], today).CurrentStreak == 1, "Yesterday keeps the streak alive");
         Check(WordFamiliesStatistics.From([Result(today.AddDays(-2), true, 0, "1234")], today).CurrentStreak == 0, "A missed day ends the streak");
+
+        // Beside a finished board: this game against the player's own other games.
+        var history = new List<WordFamiliesResult> {
+            Result(today.AddDays(-1), true, 2, "1234") with { ActiveMs = 95000 }, Result(today.AddDays(-2), true, 1, "1234") with { ActiveMs = 40000 },
+            Result(today.AddDays(-3), true, 0, "1234") with { ActiveMs = 150000 }, Result(today.AddDays(-4), false, 4, "12") };
+        var now = Result(today, true, 1, "4123") with { ActiveMs = 70000 };
+        var compared = WordFamiliesComparison.From([.. history, now, now], now);
+        Check(compared.Others == 4 && compared.FasterThan == 67 && compared.FewerThan == 50, "Beats: " + compared);
+        Check(compared.Times.Sum(bar => bar.Games) == 4 && compared.Times.Count(bar => bar.Yours) == 1 && compared.Times.Count <= 10, "Time bars: " + string.Join(",", compared.Times));
+        Check(compared.Times.Single(bar => bar.Yours) is { From: <= 70000, To: > 70000 }, "Your time sits in its bar");
+        Check(compared.Mistakes.Select(bar => bar.Games).SequenceEqual([1, 2, 1, 0, 1]) && compared.Mistakes[1].Yours, "Mistake bars");
+        Check(compared.AverageMs == (95000 + 40000 + 150000 + 70000) / 4 && Math.Abs(compared.AverageMistakes - 1.6) < 0.001, "Averages");
+        var opening = WordFamiliesComparison.From([now], now);
+        Check(opening.Others == 0 && opening.FasterThan is null && opening.FewerThan is null && opening.Times.Single().Yours, "A first game has nothing to beat");
+        var lost = WordFamiliesComparison.From([.. history, now], history[3]);
+        Check(lost.YourMs is null && lost.FasterThan is null && lost.Times.All(bar => !bar.Yours) && lost.Mistakes[4].Yours, "A lost game has no time to compare");
         return checks;
     }
 }
