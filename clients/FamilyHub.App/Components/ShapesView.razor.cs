@@ -36,6 +36,7 @@ public partial class ShapesView : IAsyncDisposable
 
     protected override void OnInitialized()
     {
+        shares = new(Session, "shapes");
         var current = Preferences.Default.Get(CurrentKey, "");
         if (Load(current) is { } saved && (!saved.Daily || saved.Puzzle.Seed == Shapes.DailySeed(Today()))) Use(saved);
         else Begin(Shapes.Daily(Today()), true);
@@ -54,6 +55,8 @@ public partial class ShapesView : IAsyncDisposable
                 if (await module.InvokeAsync<bool>("isVisible")) Resume();
                 _ = WatchDayAsync();
                 _ = LoadResultsAsync();
+                WatchShared();
+                await TakeSharedAsync();
             }
             catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { return; }
         }
@@ -381,6 +384,7 @@ public partial class ShapesView : IAsyncDisposable
         Begin(puzzle, daily);
         Resume();
         announcement = daily && PastDay(puzzle.Seed) is { } past ? DayName(past)
+            : SharedFrom is { } from ? SharedText.Puzzle(L, from) + ", " + L[LevelName(puzzle.Level)].Value
             : L[daily ? "Today's puzzle, {0}" : "New puzzle, {0}", L[LevelName(puzzle.Level)].Value].Value;
         _ = LoadSolvesAsync();
         StateHasChanged();
@@ -394,6 +398,7 @@ public partial class ShapesView : IAsyncDisposable
     {
         if (disposed) return;
         disposed = true;
+        StopShared();
         lifetime.Cancel();
         lifetime.Dispose();
         Pause();

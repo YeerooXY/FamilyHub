@@ -48,6 +48,7 @@ public partial class WordFamiliesView : IAsyncDisposable
     protected override void OnInitialized()
     {
         today = LocalDay(Clock.GetUtcNow());
+        shares = new(Session, "word-families");
         var current = Preferences.Default.Get(CurrentKey, "");
         if (!WordFamilies.TryParseDaily(current, out _) && Load(current) is { Daily: false, Finished: false } saved) Use(saved);
         else Begin(WordFamilies.DailySeed(today), true);
@@ -67,6 +68,8 @@ public partial class WordFamiliesView : IAsyncDisposable
                 if (visible) { RefreshDay(); Resume(); }
                 _ = WatchDayAsync();
                 _ = LoadResultsAsync();
+                WatchShared();
+                await TakeSharedAsync();
             }
             catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { return; }
         }
@@ -338,6 +341,7 @@ public partial class WordFamiliesView : IAsyncDisposable
     {
         if (disposed) return;
         disposed = true;
+        StopShared();
         lifetime.Cancel();
         Pause();
         Save();

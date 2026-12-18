@@ -40,6 +40,7 @@ public partial class SudokuView : IAsyncDisposable
 
     protected override void OnInitialized()
     {
+        shares = new(Session, "sudoku");
         var current = Preferences.Default.Get(CurrentKey, "");
         if (Load(current) is { } saved && (!saved.Daily || saved.Seed == Sudoku.DailySeed(Today()))) Restore(saved);
         else StartDaily();
@@ -58,6 +59,8 @@ public partial class SudokuView : IAsyncDisposable
                 if (await module.InvokeAsync<bool>("isVisible")) { RefreshDay(); Resume(); }
                 _ = WatchDayAsync();
                 _ = LoadResultsAsync();
+                WatchShared();
+                await TakeSharedAsync();
             }
             catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { return; }
         }
@@ -302,7 +305,8 @@ public partial class SudokuView : IAsyncDisposable
         celebrate = false;
         noteMode = false;
         Resume();
-        announcement = L[daily ? "Today's puzzle, {0}" : "New puzzle, {0}", L[LevelName(puzzle.Level)].Value].Value;
+        announcement = SharedFrom is { } from ? SharedText.Puzzle(L, from) + ", " + L[LevelName(puzzle.Level)].Value
+            : L[daily ? "Today's puzzle, {0}" : "New puzzle, {0}", L[LevelName(puzzle.Level)].Value].Value;
         StateHasChanged();
         await Task.Yield();
         if (module is null) return;
@@ -316,6 +320,7 @@ public partial class SudokuView : IAsyncDisposable
     {
         if (disposed) return;
         disposed = true;
+        StopShared();
         lifetime.Cancel();
         lifetime.Dispose();
         Pause();

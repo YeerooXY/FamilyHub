@@ -129,7 +129,13 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
     def wordle_random():
         # Free play after the daily word: any answer word, chosen fresh each time. The finished game is saved by practice-review.
         require_family()
-        response = jsonify(word=secrets.choice(W.words("answers")))
+        # new=1: only answers nobody in the family has guessed yet (owner, 18 Dec 2026); any answer once none are left.
+        answers = W.words("answers")
+        if request.args.get("new") == "1":
+            fresh = sorted(set(answers) - collection.family_words([person["id"] for person in profiles.list()]))
+            response = jsonify(word=secrets.choice(fresh or answers), new=bool(fresh))
+        else:
+            response = jsonify(word=secrets.choice(answers))
         response.cache_control.no_store = True
         return response
 

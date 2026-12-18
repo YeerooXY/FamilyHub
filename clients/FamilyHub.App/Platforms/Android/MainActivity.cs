@@ -6,6 +6,8 @@ using Android.OS;
 namespace FamilyHub.App;
 
 [IntentFilter(new[] { Intent.ActionMain }, Categories = new[] { "android.intent.category.LEANBACK_LAUNCHER" })]
+// Shared free-play puzzles: the server page for a share link opens familyhub://play/<game>/<code>.
+[IntentFilter(new[] { Intent.ActionView }, Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable }, DataScheme = "familyhub", DataHost = "play")]
 [Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, ResizeableActivity = true, LaunchMode = LaunchMode.SingleTask, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 public class MainActivity : MauiAppCompatActivity
 {
@@ -76,6 +78,14 @@ public class MainActivity : MauiAppCompatActivity
         // A fresh start is never in the film player: follow the sensor again and show the bars.
         RequestedOrientation = ScreenOrientation.Unspecified;
         AskForNotifications();
+        if (savedInstanceState is null) Services.GameLinks.Receive(Intent?.DataString);
+    }
+
+    // The app is already open (single task): a shared puzzle link arrives here.
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        Services.GameLinks.Receive(intent?.DataString);
     }
 
     private const int NotificationPermissionRequestCode = 60135;

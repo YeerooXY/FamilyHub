@@ -1,0 +1,48 @@
+/* Share this puzzle: a chip in a game's context row (Sudoku, Word Families, Shapes) or beside Wordle's free-play line. The touch
+   area reaches 44 px through a pseudo-element, so the row keeps the chips' height. Phones show the icon only. */
+:is(.sudoku, .daily-wordle) button.gm-share { position:relative; display:inline-flex; min-height:0; align-items:center; gap:var(--fh-space-1); border:0; border-radius:var(--fh-radius-pill);
+    background:var(--sd-soft, var(--fh-raised-2)); color:inherit; font:700 var(--fh-text-sm) var(--fh-font); cursor:pointer;
+    transition:scale 180ms ease, background-color 180ms ease, box-shadow 200ms ease; }
+:is(.sudoku, .daily-wordle) button.gm-share::before { content:""; position:absolute; inset:50% auto auto 50%; width:max(100%, 44px); height:44px; translate:-50% -50%; }
+:is(.sudoku, .daily-wordle) button.gm-share svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+:is(.sudoku, .daily-wordle) button.gm-share[aria-disabled="true"] { opacity:.5; cursor:default; }
+@media (hover:hover) { :is(.sudoku, .daily-wordle) button.gm-share:not([aria-disabled="true"]):hover { background:color-mix(in srgb, var(--fh-accent) 22%, var(--sd-soft, var(--fh-raised-2))); } }
+:is(.sudoku, .daily-wordle) button.gm-share:focus-visible { outline:none; scale:1.06; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 60%, transparent), 0 0 14px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
+@media (max-width:560px) {
+    :is(.sudoku, .daily-wordle) button.gm-share { padding-inline:var(--fh-space-2); }
+    :is(.sudoku, .daily-wordle) button.gm-share span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
+@media (prefers-reduced-motion:reduce) { :is(.sudoku, .daily-wordle) button.gm-share { transition:none; } :is(.sudoku, .daily-wordle) button.gm-share:focus-visible { scale:1; } }
+body[data-effects="off"] :is(.sudoku, .daily-wordle) button.gm-share { transition:none; }
+:is(.sudoku, .daily-wordle) button.gm-share.gm-copied { background:color-mix(in srgb, var(--fh-accent) 30%, var(--sd-soft, var(--fh-raised-2))); }
+.gm-share-status:empty { display:none; }
+.gm-share-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+/* A shared puzzle waits for today's: the chip names the sender and trims a long name. */
+.gm-next { display:inline-flex; align-items:center; gap:var(--fh-space-1); min-width:0; max-width:14em; }
+.gm-next span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gm-next svg { flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+/* Wordle: the free-play line holds a note (who sent the word, or which shared word waits) and an icon-only share button,
+   at the line's own height so the board and keyboard never move. */
+.daily-wordle .dw-freeplay { gap:var(--fh-space-2); }
+.daily-wordle .dw-shared-note { flex:1; min-width:0; height:clamp(40px, 5.6dvh, 48px); margin:0; display:flex; align-items:center; justify-content:center;
+    overflow:hidden; color:var(--dw-muted, var(--fh-ink-muted)); font-size:var(--fh-text-xs); font-weight:700; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+.daily-wordle .dw-freeplay button.gm-share { flex:none; justify-content:center; width:clamp(40px, 5.6dvh, 48px); height:clamp(40px, 5.6dvh, 48px); padding:0;
+    border:1px solid var(--dw-line); border-radius:var(--fh-radius-sm); background:var(--dw-soft); color:var(--dw-ink); }
+.daily-wordle .dw-freeplay button.gm-share svg { width:20px; height:20px; }
+.daily-wordle .dw-freeplay button.gm-share::before { content:none; }
+/* The word page after a free-play word: the free-play stats under the meaning, and the next-word button held at the bottom
+   of the dialog so it is one press away however long the meaning is. */
+.daily-wordle .dw-word-stats { margin-top:var(--fh-space-4); padding-top:var(--fh-space-3); border-top:1px solid var(--dw-line); }
+.daily-wordle .dw-word-stats h3 { margin:0; font-size:var(--fh-text-md); }
+.daily-wordle .dw-word-stats .dw-practice-stats { outline:none; }
+.daily-wordle .dw-word-next { position:sticky; bottom:0; display:flex; margin:var(--fh-space-3) calc(-1 * var(--fh-space-4)) calc(-1 * var(--fh-space-4));
+    padding:var(--fh-space-3) var(--fh-space-4) var(--fh-space-4); background:var(--dw-paper, var(--fh-surface)); }
+.daily-wordle .dw-word-next button.dw-preview-again { flex:1; justify-self:stretch; min-height:48px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
+/* New words only: a toggle beside Play a random word, filled and tinted while it is on. */
+.daily-wordle .dw-freeplay button.dw-new-only { flex:none; display:grid; place-items:center; width:clamp(40px, 5.6dvh, 48px); height:clamp(40px, 5.6dvh, 48px);
+    border:1px solid var(--dw-line); border-radius:var(--fh-radius-sm); background:var(--dw-soft); color:var(--dw-ink); transition:background-color 180ms ease, scale 180ms ease; }
+.daily-wordle .dw-freeplay button.dw-new-only svg { width:20px; height:20px; fill:none; transition:fill 180ms ease; }
+.daily-wordle .dw-freeplay button.dw-new-only[aria-pressed="true"] { background:color-mix(in srgb, var(--dw-green) 35%, var(--dw-soft)); }
+.daily-wordle .dw-freeplay button.dw-new-only[aria-pressed="true"] svg { fill:currentColor; }
+.daily-wordle .dw-freeplay:not([data-shown]) button.dw-new-only { visibility:hidden; }
+@media (prefers-reduced-motion:reduce) { .daily-wordle .dw-freeplay button.dw-new-only, .daily-wordle .dw-freeplay button.dw-new-only svg { transition:none; } }

@@ -1,0 +1,66 @@
+@using FamilyHub.App.Services
+@using FamilyHub.Client.Core
+@inject MusicSession Session
+@implements IDisposable
+@* Shares the free-play puzzle on screen as a link. Phones open the share sheet; computers copy the link, and the chip shows a
+   check and "Copied" for a moment. A chip in the game's context row, with a 44 px touch area drawn around it. *@
+<button @ref="button" type="button" class="gm-share @(Compact ? "gm-share-icon" : "sd-chip") @(copied ? "gm-copied" : "")" aria-label="@L["Share this puzzle"].Value" title="@L["Share this puzzle"].Value" aria-disabled="@(busy ? "true" : null)" @onclick="ShareAsync">
+    @if (copied)
+    {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>@if (!Compact) { <span>@L["Copied"]</span> }
+    }
+    else
+    {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.1-4.1M8.2 13.2l7.1 4.1"/></svg>@if (!Compact) { <span>@L["Share"]</span> }
+    }
+</button>
+<span class="gm-share-status" role="status">@status</span>
+
+@code {
+    [Parameter, EditorRequired] public string Game { get; set; } = "";
+    [Parameter, EditorRequired] public string Puzzle { get; set; } = "";
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    /// <summary>Icon only, for Wordle's free-play line.</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    private ElementReference button;
+    private bool busy, copied;
+    private string status = "";
+    private CancellationTokenSource? reset;
+
+    protected override void OnParametersSet()
+    {
+        if (Puzzle == shownFor) return;
+        shownFor = Puzzle; copied = false; status = "";
+    }
+    private string shownFor = "";
+
+    private async Task ShareAsync()
+    {
+        if (busy || Session.User.Length == 0) return;
+        busy = true;
+        try
+        {
+            copied = await GameLinks.ShareAsync(Session, new SharedGame(Game, Puzzle, Session.User),
+                L["Try this {0} puzzle:", Name].Value, L["Share this puzzle"].Value);
+            status = copied ? L["Link copied. Paste it into a message to send it."].Value : "";
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            Session.Report("games", "share_failed", error);
+            status = L["Couldn't share the puzzle. Try again."].Value;
+        }
+        finally { busy = false; }
+        reset?.Cancel();
+        reset = new();
+        var token = reset.Token;
+        StateHasChanged();
+        // Safari does not focus a button on click; keep the keyboard and screen reader on Share (lesson, 4 Dec 2026).
+        try { await button.FocusAsync(preventScroll: true); } catch (Exception error) when (error is Microsoft.JSInterop.JSException or InvalidOperationException) { }
+        try { await Task.Delay(2500, token); } catch (TaskCanceledException) { return; }
+        copied = false;
+        StateHasChanged();
+    }
+
+    public void Dispose() => reset?.Cancel();
+}

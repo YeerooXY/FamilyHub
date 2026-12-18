@@ -22,8 +22,16 @@
             </div>
         </header>
         <p class="sd-context">
-            <span class="sd-chip">@(game.Daily && PastDay(game.Puzzle.Seed) is { } past ? DayName(past) : L[game.Daily ? "Today's puzzle" : "New puzzle"].Value)</span>
+            <span class="sd-chip">@(game.Daily && PastDay(game.Puzzle.Seed) is { } past ? DayName(past) : SharedFrom is { } from ? SharedText.Puzzle(L, from) : L[game.Daily ? "Today's puzzle" : "New puzzle"].Value)</span>
             <span class="sd-chip sd-level-@game.Puzzle.Level.ToString().ToLowerInvariant()">@L[LevelName(game.Puzzle.Level)]</span>
+            @if (!game.Daily)
+            {
+                <GameShareButton Game="shapes" Puzzle="@SharePuzzle" Name="@L["Shapes"].Value" />
+            }
+            else if (shares.Queued is { } waiting && !game.Solved)
+            {
+                <SharedNextChip From="@shares.Name(waiting)" />
+            }
             @if (!game.Solved)
             {
                 <span class="sd-chip sh-count">@L["{0} of {1} placed", game.PlacedCount, game.Puzzle.Pieces.Count]</span>
@@ -104,7 +112,14 @@
                         </div>
                     }
                     <div class="sd-done-actions">
-                        <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
+                        @if (shares.Queued is { } next)
+                        {
+                            <button id="sh-shared-play" class="sd-primary" type="button" @onclick="PlayQueued">@SharedText.Play(L, shares.Name(next))</button>
+                        }
+                        else
+                        {
+                            <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
+                        }
                     </div>
                 </div>
             }

@@ -16,8 +16,11 @@ public partial class App : MauiWinUIApplication
 	{
 		using var activation = new EventWaitHandle(false, EventResetMode.AutoReset, "FamilyHub.Music.Activate");
 		using var instance = new Mutex(false, "FamilyHub.Music.Instance", out var firstInstance);
+		var link = WindowsLinks.FromArguments();
 		if (!firstInstance)
 		{
+			// A shared puzzle link opened while the app runs: the running app picks it up when it comes to the front.
+			if (link is not null) WindowsLinks.Hand(link);
 			// Only the process the user just started may bring a window to the front. Hand that right to the
 			// running app, or Windows only flashes its taskbar button and a second launch looks like nothing happened.
 			AllowSetForegroundWindow(AsfwAny);
@@ -26,6 +29,8 @@ public partial class App : MauiWinUIApplication
 		}
 
 		WinRT.ComWrappersSupport.InitializeComWrappers();
+		if (link is not null) global::FamilyHub.App.Services.GameLinks.Receive(link);
+		_ = Task.Run(WindowsLinks.Register);
 		RegisteredWaitHandle? activationWait = null;
 		try
 		{
@@ -35,7 +40,7 @@ public partial class App : MauiWinUIApplication
 				SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(dispatcher));
 				new App();
 				activationWait = ThreadPool.RegisterWaitForSingleObject(activation, (_, _) =>
-					dispatcher.TryEnqueue(ActivateWindow), null, Timeout.Infinite, false);
+					dispatcher.TryEnqueue(() => { ActivateWindow(); WindowsLinks.Collect(); }), null, Timeout.Infinite, false);
 			});
 		}
 		finally

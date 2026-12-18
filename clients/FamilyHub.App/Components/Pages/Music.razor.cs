@@ -139,7 +139,18 @@ public partial class Music
         Session.Changed += Changed; Session.UiActiveChanged += ActiveChanged; Player.Changed += PlayerChanged;
         BackNavigation.Handler = async () => { var handled = false; await InvokeAsync(async () => handled = await StepBack()); return handled; };
         await Session.InitializeAsync(); server = Session.Server;
+        GameLinks.Arrived += OpenSharedGame;
+        if (GameLinks.PendingGame is { } shared) OpenSharedGame(shared);
     }
+
+    // A shared puzzle link opened the app: show that game; the game screen takes the puzzle from GameLinks.
+    private void OpenSharedGame(string route) => _ = InvokeAsync(() =>
+    {
+        if (musicDisposed || GameViews.FromRoute(route) is not { } game) return;
+        view = game;
+        pendingFocus = "content";
+        StateHasChanged();
+    });
     private string? renderedView, appliedProfile;
     private ListenerPreferences? appliedPreferences;
     private bool wasDownloading, renderedSearching;
@@ -292,5 +303,5 @@ public partial class Music
     }
     private void Changed() => _ = InvokeAsync(StateHasChanged);
     private void ActiveChanged() { if (Session.UiActive) Changed(); }
-    public void Dispose() { musicDisposed = true; quickFeed?.Stop(); navigationDelay?.Cancel(); CancelCatalogueVisit(); if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); CancelAlbumLookup(); CancelSearch(); Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; }
+    public void Dispose() { musicDisposed = true; quickFeed?.Stop(); navigationDelay?.Cancel(); CancelCatalogueVisit(); if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); CancelAlbumLookup(); CancelSearch(); GameLinks.Arrived -= OpenSharedGame; Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; }
 }

@@ -168,7 +168,7 @@ async function check(name, engine, options) {
         await dialog.getByRole('button', {name: /^Easy/}).click();
         await dialog.waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.activeElement?.classList.contains('sd-cell'), null, {timeout: 5000});
-        assert.equal(await page.locator('.sd-chip').allTextContents().then(chips => chips.join(',')), 'New puzzle,Easy');
+        assert.equal(await page.locator('.sd-chip').allTextContents().then(chips => chips.join(',')), 'New puzzle,Easy,Share');
 
         await page.getByRole('button', {name: 'Dark theme'}).click();
         await page.waitForFunction(() => document.querySelector('.sudoku')?.dataset.theme === 'dark');

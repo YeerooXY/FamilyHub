@@ -31,9 +31,18 @@
     </aside>
     <div class="dw-shell">
         <header class="dw-header">
-            <button class="dw-icon" type="button" aria-label="@L["How to play"].Value" title="@L["How to play"].Value" @onclick="OpenHelp">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .6-1.6 1.3-1.6 2.6m0 2.5h.01"/></svg>
-            </button>
+            @* The header splits its icons between both sides (owner, 18 Dec 2026): help and the word lists at the left. *@
+            <div class="dw-actions dw-actions-start">
+                <button class="dw-icon" type="button" aria-label="@L["How to play"].Value" title="@L["How to play"].Value" @onclick="OpenHelp">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .6-1.6 1.3-1.6 2.6m0 2.5h.01"/></svg>
+                </button>
+                <button id="dw-past-open" class="dw-icon" type="button" aria-label="@L["Past words"].Value" title="@L["Past words"].Value" @onclick="OpenPastWords">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg>
+                </button>
+                <button id="dw-words-open" class="dw-icon" type="button" aria-label="@L["Your words"].Value" title="@L["Your words"].Value" @onclick="OpenGuessedWords">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6m-3-3h6"/></svg>
+                </button>
+            </div>
             <h1 id="daily-wordle-title" tabindex="-1">@L["Wordle"]</h1>
             <div class="dw-actions">
                 @if (familyRevealed && Finished && ResultBoards.Count > 1)
@@ -42,12 +51,6 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg>
                     </button>
                 }
-                <button id="dw-past-open" class="dw-icon" type="button" aria-label="@L["Past words"].Value" title="@L["Past words"].Value" @onclick="OpenPastWords">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg>
-                </button>
-                <button id="dw-words-open" class="dw-icon" type="button" aria-label="@L["Your words"].Value" title="@L["Your words"].Value" @onclick="OpenGuessedWords">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6m-3-3h6"/></svg>
-                </button>
                 @if (practice || (Finished && GradesShown))
                 {
                     <button id="dw-practice-stats-open" class="dw-icon" type="button" aria-label="@L["Free play stats"].Value" title="@L["Free play stats"].Value" @onclick="OpenPracticeStats">
@@ -159,16 +162,48 @@
                        RetryLabel="@L["Retry puzzle"].Value" Retry="Reload" Busy="loading" AutoRetry="true" FocusTarget=".daily-wordle" />
         </div>
         @{ var freePlayShown = Finished && GradesShown;
-           var openerShown = !practice && puzzle is { Status: "playing", Guesses.Length: 0, Opener.Length: 5 } && !Finished; }
-        @* The slot is always there, so the button fades in without pushing the board or the keyboard. *@
-        <div class="dw-freeplay" data-shown="@(freePlayShown || openerShown ? "true" : null)">
+           var openerShown = !practice && puzzle is { Status: "playing", Guesses.Length: 0, Opener.Length: 5 } && !Finished;
+           var waitingShare = !practice && !openerShown && DailyStarted && Shares.Queued is not null;
+           var practicePlaying = practice && !Finished;
+           var sharedNext = freePlayShown ? Shares.Queued : null;
+           var backToDaily = freePlayShown && sharedNext is null && practice && DailyUnfinished; }
+        @* The slot is always there, so the button fades in without pushing the board or the keyboard. During free play it holds
+           the share button, and a note says who sent the word or which shared word waits for today's. *@
+        <div class="dw-freeplay" data-shown="@(freePlayShown || openerShown || waitingShare || practicePlaying ? "true" : null)">
             @if (openerShown)
             {
                 <button id="dw-opener" class="dw-preview-again dw-opener" type="button" aria-disabled="@(openerTyping || submitting ? "true" : null)" @onclick="PlayOpener">
                     <span class="dw-opener-icon" aria-hidden="true"></span>@L["Start with the family word"]
                 </button>
             }
-            <button id="dw-practice-open" class="dw-preview-again" hidden="@openerShown" type="button" aria-disabled="@(practiceLoading ? "true" : null)" tabindex="@(freePlayShown ? null : "-1")" aria-hidden="@(freePlayShown ? null : "true")" @onclick="StartPractice">@L["Play a random word"]</button>
+            @if (waitingShare)
+            {
+                <p class="dw-shared-note">@SharedText.Next(L, Shares.Name(Shares.Queued!))</p>
+            }
+            else if (practicePlaying)
+            {
+                <p class="dw-shared-note">@(sharedWordFrom is { } from ? SharedText.Puzzle(L, from) : L["Free play"].Value)</p>
+            }
+            @if (sharedNext is { } next)
+            {
+                <button id="dw-shared-play" class="dw-preview-again" type="button" aria-disabled="@(practiceLoading ? "true" : null)" @onclick="PlayQueuedWord">@SharedText.Play(L, Shares.Name(next))</button>
+            }
+            else if (backToDaily)
+            {
+                <button id="dw-daily-back" class="dw-preview-again" type="button" @onclick="BackToDaily">@L["Back to today's word"]</button>
+            }
+            <button id="dw-practice-open" class="dw-preview-again" hidden="@(openerShown || waitingShare || practicePlaying || sharedNext is not null || backToDaily)" type="button" aria-disabled="@(practiceLoading ? "true" : null)" tabindex="@(freePlayShown ? null : "-1")" aria-hidden="@(freePlayShown ? null : "true")" @onclick="StartPractice">@L["Play a random word"]</button>
+            @if (freePlayShown && sharedNext is null && !backToDaily)
+            {
+                <button id="dw-new-only" class="dw-new-only" @ref="newOnlyButton" type="button" aria-pressed="@(NewWordsOnly ? "true" : "false")"
+                        aria-label="@L["Only words the family hasn't guessed"].Value" title="@L["Only words the family hasn't guessed"].Value" @onclick="ToggleNewWordsOnly">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>
+                </button>
+            }
+            @if (practice && puzzle?.LocalSolution is { Length: 5 } shareWord)
+            {
+                <GameShareButton Compact="true" Game="wordle" Puzzle="@shareWord" Name="@L["Wordle"].Value" />
+            }
         </div>
         <div class="dw-keyboard" role="group" aria-label="@L["On-screen keyboard"].Value">
             @for (var row = 0; row < KeyboardRows.Length; row++)
@@ -256,7 +291,7 @@
             }
         </div>
     </dialog>
-    <dialog class="dw-dialog dw-explanation-dialog" aria-labelledby="dw-explanation-title" @ref="explanationDialog" data-dismiss-backdrop data-return-focus>
+    <dialog class="dw-dialog dw-explanation-dialog" aria-labelledby="dw-explanation-title" @ref="explanationDialog" data-dismiss-backdrop data-return-focus @onclose="ExplanationClosed">
         <div class="dw-dialog-content">
             <header class="dw-dialog-header">
                 <h2 id="dw-explanation-title">@L["About the word"]</h2>
@@ -266,6 +301,14 @@
             {
                 <WordleExplanation @key="(practiceWord, Session.Api)" Date="@WordleModels.PracticeDate" Word="@practiceWord"
                                    IsVisible="CanFetchExplanation" Popup="true" Ready="ExplanationReady" />
+                @* Free play: the word page also shows the free-play stats and goes on to the next word in one press (owner, 18 Dec 2026). *@
+                <section class="dw-word-stats" aria-labelledby="dw-word-stats-title">
+                    <h3 id="dw-word-stats-title">@L["Free play stats"]</h3>
+                    <WordlePracticeStats @key="@(practiceGame + (practiceReview is null ? "" : "-saved"))" Compact="true" />
+                </section>
+                <form method="dialog" class="dw-word-next">
+                    <button id="dw-word-next" class="dw-preview-again" type="submit" @onclick="() => explanationNext = true">@NextWordLabel</button>
+                </form>
             }
             else if (puzzle is { } completed && Finished && (completed.LocalSolution is null || confirmed >= completed.Guesses.Length))
             {

@@ -36,6 +36,23 @@ class DailyWordTests(Base):
         return self.post(client, token, GUESS, json={"date": day.isoformat(), "word": word,
                                                    "guess_count": count})
 
+    def test_new_words_only_skips_answers_anyone_in_the_family_guessed(self):
+        from unittest.mock import patch
+        from music_web.wordgame import wordle as W
+        a, token_a = self.selected("sample-a")
+        b, token_b = self.selected("sample-b")
+        real = W.words
+        with patch.object(W, "words", lambda name: ["crane", "slate", "lunda"] if name == "answers" else real(name)):
+            review = lambda client, token, word, guesses: self.post(client, token, "/api/wordle/practice-review",
+                                                                    json={"word": word, "guesses": guesses})
+            self.assertEqual(review(a, token_a, "crane", ["slate", "crane"]).status_code, 200)
+            picks = [self.go(b, "GET", "/api/wordle/random?new=1").json for _ in range(6)]
+            self.assertEqual({(pick["word"], pick["new"]) for pick in picks}, {("lunda", True)})
+            self.assertEqual(review(b, token_b, "lunda", ["lunda"]).status_code, 200)
+            spent = self.go(a, "GET", "/api/wordle/random?new=1").json
+            self.assertFalse(spent["new"])
+            self.assertIn(spent["word"], ["crane", "slate", "lunda"])
+
     def test_private_progress_and_family_results(self):
         a, token = self.selected("sample-a")
         b, _ = self.selected("sample-b")

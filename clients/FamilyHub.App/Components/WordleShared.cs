@@ -1,0 +1,101 @@
+using Microsoft.AspNetCore.Components;
+using FamilyHub.App.Services;
+using FamilyHub.Client.Core;
+using Microsoft.JSInterop;
+using static FamilyHub.App.Components.WordleModels;
+
+namespace FamilyHub.App.Components;
+
+// Shared words. A free-play word goes out as a link from the button beside the free-play line. A link that comes in plays its
+// word as free play, unless today's word is half guessed: then it waits and takes the free-play button once today's is done.
+// A shared word played before today's leads back to today's word when it is finished.
+public partial class DailyWordle
+{
+    private SharedPuzzles? shares;
+    private string? sharedWordFrom;
+
+    private SharedPuzzles Shares => shares ??= new(Session, "wordle");
+    private bool DailyStarted => DailyPuzzle is { Status: "playing", Guesses.Length: > 0 };
+    private bool DailyUnfinished => DailyPuzzle is { Status: "playing" };
+
+    private void WatchShared() => GameLinks.Arrived += SharedArrived;
+    private void StopShared() => GameLinks.Arrived -= SharedArrived;
+    private void SharedArrived(string kind) { if (kind == "wordle") _ = InvokeAsync(TakeSharedAsync); }
+
+    private async Task TakeSharedAsync()
+    {
+        if (disposed || puzzle is null || Session.User.Length == 0) return;
+        if (Shares.Arrive(DailyStarted, out var queued) is { } shared) await PlaySharedWord(shared);
+        else if (queued) { announcement = SharedText.Waiting(L, Shares.Name(Shares.Queued!)); StateHasChanged(); }
+    }
+
+    private Task PlayQueuedWord() => practiceLoading || Shares.TakeQueued() is not { } shared ? Task.CompletedTask : PlaySharedWord(shared);
+
+    private async Task PlaySharedWord(SharedGame shared)
+    {
+        await StartPracticeWith(shared.Puzzle);
+        if (!practice || puzzle?.LocalSolution != shared.Puzzle) return;
+        sharedWordFrom = Shares.Name(shared);
+        announcement = SharedText.Puzzle(L, sharedWordFrom) + ". " + L["Guess a five-letter word."].Value;
+        StateHasChanged();
+    }
+
+    private async Task BackToDaily()
+    {
+        if (practiceLoading || !practice || dailySnapshot is not { } daily) return;
+        if (module is not null)
+        {
+            try { await module.InvokeVoidAsync("leaveBoard", surface); }
+            catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+        }
+        boardEntering = true;
+        _ = EndBoardEntry(practiceGame = Guid.NewGuid().ToString("N"));
+        practice = false; dailySnapshot = null; practiceReview = null; sharedWordFrom = null;
+        draft = ""; revealRow = -1; message = null; shake = false; keyTurns = null; keyboardReleaseAt = 0;
+        LoadPuzzle(daily);
+        announcement = "Today's word. Guess a five-letter word.";
+        focusBoard = true;
+        StateHasChanged();
+    }
+}
+
+// The word page after a free-play word: one button goes on, to the shared word that waits, back to today's unfinished word,
+// or to a new random word.
+public partial class DailyWordle
+{
+    private bool explanationNext;
+
+    private string NextWordLabel => Shares.Queued is { } next ? SharedText.Play(L, Shares.Name(next))
+        : DailyUnfinished ? L["Back to today's word"].Value : L["Next word"].Value;
+
+    private async Task ExplanationClosed()
+    {
+        if (!explanationNext) return;
+        explanationNext = false;
+        if (!practice || !Finished) return;
+        if (Shares.Queued is not null) await PlayQueuedWord();
+        else if (DailyUnfinished) await BackToDaily();
+        else await StartPractice();
+    }
+}
+
+// Free play can keep to answers nobody in the family has guessed yet (owner, 18 Dec 2026). The choice stays per profile on
+// the device; the server picks from the family's unguessed answers and falls back to the whole list once none are left.
+public partial class DailyWordle
+{
+    private bool? newWordsOnly;
+    private string NewWordsKey => $"wordle-new-only-{Session.User}";
+    private bool NewWordsOnly => newWordsOnly ??= Preferences.Default.Get(NewWordsKey, false);
+
+    private Microsoft.AspNetCore.Components.ElementReference newOnlyButton;
+
+    private async Task ToggleNewWordsOnly()
+    {
+        newWordsOnly = !NewWordsOnly;
+        Preferences.Default.Set(NewWordsKey, newWordsOnly.Value);
+        ShowToast(newWordsOnly.Value ? "Only words the family hasn't guessed" : "Any word from the list", false);
+        StateHasChanged();
+        // Safari does not focus a button on click; keep focus on the toggle.
+        try { await newOnlyButton.FocusAsync(preventScroll: true); } catch (Exception error) when (error is JSException or InvalidOperationException) { }
+    }
+}

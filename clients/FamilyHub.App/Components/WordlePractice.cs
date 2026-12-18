@@ -28,14 +28,23 @@ public partial class DailyWordle
     }
     private sealed record PracticeReviewReply(GuessReview? Review);
 
-    private async Task StartPractice()
+    private Task StartPractice() => StartPracticeWith(null);
+
+    // A shared word is given; otherwise the server picks one.
+    private async Task StartPracticeWith(string? given)
     {
         if (practiceLoading || disposed || puzzle is null) return;
         practiceLoading = true;
         try
         {
-            var reply = await Request<JsonElement>(HttpMethod.Get, "random");
-            var word = reply.TryGetProperty("word", out var value) ? value.GetString()?.ToLowerInvariant() : null;
+            string? word = given;
+            if (word is null)
+            {
+                var reply = await Request<JsonElement>(HttpMethod.Get, NewWordsOnly ? "random?new=1" : "random");
+                word = reply.TryGetProperty("word", out var value) ? value.GetString()?.ToLowerInvariant() : null;
+                if (NewWordsOnly && reply.TryGetProperty("new", out var fresh) && fresh.ValueKind == JsonValueKind.False)
+                    ShowToast("The family has guessed every word, so this one is from the whole list.", false);
+            }
             if (disposed) return;
             if (!IsPuzzleWord(word)) throw new JsonException("Invalid random word response.");
             PauseClock();
@@ -51,6 +60,7 @@ public partial class DailyWordle
             dailySnapshot = practice ? dailySnapshot : puzzle;
             practiceReview = null;
             practice = true;
+            sharedWordFrom = null;
             draft = ""; revealRow = -1; message = null; shake = false; keyTurns = null; keyboardReleaseAt = 0;
             announcement = "New word. Guess a five-letter word.";
             // A random word belongs to no day, so the day's special note stays with the daily word.

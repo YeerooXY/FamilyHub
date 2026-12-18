@@ -64,7 +64,8 @@
 }
 .daily-wordle .dw-header {
     display: grid;
-    grid-template-columns: 88px 1fr 88px;
+    /* Icons on both sides; equal side columns keep the title centred. */
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     min-height: 54px;
     border-bottom: 1px solid var(--dw-line);
@@ -79,7 +80,8 @@
     font: bold 32px var(--fh-font-title);
     letter-spacing: -1.3px;
 }
-.daily-wordle .dw-actions { display: flex; align-items: center; justify-content: end; }
+.daily-wordle .dw-actions { display: flex; align-items: center; justify-content: end; min-width: 0; }
+.daily-wordle .dw-actions.dw-actions-start { justify-content: start; }
 .daily-wordle .dw-icon { display: grid; place-items: center; width: 44px; height: 44px; }
 .daily-wordle .dw-icon:hover { background: var(--dw-soft); }
 .daily-wordle svg {

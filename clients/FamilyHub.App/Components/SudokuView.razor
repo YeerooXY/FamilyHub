@@ -20,8 +20,16 @@
             </div>
         </header>
         <p class="sd-context">
-            <span class="sd-chip">@L[daily ? "Today's puzzle" : "New puzzle"]</span>
+            <span class="sd-chip">@(SharedFrom is { } from ? SharedText.Puzzle(L, from) : L[daily ? "Today's puzzle" : "New puzzle"].Value)</span>
             <span class="sd-chip sd-level-@puzzle.Level.ToString().ToLowerInvariant()">@L[LevelName(puzzle.Level)]</span>
+            @if (!daily)
+            {
+                <GameShareButton Game="sudoku" Puzzle="@SharePuzzle" Name="@L["Sudoku"].Value" />
+            }
+            else if (shares.Queued is { } waiting && !solved)
+            {
+                <SharedNextChip From="@shares.Name(waiting)" />
+            }
         </p>
         <div class="sd-play">
             <div class="sd-grid @(celebrate ? "sd-celebrate" : "")" role="grid" aria-label="@L["Sudoku grid"].Value" aria-readonly="@(solved ? "true" : null)">
@@ -68,7 +76,15 @@
                 <p class="sd-done-title">@L["Solved in {0}", Time(activeMs)]</p>
                 <p class="sd-done-note">@(BestMs(puzzle.Level) is { } best ? L["Best {0} time: {1}. Puzzles solved at this level: {2}.", L[LevelName(puzzle.Level)].Value, Time(best), stats?.Levels.FirstOrDefault(item => item.Level == puzzle.Level)?.Solved ?? SolvedCount(puzzle.Level)].Value : "")</p>
                 <div class="sd-done-actions">
-                    <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
+                    @* A shared puzzle that waited for today's takes the button; the header's New puzzle stays for the rest. *@
+                    @if (shares.Queued is { } next)
+                    {
+                        <button id="sd-shared-play" class="sd-primary" type="button" @onclick="PlayQueued">@SharedText.Play(L, shares.Name(next))</button>
+                    }
+                    else
+                    {
+                        <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
+                    }
                 </div>
             </div>
         }

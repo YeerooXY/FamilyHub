@@ -1,5 +1,14 @@
 # Interface verification
 
+## 18 December 2026 Shared puzzles and the Wordle word page
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Sudoku, Shapes, Word Families: Share chip, Copied, a link that waits for today's puzzle, the result's Play June's puzzle, a shared board | Windows Chromium and Mac WebKit 1280 × 800, Pixel 7 and iPhone 13 (emulated). Share matches the chip row; no sideways scroll. | Word Families leave and deal on the shared board; none under reduced motion. | Focus stays on Share after copying; the first word or board control takes focus on a new board. | Share has a name; the copied state is announced. | English and Hungarian catalogue parity. |
+| Wordle: shared word before today's, Back to today's word, waiting word, word page with free-play stats and Next word, New words only, header icons on both sides | Same four profiles. Keyboard unmoved by the free-play line; no lasting glow on the finished row. | Board leave and enter; toggle tint fades; none under reduced motion. | Focus stays on the toggle; the board takes focus after a new word. | Toggle uses `aria-pressed`; icon buttons named. | English and Hungarian catalogue parity; Hungarian not reviewed on screen. |
+
+[Shared puzzles](game-share-2026-12-18/README.md). Real-device checks remain for opening links from chat apps on Android, iPhone and Windows.
+
 ## 18 December 2026 Shapes replay and Word Families comparison
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

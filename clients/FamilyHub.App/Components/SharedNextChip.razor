@@ -1,0 +1,8 @@
+@using FamilyHub.App.Services
+@* A shared puzzle waits until today's is done: a chip in the game's context row names the sender. *@
+<span class="sd-chip gm-next" title="@Text"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>@Text</span></span>
+
+@code {
+    [Parameter, EditorRequired] public string From { get; set; } = "";
+    private string Text => SharedText.Next(L, From);
+}

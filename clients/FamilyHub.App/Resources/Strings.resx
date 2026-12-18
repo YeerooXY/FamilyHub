@@ -4794,4 +4794,25 @@
   <data name="Solve times of your games." xml:space="preserve"><value>Solve times of your games.</value></data>
   <data name="Mistakes per game. This game had {0}, fewer than {1}% of your other games." xml:space="preserve"><value>Mistakes per game. This game had {0}, fewer than {1}% of your other games.</value></data>
   <data name="Mistakes per game." xml:space="preserve"><value>Mistakes per game.</value></data>
+  <data name="Share this puzzle" xml:space="preserve"><value>Share this puzzle</value></data>
+  <data name="Share" xml:space="preserve"><value>Share</value></data>
+  <data name="Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="Try this {0} puzzle:" xml:space="preserve"><value>Try this {0} puzzle:</value></data>
+  <data name="Link copied. Paste it into a message to send it." xml:space="preserve"><value>Link copied. Paste it into a message to send it.</value></data>
+  <data name="Couldn't share the puzzle. Try again." xml:space="preserve"><value>Couldn't share the puzzle. Try again.</value></data>
+  <data name="{0}'s puzzle" xml:space="preserve"><value>{0}'s puzzle</value></data>
+  <data name="Shared puzzle" xml:space="preserve"><value>Shared puzzle</value></data>
+  <data name="{0}'s puzzle is next" xml:space="preserve"><value>{0}'s puzzle is next</value></data>
+  <data name="A shared puzzle is next" xml:space="preserve"><value>A shared puzzle is next</value></data>
+  <data name="{0} sent you a puzzle. It opens when you finish today's." xml:space="preserve"><value>{0} sent you a puzzle. It opens when you finish today's.</value></data>
+  <data name="A puzzle was shared with you. It opens when you finish today's." xml:space="preserve"><value>A puzzle was shared with you. It opens when you finish today's.</value></data>
+  <data name="Play {0}'s puzzle" xml:space="preserve"><value>Play {0}'s puzzle</value></data>
+  <data name="Play the shared puzzle" xml:space="preserve"><value>Play the shared puzzle</value></data>
+  <data name="Guess a five-letter word." xml:space="preserve"><value>Guess a five-letter word.</value></data>
+  <data name="Today's word. Guess a five-letter word." xml:space="preserve"><value>Today's word. Guess a five-letter word.</value></data>
+  <data name="Back to today's word" xml:space="preserve"><value>Back to today's word</value></data>
+  <data name="Next word" xml:space="preserve"><value>Next word</value></data>
+  <data name="Only words the family hasn't guessed" xml:space="preserve"><value>Only words the family hasn't guessed</value></data>
+  <data name="Any word from the list" xml:space="preserve"><value>Any word from the list</value></data>
+  <data name="The family has guessed every word, so this one is from the whole list." xml:space="preserve"><value>The family has guessed every word, so this one is from the whole list.</value></data>
 </root>

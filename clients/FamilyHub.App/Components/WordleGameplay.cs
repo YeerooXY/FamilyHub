@@ -118,10 +118,12 @@ public partial class DailyWordle
         catch (Exception error) when (error is JSException or JSDisconnectedException or InvalidOperationException) { }
     }
 
-    protected override Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync()
     {
         Session.UiActiveChanged += WordleVisibilityChanged;
-        return Reload();
+        WatchShared();
+        await Reload();
+        await TakeSharedAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -447,6 +449,7 @@ public partial class DailyWordle
     {
         PauseClock();
         disposed = true;
+        StopShared();
         Session.UiActiveChanged -= WordleVisibilityChanged;
         var api = Session.Api;
         lifetime.Cancel(); lifetime.Dispose();

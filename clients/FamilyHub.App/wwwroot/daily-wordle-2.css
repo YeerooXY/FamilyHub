@@ -63,7 +63,7 @@
 .dw-mini .absent { background: var(--dw-gray); border-color: var(--dw-gray); }
 @media (max-width: 720px) {
     .daily-wordle { --dw-bottom: max(6px, env(safe-area-inset-bottom)); --dw-board-space: 320px; }
-    .daily-wordle .dw-header { min-height: 44px; grid-template-columns: 96px 1fr 96px; }
+    .daily-wordle .dw-header { min-height: 44px; }
     .daily-wordle .dw-header h1 { font-size: var(--fh-text-2xl); }
     .daily-wordle .dw-message { min-height: 22px; }
     .daily-wordle .dw-play-area { padding-block: 2px; }
@@ -206,11 +206,12 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 .daily-wordle .dw-freeplay button.dw-preview-again:active { filter: brightness(.86); }
 
 
-/* Lucky wins: the more answers were still possible, the bigger the celebration. */
+/* Lucky wins: the more answers were still possible, the bigger the celebration. The glow flares once and fades; the finished
+   row keeps only its colour, with no lasting outline (owner, 18 Dec 2026). */
 @keyframes dw-luck-glow {
     0% { box-shadow: 0 0 0 0 var(--luck); }
     40% { box-shadow: 0 0 20px 7px var(--luck); filter: brightness(1.3); }
-    100% { box-shadow: 0 0 10px 2px var(--luck); background-color: var(--luck-bg); border-color: var(--luck-bg); }
+    100% { box-shadow: 0 0 0 0 transparent; background-color: var(--luck-bg); border-color: var(--luck-bg); }
 }
 @keyframes dw-luck-hue { from { filter: hue-rotate(0deg) brightness(1.15); } to { filter: hue-rotate(360deg) brightness(1.15); } }
 .daily-wordle .dw-tile.dw-luck { --luck: #f5c518; --luck-bg: #c9a227; }
@@ -233,7 +234,7 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
     .daily-wordle .dw-tile.dw-reveal.dw-win.dw-luck,
     .daily-wordle .dw-tile.dw-reveal.dw-win.dw-luck-3,
     .daily-wordle .dw-tile.dw-reveal.dw-win.dw-luck-4 {
-        animation: none; background-color: var(--luck-bg); border-color: var(--luck-bg); box-shadow: 0 0 10px 2px var(--luck);
+        animation: none; background-color: var(--luck-bg); border-color: var(--luck-bg);
     }
 }
 

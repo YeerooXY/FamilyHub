@@ -69,6 +69,7 @@ The host check applies to every request. Unsafe methods require a matching `Orig
 | `GET /api/profile-images/<owner_key>/<digest>.jpg` | Versioned avatar for the family profile picker. |
 | `GET /api/app-updates/<platform>`, `GET /api/app-updates/<platform>/<digest>` | Update metadata and packages before profile selection in family mode. Installers verify publisher metadata independently. |
 | `GET /api/share/<secret>`, `GET, POST /api/share/<secret>/download` | Public recipients need the random share credential, plus the link password if configured. Expiry, revocation and download count apply. |
+| `GET /api/play/<game>/<code>` | Public page for a shared free-play puzzle. It needs no sign-in, checks only the game name and the code's shape, is rate limited per address, sends no referrer and is not cached, and shows no names or puzzle contents; the code is read only by the signed-in app. |
 | `GET, HEAD, OPTIONS /api/movies/media/<ticket>/<path:resource>` | Video, HLS and subtitles use a limited grant tied to a live session. The HTTP player can fetch with the grant alone. |
 | `GET, HEAD /api/jobs/<job_id>/media/<asset>`, `GET, HEAD /api/library/<source_id>/download`, `GET, HEAD /api/library/<source_id>/playback-source/<digest>`, `GET, HEAD /api/library/<source_id>/playback/<digest>/audio.m4a`, `GET, HEAD /api/library/<source_id>/playback/<digest>/audio.opus` | Music playback and download use a signed, path-bound music ticket or an active session where the route permits it. The playback-source route always requires a ticket and matching digest. |
 
@@ -313,6 +314,7 @@ POST /api/movies/youtube-metadata
 POST /api/movies/missing-seasons
 POST /api/playback/activity
 POST /api/playback/control
+GET /api/play/<game>/<code>
 GET /api/playback/devices
 GET,POST /api/playback/diagnostics
 GET /api/playback/handoff/<command_id>

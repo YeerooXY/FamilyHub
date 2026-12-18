@@ -262,6 +262,9 @@ public sealed partial class MusicPlayer
             deck = incoming; standby = outgoing;
             index = blendTarget; Current = incomingTrack; manualQueue.Remove(incomingTrack);
             preparedTrack = null; attemptedNext = null; upcomingPreparation = null;
+            // The choice belonged to the song that just faded in; with it left set, shuffle never picked again after a
+            // crossfade and a playlist played on in its own order (owner, 18 Dec 2026).
+            nextChosen = false; retryUpcomingAt = 0; failedNext = null;
             warmupFailures = 0; warmupRetryPosition = 0;
             blending = false; blendTarget = -1; blendGain = 0;
             listenRecorded = false; listenedSeconds = eventStarted is not null ? incoming.Position : 0; lastListeningPosition = incoming.Position;

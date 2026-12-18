@@ -35,10 +35,13 @@
                 </li>
             }
         </ol>
-        @if (stats.AverageGuesses is { } average)
+        @if (Compact) { }
+        else if (stats.AverageGuesses is { } average)
         {
             <p>@L["Average guesses in a win: {0}", average.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)]</p>
         }
+        @if (!Compact)
+        {
         <h3>@L["Recent words"]</h3>
         <ul class="dw-practice-recent">
             @foreach (var game in stats.Recent)
@@ -49,6 +52,7 @@
                 </li>
             }
         </ul>
+        }
     }
 </div>
 
@@ -58,6 +62,9 @@
         [property: JsonPropertyName("current_streak")] int CurrentStreak,
         [property: JsonPropertyName("best_streak")] int BestStreak, int[] Distribution,
         [property: JsonPropertyName("average_guesses")] double? AverageGuesses, RecentGame[] Recent);
+
+    /// <summary>Tiles and the guess bars only, for the word page after a free-play word.</summary>
+    [Parameter] public bool Compact { get; set; }
 
     private readonly CancellationTokenSource lifetime = new();
     private ElementReference root;

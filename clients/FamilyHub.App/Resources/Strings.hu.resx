@@ -4794,4 +4794,25 @@
   <data name="Solve times of your games." xml:space="preserve"><value>A játékaid megfejtési ideje.</value></data>
   <data name="Mistakes per game. This game had {0}, fewer than {1}% of your other games." xml:space="preserve"><value>Hibák játékonként. Ebben a játékban {0} hiba volt, kevesebb, mint a többi játékod {1}%-ában.</value></data>
   <data name="Mistakes per game." xml:space="preserve"><value>Hibák játékonként.</value></data>
+  <data name="Share this puzzle" xml:space="preserve"><value>Rejtvény megosztása</value></data>
+  <data name="Share" xml:space="preserve"><value>Megosztás</value></data>
+  <data name="Copied" xml:space="preserve"><value>Másolva</value></data>
+  <data name="Try this {0} puzzle:" xml:space="preserve"><value>Próbáld ki ezt a rejtvényt ({0}):</value></data>
+  <data name="Link copied. Paste it into a message to send it." xml:space="preserve"><value>Link másolva. Illeszd be egy üzenetbe, és küldd el.</value></data>
+  <data name="Couldn't share the puzzle. Try again." xml:space="preserve"><value>Nem sikerült megosztani a rejtvényt. Próbáld újra.</value></data>
+  <data name="{0}'s puzzle" xml:space="preserve"><value>{0} rejtvénye</value></data>
+  <data name="Shared puzzle" xml:space="preserve"><value>Megosztott rejtvény</value></data>
+  <data name="{0}'s puzzle is next" xml:space="preserve"><value>Következik: {0} rejtvénye</value></data>
+  <data name="A shared puzzle is next" xml:space="preserve"><value>Következik egy megosztott rejtvény</value></data>
+  <data name="{0} sent you a puzzle. It opens when you finish today's." xml:space="preserve"><value>{0} küldött neked egy rejtvényt. A mai befejezése után nyílik meg.</value></data>
+  <data name="A puzzle was shared with you. It opens when you finish today's." xml:space="preserve"><value>Megosztottak veled egy rejtvényt. A mai befejezése után nyílik meg.</value></data>
+  <data name="Play {0}'s puzzle" xml:space="preserve"><value>Játék: {0} rejtvénye</value></data>
+  <data name="Play the shared puzzle" xml:space="preserve"><value>Játék: megosztott rejtvény</value></data>
+  <data name="Guess a five-letter word." xml:space="preserve"><value>Találj ki egy ötbetűs szót.</value></data>
+  <data name="Today's word. Guess a five-letter word." xml:space="preserve"><value>A mai szó. Találj ki egy ötbetűs szót.</value></data>
+  <data name="Back to today's word" xml:space="preserve"><value>Vissza a mai szóhoz</value></data>
+  <data name="Next word" xml:space="preserve"><value>Következő szó</value></data>
+  <data name="Only words the family hasn't guessed" xml:space="preserve"><value>Csak a család által még nem tippelt szavak</value></data>
+  <data name="Any word from the list" xml:space="preserve"><value>Bármelyik szó a listából</value></data>
+  <data name="The family has guessed every word, so this one is from the whole list." xml:space="preserve"><value>A család már minden szót tippelt, ez a teljes listából jön.</value></data>
 </root>

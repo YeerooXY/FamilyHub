@@ -35,6 +35,9 @@ def landing(name, size, expires, secret, protected, error=''):
 
 
 def register_files(app, cfg, body, allow, is_admin, private_access, csrf_exempt):
+    # Shared-puzzle pages are the other public link pages; they need no file store.
+    from .game_links import register as register_game_links
+    register_game_links(app, allow)
     root = cfg.get('FILES_ROOT')
     store = Store(root, cfg) if root else None
 

@@ -58,6 +58,8 @@ typeof(SecureStorage).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
     .Single(f => f.FieldType == typeof(ISecureStorage)).SetValue(null, new MemorySecureStorage());
 typeof(Launcher).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
     .Single(f => f.FieldType == typeof(ILauncher)).SetValue(null, new FixtureLauncher());
+typeof(Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
+    .Single(f => f.FieldType == typeof(Microsoft.Maui.ApplicationModel.DataTransfer.IClipboard)).SetValue(null, new FixtureClipboard());
 var patcher = new Harmony("familyhub.fixture");
 // Tests choose songs through the page's file field; the system picker only exists in the app.
 FamilyHub.App.LocalAudioFolderPicker.NativeFiles = false;
@@ -116,6 +118,10 @@ app.MapPost("/fixture/fitness/api/{state}", (string state) => { MusicPopupHost.F
 app.MapPost("/fixture/fitness/reset", () => MusicPopupHost.FitnessStoreFixture.Reset());
 app.MapGet("/fixture/fitness/list/{kind}", (string kind) => Results.Text(MusicPopupHost.FitnessStoreFixture.List(kind).ToJsonString(), "application/json"));
 // Saved games of one kind (wordfamilies-...), so each browser profile starts on a fresh puzzle.
+// Shared puzzles: what the share button copied, and a link opening the app as Android, iOS or Windows would hand it over.
+app.MapGet("/fixture/clipboard", () => Results.Text(FixtureClipboard.Text ?? ""));
+app.MapGet("/fixture/wordle-random-query", () => Results.Text(FixtureClipboard.RandomQuery));
+app.MapPost("/fixture/game-link", (string url) => Results.Json(FamilyHub.App.Services.GameLinks.Receive(url)));
 app.MapPost("/fixture/preferences/forget/{prefix}", (string prefix) => ((MemoryPreferences)Preferences.Default).RemovePrefix(prefix));
 // Change only the test clock to exercise the midnight rollover and date-specific puzzles.
 app.MapPost("/fixture/word-families/time", (DateTimeOffset utc) => wordFamiliesClock.Set(utc));
@@ -389,6 +395,16 @@ sealed class FixtureDeck : IAudioDeck
         Playing = false; Position = 0;
         Failed?.Invoke("Fixture stream ended early");
     }
+}
+
+sealed class FixtureClipboard : Microsoft.Maui.ApplicationModel.DataTransfer.IClipboard
+{
+    public static volatile string? Text;
+    public static volatile string RandomQuery = "";
+    public bool HasText => Text is not null;
+    public event EventHandler<EventArgs>? ClipboardContentChanged { add { } remove { } }
+    public Task SetTextAsync(string? text) { Text = text; return Task.CompletedTask; }
+    public Task<string?> GetTextAsync() => Task.FromResult(Text);
 }
 
 sealed class FixtureLauncher : ILauncher
@@ -952,7 +968,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                     picture = pending ? null : word == "crate" ? (object)new { url = "/api/wordle/fixtures/crate.png", credit = "Fixture illustration" }
                         : Startup == "wordle-lunda-preview" ? new { url = "/api/wordle/fixtures/lunda.png", credit = "Image: FamilyHub" } : null });
             }
-            if (path == "/api/wordle/random") return Json(new { word = "crate" });
+            if (path == "/api/wordle/random") { FixtureClipboard.RandomQuery = request.RequestUri!.Query; return Json(new { word = "crate" }); }
             if (path == "/api/wordle/practice-review") Interlocked.Increment(ref FixtureApi.WordlePracticeSaved);
             if (path == "/api/wordle/practice-stats")
                 return Json(Volatile.Read(ref FixtureApi.WordlePracticeSaved) == 0

@@ -21,7 +21,15 @@
             </div>
         </header>
         <div class="sd-context">
-            <span class="sd-chip" role="status" aria-atomic="true"><span @key="game.Puzzle.Seed">@L[game.Daily ? "Today's puzzle" : "Free play"]</span></span>
+            <span class="sd-chip" role="status" aria-atomic="true"><span @key="game.Puzzle.Seed">@(SharedFrom is { } from ? SharedText.Puzzle(L, from) : L[game.Daily ? "Today's puzzle" : "Free play"].Value)</span></span>
+            @if (!game.Daily)
+            {
+                <GameShareButton Game="word-families" Puzzle="@game.Puzzle.Seed" Name="@L["Word Families"].Value" />
+            }
+            else if (shares.Queued is { } waiting && !Finished)
+            {
+                <SharedNextChip From="@shares.Name(waiting)" />
+            }
             <span class="wf-lives" role="img" aria-label="@L[game.MistakesLeft == 1 ? "1 mistake left" : "{0} mistakes left", game.MistakesLeft].Value">
                 @for (var life = 0; life < WordFamilies.MistakesAllowed; life++)
                 {
@@ -79,7 +87,14 @@
                 <p id="wf-done-title" class="sd-done-title" tabindex="-1">@DoneTitle()</p>
                 <p class="sd-done-note">@DoneNote()</p>
                 <div class="sd-done-actions">
-                    <button id="wf-again" class="sd-primary" type="button" aria-haspopup="@(DailyFinished ? null : "dialog")" aria-disabled="@(checking || leaving ? "true" : null)" @onclick='() => OpenNew("wf-again")'>@L["Play another puzzle"]</button>
+                    @if (shares.Queued is { } next)
+                    {
+                        <button id="wf-shared-play" class="sd-primary" type="button" aria-disabled="@(checking || leaving ? "true" : null)" @onclick="PlayQueued">@SharedText.Play(L, shares.Name(next))</button>
+                    }
+                    else
+                    {
+                        <button id="wf-again" class="sd-primary" type="button" aria-haspopup="@(DailyFinished ? null : "dialog")" aria-disabled="@(checking || leaving ? "true" : null)" @onclick='() => OpenNew("wf-again")'>@L["Play another puzzle"]</button>
+                    }
                 </div>
             </div>
         }

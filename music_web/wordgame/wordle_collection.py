@@ -31,6 +31,11 @@ class GuessedWords:
             if isinstance(guesses, list):
                 self.add(profile, [word for word in guesses if isinstance(word, str)], when)
 
+    def family_words(self, family):
+        """Every word anyone in the family has guessed."""
+        with self.lock:
+            return set().union(*(self.found.get(owner, {}).keys() for owner in family))
+
     def summary(self, profile, family, past_answers):
         """The player's words, oldest first, with the family's count; past_answers keeps special-day words in."""
         dictionary = allowed_guesses() | frozenset(words("answers")) | frozenset(past_answers)
