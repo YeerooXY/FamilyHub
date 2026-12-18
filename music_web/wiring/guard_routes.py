@@ -60,7 +60,9 @@ def register(app, ctx):
                 app.logger.warning("Rejected request: invalid host %r for %s /%s", request.host[:80], request.method,
                                    "/".join(request.path.split("/")[1:3])[:40])
             abort(400)
-        if not cfg["BROWSER_PLAYER"] and not request.path.startswith("/api/") and request.endpoint not in ("admin_page", "admin_asset"):
+        # The public share and puzzle-link pages load their stylesheet and script even with the browser player off.
+        if (not cfg["BROWSER_PLAYER"] and not request.path.startswith("/api/") and request.endpoint not in ("admin_page", "admin_asset")
+                and request.path not in ("/static/share.css", "/static/play.js")):
             return app.response_class("Open the FamilyHub app.\n", status=410, mimetype="text/plain")
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             limit = body_limit(request.method, request.path)

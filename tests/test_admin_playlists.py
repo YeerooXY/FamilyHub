@@ -68,6 +68,9 @@ class RetiredBrowserPlayer(Base):
             response = self.go(client, 'GET', path)
             self.assertEqual(response.status_code, 410)
             self.assertNotIn('<html', response.get_data(as_text=True).lower())
+        # The public share and puzzle-link pages still get their two files.
+        for path in ('/static/share.css', '/static/play.js'):
+            self.assertEqual(self.go(client, 'GET', path).status_code, 200, path)
         response = self.go(client, 'GET', '/api/connect')
         self.assertEqual(response.status_code, 200)
         selected = self.post(client, response.json['csrf_token'], '/api/profile/select', json=self.profile_credentials('sample-a'))
