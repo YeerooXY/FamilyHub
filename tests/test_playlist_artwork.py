@@ -41,3 +41,20 @@ class PlaylistArtworkApi(FamilyProfiles):
         for image in ('https://other.test/picture.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/jpeg;base64,broken'):
             with self.subTest(image=image), self.assertRaises(ArtworkError):
                 artwork.save('sample-a', 'a' * 22, image)
+
+    def test_save_waits_briefly_for_a_busy_server(self):
+        from contextlib import nullcontext
+
+        class Governor:
+            def __init__(self, busy): self.busy = busy
+            def compute(self, background, wait=True):
+                self.busy -= 1
+                return nullcontext(self.busy < 0)
+
+        image = 'data:image/jpeg;base64,' + base64.b64encode(b'\xff\xd8\xff' + bytes(64)).decode()
+        normalized = b'\xff\xd8\xffnormalized'
+        with patch('music_web.playlist.playlist_artwork.subprocess.run', return_value=subprocess.CompletedProcess([], 0, normalized, b'')), \
+                patch('music_web.playlist.playlist_artwork.time.sleep'):
+            self.assertEqual(len(PlaylistArtwork(self.ws, Governor(busy=3)).save('sample-a', 'a' * 22, image)), 64)
+            with patch('music_web.playlist.playlist_artwork.PERMIT_WAIT', 0), self.assertRaisesRegex(ArtworkError, 'busy'):
+                PlaylistArtwork(self.ws, Governor(busy=1000)).save('sample-a', 'a' * 22, image)

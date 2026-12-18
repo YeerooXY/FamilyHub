@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -16,6 +17,13 @@ def main():
     parser.add_argument('--android', type=Path, default=ROOT / '.local/artifacts/native/android/FamilyHub-Music.apk')
     args = parser.parse_args()
     version = ET.parse(ROOT / 'clients/FamilyHub.App/FamilyHub.App.csproj').findtext('.//ApplicationDisplayVersion')
+    # Packaging copies builds that already exist, so a build older than the version bump would ship the previous version
+    # under the new number (3.2.1's Windows and Android packages held 3.2.0, and the apps kept offering the update).
+    bumped = int(subprocess.check_output(['git', 'log', '-1', '--format=%ct', '-G', 'ApplicationDisplayVersion', '--',
+                                          'clients/FamilyHub.App/FamilyHub.App.csproj'], cwd=ROOT, text=True).strip() or 0)
+    for build in (args.windows / 'FamilyHub.App.exe', args.android):
+        if not build.is_file() or build.stat().st_mtime < bumped:
+            raise SystemExit(f'{build} is older than version {version}. Build Windows and Android first (.local/build-release.ps1).')
     output = ROOT / '.local/artifacts/releases' / ('v' + version)
     output.mkdir(parents=True, exist_ok=True)
     windows = output / f'FamilyHub-Music-Windows-{version}.zip'

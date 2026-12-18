@@ -307,9 +307,24 @@ public partial class MainPage : ContentPage
         args.Handled = true;
         var image = session.OpenArtworkAsync(args.Uri);
         var notFound = new Dictionary<string, string> { ["Cache-Control"] = "no-store" };
-        if (image.IsCompleted && image.Result is null) { args.SetResponse(404, "Not Found", notFound, Stream.Null); return; }
+        if (image.IsCompleted && (!image.IsCompletedSuccessfully || image.Result is null)) { args.SetResponse(404, "Not Found", notFound, Stream.Null); return; }
+#if ANDROID
+        // Android reads a pending picture on a WebView thread, where a failed read ends the whole app. One missing playlist
+        // cover crashed every search that showed it, so a cover that turns out to be missing gives an empty, uncached answer.
+        if (!image.IsCompleted)
+        {
+            args.SetResponse(200, "OK", new Dictionary<string, string> { ["Content-Type"] = "image/jpeg", ["Cache-Control"] = "no-store" }, ArtworkOrEmpty(image));
+            return;
+        }
+#endif
         args.SetResponse(200, "OK", new Dictionary<string, string> { ["Content-Type"] = "image/jpeg", ["Cache-Control"] = "private, max-age=2592000, immutable" },
             Task.Run<Stream>(async () => await image is { } found ? new MemoryStream(found.Data, false) : throw new FileNotFoundException()));
+    }
+
+    private static async Task<Stream> ArtworkOrEmpty(Task<(byte[] Data, string Type)?> image)
+    {
+        try { return await image is { } found ? new MemoryStream(found.Data, false) : Stream.Null; }
+        catch (Exception) { return Stream.Null; }
     }
 
     private void ConfigureWebView(BlazorWebView view)

@@ -5,8 +5,12 @@ import os
 from pathlib import Path
 import secrets
 import subprocess
+import time
 from contextlib import nullcontext
 from ..resources import audio_command
+
+
+PERMIT_WAIT = 10
 
 
 class ArtworkError(ValueError):
@@ -35,11 +39,18 @@ class PlaylistArtwork:
                 '-threads', '1', '-filter_threads', '1', '-f', 'image2pipe', '-i', 'pipe:0', '-frames:v', '1',
                 '-vf', 'scale=512:512:force_original_aspect_ratio=increase,crop=512:512',
                 '-q:v', '4', '-f', 'image2pipe', '-vcodec', 'mjpeg', 'pipe:1']
-            permit = self.governor.compute(False, wait=False) if self.governor else nullcontext(True)
-            with permit as granted:
-                if not granted:
+            # Listening and background analysis can hold every slot for a moment; a save waits briefly for one
+            # (a playlist save once failed outright with its folder picture while music played).
+            deadline = time.monotonic() + PERMIT_WAIT
+            while True:
+                permit = self.governor.compute(False, wait=False) if self.governor else nullcontext(True)
+                with permit as granted:
+                    if granted:
+                        result = subprocess.run(audio_command(command), input=data, capture_output=True, timeout=10, check=True)
+                        break
+                if time.monotonic() >= deadline:
                     raise ArtworkError('Image preparation is busy. Try again.')
-                result = subprocess.run(audio_command(command), input=data, capture_output=True, timeout=10, check=True)
+                time.sleep(0.25)
         except (OSError, subprocess.SubprocessError):
             raise ArtworkError('This image could not be opened. Choose another JPEG or PNG.') from None
         if not result.stdout.startswith(b'\xff\xd8\xff') or len(result.stdout) > 256 * 1024:
