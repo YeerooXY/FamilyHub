@@ -287,7 +287,11 @@ async function checkRun(page, name, reduced) {
         await pause.click();
         await text(page, 'cb-pause', 'Pause');
         await focus(page, 'cb-pause');
-        assert.equal((await belt()).speed, stepped.speed, 'Resume restores the adjusted speed');
+        // The test clock runs 60 times faster, so the next section can start just before the pause or just after Resume.
+        // The first speed sent after the pause is the last one sent before it.
+        const {writes} = await belt(), at = writes.lastIndexOf('0802');
+        const speeds = commands => commands.filter(command => command.startsWith('02'));
+        assert.equal(speeds(writes.slice(at))[0], speeds(writes.slice(0, at)).at(-1), 'Resume restores the speed from before the pause');
         await page.waitForFunction(value => document.querySelector('#cb-time-left').innerText !== value, clock);
     }
     if (name === 'windows-1280x720') {

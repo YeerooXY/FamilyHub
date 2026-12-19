@@ -22,7 +22,10 @@ const entries = async page => (await page.request.get(origin + '/fixture/workout
 const open = page => page.goto(origin + '/outage/workout');
 
 async function checkLayout(page, profile, stage) {
-    const layout = await page.locator('.wk-page').evaluate(panel => {
+    const layout = await page.locator('.wk-page').evaluate(async panel => {
+        // While a card slides in, Chromium can report its 44 px buttons as 43.99997 px.
+        await Promise.all(panel.getAnimations({subtree: true}).filter(animation => animation.effect?.getComputedTiming().endTime < 5000)
+            .map(animation => animation.finished.catch(() => {})));
         const bounds = panel.getBoundingClientRect();
         const controls = [...panel.querySelectorAll('button,input,textarea')];
         const outside = controls.filter(node => {
