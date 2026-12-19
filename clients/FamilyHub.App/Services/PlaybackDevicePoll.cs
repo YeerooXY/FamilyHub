@@ -32,9 +32,11 @@ public sealed class PlaybackDevicePoll(MusicSession session)
         {
             if (running is null) _ = PollAsync(running = new());
         }
-        else
+        else if (running is { } stopping)
         {
-            running?.Cancel(); running = null;
+            running = null;
+            // The poll disposes its own source when it ends; a poll that already ended has nothing left to cancel.
+            try { stopping.Cancel(); } catch (ObjectDisposedException) { }
         }
     }
 
@@ -55,15 +57,27 @@ public sealed class PlaybackDevicePoll(MusicSession session)
                         {
                             var response = await api.GetPlaybackDevicesAsync(session.DeviceId, timeout.Token, background: true);
                             if (!token.IsCancellationRequested && ReferenceEquals(api, session.Api))
-                                foreach (var watcher in watchers.ToArray()) watcher(response.Devices);
+                                foreach (var watcher in watchers.ToArray())
+                                {
+                                    try { watcher(response.Devices); }
+                                    catch (Exception error) { session.Report("playback", "device_watcher_failed", error); }
+                                }
                         }
                         catch (Exception e) when (e is HttpRequestException or FamilyHubApiException or OperationCanceledException
                             or ObjectDisposedException or InvalidDataException or System.Text.Json.JsonException) { }
+                        // Android can surface a dropped connection as a raw socket or IO error after a long screen-off;
+                        // the poll keeps going and reports it rather than ending quietly.
+                        catch (Exception error) { session.Report("playback", "device_poll_failed", error); }
                     }
                     await Task.Delay(4000, token);
                 }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            finally
+            {
+                // A poll that ends for any reason clears itself, so the next Update starts a fresh one.
+                if (ReferenceEquals(running, lifetime)) running = null;
+            }
         }
     }
 }
