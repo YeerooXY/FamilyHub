@@ -1,7 +1,8 @@
 @using System.Globalization
 
 <div class="fit-resultsum">
-    @if (Weights.Count == 0 && Week.Sessions == 0)
+    @{ var week = FitnessWeek.From(Entries, DateOnly.FromDateTime(DateTime.Now), LiftEstimates.MetHourKcal(State.AthleteOn(DateOnly.FromDateTime(DateTime.Now)))); }
+    @if (Weights.Count == 0 && week.Days == 0)
     {
         <p class="fit-empty">@L["Weigh-ins and finished workouts build your results."]</p>
     }
@@ -10,46 +11,35 @@
         <section class="fit-card-block" aria-labelledby="fit-week-title">
             <h3 id="fit-week-title">@L["This week"]</h3>
             <dl class="fit-readout">
-                <div><dt>@L["Workouts"]</dt><dd><b>@Week.Sessions</b></dd></div>
-                <div><dt>@L["Treadmill minutes"]</dt><dd><b>@Week.Minutes</b></dd></div>
-                <div><dt>@L["Calories burned"]</dt><dd><b>@Week.Kcal.ToString("0", CultureInfo.InvariantCulture)</b> kcal</dd></div>
+                <div id="fit-week-days"><dt>@L["Training days"]</dt><dd><b>@week.Days</b></dd></div>
+                <div id="fit-week-cardio"><dt>@L["Cardio minutes"]</dt><dd><b>@week.CardioMinutes</b></dd></div>
+                <div id="fit-week-kcal"><dt>@L["Calories burned"]</dt><dd><b>@week.Kcal.ToString("N0", Language.Culture)</b> kcal</dd></div>
             </dl>
         </section>
         @if (Weights.Count > 0)
         {
             <section class="fit-card-block" aria-labelledby="fit-weight-title">
                 <h3 id="fit-weight-title">@L["Body weight"]</h3>
-                <div class="fit-bars" role="img" aria-label="@L["Weigh-ins from {0:0.0} kg to {1:0.0} kg", Weights[0].Kg, Weights[^1].Kg].Value">
+                <div class="fit-bars" role="img" aria-label="@L["Weigh-ins from {0} kg to {1} kg", Weights[0].Kg.ToString("0.0", Language.Culture), Weights[^1].Kg.ToString("0.0", Language.Culture)].Value">
                     @foreach (var weight in Weights)
                     {
-                        <i style="height:@Height(weight.Kg)%" title="@weight.Kg.ToString("0.0", CultureInfo.InvariantCulture) kg"></i>
+                        <i style="height:@Height(weight.Kg)%" title="@L["{0} kg", weight.Kg.ToString("0.0", Language.Culture)].Value"></i>
                     }
                 </div>
-                <p class="fit-note">@L["Latest {0} kg", Weights[^1].Kg.ToString("0.0", CultureInfo.InvariantCulture)]</p>
+                <p class="fit-note">@L["Latest {0} kg", Weights[^1].Kg.ToString("0.0", Language.Culture)]</p>
             </section>
         }
     }
 </div>
 
 @code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
     [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
 
     record Weigh(DateTimeOffset When, double Kg);
-    record Totals(int Sessions, int Minutes, double Kcal);
 
     List<Weigh> Weights => Entries.Where(entry => entry.Kind == "weighin").OrderBy(entry => entry.When)
         .Select(entry => new Weigh(entry.When, entry.Data.GetProperty("kg").GetDouble())).TakeLast(16).ToList();
-
-    Totals Week
-    {
-        get
-        {
-            var since = DateTimeOffset.UtcNow.AddDays(-7);
-            var recent = Entries.Where(entry => entry.When >= since && entry.Kind is "lift" or "cardio" or "beep").ToList();
-            var runs = recent.Where(entry => entry.Kind == "cardio").Select(entry => entry.ToCardioRun()).ToList();
-            return new(recent.Count, runs.Sum(run => run.Seconds) / 60, runs.Sum(run => run.Kcal));
-        }
-    }
 
     string Height(double kg)
     {

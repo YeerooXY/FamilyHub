@@ -1,8 +1,5 @@
 @implements IDisposable
 @using System.Globalization
-@using System.Security.Cryptography
-@using System.Text
-@using System.Text.Json
 @inject MusicSession Session
 @inject IJSRuntime JS
 
@@ -99,7 +96,10 @@ else
     {
         if (workout?.Target is null) return;
         workout.Log(set.WeightKg, set.Reps, set.Rir, seconds, DateTimeOffset.Now);
-        if (workout.IsFinished) await Save();
+        if (!workout.IsFinished) return;
+        await Save();
+        // The stage calls this directly, so its Next and Finish workout open up again only when this view draws itself.
+        StateHasChanged();
     }
 
     // Quitting saves the sets done so far; a finished exercise is already saved.
@@ -113,11 +113,13 @@ else
     // A planned exercise: the plan names the lift and its first weight, so the picker is skipped and the first set starts.
     [Parameter] public string? PlannedExercise { get; set; }
     [Parameter] public double PlannedKg { get; set; }
-    /// <summary>The lifter marked today as a strong day; the logged lift keeps the mark.</summary>
+    /// <summary>The lifter marked today as a strong day, or as an easier one (under the weather); the logged lift keeps the mark.</summary>
     [Parameter] public bool Strong { get; set; }
+    [Parameter] public bool Light { get; set; }
+    /// <summary>Called once the lift is safe on this device, so the other Fitness screens show it at once.</summary>
+    [Parameter] public EventCallback<PendingFitness> Stored { get; set; }
 
     readonly Dictionary<string, LiftLog> history = [];
-    readonly SemaphoreSlim flushGate = new(1);
     WorkoutSession? workout;
     FitnessOutbox? outbox;
     FamilyHubApi? api;
@@ -140,18 +142,11 @@ else
         focus = "wk-title";
         if (PlannedExercise is { Length: > 0 }) { exercise = PlannedExercise; weight = PlannedKg.ToString("0.##", CultureInfo.InvariantCulture); }
         api = Session.Api;
-        // Other fitness screens can flush at the same time and use an instance-local file lock.
-        outbox = new FitnessOutbox(Path.Combine(FitnessLocal.Folder(), $"workout-outbox-{FitnessLocal.Owner(Session)}.json"));
+        outbox = FitnessLocal.Lifts(Session);
         return Load();
     }
 
-    async Task Flush(CancellationToken token)
-    {
-        if (api is null) return;
-        await flushGate.WaitAsync(token);
-        try { await outbox!.FlushAsync(entry => api.SaveFitnessAsync(entry, token)); }
-        finally { flushGate.Release(); }
-    }
+    Task Flush(CancellationToken token) => api is null ? Task.CompletedTask : outbox!.FlushAsync(entry => api.SaveFitnessAsync(entry, token), token);
 
     async Task Load()
     {
@@ -159,7 +154,7 @@ else
         try
         {
             foreach (var item in outbox!.Pending().Where(entry => entry.Kind == "lift"))
-                AddToHistory(new FitnessEntry(item.Id, item.Kind, item.At, JsonSerializer.Deserialize<JsonElement>(item.DataJson)));
+                AddToHistory(item.ToEntry());
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             await Flush(timeout.Token);
             if (api is null) throw new InvalidOperationException();
@@ -239,10 +234,12 @@ else
         saving = true;
         focus = "wk-save";
         error = null;
+        PendingFitness lift;
         try
         {
-            var log = workout.Result(note) with { Strong = Strong };
-            outbox!.Add(FitnessRecords.Lift(log, id));
+            var log = workout.Result(note) with { Strong = Strong, Light = Light };
+            lift = FitnessRecords.Lift(log, id);
+            outbox!.Add(lift);
             history[id] = log;
         }
         catch (Exception reportError)
@@ -253,6 +250,7 @@ else
             return;
         }
 
+        await Stored.InvokeAsync(lift);
         var status = "Saved on this device. Reopen Workout log online to upload it.";
         try
         {

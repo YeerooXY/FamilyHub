@@ -10,7 +10,7 @@
     <header class="fit-lift-top" id="fit-rec-top-tl">
         <div class="fit-lift-titlebar">
             <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to records"].Value" @onclick="Leave"><MusicIcon Name="back" /></button>
-            <div class="fit-lift-name"><h2 id="fit-record-title" tabindex="-1">@Exercise</h2></div>
+            <div class="fit-lift-name"><h2 id="fit-record-title" tabindex="-1">@FitnessText.Exercise(L, Exercise)</h2></div>
         </div>
     </header>
     @if (Records.Count > 0)
@@ -18,7 +18,7 @@
         var current = Records[^1];
         <article id="fit-rec-hero" class="fit-rec-hero" aria-labelledby="fit-rec-hero-lift">
             <div class="fit-rec-hero-text">
-                <p id="fit-rec-hero-lift" class="fit-rec-lift">@Lift(current)</p>
+                <p id="fit-rec-hero-lift" class="fit-rec-lift"><FitnessRecordLift Exercise="@Exercise" Record="current" /></p>
                 <time datetime="@current.At.ToString("yyyy-MM-ddTHH:mm")">@Date(current)</time>
             </div>
             @if (pictures.GetValueOrDefault(Records.Count - 1) is { } photo)
@@ -39,7 +39,7 @@
                 {
                     var record = Records[index];
                     <li class="fit-rec-card" style="--at:@(Records.Count - 2 - index)">
-                        <p class="fit-rec-lift">@Lift(record)</p>
+                        <p class="fit-rec-lift"><FitnessRecordLift Exercise="@Exercise" Record="record" /></p>
                         <time datetime="@record.At.ToString("yyyy-MM-ddTHH:mm")">@Date(record)</time>
                         @Slot(index)
                     </li>
@@ -82,12 +82,6 @@
         try { rect = await JS.InvokeAsync<double[]?>("familyhub.rectOf", "fit-rec-hero"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_record_timeline_unexpected_4", unexpected); }
         await Back.InvokeAsync(rect);
     }
-
-    RenderFragment Lift(LiftRecord record) => __builder =>
-    {
-        <span aria-hidden="true"><b>@record.Kg.ToString("0.##", Language.Culture)</b><small>kg</small><i>×</i><b>@record.Reps.ToString(CultureInfo.InvariantCulture)</b></span>
-        <span class="fit-visually-hidden">@L["{0} kg for {1} reps", record.Kg.ToString("0.##", Language.Culture), record.Reps]</span>
-    };
 
     // Every card keeps the same photo slot, so cards with and without a photo line up.
     RenderFragment Slot(int index) => __builder =>

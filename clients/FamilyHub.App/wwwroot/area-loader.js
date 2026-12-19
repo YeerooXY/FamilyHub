@@ -4,7 +4,7 @@
   const fitness = {
     css: ['workout.css', 'cardio.css', 'fitness.css', 'fitness-home.css', 'fitness-lift.css', 'fitness-records.css',
       'fitness-music.css', 'fitness-cardio.css', 'fitness-setup.css', 'fitness-mesh.css', 'fitness-weigh.css',
-      'fitness-devices.css', 'fitness-workout.css', 'treadmill.css', 'treadmill-run.css', 'fitness-stretch.css'],
+      'fitness-devices.css', 'fitness-workout.css', 'fitness-activity.css', 'treadmill.css', 'treadmill-run.css', 'fitness-stretch.css'],
     js: ['fitness-confetti.js', 'fitness-share.js', 'beep-test.js', 'fitness-ruler.js', 'fitness-lift.js',
       'fitness-player.js', 'fitness-chart.js', 'treadmill-setup.js'],
   };

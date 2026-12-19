@@ -5,8 +5,12 @@ public enum DayType { Hypertrophy, Strength, Max, Rest }
 /// <summary>One exercise in a day: sets x reps at a weight (0 means the lifter finds a first weight), with rest between sets.</summary>
 public sealed record PlanItem(string Exercise, int Sets, int Reps, double Kg, int RestSeconds);
 
-/// <summary>One day of the week (0 Monday to 6 Sunday). Strong marks a day the lifter made harder ("Feeling strong today").</summary>
-public sealed record PlanDay(int Day, DayType Type, IReadOnlyList<PlanItem> Items, bool Strong = false)
+/// <summary>
+/// One day of the week (0 Monday to 6 Sunday). Strong marks a day the lifter made harder ("Feeling strong"): its items carry the
+/// change. Light marks an easier one ("Under the weather"): its items stay the normal plan and <see cref="PlanEdits.Shown"/>
+/// gives the day to train, so turning it off brings back exactly what was there.
+/// </summary>
+public sealed record PlanDay(int Day, DayType Type, IReadOnlyList<PlanItem> Items, bool Strong = false, bool Light = false)
 {
     public string TypeName => Type.ToString().ToLowerInvariant();
 }
@@ -70,13 +74,26 @@ public static class PlanEngine
     /// The plan day to train today (0 is Monday). A lift day is itself. On a rest day, when fewer workouts were done this week
     /// before today than were planned before today, the next workout in order is made up today, one a day (owner, 12 Dec 2026:
     /// after days without training the app said "Rest day"). Today's own sessions are not counted, so the choice holds all day.
+    /// Planned days before <paramref name="firstDay"/> do not count.
     /// </summary>
-    public static int TrainingDay(IEnumerable<int> liftDays, int today, int sessionsBeforeToday)
+    public static int TrainingDay(IEnumerable<int> liftDays, int today, int sessionsBeforeToday, int firstDay = 0)
     {
         var ordered = liftDays.Distinct().Order().ToList();
         if (ordered.Contains(today)) return today;
-        var planned = ordered.Count(day => day < today);
-        return sessionsBeforeToday < planned ? ordered[Math.Max(0, sessionsBeforeToday)] : today;
+        var due = ordered.Where(day => day >= firstDay && day < today).ToList();
+        return sessionsBeforeToday < due.Count ? due[Math.Max(0, sessionsBeforeToday)] : today;
+    }
+
+    /// <summary>
+    /// <see cref="TrainingDay"/> from the logged lifts. Planned days before the lifter started were never missed: the start is
+    /// the first day of the goal, or the first logged lift when that is earlier (a goal can be set again later).
+    /// </summary>
+    public static int TrainingDay(IEnumerable<int> liftDays, IEnumerable<DateTimeOffset> lifts, DateOnly? goalStart, DateOnly today)
+    {
+        var logged = lifts.ToList();
+        var monday = MondayOf(today);
+        var start = logged.Select(when => (DateOnly?)DateOnly.FromDateTime(when.LocalDateTime)).Append(goalStart).Min() ?? monday;
+        return TrainingDay(liftDays, today.DayNumber - monday.DayNumber, SessionsBefore(logged, today), Math.Max(0, start.DayNumber - monday.DayNumber));
     }
 
     /// <summary>Distinct days this week, before today, with at least one logged lift.</summary>

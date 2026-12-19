@@ -9,6 +9,7 @@ LIFT = {
 }
 PROGRAM = {"name": " Hills ", "blocks": [{"seconds": 300, "kmh": 5.5, "incline": 0}, {"seconds": 60, "kmh": 8, "incline": 4.5}]}
 CARDIO = {"name": " ", "seconds": 1800, "kcal": 250.5, "kg": 78.4, "stoppedEarly": False}
+RIDE = {"sport": "cycling", "seconds": 2700, "effort": "moderate", "kcal": 340, "km": 14.5}
 
 
 class FitnessKindTests(test_fitness.FitnessTests):
@@ -60,6 +61,30 @@ class FitnessKindTests(test_fitness.FitnessTests):
         self.assertEqual(self.put(owner, token, FIRST, {"kind": "lift", "at": AT, "data": lift}).status_code, 201)
         self.assertEqual(self.go(owner, "GET", f"{API}?kind=lift").json["entries"][0]["data"]["strong"], True)
         self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {**lift, "strong": "yes"}}).status_code, 400)
+
+    def test_lift_keeps_light_day_flag(self):
+        owner, token = self.selected("sample-a")
+        lift = {"exercise": "Bench press", "sets": [{"kg": 50, "reps": 8, "rir": 2, "warmup": False}], "light": True}
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "lift", "at": AT, "data": lift}).status_code, 201)
+        self.assertEqual(self.go(owner, "GET", f"{API}?kind=lift").json["entries"][0]["data"], lift)
+        for bad in ({"light": "yes"}, {"light": True, "strong": True}):
+            self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {**lift, **bad}}).status_code, 400, bad)
+
+    def test_sessions_done_elsewhere(self):
+        owner, token = self.selected("sample-a")
+        short = {key: value for key, value in RIDE.items() if key != "km"}
+        for entry_id, data in ((FIRST, RIDE), (SECOND, {**short, "sport": "other", "effort": "easy", "seconds": 60, "kcal": 0})):
+            self.assertEqual(self.put(owner, token, entry_id, {"kind": "activity", "at": AT, "data": data}).status_code, 201, data)
+        entries = self.go(owner, "GET", f"{API}?kind=activity").json["entries"]
+        self.assertEqual({entry["id"]: entry["data"] for entry in entries}[FIRST], RIDE)
+        self.assertEqual(len(entries), 2)
+        bad = ({"sport": "chess"}, {"sport": ["cycling"]}, {"effort": "max"}, {"effort": None}, {"seconds": 59}, {"seconds": 43201}, {"seconds": 60.5},
+               {"kcal": -1}, {"kcal": 20001}, {"km": 0}, {"km": 1001}, {"km": "14"}, {"reason": "late"})
+        for change in bad:
+            self.assertEqual(self.put(owner, token, "c" * 32, {"kind": "activity", "at": AT, "data": {**RIDE, **change}}).status_code, 400, change)
+        for key in short:
+            missing = {name: value for name, value in RIDE.items() if name != key}
+            self.assertEqual(self.put(owner, token, "c" * 32, {"kind": "activity", "at": AT, "data": missing}).status_code, 400, key)
 
     def test_lift_keeps_set_seconds(self):
         owner, token = self.selected("sample-a")

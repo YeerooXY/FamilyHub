@@ -2,7 +2,7 @@
 from datetime import date
 import re
 
-from .fitness_kinds import _int, _keys, _list, _number, _text
+from .fitness_kinds import _int, _keys, _list, _number, _text, feeling
 
 SEXES = ("female", "male", "other")
 GOALS = ("lose", "bulk", "cut", "strength", "maintain")
@@ -159,9 +159,9 @@ def clean_plan(data):
         return None
     seen = set()
     for day in days:
-        if not _keys(day, ("day", "type", "items"), ("strong",)) or not _int(day["day"], 0, 6) or day["day"] in seen or day["type"] not in DAY_TYPES:
+        if not _keys(day, ("day", "type", "items"), ("strong", "light")) or not _int(day["day"], 0, 6) or day["day"] in seen or day["type"] not in DAY_TYPES:
             return None
-        if "strong" in day and type(day["strong"]) is not bool:
+        if not feeling(day):
             return None
         seen.add(day["day"])
         items = day["items"]

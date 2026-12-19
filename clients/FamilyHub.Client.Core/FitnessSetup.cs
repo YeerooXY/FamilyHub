@@ -125,7 +125,7 @@ public sealed class FitnessState
             Enum.Parse<DayType>(day.GetProperty("type").GetString()!, true),
             day.GetProperty("items").EnumerateArray().Select(item => new PlanItem(item.GetProperty("exercise").GetString()!, item.GetProperty("sets").GetInt32(),
                 item.GetProperty("reps").GetInt32(), item.GetProperty("kg").GetDouble(), item.GetProperty("rest_s").GetInt32())).ToList(),
-            day.TryGetProperty("strong", out var strong) && strong.GetBoolean())).ToList());
+            day.TryGetProperty("strong", out var strong) && strong.GetBoolean(), day.TryGetProperty("light", out var light) && light.GetBoolean())).ToList());
 }
 
 public static class FitnessSetupEntries
@@ -170,6 +170,7 @@ public static class FitnessSetupEntries
                 var data = new Dictionary<string, object> { ["day"] = day.Day, ["type"] = day.TypeName,
                     ["items"] = day.Items.Select(item => new { exercise = item.Exercise, sets = item.Sets, reps = item.Reps, kg = item.Kg, rest_s = item.RestSeconds }).ToList() };
                 if (day.Strong) data["strong"] = true;
+                if (day.Light) data["light"] = true;
                 return data;
             }).ToList()
         }));

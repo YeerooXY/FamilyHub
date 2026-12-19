@@ -38,7 +38,7 @@
         {
             <div class="wk-finished">
                 <svg class="wk-check" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" /><path d="M38 62l15 15 30-32" /></svg>
-                <h3 id="wk-exercise" tabindex="-1">@Workout.Exercise</h3>
+                <h3 id="wk-exercise" tabindex="-1">@FitnessText.Exercise(L, Workout.Exercise)</h3>
                 <p role="status">@L["{0} sets done", Workout.WorkingDone]@(SaveStatus is { } status ? ". " + L[status].Value : "")</p>
             </div>
             <div class="wk-actions">
@@ -53,9 +53,9 @@
         {
             var intensity = Workout.IsWarmup ? "warmup" : PrAttempt(target) ? "pr" : LiftEstimates.Intensity(target.WeightKg, BestMax ?? 0);
             <div class="wk-card-head">
-                <h3 id="wk-exercise" tabindex="-1">@Workout.Exercise</h3>
+                <h3 id="wk-exercise" tabindex="-1">@FitnessText.Exercise(L, Workout.Exercise)</h3>
                 <p class="wk-diff" data-intensity="@intensity">@L[DifficultyName(intensity)]</p>
-                <button type="button" id="wk-info" class="wk-round wk-info" aria-label="@L["How to do {0}", Workout.Exercise].Value" aria-haspopup="dialog" @onclick="OpenForm">i</button>
+                <button type="button" id="wk-info" class="wk-round wk-info" aria-label="@L["How to do {0}", FitnessText.Exercise(L, Workout.Exercise)].Value" aria-haspopup="dialog" @onclick="OpenForm">i</button>
             </div>
             <dl class="wk-nums">
                 <div><dt>@L["Weight"]</dt><dd id="wk-num-kg"><RollNumber Value="@target.WeightKg.ToString("0.##", Language.Culture)" Number="target.WeightKg" /><small>kg</small></dd></div>
@@ -120,7 +120,7 @@
         <div class="wk-overlay" role="dialog" aria-modal="true" aria-labelledby="wk-form-title" @onkeydown="FormKey">
             <div class="wk-dialog wk-form">
                 <img src="@Figure" alt="" draggable="false" />
-                <h3 id="wk-form-title">@L["How to do {0}", Workout.Exercise]</h3>
+                <h3 id="wk-form-title">@L["How to do {0}", FitnessText.Exercise(L, Workout.Exercise)]</h3>
                 <ol>@foreach (var cue in ExerciseForm.Cues(ExerciseId)) { <li>@L[cue]</li> }</ol>
                 <button type="button" id="wk-form-close" class="wk-primary" @onclick="CloseForm">@L["Got it"]</button>
             </div>

@@ -18,6 +18,13 @@
 .fit-weigh .fit-ruler-pin { z-index:1; width:4px; background:var(--fh-ink); box-shadow:0 0 10px var(--fh-ink), 0 0 22px #7fd8ff; }
 
 .fit-weigh-chart { margin:var(--fh-space-5) auto 0; padding:0; }
+/* The chart gives way so Save and Later stay in the window: it takes the height left over, and a short window goes without it. */
+.fit-page dialog.fit-weigh > figure.fit-weigh-chart { width:min(100%, calc((100dvh - 410px) * 340 / 344)); }
+@media (max-height:620px) { .fit-page dialog.fit-weigh > figure.fit-weigh-chart { display:none; } }
+@media (max-height:420px) {
+    .fit-page dialog.fit-weigh { padding-block:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-bottom)); }
+    .fit-weigh .fit-ruler-read b { font-size:var(--fh-text-5xl); }
+}
 .fit-weigh-chart svg { display:block; width:100%; height:auto; overflow:visible; }
 .fit-weigh-grid { stroke:color-mix(in srgb, var(--fh-ink) 7%, transparent); stroke-width:1; }
 .fit-weigh-rule, .fit-weigh-tick { stroke:color-mix(in srgb, var(--fh-ink) 44%, transparent); stroke-width:1.5; stroke-linecap:round; }

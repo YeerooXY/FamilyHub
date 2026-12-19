@@ -187,10 +187,12 @@
         if (saving) return;
         saving = true;
         error = null;
+        // Judged before saving, because the saved weigh-in joins the list.
+        var reached = Reached(kg) && (Weights.Count == 0 || !Reached(Weights[^1].Kg));
         var saved = await Saved(kg);
         saving = false;
         if (!saved) { error = "Could not save the weigh-in. Check your connection and try again."; return; }
-        phase = Reached(kg) && (Weights.Count == 0 || !Reached(Weights[^1].Kg)) ? "goal" : "saved";
+        phase = reached ? "goal" : "saved";
         focusNext = "fit-weigh-done";
         if (phase == "saved") _ = CloseSoon();
     }

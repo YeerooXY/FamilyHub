@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using FamilyHub.App.Services;
 using FamilyHub.Client.Core;
 
@@ -16,6 +18,17 @@ static class FitnessLocal
         try { return Microsoft.Maui.Storage.FileSystem.AppDataDirectory; }
         catch (Exception) { return Path.GetTempPath(); }
     }
+
+    // One outbox per file for the whole app: it guards its file with its own lock, and several screens save at the same time.
+    static readonly ConcurrentDictionary<string, FitnessOutbox> Files = new();
+    static FitnessOutbox Open(string file) => Files.GetOrAdd(Path.Combine(Folder(), file), static path => new FitnessOutbox(path));
+
+    public static FitnessOutbox Lifts(MusicSession session) => Open($"workout-outbox-{Owner(session)}.json");
+    public static FitnessOutbox Runs(MusicSession session) => Open($"cardio-outbox-{Owner(session)}.json");
+    /// <summary>Plan changes and activities.</summary>
+    public static FitnessOutbox Changes(MusicSession session) => Open($"changes-outbox-{Owner(session)}.json");
+    public static FitnessOutbox BeepTests(MusicSession session) => Open("fitness-outbox-" + Regex.Replace(session.User, "[^A-Za-z0-9_-]", "_") + ".json");
+    public static FitnessOutbox[] Outboxes(MusicSession session) => [Lifts(session), Runs(session), Changes(session), BeepTests(session)];
 
     public static FitnessPhotos Photos(MusicSession session) => new(Path.Combine(Folder(), "record-photos-" + Owner(session)));
 }

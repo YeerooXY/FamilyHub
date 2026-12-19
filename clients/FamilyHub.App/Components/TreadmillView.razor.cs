@@ -1,7 +1,3 @@
-using System.Collections.Concurrent;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using FamilyHub.Client.Core;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -15,8 +11,11 @@ public partial class TreadmillView
     [Parameter] public CardioProgram? Program { get; set; }
     [Parameter] public EventCallback Finished { get; set; }
     [Parameter] public EventCallback Back { get; set; }
+    /// <summary>Called for every run, beep test and program saved here, so the other Fitness screens show it at once.</summary>
+    [Parameter] public EventCallback<PendingFitness> Stored { get; set; }
+    /// <summary>A saved program was deleted.</summary>
+    [Parameter] public EventCallback<string> Removed { get; set; }
 
-    static readonly ConcurrentDictionary<string, FitnessOutbox> Outboxes = new();
     static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
     static readonly SpeedRange EditorSpeeds = new(0.5, 25, 0.1);
     static readonly InclineRange EditorInclines = new(0, 15, 0.5);
@@ -58,10 +57,7 @@ public partial class TreadmillView
 
     protected override async Task OnInitializedAsync()
     {
-        var owner = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Session.Server}\n{Session.User}")));
-        string folder;
-        try { folder = FileSystem.AppDataDirectory; } catch (Exception) { folder = Path.GetTempPath(); }
-        outbox = Outboxes.GetOrAdd(Path.Combine(folder, $"cardio-outbox-{owner}.json"), static file => new FitnessOutbox(file));
+        outbox = FitnessLocal.Runs(Session);
         treadmill = Services.GetService<TreadmillSession>();
         if (treadmill is not null)
         {
@@ -108,12 +104,13 @@ public partial class TreadmillView
     async Task FlushAsync()
     {
         using var timeout = new CancellationTokenSource(RequestTimeout);
-        await outbox.FlushAsync(entry => Api.SaveFitnessAsync(entry, timeout.Token));
+        await outbox.FlushAsync(entry => Api.SaveFitnessAsync(entry, timeout.Token), timeout.Token);
     }
 
     async Task<bool> SaveQueuedAsync(PendingFitness pending)
     {
         outbox.Add(pending);
+        await InvokeAsync(() => Stored.InvokeAsync(pending));
         try { await FlushAsync(); }
         catch (Exception error) { Session.Report("treadmill", "save_failed", error); return false; }
         return outbox.Pending().All(entry => entry.Id != pending.Id);
@@ -129,8 +126,9 @@ public partial class TreadmillView
             using var timeout = new CancellationTokenSource(RequestTimeout);
             await Api.SaveFitnessAsync(pending, timeout.Token);
             programs.RemoveAll(entry => entry.Id == pending.Id);
-            programs.Insert(0, new(pending.Id, pending.Kind, pending.At, JsonSerializer.Deserialize<JsonElement>(pending.DataJson)));
+            programs.Insert(0, pending.ToEntry());
             loaded = program;
+            await Stored.InvokeAsync(pending);
             return true;
         }
         catch (Exception error)
@@ -252,6 +250,7 @@ public partial class TreadmillView
             catch (FamilyHubApiException error) when (error.StatusCode == (int)System.Net.HttpStatusCode.NotFound) { }
             var at = programs.FindIndex(program => program.Id == entry.Id);
             if (at >= 0) programs.RemoveAt(at);
+            await Removed.InvokeAsync(entry.Id);
             if (entryId == entry.Id) { entryId = null; created = default; }
             confirmId = null;
             focus = programs.Count == 0 ? "tm-new" : "tm-use-" + programs[Math.Clamp(at, 0, programs.Count - 1)].Id;

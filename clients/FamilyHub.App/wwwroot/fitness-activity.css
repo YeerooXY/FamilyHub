@@ -1,0 +1,72 @@
+/* Choices on the Lift screen (how the lifter feels) and the sheet for a session done outside the plan. */
+
+/* A choice: a pill that fills with the accent, grows a little and glows when chosen. */
+.fit-page button.fit-choice { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); min-width:0; min-height:var(--fh-target); padding:var(--fh-space-1) var(--fh-space-3); border:0; border-radius:var(--fh-radius-pill);
+    background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); font-weight:650; line-height:1.15; cursor:pointer; transition:background-color .2s, color .2s, scale .2s, box-shadow .25s; }
+.fit-page button.fit-choice:hover { background:var(--fh-raised-2); }
+.fit-page button.fit-choice[aria-pressed="true"] { background:var(--fh-accent); color:var(--fh-on-accent); scale:1.02; box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 40%, transparent); }
+.fit-choice svg { flex:none; width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.fit-feel { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--fh-space-3); width:100%; max-width:460px; margin-inline:auto; }
+/* On phones each pill takes the width of its words, so both stay on one line where they can. */
+@media (max-width:480px) {
+    .fit-feel { display:flex; gap:var(--fh-space-2); }
+    .fit-page .fit-feel button.fit-choice { flex:1 1 auto; min-width:min-content; gap:var(--fh-space-1); padding-inline:var(--fh-space-2); font-size:var(--fh-text-sm); }
+}
+
+/* Adding an activity, and what came of the last save. */
+.fit-page button.fit-activity-add { flex:none; display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); width:100%; max-width:360px; min-height:var(--fh-control-lg); margin-inline:auto; padding-inline:var(--fh-space-5); }
+.fit-activity-add .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
+.fit-page .fit-saved-note { margin:0; padding-block:var(--fh-space-2); text-align:center; }
+.fit-page .fit-saved-note:empty { padding:0; }
+.fit-history { display:grid; gap:var(--fh-space-3); }
+
+/* Three results in two columns: the last one takes the whole line. */
+@media (max-width:480px) { .fit-resultsum .fit-readout > :last-child:nth-child(odd) { grid-column:1 / -1; } }
+
+/* A row that opens covers the whole card, so any part of it can be tapped; it takes an accent tint on hover and focus. */
+.fit-list li[data-open] { position:relative; transition:background-color .2s; }
+.fit-page .fit-list button.fit-row-open { min-height:0; padding:0; border:0; background:none; color:inherit; font:inherit; font-weight:700; text-align:left; overflow-wrap:anywhere; cursor:pointer; scale:none; box-shadow:none; }
+.fit-list button.fit-row-open::after { content:""; position:absolute; inset:0; border-radius:inherit; }
+.fit-list li[data-open]:is(:hover, :focus-within) { background:color-mix(in srgb, var(--fh-accent) 14%, var(--fit-card)); }
+
+/* The sheet */
+.fit-page .fit-act { --popup-surface:var(--fh-surface); --popup-width:440px; }
+.fit-page .fit-act[open] { height:fit-content; min-height:0; max-height:min(94dvh, 760px); }
+.fit-act h2:focus-visible { outline:none; }
+.fit-act form { display:grid; gap:var(--fh-space-3); padding:var(--fh-space-1); }
+.fit-page #fit-act-sheet form { max-width:none; }
+.fit-act-sports { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--fh-space-2); }
+.fit-act-effort { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--fh-space-2); }
+.fit-act-row { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); min-height:var(--fh-target); }
+.fit-act-row > :is(span, label) { margin:0; color:var(--fh-muted); font-size:var(--fh-text-lead); }
+.fit-act-row > b { font-size:var(--fh-text-lg); font-variant-numeric:tabular-nums; }
+.fit-act-step { display:flex; align-items:center; }
+.fit-act-step output { min-width:7.5em; text-align:center; font-size:var(--fh-text-lg); font-weight:750; font-variant-numeric:tabular-nums; }
+.fit-page .fit-act .fit-act-row input { flex:0 0 7em; min-width:0; margin:0; min-height:var(--fh-target); padding:0 var(--fh-space-3); border:1px solid color-mix(in srgb, var(--fh-ink) 22%, transparent); border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-lead); text-align:right; }
+.fit-page .fit-act-row input:focus { outline:none; border-color:var(--fh-accent); }
+.fit-page .fit-act-row input[aria-invalid="true"] { border-color:var(--fh-danger); }
+.fit-act-error { margin:0; color:var(--fh-danger); font-size:var(--fh-text-md); }
+.fit-act-error[hidden] { display:none; }
+.fit-act-nav { display:flex; flex-wrap:wrap; gap:var(--fh-space-3); }
+.fit-act-nav > p { flex:1 1 100%; margin:0; text-align:center; }
+.fit-page .fit-act-nav button.fit-act-danger, .fit-page .fit-act-nav button.fit-act-danger:hover:not([aria-disabled="true"]) { background:var(--fh-danger); color:var(--fh-ink); }
+@media (max-width:480px) { .fit-act form { gap:var(--fh-space-2); } }
+/* Wide windows: the sheet opens in the middle, over the screen it belongs to. */
+@media (min-width:721px) {
+    .fit-page .fit-act[open] { --popup-enter:popup-fade-in .18s var(--popup-ease); --popup-exit-x:0px; --popup-exit-y:6px; --popup-backdrop:color-mix(in srgb, var(--fh-bg) 60%, transparent); inset:16px; margin:auto; max-height:calc(100dvh - 32px); }
+}
+/* A phone on its side: wider, with two controls on a line, so Save shows without scrolling. */
+@media (min-width:600px) and (max-height:500px) {
+    .fit-page .fit-act { --popup-width:720px; --popup-header-height:44px; }
+    .fit-page .fit-act[open] { inset-block:8px; max-height:calc(100dvh - 16px); padding-bottom:var(--fh-space-2); }
+    .fit-act form { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--fh-space-2) var(--fh-space-5); align-items:center; }
+    .fit-act-sports { grid-column:1 / -1; grid-template-columns:repeat(4, minmax(0, 1fr)); }
+    .fit-act-error { grid-column:1 / -1; }
+    .fit-act-row > :is(span, label) { font-size:var(--fh-text-md); }
+    .fit-page .fit-act-nav button { min-height:var(--fh-target); }
+}
+@media (prefers-reduced-motion:reduce) {
+    .fit-page .fit-act[open] { --popup-enter:none; }
+    .fit-page button.fit-choice, .fit-list li[data-open] { transition:none; }
+    .fit-page button.fit-choice[aria-pressed="true"] { scale:none; }
+}

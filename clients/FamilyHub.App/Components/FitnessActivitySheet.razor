@@ -1,0 +1,171 @@
+@* A session done outside the plan, such as a bike ride: what, which day, how long, how hard and, where it applies, how far.
+   The energy follows the choices. The app's shared sheet (familyhub.showDialog) moves focus in and back and closes on Escape,
+   the close button and a downward swipe. Editing offers Remove, which asks once more in place. *@
+@using System.Globalization
+@inject MusicSession Session
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<dialog id="@DialogId" class="popup-panel animated-dialog fit-act" aria-labelledby="fit-act-title" data-return-focus="fit-screen-title" @onclose="Closed">
+    <div class="dialog-heading">
+        <h2 id="fit-act-title" tabindex="-1">@Title</h2>
+        <button type="button" id="fit-act-close" aria-label="@L["Close {0}", Title].Value" data-popup-close><MusicIcon Name="close" /></button>
+    </div>
+    <form novalidate @onsubmit="Submit">
+        <div class="fit-act-sports" role="group" aria-label="@L["Activity"].Value">
+            @foreach (var item in Activities.Sports)
+            {
+                <button type="button" id="@("fit-act-" + item.Id)" class="fit-choice" aria-pressed="@(sport == item.Id ? "true" : "false")" @onclick="() => sport = item.Id">@L[item.Name]</button>
+            }
+        </div>
+        @Stepper("day", "Day", DayText, daysAgo < MaxDaysAgo, daysAgo > 0, direction => daysAgo = Math.Clamp(daysAgo - direction, 0, MaxDaysAgo))
+        @Stepper("minutes", "Minutes", minutes.ToString(CultureInfo.InvariantCulture), minutes > Activities.MinMinutes, minutes < Activities.MaxMinutes, ChangeMinutes)
+        <div class="fit-act-effort" role="group" aria-label="@L["Effort"].Value">
+            @foreach (var (id, label) in new[] { ("easy", "Easy"), ("moderate", "Moderate"), ("hard", "Hard") })
+            {
+                <button type="button" id="@("fit-act-" + id)" class="fit-choice" aria-pressed="@(effort == id ? "true" : "false")" @onclick="() => effort = id">@L[label]</button>
+            }
+        </div>
+        @if (Far)
+        {
+            <div class="fit-act-row">
+                <label for="fit-act-km">@L["Distance in km (optional)"]</label>
+                <input id="fit-act-km" type="text" inputmode="decimal" autocomplete="off" maxlength="7" @bind="km" @bind:event="oninput"
+                       aria-invalid="@(badDistance ? "true" : null)" aria-describedby="@(badDistance ? "fit-act-error" : null)" />
+            </div>
+        }
+        <div class="fit-act-row"><span>@L["Energy"]</span><b id="fit-act-kcal">@L["{0} kcal", "~" + Kcal.ToString("0", CultureInfo.InvariantCulture)]</b></div>
+        <p id="fit-act-error" class="fit-act-error" role="alert" hidden="@(error is null)">@(error is null ? "" : L[error].Value)</p>
+        <div class="fit-act-nav">
+            @if (confirming)
+            {
+                <p id="fit-act-ask">@L["Remove this activity?"]</p>
+                <button type="button" id="fit-act-keep" class="fit-pill fit-pill-back" @onclick="Keep">@L["Cancel"]</button>
+                <button type="button" id="fit-act-remove-yes" class="fit-pill fit-act-danger" aria-describedby="fit-act-ask" aria-disabled="@(busy ? "true" : null)" @onclick="Delete">@L["Remove"]</button>
+            }
+            else
+            {
+                @if (Entry is not null) { <button type="button" id="fit-act-remove" class="fit-pill fit-pill-back" @onclick="Ask">@L["Remove"]</button> }
+                <button type="submit" id="fit-act-save" class="fit-pill" aria-disabled="@(busy ? "true" : null)">@L["Save"]</button>
+            }
+        </div>
+    </form>
+</dialog>
+
+@code {
+    /// <summary>The activity to change; null adds a new one.</summary>
+    [Parameter] public FitnessEntry? Entry { get; set; }
+    /// <summary>The lifter's own resting energy per hour, for the estimate.</summary>
+    [Parameter] public double MetHour { get; set; } = 70;
+    /// <summary>The control that opened the sheet; focus returns to it.</summary>
+    [Parameter] public string Opener { get; set; } = "";
+    [Parameter] public Func<PendingFitness, Task> Saved { get; set; } = _ => Task.CompletedTask;
+    /// <summary>Deletes the activity; false keeps the sheet open with an error.</summary>
+    [Parameter] public Func<string, Task<bool>> Removed { get; set; } = _ => Task.FromResult(true);
+    [Parameter] public EventCallback Closed { get; set; }
+
+    const string DialogId = "fit-act-sheet";
+    const int MaxDaysAgo = 60;
+    string sport = "cycling", effort = "moderate", km = "";
+    int daysAgo, minutes = 30;
+    bool busy, confirming, badDistance;
+    string? error, focusNext;
+    ActivityLog? before;
+
+    string Title => L[Entry is null ? "Add an activity" : "Edit the activity"].Value;
+    bool Far => sport is "cycling" or "walking" or "running" or "swimming" or "hiking";
+
+    // The estimate stays as it was saved until something it depends on changes.
+    double Kcal => before is { } old && old.Sport == sport && old.Effort == effort && old.Seconds / 60 == minutes ? old.Kcal
+        : Activities.Kcal(Activities.Find(sport), effort, minutes * 60, MetHour);
+
+    static DateTime Day(int ago) => DateTime.Now.Date.AddDays(-ago);
+    string DayText => daysAgo switch
+    {
+        0 => L["Today"].Value, 1 => L["Yesterday"].Value,
+        _ => Day(daysAgo).ToString("ddd, " + Language.Culture.DateTimeFormat.MonthDayPattern.Replace("MMMM", "MMM"), Language.Culture)
+    };
+
+    protected override void OnInitialized()
+    {
+        if (Entry is null) return;
+        before = Entry.ToActivity();
+        (sport, effort, minutes) = (Activities.Find(before.Sport).Id, before.Effort, Math.Max(1, before.Seconds / 60));
+        daysAgo = Math.Max(0, (DateTime.Now.Date - before.When.LocalDateTime.Date).Days);
+        km = before.Km?.ToString("0.##", Language.Culture) ?? "";
+    }
+
+    // Steps of five minutes; a time that came in between (47 minutes) goes to the next five.
+    void ChangeMinutes(int direction) =>
+        minutes = Math.Clamp(direction > 0 ? minutes / 5 * 5 + 5 : (minutes + 4) / 5 * 5 - 5, Activities.MinMinutes, Activities.MaxMinutes);
+
+    async Task Submit()
+    {
+        if (busy) return;
+        double? distance = null;
+        if (Far && km.Trim().Length > 0)
+        {
+            badDistance = !double.TryParse(km.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var typed) || typed is < 0.1 or > 1000;
+            if (badDistance) { error = "Enter a distance from 0.1 to 1000 km, or leave it empty."; focusNext = "fit-act-km"; return; }
+            distance = Math.Round(typed, 2);
+        }
+        (busy, badDistance, error) = (true, false, null);
+        // A new activity takes the time of day it is logged at; an edited one keeps its own. Nothing lies in the future.
+        var now = DateTimeOffset.Now;
+        var when = new DateTimeOffset(Day(daysAgo) + (before?.When.LocalDateTime ?? now.LocalDateTime).TimeOfDay);
+        await Saved(Activities.Entry(new(when > now ? now : when, sport, before is { } old && old.Seconds / 60 == minutes ? old.Seconds : minutes * 60, effort, Kcal, distance), Entry?.Id));
+        await Close();
+    }
+
+    void Ask() { (confirming, focusNext, error) = (true, "fit-act-keep", null); }
+    void Keep() { (confirming, focusNext, error) = (false, "fit-act-remove", null); }
+
+    async Task Delete()
+    {
+        if (busy || Entry is null) return;
+        (busy, error) = (true, null);
+        var gone = await Removed(Entry.Id);
+        busy = false;
+        if (gone) await Close("fit-screen-title"); // the row that opened the sheet is gone
+        else error = "The activity could not be removed. Check your connection and try again.";
+    }
+
+    async Task Close(string? successor = null)
+    {
+        try { await JS.InvokeVoidAsync("familyhub.closeDialog", DialogId, successor); } catch (Exception unexpected) { Session.Report("fitness", "fitness_activity_sheet_unexpected_1", unexpected); await Closed.InvokeAsync(); }
+    }
+
+    // A limit marks the button unavailable instead of disabling it, so focus stays.
+    RenderFragment Stepper(string key, string label, string value, bool canLower, bool canRaise, Action<int> change) => __builder =>
+    {
+        var id = $"fit-act-{key}";
+        <div class="fit-act-row">
+            <span id="@(id + "-label")">@L[label]</span>
+            <div class="fit-act-step">
+                <button type="button" id="@(id + "-down")" class="fit-glyph" data-hold aria-label="@L["Lower {0}", L[label].Value].Value" aria-disabled="@(canLower ? null : "true")"
+                        @onclick="() => { if (canLower) change(-1); }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+                <output id="@id" aria-live="polite" aria-labelledby="@($"{id}-label {id}")">@value</output>
+                <button type="button" id="@(id + "-up")" class="fit-glyph" data-hold aria-label="@L["Raise {0}", L[label].Value].Value" aria-disabled="@(canRaise ? null : "true")"
+                        @onclick="() => { if (canRaise) change(1); }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+            </div>
+        </div>
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try { await JS.InvokeVoidAsync("familyhub.showDialog", DialogId, "fit-act-" + sport, Opener); } catch (Exception unexpected) { Session.Report("fitness", "fitness_activity_sheet_unexpected_2", unexpected); }
+            return;
+        }
+        if (focusNext is not { } target) return;
+        focusNext = null;
+        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "fitness_activity_sheet_unexpected_3", unexpected); }
+    }
+
+    // Leaving Fitness with the sheet open leaves no modal dialog behind.
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("familyhub.closeDialog", DialogId); } catch (Exception unexpected) { Session.Report("fitness", "fitness_activity_sheet_unexpected_4", unexpected); }
+    }
+}

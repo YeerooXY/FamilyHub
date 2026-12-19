@@ -1,6 +1,5 @@
 @implements IAsyncDisposable
 @using System.Globalization
-@using System.Text.RegularExpressions
 @inject MusicSession Session
 @inject IServiceProvider Services
 @inject IJSRuntime JS
@@ -103,6 +102,7 @@
 
 @code {
     [Parameter] public EventCallback<bool> RunningChanged { get; set; }
+    [Parameter] public EventCallback<PendingFitness> Stored { get; set; }
 
     sealed record Row(string Label, int Rung, DateTimeOffset When, double Meters, BeepStop StoppedBy);
 
@@ -114,7 +114,6 @@
     bool loaded, loadFailed, saved, stoppedEarly;
     string? focus;
     CancellationTokenSource? ticks;
-    FitnessOutbox? outbox;
     IBeepClock beepClock = new RealBeepClock();
 
     string PhaseName => (runner?.Phase ?? (finished is not null ? BeepPhase.Finished : BeepPhase.Idle)).ToString().ToLowerInvariant();
@@ -142,13 +141,7 @@
 
     static string Clock(double seconds) => TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
 
-    FitnessOutbox Outbox => outbox ??= new FitnessOutbox(Path.Combine(DataFolder(), "fitness-outbox-" + Regex.Replace(Session.User, "[^A-Za-z0-9_-]", "_") + ".json"));
-
-    static string DataFolder()
-    {
-        try { return FileSystem.AppDataDirectory; }
-        catch (Exception) { return Path.GetTempPath(); }
-    }
+    FitnessOutbox Outbox => FitnessLocal.BeepTests(Session);
 
     protected override async Task OnInitializedAsync()
     {
@@ -236,7 +229,9 @@
 
     async Task SaveAsync(BeepAttempt attempt, int rung)
     {
-        Outbox.Add(PendingFitness.Beep(attempt, rung));
+        var pending = PendingFitness.Beep(attempt, rung);
+        Outbox.Add(pending);
+        await Stored.InvokeAsync(pending);
         progress = NetfitLadder.After(before, attempt);
         history.Insert(0, new Row($"{attempt.Level}.{attempt.ShuttleInLevel}", rung, attempt.When, attempt.Meters, attempt.StoppedBy));
         try

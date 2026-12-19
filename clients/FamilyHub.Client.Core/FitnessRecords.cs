@@ -12,7 +12,7 @@ public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup, int? S
 }
 
 /// <summary>One exercise performed in one session ("lift" entry).</summary>
-public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false)
+public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false, bool Light = false)
 {
     public IReadOnlyList<LoggedSet> Working => Sets.Where(set => !set.Warmup).ToList();
 }
@@ -29,7 +29,8 @@ public static class FitnessRecords
             set.TryGetProperty("seconds", out var seconds) ? seconds.GetInt32() : null,
             set.TryGetProperty("at", out var at) ? DateTimeOffset.FromUnixTimeSeconds(at.GetInt64()) : null)).ToList(),
         entry.Data.TryGetProperty("note", out var note) ? note.GetString() : null,
-        entry.Data.TryGetProperty("strong", out var strong) && strong.GetBoolean());
+        entry.Data.TryGetProperty("strong", out var strong) && strong.GetBoolean(),
+        entry.Data.TryGetProperty("light", out var light) && light.GetBoolean());
 
     public static CardioProgram ToCardioProgram(this FitnessEntry entry) => new(entry.Data.GetProperty("name").GetString()!,
         entry.Data.GetProperty("blocks").EnumerateArray().Select(block => new CardioBlock(block.GetProperty("seconds").GetInt32(),
@@ -50,6 +51,7 @@ public static class FitnessRecords
         };
         if (!string.IsNullOrWhiteSpace(log.Note)) data["note"] = log.Note.Trim();
         if (log.Strong) data["strong"] = true;
+        if (log.Light) data["light"] = true;
         return new(id ?? PendingFitness.NewId(), "lift", log.When.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
     }
 

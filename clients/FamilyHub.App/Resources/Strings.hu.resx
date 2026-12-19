@@ -2723,7 +2723,6 @@
   <data name="This week" xml:space="preserve"><value>Ezen a héten</value></data>
   <data name="Time left in section" xml:space="preserve"><value>Szakaszból hátra</value></data>
   <data name="Time left" xml:space="preserve"><value>Hátralévő idő</value></data>
-  <data name="Treadmill minutes" xml:space="preserve"><value>Futópad percek</value></data>
   <data name="Treadmill run" xml:space="preserve"><value>Futópados futás</value></data>
   <data name="Use a copy of {0}" xml:space="preserve"><value>{0} másolatának használata</value></data>
   <data name="Use a copy" xml:space="preserve"><value>Másolat használata</value></data>
@@ -2733,11 +2732,9 @@
   <data name="Weeks to reach the goal" xml:space="preserve"><value>Hetek a cél eléréséig</value></data>
   <data name="Weigh-in" xml:space="preserve"><value>Mérés</value></data>
   <data name="Weigh-ins and finished workouts build your results." xml:space="preserve"><value>A mérések és a befejezett edzések alkotják az eredményeidet.</value></data>
-  <data name="Weigh-ins from {0:0.0} kg to {1:0.0} kg" xml:space="preserve"><value>Mérések {0:0.0} kg-tól {1:0.0} kg-ig</value></data>
   <data name="Weight in kilograms" xml:space="preserve"><value>Súly kilogrammban</value></data>
   <data name="Weight" xml:space="preserve"><value>Súly</value></data>
   <data name="When were you born?" xml:space="preserve"><value>Mikor születtél?</value></data>
-  <data name="Workouts" xml:space="preserve"><value>Edzések</value></data>
   <data name="Year" xml:space="preserve"><value>Év</value></data>
   <data name="Your best lifts appear here after your first workout." xml:space="preserve"><value>A legjobb emeléseid az első edzésed után jelennek meg itt.</value></data>
   <data name="Your fitness data could not load. Check your connection and try again." xml:space="preserve"><value>Az edzésadataid nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
@@ -3120,7 +3117,6 @@
   <data name="First workout today" xml:space="preserve"><value>Az első edzés ma</value></data>
   <data name="First workout tomorrow" xml:space="preserve"><value>Az első edzés holnap</value></data>
   <data name="First workout on {0}" xml:space="preserve"><value>Az első edzés: {0}</value></data>
-  <data name="Recover and come back fresh" xml:space="preserve"><value>Pihenj, és gyere vissza frissen</value></data>
   <data name="See the plan" xml:space="preserve"><value>A terv megnyitása</value></data>
   <data name="Days left" xml:space="preserve"><value>Hátralévő napok</value></data>
   <data name="Fitness sections" xml:space="preserve"><value>Fitnesz részei</value></data>
@@ -3129,9 +3125,6 @@
   <data name="Next workout tomorrow" xml:space="preserve"><value>Következő edzés holnap</value></data>
   <data name="Next workout on {0}" xml:space="preserve"><value>Következő edzés: {0}</value></data>
   <data name="Could not save your equipment. Check your connection and try again." xml:space="preserve"><value>Nem sikerült menteni az eszközeidet. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
-  <data name="Strength day" xml:space="preserve"><value>Erőnap</value></data>
-  <data name="Hypertrophy day" xml:space="preserve"><value>Izomépítő nap</value></data>
-  <data name="Max check" xml:space="preserve"><value>Maximum mérés</value></data>
   <data name="Muscles" xml:space="preserve"><value>Izmok</value></data>
   <data name="Last 3 days" xml:space="preserve"><value>Elmúlt 3 nap</value></data>
   <data name="Find a weight" xml:space="preserve"><value>Keress súlyt</value></data>
@@ -4815,4 +4808,30 @@
   <data name="Only words the family hasn't guessed" xml:space="preserve"><value>Csak a család által még nem tippelt szavak</value></data>
   <data name="Any word from the list" xml:space="preserve"><value>Bármelyik szó a listából</value></data>
   <data name="The family has guessed every word, so this one is from the whole list." xml:space="preserve"><value>A család már minden szót tippelt, ez a teljes listából jön.</value></data>
+  <data name="Workout day" xml:space="preserve"><value>Edzésnap</value></data>
+  <data name="Cardio minutes" xml:space="preserve"><value>Kardió percek</value></data>
+  <data name="Continue workout" xml:space="preserve"><value>Edzés folytatása</value></data>
+  <data name="Repeat workout" xml:space="preserve"><value>Edzés ismétlése</value></data>
+  <data name="Today’s workout is done" xml:space="preserve"><value>A mai edzés kész</value></data>
+  <data name="{0} of {1} exercises done" xml:space="preserve"><value>{0}/{1} gyakorlat kész</value></data>
+  <data name="How you feel today" xml:space="preserve"><value>Hogy érzed ma magad</value></data>
+  <data name="Under the weather" xml:space="preserve"><value>Gyengélkedem</value></data>
+  <data name="Saved on this device. It uploads when the server answers." xml:space="preserve"><value>Elmentve ezen az eszközön. Feltöltjük, amint a szerver válaszol.</value></data>
+  <data name="Activity saved" xml:space="preserve"><value>Mozgás elmentve</value></data>
+  <data name="Activity removed" xml:space="preserve"><value>Mozgás eltávolítva</value></data>
+  <data name="Add an activity" xml:space="preserve"><value>Mozgás hozzáadása</value></data>
+  <data name="Edit the activity" xml:space="preserve"><value>Mozgás szerkesztése</value></data>
+  <data name="Effort" xml:space="preserve"><value>Megerőltetés</value></data>
+  <data name="Distance in km (optional)" xml:space="preserve"><value>Távolság km-ben (nem kötelező)</value></data>
+  <data name="Remove this activity?" xml:space="preserve"><value>Eltávolítod ezt a mozgást?</value></data>
+  <data name="Enter a distance from 0.1 to 1000 km, or leave it empty." xml:space="preserve"><value>Adj meg 0,1 és 1000 km közötti távolságot, vagy hagyd üresen.</value></data>
+  <data name="The activity could not be removed. Check your connection and try again." xml:space="preserve"><value>A mozgást nem sikerült eltávolítani. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Cycling" xml:space="preserve"><value>Kerékpározás</value></data>
+  <data name="Walking" xml:space="preserve"><value>Séta</value></data>
+  <data name="Running (sport)" xml:space="preserve"><value>Futás</value></data>
+  <data name="Swimming" xml:space="preserve"><value>Úszás</value></data>
+  <data name="Hiking" xml:space="preserve"><value>Túrázás</value></data>
+  <data name="Ball games" xml:space="preserve"><value>Labdajátékok</value></data>
+  <data name="Yoga" xml:space="preserve"><value>Jóga</value></data>
+  <data name="Other exercise" xml:space="preserve"><value>Egyéb mozgás</value></data>
 </root>

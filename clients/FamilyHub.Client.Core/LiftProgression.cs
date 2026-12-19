@@ -11,6 +11,8 @@ namespace FamilyHub.Client.Core;
 /// <item>Anything in between repeats the weight.</item>
 /// <item>After more than three weeks without the lift, or when the rep range changes (a strength day after a hypertrophy day),
 /// the weight comes from the estimated max of the last three sessions, reduced for the time off.</item>
+/// <item>A light session ("Under the weather") never lowers a weight or counts as a miss: the plan goes on from the session before
+/// it. When every set still beat its numbers, the plan takes the same step up as after any other hit.</item>
 /// </list>
 /// Reps in reserve are read at the middle of the button the lifter pressed: "1–2" counts as 1.5 and "3–4" as 3.5.
 /// </summary>
@@ -33,14 +35,32 @@ public static class LiftProgression
     /// the newest, reduced for the days since the newest session. Null without a working set.</summary>
     public static double? Estimate(IEnumerable<LiftLog> logs, DateTimeOffset now)
     {
-        var sessions = Sessions(logs).ToList();
-        if (sessions.Count == 0) return null;
+        var all = Sessions(logs).ToList();
+        if (all.Count == 0) return null;
+        var sessions = Usual(all);
         var newest = sessions[0].When;
         var recent = sessions.Where(log => (newest - log.When).TotalDays <= 63).Take(3).Select(SessionMax).ToList();
         double[] shares = [0.5, 0.3, 0.2];
         var total = shares.Take(recent.Count).Sum();
         var blended = recent.Select((max, at) => max * shares[at]).Sum() / total;
-        return blended * Retained((now - newest).TotalDays);
+        // A light day since then counts as training, and its sets only when they show more than the estimate.
+        var light = LightSince(all, sessions).Select(SessionMax).DefaultIfEmpty(0).Max();
+        return Math.Max(blended, light) * Retained((now - all[0].When).TotalDays);
+    }
+
+    // The sessions the plan goes by: the ones that were not light, or all of them when there is nothing else yet.
+    static List<LiftLog> Usual(List<LiftLog> sessions) => sessions.Where(log => !log.Light).ToList() is { Count: > 0 } usual ? usual : sessions;
+
+    // The light sessions newer than the last usual one, newest first.
+    static IEnumerable<LiftLog> LightSince(List<LiftLog> all, List<LiftLog> usual) => all.TakeWhile(log => log.When > usual[0].When);
+
+    /// <summary>Whether every working set of a light session went over its numbers: more reps, or more left, than the target with
+    /// 2 in reserve. A heavier set than the first one counts when it reached the reps, since the set before earned it.</summary>
+    public static bool Beaten(LiftLog log, int targetReps)
+    {
+        var working = log.Working;
+        return working.Count > 0 && working.All(set => set.Reps >= targetReps
+            && (set.Reps + Reserve(set.Rir) >= targetReps + 2.5 || set.Kg > working[0].Kg + 0.01));
     }
 
     /// <summary>The estimate from one session: its working sets blended in order, as during the workout.</summary>
@@ -65,32 +85,40 @@ public static class LiftProgression
     public static NextLoad? Next(IEnumerable<LiftLog> logs, DateTimeOffset now, int targetReps, int targetRir,
         Func<double, double> up, Func<double, double> down, Func<double, int, int, NextLoad> fromEstimate)
     {
-        var sessions = Sessions(logs).ToList();
-        if (sessions.Count == 0) return null;
-        var last = sessions[0];
-        var typical = (int)Math.Round(last.Working.Where(set => set.Reps > 0).Average(set => set.Reps));
-        // After a break, a lighter rep range, or sessions 3 or more reps under the target (5-rep strength sets before an 8-rep
-        // day), the load starts again from the estimate.
-        if ((now - last.When).TotalDays > BreakDays || typical - targetReps > RepRangeTolerance || targetReps - typical >= 3)
-            return Estimate(sessions, now) is { } fresh ? fromEstimate(fresh, targetReps, targetRir) : null;
+        var all = Sessions(logs).ToList();
+        if (all.Count == 0) return null;
+        var sessions = Usual(all);
+        var load = AfterUsual();
+        // Each light session that beat all its numbers adds the step it would add on any other day.
+        foreach (var light in LightSince(all, sessions).Reverse())
+            if (load is { } planned && Beaten(light, targetReps)) load = Raise(planned.Kg, planned.Reps);
+        return load;
 
-        var (weight, outcome) = Outcome(last, targetReps);
-        // The weakest set at the working weight sets the reps: extra reps come only once every set has them.
-        var fewest = last.Working.Where(set => set.Reps > 0 && Math.Abs(set.Kg - weight) < 0.01).Select(set => set.Reps).DefaultIfEmpty(targetReps).Min();
-        if (outcome == Result.Hit)
+        // A step up needs the estimate to allow at least target minus 2 reps to failure at the new weight, so one heavy
+        // attempt or a far heavier dumbbell never outruns the lifter. Until then the reps climb at this weight.
+        NextLoad Raise(double weight, int reps) => up(weight) is var heavier && Estimate(all, now) is { } max && heavier > weight + 1e-9
+            && heavier <= max / (1 + (targetReps - StepReserve) / 30.0) + 1e-9
+            ? new(heavier, targetReps) : new(weight, Math.Clamp(reps + 1, targetReps, TopReps(targetReps)));
+
+        NextLoad? AfterUsual()
         {
-            var heavier = up(weight);
-            // A step up needs the estimate to allow at least target minus 2 reps to failure at the new weight, so one heavy
-            // attempt or a far heavier dumbbell never outruns the lifter. Until then the reps climb at this weight.
-            if (Estimate(sessions, now) is { } max && heavier > weight + 1e-9 && heavier <= max / (1 + (targetReps - StepReserve) / 30.0) + 1e-9)
-                return new(heavier, targetReps);
-            return new(weight, Math.Clamp(fewest + 1, targetReps, TopReps(targetReps)));
+            var last = sessions[0];
+            var typical = (int)Math.Round(last.Working.Where(set => set.Reps > 0).Average(set => set.Reps));
+            // After a break, a lighter rep range, or sessions 3 or more reps under the target (5-rep strength sets before an 8-rep
+            // day), the load starts again from the estimate.
+            if ((now - all[0].When).TotalDays > BreakDays || typical - targetReps > RepRangeTolerance || targetReps - typical >= 3)
+                return Estimate(all, now) is { } fresh ? fromEstimate(fresh, targetReps, targetRir) : null;
+
+            var (weight, outcome) = Outcome(last, targetReps);
+            // The weakest set at the working weight sets the reps: extra reps come only once every set has them.
+            var fewest = last.Working.Where(set => set.Reps > 0 && Math.Abs(set.Kg - weight) < 0.01).Select(set => set.Reps).DefaultIfEmpty(targetReps).Min();
+            if (outcome == Result.Hit) return Raise(weight, fewest);
+            if (outcome == Result.Missed && sessions.Count > 1 && (last.When - sessions[1].When).TotalDays <= BreakDays
+                && Outcome(sessions[1], targetReps) is var before && before.Kind == Result.Missed && Math.Abs(before.Weight - weight) < 0.01)
+                return new(down(weight * BackOff), targetReps);
+            // A set at its limit or a single miss repeats the weight at the normal reps.
+            return new(weight, targetReps);
         }
-        if (outcome == Result.Missed && sessions.Count > 1 && (last.When - sessions[1].When).TotalDays <= BreakDays
-            && Outcome(sessions[1], targetReps) is var before && before.Kind == Result.Missed && Math.Abs(before.Weight - weight) < 0.01)
-            return new(down(weight * BackOff), targetReps);
-        // A set at its limit or a single miss repeats the weight at the normal reps.
-        return new(weight, targetReps);
     }
 
     public enum Result { Hit, Held, Missed }

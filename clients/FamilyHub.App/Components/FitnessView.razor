@@ -29,14 +29,14 @@
         }
         @switch (screen)
         {
-            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Running="SetRunning" Stretch="OpenStretch" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" /> break;
-            case "treadmill": <TreadmillView State="state" Running="SetRunning" Program="cardioFromLift" Finished='() => OpenStretch("cardio")' Back="Back" /> break;
+            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Stretch="OpenStretch" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" /> break;
+            case "treadmill": <TreadmillView State="state" Stored="Show" Removed="Forget" Running="SetRunning" Program="cardioFromLift" Finished='() => OpenStretch("cardio")' Back="Back" /> break;
             case "stretch": <FitnessStretch Focus="@stretchFocus" Done="StretchDone" /> break;
             case "muscles": <FitnessMuscleMap State="state" Entries="entries" Save="SaveAsync" Back="Back" Lift="OpenTest" /> break;
-            case "history": <FitnessHistory Entries="entries" /> break;
+            case "history": <FitnessHistory Entries="entries" Activity="OpenActivity" Note="@note" /> break;
             case "devices": <FitnessDevices Back='() => { screen = "settings"; focus = "fit-set-devices"; }' /> break;
             case "settings": <FitnessSettings State="state" Open="OpenSection" Back="Back" Restart="Restart" /> break;
-            case "results": <FitnessResults Entries="entries" /> break;
+            case "results": <FitnessResults State="state" Entries="entries" /> break;
             case "records": <FitnessRecordList Entries="entries" Back="Back" /> break;
             case "equipment": <FitnessSetup State="state" Entries="entries" Section="equipment" Save="SaveAsync" Finished="EquipmentSaved" Exit="Back" /> break;
             case var edit when edit.StartsWith("edit-"):
@@ -50,6 +50,12 @@
                            NewGoal='() => { weighInOpen = false; screen = "edit-goal"; focus = "fit-step-title"; }'
                            Weights="@(entries.Where(entry => entry.Kind == "weighin").OrderBy(entry => entry.When).Select(entry => (entry.When, entry.Data.GetProperty("kg").GetDouble())).ToList())" />
         }
+    }
+    @if (activity is { } edited)
+    {
+        @* Each opening is a sheet of its own, so opening it again while the last one still closes works. *@
+        <FitnessActivitySheet @key="@($"activity-{opened}")" Entry="edited.Entry" Opener="@edited.Opener" MetHour="LiftEstimates.MetHourKcal(state!.AthleteOn(DateOnly.FromDateTime(DateTime.Now)))"
+                              Saved="SaveActivity" Removed="RemoveActivity" Closed="() => activity = null" />
     }
     @if (running || screen is "treadmill" or "stretch") { <FitnessPlayerHandle StartCollapsed="@(screen == "treadmill")" /> }
 </section>
@@ -77,12 +83,12 @@
     {
         lock (Recent)
         {
-            if (Recent.TryGetValue(Profile, out var known)) Show(known);
+            if (Recent.TryGetValue(Profile, out var known)) Start(known);
         }
         return Load();
     }
 
-    void Show(IReadOnlyList<FitnessEntry> loaded)
+    void Start(IReadOnlyList<FitnessEntry> loaded)
     {
         entries = loaded;
         state = FitnessState.From(entries);
@@ -97,15 +103,17 @@
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            var before = saves;
+            var (before, waiting) = (saves, Waiting());
             var loaded = await Session.Api!.GetFitnessAsync(null, timeout.Token);
-            // A save during a quiet refresh is newer than what it loaded, such as an exercise just added to the plan.
-            if (quiet && refreshed && (saving > 0 || saves != before)) return;
+            // A save still on its way is newer than what this refresh loaded, such as an exercise just added to the plan.
+            if (quiet && refreshed && saving > 0) return;
+            loaded = WithUnsent(loaded, before, waiting);
             lock (Recent) Recent[Profile] = loaded;
             // The first refresh after opening decides the weigh-in again; later ones keep the screen and any open dialog as they are.
             if (quiet && refreshed) { entries = loaded; state = FitnessState.From(entries); }
-            else Show(loaded);
+            else Start(loaded);
             refreshed = true;
+            foreach (var outbox in FitnessLocal.Outboxes(Session)) _ = SendAsync(outbox);
         }
         catch (Exception) { if (!quiet) { loadFailed = true; focus = "fit-retry"; } }
         finally { loading = false; }
@@ -118,14 +126,95 @@
         try
         {
             await Session.Api!.SaveFitnessAsync(entry);
+            FitnessLocal.Changes(Session).Remove(item => item.Id == entry.Id);
+            Show(entry);
             return true;
         }
         catch (Exception reportError) { Session.Report("fitness", "save_failed", reportError); return false; }
-        finally { saving--; saves++; }
+        finally { saving--; }
     }
     int saving, saves;
 
-    void Open((string Name, string Opener) tile) { screen = tile.Name; opener = tile.Opener; focus = "fit-screen-title"; cardioFromLift = null; testing = false; }
+    // Everything saved since Fitness opened, with its place in the order, so a refresh that began earlier does not hide it.
+    readonly Dictionary<string, (int At, PendingFitness? Entry)> saved = [];
+
+    // A saved entry shows at once on every screen, also while it waits to be sent.
+    void Show(PendingFitness entry)
+    {
+        saved[entry.Id] = (++saves, entry);
+        Replace([.. entries.Where(item => item.Id != entry.Id), entry.ToEntry()]);
+    }
+
+    void Forget(string id)
+    {
+        saved[id] = (++saves, null);
+        Replace(entries.Where(item => item.Id != id));
+    }
+
+    void Replace(IEnumerable<FitnessEntry> all)
+    {
+        entries = all.OrderByDescending(entry => entry.At).ToList();
+        lock (Recent) Recent[Profile] = entries;
+    }
+
+    List<PendingFitness> Waiting() => FitnessLocal.Outboxes(Session).SelectMany(outbox => outbox.Pending()).ToList();
+
+    // A waiting plan older than the server's is dropped, so it is never sent over the newer one.
+    IReadOnlyList<FitnessEntry> WithUnsent(IReadOnlyList<FitnessEntry> loaded, int before, List<PendingFitness> waiting)
+    {
+        FitnessLocal.Changes(Session).Remove(item => loaded.Any(known => FitnessRefresh.Older(item, known)));
+        return FitnessRefresh.Merge(loaded, [.. waiting, .. Waiting()],
+            saved.Where(item => item.Value.At > before).Select(item => (item.Key, item.Value.Entry)));
+    }
+
+    // Plan changes and activities are kept on this device first, then sent. False while the entry still waits.
+    async Task<bool> StoreAsync(PendingFitness entry)
+    {
+        var outbox = FitnessLocal.Changes(Session);
+        try { outbox.Add(entry); }
+        catch (Exception reportError) { Session.Report("fitness", "local_save_failed", reportError); return await SaveAsync(entry); }
+        Show(entry);
+        await SendAsync(outbox);
+        return outbox.Pending().All(item => item.Id != entry.Id);
+    }
+
+    async Task SendAsync(FitnessOutbox outbox)
+    {
+        try
+        {
+            var api = Session.Api ?? throw new InvalidOperationException();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            await outbox.FlushAsync(entry => api.SaveFitnessAsync(entry, timeout.Token), timeout.Token);
+        }
+        catch (Exception reportError) { Session.Report("fitness", "sync_failed", reportError); }
+    }
+
+    // A session done outside the plan: the sheet that adds, changes or removes it, and what came of it.
+    (FitnessEntry? Entry, string Opener)? activity;
+    string? note;
+    int opened;
+
+    void OpenActivity((FitnessEntry? Entry, string Opener) chosen) { (activity, note) = (chosen, null); opened++; }
+
+    async Task SaveActivity(PendingFitness entry) =>
+        note = L[await StoreAsync(entry) ? "Activity saved" : "Saved on this device. It uploads when the server answers."].Value;
+
+    async Task<bool> RemoveActivity(string id)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            try { await Session.Api!.DeleteFitnessAsync(id, timeout.Token); }
+            catch (FamilyHubApiException gone) when (gone.StatusCode == 404) { }
+        }
+        catch (Exception reportError) { Session.Report("fitness", "activity_remove_failed", reportError); return false; }
+        FitnessLocal.Changes(Session).Remove(item => item.Id == id);
+        Forget(id);
+        note = L["Activity removed"].Value;
+        return true;
+    }
+
+    void Open((string Name, string Opener) tile) { screen = tile.Name; opener = tile.Opener; focus = "fit-screen-title"; cardioFromLift = null; testing = false; note = null; }
 
     // The muscle map shows at once and takes in the sets logged since Fitness opened.
     Task OpenTile((string Name, string Opener) tile) { Open(tile); return tile.Name == "muscles" ? Load() : Task.CompletedTask; }

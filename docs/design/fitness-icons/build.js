@@ -152,6 +152,16 @@ T('sex-female', C(12, 5.5, 2.5), P('M12 10 7.5 20.5h9Z'));
 T('sex-male', C(12, 5.5, 2.5), P('M8 10.5h8v5.5h-2V21h-4v-5H8Z'));
 T('sex-other', C(12, 7, 3.5), P('M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2'));
 
+// ---------- activities done outside the plan ----------
+T('activity-cycling', C(5.5, 16, 3.5), C(18.5, 16, 3.5), P('M5.5 16 9 9.5h6.5l3 6.5M9 9.5l3 6.5 3.5-6.5M7.5 9.5h3M15.5 9.5 14.5 6H17'));
+T('activity-walking', H(12.5, 4), P('M12 8.5 11 14l3.5 2.5V21M11 14l-2.5 7M12 8.5 8.5 11v3M12 8.5l2.5 3H17'));
+T('activity-running', H(15.5, 4), P('M13.5 8 10.5 13l4 2.5L13 21M10.5 13 9 16.5H4.5M13.5 8 9 8l-2 3M13.5 8l2.5 3.5h3.5'));
+T('activity-swimming', H(18, 9.5), P('M4 14.5 10 10 7.5 6.5H12l4 7.5M3 19c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0'));
+T('activity-hiking', P('M2.5 19.5 9.5 6l4.5 8.5 2.5-4 5 9ZM7 11l2.5 2L12 11'));
+T('activity-ball', C(12, 12, 9), P('M12 8.5 15.5 11l-1.3 4H9.8L8.5 11ZM12 3v5.5M3.5 9.5l5 1.5M20.5 9.5l-5 1.5M9.8 15 7 19M14.2 15l2.8 4'));
+T('activity-yoga', H(12, 4.5), P('M12 8v6.5M12 9.5 5 14M12 9.5l7 4.5M4 19.5c2-3.5 5.5-4.5 8-3 2.5-1.5 6-.5 8 3Z'));
+T('activity-other', P('M3 12h4l2.5-7 5 14L17 12h4'));
+
 // ---------- verify required names ----------
 const gym = fs.readFileSync(__dirname + '/../../../clients/FamilyHub.Client.Core/ExerciseData.cs', 'utf8');
 const names = new Set();

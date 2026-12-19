@@ -2708,7 +2708,6 @@
   <data name="This week" xml:space="preserve"><value>This week</value></data>
   <data name="Time left in section" xml:space="preserve"><value>Time left in section</value></data>
   <data name="Time left" xml:space="preserve"><value>Time left</value></data>
-  <data name="Treadmill minutes" xml:space="preserve"><value>Treadmill minutes</value></data>
   <data name="Treadmill run" xml:space="preserve"><value>Treadmill run</value></data>
   <data name="Use a copy of {0}" xml:space="preserve"><value>Use a copy of {0}</value></data>
   <data name="Use a copy" xml:space="preserve"><value>Use a copy</value></data>
@@ -2718,11 +2717,9 @@
   <data name="Weeks to reach the goal" xml:space="preserve"><value>Weeks to reach the goal</value></data>
   <data name="Weigh-in" xml:space="preserve"><value>Weigh-in</value></data>
   <data name="Weigh-ins and finished workouts build your results." xml:space="preserve"><value>Weigh-ins and finished workouts build your results.</value></data>
-  <data name="Weigh-ins from {0:0.0} kg to {1:0.0} kg" xml:space="preserve"><value>Weigh-ins from {0:0.0} kg to {1:0.0} kg</value></data>
   <data name="Weight in kilograms" xml:space="preserve"><value>Weight in kilograms</value></data>
   <data name="Weight" xml:space="preserve"><value>Weight</value></data>
   <data name="When were you born?" xml:space="preserve"><value>When were you born?</value></data>
-  <data name="Workouts" xml:space="preserve"><value>Workouts</value></data>
   <data name="Year" xml:space="preserve"><value>Year</value></data>
   <data name="Your best lifts appear here after your first workout." xml:space="preserve"><value>Your best lifts appear here after your first workout.</value></data>
   <data name="Your fitness data could not load. Check your connection and try again." xml:space="preserve"><value>Your fitness data could not load. Check your connection and try again.</value></data>
@@ -3105,7 +3102,6 @@
   <data name="First workout today" xml:space="preserve"><value>First workout today</value></data>
   <data name="First workout tomorrow" xml:space="preserve"><value>First workout tomorrow</value></data>
   <data name="First workout on {0}" xml:space="preserve"><value>First workout on {0}</value></data>
-  <data name="Recover and come back fresh" xml:space="preserve"><value>Recover and come back fresh</value></data>
   <data name="See the plan" xml:space="preserve"><value>See the plan</value></data>
   <data name="Days left" xml:space="preserve"><value>Days left</value></data>
   <data name="Fitness sections" xml:space="preserve"><value>Fitness sections</value></data>
@@ -3114,9 +3110,6 @@
   <data name="Next workout tomorrow" xml:space="preserve"><value>Next workout tomorrow</value></data>
   <data name="Next workout on {0}" xml:space="preserve"><value>Next workout on {0}</value></data>
   <data name="Could not save your equipment. Check your connection and try again." xml:space="preserve"><value>Could not save your equipment. Check your connection and try again.</value></data>
-  <data name="Strength day" xml:space="preserve"><value>Strength day</value></data>
-  <data name="Hypertrophy day" xml:space="preserve"><value>Hypertrophy day</value></data>
-  <data name="Max check" xml:space="preserve"><value>Max check</value></data>
   <data name="Muscles" xml:space="preserve"><value>Muscles</value></data>
   <data name="Last 3 days" xml:space="preserve"><value>Last 3 days</value></data>
   <data name="Find a weight" xml:space="preserve"><value>Find a weight</value></data>
@@ -4815,4 +4808,30 @@
   <data name="Only words the family hasn't guessed" xml:space="preserve"><value>Only words the family hasn't guessed</value></data>
   <data name="Any word from the list" xml:space="preserve"><value>Any word from the list</value></data>
   <data name="The family has guessed every word, so this one is from the whole list." xml:space="preserve"><value>The family has guessed every word, so this one is from the whole list.</value></data>
+  <data name="Workout day" xml:space="preserve"><value>Workout day</value></data>
+  <data name="Cardio minutes" xml:space="preserve"><value>Cardio minutes</value></data>
+  <data name="Continue workout" xml:space="preserve"><value>Continue workout</value></data>
+  <data name="Repeat workout" xml:space="preserve"><value>Repeat workout</value></data>
+  <data name="Today’s workout is done" xml:space="preserve"><value>Today’s workout is done</value></data>
+  <data name="{0} of {1} exercises done" xml:space="preserve"><value>{0} of {1} exercises done</value></data>
+  <data name="How you feel today" xml:space="preserve"><value>How you feel today</value></data>
+  <data name="Under the weather" xml:space="preserve"><value>Under the weather</value></data>
+  <data name="Saved on this device. It uploads when the server answers." xml:space="preserve"><value>Saved on this device. It uploads when the server answers.</value></data>
+  <data name="Activity saved" xml:space="preserve"><value>Activity saved</value></data>
+  <data name="Activity removed" xml:space="preserve"><value>Activity removed</value></data>
+  <data name="Add an activity" xml:space="preserve"><value>Add an activity</value></data>
+  <data name="Edit the activity" xml:space="preserve"><value>Edit the activity</value></data>
+  <data name="Effort" xml:space="preserve"><value>Effort</value></data>
+  <data name="Distance in km (optional)" xml:space="preserve"><value>Distance in km (optional)</value></data>
+  <data name="Remove this activity?" xml:space="preserve"><value>Remove this activity?</value></data>
+  <data name="Enter a distance from 0.1 to 1000 km, or leave it empty." xml:space="preserve"><value>Enter a distance from 0.1 to 1000 km, or leave it empty.</value></data>
+  <data name="The activity could not be removed. Check your connection and try again." xml:space="preserve"><value>The activity could not be removed. Check your connection and try again.</value></data>
+  <data name="Cycling" xml:space="preserve"><value>Cycling</value></data>
+  <data name="Walking" xml:space="preserve"><value>Walking</value></data>
+  <data name="Running (sport)" xml:space="preserve"><value>Running</value></data>
+  <data name="Swimming" xml:space="preserve"><value>Swimming</value></data>
+  <data name="Hiking" xml:space="preserve"><value>Hiking</value></data>
+  <data name="Ball games" xml:space="preserve"><value>Ball games</value></data>
+  <data name="Yoga" xml:space="preserve"><value>Yoga</value></data>
+  <data name="Other exercise" xml:space="preserve"><value>Other exercise</value></data>
 </root>

@@ -42,7 +42,7 @@
         {
             <p class="wk-pr-error" role="alert">@L["The record could not be shared. Try again."]</p>
         }
-        <h3>@Exercise</h3>
+        <h3>@FitnessText.Exercise(L, Exercise)</h3>
         <p id="wk-pr-lift" class="wk-pr-lift"><b>@Kg.ToString("0.##", Language.Culture)</b><small>kg</small> × <b>@Reps.ToString(CultureInfo.InvariantCulture)</b></p>
     </div>
     <button type="button" id="wk-pr-continue" class="wk-primary" @onclick="Continue">@L["Continue"]</button>
@@ -96,7 +96,7 @@
             var lift = $"{Kg.ToString("0.##", Language.Culture)} kg × {Reps.ToString(CultureInfo.InvariantCulture)}";
             var url = await JS.InvokeAsync<string>("familyhub.recordCard", new
             {
-                title = L["New personal record"].Value, exercise = Exercise, lift, when = When.ToLocalTime().ToString("f", Language.Culture), photo
+                title = L["New personal record"].Value, exercise = FitnessText.Exercise(L, Exercise), lift, when = When.ToLocalTime().ToString("f", Language.Culture), photo
             });
             var bytes = Convert.FromBase64String(url[(url.IndexOf(',') + 1)..]);
             var folder = Path.Combine(Microsoft.Maui.Storage.FileSystem.CacheDirectory, "records");

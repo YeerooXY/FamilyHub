@@ -724,6 +724,7 @@ checks += FitnessChecks.Run();
 checks += WorkoutChecks.Run();
 checks += PlanChecks.Run();
 checks += FitnessRecordsChecks.Run();
+checks += FitnessSessionChecks.Run();
 checks += SudokuChecks.Run();
 checks += WordFamiliesChecks.Run();
 checks += ShapesChecks.Run();

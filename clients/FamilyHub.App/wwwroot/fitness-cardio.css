@@ -1,12 +1,10 @@
-/* Lift extras: the "Feeling strong" flame beside the day's name, the cardio capsule in the session panel, and the cardio card
+/* Lift extras: the "Feeling strong" fire, the cardio capsule in the session panel, and the cardio card
    at the end of the day: a capsule that opens into the source choice, the speed and incline chart and one line per stretch. */
 
-/* Flame: a dashed ring when off. On, it fills with fire and the day's name burns: a moving fire gradient with a warm glow. */
-.fit-page button.fit-flame { display:grid; place-items:center; flex:none; width:var(--fh-target); height:var(--fh-target); padding:0; border:2px dashed color-mix(in srgb, var(--fh-ink) 50%, transparent); border-radius:50%; background:none; color:var(--fh-ink); cursor:pointer; transition:background .3s, border-color .3s, box-shadow .3s, transform .2s; }
-.fit-flame svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; transition:fill .3s; }
-.fit-page button.fit-flame[aria-pressed="true"] { border:2px solid #ffb35c; background:radial-gradient(circle at 50% 70%, #ffd36b 0%, #ff8a2e 45%, #e8333a 100%); box-shadow:0 0 0 3px #ff6a2e33, 0 0 18px #ff6a2ecc, 0 0 36px #ff3d3d66; animation:fit-ignite .5s ease; }
-.fit-flame[aria-pressed="true"] svg { fill:var(--fh-ink); stroke:var(--fh-ink); }
-.fit-lift-titlebar h2[data-strong] { background:linear-gradient(100deg, var(--fh-ink) 0%, #ffd36b 18%, #ff8a2e 36%, #ff3d3d 52%, #ff8a2e 68%, #ffd36b 84%, var(--fh-ink) 100%); background-size:240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 10px #ff6a2e88); animation:fit-fire 3.2s linear infinite, fit-ignite .5s ease; }
+/* Feeling strong: chosen, the button fills with fire and the day's name burns: a moving fire gradient with a warm glow. */
+.fit-page button.fit-choice.fit-flame[aria-pressed="true"] { background:linear-gradient(100deg, #ffd36b 0%, #ff8a2e 100%); box-shadow:0 0 18px #ff6a2ecc, 0 0 36px #ff3d3d66; animation:fit-ignite .5s ease; }
+.fit-flame[aria-pressed="true"] svg { fill:currentColor; }
+.fit-lift-titlebar h2[data-strong] { background:linear-gradient(100deg, var(--fh-ink) 0%, #ffd36b 18%, #ff8a2e 36%, #ff3d3d 52%, #ff8a2e 68%, #ffd36b 84%, var(--fh-ink) 100%); background-size:240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; padding-bottom:.16em; margin-bottom:-.16em; filter:drop-shadow(0 0 10px #ff6a2e88); animation:fit-fire 3.2s linear infinite, fit-ignite .5s ease; }
 @keyframes fit-fire { from { background-position:0% 50%; } to { background-position:-240% 50%; } }
 @keyframes fit-ignite { 0% { transform:scale(1); } 40% { transform:scale(1.08); } 100% { transform:scale(1); } }
 
@@ -118,6 +116,6 @@
 
 @media (prefers-reduced-motion:reduce) {
     .fit-ex-swaps { animation:none; }
-    .fit-page button.fit-flame, .fit-flame svg, .fit-cardio-chev, .fit-add-ring, .fit-add-plus, .fit-add-check, .fit-chart-dot { transition:none; }
-    .fit-page button.fit-flame[aria-pressed="true"], .fit-lift-titlebar h2[data-strong], .fit-cardio-flow { animation:none; }
+    .fit-cardio-chev, .fit-add-ring, .fit-add-plus, .fit-add-check, .fit-chart-dot { transition:none; }
+    .fit-page button.fit-choice.fit-flame[aria-pressed="true"], .fit-lift-titlebar h2[data-strong], .fit-cardio-flow { animation:none; }
 }

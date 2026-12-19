@@ -5,13 +5,13 @@
 <div class="fit-home">
     <section class="fit-today" aria-labelledby="fit-today-title" data-rest="@(TodayPlan is null ? "true" : null)">
         <span class="fit-today-label">@L[TodayPlan is null ? "Rest day" : "Today"]</span>
-        <h2 id="fit-today-title">@L[TodayPlan is { } plan ? DayLabel(plan.Type) : "Recover and come back fresh"]</h2>
-        <p class="fit-today-sub">@Summary</p>
+        <h2 id="fit-today-title">@(TodayPlan is { } plan ? FitnessText.Day(L, plan) : NextWorkout)</h2>
+        @if (TodayPlan is not null) { <p class="fit-today-sub">@Summary</p> }
         @if (FirstExercise is { } first)
         {
             <FitnessArt Name="@first.Icon" />
         }
-        <button type="button" id="fit-tile-lift" class="fit-pill" @onclick='() => Open.InvokeAsync(("lift", "fit-tile-lift"))'>@L[TodayPlan is null ? "See the plan" : "Start workout"]</button>
+        <button type="button" id="fit-tile-lift" class="fit-pill" @onclick='() => Open.InvokeAsync(("lift", "fit-tile-lift"))'>@L[TodayPlan is null || AllDone ? "See the plan" : DoneToday > 0 ? "Continue workout" : "Start workout"]</button>
     </section>
 
     @if (State.Target is { } goal)
@@ -92,35 +92,39 @@
     DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
     static int CalendarIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
     // A rest day after missed workouts makes up the next one (PlanEngine.TrainingDay), the same rule as the lift screen.
-    int TodayIndex => PlanEngine.TrainingDay(Week is { } week ? week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day)
-            : State.Choices?.Days ?? [], CalendarIndex,
-        PlanEngine.SessionsBefore(Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), Today));
+    int TodayIndex => PlanEngine.TrainingDay(Week is { } week ? week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day) : State.Choices?.Days ?? [],
+        Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), State.Target?.Start, Today);
     static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     // This week's plan, once the lift screen has built it; before that the saved lift days decide.
     PlanWeek? Week => State.Week is { } week && week.Monday == PlanEngine.MondayOf(Today) ? week : null;
-    PlanDay? TodayPlan => Week is { } week ? week.Days.FirstOrDefault(day => day.Day == TodayIndex && day.Type != DayType.Rest)
+    PlanDay? TodayPlan => Week is { } week ? week.Days.FirstOrDefault(day => day.Day == TodayIndex && day.Type != DayType.Rest) is { } planned
+            ? PlanEdits.Shown(planned, exercise => State.Choices?.Context?.LadderFor(exercise)) : null
         : State.Choices?.Days.Contains(TodayIndex) == true ? new PlanDay(TodayIndex, DayType.Hypertrophy, []) : null;
+    // The planned exercises already logged today.
+    int DoneToday => TodayPlan is { } plan ? WorkoutRecents.DoneOn(Entries, plan, Today).Count : 0;
+    bool AllDone => TodayPlan is { Items.Count: > 0 } plan && DoneToday == plan.Items.Count;
     Exercise? FirstExercise => TodayPlan?.Items.Select(item => ExerciseCatalog.Find(item.Exercise)).FirstOrDefault(exercise => exercise is not null);
     int Planned => State.Choices?.Days.Count ?? 0;
     // A lift entry is one exercise, so a workout is a day with at least one logged exercise.
     int DoneThisWeek => Entries.Where(entry => entry.Kind == "lift").Select(entry => DateOnly.FromDateTime(entry.When.LocalDateTime))
         .Where(day => day >= PlanEngine.MondayOf(Today)).Distinct().Count();
 
-    // Today: how many exercises and roughly how long, estimated the same way as on the lift screen. A rest day names the next lift day.
-    string Summary
+    // Today: how many exercises and roughly how long, estimated the same way as on the lift screen, then how far the workout is.
+    string Summary => TodayPlan is not { Items.Count: > 0 } plan ? L["Your plan for today is ready"].Value
+        : AllDone ? L["Today’s workout is done"].Value
+        : DoneToday > 0 ? L["{0} of {1} exercises done", DoneToday.ToString(CultureInfo.InvariantCulture), plan.Items.Count.ToString(CultureInfo.InvariantCulture)].Value
+        : L["{0} exercises, about {1} min", plan.Items.Count.ToString(CultureInfo.InvariantCulture), PlanEngine.Minutes(plan).ToString(CultureInfo.InvariantCulture)].Value;
+
+    // A rest day names the next lift day.
+    string NextWorkout
     {
         get
         {
-            if (TodayPlan is { Items.Count: > 0 } plan)
-            {
-                return L["{0} exercises, about {1} min", plan.Items.Count.ToString(CultureInfo.InvariantCulture), PlanEngine.Minutes(plan).ToString(CultureInfo.InvariantCulture)].Value;
-            }
-            if (TodayPlan is not null) return L["Your plan for today is ready"].Value;
             var next = Enumerable.Range(1, 7).FirstOrDefault(offset => State.Choices?.Days.Contains((CalendarIndex + offset) % 7) == true);
             return next switch
             {
-                0 => "",
+                0 => L["Rest day"].Value,
                 1 => L["Next workout tomorrow"].Value,
                 _ => L["Next workout on {0}", Language.Culture.DateTimeFormat.GetDayName(DateTime.Now.AddDays(next).DayOfWeek)].Value
             };
@@ -152,6 +156,5 @@
         _ => ""
     };
 
-    static string DayLabel(DayType type) => type switch { DayType.Strength => "Strength day", DayType.Max => "Max check", _ => "Hypertrophy day" };
     static string GoalName(string type) => type switch { "lose" => "Lose weight", "bulk" => "Bulk", "cut" => "Cut", "maintain" => "Maintain", _ => "Gain strength" };
 }

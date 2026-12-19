@@ -1,5 +1,5 @@
 @inject MusicSession Session
-@* Today's lifting: the day's name with the "Feeling strong" flame, one bar with its size (exercises, minutes, sets, energy), a
+@* Today's lifting: the day's name, how the lifter feels (under the weather or strong), one bar with its size (exercises, minutes, sets, energy), a
    panel to make the session longer or shorter or add the cardio, the muscles worked next to the ones trained lately, one card
    per exercise and the cardio last. Every change is saved to this week's plan. *@
 @using System.Globalization
@@ -9,7 +9,7 @@
 <div class="fit-lift">
     @if (running is { } current)
     {
-        <WorkoutView @key="current" PlannedExercise="@Name(current.Exercise)" PlannedKg="current.Kg" Strong="Today.Strong" RunningChanged="Ran"
+        <WorkoutView @key="current" PlannedExercise="@Name(current.Exercise)" PlannedKg="current.Kg" Strong="Today.Strong" Light="Today.Light" RunningChanged="Ran" Stored="Logged"
                      Item="current" Weights="WeightsFor(current)" DayTitle="@DayTitle" Tone="ToneOf(current)" BestMax="logged.TryGetValue(current.Exercise, out var best) ? best : maxes.GetValueOrDefault(current.Exercise)" HeaviestKg="heaviest.TryGetValue(current.Exercise, out var top) ? top : null"
                      MetHour="MetHour" WorkoutStarted="workoutStarted ?? DateTimeOffset.UtcNow" PausedBefore="pausedSoFar" KcalBefore="kcalSoFar"
                      NextName="@NextName(current)" Leave="LeaveExercise" />
@@ -20,15 +20,8 @@
             <div class="fit-lift-titlebar">
                 <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
                 <div class="fit-lift-name">
-                    <h2 id="fit-screen-title" tabindex="-1" data-strong="@(Today.Strong && Today.Type != DayType.Rest ? "true" : null)">@L[Today.Type == DayType.Rest ? "Rest day" : FocusLabel(PlanEngine.Focus(Today))]</h2>
-                    @if (Today.Type != DayType.Rest)
-                    {
-                        @if (MakingUp) { <span class="fit-makeup">@L["Making up {0}'s workout", DayName(TodayIndex)]</span> }
-                        @* Feeling strong: a dashed ring when off; on, the button catches fire and so does the day's name. *@
-                        <button type="button" id="fit-strong" class="fit-flame" aria-pressed="@(Today.Strong ? "true" : "false")" aria-label="@L["Feeling strong"].Value" @onclick="ToggleStrong">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.1-3.6 2.3-4.6.2 1.7 1 2.8 2.2 3.1C11 9 11.2 5.6 12 3z" /></svg>
-                        </button>
-                    }
+                    <h2 id="fit-screen-title" tabindex="-1" data-strong="@(Today.Strong && Today.Type != DayType.Rest ? "true" : null)">@DayTitle</h2>
+                    @if (Today.Type != DayType.Rest && MakingUp) { <span class="fit-makeup">@L["Making up {0}'s workout", DayName(TodayIndex)]</span> }
                 </div>
             </div>
             @if (Today.Type != DayType.Rest)
@@ -45,8 +38,8 @@
                         </div>
                     }
                     @Stepper("exercises", "Exercises", Today.Items.Count, Today.Items.Count > 1, NextExtra is not null, ChangeExercises)
-                    @Stepper("minutes", "Minutes", TotalMinutes, PlanEdits.Minutes(Today, -1) != Today, PlanEdits.Minutes(Today, 1) != Today, direction => SetDay(PlanEdits.Minutes(Today, direction)))
-                    @Stepper("sets", "Sets", TotalSets, PlanEdits.Sets(Today, -1) != Today, PlanEdits.Sets(Today, 1) != Today, direction => SetDay(PlanEdits.Sets(Today, direction)))
+                    @Stepper("minutes", "Minutes", TotalMinutes, Changes(PlanEdits.Minutes(Planned, -1)), Changes(PlanEdits.Minutes(Planned, 1)), direction => SetDay(PlanEdits.Minutes(Planned, direction)))
+                    @Stepper("sets", "Sets", TotalSets, Changes(PlanEdits.Sets(Planned, -1)), Changes(PlanEdits.Sets(Planned, 1)), direction => SetDay(PlanEdits.Sets(Planned, direction)))
                     @if (AddedCardio is not null)
                     {
                         <div class="fit-sum-step fit-sum-kcal fit-sum-part"><span>@L["Workout"]</span><b>@L["{0} kcal", "~" + LiftKcal.ToString(CultureInfo.InvariantCulture)]</b></div>
@@ -62,10 +55,21 @@
         @if (Today.Type == DayType.Rest)
         {
             @if (NextDay is { } next) { <p class="fit-rest-next">@L["Next workout on {0}", DayName(next.Day)]</p> }
-            <FitnessBodyMap Recent="RecentIds" />
+            @if (RecentIds.Any()) { <FitnessBodyMap Recent="RecentIds" /> }
+            <button type="button" id="fit-activity-add" class="fit-pill fit-activity-add" aria-haspopup="dialog" @onclick='() => Activity.InvokeAsync((null, "fit-activity-add"))'><MusicIcon Name="plus" />@L["Add an activity"]</button>
+            <p class="fit-note fit-saved-note" role="status">@Note</p>
         }
         else
         {
+            @* Neither is chosen on a usual day. Under the weather makes today easier; Feeling strong adds weight and sets the day's name on fire. *@
+            <div class="fit-feel" role="group" aria-label="@L["How you feel today"].Value">
+                <button type="button" id="fit-light" class="fit-choice" aria-pressed="@(Today.Light ? "true" : "false")" @onclick="ToggleLight">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5a4.5 4.5 0 0 1-.6-9 5.5 5.5 0 0 1 10.6 1.2 4 4 0 0 1-.5 7.8z" /></svg>@L["Under the weather"]
+                </button>
+                <button type="button" id="fit-strong" class="fit-choice fit-flame" aria-pressed="@(Today.Strong ? "true" : "false")" @onclick="ToggleStrong">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.1-3.6 2.3-4.6.2 1.7 1 2.8 2.2 3.1C11 9 11.2 5.6 12 3z" /></svg>@L["Feeling strong"]
+                </button>
+            </div>
             <dl class="fit-day-sum">
                 <div><dd><RollNumber Value="@Today.Items.Count.ToString(CultureInfo.InvariantCulture)" Number="Today.Items.Count" /></dd><dt>@L["Exercises"]</dt></div>
                 <div><dd><RollNumber Value="@TotalMinutes.ToString(CultureInfo.InvariantCulture)" Number="TotalMinutes" /></dd><dt>@L["Minutes"]</dt>@Split(LiftMinutes, CardioMinutes)</div>
@@ -99,6 +103,7 @@
             }
             <FitnessMusicPick @ref="music" />
             <div class="fit-lift-start">
+                <p id="fit-plan-unsent" class="fit-note fit-saved-note" role="status">@(unsent ? L["Saved on this device. It uploads when the server answers."].Value : null)</p>
                 <button type="button" id="fit-start-day" class="fit-pill" @onclick="StartNext">@L[StartLabel]</button>
             </div>
         }
@@ -109,6 +114,13 @@
     [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
     [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
     [Parameter] public Func<PendingFitness, Task<bool>> Save { get; set; } = _ => Task.FromResult(true);
+    /// <summary>Keeps a plan change on this device and sends it; false while it still waits for the server.</summary>
+    [Parameter] public Func<PendingFitness, Task<bool>> Keep { get; set; } = _ => Task.FromResult(true);
+    /// <summary>A finished exercise is safe on this device.</summary>
+    [Parameter] public EventCallback<PendingFitness> Stored { get; set; }
+    /// <summary>Opens the sheet for a session done outside the plan, offered on rest days.</summary>
+    [Parameter] public EventCallback<(FitnessEntry? Entry, string Opener)> Activity { get; set; }
+    [Parameter] public string? Note { get; set; }
     [Parameter] public EventCallback<bool> Running { get; set; }
     /// <summary>Opens the treadmill with the added cardio once the lifting is done.</summary>
     [Parameter] public EventCallback<CardioProgram> StartCardio { get; set; }
@@ -119,27 +131,41 @@
     readonly HashSet<string> done = [];
     PlanItem? running;
     int? open;
-    bool cardioAdded, cardioOpen, panelOpen, watching;
+    bool cardioAdded, cardioOpen, panelOpen, watching, unsent;
     PlanWeek week = null!;
     Dictionary<string, double> logged = [], maxes = [], heaviest = [];
 
     static int CalendarIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
     // The plan day trained today: a missed workout is made up on a rest day (PlanEngine.TrainingDay).
-    int TodayIndex => PlanEngine.TrainingDay(week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day), CalendarIndex,
-        PlanEngine.SessionsBefore(Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), DateOnly.FromDateTime(DateTime.Now)));
+    int TodayIndex => PlanEngine.TrainingDay(week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day),
+        Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), State.Target?.Start, DateOnly.FromDateTime(DateTime.Now));
     bool MakingUp => TodayIndex != CalendarIndex;
-    PlanDay Today => week.Days[TodayIndex];
+    // The plan as saved, which every edit changes, and the day as trained: the same one, or an easier version when the lifter is under the weather.
+    PlanDay Planned => week.Days[TodayIndex];
+    PlanDay Today
+    {
+        get
+        {
+            if (!ReferenceEquals(Planned, shownFrom)) (shownFrom, shown) = (Planned, PlanEdits.Shown(Planned, LadderFor));
+            return shown!;
+        }
+    }
+    PlanDay? shownFrom, shown;
+    WeightLadder? LadderFor(Exercise exercise) => State.Choices?.Context?.LadderFor(exercise);
+    // A step is offered while it changes what is trained.
+    bool Changes(PlanDay next) => !PlanEdits.Shown(next, LadderFor).Items.SequenceEqual(Today.Items);
     PlanDay? NextDay => week.Days.FirstOrDefault(day => day.Type != DayType.Rest && day.Day > CalendarIndex);
     // One snapshot of the person (weigh-in trend, age) for every estimate on this screen.
     Athlete Athlete => State.AthleteOn(DateOnly.FromDateTime(DateTime.Now));
     double BodyKg => Athlete.KgOrDefault;
     int? Age => Athlete.Age;
     double MetHour => LiftEstimates.MetHourKcal(Athlete);
-    PlanItem? NextExtra => State.Choices is { } choices ? PlanEngine.Extra(Today, choices.Exercises, maxes, Context) : null;
+    PlanItem? NextExtra => State.Choices is { } choices ? PlanEngine.Extra(Planned, choices.Exercises, maxes, Context) : null;
 
     // Cardio is suggested when the goal is losing weight, cutting or keeping it steady; a session picked in the editor replaces it.
-    CardioProgram? Suggested => State.Target?.Type is "lose" or "cut" or "maintain"
-        ? TreadmillPrograms.Preset(State.Target.Type, BodyKg, State.Target.Type is "lose" or "cut" ? 350 : 150) : null;
+    // Under the weather, the suggestion is the short walk of a steady goal.
+    CardioProgram? Suggested => State.Target?.Type is not ("lose" or "cut" or "maintain") ? null
+        : Today.Light || State.Target.Type == "maintain" ? TreadmillPrograms.Preset("maintain", BodyKg, 150) : TreadmillPrograms.Preset(State.Target.Type, BodyKg, 350);
     CardioProgram? Cardio => chosenCardio ?? Suggested;
     CardioProgram? chosenCardio;
     List<(string Id, CardioProgram Program)> savedPrograms = [];
@@ -180,7 +206,7 @@
     }
     const int ToneCount = 8;
 
-    string StartLabel => done.Count == 0 ? "Start workout" : Today.Items.All(item => done.Contains(item.Exercise)) && cardioAdded ? "Start cardio" : "Next exercise";
+    string StartLabel => done.Count == 0 ? "Start workout" : !Today.Items.All(item => done.Contains(item.Exercise)) ? "Next exercise" : AddedCardio is null ? "Repeat workout" : "Start cardio";
 
     protected override void OnInitialized()
     {
@@ -206,27 +232,29 @@
         var progressed = LiftProgression.Refresh(week, TodayIndex, lifts, context, DateTimeOffset.Now);
         var changed = !progressed.Days.SelectMany(day => day.Items).SequenceEqual(week.Days.SelectMany(day => day.Items));
         week = progressed;
-        if (filled || changed || !ReferenceEquals(current, State.Week)) Store();
+        if (filled || changed || !ReferenceEquals(current, State.Week)) _ = Store();
+        // What is already logged today stays ticked after leaving and coming back.
+        done.UnionWith(WorkoutRecents.DoneOn(Entries, Planned, DateOnly.FromDateTime(DateTime.Now)));
     }
 
-    void Replace(int index, PlanItem item) => SetToday([.. Today.Items.Take(index), item, .. Today.Items.Skip(index + 1)]);
+    void Replace(int index, PlanItem item) => SetToday([.. Planned.Items.Take(index), item, .. Planned.Items.Skip(index + 1)]);
 
     // One exercise more comes from the groups the day already trains; one fewer drops the last.
     void ChangeExercises(int direction)
     {
-        if (direction > 0 && NextExtra is { } extra) SetToday([.. Today.Items, extra]);
+        if (direction > 0 && NextExtra is { } extra) SetToday([.. Planned.Items, extra]);
         else if (direction < 0 && Today.Items.Count > 1)
         {
             if (open == Today.Items.Count - 1) open = null;
-            SetToday(Today.Items.Take(Today.Items.Count - 1).ToList());
+            SetToday(Planned.Items.Take(Planned.Items.Count - 1).ToList());
         }
     }
 
     void SetDay(PlanDay day)
     {
-        if (day == Today) return;
+        if (day == Planned) return;
         week = week with { Days = week.Days.Select(item => item.Day == TodayIndex ? day : item).ToList() };
-        Store();
+        _ = Edited();
     }
 
     string CardioKcal(CardioProgram program)
@@ -248,7 +276,7 @@
 
     void Swap(int index, Exercise choice)
     {
-        Replace(index, PlanEngine.Item(choice, Today.Type, maxes, State.Choices?.Context));
+        Replace(index, PlanEngine.Item(choice, Planned.Type, maxes, State.Choices?.Context));
         focusNext = $"fit-ex-{index}";
     }
 
@@ -257,7 +285,7 @@
     {
         if (Today.Items.Count <= 1) return;
         open = null;
-        SetToday(Today.Items.Where((_, at) => at != index).ToList());
+        SetToday(Planned.Items.Where((_, at) => at != index).ToList());
         focusNext = $"fit-ex-{Math.Min(index, Today.Items.Count - 1)}";
     }
 
@@ -279,7 +307,8 @@
         if (!await Save(FitnessSetupEntries.Setup(State.Choices, DateTimeOffset.UtcNow))) State.Choices = choices;
     }
 
-    void ToggleStrong() => SetDay(PlanEdits.Strong(Today, !Today.Strong, exercise => State.Choices?.Context?.LadderFor(exercise)));
+    void ToggleStrong() => SetDay(PlanEdits.Strong(Planned, !Planned.Strong, LadderFor));
+    void ToggleLight() => SetDay(PlanEdits.Light(Planned, !Planned.Light, LadderFor));
 
     void Remember((string Id, CardioProgram Program) saved)
     {
@@ -331,22 +360,34 @@
     void SetToday(IReadOnlyList<PlanItem> items)
     {
         week = week with { Days = week.Days.Select(day => day.Day == TodayIndex ? day with { Items = items } : day).ToList() };
-        Store();
+        _ = Edited();
     }
 
     // One plan entry per week: the first save gets an id, later ones replace it.
-    void Store()
+    Task<bool> Store()
     {
         State.Week = week;
         if (!State.Ids.TryGetValue(FitnessState.PlanKind, out var id)) State.Ids[FitnessState.PlanKind] = id = PendingFitness.NewId();
-        _ = Save(FitnessSetupEntries.Plan(week, DateTimeOffset.UtcNow, id));
+        return Keep(FitnessSetupEntries.Plan(week, DateTimeOffset.UtcNow, id));
     }
+
+    // The lifter's own change says so while the server does not have it.
+    async Task Edited()
+    {
+        var change = ++edits;
+        var sent = await Store();
+        if (change != edits || unsent == !sent) return;
+        unsent = !sent;
+        await InvokeAsync(StateHasChanged);
+    }
+    int edits;
 
     async Task StartNext()
     {
         var next = Today.Items.FirstOrDefault(item => !done.Contains(item.Exercise));
         if (next is null && AddedCardio is { } cardio) { await StartCardio.InvokeAsync(cardio with { Name = TreadmillPrograms.NameFor(cardio) }); return; }
-        if (next is null) { done.Clear(); next = Today.Items[0]; }
+        // Everything is done: the workout starts over, with its time and calories from zero.
+        if (next is null) { done.Clear(); next = Today.Items[0]; (workoutStarted, pausedSoFar, kcalSoFar) = (null, 0, 0); }
         // Later releases start the connected watch or strap here, before the first set.
         // The chosen music starts with the first exercise of the workout.
         // The first exercise shows at once; the music starts alongside and never holds the workout up.
@@ -361,20 +402,27 @@
     DateTimeOffset? workoutStarted;
     double pausedSoFar, kcalSoFar;
 
-    string DayTitle => L[Today.Type == DayType.Rest ? "Rest day" : FocusLabel(PlanEngine.Focus(Today))].Value;
+    string DayTitle => FitnessText.Day(L, Today);
     int ToneOf(PlanItem item) { var at = Today.Items.ToList().IndexOf(item); var tones = Tones; return at >= 0 && at < tones.Length ? tones[at] : 0; }
 
     string? NextName(PlanItem current) =>
-        Today.Items.FirstOrDefault(item => item != current && !done.Contains(item.Exercise)) is { } next ? Name(next.Exercise)
+        Today.Items.FirstOrDefault(item => item != current && !done.Contains(item.Exercise)) is { } next ? FitnessText.Exercise(L, Name(next.Exercise))
         : AddedCardio is not null ? L["Cardio"].Value : null;
 
+    Task Logged(PendingFitness lift)
+    {
+        if (running is { } item) done.Add(item.Exercise);
+        return Stored.InvokeAsync(lift);
+    }
+
     // The stage hands back this exercise's calories and paused time; Next moves straight on, Finish and Quit return here.
+    // Quitting before the first set leaves the exercise open.
     async Task LeaveExercise((string How, double Kcal, double Paused) leaving)
     {
         if (running is null) return;
         kcalSoFar += leaving.Kcal;
         pausedSoFar += leaving.Paused;
-        done.Add(running.Exercise);
+        if (leaving.How != "quit") done.Add(running.Exercise);
         running = null;
         if (leaving.How == "next") { await StartNext(); return; }
         watching = false;
@@ -395,10 +443,6 @@
 
     static string Name(string id) => ExerciseCatalog.Find(id)?.Name ?? id;
     string DayName(int day) => Language.Culture.DateTimeFormat.GetDayName((DayOfWeek)((day + 1) % 7));
-    static string FocusLabel(string focus) => focus switch
-    {
-        "legs" => "Leg day", "push" => "Push day", "pull" => "Pull day", "upper" => "Upper body day", "arms" => "Arm day", "core" => "Core day", _ => "Full body day"
-    };
 
     // Exercises logged in the last three days, matched to the catalogue by name.
     IReadOnlyList<string> RecentIds => Entries.Where(entry => entry.Kind == "lift" && entry.When >= DateTimeOffset.Now.AddDays(-3))

@@ -50,6 +50,15 @@ class FitnessProfileTests(test_fitness.FitnessTests):
         bad = {**PLAN, "days": [{**PLAN["days"][0], "strong": 1}, PLAN["days"][1]]}
         self.assertEqual(self.save("plan", bad, "b" * 32).status_code, 400)
 
+    def test_plan_keeps_light_day(self):
+        light = {**PLAN, "days": [{**PLAN["days"][0], "light": True}, PLAN["days"][1]]}
+        self.assertEqual(self.save("plan", light).status_code, 201)
+        owner, _ = self.selected("sample-a")
+        self.assertIs(self.go(owner, "GET", f"{API}?kind=plan").json["entries"][0]["data"]["days"][0]["light"], True)
+        for marks in ({"light": 1}, {"light": True, "strong": True}):
+            bad = {**PLAN, "days": [{**PLAN["days"][0], **marks}, PLAN["days"][1]]}
+            self.assertEqual(self.save("plan", bad, "b" * 32).status_code, 400, marks)
+
     def test_setup_keeps_favourites(self):
         self.assertEqual(self.save("setup", {**SETUP, "favourites": ["bench-press", "pull-up"]}).status_code, 201)
         owner, _ = self.selected("sample-a")

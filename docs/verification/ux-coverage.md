@@ -1,5 +1,16 @@
 # Interface verification
 
+## 19 December 2026 Fitness sessions
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Lift: Under the weather, Feeling strong, one exercise done, change waiting for the server, rest day | Windows Chromium 1280 × 900, Mac WebKit 1280 × 800, Pixel 7 and iPhone 13 at 390 × 760 (emulated). No page overflow. Hungarian names stay whole. | Numbers roll; the flame stops under reduced motion (style rule read, not rendered). | Focus stays on the pressed choice. | Choices use `aria-pressed` in a named group; the waiting note is announced. | English and Hungarian; the waiting note names what happens next. |
+| Activity sheet: add, change, remove, wrong distance, failed removal | Same profiles, also 1280 × 720, 1920 × 1080, 360 × 700, 375 × 667 and a phone on its side; Save stays in the window. | Slides up on phones, fades in on wide windows; none under reduced motion (style rule read, not rendered). | Escape, Enter and Space; errors focus the field; Remove asks once more; focus returns to the opener, or to the title when the row is gone. | Named close control; errors and saves are announced. | English and Hungarian catalogue parity; sheet seen in Hungarian. |
+| Home, Results, Past workouts, Records after a save, after a reload and with the server down | Same profiles. Results' third tile takes the full line on phones. | Not changed. | Back returns to the tile. | Not changed. | Continue workout, Next exercise, Training days. |
+| Weigh-in | Same sizes. Save and Later stay in the window; the chart goes away on short windows. | Not changed. | Not changed. | Not changed. | Not changed. |
+
+[Fitness sessions](fitness-2026-12-19/README.md). Real phones, a real Mac and the treadmill remain.
+
 ## 18 December 2026 Shared puzzles and the Wordle word page
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

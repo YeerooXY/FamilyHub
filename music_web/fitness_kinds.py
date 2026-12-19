@@ -1,4 +1,7 @@
-"""Fitness entry kinds for lifting sessions, saved cardio programs and finished cardio runs."""
+"""Fitness entry kinds for lifting sessions, saved cardio programs, finished cardio runs and sessions done elsewhere."""
+
+SPORTS = ("cycling", "walking", "running", "swimming", "hiking", "ball", "yoga", "other")
+EFFORTS = ("easy", "moderate", "hard")
 
 
 def _number(value, low, high):
@@ -29,8 +32,8 @@ def _list(value, high):
 def clean_lift(data):
     """One exercise in one session: its sets with weight, repetitions, reps in reserve, the warm-up flag and optionally how
     long the set took (seconds) and when it was logged (at, Unix seconds), and whether
-    the lifter marked the day as a strong one."""
-    if not _keys(data, ("exercise", "sets"), ("note", "strong")):
+    the lifter marked the day as a strong one or a light one."""
+    if not _keys(data, ("exercise", "sets"), ("note", "strong", "light")) or not feeling(data):
         return None
     exercise, sets = _text(data["exercise"], 1, 60), _list(data["sets"], 30)
     if exercise is None or sets is None:
@@ -52,11 +55,13 @@ def clean_lift(data):
         if note is None:
             return None
         result["note"] = note
-    if "strong" in data:
-        if type(data["strong"]) is not bool:
-            return None
-        result["strong"] = data["strong"]
-    return result
+    return {**result, **{key: data[key] for key in ("strong", "light") if key in data}}
+
+
+def feeling(data):
+    """Whether the optional strong and light marks are valid: true or false, and never both true."""
+    marks = [data[key] for key in ("strong", "light") if key in data]
+    return all(type(mark) is bool for mark in marks) and marks != [True, True]
 
 
 def clean_program(data):
@@ -87,3 +92,14 @@ def clean_cardio(data):
     if not (_int(data["seconds"], 1, 43200) and _number(data["kcal"], 0, 20000) and _number(data["kg"], 20, 300)):
         return None
     return {**data, "name": name}
+
+
+def clean_activity(data):
+    """A session done outside the plan, such as a bike ride: the sport, how long, how hard, estimated energy and optionally the distance."""
+    if not _keys(data, ("sport", "seconds", "effort", "kcal"), ("km",)) or data["sport"] not in SPORTS or data["effort"] not in EFFORTS:
+        return None
+    if not (_int(data["seconds"], 60, 43200) and _number(data["kcal"], 0, 20000)):
+        return None
+    if "km" in data and not (_number(data["km"], 0, 1000) and data["km"] > 0):
+        return None
+    return data

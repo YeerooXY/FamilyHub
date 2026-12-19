@@ -95,8 +95,28 @@ public static class LiftEstimates
         var reps = item.Reps == 0 ? 10 : item.Reps;
         var working = item.Sets * (exercise.Hold ? item.Reps : Math.Max(20, reps * 3));
         var resting = Math.Max(0, item.Sets - 1) * item.RestSeconds;
-        var met = exercise.Compound ? 5.0 : 3.5;
-        return metHourKcal * met * (working + resting) / 3600.0 * calibration;
+        return metHourKcal * Met(exercise) * (working + resting) / 3600.0 * calibration;
+    }
+
+    /// <summary>5 MET for big multi-joint lifts, 3.5 for smaller ones (and for a name that is not in the catalogue).</summary>
+    public static double Met(Exercise? exercise) => exercise?.Compound == true ? 5.0 : 3.5;
+
+    /// <summary>
+    /// Energy for a logged exercise: its sets and the rests between them, from the times the sets were logged. A break over five
+    /// minutes counts as five, and sets without times count about three seconds a rep with 90 seconds between them.
+    /// </summary>
+    public static double Kcal(LiftLog log, double metHourKcal)
+    {
+        double seconds = 0;
+        LoggedSet? before = null;
+        foreach (var set in log.Sets)
+        {
+            double work = set.Seconds ?? Math.Max(20, set.Reps * 3);
+            seconds += before is null ? work : set.At is { } at && before.At is { } last && at >= last
+                ? Math.Min((at - last).TotalSeconds, work + 300) : work + 90;
+            before = set;
+        }
+        return metHourKcal * Met(ExerciseCatalog.All.FirstOrDefault(exercise => WorkoutRecents.Matches(log, exercise.Name))) * seconds / 3600.0;
     }
 }
 
@@ -152,8 +172,43 @@ public static class PlanEdits
             }
             return item with { Sets = sets, RestSeconds = rest, Kg = kg };
         }).ToList();
-        return day with { Items = items, Strong = on };
+        return day with { Items = items, Strong = on, Light = false };
     }
+
+    /// <summary>
+    /// The day to train. "Under the weather" takes one set off each exercise, 5 to 25 percent off the weight (about 10 where the
+    /// loadable weights allow it) and adds 15 seconds of rest. Bodyweight work, holds and weights without a lighter step near
+    /// them lose a fifth of their reps instead. A max check becomes three light sets of five. Every other day is the plan itself.
+    /// </summary>
+    public static PlanDay Shown(PlanDay day, Func<Exercise, WeightLadder?> ladder)
+    {
+        if (!day.Light || day.Type == DayType.Rest) return day;
+        var type = day.Type == DayType.Max ? DayType.Strength : day.Type;
+        var (_, restMax) = RestRange(type);
+        return day with
+        {
+            Type = type,
+            Items = day.Items.Select(planned =>
+            {
+                // A planned single is the estimated max: five reps with two in reserve sit at 84 percent of it.
+                var item = day.Type == DayType.Max ? planned with { Sets = 4, Reps = 5, Kg = planned.Kg * 0.84, RestSeconds = 120 } : planned;
+                var kg = item.Kg > 0 && ExerciseCatalog.Find(item.Exercise) is { } exercise ? Lighter(item.Kg, ladder(exercise)?.Weights) : null;
+                return item with
+                {
+                    Sets = Math.Max(1, item.Sets - 1), RestSeconds = Math.Min(restMax, item.RestSeconds + RestStep),
+                    Kg = kg ?? item.Kg, Reps = kg is null ? (int)Math.Round(item.Reps * 0.8) : item.Reps
+                };
+            }).ToList()
+        };
+    }
+
+    // The loadable weight nearest to 90 percent, or null when none lies between 75 and 95 percent.
+    static double? Lighter(double kg, IReadOnlyList<double>? weights) => weights is not { Count: > 0 } ? Math.Round(kg * 0.9 * 2) / 2
+        : weights.Where(weight => weight >= kg * 0.75 && weight <= kg * 0.95).OrderBy(weight => Math.Abs(weight - kg * 0.9)).Select(weight => (double?)weight).FirstOrDefault();
+
+    /// <summary>Marks a day "Under the weather" or takes the mark off. A strong day loses its extra load first.</summary>
+    public static PlanDay Light(PlanDay day, bool on, Func<Exercise, WeightLadder?> ladder) =>
+        day.Type == DayType.Rest ? day : Strong(day, false, ladder) with { Light = on };
 
     public static PlanDay Minutes(PlanDay day, int direction)
     {

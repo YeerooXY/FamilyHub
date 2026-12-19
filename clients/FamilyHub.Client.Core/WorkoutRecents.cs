@@ -47,6 +47,13 @@ public static class WorkoutRecents
         return heaviest;
     }
 
+    /// <summary>The day's planned exercises that have a lift logged on <paramref name="date"/>, by id.</summary>
+    public static HashSet<string> DoneOn(IEnumerable<FitnessEntry> entries, PlanDay day, DateOnly date)
+    {
+        var logs = entries.Where(entry => entry.Kind == "lift" && DateOnly.FromDateTime(entry.When.LocalDateTime) == date).Select(Read).OfType<LiftLog>().ToList();
+        return day.Items.Where(item => ExerciseCatalog.Find(item.Exercise) is { } exercise && logs.Any(log => Matches(log, exercise.Name))).Select(item => item.Exercise).ToHashSet();
+    }
+
     public static bool Matches(LiftLog log, string exercise) =>
         string.Equals(log.Exercise.Trim(), exercise.Trim(), StringComparison.OrdinalIgnoreCase);
 

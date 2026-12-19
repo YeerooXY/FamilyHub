@@ -1,0 +1,17 @@
+@* One record as figures: "60 kg × 10". Work without a weight shows only its reps, or its seconds for a hold. *@
+@using System.Globalization
+
+@if (Record.Kg > 0)
+{
+    <span aria-hidden="true"><b>@FitnessText.Kilos(Language, Record.Kg)</b><small>kg</small><i>×</i><b>@Record.Reps.ToString(CultureInfo.InvariantCulture)</b></span>
+    <span class="fit-visually-hidden">@L["{0} kg for {1} reps", FitnessText.Kilos(Language, Record.Kg), Record.Reps]</span>
+}
+else
+{
+    <span><b>@Record.Reps.ToString(CultureInfo.InvariantCulture)</b> <small>@FitnessText.Unit(L, Exercise)</small></span>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Exercise { get; set; } = "";
+    [Parameter, EditorRequired] public LiftRecord Record { get; set; } = default!;
+}
