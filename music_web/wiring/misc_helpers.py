@@ -42,11 +42,13 @@ def register(app, ctx):
         return owner
 
     def append_saved_entry(tracks, user, source_id, item):
-        track, _ = library_record_now()(item)
+        # A song still being finished joins the playlist as preparing; the playlist list turns it into saved once its
+        # finished version exists. Refusing it made every add fail for new library songs (19 Dec 2026).
+        track, _ = library_record_now()(item, allow_unfinished=True, measure_missing=False)
         tracks.append({"added_at": datetime.now(timezone.utc).isoformat(), "added_by": user,
                        "album": track.get("library_album", ""), "title": track["title"], "artist": track["channel"],
                        "duration": track["duration"], "source_id": source_id, "spotify_uri": "",
-                       "match": track, "candidates": [track], "state": "saved"})
+                       "match": track, "candidates": [track], "state": "preparing" if track.get("preparing") else "saved"})
 
     def session_is_live(sid, user):
         with session_lock:

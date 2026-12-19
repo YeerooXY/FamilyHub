@@ -55,6 +55,19 @@ class FinishedAudioRequired(Base):
         self.assertEqual(playlist['tracks'][0]['state'], 'preparing')
         self.assertEqual(self.go(client, 'GET', f'/api/library/{FIRST}/download').status_code, 503)
 
+    def test_song_still_being_prepared_can_be_added_to_a_playlist(self):
+        # 19 Dec 2026: every add of a new library song failed with "still being prepared" while its finished copy was made.
+        NativeMusicApi.recording(self)
+        client, token = self.signed_in()
+        playlist = self.post(client, token, '/api/playlists', json={'name': 'New album'}).json['playlist']
+        added = self.go(client, 'PATCH', '/api/playlists/' + playlist['id'], json=dict(revision=playlist['revision'], add_source_id=FIRST),
+                        headers={'X-CSRFToken': token})
+        self.assertEqual(added.status_code, 200, added.json)
+        self.assertEqual([(t['source_id'], t['state']) for t in added.json['playlist']['tracks']], [(FIRST, 'preparing')])
+        listed = self.go(client, 'GET', '/api/playlists').json['playlists']
+        self.assertEqual([t['state'] for p in listed if p['id'] == playlist['id'] for t in p['tracks']], ['preparing'])
+        self.assertEqual(self.go(client, 'GET', f'/api/library/{FIRST}/download').status_code, 503)
+
 
 class NativeMusicApi(Base):
     def test_legacy_youtube_upload_labels_in_library_and_playlists(self):
