@@ -37,6 +37,11 @@
   html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
       [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) #music-navigation { visibility: hidden; }
 
+  /* The Games list scrolls above the bottom row, not under it: the phone workspace otherwise spans down over that row,
+     which cut off the last tile (owner, 19 Dec 2026). */
+  html body:not(.native-titlebar) .workspace[data-app-view="Games"] { grid-area: main; }
+  html body:not(.native-titlebar) .workspace[data-app-view="Games"] .games-apps { min-height: 100%; }
+
   /* The profile menu opens upward from the picture in the bottom row. */
   html body:not(.native-titlebar) #profile-menu.popup-panel[open] {
     inset: auto 8px calc(74px + env(safe-area-inset-bottom)) auto; max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
