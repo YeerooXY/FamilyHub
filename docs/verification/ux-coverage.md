@@ -1,5 +1,14 @@
 # Interface verification
 
+## 20 December 2026 Sudoku's Continue list and silent Shapes
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Sudoku New puzzle: Continue with 2 and 11 puzzles | Four emulated profiles; 11 puzzles at 390 × 664, 750 × 342 and 1280 × 720 in WebKit. Window scrolls, no sideways scroll. | Not reviewed separately | Grid takes focus after a choice. | Continue is a named group. | English checked on screen; Hungarian not yet. |
+| Shapes: start, barrier, placed piece, solved | Four emulated profiles. No visible message, no gap. | Unchanged | Quick arrow presses land on the right square. | Messages still announced. | Checked |
+
+[Record](radio-sudoku-shapes-2026-12-20/README.md). Real-device checks remain.
+
 ## 19 December 2026 Fitness sessions
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

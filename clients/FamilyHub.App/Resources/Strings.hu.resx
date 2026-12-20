@@ -4834,4 +4834,6 @@
   <data name="Ball games" xml:space="preserve"><value>Labdajátékok</value></data>
   <data name="Yoga" xml:space="preserve"><value>Jóga</value></data>
   <data name="Other exercise" xml:space="preserve"><value>Egyéb mozgás</value></data>
+  <data name="{0} puzzle, {1} played" xml:space="preserve"><value>{0} feladvány, {1} játékidő</value></data>
+  <data name="Puzzle continued, {0}" xml:space="preserve"><value>Feladvány folytatva, {0}</value></data>
 </root>

@@ -89,7 +89,7 @@ public sealed partial class MusicPlayer
         }
         if (Current?.Id != track.Id) resumePosition = null;
         var previousQueue = queue.ToList(); var previousIndex = index; var previousTrack = Current; var previousOrder = order;
-        var previousManual = manualQueue.ToArray();
+        var previousManual = manualQueue.ToArray(); var previousIdentity = QueueIdentity;
         var replacementRevision = upcomingReplacementRevision;
         var version = ++requestVersion;
         ControlRevision++; lastHostControl = -1; filteredDrift = 0; largeDriftSamples = 0;
@@ -100,6 +100,7 @@ public sealed partial class MusicPlayer
         if (!ReferenceEquals(sequence, queue)) queueSnapshot = null;
         partialRestore = null;
         queue.Clear(); queue.AddRange(selected); index = selectedIndex;
+        if (!advance && !previousQueue.Select(t => t.Id).SequenceEqual(selected.Select(t => t.Id))) QueueIdentity = new();
         if (!advance) order = selected.ToList();
         if (!advance) manualQueue.Clear(); else manualQueue.Remove(selected[selectedIndex]);
         track = session.CurrentRecording(track);
@@ -130,7 +131,7 @@ public sealed partial class MusicPlayer
                 queue.AddRange(replacedUpcoming ? previousQueue.Take(previousIndex + 1) : previousQueue);
                 queue.AddRange(additions);
                 manualQueue.Clear();
-                if (!replacedUpcoming) foreach (var entry in previousManual) manualQueue.Add(entry);
+                if (!replacedUpcoming) { QueueIdentity = previousIdentity; foreach (var entry in previousManual) manualQueue.Add(entry); }
                 index = previousIndex; Current = previousTrack;
                 order = replacedUpcoming ? queue.ToList() : previousOrder;
             }
@@ -164,11 +165,12 @@ public sealed partial class MusicPlayer
                 if (original >= 0) order[original] = track;
             }
             Current = track; queue[index] = track; session.PinPlayback(track.Id);
+            // Before the new song counts as ready, or the old one's last position is taken for it.
+            if (holding) deck.Stop();
             sourceReady = true; deck.TransportEnabled = !FollowingHost; ApplyVolumes();
             MarkStream(deck, path);
             if (action is not null) playActions[deck] = action;
             resumeStartPending = PlaybackRequested && resumePosition is > 0;
-            if (holding) deck.Stop();
             deck.PlayFile(path, track.Title, track.Channel, PlaybackRequested && !resumeStartPending, background);
             if (PlaybackRequested && action is not null) _ = WatchPlaybackStartAsync(deck, action, version);
         }

@@ -175,11 +175,88 @@ async function check(name, engine, options) {
         await page.mouse.move(2, 400);
         await page.waitForTimeout(400);
         await shot('7-sudoku-dark');
+        await checkContinue(page, name, {shot, noSideScroll, options});
         assert.deepEqual(errors, []);
         console.log('ok', name, `board ${Math.round(gridBox.width)}px`);
     } finally {
         await browser.close();
     }
+}
+
+// New puzzles left unfinished wait under Continue in the New puzzle window (owner, 20 Dec 2026).
+async function checkContinue(page, name, {shot, noSideScroll, options}) {
+    await page.request.post(origin + '/fixture/preferences/forget/sudoku-');
+    await page.goto(origin);
+    await page.getByRole('button', {name: /^Games\b/}).click();
+    await page.getByRole('button', {name: /^Sudoku\b/}).click();
+    const board = page.getByRole('grid', {name: 'Sudoku grid'});
+    await board.waitFor();
+    const dialog = page.getByRole('dialog', {name: 'New puzzle'});
+    const waiting = dialog.getByRole('group', {name: 'Continue'}).getByRole('button');
+    const labels = () => board.locator('.sd-cell').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+    const pad = digit => page.locator('.sd-digits').getByRole('button', {name: new RegExp(`^${digit},`)});
+    const open = async () => { await page.locator('#sd-new-open').click(); await dialog.waitFor(); };
+    const onGrid = () => page.waitForFunction(() => document.activeElement?.classList.contains('sd-cell'), null, {timeout: 5000});
+    const start = async level => {
+        await open();
+        await dialog.getByRole('button', {name: new RegExp('^' + level + '(?! puzzle)')}).click();
+        await dialog.waitFor({state: 'hidden'});
+        await onGrid();
+    };
+    // Writes the first digits of the solution, then waits until the board shows them.
+    const play = async count => {
+        const shown = await labels();
+        const solution = solve(shown.map(label => (label.match(/: (\d), given$/) || [0, '0'])[1]).join(''));
+        const empty = shown.flatMap((label, index) => /: \d/.test(label) ? [] : [index]).slice(0, count);
+        for (const index of empty) { await board.locator(`.sd-cell[data-cell="${index}"]`).click(); await pad(solution[index]).click(); }
+        await page.waitForFunction(([index, digit]) => document.querySelector(`.sd-cell[data-cell="${index}"]`).getAttribute('aria-label').includes(': ' + digit),
+            [empty.at(-1), solution[empty.at(-1)]]);
+        return labels();
+    };
+
+    await start('Easy');
+    await open();
+    assert.equal(await waiting.count(), 0, name + ': nothing was started yet');
+    await page.keyboard.press('Escape');
+    const easy = await play(3);
+    await page.waitForFunction(() => !/^0:0[01]$/.test(document.querySelector('.sd-time, .sd-clock, [class*="sd-time"]')?.textContent ?? ''), null, {timeout: 5000}).catch(() => {});
+    await start('Medium');
+    const medium = await play(2);
+    await start('Hard');
+    await open();
+    assert.deepEqual((await waiting.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label').replace(/\d+:\d\d/, 'TIME')))),
+        ['Medium puzzle, TIME played', 'Easy puzzle, TIME played'], name + ': the last played puzzle comes first');
+    await noSideScroll('the Continue list');
+    await page.waitForTimeout(500);
+    await shot('8-continue');
+    const box = await dialog.boundingBox(), last = await waiting.last().boundingBox();
+    const size = await page.evaluate(() => [document.documentElement.clientWidth, innerHeight]);
+    assert.ok(box.x >= -.5 && box.x + box.width <= size[0] + .5 && box.y + box.height <= size[1] + .5, name + ': the window leaves the screen');
+    assert.ok(last.width >= 44 && last.height >= 44, name + ': a puzzle to continue is too small to tap');
+
+    // Enter on the Easy one brings its numbers back, with the grid ready for the keyboard.
+    await waiting.last().focus();
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({state: 'hidden'});
+    await onGrid();
+    await page.locator('.sd-status').getByText('Puzzle continued, Easy').waitFor();
+    assert.deepEqual(await labels(), easy, name + ': the puzzle came back different');
+
+    // After the app was closed the puzzle on screen is back, and the other one still waits.
+    await page.goto(origin);
+    await page.getByRole('button', {name: /^Games\b/}).click();
+    await page.getByRole('button', {name: /^Sudoku\b/}).click();
+    await page.waitForFunction(count => document.querySelectorAll('.sd-cell').length === count, 81);
+    assert.deepEqual(await labels(), easy, name + ': the open puzzle was lost with the app');
+    await play(81);
+    await page.locator('.sd-done').getByText(/^Solved in/).waitFor();
+    await open();
+    assert.equal(await waiting.count(), 1, name + ': a solved puzzle has nothing to continue');
+    await waiting.first()[options.hasTouch ? 'tap' : 'click']();
+    await dialog.waitFor({state: 'hidden'});
+    await onGrid();
+    assert.deepEqual(await labels(), medium, name + ': the other puzzle came back different');
+    await start('Easy'); // the next profile opens an untouched board
 }
 
 runWithFixture(async () => {

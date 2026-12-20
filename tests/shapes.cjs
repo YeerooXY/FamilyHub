@@ -65,6 +65,12 @@ async function check(name, engine, options, reducedMotion) {
         const pressed = (piece, value) => page.waitForFunction(([piece, value]) =>
             document.querySelector(`.sh-piece[data-piece="${piece}"]`)?.getAttribute('aria-pressed') === value, [piece, value]);
         await noSideScroll('Shapes');
+        // Messages are only read out (owner, 20 Dec 2026): the line stays for screen readers and is not painted.
+        const silent = async label => assert.ok(await status.evaluate(line => {
+            const box = line.getBoundingClientRect();
+            return box.width < 2 && box.height < 2 && getComputedStyle(line).clipPath === 'inset(50%)';
+        }), `${name}: ${label} shows a message`);
+        await silent('the start');
 
         // The board, the tray and the buttons stay inside the window, with square cells.
         const box = await screen.locator('.sh-board').boundingBox();
@@ -92,6 +98,7 @@ async function check(name, engine, options, reducedMotion) {
         await pressed(0, 'true');
         await cell(...today.blocked[0]).click();
         await status.getByText('A barrier is on that square.').waitFor();
+        await silent('a barrier');
         assert.equal(await placed(), 0, name + ': a piece went on a barrier');
         await trayPiece(0).click();
         await pressed(0, 'false');
@@ -139,6 +146,7 @@ async function check(name, engine, options, reducedMotion) {
         await isPlaced(0);
         assert.deepEqual(await places(), settled, name + ': placing a piece moved the others');
         await status.getByText(`Piece 1 placed. 1 of ${pieces} placed.`).waitFor();
+        await silent('a placed piece');
         const padAfter = await screen.locator('.sh-pad').boundingBox();
         assert.ok(Math.abs(padAfter.y - padBefore.y) < 1 && Math.abs(padAfter.height - padBefore.height) < 1,
             `${name}: the buttons moved when a piece was placed (${padBefore.y}/${padBefore.height} to ${padAfter.y}/${padAfter.height})`);
@@ -271,7 +279,8 @@ async function check(name, engine, options, reducedMotion) {
             const at = await page.evaluate(() => [Number(document.activeElement.dataset.row), Number(document.activeElement.dataset.col)]);
             for (let r = at[0]; r !== row; r = (r + 1) % today.rows) await page.keyboard.press('ArrowDown');
             for (let c = at[1]; c !== column; c = (c + 1) % today.columns) await page.keyboard.press('ArrowRight');
-            await page.waitForFunction(([r, c]) => document.activeElement?.dataset.row === String(r) && document.activeElement?.dataset.col === String(c), [row, column]);
+            await page.waitForFunction(([r, c]) => document.activeElement?.dataset.row === String(r) && document.activeElement?.dataset.col === String(c), [row, column], {timeout: 5000})
+                .catch(async () => assert.fail(`${name}: the arrows went from ${at} to ${await page.evaluate(() => document.activeElement.outerHTML.slice(0, 200))}, not to ${row},${column}`));
             await page.keyboard.press('Enter');
             await isPlaced(2);
             await shot('4-playing');

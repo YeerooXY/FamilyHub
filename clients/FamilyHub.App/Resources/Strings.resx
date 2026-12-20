@@ -4834,4 +4834,6 @@
   <data name="Ball games" xml:space="preserve"><value>Ball games</value></data>
   <data name="Yoga" xml:space="preserve"><value>Yoga</value></data>
   <data name="Other exercise" xml:space="preserve"><value>Other exercise</value></data>
+  <data name="{0} puzzle, {1} played" xml:space="preserve"><value>{0} puzzle, {1} played</value></data>
+  <data name="Puzzle continued, {0}" xml:space="preserve"><value>Puzzle continued, {0}</value></data>
 </root>

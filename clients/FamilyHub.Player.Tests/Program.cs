@@ -141,6 +141,48 @@ for (var run = 0; run < 100; run++)
     Check(player.Current is null && !player.PlaybackRequested, "A stopped playlist resumed from an old follower");
 }
 {
+    // A radio tops up one list: skipping, adding and choosing inside it keep the list, another list replaces it.
+    var (session, player) = Setup();
+    await player.PlayAsync(tracks[0], tracks.Take(3));
+    var list = player.QueueIdentity;
+    player.AddToQueue(tracks[3], manual: false); player.AddToQueue(tracks[4]);
+    await player.NextAsync(); await player.PreviousAsync();
+    await player.PlayAsync(player.Queue[2], player.Queue.ToList(), 2);
+    Check(ReferenceEquals(list, player.QueueIdentity), "Choosing a song from the queue must keep its radio");
+    player.ToggleShuffle(); await player.NextAsync(); player.ToggleShuffle();
+    Check(ReferenceEquals(list, player.QueueIdentity), "Shuffle must keep the radio");
+    var length = player.Queue.Count;
+    session.FailPlayback = true;
+    try { await player.PlayAsync(tracks[5], [tracks[5]]); } catch (IOException) { }
+    session.FailPlayback = false;
+    Check(ReferenceEquals(list, player.QueueIdentity) && player.Queue.Count == length, "A song that cannot play gives the queue back to its radio");
+    await player.PlayAsync(tracks[6], [tracks[6]]);
+    var other = player.QueueIdentity;
+    Check(!ReferenceEquals(list, other), "Another list must end the radio");
+    other.Radio = true;
+    var saved = player.CaptureResume()!;
+    var (_, restarted) = Setup();
+    restarted.RestoreResume(saved, tracks);
+    Check(saved.Radio && restarted.QueueIdentity.Radio, "A radio became an ordinary list after a restart");
+    await restarted.PlayAsync(tracks[1], [tracks[1]]);
+    Check(!restarted.QueueIdentity.Radio && !restarted.CaptureResume()!.Radio, "An ordinary list was saved as a radio");
+    Check(player.ReplaceUpcoming(tracks[6].Id, [tracks[7]]) && !ReferenceEquals(other, player.QueueIdentity), "New upcoming songs must end the radio before them");
+    other = player.QueueIdentity;
+    await player.StopAsync();
+    Check(!ReferenceEquals(other, player.QueueIdentity), "Stop must end the radio");
+}
+{
+    // A radio that ran for days outgrows the 1000 songs a saved queue holds.
+    var (_, player) = Setup();
+    var days = Enumerable.Range(0, 1500).Select(i => new MusicTrack("song" + i, "Song " + i, "Artist")).ToList();
+    foreach (var (at, start) in new[] { (0, 0), (700, 500), (1499, 500) })
+    {
+        await player.PlayAsync(days[at], days, at);
+        var saved = player.CaptureResume()!;
+        Check(saved.TrackIds.Count == 1000 - Math.Max(0, start - 500) && saved.TrackIds[saved.Index] == days[at].Id, "A long queue was not saved around its current song");
+    }
+}
+{
     var (session, player) = Setup(); await player.PlayAsync(tracks[0], tracks); session.Delay = true;
     var next1 = player.NextAsync(); var next2 = player.NextAsync(); var previous = player.PreviousAsync();
     Check(player.QueueIndex == 1 && player.Current == tracks[1], "Rapid navigation was dropped");
@@ -802,6 +844,7 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
         new("wxyzABCDEFG", "Next", "Artist"), new("HIJKLMNOPQR", "Last", "Artist")];
     source.ToggleShuffle(); source.RepeatMode = "all"; target.RepeatMode = "one";
     await source.PlayAsync(list[1], list, 1);
+    source.QueueIdentity.Radio = true;
     sourcePrimary.Tick(12);
     var resume = source.CaptureResume()!;
     var ids = resume.TrackIds;
@@ -813,7 +856,7 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
     ready.SetResult(true);
     Check(await started, "Receiver could not load the handoff");
     Check(target.Playing && target.Position == 12 && target.QueueIndex == 1 && target.Queue.Select(track => track.Id).SequenceEqual(ids)
-        && target.Shuffle && target.RepeatMode == "all" && target.Autoplay,
+        && target.Shuffle && target.RepeatMode == "all" && target.Autoplay && target.QueueIdentity.Radio,
         "Receiver lost the queue, index, playhead or playback modes");
     await source.ApplyPlaybackCommandAsync(new() { Action = "pause", DeviceId = targetSession.DeviceId, Playing = true }, list, () => Task.FromResult(true));
     source.UiActive = target.UiActive = false;
@@ -928,6 +971,7 @@ namespace FamilyHub.Client.Core
         public bool? Shuffle { get; init; }
         public string? RepeatMode { get; init; }
         public bool? Autoplay { get; init; }
+        public bool Radio { get; init; }
         public bool IsValid => TrackIds.Count > 0 && Index >= 0 && Index < TrackIds.Count && double.IsFinite(Position);
     }
     public sealed class FamilyHubApiException(int statusCode) : Exception

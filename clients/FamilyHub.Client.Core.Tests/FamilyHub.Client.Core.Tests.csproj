@@ -18,6 +18,7 @@
     <Compile Include="../FamilyHub.App/Services/MusicSession.Artwork.cs" Link="MusicSession.Artwork.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.PlaylistsAndSearch.cs" Link="MusicSession.PlaylistsAndSearch.cs" />
     <Compile Include="../FamilyHub.App/Services/MusicSession.MovieNotifications.cs" Link="MusicSession.MovieNotifications.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../FamilyHub.App/Services/QueueFeed.cs" Link="QueueFeed.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../FamilyHub.App/Services/ConnectionKind.cs" Link="ConnectionKind.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../FamilyHub.App/Services/ProfileImages.cs" Link="ProfileImages.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../FamilyHub.App/Services/MovieNotifications.cs" Link="MovieNotifications.cs" /></ItemGroup>

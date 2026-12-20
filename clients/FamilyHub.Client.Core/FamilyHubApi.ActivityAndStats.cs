@@ -39,6 +39,7 @@ public sealed partial class FamilyHubApi
                 if (queue.Shuffle is { } shuffle) state["shuffle"] = shuffle;
                 if (queue.RepeatMode is { } repeatMode) state["repeat_mode"] = repeatMode;
                 if (queue.Autoplay is { } autoplay) state["autoplay"] = autoplay;
+                if (queue.Radio) state["radio"] = true;
                 deviceInfo["queue"] = state;
             }
             else if (queueIndex is not null) deviceInfo["queue"] = new { index = queueIndex };

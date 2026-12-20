@@ -169,7 +169,7 @@ public partial class ShapesView : IAsyncDisposable
         await LoadSolvesAsync();
     });
 
-    // Keys the board does not get from its buttons: arrows, R, F and Delete. On a solved board the arrows step through the order.
+    // Keys the board does not get from its buttons: R, F and Delete. On a solved board the arrows step through the order.
     [JSInvokable]
     public Task OnKey(string key, bool fromBoard, int? under) => InvokeAsync(() =>
     {
@@ -179,26 +179,17 @@ public partial class ShapesView : IAsyncDisposable
             if (key is "ArrowLeft" or "ArrowRight") { Step(key == "ArrowLeft" ? -1 : 1); StateHasChanged(); }
             return;
         }
-        var (rows, columns) = (game.Puzzle.Rows, game.Puzzle.Columns);
-        if (!key.StartsWith("Arrow", StringComparison.Ordinal))
-        {
-            // R and F act on the picked piece, or else on the piece under the keyboard cursor or the mouse. Delete takes back the piece under the cursor.
-            var owner = fromBoard ? game.Owners()[cursor.Row, cursor.Column] : -1;
-            if (owner >= 0 && (selected is null || key is "Delete" or "Backspace")) selected = owner;
-            else if (selected is null && under is >= 0 and var pointed && pointed < game.Puzzle.Pieces.Count) selected = pointed;
-        }
+        // R and F act on the picked piece, or else on the piece under the keyboard cursor or the mouse. Delete takes back the piece under the cursor.
+        var owner = fromBoard ? game.Owners()[cursor.Row, cursor.Column] : -1;
+        if (owner >= 0 && (selected is null || key is "Delete" or "Backspace")) selected = owner;
+        else if (selected is null && under is >= 0 and var pointed && pointed < game.Puzzle.Pieces.Count) selected = pointed;
         switch (key)
         {
-            case "ArrowUp": cursor = cursor with { Row = (cursor.Row + rows - 1) % rows }; break;
-            case "ArrowDown": cursor = cursor with { Row = (cursor.Row + 1) % rows }; break;
-            case "ArrowLeft": cursor = cursor with { Column = (cursor.Column + columns - 1) % columns }; break;
-            case "ArrowRight": cursor = cursor with { Column = (cursor.Column + 1) % columns }; break;
             case "r" or "R": Reorient(false); break;
             case "f" or "F": Reorient(true); break;
             case "Delete" or "Backspace": TakeBack(); break;
         }
-        if (key.StartsWith("Arrow", StringComparison.Ordinal)) { hover = cursor; focusBoard = true; }
-        else focusBoard = fromBoard;
+        focusBoard = fromBoard;
         StateHasChanged();
     });
 

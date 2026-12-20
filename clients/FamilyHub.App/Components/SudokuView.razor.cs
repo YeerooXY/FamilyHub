@@ -167,6 +167,7 @@ public partial class SudokuView : IAsyncDisposable
         Remember();
         Preferences.Default.Set(Key(puzzle.Seed), JsonSerializer.Serialize(new Saved(puzzle.Seed, puzzle.Level.ToString(), daily,
             new string(values), notes, ActiveMs, solved, play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder)));
+        RememberUnfinished();
     }
 
     // Time counts only while the screen is open and visible.
@@ -282,7 +283,7 @@ public partial class SudokuView : IAsyncDisposable
         return seconds >= 3600 ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}" : $"{seconds / 60}:{seconds % 60:00}";
     }
 
-    private void OpenNew() { newOpen = true; showNew = true; }
+    private void OpenNew() { unfinished = Unfinished(); newOpen = true; showNew = true; }
     private void OpenHelp() => showHelp = true;
 
     private async Task StartNew(SudokuLevel level)
@@ -300,13 +301,13 @@ public partial class SudokuView : IAsyncDisposable
         await Started();
     }
 
-    private async Task Started()
+    private async Task Started(string? message = null)
     {
         celebrate = false;
         noteMode = false;
         Resume();
         announcement = SharedFrom is { } from ? SharedText.Puzzle(L, from) + ", " + L[LevelName(puzzle.Level)].Value
-            : L[daily ? "Today's puzzle, {0}" : "New puzzle, {0}", L[LevelName(puzzle.Level)].Value].Value;
+            : L[message ?? (daily ? "Today's puzzle, {0}" : "New puzzle, {0}"), L[LevelName(puzzle.Level)].Value].Value;
         StateHasChanged();
         await Task.Yield();
         if (module is null) return;

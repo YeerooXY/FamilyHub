@@ -150,6 +150,10 @@
 .sudoku .sd-choice.sd-level-easy { box-shadow:inset 0 -4px 0 var(--sd-green); }
 .sudoku .sd-choice.sd-level-medium { box-shadow:inset 0 -4px 0 var(--sd-yellow); }
 .sudoku .sd-choice.sd-level-hard { box-shadow:inset 0 -4px 0 #b5513b; }
+/* A puzzle to continue shows its board: a square for every number in it, inside the nine boxes. */
+.sudoku .sd-mini { width:54px; height:54px; margin-bottom:var(--fh-space-1); border-radius:var(--fh-radius-sm); background:var(--sd-paper); }
+.sudoku .sd-mini path:first-child { fill:color-mix(in srgb, var(--sd-ink) 45%, var(--sd-paper)); stroke:var(--sd-paper); stroke-width:.16; }
+.sudoku .sd-mini path:last-child { fill:none; stroke:var(--sd-ink); stroke-width:.14; }
 
 @media (prefers-reduced-motion:reduce) {
     .sudoku .sd-cell, .sudoku .sd-entered .sd-digit, .sudoku .sd-celebrate .sd-cell { animation:none; transition:none; }

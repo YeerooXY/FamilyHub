@@ -59,4 +59,4 @@ public sealed record QuickPlayLibraryResults(List<MusicTrack> Results);
 public sealed record QuickPlayPick(string Id, string Title, MusicTrack? Cover, bool New);
 
 /// <summary>What Quick play hands the player: the first songs and the feed that keeps the queue going.</summary>
-public sealed record QuickPlayLaunch(List<MusicTrack> Tracks, QuickPlayFeed Feed);
+public sealed record QuickPlayLaunch(List<MusicTrack> Tracks, QueueFeed Feed);

@@ -231,7 +231,7 @@ class Takeover(unittest.TestCase):
 
     def test_confirmed_queue_can_return_after_receiver_advances_without_controller(self):
         order = ['abcdefghijk', 'local-0123456789abcdef', 'ABCDEFGHIJK', '01234567890']
-        queue = dict(track_ids=order, index=1, shuffle=True, repeat_mode='all', autoplay=True)
+        queue = dict(track_ids=order, index=1, shuffle=True, repeat_mode='all', autoplay=True, radio=True)
         next_track = dict(id=order[2], title='Next song', channel='Artist')
         self.check_in(queue=queue, queue_rev=1, sequence=1, epoch=0, local_play=True)
         self.check_in(PHONE, 'paused', queue=dict(track_ids=['01234567890'], index=0), queue_rev=1, sequence=1)
@@ -258,7 +258,7 @@ class Takeover(unittest.TestCase):
 
     def test_queue_modes_are_validated(self):
         self.start()
-        for field, invalid in [('shuffle', 1), ('repeat_mode', 'twice'), ('autoplay', 'false')]:
+        for field, invalid in [('shuffle', 1), ('repeat_mode', 'twice'), ('autoplay', 'false'), ('radio', 1)]:
             with self.subTest(field=field), self.assertRaisesRegex(DeviceError, 'Invalid playback queue'):
                 self.check_in(queue={**QUEUE, field: invalid})
 

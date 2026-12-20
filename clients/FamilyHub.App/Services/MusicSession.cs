@@ -132,7 +132,7 @@ public sealed partial class MusicSession
     private string[] queueIds = [];
     private IReadOnlyList<MusicTrack>? observedQueue;
     private string[]? sentQueueIds;
-    private (bool? Shuffle, string? RepeatMode, bool? Autoplay) queueModes, sentQueueModes;
+    private (bool? Shuffle, string? RepeatMode, bool? Autoplay, bool Radio) queueModes, sentQueueModes;
     private int sentQueueStart;
     private bool compactQueue = true;
     private int activityQueueIndex = -1;

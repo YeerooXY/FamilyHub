@@ -178,10 +178,15 @@ public partial class Music
         : PlayPlaylist(album.Tracks, "library");
     private Task PlaySearchResult(MusicTrack track)
     {
-        // The similar-songs lookup runs while the first song loads; found songs wait until the queue holds it.
-        var play = RunPlaybackAt(requestedAt => Player.PlayAsync(track, Session.AutoplayQueue(track), source: "search", requestedAt: requestedAt));
-        _ = ExtendWithSimilar(track);
-        return play;
+        return RunPlaybackAt(requestedAt =>
+        {
+            var playing = Player.PlayAsync(track, Session.AutoplayQueue(track), source: "search", requestedAt: requestedAt);
+            // The similar-songs lookup runs while the first song loads.
+            var seeds = new RadioSeeds();
+            seeds.Add([track]);
+            KeepRadioGoing(seeds);
+            return playing;
+        });
     }
     private async Task UpdateSearchObserver()
     {

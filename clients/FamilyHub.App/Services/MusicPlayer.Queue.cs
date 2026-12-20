@@ -21,6 +21,13 @@ public sealed partial class MusicPlayer
 
     public IReadOnlyList<MusicTrack> Queue => queue;
 
+    /// <summary>The list that is playing: replaced when another list takes its place, kept while songs are added, skipped
+    /// or chosen from it. Song IDs cannot tell lists apart, because an online suggestion gets its recording's ID when it plays.</summary>
+    public PlayingList QueueIdentity { get; private set; } = new();
+
+    /// <summary>Radio: the list never ends. The mark is saved with the queue, so a restart or another device keeps it going.</summary>
+    public sealed class PlayingList { public bool Radio { get; set; } }
+
     private MusicTrack[]? queueSnapshot;
 
     public int QueueIndex => index;
@@ -40,7 +47,7 @@ public sealed partial class MusicPlayer
         if (Current?.Id != seedId) return false;
         var candidates = tracks.Where(t => t.Id != seedId).DistinctBy(t => t.Id).ToList();
         if (candidates.Count == 0) return false;
-        upcomingReplacementRevision++;
+        upcomingReplacementRevision++; QueueIdentity = new();
         var keep = blending ? blendTarget + 1 : index + 1;
         if (!blending) CancelUpcoming();
         queueSnapshot = null; queue.RemoveRange(keep, queue.Count - keep);

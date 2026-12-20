@@ -230,7 +230,7 @@ public sealed partial class MusicSession
         int? offset = 0;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(60));
-        for (var page = 0; page < 4 && offset is not null; page++)
+        for (var page = 0; page < 7 && offset is not null; page++)
         {
             var result = await OnlineApi().RequestJsonAsync<Results>(HttpMethod.Post, "/api/recommendations",
                 new { query = artist, seed_artist = artist, seed_title = title, offset = offset.Value }, timeout.Token, background: page > 0);

@@ -146,7 +146,7 @@ public sealed partial class MusicPlayer
             if (Preparing || !sourceReady) return;
             if (!blending && !queue.Select(t => t.Id).SequenceEqual(tracks.Select(t => t.Id)))
             {
-                CancelUpcoming(); queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); manualQueue.Clear();
+                CancelUpcoming(); queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); manualQueue.Clear(); QueueIdentity = new();
             }
             if (!blending && !hostBlending && CanSeek)
             {
@@ -263,7 +263,7 @@ public sealed partial class MusicPlayer
             standby = deck; deck = incoming;
             standby.TransportEnabled = false; standby.Stop();
             RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false; RemoteTrack = null;
-            queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); order = tracks.ToList(); manualQueue.Clear();
+            queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); order = tracks.ToList(); manualQueue.Clear(); QueueIdentity = new() { Radio = state.Radio };
             Shuffle = state.Shuffle ?? Shuffle; repeatMode = state.RepeatMode ?? repeatMode;
             Autoplay = state.Autoplay ?? true; preserveHandoffOrder = true;
             index = at; Current = track; sourceReady = true; PlaybackRequested = play;

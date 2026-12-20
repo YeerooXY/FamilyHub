@@ -232,7 +232,8 @@ class ProfileStore:
                     or type(index) is not int or not 0 <= index < len(ids)
                     or type(position) not in (int, float) or not math.isfinite(position) or not 0 <= position <= 86400):
                 raise ProfileError("Invalid saved playback position.")
-            value = {"track_ids": ids, "index": index, "position": position, "updated_at": int(time.time() * 1000)}
+            value = {"track_ids": ids, "index": index, "position": position, "updated_at": int(time.time() * 1000),
+                     **({"radio": True} if value.get("radio") is True else {})}
             wait_for_write(self.files.write(path, deepcopy(value)))
             return value
         saved = self.files.read(path)

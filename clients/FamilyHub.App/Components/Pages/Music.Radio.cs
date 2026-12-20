@@ -19,12 +19,12 @@ public partial class Music
         var queued = Player.Queue.Select(t => t.Id).Append(seed.Id).ToHashSet();
         var songs = new HashSet<string> { Similarity.SongKey(seed) };
         var paused = false;
-        var started = false;
+        object? list = null; // the queue this radio fills, once its first songs are in it
         var revision = Player.UserPlaybackRevision;
         var currentId = Player.Current?.Id;
         bool Current() => !token.IsCancellationRequested && identity == AppearanceKey && Session.Connected && !Player.FollowingHost && !Player.RemoteActive
-            && (started ? Player.Current is { } current && queued.Contains(current.Id) && Player.Queue.All(t => queued.Contains(t.Id))
-                        : Player.Current?.Id == currentId && Player.UserPlaybackRevision == revision);
+            && (list is not null ? ReferenceEquals(list, Player.QueueIdentity)
+                                 : Player.Current?.Id == currentId && Player.UserPlaybackRevision == revision);
         try
         {
             while (Current())
@@ -38,25 +38,27 @@ public partial class Music
                 // The radio playlist is already in similarity order; keep it (re-sorting by taste made radios jump between styles).
                 var candidates = Session.AvailableRecommendations(playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>())
                     .Where(t => t.Id != seed.Id && Similarity.SongKey(t) != Similarity.SongKey(seed)).ToList();
-                if (!started && candidates.Count > 0)
+                if (list is null && candidates.Count > 0)
                 {
                     if (!startedSeed && !Player.ReplaceUpcoming(seed.Id, candidates, source: "radio"))
                     {
                         await Task.Delay(1500, token);
                         continue;
                     }
-                    started = true;
+                    list = Player.QueueIdentity;
                     queued = Player.Queue.Select(t => t.Id).Append(seed.Id).ToHashSet();
                     songs = Player.Queue.Select(Similarity.SongKey).Append(Similarity.SongKey(seed)).ToHashSet();
                 }
-                foreach (var track in started ? candidates : [])
+                var waiting = Player.Queue.Count;
+                foreach (var track in list is not null ? candidates : [])
                     if (track is not null && songs.Add(Similarity.SongKey(track)) && queued.Add(track.Id)
                         && !Player.Queue.Any(t => t.Id == track.Id)) Player.AddToQueue(track, manual: false);
+                if (Player.Queue.Count > waiting) _ = ContinuePreparedQueue(Player.UserPlaybackRevision);
                 var ready = playlist.Tracks.Count(t => Session.Resolve(t) is not null);
                 var state = status.GetProperty("state").GetString();
                 if (state == "error")
                 {
-                    error = started || startedSeed ? "Radio could not find more songs. Try another artist."
+                    error = list is not null || startedSeed ? "Radio could not find more songs. Try another artist."
                         : "Radio could not find songs. Your queue is unchanged. Retry from the radio playlist or choose another artist.";
                     return;
                 }
@@ -68,7 +70,15 @@ public partial class Music
                 var downloadQueued = status.TryGetProperty("download_after_matching", out var download) && download.ValueKind == System.Text.Json.JsonValueKind.True;
                 if (paused || (state is "done" or "idle") && !downloadQueued)
                 {
-                    if (!started) error = startedSeed ? "Radio has no more songs ready. Retry from the radio playlist or choose another artist."
+                    if (list is not null && !paused)
+                    {
+                        // The playlist has an end; the radio goes on with the artists in it.
+                        var seeds = new RadioSeeds();
+                        seeds.Asked(seed);
+                        seeds.Add(candidates);
+                        KeepRadioGoing(seeds);
+                    }
+                    else if (list is null) error = startedSeed ? "Radio has no more songs ready. Retry from the radio playlist or choose another artist."
                         : "Radio has no songs ready. Your queue is unchanged. Retry from the radio playlist or choose another artist.";
                     return;
                 }
@@ -122,44 +132,26 @@ public partial class Music
     });
     // A song tapped in search plays as a radio: the song, a few more by the same artist from the library, then
     // Deezer's related songs (matched to library recordings where they exist), added while the first ones play.
-    private async Task ExtendWithSimilar(MusicTrack seed)
+    // A radio never runs out: when few songs are left, the next artist it brought in is asked about in the same way.
+    private void KeepRadioGoing(RadioSeeds seeds) => FeedQueue(new(async (_, _, append, token) =>
     {
-        if (!Session.Connected) return;
-        var identity = AppearanceKey;
-        // The radio belongs to this queue while it starts with the tapped song; playing something else ends it.
-        // While the first song is still loading the queue can be empty, so found songs wait for it.
-        bool Ours() => identity == AppearanceKey && !Player.FollowingHost && !Player.RemoteActive;
-        bool Ready() => Player.Queue.FirstOrDefault()?.Id == seed.Id;
-        var pending = new List<MusicTrack>();
-        var started = false;
-        void Drain()
+        var found = false;
+        for (var asked = 0; !found && asked < 5 && Session.Connected && seeds.Next() is { } seed; asked++)
         {
-            if (!Ours() || !Ready() || pending.Count == 0) return;
-            var added = false;
-            foreach (var track in pending)
-                if (!Player.Queue.Any(t => t.Id == track.Id || Similarity.SongKey(t) == Similarity.SongKey(track)))
-                {
-                    Player.AddToQueue(track, manual: false);
-                    added = true;
-                }
-            pending.Clear();
-            if (!added || started) return;
-            started = true;
-            _ = ContinuePreparedQueue(Player.UserPlaybackRevision);
-        }
-        try
-        {
-            await Session.SimilarAsync(seed, found => { pending.AddRange(found); Drain(); StateHasChanged(); });
-            for (var wait = 0; pending.Count > 0 && Ours() && wait < 120; wait++)
+            try
             {
-                await Task.Delay(500);
-                Drain();
+                await Session.SimilarAsync(seed, songs =>
+                {
+                    var known = Player.Queue.Select(Similarity.SongKey).ToHashSet();
+                    var fresh = songs.Where(track => known.Add(Similarity.SongKey(track))).ToList();
+                    if (fresh.Count == 0) return;
+                    found = true;
+                    seeds.Add(fresh);
+                    append(fresh);
+                }, token);
             }
-            StateHasChanged();
+            catch { seeds.Postpone(seed); throw; }
+            seeds.Asked(seed);
         }
-        catch (Exception failure) when (failure is FamilyHubApiException or HttpRequestException or OperationCanceledException)
-        {
-            // The queue keeps the song and its artist's library songs. The server logs why Deezer had no radio.
-        }
-    }
+    }));
 }

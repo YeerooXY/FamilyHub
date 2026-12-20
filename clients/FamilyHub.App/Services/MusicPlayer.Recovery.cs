@@ -6,10 +6,18 @@ namespace FamilyHub.App.Services;
 
 public sealed partial class MusicPlayer
 {
-    public PlaybackResume? CaptureResume() => Current is { IsDeezerSuggestion: false } && !RemoteActive && !FollowingHost && !Preparing && index >= 0 && queue.Count <= 1000
-        ? new() { TrackIds = queue.Where(t => !t.IsDeezerSuggestion).Select(t => t.Id).ToList(),
-            Index = queue.Take(index).Count(t => !t.IsDeezerSuggestion), Position = Math.Max(0, Position),
-            Shuffle = Shuffle, RepeatMode = RepeatMode, Autoplay = Autoplay } : null;
+    public PlaybackResume? CaptureResume() => Current is { IsDeezerSuggestion: false } && !RemoteActive && !FollowingHost && !Preparing && index >= 0
+        ? CaptureQueue() : null;
+
+    private PlaybackResume CaptureQueue()
+    {
+        var ids = queue.Where(t => !t.IsDeezerSuggestion).Select(t => t.Id).ToList();
+        var at = queue.Take(index).Count(t => !t.IsDeezerSuggestion);
+        // A saved queue holds 1000 songs; a radio that ran for days keeps the part it is in.
+        var start = Math.Min(at, Math.Max(0, ids.Count - 1000));
+        return new() { TrackIds = ids.Skip(start).Take(1000).ToList(), Index = at - start, Position = Math.Max(0, Position),
+            Shuffle = Shuffle, RepeatMode = RepeatMode, Autoplay = Autoplay, Radio = QueueIdentity.Radio };
+    }
 
     // Set while the restored queue is missing songs the phone could not find yet (no connection, library still loading).
     // The saved queue must not be overwritten by this shorter one; the full queue is restored when the songs are known.
@@ -35,6 +43,7 @@ public sealed partial class MusicPlayer
         order = queue.ToList();
         index = start;
         if (completing) { Changed?.Invoke(); return; }
+        QueueIdentity = new() { Radio = state.Radio };
         Current = queue[index];
         resumePosition = exact < 0 ? null : Current.Duration > 0 ? Math.Min(state.Position, Current.Duration) : state.Position;
         queueSource = "other"; sourceReady = false; PlaybackRequested = false; Changed?.Invoke();

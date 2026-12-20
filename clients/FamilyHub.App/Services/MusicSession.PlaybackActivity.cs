@@ -59,7 +59,7 @@ public sealed partial class MusicSession
 
     public Task ReportPlaybackActivityAsync(bool playing, double? position = null, bool followingHost = false, string remoteDeviceId = "", bool background = true,
         string? status = null, double? duration = null, MusicTrack? track = null, IReadOnlyList<MusicTrack>? queue = null, int queueIndex = -1, bool force = false,
-        bool? shuffle = null, string? repeatMode = null, bool? autoplay = null)
+        bool? shuffle = null, string? repeatMode = null, bool? autoplay = null, bool radio = false)
     {
         if (DateTime.UtcNow - lastHistorySync > TimeSpan.FromMinutes(1)) { lastHistorySync = DateTime.UtcNow; _ = SyncHistoryAsync(); }
         if (queue is not null)
@@ -67,7 +67,7 @@ public sealed partial class MusicSession
             var idsChanged = !ReferenceEquals(queue, observedQueue) && !queue.Select(t => t.Id).SequenceEqual(queueIds);
             observedQueue = queue;
             if (idsChanged) queueIds = queue.Select(t => t.Id).ToArray();
-            var modes = (shuffle, repeatMode, autoplay);
+            var modes = (shuffle, repeatMode, autoplay, radio);
             if (idsChanged || activityQueueIndex != queueIndex || queueModes != modes) queueRevision++;
             activityQueueIndex = queueIndex;
             queueModes = modes;
@@ -124,7 +124,7 @@ public sealed partial class MusicSession
                 snapshot = new()
                 {
                     TrackIds = ids.Skip(start).Take(1000).ToList(), Index = activityQueueIndex - start,
-                    Shuffle = modes.Shuffle, RepeatMode = modes.RepeatMode, Autoplay = modes.Autoplay
+                    Shuffle = modes.Shuffle, RepeatMode = modes.RepeatMode, Autoplay = modes.Autoplay, Radio = modes.Radio
                 };
                 if (!snapshot.IsValid) snapshot = null;
             }
@@ -205,7 +205,7 @@ public sealed partial class MusicSession
         {
             if (version != accountVersion) return;
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
-            var identity = Server + "|" + owner + "|" + string.Join(",", value.TrackIds);
+            var identity = Server + "|" + owner + "|" + value.Radio + "|" + string.Join(",", value.TrackIds);
             var full = identity != savedQueueIdentity;
             try
             {

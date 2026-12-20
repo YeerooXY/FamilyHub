@@ -333,12 +333,12 @@
             reply = ready with { Pending = false };
         }
         // The player keeps asking for more songs until the listener plays something else, so the queue never ends.
-        var api = Session.Api!;
-        var feed = new QuickPlayFeed(async (exclude, round, token) =>
+        var feed = new QueueFeed(async (exclude, round, append, token) =>
         {
+            if (Session.Api is not { } api) return;
             var next = await api.RequestJsonAsync<QuickPlayReply>(HttpMethod.Post, "/api/quickplay",
                 Payload(unchecked(seed + 7919 * round) & int.MaxValue, exclude, 60), token, background: true);
-            return next.Results;
+            append(next.Results);
         });
         feed.Begin(ready.Results);
         return Play.InvokeAsync(new QuickPlayLaunch(ready.Results.Skip(Math.Clamp(from, 0, ready.Results.Count - 1)).ToList(), feed));

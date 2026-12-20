@@ -286,10 +286,14 @@ internal static class SessionChecks
                 && fullQueue.GetProperty("track_ids").GetArrayLength() == 2 && fullQueue.GetProperty("shuffle").GetBoolean()
                 && fullQueue.GetProperty("repeat_mode").GetString() == "one" && !fullQueue.GetProperty("autoplay").GetBoolean(),
                 "A playback mode change without an index change did not publish the updated queue state");
+            await session.ReportPlaybackActivityAsync(false, queue: [recording, recording], queueIndex: 0,
+                shuffle: true, repeatMode: "one", autoplay: false, radio: true);
+            Check(!fullQueue.TryGetProperty("radio", out _) && activityReports[^1].GetProperty("queue").GetProperty("radio").GetBoolean(),
+                "Another device cannot tell that this queue is a radio");
             rejectCompact = true;
             var beforeRetry = activityReports.Count;
             await session.ReportPlaybackActivityAsync(false, queue: [recording, recording], queueIndex: 1,
-                shuffle: true, repeatMode: "one", autoplay: false);
+                shuffle: true, repeatMode: "one", autoplay: false, radio: true);
             Check(activityReports.Count == beforeRetry + 2
                 && activityReports[^1].GetProperty("queue").GetProperty("track_ids").GetArrayLength() == 2
                 && activityReports[^1].GetProperty("queue").GetProperty("repeat_mode").GetString() == "one",

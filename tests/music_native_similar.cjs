@@ -56,6 +56,61 @@ async function check(browser, options, scenario, mobile) {
     }
 }
 
+// A radio goes on for ever: when few songs are left, the songs it brought in are asked about next. Choosing a song far down
+// its queue keeps it going, and another list ends it.
+async function checkEndless(browser, options) {
+    const page = await browser.newPage({...options, reducedMotion: 'reduce'});
+    await blockExternal(page);
+    page.setDefaultTimeout(10000);
+    const seeds = async () => (await page.request.get(origin + '/fixture/similar-seeds')).json();
+    const until = async (done, what) => {
+        for (let i = 0; i < 60; i++) { if (await done()) return; await page.waitForTimeout(250); }
+        assert.fail(`${what}: asked about ${await seeds()}`);
+    };
+    try {
+        assert.ok((await page.request.post(origin + '/fixture/startup/similar-endless')).ok());
+        assert.ok((await page.request.post(origin + '/fixture/similar-release')).ok());
+        await page.goto(origin);
+        await page.getByRole('button', {name: /^Music/}).click();
+        await page.waitForFunction(() => document.body.dataset.view === 'home');
+        await page.locator('#q').fill('First Light');
+        await page.locator('#q').press('Enter');
+        await page.locator('.song-row').filter({hasText: 'First Light'}).locator('.song-primary').first().click();
+        await page.locator('#now-title').getByText('First Light').waitFor();
+        await until(async () => (await seeds()).length >= 2, 'the radio filled its queue');
+        await page.locator('#show-queue').click();
+        await page.locator('.workspace[data-app-view="Queue"] #content').waitFor();
+        const rows = page.locator('main .song-primary[aria-label^="Play Endless"]');
+        for (let jump = 0; jump < 4; jump++) {
+            const before = (await seeds()).length;
+            const last = Math.max(...await rows.evaluateAll(nodes => nodes.map(node => Number(node.getAttribute('aria-label').match(/\d+/)[0]))));
+            await page.getByRole('button', {name: 'Play Endless ' + last, exact: true}).click();
+            await page.locator('#now-title').getByText('Endless ' + last, {exact: true}).waitFor();
+            await until(async () => (await seeds()).length > before, `the radio went on from song ${last}`);
+            await page.getByRole('button', {name: 'Play Endless ' + (last + 1), exact: true}).waitFor();
+        }
+        const asked = await seeds();
+        assert.equal(new Set(asked).size, asked.length, 'an artist was asked about twice: ' + asked);
+        await page.getByRole('button', {name: /^Home$/}).first().click();
+        await page.getByRole('button', {name: /^(Play|Shuffle) /}).first().waitFor();
+        await page.locator('#q').fill('City Lights');
+        assert.ok((await page.request.post(origin + '/fixture/startup/similar-empty')).ok());
+        assert.ok((await page.request.post(origin + '/fixture/similar-release')).ok());
+        await page.locator('#q').press('Enter');
+        await page.locator('.song-row').filter({hasText: 'City Lights'}).locator('.song-primary').first().click();
+        await page.locator('#now-title').getByText('City Lights').waitFor();
+        await page.locator('#show-queue').click();
+        await page.locator('.workspace[data-app-view="Queue"] #content').waitFor();
+        await page.waitForTimeout(1500);
+        assert.equal(await rows.count(), 0, 'the old radio added songs to another list');
+    } catch (error) {
+        console.error(await seeds(), await page.locator('main .song-primary').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))));
+        throw error;
+    } finally {
+        await page.close();
+    }
+}
+
 async function checkPlaylist(browser, options, width, profile) {
     const page = await browser.newPage({...options, reducedMotion: 'reduce'});
     await blockExternal(page);
@@ -198,6 +253,8 @@ async function checkHome(browser, options, width, profile) {
             await check(desktop, {viewport: {width: 1280, height: 900}}, scenario, false);
             console.log('Desktop Chromium', scenario);
         }
+        await checkEndless(desktop, {viewport: {width: 1280, height: 900}});
+        console.log('Desktop Chromium endless radio');
         await checkPlaylist(desktop, {viewport: {width: 1280, height: 900}}, 1280, 'windows-chromium');
         await checkPlaylist(desktop, {...devices['Pixel 7'], viewport: {width: 320, height: 760}}, 320, 'android-chromium');
         await checkHome(desktop, {viewport: {width: 1280, height: 900}}, 1280, 'windows-chromium');

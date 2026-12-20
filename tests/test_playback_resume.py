@@ -35,9 +35,12 @@ class PlaybackResume(Base):
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.json['playback']['track_ids'], state['track_ids'])
         self.assertEqual(result.json['playback']['position'], 42.5)
+        self.assertNotIn('radio', result.json['playback'])
+        self.go(client, 'PUT', '/api/profile/playback', json=dict(profile_id='sample-a', playback=dict(state, radio=True)), headers=headers)
         advanced = self.go(client, 'PATCH', '/api/profile/playback', json=dict(profile_id='sample-a', playback=dict(track_id='abcdefghijk', index=0, position=3)), headers=headers)
         self.assertEqual(advanced.status_code, 200)
         self.assertEqual(advanced.json['playback']['index'], 0)
+        self.assertIs(advanced.json['playback']['radio'], True)
         for payload in [dict(track_id='lmnopqrstuv', position=2), dict(track_id='lmnopqrstuv', position=-1), dict(track_id='lmnopqrstuv', position=True)]:
             result = self.go(client, 'PATCH', '/api/profile/playback', json=dict(profile_id='sample-a', playback=payload), headers=headers)
             self.assertIn(result.status_code, (400, 409))

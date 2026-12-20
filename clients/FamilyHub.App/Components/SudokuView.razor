@@ -138,6 +138,20 @@
                         </button>
                     }
                 </div>
+                @if (unfinished.Count > 0)
+                {
+                    <h3 id="sd-continue-title">@L["Continue"]</h3>
+                    <div class="sd-choices" role="group" aria-labelledby="sd-continue-title">
+                        @foreach (var saved in unfinished)
+                        {
+                            <button class="sd-choice sd-level-@saved.Level.ToLowerInvariant()" type="button" @key="saved.Seed"
+                                    aria-label="@L["{0} puzzle, {1} played", L[saved.Level].Value, Time(saved.ActiveMs)].Value" @onclick="() => Continue(saved)">
+                                <svg class="sd-mini" viewBox="0 0 9 9" aria-hidden="true"><path d="@FilledCells(saved.Values)"/><path d="M3 0v9M6 0v9M0 3h9M0 6h9"/></svg>
+                                <span>@L[saved.Level]</span><small>@Time(saved.ActiveMs)</small>
+                            </button>
+                        }
+                    </div>
+                }
             }
         </div>
     </dialog>
