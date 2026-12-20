@@ -96,15 +96,15 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-rir-name { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:800; letter-spacing:.08em; text-transform:uppercase; text-align:center; }
 .wk-rir-steps { display:grid; grid-template-columns:repeat(4, 1fr); border-radius:var(--fh-radius-pill); }
 .wk-dots { display:flex; align-items:center; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; }
-/* Each dot is coloured by how hard its set is; done sets are solid, coming sets faint, the current one ringed. */
-.wk-dots li { --dot:var(--fh-accent); width:12px; height:12px; border-radius:50%; background:var(--dot); opacity:.75; transition:opacity .3s, transform .3s, box-shadow .3s; }
+/* Each dot is coloured by how hard its set is; done sets are solid, coming sets faint, the current one larger with a glow in its own colour. */
+.wk-dots li { --dot:var(--fh-accent); width:12px; height:12px; border-radius:50%; background:var(--dot); opacity:.55; transition:background-color .3s, width .3s, height .3s, opacity .3s, transform .3s, box-shadow .3s; }
 .wk-dots li[data-intensity="warmup"] { --dot:color-mix(in srgb,var(--fh-ink) 55%,transparent); width:9px; height:9px; align-self:center; }
 .wk-dots li[data-intensity="hard"] { --dot:#ff9a1a; }
 .wk-dots li[data-intensity="heavy"] { --dot:#ff3b3b; }
 .wk-dots li[data-intensity="pr"] { --dot:#ffcc00; }
 .wk-dots li { box-shadow:0 0 0 1.5px color-mix(in srgb, var(--fh-bg) 18%, transparent); }
 .wk-dots li[data-done] { opacity:1; }
-.wk-dots li[data-now] { opacity:1; width:15px; height:15px; background:var(--fh-ink); box-shadow:0 0 10px color-mix(in srgb, var(--fh-ink) 70%, transparent); }
+.wk-dots li[data-now] { opacity:1; width:18px; height:18px; box-shadow:0 0 0 1.5px color-mix(in srgb, var(--fh-bg) 18%, transparent), 0 0 12px var(--dot); }
 
 .wk-stage button.wk-primary { width:100%; min-height:var(--fh-control-lg); border:0; border-radius:var(--fh-radius-pill); background:var(--fh-accent); color:var(--fh-on-accent); font:inherit; font-size:var(--fh-text-lg); font-weight:800;
     cursor:pointer; box-shadow:0 8px 24px color-mix(in srgb, var(--fh-bg) 27%, transparent); transition:transform .12s; }

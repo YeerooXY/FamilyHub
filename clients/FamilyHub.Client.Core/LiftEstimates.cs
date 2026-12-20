@@ -61,6 +61,27 @@ public static class LiftEstimates
         < 0.6 => "warmup", < 0.78 => "moderate", < 0.88 => "hard", _ => "heavy"
     };
 
+    /// <summary>How hard a working set is. A light one is still a working set, so it never counts as a warm-up.</summary>
+    public static string WorkingIntensity(double kg, double max, double? heaviestKg) =>
+        heaviestKg is > 0 && kg > heaviestKg.Value + 1e-9 ? "pr" : Intensity(kg, max) is var share && share == "warmup" ? "moderate" : share;
+
+    /// <summary>
+    /// The difficulty of each working set of a workout: done sets by the weight lifted, the current one by its target and
+    /// coming ones by the planned weight. A record counts once, for the first set that beats the heaviest weight so far.
+    /// </summary>
+    public static IReadOnlyList<string> SetIntensities(WorkoutSession workout, double max, double? heaviestKg)
+    {
+        var grades = new List<string>();
+        var done = workout.Sets.Where(set => !set.Warmup).ToList();
+        for (var at = 0; at < workout.PlannedSets; at++)
+        {
+            var kg = at < done.Count ? done[at].Kg : at == done.Count && !workout.IsWarmup && workout.Target is { } target ? target.WeightKg : workout.PlannedKg;
+            grades.Add(WorkingIntensity(kg, max, heaviestKg));
+            if (at >= done.Count || done[at].Reps > 0) heaviestKg = heaviestKg is { } before ? Math.Max(before, kg) : heaviestKg;
+        }
+        return grades;
+    }
+
     /// <summary>Two ramp-up sets before the first heavy lift of the day: about half the working weight for 8, then 70 percent for 5.</summary>
     public static IReadOnlyList<(double Kg, int Reps)> WarmUps(PlanItem item, WeightLadder? ladder)
     {

@@ -5,6 +5,9 @@ using Microsoft.JSInterop;
 
 namespace FamilyHub.App.Components;
 
+/// <summary>How an exercise was left, its calories and paused seconds, and when the rest after its last set ends.</summary>
+public sealed record StageLeft(string How, double Kcal, double Paused, DateTimeOffset RestUntil);
+
 /// <summary>Timers, phases and dialogs of the full-screen workout. Pauses stop the set, rest and workout clocks alike.</summary>
 public partial class WorkoutStage
 {
@@ -29,8 +32,10 @@ public partial class WorkoutStage
     [Parameter] public bool Saving { get; set; }
     [Parameter] public string? SaveStatus { get; set; }
     [Parameter] public Func<LiftSet, int?, Task> Log { get; set; } = (_, _) => Task.CompletedTask;
-    /// <summary>Leaving the exercise: "next", "finish" or "quit", with this exercise's calories and paused seconds.</summary>
-    [Parameter] public EventCallback<(string How, double Kcal, double Paused)> Leave { get; set; }
+    /// <summary>Leaving the exercise: "next", "finish" or "quit", with this exercise's calories, paused seconds and the end of its last rest.</summary>
+    [Parameter] public EventCallback<StageLeft> Leave { get; set; }
+    /// <summary>The rest after the exercise before this one, when it has not run out yet.</summary>
+    [Parameter] public DateTimeOffset? RestUntil { get; set; }
 
     const int WarmupRestSeconds = 60;
     readonly DateTimeOffset opened = DateTimeOffset.UtcNow;
@@ -66,6 +71,11 @@ public partial class WorkoutStage
     protected override void OnInitialized()
     {
         if (Services.GetService(typeof(HeartRateSession)) is HeartRateSession heart) heart.Changed += Refresh;
+        if (RestUntil is { } until && until > opened)
+        {
+            restUntil = until;
+            restLength = (int)Math.Ceiling((until - opened).TotalSeconds);
+        }
         _ = Tick();
     }
 
@@ -74,7 +84,7 @@ public partial class WorkoutStage
         try
         {
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-            var resting = false;
+            var resting = Phase == "rest";
             while (await timer.WaitForNextTickAsync(ticks.Token))
             {
                 if (paused) continue;
@@ -133,9 +143,6 @@ public partial class WorkoutStage
 
     void CloseSheet() { asking = false; setEnded = null; focusNext = "wk-set-done"; }
 
-    /// <summary>A planned working set that would beat the lifter's best estimated max wears the PR pill.</summary>
-    bool PrAttempt(SetTarget target) => !Workout.IsWarmup && Heaviest is > 0 && target.WeightKg > Heaviest.Value + 1e-9;
-
     // The heaviest weight so far, including today's completed working sets, so a record is only celebrated once.
     double? Heaviest => Workout.Sets.Where(set => !set.Warmup && set.Reps > 0).Select(set => (double?)set.Kg).Append(HeaviestKg).Max();
 
@@ -153,11 +160,12 @@ public partial class WorkoutStage
         await Log(set, seconds);
         if (moment == WorkoutMoments.Moment.Record) (record, recordAt) = (set, Workout.Sets[^1].At ?? DateTimeOffset.Now);
         else if (moment != WorkoutMoments.Moment.None) _ = Cheer(moment);
-        if (Workout.IsFinished) { focusNext = record is null ? "wk-exercise" : null; return; }
         restLength = warmup ? WarmupRestSeconds : Math.Max(15, RestSeconds);
         restUntil = ended.AddSeconds(restLength);
         restPausedAt = null;
         setEnded = null;
+        // The rest after the last set goes on in the next exercise.
+        if (Workout.IsFinished) { focusNext = record is null ? "wk-exercise" : null; return; }
         // A rest that ran out while "How did it go?" was open still ends with "Rest over".
         restEnded = restUntil <= DateTimeOffset.UtcNow ? DateTimeOffset.UtcNow : null;
         if (restEnded is not null) restSaying = NextSaying();
@@ -209,25 +217,12 @@ public partial class WorkoutStage
     Task LeaveAs(string how)
     {
         var pausedTotal = pausedHere + (pausedAt is { } at ? (DateTimeOffset.UtcNow - at).TotalSeconds : 0);
-        return Leave.InvokeAsync((how, Kcal - KcalBefore, pausedTotal));
+        return Leave.InvokeAsync(new(how, Kcal - KcalBefore, pausedTotal, restUntil));
     }
 
     void OpenForm() { form = true; focusNext = "wk-form-close"; }
     void CloseForm() { form = false; focusNext = "wk-info"; }
     void FormKey(KeyboardEventArgs args) { if (args.Key == "Escape") CloseForm(); }
-
-    /// <summary>
-    /// A working-set dot is coloured by how hard the set is: logged sets by their weight, the current and coming sets by
-    /// the current target, since the plan adapts after each set.
-    /// </summary>
-    string DotIntensity(int index, SetTarget current)
-    {
-        var done = Workout.Sets.Where(set => !set.Warmup).ToList();
-        if (index < done.Count) return Grade(done[index].Kg, done.Take(index).Where(set => set.Reps > 0).Select(set => (double?)set.Kg).Append(HeaviestKg).Max());
-        return Grade(current.WeightKg, Heaviest);
-    }
-
-    string Grade(double kg, double? heaviest) => heaviest is > 0 && kg > heaviest.Value + 1e-9 ? "pr" : LiftEstimates.Intensity(kg, BestMax ?? 0);
 
     // A different saying from the last one.
     int NextSaying() => (restSaying - 1 + Random.Shared.Next(1, RestSayings)) % RestSayings + 1;

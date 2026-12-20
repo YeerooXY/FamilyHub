@@ -6,7 +6,7 @@
 @if (Item is not null && workout is not null)
 {
     <WorkoutStage Workout="workout" ExerciseId="@Item.Exercise" Title="@DayTitle" Strong="Strong" Tone="Tone" BestMax="BestMax" HeaviestKg="HeaviestKg" RestSeconds="Item.RestSeconds"
-                  MetHour="MetHour" Started="WorkoutStarted" PausedBefore="PausedBefore" KcalBefore="KcalBefore" NextName="@NextName"
+                  MetHour="MetHour" Started="WorkoutStarted" PausedBefore="PausedBefore" KcalBefore="KcalBefore" RestUntil="RestUntil" NextName="@NextName"
                   Saving="saving" SaveStatus="@saveStatus" Log="LogTimed" Leave="LeaveStage" />
 }
 else
@@ -89,8 +89,9 @@ else
     [Parameter] public DateTimeOffset WorkoutStarted { get; set; } = DateTimeOffset.UtcNow;
     [Parameter] public double PausedBefore { get; set; }
     [Parameter] public double KcalBefore { get; set; }
+    [Parameter] public DateTimeOffset? RestUntil { get; set; }
     [Parameter] public string? NextName { get; set; }
-    [Parameter] public EventCallback<(string How, double Kcal, double Paused)> Leave { get; set; }
+    [Parameter] public EventCallback<StageLeft> Leave { get; set; }
 
     async Task LogTimed(LiftSet set, int? seconds)
     {
@@ -103,9 +104,10 @@ else
     }
 
     // Quitting saves the sets done so far; a finished exercise is already saved.
-    async Task LeaveStage((string How, double Kcal, double Paused) leaving)
+    async Task LeaveStage(StageLeft leaving)
     {
-        if (workout is { IsFinished: false } current && current.Sets.Count > 0 && current.Finish()) await Save();
+        // Warm-ups alone are not the exercise: it stays open until a working set is done.
+        if (workout is { IsFinished: false } current && current.WorkingDone > 0 && current.Finish()) await Save();
         await Leave.InvokeAsync(leaving);
     }
 

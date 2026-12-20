@@ -195,6 +195,33 @@ async function run(name, engine, options, sizes) {
         await page.locator('.wk-stage').waitFor();
         await finishExercise(page);
         await app.sent('lift', entry => entry.data.exercise === exercise && entry.data.light === true, name + ' the lighter exercise');
+        // The next exercise opens with the rest that is left, and its dots have their own colours, the current one too.
+        await page.locator('#wk-next').click();
+        await page.locator('#wk-rest').waitFor();
+        assert.equal(await app.text('#wk-set-done'), 'Start set', name + ' the rest before the next exercise can be skipped');
+        await app.shoot(name, '3-rest-before-next');
+        await page.locator('#wk-set-done').dispatchEvent('click');
+        await page.locator('#wk-rest').waitFor({state: 'detached'});
+        const workingNow = page.locator('.wk-dots li[data-now]:not([data-intensity="warmup"])');
+        for (let i = 0; i < 6 && !(await workingNow.count()); i++) {
+            if (await page.locator('#wk-rest').count()) { await page.locator('#wk-set-done').dispatchEvent('click'); await page.locator('#wk-rest').waitFor({state: 'detached'}); }
+            await page.locator('#wk-set-done').dispatchEvent('click');
+            await page.locator('#wk-sheet-save').waitFor();
+            await page.locator('#wk-sheet-save').dispatchEvent('click');
+            await page.locator('#wk-sheet-save').waitFor({state: 'detached'});
+            await page.locator('#wk-rest').waitFor();
+        }
+        await workingNow.waitFor();
+        const dots = await page.evaluate(async () => {
+            const list = [...document.querySelectorAll('.wk-dots li:not([data-intensity="warmup"])')];
+            await Promise.all(list.flatMap(dot => dot.getAnimations()).map(animation => animation.finished.catch(() => {})));
+            const probe = dot => { const copy = dot.cloneNode(); copy.removeAttribute('data-now'); copy.style.transition = 'none'; dot.parentNode.append(copy); const colour = getComputedStyle(copy).backgroundColor; copy.remove(); return colour; };
+            const now = list.find(dot => dot.dataset.now);
+            return {now: getComputedStyle(now).backgroundColor, own: probe(now), size: now.offsetWidth, rest: list[1].offsetWidth};
+        });
+        assert.equal(dots.now, dots.own, name + ' the current dot keeps its own colour');
+        assert.ok(dots.size > dots.rest, name + ' the current dot is larger');
+        await app.shoot(name, '3-current-dot');
         await page.locator('#wk-back').click();
         await page.locator('#wk-quit').click();
         const lift = async when => {

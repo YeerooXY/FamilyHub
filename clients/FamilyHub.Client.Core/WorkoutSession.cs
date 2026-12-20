@@ -8,6 +8,7 @@ public sealed class WorkoutSession
 
     readonly LiftEngine engine;
     readonly double? previousMax;
+    readonly bool planned;
     readonly List<LoggedSet> sets = [];
     readonly List<LiftSet> working = [];
     readonly IReadOnlyList<LiftSet> warmups;
@@ -18,6 +19,8 @@ public sealed class WorkoutSession
     public WorkoutSession(string exercise, double startKg, double? previousMax, DateTimeOffset started, LiftEngine? plan = null)
     {
         engine = plan ?? new();
+        planned = plan is not null;
+        PlannedKg = startKg;
         Exercise = exercise.Trim();
         if (Exercise.Length is < 1 or > 60) throw new ArgumentOutOfRangeException(nameof(exercise));
         if (!ValidWeight(startKg)) throw new ArgumentOutOfRangeException(nameof(startKg));
@@ -51,6 +54,8 @@ public sealed class WorkoutSession
     }
 
     public int PlannedSets => engine.MaxSets;
+    /// <summary>The weight planned for every working set, before any set changed it.</summary>
+    public double PlannedKg { get; }
     /// <summary>Working sets logged so far.</summary>
     public int WorkingDone => working.Count;
 
@@ -63,7 +68,8 @@ public sealed class WorkoutSession
 
         var latest = logged.ToLiftSet();
         working.Add(latest);
-        if (engine.ShouldStop(working)) return Finish();
+        // A plan shows its number of sets, so all of them are done: a tired set lowers the weight, never the count.
+        if (planned ? working.Count >= engine.MaxSets : engine.ShouldStop(working)) return Finish();
 
         next = engine.Next(latest, previousMax);
         // One try a session at the next weight when "5+" hides how strong the lifter is; a miss there steps straight back.

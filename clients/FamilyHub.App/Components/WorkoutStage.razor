@@ -51,7 +51,8 @@
         }
         else if (Workout.Target is { } target)
         {
-            var intensity = Workout.IsWarmup ? "warmup" : PrAttempt(target) ? "pr" : LiftEstimates.Intensity(target.WeightKg, BestMax ?? 0);
+            var intensities = LiftEstimates.SetIntensities(Workout, BestMax ?? 0, HeaviestKg);
+            var intensity = Workout.IsWarmup ? "warmup" : intensities[Workout.WorkingDone];
             <div class="wk-card-head">
                 <h3 id="wk-exercise" tabindex="-1">@FitnessText.Exercise(L, Workout.Exercise)</h3>
                 <p class="wk-diff" data-intensity="@intensity">@L[DifficultyName(intensity)]</p>
@@ -91,7 +92,7 @@
             <div class="wk-foot">
                 <ol class="wk-dots" aria-label="@L[Workout.IsWarmup ? "Warm-up {0} of {1}" : "Set {0} of {1}", Workout.SetNumber, Workout.IsWarmup ? Workout.Warmups.Count : Workout.PlannedSets].Value">
                     @for (var at = 0; at < Workout.Warmups.Count; at++) { <li data-intensity="warmup" data-done="@(at < WarmupsDone ? "true" : null)" data-now="@(Workout.IsWarmup && at == WarmupsDone ? "true" : null)"></li> }
-                    @for (var at = 0; at < Workout.PlannedSets; at++) { <li data-intensity="@DotIntensity(at, target)" data-done="@(at < Workout.WorkingDone ? "true" : null)" data-now="@(!Workout.IsWarmup && at == Workout.WorkingDone ? "true" : null)"></li> }
+                    @for (var at = 0; at < Workout.PlannedSets; at++) { <li data-intensity="@intensities[at]" data-done="@(at < Workout.WorkingDone ? "true" : null)" data-now="@(!Workout.IsWarmup && at == Workout.WorkingDone ? "true" : null)"></li> }
                 </ol>
                 @if (!Workout.IsWarmup)
                 {

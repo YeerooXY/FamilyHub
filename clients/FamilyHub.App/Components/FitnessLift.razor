@@ -11,7 +11,7 @@
     {
         <WorkoutView @key="current" PlannedExercise="@Name(current.Exercise)" PlannedKg="current.Kg" Strong="Today.Strong" Light="Today.Light" RunningChanged="Ran" Stored="Logged"
                      Item="current" Weights="WeightsFor(current)" DayTitle="@DayTitle" Tone="ToneOf(current)" BestMax="logged.TryGetValue(current.Exercise, out var best) ? best : maxes.GetValueOrDefault(current.Exercise)" HeaviestKg="heaviest.TryGetValue(current.Exercise, out var top) ? top : null"
-                     MetHour="MetHour" WorkoutStarted="workoutStarted ?? DateTimeOffset.UtcNow" PausedBefore="pausedSoFar" KcalBefore="kcalSoFar"
+                     MetHour="MetHour" WorkoutStarted="workoutStarted ?? DateTimeOffset.UtcNow" PausedBefore="pausedSoFar" KcalBefore="kcalSoFar" RestUntil="restUntil"
                      NextName="@NextName(current)" Leave="LeaveExercise" />
     }
     else
@@ -401,6 +401,7 @@
     FitnessMusicPick? music;
     DateTimeOffset? workoutStarted;
     double pausedSoFar, kcalSoFar;
+    DateTimeOffset? restUntil;
 
     string DayTitle => FitnessText.Day(L, Today);
     int ToneOf(PlanItem item) { var at = Today.Items.ToList().IndexOf(item); var tones = Tones; return at >= 0 && at < tones.Length ? tones[at] : 0; }
@@ -417,13 +418,15 @@
 
     // The stage hands back this exercise's calories and paused time; Next moves straight on, Finish and Quit return here.
     // Quitting before the first set leaves the exercise open.
-    async Task LeaveExercise((string How, double Kcal, double Paused) leaving)
+    async Task LeaveExercise(StageLeft leaving)
     {
         if (running is null) return;
         kcalSoFar += leaving.Kcal;
         pausedSoFar += leaving.Paused;
         if (leaving.How != "quit") done.Add(running.Exercise);
         running = null;
+        // Going straight on, the next exercise opens with the rest that is left.
+        restUntil = leaving.How == "next" ? leaving.RestUntil : null;
         if (leaving.How == "next") { await StartNext(); return; }
         watching = false;
         await Running.InvokeAsync(false);

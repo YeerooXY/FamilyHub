@@ -63,6 +63,23 @@ internal static class WorkoutChecks
         Check(planned.Target == new SetTarget(60, 5, 2) && planned.PlannedSets == 3, "A planned exercise uses the plan's reps and sets");
         Check(planned.Log(60, 0, 3, 35) && planned.Sets[^1] == new LoggedSet(60, 0, 0, false, 35) && planned.WorkingDone == 1,
             "A failed lift keeps its time and no reps in reserve");
+        // A plan's sets are all done, however tired the lifter is (owner, 20 Dec 2026: 22.5 kg x 6 at 1, 3, 3 and 1 in reserve ended at set 4).
+        var tired = new WorkoutSession(exercise, 22.5, 30, started, new LiftEngine(TargetReps: 6, MaxSets: 6));
+        while (tired.SkipWarmup()) { }
+        foreach (var rir in new[] { 1, 3, 3, 1 }) tired.Log(22.5, 6, rir);
+        Check(!tired.IsFinished && tired.WorkingDone == 4, "A planned exercise ended before its last set");
+        Check(tired.Log(22.5, 3, 0) && !tired.IsFinished && tired.Target?.WeightKg < 22.5 && tired.Log(20, 6, 2) && tired.IsFinished,
+            "A tired set lowers the weight and the plan ends with its last set");
+        // Every set has its own colour: coming sets do not follow the current one, not even a warm-up, and a record counts once.
+        var graded = new WorkoutSession(exercise, 80, 100, started, new LiftEngine(TargetReps: 5, MaxSets: 4));
+        Check(graded.IsWarmup && LiftEstimates.SetIntensities(graded, 100, 90).SequenceEqual(["hard", "hard", "hard", "hard"]), "A warm-up recoloured the working sets");
+        while (graded.SkipWarmup()) { }
+        graded.Log(60, 2, 0);
+        Check(graded.Target!.WeightKg < 78 && LiftEstimates.SetIntensities(graded, 100, 90).SequenceEqual(["moderate", "moderate", "hard", "hard"]),
+            "Coming sets took the current set's colour: " + string.Join(",", LiftEstimates.SetIntensities(graded, 100, 90)));
+        var first = new WorkoutSession(exercise, 95, 100, started, new LiftEngine(TargetReps: 1, MaxSets: 3));
+        Check(LiftEstimates.SetIntensities(first, 100, 90).SequenceEqual(["pr", "heavy", "heavy"]), "One record coloured several sets");
+        Check(LiftEstimates.WorkingIntensity(40, 100, 90) == "moderate", "A light working set was shown as a warm-up");
         var timed = FitnessRecords.Lift(new LiftLog(started, exercise, [new LoggedSet(60, 5, 1, false, 41, started.AddMinutes(3)), new LoggedSet(40, 6, 4, true)]));
         var read = new FitnessEntry("t", "lift", started.ToUnixTimeSeconds(), JsonSerializer.Deserialize<JsonElement>(timed.DataJson)).ToLiftLog();
         Check(read.Sets[0].Seconds == 41 && read.Sets[1].Seconds is null && !timed.DataJson.Contains("\"seconds\":null"), "Set times round-trip and stay out of untimed sets");
