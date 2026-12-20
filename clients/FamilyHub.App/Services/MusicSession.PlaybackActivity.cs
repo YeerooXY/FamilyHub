@@ -59,7 +59,8 @@ public sealed partial class MusicSession
 
     public Task ReportPlaybackActivityAsync(bool playing, double? position = null, bool followingHost = false, string remoteDeviceId = "", bool background = true,
         string? status = null, double? duration = null, MusicTrack? track = null, IReadOnlyList<MusicTrack>? queue = null, int queueIndex = -1, bool force = false,
-        bool? shuffle = null, string? repeatMode = null, bool? autoplay = null, bool radio = false)
+        bool? shuffle = null, string? repeatMode = null, bool? autoplay = null, bool radio = false,
+        IReadOnlySet<MusicTrack>? queued = null)
     {
         if (DateTime.UtcNow - lastHistorySync > TimeSpan.FromMinutes(1)) { lastHistorySync = DateTime.UtcNow; _ = SyncHistoryAsync(); }
         if (queue is not null)
@@ -73,7 +74,11 @@ public sealed partial class MusicSession
             observedQueue = queue;
             if (idsChanged) queueIds = queue.Where(t => !t.IsDeezerSuggestion).Select(t => t.Id).ToArray();
             var modes = (shuffle, repeatMode, autoplay, radio);
-            if (idsChanged || activityQueueIndex != queueIndex || queueModes != modes) queueRevision++;
+            var positions = queued is { Count: > 0 } ? QueueSongs.Positions(queue.Where(t => !t.IsDeezerSuggestion).ToList(), queued, queueIndex) ?? [] : [];
+            // A queued song that has started is simply behind the index; anything else is a change to report.
+            var queuedChanged = !positions.SequenceEqual(queuedPositions.Where(at => at > queueIndex));
+            queuedPositions = positions;
+            if (idsChanged || queuedChanged || activityQueueIndex != queueIndex || queueModes != modes) queueRevision++;
             activityQueueIndex = queueIndex;
             queueModes = modes;
         }
@@ -114,6 +119,7 @@ public sealed partial class MusicSession
             && activity.FollowingHost == lastActivityFollowingHost && activity.RemoteDeviceId == lastActivityRemoteDevice && activityAt - lastActivity < interval * 1000 - 200) return;
         var ids = queueIds;
         var modes = queueModes;
+        var queued = queuedPositions;
         var start = 0;
         int? compactIndex = null;
         PlaybackResume? snapshot = null;
@@ -122,12 +128,17 @@ public sealed partial class MusicSession
             // Keep the published 1000-track window until the playhead leaves it.
             start = ReferenceEquals(sentQueueIds, ids) && activityQueueIndex >= sentQueueStart && activityQueueIndex < sentQueueStart + 1000
                 ? sentQueueStart : Math.Min(activityQueueIndex, Math.Max(0, ids.Length - 1000));
-            if (compactQueue && !needsFullQueue && ReferenceEquals(sentQueueIds, ids) && start == sentQueueStart && modes == sentQueueModes)
+            if (compactQueue && !needsFullQueue && ReferenceEquals(sentQueueIds, ids) && start == sentQueueStart && modes == sentQueueModes
+                && queued.SequenceEqual(sentQueuedPositions.Where(at => at > activityQueueIndex)))
                 compactIndex = activityQueueIndex - start;
             else
             {
+                var songs = observedQueue?.Where(t => !t.IsDeezerSuggestion).Skip(start).Take(1000).ToList() ?? [];
+                var current = activityQueueIndex - start;
                 snapshot = new()
                 {
+                    Queued = queued.Where(at => at >= start && at < start + 1000).Select(at => at - start).ToList() is { Count: > 0 } places ? places : null,
+                    Songs = QueueSongs.Names(songs.Skip(current).Concat(songs.Take(current))),
                     TrackIds = ids.Skip(start).Take(1000).ToList(), Index = activityQueueIndex - start,
                     Shuffle = modes.Shuffle, RepeatMode = modes.RepeatMode, Autoplay = modes.Autoplay, Radio = modes.Radio
                 };
@@ -163,6 +174,7 @@ public sealed partial class MusicSession
             sentQueueRevision = revision;
             sentQueueIds = serverRestarted ? null : ids;
             sentQueueModes = modes;
+            if (queueChanged && compactIndex is null) sentQueuedPositions = queued;
             if (queueChanged) sentQueueStart = start;
             if (receipt.Command is { } command) activationWatermark = Math.Max(activationWatermark, command.Activation);
             if (activation == PlaybackActivation && !activity.FollowingHost)
@@ -196,6 +208,7 @@ public sealed partial class MusicSession
     public void SavePlaybackLocally(PlaybackResume? value)
     {
         if (value is not { IsValid: true } || Offline is null) return;
+        value = value with { Queued = null, Songs = null };
         try { Offline.SavePlayback(value with { UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
@@ -204,6 +217,7 @@ public sealed partial class MusicSession
     {
         SavePlaybackLocally(value);
         if (value is not { IsValid: true } || !Connected || Api is null) return;
+        value = value with { Queued = null, Songs = null };
         var owner = User; var api = Api; var version = accountVersion;
         await playbackSaveGate.WaitAsync();
         try

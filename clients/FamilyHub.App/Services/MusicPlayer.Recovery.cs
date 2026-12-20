@@ -11,11 +11,13 @@ public sealed partial class MusicPlayer
 
     private PlaybackResume CaptureQueue()
     {
-        var ids = queue.Where(t => !t.IsDeezerSuggestion).Select(t => t.Id).ToList();
+        var songs = queue.Where(t => !t.IsDeezerSuggestion).ToList();
         var at = queue.Take(index).Count(t => !t.IsDeezerSuggestion);
         // A saved queue holds 1000 songs; a radio that ran for days keeps the part it is in.
-        var start = Math.Min(at, Math.Max(0, ids.Count - 1000));
-        return new() { TrackIds = ids.Skip(start).Take(1000).ToList(), Index = at - start, Position = Math.Max(0, Position),
+        var start = Math.Min(at, Math.Max(0, songs.Count - 1000));
+        var window = songs.Skip(start).Take(1000).ToList();
+        return new() { TrackIds = window.Select(t => t.Id).ToList(), Queued = QueueSongs.Positions(window, manualQueue, at - start),
+            Songs = QueueSongs.Names(window.Skip(at - start).Concat(window.Take(at - start))), Index = at - start, Position = Math.Max(0, Position),
             Shuffle = Shuffle, RepeatMode = RepeatMode, Autoplay = Autoplay, Radio = QueueIdentity.Radio };
     }
 

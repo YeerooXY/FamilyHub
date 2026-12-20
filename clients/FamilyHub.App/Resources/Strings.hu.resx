@@ -4836,4 +4836,6 @@
   <data name="Other exercise" xml:space="preserve"><value>Egyéb mozgás</value></data>
   <data name="{0} puzzle, {1} played" xml:space="preserve"><value>{0} feladvány, {1} játékidő</value></data>
   <data name="Puzzle continued, {0}" xml:space="preserve"><value>Feladvány folytatva, {0}</value></data>
+  <data name="{0} queued on {1}." xml:space="preserve"><value>{0} várólistán itt: {1}.</value></data>
+  <data name="Playable songs queued on {0}." xml:space="preserve"><value>A lejátszható dalok várólistán itt: {0}.</value></data>
 </root>

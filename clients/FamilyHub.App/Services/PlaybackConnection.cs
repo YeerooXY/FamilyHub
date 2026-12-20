@@ -97,9 +97,16 @@ public sealed class PlaybackConnection(MusicSession session, MusicPlayer player,
             if (command.Resume is { IsValid: true } resume)
             {
                 var known = session.Library.Concat(session.Downloads).Select(track => track.Id).ToHashSet();
-                if (!known.Contains(resume.TrackIds[resume.Index])
-                    || resume.TrackIds.Any(id => id.StartsWith("local-", StringComparison.Ordinal) && !known.Contains(id)))
+                var missing = resume.TrackIds.Where(id => !known.Contains(id)).ToList();
+                var named = (resume.Songs ?? []).Select(song => song.Id).ToHashSet();
+                if (missing.Any(id => id.StartsWith("local-", StringComparison.Ordinal)) || missing.Contains(resume.TrackIds[resume.Index]) && !named.Contains(resume.TrackIds[resume.Index]))
                     await session.RefreshAsync(background: true).WaitAsync(token);
+                else if (missing.Any(id => !named.Contains(id)))
+                {
+                    // Only names are missing: the move does not wait long for them.
+                    try { await session.RefreshAsync(background: true).WaitAsync(TimeSpan.FromSeconds(4), token); }
+                    catch (Exception e) when (ConnectionError(e) && !token.IsCancellationRequested) { }
+                }
             }
             if (!Current()) return;
             async Task<bool> ConfirmAsync()

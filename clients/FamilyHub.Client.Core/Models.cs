@@ -224,6 +224,10 @@ public sealed record PlaybackResume
     [JsonPropertyName("autoplay"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Autoplay { get; init; }
     /// <summary>The queue never ends: whichever device plays it keeps adding songs.</summary>
     [JsonPropertyName("radio"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Radio { get; init; }
+    /// <summary>Places in the list that hold songs the listener queued; they play first, in order. Only sent between devices.</summary>
+    [JsonPropertyName("queued"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<int>? Queued { get; init; }
+    /// <summary>Names for songs the other device may not know. Only sent between devices.</summary>
+    [JsonPropertyName("songs"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<PlaybackDeviceTrack>? Songs { get; init; }
     [JsonPropertyName("updated_at")] public long UpdatedAt { get; init; }
     [JsonIgnore] public bool IsValid => TrackIds is { Count: > 0 and <= 1000 } && Index >= 0 && Index < TrackIds.Count
         && double.IsFinite(Position) && Position >= 0 && Position <= 86400

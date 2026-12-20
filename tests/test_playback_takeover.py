@@ -58,9 +58,38 @@ class Takeover(unittest.TestCase):
         self.check_in(PHONE, status='paused', track=None)
         sent = self.takeover()
         command = self.check_in(PHONE, 'paused')[0]
-        self.assertEqual(command['resume'], dict(track_ids=[TRACK['id']], index=0, position=42.5))
+        self.assertEqual(command['resume'], dict(track_ids=[TRACK['id']], index=0, songs=[TRACK], position=42.5))
         self.assertIsNone(self.check_in(PHONE, 'playing', acks=[sent['id']])[0])
         self.assert_owner(PHONE, 2)
+
+    def test_queued_songs_and_names_move_with_the_queue(self):
+        extra = dict(queued=[0, 1], songs=[dict(TRACK, secret='x')])
+        self.check_in(queue={**QUEUE, **extra}, queue_rev=1, epoch=0, local_play=True)
+        self.check_in(PHONE, status='paused', track=None)
+        self.takeover()
+        resume = self.check_in(PHONE, 'paused')[0]['resume']
+        self.assertEqual((resume['queued'], resume['songs']), ([0, 1], [TRACK]))
+        for bad in (dict(queued=[99]), dict(queued=[True]), dict(queued='1'), dict(songs=[dict(id='bad id', title='', channel='')]),
+                    dict(songs=[dict(TRACK, title='x' * 301)]), dict(songs=[TRACK] * 201)):
+            with self.subTest(bad=str(bad)[:40]), self.assertRaises(DeviceError):
+                self.check_in(queue={**QUEUE, **bad}, queue_rev=2)
+
+    def test_song_queued_just_before_the_move_goes_along(self):
+        new, later = '-newsong001', '-newsong002'
+        ids = ['abcdefghijk', 'ABCDEFGHIJK', '01234567890']
+        self.check_in(queue=dict(track_ids=ids, index=0, queued=[1]), queue_rev=1, epoch=0, local_play=True, can_queue=True,
+                      track=dict(TRACK, id=ids[0]))
+        self.check_in(PHONE, status='paused', track=None)
+        self.devices.control('me', PHONE, PC, 'queue', track_ids=[new], songs=[dict(TRACK, id=new)])
+        self.devices.control('me', PHONE, PC, 'queue', track_ids=[later, 'deezer:1'], play_next=True)
+        sent = self.takeover()
+        resume = self.check_in(PHONE, 'paused')[0]['resume']
+        self.assertEqual((resume['track_ids'], resume['queued']), ([ids[0], later, ids[1], new, ids[2]], [1, 2, 3]))
+        self.assertEqual(self.check_in(track=dict(TRACK, id=ids[0]))[1], [], 'the old device must not add them as well')
+        with self.assertRaises(DeviceError):
+            self.devices.control('me', PHONE, PC, 'queue', track_ids=[new])
+        self.clock.now = 16  # the move failed, so the songs go to the device that still plays
+        self.assertEqual([c['track_ids'][0] for c in self.check_in(track=dict(TRACK, id=ids[0]))[1]], [new, later])
 
     def test_playing_position_advances_and_clamps_while_buffering_stays_put(self):
         for status, duration, expected in [('playing', 100, 52.5), ('playing', 50, 50), ('buffering', 100, 42.5)]:
@@ -228,7 +257,7 @@ class Takeover(unittest.TestCase):
                 self.check_in(**update)
                 self.takeover()
                 self.assertEqual(self.check_in(PHONE, 'paused')[0]['resume'],
-                                 dict(track_ids=[TRACK['id']], index=0, position=42.5))
+                                 dict(track_ids=[TRACK['id']], index=0, songs=[TRACK], position=42.5))
                 self.setUp()
                 self.start()
                 self.check_in(**update, track=None)

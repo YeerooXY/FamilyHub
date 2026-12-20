@@ -855,9 +855,11 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
         "Receiver dropped queue entries missing from its library while staging playback");
     ready.SetResult(true);
     Check(await started, "Receiver could not load the handoff");
-    Check(target.Playing && target.Position == 12 && target.QueueIndex == 1 && target.Queue.Select(track => track.Id).SequenceEqual(ids)
+    Check(target.Playing && target.Position == 12 && target.QueueIndex == 1 && target.Queue.Select(track => track.Id).Order().SequenceEqual(ids.Order())
         && target.Shuffle && target.RepeatMode == "all" && target.Autoplay && target.QueueIdentity.Radio,
         "Receiver lost the queue, index, playhead or playback modes");
+    target.ToggleShuffle(); // The steps below follow the list's own order.
+    Check(target.Queue.Select(track => track.Id).SequenceEqual(ids), "Turning shuffle off did not bring back the moved list's order");
     await source.ApplyPlaybackCommandAsync(new() { Action = "pause", DeviceId = targetSession.DeviceId, Playing = true }, list, () => Task.FromResult(true));
     source.UiActive = target.UiActive = false;
     (targetPrimary.Playing ? targetPrimary : targetSecondary).RaiseEnded(); await Task.Yield();
@@ -897,6 +899,73 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
         "Receiver accepted a handoff that would lose a local upload");
     Check(!target.Playing && target.Current?.Id == ids[0] && target.Queue.Select(track => track.Id).SequenceEqual(ids),
         "Failed local upload handoff changed existing playback");
+}
+{
+    // Queueing after "Play here", and from the device that only controls the music.
+    MusicTrack[] songs = Enumerable.Range(0, 40).Select(i => new MusicTrack("song" + i.ToString("D7"), "Song " + i, "Artist")).ToArray();
+    static MusicPlayer Fresh(MusicSession? session = null)
+    {
+        var fresh = new MusicPlayer(session ?? new()) { AutoDj = false }; fresh.AttachDecks(new WindowsAudioPlayer(), new WindowsAudioPlayer()); return fresh;
+    }
+    PlaybackHandover Move(PlaybackResume resume) => new() { Id = Guid.NewGuid().ToString("N"), Action = "play", Playing = true, Resume = resume };
+    PlaybackResume List(int count, int at = 0, bool shuffle = false) => new() { TrackIds = songs.Take(count).Select(t => t.Id).ToList(), Index = at, Position = 2, Shuffle = shuffle };
+    static string Titles(MusicPlayer player) => string.Join(",", player.Queue.Select(t => t.Title.Replace("Song ", "")));
+
+    var moved = Fresh();
+    Check(await moved.ApplyPlaybackCommandAsync(Move(List(40, shuffle: true)), songs, () => Task.FromResult(true)) && moved.Shuffle, "Shuffled queue could not move");
+    var played = new List<string>();
+    for (var i = 0; i < 15; i++) { await moved.NextAsync(); played.Add(moved.Current!.Id); }
+    Check(!played.SequenceEqual(songs.Skip(1).Take(15).Select(t => t.Id)) && played.Distinct().Count() == 15, "Shuffle played in list order after a takeover");
+
+    var source = Fresh();
+    await source.PlayAsync(songs[0], songs.Take(5).ToArray(), 0);
+    source.AddToQueue(songs[20]); source.AddToQueue(songs[3]);
+    var resume = source.CaptureResume()!;
+    Check(resume.Queued is [1, 2] && resume.Songs?.Any(t => t.Id == songs[20].Id && t.Title == "Song 20") == true, "Queued songs or names were left out of the handoff");
+    var target = Fresh();
+    await target.ApplyPlaybackCommandAsync(Move(resume), [songs[0]], () => Task.FromResult(true));
+    Check(Titles(target) == Titles(source) && target.Queue.All(t => t.Channel == "Artist"), "Songs the receiver does not know lost their names");
+    source.AddToQueue(songs[22]); target.AddToQueue(songs[22]);
+    Check(Titles(target) == "0,20,3,22,1,2,3,4" && Titles(target) == Titles(source), "A song queued after a takeover jumped ahead: " + Titles(target));
+    target.ToggleShuffle(); target.ToggleShuffle();
+    Check(Titles(target) == "0,20,3,22,1,2,3,4", "Turning shuffle off lost or repeated queued songs: " + Titles(target));
+    target.ToggleShuffle();
+    var next = new List<string>();
+    for (var i = 0; i < 3; i++) { await target.NextAsync(); next.Add(target.Current!.Title); }
+    Check(next.SequenceEqual(["Song 20", "Song 3", "Song 22"]), "Shuffle passed over songs queued before the takeover: " + string.Join(",", next));
+
+    var ended = new MusicPlayer(new()) { AutoDj = false }; var deck = new WindowsAudioPlayer(); ended.AttachDecks(deck, new WindowsAudioPlayer());
+    await ended.PlayAsync(songs[30], [songs[30]]); deck.RaiseEnded(); await Task.Yield();
+    var revision = ended.UserPlaybackRevision;
+    await ended.ApplyPlaybackCommandAsync(Move(List(4, 1)), songs, () => Task.FromResult(true));
+    Check(ended.UserPlaybackRevision != revision, "Songs prepared for the receiver's earlier list could join the moved queue");
+    ended.AddToQueue(songs[9], manual: false); await ended.ContinueQueueAsync(ended.UserPlaybackRevision);
+    Check(ended.Current?.Id == songs[1].Id, "A top-up skipped the song that had just moved here");
+
+    var partly = Fresh(); partly.RestoreResume(new() { TrackIds = songs.Take(3).Select(t => t.Id).ToList(), Index = 0, Position = 1 }, [songs[0]]);
+    Check(partly.PartialRestore, "The partly restored queue was not set up");
+    await partly.ApplyPlaybackCommandAsync(Move(List(10, 5)), songs, () => Task.FromResult(true));
+    Check(!partly.PartialRestore, "The place stopped being saved after a takeover");
+
+    var session = new MusicSession(); var controller = Fresh(session);
+    Check(await controller.QueueSongsAsync([songs[7]]) is null && session.Api.Queued.Count == 0, "A song queued here was sent to another device");
+    await controller.PlayAsync(songs[0], songs.Take(3).ToArray(), 0); controller.EnterRemote(new string('b', 32), "Pixel", 1, true);
+    Check(await controller.QueueSongsAsync([songs[15]]) == "Pixel" && session.Api.Queued is [{ PlayNext: false } sent] && sent.TrackIds[0] == songs[15].Id
+        && Titles(controller) == "0,15,1,2", "A song queued while another device plays did not reach it");
+    session.Api.FailQueue = true;
+    try { await controller.QueueSongsAsync([songs[16]]); Check(false, "A failed queue request reported success"); } catch (HttpRequestException) { }
+    Check(Titles(controller) == "0,15,1,2", "A song the other device never got shows in the queue here");
+    session.Api.FailQueue = false;
+    await controller.QueueSongsAsync(Enumerable.Range(0, 1001).Select(i => songs[i % 40]).ToList(), playNext: true);
+    Check(session.Api.Queued.Count == 3 && session.Api.Queued[1].TrackIds.Count == 1 && session.Api.Queued[2].TrackIds.Count == 1000, "A long play-next list was sent out of order");
+
+    var playing = Fresh(); await playing.PlayAsync(songs[0], songs.Take(3).ToArray(), 0); playing.AddToQueue(songs[10]);
+    await playing.ApplyRemoteControlAsync(new() { Action = "queue", TrackIds = ["unknownSong", "local-0123456789abcdef", "deezer:5"],
+        Songs = [new() { Id = "unknownSong", Title = "Named", Channel = "Band" }, new() { Id = "deezer:5", Title = "Suggested", Channel = "Band" }] });
+    Check(Titles(playing) == "0,10,Named,Suggested,1,2" && playing.Queue[2].Channel == "Band", "The playing device did not add the queued songs: " + Titles(playing));
+
+    MusicTrack[] wide = Enumerable.Range(0, 1000).Select(i => new MusicTrack("x" + i, new string('\u0436', 400), "\u0436")).ToArray();
+    Check(System.Text.Json.JsonSerializer.Serialize(QueueSongs.Names(wide)).Length < 17_000, "Song names can push a check-in over the server's limit");
 }
 {
     var session = new MusicSession { Delay = true }; var player = new MusicPlayer(session); player.Attach(new(), new());
@@ -972,6 +1041,8 @@ namespace FamilyHub.Client.Core
         public string? RepeatMode { get; init; }
         public bool? Autoplay { get; init; }
         public bool Radio { get; init; }
+        public List<int>? Queued { get; init; }
+        public List<PlaybackDeviceTrack>? Songs { get; init; }
         public bool IsValid => TrackIds.Count > 0 && Index >= 0 && Index < TrackIds.Count && double.IsFinite(Position);
     }
     public sealed class FamilyHubApiException(int statusCode) : Exception
@@ -1081,7 +1152,15 @@ namespace FamilyHub.App.Services
         // Connect to a device: the player tests run without a server.
         public string DeviceId { get; init; } = "0123456789abcdef0123456789abcdef";
         public RemoteApi Api { get; } = new();
-        public sealed class RemoteApi { public Task ControlPlaybackAsync(string from, string to, string action, double? position = null) => Task.CompletedTask; }
+        public sealed class RemoteApi { public Task ControlPlaybackAsync(string from, string to, string action, double? position = null) => Task.CompletedTask;
+            public List<PlaybackControl> Queued { get; } = [];
+            public bool FailQueue { get; set; }
+            public Task QueueOnDeviceAsync(string from, string to, IReadOnlyList<string> ids, IReadOnlyList<PlaybackDeviceTrack>? songs, bool playNext, CancellationToken cancellationToken = default)
+            {
+                if (FailQueue) throw new HttpRequestException("offline");
+                Queued.Add(new() { Action = "queue", TrackIds = [.. ids], Songs = [.. songs ?? []], PlayNext = playNext }); return Task.CompletedTask;
+            }
+        }
     }
     public sealed class WindowsAudioPlayer : IAudioDeck
     {

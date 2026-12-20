@@ -162,8 +162,8 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var visible = Device?.Track is not null;
-        Player.SetRemotePeek(visible);
+        Player.SetRemotePeek(visible ? Device : null);
         if (visible) await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.fitTitle");
     }
-    public void Dispose() { StopWatching(); Player.SetRemotePeek(false); }
+    public void Dispose() { StopWatching(); Player.SetRemotePeek(null); }
 }

@@ -22,6 +22,10 @@ public partial class Music
     private async Task QueueTrack(MusicTrack track)
     {
         if (Player.FollowingHost) { error = "The host controls the queue. Leave Listen Together to choose your own music."; return; }
+        string? device;
+        try { device = Player.RemoteActive || Player.RemotePeek ? await Player.QueueSongsAsync([track]) : null; }
+        catch (Exception exception) { error = NoticeText.Error(exception, "The song could not be queued. Try again."); return; }
+        if (device is not null) { await JS.InvokeVoidAsync("FamilyHubNotices.toast", L["{0} queued on {1}.", track.Title, device].Value); return; }
         var position = Player.AddToQueue(track) - Player.QueueIndex;
         var message = position <= 1 ? $"{track.Title} queued next." : $"{track.Title} queued after {position - 1} songs.";
         await JS.InvokeVoidAsync("FamilyHubNotices.toast", message);

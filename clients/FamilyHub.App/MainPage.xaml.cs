@@ -130,7 +130,7 @@ public partial class MainPage : ContentPage
             return session.ReportPlaybackActivityAsync(loaded.Deck.Playing, loaded.Deck.Position, background: background,
                 status: loaded.Deck.Opening ? "buffering" : loaded.Deck.Playing ? "playing" : "paused", duration: loaded.Deck.Duration,
                 track: loaded.Track, queue: loaded.Queue, queueIndex: loaded.Index, force: force,
-                shuffle: loaded.State.Shuffle, repeatMode: loaded.State.RepeatMode, autoplay: loaded.State.Autoplay, radio: loaded.State.Radio);
+                shuffle: loaded.State.Shuffle, repeatMode: loaded.State.RepeatMode, autoplay: loaded.State.Autoplay, radio: loaded.State.Radio, queued: loaded.Queued);
         if (!session.UiActive && !player.Playing && !session.HandoffPending || player.Seeking && !force) return Task.CompletedTask;
         var local = !player.RemoteActive && !player.FollowingHost;
         var track = local ? player.Current : null;
@@ -140,7 +140,8 @@ public partial class MainPage : ContentPage
         if (duration is not (> 0 and <= 86400)) duration = null;
         return session.ReportPlaybackActivityAsync(playing, track is null ? null : player.Position, player.FollowingHost, player.RemoteDeviceId, background,
             status, track is null ? null : duration, track, local ? player.QueueSnapshot : [], local ? player.QueueIndex : -1, force,
-            local ? player.Shuffle : null, local ? player.RepeatMode : null, local ? player.Autoplay : null, local && player.QueueIdentity.Radio);
+            local ? player.Shuffle : null, local ? player.RepeatMode : null, local ? player.Autoplay : null, local && player.QueueIdentity.Radio,
+            local ? player.QueuedSongs : null);
     }
     // While this device's music plays elsewhere, mirror that device's song, position and state.
     private int remoteMisses;
@@ -430,7 +431,12 @@ public partial class MainPage : ContentPage
             {
                 if (activation != session.PlaybackActivation || !ReferenceEquals(api, session.Api)) return;
                 // A dispatched handler has no caller: an escaping error (a 404 for the next song) would end the app.
-                try { await player.ApplyRemoteControlAsync(control); }
+                try
+                {
+                    if (control.TrackIds.Any(id => id.StartsWith("local-", StringComparison.Ordinal) && session.ResolveRecording(id) is null))
+                        await session.RefreshAsync(background: true);
+                    await player.ApplyRemoteControlAsync(control);
+                }
                 catch (Exception error) when (error is InvalidOperationException or IOException) { }
                 catch (Exception) { session.SetMessage("The next song could not start. Choose a song from the queue.", "error"); }
             });

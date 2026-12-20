@@ -30,6 +30,9 @@ public sealed partial class MusicPlayer
 
     private MusicTrack[]? queueSnapshot;
 
+    /// <summary>The songs the listener queued, by reference: they play before the rest of the list.</summary>
+    public IReadOnlySet<MusicTrack> QueuedSongs => manualQueue;
+
     public int QueueIndex => index;
 
     public bool Shuffle { get; private set; }
@@ -63,8 +66,7 @@ public sealed partial class MusicPlayer
     {
         RequirePlaybackControl();
         Shuffle = !Shuffle;
-        if (!Shuffle && !blending && !preserveHandoffOrder) RestoreOrder();
-        preserveHandoffOrder = false;
+        if (!Shuffle && !blending) RestoreOrder();
         if (!blending) CancelUpcoming(true);
         Changed?.Invoke(); if (Playing) WarmNext();
     }
@@ -83,7 +85,7 @@ public sealed partial class MusicPlayer
         if (Current?.PlaybackVersion is not ("preview-hls" or "preview-source") && preparedTrack?.PlaybackVersion is not ("preview-hls" or "preview-source")
             && AutoDj && !blending && IncomingReady && Playing && Duration - Position > .15) return BlendAsync();
         var sequence = queue;
-        if (Shuffle && !preserveHandoffOrder && !FollowingHost && !manualQueue.Contains(queue[next]) && !nextChosen && !ReferenceEquals(preparedTrack, queue[next]))
+        if (Shuffle && !FollowingHost && !manualQueue.Contains(queue[next]) && !nextChosen && !ReferenceEquals(preparedTrack, queue[next]))
         {
             var chosen = Random.Shared.Next(next, queue.Count);
             if (chosen != next)
@@ -131,6 +133,22 @@ public sealed partial class MusicPlayer
     public int AddToQueue(MusicTrack track, bool manual = true) => Enqueue([track], manual, playNext: false);
 
     public void AddToQueue(IEnumerable<MusicTrack> tracks, bool playNext) => Enqueue(tracks, manual: true, playNext: playNext);
+
+    /// <summary>Queues songs where the music plays. Returns the other device's name when they went there, null when they play here.</summary>
+    public async Task<string?> QueueSongsAsync(IReadOnlyList<MusicTrack> tracks, bool playNext = false)
+    {
+        var target = RemoteActive ? RemoteDeviceId : PeekDevice?.Id ?? "";
+        if (target.Length == 0 || FollowingHost) { AddToQueue(tracks, playNext); return null; }
+        var name = RemoteActive ? RemoteDeviceName : PeekDevice!.Name;
+        if (session.Api is not { } api) throw new InvalidOperationException("Connect to the server to queue songs on another device.");
+        // Each part of a long list goes in front of the one before it when it plays next.
+        var parts = tracks.Chunk(1000);
+        foreach (var part in playNext ? parts.Reverse() : parts)
+            await api.QueueOnDeviceAsync(session.DeviceId, target, part.Select(t => t.Id).ToList(), QueueSongs.Names(part), playNext);
+        // This device's copy of that queue shows the same songs.
+        if (RemoteActive && RemoteDeviceId == target) AddToQueue(tracks, playNext);
+        return name;
+    }
 
     public Task ContinueQueueAsync(long revision) => MainThread.InvokeOnMainThreadAsync(() =>
     {

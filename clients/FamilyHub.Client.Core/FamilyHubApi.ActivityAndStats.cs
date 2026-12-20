@@ -30,7 +30,7 @@ public sealed partial class FamilyHubApi
         Dictionary<string, object?>? deviceInfo = null;
         if (deviceName is not null)
         {
-            deviceInfo = new() { ["name"] = deviceName, ["kind"] = deviceKind, ["activation"] = activation, ["sequence"] = sequence, ["following_host"] = followingHost, ["remote_device"] = remoteDeviceId };
+            deviceInfo = new() { ["name"] = deviceName, ["kind"] = deviceKind, ["activation"] = activation, ["sequence"] = sequence, ["following_host"] = followingHost, ["remote_device"] = remoteDeviceId, ["can_queue"] = true };
             if (status is not null) deviceInfo["status"] = status;
             if (duration is not null) deviceInfo["duration"] = duration;
             if (queue is not null)
@@ -40,6 +40,8 @@ public sealed partial class FamilyHubApi
                 if (queue.RepeatMode is { } repeatMode) state["repeat_mode"] = repeatMode;
                 if (queue.Autoplay is { } autoplay) state["autoplay"] = autoplay;
                 if (queue.Radio) state["radio"] = true;
+                if (queue.Queued is not null) state["queued"] = queue.Queued;
+                if (queue.Songs is not null) state["songs"] = queue.Songs;
                 deviceInfo["queue"] = state;
             }
             else if (queueIndex is not null) deviceInfo["queue"] = new { index = queueIndex };
@@ -79,6 +81,10 @@ public sealed partial class FamilyHubApi
 
     public Task ControlPlaybackAsync(string fromDevice, string toDevice, string action, double? position = null, CancellationToken cancellationToken = default) =>
         RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Post, "/api/playback/control", new { from = fromDevice, to = toDevice, action, position }, cancellationToken);
+
+    /// <summary>Adds songs to the queue of the device that plays this profile's music.</summary>
+    public Task QueueOnDeviceAsync(string fromDevice, string toDevice, IReadOnlyList<string> trackIds, IReadOnlyList<PlaybackDeviceTrack>? songs, bool playNext, CancellationToken cancellationToken = default) =>
+        RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Post, "/api/playback/control", new { from = fromDevice, to = toDevice, action = "queue", track_ids = trackIds, songs = songs ?? [], play_next = playNext }, cancellationToken);
 
     public Task<PlaybackTransferReceipt> TransferPlaybackAsync(string fromDevice, string toDevice, PlaybackResume resume, bool playing, CancellationToken cancellationToken = default) =>
         RequestJsonAsync<PlaybackTransferReceipt>(HttpMethod.Post, "/api/playback/transfer", new { from = fromDevice, to = toDevice, resume, playing }, cancellationToken);

@@ -16,7 +16,15 @@ public sealed partial class MusicPlayer
     /// <summary>True while the "playing on another device" bar stands in for this device's own player bar.</summary>
     public bool RemotePeek { get; private set; }
 
-    public void SetRemotePeek(bool value) { if (RemotePeek == value) return; RemotePeek = value; Changed?.Invoke(); }
+    /// <summary>The device that bar stands for: songs queued meanwhile go to it.</summary>
+    public PlaybackDevice? PeekDevice { get; private set; }
+
+    public void SetRemotePeek(PlaybackDevice? device)
+    {
+        PeekDevice = device;
+        if (RemotePeek == device is not null) return;
+        RemotePeek = device is not null; Changed?.Invoke();
+    }
 
     /// <summary>Whether the device this profile's music was sent to is playing (as last reported).</summary>
     public bool RemotePlaying { get; private set; }
@@ -196,7 +204,7 @@ public sealed partial class MusicPlayer
     }
 
     // The check-in reads the muted receiving deck until the server confirms the handoff.
-    internal sealed record LoadedHandoff(MusicTrack Track, IReadOnlyList<MusicTrack> Queue, int Index, IAudioDeck Deck, PlaybackResume State);
+    internal sealed record LoadedHandoff(MusicTrack Track, IReadOnlyList<MusicTrack> Queue, int Index, IAudioDeck Deck, PlaybackResume State, IReadOnlySet<MusicTrack> Queued);
 
     internal LoadedHandoff? ReportingHandoff { get; private set; }
 
@@ -205,6 +213,8 @@ public sealed partial class MusicPlayer
     {
         if (deck is null || standby is not { } incoming || receivingHandoff) return false;
         var recordings = available.DistinctBy(t => t.Id).ToDictionary(t => t.Id);
+        var names = (state.Songs ?? []).DistinctBy(t => t.Id).ToDictionary(t => t.Id);
+        var queued = new HashSet<MusicTrack>(ReferenceEqualityComparer.Instance);
         var tracks = new MusicTrack[state.TrackIds.Count];
         for (var i = 0; i < tracks.Length; i++)
         {
@@ -212,10 +222,13 @@ public sealed partial class MusicPlayer
             if (!recordings.TryGetValue(id, out var recording))
             {
                 if (id.StartsWith("local-", StringComparison.Ordinal)) return false;
-                recording = new() { Id = id, Title = id, Url = "https://www.youtube.com/watch?v=" + id };
+                recording = Named(id, names.GetValueOrDefault(id));
             }
             tracks[i] = recording;
         }
+        // Queued songs are separate entries, because the same song can be in the list as well.
+        foreach (var place in (state.Queued ?? []).Where(place => place > state.Index && place < tracks.Length))
+            queued.Add(tracks[place] = tracks[place] with { });
         var at = state.Index;
         var track = tracks[at];
         var action = play ? BeginPlayback() : null;
@@ -256,16 +269,19 @@ public sealed partial class MusicPlayer
             if (!CurrentRequest() || incomingFailed || !double.IsFinite(incoming.Position) || Math.Abs(incoming.Position - state.Position) > 5) return false;
             ObservePlayback(incoming, audible: false);
 
-            ReportingHandoff = new(track, tracks, at, incoming, state);
+            ReportingHandoff = new(track, tracks, at, incoming, state, queued);
             if (!await confirm() || !CurrentRequest() || incomingFailed) return false;
             FinishListening("stopped");
             ++requestVersion; preparation?.Cancel(); preparing = false;
             standby = deck; deck = incoming;
             standby.TransportEnabled = false; standby.Stop();
             RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false; RemoteTrack = null;
-            queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); order = tracks.ToList(); manualQueue.Clear(); QueueIdentity = new() { Radio = state.Radio };
+            queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); order = tracks.Where(t => !queued.Contains(t)).ToList();
+            manualQueue.Clear(); manualQueue.UnionWith(queued); QueueIdentity = new() { Radio = state.Radio };
+            // Nothing of this device's earlier list may act on the new one: not its end, its half-finished restore, nor songs still being prepared for it.
+            waitingForNext = false; partialRestore = null; UserPlaybackRevision++;
             Shuffle = state.Shuffle ?? Shuffle; repeatMode = state.RepeatMode ?? repeatMode;
-            Autoplay = state.Autoplay ?? true; preserveHandoffOrder = true;
+            Autoplay = state.Autoplay ?? true;
             index = at; Current = track; sourceReady = true; PlaybackRequested = play;
             resumePosition = null; resumeStartPending = false; queueSource = eventSource = "other";
             eventStarted = null; eventFinalized = false; listenRecorded = false; listenedSeconds = 0; lastListeningPosition = incoming.Position;
@@ -287,6 +303,24 @@ public sealed partial class MusicPlayer
             if (ReferenceEquals(deck, incoming) && handoffTrackEnded && play) _ = AdvanceAfterEndAsync();
             else { Changed?.Invoke(); if (Playing) WarmNext(); }
         }
+    }
+
+    private static MusicTrack Named(string id, PlaybackDeviceTrack? name) => new()
+    {
+        Id = id, Title = name?.Title ?? id, Channel = name?.Channel ?? "",
+        Url = id.Length == 11 ? "https://www.youtube.com/watch?v=" + id : ""
+    };
+
+    private List<MusicTrack> ControlSongs(PlaybackControl control)
+    {
+        var names = control.Songs.DistinctBy(t => t.Id).ToDictionary(t => t.Id);
+        return control.TrackIds.Select(id =>
+            {
+                var named = Named(id, names.GetValueOrDefault(id));
+                var known = session.CurrentRecording(named);
+                // An upload or a suggestion plays only when this device can look it up.
+                return ReferenceEquals(known, named) && (id.StartsWith("local-", StringComparison.Ordinal) || id.Contains(':') && !names.ContainsKey(id)) ? null : known;
+            }).OfType<MusicTrack>().ToList();
     }
 
     public Task<bool> ApplyPlaybackCommandAsync(PlaybackHandover command, IEnumerable<MusicTrack> available,
@@ -312,6 +346,7 @@ public sealed partial class MusicPlayer
             case "pause": await ToggleCoreAsync(false, false); break;
             case "next": await NextSkippingUnavailableAsync(() => NextCoreAsync(background: true)); break;
             case "previous": await PreviousAsync(background: true); break;
+            case "queue": AddToQueue(ControlSongs(control), control.PlayNext); break;
             case "seek" when control.Position is { } seconds: await SeekAsync(seconds, background: true); break;
         }
     });

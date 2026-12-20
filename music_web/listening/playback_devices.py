@@ -13,7 +13,9 @@ DEVICE = re.compile(r'[a-f0-9]{32}')
 RECORDING = re.compile(r'(?:[A-Za-z0-9_-]{11}|local-[0-9a-f]{16})')
 KINDS = ('windows', 'mac', 'android', 'iphone', 'ipad', 'other')
 # Remote control from the device that sent its playback away.
-ACTIONS = ('play', 'pause', 'next', 'previous', 'seek')
+ACTIONS = ('play', 'pause', 'next', 'previous', 'seek', 'queue')
+# A queued song may still be a suggestion by name; the device that plays it finds the recording.
+QUEUEABLE = re.compile(RECORDING.pattern + r'|(?:deezer|spotify):[A-Za-z0-9]{1,64}')
 STATUSES = ('playing', 'paused', 'buffering')
 
 
@@ -36,6 +38,15 @@ def valid_seconds(value):
     return type(value) in (int, float) and 0 <= value <= 86400
 
 
+def song_names(value):
+    """Names sent along for songs the receiving device may not know."""
+    if (not isinstance(value, list) or len(value) > 200
+            or any(not isinstance(song, dict) or not isinstance(song.get('id'), str) or not QUEUEABLE.fullmatch(song['id'])
+                   or any(not isinstance(song.get(key), str) or len(song[key]) > 300 for key in ('title', 'channel')) for song in value)):
+        raise DeviceError('Invalid song names.')
+    return [{key: song[key] for key in ('id', 'title', 'channel')} for song in value]
+
+
 def playback_queue(value):
     if isinstance(value, dict):
         ids, index = value.get('track_ids'), value.get('index')
@@ -47,12 +58,34 @@ def playback_queue(value):
                 and modes.get('repeat_mode', 'off') in ('off', 'all', 'one')
                 and type(modes.get('autoplay', True)) is bool
                 and type(modes.get('radio', False)) is bool):
+            queued = value.get('queued') or []
+            if not isinstance(queued, list) or len(queued) > len(ids) or any(type(at) is not int or not 0 <= at < len(ids) for at in queued):
+                raise DeviceError('Invalid playback queue.')
+            # "queued": places of songs the listener queued. They play first, even with shuffle on.
+            if queued: modes['queued'] = list(queued)
+            if value.get('songs'): modes['songs'] = song_names(value['songs'])
             return dict(track_ids=list(ids), index=index, **modes)
     raise DeviceError('Invalid playback queue.')
 
 
 def current_recording(queue):
     return queue['track_ids'][queue['index']] if queue and queue['track_ids'] else None
+
+
+def with_queued_songs(resume, control):
+    """The queue as its device would have it after picking up a "queue" control it has not fetched yet."""
+    ids, index = resume['track_ids'], resume['index']
+    added = [item for item in control['track_ids'] if RECORDING.fullmatch(item)]
+    queued = {at for at in resume.get('queued', []) if at > index}
+    at = index + 1
+    if not control['play_next']:
+        while at in queued: at += 1
+    added = added[:1000 - at]
+    if not added: return resume
+    ids = (ids[:at] + added + ids[at:])[:1000]
+    places = sorted({p + len(added) if p >= at else p for p in queued} | set(range(at, at + len(added))))
+    return {**resume, 'track_ids': ids, 'queued': [p for p in places if p < len(ids)],
+            'songs': [*control['songs'], *resume.get('songs', [])][:200]}
 
 
 class PlaybackDevices:
@@ -177,7 +210,8 @@ class PlaybackDevices:
                 playing=bool(playing), status=status, track=track, position=position, at=now,
                 duration=duration if duration is not None or not same_track else previous.get('duration'),
                 queue=queue, queue_rev=queue_rev, session=session, following=following,
-                sequence=sequence, activation=activation or previous_activation, supports_acks=supports_acks)
+                sequence=sequence, activation=activation or previous_activation, supports_acks=supports_acks,
+                can_queue=info.get('can_queue') is True)
             handoff = self.pending.get(user)
             receiving = handoff is not None and handoff['to'] == device_id
             # Legacy clients use activation as a per-device action token.
@@ -188,7 +222,8 @@ class PlaybackDevices:
                 receiving = not self._confirm_handoff(user, handoff, device, reported_track, reported_position, acks, now)
             elif not following and not remote and local_play and epoch_matches:
                 self._activate(user, device, now)
-                self.controls.pop(key, None)
+                # Button presses meant for the earlier playback no longer apply; songs sent here still belong in the queue.
+                self.controls[key] = [c for c in self.controls.get(key, []) if c['action'] == 'queue']
             active = self.active.get(user)
             current_epoch = active['epoch'] if active else 0
             command = self.pauses.get(key)
@@ -197,7 +232,12 @@ class PlaybackDevices:
                 command = None
             if receiving:
                 command = handoff['command']
-            controls = [{k: v for k, v in c.items() if k != 'at'} for c in self.controls.pop(key, [])]
+            # While this device hands its music over, songs queued on it travel with the handoff, or wait here if it fails.
+            moving = self.pending.get(user, {}).get('from') == device_id
+            waiting = self.controls.pop(key, [])
+            held = [c for c in waiting if moving and c['action'] == 'queue']
+            if held: self.controls[key] = held
+            controls = [{k: v for k, v in c.items() if k != 'at'} for c in waiting if c not in held]
             target = self.devices.get((user, active['id'])) if active else None
             if (not command and not receiving and not following and target and not target['following'] and active['id'] != device_id
                     and now - target['at'] <= self.ONLINE_SECONDS and (playing or remote and remote != active['id'])):
@@ -322,7 +362,7 @@ class PlaybackDevices:
                     track = sender['track'] if sender else None
                     if not track or not RECORDING.fullmatch(track['id']):
                         raise DeviceError('The source device has no playback queue.', 409)
-                    queue = dict(track_ids=[track['id']], index=0)
+                    queue = dict(track_ids=[track['id']], index=0, songs=[{key: track.get(key) or '' for key in ('id', 'title', 'channel')}])
                 position = sender['position'] or 0
                 age = now - sender['at']
                 if sender['status'] == 'playing' and sender['position'] is not None and age <= self.ONLINE_SECONDS:
@@ -331,6 +371,8 @@ class PlaybackDevices:
                 resume = dict(**queue, position=position)
                 if playing is None:
                     playing = sender['status'] != 'paused'
+            for control in self.controls.get((user, source), []):
+                if control['action'] == 'queue': resume = with_queued_songs(resume, control)
             if user in self.pending:
                 self._finish_handoff(user, 'failed')
             command_id = secrets.token_hex(8)
@@ -358,20 +400,34 @@ class PlaybackDevices:
                 raise DeviceError('Handoff not found.', 404)
             return dict(state=handoff['state'], target=handoff['to'])
 
-    def control(self, user, source, target, action, position=None):
-        """Queue a play/pause/next/previous/seek for the device this profile's music plays on."""
+    def control(self, user, source, target, action, position=None, track_ids=None, songs=None, play_next=False):
+        """Queue a play/pause/next/previous/seek, or songs to add to its queue, for the device this profile's music plays on."""
         if not valid_device(source) or not valid_device(target) or source == target: raise DeviceError('Choose a device.')
         if action not in ACTIONS: raise DeviceError('Unknown playback action.')
         if action == 'seek' and not valid_seconds(position):
             raise DeviceError('Choose a position in the song.')
+        extra = {}
+        if action == 'queue':
+            if (not isinstance(track_ids, list) or not 1 <= len(track_ids) <= 1000 or type(play_next) is not bool
+                    or any(not isinstance(item, str) or not QUEUEABLE.fullmatch(item) for item in track_ids)):
+                raise DeviceError('Choose songs to queue.')
+            extra = dict(track_ids=list(track_ids), songs=song_names(songs or []), play_next=play_next)
         with self.lock:
             now = self.clock()
             self._expire(now)
             device = self.devices.get((user, target))
             if not device or now - device['at'] > self.ONLINE_SECONDS: raise DeviceError('That device is offline.', 409)
+            if action == 'queue' and self.pending.get(user, {}).get('from') == target:
+                raise DeviceError('The music is moving to another device. Try again in a few seconds.', 409)
             queue = self.controls.setdefault((user, target), [])
-            if len(queue) >= 8: queue.pop(0)
-            queue.append(dict(id=secrets.token_hex(6), action=action, position=float(position) if action == 'seek' else None, at=now))
+            if action == 'queue' and not device['can_queue']:
+                raise DeviceError(f"{device['name']} cannot take songs from here. Update FamilyHub there first.", 409)
+            if len(queue) >= 8:
+                # An old button press may go; a song someone added may not.
+                press = next((at for at, waiting in enumerate(queue) if waiting['action'] != 'queue'), None)
+                if press is None: raise DeviceError(f"{device['name']} is still adding songs. Try again in a few seconds.", 429)
+                queue.pop(press)
+            queue.append(dict(id=secrets.token_hex(6), action=action, position=float(position) if action == 'seek' else None, at=now, **extra))
             if action in ('play', 'pause') and self.pending.get(user, {}).get('to') != target:
                 self._presence(user, target, action == 'play')
             return dict(ok=True)
@@ -405,5 +461,6 @@ def register_playback_devices(app, body, devices):
 
     @app.post('/api/playback/control')
     def control_playback():
-        data = body(4096)
-        return jsonify(devices.control(g.user, data.get('from'), data.get('to'), data.get('action'), data.get('position'))), 202
+        data = body(65536)
+        return jsonify(devices.control(g.user, data.get('from'), data.get('to'), data.get('action'), data.get('position'),
+                                       data.get('track_ids'), data.get('songs'), data.get('play_next', False))), 202

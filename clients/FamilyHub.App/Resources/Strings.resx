@@ -4836,4 +4836,6 @@
   <data name="Other exercise" xml:space="preserve"><value>Other exercise</value></data>
   <data name="{0} puzzle, {1} played" xml:space="preserve"><value>{0} puzzle, {1} played</value></data>
   <data name="Puzzle continued, {0}" xml:space="preserve"><value>Puzzle continued, {0}</value></data>
+  <data name="{0} queued on {1}." xml:space="preserve"><value>{0} queued on {1}.</value></data>
+  <data name="Playable songs queued on {0}." xml:space="preserve"><value>Playable songs queued on {0}.</value></data>
 </root>

@@ -306,6 +306,22 @@ internal static class SessionChecks
                 && activityReports[^1].GetProperty("queue").GetProperty("track_ids").GetArrayLength() == 2
                 && activityReports[^1].GetProperty("queue").GetProperty("repeat_mode").GetString() == "one",
                 "Server rejected an index change and did not receive the full queue with its playback modes");
+            MusicTrack[] listed = [recording, recording with { }, recording with { }, recording with { }];
+            async Task<System.Text.Json.JsonElement> ReportQueued(int index, params MusicTrack[] marks)
+            {
+                await session.ReportPlaybackActivityAsync(false, queue: listed, queueIndex: index, shuffle: true, repeatMode: "one", autoplay: false, radio: true,
+                    queued: new HashSet<MusicTrack>(marks, ReferenceEqualityComparer.Instance));
+                return activityReports[^1].GetProperty("queue");
+            }
+            rejectCompact = false;
+            var marked = await ReportQueued(0, listed[1], listed[2]);
+            Check(marked.GetProperty("queued").EnumerateArray().Select(at => at.GetInt32()).SequenceEqual([1, 2])
+                && marked.GetProperty("songs")[0].GetProperty("title").GetString() == recording.Title, "Queued songs or names were not reported");
+            Check(!(await ReportQueued(0, listed[1])).GetProperty("queued").EnumerateArray().Select(at => at.GetInt32()).Contains(2),
+                "A song that stopped being queued was still reported");
+            // The checks below continue from the queue reported before these.
+            await session.ReportPlaybackActivityAsync(false, queue: [recording, recording], queueIndex: 1,
+                shuffle: true, repeatMode: "one", autoplay: false, radio: true);
             session.UiActive = false;
             var hiddenReports = activityReports.Count;
             await session.ReportPlaybackActivityAsync(false, force: true);

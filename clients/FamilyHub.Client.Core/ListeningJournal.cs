@@ -24,6 +24,10 @@ public sealed record PlaybackControl
     [JsonPropertyName("id")] public string Id { get; init; } = "";
     [JsonPropertyName("action")] public string Action { get; init; } = "";
     [JsonPropertyName("position")] public double? Position { get; init; }
+    /// <summary>The songs of a "queue" action, and their names.</summary>
+    [JsonPropertyName("track_ids")] public List<string> TrackIds { get; init; } = [];
+    [JsonPropertyName("songs")] public List<PlaybackDeviceTrack> Songs { get; init; } = [];
+    [JsonPropertyName("play_next")] public bool PlayNext { get; init; }
 }
 public sealed record PlaybackHandover
 {

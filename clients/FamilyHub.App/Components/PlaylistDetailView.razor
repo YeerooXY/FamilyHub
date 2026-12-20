@@ -244,9 +244,9 @@
         await ClosePlaylistOptions.InvokeAsync();
         var playable = playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>()
             .Where(track => Session.Connected || Session.LocalPath(track) is not null).ToList();
-        if (playable.Count > 0) Player.AddToQueue(playable, playNext);
+        var device = playable.Count > 0 ? await Player.QueueSongsAsync(playable, playNext) : null;
         var missing = playlist.Tracks.Count - playable.Count;
-        var added = playable.Count == 0 ? "No playable songs." : "Playable songs added to the queue.";
+        var added = playable.Count == 0 ? "No playable songs." : device is not null ? L["Playable songs queued on {0}.", device].Value : "Playable songs added to the queue.";
         var unavailable = missing == 1 ? "1 song unavailable" : $"{missing} songs unavailable";
         Session.SetMessage(missing == 0 ? added : $"{added} {unavailable}{(Session.Connected ? "." : " offline.")}",
             missing == 0 && playable.Count > 0 ? "success" : "warning");

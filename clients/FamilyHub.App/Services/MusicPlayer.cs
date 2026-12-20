@@ -52,7 +52,6 @@ public sealed partial class MusicPlayer(MusicSession session)
     public MusicTrack? Current { get; private set; }
     public IReadOnlyList<MusicTrack> QueueSnapshot => queueSnapshot ??= queue.ToArray();
     public double Volume => volume;
-    private bool preserveHandoffOrder;
     private string repeatMode = "off";
     public string RepeatMode
     {

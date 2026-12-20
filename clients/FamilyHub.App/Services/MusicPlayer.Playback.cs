@@ -54,7 +54,7 @@ public sealed partial class MusicPlayer
             UserPlaybackRevision++;
             session.MarkLocalPlayback();
             LeaveRemote();
-            Autoplay = true; preserveHandoffOrder = false;
+            Autoplay = true;
             FinishListening("skipped"); queueSource = source;
             return PlayCoreAsync(track, sequence, sequenceStartIndex, true, requestedAt: started,
                 keepQueueOnFailure: source == "quick_play");

@@ -58,6 +58,24 @@ class Registry(unittest.TestCase):
         for args in ((PHONE, PC, 'shuffle'), (PHONE, PC, 'seek', -1), (PC, PC, 'play'), (PHONE, OTHER, 'play')):
             with self.assertRaises(DeviceError): self.devices.control('me', *args)
 
+    def test_songs_queued_from_another_device_reach_the_player(self):
+        song = dict(id='deezer:12', title='Song', channel='A')
+        self.devices.report('me', PC, dict(name='Desk PC'), True)
+        with self.assertRaises(DeviceError) as old:
+            self.devices.control('me', PHONE, PC, 'queue', track_ids=['abcdefghijk'])
+        self.assertIn('Update FamilyHub', str(old.exception))
+        info = dict(name='Desk PC', can_queue=True)
+        self.devices.report('me', PC, info, True)
+        self.devices.control('me', PHONE, PC, 'queue', track_ids=['abcdefghijk', song['id']], songs=[song], play_next=True)
+        for _ in range(9): self.devices.control('me', PHONE, PC, 'next')
+        controls = self.devices.report('me', PC, dict(info, activation=5), True)[1]
+        self.assertEqual([(c['action'], c['track_ids'], c['songs'], c['play_next']) for c in controls],
+                         [('queue', ['abcdefghijk', song['id']], [song], True)], 'pressing play there keeps the song and drops old presses')
+        for ids in (None, [], ['bad id'], ['abcdefghijk'] * 1001):
+            with self.assertRaises(DeviceError): self.devices.control('me', PHONE, PC, 'queue', track_ids=ids)
+        for _ in range(8): self.devices.control('me', PHONE, PC, 'queue', track_ids=['abcdefghijk'])
+        with self.assertRaises(DeviceError): self.devices.control('me', PHONE, PC, 'queue', track_ids=['abcdefghijk'])
+
     def test_transfer_validation(self):
         self.devices.report('me', PC, dict(name='Desk PC'), False)
         self.devices.report('other', OTHER, dict(name='Their phone'), False)

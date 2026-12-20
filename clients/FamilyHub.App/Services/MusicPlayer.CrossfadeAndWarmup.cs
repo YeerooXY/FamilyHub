@@ -61,7 +61,7 @@ public sealed partial class MusicPlayer
             || Duration <= 0 || Duration - Position > Math.Max(30, FadeDuration + 15))) return;
         var key = requestVersion + ":" + next + ":" + queue[next].Id;
         if (!early && (attemptedNext == key || Environment.TickCount64 < retryUpcomingAt)) return;
-        if (Shuffle && !preserveHandoffOrder && !FollowingHost && !nextChosen && !manualQueue.Contains(queue[next]))
+        if (Shuffle && !FollowingHost && !nextChosen && !manualQueue.Contains(queue[next]))
         {
             var chosen = Random.Shared.Next(next, queue.Count);
             queueSnapshot = null;
@@ -128,7 +128,7 @@ public sealed partial class MusicPlayer
             token.ThrowIfCancellationRequested();
             if (version != requestVersion || next >= queue.Count || !ReferenceEquals(queue[next], original) || standby is null) return;
             track = session.PlaybackRecording(session.CurrentRecording(track), path);
-            if (manualQueue.Remove(original)) { track = track with { }; manualQueue.Add(track); }
+            if (manualQueue.Remove(original)) { track = track with { }; manualQueue.Add(track); queueSnapshot = null; }
             queue[next] = track;
             incomingFailed = false;
             standby.Stop(); playActions.Remove(standby); standby.TransportEnabled = false; standby.Volume = 0;
