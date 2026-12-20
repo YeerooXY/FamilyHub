@@ -32,6 +32,13 @@ public sealed class FitnessState
     public DateOnly? LastWeighIn { get; set; }
     public double? LastKg { get; set; }
     public Dictionary<string, string> Ids { get; } = [];
+    /// <summary>The plan day the lifter picked for a date, kept while the app runs; other dates follow <see cref="DayFor"/>.</summary>
+    public (DateOnly Date, int Day)? Picked { get; set; }
+
+    /// <summary>The plan day trained on <paramref name="today"/>: the one picked, else the one WorkoutDays.Suggest gives.</summary>
+    public int DayFor(PlanWeek week, IEnumerable<LiftLog> logs, int trainingDay, DateOnly today) =>
+        Picked is { } picked && picked.Date == today && week.Days.Any(day => day.Day == picked.Day && day.Type != DayType.Rest)
+            ? picked.Day : WorkoutDays.Suggest(week, logs, trainingDay, today);
 
     /// <summary>Every weigh-in, oldest first. The body weight the calculators use is a trend over these (<see cref="Athlete"/>).</summary>
     public IReadOnlyList<WeighIn> WeighIns => weighIns;

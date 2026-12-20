@@ -1,0 +1,82 @@
+@* Corrects one set of a past workout: weight, reps and reps in reserve, in the app's shared sheet (familyhub.showDialog), which
+   moves focus in and back to the set and closes on Escape, the close button and a downward swipe. The set keeps its time and plan. *@
+@using System.Globalization
+@inject MusicSession Session
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<dialog id="fit-set-edit" class="popup-panel animated-dialog fit-act fit-set-edit" aria-labelledby="fit-set-edit-title" data-return-focus="@Opener" @onclose="Closed">
+    <div class="dialog-heading">
+        <h2 id="fit-set-edit-title" tabindex="-1">@Title</h2>
+        <button type="button" id="fit-set-edit-close" aria-label="@L["Close {0}", Title].Value" data-popup-close><MusicIcon Name="close" /></button>
+    </div>
+    <form novalidate @onsubmit="Submit">
+        @if (Weighted) { @Stepper("kg", "Weight", L["{0} kg", FitnessText.Kilos(Language, kg)].Value, kg > 0, kg < WorkoutSession.MaxWeightKg, direction => kg = Math.Clamp(Math.Round((kg + direction * Increment) / Increment) * Increment, 0, WorkoutSession.MaxWeightKg)) }
+        @Stepper("reps", Hold ? "Seconds" : "Reps", reps.ToString(CultureInfo.InvariantCulture), reps > 0, reps < (Hold ? 600 : WorkoutSession.MaxReps), direction => reps = Math.Max(0, reps + direction * (Hold ? 5 : 1)))
+        @if (!Hold && !Set.Warmup) { @Stepper("rir", "Reps in reserve", rir.ToString(CultureInfo.InvariantCulture), rir > 0, rir < 5, direction => rir = Math.Clamp(rir + direction, 0, 5)) }
+        @if (failed) { <p class="fit-act-error" role="alert">@L["The change could not be saved. Check your connection and try again."]</p> }
+        <div class="fit-act-actions">
+            <button type="submit" id="fit-set-edit-save" class="fit-pill" aria-disabled="@(busy ? "true" : null)">@L["Save"]</button>
+        </div>
+    </form>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public LoggedSet Set { get; set; } = null!;
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Opener { get; set; } = "";
+    [Parameter] public bool Weighted { get; set; } = true;
+    [Parameter] public bool Hold { get; set; }
+    [Parameter] public double Increment { get; set; } = 2.5;
+    /// <summary>Saves the corrected set; false keeps the sheet open with an error.</summary>
+    [Parameter] public Func<LoggedSet, Task<bool>> Saved { get; set; } = _ => Task.FromResult(true);
+    [Parameter] public EventCallback Closed { get; set; }
+
+    double kg;
+    int reps, rir;
+    bool busy, failed, started;
+
+    protected override void OnParametersSet()
+    {
+        if (started) return;
+        started = true;
+        (kg, reps, rir) = (Set.Kg, Set.Reps, Set.Rir);
+    }
+
+    async Task Submit()
+    {
+        if (busy) return;
+        (busy, failed) = (true, false);
+        var ok = await Saved(Set with { Kg = Math.Round(kg, 2), Reps = reps, Rir = reps == 0 ? 0 : rir });
+        busy = false;
+        if (!ok) { failed = true; return; }
+        try { await JS.InvokeVoidAsync("familyhub.closeDialog", "fit-set-edit", Opener); } catch (Exception unexpected) { Session.Report("fitness", "set_edit_close", unexpected); await Closed.InvokeAsync(); }
+    }
+
+    RenderFragment Stepper(string key, string label, string value, bool canLower, bool canRaise, Action<int> change) => __builder =>
+    {
+        var id = $"fit-set-edit-{key}";
+        <div class="fit-act-row">
+            <span id="@(id + "-label")">@L[label]</span>
+            <div class="fit-act-step">
+                <button type="button" id="@(id + "-down")" class="fit-glyph" data-hold aria-label="@L["Lower {0}", L[label].Value].Value" aria-disabled="@(canLower ? null : "true")"
+                        @onclick="() => { if (canLower) change(-1); }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+                <output id="@id" aria-live="polite" aria-labelledby="@($"{id}-label {id}")">@value</output>
+                <button type="button" id="@(id + "-up")" class="fit-glyph" data-hold aria-label="@L["Raise {0}", L[label].Value].Value" aria-disabled="@(canRaise ? null : "true")"
+                        @onclick="() => { if (canRaise) change(1); }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+            </div>
+        </div>
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await JS.InvokeVoidAsync("familyhub.showDialog", "fit-set-edit", Weighted ? "fit-set-edit-kg-up" : "fit-set-edit-reps-up", Opener); }
+        catch (Exception unexpected) { Session.Report("fitness", "set_edit_open", unexpected); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("familyhub.closeDialog", "fit-set-edit"); } catch (Exception unexpected) { Session.Report("fitness", "set_edit_dispose", unexpected); }
+    }
+}

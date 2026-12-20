@@ -4838,4 +4838,34 @@
   <data name="Puzzle continued, {0}" xml:space="preserve"><value>Feladvány folytatva, {0}</value></data>
   <data name="{0} queued on {1}." xml:space="preserve"><value>{0} várólistán itt: {1}.</value></data>
   <data name="Playable songs queued on {0}." xml:space="preserve"><value>A lejátszható dalok várólistán itt: {0}.</value></data>
+  <data name="Set {0}" xml:space="preserve"><value>{0}. sorozat</value></data>
+  <data name="now" xml:space="preserve"><value>most</value></data>
+  <data name="planned" xml:space="preserve"><value>tervezett</value></data>
+  <data name="Choose photo" xml:space="preserve"><value>Fotó választása</value></data>
+  <data name="Take photo" xml:space="preserve"><value>Fotó készítése</value></data>
+  <data name="{0} rep" xml:space="preserve"><value>{0} ismétlés</value></data>
+  <data name="{0} set" xml:space="preserve"><value>{0} sorozat</value></data>
+  <data name="Upper body" xml:space="preserve"><value>Felsőtest</value></data>
+  <data name="Full body" xml:space="preserve"><value>Teljes test</value></data>
+  <data name="Push" xml:space="preserve"><value>Nyomás</value></data>
+  <data name="Pull" xml:space="preserve"><value>Húzás</value></data>
+  <data name="Workouts" xml:space="preserve"><value>Edzések</value></data>
+  <data name="Activities" xml:space="preserve"><value>Tevékenységek</value></data>
+  <data name="Weigh-ins" xml:space="preserve"><value>Mérések</value></data>
+  <data name="Cardio, beep tests and other sessions appear here." xml:space="preserve"><value>Itt jelennek meg a kardióedzések, a beep tesztek és a többi tevékenység.</value></data>
+  <data name="Weigh-ins appear here." xml:space="preserve"><value>Itt jelennek meg a mérések.</value></data>
+  <data name="Heaviest set" xml:space="preserve"><value>Legnehezebb sorozat</value></data>
+  <data name="Best set" xml:space="preserve"><value>Legjobb sorozat</value></data>
+  <data name="Estimated max" xml:space="preserve"><value>Becsült maximum</value></data>
+  <data name="Finish" xml:space="preserve"><value>Befejezés</value></data>
+  <data name="Finished workouts appear here." xml:space="preserve"><value>Itt jelennek meg a befejezett edzések.</value></data>
+  <data name="Last time" xml:space="preserve"><value>Legutóbb</value></data>
+  <data name="Last time {0}" xml:space="preserve"><value>Legutóbb: {0}</value></data>
+  <data name="Plan" xml:space="preserve"><value>Terv</value></data>
+  <data name="Same" xml:space="preserve"><value>Ugyanannyi</value></data>
+  <data name="The change could not be saved. Check your connection and try again." xml:space="preserve"><value>A változtatást nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="Total kg" xml:space="preserve"><value>Összes kg</value></data>
+  <data name="as planned" xml:space="preserve"><value>a terv szerint</value></data>
+  <data name="less than planned" xml:space="preserve"><value>kevesebb a tervezettnél</value></data>
+  <data name="more than planned" xml:space="preserve"><value>több a tervezettnél</value></data>
 </root>

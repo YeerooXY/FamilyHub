@@ -29,18 +29,31 @@
     {
         <WorkoutRecord Exercise="@Workout.Exercise" Kg="best.WeightKg" Reps="best.Reps" When="recordAt" Done="RecordDone" />
     }
-    @if (asking && Workout.Target is { } asked)
+    @if (editing is { } fixing && fixing < Workout.Sets.Count)
     {
-        <WorkoutSetSheet Target="asked" Warmup="Workout.IsWarmup" Increment="Increment" Saved="Logged" Closed="CloseSheet" />
+        var old = Workout.Sets[fixing];
+        <WorkoutSetSheet @key="@($"wk-edit-{fixing}")" Target="new SetTarget(old.Kg, old.Reps, old.Rir)" Warmup="old.Warmup" Increment="Increment" Title="@SetName(fixing)"
+                         Saved="Corrected" Closed="CloseEdit" />
     }
-    <article class="wk-card" data-tone="@Tone" aria-labelledby="wk-exercise" data-hidden="@(asking ? "true" : null)" inert="@asking">
+    else if (asking && Workout.Target is { } asked)
+    {
+        <WorkoutSetSheet @key="@("wk-ask")" Target="asked" Warmup="Workout.IsWarmup" Increment="Increment" Saved="Logged" Closed="CloseSheet" />
+    }
+    <article class="wk-card" data-tone="@Tone" aria-labelledby="wk-exercise" data-hidden="@(Sheet ? "true" : null)" inert="@Sheet">
         @if (Phase == "done")
         {
-            <div class="wk-finished">
-                <svg class="wk-check" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" /><path d="M38 62l15 15 30-32" /></svg>
+            @* While a celebration plays, the card keeps only the exercise's name, so Next never shows under it. *@
+            <div class="wk-finished" data-held="@(cheer is null ? null : "true")">
+                @if (cheer is null) { <svg class="wk-check" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" /><path d="M38 62l15 15 30-32" /></svg> }
                 <h3 id="wk-exercise" tabindex="-1">@FitnessText.Exercise(L, Workout.Exercise)</h3>
-                <p role="status">@L["{0} sets done", Workout.WorkingDone]@(SaveStatus is { } status ? ". " + L[status].Value : "")</p>
+                @if (cheer is null)
+                {
+                    <p role="status">@L["{0} sets done", Workout.WorkingDone]@(SaveStatus is { } status ? ". " + L[status].Value : "")</p>
+                    <WorkoutPlates Plates="Plates(LiftEstimates.SetIntensities(Workout, BestMax ?? 0, HeaviestKg))" Size="stage" Exercise="@Workout.Exercise" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving" />
+                }
             </div>
+            @if (cheer is null)
+            {
             <div class="wk-actions">
                 @if (NextName is { } next)
                 {
@@ -48,6 +61,7 @@
                 }
                 <button type="button" id="wk-end" class="@(NextName is null ? "wk-primary" : "wk-quiet")" aria-disabled="@(Saving ? "true" : null)" @onclick="End">@L["Finish workout"]</button>
             </div>
+            }
         }
         else if (Workout.Target is { } target)
         {
@@ -90,10 +104,8 @@
                 }
             </div>
             <div class="wk-foot">
-                <ol class="wk-dots" aria-label="@L[Workout.IsWarmup ? "Warm-up {0} of {1}" : "Set {0} of {1}", Workout.SetNumber, Workout.IsWarmup ? Workout.Warmups.Count : Workout.PlannedSets].Value">
-                    @for (var at = 0; at < Workout.Warmups.Count; at++) { <li data-intensity="warmup" data-done="@(at < WarmupsDone ? "true" : null)" data-now="@(Workout.IsWarmup && at == WarmupsDone ? "true" : null)"></li> }
-                    @for (var at = 0; at < Workout.PlannedSets; at++) { <li data-intensity="@intensities[at]" data-done="@(at < Workout.WorkingDone ? "true" : null)" data-now="@(!Workout.IsWarmup && at == Workout.WorkingDone ? "true" : null)"></li> }
-                </ol>
+                <WorkoutPlates Plates="Plates(intensities)" Size="stage" Exercise="@Workout.Exercise" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving"
+                               Label="@L[Workout.IsWarmup ? "Warm-up {0} of {1}" : "Set {0} of {1}", Workout.SetNumber, Workout.IsWarmup ? Workout.Warmups.Count : Workout.PlannedSets].Value" />
                 @if (!Workout.IsWarmup)
                 {
                     <p class="wk-reserve"><b>@RirText(target.Rir)</b> @L["reps in reserve"]</p>
@@ -103,7 +115,7 @@
         }
         @if (cheer is { } moment)
         {
-            <div class="wk-cheer" role="status" @key="cheerKey"><b>@L[CheerText(moment)]</b></div>
+            <div class="wk-cheer" role="status" @key="@($"wk-cheer-{cheerKey}")" data-skip="@(Phase == "done" ? "true" : null)" @onclick="SkipCheer"><b>@L[CheerText(moment)]</b></div>
         }
     </article>
     @if (paused)

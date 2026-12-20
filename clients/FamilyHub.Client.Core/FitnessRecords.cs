@@ -5,14 +5,18 @@ namespace FamilyHub.Client.Core;
 /// <summary>
 /// One logged set. Warmup sets are kept in the record but left out of progress calculations. Seconds is how long the set
 /// took when it was timed and At is when it was logged, so a record carries its exact date and time; zero reps is a failed lift.
+/// Goal is what the plan asked for; null when nothing was planned for the set or it was logged before 20 December 2026.
 /// </summary>
-public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup, int? Seconds = null, DateTimeOffset? At = null)
+public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup, int? Seconds = null, DateTimeOffset? At = null, SetGoal? Goal = null)
 {
     public LiftSet ToLiftSet() => new(Kg, Reps, Rir);
 }
 
-/// <summary>One exercise performed in one session ("lift" entry).</summary>
-public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false, bool Light = false)
+/// <summary>The planned weight and reps of one set. A range such as 8 to 10 reps has a MaxReps; every count inside it is as planned.</summary>
+public sealed record SetGoal(double Kg, int Reps, int? MaxReps = null);
+
+/// <summary>One exercise performed in one session ("lift" entry). Day is the workout it belonged to, such as "push" (PlanEngine.Focus).</summary>
+public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false, bool Light = false, string? Day = null)
 {
     public IReadOnlyList<LoggedSet> Working => Sets.Where(set => !set.Warmup).ToList();
 }
@@ -27,10 +31,13 @@ public static class FitnessRecords
             set.GetProperty("kg").GetDouble(), set.GetProperty("reps").GetInt32(), set.GetProperty("rir").GetInt32(),
             set.GetProperty("warmup").GetBoolean(),
             set.TryGetProperty("seconds", out var seconds) ? seconds.GetInt32() : null,
-            set.TryGetProperty("at", out var at) ? DateTimeOffset.FromUnixTimeSeconds(at.GetInt64()) : null)).ToList(),
+            set.TryGetProperty("at", out var at) ? DateTimeOffset.FromUnixTimeSeconds(at.GetInt64()) : null,
+            set.TryGetProperty("goal_kg", out var goalKg) && set.TryGetProperty("goal_reps", out var goalReps)
+                ? new SetGoal(goalKg.GetDouble(), goalReps.GetInt32(), set.TryGetProperty("goal_max", out var goalMax) ? goalMax.GetInt32() : null) : null)).ToList(),
         entry.Data.TryGetProperty("note", out var note) ? note.GetString() : null,
         entry.Data.TryGetProperty("strong", out var strong) && strong.GetBoolean(),
-        entry.Data.TryGetProperty("light", out var light) && light.GetBoolean());
+        entry.Data.TryGetProperty("light", out var light) && light.GetBoolean(),
+        entry.Data.TryGetProperty("day", out var day) ? day.GetString() : null);
 
     public static CardioProgram ToCardioProgram(this FitnessEntry entry) => new(entry.Data.GetProperty("name").GetString()!,
         entry.Data.GetProperty("blocks").EnumerateArray().Select(block => new CardioBlock(block.GetProperty("seconds").GetInt32(),
@@ -52,6 +59,7 @@ public static class FitnessRecords
         if (!string.IsNullOrWhiteSpace(log.Note)) data["note"] = log.Note.Trim();
         if (log.Strong) data["strong"] = true;
         if (log.Light) data["light"] = true;
+        if (log.Day is { } day) data["day"] = day;
         return new(id ?? PendingFitness.NewId(), "lift", log.When.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
     }
 
@@ -60,6 +68,11 @@ public static class FitnessRecords
         var data = new Dictionary<string, object> { ["kg"] = set.Kg, ["reps"] = set.Reps, ["rir"] = set.Rir, ["warmup"] = set.Warmup };
         if (set.Seconds is { } seconds) data["seconds"] = Math.Clamp(seconds, 1, 3600);
         if (set.At is { } at) data["at"] = at.ToUnixTimeSeconds();
+        if (set.Goal is { } goal)
+        {
+            (data["goal_kg"], data["goal_reps"]) = (goal.Kg, goal.Reps);
+            if (goal.MaxReps is { } most && most > goal.Reps) data["goal_max"] = most;
+        }
         return data;
     }
 

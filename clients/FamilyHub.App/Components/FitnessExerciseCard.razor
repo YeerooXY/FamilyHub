@@ -7,7 +7,10 @@
 <li class="fit-ex" data-tone="@Tone" data-done="@(Done ? "true" : null)" data-open="@(Open ? "true" : null)">
     <button type="button" id="@Id" class="fit-row fit-row-big fit-row-level fit-ex-card" data-level="@Tone"
             aria-expanded="@(Open ? "true" : "false")" aria-controls="@(Id + "-detail")" @onclick="Toggled">
-        <span><b>@L[Exercise.Name]</b><small>@L["{0} sets, {1}", Item.Sets.ToString(CultureInfo.InvariantCulture), L[ExerciseRegions.Name(ExerciseRegions.Of(Exercise))].Value]</small></span>
+        <span><b>@L[Exercise.Name]</b><small>@L["{0} sets, {1}", Item.Sets.ToString(CultureInfo.InvariantCulture), L[ExerciseRegions.Name(ExerciseRegions.Of(Exercise))].Value]</small>@if (Change is { } change)
+            {
+                <span class="fit-ex-change" data-change="@(change.New ? "new" : change.Same ? "same" : change.Kg < 0 || (Math.Abs(change.Kg) < 0.01 && change.Reps < 0) ? "down" : "up")"><span class="fit-sr">@L["Last time"]: </span>@FitnessText.Change(L, Language, change)</span>
+            }</span>
         <img class="fit-level-art" src="@ArtFor(Exercise)" alt="" draggable="false" />
     </button>
     <div class="fit-ex-detail" id="@(Id + "-detail")" hidden="@(!Open)">
@@ -104,6 +107,8 @@
     /// <summary>The card colour, unique within the day.</summary>
     [Parameter] public int Tone { get; set; }
     [Parameter] public bool Open { get; set; }
+    /// <summary>How the plan differs from the last time this exercise was done; null hides it.</summary>
+    [Parameter] public PlanChange? Change { get; set; }
     [Parameter] public bool Done { get; set; }
     [Parameter] public bool Last { get; set; }
     /// <summary>The lifter has logged this exercise, so its weight is known.</summary>

@@ -20,7 +20,7 @@
     }
     else if (state is not null)
     {
-        @if (screen is not ("home" or "lift" or "settings" or "devices" or "records" or "stretch" or "treadmill" or "muscles") && !Editing && !running)
+        @if (screen is not ("home" or "lift" or "settings" or "devices" or "records" or "stretch" or "treadmill" or "muscles" or "summary" or "history") && !Editing && !running)
         {
             <div class="fit-bar">
                 <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
@@ -29,11 +29,12 @@
         }
         @switch (screen)
         {
-            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Stretch="OpenStretch" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" /> break;
-            case "treadmill": <TreadmillView State="state" Stored="Show" Removed="Forget" Running="SetRunning" Program="cardioFromLift" Finished='() => OpenStretch("cardio")' Back="Back" /> break;
+            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Finished="OpenSummary" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" /> break;
+            case "treadmill": <TreadmillView State="state" Stored="Show" Removed="Forget" Running="SetRunning" Program="cardioFromLift" Finished="CardioFinished" Back="Back" /> break;
+            case "summary": <WorkoutSummary Entries="entries" Seconds="finished.Seconds" Kcal="finished.Kcal" MetHour="LiftEstimates.MetHourKcal(state.AthleteOn(DateOnly.FromDateTime(DateTime.Now)))" Done="OpenStretch" /> break;
             case "stretch": <FitnessStretch Focus="@stretchFocus" Done="StretchDone" /> break;
             case "muscles": <FitnessMuscleMap State="state" Entries="entries" Save="SaveAsync" Back="Back" Lift="OpenTest" /> break;
-            case "history": <FitnessHistory Entries="entries" Activity="OpenActivity" Note="@note" /> break;
+            case "history": <FitnessHistory Entries="entries" Activity="OpenActivity" Note="@note" Back="Back" Correct="CorrectLift" /> break;
             case "devices": <FitnessDevices Back='() => { screen = "settings"; focus = "fit-set-devices"; }' /> break;
             case "settings": <FitnessSettings State="state" Open="OpenSection" Back="Back" Restart="Restart" /> break;
             case "results": <FitnessResults State="state" Entries="entries" /> break;
@@ -168,6 +169,16 @@
     }
 
     // Plan changes and activities are kept on this device first, then sent. False while the entry still waits.
+    // A corrected set from Past workouts replaces the whole entry: an older copy still waiting to be sent goes, and the new one
+    // is kept on the device until the server has it, so the correction is never lost.
+    async Task<bool> CorrectLift(string id, LiftLog log)
+    {
+        try { FitnessLocal.Lifts(Session).Remove(item => item.Id == id); }
+        catch (Exception reportError) { Session.Report("fitness", "lift_outbox_failed", reportError); }
+        await StoreAsync(FitnessRecords.Lift(log, id));
+        return true;
+    }
+
     async Task<bool> StoreAsync(PendingFitness entry)
     {
         var outbox = FitnessLocal.Changes(Session);
@@ -235,6 +246,18 @@
     // The cool-down follows a finished workout, or the cardio that ended it; it focuses its own Pause button.
     string stretchFocus = "full";
     void OpenStretch(string day) { stretchFocus = day; screen = "stretch"; focus = null; cardioFromLift = null; }
+
+    // A finished workout shows its summary first; so does cardio that followed the lifting.
+    (int Seconds, double Kcal) finished;
+    void OpenSummary((int Seconds, double Kcal) workout) { finished = workout; screen = "summary"; focus = "fit-screen-title"; }
+    void CardioFinished()
+    {
+        if (cardioFromLift is not null || entries.Any(entry => entry.Kind == "lift" && DateOnly.FromDateTime(entry.When.LocalDateTime) == DateOnly.FromDateTime(DateTime.Now)))
+        {
+            cardioFromLift = null; screen = "summary"; focus = "fit-screen-title"; return;
+        }
+        OpenStretch("cardio");
+    }
     void StretchDone() { screen = "home"; focus = "fit-tile-lift"; }
 
     // A finished treadmill run keeps its result on screen and its own focus; Done returns to the builder.

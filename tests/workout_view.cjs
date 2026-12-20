@@ -146,7 +146,10 @@ async function run(profile, engine, options, testOffline) {
         assert.equal(history.length, 2, 'one fixture entry and one new workout');
         const saved = history.find(entry => entry.data.note === 'Bench two');
         assert.ok(saved && saved.at >= started && saved.at <= Math.floor(Date.now() / 1000));
-        assert.deepEqual(saved.data, {
+        // Each set keeps the plan it was lifted against (goal_*): the warm-up its own, so Past workouts can grade it.
+        assert.deepEqual([saved.data.sets[0].goal_kg, saved.data.sets[0].goal_reps], [15, 6], 'the warm-up keeps its plan');
+        const lifted = {...saved.data, sets: saved.data.sets.map(({goal_kg, goal_reps, goal_max, ...set}) => set)};
+        assert.deepEqual(lifted, {
             exercise, note: 'Bench two',
             sets: [
                 {kg: 15, reps: 6, rir: 4, warmup: true},

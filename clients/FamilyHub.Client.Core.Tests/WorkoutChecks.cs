@@ -36,7 +36,7 @@ internal static class WorkoutChecks
         using var data = JsonDocument.Parse(record.DataJson);
         var saved = WorkoutRecents.Read(new FitnessEntry(record.Id, record.Kind, record.At, data.RootElement));
         Check(record.At == started.ToUnixTimeSeconds() && saved?.Note == "Bench two" &&
-            saved.Sets.SequenceEqual([new LoggedSet(15, 6, 3, true), new(27.5, 8, 0, false), new(25, 5, 0, false)]),
+            saved.Sets.Select(set => set with { Goal = null }).SequenceEqual([new LoggedSet(15, 6, 3, true), new(27.5, 8, 0, false), new(25, 5, 0, false)]),
             "One lift record keeps the start time, actual sets, warm-up flag and note");
         Check(!WorkoutRecents.Matches(saved!, "Incline bench") && WorkoutRecents.Matches(saved!, " flat DUMBBELL bench "), "Recent names match case-insensitively");
 
@@ -61,7 +61,7 @@ internal static class WorkoutChecks
         var planned = new WorkoutSession(exercise, 60, null, started, new LiftEngine(TargetReps: 5, MaxSets: 3));
         while (planned.SkipWarmup()) { }
         Check(planned.Target == new SetTarget(60, 5, 2) && planned.PlannedSets == 3, "A planned exercise uses the plan's reps and sets");
-        Check(planned.Log(60, 0, 3, 35) && planned.Sets[^1] == new LoggedSet(60, 0, 0, false, 35) && planned.WorkingDone == 1,
+        Check(planned.Log(60, 0, 3, 35) && planned.Sets[^1] == new LoggedSet(60, 0, 0, false, 35, Goal: new(60, 5)) && planned.WorkingDone == 1,
             "A failed lift keeps its time and no reps in reserve");
         // A plan's sets are all done, however tired the lifter is (owner, 20 Dec 2026: 22.5 kg x 6 at 1, 3, 3 and 1 in reserve ended at set 4).
         var tired = new WorkoutSession(exercise, 22.5, 30, started, new LiftEngine(TargetReps: 6, MaxSets: 6));

@@ -32,6 +32,8 @@ public partial class WorkoutStage
     [Parameter] public bool Saving { get; set; }
     [Parameter] public string? SaveStatus { get; set; }
     [Parameter] public Func<LiftSet, int?, Task> Log { get; set; } = (_, _) => Task.CompletedTask;
+    /// <summary>Corrects a logged set by its index; a finished exercise is saved again.</summary>
+    [Parameter] public Func<int, LiftSet, Task> Correct { get; set; } = (_, _) => Task.CompletedTask;
     /// <summary>Leaving the exercise: "next", "finish" or "quit", with this exercise's calories, paused seconds and the end of its last rest.</summary>
     [Parameter] public EventCallback<StageLeft> Leave { get; set; }
     /// <summary>The rest after the exercise before this one, when it has not run out yet.</summary>
@@ -47,6 +49,9 @@ public partial class WorkoutStage
     const int RestSayings = 8;
     int restLength = 1, cheerKey, restSaying = 1;
     bool asking, paused, form, disposed, flip;
+    // The logged set open for correcting.
+    int? editing;
+    bool Sheet => asking || editing is not null;
     LiftSet? record;
     DateTimeOffset recordAt;
     WorkoutMoments.Moment? cheer;
@@ -63,7 +68,8 @@ public partial class WorkoutStage
     bool Compound => ExerciseCatalog.Find(ExerciseId)?.Compound == true;
     double Kcal => KcalBefore + MetHour * (Compound ? 5.0 : 3.5) * Active / 3600.0;
     int WarmupsDone => Workout.Sets.Count(set => set.Warmup);
-    string Figure => $"fitness-icons/line-{ExerciseCatalog.Find(ExerciseId)?.Archetype ?? ExerciseId}.webp";
+    // The same drawing as the exercise's card on the lift screen (machines and dumbbell versions included).
+    string Figure => ExerciseCatalog.Find(ExerciseId) is { } exercise ? FitnessExerciseCard.ArtFor(exercise) : $"fitness-icons/line-{ExerciseId}.webp";
     /// <summary>For a moment after a rest runs out, "Rest over" shows where the ring was before the drawing returns.</summary>
     bool RestJustEnded => restEnded is { } ended && Now - ended < TimeSpan.FromSeconds(2.6);
     int? Bpm => Services.GetService(typeof(HeartRateSession)) is HeartRateSession { State: HeartRateState.Connected, Bpm: { } bpm } ? bpm : null;
@@ -121,6 +127,7 @@ public partial class WorkoutStage
 
     void Primary()
     {
+        StopCheer();
         if (Phase == "rest") { restUntil = DateTimeOffset.MinValue; restPausedAt = null; setStarted = DateTimeOffset.UtcNow; focusNext = "wk-set-done"; return; }
         // The set ends here: its time is measured to this tap and the rest starts now, while "How did it go?" is open.
         setEnded = DateTimeOffset.UtcNow;
@@ -158,6 +165,8 @@ public partial class WorkoutStage
         var moment = WorkoutMoments.Of(target, set, warmup, BestMax, Heaviest);
         asking = false;
         await Log(set, seconds);
+        // "Better than planned" needs more than the day's plan too, not only more than a target lowered after a tired set.
+        if (moment == WorkoutMoments.Moment.Beat && Workout.Sets.Count > 0 && SetOutcomes.Of(Workout.Sets[^1]) is SetOutcome.Less or SetOutcome.Met) moment = WorkoutMoments.Moment.None;
         if (moment == WorkoutMoments.Moment.Record) (record, recordAt) = (set, Workout.Sets[^1].At ?? DateTimeOffset.Now);
         else if (moment != WorkoutMoments.Moment.None) _ = Cheer(moment);
         restLength = warmup ? WarmupRestSeconds : Math.Max(15, RestSeconds);
@@ -172,6 +181,11 @@ public partial class WorkoutStage
         focusNext = record is null ? "wk-set-done" : null;
     }
 
+    // Tapping the held card ends the celebration early, so Next shows at once.
+    void SkipCheer() { if (Phase != "done" || cheer is null) return; StopCheer(); focusNext = "wk-exercise"; }
+
+    void StopCheer() { cheer = null; cheerKey++; }
+
     async Task Cheer(WorkoutMoments.Moment moment)
     {
         cheer = moment;
@@ -182,6 +196,61 @@ public partial class WorkoutStage
         if (disposed || key != cheerKey) return;
         cheer = null;
         await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>
+    /// The sets as plates: done ones by what was lifted and how it compares with the plan, the current one by its target and
+    /// coming ones by the plan. Warm-ups that were skipped are left out.
+    /// </summary>
+    IReadOnlyList<WorkoutPlates.Plate> Plates(IReadOnlyList<string> intensities)
+    {
+        var done = WorkoutPlates.From(SetOutcomes.Grade(Workout.Sets, BestMax ?? 0, HeaviestKg));
+        if (Workout.IsFinished) return done;
+        var plates = done.Where(plate => plate.Warmup).ToList();
+        if (Workout.IsWarmup)
+            for (var at = WarmupsDone; at < Workout.Warmups.Count; at++)
+                plates.Add(new("warmup", SetOutcome.None, Workout.Warmups[at].Reps, Workout.Warmups[at].WeightKg, true, at + 1, Done: false, Now: at == WarmupsDone));
+        plates.AddRange(done.Where(plate => !plate.Warmup));
+        for (var at = Workout.WorkingDone; at < Workout.PlannedSets; at++)
+        {
+            var now = !Workout.IsWarmup && at == Workout.WorkingDone && Workout.Target is not null;
+            var (kg, reps) = now ? (Workout.Target!.WeightKg, Workout.Target.Reps) : (Workout.PlannedGoal.Kg, Workout.PlannedGoal.Reps);
+            plates.Add(new(intensities[at], SetOutcome.None, reps, kg, false, at + 1, Done: false, Now: now));
+        }
+        return plates;
+    }
+
+    string SetName(int index)
+    {
+        var set = Workout.Sets[index];
+        var number = Workout.Sets.Take(index + 1).Count(item => item.Warmup == set.Warmup);
+        return L[set.Warmup ? "Warm-up {0}" : "Set {0}", number.ToString(System.Globalization.CultureInfo.InvariantCulture)].Value;
+    }
+
+    void OpenEdit(int index)
+    {
+        if (Saving || index >= Workout.Sets.Count) return;
+        StopCheer();
+        editing = index;
+    }
+
+    void CloseEdit()
+    {
+        var index = editing;
+        editing = null;
+        focusNext = index is { } at ? $"wk-plate-{at}" : "wk-exercise";
+    }
+
+    // A correction that makes the set heavier than any before shows the record screen for it.
+    async Task Corrected(LiftSet set)
+    {
+        if (editing is not { } index || index >= Workout.Sets.Count) return;
+        bool Record() => SetOutcomes.Grade(Workout.Sets, BestMax ?? 0, HeaviestKg)[index].Outcome == SetOutcome.Record;
+        var was = Record();
+        editing = null;
+        await Correct(index, set);
+        if (!was && index < Workout.Sets.Count && Record()) (record, recordAt) = (set, Workout.Sets[index].At ?? DateTimeOffset.Now);
+        focusNext = record is null ? $"wk-plate-{index}" : null;
     }
 
     async Task Buzz(int ms)

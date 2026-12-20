@@ -1,5 +1,6 @@
 """Fitness entry kinds for lifting sessions, saved cardio programs, finished cardio runs and sessions done elsewhere."""
 
+DAYS = ("push", "pull", "legs", "upper", "full", "arms", "core")
 SPORTS = ("cycling", "walking", "running", "swimming", "hiking", "ball", "yoga", "other")
 EFFORTS = ("easy", "moderate", "hard")
 
@@ -31,15 +32,15 @@ def _list(value, high):
 
 def clean_lift(data):
     """One exercise in one session: its sets with weight, repetitions, reps in reserve, the warm-up flag and optionally how
-    long the set took (seconds) and when it was logged (at, Unix seconds), and whether
-    the lifter marked the day as a strong one or a light one."""
-    if not _keys(data, ("exercise", "sets"), ("note", "strong", "light")) or not feeling(data):
+    long the set took (seconds), when it was logged (at, Unix seconds) and what was planned for it (goal_kg, goal_reps and
+    goal_max for a range of reps), whether the lifter marked the day as a strong one or a light one, and the workout it belonged to."""
+    if not _keys(data, ("exercise", "sets"), ("note", "strong", "light", "day")) or not feeling(data) or data.get("day", "push") not in DAYS:
         return None
     exercise, sets = _text(data["exercise"], 1, 60), _list(data["sets"], 30)
     if exercise is None or sets is None:
         return None
     for item in sets:
-        if not _keys(item, ("kg", "reps", "rir", "warmup"), ("seconds", "at")) or type(item["warmup"]) is not bool:
+        if not _keys(item, ("kg", "reps", "rir", "warmup"), ("seconds", "at", "goal_kg", "goal_reps", "goal_max")) or type(item["warmup"]) is not bool:
             return None
         if not (_number(item["kg"], 0, 500) and _int(item["reps"], 0, 100) and _int(item["rir"], 0, 10)):
             return None
@@ -49,13 +50,23 @@ def clean_lift(data):
         # When the set was logged, so a personal record keeps its exact time (2001 to 2100).
         if "at" in item and not _int(item["at"], 1_000_000_000, 4_102_444_800):
             return None
+        if not _goal(item):
+            return None
     result = {"exercise": exercise, "sets": sets}
     if "note" in data:
         note = _text(data["note"], 0, 200)
         if note is None:
             return None
         result["note"] = note
-    return {**result, **{key: data[key] for key in ("strong", "light") if key in data}}
+    return {**result, **{key: data[key] for key in ("strong", "light", "day") if key in data}}
+
+
+def _goal(item):
+    """Whether a set's optional plan is valid: a weight and reps together, and a highest rep count no lower than the reps."""
+    if "goal_kg" not in item and "goal_reps" not in item:
+        return "goal_max" not in item
+    return (_number(item.get("goal_kg"), 0, 500) and _int(item.get("goal_reps"), 0, 100)
+            and ("goal_max" not in item or _int(item["goal_max"], item["goal_reps"], 100)))
 
 
 def feeling(data):

@@ -86,3 +86,28 @@
         return canvas.toDataURL('image/png');
     };
 })();
+
+// A camera photo as a JPEG for a record: at most `size` px on its long side and `maxBytes`, turned the way the camera held it.
+// Returns base64 without the data URL prefix.
+(() => {
+    window.familyhub = window.familyhub || {};
+    const encode = (image, size, quality) => {
+        const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.naturalWidth * scale); canvas.height = Math.round(image.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', quality);
+    };
+    familyhub.shrinkPhoto = async (streamRef, size, maxBytes) => {
+        const url = URL.createObjectURL(new Blob([await streamRef.arrayBuffer()]));
+        try {
+            const image = new Image();
+            await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = url; });
+            for (const [edge, quality] of [[size, .86], [Math.round(size * .7), .8], [Math.round(size * .5), .72]]) {
+                const data = encode(image, edge, quality).split(',')[1];
+                if (data.length * 3 / 4 <= maxBytes) return data;
+            }
+            throw new Error('The photo stays too large.');
+        } finally { URL.revokeObjectURL(url); }
+    };
+})();

@@ -93,6 +93,25 @@
   --fh-target-tv: 60px;
   --fh-ring: 2px;
   --fh-ring-offset: 3px;
+  /* Lift difficulty, cold to hot (Fitness, 20 Dec 2026): warm-up blue, moderate teal, hard orange, heavy red, a record in flame. */
+  --fh-level-warmup: #347ef2;
+  --fh-level-moderate: #14b8a6;
+  --fh-level-hard: #f97316;
+  --fh-level-heavy: #dc2626;
+  --fh-level-pr-top: #ff6a1a;
+  --fh-level-pr: #e61c24;
+  --fh-level-pr-deep: #a60c1a;
+  --fh-level-ink-light: #fff;
+  --fh-level-ink-teal: #041d1b;
+  --fh-level-ink-orange: #1e0b00;
+  --fh-flame-glow: #ff4422;
+  --fh-flame-outer: #ff5a1f;
+  --fh-flame-core: #ffb347;
+  --fh-flame-shade: #2a0004;
+  --fh-flame-ember: #3a050a;
+  --fh-flame-paper: #ffe2d0;
+  --fh-gain: #7ef0c4;
+  --fh-error-soft: #ff9a9a;
 
   /* Motion */
   --fh-ease: cubic-bezier(.2, .7, .2, 1);
