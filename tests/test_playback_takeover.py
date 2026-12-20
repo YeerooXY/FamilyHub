@@ -53,6 +53,15 @@ class Takeover(unittest.TestCase):
         self.assert_owner(PHONE, 2)
         self.assertFalse(self.check_in(status='paused')[0]['playing'])
 
+    def test_playing_song_moves_when_the_queue_is_missing(self):
+        self.check_in(queue=dict(track_ids=[], index=-1), queue_rev=1, epoch=0, local_play=True)
+        self.check_in(PHONE, status='paused', track=None)
+        sent = self.takeover()
+        command = self.check_in(PHONE, 'paused')[0]
+        self.assertEqual(command['resume'], dict(track_ids=[TRACK['id']], index=0, position=42.5))
+        self.assertIsNone(self.check_in(PHONE, 'playing', acks=[sent['id']])[0])
+        self.assert_owner(PHONE, 2)
+
     def test_playing_position_advances_and_clamps_while_buffering_stays_put(self):
         for status, duration, expected in [('playing', 100, 52.5), ('playing', 50, 50), ('buffering', 100, 42.5)]:
             with self.subTest(status=status, duration=duration):
@@ -217,6 +226,12 @@ class Takeover(unittest.TestCase):
                 self.setUp()
                 self.start()
                 self.check_in(**update)
+                self.takeover()
+                self.assertEqual(self.check_in(PHONE, 'paused')[0]['resume'],
+                                 dict(track_ids=[TRACK['id']], index=0, position=42.5))
+                self.setUp()
+                self.start()
+                self.check_in(**update, track=None)
                 with self.assertRaises(DeviceError):
                     self.takeover()
 

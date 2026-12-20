@@ -6,7 +6,7 @@ from pathlib import Path
 from ..library.genres import artist_name
 from ..library.review_confidence import recording_labels
 from ..library.library_index import file_stamp, library_folders, source_id as folder_source_id
-from ..library import library_loudness
+from ..library import library_loudness, text_repair
 from .app_errors import ApiError
 from ..logs import swallowed
 
@@ -115,10 +115,10 @@ def register(app, ctx):
             overrides = catalogue_review.overrides(identifier, record['library_sha256']) if record else {}
             record = record or {}
             title, artist = recording_labels(source, record)
+            title, artist, album = text_repair.repair([title, artist, record.get('album')])
             artist = overrides.get('artist') or artist
             with genre_labels.lock:
                 genre = genre_labels.cache.get(artist.casefold(), {}).get('genre')
-            album = record.get('album')
             tracks[identifier] = dict(title=overrides.get('title') or title,
                                       channel=artist, library_album=overrides.get('album') or (album if album != 'Selected recordings' else None) or source.get('album'),
                                       genre=overrides.get('genre') or genre)

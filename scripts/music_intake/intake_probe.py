@@ -51,10 +51,10 @@ def run(args, timeout, what, want_stdout=False, cwd=None, progress=None, stderr_
 
 
 def probe(path, tags=False):
-    rc, out, err = run([tool("ffprobe"), "-v", "error", *SAFE_INPUT, "-show_format", "-show_streams", "-of", "json", path],
-                       60, "ffprobe", True)
+    rc, out, err = run([tool("ffprobe"), "-v", "error", *SAFE_INPUT, "-show_format", "-show_streams",
+                        "-of", "json=string_validation=ignore", path], 60, "ffprobe", True)
     try:
-        info = json.loads(out) if rc == 0 else None
+        info = json.loads(out.decode("utf-8", "surrogateescape")) if rc == 0 else None
     except ValueError:
         info = None
     if not isinstance(info, dict):
@@ -77,7 +77,13 @@ def probe(path, tags=False):
             and result["channels"] > 0):
         raise IntakeError("audio stream has no usable duration, sample rate or channel count")
     if tags:  # container and stream tags, lower-cased; Ogg and Matroska keep theirs on the stream
-        result["tags"] = {str(k).lower(): str(v) for src in (fmt, a) for k, v in (src.get("tags") or {}).items()}
+        # Songs about 20 years old carry names in an old code page. ffprobe would put U+FFFD there and lose the letters, so
+        # it passes the bytes on, and such a name reads as Latin-1, which music_web.library.text_repair turns into the right letters.
+        def text(value):
+            value = str(value)
+            raw = value.encode("utf-8", "surrogateescape") if any("\udc80" <= c <= "\udcff" for c in value) else None
+            return value if raw is None else raw.decode("latin-1")
+        result["tags"] = {text(k).lower(): text(v) for src in (fmt, a) for k, v in (src.get("tags") or {}).items()}
     return result
 
 

@@ -55,7 +55,7 @@ WHEN (old.title, old.artist, old.album) IS NOT (new.title, new.artist, new.album
         VALUES('delete', old.rowid, old.title, old.artist, old.album);
     INSERT INTO titles(rowid, title, artist, album) VALUES(new.rowid, new.title, new.artist, new.album);
 END;
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;
 """
 
 UPSERT_TRACK = """
@@ -141,15 +141,15 @@ class LibraryIndex:
 
     def valid(self, db):
         version = db.execute('PRAGMA user_version').fetchone()
-        if version not in ((1,), (2,)) or db.execute('SELECT identity FROM catalogue').fetchone() != (self.identity,):
+        if version not in ((1,), (2,), (3,)) or db.execute('SELECT identity FROM catalogue').fetchone() != (self.identity,):
             return False
-        if version == (1,):
+        if version != (3,):
             self.repair_names(db)
         return True
 
     @staticmethod
     def repair_names(db):
-        """Version 2 repairs names saved in an old code page (text_repair) in place, without rebuilding the index."""
+        """Versions 2 and 3 repair names saved in an old code page (text_repair) in place, without rebuilding the index."""
         for identifier, response in db.execute('SELECT id, response FROM tracks').fetchall():
             track = json.loads(response)
             fixed = text_repair.repair_track(track)
@@ -157,7 +157,7 @@ class LibraryIndex:
                 db.execute('UPDATE tracks SET title=?, artist=?, album=?, artist_key=?, album_key=?, response=? WHERE id=?',
                            (fixed['title'], fixed['channel'], fixed['library_album'], fixed['channel'].casefold(),
                             fixed['library_album'].casefold(), json.dumps(fixed), identifier))
-        db.execute('PRAGMA user_version = 2')
+        db.execute('PRAGMA user_version = 3')
 
     def failed(self, error):
         self.ready = self.initialized = False

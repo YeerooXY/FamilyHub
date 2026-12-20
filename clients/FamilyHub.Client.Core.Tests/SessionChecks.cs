@@ -290,6 +290,14 @@ internal static class SessionChecks
                 shuffle: true, repeatMode: "one", autoplay: false, radio: true);
             Check(!fullQueue.TryGetProperty("radio", out _) && activityReports[^1].GetProperty("queue").GetProperty("radio").GetBoolean(),
                 "Another device cannot tell that this queue is a radio");
+            var suggestion = new MusicTrack { Id = "deezer:123", Title = "Suggested", Channel = "Artist" };
+            await session.ReportPlaybackActivityAsync(false, queue: [suggestion, recording, suggestion, recording, suggestion], queueIndex: 3,
+                shuffle: true, repeatMode: "one", autoplay: true, radio: true);
+            var radioQueue = activityReports[^1].GetProperty("queue");
+            Check(radioQueue.GetProperty("track_ids").GetArrayLength() == 2 && radioQueue.GetProperty("index").GetInt32() == 1,
+                "A radio with songs still to be found reported no queue, so another device could not take it over");
+            await session.ReportPlaybackActivityAsync(false, queue: [recording, recording], queueIndex: 0,
+                shuffle: true, repeatMode: "one", autoplay: false, radio: true);
             rejectCompact = true;
             var beforeRetry = activityReports.Count;
             await session.ReportPlaybackActivityAsync(false, queue: [recording, recording], queueIndex: 1,

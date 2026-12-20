@@ -316,14 +316,19 @@ class PlaybackDevices:
                         rooms.move_host(hosted['id'], sender['session'], device['session'])
                 self.rooms = rooms
             if resume is None:
-                if not sender or not sender['queue'] or not sender['queue']['track_ids']:
-                    raise DeviceError('The source device has no playback queue.', 409)
+                queue = sender['queue'] if sender else None
+                if not queue or not queue['track_ids']:
+                    # Apps up to 3.2.8 report an empty queue while a radio holds songs still to be found: the playing song moves.
+                    track = sender['track'] if sender else None
+                    if not track or not RECORDING.fullmatch(track['id']):
+                        raise DeviceError('The source device has no playback queue.', 409)
+                    queue = dict(track_ids=[track['id']], index=0)
                 position = sender['position'] or 0
                 age = now - sender['at']
                 if sender['status'] == 'playing' and sender['position'] is not None and age <= self.ONLINE_SECONDS:
                     position += age
                 position = min(position, sender['duration'] if sender['duration'] is not None else 86400)
-                resume = dict(**sender['queue'], position=position)
+                resume = dict(**queue, position=position)
                 if playing is None:
                     playing = sender['status'] != 'paused'
             if user in self.pending:

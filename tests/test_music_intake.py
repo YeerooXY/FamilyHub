@@ -224,6 +224,17 @@ class ImportingAudio(Base):
             self.do_import(item, "--artist", "Other", "--album", "Other", "--title", "Other")
         self.assertFalse((self.lib / "Local Imports" / "Other").exists())
 
+    def test_old_code_page_tags_keep_their_letters(self):
+        from music_web.library.text_repair import tag_names
+        from music_web.sources import lossless_upgrade
+        src = self.tmp / "old.mp3"
+        ffmpeg("-f", "lavfi", "-i", "sine=d=1", "-map_metadata", "-1", "-id3v2_version", "0", "-write_id3v1", "0", str(src))
+        audio = src.read_bytes()
+        for codec, names in (("cp1251", ("Замуж хочу", "Лазурный берег", "Любовь")), ("cp1250", ("Kérdezd!", "Irigy Hónaljmirigy", "Valóság, erdő"))):
+            src.write_bytes(audio + b"TAG" + b"".join(name.encode(codec).ljust(30, b"\0") for name in names) + b"\0" * 35)
+            for tags in (tag_names(mi.probe(str(src), tags=True)["tags"]), lossless_upgrade.probe(src)["tags"]):
+                self.assertEqual(tuple(tags[key] for key in ("title", "artist", "album")), names)
+
     def test_cancellation_after_tag_validation_prevents_atomic_publication(self):
         import threading
         item = self.staged_tone()

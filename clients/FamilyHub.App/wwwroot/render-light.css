@@ -51,9 +51,10 @@
     contain-intrinsic-size: auto 48px;
 }
 
+/* A card off screen is never taller than one on screen, or it stretches the row and leaves a gap under the shelf. */
 .home-shelf > .home-card {
     content-visibility: auto;
-    contain-intrinsic-size: auto 220px;
+    contain-intrinsic-size: auto 180px auto var(--home-tile-width, 180px);
 }
 
 .movie-shelf:not([data-format="resume"]) .movie-cards > .movie-card {

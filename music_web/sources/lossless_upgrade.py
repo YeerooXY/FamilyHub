@@ -13,6 +13,7 @@ import time
 import unicodedata
 from pathlib import Path
 
+from ..library import text_repair
 from ..library.audio_quality import is_lossless
 from ..library.library_index import source_id
 from .lossless_album import JUNK, album_folder, audio_files, fields, linked
@@ -41,11 +42,11 @@ def probe(path, ffprobe='ffprobe'):
     out = subprocess.run([ffprobe, '-v', 'error', '-protocol_whitelist', 'file,pipe',
                           '-format_whitelist', 'flac,mp3,mov,ogg', '-select_streams', 'a:0', '-show_entries',
                           'stream=codec_name,sample_rate,bits_per_raw_sample:format=duration,bit_rate:format_tags',
-                          '-of', 'json', str(path)], capture_output=True, stdin=subprocess.DEVNULL, text=True, timeout=30)
+                          '-of', 'json=string_validation=ignore', str(path)], capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
     if out.returncode:
         return None
-    data = json.loads(out.stdout)
-    tags = {key.casefold(): value for key, value in (data.get('format', {}).get('tags') or {}).items()}
+    data = json.loads(out.stdout.decode('utf-8', 'surrogateescape'))
+    tags = text_repair.tag_names({key.casefold(): value for key, value in (data.get('format', {}).get('tags') or {}).items()})
     stream = (data.get('streams') or [{}])[0]
     rate = str(data['format'].get('bit_rate') or '')
     return dict(tags=tags, duration=float(data['format']['duration']), rate=stream.get('sample_rate'),

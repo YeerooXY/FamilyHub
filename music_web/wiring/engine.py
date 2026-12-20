@@ -5,6 +5,7 @@ from contextlib import suppress
 from types import SimpleNamespace
 from ..sources import lossless_upgrade
 from ..sources.lossless_album import track_number
+from ..library import text_repair
 from ..library.review_confidence import recording_labels
 from ..playlist.playlists import unusable_source
 from .app_settings import MAX_PREVIEWS
@@ -172,6 +173,7 @@ def register(app, ctx):
                 elif job.get("read_local_tags"):
                     _, _, audio = intake.load_item(item["item"])
                     tags = intake.probe(audio, tags=True).get("tags", {})
+                    tags = text_repair.tag_names(tags)
                     fields = job["local_fields"]
                     fallback = job["meta"]
                     values = {}

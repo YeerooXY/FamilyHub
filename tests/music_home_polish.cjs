@@ -4,7 +4,7 @@ const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths:[root,path.resolve(root,'../agent-dock')]}));
 const read = file => require('./css_read.cjs').readText(root, file);
 const { addNativeAppScripts } = require('./native_app_fixture.cjs');
-const css = ['clients/FamilyHub.App/wwwroot/tokens.css','clients/FamilyHub.App/wwwroot/components.css','music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','clients/FamilyHub.App/wwwroot/paddock-theme.css','clients/FamilyHub.App/wwwroot/home-mobile.css','clients/FamilyHub.App/wwwroot/server-stats.css','clients/FamilyHub.App/wwwroot/create-playlist.css','clients/FamilyHub.App/wwwroot/popup-native.css'].map(read).join('\n');
+const css = ['clients/FamilyHub.App/wwwroot/tokens.css','clients/FamilyHub.App/wwwroot/components.css','music_web/static/shell.css','music_web/static/shell-2.css','music_web/static/shell-3.css','music_web/static/shell-4.css','clients/FamilyHub.App/wwwroot/app-native.css','clients/FamilyHub.App/wwwroot/player-native.css','clients/FamilyHub.App/wwwroot/paddock-theme.css','clients/FamilyHub.App/wwwroot/home-mobile.css','clients/FamilyHub.App/wwwroot/server-stats.css','clients/FamilyHub.App/wwwroot/create-playlist.css','clients/FamilyHub.App/wwwroot/popup-native.css','clients/FamilyHub.App/wwwroot/render-light.css'].map(read).join('\n');
 const icon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" d="M4 12h16M12 4v16"/></svg>';
 const cover = (n, missing = false, kind = '') => {
  const hue = (n * 73 + 186) % 360;
@@ -73,6 +73,17 @@ ${shelf('home-albums-shelf', 'Albums for you', albums.map((title,i) => `<div cla
     const recent = shortcutStyle(document.querySelector('[aria-label="Play First Light"]'));
     return {tile:width('#album-open'), playlist:width('#home-playlists-shelf .home-card'), release:width('#discovery-shelf .home-card'), radio, recent};
    });
+   // Cards off screen reserve a height; a taller one than the real cards left a gap under Radio (20 Dec 2026).
+   const gap = await page.evaluate(() => {
+    const first = document.querySelector('#home-radio-0'), shelf = first.closest('.home-shelf');
+    for (let i = 0; i < 12; i++) shelf.append(first.cloneNode(true));
+    return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => {
+     const text = first.querySelector('strong').getBoundingClientRect(), box = shelf.getBoundingClientRect();
+     const result = box.bottom - text.bottom;
+     [...shelf.children].slice(-12).forEach(card => card.remove()); done(result);
+    })));
+   });
+   assert(gap >= 0 && gap <= 24, name + ': empty space under the radio cards ' + gap);
    // Radio and Recently played are shelves of the usual big cards, as wide as the playlist and album cards.
    assert.equal(layout.radio[0], layout.recent[0], name + ': radio and recent cards differ in width');
    assert.equal(layout.radio[0], layout.playlist, name + ': radio cards are not the usual card width');

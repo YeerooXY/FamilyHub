@@ -64,9 +64,14 @@ public sealed partial class MusicSession
         if (DateTime.UtcNow - lastHistorySync > TimeSpan.FromMinutes(1)) { lastHistorySync = DateTime.UtcNow; _ = SyncHistoryAsync(); }
         if (queue is not null)
         {
-            var idsChanged = !ReferenceEquals(queue, observedQueue) && !queue.Select(t => t.Id).SequenceEqual(queueIds);
+            // A radio holds suggestions without a recording yet. One of them made the whole queue invalid, and "Play here" on
+            // another device was refused (20 Dec 2026), so only the recordings are reported, as in the saved queue.
+            queueIndex = queueIndex >= 0 && queueIndex < queue.Count && !queue[queueIndex].IsDeezerSuggestion
+                ? queue.Take(queueIndex).Count(t => !t.IsDeezerSuggestion) : -1;
+            var idsChanged = !ReferenceEquals(queue, observedQueue)
+                && !queue.Where(t => !t.IsDeezerSuggestion).Select(t => t.Id).SequenceEqual(queueIds);
             observedQueue = queue;
-            if (idsChanged) queueIds = queue.Select(t => t.Id).ToArray();
+            if (idsChanged) queueIds = queue.Where(t => !t.IsDeezerSuggestion).Select(t => t.Id).ToArray();
             var modes = (shuffle, repeatMode, autoplay, radio);
             if (idsChanged || activityQueueIndex != queueIndex || queueModes != modes) queueRevision++;
             activityQueueIndex = queueIndex;
