@@ -7,6 +7,18 @@ static class PlaylistSongChecks
     {
         var checks = 0;
         void Check(bool condition, string message) { if (!condition) throw new Exception(message); checks++; }
+        var playlistSongs = Enumerable.Range(0, 8).Select(i => new MusicTrack { Id = i.ToString() }).ToList();
+        var noManual = new HashSet<MusicTrack>(ReferenceEqualityComparer.Instance);
+        var shuffledPass = QueueSongs.ShuffledPass(playlistSongs, 0, noManual, new Random(42));
+        Check(shuffledPass[0] == playlistSongs[0] && !shuffledPass.SequenceEqual(playlistSongs)
+            && shuffledPass.Count == 8 && shuffledPass.ToHashSet().SetEquals(playlistSongs), "Shuffle pass changes order and includes every song once");
+        var lastSongPass = QueueSongs.ShuffledPass(playlistSongs, 7, noManual, new Random(42));
+        Check(lastSongPass[0] == playlistSongs[7] && lastSongPass.Count == 8 && lastSongPass.ToHashSet().SetEquals(playlistSongs),
+            "Turning on shuffle at the last song starts another pass");
+        var fadingPass = QueueSongs.ShuffledPass(playlistSongs, 3, noManual, new Random(42), crossfading: true);
+        Check(fadingPass.Take(2).SequenceEqual(playlistSongs.Skip(3).Take(2)) && fadingPass.Count == 8 && fadingPass.ToHashSet().SetEquals(playlistSongs)
+            && !fadingPass.Skip(2).SequenceEqual(playlistSongs.Skip(5).Concat(playlistSongs.Take(3))),
+            "Shuffle during a crossfade preserves incoming song and randomizes the rest");
         var oldTrack = JsonSerializer.Deserialize<MusicTrack>("{\"id\":\"old\"}")!;
         Check(oldTrack.Bpm is null && oldTrack.Key is null && oldTrack.KeyName is null, "Old track JSON acquired invented analysis");
         var current = JsonSerializer.Deserialize<MusicTrack>("{\"id\":\"current\",\"bpm\":100,\"key\":\"12A\",\"key_name\":\"C# minor\"}")!;

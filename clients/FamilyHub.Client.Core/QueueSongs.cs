@@ -3,6 +3,17 @@ namespace FamilyHub.Client.Core;
 /// <summary>What travels with a queue's song IDs to another device: which songs the listener queued, and the songs' names.</summary>
 public static class QueueSongs
 {
+    /// <summary>Start a new shuffle pass with the selected song, preserving queued songs and an audible crossfade.</summary>
+    public static List<MusicTrack> ShuffledPass(IReadOnlyList<MusicTrack> songs, int current,
+        IReadOnlySet<MusicTrack> queued, Random random, bool crossfading = false)
+    {
+        var upcoming = songs.Skip(current + (crossfading ? 2 : 1)).Concat(songs.Take(current)).ToList();
+        var manual = upcoming.Where(queued.Contains).ToList();
+        var remaining = upcoming.Where(t => !queued.Contains(t)).ToArray();
+        random.Shuffle(remaining);
+        return [.. songs.Skip(current).Take(crossfading ? 2 : 1), .. manual, .. remaining];
+    }
+
     // A check-in holds at most 64 KB, and 1000 song IDs take about half of it.
     private const int MaxNames = 200, NameBudget = 16_000, NameLength = 200;
 

@@ -42,9 +42,17 @@ public sealed partial class MusicPlayer
         var start = exact >= 0 ? exact : restored.FindIndex(row => row.at > state.Index) is var later and >= 0 ? later : restored.Count - 1;
         partialRestore = restored.Count < state.TrackIds.Count ? state : null;
         queueSnapshot = null; queue.Clear(); queue.AddRange(restored.Select(row => recordings[row.id]));
-        order = queue.ToList();
+        manualQueue.Clear();
+        for (var i = start + 1; i < restored.Count; i++)
+            if (state.Queued?.Contains(restored[i].at) == true)
+            {
+                queue[i] = queue[i] with { };
+                manualQueue.Add(queue[i]);
+            }
+        order = queue.Where(t => !manualQueue.Contains(t)).ToList();
         index = start;
         if (completing) { Changed?.Invoke(); return; }
+        Shuffle = state.Shuffle ?? Shuffle;
         QueueIdentity = new() { Radio = state.Radio };
         Current = queue[index];
         resumePosition = exact < 0 ? null : Current.Duration > 0 ? Math.Min(state.Position, Current.Duration) : state.Position;

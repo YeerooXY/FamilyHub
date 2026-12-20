@@ -66,8 +66,14 @@ public sealed partial class MusicPlayer
     {
         RequirePlaybackControl();
         Shuffle = !Shuffle;
+        if (Shuffle && index >= 0 && index < queue.Count)
+        {
+            var shuffled = QueueSongs.ShuffledPass(queue, index, manualQueue, Random.Shared, blending);
+            queueSnapshot = null; queue.Clear(); queue.AddRange(shuffled); index = 0;
+            if (blending) blendTarget = 1;
+        }
         if (!Shuffle && !blending) RestoreOrder();
-        if (!blending) CancelUpcoming(true);
+        if (!blending) CancelUpcoming();
         Changed?.Invoke(); if (Playing) WarmNext();
     }
 
@@ -115,7 +121,7 @@ public sealed partial class MusicPlayer
         }
         if (index <= 0) return Task.CompletedTask;
         if (!background) UserPlaybackRevision++;
-        return PlayCoreAsync(queue[index - 1], queue, index - 1, PlaybackRequested, background: background);
+        return PlayCoreAsync(queue[index - 1], queue, index - 1, PlaybackRequested, advance: true, background: background);
     });
 
     /// <summary>Shuffle off: the songs after the current one follow the list's own order again
@@ -126,7 +132,9 @@ public sealed partial class MusicPlayer
         var at = order.FindIndex(t => t.Id == queue[index].Id);
         if (at < 0) return;
         var manual = queue.Skip(index + 1).Where(manualQueue.Contains).ToList();
-        queueSnapshot = null; queue.RemoveRange(index + 1, queue.Count - index - 1);
+        var current = queue[index];
+        queueSnapshot = null; queue.Clear(); queue.AddRange(order.Take(at));
+        queue.Add(current); index = at;
         queue.AddRange(manual); queue.AddRange(order.Skip(at + 1));
     }
 
