@@ -92,7 +92,10 @@
     DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
     static int CalendarIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
     // A rest day after missed workouts makes up the next one (PlanEngine.TrainingDay), the same rule as the lift screen.
-    int TodayIndex => PlanEngine.TrainingDay(Week is { } week ? week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day) : State.Choices?.Days ?? [],
+    // A picked workout or one already started today wins (FitnessState.DayFor), as on the lift screen.
+    int TodayIndex => Week is { } shown
+        ? State.DayFor(shown, Entries.Where(entry => entry.Kind == "lift").Select(WorkoutRecents.Read).OfType<LiftLog>(), Training, Today) : Training;
+    int Training => PlanEngine.TrainingDay(Week is { } week ? week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day) : State.Choices?.Days ?? [],
         Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), State.Target?.Start, Today);
     static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 

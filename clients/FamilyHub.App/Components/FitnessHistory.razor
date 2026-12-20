@@ -1,18 +1,144 @@
-@* Past workouts, weigh-ins and other activities, newest first. An activity opens its sheet to change or remove it. *@
-@inject MusicSession Session
+@* Past workouts (concept A, 20 Dec 2026): three tabs. Workouts lists one card per day, by month, with the workout's name, a
+   flaming skull for a record, the exercises' drawings and their sets as small plates. A day opens to its exercises
+   (FitnessHistoryDay) and an exercise to its sets, which can be corrected; each opening grows out of the card that was
+   tapped and Back returns focus to it. Activities holds cardio, beep tests and other sessions, Weigh-ins the weights. *@
 @using System.Globalization
+@inject MusicSession Session
+@inject IJSRuntime JS
+@implements IDisposable
 
-<div class="fit-history">
-    <button type="button" id="fit-activity-add" class="fit-pill fit-activity-add" aria-haspopup="dialog" @onclick='() => Activity.InvokeAsync((null, "fit-activity-add"))'><MusicIcon Name="plus" />@L["Add an activity"]</button>
-    <p class="fit-note fit-saved-note" role="status">@Note</p>
-    @if (Rows.Count == 0)
+<div class="fit-history" data-view="@(day is null ? "list" : "detail")">
+    @if (day is { } open && Days.FirstOrDefault(item => item.Date == open) is { } shown)
     {
-        <p class="fit-empty">@L["Finished workouts and weigh-ins appear here."]</p>
+        <FitnessHistoryDay @key="@($"fit-hist-day-{open:yyyyMMdd}")" Day="shown" Days="Days" From="from" Exercise="exercise" Back="CloseDay" Correct="Correct" ExerciseOpened="index => exercise = index" />
     }
     else
     {
+        <div class="fit-bar fit-hist-bar">
+            <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+            <h2 id="fit-screen-title" tabindex="-1">@L["Past workouts"]</h2>
+        </div>
+        <div class="fit-hist-tabs" role="tablist" aria-label="@L["Past workouts"].Value" @onkeydown="TabKey">
+            @foreach (var (key, label) in Tabs)
+            {
+                <button type="button" role="tab" id="@($"fit-hist-tab-{key}")" class="fit-hist-tab" aria-selected="@(tab == key ? "true" : "false")" aria-controls="fit-hist-panel"
+                        tabindex="@(tab == key ? 0 : -1)" @onclick="() => Pick(key)">@L[label]</button>
+            }
+        </div>
+        <div id="fit-hist-panel" role="tabpanel" aria-labelledby="@($"fit-hist-tab-{tab}")" class="fit-hist-panel" @key="@($"fit-hist-panel-{tab}")">
+            @switch (tab)
+            {
+                case "workouts":
+                    @if (Days.Count == 0) { <p class="fit-empty">@L["Finished workouts appear here."]</p> }
+                    @foreach (var month in Days.Take(shownDays).GroupBy(item => (item.Date.Year, item.Date.Month)))
+                    {
+                        <h3 class="fit-hist-month">@(new DateTime(month.Key.Year, month.Key.Month, 1).ToString("MMMM yyyy", Language.Culture))</h3>
+                        <ol class="fit-hist-days">
+                            @foreach (var item in month)
+                            {
+                                var date = item.Date;
+                                var id = $"fit-hist-{date:yyyyMMdd}";
+                                <li @key="id" style="@($"--at:{Math.Min(Days.IndexOf(item), 12)}")">
+                                    <button type="button" id="@id" class="fit-hist-day" data-record="@(item.HasRecord ? "true" : null)" @onclick="() => OpenDay(date)">
+                                        <span class="fit-hist-day-head">
+                                            <b>@FitnessText.DayOf(L, item.Focus)</b>
+                                            @if (item.HasRecord) { <FlamingSkull Class="fit-hist-skull" /><span class="fit-sr">, @L["New personal record"]</span> }
+                                            <small>@date.ToString("ddd d MMM", Language.Culture)@(item.Minutes is { } minutes ? ", " + L["{0} min", minutes].Value : "")</small>
+                                        </span>
+                                        <span class="fit-hist-day-lifts" aria-hidden="true">
+                                            @foreach (var lift in item.Exercises.Take(6))
+                                            {
+                                                <span class="fit-hist-lift">
+                                                    <span class="fit-done-art">@if (lift.Exercise is { } drawn) { <img src="@FitnessExerciseCard.ArtFor(drawn)" alt="" draggable="false" loading="lazy" /> }</span>
+                                                    <WorkoutPlates Plates="WorkoutPlates.From(lift.Sets)" Size="mini" Exercise="@lift.Log.Exercise" />
+                                                </span>
+                                            }
+                                        </span>
+                                        <span class="fit-sr">@L["{0} exercises", item.Exercises.Count]</span>
+                                    </button>
+                                </li>
+                            }
+                        </ol>
+                    }
+                    @if (Days.Count > shownDays)
+                    {
+                        <button type="button" id="fit-hist-more" class="fit-pill fit-hist-more" @onclick="More">@L["Show more"]</button>
+                    }
+                    break;
+                case "activities":
+                    <button type="button" id="fit-activity-add" class="fit-pill fit-activity-add" aria-haspopup="dialog" @onclick='() => Activity.InvokeAsync((null, "fit-activity-add"))'><MusicIcon Name="plus" />@L["Add an activity"]</button>
+                    <p class="fit-note fit-saved-note" role="status">@Note</p>
+                    @Rows(Activities, "Cardio, beep tests and other sessions appear here.")
+                    break;
+                default:
+                    @Rows(WeighIns, "Weigh-ins appear here.")
+                    break;
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+    [Parameter] public EventCallback<(FitnessEntry? Entry, string Opener)> Activity { get; set; }
+    [Parameter] public string? Note { get; set; }
+    [Parameter] public EventCallback Back { get; set; }
+    /// <summary>Saves a corrected workout entry; false when it could not be kept.</summary>
+    [Parameter] public Func<string, LiftLog, Task<bool>> Correct { get; set; } = (_, _) => Task.FromResult(false);
+
+    static readonly (string Key, string Label)[] Tabs = [("workouts", "Workouts"), ("activities", "Activities"), ("weighins", "Weigh-ins")];
+    string tab = "workouts";
+    int shownDays = 30;
+    DateOnly? day;
+    int? exercise;
+    double[]? from;
+    string? focusNext;
+    bool disposed;
+
+    List<WorkoutDay> Days => ReferenceEquals(daysFrom, Entries) ? days : (days = WorkoutDays.Group((daysFrom = Entries).Where(entry => entry.Kind == "lift")).ToList());
+    List<WorkoutDay> days = [];
+    IReadOnlyList<FitnessEntry>? daysFrom;
+
+    record Row(FitnessEntry Entry, string Icon, string Title, string Detail, bool Opens = false);
+
+    IReadOnlyList<Row> Activities => Entries.Where(entry => entry.Kind is "cardio" or "beep" or FamilyHub.Client.Core.Activities.Kind).Select(Make).OfType<Row>().OrderByDescending(row => row.Entry.When).Take(60).ToList();
+    IReadOnlyList<Row> WeighIns => Entries.Where(entry => entry.Kind == "weighin").Select(Make).OfType<Row>().OrderByDescending(row => row.Entry.When).Take(60).ToList();
+
+    async Task OpenDay(DateOnly date)
+    {
+        try { from = await JS.InvokeAsync<double[]?>("familyhub.rectOf", $"fit-hist-{date:yyyyMMdd}"); } catch (Exception) { from = null; }
+        (day, exercise) = (date, null);
+    }
+
+    // Back from a day puts its card in view with focus, and shrinks nothing: the list rises back in its own animation.
+    void CloseDay()
+    {
+        if (day is { } date) focusNext = $"fit-hist-{date:yyyyMMdd}";
+        (day, exercise, from) = (null, null, null);
+    }
+
+    void Pick(string key) { tab = key; focusNext = $"fit-hist-tab-{key}"; }
+
+    void TabKey(KeyboardEventArgs args)
+    {
+        var step = args.Key switch { "ArrowRight" => 1, "ArrowLeft" => -1, _ => 0 };
+        if (step == 0) return;
+        var at = Array.FindIndex(Tabs, item => item.Key == tab);
+        Pick(Tabs[(at + step + Tabs.Length) % Tabs.Length].Key);
+    }
+
+    // The next days appear under the last one, and focus goes to the first new card.
+    void More()
+    {
+        focusNext = $"fit-hist-{Days[shownDays].Date:yyyyMMdd}";
+        shownDays += 30;
+    }
+
+    RenderFragment Rows(IReadOnlyList<Row> rows, string empty) => __builder =>
+    {
+        if (rows.Count == 0) { <p class="fit-empty">@L[empty]</p> return; }
         <ul class="fit-list">
-            @foreach (var row in Rows)
+            @foreach (var row in rows)
             {
                 <li @key="row.Entry.Id" data-open="@(row.Opens ? "true" : null)">
                     <MusicIcon Name="@row.Icon" />
@@ -29,19 +155,7 @@
                 </li>
             }
         </ul>
-    }
-</div>
-
-@code {
-    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
-    /// <summary>Opens the activity sheet: the entry to change (null adds one) and the control that opened it.</summary>
-    [Parameter] public EventCallback<(FitnessEntry? Entry, string Opener)> Activity { get; set; }
-    /// <summary>What the last save or removal did.</summary>
-    [Parameter] public string? Note { get; set; }
-
-    record Row(FitnessEntry Entry, string Icon, string Title, string Detail, bool Opens = false);
-
-    IReadOnlyList<Row> Rows => Entries.Select(Make).OfType<Row>().OrderByDescending(row => row.Entry.When).Take(60).ToList();
+    };
 
     Row? Make(FitnessEntry entry)
     {
@@ -49,14 +163,13 @@
         {
             switch (entry.Kind)
             {
-                case "lift" when WorkoutRecents.Read(entry) is { } log:
-                    return new(entry, FitnessText.Find(log.Exercise)?.Icon ?? "fitness", FitnessText.Exercise(L, log.Exercise), FitnessText.Sets(Language, log));
                 case "cardio":
                     var run = entry.ToCardioRun();
                     return new(entry, "treadmill", L[string.IsNullOrWhiteSpace(run.Name) ? "Treadmill run" : run.Name].Value, Facts(run.Seconds, null, run.Kcal));
-                case Activities.Kind:
+                case FamilyHub.Client.Core.Activities.Kind:
                     var session = entry.ToActivity();
-                    return new(entry, "activity-" + Activities.Find(session.Sport).Id, L[Activities.Find(session.Sport).Name].Value, Facts(session.Seconds, session.Km, session.Kcal), Opens: true);
+                    var sport = FamilyHub.Client.Core.Activities.Find(session.Sport);
+                    return new(entry, "activity-" + sport.Id, L[sport.Name].Value, Facts(session.Seconds, session.Km, session.Kcal), Opens: true);
                 case "weighin":
                     return new(entry, "person", L["Weigh-in"].Value, L["{0} kg", entry.Data.GetProperty("kg").GetDouble().ToString("0.0", Language.Culture)].Value);
                 case "beep":
@@ -74,4 +187,13 @@
         km is { } distance ? L["{0} km", distance.ToString("0.##", Language.Culture)].Value : null,
         L["{0} kcal", kcal.ToString("0", CultureInfo.InvariantCulture)].Value
     }.OfType<string>());
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed || focusNext is not { } target) return;
+        focusNext = null;
+        try { await JS.InvokeVoidAsync("familyhub.focusVisible", target); } catch (Exception unexpected) { Session.Report("fitness", "history_focus", unexpected); }
+    }
+
+    public void Dispose() => disposed = true;
 }

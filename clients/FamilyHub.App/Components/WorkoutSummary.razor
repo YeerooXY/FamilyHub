@@ -1,0 +1,92 @@
+@* The end of a workout: its name and date, a record (the flaming skull, the lift and its photo) when one was set, the time, sets,
+   kilos lifted and energy, every exercise with its plates and what changed since last time, and the cardio done today.
+   Finish goes on to the cool-down. *@
+@using System.Globalization
+@inject MusicSession Session
+
+<div class="fit-summary">
+    <header class="fit-summary-head">
+        <h2 id="fit-screen-title" tabindex="-1">@(Day is { } day ? FitnessText.DayOf(L, day.Focus) : L["Workout"].Value)</h2>
+        <p>@Date.ToString("dddd d MMMM", Language.Culture)</p>
+    </header>
+    @if (Record is { } record)
+    {
+        <section class="fit-summary-pr fit-flame-fill" aria-labelledby="fit-summary-pr">
+            <FlamingSkull Class="fit-summary-skull" />
+            <div>
+                <h3 id="fit-summary-pr">@L["New personal record"]</h3>
+                <p><b>@FitnessText.Exercise(L, record.Item.Log.Exercise)</b> @FitnessText.Kilos(Language, record.Set.Kg) kg &times; @record.Set.Reps</p>
+            </div>
+            <RecordPhoto Exercise="@record.Item.Log.Exercise" When="record.Set.At ?? record.Item.Log.When" Id="fit-summary-photo" Initial="@photo" />
+        </section>
+    }
+    <dl class="fit-summary-stats">
+        <div><dd>@Minutes</dd><dt>@L["Minutes"]</dt></div>
+        <div><dd>@(Day?.Sets ?? 0)</dd><dt>@L["Sets"]</dt></div>
+        @* A day of body-weight exercises lifts no weight to add up, so it has no kg tile. *@
+        @if ((Day?.VolumeKg ?? 0) > 0) { <div><dd>@VolumeText</dd><dt>kg</dt></div> }
+        <div><dd>@KcalText</dd><dt>kcal</dt></div>
+    </dl>
+    @if (Day is { } shown)
+    {
+        <ol class="fit-done-list" aria-label="@L["Exercises"].Value">
+            @for (var index = 0; index < shown.Exercises.Count; index++)
+            {
+                var item = shown.Exercises[index];
+                <li @key="@($"fit-sum-{item.Id}")"><WorkoutExerciseRow Item="item" Id="@($"fit-sum-ex-{index}")" Index="index" Before="BeforeOf(item)" /></li>
+            }
+        </ol>
+    }
+    @if (Cardio.Count > 0)
+    {
+        <ul class="fit-summary-cardio" aria-label="@L["Cardio"].Value">
+            @foreach (var run in Cardio) { <li><MusicIcon Name="treadmill" /><b>@run.Name</b><small>@run.Facts</small></li> }
+        </ul>
+    }
+    <div class="fit-summary-actions">
+        <button type="button" id="fit-summary-done" class="fit-pill" @onclick="Finish">@L["Finish"]</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+    /// <summary>The workout's time and energy as the stage counted them; 0 when it is not known, such as after reopening.</summary>
+    [Parameter] public int Seconds { get; set; }
+    [Parameter] public double Kcal { get; set; }
+    [Parameter] public double MetHour { get; set; }
+    /// <summary>Goes on to the cool-down for this workout's focus.</summary>
+    [Parameter] public EventCallback<string> Done { get; set; }
+
+    static DateOnly Date => DateOnly.FromDateTime(DateTime.Now);
+    IReadOnlyList<WorkoutDay> days = [];
+    WorkoutDay? Day => days.FirstOrDefault(day => day.Date == Date);
+    string? photo;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        days = WorkoutDays.Group(Entries.Where(entry => entry.Kind == "lift"));
+        if (Record is not { } record) return;
+        var photos = new RecordPhotos(Session);
+        await photos.Sync();
+        photo = await photos.Url(record.Item.Log.Exercise, record.Set.At ?? record.Item.Log.When);
+    }
+
+    Task Finish() => Done.InvokeAsync(Day?.Focus ?? (Cardio.Count > 0 ? "cardio" : "full"));
+
+    // The day's biggest record by estimated max.
+    (DayExercise Item, LoggedSet Set)? Record => Day?.Exercises.SelectMany(item => item.Sets.Where(set => set.Outcome == SetOutcome.Record).Select(set => (item, set.Set)))
+        .OrderByDescending(pair => LiftEngine.EstimatedMax(pair.Item2.ToLiftSet())).Select(pair => ((DayExercise, LoggedSet)?)pair).FirstOrDefault();
+
+    DayExercise? BeforeOf(DayExercise item) =>
+        days.Where(day => day.Date < Date).SelectMany(day => day.Exercises).FirstOrDefault(done => done.Log.Exercise.Equals(item.Log.Exercise, StringComparison.OrdinalIgnoreCase) && done.Top is not null);
+
+    IReadOnlyList<(string Name, string Facts)> Cardio => Entries.Where(entry => entry.Kind == "cardio" && DateOnly.FromDateTime(entry.When.LocalDateTime) == Date)
+        .Select(entry => entry.ToCardioRun()).Select(run => (L[string.IsNullOrWhiteSpace(run.Name) ? "Treadmill run" : run.Name].Value,
+            $"{L["{0} min", run.Seconds / 60].Value}, {L["{0} kcal", run.Kcal.ToString("0", CultureInfo.InvariantCulture)].Value}")).ToList();
+
+    // The stage's count, or the day's sets when the app was reopened.
+    int Minutes => Math.Max((int)Math.Round(Seconds / 60.0), Day?.Minutes ?? 0);
+    double LiftKcal => Math.Max(Kcal, Day?.Exercises.Sum(item => LiftEstimates.Kcal(item.Log, MetHour)) ?? 0);
+    string KcalText => (Math.Round((LiftKcal + Entries.Where(entry => entry.Kind == "cardio" && DateOnly.FromDateTime(entry.When.LocalDateTime) == Date).Sum(entry => entry.ToCardioRun().Kcal)) / 10) * 10).ToString("0", CultureInfo.InvariantCulture);
+    string VolumeText => (Day?.VolumeKg ?? 0).ToString("#,0", Language.Culture);
+}

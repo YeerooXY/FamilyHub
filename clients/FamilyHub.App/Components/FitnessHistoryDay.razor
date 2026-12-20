@@ -1,0 +1,166 @@
+@* One past workout, opened from its card: its time, sets and kilos, then each exercise with its plates. An exercise opens to
+   its heaviest set, estimated max, total and every set against its plan, with the record's photo when it set one; tapping a
+   plate corrects that set (FitnessSetEdit). Each screen grows out of what was tapped (familyhub.morphFrom) and Back returns
+   focus to it. *@
+@using System.Globalization
+@inject MusicSession Session
+@inject IJSRuntime JS
+@implements IDisposable
+
+@if (Opened is { } item)
+{
+    <div class="fit-bar fit-hist-bar">
+        <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to {0}", DayName].Value" @onclick="CloseExercise"><MusicIcon Name="back" /></button>
+        <h2 id="fit-screen-title" tabindex="-1">@FitnessText.Exercise(L, item.Log.Exercise)</h2>
+    </div>
+    <section id="fit-hist-hero" class="fit-hist-hero fit-hist-ex" data-record="@(item.HasRecord ? "true" : null)" aria-labelledby="fit-screen-title">
+        <div class="fit-hist-ex-picture">
+            @if (photo is { } picture) { <img class="fit-hist-photo" src="@picture" alt="@L["Photo of this record"].Value" /> }
+            else if (item.Exercise is { } drawn) { <img class="fit-hist-drawing" src="@FitnessExerciseCard.ArtFor(drawn)" alt="" draggable="false" /> }
+            @if (item.HasRecord) { <FlamingSkull Class="fit-hist-ex-skull" /> }
+        </div>
+        <dl class="fit-summary-stats">
+            @if (item.Top is { } top)
+            {
+                <div><dd>@(top.Kg > 0 ? $"{FitnessText.Kilos(Language, top.Kg)} \u00d7 {top.Reps}" : top.Reps.ToString(CultureInfo.InvariantCulture))</dd><dt>@L[top.Kg > 0 ? "Heaviest set" : "Best set"]</dt></div>
+            }
+            @if (Estimate(item) is { } max) { <div><dd>@FitnessText.Kilos(Language, Math.Round(max, 1))</dd><dt>@L["Estimated max"]</dt></div> }
+            <div><dd>@item.VolumeKg.ToString("#,0", Language.Culture)</dd><dt>@L["Total kg"]</dt></div>
+        </dl>
+    </section>
+    <WorkoutPlates Plates="WorkoutPlates.From(item.Sets)" Size="stage" Exercise="@item.Log.Exercise" IdPrefix="fit-hist-set" Edit="EditSet" Busy="saving" />
+    <table class="fit-hist-sets">
+        <thead><tr><th scope="col">@L["Set"]</th><th scope="col">@L["Done"]</th><th scope="col">@L["Plan"]</th><th scope="col"><abbr title="@L["Reps in reserve"].Value">RIR</abbr></th></tr></thead>
+        <tbody>
+            @{ int warm = 0, work = 0; }
+            @foreach (var graded in item.Sets)
+            {
+                var set = graded.Set;
+                <tr data-intensity="@graded.Intensity" data-outcome="@graded.Outcome.ToString().ToLowerInvariant()">
+                    <th scope="row"><span class="fit-hist-swatch" aria-hidden="true"></span>@(set.Warmup ? L["Warm-up {0}", ++warm].Value : L["Set {0}", ++work].Value)</th>
+                    <td>@Lift(item, set.Kg, set.Reps)</td>
+                    <td>@(set.Goal is { } goal ? Lift(item, goal.Kg, goal.Reps) : "")</td>
+                    <td>@(set.Warmup || set.Reps == 0 ? "" : set.Rir.ToString(CultureInfo.InvariantCulture))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (editing is { } index && index < item.Log.Sets.Count)
+    {
+        var set = item.Log.Sets[index];
+        <FitnessSetEdit @key="@($"fit-set-edit-{index}-{opened}")" Set="set" Opener="@($"fit-hist-set-{index}")" Title="@SetName(item, index)"
+                        Weighted="item.Exercise is not { Bodyweight: true } and not { Hold: true }" Hold="item.Exercise?.Hold == true"
+                        Saved="changed => Save(item, index, changed)" Closed="() => editing = null" />
+    }
+}
+else
+{
+    <div class="fit-bar fit-hist-bar">
+        <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to {0}", L["Past workouts"].Value].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+        <h2 id="fit-screen-title" tabindex="-1">@DayName</h2>
+    </div>
+    <section id="fit-hist-hero" class="fit-hist-hero" data-record="@(Day.HasRecord ? "true" : null)" aria-labelledby="fit-screen-title">
+        <p class="fit-hist-date">@Day.Date.ToString("dddd d MMMM yyyy", Language.Culture)</p>
+        <dl class="fit-summary-stats">
+            @if (Day.Minutes is { } minutes) { <div><dd>@minutes</dd><dt>@L["Minutes"]</dt></div> }
+            <div><dd>@Day.Exercises.Count</dd><dt>@L["Exercises"]</dt></div>
+            <div><dd>@Day.Sets</dd><dt>@L["Sets"]</dt></div>
+            <div><dd>@Day.VolumeKg.ToString("#,0", Language.Culture)</dd><dt>kg</dt></div>
+        </dl>
+    </section>
+    <ol class="fit-done-list" aria-label="@L["Exercises"].Value">
+        @for (var index = 0; index < Day.Exercises.Count; index++)
+        {
+            var at = index;
+            var lift = Day.Exercises[at];
+            <li @key="@($"fit-hist-ex-{lift.Id}")"><WorkoutExerciseRow Item="lift" Id="@($"fit-hist-ex-{at}")" Index="at" Before="BeforeOf(lift)" Opened="_ => OpenExercise(at)" /></li>
+        }
+    </ol>
+}
+
+@code {
+    [Parameter, EditorRequired] public WorkoutDay Day { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyList<WorkoutDay> Days { get; set; } = [];
+    /// <summary>Where the day's card was, to grow the screen out of it; null under reduced motion.</summary>
+    [Parameter] public double[]? From { get; set; }
+    [Parameter] public int? Exercise { get; set; }
+    [Parameter] public EventCallback<int?> ExerciseOpened { get; set; }
+    [Parameter] public EventCallback Back { get; set; }
+    [Parameter] public Func<string, LiftLog, Task<bool>> Correct { get; set; } = (_, _) => Task.FromResult(false);
+
+    DayExercise? Opened => Exercise is { } index && index < Day.Exercises.Count ? Day.Exercises[index] : null;
+    string DayName => FitnessText.DayOf(L, Day.Focus);
+    double[]? grow;
+    string? focusNext = "fit-screen-title", photo, photoFor;
+    int? editing;
+    int opened;
+    bool saving, disposed, first = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (first) { grow = From; first = false; }
+        if (Opened is not { HasRecord: true } item) { photo = null; photoFor = null; return; }
+        var set = item.Sets.Where(graded => graded.Outcome == SetOutcome.Record).Select(graded => graded.Set).Last();
+        var key = $"{item.Id}-{set.At}";
+        if (key == photoFor) return;
+        photoFor = key;
+        var photos = new RecordPhotos(Session);
+        await photos.Sync();
+        photo = await photos.Url(item.Log.Exercise, set.At ?? item.Log.When);
+    }
+
+    async Task OpenExercise(int index)
+    {
+        try { grow = await JS.InvokeAsync<double[]?>("familyhub.rectOf", $"fit-hist-ex-{index}"); } catch (Exception) { grow = null; }
+        focusNext = "fit-screen-title";
+        await ExerciseOpened.InvokeAsync(index);
+    }
+
+    async Task CloseExercise()
+    {
+        focusNext = Exercise is { } index ? $"fit-hist-ex-{index}" : "fit-screen-title";
+        editing = null;
+        await ExerciseOpened.InvokeAsync(null);
+    }
+
+    void EditSet(int index) { if (!saving) { editing = index; opened++; } }
+
+    async Task<bool> Save(DayExercise item, int index, LoggedSet changed)
+    {
+        saving = true;
+        var sets = item.Log.Sets.ToList();
+        sets[index] = changed;
+        var ok = await Correct(item.Id, item.Log with { Sets = sets });
+        saving = false;
+        return ok;
+    }
+
+    DayExercise? BeforeOf(DayExercise item) => Days.Where(day => day.Date < Day.Date).SelectMany(day => day.Exercises)
+        .FirstOrDefault(done => done.Log.Exercise.Equals(item.Log.Exercise, StringComparison.OrdinalIgnoreCase) && done.Top is not null);
+
+    static double? Estimate(DayExercise item) => item.Log.Working.Where(set => set.Reps > 0 && set.Kg > 0).Select(set => (double?)LiftEngine.EstimatedMax(set.ToLiftSet())).Max();
+
+    string Lift(DayExercise item, double kg, int reps)
+    {
+        var amount = item.Exercise?.Hold == true ? L["{0} s", reps].Value : reps.ToString(CultureInfo.InvariantCulture);
+        return kg > 0 ? $"{FitnessText.Kilos(Language, kg)} kg \u00d7 {amount}" : amount;
+    }
+
+    static int Number(DayExercise item, int index) => item.Log.Sets.Take(index + 1).Count(set => set.Warmup == item.Log.Sets[index].Warmup);
+    string SetName(DayExercise item, int index) => L[item.Log.Sets[index].Warmup ? "Warm-up {0}" : "Set {0}", Number(item, index)].Value;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        if (grow is { } rect)
+        {
+            grow = null;
+            try { await JS.InvokeVoidAsync("familyhub.morphFrom", rect, "fit-hist-hero"); } catch (Exception unexpected) { Session.Report("fitness", "history_morph", unexpected); }
+        }
+        if (focusNext is not { } target) return;
+        focusNext = null;
+        try { await JS.InvokeVoidAsync("familyhub.focusVisible", target); } catch (Exception unexpected) { Session.Report("fitness", "history_day_focus", unexpected); }
+    }
+
+    public void Dispose() => disposed = true;
+}

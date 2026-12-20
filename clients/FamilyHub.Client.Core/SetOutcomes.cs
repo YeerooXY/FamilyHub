@@ -1,0 +1,42 @@
+namespace FamilyHub.Client.Core;
+
+/// <summary>How a done set compares with its plan. None: nothing was planned for it.</summary>
+public enum SetOutcome { None, Less, Met, More, Record }
+
+/// <summary>One set as the Fitness screens draw it: its difficulty colour (LiftEstimates) and how it compares with the plan.</summary>
+public sealed record GradedSet(LoggedSet Set, string Intensity, SetOutcome Outcome);
+
+public static class SetOutcomes
+{
+    /// <summary>
+    /// Less, as planned or more. Reps inside a planned range are as planned. When the weight and the reps moved in opposite
+    /// directions (heavier for fewer reps), the estimated one-rep max decides, and within 2 percent counts as planned.
+    /// </summary>
+    public static SetOutcome Of(LoggedSet set)
+    {
+        if (set.Goal is not { } goal) return SetOutcome.None;
+        if (set.Reps == 0 && goal.Reps > 0) return SetOutcome.Less;
+        var weight = Math.Abs(set.Kg - goal.Kg) < 0.01 ? 0 : Math.Sign(set.Kg - goal.Kg);
+        var reps = set.Reps < goal.Reps ? -1 : set.Reps > (goal.MaxReps ?? goal.Reps) ? 1 : 0;
+        if (weight * reps >= 0) return (weight + reps) switch { < 0 => SetOutcome.Less, 0 => SetOutcome.Met, _ => SetOutcome.More };
+        double planned = goal.Kg * (1 + (goal.MaxReps ?? goal.Reps) / 30.0), done = set.Kg * (1 + set.Reps / 30.0);
+        return Math.Abs(done - planned) <= planned * 0.02 ? SetOutcome.Met : done > planned ? SetOutcome.More : SetOutcome.Less;
+    }
+
+    /// <summary>
+    /// Every set of an exercise with its colour and outcome. A set is a record when it is heavier than
+    /// <paramref name="heaviestKg"/>, the heaviest weight before this workout, and than the sets before it; the first lift ever has nothing to beat.
+    /// </summary>
+    public static IReadOnlyList<GradedSet> Grade(IEnumerable<LoggedSet> sets, double max, double? heaviestKg)
+    {
+        var graded = new List<GradedSet>();
+        foreach (var set in sets)
+        {
+            if (set.Warmup) { graded.Add(new(set, "warmup", Of(set))); continue; }
+            var intensity = LiftEstimates.WorkingIntensity(set.Kg, max, set.Reps > 0 ? heaviestKg : null);
+            graded.Add(new(set, intensity, intensity == "pr" ? SetOutcome.Record : Of(set)));
+            if (set.Reps > 0 && heaviestKg is { } before) heaviestKg = Math.Max(before, set.Kg);
+        }
+        return graded;
+    }
+}

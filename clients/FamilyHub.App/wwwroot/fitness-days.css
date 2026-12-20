@@ -1,0 +1,225 @@
+/* Sets as weight plates, the flaming skull, the day picker, the workout summary and past workouts by day (concept A, 20 Dec 2026). */
+
+/* The difficulty ladder, cold to hot: warm-up blue, moderate teal, hard orange, heavy red, a record in flame. */
+.fit-page { --lv-warmup:var(--fh-level-warmup); --lv-moderate:var(--fh-level-moderate); --lv-hard:var(--fh-level-hard); --lv-heavy:var(--fh-level-heavy); --lv-pr-top:var(--fh-level-pr-top); --lv-pr-mid:var(--fh-level-pr); --lv-pr-bot:var(--fh-level-pr-deep); }
+.fit-page [data-intensity="warmup"] { --lv:var(--lv-warmup); --lv-ink:var(--fh-level-ink-light); }
+.fit-page [data-intensity="moderate"] { --lv:var(--lv-moderate); --lv-ink:var(--fh-level-ink-teal); }
+.fit-page [data-intensity="hard"] { --lv:var(--lv-hard); --lv-ink:var(--fh-level-ink-orange); }
+.fit-page [data-intensity="heavy"] { --lv:var(--lv-heavy); --lv-ink:var(--fh-level-ink-light); }
+.fit-page [data-intensity="pr"] { --lv:var(--lv-pr-mid); --lv-ink:var(--fh-level-ink-light); }
+.fit-page .fit-flame-fill, .fit-page [data-intensity="pr"] > .fit-plate .fit-plate-bar, .fit-page .wk-diff[data-intensity="pr"], .fit-page .fit-kg[data-intensity="pr"] {
+    background:linear-gradient(180deg, var(--lv-pr-top) 0%, var(--lv-pr-mid) 46%, var(--lv-pr-bot) 100%) 0 0 / 100% 200%; animation:fit-flame 1.6s ease-in-out infinite alternate; }
+@keyframes fit-flame { from { background-position:0 0; box-shadow:0 0 10px color-mix(in srgb, var(--fh-flame-glow) 44%, transparent); } to { background-position:0 100%; box-shadow:0 0 18px color-mix(in srgb, var(--fh-flame-glow) 65%, transparent); } }
+
+/* The same ladder on the difficulty pill and the planned weights. */
+.fit-page .wk-diff[data-intensity], .fit-page .fit-kg[data-intensity] { background:var(--lv); color:var(--lv-ink); }
+.fit-page .wk-diff[data-intensity="pr"], .fit-page .fit-kg[data-intensity="pr"] { color:var(--fh-level-ink-light); }
+
+/* The skull's flame flickers; the skull stays still. */
+.fit-skull { overflow:visible; }
+.fit-skull-flame { fill:var(--fh-flame-outer); transform-box:fill-box; transform-origin:50% 100%; animation:fit-flicker 1.1s ease-in-out infinite alternate; }
+.fit-skull-core { fill:var(--fh-flame-core); transform-box:fill-box; transform-origin:50% 100%; animation:fit-flicker 0.8s ease-in-out infinite alternate-reverse; }
+.fit-skull { filter:drop-shadow(0 0 6px color-mix(in srgb, var(--fh-flame-glow) 67%, transparent)); }
+@keyframes fit-flicker { from { transform:scale(1, .94) skewX(-2deg); } to { transform:scale(1.03, 1.05) skewX(2deg); } }
+
+/* Plates: a row of bars standing on one floor, with the plan as a thin line across them. */
+.fit-plates { --plate-max:40px; --plate-w:24px; --plate-gap:4px; --plate-no:0px; --plate-top:0px; --plate-text:calc(var(--plate-w) * .47); --plate-round:calc(var(--plate-w) * .3); position:relative; display:flex; align-items:flex-end; gap:0; margin:0; padding:0; list-style:none; min-width:0; padding-top:var(--plate-top); }
+.fit-plates[data-size="stage"] { --plate-max:80px; --plate-w:34px; --plate-no:22px; --plate-top:26px; width:100%; justify-content:center; }
+.fit-plates[data-size="mini"] { --plate-max:24px; --plate-w:6px; --plate-gap:2px; }
+.fit-plates::before { content:""; position:absolute; z-index:0; left:0; right:0; bottom:calc(var(--plate-no) + var(--plate-max) * .675); height:1px; background:color-mix(in srgb, var(--fh-ink) 34%, transparent); pointer-events:none; }
+.fit-plates[data-size="mini"]::before { background:color-mix(in srgb, var(--fh-ink) 24%, transparent); }
+.fit-plates li { position:relative; z-index:1; display:grid; justify-items:center; align-content:end; flex:0 1 auto; min-width:0; padding:0 calc(var(--plate-gap) / 2); }
+.fit-plates[data-size="stage"] li { flex:1 1 0; max-width:56px; }
+.fit-plate { position:relative; display:grid; justify-items:center; align-content:end; width:100%; height:var(--plate-max); }
+.fit-plates button.fit-plate { min-width:0; min-height:var(--fh-target); height:max(var(--plate-max), var(--fh-target)); padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:inherit; font:inherit; cursor:pointer; touch-action:manipulation; }
+.fit-plate-bar { display:flex; align-items:flex-end; justify-content:center; width:var(--plate-w); height:calc(var(--plate-max) * var(--plate-h, .675)); padding-bottom:max(2px, calc(var(--plate-max) * .12));
+    border-radius:clamp(var(--fh-radius-sm), var(--plate-round), var(--fh-radius-lg)); background:var(--lv); color:var(--lv-ink); box-shadow:inset 0 1px 0 color-mix(in srgb, var(--fh-level-ink-light) 20%, transparent);
+    font-size:clamp(var(--fh-text-xs), var(--plate-text), var(--fh-text-md)); font-weight:800; line-height:1; font-variant-numeric:tabular-nums; box-sizing:border-box;
+    transition:height .35s cubic-bezier(.2,.85,.25,1), width .3s ease, box-shadow .3s ease, background-color .3s ease, scale .2s ease; }
+.fit-plates[data-size="mini"] .fit-plate-bar { padding:0; border-radius:var(--fh-radius-sm); box-shadow:none; }
+.fit-plates li[data-outcome="less"] { --plate-h:.49; }
+.fit-plates li[data-outcome="more"] { --plate-h:.86; }
+.fit-plates li[data-outcome="record"] { --plate-h:1; }
+.fit-plate-skull { position:absolute; left:50%; bottom:calc(var(--plate-max) + 2px); width:calc(var(--plate-w) * .65); height:auto; aspect-ratio:24 / 28; translate:-50% 0; pointer-events:none; }
+.fit-plates button.fit-plate .fit-plate-skull { bottom:calc(max(var(--plate-max), var(--fh-target)) + 2px); }
+.fit-plates[data-size="stage"] .fit-plate-skull { width:22px; }
+/* Coming sets are faint in their own colour; the current one is wider and glows in its own colour. */
+.fit-plates li:not([data-done]) .fit-plate-bar { background:color-mix(in srgb, var(--lv) 28%, var(--fh-surface)); color:color-mix(in srgb, var(--fh-ink) 62%, transparent); box-shadow:none; }
+.fit-plates li[data-now] .fit-plate-bar { width:calc(var(--plate-w) + 8px); background:var(--lv); color:var(--lv-ink); box-shadow:0 0 16px color-mix(in srgb, var(--lv) 80%, transparent), 0 0 4px color-mix(in srgb, var(--lv) 90%, transparent); }
+.fit-plate-no { height:var(--plate-no); padding-top:var(--fh-space-1); color:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-size:var(--fh-text-xs); font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+.fit-plates li[data-now] .fit-plate-no { color:var(--fh-ink); }
+/* A done set is a button: it grows a little and glows on hover and focus (no outline). */
+.fit-plates button.fit-plate:focus-visible { outline:none; }
+.fit-plates button.fit-plate:is(:hover, :focus-visible) .fit-plate-bar { scale:1.08; box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 70%, transparent); }
+.fit-plates button.fit-plate[aria-disabled="true"] { cursor:default; }
+.fit-plates button.fit-plate[aria-disabled="true"] .fit-plate-bar { opacity:.6; }
+/* A new plate rises from the floor; a list of plates rises one after another. */
+.fit-plates li[data-done] .fit-plate-bar { animation:fit-plate-in .45s cubic-bezier(.2,1.3,.4,1) backwards; animation-delay:calc(min(var(--at), 10) * 40ms); }
+.fit-plates li[data-intensity="pr"][data-done] .fit-plate-bar { animation:fit-plate-in .45s cubic-bezier(.2,1.3,.4,1) backwards, fit-flame 1.6s ease-in-out infinite alternate; animation-delay:calc(min(var(--at), 10) * 40ms), 0s; }
+@keyframes fit-plate-in { from { transform:scaleY(.2); transform-origin:bottom; opacity:0; } }
+.fit-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+@media (prefers-reduced-motion:reduce) {
+    .fit-page .fit-flame-fill, .fit-page [data-intensity="pr"] > .fit-plate .fit-plate-bar, .fit-page .wk-diff[data-intensity="pr"], .fit-page .fit-kg[data-intensity="pr"],
+    .fit-skull-flame, .fit-skull-core, .fit-plates li[data-done] .fit-plate-bar, .fit-plates li[data-intensity="pr"][data-done] .fit-plate-bar { animation:none; }
+    .fit-page [data-intensity="pr"] > .fit-plate .fit-plate-bar { box-shadow:0 0 14px color-mix(in srgb, var(--fh-flame-glow) 48%, transparent); }
+    .fit-plate-bar { transition:none; }
+    .fit-plates button.fit-plate:is(:hover, :focus-visible) .fit-plate-bar { scale:none; }
+}
+
+/* The workout stage: the plates take the dots' place under the drawing, and on the finished card they show what was done. */
+.wk-stage .wk-foot .fit-plates { max-width:420px; }
+.wk-finished .fit-plates { margin-top:var(--fh-space-3); max-width:420px; }
+.wk-finished[data-held] { align-content:center; }
+/* While a celebration holds the finished card, a tap anywhere on it ends the celebration. */
+.wk-cheer[data-skip] { pointer-events:auto; cursor:pointer; }
+/* Correcting a set: Cancel beside Save, with Save where Set done was. */
+.wk-sheet-actions:has(#wk-sheet-cancel) { grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:var(--fh-space-2); }
+/* Short windows (a phone on its side): smaller plates. */
+@media (max-height:520px) {
+    .fit-plates[data-size="stage"] { --plate-max:46px; --plate-w:26px; --plate-no:16px; --plate-top:18px; }
+    .fit-plates[data-size="stage"] .fit-plate-skull { width:16px; }
+}
+@media (max-height:700px) and (min-height:521px) { .fit-plates[data-size="stage"] { --plate-max:64px; --plate-w:30px; } }
+
+/* A record's photo: a frame with the photo or a camera mark, and Take photo / Choose photo under it. */
+.fit-photo { display:grid; justify-items:center; gap:var(--fh-space-2); width:min(100%, 320px); min-height:0; }
+.fit-photo-frame { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:4 / 3; min-height:96px; border-radius:var(--fh-radius-xl); overflow:hidden;
+    background:color-mix(in srgb, var(--fh-bg) 55%, transparent); color:color-mix(in srgb, var(--fh-ink) 55%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--fh-ink) 14%, transparent); }
+.fit-photo[data-filled] .fit-photo-frame { box-shadow:0 10px 26px color-mix(in srgb, var(--fh-bg) 60%, transparent); }
+.fit-photo-frame img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; animation:fit-photo-in .35s ease backwards; }
+@keyframes fit-photo-in { from { opacity:0; scale:1.04; } }
+.fit-photo-frame > svg { width:40px; height:40px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; }
+.fit-photo-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--fh-space-2); width:100%; }
+.fit-page .fit-photo-pick { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:var(--fh-space-2); flex:1 1 0; min-width:max-content; min-height:var(--fh-target); margin:0;
+    padding:0 var(--fh-space-4); border:0; border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-bg) 62%, transparent); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); font-weight:700;
+    cursor:pointer; backdrop-filter:blur(6px); transition:scale .2s ease, box-shadow .25s ease; }
+.fit-photo-pick svg { flex:none; width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:1.9; stroke-linejoin:round; stroke-linecap:round; }
+/* The file field sits under its label, out of sight but reachable by keyboard; its focus lights the label. */
+.fit-photo-input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.fit-page .fit-photo-pick:is(:hover, :focus-visible, :has(.fit-photo-input:focus-visible)) { scale:1.03; box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 55%, transparent); outline:none; }
+.fit-photo-pick[aria-disabled="true"] { opacity:.6; }
+.fit-photo-error { margin:0; color:var(--fh-error-soft); font-size:var(--fh-text-sm); font-weight:700; text-align:center; }
+/* On the gold record page the frame and buttons take the gold. */
+.wk-pr .fit-photo { flex:0 1 auto; min-height:0; }
+.wk-pr .fit-photo-frame { color:var(--fh-flame-paper); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--fh-flame-core) 50%, transparent); }
+.wk-pr .fit-photo-pick { color:var(--fh-flame-paper); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--fh-flame-core) 35%, transparent); }
+@media (max-height:700px) { .wk-pr .fit-photo-frame { aspect-ratio:16 / 9; } }
+@media (prefers-reduced-motion:reduce) { .fit-photo-frame img { animation:none; } .fit-page .fit-photo-pick { transition:none; } .fit-page .fit-photo-pick:is(:hover, :focus-visible, :has(.fit-photo-input:focus-visible)) { scale:none; } }
+
+/* The week's workouts above the plan: one pill each, today's weekday lit, a tick on the trained ones. */
+/* The padding holds the picked choice's glow, which the scrolling row would otherwise cut into a box. */
+.fit-day-pick { display:flex; gap:var(--fh-space-2); margin:var(--fh-space-1) 0 0; padding:12px 12px 14px; overflow-x:auto; scrollbar-width:none; }
+.fit-day-pick::-webkit-scrollbar { display:none; }
+.fit-page .fit-day-choice { position:relative; display:grid; justify-items:start; align-content:center; gap:2px; flex:1 0 auto; min-width:76px; min-height:52px; margin:0; padding:var(--fh-space-1) var(--fh-space-4);
+    border:0; border-radius:var(--fh-radius-pill); background:var(--fh-surface); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer;
+    transition:scale .2s ease, box-shadow .25s ease, background-color .25s ease, color .25s ease; }
+.fit-day-week { color:color-mix(in srgb, var(--fh-ink) 62%, transparent); font-size:var(--fh-text-xs); font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+.fit-day-choice b { font-size:var(--fh-text-md); font-weight:800; white-space:nowrap; }
+.fit-day-choice[data-today] .fit-day-week { color:var(--fh-accent); }
+.fit-page .fit-day-choice[aria-checked="true"] { background:var(--fh-accent); color:var(--fh-on-accent); scale:1.03; box-shadow:0 0 10px color-mix(in srgb, var(--fh-accent) 45%, transparent); }
+.fit-day-choice[aria-checked="true"] .fit-day-week { color:color-mix(in srgb, var(--fh-on-accent) 80%, transparent); }
+.fit-day-tick { position:absolute; top:8px; right:10px; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; opacity:.8; }
+.fit-page .fit-day-choice:is(:hover, :focus-visible) { outline:none; scale:1.05; box-shadow:0 0 10px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
+.fit-last-time { margin:0 0 var(--fh-space-2); color:color-mix(in srgb, var(--fh-ink) 66%, transparent); font-size:var(--fh-text-sm); font-weight:700; }
+/* With the day row and the last date above it, the mood buttons follow at the usual gap instead of the space kept under the title. */
+.fit-lift > :is(.fit-day-pick, .fit-last-time) + .fit-feel { margin-top:var(--fh-space-3); }
+/* What changed since last time, on each exercise card: up in the accent, down muted, new as a soft chip. */
+.fit-ex-change { display:inline-block; margin-top:2px; font-size:var(--fh-text-sm); font-weight:800; font-variant-numeric:tabular-nums; }
+.fit-ex-card .fit-ex-change { display:block; width:max-content; max-width:100%; }
+.fit-ex-change[data-change="up"] { color:var(--fh-gain); }
+.fit-ex-change[data-change="down"], .fit-ex-change[data-change="same"] { color:color-mix(in srgb, var(--fh-ink) 66%, transparent); }
+.fit-ex-change[data-change="new"] { padding:0 var(--fh-space-2); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-ink) 16%, transparent); color:var(--fh-ink); }
+@media (prefers-reduced-motion:reduce) { .fit-page .fit-day-choice { transition:none; } .fit-page .fit-day-choice:is(:hover, :focus-visible), .fit-page .fit-day-choice[aria-checked="true"] { scale:none; } }
+
+/* An exercise of a finished workout: its drawing, name, heaviest set and change, and its plates at the right. */
+.fit-done-list { display:grid; gap:var(--fh-space-2); margin:0 0 var(--fh-space-4); padding:0; list-style:none; }
+.fit-page .fit-done-ex { display:grid; grid-template-columns:56px minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-3); width:100%; min-height:72px; margin:0;
+    padding:var(--fh-space-2) var(--fh-space-3); border:0; border-radius:var(--fh-radius-xl); background:var(--fh-surface); color:var(--fh-ink); font:inherit; text-align:left;
+    animation:fit-rise .42s cubic-bezier(.2,.85,.25,1) backwards; animation-delay:calc(min(var(--at, 0), 10) * 45ms); transition:scale .2s ease, box-shadow .25s ease, background-color .25s ease; }
+button.fit-done-ex { cursor:pointer; }
+.fit-page button.fit-done-ex:is(:hover, :focus-visible) { outline:none; scale:1.015; background:color-mix(in srgb, var(--fh-accent) 12%, var(--fh-surface)); box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 40%, transparent); }
+.fit-done-art { display:grid; place-items:center; width:56px; height:56px; border-radius:var(--fh-radius-lg); background:color-mix(in srgb, var(--fh-ink) 7%, transparent); overflow:hidden; }
+.fit-done-art img { width:100%; height:100%; object-fit:contain; mix-blend-mode:screen; }
+.fit-done-text { display:grid; gap:2px; min-width:0; }
+.fit-done-text b { display:flex; align-items:center; gap:var(--fh-space-1); font-size:var(--fh-text-md); font-weight:800; line-height:1.2; }
+.fit-done-text small { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--fh-space-2); color:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-size:var(--fh-text-sm); font-weight:700; font-variant-numeric:tabular-nums; }
+.fit-done-skull { flex:none; width:18px; height:auto; aspect-ratio:24 / 28; }
+@keyframes fit-rise { from { opacity:0; translate:0 14px; } }
+
+/* The summary at the end of a workout. */
+.fit-summary { display:grid; gap:var(--fh-space-4); width:min(100%, 720px); margin:0 auto; padding-bottom:var(--fh-space-6); }
+.fit-summary-head { display:grid; justify-items:center; gap:var(--fh-space-1); text-align:center; animation:fit-rise .45s ease backwards; }
+.fit-summary-head h2 { margin:0; font-size:var(--fh-text-3xl); letter-spacing:-.01em; }
+.fit-summary-head p { margin:0; color:color-mix(in srgb, var(--fh-ink) 66%, transparent); font-weight:700; }
+.fit-summary-pr { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:var(--fh-space-3) var(--fh-space-4); padding:var(--fh-space-4); border-radius:var(--fh-radius-xl); color:var(--fh-level-ink-light); animation:fit-rise .5s .08s ease backwards, fit-flame 1.6s ease-in-out infinite alternate; }
+.fit-summary-pr h3 { margin:0; font-size:var(--fh-text-sm); font-weight:800; letter-spacing:.06em; text-transform:uppercase; opacity:.9; }
+.fit-summary-pr p { margin:var(--fh-space-1) 0 0; font-size:var(--fh-text-lg); font-weight:800; font-variant-numeric:tabular-nums; }
+.fit-summary-skull { width:52px; height:auto; aspect-ratio:24 / 28; filter:drop-shadow(0 0 10px color-mix(in srgb, var(--fh-flame-shade) 67%, transparent)); }
+.fit-summary-pr .fit-photo { grid-column:1 / -1; justify-self:center; }
+.fit-summary-pr .fit-photo-frame { color:var(--fh-flame-paper); background:color-mix(in srgb, var(--fh-flame-ember) 40%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--fh-flame-paper) 30%, transparent); }
+.fit-summary-pr .fit-photo-pick { background:color-mix(in srgb, var(--fh-flame-ember) 50%, transparent); color:var(--fh-level-ink-light); }
+.fit-summary-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(76px, 1fr)); gap:var(--fh-space-2); margin:0; }
+/* Phones: two tiles a row, so four tiles never leave one alone on a second line. */
+@media (max-width:520px) { .fit-summary > .fit-summary-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .fit-summary > .fit-summary-stats:has(> div:nth-child(3):last-child) { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+.fit-summary-stats > div { display:grid; justify-items:center; gap:2px; padding:var(--fh-space-3) var(--fh-space-2); border-radius:var(--fh-radius-lg); background:var(--fh-surface); animation:fit-rise .45s .12s ease backwards; }
+.fit-summary-stats dd { margin:0; font-size:var(--fh-text-xl); font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.fit-summary-stats dt { color:color-mix(in srgb, var(--fh-ink) 66%, transparent); font-size:var(--fh-text-xs); font-weight:800; letter-spacing:.05em; text-transform:uppercase; }
+.fit-summary-cardio { display:grid; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; }
+.fit-summary-cardio li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-3); padding:var(--fh-space-3); border-radius:var(--fh-radius-xl); background:var(--fh-surface); }
+.fit-summary-cardio small { color:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-weight:700; }
+.fit-summary-actions { position:sticky; bottom:var(--fh-space-3); display:grid; justify-items:center; }
+.fit-summary-actions .fit-pill { min-width:min(100%, 280px); }
+
+/* Past workouts: tabs, months of day cards, a day, an exercise. */
+.fit-hist-bar { position:relative; }
+.fit-hist-tabs { display:flex; gap:var(--fh-space-2); margin:0 0 var(--fh-space-4); padding:var(--fh-space-1); border-radius:var(--fh-radius-pill); background:var(--fh-surface); }
+.fit-page .fit-hist-tab { flex:1 1 auto; min-height:var(--fh-target); margin:0; padding:0 var(--fh-space-2); white-space:nowrap; border:0; border-radius:var(--fh-radius-pill); background:none; color:color-mix(in srgb, var(--fh-ink) 72%, transparent);
+    font:inherit; font-size:var(--fh-text-md); font-weight:800; cursor:pointer; transition:background-color .25s ease, color .25s ease, scale .2s ease, box-shadow .25s ease; }
+.fit-page .fit-hist-tab[aria-selected="true"] { background:var(--fh-accent); color:var(--fh-on-accent); }
+.fit-page .fit-hist-tab:is(:hover, :focus-visible) { outline:none; scale:1.03; box-shadow:0 0 16px color-mix(in srgb, var(--fh-accent) 45%, transparent); }
+.fit-hist-panel { animation:fit-rise .35s ease backwards; }
+.fit-hist-month { margin:var(--fh-space-4) 0 var(--fh-space-2); color:color-mix(in srgb, var(--fh-ink) 66%, transparent); font-size:var(--fh-text-sm); font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.fit-hist-month:first-child { margin-top:0; }
+.fit-hist-days { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap:var(--fh-space-3); margin:0; padding:0; list-style:none; }
+.fit-hist-days li { max-width:560px; animation:fit-rise .42s cubic-bezier(.2,.85,.25,1) backwards; animation-delay:calc(var(--at, 0) * 40ms); }
+.fit-page .fit-hist-day { display:grid; gap:var(--fh-space-3); width:100%; margin:0; padding:var(--fh-space-4); border:0; border-radius:var(--fh-radius-xl); background:var(--fh-surface); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer;
+    transition:scale .2s ease, box-shadow .25s ease, background-color .25s ease; }
+.fit-page .fit-hist-day[data-record] { background:linear-gradient(135deg, color-mix(in srgb, var(--lv-pr-mid) 26%, var(--fh-surface)), var(--fh-surface) 60%); }
+.fit-page .fit-hist-day:is(:hover, :focus-visible) { outline:none; scale:1.015; box-shadow:0 0 20px color-mix(in srgb, var(--fh-accent) 42%, transparent); }
+.fit-hist-day-head { display:grid; grid-template-columns:auto auto minmax(0,1fr); align-items:center; column-gap:var(--fh-space-2); }
+.fit-hist-day-head b { font-size:var(--fh-text-lg); font-weight:800; }
+.fit-hist-day-head small { grid-column:1 / -1; color:color-mix(in srgb, var(--fh-ink) 68%, transparent); font-size:var(--fh-text-sm); font-weight:700; }
+.fit-hist-skull { width:20px; height:auto; aspect-ratio:24 / 28; }
+.fit-hist-day-lifts { display:flex; flex-wrap:wrap; gap:var(--fh-space-3); }
+.fit-hist-lift { display:grid; justify-items:center; gap:var(--fh-space-1); }
+.fit-hist-lift .fit-done-art { width:44px; height:44px; }
+.fit-hist-more { display:flex; margin:var(--fh-space-4) auto 0; }
+.fit-hist-hero { display:grid; gap:var(--fh-space-3); margin:0 0 var(--fh-space-4); padding:var(--fh-space-4); border-radius:var(--fh-radius-xl); background:var(--fh-surface); }
+.fit-hist-hero[data-record] { background:linear-gradient(160deg, color-mix(in srgb, var(--lv-pr-mid) 30%, var(--fh-surface)), var(--fh-surface) 65%); }
+.fit-hist-hero .fit-summary-stats > div { background:color-mix(in srgb, var(--fh-bg) 40%, transparent); animation:none; }
+/* A set such as "22.5 × 10" is wider than a number: each tile takes the width of its value and the row wraps. */
+.fit-hist-hero .fit-summary-stats { display:flex; flex-wrap:wrap; }
+.fit-hist-hero .fit-summary-stats > div { flex:1 1 auto; min-width:88px; text-align:center; }
+.fit-hist-date { margin:0; color:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-weight:700; text-align:center; }
+.fit-hist-ex-picture { position:relative; display:grid; place-items:center; justify-self:center; width:min(100%, 360px); aspect-ratio:4 / 3; border-radius:var(--fh-radius-xl); overflow:hidden; background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
+.fit-hist-photo { width:100%; height:100%; object-fit:cover; animation:fit-photo-in .4s ease backwards; }
+.fit-hist-drawing { width:78%; height:78%; object-fit:contain; mix-blend-mode:screen; }
+.fit-hist-ex-skull { position:absolute; top:var(--fh-space-2); right:var(--fh-space-2); width:34px; height:auto; aspect-ratio:24 / 28; }
+.fit-hist-ex ~ .fit-plates { margin:0 0 var(--fh-space-4); }
+.fit-hist-sets { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; animation:fit-rise .45s .1s ease backwards; }
+.fit-hist-sets th, .fit-hist-sets td { padding:var(--fh-space-2) var(--fh-space-2); border-bottom:1px solid color-mix(in srgb, var(--fh-ink) 10%, transparent); text-align:left; white-space:nowrap; }
+.fit-hist-sets thead th { color:color-mix(in srgb, var(--fh-ink) 62%, transparent); font-size:var(--fh-text-xs); font-weight:800; letter-spacing:.05em; text-transform:uppercase; }
+.fit-hist-sets tbody th { display:flex; align-items:center; gap:var(--fh-space-2); font-weight:700; }
+.fit-hist-swatch { width:10px; height:18px; border-radius:var(--fh-radius-sm); background:var(--lv); }
+.fit-hist-sets tr[data-intensity="pr"] .fit-hist-swatch { background:linear-gradient(180deg, var(--lv-pr-top), var(--lv-pr-bot)); }
+.fit-hist-sets tr[data-outcome="less"] td:nth-child(2) { color:color-mix(in srgb, var(--fh-ink) 66%, transparent); }
+.fit-hist-sets tr:is([data-outcome="more"], [data-outcome="record"]) td:nth-child(2) { color:var(--fh-gain); font-weight:800; }
+@media (max-width:420px) { .fit-hist-sets th, .fit-hist-sets td { padding:var(--fh-space-2) var(--fh-space-1); font-size:var(--fh-text-sm); } .fit-page .fit-done-ex { grid-template-columns:48px minmax(0,1fr); } .fit-done-ex .fit-plates { grid-column:1 / -1; justify-self:start; } .fit-done-art { width:48px; height:48px; } }
+@media (prefers-reduced-motion:reduce) {
+    .fit-page .fit-done-ex, .fit-summary-head, .fit-summary-stats > div, .fit-hist-panel, .fit-hist-days li, .fit-hist-photo, .fit-hist-sets { animation:none; }
+    .fit-summary-pr { animation:none; box-shadow:0 0 14px color-mix(in srgb, var(--fh-flame-glow) 48%, transparent); }
+    .fit-page .fit-done-ex, .fit-page .fit-hist-day, .fit-page .fit-hist-tab { transition:none; }
+    .fit-page :is(button.fit-done-ex, .fit-hist-day, .fit-hist-tab):is(:hover, :focus-visible) { scale:none; }
+}

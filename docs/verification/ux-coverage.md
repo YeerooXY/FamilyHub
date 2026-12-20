@@ -1,5 +1,16 @@
 # Interface verification
 
+## 21 December 2026 Fitness: week's workouts, plates, summary, Past workouts by day
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Lift plan: day row, last time, change per card | Four emulated profiles, also 1280 × 720, 1920 × 1080, 360 × 700, 375 × 667 and 750 × 342; no sideways scroll. | Choices grow and glow; none under reduced motion. | Arrow keys move the picked day and focus. | Radio group with a named label; trained days say Done. | English and Hungarian catalogue parity. |
+| Workout plates, set correction, celebration | Same profiles. | Plates rise; nothing moves under reduced motion. | Cancel and Save return focus to the plate. | Each plate names its set, weight and outcome. | Checked |
+| Summary | Same profiles; two tiles a row on phones. | Tiles rise. | Focus on the title. | Not changed. | No kg tile on body-weight days. |
+| Past workouts: tabs, day, exercise, set edit | Same profiles and a real imported log in English and Hungarian at 360 px. | Cards and plates rise; none under reduced motion. | Tabs by arrow keys; Back returns focus to the day or exercise. | Tabs, table with headers. | Checked |
+
+[Record](fitness-days-2026-12-21/README.md). Real phones, a real Mac and the record camera remain.
+
 ## 20 December 2026 Sudoku's Continue list and silent Shapes
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

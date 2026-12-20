@@ -294,6 +294,8 @@ async function run(name, engine, options) {
             await page.locator('#wk-set-done').dispatchEvent('click'); await page.waitForTimeout(700);
         }
         await page.locator('#wk-end').click();
+        // The day's summary comes first; Finish goes on to the cool-down.
+        await page.locator('#fit-summary-done').click();
         await page.locator('.st-stage').waitFor();
         await expectFocus(page, 'st-pause', name + ' the cool-down focuses Pause');
         assert.match(await page.locator('.st-count').innerText(), /^1 of 6$/, name + ' six stretches');

@@ -98,6 +98,19 @@ class FitnessKindTests(test_fitness.FitnessTests):
         for bad in (5, 4_200_000_000, 1.5e9, "1796000000"):
             self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {"exercise": "Bench press", "sets": [{**timed, "at": bad}]}}).status_code, 400)
 
+    def test_lift_keeps_the_plan_and_the_workout_name(self):
+        owner, token = self.selected("sample-a")
+        planned = {"kg": 60, "reps": 9, "rir": 1, "warmup": False, "goal_kg": 57.5, "goal_reps": 8, "goal_max": 10}
+        lift = {"exercise": "Bench press", "sets": [planned], "day": "push"}
+        self.assertEqual(self.put(owner, token, FIRST, {"kind": "lift", "at": AT, "data": lift}).status_code, 201)
+        self.assertEqual(self.go(owner, "GET", f"{API}?kind=lift").json["entries"][0]["data"], lift)
+        for bad in ({"goal_kg": 501}, {"goal_reps": 8.5}, {"goal_max": 7}, {"goal_max": 101}):
+            self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {**lift, "sets": [{**planned, **bad}]}}).status_code, 400, bad)
+        for missing in ("goal_kg", "goal_reps"):
+            part = {key: value for key, value in planned.items() if key != missing}
+            self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {**lift, "sets": [part]}}).status_code, 400, missing)
+        self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {**lift, "day": "monday"}}).status_code, 400)
+
     def test_request_limit_accepts_full_lift_with_escaped_unicode(self):
         owner, token = self.selected("sample-a")
         mark = "\U0001f3cb"
