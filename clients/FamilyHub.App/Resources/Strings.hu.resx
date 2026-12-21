@@ -423,6 +423,7 @@
   <data name="Exit full screen (F11)" xml:space="preserve"><value>Kilépés a teljes képernyőről (F11)</value></data>
   <data name="External" xml:space="preserve"><value>Külső</value></data>
   <data name="Failed" xml:space="preserve"><value>Sikertelen</value></data>
+  <data name="Failed (RIR)" xml:space="preserve"><value>Bukás</value></data>
   <data name="Family" xml:space="preserve"><value>Család</value></data>
   <data name="Family activity" xml:space="preserve"><value>Családi tevékenység</value></data>
   <data name="Family and private folders" xml:space="preserve"><value>Családi és saját mappák</value></data>
@@ -2569,6 +2570,7 @@
   <data name="Warm-up {0}" xml:space="preserve"><value>{0}. bemelegítő sorozat</value></data>
   <data name="Working set {0}" xml:space="preserve"><value>{0}. munkasorozat</value></data>
   <data name="{0} kg × {1} reps at {2} RIR" xml:space="preserve"><value>{0} kg × {1} ismétlés, {2} tartalék ismétlés</value></data>
+  <data name="{0} kg × {1} reps, Failed" xml:space="preserve"><value>{0} kg × {1} ismétlés, bukás</value></data>
   <data name="{0} kg × {1} reps" xml:space="preserve"><value>{0} kg × {1} ismétlés</value></data>
   <data name="{0} kg" xml:space="preserve"><value>{0} kg</value></data>
   <data name="{0} reps" xml:space="preserve"><value>{0} ismétlés</value></data>
@@ -4906,4 +4908,14 @@
   <data name="Not started" xml:space="preserve"><value>Még nem kezdted el</value></data>
   <data name="{0} so far" xml:space="preserve"><value>Eddig {0}</value></data>
   <data name="Today's puzzles are the same for the whole family. Free play is yours alone." xml:space="preserve"><value>A mai feladványok az egész családnak ugyanazok. A szabad játék csak a tiéd.</value></data>
+  <data name="{0} sent you a {1} puzzle" xml:space="preserve"><value>{0} küldött neked egy rejtvényt ({1})</value></data>
+  <data name="Loading shared puzzles…" xml:space="preserve"><value>Megosztott rejtvények betöltése…</value></data>
+  <data name="Retry loading shared puzzles" xml:space="preserve"><value>Megosztott rejtvények újratöltése</value></data>
+  <data name="Paste a puzzle link" xml:space="preserve"><value>Rejtvénylink beillesztése</value></data>
+  <data name="Couldn't open the shared puzzle. Try again." xml:space="preserve"><value>Nem sikerült megnyitni a megosztott rejtvényt. Próbáld újra.</value></data>
+  <data name="Copy a FamilyHub puzzle link first." xml:space="preserve"><value>Előbb másolj ki egy FamilyHub-rejtvénylinket.</value></data>
+  <data name="Send to the family" xml:space="preserve"><value>Küldés a családnak</value></data>
+  <data name="Share a link" xml:space="preserve"><value>Link megosztása</value></data>
+  <data name="Puzzle sent to the family." xml:space="preserve"><value>A rejtvényt elküldted a családnak.</value></data>
+  <data name="Couldn't send the puzzle. Try again." xml:space="preserve"><value>Nem sikerült elküldeni a rejtvényt. Próbáld újra.</value></data>
 </root>

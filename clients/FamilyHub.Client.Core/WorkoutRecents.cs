@@ -11,7 +11,7 @@ public static class WorkoutRecents
         {
             var log = entry.ToLiftLog();
             if (string.IsNullOrWhiteSpace(log.Exercise) || log.Exercise.Length > 60 || log.Sets.Count is < 1 or > 30
-                || log.Sets.Any(set => !WorkoutSession.ValidWeight(set.Kg) || set.Reps is < 0 or > 100 || set.Rir is < 0 or > 10))
+                || log.Sets.Any(set => !WorkoutSession.ValidWeight(set.Kg) || set.Reps is < 0 or > 100 || set.Rir is < WorkoutMoments.Failure or > 10))
                 return null;
             return log;
         }

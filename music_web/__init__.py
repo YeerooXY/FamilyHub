@@ -232,7 +232,7 @@ def create_app(test_config=None):
         feedback_event = feedback.register(app, cfg, body, ApiError, profile_store, lambda: g.user in cfg["ADMIN_USERS"])
         word_puzzles = wordle.register(app, cfg, require_family, profile_store, body, ApiError,
                                       cfg.get("WORDLE_DAILY_ANSWER", published_answer), writer=state_writer, playing=activity.wordle)
-        fitness.register(app, cfg, require_family, body, ApiError)
+        fitness.register(app, cfg, require_family, body, ApiError, profile_store, allow)
         groceries.register(app, cfg, require_family, body, ApiError)
 
     # ---- jobs ----

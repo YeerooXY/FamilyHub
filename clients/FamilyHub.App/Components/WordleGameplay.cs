@@ -161,6 +161,7 @@ public partial class DailyWordle
             if (results is not null) await results.FocusAsync();
         }
         await ShowPracticeStatsDialog();
+        await ShowNewPuzzleDialog();
         await ShowGuessedWordsDialog();
         if (showPreview)
         {

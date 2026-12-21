@@ -204,6 +204,7 @@
             {
                 <GameShareButton Compact="true" Game="wordle" Puzzle="@shareWord" Name="@L["Wordle"].Value" />
             }
+            <button id="dw-new-open" class="dw-new-puzzle" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" @onclick="OpenNewPuzzle"><MusicIcon Name="plus" /></button>
         </div>
         <div class="dw-keyboard" role="group" aria-label="@L["On-screen keyboard"].Value">
             @for (var row = 0; row < KeyboardRows.Length; row++)
@@ -336,6 +337,22 @@
                         <button class="dw-preview-again" type="submit" @onclick="() => rouletteToBoard = true">@L["See your board"]</button>
                     }
                 </form>
+            }
+        </div>
+    </dialog>
+    <dialog class="dw-dialog" aria-label="@L["New puzzle"].Value" @ref="newPuzzleDialog" data-dismiss-backdrop data-return-focus @onclose="() => newPuzzleOpen = false">
+        <div class="dw-dialog-content gm-share-content">
+            <header class="dw-dialog-header">
+                <h2>@L["New puzzle"]</h2>
+                <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (newPuzzleOpen)
+            {
+                @if (practice || !DailyUnfinished)
+                {
+                    <button class="gm-inbox-row" type="button" aria-disabled="@(practiceLoading ? "true" : null)" @onclick="RandomFromDialog">@L["Play a random word"]</button>
+                }
+                <GameInbox Game="wordle" Name="@L["Wordle"].Value" OpenPuzzle="OpenInboxPuzzle" />
             }
         </div>
     </dialog>

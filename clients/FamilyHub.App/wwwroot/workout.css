@@ -82,7 +82,8 @@
 .wk-page .wk-stepper { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:var(--fh-space-1); align-items:center; text-align:center; }
 .wk-page .wk-stepper span { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .wk-page .wk-rir { margin:0; padding:0; min-width:0; border:0; }
-.wk-page .wk-rir-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:var(--fh-space-1); margin-top:var(--fh-space-1); }
+.wk-page .wk-rir-options { display:flex; flex-wrap:wrap; gap:var(--fh-space-1); margin-top:var(--fh-space-1); }
+.wk-page .wk-rir-options .wk-button { flex:1 0 auto; padding-inline:var(--fh-space-1); }
 .wk-page .wk-list { display:grid; gap:var(--fh-space-2); }
 .wk-page .wk-list :is(ul,ol) { margin:0; padding:0; list-style:none; }
 .wk-page .wk-list li {

@@ -17,6 +17,9 @@ public sealed record Exercise(string Id, string Name, string Group, bool Compoun
 {
     public string Icon => "lift-" + (Archetype ?? Id);
     public IReadOnlyList<string> Required => Needs ?? [];
+    /// <summary>Work meant to keep the heart rate up (burpees, swings, jumps, carries): it rests the least.</summary>
+    public bool Conditioning => Category is "conditioning" or "carry"
+        || Id is "kettlebell-swing" or "box-jump" or "jump-squat" or "mountain-climber" or "medball-slam" or "farmer-carry";
     public bool Possible(IReadOnlyCollection<string>? owned) => owned is null || Required.All(need => owned.Contains(need) || need == "box" && Id != "box-jump" && owned.Contains("bench"));
 }
 

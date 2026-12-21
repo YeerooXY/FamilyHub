@@ -1,6 +1,6 @@
 @inject MusicSession Session
 @* "How did it go?" fades in over the exercise card, on the dark background: the planned weight and reps come preselected, so a set done as planned is one tap on Save. Weight
-   steps by the lifter's increment and reps by one; zero reps (a red 0) is a failed lift and fixes reps in reserve at zero. Escape returns to the set. Reps in reserve are four choices (0, 1–2, 3–4, 5+) and are left out for warm-ups. *@
+   steps by the lifter's increment and reps by one; zero reps (a red 0) is a failed lift and fixes reps in reserve at Failed. Escape returns to the set. Reps in reserve are five choices (Failed, 0, 1–2, 3–4, 5+) and are left out for warm-ups. *@
 @using System.Globalization
 
 <section class="wk-ask" aria-labelledby="wk-sheet-title" @onkeydown="Key">
@@ -55,7 +55,7 @@
     int reps, rir;
     bool focused;
 
-    protected override void OnInitialized() => (kg, reps, rir) = (Target.WeightKg, Target.Reps, WorkoutMoments.RirChoice(Target.Rir));
+    protected override void OnInitialized() => (kg, reps, rir) = (Target.WeightKg, Target.Reps, Target.Reps == 0 ? WorkoutMoments.Failure : WorkoutMoments.RirChoice(Target.Rir));
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -69,12 +69,21 @@
     void StepReps(int direction)
     {
         reps = Math.Clamp(reps + direction, 0, WorkoutSession.MaxReps);
-        if (reps == 0) rir = 0;
+        if (reps == 0) rir = WorkoutMoments.Failure;
     }
 
-    void SetRir(int choice) { if (reps > 0 || choice == 0) rir = choice; }
+    async Task SetRir(int choice)
+    {
+        if (reps == 0 && choice != WorkoutMoments.Failure) return;
+        rir = choice;
+        // Draw the choice before moving focus, so the focused step is already the checked one.
+        StateHasChanged();
+        await Task.Yield();
+        try { await JS.InvokeVoidAsync("familyhub.focus", $"wk-sheet-rir-{choice}"); }
+        catch (Exception unexpected) { Session.Report("fitness", "workout_set_sheet_rir_focus", unexpected); }
+    }
 
-    Task Save() => Saved.InvokeAsync(new LiftSet(kg, reps, Warmup ? 4 : reps == 0 ? 0 : rir));
+    Task Save() => Saved.InvokeAsync(new LiftSet(kg, reps, reps == 0 ? WorkoutMoments.Failure : Warmup && Target.Rir != WorkoutMoments.Failure ? 4 : rir));
 
     Task Key(KeyboardEventArgs args) => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask;
 }

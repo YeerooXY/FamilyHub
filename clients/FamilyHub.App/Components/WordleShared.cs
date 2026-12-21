@@ -13,6 +13,36 @@ public partial class DailyWordle
 {
     private SharedPuzzles? shares;
     private string? sharedWordFrom;
+    private ElementReference newPuzzleDialog;
+    private bool newPuzzleOpen, showNewPuzzle;
+
+    private void OpenNewPuzzle() { newPuzzleOpen = true; showNewPuzzle = true; }
+
+    private async Task ShowNewPuzzleDialog()
+    {
+        if (!showNewPuzzle || module is null) return;
+        showNewPuzzle = false;
+        await module.InvokeVoidAsync("open", newPuzzleDialog, "dw-new-open");
+    }
+
+    private async Task RandomFromDialog()
+    {
+        await StartPractice();
+        if (practice && module is not null) await module.InvokeVoidAsync("closePuzzleDialog", newPuzzleDialog, surface);
+    }
+
+    private async Task<bool> OpenInboxPuzzle(SharedGame shared)
+    {
+        if (disposed || practiceLoading || submitting || puzzle is null || module is null) return false;
+        if (Shares.Accept(shared, DailyStarted, out _) is { } play)
+        {
+            await PlaySharedWord(play);
+            if (!practice || puzzle.LocalSolution != shared.Puzzle) return false;
+            await module.InvokeVoidAsync("closePuzzleDialog", newPuzzleDialog, surface);
+        }
+        else announcement = SharedText.Waiting(L, Shares.Name(shared));
+        return true;
+    }
 
     private SharedPuzzles Shares => shares ??= new(Session, "wordle");
     private bool DailyStarted => DailyPuzzle is { Status: "playing", Guesses.Length: > 0 };

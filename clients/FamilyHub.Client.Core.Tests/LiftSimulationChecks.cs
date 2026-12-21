@@ -179,5 +179,5 @@ internal static class LiftSimulationChecks
         return sessions;
     }
 
-    static string Button(int rir) => rir switch { 0 => "0", 1 => "1-2", 3 => "3-4", _ => "5+" };
+    static string Button(int rir) => rir switch { WorkoutMoments.Failure => "Failed", 0 => "0", 1 => "1-2", 3 => "3-4", _ => "5+" };
 }

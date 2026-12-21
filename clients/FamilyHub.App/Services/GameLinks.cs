@@ -36,10 +36,19 @@ public static class GameLinks
     }
 
     private static string QueueKey(string user, string game) => $"shared-{game}-{user}";
-    public static void Queue(string user, SharedGame game) => Preferences.Default.Set(QueueKey(user, game.Game), SharedGames.AppLink(game));
-    public static SharedGame? Queued(string user, string game) =>
-        SharedGames.Parse(Preferences.Default.Get(QueueKey(user, game), "")) is { } queued && queued.Game == game ? queued : null;
-    public static void Dequeue(string user, string game) => Preferences.Default.Remove(QueueKey(user, game));
+    private static SharedGame[] QueueItems(string user, string game) =>
+        Preferences.Default.Get(QueueKey(user, game), "").Split('\n').Select(SharedGames.Parse)
+            .OfType<SharedGame>().Where(shared => shared.Game == game).ToArray();
+    public static void Queue(string user, SharedGame game) =>
+        Preferences.Default.Set(QueueKey(user, game.Game), string.Join('\n', QueueItems(user, game.Game).Append(game).Distinct().Select(SharedGames.AppLink)));
+    public static SharedGame? Queued(string user, string game) => QueueItems(user, game).FirstOrDefault();
+    public static bool IsQueued(string user, SharedGame game) => QueueItems(user, game.Game).Contains(game);
+    public static void Dequeue(string user, string game)
+    {
+        var remaining = QueueItems(user, game).Skip(1).ToArray();
+        if (remaining.Length == 0) Preferences.Default.Remove(QueueKey(user, game));
+        else Preferences.Default.Set(QueueKey(user, game), string.Join('\n', remaining.Select(SharedGames.AppLink)));
+    }
 
     /// <summary>The sender's profile name, or null when the profile is unknown here.</summary>
     public static string? Sender(MusicSession session, SharedGame game) =>
@@ -72,9 +81,15 @@ public sealed class SharedPuzzles(MusicSession session, string game)
     {
         queued = false;
         if (GameLinks.Take(game) is not { } shared) return null;
+        return Accept(shared, dailyInProgress, out queued);
+    }
+
+    public SharedGame? Accept(SharedGame shared, bool dailyInProgress, out bool queued)
+    {
+        queued = false;
         if (!dailyInProgress) return Starting(shared);
         GameLinks.Queue(session.User, shared);
-        Queued = shared;
+        Queued = GameLinks.Queued(session.User, game);
         queued = true;
         return null;
     }
@@ -83,7 +98,7 @@ public sealed class SharedPuzzles(MusicSession session, string game)
     {
         if (Queued is not { } shared) return null;
         GameLinks.Dequeue(session.User, game);
-        Queued = null;
+        Queued = GameLinks.Queued(session.User, game);
         return Starting(shared);
     }
 

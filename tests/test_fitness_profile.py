@@ -47,6 +47,13 @@ class FitnessProfileTests(test_fitness.FitnessTests):
     def test_plan_keeps_strong_day(self):
         strong = {**PLAN, "days": [{**PLAN["days"][0], "strong": True}, PLAN["days"][1]]}
         self.assertEqual(self.save("plan", strong).status_code, 201)
+        item = {**PLAN["days"][0]["items"][0], "rest_before_strong": 105}
+        with_rest = {**strong, "days": [{**strong["days"][0], "items": [item]}, strong["days"][1]]}
+        self.assertIn(self.save("plan", with_rest).status_code, (200, 201))
+        owner, _ = self.selected("sample-a")
+        self.assertEqual(self.go(owner, "GET", f"{API}?kind=plan").json["entries"][0]["data"], with_rest)
+        self.assertEqual(self.save("plan", {**PLAN, "days": [{**PLAN["days"][0], "items": [item]}]}, "b" * 32).status_code, 400)
+        self.assertEqual(self.save("plan", {**strong, "days": [{**strong["days"][0], "items": [{**item, "rest_before_strong": 0}]}]}, "b" * 32).status_code, 400)
         bad = {**PLAN, "days": [{**PLAN["days"][0], "strong": 1}, PLAN["days"][1]]}
         self.assertEqual(self.save("plan", bad, "b" * 32).status_code, 400)
 

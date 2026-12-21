@@ -31,13 +31,24 @@ public static class SetOutcomes
     public static IReadOnlyList<GradedSet> Grade(IEnumerable<LoggedSet> sets, double max, double? heaviestKg)
     {
         var graded = new List<GradedSet>();
+        var best = max;
         foreach (var set in sets)
         {
             if (set.Warmup) { graded.Add(new(set, "warmup", Of(set))); continue; }
-            var intensity = LiftEstimates.WorkingIntensity(set.Kg, max, set.Reps > 0 ? heaviestKg : null);
+            var intensity = RepRecord(set.ToLiftSet(), best, heaviestKg) ? "pr" : LiftEstimates.WorkingIntensity(set.Kg, max, set.Reps > 0 ? heaviestKg : null);
             graded.Add(new(set, intensity, intensity == "pr" ? SetOutcome.Record : Of(set)));
-            if (set.Reps > 0) heaviestKg = Math.Max(heaviestKg ?? set.Kg, set.Kg);
+            if (set.Reps <= 0) continue;
+            heaviestKg = Math.Max(heaviestKg ?? set.Kg, set.Kg);
+            best = Math.Max(best, LiftEngine.EstimatedMax(set.ToLiftSet()));
         }
         return graded;
     }
+
+    /// <summary>
+    /// A record at the heaviest weight so far: the same weight for more (reps plus reps left) than any set before, so its estimated
+    /// max beats <paramref name="bestMax"/> (owner, 21 Dec 2026: 25 kg x 14 after a first-ever 25 kg x 8 is a record too).
+    /// </summary>
+    public static bool RepRecord(LiftSet done, double? bestMax, double? heaviestKg) =>
+        done.Reps > 0 && heaviestKg is > 0 && Math.Abs(done.WeightKg - heaviestKg.Value) < 1e-9 && bestMax is > 0
+        && LiftEngine.EstimatedMax(done) > bestMax.Value * 1.005;
 }

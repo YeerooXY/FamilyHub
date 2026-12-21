@@ -108,7 +108,7 @@
                                Label="@L[Workout.IsWarmup ? "Warm-up {0} of {1}" : "Set {0} of {1}", Workout.SetNumber, Workout.IsWarmup ? Workout.Warmups.Count : Workout.PlannedSets].Value" />
                 @if (!Workout.IsWarmup)
                 {
-                    <p class="wk-reserve"><b>@RirText(target.Rir)</b> @L["reps in reserve"]</p>
+                    <p class="wk-reserve">@if (target.Rir == WorkoutMoments.Failure) { <b>@L["Failed (RIR)"]</b> } else { <b>@RirText(target.Rir)</b> @L["reps in reserve"] }</p>
                 }
             </div>
             <button type="button" id="wk-set-done" class="wk-primary wk-set-done" @onclick="Primary">@L[Phase == "rest" ? "Start set" : "Set done"]</button>

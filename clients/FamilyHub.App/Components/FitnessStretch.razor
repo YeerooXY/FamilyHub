@@ -69,6 +69,8 @@
 @code {
     /// <summary>The day's focus from PlanEngine.Focus, or "cardio" after a run on its own.</summary>
     [Parameter] public string Focus { get; set; } = "full";
+    /// <summary>The names of the exercises done today, so the stretches fit them.</summary>
+    [Parameter] public IReadOnlyList<string> Exercises { get; set; } = [];
     [Parameter] public EventCallback Done { get; set; }
 
     IReadOnlyList<Stretch> stretches = [];
@@ -90,7 +92,7 @@
 
     protected override void OnInitialized()
     {
-        stretches = StretchPlan.For(Focus);
+        stretches = StretchPlan.For(Focus, Exercises);
         steps = StretchPlan.Steps(stretches);
         _ = Tick(ticks.Token);
     }

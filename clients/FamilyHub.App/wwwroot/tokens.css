@@ -99,8 +99,11 @@
   --fh-level-hard: #f97316;
   --fh-level-heavy: #dc2626;
   --fh-level-pr-top: #ff6a1a;
-  --fh-level-pr: #e61c24;
+  --fh-level-pr: #c0399a;
   --fh-level-pr-deep: #a60c1a;
+  /* A record is a moving rainbow, so it never reads as the heavy red (owner, 21 Dec 2026). */
+  --fh-level-pr-rainbow: linear-gradient(100deg, #e8405c 0%, #f08a24 17%, #e8c22a 33%, #3fbf6a 50%, #2a9de0 67%, #7a5cf0 83%, #e8405c 100%);
+  --fh-level-pr-glow: #b06cff;
   --fh-level-ink-light: #fff;
   --fh-level-ink-teal: #041d1b;
   --fh-level-ink-orange: #1e0b00;

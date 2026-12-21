@@ -131,7 +131,8 @@ public sealed class FitnessState
         data.GetProperty("days").EnumerateArray().Select(day => new PlanDay(day.GetProperty("day").GetInt32(),
             Enum.Parse<DayType>(day.GetProperty("type").GetString()!, true),
             day.GetProperty("items").EnumerateArray().Select(item => new PlanItem(item.GetProperty("exercise").GetString()!, item.GetProperty("sets").GetInt32(),
-                item.GetProperty("reps").GetInt32(), item.GetProperty("kg").GetDouble(), item.GetProperty("rest_s").GetInt32())).ToList(),
+                item.GetProperty("reps").GetInt32(), item.GetProperty("kg").GetDouble(), item.GetProperty("rest_s").GetInt32(),
+                item.TryGetProperty("rest_before_strong", out var before) ? before.GetInt32() : null)).ToList(),
             day.TryGetProperty("strong", out var strong) && strong.GetBoolean(), day.TryGetProperty("light", out var light) && light.GetBoolean())).ToList());
 }
 
@@ -175,7 +176,12 @@ public static class FitnessSetupEntries
             ["days"] = week.Days.Select(day =>
             {
                 var data = new Dictionary<string, object> { ["day"] = day.Day, ["type"] = day.TypeName,
-                    ["items"] = day.Items.Select(item => new { exercise = item.Exercise, sets = item.Sets, reps = item.Reps, kg = item.Kg, rest_s = item.RestSeconds }).ToList() };
+                    ["items"] = day.Items.Select(item =>
+                    {
+                        var saved = new Dictionary<string, object> { ["exercise"] = item.Exercise, ["sets"] = item.Sets, ["reps"] = item.Reps, ["kg"] = item.Kg, ["rest_s"] = item.RestSeconds };
+                        if (day.Strong && item.RestBeforeStrong is { } before) saved["rest_before_strong"] = before;
+                        return saved;
+                    }).ToList() };
                 if (day.Strong) data["strong"] = true;
                 if (day.Light) data["light"] = true;
                 return data;

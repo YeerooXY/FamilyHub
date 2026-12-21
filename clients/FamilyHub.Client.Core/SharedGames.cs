@@ -8,6 +8,23 @@ namespace FamilyHub.Client.Core;
 /// Puzzle per game: wordle is the five-letter word, word-families its seed, sudoku, shapes and topple "level.seed" (level in lower case).
 /// </remarks>
 public sealed record SharedGame(string Game, string Puzzle, string From);
+public sealed record InboxPuzzle(string Id, string Game, string Puzzle, string From, string Name)
+{
+    public SharedGame Shared => new(Game, Puzzle, From);
+}
+public sealed record PuzzleInbox(IReadOnlyList<InboxPuzzle> Puzzles);
+
+public sealed partial class FamilyHubApi
+{
+    public Task<PuzzleInbox> GetPuzzleInboxAsync(string game, CancellationToken token) =>
+        RequestJsonAsync<PuzzleInbox>(HttpMethod.Get, "/api/game-inbox/" + game, cancellationToken: token);
+
+    public Task SendPuzzleAsync(SharedGame game, CancellationToken token) =>
+        RequestJsonAsync(HttpMethod.Post, "/api/game-inbox/" + game.Game, new { puzzle = game.Puzzle }, token);
+
+    public Task MarkPuzzleOpenedAsync(InboxPuzzle puzzle, CancellationToken token) =>
+        RequestJsonAsync(HttpMethod.Delete, "/api/game-inbox/" + puzzle.Game + "/" + puzzle.Id, new { }, token);
+}
 
 /// <summary>
 /// Share links for free-play puzzles. A link is an address on the family server (tappable in any chat app), whose page opens the
@@ -55,7 +72,7 @@ public static partial class SharedGames
     public static SharedGame? Parse(string? link)
     {
         if (string.IsNullOrWhiteSpace(link) || link.Length > 600) return null;
-        var path = link.Split('?', '#')[0];
+        var path = link.Trim().Split('?', '#')[0];
         var at = path.LastIndexOf("play/", StringComparison.Ordinal);
         if (at < 0) return null;
         var parts = path[(at + "play/".Length)..].Trim('/').Split('/');

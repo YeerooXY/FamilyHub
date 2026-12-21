@@ -363,7 +363,8 @@ async function check(name, engine, options, reducedMotion) {
         await choose.waitFor();
         assert.equal(await choose.locator('.sh-day').count(), 2, name + ': two earlier boards');
         await shot('9-new-puzzle');
-        await choose.getByRole('button', {name: /18/}).click();
+        // Match the day name only: a time such as 0:18 can also contain 18.
+        await choose.locator('button').filter({has: page.locator('.sh-day', {hasText: /18/})}).click();
         await choose.waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.querySelector('.sd-chip').textContent.includes('18') && document.activeElement?.id === 'sh-done-title');
         await button('First shape').click();

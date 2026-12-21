@@ -19,7 +19,7 @@ public partial class WordFamiliesView : IAsyncDisposable
     private ElementReference surface, newDialog, helpDialog, statsDialog;
     private IJSObjectReference? module;
     private DotNetObjectReference<WordFamiliesView>? receiver;
-    private bool disposed, reducedMotion, checking, hopping, shake, showHelp, showStats, leaving;
+    private bool disposed, reducedMotion, checking, hopping, shake, showHelp, showStats, leaving, newOpen;
     private string? newOpener;
     private WordFamiliesGame game = default!;
     private DateOnly today;
@@ -300,11 +300,10 @@ public partial class WordFamiliesView : IAsyncDisposable
     private string GroupLabel(WordFamily group) =>
         L["{0}: {1}. {2}", L[WordFamiliesStats.LevelName(group.Level)].Value, group.Name, string.Join(", ", group.Words)].Value;
 
-    // With today's puzzle already finished there is nothing to choose, so a new random puzzle starts straight away.
     private Task OpenNew(string opener)
     {
         if (checking || leaving) return Task.CompletedTask;
-        if (DailyFinished) return PlayFree();
+        newOpen = true;
         newOpener = opener;
         return Task.CompletedTask;
     }

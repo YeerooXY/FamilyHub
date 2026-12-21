@@ -18,7 +18,7 @@
             @foreach (var set in Sets)
             {
                 <li><span>@L[set.Warmup ? "Warm-up" : "Working set"]</span>
-                    <strong>@L["{0} kg × {1} reps at {2} RIR", FormatKg(set.Kg), set.Reps, set.Rir == WorkoutSession.MaxRirChoice ? "5+" : set.Rir.ToString()]</strong></li>
+                    <strong>@(set.Rir == WorkoutMoments.Failure ? L["{0} kg × {1} reps, Failed", FormatKg(set.Kg), set.Reps] : L["{0} kg × {1} reps at {2} RIR", FormatKg(set.Kg), set.Reps, set.Rir == WorkoutSession.MaxRirChoice ? "5+" : set.Rir.ToString()])</strong></li>
             }
         </ol>
     </section>

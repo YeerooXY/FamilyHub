@@ -47,6 +47,7 @@ async function check(name, engine, options, reducedMotion) {
         await page.request.post(origin + '/fixture/word-families/time?utc=' + encodeURIComponent('2026-12-24T11:00:00Z'));
         await page.request.post(origin + '/fixture/wordle-reset/86400');
         await page.request.post(origin + '/fixture/wordle-member/-1/false');
+        await page.request.post(origin + '/fixture/game-inbox/reset');
         await page.goto(origin);
         await page.evaluate(() => localStorage.clear());
         await page.getByRole('button', {name: /^Games\b/}).click();
@@ -77,7 +78,8 @@ async function check(name, engine, options, reducedMotion) {
         await noSideScroll('queued chip');
         await shot('1-sudoku-queued');
 
-        // A new random board shows Share. Sharing copies the link; the chip says Copied and keeps focus.
+        // A new random board shows Share. Share opens two choices: Send to the family puts the board in everyone else's
+        // inbox; Share a link copies the link, the chip says Copied and focus stays on the choice.
         await page.getByRole('button', {name: 'New puzzle', exact: true}).click();
         await page.getByRole('dialog').getByRole('group', {name: 'Free play'}).getByRole('button', {name: /^Easy\b/}).click();
         const share = sudoku.getByRole('button', {name: 'Share this puzzle'});
@@ -86,14 +88,28 @@ async function check(name, engine, options, reducedMotion) {
         assert.ok(Math.abs(shareBox.height - chipBox.height) <= 1 && Math.abs(shareBox.y - chipBox.y) <= 1,
             `${name}: Share ${shareBox.height}px at ${shareBox.y}, chips ${chipBox.height}px at ${chipBox.y}`);
         await share.click();
+        const shareDialog = sudoku.getByRole('dialog', {name: 'Share this puzzle'});
+        const status = shareDialog.locator('.gm-inbox-status');
+        await shareDialog.getByRole('button', {name: 'Send to the family'}).click();
+        await status.getByText('Puzzle sent to the family.').waitFor();
+        const sent = await (await page.request.get(origin + '/fixture/game-inbox/sent')).json();
+        assert.ok(sent.length === 1 && /^sudoku easy\.[0-9a-f]{32}$/.test(sent[0]), name + ': sent ' + JSON.stringify(sent));
+        assert.ok(await shareDialog.getByRole('button', {name: 'Send to the family'}).evaluate(node => node === document.activeElement),
+            name + ': focus stays on Send to the family, not ' + await focused());
+        await noSideScroll('Sudoku share dialog');
+        await shot('2-sudoku-share-dialog');
+        const linkChoice = shareDialog.getByRole('button', {name: 'Share a link'});
+        await linkChoice.click();
         await share.getByText('Copied').waitFor();
         const copied = await (await page.request.get(origin + '/fixture/clipboard')).text();
         assert.match(copied, /^Try this Sudoku puzzle: https:\/\/music\.fixture\.test\/api\/play\/sudoku\/[A-Za-z0-9_-]+$/, name + ': ' + copied);
         assert.match(read(copied), /^easy\.[0-9a-f]{32}~fixture$/, name + ': the link holds the board and the sender');
-        assert.ok(await share.evaluate(node => node === document.activeElement), name + ': focus stays on Share, not ' + await focused());
-        assert.equal(await sudoku.locator('.gm-share-status').textContent(), 'Link copied. Paste it into a message to send it.');
-        await noSideScroll('Sudoku share');
+        assert.ok(await linkChoice.evaluate(node => node === document.activeElement), name + ': focus stays on Share a link, not ' + await focused());
+        assert.equal(await status.textContent(), 'Link copied. Paste it into a message to send it.');
         await shot('2-sudoku-copied');
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+        await page.waitForFunction(() => document.activeElement?.classList.contains('gm-share'));
 
         // Shapes from another screen: the link opens Shapes and starts June's board, since today's is untouched.
         await receive(link('shapes', 'medium.0123456789abcdef'));
@@ -105,12 +121,40 @@ async function check(name, engine, options, reducedMotion) {
         await noSideScroll('Shapes shared');
         await shot('3-shapes-shared');
 
-        // Topple: the same, and its own link holds the board that came in.
-        await receive(link('topple', 'easy.0123456789abcdef'));
+        // The family inbox: a board June sent shows in Shapes' New puzzle dialog and opens in one tap, focus on the pieces.
+        await page.request.post(origin + `/fixture/game-inbox/shapes?puzzle=hard.8eea242361d448a1&from=june&name=June`);
+        const newPuzzle = async () => {
+            await shapes.getByRole('button', {name: 'New puzzle', exact: true}).click();
+            const dialog = shapes.getByRole('dialog', {name: 'New puzzle'});
+            await dialog.getByRole('button', {name: 'Paste a puzzle link'}).waitFor();
+            return dialog;
+        };
+        let dialog = await newPuzzle();
+        const sentRow = dialog.getByRole('button', {name: 'June sent you a Shapes puzzle'});
+        await sentRow.waitFor();
+        await noSideScroll('Shapes inbox');
+        await shot('3b-shapes-inbox');
+        await sentRow.click();
+        await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+        await shapes.locator('.sd-chip', {hasText: "June's puzzle"}).first().waitFor();
+        assert.match(await shapes.locator('.sd-chip').nth(1).textContent(), /Hard/);
+        await page.waitForFunction(() => document.activeElement?.classList.contains('sh-piece'));
+        dialog = await newPuzzle();
+        assert.equal(await dialog.getByRole('button', {name: 'June sent you a Shapes puzzle'}).count(), 0, name + ': an opened puzzle leaves the inbox');
+
+        // Paste a puzzle link: anything else asks for a link; a Topple link opens Topple at June's board.
+        await page.request.post(origin + '/fixture/clipboard?text=' + encodeURIComponent('hello'));
+        await dialog.getByRole('button', {name: 'Paste a puzzle link'}).click();
+        await dialog.locator('.gm-inbox-status').getByText('Copy a FamilyHub puzzle link first.').waitFor();
+        await page.request.post(origin + '/fixture/clipboard?text=' + encodeURIComponent('Try this Topple puzzle: ' + link('topple', 'easy.0123456789abcdef')));
+        await dialog.getByRole('button', {name: 'Paste a puzzle link'}).click();
         const topple = page.locator('.topple');
         await topple.locator('.sd-chip', {hasText: "June's puzzle"}).first().waitFor();
         assert.match(await topple.locator('.sd-chip').nth(1).textContent(), /Easy/);
+
+        // Topple: its own link holds the board that came in.
         await topple.getByRole('button', {name: 'Share this puzzle'}).click();
+        await topple.getByRole('dialog', {name: 'Share this puzzle'}).getByRole('button', {name: 'Share a link'}).click();
         await topple.getByText('Copied', {exact: true}).waitFor();
         assert.equal(read(await (await page.request.get(origin + '/fixture/clipboard')).text()), 'easy.0123456789abcdef~fixture', name + ': the Topple link');
         await page.waitForFunction(() => document.activeElement && document.activeElement !== document.body);

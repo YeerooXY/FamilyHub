@@ -1,6 +1,6 @@
 <section class="wk-target" aria-labelledby="wk-target">
     <h3 id="wk-target"><span role="status">@L[Warmup ? "Warm-up {0}" : "Working set {0}", Number]
-        <strong>@L["{0} kg × {1} reps at {2} RIR", FormatKg(Target.WeightKg), Target.Reps, Target.Rir]</strong>
+        <strong>@(Target.Rir == WorkoutMoments.Failure ? L["{0} kg × {1} reps, Failed", FormatKg(Target.WeightKg), Target.Reps] : L["{0} kg × {1} reps at {2} RIR", FormatKg(Target.WeightKg), Target.Reps, Target.Rir])</strong>
     </span></h3>
     <div class="wk-steppers">
         <div class="wk-stepper" role="group" aria-label="@L["Weight lifted (kg)"]">
@@ -21,11 +21,12 @@
     <fieldset class="wk-rir">
         <legend>@L["Reps in reserve (RIR)"]</legend>
         <div class="wk-rir-options">
-            @for (var index = 0; index <= WorkoutSession.MaxRirChoice; index++)
+            @for (var index = WorkoutMoments.Failure; index <= WorkoutSession.MaxRirChoice; index++)
             {
                 var choice = index;
                 <button type="button" id="wk-rir-@choice" class="wk-button" aria-pressed="@(rir == choice ? "true" : "false")"
-                        @onclick="() => SelectRir(choice)">@(choice == WorkoutSession.MaxRirChoice ? "5+" : choice.ToString())</button>
+                        aria-disabled="@(reps == 0 && choice != WorkoutMoments.Failure ? "true" : null)"
+                        @onclick="() => SelectRir(choice)">@(choice == WorkoutMoments.Failure ? L["Failed (RIR)"].Value : choice == WorkoutSession.MaxRirChoice ? "5+" : choice.ToString())</button>
             }
         </div>
     </fieldset>
@@ -50,7 +51,7 @@
     double kg;
     int reps, rir;
 
-    protected override void OnInitialized() => (kg, reps, rir) = (Target.WeightKg, Target.Reps, Target.Rir);
+    protected override void OnInitialized() => (kg, reps, rir) = (Target.WeightKg, Target.Reps, Target.Reps == 0 ? WorkoutMoments.Failure : Target.Rir);
     string FormatKg(double value) => value.ToString("0.##", Language.Culture);
 
     Task StepWeight(int direction)
@@ -62,11 +63,13 @@
     Task StepReps(int direction)
     {
         reps = Math.Clamp(reps + direction, 0, WorkoutSession.MaxReps);
+        if (reps == 0) rir = WorkoutMoments.Failure;
         return Refocus.InvokeAsync(direction < 0 ? "wk-reps-down" : "wk-reps-up");
     }
 
     Task SelectRir(int choice)
     {
+        if (reps == 0 && choice != WorkoutMoments.Failure) return Task.CompletedTask;
         rir = choice;
         return Refocus.InvokeAsync($"wk-rir-{choice}");
     }

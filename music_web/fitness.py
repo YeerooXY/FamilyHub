@@ -104,10 +104,12 @@ class FitnessStore:
             return db.execute("DELETE FROM entries WHERE owner = ? AND id = ?", (owner, id)).rowcount > 0
 
 
-def register(app, cfg, require_family, body, api_error):
+def register(app, cfg, require_family, body, api_error, profiles, allow):
     store = FitnessStore(state_path(cfg, ".fitness.sqlite3"))
     app.extensions["fitness_store"] = store
     fitness_photos.register(app, store, require_family, api_error)
+    from .game_links import register_inbox
+    register_inbox(app, store, profiles, require_family, body, allow, api_error)
 
     @app.get("/api/fitness")
     def fitness_list():

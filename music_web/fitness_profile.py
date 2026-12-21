@@ -168,8 +168,10 @@ def clean_plan(data):
         if not isinstance(items, list) or len(items) > 10 or (day["type"] == "rest") != (len(items) == 0):
             return None
         for item in items:
-            if not _keys(item, ("exercise", "sets", "reps", "kg", "rest_s")) or not isinstance(item["exercise"], str) or not EXERCISE.fullmatch(item["exercise"]):
+            if not _keys(item, ("exercise", "sets", "reps", "kg", "rest_s"), ("rest_before_strong",)) or not isinstance(item["exercise"], str) or not EXERCISE.fullmatch(item["exercise"]):
                 return None
             if not (_int(item["sets"], 1, 10) and _int(item["reps"], 0, 60) and _number(item["kg"], 0, 500) and _int(item["rest_s"], 15, 600)):
+                return None
+            if "rest_before_strong" in item and (not day.get("strong") or not _int(item["rest_before_strong"], 15, 600)):
                 return None
     return {"week": data["week"], "days": days}

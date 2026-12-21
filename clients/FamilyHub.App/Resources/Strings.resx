@@ -423,6 +423,7 @@
   <data name="Exit full screen (F11)" xml:space="preserve"><value>Exit full screen (F11)</value></data>
   <data name="External" xml:space="preserve"><value>External</value></data>
   <data name="Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Failed (RIR)" xml:space="preserve"><value>Failed</value></data>
   <data name="Family" xml:space="preserve"><value>Family</value></data>
   <data name="Family activity" xml:space="preserve"><value>Family activity</value></data>
   <data name="Family and private folders" xml:space="preserve"><value>Family and private folders</value></data>
@@ -2554,6 +2555,7 @@
   <data name="Warm-up {0}" xml:space="preserve"><value>Warm-up {0}</value></data>
   <data name="Working set {0}" xml:space="preserve"><value>Working set {0}</value></data>
   <data name="{0} kg × {1} reps at {2} RIR" xml:space="preserve"><value>{0} kg × {1} reps at {2} RIR</value></data>
+  <data name="{0} kg × {1} reps, Failed" xml:space="preserve"><value>{0} kg × {1} reps, Failed</value></data>
   <data name="{0} kg × {1} reps" xml:space="preserve"><value>{0} kg × {1} reps</value></data>
   <data name="{0} kg" xml:space="preserve"><value>{0} kg</value></data>
   <data name="{0} reps" xml:space="preserve"><value>{0} reps</value></data>
@@ -4906,4 +4908,14 @@
   <data name="Not started" xml:space="preserve"><value>Not started</value></data>
   <data name="{0} so far" xml:space="preserve"><value>{0} so far</value></data>
   <data name="Today's puzzles are the same for the whole family. Free play is yours alone." xml:space="preserve"><value>Today's puzzles are the same for the whole family. Free play is yours alone.</value></data>
+  <data name="{0} sent you a {1} puzzle" xml:space="preserve"><value>{0} sent you a {1} puzzle</value></data>
+  <data name="Loading shared puzzles…" xml:space="preserve"><value>Loading shared puzzles…</value></data>
+  <data name="Retry loading shared puzzles" xml:space="preserve"><value>Retry loading shared puzzles</value></data>
+  <data name="Paste a puzzle link" xml:space="preserve"><value>Paste a puzzle link</value></data>
+  <data name="Couldn't open the shared puzzle. Try again." xml:space="preserve"><value>Couldn't open the shared puzzle. Try again.</value></data>
+  <data name="Copy a FamilyHub puzzle link first." xml:space="preserve"><value>Copy a FamilyHub puzzle link first.</value></data>
+  <data name="Send to the family" xml:space="preserve"><value>Send to the family</value></data>
+  <data name="Share a link" xml:space="preserve"><value>Share a link</value></data>
+  <data name="Puzzle sent to the family." xml:space="preserve"><value>Puzzle sent to the family.</value></data>
+  <data name="Couldn't send the puzzle. Try again." xml:space="preserve"><value>Couldn't send the puzzle. Try again.</value></data>
 </root>

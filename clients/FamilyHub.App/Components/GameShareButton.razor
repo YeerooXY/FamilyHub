@@ -1,10 +1,11 @@
 @using FamilyHub.App.Services
 @using FamilyHub.Client.Core
 @inject MusicSession Session
+@inject IJSRuntime JS
 @implements IDisposable
 @* Shares the free-play puzzle on screen as a link. Phones open the share sheet; computers copy the link, and the chip shows a
    check and "Copied" for a moment. A chip in the game's context row, with a 44 px touch area drawn around it. *@
-<button @ref="button" type="button" class="gm-share @(Compact ? "gm-share-icon" : "sd-chip") @(copied ? "gm-copied" : "")" aria-label="@L["Share this puzzle"].Value" title="@L["Share this puzzle"].Value" aria-disabled="@(busy ? "true" : null)" @onclick="ShareAsync">
+<button id="@("gm-share-" + Game)" type="button" class="gm-share @(Compact ? "gm-share-icon" : "sd-chip") @(copied ? "gm-copied" : "")" aria-label="@L["Share this puzzle"].Value" title="@L["Share this puzzle"].Value" aria-haspopup="dialog" @onclick="Open">
     @if (copied)
     {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>@if (!Compact) { <span>@L["Copied"]</span> }
@@ -14,7 +15,17 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.1-4.1M8.2 13.2l7.1 4.1"/></svg>@if (!Compact) { <span>@L["Share"]</span> }
     }
 </button>
-<span class="gm-share-status" role="status">@status</span>
+<dialog class="gm-share-dialog" @ref="dialog" aria-label="@L["Share this puzzle"].Value" data-dismiss-backdrop data-return-focus>
+    <div class="gm-share-content">
+        <header class="gm-share-header">
+            <h2>@L["Share this puzzle"]</h2>
+            <form method="dialog"><button class="gm-close" type="submit" aria-label="@L["Close"].Value"><MusicIcon Name="close" /></button></form>
+        </header>
+        <button class="gm-inbox-row" type="button" @ref="familyButton" aria-disabled="@(busy ? "true" : null)" @onclick="SendFamily">@L["Send to the family"]</button>
+        <button class="gm-inbox-row" type="button" @ref="linkButton" aria-disabled="@(busy ? "true" : null)" @onclick="ShareAsync">@L["Share a link"]</button>
+        <p class="gm-inbox-status" role="status">@status</p>
+    </div>
+</dialog>
 
 @code {
     [Parameter, EditorRequired] public string Game { get; set; } = "";
@@ -23,7 +34,7 @@
     /// <summary>Icon only, for Wordle's free-play line.</summary>
     [Parameter] public bool Compact { get; set; }
 
-    private ElementReference button;
+    private ElementReference dialog, familyButton, linkButton;
     private bool busy, copied;
     private string status = "";
     private CancellationTokenSource? reset;
@@ -34,6 +45,33 @@
         shownFor = Puzzle; copied = false; status = "";
     }
     private string shownFor = "";
+
+    private async Task Open()
+    {
+        status = "";
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./daily-wordle.js");
+            await module.InvokeVoidAsync("open", dialog, "gm-share-" + Game);
+        }
+        catch (Exception error) when (error is JSException or InvalidOperationException) { }
+    }
+
+    private async Task SendFamily()
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            if (Session.Api is not { } api || Session.User.Length == 0) throw new InvalidOperationException();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            await api.SendPuzzleAsync(new SharedGame(Game, Puzzle, Session.User), timeout.Token);
+            status = L["Puzzle sent to the family."].Value;
+        }
+        catch (Exception) { status = L["Couldn't send the puzzle. Try again."].Value; }
+        finally { busy = false; }
+        try { await familyButton.FocusAsync(preventScroll: true); } catch (Exception error) when (error is JSException or InvalidOperationException) { }
+    }
 
     private async Task ShareAsync()
     {
@@ -55,8 +93,7 @@
         reset = new();
         var token = reset.Token;
         StateHasChanged();
-        // Safari does not focus a button on click; keep the keyboard and screen reader on Share (lesson, 4 Dec 2026).
-        try { await button.FocusAsync(preventScroll: true); } catch (Exception error) when (error is Microsoft.JSInterop.JSException or InvalidOperationException) { }
+        try { await linkButton.FocusAsync(preventScroll: true); } catch (Exception error) when (error is Microsoft.JSInterop.JSException or InvalidOperationException) { }
         try { await Task.Delay(2500, token); } catch (TaskCanceledException) { return; }
         copied = false;
         StateHasChanged();

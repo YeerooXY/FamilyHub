@@ -30,6 +30,7 @@ class FitnessKindTests(test_fitness.FitnessTests):
         cases = (
             (FIRST, "lift", {"exercise": "x", "sets": [
                 {"kg": 0, "reps": 0, "rir": 0, "warmup": True},
+                {"kg": 22.5, "reps": 8, "rir": -1, "warmup": False},
                 {"kg": 500, "reps": 100, "rir": 10, "warmup": False},
             ]}),
             (SECOND, "program", {"name": "x" * 40, "blocks": [
@@ -149,7 +150,7 @@ class FitnessKindTests(test_fitness.FitnessTests):
 
         bad = [("lift", {**LIFT, "exercise": " "}), ("lift", {**LIFT, "exercise": "x" * 61}), ("lift", {**LIFT, "sets": []}),
                ("lift", {**LIFT, "sets": [set_] * 31}), ("lift", {**LIFT, "sets": [{**set_, "kg": 501}]}),
-               ("lift", {**LIFT, "sets": [{**set_, "reps": 1.5}]}), ("lift", {**LIFT, "sets": [{**set_, "rir": 11}]}),
+               ("lift", {**LIFT, "sets": [{**set_, "reps": 1.5}]}), ("lift", {**LIFT, "sets": [{**set_, "rir": 11}]}), ("lift", {**LIFT, "sets": [{**set_, "rir": -2}]}),
                ("lift", {**LIFT, "sets": [{**set_, "warmup": 1}]}), ("lift", {**LIFT, "sets": [{**set_, "kg": True}]}),
                ("lift", {**LIFT, "sets": [{"kg": 5, "reps": 5, "rir": 1}]}), ("lift", {**LIFT, "note": "n" * 201}),
                ("lift", {**LIFT, "sets": [None]}), ("lift", {**LIFT, "note": "\ud800"}),

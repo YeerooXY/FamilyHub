@@ -42,7 +42,7 @@ export function bind(surface, receiver) {
     if (!surface.contains(document.activeElement)) surface.focus({preventScroll: true});
     fitFamilyRail(surface, abort.signal);
 
-    surface.addEventListener('keydown', event => {
+    const onKey = event => {
         // Past words covers the board, so keys never reach the game while it is open.
         if (surface.dataset.playing !== 'true' || surface.querySelector('.dw-past') || event.defaultPrevented || event.isComposing ||
             event.altKey || event.ctrlKey || event.metaKey || event.target.closest('dialog,input,textarea,select,[contenteditable=true],.dw-stats-page,.dw-past')) return;
@@ -52,6 +52,16 @@ export function bind(surface, receiver) {
         event.preventDefault();
         if (key !== 'Enter' && event.target.closest('button,a')) surface.focus({preventScroll: true});
         receiver.invokeMethodAsync('TypeKey', key.length === 1 ? key.toUpperCase() : key).catch(() => {});
+    };
+    surface.addEventListener('keydown', onKey, {signal: abort.signal});
+    // A redraw can leave focus on the page itself (seen in WebKit after a shared word arrived): keys typed then still reach the
+    // game, and focus returns to the board.
+    document.addEventListener('keydown', event => {
+        const target = event.target instanceof Element ? event.target : document.body;
+        if (surface.contains(target) || !surface.isConnected || document.querySelector('dialog[open]')
+            || target.closest('dialog,input,textarea,select,[contenteditable=true],button,a,[role="menu"]')) return;
+        surface.focus({preventScroll: true});
+        onKey(event);
     }, {signal: abort.signal});
 }
 
@@ -102,6 +112,12 @@ export function keepBackspace(dialog) {
 }
 
 export const dialogOpen = () => document.querySelector('dialog[open]') !== null;
+
+export function closePuzzleDialog(dialog, surface) {
+    if (!dialog?.open) return restoreBoard(surface);
+    dialog.addEventListener('close', () => restoreBoard(surface), {once: true});
+    dialog.close();
+}
 
 export function open(dialog, openerId) {
     if (!dialog || dialog.open) return;

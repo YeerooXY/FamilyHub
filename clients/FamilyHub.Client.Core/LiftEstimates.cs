@@ -181,7 +181,11 @@ public static class PlanEdits
         {
             if (ExerciseCatalog.Find(item.Exercise) is not { } exercise) return item;
             var sets = exercise.Compound ? Math.Clamp(item.Sets + direction, setMin, setMax) : item.Sets;
-            var rest = Math.Clamp(item.RestSeconds - direction * RestStep, restMin, restMax);
+            // Remember the rest before shortening, since a clamped step cannot be reversed from its result alone.
+            var floor = Math.Min(restMin, Floor(item, day.Type));
+            var rest = on ? Math.Min(restMax, Math.Max(Math.Min(floor, item.RestSeconds), item.RestSeconds - RestStep))
+                : item.RestBeforeStrong ?? (item.RestSeconds < restMin ? item.RestSeconds
+                    : Math.Clamp(item.RestSeconds + RestStep, restMin, restMax));
             var kg = item.Kg;
             if (kg > 0)
             {
@@ -191,7 +195,7 @@ public static class PlanEdits
                     : on ? weights.Where(weight => weight >= target - 1e-9).DefaultIfEmpty(weights[^1]).Min()
                          : weights.Where(weight => weight <= target + 1e-9).DefaultIfEmpty(weights[0]).Max();
             }
-            return item with { Sets = sets, RestSeconds = rest, Kg = kg };
+            return item with { Sets = sets, RestSeconds = rest, Kg = kg, RestBeforeStrong = on ? item.RestSeconds : null };
         }).ToList();
         return day with { Items = items, Strong = on, Light = false };
     }
@@ -231,6 +235,9 @@ public static class PlanEdits
     public static PlanDay Light(PlanDay day, bool on, Func<Exercise, WeightLadder?> ladder) =>
         day.Type == DayType.Rest ? day : Strong(day, false, ladder) with { Light = on };
 
+    // The shortest rest an exercise may reach: the day's floor, or its own planned rest when that is shorter.
+    static int Floor(PlanItem item, DayType type) => ExerciseCatalog.Find(item.Exercise) is { } exercise ? PlanEngine.Rest(exercise, type) : int.MaxValue;
+
     public static PlanDay Minutes(PlanDay day, int direction)
     {
         var (min, max) = RestRange(day.Type);
@@ -238,7 +245,14 @@ public static class PlanEdits
         var current = day;
         while (direction > 0 ? PlanEngine.Minutes(current) < target : PlanEngine.Minutes(current) > target)
         {
-            var next = current with { Items = current.Items.Select(item => item with { RestSeconds = Math.Clamp(item.RestSeconds + Math.Sign(direction) * RestStep, min, max) }).ToList() };
+            var next = current with { Items = current.Items.Select(item =>
+            {
+                var floor = Math.Min(min, Floor(item, day.Type));
+                var rest = Math.Clamp(item.RestSeconds + Math.Sign(direction) * RestStep, Math.Min(floor, item.RestSeconds), Math.Max(max, item.RestSeconds));
+                int? before = item.RestBeforeStrong is { } original
+                    ? Math.Clamp(original + rest - item.RestSeconds, Math.Min(floor, original), Math.Max(max, original)) : null;
+                return item with { RestSeconds = rest, RestBeforeStrong = before };
+            }).ToList() };
             if (next.Items.SequenceEqual(current.Items)) break;
             current = next;
         }

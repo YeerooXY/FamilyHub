@@ -26,7 +26,7 @@
 
 @code {
     /// <summary>One set: its colour, how it went, the reps (or seconds) and weight, and its index in the logged sets when it is done.</summary>
-    public sealed record Plate(string Intensity, SetOutcome Outcome, int Reps, double Kg, bool Warmup, int Number, bool Done = true, bool Now = false, int? Index = null);
+    public sealed record Plate(string Intensity, SetOutcome Outcome, int Reps, double Kg, bool Warmup, int Number, bool Done = true, bool Now = false, int? Index = null, bool Failed = false);
 
     [Parameter, EditorRequired] public IReadOnlyList<Plate> Plates { get; set; } = [];
     [Parameter] public string Size { get; set; } = "card";
@@ -47,7 +47,7 @@
         for (var at = 0; at < sets.Count; at++)
         {
             var (set, intensity, outcome) = (sets[at].Set, sets[at].Intensity, sets[at].Outcome);
-            plates.Add(new(intensity, outcome, set.Reps, set.Kg, set.Warmup, set.Warmup ? ++warm : ++work, Index: at));
+            plates.Add(new(intensity, outcome, set.Reps, set.Kg, set.Warmup, set.Warmup ? ++warm : ++work, Index: at, Failed: set.Rir == WorkoutMoments.Failure));
         }
         return plates;
     }
@@ -75,6 +75,7 @@
             SetOutcome.Record => L["a new personal record"].Value, SetOutcome.Met => L["as planned"].Value, _ => null
         };
         var name = L[plate.Warmup ? "Warm-up {0}" : "Set {0}", plate.Number.ToString(CultureInfo.InvariantCulture)].Value;
+        if (plate.Failed) lift = $"{lift}, {L["Failed (RIR)"].Value}";
         return how is null ? $"{name}: {lift}" : $"{name}: {lift}, {how}";
     }
 

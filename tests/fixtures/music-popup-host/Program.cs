@@ -123,6 +123,11 @@ app.MapGet("/fixture/fitness/list/{kind}", (string kind) => Results.Text(MusicPo
 app.MapGet("/fixture/clipboard", () => Results.Text(FixtureClipboard.Text ?? ""));
 app.MapGet("/fixture/wordle-random-query", () => Results.Text(FixtureClipboard.RandomQuery));
 app.MapPost("/fixture/game-link", (string url) => Results.Json(FamilyHub.App.Services.GameLinks.Receive(url)));
+app.MapPost("/fixture/clipboard", (string text) => { FixtureClipboard.Text = text; });
+// The family inbox: a puzzle another profile sent here, what this profile sent, and a fresh start.
+app.MapPost("/fixture/game-inbox/{game}", (string game, string puzzle, string from, string name) => MusicPopupHost.GameInboxFixture.Add(game, puzzle, from, name));
+app.MapGet("/fixture/game-inbox/sent", () => MusicPopupHost.GameInboxFixture.SentPuzzles());
+app.MapPost("/fixture/game-inbox/reset", () => MusicPopupHost.GameInboxFixture.Reset());
 app.MapPost("/fixture/preferences/forget/{prefix}", (string prefix) => ((MemoryPreferences)Preferences.Default).RemovePrefix(prefix));
 // Change only the test clock to exercise the midnight rollover and date-specific puzzles.
 app.MapPost("/fixture/word-families/time", (DateTimeOffset utc) => wordFamiliesClock.Set(utc));
@@ -537,6 +542,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             return await MusicPopupHost.GroceriesFixture.Reply(request, token);
         if (path.StartsWith("/api/fitness", StringComparison.Ordinal))
             return await MusicPopupHost.FitnessStoreFixture.Reply(request, token);
+        if (path.StartsWith("/api/game-inbox/", StringComparison.Ordinal))
+            return await MusicPopupHost.GameInboxFixture.Reply(request, token);
         if (path == "/api/leaderboard")
             return await LeaderboardFixture.Reply(request.RequestUri, Startup, Outage == "on", token);
         if (path == "/api/profile/preferences" && request.Method == HttpMethod.Patch)

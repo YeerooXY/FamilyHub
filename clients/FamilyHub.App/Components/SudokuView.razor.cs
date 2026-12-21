@@ -29,7 +29,8 @@ public partial class SudokuView : IAsyncDisposable
     private int[] notes = new int[Sudoku.Cells];
     private readonly Stack<List<Move>> undo = new();
     private int selected = 40;
-    private long activeMs, runningSince = -1;
+    private long activeMs;
+    private readonly PuzzleClock playClock = new();
     private bool solved;
     private string announcement = "";
     private readonly CancellationTokenSource lifetime = new();
@@ -44,6 +45,7 @@ public partial class SudokuView : IAsyncDisposable
         var current = Preferences.Default.Get(CurrentKey, "");
         if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Seed))) Restore(saved);
         else StartDaily();
+        Session.UiActiveChanged += NativeVisibilityChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -56,7 +58,8 @@ public partial class SudokuView : IAsyncDisposable
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./sudoku.js");
                 receiver = DotNetObjectReference.Create(this);
                 await module.InvokeVoidAsync("bind", surface, receiver);
-                if (await module.InvokeAsync<bool>("isVisible")) { RefreshDay(); Resume(); }
+                playClock.Visible = await module.InvokeAsync<bool>("isVisible");
+                if (playClock.Visible) { RefreshDay(); Resume(); }
                 _ = WatchDayAsync();
                 _ = LoadResultsAsync();
                 WatchShared();
@@ -87,8 +90,15 @@ public partial class SudokuView : IAsyncDisposable
             {
                 var now = Clock.GetUtcNow();
                 var midnight = TimeZoneInfo.ConvertTimeToUtc(Today().AddDays(1).ToDateTime(TimeOnly.MinValue), Budapest);
-                await Task.Delay(midnight - now.UtcDateTime + TimeSpan.FromMilliseconds(100), Clock, lifetime.Token);
-                await InvokeAsync(() => { if (RefreshDay()) StateHasChanged(); });
+                var watchedDay = Today();
+                var untilMidnight = midnight - now.UtcDateTime + TimeSpan.FromMilliseconds(100);
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Clamp(untilMidnight.TotalMilliseconds, 1, 30000)), Clock, lifetime.Token);
+                await InvokeAsync(() =>
+                {
+                    if (disposed) return;
+                    if (playClock.Running) Save();
+                    if (watchedDay != Today() && RefreshDay()) StateHasChanged();
+                });
             }
         }
         catch (OperationCanceledException) when (disposed) { }
@@ -192,14 +202,21 @@ public partial class SudokuView : IAsyncDisposable
     }
 
     // Time counts only while the screen is open and visible.
-    private long ActiveMs => activeMs + (runningSince >= 0 ? Environment.TickCount64 - runningSince : 0);
-    private void Resume() { if (!solved && runningSince < 0) runningSince = Environment.TickCount64; }
-    private void Pause() { activeMs = ActiveMs; runningSince = -1; }
+    private long ActiveMs => playClock.Elapsed(activeMs, Environment.TickCount64);
+    private void Resume() => playClock.Resume(Session.UiActive, solved, Environment.TickCount64);
+    private void Pause() => activeMs = playClock.Pause(activeMs, Environment.TickCount64);
+    private void NativeVisibilityChanged() => _ = InvokeAsync(() =>
+    {
+        if (disposed) return;
+        if (Session.UiActive) Resume();
+        else { Pause(); Save(); }
+    });
 
     [JSInvokable]
     public Task Visible(bool visible) => InvokeAsync(() =>
     {
         if (disposed) return;
+        playClock.Visible = visible;
         if (visible) { if (RefreshDay()) StateHasChanged(); Resume(); }
         else { Pause(); Save(); }
     });
@@ -342,6 +359,7 @@ public partial class SudokuView : IAsyncDisposable
     {
         if (disposed) return;
         disposed = true;
+        Session.UiActiveChanged -= NativeVisibilityChanged;
         StopShared();
         lifetime.Cancel();
         lifetime.Dispose();

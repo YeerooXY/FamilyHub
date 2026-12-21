@@ -3,7 +3,7 @@ namespace FamilyHub.Client.Core;
 public enum DayType { Hypertrophy, Strength, Max, Rest }
 
 /// <summary>One exercise in a day: sets x reps at a weight (0 means the lifter finds a first weight), with rest between sets.</summary>
-public sealed record PlanItem(string Exercise, int Sets, int Reps, double Kg, int RestSeconds);
+public sealed record PlanItem(string Exercise, int Sets, int Reps, double Kg, int RestSeconds, int? RestBeforeStrong = null);
 
 /// <summary>
 /// One day of the week (0 Monday to 6 Sunday). Strong marks a day the lifter made harder ("Feeling strong"): its items carry the
@@ -186,26 +186,42 @@ public static class PlanEngine
 
     private static PlanItem ItemFor(Exercise exercise, DayType type, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine engine, PlanContext? context)
     {
-        if (context is not null && exercise.Hold) return new(exercise.Id, type == DayType.Max ? 1 : 3, 30, 0, 60);
+        var rest = Rest(exercise, type);
+        if (context is not null && exercise.Hold) return new(exercise.Id, type == DayType.Max ? 1 : 3, 30, 0, rest);
         if (context is not null && exercise.Bodyweight)
             return type switch
             {
                 // Reps of 0 mean "as many as you can": the max-strength check for bodyweight work.
-                DayType.Max => new(exercise.Id, 1, 0, 0, 180),
-                DayType.Strength => new(exercise.Id, 4, 6, 0, 120),
-                _ => new(exercise.Id, 3, 12, 0, 75)
+                DayType.Max => new(exercise.Id, 1, 0, 0, rest),
+                DayType.Strength => new(exercise.Id, 4, 6, 0, rest),
+                _ => new(exercise.Id, 3, 12, 0, rest)
             };
-        var (sets, reps, rest, rir) = type switch
+        var (sets, reps, rir) = type switch
         {
-            DayType.Strength => (exercise.Compound ? 5 : 3, exercise.Compound ? 5 : 8, exercise.Compound ? 180 : 90, 2),
-            DayType.Max => (1, 1, 300, 0),
-            _ => (exercise.Compound ? 4 : 3, exercise.Compound ? 8 : 12, exercise.Compound ? 120 : 75, 2)
+            DayType.Strength => (exercise.Compound ? 5 : 3, exercise.Compound ? 5 : 8, 2),
+            DayType.Max => (1, 1, 0),
+            _ => (exercise.Compound ? 4 : 3, exercise.Compound ? 8 : 12, 2)
         };
         if (exercise.Bodyweight || !estimatedMax.TryGetValue(exercise.Id, out var max)) return new(exercise.Id, sets, reps, 0, rest);
         // With equipment the weight is one the lifter can load; when the steps are far apart the reps shift to keep the effort right.
         if (context is not null) { var pick = context.LadderFor(exercise).Pick(max, reps, rir); return new(exercise.Id, sets, type == DayType.Max ? 1 : pick.Reps, pick.Kg, rest); }
         return new(exercise.Id, sets, reps, engine.WeightFor(max, reps, rir), rest);
     }
+
+    /// <summary>
+    /// Seconds of rest between sets. Heavy compound lifts keep the long rests; easier work rests less (owner, 21 Dec 2026: "the rest
+    /// times are a bit long for some easier exercises"), and work meant to keep the heart rate up rests least.
+    /// </summary>
+    public static int Rest(Exercise exercise, DayType type) =>
+        exercise.Conditioning ? (type == DayType.Max ? 90 : 30)
+        : exercise.Hold ? 45
+        : exercise.Bodyweight ? type switch { DayType.Max => 180, DayType.Strength => 75, _ => 45 }
+        : type switch
+        {
+            DayType.Max => 300,
+            DayType.Strength => exercise.Compound ? 180 : 75,
+            _ => exercise.Compound ? 120 : 60
+        };
 
     /// <summary>Total minutes: working sets at about 45 seconds each plus the rest between them.</summary>
     /// <summary>The most exercises a day takes: a max check stays short, strength days allow a few accessories, hypertrophy days the most.</summary>

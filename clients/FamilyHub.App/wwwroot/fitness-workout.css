@@ -91,10 +91,10 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-foot { display:grid; justify-items:center; gap:var(--fh-space-2); padding-bottom:var(--fh-space-1); }
 .wk-reserve { margin:0; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); font-size:var(--fh-text-md); font-weight:700; }
 .wk-reserve b { color:var(--fh-ink); font-size:var(--fh-text-lead); font-weight:900; }
-/* Reps in reserve: a four-step scale on "How did it go?". */
+/* Reps in reserve: a five-step scale on "How did it go?". */
 .wk-rir-scale { display:grid; gap:var(--fh-space-2); }
 .wk-rir-name { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:800; letter-spacing:.08em; text-transform:uppercase; text-align:center; }
-.wk-rir-steps { display:grid; grid-template-columns:repeat(4, 1fr); border-radius:var(--fh-radius-pill); }
+.wk-rir-steps { display:grid; grid-template-columns:repeat(var(--steps, 5), 1fr); border-radius:var(--fh-radius-pill); }
 .wk-dots { display:flex; align-items:center; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; }
 /* Each dot is coloured by how hard its set is; done sets are solid, coming sets faint, the current one larger with a glow in its own colour. */
 .wk-dots li { --dot:var(--fh-accent); width:12px; height:12px; border-radius:50%; background:var(--dot); opacity:.55; transition:background-color .3s, width .3s, height .3s, opacity .3s, transform .3s, box-shadow .3s; }
@@ -171,9 +171,9 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-stepper-big output { min-height:80px; display:grid; place-items:center; font-size:72px; line-height:1; }
 .wk-field[data-failed] output { color:#ff5a5a; text-shadow:0 0 18px #ff3d3d66; transition:color .3s; }
 .wk-ask .wk-rir-steps { position:relative; gap:0; padding:var(--fh-space-1); background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
-.wk-rir-thumb { position:absolute; top:5px; bottom:5px; left:5px; width:calc((100% - 10px) / 4); border-radius:var(--fh-radius-pill); background:linear-gradient(120deg,#7dffb0,#5ad1ff);
+.wk-rir-thumb { position:absolute; top:5px; bottom:5px; left:5px; width:calc((100% - 10px) / var(--steps, 5)); border-radius:var(--fh-radius-pill); background:linear-gradient(120deg,#7dffb0,#5ad1ff);
     transform:translateX(calc(var(--at, 0) * 100%)); transition:transform .5s cubic-bezier(.3,1.7,.45,1); box-shadow:0 0 16px #5ad1ff66; }
-.wk-ask .wk-rir-steps button { position:relative; min-height:var(--fh-target); border:0; border-radius:var(--fh-radius-pill); background:none; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-lead); font-weight:800; cursor:pointer;
+.wk-ask .wk-rir-steps button { position:relative; min-width:0; padding-inline:0; min-height:var(--fh-target); border:0; border-radius:var(--fh-radius-pill); background:none; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); font-weight:800; cursor:pointer;
     transition:color .3s; }
 .wk-ask .wk-rir-steps button[aria-checked="true"] { color:#00261a; }
 .wk-ask .wk-rir-steps button[aria-disabled="true"] { opacity:.3; cursor:default; }

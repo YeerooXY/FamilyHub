@@ -30,7 +30,7 @@ public partial class ToppleView : IAsyncDisposable
     private ToppleGame game = null!;
     private string announcement = "";
     private string? focusSelector;
-    private long runningSince = -1;
+    private readonly PuzzleClock playClock = new();
     private DateOnly openedOn;
     private readonly CancellationTokenSource lifetime = new();
 
@@ -43,6 +43,7 @@ public partial class ToppleView : IAsyncDisposable
         var current = Preferences.Default.Get(CurrentKey, "");
         if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Board.Seed))) Use(saved);
         else Begin(Topple.Daily(Today(), NextDailyLevel()), true);
+        Session.UiActiveChanged += NativeVisibilityChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -56,7 +57,8 @@ public partial class ToppleView : IAsyncDisposable
                 receiver = DotNetObjectReference.Create(this);
                 await module.InvokeVoidAsync("bind", surface, receiver);
                 await DrawBoardAsync();
-                if (await module.InvokeAsync<bool>("isVisible")) Resume();
+                playClock.Visible = await module.InvokeAsync<bool>("isVisible");
+                Resume();
                 _ = WatchDayAsync();
                 _ = LoadResultsAsync();
                 WatchShared();
@@ -149,8 +151,15 @@ public partial class ToppleView : IAsyncDisposable
             while (!disposed)
             {
                 var midnight = TimeZoneInfo.ConvertTimeToUtc(Today().AddDays(1).ToDateTime(TimeOnly.MinValue), Budapest);
-                await Task.Delay(midnight - Clock.GetUtcNow().UtcDateTime + TimeSpan.FromMilliseconds(100), Clock, lifetime.Token);
-                await InvokeAsync(RefreshDayAsync);
+                var watchedDay = Today();
+                var untilMidnight = midnight - Clock.GetUtcNow().UtcDateTime + TimeSpan.FromMilliseconds(100);
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Clamp(untilMidnight.TotalMilliseconds, 1, 30000)), Clock, lifetime.Token);
+                await InvokeAsync(async () =>
+                {
+                    if (disposed) return;
+                    if (playClock.Running) Save();
+                    if (watchedDay != Today()) await RefreshDayAsync();
+                });
             }
         }
         catch (OperationCanceledException) when (disposed) { }
@@ -217,14 +226,21 @@ public partial class ToppleView : IAsyncDisposable
     }
 
     // Time counts only while the screen is open and visible.
-    private long ActiveMs => game.ActiveMs + (runningSince >= 0 ? Environment.TickCount64 - runningSince : 0);
-    private void Resume() { if (!game.Solved && runningSince < 0) runningSince = Environment.TickCount64; }
-    private void Pause() { game.ActiveMs = ActiveMs; runningSince = -1; }
+    private long ActiveMs => playClock.Elapsed(game.ActiveMs, Environment.TickCount64);
+    private void Resume() => playClock.Resume(Session.UiActive, game.Solved, Environment.TickCount64);
+    private void Pause() => game.ActiveMs = playClock.Pause(game.ActiveMs, Environment.TickCount64);
+    private void NativeVisibilityChanged() => _ = InvokeAsync(() =>
+    {
+        if (disposed) return;
+        if (Session.UiActive) Resume();
+        else { Pause(); Save(); }
+    });
 
     [JSInvokable]
     public Task Visible(bool visible) => InvokeAsync(async () =>
     {
         if (disposed) return;
+        playClock.Visible = visible;
         if (!visible) { Pause(); Save(); return; }
         await RefreshDayAsync();
         Resume();
@@ -288,6 +304,7 @@ public partial class ToppleView : IAsyncDisposable
     {
         if (disposed) return;
         disposed = true;
+        Session.UiActiveChanged -= NativeVisibilityChanged;
         StopShared();
         lifetime.Cancel();
         lifetime.Dispose();

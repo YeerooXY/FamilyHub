@@ -42,7 +42,7 @@ def clean_lift(data):
     for item in sets:
         if not _keys(item, ("kg", "reps", "rir", "warmup"), ("seconds", "at", "goal_kg", "goal_reps", "goal_max")) or type(item["warmup"]) is not bool:
             return None
-        if not (_number(item["kg"], 0, 500) and _int(item["reps"], 0, 100) and _int(item["rir"], 0, 10)):
+        if not (_number(item["kg"], 0, 500) and _int(item["reps"], 0, 100) and _int(item["rir"], -1, 10)):
             return None
         # How long the set took, from its start to Set done.
         if "seconds" in item and not _int(item["seconds"], 1, 3600):

@@ -26,6 +26,35 @@ internal static class SharedGameChecks
         var threw = false;
         try { SharedGames.Link("http://x", new("wordle", "toolong", "alex")); } catch (ArgumentException) { threw = true; }
         Check(threw, "An invalid puzzle cannot be shared");
+
+        // The family inbox reply reads into puzzles that open like a link.
+        var inbox = System.Text.Json.JsonSerializer.Deserialize<PuzzleInbox>(
+            """{"puzzles":[{"id":"0123456789abcdef0123456789abcdef","game":"shapes","puzzle":"hard.8eea242361d448a1","from":"alex","name":"Alex"}]}""",
+            FamilyHubApi.JsonOptions)!;
+        Check(inbox.Puzzles is [{ Name: "Alex" } sent] && SharedGames.Valid(sent.Shared) && sent.Shared == new SharedGame("shapes", "hard.8eea242361d448a1", "alex"),
+            "An inbox puzzle reads back as a shared game");
+
+        // Play time: counts only while visible and active, adds to the saved time, and a second Resume keeps the first start.
+        var clock = new PuzzleClock();
+        clock.Resume(appActive: true, solved: false, now: 1000);
+        Check(!clock.Running, "A hidden screen does not count time");
+        clock.Visible = true;
+        clock.Resume(appActive: false, solved: false, now: 1000);
+        Check(!clock.Running, "An inactive app does not count time");
+        clock.Resume(appActive: true, solved: true, now: 1000);
+        Check(!clock.Running, "A solved board does not count time");
+        clock.Resume(appActive: true, solved: false, now: 1000);
+        clock.Resume(appActive: true, solved: false, now: 5000);
+        Check(clock.Elapsed(60_000, 11_000) == 70_000, "Elapsed time adds to the saved time from the first Resume");
+        Check(clock.Pause(60_000, 11_000) == 70_000 && !clock.Running && clock.Elapsed(70_000, 99_000) == 70_000, "Pause keeps the time and stops the clock");
+
+        // The owner's Shapes board (21 Dec 2026): a save keeps its time and placed pieces through the device store and back.
+        var board = new ShapesGame(Shapes.Generate("8eea242361d448a1", ShapesLevel.Hard), false) { ActiveMs = 7_200_000 };
+        var placed = Enumerable.Range(0, board.Puzzle.Rows * board.Puzzle.Columns).Select(cell => new Square(cell / board.Puzzle.Columns, cell % board.Puzzle.Columns))
+            .Any(at => !board.Puzzle.Blocked.Contains(at) && board.Place(0, at.Row, at.Column, 743_063));
+        var stored = System.Text.Json.JsonSerializer.Serialize(board.Save());
+        var back = ShapesGame.Restore(System.Text.Json.JsonSerializer.Deserialize<ShapesSave>(stored)!);
+        Check(placed && back is { ActiveMs: 7_200_000, PlacedCount: 1 } && back.Steps[0].Ms == 743_063, "A saved Shapes board keeps its time and pieces");
         return checks;
     }
 }

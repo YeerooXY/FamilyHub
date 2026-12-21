@@ -32,7 +32,7 @@
             case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Finished="OpenSummary" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" /> break;
             case "treadmill": <TreadmillView State="state" Stored="Show" Removed="Forget" Running="SetRunning" Program="cardioFromLift" Finished="CardioFinished" Back="Back" /> break;
             case "summary": <WorkoutSummary Entries="entries" Seconds="finished.Seconds" Kcal="finished.Kcal" MetHour="LiftEstimates.MetHourKcal(state.AthleteOn(DateOnly.FromDateTime(DateTime.Now)))" Done="OpenStretch" /> break;
-            case "stretch": <FitnessStretch Focus="@stretchFocus" Done="StretchDone" /> break;
+            case "stretch": <FitnessStretch Focus="@stretchFocus" Exercises="stretchExercises" Done="StretchDone" /> break;
             case "muscles": <FitnessMuscleMap State="state" Entries="entries" Save="SaveAsync" Back="Back" Lift="OpenTest" /> break;
             case "history": <FitnessHistory Entries="entries" Activity="OpenActivity" Note="@note" Back="Back" Correct="CorrectLift" /> break;
             case "devices": <FitnessDevices Back='() => { screen = "settings"; focus = "fit-set-devices"; }' /> break;
@@ -245,7 +245,15 @@
 
     // The cool-down follows a finished workout, or the cardio that ended it; it focuses its own Pause button.
     string stretchFocus = "full";
-    void OpenStretch(string day) { stretchFocus = day; screen = "stretch"; focus = null; cardioFromLift = null; }
+    IReadOnlyList<string> stretchExercises = [];
+    void OpenStretch(string day)
+    {
+        stretchFocus = day;
+        // The cool-down follows the exercises done today, not only the day's name.
+        stretchExercises = [.. entries.Where(entry => entry.Kind == "lift" && DateOnly.FromDateTime(entry.When.LocalDateTime) == DateOnly.FromDateTime(DateTime.Now))
+            .Select(entry => entry.ToLiftLog().Exercise)];
+        screen = "stretch"; focus = null; cardioFromLift = null;
+    }
 
     // A finished workout shows its summary first; so does cardio that followed the lifting.
     (int Seconds, double Kcal) finished;

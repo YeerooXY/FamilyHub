@@ -1,0 +1,99 @@
+@using Microsoft.Maui.ApplicationModel.DataTransfer
+@inject MusicSession Session
+@implements IDisposable
+
+<div class="gm-inbox">
+    @foreach (var entry in entries)
+    {
+        <button class="gm-inbox-row" type="button" @key="entry.Id" aria-disabled="@(busy ? "true" : null)" @onclick="() => OpenSent(entry)">
+            @L["{0} sent you a {1} puzzle", entry.Name, Name]
+        </button>
+    }
+    @if (loading)
+    {
+        <p role="status"><span class="fh-spinner" aria-hidden="true"></span> @L["Loading shared puzzles…"]</p>
+    }
+    @if (loadFailed)
+    {
+        <button class="gm-inbox-row" type="button" @onclick="Load">@L["Retry loading shared puzzles"]</button>
+    }
+    <button class="gm-inbox-row" type="button" @ref="pasteButton" aria-disabled="@(busy ? "true" : null)" @onclick="Paste">@L["Paste a puzzle link"]</button>
+    <p role="status" class="gm-inbox-status">@status</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Game { get; set; } = "";
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public Func<SharedGame, Task<bool>> OpenPuzzle { get; set; } = default!;
+    private IReadOnlyList<InboxPuzzle> entries = [];
+    private ElementReference pasteButton;
+    private bool loading, loadFailed, busy, disposed;
+    private string status = "";
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        if (loading) return;
+        loading = true; loadFailed = false;
+        try
+        {
+            if (Session.Api is not { } api) throw new InvalidOperationException();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var inbox = await api.GetPuzzleInboxAsync(Game, timeout.Token);
+            entries = inbox.Puzzles.Where(entry => entry.Game == Game && SharedGames.Valid(entry.Shared)
+                && Guid.TryParseExact(entry.Id, "N", out _)).ToArray();
+        }
+        catch (Exception) { loadFailed = true; }
+        finally { loading = false; }
+    }
+
+    private async Task OpenSent(InboxPuzzle entry)
+    {
+        if (busy) return;
+        busy = true; status = "";
+        try
+        {
+            if (!await OpenPuzzle(entry.Shared)) { status = L["Couldn't open the shared puzzle. Try again."].Value; return; }
+            var queued = GameLinks.IsQueued(Session.User, entry.Shared);
+            if (queued) status = SharedText.Waiting(L, entry.Name);
+            // The puzzle is open (or queued) either way; a row that could not be marked comes back on the next visit and resumes the same save.
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                if (Session.Api is { } api) await api.MarkPuzzleOpenedAsync(entry, timeout.Token);
+            }
+            catch (Exception) { }
+            if (disposed) return;
+            entries = entries.Where(item => item.Id != entry.Id).ToArray();
+            // With today's daily half played the dialog stays open, so the removed row hands focus to Paste a puzzle link.
+            // Once the puzzle has started the dialog is closed, and focusing a button inside it leaves focus on the board.
+            StateHasChanged();
+            await pasteButton.FocusAsync(preventScroll: true);
+        }
+        catch (Exception) { status = L["Couldn't open the shared puzzle. Try again."].Value; }
+        finally { busy = false; }
+    }
+
+    private async Task Paste()
+    {
+        if (busy) return;
+        busy = true; status = "";
+        try
+        {
+            var text = await Clipboard.Default.GetTextAsync();
+            if (SharedGames.Parse(text) is not { } shared)
+                status = L["Copy a FamilyHub puzzle link first."].Value;
+            else if (shared.Game == Game)
+            {
+                if (!await OpenPuzzle(shared)) status = L["Couldn't open the shared puzzle. Try again."].Value;
+                else if (GameLinks.IsQueued(Session.User, shared)) status = SharedText.Waiting(L, GameLinks.Sender(Session, shared) ?? "");
+            }
+            else GameLinks.Receive(text);
+        }
+        catch (Exception) { status = L["Couldn't open the shared puzzle. Try again."].Value; }
+        finally { busy = false; }
+    }
+
+    public void Dispose() => disposed = true;
+}

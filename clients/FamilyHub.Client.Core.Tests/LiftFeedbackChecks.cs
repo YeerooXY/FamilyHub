@@ -1,0 +1,64 @@
+using FamilyHub.Client.Core;
+
+// Owner's report, 21 Dec 2026: Dorci's warm-up went better than planned and her sets beat the plan, yet the weight stayed and a
+// same-weight record went uncelebrated; and a failed rep after a done one should lighten the next set, then also cut its reps.
+internal static class LiftFeedbackChecks
+{
+    public static int Run()
+    {
+        var checks = 0;
+        void Check(bool condition, string message) { if (!condition) throw new Exception(message); checks++; }
+        var started = DateTimeOffset.FromUnixTimeSeconds(1796000000);
+
+        // The same top weight for more reps after a first-ever heavier set is a record; equal or fewer is not.
+        var first = new LiftSet(25, 8, 3);
+        Check(SetOutcomes.RepRecord(new LiftSet(25, 14, 0), LiftEngine.EstimatedMax(first), 25), "25 x 14 after 25 x 8 @3 is a rep record");
+        Check(!SetOutcomes.RepRecord(new LiftSet(25, 8, 3), LiftEngine.EstimatedMax(first), 25), "repeating a set is no record");
+        Check(!SetOutcomes.RepRecord(new LiftSet(22.5, 20, 0), LiftEngine.EstimatedMax(first), 25), "a lighter set is no record here");
+        var graded = SetOutcomes.Grade([new LoggedSet(20, 8, 5, false), new LoggedSet(25, 8, 3, false), new LoggedSet(25, 14, 0, false)], 20, 20);
+        Check(graded[1].Outcome == SetOutcome.Record && graded[2].Outcome == SetOutcome.Record, "history marks both records, got " + string.Join(",", graded.Select(g => g.Outcome)));
+
+        // Fresh proof of strength is not averaged down by an older, lower estimate.
+        Check(Math.Abs(LiftEngine.Blend(new LiftSet(25, 14, 0), 20) - LiftEngine.EstimatedMax(new LiftSet(25, 14, 0))) < 1e-9, "a stronger set counts in full");
+
+        // A warm-up far above its ramp raises the first working weight.
+        var engine = new LiftEngine(TargetReps: 8, Weights: [5, 7.5, 10, 12.5]);
+        var session = new WorkoutSession("Incline dumbbell press", 7.5, null, started, engine);
+        session.Log(7.5, 12, 4);
+        while (session.IsWarmup) session.SkipWarmup();
+        Check(session.Target!.WeightKg == 10, "a strong warm-up raises the working weight, got " + session.Target.WeightKg);
+
+        // One failed rep lightens the next set; a second failure also asks only for the reps reached.
+        var tired = new WorkoutSession("Lat pulldown", 25, null, started, new LiftEngine(TargetReps: 8, Weights: [15, 20, 25, 30]));
+        while (tired.IsWarmup) tired.SkipWarmup();
+        tired.Log(25, 6, WorkoutMoments.Failure);
+        Check(tired.Target!.WeightKg == 20 && tired.Target.Reps == 8, "one failure: lighter, same reps, got " + tired.Target);
+        tired.Log(20, 5, WorkoutMoments.Failure);
+        Check(tired.Target!.WeightKg == 15 && tired.Target.Reps == 5, "two failures: lighter and fewer reps, got " + tired.Target);
+        // 2.5 kg x 11 with 5+ left: the jump to 5 kg asks for about half the reps; acing that keeps 5 kg and climbs the reps.
+        var jump = new WorkoutSession("Lateral raise", 2.5, null, started, new LiftEngine(TargetReps: 11, Weights: [2.5, 5, 7.5]));
+        while (jump.IsWarmup) jump.SkipWarmup();
+        jump.Log(2.5, 11, 5);
+        Check(jump.Target!.WeightKg == 5 && jump.Target.Reps is >= 3 and <= 6, "a doubled weight asks for fewer reps, got " + jump.Target);
+        jump.Log(5, jump.Target.Reps, 5);
+        Check(jump.Target!.WeightKg == 5 && jump.Target.Reps > 6, "acing the lighter ask keeps the weight and adds reps, got " + jump.Target);
+        return checks;
+    }
+}
+
+// The cool-down follows the day's exercises (owner, 21 Dec 2026).
+internal static class StretchChoiceChecks
+{
+    public static int Run()
+    {
+        var checks = 0;
+        void Check(bool condition, string message) { if (!condition) throw new Exception(message); checks++; }
+        var pull = StretchPlan.For("full", ["Lat pulldown", "Chest-supported row", "Incline dumbbell press", "Pec deck"]).Select(stretch => stretch.Id).ToList();
+        Check(pull.Count == 6 && pull[^1] == "child" && pull.Take(3).Contains("shoulder") && pull.Take(3).Contains("chest"), "an upper-body day stretches chest and shoulders first, got " + string.Join(",", pull));
+        Check(!pull.Take(3).Contains("quad"), "no quad stretch at the top of an upper-body day");
+        var legs = StretchPlan.For("full", ["Barbell squat", "Calf raise"]).Select(stretch => stretch.Id).ToList();
+        Check(legs[0] == "quad" && legs.Contains("calf"), "a squat day starts with quads and includes calves, got " + string.Join(",", legs));
+        Check(StretchPlan.For("legs", []).Select(stretch => stretch.Id).SequenceEqual(StretchPlan.For("legs").Select(stretch => stretch.Id)), "no exercises falls back to the day focus");
+        return checks;
+    }
+}

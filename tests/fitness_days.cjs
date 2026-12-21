@@ -115,6 +115,17 @@ async function run(name, engine, options, sizes) {
         await focused(plateId, 'Cancel returns focus to the plate');
         const before = Number(await page.locator(`#${plateId} b`).innerText());
         await plate.click();
+        await page.locator('#wk-sheet-rir-0').waitFor();
+        assert.equal(await page.locator('.wk-rir-steps [role="radio"]').count(), 5, `${name} five reserve choices`);
+        await page.locator('#wk-sheet-rir-0').click();
+        await focused('wk-sheet-rir-0', 'zero reserve keeps focus');
+        // The click focuses the button at once; the checked state follows when the app has drawn it.
+        await page.locator('#wk-sheet-rir-0[aria-checked="true"]').waitFor({timeout: 5000});
+        await page.locator('#wk-sheet-rir--1').click();
+        await focused('wk-sheet-rir--1', 'Failed keeps focus');
+        // The click focuses the button at once; the checked state follows when the app has drawn it.
+        await page.locator('#wk-sheet-rir--1[aria-checked="true"]').waitFor({timeout: 5000});
+        await shoot('2-failure-choice');
         await page.locator('#wk-sheet-reps-up').dispatchEvent('click');
         await page.locator('#wk-sheet-save').dispatchEvent('click');
         await focused(plateId, 'Save returns focus to the plate');
@@ -125,6 +136,8 @@ async function run(name, engine, options, sizes) {
         assert.equal(saved.length, 1, `${name} the correction replaces the saved exercise`);
         const index = Number(plateId.split('-').pop());
         assert.equal(saved[0].data.sets[index].reps, before + 1, `${name} the server has the corrected set`);
+        assert.equal(saved[0].data.sets[index].rir, -1, `${name} the server distinguishes failure from zero reserve`);
+        assert.match(await page.locator(`#${plateId}`).getAttribute('aria-label'), /Failed/, `${name} the plate names failure`);
 
         // Finish: the summary, then the cool-down.
         await page.locator('#wk-end').dispatchEvent('click');

@@ -61,10 +61,19 @@ public sealed class WorkoutSession
 
     public bool Log(double kg, int reps, int rir, int? seconds = null, DateTimeOffset? at = null)
     {
-        if (IsFinished || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < 0 or > MaxRirChoice) return false;
+        if (IsFinished || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < WorkoutMoments.Failure or > MaxRirChoice) return false;
         var goal = IsWarmup ? new SetGoal(warmups[warmupIndex].WeightKg, warmups[warmupIndex].Reps) : planned ? PlannedGoal : null;
-        var logged = new LoggedSet(kg, reps, reps == 0 ? 0 : rir, IsWarmup, seconds is > 0 ? Math.Min(seconds.Value, 3600) : null, at, goal);
+        var logged = new LoggedSet(kg, reps, reps == 0 ? WorkoutMoments.Failure : rir, IsWarmup, seconds is > 0 ? Math.Min(seconds.Value, 3600) : null, at, goal);
         sets.Add(logged);
+        if (logged.Warmup && reps > 0)
+        {
+            // A warm-up that went better than its ramp (more reps, or heavier) raises the first working weight when it shows the
+            // lifter is stronger than planned (owner, 21 Dec 2026: a 7.5 kg x 12 warm-up before 7.5 kg x 8 working sets).
+            var shown = engine.WeightFor(LiftEngine.EstimatedMax(new LiftSet(kg, reps, 2)), engine.TargetReps, engine.TargetRir);
+            // A warm-up at the working weight or above, for the working reps, means the working weight is too light: go one step up.
+            if (kg >= next.WeightKg - 1e-9 && reps >= engine.TargetReps) shown = Math.Max(shown, engine.Up(kg));
+            if (working.Count == 0 && shown > next.WeightKg + 1e-9) next = next with { WeightKg = Math.Min(shown, MaxWeightKg) };
+        }
         if (SkipWarmup()) return true;
 
         var latest = logged.ToLiftSet();
@@ -81,18 +90,37 @@ public sealed class WorkoutSession
 
     void Aim(LiftSet latest)
     {
+        var asked = next;
         next = engine.Next(latest, previousMax);
-        // One try a session at the next weight when "5+" hides how strong the lifter is; a miss there steps straight back.
-        if (working.Count == 1 && engine.Probe(latest, previousMax)) next = next with { WeightKg = engine.Up(latest.WeightKg) };
-        var limit = latest.Rir == 0 ? latest.WeightKg : MaxWeightKg;
+        // A try at the next weight whenever "5+" hides how strong the lifter is; a miss there steps straight back, and that weight
+        // is not tried again in the same session.
+        if (engine.Probe(latest, previousMax) && engine.Up(latest.WeightKg) is var up
+            && !working.Any(set => Math.Abs(set.WeightKg - up) < 1e-9 && (set.Reps < engine.TargetReps || set.Rir < 0)))
+            next = next with { WeightKg = up };
+        // Failing a rep more than once wears the lifter out: besides the lighter weight, ask only for the reps the last set reached.
+        if (latest.Rir < 0 && latest.Reps > 0 && working.Count(set => set.Rir < 0) >= 2)
+            next = next with { Reps = Math.Clamp(latest.Reps, 1, next.Reps) };
+        // A big jump in weight (2.5 kg to 5 kg doubles the effort) asks for fewer reps first, in proportion to the jump
+        // (owner, 21 Dec 2026). Acing that lighter ask (the reps done with reps to spare) keeps the weight and climbs back toward the
+        // full reps instead of dropping the weight as a miss would.
+        var reserve = LiftProgression.Reserve(latest.Rir);
+        if (asked.Reps < engine.TargetReps && Math.Abs(latest.WeightKg - asked.WeightKg) < 1e-9 && latest.Reps >= asked.Reps && reserve >= engine.TargetRir
+            && next.WeightKg < latest.WeightKg + 1e-9)
+        {
+            var spare = (int)Math.Floor(latest.Reps - asked.Reps + reserve - engine.TargetRir);
+            next = new(latest.WeightKg, Math.Min(engine.TargetReps, latest.Reps + 1 + Math.Max(0, spare)), engine.TargetRir);
+        }
+        else if (latest.WeightKg > 0 && next.WeightKg > latest.WeightKg * 1.15 + 1e-9)
+            next = next with { Reps = Math.Clamp((int)Math.Round(Math.Max(latest.Reps, 1) * latest.WeightKg / next.WeightKg), Math.Min(3, next.Reps), next.Reps) };
+        var limit = latest.Rir <= 0 ? latest.WeightKg : MaxWeightKg;
         next = next with { WeightKg = Math.Min(next.WeightKg, limit) };
     }
 
     /// <summary>Corrects a logged set. It keeps its time and goal; correcting the latest working set also changes the next target.</summary>
     public bool Edit(int index, double kg, int reps, int rir)
     {
-        if (index < 0 || index >= sets.Count || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < 0 or > MaxRirChoice) return false;
-        sets[index] = sets[index] with { Kg = kg, Reps = reps, Rir = reps == 0 ? 0 : rir };
+        if (index < 0 || index >= sets.Count || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < WorkoutMoments.Failure or > MaxRirChoice) return false;
+        sets[index] = sets[index] with { Kg = kg, Reps = reps, Rir = reps == 0 ? WorkoutMoments.Failure : rir };
         if (sets[index].Warmup) return true;
         var at = sets.Take(index).Count(set => !set.Warmup);
         working[at] = sets[index].ToLiftSet();

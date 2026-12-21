@@ -176,6 +176,7 @@
                         </button>
                     }
                 </div>
+                <GameInbox Game="shapes" Name="@L["Shapes"].Value" OpenPuzzle="OpenInboxPuzzle" />
                 <h3 id="sh-free-title">@L["Free play"]</h3>
                 <div class="sd-choices" role="group" aria-labelledby="sh-free-title">
                     @foreach (var level in Enum.GetValues<ShapesLevel>())

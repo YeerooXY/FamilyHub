@@ -31,6 +31,15 @@ public partial class SudokuView
 
     private Task PlayQueued() => shares.TakeQueued() is { } shared ? PlayShared(shared) : Task.CompletedTask;
 
+    private async Task<bool> OpenInboxPuzzle(SharedGame shared)
+    {
+        if (disposed || module is null) return false;
+        var waiting = DailyInProgress();
+        if (shares.Accept(shared, waiting, out _) is { } play) await PlayShared(play);
+        else announcement = SharedText.Waiting(L, shares.Name(shared));
+        return true;
+    }
+
     private async Task PlayShared(SharedGame shared)
     {
         var parts = shared.Puzzle.Split('.');

@@ -114,6 +114,9 @@ async function run(profile, engine, options, testOffline) {
         await page.waitForFunction(([selector, name, value]) => document.querySelector(selector)?.getAttribute(name) === value, ['#wk-rir-0', 'aria-pressed', 'true']);
         const transition = await page.locator('#wk-rir-0').evaluate(button => getComputedStyle(button).transitionDuration);
         assert.equal(transition.includes('0.16s'), options.reducedMotion !== 'reduce', profile + ' transition preference');
+        await activate('#wk-rir--1');
+        await focus(page, 'wk-rir--1');
+        await page.waitForFunction(() => document.getElementById('wk-rir--1')?.getAttribute('aria-pressed') === 'true');
         await activate('#wk-log');
         await focus(page, 'wk-reps-up');
         await target('25 kg × 8 reps at 2 RIR');
@@ -126,6 +129,7 @@ async function run(profile, engine, options, testOffline) {
         await activate('#wk-log');
         await focus(page, 'wk-save');
         assert.equal(await page.locator('#wk-log').count(), 0, 'engine ended the exercise');
+        await page.getByText('27.5 kg × 8 reps, Failed', {exact: true}).waitFor();
         await page.locator('#wk-note').fill('Bench two');
         await checkLayout(page, profile, 'review');
         if (testOffline) await post(page, 'fitness/api/fail');
@@ -153,7 +157,7 @@ async function run(profile, engine, options, testOffline) {
             exercise, note: 'Bench two',
             sets: [
                 {kg: 15, reps: 6, rir: 4, warmup: true},
-                {kg: 27.5, reps: 8, rir: 0, warmup: false},
+                {kg: 27.5, reps: 8, rir: -1, warmup: false},
                 {kg: 25, reps: 5, rir: 2, warmup: false}
             ]
         });
@@ -164,6 +168,18 @@ async function run(profile, engine, options, testOffline) {
             await activate('#wk-start');
             await target('0 kg × 8 reps at 2 RIR');
             await page.waitForFunction(([selector, name, value]) => document.querySelector(selector)?.getAttribute(name) === value, ['#wk-kg-down', 'aria-disabled', 'true']);
+            for (let reps = 7; reps >= 0; reps--) {
+                await activate('#wk-reps-down');
+                await page.waitForFunction(value => document.getElementById('wk-reps')?.textContent === value, `${reps} reps`);
+            }
+            assert.equal(await page.locator('#wk-rir--1').getAttribute('aria-pressed'), 'true');
+            assert.equal(await page.locator('#wk-rir-0').getAttribute('aria-disabled'), 'true');
+            for (let reps = 1; reps <= 8; reps++) {
+                await activate('#wk-reps-up');
+                await page.waitForFunction(value => document.getElementById('wk-reps')?.textContent === value, `${reps} reps`);
+            }
+            await activate('#wk-rir-2');
+            await focus(page, 'wk-rir-2');
             await activate('#wk-log');
             await activate('#wk-finish');
             await focus(page, 'wk-save');

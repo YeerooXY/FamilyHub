@@ -29,5 +29,14 @@ public partial class WordFamiliesView
 
     private Task PlayQueued() => checking || leaving || shares.TakeQueued() is not { } shared ? Task.CompletedTask : PlayShared(shared);
 
+    private async Task<bool> OpenInboxPuzzle(SharedGame shared)
+    {
+        if (disposed || checking || leaving || module is null) return false;
+        var waiting = DailyInProgress();
+        if (shares.Accept(shared, waiting, out _) is { } play) await PlayShared(play);
+        else announcement = SharedText.Waiting(L, shares.Name(shared));
+        return true;
+    }
+
     private Task PlayShared(SharedGame shared) => Start(shared.Puzzle, false);
 }

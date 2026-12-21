@@ -39,10 +39,33 @@ body[data-effects="off"] :is(.sudoku, .daily-wordle) button.gm-share { transitio
     padding:var(--fh-space-3) var(--fh-space-4) var(--fh-space-4); background:var(--dw-paper, var(--fh-surface)); }
 .daily-wordle .dw-word-next button.dw-preview-again { flex:1; justify-self:stretch; min-height:48px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
 /* New words only: a toggle beside Play a random word, filled and tinted while it is on. */
-.daily-wordle .dw-freeplay button.dw-new-only { flex:none; display:grid; place-items:center; width:clamp(40px, 5.6dvh, 48px); height:clamp(40px, 5.6dvh, 48px);
+.daily-wordle .dw-freeplay button:is(.dw-new-only,.dw-new-puzzle) { flex:none; display:grid; place-items:center; width:clamp(40px, 5.6dvh, 48px); height:clamp(40px, 5.6dvh, 48px);
     border:1px solid var(--dw-line); border-radius:var(--fh-radius-sm); background:var(--dw-soft); color:var(--dw-ink); transition:background-color 180ms ease, scale 180ms ease; }
 .daily-wordle .dw-freeplay button.dw-new-only svg { width:20px; height:20px; fill:none; transition:fill 180ms ease; }
 .daily-wordle .dw-freeplay button.dw-new-only[aria-pressed="true"] { background:color-mix(in srgb, var(--dw-green) 35%, var(--dw-soft)); }
 .daily-wordle .dw-freeplay button.dw-new-only[aria-pressed="true"] svg { fill:currentColor; }
 .daily-wordle .dw-freeplay:not([data-shown]) button.dw-new-only { visibility:hidden; }
 @media (prefers-reduced-motion:reduce) { .daily-wordle .dw-freeplay button.dw-new-only, .daily-wordle .dw-freeplay button.dw-new-only svg { transition:none; } }
+
+:is(.sudoku,.daily-wordle) .gm-share-dialog {
+    width:min(440px, calc(100% - var(--fh-space-5))); max-height:calc(100dvh - var(--fh-space-6));
+    margin:auto; padding:0; border:0; border-radius:var(--fh-radius-md);
+    color:var(--sd-ink, var(--dw-ink, var(--fh-ink))); background:var(--sd-paper, var(--dw-paper, var(--fh-surface)));
+}
+.gm-share-dialog::backdrop { background:var(--fh-scrim); }
+:is(.sudoku,.daily-wordle) .gm-share-content { display:grid; gap:var(--fh-space-3); padding:var(--fh-space-4); }
+.gm-share-header { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-2); }
+.gm-share-header h2 { font-size:var(--fh-text-xl); margin:0; }
+.gm-share-header form { margin:0; }
+:is(.sudoku,.daily-wordle) button.gm-close { width:var(--fh-target); height:var(--fh-target); display:grid; place-items:center; }
+.gm-inbox { display:grid; gap:var(--fh-space-2); min-width:0; }
+:is(.sudoku,.daily-wordle) button.gm-inbox-row {
+    min-height:var(--fh-target); width:100%; text-align:start; white-space:normal; overflow-wrap:anywhere; padding:var(--fh-space-3);
+    border-radius:var(--fh-radius-md); background:var(--sd-soft, var(--dw-soft, var(--fh-raised))); color:inherit;
+    font:var(--fh-weight-medium) var(--fh-text-md) var(--fh-font); transition:background var(--fh-fast), scale var(--fh-fast);
+}
+@media (hover:hover) { :is(.sudoku,.daily-wordle) button.gm-inbox-row:hover { background:color-mix(in srgb,var(--fh-accent) 20%,var(--sd-soft,var(--dw-soft,var(--fh-raised)))); } }
+:is(.sudoku,.daily-wordle) button.gm-inbox-row[aria-disabled="true"] { opacity:.6; }
+.gm-inbox-status { margin:0; overflow-wrap:anywhere; }
+.gm-inbox-status:empty { display:none; }
+@media (prefers-reduced-motion:reduce) { :is(.sudoku,.daily-wordle) button:is(.gm-inbox-row,.dw-new-puzzle) { transition:none; } }

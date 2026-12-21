@@ -1,15 +1,16 @@
-@* Reps in reserve on "How did it go?": four steps (0, 1–2, 3–4, 5+) with a thumb that slides to the chosen step and
-   recoils. Locked keeps it at 0 for a failed lift. *@
+@* Reps in reserve on "How did it go?": five steps (Failed, 0, 1–2, 3–4, 5+) with a thumb that slides to the chosen step and
+   recoils. Failed shows only once a rep was done (owner, 21 Dec 2026: 1 and Failed means the second rep was tried and did not go up);
+   Locked (a lift that did not go up at all) hides it and disables the rest. *@
 <div class="wk-rir-scale" role="radiogroup" aria-labelledby="@(Id + "-name")">
     <span class="wk-rir-name" id="@(Id + "-name")">@L["Reps left in reserve"]</span>
-    <div class="wk-rir-steps" style="@($"--at:{Index}")">
-        <span class="wk-rir-thumb" aria-hidden="true"></span>
-        @foreach (var (value, label) in WorkoutMoments.RirChoices)
+    <div class="wk-rir-steps" style="@($"--at:{Math.Max(0, Index)};--steps:{Choices.Count}")">
+        @if (Index >= 0) { <span class="wk-rir-thumb" aria-hidden="true"></span> }
+        @foreach (var (value, label) in Choices)
         {
             var step = value;
             var on = WorkoutMoments.RirChoice(Value) == step;
             <button type="button" id="@($"{Id}-{step}")" role="radio" aria-checked="@(on ? "true" : "false")"
-                    aria-disabled="@(Locked && step != 0 ? "true" : null)" @onclick="() => Pick(step)">@label</button>
+                    aria-disabled="@(Locked ? "true" : null)" @onclick="() => Pick(step)">@L[step == WorkoutMoments.Failure ? "Failed (RIR)" : label]</button>
         }
     </div>
 </div>
@@ -20,7 +21,8 @@
     [Parameter] public bool Locked { get; set; }
     [Parameter] public EventCallback<int> Chosen { get; set; }
 
-    int Index => Math.Max(0, WorkoutMoments.RirChoices.ToList().FindIndex(choice => choice.Rir == WorkoutMoments.RirChoice(Value)));
+    IReadOnlyList<(int Rir, string Label)> Choices => Locked ? WorkoutMoments.RirChoices.Where(choice => choice.Rir != WorkoutMoments.Failure).ToList() : WorkoutMoments.RirChoices;
+    int Index => Choices.ToList().FindIndex(choice => choice.Rir == WorkoutMoments.RirChoice(Value));
 
-    Task Pick(int step) => Locked && step != 0 ? Task.CompletedTask : Chosen.InvokeAsync(step);
+    Task Pick(int step) => Locked ? Task.CompletedTask : Chosen.InvokeAsync(step);
 }

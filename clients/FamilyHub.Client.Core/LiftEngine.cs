@@ -20,9 +20,14 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
 
     /// <summary>The estimate after a set. A previous estimate (from earlier sessions) counts for 30 percent, the set just done for 70.</summary>
     public static double Blend(LiftSet latest, double? previousMax) =>
-        previousMax is { } before ? 0.7 * EstimatedMax(latest) + 0.3 * before : EstimatedMax(latest);
+        // A set stronger than the old estimate counts in full: fresh proof of strength is never averaged down (owner, 21 Dec 2026).
+        previousMax is { } before ? Math.Max(EstimatedMax(latest), 0.7 * EstimatedMax(latest) + 0.3 * before) : EstimatedMax(latest);
 
     public double Round(double kg) => LoadSteps.Nearest(kg, Weights, IncrementKg);
+
+    /// <summary>The next lighter weight the lifter can load, or the same when none is lighter.</summary>
+    public double Lighter(double kg) => Weights is { Count: > 0 } ? Weights.Where(weight => weight < kg - 1e-9).DefaultIfEmpty(kg).Max()
+        : Math.Min(kg, Math.Max(IncrementKg, kg - IncrementKg));
 
     /// <summary>The next heavier weight: at least <see cref="StepShare"/> heavier, on the loadable weights.</summary>
     public double Up(double kg) => LoadSteps.Up(kg, Weights, StepShare, IncrementKg);
@@ -47,6 +52,8 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
         var reserve = LiftProgression.Reserve(latest.Rir);
         var max = Blend(latest, previousMax);
         var estimated = WeightFor(max, TargetReps, TargetRir);
+        // A set taken to failure leaves the lifter tired: the next set goes a step lighter, or to the estimate if that is lighter still.
+        if (latest.Rir < 0) return new(Math.Min(estimated, Lighter(latest.WeightKg)), TargetReps, TargetRir);
         var weight = latest.Reps < TargetReps ? Math.Min(estimated, latest.WeightKg)
             : (latest.Reps >= TargetReps + 2 || reserve >= TargetRir + 2) && CanStep(latest.WeightKg, max) ? Up(latest.WeightKg)
             : reserve >= 1 ? latest.WeightKg : Math.Min(estimated, latest.WeightKg);

@@ -24,18 +24,22 @@ internal static class FitnessSessionChecks
 
         // Under the weather: one set fewer, about ten percent lighter on loadable weights, more rest. The plan itself stays.
         WeightLadder? Plates(Exercise _) => new([new LadderStep(20, 2.5, 120)]);
-        var day = new PlanDay(0, DayType.Hypertrophy, [new("bench-press", 3, 10, 60, 90), new("push-up", 3, 12, 0, 60), new("lateral-raise", 1, 12, 20, 600)]);
+        var day = new PlanDay(0, DayType.Hypertrophy, [new("bench-press", 3, 10, 60, 120), new("push-up", 3, 12, 0, 45), new("lateral-raise", 1, 12, 20, 600)]);
         var light = PlanEdits.Light(day, true, Plates);
         Check(light.Light && light.Items.SequenceEqual(day.Items), "A light day keeps the normal plan underneath");
         var shown = PlanEdits.Shown(light, Plates);
-        Check(shown.Items[0] == new PlanItem("bench-press", 2, 10, 55, 105), "A light day takes a set and ten percent off and adds rest, got " + shown.Items[0]);
-        Check(shown.Items[1] == new PlanItem("push-up", 2, 10, 0, 75), "Bodyweight work loses a fifth of its reps, got " + shown.Items[1]);
+        Check(shown.Items[0] == new PlanItem("bench-press", 2, 10, 55, 135), "A light day takes a set and ten percent off and adds rest, got " + shown.Items[0]);
+        Check(shown.Items[1] == new PlanItem("push-up", 2, 10, 0, 60), "Bodyweight work loses a fifth of its reps, got " + shown.Items[1]);
         Check(shown.Items[2] is { Sets: 1, Kg: 20, Reps: 10, RestSeconds: 180 }, "At the lightest weight the reps come down, one set stays and rest stops at its limit, got " + shown.Items[2]);
         Check(PlanEngine.Minutes(shown) < PlanEngine.Minutes(day), "A light day is shorter");
         Check(PlanEdits.Shown(day, Plates) == day && PlanEdits.Shown(PlanEdits.Light(light, false, Plates), Plates).Items.SequenceEqual(day.Items), "Turning it off brings the plan back");
         var max = PlanEdits.Shown(new PlanDay(0, DayType.Max, [new("bench-press", 1, 1, 100, 180)], Light: true), Plates);
         Check(max is { Type: DayType.Strength, Items: [{ Sets: 3, Reps: 5, RestSeconds: 135, Kg: >= 70 and <= 80 }] }, "A light max check is three sets of five, got " + max.Items[0]);
         var strong = PlanEdits.Strong(day, true, Plates);
+        var shortPlan = day with { Items = [.. day.Items, new("burpee", 3, 12, 0, 30)] };
+        var savedStrong = FitnessSetupEntries.Plan(new PlanWeek(new DateOnly(2026, 12, 14), [PlanEdits.Strong(shortPlan, true, Plates)]), At(14));
+        var reloadedStrong = FitnessState.From([savedStrong.ToEntry()]).Week!.Days[0];
+        Check(reloadedStrong.Items[^1].RestSeconds == 30 && PlanEdits.Strong(reloadedStrong, false, Plates).Items.Select(item => item.RestSeconds).SequenceEqual(shortPlan.Items.Select(item => item.RestSeconds)), "Strong rest symmetry, including conditioning, survives saving the plan");
         Check(PlanEdits.Light(strong, true, Plates) is { Strong: false, Light: true } swapped && swapped.Items[0].Kg == 60, "Choosing light takes the strong load back first");
         Check(PlanEdits.Strong(light, true, Plates) is { Strong: true, Light: false } raised && raised.Items[0].Kg > 60, "Choosing strong ends the light day");
         Check(PlanEdits.Light(new PlanDay(3, DayType.Rest, []), true, Plates) == new PlanDay(3, DayType.Rest, []), "A rest day has nothing to ease");

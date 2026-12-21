@@ -11,7 +11,7 @@
                 <button id="wf-stats-open" class="sd-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" aria-haspopup="dialog" @onclick="OpenStats">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
                 </button>
-                <button id="wf-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="@(DailyFinished ? null : "dialog")" aria-disabled="@(checking || leaving ? "true" : null)" @onclick='() => OpenNew("wf-new-open")'>
+                <button id="wf-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" aria-disabled="@(checking || leaving ? "true" : null)" @onclick='() => OpenNew("wf-new-open")'>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>
                 </button>
                 <button class="sd-icon sd-theme" type="button" aria-label="@L["Dark theme"].Value" title="@L["Dark theme"].Value" aria-pressed="false">
@@ -93,7 +93,7 @@
                     }
                     else
                     {
-                        <button id="wf-again" class="sd-primary" type="button" aria-haspopup="@(DailyFinished ? null : "dialog")" aria-disabled="@(checking || leaving ? "true" : null)" @onclick='() => OpenNew("wf-again")'>@L["Play another puzzle"]</button>
+                        <button id="wf-again" class="sd-primary" type="button" aria-haspopup="dialog" aria-disabled="@(checking || leaving ? "true" : null)" @onclick='() => OpenNew("wf-again")'>@L["Play another puzzle"]</button>
                     }
                 </div>
             </div>
@@ -112,7 +112,7 @@
         }
     </div>
 
-    <dialog class="sd-dialog" aria-labelledby="wf-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus>
+    <dialog class="sd-dialog" aria-labelledby="wf-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus @onclose="() => newOpen = false">
         <div class="sd-dialog-content">
             <header class="sd-dialog-header">
                 <h2 id="wf-new-title">@L["New puzzle"]</h2>
@@ -125,6 +125,10 @@
             <button class="sd-choice wf-choice-free" type="button" @onclick="PlayFree">
                 <span>@L["Random puzzle"]</span>
             </button>
+            @if (newOpen)
+            {
+                <GameInbox Game="word-families" Name="@L["Word Families"].Value" OpenPuzzle="OpenInboxPuzzle" />
+            }
         </div>
     </dialog>
     <dialog class="sd-dialog" aria-labelledby="wf-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => statsOpen = false">

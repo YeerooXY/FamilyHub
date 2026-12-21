@@ -152,6 +152,8 @@ public partial class WorkoutStage
 
     // The heaviest weight so far, including today's completed working sets, so a record is only celebrated once.
     double? Heaviest => Workout.Sets.Where(set => !set.Warmup && set.Reps > 0).Select(set => (double?)set.Kg).Append(HeaviestKg).Max();
+    // The best estimated max so far, including today's working sets, so a rep record at the same weight counts once.
+    double? BestSoFar => Workout.Sets.Where(set => !set.Warmup && set.Reps > 0).Select(set => (double?)LiftEngine.EstimatedMax(set.ToLiftSet())).Append(BestMax).Max();
 
     // After the record screen, the rest (or the finished exercise) follows.
     void RecordDone() { record = null; focusNext = Workout.IsFinished ? "wk-exercise" : "wk-set-done"; }
@@ -162,7 +164,7 @@ public partial class WorkoutStage
         var warmup = Workout.IsWarmup;
         var ended = setEnded ?? DateTimeOffset.UtcNow;
         var seconds = (int)Math.Round((ended - setStarted).TotalSeconds);
-        var moment = WorkoutMoments.Of(target, set, warmup, BestMax, Heaviest);
+        var moment = WorkoutMoments.Of(target, set, warmup, BestSoFar, Heaviest);
         asking = false;
         await Log(set, seconds);
         // "Better than planned" needs more than the day's plan too, not only more than a target lowered after a tired set.
