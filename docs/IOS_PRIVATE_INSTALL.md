@@ -72,3 +72,10 @@ The app does not bypass HTTPS certificate validation. Configure a trusted HTTPS 
 
 - `NSURLErrorDomain -1001` (timed out) from the Update FamilyHub Shortcut or from SideStore's Refresh All is SideStore's connection, not the IPA link. On the owner's iPhone, changing the anisette server in SideStore's Settings fixed it. Test with Refresh All first; if that fails, change the anisette server before suspecting the Shortcut.
 - Keep the Shortcut's wait before switching to Tailscale at about 150 seconds for an update and 90 seconds for Refresh All, so the download and signing finish.
+
+## Restoring expired apps (21 Dec 2026)
+
+- When SideStore itself has expired, reinstall it from the PC with iloader over USB. iloader's log (`%APPDATA%\me.nabdev.iloader\logs`) showing `InvalidHostID` means the iPhone no longer trusts the PC: replug, unlock and tap Trust.
+- A 503 when iloader logs in to the Apple account came from Apple's sign-in, not the PC; logging in again with another anisette server in iloader's Settings worked.
+- After installing, iOS shows "Untrusted Developer": Settings → General → VPN & Device Management → the Apple ID → Trust. Then Refresh All in SideStore restores FamilyHub with its downloads.
+- While the iPhone is plugged in, its USB connection can take over the PC's network, so the server's home address stops answering; deploy scripts can reach it over Tailscale instead.
