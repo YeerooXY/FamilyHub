@@ -22,7 +22,7 @@
                 <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
                 <div class="fit-lift-name">
                     <h2 id="fit-screen-title" tabindex="-1" data-strong="@(Today.Strong && Today.Type != DayType.Rest ? "true" : null)">@DayTitle</h2>
-                    @if (Today.Type != DayType.Rest && MakingUp && State.Picked?.Date != Date) { <span class="fit-makeup">@L["Making up {0}'s workout", DayName(TodayIndex)]</span> }
+                    @if (Other is null && Today.Type != DayType.Rest && MakingUp && State.Picked?.Date != Date) { <span class="fit-makeup">@L["Making up {0}'s workout", DayName(TodayIndex)]</span> }
                 </div>
             </div>
             @if (Today.Type != DayType.Rest)
@@ -55,7 +55,12 @@
         </header>
         @if (LiftDays.Count > 1)
         {
-            <FitnessDayPick Days="LiftDays" Selected="TodayIndex" Calendar="CalendarIndex" Trained="TrainedDays" Picked="PickDay" />
+            <FitnessDayPick Days="LiftDays" Selected="@(Other is null ? TodayIndex : -1)" Calendar="CalendarIndex" Trained="TrainedDays" Picked="PickDay" />
+        }
+        <button type="button" id="fit-other-days" class="fit-choice fit-other-days" aria-haspopup="dialog" @onclick="() => choosingDay = true">@L["Choose another workout"]</button>
+        @if (choosingDay)
+        {
+            <FitnessOtherDays State="State" Entries="Entries" Current="week" Recommendation="RecommendedDay" Selected="@Other?.Label" Chosen="ChooseOther" Recommended="Recommend" Closed="() => choosingDay = false" Maxes="maxes" Context="Context" />
         }
         @if (Today.Type != DayType.Rest && WorkoutDays.Previous(PastDays, PlanEngine.Focus(Today), Date) is { } last)
         {
@@ -162,7 +167,7 @@
     IReadOnlyList<FitnessEntry>? pastFrom;
     bool MakingUp => TodayIndex != CalendarIndex;
     // The plan as saved, which every edit changes, and the day as trained: the same one, or an easier version when the lifter is under the weather.
-    PlanDay Planned => week.Days[TodayIndex];
+    PlanDay Planned => Other?.Day ?? week.Days[TodayIndex];
     PlanDay Today
     {
         get
@@ -254,6 +259,7 @@
         var changed = !progressed.Days.SelectMany(day => day.Items).SequenceEqual(week.Days.SelectMany(day => day.Items));
         week = progressed;
         if (filled || changed || !ReferenceEquals(current, State.Week)) _ = Store();
+        RefreshOther();
         // What is already logged today stays ticked after leaving and coming back.
         done.UnionWith(WorkoutRecents.DoneOn(Entries, Planned, DateOnly.FromDateTime(DateTime.Now)));
     }
@@ -261,6 +267,7 @@
     // Another workout picked for today: its weights follow the lifts before it, and its ticks what is logged today.
     void PickDay(int day)
     {
+        State.OtherDay = null;
         State.Picked = (Date, day);
         dayIndex = null;
         open = null;
@@ -286,6 +293,7 @@
     void SetDay(PlanDay day)
     {
         if (day == Planned) return;
+        if (Other is { } other) { State.OtherDay = (Date, other.Label, day); return; }
         week = week with { Days = week.Days.Select(item => item.Day == TodayIndex ? day : item).ToList() };
         _ = Edited();
     }
@@ -337,7 +345,9 @@
         if (State.Choices is not { } choices) return;
         var next = Favourites.Contains(id) ? Favourites.Where(item => item != id).ToList() : [.. Favourites, id];
         State.Choices = choices with { Favourites = next };
-        if (!await Save(FitnessSetupEntries.Setup(State.Choices, DateTimeOffset.UtcNow))) State.Choices = choices;
+        var personal = (State.PersonalChoices ?? choices) with { Favourites = next };
+        if (await Save(FitnessSetupEntries.Setup(personal, DateTimeOffset.UtcNow, State.Ids.GetValueOrDefault(FitnessState.SetupKind)))) State.PersonalChoices = personal;
+        else State.Choices = choices;
     }
 
     void ToggleStrong() => SetDay(PlanEdits.Strong(Planned, !Planned.Strong, LadderFor));
@@ -391,11 +401,7 @@
         try { await JS.InvokeVoidAsync("fitLift.unwatch", "fit-lift-top"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_lift_unexpected_4", unexpected); }
     }
 
-    void SetToday(IReadOnlyList<PlanItem> items)
-    {
-        week = week with { Days = week.Days.Select(day => day.Day == TodayIndex ? day with { Items = items } : day).ToList() };
-        _ = Edited();
-    }
+    void SetToday(IReadOnlyList<PlanItem> items) => SetDay(Planned with { Items = items });
 
     // One plan entry per week: the first save gets an id, later ones replace it.
     Task<bool> Store()
@@ -440,7 +446,7 @@
     double pausedSoFar, kcalSoFar;
     DateTimeOffset? restUntil;
 
-    string DayTitle => FitnessText.Day(L, Today);
+    string DayTitle => Other?.Label ?? FitnessText.Day(L, Today);
     int ToneOf(PlanItem item) { var at = Today.Items.ToList().IndexOf(item); var tones = Tones; return at >= 0 && at < tones.Length ? tones[at] : 0; }
 
     Task Logged(PendingFitness lift)

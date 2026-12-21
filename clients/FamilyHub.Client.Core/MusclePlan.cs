@@ -11,8 +11,21 @@ public static class MusclePlan
     {
         var monday = PlanEngine.MondayOf(today);
         var maxChecks = state.AthleteOn(today).MaxChecks;
-        return state.Week is { } saved && saved.Monday == monday && (maxChecks || saved.Days.All(day => day.Type != DayType.Max)) ? saved
-            : PlanEngine.Build(monday, state.Choices!.Days, state.Choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks);
+        var choices = state.Choices!;
+        if (state.Week is not { } saved || saved.Monday != monday || (!maxChecks && saved.Days.Any(day => day.Type == DayType.Max)))
+            return PlanEngine.Build(monday, choices.Days, choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks);
+        if (choices.PlaceId is null || context is null) return saved;
+        var updated = saved.Days.Select(day =>
+        {
+            if (day.Type == DayType.Rest) return day;
+            var items = day.Items.Where(item => ExerciseCatalog.Find(item.Exercise) is { } exercise && FamilyWorkoutDay.Available(exercise, choices, context))
+                .Select(item => ExerciseCatalog.Find(item.Exercise) is { Bodyweight: false, Hold: false } exercise && item.Kg > 0 && !context.LadderFor(exercise).Weights.Contains(item.Kg)
+                    ? PlanEngine.Item(exercise, day.Type, maxes, context) with { Sets = item.Sets } : item).ToList();
+            if (items.Count == 0)
+                return PlanEngine.Build(monday, choices.Days, choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks).Days.First(item => item.Day == day.Day);
+            return items.SequenceEqual(day.Items) ? day : day with { Items = items };
+        }).ToList();
+        return updated.SequenceEqual(saved.Days) ? saved : saved with { Days = updated };
     }
 
     /// <summary>Exercises for a muscle that the lifter can do, scored lifts first.</summary>

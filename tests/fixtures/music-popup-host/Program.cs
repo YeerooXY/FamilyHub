@@ -192,6 +192,10 @@ app.MapPost("/fixture/topple/solve/{author}/{daysAgo:int}", (string author, int 
 app.MapPost("/fixture/fitness/entry/{id}", async (string id, HttpRequest request) => MusicPopupHost.FitnessStoreFixture.Put(id, await new StreamReader(request.Body).ReadToEndAsync()));
 app.MapPost("/fixture/fitness/photo/{id}", async (string id, HttpRequest request) => { using var memory = new MemoryStream(); await request.Body.CopyToAsync(memory); MusicPopupHost.FitnessStoreFixture.PutPhoto(id, memory.ToArray()); });
 app.MapPost("/fixture/fitness/seed/{weighed}", (string weighed) => MusicPopupHost.FitnessStoreFixture.SeedSetup(weighed == "old"));
+// A shared workout place and another member's plan days, for the place editor and the workout choice.
+app.MapPost("/fixture/fitness/place/{id}", async (string id, HttpRequest request) => MusicPopupHost.FitnessStoreFixture.PutPlace(id, 1700000000, await new StreamReader(request.Body).ReadToEndAsync()));
+app.MapPost("/fixture/fitness/family-days/{author}", async (string author, HttpRequest request) => MusicPopupHost.FitnessStoreFixture.PutFamilyDays(author, await new StreamReader(request.Body).ReadToEndAsync()));
+app.MapGet("/fixture/fitness/places", () => Results.Text(MusicPopupHost.FitnessStoreFixture.ListPlaces().ToJsonString(), "application/json"));
 // A logged lift a number of days ago, for screens that show recent training.
 app.MapPost("/fixture/fitness/lift/{days:int}/{exercise}", (int days, string exercise) => MusicPopupHost.FitnessStoreFixture.Put("lift-" + days + "-" + exercise,
     "{\"kind\":\"lift\",\"at\":" + DateTimeOffset.UtcNow.AddDays(-days).ToUnixTimeSeconds() + ",\"data\":{\"exercise\":\"" + exercise + "\",\"sets\":[{\"kg\":60,\"reps\":5,\"rir\":2,\"warmup\":false}]}}"));

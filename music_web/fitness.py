@@ -9,7 +9,7 @@ from flask import g, jsonify, request
 
 from . import fitness_photos
 from .fitness_kinds import _number, clean_activity, clean_cardio, clean_lift, clean_program
-from .fitness_profile import clean_goal, clean_plan, clean_profile, clean_setup
+from .fitness_profile import clean_goal, clean_plan, clean_profile, clean_setup, clean_place
 from .state import state_path
 from .sudoku_kind import clean_sudoku
 from .shapes_kind import clean_shapes
@@ -19,6 +19,7 @@ from .wordfamilies_kind import clean_wordfamilies
 ID = re.compile(r"[a-f0-9]{32}")
 STOPS = ("Runner", "Ceiling", "Disconnected", "Safety")
 MAX_ENTRIES = 5000
+PLACES_OWNER = "\0fitness-places"
 
 
 def clean_beep(data):
@@ -88,16 +89,30 @@ class FitnessStore:
             rows = db.execute("SELECT owner, at, data FROM entries WHERE kind = ? AND id = ? ORDER BY at, owner", (kind, id)).fetchall()
         return [{"id": id, "kind": kind, "at": at, "author": owner, "data": json.loads(data)} for owner, at, data in rows]
 
-    def put(self, owner, id, kind, at, data):
+    def put(self, owner, id, kind, at, data, expected_at=None):
         """Saves an entry. Sending the same id again replaces it, so a retry from the phone never duplicates a result."""
         with self.lock, self.connect() as db:
-            known = db.execute("SELECT kind FROM entries WHERE owner = ? AND id = ?", (owner, id)).fetchone()
+            known = db.execute("SELECT kind, at FROM entries WHERE owner = ? AND id = ?", (owner, id)).fetchone()
             if known and known[0] != kind:
                 return None
+            if expected_at is not None:
+                if expected_at != (known[1] if known else 0):
+                    return None
+                at = max(at, expected_at + 1)
             if not known and db.execute("SELECT COUNT(*) FROM entries WHERE owner = ?", (owner,)).fetchone()[0] >= MAX_ENTRIES:
                 return None
             db.execute("INSERT OR REPLACE INTO entries VALUES (?, ?, ?, ?, ?)", (owner, id, kind, at, json.dumps(data, separators=(",", ":"))))
         return not known
+
+    def family_days(self):
+        """Only exercise identifiers and the day type from each member's latest plan."""
+        with self.lock, self.connect() as db:
+            rows = db.execute("""SELECT owner, id, at, data FROM entries AS p WHERE kind = 'plan'
+                AND NOT EXISTS (SELECT 1 FROM entries AS newer WHERE newer.owner = p.owner AND newer.kind = 'plan'
+                AND (newer.at > p.at OR (newer.at = p.at AND newer.id < p.id)))""").fetchall()
+        return [{"author": owner, "id": id, "at": at, "kind": "family-days", "data": {"days": [
+            {"day": day["day"], "type": day["type"], "exercises": [item["exercise"] for item in day["items"]]}
+            for day in json.loads(data)["days"] if day["items"]]}} for owner, id, at, data in rows]
 
     def delete(self, owner, id):
         with self.lock, self.connect() as db:
@@ -128,6 +143,27 @@ def register(app, cfg, require_family, body, api_error, profiles, allow):
         response = jsonify(entries=store.shared("program"))
         response.cache_control.no_store = True
         return response
+
+    @app.get("/api/fitness/shared/workouts")
+    def fitness_shared_workouts():
+        require_family()
+        family = {profile["id"] for profile in profiles.list()} - {g.user}
+        response = jsonify(entries=store.list(PLACES_OWNER, "place") + [entry for entry in store.family_days() if entry["author"] in family])
+        response.cache_control.no_store = True
+        return response
+
+    @app.put("/api/fitness/shared/places/<entry_id>")
+    def fitness_shared_place(entry_id):
+        require_family()
+        data = body(limit=8192)
+        at, expected = data.get("at"), data.get("expected_at")
+        cleaned = clean_place(data.get("data"))
+        if not ID.fullmatch(entry_id) or cleaned is None or type(at) is not int or not 0 < at < 4102444800 or type(expected) is not int or not 0 <= expected < 4102444800:
+            raise api_error("Invalid workout place.")
+        created = store.put(PLACES_OWNER, entry_id, "place", at, cleaned, expected_at=expected)
+        if created is None:
+            raise api_error("This place has changed. Reload it and try again.", 409)
+        return jsonify(ok=True), 201 if created else 200
 
     @app.get("/api/fitness/shared/<any(shapes, topple):kind>/<entry_id>")
     def fitness_shared_board(kind, entry_id):

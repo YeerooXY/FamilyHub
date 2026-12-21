@@ -71,7 +71,27 @@
                 break;
             case "equipment":
                 <h2 id="fit-step-title" class="fit-one" tabindex="-1">@L["Where do you train?"]</h2>
-                <FitnessPlaceStep Owned="owned" Preset="UsePreset" />
+                @if (placeEditing)
+                {
+                    @* Naming a new or edited family place; its equipment follows in the next steps. *@
+                    <div class="fit-place-name">
+                        <label for="fit-place-name">@L["Place name"]</label>
+                        <input id="fit-place-name" maxlength="60" autocomplete="off" @bind="placeName" @bind:event="oninput" @bind:after="() => error = null" />
+                        <p class="fit-note">@L["Everyone who picks this place gets its equipment. Changes here change it for them too."]</p>
+                    </div>
+                }
+                else
+                {
+                    <FitnessPlaceStep Owned="owned" Shared="State.Places" Selected="@placeId" Preset="UsePersonal" Chosen="ChoosePlace" />
+                    <div class="fit-place-actions">
+                        @if (State.Places.FirstOrDefault(place => place.Id == placeId) is { } chosen)
+                        {
+                            <button type="button" id="fit-place-edit" class="fit-choice" aria-disabled="@(State.FamilyAvailable ? null : "true")" @onclick="EditPlace">@L["Edit {0}", chosen.Name]</button>
+                        }
+                        <button type="button" id="fit-place-new" class="fit-choice" aria-disabled="@(State.FamilyAvailable ? null : "true")" @onclick="NewPlace">@L["New family place"]</button>
+                    </div>
+                    @if (!State.FamilyAvailable) { <p class="fit-note" role="status">@L["Family places are unavailable. Reopen Fitness to retry."]</p> }
+                }
                 break;
             case "gear":
                 <h2 id="fit-step-title" tabindex="-1">@L["What equipment do you have?"]</h2>
@@ -251,7 +271,7 @@
     KitInventory Kit => new(barKg, plates, dumbbells, bars);
     double Heaviest => bars.Select(bar => Kit.LoadsFor(bar.Id)![^1]).DefaultIfEmpty(Kit.Heaviest).Max();
 
-    protected override void OnInitialized() { if (Editing) LoadSaved(); RebuildKit(); }
+    protected override void OnInitialized() { if (Editing) LoadSaved(); placeId = State.Choices?.PlaceId; RebuildKit(); }
 
     // Setting how many bars of one kind and weight are owned. The kind stays in the equipment while any bar of it is left, so the exercises follow.
     void SetBar(FitnessBarsStep.BarChange change)
@@ -306,7 +326,7 @@
     static string LadderTitle(string key) => key switch { "barbell" => "Barbell weights", "dumbbell" => "Dumbbell weights", "kettlebell" => "Kettlebell weights", "cable" => "Cable weights", _ => "Machine weights" };
 
     // The order: who you are, what you have, how strong you are, then the goal; the exercises follow from the equipment and the machines.
-    List<string> Steps => Editing ? SectionSteps : ["birth", "sex", "weight", "height", "days", "equipment", "gear", .. LadderSteps, .. (owned.Contains("machine") ? new[] { "machines" } : []),
+    List<string> Steps => Editing ? SectionSteps : ["birth", "sex", "weight", "height", "days", "equipment", .. EquipmentSteps,
         .. StrengthSteps,
         "goal",
         .. (goalType is not null ? new[] { "target" } : []), "time", "done"];
@@ -323,15 +343,6 @@
     WeightLadder LadderFor(string key) => ladders.TryGetValue(key, out var ladder) ? ladder : ladders[key] = key == "leg-press" ? new([new(10, 10, 200)]) : EquipmentCatalog.DefaultLadder(key);
     void SetLadder(string key, WeightLadder ladder) { ladders[key] = ladder; error = null; }
     void Answer(string chain, int value) { strength[chain] = value; error = null; }
-    void UsePreset(string[] items) { owned.Clear(); machines.Clear(); foreach (var item in items.Where(item => item != "legpress")) owned.Add(item); FillKit(items.Contains("machine")); error = null; }
-    void ToggleEquipment(string id)
-    {
-        Toggle(owned, id);
-        if (id == "machine" && !owned.Contains(id)) { machines.Clear(); owned.Remove("legpress"); }
-        SyncBars(); RebuildKit(); error = null;
-    }
-
-
     static string Symbol(string option) => option switch
     {
         "female" => "<circle cx='12' cy='9' r='5.5'/><path d='M12 14.5V22M8 18.5h8'/>",
@@ -395,6 +406,7 @@
 
     string? Problem() => Step switch
     {
+        "equipment" when placeEditing && string.IsNullOrWhiteSpace(placeName) => "Enter a place name.",
         "birth" when birth is not { } b || b > Today.AddYears(-10) || b < new DateOnly(1920, 1, 1) => "Enter your birth date.",
         "sex" when sex is null => "Choose one.",
         "goal" when goalType is null || !GoalAdvice.Offered(goalType, BmiNow, AgeNow) => "Choose your goal.",
@@ -433,12 +445,14 @@
         saving = true;
         var now = DateTimeOffset.UtcNow;
         var today = Today;
-        var choices = ChoicesNow(Days);
+        if (!await SavePlace(now)) { saving = false; await Focus("fit-setup-error"); return; }
+        var choices = ChoicesForProfile(Days);
+        var effective = EffectiveChoices(choices);
         var goal = new FitnessGoal(goalType!, today, today.AddDays(weeks * 7), weight, target);
         // The first plan reads the same snapshot of the person as every later one (Athlete), built from the answers.
         var athlete = new FitnessState { Person = new(birth!.Value, sex!, height), Choices = choices, Target = goal, LastKg = weight }.AthleteOn(today);
-        var plan = PlanEngine.Build(PlanEngine.MondayOf(today), choices.Days, choices.Exercises, goal.Type, LiftEstimates.Maxes([], athlete, choices.Strength, now),
-            context: choices.Context, maxChecks: athlete.MaxChecks);
+        var plan = PlanEngine.Build(PlanEngine.MondayOf(today), effective.Days, effective.Exercises, goal.Type, LiftEstimates.Maxes([], athlete, choices.Strength, now),
+            context: effective.Context, maxChecks: athlete.MaxChecks);
         var saved = await Save(FitnessSetupEntries.Profile(new(birth!.Value, sex!, height), now))
             && await Save(FitnessSetupEntries.Setup(choices, now)) && await Save(FitnessSetupEntries.Goal(goal, now))
             && await Save(FitnessSetupEntries.Plan(plan, now)) && await Save(PendingFitness.WeighIn(weight, now));

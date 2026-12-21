@@ -5,7 +5,7 @@
 <div class="fit-home">
     <section class="fit-today" aria-labelledby="fit-today-title" data-rest="@(TodayPlan is null ? "true" : null)">
         <span class="fit-today-label">@L[TodayPlan is null ? "Rest day" : "Today"]</span>
-        <h2 id="fit-today-title">@(TodayPlan is { } plan ? FitnessText.Day(L, plan) : NextWorkout)</h2>
+        <h2 id="fit-today-title">@(State.OtherDay is { } chosen && chosen.Date == Today ? chosen.Label : TodayPlan is { } plan ? FitnessText.Day(L, plan) : NextWorkout)</h2>
         @if (TodayPlan is not null) { <p class="fit-today-sub">@Summary</p> }
         @if (FirstExercise is { } first)
         {
@@ -101,7 +101,7 @@
 
     // This week's plan, once the lift screen has built it; before that the saved lift days decide.
     PlanWeek? Week => State.Week is { } week && week.Monday == PlanEngine.MondayOf(Today) ? week : null;
-    PlanDay? TodayPlan => Week is { } week ? week.Days.FirstOrDefault(day => day.Day == TodayIndex && day.Type != DayType.Rest) is { } planned
+    PlanDay? TodayPlan => State.OtherDay is { } chosen && chosen.Date == Today ? chosen.Day : Week is { } week ? week.Days.FirstOrDefault(day => day.Day == TodayIndex && day.Type != DayType.Rest) is { } planned
             ? PlanEdits.Shown(planned, exercise => State.Choices?.Context?.LadderFor(exercise)) : null
         : State.Choices?.Days.Contains(TodayIndex) == true ? new PlanDay(TodayIndex, DayType.Hypertrophy, []) : null;
     // The planned exercises already logged today.

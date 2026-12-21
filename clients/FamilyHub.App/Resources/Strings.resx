@@ -4924,4 +4924,26 @@
   <data name="Workout overview, exercise {0} of {1}" xml:space="preserve"><value>Workout overview, exercise {0} of {1}</value></data>
   <data name="Start without heart rate" xml:space="preserve"><value>Start without heart rate</value></data>
   <data name="Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet." xml:space="preserve"><value>Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet.</value></data>
+  <data name="Choose another workout" xml:space="preserve"><value>Choose another workout</value></data>
+  <data name="Recommended workout" xml:space="preserve"><value>Recommended workout</value></data>
+  <data name="Your workouts" xml:space="preserve"><value>Your workouts</value></data>
+  <data name="Family workouts" xml:space="preserve"><value>Family workouts</value></data>
+  <data name="Family workouts and places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>Family workouts and places are unavailable. Reopen Fitness to retry.</value></data>
+  <data name="No family workouts yet" xml:space="preserve"><value>No family workouts yet</value></data>
+  <data name="{0}'s {1}" xml:space="preserve"><value>{0}'s {1}</value></data>
+  <data name="Unavailable here: {0}" xml:space="preserve"><value>Unavailable here: {0}</value></data>
+  <data name="Workout place" xml:space="preserve"><value>Workout place</value></data>
+  <data name="Personal equipment" xml:space="preserve"><value>Personal equipment</value></data>
+  <data name="New place" xml:space="preserve"><value>New place</value></data>
+  <data name="Edit place" xml:space="preserve"><value>Edit place</value></data>
+  <data name="Place name" xml:space="preserve"><value>Place name</value></data>
+  <data name="Enter a place name." xml:space="preserve"><value>Enter a place name.</value></data>
+  <data name="Could not save the place. Check your connection and try again." xml:space="preserve"><value>Could not save the place. Check your connection and try again.</value></data>
+  <data name="This place changed on another device. Save again to keep your choices." xml:space="preserve"><value>This place changed on another device. Save again to keep your choices.</value></data>
+  <data name="Family place" xml:space="preserve"><value>Family place</value></data>
+  <data name="Your own equipment" xml:space="preserve"><value>Your own equipment</value></data>
+  <data name="Edit {0}" xml:space="preserve"><value>Edit {0}</value></data>
+  <data name="New family place" xml:space="preserve"><value>New family place</value></data>
+  <data name="Everyone who picks this place gets its equipment. Changes here change it for them too." xml:space="preserve"><value>Everyone who picks this place gets its equipment. Changes here change it for them too.</value></data>
+  <data name="Family places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>Family places are unavailable. Reopen Fitness to retry.</value></data>
 </root>

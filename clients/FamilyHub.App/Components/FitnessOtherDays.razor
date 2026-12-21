@@ -1,0 +1,120 @@
+@inject IJSRuntime JS
+@inject MusicSession Session
+@implements IAsyncDisposable
+
+<dialog id="fit-other-dialog" class="popup-panel animated-dialog fit-other-dialog" aria-labelledby="fit-other-title" @onclose="Closed">
+    <div class="dialog-heading">
+        <h2 id="fit-other-title" tabindex="-1">@L["Choose another workout"]</h2>
+        <button type="button" aria-label="@L["Close"].Value" data-popup-close><MusicIcon Name="close" /></button>
+    </div>
+    <div class="fit-other-list">
+        <button type="button" id="fit-recommended" class="fit-other-option fit-other-recommended" aria-current="@(Selected is null ? "true" : null)" @onclick="UseRecommended">
+            <b>@L["Recommended workout"]</b>
+            <small>@string.Join(", ", Recommendation.Items.Select(item => Name(item.Exercise)))</small>
+        </button>
+        <h3>@L["Your workouts"]</h3>
+        @foreach (var option in own)
+        {
+            @Row(option)
+        }
+        <h3>@L["Family workouts"]</h3>
+        @if (!State.FamilyAvailable) { <p role="status">@L["Family workouts and places are unavailable. Reopen Fitness to retry."]</p> }
+        else if (family.Count == 0) { <p>@L["No family workouts yet"]</p> }
+        @foreach (var option in family)
+        {
+            @Row(option)
+        }
+    </div>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter, EditorRequired] public PlanWeek Current { get; set; } = default!;
+    [Parameter, EditorRequired] public PlanDay Recommendation { get; set; } = default!;
+    // The label of the workout chosen instead of the recommended one, if any.
+    [Parameter] public string? Selected { get; set; }
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+    [Parameter] public IReadOnlyDictionary<string, double> Maxes { get; set; } = new Dictionary<string, double>();
+    [Parameter] public PlanContext? Context { get; set; }
+    [Parameter] public EventCallback<(string Label, PlanDay Day)> Chosen { get; set; }
+    [Parameter] public EventCallback Recommended { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+
+    record Option(string Label, PlanDay Day, IReadOnlyList<string> Missing);
+    readonly List<Option> own = [], family = [];
+
+    protected override void OnInitialized()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        foreach (var day in Current.Days.Where(day => day.Type != DayType.Rest))
+            Add(own, L["{0}: {1}", Language.Culture.DateTimeFormat.GetDayName((DayOfWeek)((day.Day + 1) % 7)), FitnessText.Day(L, day)].Value, day.Type, day.Items.Select(item => item.Exercise));
+        // The latest few past workouts and plan weeks; a long imported log would otherwise fill the list with repeats.
+        foreach (var day in WorkoutDays.Group(Entries.Where(entry => entry.Kind == "lift")).Where(day => day.Date < today).Take(10))
+            Add(own, L["{0}: {1}", day.Date.ToString("d", Language.Culture), FitnessText.DayOf(L, day.Focus)].Value, DayType.Hypertrophy, day.Exercises.Select(item => item.Exercise?.Id).OfType<string>());
+        foreach (var entry in Entries.Where(entry => entry.Kind == "plan").OrderByDescending(entry => entry.At).Take(4))
+        {
+            var week = FitnessState.ReadWeek(entry.Data);
+            if (week.Monday == Current.Monday) continue;
+            foreach (var day in week.Days.Where(day => day.Type != DayType.Rest))
+                Add(own, L["{0}: {1}", week.Monday.AddDays(day.Day).ToString("d", Language.Culture), FitnessText.Day(L, day)].Value, day.Type, day.Items.Select(item => item.Exercise));
+        }
+        foreach (var day in State.FamilyDays)
+        {
+            var name = Session.Profiles.FirstOrDefault(profile => profile.Id == day.Author)?.Name;
+            if (name is null) continue;
+            var source = new PlanDay(day.Day, day.Type, day.Exercises.Select(id => new PlanItem(id, 1, 1, 0, 0)).ToList());
+            Add(family, L["{0}'s {1}", name, FitnessText.Day(L, source)].Value, day.Type, day.Exercises);
+        }
+    }
+
+    void Add(List<Option> options, string label, DayType type, IEnumerable<string> exercises)
+    {
+        var ids = exercises.Distinct().ToList();
+        if (ids.Count == 0) return;
+        var date = DateOnly.FromDateTime(DateTime.Now);
+        var day = FamilyWorkoutDay.ForLifter(((int)DateTime.Now.DayOfWeek + 6) % 7, type, ids, State.Choices!, Maxes, Context, State.AthleteOn(date).MaxChecks);
+        var missing = ids.Except(day.Items.Select(item => item.Exercise)).Select(Name).ToList();
+        // Your own day repeated across weeks shows once, under its newest name; family days keep each person's name.
+        if (!options.Any(option => (options == own || option.Label == label) && option.Day.Items.Select(item => item.Exercise).SequenceEqual(day.Items.Select(item => item.Exercise))))
+            options.Add(new(label, day, missing));
+    }
+
+    string Name(string id) => ExerciseCatalog.Find(id) is { } exercise ? L[exercise.Name].Value : id;
+
+    RenderFragment Row(Option option) => __builder =>
+    {
+        <button type="button" class="fit-other-option" aria-current="@(option.Label == Selected ? "true" : null)" aria-disabled="@(option.Day.Items.Count == 0 ? "true" : null)" @onclick="() => Choose(option)">
+            <b>@option.Label</b>
+            <small>@string.Join(", ", option.Day.Items.Select(item => Name(item.Exercise)))</small>
+            @if (option.Missing.Count > 0) { <small class="fit-other-missing">@L["Unavailable here: {0}", string.Join(", ", option.Missing)]</small> }
+        </button>
+    };
+
+    async Task Choose(Option option)
+    {
+        if (option.Day.Items.Count == 0) return;
+        await Chosen.InvokeAsync((option.Label, option.Day));
+        await Close();
+    }
+
+    async Task UseRecommended() { await Recommended.InvokeAsync(); await Close(); }
+
+    async Task Close()
+    {
+        try { await JS.InvokeVoidAsync("familyhub.closeDialog", "fit-other-dialog", "fit-screen-title"); }
+        catch (Exception failure) { Session.Report("fitness", "other_day_close", failure); await Closed.InvokeAsync(); }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await JS.InvokeVoidAsync("familyhub.showDialog", "fit-other-dialog", "fit-other-title", "fit-other-days"); }
+        catch (Exception failure) { Session.Report("fitness", "other_day_open", failure); await Closed.InvokeAsync(); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("familyhub.closeDialog", "fit-other-dialog"); }
+        catch (Exception failure) { Session.Report("fitness", "other_day_dispose", failure); }
+    }
+}

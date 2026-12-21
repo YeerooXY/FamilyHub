@@ -162,10 +162,25 @@ main:has(.fit-page[data-screen="setup"]:not([inert] *)) { display:flex; flex-dir
 .fit-row-place::before { opacity:1; filter:brightness(.82); transition:filter .28s; }
 .fit-row-place[aria-pressed="true"]::before { filter:none; }
 .fit-page button.fit-row-place[aria-pressed="true"] { border-color:var(--fh-ink); box-shadow:0 0 0 1px var(--fh-ink), 0 0 12px color-mix(in srgb, var(--fh-ink) 80%, transparent), 0 0 30px color-mix(in srgb, var(--fh-ink) 40%, transparent); }
-.fit-places { grid-template-rows:repeat(3,minmax(0,1fr)) !important; max-height:none !important; }
+/* Family places and the three own-equipment cards share the height; many places scroll inside the list, with room for the glow. */
+.fit-places { grid-template-rows:repeat(var(--n,3),minmax(60px,1fr)) !important; max-height:none !important; overflow-y:auto; overscroll-behavior:contain; margin:0 calc(-1 * var(--fh-space-2)); padding:var(--fh-space-2); }
+/* With family places the list holds four or more cards, so names and their second line get a smaller size that fits a 60 px card. */
+.fit-page .fit-places[data-many] button.fit-row-big { font-size:var(--fh-text-xl); line-height:1.15; }
+.fit-places[data-many] .fit-row-place > span { align-self:center; }
+.fit-row-place > span small { display:block; margin-top:2px; color:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-size:var(--fh-text-sm); font-weight:650; letter-spacing:0; }
+.fit-place-actions { display:flex; flex-wrap:wrap; gap:var(--fh-space-2); flex:none; }
+.fit-page .fit-place-actions button { flex:1 1 160px; min-height:var(--fh-target); }
+.fit-place-name { display:grid; gap:var(--fh-space-2); flex:none; }
+.fit-place-name label { color:var(--fh-muted); font-size:var(--fh-text-sm); }
+.fit-page .fit-place-name input { width:100%; min-width:0; min-height:var(--fh-control-lg); padding:0 var(--fh-space-4); border:1px solid var(--fit-edge); border-radius:var(--fh-radius-lg); color:var(--fh-ink); background:var(--fh-surface); font:inherit; font-size:var(--fh-text-lg); }
+.fit-page .fit-place-name input:focus { border-color:var(--fh-accent); outline:none; }
+.fit-place-name .fit-note { margin:0; color:var(--fh-muted); font-size:var(--fh-text-sm); }
 .fit-row-place .fit-place-art { position:absolute; right:14px; top:50%; max-height:84%; max-width:52%; width:auto; height:auto; transform:translateY(-50%); object-fit:contain; filter:drop-shadow(0 8px 12px color-mix(in srgb, var(--fh-bg) 47%, transparent)); pointer-events:none; }
 .fit-row-place > span { position:relative; z-index:1; max-width:48%; }
 .fit-step-body h2.fit-one { font-size:clamp(25px,7.4vw,34px); white-space:nowrap; }
+.fit-setup[data-step="equipment"] .fit-step-body { gap:var(--fh-space-2); }
+.fit-setup[data-step="equipment"] .fit-row-place::before { background:var(--fh-surface); }
+.fit-setup[data-step="equipment"] .fit-places { min-height:0; }
 @media (prefers-reduced-motion:reduce) { .fit-row-place::before { transition:none; } }
 .fit-row-place[data-kind="none"] .fit-place-art { max-width:44%; }
 .fit-row-place[data-kind="none"] > span { max-width:54%; font-size:.92em; }

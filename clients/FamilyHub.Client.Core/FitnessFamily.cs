@@ -1,0 +1,51 @@
+using System.Text.Json;
+
+namespace FamilyHub.Client.Core;
+
+public sealed record FitnessPlace(string Id, long Revision, string Name, IReadOnlyList<string> Equipment,
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Exercises, IReadOnlyDictionary<string, WeightLadder>? Ladders, KitInventory? Kit)
+{
+    public FitnessSetupChoices Apply(FitnessSetupChoices personal) => personal with
+    {
+        Equipment = Equipment, Exercises = Exercises, Ladders = Ladders, Kit = Kit, PlaceId = Id
+    };
+
+    public static FitnessPlace Read(FitnessEntry entry)
+    {
+        var data = entry.Data;
+        return new(entry.Id, entry.At, data.GetProperty("name").GetString()!,
+            data.GetProperty("equipment").EnumerateArray().Select(item => item.GetString()!).ToList(),
+            data.GetProperty("exercises").EnumerateObject().ToDictionary(group => group.Name,
+                group => (IReadOnlyList<string>)group.Value.EnumerateArray().Select(item => item.GetString()!).ToList()),
+            data.TryGetProperty("ladders", out var ladders) ? FitnessState.ReadLadders(ladders) : null,
+            data.TryGetProperty("kit", out var kit) ? FitnessState.ReadKit(kit) : null);
+    }
+
+    public static PendingFitness Entry(string id, string name, FitnessSetupChoices equipment, DateTimeOffset now)
+    {
+        var setup = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(FitnessSetupEntries.Setup(equipment, now).DataJson)!;
+        var data = setup.Where(item => item.Key is "equipment" or "exercises" or "ladders" or "kit").ToDictionary(item => item.Key, item => item.Value);
+        data["name"] = JsonSerializer.SerializeToElement(name.Trim());
+        return new(id, "place", now.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
+    }
+}
+
+public sealed record FamilyWorkoutDay(string Author, int Day, DayType Type, IReadOnlyList<string> Exercises)
+{
+    public static IReadOnlyList<FamilyWorkoutDay> Read(IEnumerable<FitnessEntry> entries) => entries.Where(entry => entry.Kind == "family-days" && entry.Author is not null)
+        .SelectMany(entry => entry.Data.GetProperty("days").EnumerateArray().Select(day => new FamilyWorkoutDay(entry.Author!, day.GetProperty("day").GetInt32(),
+            Enum.Parse<DayType>(day.GetProperty("type").GetString()!, true), day.GetProperty("exercises").EnumerateArray().Select(item => item.GetString()!).ToList()))).ToList();
+
+    public static bool Available(Exercise exercise, FitnessSetupChoices choices, PlanContext? context) =>
+        (context?.Allows(exercise) ?? true) && (!exercise.Required.Any(id => id is "machine" or "legpress") || choices.Equipment is null ||
+            choices.Exercises.Values.Any(ids => ids.Contains(exercise.Id)));
+
+    public static PlanDay ForLifter(int day, DayType type, IEnumerable<string> ids, FitnessSetupChoices choices,
+        IReadOnlyDictionary<string, double> maxes, PlanContext? context, bool maxChecks)
+    {
+        if (type == DayType.Max && !maxChecks) type = DayType.Hypertrophy;
+        var items = ids.Distinct().Select(ExerciseCatalog.Find).OfType<Exercise>()
+            .Where(exercise => Available(exercise, choices, context)).Select(exercise => PlanEngine.Item(exercise, type, maxes, context)).ToList();
+        return new(day, type, items);
+    }
+}

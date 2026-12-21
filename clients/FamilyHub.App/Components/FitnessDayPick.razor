@@ -10,7 +10,7 @@
     {
         var item = day;
         var selected = item.Day == Selected;
-        <button type="button" role="radio" id="@($"fit-day-{item.Day}")" class="fit-day-choice" aria-checked="@(selected ? "true" : "false")" tabindex="@(selected ? 0 : -1)"
+        <button type="button" role="radio" id="@($"fit-day-{item.Day}")" class="fit-day-choice" aria-checked="@(selected ? "true" : "false")" tabindex="@(selected || (Selected < 0 && item == Days[0]) ? 0 : -1)"
                 data-today="@(item.Day == Calendar ? "true" : null)" data-trained="@(Trained.Contains(item.Day) ? "true" : null)" @onclick="() => Pick(item.Day)">
             <span class="fit-day-week">@Weekday(item.Day)</span>
             <b>@FitnessText.Focus(L, PlanEngine.Focus(item))</b>

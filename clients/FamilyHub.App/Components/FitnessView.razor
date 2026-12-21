@@ -64,6 +64,7 @@
 @code {
     [Parameter] public EventCallback Leave { get; set; }
     IReadOnlyList<FitnessEntry> entries = [];
+    IReadOnlyList<FitnessEntry> shared = [];
     FitnessState? state;
     string screen = "home";
     string? focus, opener;
@@ -93,6 +94,7 @@
     {
         entries = loaded;
         state = FitnessState.From(entries);
+        state.ApplyFamily(shared, false);
         weighInOpen = state.Ready && GoalClock.WeighInDue(state.LastWeighIn, DateOnly.FromDateTime(DateTime.Now));
         loading = false; loadFailed = false;
     }
@@ -111,13 +113,30 @@
             loaded = WithUnsent(loaded, before, waiting);
             lock (Recent) Recent[Profile] = loaded;
             // The first refresh after opening decides the weigh-in again; later ones keep the screen and any open dialog as they are.
-            if (quiet && refreshed) { entries = loaded; state = FitnessState.From(entries); }
+            if (quiet && refreshed)
+            {
+                // The places known so far apply at once, so no screen sees the lifter's own list while the family reloads.
+                entries = loaded; var (other, available) = (state?.OtherDay, state?.FamilyAvailable ?? false);
+                state = FitnessState.From(entries); state.OtherDay = other; state.ApplyFamily(shared, available);
+            }
             else Start(loaded);
+            await RefreshFamily();
+            loadFailed = state!.Choices?.PlaceId is { } id && !state.Places.Any(place => place.Id == id);
+            if (loadFailed) focus = "fit-retry";
             refreshed = true;
             foreach (var outbox in FitnessLocal.Outboxes(Session)) _ = SendAsync(outbox);
         }
         catch (Exception) { if (!quiet) { loadFailed = true; focus = "fit-retry"; } }
         finally { loading = false; }
+    }
+
+    async Task RefreshFamily()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        bool available;
+        try { shared = await Session.Api!.GetFitnessFamilyAsync(timeout.Token); available = true; }
+        catch (Exception failure) { Session.Report("fitness", "family_workouts_failed", failure); available = false; }
+        state?.ApplyFamily(shared, available);
     }
 
     // One entry kind per part; the same id replaces it on the server.
@@ -228,7 +247,12 @@
     void Open((string Name, string Opener) tile) { screen = tile.Name; opener = tile.Opener; focus = "fit-screen-title"; cardioFromLift = null; testing = false; note = null; }
 
     // The muscle map shows at once and takes in the sets logged since Fitness opened.
-    Task OpenTile((string Name, string Opener) tile) { Open(tile); return tile.Name == "muscles" ? Load() : Task.CompletedTask; }
+    async Task OpenTile((string Name, string Opener) tile)
+    {
+        if (tile.Name is "lift" or "equipment" or "settings") await RefreshFamily();
+        Open(tile);
+        if (tile.Name == "muscles") await Load();
+    }
 
     // A strength test runs in today's workout; Back from there returns to the muscle map.
     bool testing;

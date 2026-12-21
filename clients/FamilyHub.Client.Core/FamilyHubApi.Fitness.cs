@@ -40,6 +40,13 @@ public sealed partial class FamilyHubApi
     public async Task<IReadOnlyList<FitnessEntry>> GetSharedProgramsAsync(CancellationToken cancellationToken = default) =>
         (await RequestJsonAsync<FitnessEntries>(HttpMethod.Get, "/api/fitness/shared/programs", cancellationToken: cancellationToken)).Entries;
 
+    public async Task<IReadOnlyList<FitnessEntry>> GetFitnessFamilyAsync(CancellationToken cancellationToken = default) =>
+        (await RequestJsonAsync<FitnessEntries>(HttpMethod.Get, "/api/fitness/shared/workouts", cancellationToken: cancellationToken)).Entries;
+
+    public Task SaveFitnessPlaceAsync(PendingFitness entry, long revision, CancellationToken cancellationToken = default) =>
+        RequestJsonAsync<JsonElement>(HttpMethod.Put, "/api/fitness/shared/places/" + entry.Id,
+            new { at = entry.At, expected_at = revision, data = JsonSerializer.Deserialize<JsonElement>(entry.DataJson) }, cancellationToken);
+
     /// <summary>Everyone's result for one board of a game ("shapes" or "topple"), each with its author. Empty until this profile has solved the board too.</summary>
     public async Task<IReadOnlyList<FitnessEntry>> GetSharedBoardAsync(string game, string id, CancellationToken cancellationToken = default) =>
         (await RequestJsonAsync<FitnessEntries>(HttpMethod.Get, "/api/fitness/shared/" + game + "/" + id, cancellationToken: cancellationToken)).Entries;

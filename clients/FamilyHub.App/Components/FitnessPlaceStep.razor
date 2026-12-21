@@ -1,20 +1,32 @@
-@* Where the lifter trains: three big cards that set the equipment in one tap. Single items are changed later in Settings. *@
+@* Where the lifter trains: one big card per family place (shared equipment, edited once for everyone, owner 21 Dec 2026) and the
+   three cards for one's own equipment (gym, home, bodyweight), which set it in one tap. The selected card glows. *@
 
-<div class="fit-rows fit-places" role="group" aria-labelledby="fit-step-title" style="--n:3">
-    @foreach (var (id, label) in Places)
+<div class="fit-rows fit-places" data-many="@(Shared.Count > 0 ? "true" : null)" role="group" aria-labelledby="fit-step-title" style="--n:@(Shared.Count + 3)">
+    @foreach (var place in Shared)
+    {
+        <button type="button" id="@("fit-place-" + place.Id)" class="fit-row fit-row-big fit-row-place" data-kind="family"
+                aria-pressed="@(Selected == place.Id ? "true" : "false")" @onclick="() => Chosen.InvokeAsync(place.Id)">
+            <span>@place.Name<small>@L["Family place"]</small></span>
+            <img class="fit-place-art" src="fitness-icons/place-home.webp" alt="" draggable="false" />
+        </button>
+    }
+    @foreach (var (id, label) in Presets)
     {
         var preset = EquipmentCatalog.Presets.First(item => item.Id == id).Items;
         <button type="button" id="@("fit-preset-" + id)" class="fit-row fit-row-big fit-row-place" data-kind="@id"
-                aria-pressed="@(Owned.Count == preset.Length && preset.All(Owned.Contains) ? "true" : "false")" @onclick="() => Preset.InvokeAsync(preset)">
-            <span>@L[label]</span>
+                aria-pressed="@(Selected is null && Owned.Count == preset.Length && preset.All(Owned.Contains) ? "true" : "false")" @onclick="() => Preset.InvokeAsync(preset)">
+            <span>@L[label]@if (Shared.Count > 0) { <small>@L["Your own equipment"]</small> }</span>
             <img class="fit-place-art" src="@("fitness-icons/place-" + id + ".webp")" alt="" draggable="false" />
         </button>
     }
 </div>
 
 @code {
-    static readonly (string, string)[] Places = [("gym", "Gym"), ("home", "Home"), ("none", "Bodyweight only")];
+    static readonly (string, string)[] Presets = [("gym", "Gym"), ("home", "Home"), ("none", "Bodyweight only")];
 
     [Parameter, EditorRequired] public IReadOnlySet<string> Owned { get; set; } = null!;
+    [Parameter] public IReadOnlyList<FitnessPlace> Shared { get; set; } = [];
+    [Parameter] public string? Selected { get; set; }
     [Parameter] public EventCallback<string[]> Preset { get; set; }
+    [Parameter] public EventCallback<string> Chosen { get; set; }
 }

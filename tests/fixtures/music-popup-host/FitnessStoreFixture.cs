@@ -11,11 +11,26 @@ public static class FitnessStoreFixture
     static readonly Dictionary<string, byte[]> Photos = [];
     // Other family members' solved boards, by author.
     static readonly Dictionary<(string Id, string Author), JsonObject> Family = [];
+    // Shared workout places by id, and other members' plan days, as /api/fitness/shared/workouts returns them.
+    static readonly Dictionary<string, JsonObject> Places = [];
+    static readonly List<JsonObject> FamilyDays = [];
     public static volatile bool Fail;
 
     public static void PutPhoto(string id, byte[] data) { lock (Gate) Photos[id] = data; }
 
-    public static void Reset() { lock (Gate) { Entries.Clear(); Photos.Clear(); Family.Clear(); } Fail = false; }
+    public static void Reset() { lock (Gate) { Entries.Clear(); Photos.Clear(); Family.Clear(); Places.Clear(); FamilyDays.Clear(); } Fail = false; }
+
+    public static void PutPlace(string id, long at, string dataJson)
+    {
+        lock (Gate) Places[id] = new JsonObject { ["id"] = id, ["kind"] = "place", ["at"] = at, ["data"] = JsonNode.Parse(dataJson) };
+    }
+
+    public static void PutFamilyDays(string author, string daysJson)
+    {
+        lock (Gate) FamilyDays.Add(new JsonObject { ["id"] = author + "-plan", ["kind"] = "family-days", ["at"] = 1, ["author"] = author, ["data"] = JsonNode.Parse(daysJson) });
+    }
+
+    public static JsonArray ListPlaces() { lock (Gate) return new JsonArray(Places.Values.Select(place => place.DeepClone()).ToArray()); }
 
     /// <summary>A finished setup, so a test can start on the Fitness home screen. The weigh-in is today's, or 5 days old when asked.</summary>
     public static void SeedSetup(bool oldWeighIn)
@@ -73,7 +88,25 @@ public static class FitnessStoreFixture
             reply.Content.Headers.ContentType = new("image/jpeg");
             return reply;
         }
-        if (request.Method == HttpMethod.Get && path.EndsWith("/shared/programs", StringComparison.Ordinal))
+        if (request.Method == HttpMethod.Get && path.EndsWith("/shared/workouts", StringComparison.Ordinal))
+        {
+            lock (Gate) body = new { entries = new JsonArray([.. Places.Values.Select(place => place.DeepClone()), .. FamilyDays.Select(day => day.DeepClone())]) };
+        }
+        else if (request.Method == HttpMethod.Put && path.Contains("/shared/places/", StringComparison.Ordinal))
+        {
+            // As on the server: a save names the revision it read, and the saved revision is always newer.
+            var id = path[(path.LastIndexOf('/') + 1)..];
+            var sent = JsonNode.Parse(await request.Content!.ReadAsStringAsync(token))!.AsObject();
+            long at = (long)sent["at"]!, expected = (long)sent["expected_at"]!;
+            lock (Gate)
+            {
+                var known = Places.GetValueOrDefault(id) is { } place ? (long)place["at"]! : 0;
+                if (known != expected) return new(System.Net.HttpStatusCode.Conflict);
+                Places[id] = new JsonObject { ["id"] = id, ["kind"] = "place", ["at"] = Math.Max(at, expected + 1), ["data"] = sent["data"]!.DeepClone() };
+            }
+            body = new { ok = true };
+        }
+        else if (request.Method == HttpMethod.Get && path.EndsWith("/shared/programs", StringComparison.Ordinal))
         {
             // Every family member's patterns, each with its author; one of them belongs to another profile.
             var shared = List("program");

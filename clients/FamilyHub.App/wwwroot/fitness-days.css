@@ -112,6 +112,38 @@
 /* The padding holds the picked choice's glow, which the scrolling row would otherwise cut into a box. */
 .fit-day-pick { display:flex; gap:var(--fh-space-2); margin:var(--fh-space-1) 0 0; padding:var(--fh-space-3) var(--fh-space-3) var(--fh-space-4); overflow-x:auto; scrollbar-width:none; }
 .fit-day-pick::-webkit-scrollbar { display:none; }
+.fit-page button.fit-other-days { justify-self:center; min-height:44px; max-width:100%; margin-top:var(--fh-space-3); }
+.fit-lift > .fit-other-days + .fit-feel { margin-top:0; }
+/* Choosing another workout: a Fitness sheet (centred on wide windows, from the bottom on phones) in the overview's style,
+   one row per workout, the chosen one tinted in the accent. Replaces the shared side panel, which floated at the window edge. */
+.fit-page .fit-other-dialog.popup-panel[open] { inset:0; display:grid; grid-template-rows:auto minmax(0,1fr); width:min(480px, calc(100vw - 24px)); height:fit-content;
+    max-height:calc(100dvh - 48px); margin:auto; padding:0 var(--fh-space-4) var(--fh-space-4); overflow:hidden; border-radius:var(--fh-radius-xl);
+    --popup-surface:var(--fh-surface); background:var(--fh-surface); animation:fit-other-in .3s cubic-bezier(.2,.8,.2,1) both; }
+.fit-page .fit-other-dialog .dialog-heading h2 { font-size:var(--fh-text-xl); font-weight:800; }
+.fit-page .fit-other-dialog .dialog-heading h2:focus { outline:none; box-shadow:none; background:none; }
+.fit-page .fit-other-dialog::backdrop { background:color-mix(in srgb, var(--fh-bg) 64%, transparent); }
+/* A flex column with fixed-size children: as a grid, the clamped (overflow-hidden) exercise lines let the rows shrink to the list's height. */
+.fit-other-list { display:flex; flex-direction:column; gap:var(--fh-space-2); min-height:0; margin:0 calc(-1 * var(--fh-space-2)); padding:var(--fh-space-2); overflow-y:auto; overscroll-behavior:contain; }
+.fit-other-list > * { flex:none; }
+.fit-other-list h3 { margin:var(--fh-space-3) 0 0; padding:0 var(--fh-space-2); color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:700; }
+.fit-other-list > p { margin:0; padding:0 var(--fh-space-2); color:var(--fh-muted); }
+.fit-page .fit-other-list button.fit-other-option { display:grid; justify-items:stretch; gap:2px; width:100%; min-height:var(--fh-target); margin:0; padding:var(--fh-space-3) var(--fh-space-4);
+    height:auto; border:0; border-radius:var(--fh-radius-lg); background:var(--fh-raised); color:var(--fh-ink); font:inherit; text-align:left; white-space:normal; overflow:visible; cursor:pointer;
+    transition:background-color .2s ease, box-shadow .25s ease, scale .2s ease; }
+.fit-page .fit-other-list button.fit-other-option:hover { background:color-mix(in srgb, var(--fh-accent) 10%, var(--fh-raised)); }
+.fit-page .fit-other-list button.fit-other-option:focus-visible { outline:none; scale:1.015; box-shadow:0 0 0 1px var(--fh-accent), 0 0 16px color-mix(in srgb, var(--fh-accent) 40%, transparent); }
+.fit-page .fit-other-list button.fit-other-option[aria-current="true"] { background:color-mix(in srgb, var(--fh-accent) 18%, var(--fh-raised)); box-shadow:0 0 16px color-mix(in srgb, var(--fh-accent) 26%, transparent); }
+.fit-other-option b { font-size:var(--fh-text-md); line-height:1.3; }
+.fit-other-option small { display:-webkit-box; overflow:hidden; color:var(--fh-muted); font-size:var(--fh-text-sm); line-height:1.35; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.fit-other-option small.fit-other-missing { color:var(--fh-warning); }
+.fit-page .fit-other-list button.fit-other-option[aria-disabled="true"] { opacity:.5; cursor:default; }
+@keyframes fit-other-in { from { opacity:0; transform:translateY(16px) scale(.98); } }
+@media (max-width:700px) {
+    .fit-page .fit-other-dialog.popup-panel[open] { inset:auto 0 0; width:100%; max-width:100%; max-height:calc(100dvh - 40px); margin:0;
+        padding-bottom:calc(var(--fh-space-4) + env(safe-area-inset-bottom)); border-radius:var(--fh-radius-xl) var(--fh-radius-xl) 0 0; animation-name:fit-other-up; }
+}
+@keyframes fit-other-up { from { transform:translateY(100%); } }
+@media (prefers-reduced-motion:reduce) { .fit-page .fit-other-dialog.popup-panel[open] { animation:none; } .fit-page .fit-other-list button.fit-other-option { transition:none; } .fit-page .fit-other-list button.fit-other-option:focus-visible { scale:none; } }
 .fit-page .fit-day-choice { position:relative; display:grid; justify-items:start; align-content:center; gap:2px; flex:1 0 auto; min-width:76px; min-height:52px; margin:0; padding:var(--fh-space-1) var(--fh-space-4);
     border:0; border-radius:var(--fh-radius-pill); background:var(--fh-surface); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer;
     transition:scale .2s ease, box-shadow .25s ease, background-color .25s ease, color .25s ease; }

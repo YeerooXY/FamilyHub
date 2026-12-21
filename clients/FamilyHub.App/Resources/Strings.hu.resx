@@ -4924,4 +4924,26 @@
   <data name="Workout overview, exercise {0} of {1}" xml:space="preserve"><value>Edzés áttekintése, {1} gyakorlatból a {0}.</value></data>
   <data name="Start without heart rate" xml:space="preserve"><value>Indítás pulzus nélkül</value></data>
   <data name="Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet." xml:space="preserve"><value>Garmin: kapcsold be az órán a pulzus közvetítését (Broadcast heart rate). Az Apple Watch és a Galaxy Watch még nem csatlakoztatható.</value></data>
+  <data name="Choose another workout" xml:space="preserve"><value>Másik edzés választása</value></data>
+  <data name="Recommended workout" xml:space="preserve"><value>Ajánlott edzés</value></data>
+  <data name="Your workouts" xml:space="preserve"><value>Saját edzéseid</value></data>
+  <data name="Family workouts" xml:space="preserve"><value>Családi edzések</value></data>
+  <data name="Family workouts and places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>A családi edzések és helyek nem érhetők el. Nyisd meg újra az Edzést, és próbáld újra.</value></data>
+  <data name="No family workouts yet" xml:space="preserve"><value>Még nincsenek családi edzések</value></data>
+  <data name="{0}'s {1}" xml:space="preserve"><value>{0} edzése: {1}</value></data>
+  <data name="Unavailable here: {0}" xml:space="preserve"><value>Itt nem végezhető: {0}</value></data>
+  <data name="Workout place" xml:space="preserve"><value>Edzéshely</value></data>
+  <data name="Personal equipment" xml:space="preserve"><value>Saját felszerelés</value></data>
+  <data name="New place" xml:space="preserve"><value>Új hely</value></data>
+  <data name="Edit place" xml:space="preserve"><value>Hely szerkesztése</value></data>
+  <data name="Place name" xml:space="preserve"><value>Hely neve</value></data>
+  <data name="Enter a place name." xml:space="preserve"><value>Add meg a hely nevét.</value></data>
+  <data name="Could not save the place. Check your connection and try again." xml:space="preserve"><value>Nem sikerült menteni a helyet. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="This place changed on another device. Save again to keep your choices." xml:space="preserve"><value>Ezt a helyet egy másik eszközön módosították. Mentsd újra, hogy a te beállításaid maradjanak.</value></data>
+  <data name="Family place" xml:space="preserve"><value>Családi hely</value></data>
+  <data name="Your own equipment" xml:space="preserve"><value>Saját felszerelés</value></data>
+  <data name="Edit {0}" xml:space="preserve"><value>{0} szerkesztése</value></data>
+  <data name="New family place" xml:space="preserve"><value>Új családi hely</value></data>
+  <data name="Everyone who picks this place gets its equipment. Changes here change it for them too." xml:space="preserve"><value>Aki ezt a helyet választja, ennek a felszerelését kapja. Az itteni változtatás nála is megjelenik.</value></data>
+  <data name="Family places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>A családi helyek nem érhetők el. Nyisd meg újra a Fitnesst.</value></data>
 </root>

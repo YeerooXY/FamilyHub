@@ -50,6 +50,34 @@ class FitnessTests(Base):
         self.assertEqual(self.go(other, "GET", f"{API}/shared/topple/{FIRST}").json["entries"], [])
         self.assertEqual(self.go(other, "GET", f"{API}/shared/weighin/{FIRST}").status_code, 404)
 
+    def test_places_are_shared_and_family_days_carry_no_private_data(self):
+        owner, token = self.selected("sample-a")
+        other, other_token = self.selected("sample-b")
+        place = {"name": "Home gym", "equipment": ["barbell", "bench"], "exercises": {"chest": ["bench-press"]},
+                 "kit": {"bar": 20, "plates": {"10": 4}}}
+        save = lambda client, key, data, expected, at=1797700000, entry=FIRST: self.go(
+            client, "PUT", f"{API}/shared/places/{entry}", json={"at": at, "expected_at": expected, "data": data}, headers={"X-CSRF-Token": key})
+        self.assertEqual(save(owner, token, place, 0).status_code, 201)
+        # A second save must name the revision it read; an old one is refused, so one member never overwrites another unseen.
+        self.assertEqual(save(other, other_token, {**place, "name": "Garage"}, 0).status_code, 409)
+        self.assertEqual(save(other, other_token, {**place, "equipment": ["barbell", "bench", "dumbbell"]}, 1797700000, 1797700000).status_code, 200)
+        for bad in ({**place, "name": ""}, {**place, "equipment": ["laser"]}, {**place, "strength": {"push": 1}},
+                    {**place, "exercises": {"chest": []}}, {"name": "Gym", "equipment": []}):
+            self.assertEqual(save(owner, token, bad, 0, entry=SECOND).status_code, 400, bad)
+        plan = {"week": "2026-12-21", "days": [{"day": 0, "type": "hypertrophy", "items": [{"exercise": "bench-press", "sets": 3, "reps": 8, "kg": 60, "rest_s": 120}]},
+                                                {"day": 1, "type": "rest", "items": []}]}
+        self.assertEqual(self.put(owner, token, SECOND, {"kind": "plan", "at": 1797700100, "data": plan}).status_code, 201)
+        self.assertEqual(self.put(owner, token, "c" * 32, {"kind": "weighin", "at": 1797700100, "data": {"kg": 80}}).status_code, 201)
+        shared = self.go(other, "GET", f"{API}/shared/workouts").json["entries"]
+        places = [entry for entry in shared if entry["kind"] == "place"]
+        self.assertEqual([(entry["id"], entry["data"]["equipment"], entry["at"]) for entry in places], [(FIRST, ["barbell", "bench", "dumbbell"], 1797700001)])
+        days = [entry for entry in shared if entry["kind"] == "family-days"]
+        self.assertEqual([(entry["author"], entry["data"]) for entry in days],
+                         [("sample-a", {"days": [{"day": 0, "type": "hypertrophy", "exercises": ["bench-press"]}]})])
+        self.assertEqual({entry["kind"] for entry in shared}, {"place", "family-days"})
+        # Your own days are already in your plan, so they are not repeated as a family day.
+        self.assertEqual([entry for entry in self.go(owner, "GET", f"{API}/shared/workouts").json["entries"] if entry["kind"] == "family-days"], [])
+
     def test_invalid_results_are_refused(self):
         owner, token = self.selected("sample-a")
         for bad in ({"kind": "beep", "at": 1796000000, "data": {**BEEP, "stopped_by": "Quit"}},

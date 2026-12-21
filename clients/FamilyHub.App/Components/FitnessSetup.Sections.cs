@@ -26,7 +26,7 @@ public partial class FitnessSetup
         "strength" => [.. StrengthSteps, "done"],
         "devices" => ["devices", "done"],
         "goal" => ["goal", .. (goalType is not null ? new[] { "target" } : []), "time", "done"],
-        _ => ["gear", .. LadderSteps, .. (owned.Contains("machine") ? new[] { "machines" } : []), "done"]
+        _ => ["equipment", .. EquipmentSteps, "done"]
     };
 
     void LoadSaved()
@@ -43,9 +43,15 @@ public partial class FitnessSetup
         if (State.Choices is not { } choices) return;
         picked = choices.Days.Order().ToList();
         perWeek = Math.Max(1, choices.Days.Count);
-        foreach (var item in choices.Equipment ?? []) owned.Add(item);
         foreach (var device in choices.Devices) devices.Add(device);
         foreach (var (chain, answer) in choices.Strength ?? new Dictionary<string, int>()) strength[chain] = answer;
+        LoadEquipment(choices);
+    }
+
+    void LoadEquipment(FitnessSetupChoices choices)
+    {
+        owned.Clear(); machines.Clear(); ladders.Clear(); bars.Clear(); plates.Clear(); dumbbells.Clear(); barsChanged = false;
+        foreach (var item in choices.Equipment ?? []) owned.Add(item);
         foreach (var (key, ladder) in choices.Ladders ?? new Dictionary<string, WeightLadder>()) ladders[key] = ladder;
         foreach (var id in choices.Exercises.Values.SelectMany(ids => ids))
             if (ExerciseCatalog.Find(id) is { } exercise && IsMachine(exercise)) machines.Add(id);
@@ -57,6 +63,7 @@ public partial class FitnessSetup
             barsChanged = bars.Count > 0;
         }
         SyncBars();
+        RebuildKit();
     }
 
     async Task SaveSection()
@@ -71,14 +78,15 @@ public partial class FitnessSetup
             _ => await SaveChoicesAndPlan(now)
         };
         saving = false;
-        if (!saved) { error = "Could not save your changes. Check your connection and try again."; await Focus("fit-setup-error"); return; }
+        if (!saved) { error ??= "Could not save your changes. Check your connection and try again."; await Focus("fit-setup-error"); return; }
         await Finished.InvokeAsync();
     }
 
     async Task<bool> SaveChoicesAndPlan(DateTimeOffset now)
     {
-        var choices = ChoicesNow(Days);
-        return await Save(FitnessSetupEntries.Setup(choices, now)) && (Section == "devices" || await SavePlan(choices, State.Target?.Type ?? "strength", now));
+        if (!await SavePlace(now)) return false;
+        var choices = ChoicesForProfile(Days);
+        return await Save(FitnessSetupEntries.Setup(choices, now, State.Ids.GetValueOrDefault(FitnessState.SetupKind))) && (Section == "devices" || await SavePlan(EffectiveChoices(choices), State.Target?.Type ?? "strength", now));
     }
 
     async Task<bool> SaveGoalAndPlan(DateTimeOffset now)
