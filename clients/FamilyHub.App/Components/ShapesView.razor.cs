@@ -267,6 +267,7 @@ public partial class ShapesView : IAsyncDisposable
         selected = null;
         reoriented = (-1, false, reoriented.Count);
         announcement = L["Piece {0} placed. {1} of {2} placed.", piece + 1, game.PlacedCount, game.Puzzle.Pieces.Count].Value;
+        if (!game.Solved) Sound("plop", game.PlacedCount);
         Changed();
     }
 
@@ -316,12 +317,21 @@ public partial class ShapesView : IAsyncDisposable
         if (!disposed && returning.SetEquals(placed)) { returning = []; StateHasChanged(); }
     }
 
+    // A soft plop for a piece set down and a chime for a solved board; a sound that cannot play is skipped.
+    private async void Sound(string name, int step = 0)
+    {
+        if (module is null || disposed) return;
+        try { await module.InvokeVoidAsync(name, step); }
+        catch (Exception) { }
+    }
+
     private void Changed()
     {
         if (game.Solved)
         {
             Pause();
             celebrate = true;
+            Sound("cheer");
             selected = null;
             ShowFinished();
             _ = SubmitResultAsync();

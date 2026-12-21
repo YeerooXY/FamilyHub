@@ -45,7 +45,10 @@
 .shapes .sh-cell.sh-wall { --wall:color-mix(in srgb, var(--sd-ink) 46%, var(--sd-paper)); cursor:default; border-radius:calc(var(--fh-radius-sm) + var(--sh-gap));
     background:linear-gradient(color-mix(in srgb, var(--wall) 86%, var(--fh-ink)), var(--wall)) padding-box; border:var(--sh-gap) solid transparent;
     box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 26%, transparent); }
-.shapes .sh-cell.sh-selected { filter:brightness(1.12); box-shadow:var(--et), var(--er), var(--eb), var(--el), 0 0 14px color-mix(in srgb, var(--fh-accent) 60%, transparent); z-index:1; }
+/* A piece on the board lights up as one: every square brightens, none grows or rings on its own, so the square you grab does not
+   stand out from the rest of the piece (owner, 21 Dec 2026). */
+.shapes .sh-cell.sh-selected { filter:brightness(1.2); }
+.shapes .sh-cell.sh-filled:focus-visible { scale:none; z-index:auto; box-shadow:var(--et), var(--er), var(--eb), var(--el); filter:brightness(1.2); }
 
 /* Where the picked or dragged piece would land: its colour faintly when it fits, a red tint when it does not. */
 .shapes .sh-cell:is(.sh-preview, .sh-drop-ok) { background:color-mix(in srgb, var(--preview, var(--fh-accent)) 45%, var(--sh-empty)); }
@@ -65,9 +68,12 @@
 .shapes .sh-piece { display:grid; place-content:center; width:100%; height:100%; padding:0; border-radius:var(--fh-radius-md); background:transparent; cursor:grab; touch-action:none;
     transition:scale 180ms ease, background-color 180ms ease, box-shadow 200ms ease; }
 .shapes .sh-piece i { border-radius:calc(var(--fh-radius-sm) * .6); background:var(--piece); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 25%, transparent); }
-.shapes .sh-piece.sh-picked { scale:1.1; background:color-mix(in srgb, var(--piece) 16%, transparent); box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
-.shapes .sh-piece:focus-visible { outline:none; scale:1.08; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 60%, transparent), 0 0 16px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
-@media (hover:hover) { .shapes .sh-piece:not(.sh-picked):hover { background:color-mix(in srgb, var(--sd-ink) 7%, transparent); } }
+/* A picked or focused piece glows around its own squares, never as a box around its place in the tray (owner, 21 Dec 2026). */
+.shapes .sh-piece .sh-shape { transition:filter var(--fh-medium) var(--fh-ease); }
+.shapes .sh-piece.sh-picked { scale:1.1; background:transparent; box-shadow:none; }
+.shapes .sh-piece:focus-visible { outline:none; scale:1.08; background:transparent; box-shadow:none; }
+.shapes .sh-piece:is(.sh-picked, :focus-visible) .sh-shape { filter:drop-shadow(0 0 6px color-mix(in srgb, var(--fh-accent) 75%, transparent)) brightness(1.08); }
+@media (hover:hover) { .shapes .sh-piece:not(.sh-picked):hover { background:transparent; } .shapes .sh-piece:not(.sh-picked):hover .sh-shape { filter:brightness(1.12); } }
 .shapes .sh-piece.sh-lifted { opacity:.3; }
 @media (min-width:900px) { .shapes .sh-tray { align-content:center; max-height:100%; } }
 

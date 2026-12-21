@@ -1,5 +1,6 @@
 // Shapes screen: theme (shared with Wordle and Sudoku), dragging pieces with mouse or touch, board keys and the play clock.
 export {open} from './daily-wordle.js';
+export {plop, cheer} from './game-sounds.js';
 import {bindTheme} from './sudoku.js';
 
 const bound = new WeakMap();
