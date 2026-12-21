@@ -38,8 +38,8 @@ public partial class ShapesView : IAsyncDisposable
     {
         shares = new(Session, "shapes");
         var current = Preferences.Default.Get(CurrentKey, "");
-        if (Load(current) is { } saved && (!saved.Daily || saved.Puzzle.Seed == Shapes.DailySeed(Today()))) Use(saved);
-        else Begin(Shapes.Daily(Today()), true);
+        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Puzzle.Seed))) Use(saved);
+        else Begin(Shapes.Daily(Today(), NextDailyLevel()), true);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -95,7 +95,7 @@ public partial class ShapesView : IAsyncDisposable
         if (disposed || openedOn == Today() || !game.Daily && !game.Solved) return;
         await KeepFocusAsync();
         Pause(); Save();
-        Begin(Shapes.Daily(Today()), true);
+        Begin(Shapes.Daily(Today(), NextDailyLevel()), true);
         Recompute();
         Resume();
         announcement = L["Today's puzzle, {0}", L[LevelName(game.Puzzle.Level)].Value].Value;
@@ -365,7 +365,28 @@ public partial class ShapesView : IAsyncDisposable
     private void OpenHelp() => showHelp = true;
     private void OpenStats() { Recompute(); statsOpen = true; showStats = true; }
 
-    private Task PlayDaily() => Start(Shapes.Daily(Today()), true);
+    private Task PlayDaily(ShapesLevel level) => Start(Shapes.Daily(Today(), level), true);
+
+    // Every day has an easy, a medium and a hard board for the family (owner, 21 Dec 2026). The screen opens on the first
+    // one not solved yet, starting with the weekday's level (easy early in the week, hard at the weekend).
+    private bool IsToday(string seed) => Shapes.TryParseDaily(seed, out var day) && day == Today();
+    private ShapesLevel NextDailyLevel()
+    {
+        var featured = Shapes.DailyLevel(Today());
+        return Enum.GetValues<ShapesLevel>().OrderBy(level => level == featured ? -1 : (int)level).FirstOrDefault(level => DailySolvedMs(level) is null, featured);
+    }
+    private long? DailySolvedMs(ShapesLevel level)
+    {
+        var seed = Shapes.DailySeed(Today(), level.ToString());
+        return results.FirstOrDefault(result => result.Seed == seed)?.ActiveMs ?? (Load(seed) is { Solved: true } saved ? saved.ActiveMs : null);
+    }
+    private string DailyNote(ShapesLevel level)
+    {
+        var seed = Shapes.DailySeed(Today(), level.ToString());
+        if (game.Puzzle.Seed == seed && !game.Solved) return L["{0} so far", Time(game.ActiveMs)].Value;
+        return DailySolvedMs(level) is { } ms ? L["Solved in {0}", Time(ms)].Value
+            : Load(seed) is { ActiveMs: > 0 } saved ? L["{0} so far", Time(saved.ActiveMs)].Value : L["Not started"].Value;
+    }
     private Task StartNew(ShapesLevel level) => Start(Shapes.Generate(Guid.NewGuid().ToString("N")[..16], level), false);
 
     private async Task Start(ShapesPuzzle puzzle, bool daily)

@@ -71,12 +71,29 @@ public static class Shapes
 
     public static string DailySeed(DateOnly day) => "daily-" + day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+    /// <summary>One daily board per level (owner, 21 Dec 2026): "daily-2026-12-22-easy". Seeds without a level are the boards
+    /// from before, when the weekday chose the level.</summary>
+    public static string DailySeed(DateOnly day, string level) => DailySeed(day) + "-" + level.ToLowerInvariant();
+
     public static bool TryParseDaily(string seed, out DateOnly day)
     {
         day = default;
-        return seed.StartsWith("daily-", StringComparison.Ordinal) &&
-            DateOnly.TryParseExact(seed["daily-".Length..], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
+        const int length = 16; // "daily-yyyy-MM-dd"
+        return seed.StartsWith("daily-", StringComparison.Ordinal) && seed.Length >= length
+            && (seed.Length == length || seed[length] == '-' && seed[(length + 1)..] is "easy" or "medium" or "hard")
+            && DateOnly.TryParseExact(seed["daily-".Length..length], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
     }
+
+    /// <summary>A daily board from before boards had a level in their seed; its level came from the weekday.</summary>
+    public static bool IsWeekdayDaily(string seed, out DateOnly day) => TryParseDaily(seed, out day) && seed.Length == 16;
+
+    /// <summary>The day's board at the weekday's level, the one the screen opens first.</summary>
+    public static ShapesPuzzle Featured(DateOnly day) => Daily(day, DailyLevel(day));
+
+    public static ShapesPuzzle Daily(DateOnly day, ShapesLevel level) => Generate(DailySeed(day, level.ToString()), level);
+
+    /// <summary>The board a seed and level cut, daily or not.</summary>
+    public static ShapesPuzzle FromSeed(string seed, ShapesLevel level) => IsWeekdayDaily(seed, out var day) ? Daily(day) : Generate(seed, level);
 
     // Monday and Tuesday are easy, Wednesday to Friday medium, the weekend hard (as in Sudoku).
     public static ShapesLevel DailyLevel(DateOnly day) => day.DayOfWeek switch

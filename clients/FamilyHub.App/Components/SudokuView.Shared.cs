@@ -15,7 +15,7 @@ public partial class SudokuView
     private bool DailyInProgress()
     {
         Save();
-        return Load(Sudoku.DailySeed(Today())) is { Solved: false, Moves: > 0 };
+        return Enum.GetValues<SudokuLevel>().Any(level => Load(Shapes.DailySeed(Today(), level.ToString())) is { Solved: false, Moves: > 0 });
     }
 
     private void WatchShared() => GameLinks.Arrived += SharedArrived;

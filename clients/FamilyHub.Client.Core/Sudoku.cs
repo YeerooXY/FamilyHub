@@ -46,6 +46,12 @@ public static class Sudoku
 
     public static SudokuPuzzle Daily(DateOnly day) => Generate(DailySeed(day), DailyLevel(day));
 
+    /// <summary>Today's puzzle at one level: every day has an easy, a medium and a hard one (owner, 21 Dec 2026).</summary>
+    public static SudokuPuzzle Daily(DateOnly day, SudokuLevel level) => Generate(Shapes.DailySeed(day, level.ToString()), level);
+
+    /// <summary>The puzzle a seed and level make, daily or not.</summary>
+    public static SudokuPuzzle FromSeed(string seed, SudokuLevel level) => Shapes.IsWeekdayDaily(seed, out var day) ? Daily(day) : Generate(seed, level);
+
     public static SudokuPuzzle Generate(string seed, SudokuLevel level)
     {
         var random = new Random(StableHash(seed + ":" + level));

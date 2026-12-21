@@ -144,6 +144,11 @@
 .sudoku .sd-choice small { color:var(--sd-muted); font-size:var(--fh-text-xs); }
 .sudoku .sd-choice.sd-choice-daily { grid-auto-flow:column; justify-content:space-between; align-items:center; padding:var(--fh-space-3) var(--fh-space-4); background:var(--sd-green); color:var(--fh-ink); }
 .sudoku .sd-choice.sd-choice-daily small { color:color-mix(in srgb, var(--fh-ink) 85%, transparent); font-size:var(--fh-text-sm); font-weight:700; }
+/* Today's three puzzles (owner, 21 Dec 2026): one card per level like the free-play ones; a solved one turns green with its time. */
+.sudoku .sd-choices .sd-choice.sd-choice-daily { grid-auto-flow:row; justify-content:normal; justify-items:center; padding:var(--fh-space-3) var(--fh-space-2); background:var(--sd-soft); color:inherit; }
+.sudoku .sd-choices .sd-choice.sd-choice-daily small { color:var(--sd-muted); font-size:var(--fh-text-xs); font-weight:600; }
+.sudoku .sd-choices .sd-choice.sd-choice-daily[data-solved] { background:color-mix(in srgb, var(--sd-green) 42%, var(--sd-soft)); }
+.sudoku .sd-choices .sd-choice.sd-choice-daily[data-solved] small { color:var(--fh-ink); }
 .sudoku .sd-choice.sd-level-easy { box-shadow:inset 0 -4px 0 var(--sd-green); }
 .sudoku .sd-choice.sd-level-medium { box-shadow:inset 0 -4px 0 var(--sd-yellow); }
 .sudoku .sd-choice.sd-level-hard { box-shadow:inset 0 -4px 0 #b5513b; }

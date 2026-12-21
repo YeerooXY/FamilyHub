@@ -32,7 +32,7 @@ async function check(name, engine, options, reducedMotion) {
         await post('/fixture/startup/default');
         await post('/fixture/fitness/reset');
         await post('/fixture/preferences/forget/topple-');
-        // Saturday 19 December 2026 is a hard board. June has solved it, and the listener solved the two days before.
+        // Saturday 19 December 2026 opens on its hard board (one daily per level, the weekday's first). June has solved it, and the listener solved the two days before.
         const today = await day('2026-12-19');
         await post('/fixture/topple/solve/june/0');
         await post('/fixture/topple/solve/fixture/1');
@@ -153,7 +153,7 @@ async function check(name, engine, options, reducedMotion) {
         await noSideScroll('the solved board');
         await shot('5-solved');
         for (const key of await screen.locator('.tp-done button').all()) assert.ok((await key.boundingBox()).height >= 44, name + ': small button in the result');
-        const saved = (await (await page.request.get(origin + '/fixture/fitness/list/topple')).json()).find(entry => entry.data.seed === 'daily-2026-12-19');
+        const saved = (await (await page.request.get(origin + '/fixture/fitness/list/topple')).json()).find(entry => entry.data.seed === 'daily-2026-12-19-hard');
         assert.equal(saved?.data.path.length, today.best + 1, name + ': the solve reached the server');
 
         // Watching June's way moves the block from the start to the hole, and the count follows.
@@ -184,7 +184,7 @@ async function check(name, engine, options, reducedMotion) {
         await june.waitFor();
         await shot('7-fewest');
         await page.waitForTimeout(300);
-        const better = (await (await page.request.get(origin + '/fixture/fitness/list/topple')).json()).filter(entry => entry.data.seed === 'daily-2026-12-19');
+        const better = (await (await page.request.get(origin + '/fixture/fitness/list/topple')).json()).filter(entry => entry.data.seed === 'daily-2026-12-19-hard');
         assert.deepEqual(better.map(entry => entry.data.path.length), [today.best], name + ': the better result is the one on the server');
 
         // Statistics and the rules, with focus back on their buttons.
@@ -222,11 +222,12 @@ async function check(name, engine, options, reducedMotion) {
         await at(tomorrow.start);
         await page.waitForFunction(() => document.activeElement !== document.body && document.querySelector('.topple').contains(document.activeElement));
 
-        // New boards at the other levels, in the light theme too.
+        // Today's other boards and free play at the other levels, in the light theme too.
+        assert.equal(await (async () => { await page.locator('#tp-new-open').click(); await choose.waitFor(); const n = await choose.getByRole('group', {name: "Today's puzzles"}).getByRole('button').count(); await page.keyboard.press('Escape'); await choose.waitFor({state: 'hidden'}); return n; })(), 3, name + ': three daily boards');
         for (const level of ['Easy', 'Medium']) {
             await page.locator('#tp-new-open').click();
             await choose.waitFor();
-            await choose.getByRole('button', {name: new RegExp('^' + level + '\\b')}).click();
+            await choose.getByRole('group', {name: 'Free play'}).getByRole('button', {name: new RegExp('^' + level + '\\b')}).click();
             await choose.waitFor({state: 'hidden'});
             await focused('.tp-board');
             await screen.locator('.sd-chip').nth(1).getByText(level).waitFor();

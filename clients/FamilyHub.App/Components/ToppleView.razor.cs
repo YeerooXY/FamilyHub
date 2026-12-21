@@ -41,8 +41,8 @@ public partial class ToppleView : IAsyncDisposable
     {
         shares = new(Session, "topple");
         var current = Preferences.Default.Get(CurrentKey, "");
-        if (Load(current) is { } saved && (!saved.Daily || saved.Board.Seed == Shapes.DailySeed(Today()))) Use(saved);
-        else Begin(Topple.Daily(Today()), true);
+        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Board.Seed))) Use(saved);
+        else Begin(Topple.Daily(Today(), NextDailyLevel()), true);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -162,7 +162,7 @@ public partial class ToppleView : IAsyncDisposable
         await KeepFocusAsync();
         Pause();
         Save();
-        Begin(Topple.Daily(Today()), true);
+        Begin(Topple.Daily(Today(), NextDailyLevel()), true);
         Resume();
         announcement = L["Today's puzzle, {0}", L[LevelName(game.Board.Level)].Value].Value;
         StateHasChanged();
@@ -242,6 +242,27 @@ public partial class ToppleView : IAsyncDisposable
 
     private void OpenNew() { newOpen = true; showNew = true; }
     private void OpenStats() { stats = ToppleStatistics.From(results, Today()); showStats = true; }
+
+    // Every day has an easy, a medium and a hard board for the family (owner, 21 Dec 2026). The screen opens on the first
+    // one not solved yet, starting with the weekday's level (easy early in the week, hard at the weekend).
+    private bool IsToday(string seed) => Shapes.TryParseDaily(seed, out var day) && day == Today();
+    private ToppleLevel NextDailyLevel()
+    {
+        var featured = Topple.DailyLevel(Today());
+        return Enum.GetValues<ToppleLevel>().OrderBy(level => level == featured ? -1 : (int)level).FirstOrDefault(level => DailySolvedMoves(level) is null, featured);
+    }
+    private int? DailySolvedMoves(ToppleLevel level)
+    {
+        var seed = Shapes.DailySeed(Today(), level.ToString());
+        return results.FirstOrDefault(result => result.Seed == seed)?.Path.Length ?? (Load(seed) is { Solved: true } saved ? saved.Moves : null);
+    }
+    private string DailyNote(ToppleLevel level)
+    {
+        if (DailySolvedMoves(level) is { } moves) return L["{0} moves", moves].Value;
+        var seed = Shapes.DailySeed(Today(), level.ToString());
+        return (game.Board.Seed == seed ? game : Load(seed)) is { Moves: > 0 } playing
+            ? L["{0} so far", L["{0} moves", playing.Moves].Value].Value : L["Not started"].Value;
+    }
 
     private Task StartNew(ToppleLevel level) => Start(Topple.Generate(Guid.NewGuid().ToString("N")[..16], level), false);
 

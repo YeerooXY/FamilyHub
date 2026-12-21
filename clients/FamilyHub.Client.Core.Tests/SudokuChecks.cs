@@ -12,6 +12,16 @@ internal static class SudokuChecks
         Check(daily == Sudoku.Daily(day), "The same day makes the same puzzle");
         Check(daily.Givens != Sudoku.Daily(day.AddDays(1)).Givens, "Each day has a new puzzle");
         Check(daily.Level == SudokuLevel.Easy && Sudoku.DailyLevel(new DateOnly(2026, 12, 12)) == SudokuLevel.Hard, "Monday is easy and Saturday hard");
+        // One daily puzzle per level (owner, 21 Dec 2026); seeds from before keep their weekday level.
+        var levels = Enum.GetValues<SudokuLevel>().Select(level => Sudoku.Daily(day, level)).ToList();
+        Check(levels.Select(puzzle => puzzle.Seed).Distinct().Count() == 3 && levels.Select((puzzle, at) => puzzle.Level == (SudokuLevel)at).All(same => same),
+            "Each day has an easy, a medium and a hard puzzle");
+        Check(levels[1].Seed == "daily-2026-12-07-medium" && Shapes.TryParseDaily(levels[1].Seed, out var parsed) && parsed == day
+            && !Shapes.IsWeekdayDaily(levels[1].Seed, out _) && !Shapes.TryParseDaily("daily-2026-12-07-extreme", out _), "A level's daily seed reads back its day");
+        Check(Sudoku.FromSeed(daily.Seed, daily.Level) == daily && Sudoku.FromSeed(levels[2].Seed, SudokuLevel.Hard).Givens == levels[2].Givens,
+            "Old and new daily seeds rebuild their puzzles");
+        Check(DailyStreaks.Of([levels[0].Seed, levels[2].Seed, Sudoku.DailySeed(day.AddDays(-1))], day) is { Days: 2, Current: 2 },
+            "Several dailies on one day count as one streak day");
 
         foreach (var level in Enum.GetValues<SudokuLevel>())
         {

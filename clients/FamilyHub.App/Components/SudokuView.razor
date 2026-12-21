@@ -124,17 +124,25 @@
             </header>
             @if (newOpen)
             {
-                <p>@L["Today's puzzle is the same for the whole family. A new puzzle is yours alone."]</p>
-                <button class="sd-choice sd-choice-daily" type="button" @onclick="PlayDaily">
-                    <span>@L["Today's puzzle"]</span><small>@L[LevelName(Sudoku.DailyLevel(Today()))]</small>
-                </button>
-                <div class="sd-choices">
+                <p>@L["Today's puzzles are the same for the whole family. Free play is yours alone."]</p>
+                <h3 id="sd-daily-title">@L["Today's puzzles"]</h3>
+                <div class="sd-choices" role="group" aria-labelledby="sd-daily-title">
                     @foreach (var level in Enum.GetValues<SudokuLevel>())
                     {
                         var choice = level;
-                        <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @onclick="() => StartNew(choice)">
+                        <button class="sd-choice sd-choice-daily sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("daily-" + choice)"
+                                data-solved="@(DailySolvedMs(choice) is null ? null : "true")" @onclick="() => PlayDaily(choice)">
+                            <span>@L[LevelName(choice)]</span><small>@DailyNote(choice)</small>
+                        </button>
+                    }
+                </div>
+                <h3 id="sd-free-title">@L["Free play"]</h3>
+                <div class="sd-choices" role="group" aria-labelledby="sd-free-title">
+                    @foreach (var level in Enum.GetValues<SudokuLevel>())
+                    {
+                        var choice = level;
+                        <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("free-" + choice)" @onclick="() => StartNew(choice)">
                             <span>@L[LevelName(choice)]</span>
-                            <small>@(BestMs(choice) is { } best ? L["Best {0}", Time(best)].Value : L["Not solved yet"].Value)</small>
                         </button>
                     }
                 </div>

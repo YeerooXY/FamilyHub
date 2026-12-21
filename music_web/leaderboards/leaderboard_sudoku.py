@@ -25,7 +25,7 @@ def values(entries, profiles, start, today):
         puzzles = list(per_owner.get(profile['id'], {}).values())
         if not puzzles:
             continue
-        days = {date.fromisoformat(p['seed'][6:]).isoformat(): 1 for p in puzzles if p['daily']}
+        days = {date.fromisoformat(p['seed'][6:16]).isoformat(): 1 for p in puzzles if p['daily']}
         streak = longest_streak(days) if days else None
         row = dict(solved=len(puzzles), best_seconds=round(min(p['active_ms'] for p in puzzles) / 1000),
                    daily_solved=len(days), longest_streak=streak['days'] if streak else 0)

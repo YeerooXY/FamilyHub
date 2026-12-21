@@ -18,7 +18,8 @@
 .topple .tp-board { position:relative; min-height:0; overflow:hidden; border-radius:var(--fh-radius-lg); outline:none; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
     transition:box-shadow 200ms ease; }
 .topple .tp-board canvas { position:absolute; inset:0; width:100%; height:100%; }
-.topple .tp-board:focus-visible { box-shadow:inset 0 0 26px color-mix(in srgb, var(--fh-accent) 40%, transparent); }
+/* The board is the game surface: focus never grows it or rings it (owner, 21 Dec 2026); the block on it shows where play goes. */
+.topple .tp-board:focus-visible { scale:none; box-shadow:none; }
 .topple .tp-words { position:absolute; width:1px; height:1px; margin:0; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
 .topple .tp-pad { display:grid; grid-template-columns:minmax(0,1fr) repeat(3,64px) minmax(0,1fr); grid-template-rows:repeat(2,68px); gap:var(--fh-space-2); align-content:center; }
@@ -39,6 +40,20 @@
 .topple :is(#topple-title, #tp-done-title):focus-visible { outline:none; box-shadow:none; background:none; text-shadow:0 0 14px color-mix(in srgb, var(--fh-accent) 70%, transparent); }
 .topple .tp-done .sh-solvers { justify-content:safe center; }
 .topple .tp-done .tp-actions { display:flex; justify-content:center; gap:var(--fh-space-2); }
+/* Solution cards: picture, name and moves, a play mark at the end; the one on the board is lit. */
+/* Phones: one row of cards that scrolls sideways inside itself; beside the board on wide windows they stack. */
+.topple .tp-done .tp-solves { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(150px, 180px); justify-content:safe center; gap:var(--fh-space-2); max-width:100%; overflow-x:auto; padding:var(--fh-space-1); }
+.topple .sh-solver.tp-solve { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-2); min-height:52px;
+    padding:var(--fh-space-1) var(--fh-space-3) var(--fh-space-1) var(--fh-space-1); border-radius:var(--fh-radius-md); background:var(--sd-soft); text-align:start; }
+.topple .tp-solve-badge { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:color-mix(in srgb, var(--sd-yellow) 30%, var(--sd-soft)); color:var(--sd-yellow); }
+.topple .tp-solve-badge svg, .topple .tp-solve-play svg { width:18px; height:18px; }
+.topple .tp-solve-text { display:grid; min-width:0; line-height:1.2; }
+.topple .tp-solve-text span { overflow:hidden; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+.topple .tp-solve-text small { color:var(--sd-muted); font-size:var(--fh-text-xs); font-weight:600; font-variant-numeric:tabular-nums; }
+.topple .tp-solve-play { display:grid; color:var(--sd-muted); }
+.topple .sh-solver.tp-solve[aria-pressed="true"] .tp-solve-play { color:var(--fh-accent); }
+.topple .tp-actions :is(.sd-primary, .sd-tool) { display:inline-flex; align-items:center; justify-content:center; gap:var(--fh-space-2); flex:1 1 0; max-width:220px; }
+.topple .tp-actions :is(.sd-primary, .sd-tool) svg { width:18px; height:18px; }
 .topple .tp-actions button { flex:0 1 auto; min-height:44px; margin:0; padding:0 var(--fh-space-4); font-size:var(--fh-text-sm); line-height:1.2; font-weight:700; }
 .topple .tp-actions .sd-tool { justify-content:center; background:color-mix(in srgb, var(--sd-ink) 10%, var(--sd-paper)); }
 
@@ -50,8 +65,9 @@
     .topple .tp-pad { grid-template-rows:repeat(2,64px) 48px; }
     .topple .tp-restart { grid-area:3 / 1 / 4 / 6; justify-self:center; }
     .topple .tp-done { gap:var(--fh-space-3); }
-    .topple .tp-done .sh-solvers { flex-wrap:wrap; justify-content:center; max-height:40cqh; overflow-y:auto; }
-    .topple .tp-done .tp-actions { flex-direction:column; align-items:center; }
+    .topple .tp-done .tp-solves { grid-auto-flow:row; grid-auto-columns:auto; grid-template-columns:minmax(0,1fr); max-height:40cqh; overflow-x:hidden; overflow-y:auto; }
+    .topple .tp-done .tp-actions { flex-direction:column; align-items:stretch; }
+    .topple .tp-actions :is(.sd-primary, .sd-tool) { flex:none; max-width:none; }
 }
 /* A phone on its side has about 390 px: the header and the chips share one tight block. */
 @media (orientation:landscape) and (max-height:500px) {

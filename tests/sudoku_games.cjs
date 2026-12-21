@@ -165,7 +165,7 @@ async function check(name, engine, options) {
         const dialog = page.getByRole('dialog', {name: 'New puzzle'});
         await dialog.waitFor();
         await shot('6-new-puzzle');
-        await dialog.getByRole('button', {name: /^Easy/}).click();
+        await dialog.getByRole('group', {name: 'Free play'}).getByRole('button', {name: /^Easy/}).click();
         await dialog.waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.activeElement?.classList.contains('sd-cell'), null, {timeout: 5000});
         assert.equal(await page.locator('.sd-chip').allTextContents().then(chips => chips.join(',')), 'New puzzle,Easy,Share');
@@ -199,7 +199,7 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
     const onGrid = () => page.waitForFunction(() => document.activeElement?.classList.contains('sd-cell'), null, {timeout: 5000});
     const start = async level => {
         await open();
-        await dialog.getByRole('button', {name: new RegExp('^' + level + '(?! puzzle)')}).click();
+        await dialog.getByRole('group', {name: 'Free play'}).getByRole('button', {name: new RegExp('^' + level + '(?! puzzle)')}).click();
         await dialog.waitFor({state: 'hidden'});
         await onGrid();
     };

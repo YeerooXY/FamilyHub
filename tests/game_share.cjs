@@ -59,7 +59,7 @@ async function check(name, engine, options, reducedMotion) {
         // The previous profile's page may save its random board after the reset; go back to today's puzzle.
         if (!/Today's puzzle/.test(await sudoku.locator('.sd-chip').first().textContent())) {
             await page.getByRole('button', {name: 'New puzzle', exact: true}).click();
-            await page.getByRole('dialog').locator('.sd-choice-daily').click();
+            await page.getByRole('dialog').locator('.sd-choice-daily').first().click();
             await sudoku.locator('.sd-chip', {hasText: "Today's puzzle"}).waitFor();
         }
 
@@ -79,7 +79,7 @@ async function check(name, engine, options, reducedMotion) {
 
         // A new random board shows Share. Sharing copies the link; the chip says Copied and keeps focus.
         await page.getByRole('button', {name: 'New puzzle', exact: true}).click();
-        await page.getByRole('dialog').getByRole('button', {name: /^Easy\b/}).click();
+        await page.getByRole('dialog').getByRole('group', {name: 'Free play'}).getByRole('button', {name: /^Easy\b/}).click();
         const share = sudoku.getByRole('button', {name: 'Share this puzzle'});
         await share.waitFor();
         const shareBox = await share.boundingBox(), chipBox = await sudoku.locator('.sd-chip').first().boundingBox();

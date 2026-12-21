@@ -129,7 +129,8 @@ app.MapPost("/fixture/word-families/time", (DateTimeOffset utc) => wordFamiliesC
 app.MapGet("/fixture/word-families/today", () => FamilyHub.Client.Core.WordFamilies.Daily(DateOnly.FromDateTime(
     TimeZoneInfo.ConvertTime(wordFamiliesClock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime)).Groups);
 // Shapes: one solution of today's board. For each piece: its turn and flip, the board square it is held by, its first square, and every square it covers.
-FamilyHub.Client.Core.ShapesPuzzle ShapesBoard(int daysAgo) => FamilyHub.Client.Core.Shapes.Daily(DateOnly.FromDateTime(
+// The day's board at the weekday's level, which the screen opens first.
+FamilyHub.Client.Core.ShapesPuzzle ShapesBoard(int daysAgo) => FamilyHub.Client.Core.Shapes.Featured(DateOnly.FromDateTime(
     TimeZoneInfo.ConvertTime(wordFamiliesClock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime).AddDays(-daysAgo));
 app.MapGet("/fixture/shapes/today", () =>
 {
@@ -159,7 +160,7 @@ app.MapPost("/fixture/shapes/solve/{author}/{daysAgo:int}", (string author, int 
     else MusicPopupHost.FitnessStoreFixture.PutFamily(result.Id, author, json);
 });
 // Topple: today's board and its shortest way, and a board solved that way by a family member.
-FamilyHub.Client.Core.ToppleBoard ToppleBoardOf(int daysAgo) => FamilyHub.Client.Core.Topple.Daily(DateOnly.FromDateTime(
+FamilyHub.Client.Core.ToppleBoard ToppleBoardOf(int daysAgo) => FamilyHub.Client.Core.Topple.Featured(DateOnly.FromDateTime(
     TimeZoneInfo.ConvertTime(wordFamiliesClock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime).AddDays(-daysAgo));
 app.MapGet("/fixture/topple/today", () =>
 {

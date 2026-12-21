@@ -94,6 +94,15 @@ public static class Topple
 
     public static ToppleBoard Daily(DateOnly day) => Generate(Shapes.DailySeed(day), DailyLevel(day));
 
+    /// <summary>Today's board at one level: every day has an easy, a medium and a hard one (owner, 21 Dec 2026).</summary>
+    /// <summary>The day's board at the weekday's level, the one the screen opens first.</summary>
+    public static ToppleBoard Featured(DateOnly day) => Daily(day, DailyLevel(day));
+
+    public static ToppleBoard Daily(DateOnly day, ToppleLevel level) => Generate(Shapes.DailySeed(day, level.ToString()), level);
+
+    /// <summary>The board a seed and level cut, daily or not.</summary>
+    public static ToppleBoard FromSeed(string seed, ToppleLevel level) => Shapes.IsWeekdayDaily(seed, out var day) ? Daily(day) : Generate(seed, level);
+
     /// <summary>The fewest moves from a state into the hole, in order; null when there is no way.</summary>
     public static IReadOnlyList<ToppleMove>? Solve(ToppleBoard board, ToppleState from)
     {

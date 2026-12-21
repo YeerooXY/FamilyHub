@@ -4902,4 +4902,8 @@
   <data name="as planned" xml:space="preserve"><value>as planned</value></data>
   <data name="less than planned" xml:space="preserve"><value>less than planned</value></data>
   <data name="more than planned" xml:space="preserve"><value>more than planned</value></data>
+  <data name="Today's puzzles" xml:space="preserve"><value>Today's puzzles</value></data>
+  <data name="Not started" xml:space="preserve"><value>Not started</value></data>
+  <data name="{0} so far" xml:space="preserve"><value>{0} so far</value></data>
+  <data name="Today's puzzles are the same for the whole family. Free play is yours alone." xml:space="preserve"><value>Today's puzzles are the same for the whole family. Free play is yours alone.</value></data>
 </root>

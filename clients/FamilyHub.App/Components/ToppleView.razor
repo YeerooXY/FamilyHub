@@ -65,11 +65,21 @@
             {
                 <div class="sd-done tp-done">
                     <p id="tp-done-title" class="sd-done-title" tabindex="-1">@DoneTitle</p>
-                    <div class="sh-solvers" role="group" aria-label="@L["Watch a solution"].Value">
+                    @* Solutions as cards with the solver's picture and their moves (owner, 21 Dec 2026: better buttons than the pills). *@
+                    <div class="sh-solvers tp-solves" role="group" aria-label="@L["Watch a solution"].Value">
                         @foreach (var (id, name, solve) in Solutions)
                         {
-                            <button type="button" class="sh-solver" aria-pressed="@(id == shownId ? "true" : "false")" @key="@("solver-" + id)" @onclick="() => WatchAsync(id)">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg><span>@name</span><small>@solve.Moves</small>
+                            <button type="button" class="sh-solver tp-solve" aria-pressed="@(id == shownId ? "true" : "false")" @key="@("solver-" + id)" @onclick="() => WatchAsync(id)">
+                                @if (id == FewestId)
+                                {
+                                    <span class="tp-solve-badge" aria-hidden="true"><MusicIcon Name="trophy" /></span>
+                                }
+                                else
+                                {
+                                    <ProfileAvatar Profile="@(Session.Profiles.FirstOrDefault(profile => profile.Id == id) ?? new ListenerProfile { Id = id, Name = name })" Size="32" ShowCrown="false" />
+                                }
+                                <span class="tp-solve-text"><span>@name</span><small>@L["{0} moves", solve.Moves]</small></span>
+                                <span class="tp-solve-play" aria-hidden="true"><MusicIcon Name="play" /></span>
                             </button>
                         }
                     </div>
@@ -80,11 +90,11 @@
                         }
                         else
                         {
-                            <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
+                            <button class="sd-primary" type="button" @onclick="OpenNew"><MusicIcon Name="plus" /><span>@L["Play a new puzzle"]</span></button>
                         }
                         @if (game.Moves > game.Board.Best)
                         {
-                            <button id="tp-again" class="sd-tool" type="button" @onclick="StartOver">@L["Try for fewer moves"]</button>
+                            <button id="tp-again" class="sd-tool" type="button" @onclick="StartOver"><MusicIcon Name="refresh" /><span>@L["Try for fewer moves"]</span></button>
                         }
                     </div>
                 </div>
@@ -101,15 +111,24 @@
             </header>
             @if (newOpen)
             {
-                <p>@L["Today's puzzle is the same for the whole family. A new puzzle is yours alone."]</p>
-                <button class="sd-choice sd-choice-daily" type="button" @onclick="() => Start(Topple.Daily(Today()), true)">
-                    <span>@L["Today's puzzle"]</span><small>@L[LevelName(Topple.DailyLevel(Today()))]</small>
-                </button>
-                <div class="sd-choices">
+                <p>@L["Today's puzzles are the same for the whole family. Free play is yours alone."]</p>
+                <h3 id="tp-daily-title">@L["Today's puzzles"]</h3>
+                <div class="sd-choices" role="group" aria-labelledby="tp-daily-title">
                     @foreach (var level in Enum.GetValues<ToppleLevel>())
                     {
                         var choice = level;
-                        <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @onclick="() => StartNew(choice)">
+                        <button class="sd-choice sd-choice-daily sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("daily-" + choice)"
+                                data-solved="@(DailySolvedMoves(choice) is null ? null : "true")" @onclick="() => Start(Topple.Daily(Today(), choice), true)">
+                            <span>@L[LevelName(choice)]</span><small>@DailyNote(choice)</small>
+                        </button>
+                    }
+                </div>
+                <h3 id="tp-free-title">@L["Free play"]</h3>
+                <div class="sd-choices" role="group" aria-labelledby="tp-free-title">
+                    @foreach (var level in Enum.GetValues<ToppleLevel>())
+                    {
+                        var choice = level;
+                        <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("free-" + choice)" @onclick="() => StartNew(choice)">
                             <span>@L[LevelName(choice)]</span>
                         </button>
                     }
@@ -120,8 +139,8 @@
                     <div class="sd-choices">
                         @foreach (var (day, result) in earlier)
                         {
-                            <button class="sd-choice" type="button" @key="day" @onclick="() => Start(Topple.Daily(day), true)">
-                                <span class="sh-day">@DayName(day)</span><small>@L["{0} moves", result.Moves]</small>
+                            <button class="sd-choice sd-level-@result.Level.ToString().ToLowerInvariant()" type="button" @key="result.Seed" @onclick="() => Start(Topple.FromSeed(result.Seed, result.Level), true)">
+                                <span class="sh-day">@DayName(day)</span><small>@L[LevelName(result.Level)], @L["{0} moves", result.Moves]</small>
                             </button>
                         }
                     </div>

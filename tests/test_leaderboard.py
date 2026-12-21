@@ -249,6 +249,14 @@ class SudokuLeaderboardTests(LeaderboardTests):
         entry_id = uuid4().hex
         self.assertTrue(store.put(owner, entry_id, 'sudoku', int(instant(day).timestamp()), data))
 
+    def test_sudoku_dailies_per_level_count_one_day(self):
+        # Three daily puzzles a day, one per level (21 Dec 2026): each counts as solved, the day once for streaks.
+        self.solve('sample-a', 'daily-2026-12-08-easy', 'Easy', 120000, date(2026, 12, 8))
+        self.solve('sample-a', 'daily-2026-12-09-easy', 'Easy', 110000)
+        self.solve('sample-a', 'daily-2026-12-09-hard', 'Hard', 700000)
+        mine = self.get('sudoku', 'all')['rows'][0]['values']
+        self.assertEqual((mine['solved'], mine['daily_solved'], mine['longest_streak']), (3, 2, 2))
+
     def test_sudoku_ranking_period_and_best_time(self):
         self.solve('sample-a', 'daily-2026-12-08', 'Medium', 300000, date(2026, 12, 8))
         self.solve('sample-a', 'daily-2026-12-09', 'Medium', 280000)

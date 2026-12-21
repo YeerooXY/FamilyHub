@@ -136,7 +136,7 @@ public partial class ToppleView
     private bool DailyInProgress()
     {
         Save();
-        return Load(Shapes.DailySeed(Today())) is { Solved: false, Moves: > 0 };
+        return Enum.GetValues<ToppleLevel>().Any(level => Load(Shapes.DailySeed(Today(), level.ToString())) is { Solved: false, Moves: > 0 });
     }
 
     private void WatchShared() => GameLinks.Arrived += SharedArrived;

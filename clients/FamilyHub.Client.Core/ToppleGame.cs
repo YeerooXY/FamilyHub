@@ -51,7 +51,7 @@ public sealed class ToppleGame(ToppleBoard board, bool daily)
     public static ToppleGame? Restore(ToppleSave save)
     {
         if (save.Version != Topple.Version || !Enum.TryParse<ToppleLevel>(save.Level, out var level)) return null;
-        var board = Shapes.TryParseDaily(save.Seed, out var day) ? Topple.Daily(day) : Topple.Generate(save.Seed, level);
+        var board = Topple.FromSeed(save.Seed, level);
         return Replay(board, save.Daily, save.Path, save.ActiveMs) is { } game ? game.With(save.Retry) : null;
     }
 

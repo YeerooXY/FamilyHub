@@ -4902,4 +4902,8 @@
   <data name="as planned" xml:space="preserve"><value>a terv szerint</value></data>
   <data name="less than planned" xml:space="preserve"><value>kevesebb a tervezettnél</value></data>
   <data name="more than planned" xml:space="preserve"><value>több a tervezettnél</value></data>
+  <data name="Today's puzzles" xml:space="preserve"><value>A mai feladványok</value></data>
+  <data name="Not started" xml:space="preserve"><value>Még nem kezdted el</value></data>
+  <data name="{0} so far" xml:space="preserve"><value>Eddig {0}</value></data>
+  <data name="Today's puzzles are the same for the whole family. Free play is yours alone." xml:space="preserve"><value>A mai feladványok az egész családnak ugyanazok. A szabad játék csak a tiéd.</value></data>
 </root>

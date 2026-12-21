@@ -42,7 +42,7 @@ public partial class SudokuView : IAsyncDisposable
     {
         shares = new(Session, "sudoku");
         var current = Preferences.Default.Get(CurrentKey, "");
-        if (Load(current) is { } saved && (!saved.Daily || saved.Seed == Sudoku.DailySeed(Today()))) Restore(saved);
+        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Seed))) Restore(saved);
         else StartDaily();
     }
 
@@ -96,7 +96,7 @@ public partial class SudokuView : IAsyncDisposable
 
     private bool RefreshDay()
     {
-        if (disposed || (!daily && !solved) || puzzle.Seed == Sudoku.DailySeed(Today())) return false;
+        if (disposed || (!daily && !solved) || IsToday(puzzle.Seed)) return false;
         Pause(); Save();
         StartDaily();
         Recompute();
@@ -126,7 +126,7 @@ public partial class SudokuView : IAsyncDisposable
     private void Restore(Saved saved)
     {
         var level = Enum.Parse<SudokuLevel>(saved.Level);
-        puzzle = saved.Daily ? Sudoku.Daily(DateOnly.ParseExact(saved.Seed["daily-".Length..], "yyyy-MM-dd")) : Sudoku.Generate(saved.Seed, level);
+        puzzle = Sudoku.FromSeed(saved.Seed, level);
         daily = saved.Daily;
         values = saved.Values.ToCharArray();
         // A saved game never changes a given, even if the save was edited.
@@ -140,7 +140,28 @@ public partial class SudokuView : IAsyncDisposable
         selected = FirstEmpty();
     }
 
-    private void StartDaily() => Begin(Sudoku.Daily(Today()), true);
+    private void StartDaily() => Begin(Sudoku.Daily(Today(), NextDailyLevel()), true);
+
+    // Every day has an easy, a medium and a hard puzzle for the family (owner, 21 Dec 2026). The screen opens on the first
+    // one not solved yet, starting with the weekday's level (easy early in the week, hard at the weekend).
+    private bool IsToday(string seed) => Shapes.TryParseDaily(seed, out var day) && day == Today();
+    private SudokuLevel NextDailyLevel()
+    {
+        var featured = Sudoku.DailyLevel(Today());
+        return Enum.GetValues<SudokuLevel>().OrderBy(level => level == featured ? -1 : (int)level).FirstOrDefault(level => DailySolvedMs(level) is null, featured);
+    }
+    private long? DailySolvedMs(SudokuLevel level)
+    {
+        var seed = Shapes.DailySeed(Today(), level.ToString());
+        return results.FirstOrDefault(result => result.Seed == seed)?.ActiveMs ?? (Load(seed) is { Solved: true } saved ? saved.ActiveMs : null);
+    }
+    private string DailyNote(SudokuLevel level)
+    {
+        var seed = Shapes.DailySeed(Today(), level.ToString());
+        if (puzzle.Seed == seed && !solved) return L["{0} so far", Time(ActiveMs)].Value;
+        return DailySolvedMs(level) is { } ms ? L["Solved in {0}", Time(ms)].Value
+            : Load(seed) is { ActiveMs: > 0 } saved ? L["{0} so far", Time(saved.ActiveMs)].Value : L["Not started"].Value;
+    }
 
     private void Begin(SudokuPuzzle next, bool isDaily)
     {
@@ -293,10 +314,10 @@ public partial class SudokuView : IAsyncDisposable
         await Started();
     }
 
-    private async Task PlayDaily()
+    private async Task PlayDaily(SudokuLevel level)
     {
         Pause(); Save();
-        StartDaily();
+        Begin(Sudoku.Daily(Today(), level), true);
         Remember();
         await Started();
     }

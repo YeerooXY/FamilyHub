@@ -137,7 +137,7 @@ public sealed class ShapesGame
         if (save.Version != Shapes.Version || !Enum.TryParse<ShapesLevel>(save.Level, out var level)) return null;
         try
         {
-            var puzzle = Shapes.TryParseDaily(save.Seed, out var day) ? Shapes.Daily(day) : Shapes.Generate(save.Seed, level);
+            var puzzle = Shapes.FromSeed(save.Seed, level);
             if (save.Pieces.Length != puzzle.Pieces.Count) return null;
             var game = new ShapesGame(puzzle, save.Daily) { ActiveMs = Math.Max(0, save.ActiveMs), Moves = save.Moves, Turns = save.Turns };
             for (var piece = 0; piece < save.Pieces.Length; piece++)
@@ -152,8 +152,8 @@ public sealed class ShapesGame
     /// <summary>A solved board rebuilt from a result on the server, so another device or another family member can look back at it. Null when the steps do not fill the board. Pass the board if it is already cut.</summary>
     public static ShapesGame? FromResult(ShapesResult result, ShapesPuzzle? board = null)
     {
-        if (result.Steps is not { } steps || !Shapes.TryParseDaily(result.Seed, out var day)) return null;
-        board ??= Shapes.Daily(day);
+        if (result.Steps is not { } steps || !Shapes.TryParseDaily(result.Seed, out _)) return null;
+        board ??= Shapes.FromSeed(result.Seed, result.Level);
         if (board.Seed != result.Seed) return null;
         var game = new ShapesGame(board, true) { ActiveMs = result.ActiveMs };
         game.Replay(steps);
