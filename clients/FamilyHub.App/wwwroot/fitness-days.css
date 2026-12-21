@@ -109,7 +109,7 @@
 
 /* The week's workouts above the plan: one pill each, today's weekday lit, a tick on the trained ones. */
 /* The padding holds the picked choice's glow, which the scrolling row would otherwise cut into a box. */
-.fit-day-pick { display:flex; gap:var(--fh-space-2); margin:var(--fh-space-1) 0 0; padding:12px 12px 14px; overflow-x:auto; scrollbar-width:none; }
+.fit-day-pick { display:flex; gap:var(--fh-space-2); margin:var(--fh-space-1) 0 0; padding:var(--fh-space-3) var(--fh-space-3) var(--fh-space-4); overflow-x:auto; scrollbar-width:none; }
 .fit-day-pick::-webkit-scrollbar { display:none; }
 .fit-page .fit-day-choice { position:relative; display:grid; justify-items:start; align-content:center; gap:2px; flex:1 0 auto; min-width:76px; min-height:52px; margin:0; padding:var(--fh-space-1) var(--fh-space-4);
     border:0; border-radius:var(--fh-radius-pill); background:var(--fh-surface); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer;

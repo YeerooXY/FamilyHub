@@ -51,12 +51,8 @@ else
                     <span class="hub-art" aria-hidden="true">
                         @if (route == "Games")
                         {
-                            <span class="hub-sudoku-grid hub-sudoku-behind">
-                                @foreach (var mark in GamesView.SudokuMarks) { <i class="@mark"></i> }
-                            </span>
-                            <span class="hub-board">
-                                @foreach (var mark in WordleMarks) { <i class="@mark"></i> }
-                            </span>
+                            <GameArt Game="sudoku" Class="ga-behind" />
+                            <GameArt Game="wordle" />
                         }
                         else if (route == "Fitness")
                         {
@@ -167,7 +163,6 @@ else
     }
 
     // A game in progress: three guesses narrow the word, the fourth solves it, and two rows stay empty.
-    public static readonly string[] WordleMarks = "absent present absent absent absent absent correct present absent correct correct correct present absent correct correct correct correct correct correct empty empty empty empty empty empty empty empty empty empty".Split(' ');
 
     // Arrow keys move between the four tiles, two by two, for a remote or a keyboard.
     private async Task MoveFocus(int from, KeyboardEventArgs e)

@@ -1,0 +1,71 @@
+@* A game's tile picture: a small copy of the game's own screen, in its own flat colours (owner, 21 Dec 2026: the art must look
+   like the game it opens). Wordle shows three guesses, Sudoku a 9 by 9 board with its digits, Word Families a found group over
+   word tiles, Shapes the board with pieces in the tray beside it, Topple its floor with the block by the hole. The picture is
+   decorative: the card around it names the game. Sizes follow the picture's own box (container units). *@
+<span class="@(Class is null ? "ga" : "ga " + Class)" data-game="@Game" aria-hidden="true">
+    @switch (Game)
+    {
+        case "wordle":
+            <span class="ga-board ga-wordle-board">
+                @foreach (var (word, marks) in WordleRows)
+                {
+                    for (var at = 0; at < 5; at++) { <i class="@Mark(marks[at])">@(word.Length > at ? word[at] : "")</i> }
+                }
+            </span>
+            break;
+        case "sudoku":
+            <span class="ga-board ga-sudoku-board">
+                @for (var cell = 0; cell < 81; cell++)
+                {
+                    var digit = SudokuRows[cell / 9][cell % 9];
+                    <i class="@SudokuClass(cell)">@(digit == '.' ? "" : digit)</i>
+                }
+            </span>
+            break;
+        case "families":
+            <span class="ga-board ga-families-board">
+                <b class="ga-group"><span>@FamilyGroup</span><small>@string.Join(", ", FamilyFound)</small></b>
+                @for (var at = 0; at < FamilyWords.Length; at++) { <i class="@(at is 5 or 10 ? "picked" : null)">@FamilyWords[at]</i> }
+            </span>
+            break;
+        case "shapes":
+            <span class="ga-shapes">
+                <span class="ga-board ga-shapes-board">@foreach (var row in ShapesBoard) { foreach (var cell in row) { <i class="@(cell == '.' ? null : "p" + cell)"></i> } }</span>
+                <span class="ga-shapes-tray">@foreach (var row in ShapesTray) { foreach (var cell in row) { <i class="@(cell == ' ' ? "none" : "p" + cell)"></i> } }</span>
+            </span>
+            break;
+        case "topple":
+            <svg class="ga-topple" viewBox="-3.6 -1.1 7.7 6">@foreach (var (points, side) in ToppleArt.Sides) { <polygon points="@points" class="@side" /> }</svg>
+            break;
+    }
+</span>
+
+@code {
+    /// <summary>wordle, sudoku, families, shapes or topple.</summary>
+    [Parameter, EditorRequired] public string Game { get; set; } = "";
+    /// <summary>Where the picture sits, when not in the usual place (ga-behind: the Sudoku board behind Wordle on the first screen).</summary>
+    [Parameter] public string? Class { get; set; }
+
+    // Three guesses at SHORT and three empty rows: g correct, y present, a absent.
+    static readonly (string Word, string Marks)[] WordleRows = [("CRANE", "ayaaa"), ("SLOTH", "gagyy"), ("SHORT", "ggggg"), ("", "....."), ("", "....."), ("", ".....")];
+    static string Mark(char mark) => mark switch { 'g' => "correct", 'y' => "present", 'a' => "absent", _ => "empty" };
+
+    // An easy board part way through, the first cell picked.
+    static readonly string[] SudokuRows = [".6...5...", ".359.64.8", ".17.4..69", "1...598.7", "72.....15", "5.378...2", "68..2.39.", "4.96.825.", "...1...8."];
+    static string SudokuClass(int cell)
+    {
+        var (row, column) = (cell / 9, cell % 9);
+        var classes = cell == 0 ? "picked" : row == 0 || column == 0 ? "related" : "";
+        if (column is 2 or 5) classes += " box-right";
+        if (row is 2 or 5) classes += " box-below";
+        return classes.Trim();
+    }
+
+    static readonly string FamilyGroup = "LIGHTS";
+    static readonly string[] FamilyFound = ["LAMP", "TORCH", "CANDLE", "LANTERN"];
+    static readonly string[] FamilyWords = ["FERRY", "FORD", "TUNNEL", "BRIDGE", "RISE", "SEAT", "SATE", "TEAS", "MOUNT", "ASCEND", "EATS", "SCALE"];
+
+    // The board five by five with three pieces placed; two more wait in the tray. Digits are the piece colours (--fh-piece-n).
+    static readonly string[] ShapesBoard = ["0011.", "0.11.", "2....", "22...", "2...."];
+    static readonly string[] ShapesTray = ["44", " 4", "  ", "3 ", "33"];
+}

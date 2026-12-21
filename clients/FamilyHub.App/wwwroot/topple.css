@@ -72,16 +72,5 @@
 @media (prefers-reduced-motion:reduce) { .topple :is(.tp-board, .tp-pad button, .tp-done button) { transition:none; scale:1; } }
 body[data-effects="off"] .topple :is(.tp-board, .tp-pad button, .tp-done button) { transition:none; }
 
-/* Games tile art: a corner of the floor with the block standing beside the hole. Text-free. */
-.hub-topple { --card-glow:color-mix(in srgb, var(--fh-piece-0) 45%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-3) 40%, transparent); }
-.hub-topple-floor { right:3%; top:2%; height:88%; width:auto; filter:drop-shadow(0 calc(var(--art) * .06) calc(var(--art) * .06) color-mix(in srgb, var(--fh-bg) 60%, transparent)); transition:translate .3s cubic-bezier(.2,.7,.2,1); }
-.hub-topple-floor polygon { stroke-width:.03; stroke-linejoin:round; fill:var(--side); stroke:var(--side); }
-.hub-topple-floor :is(.top, .left, .right) { --face:color-mix(in srgb, var(--fh-piece-3) 62%, var(--fh-raised-2)); }
-.hub-topple-floor .odd { --face:color-mix(in srgb, var(--fh-piece-3) 46%, var(--fh-raised-2)); }
-.hub-topple-floor .block { --face:var(--fh-piece-0); }
-.hub-topple-floor .hole { --face:var(--fh-bg); }
-.hub-topple-floor .top { --side:var(--face); } .hub-topple-floor .left { --side:color-mix(in srgb, var(--face) 72%, var(--fh-bg)); } .hub-topple-floor .right { --side:color-mix(in srgb, var(--face) 52%, var(--fh-bg)); }
-.hub-topple-floor .top.block { --side:color-mix(in srgb, var(--face) 84%, var(--fh-ink)); }
-@media (hover:hover) { .hub-card:hover .hub-topple-floor { translate:0 -6px; } }
-@media (max-width:650px) { .hub-topple-floor { right:calc(var(--art) * .05); top:calc(var(--art) * .04); height:calc(var(--art) * 1.35); } }
-@media (prefers-reduced-motion:reduce) { .hub-topple-floor { transition:none; } }
+/* Games card colours; the picture is GameArt (games-art.css). */
+.hub-topple { --card-glow:color-mix(in srgb, var(--fh-piece-3) 45%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-0) 40%, transparent); }

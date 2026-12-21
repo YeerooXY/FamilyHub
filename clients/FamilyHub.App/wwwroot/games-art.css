@@ -1,0 +1,62 @@
+/* GameArt: each game's card picture is a small copy of its own screen, in the game's flat colours (owner, 21 Dec 2026). The
+   picture's box sets every size inside it (container units), so one drawing serves the large card, the rows and the first
+   screen. A card that holds a picture says its shape with --ga-aspect (width over height). */
+.ga { position:absolute; display:block; height:82%; aspect-ratio:var(--ga-aspect, 1); container-type:size; right:5%; top:9%;
+    filter:drop-shadow(0 3cqh 4cqh color-mix(in srgb, var(--fh-bg) 60%, transparent)); transition:translate .3s cubic-bezier(.2,.7,.2,1), rotate .3s ease; }
+.hub-word, .ga[data-game="wordle"] { --ga-aspect:.833; }
+.hub-sudoku, .ga[data-game="sudoku"], .hub-families, .ga[data-game="families"] { --ga-aspect:1; }
+.hub-shapes, .ga[data-game="shapes"] { --ga-aspect:1.52; }
+.hub-topple, .ga[data-game="topple"] { --ga-aspect:1.283; }
+.ga-board { display:grid; width:100%; height:100%; box-sizing:border-box; font-family:var(--fh-font); font-weight:800; color:var(--fh-ink); line-height:1; }
+.ga-board i { display:grid; place-items:center; min-width:0; min-height:0; font-style:normal; overflow:hidden; }
+@media (hover:hover) { .hub-card:hover .ga { translate:0 -2.5cqh; } }
+/* The Games card on the first screen: the Sudoku board behind the Wordle board. */
+.ga.ga-behind { right:28%; top:10%; height:52%; opacity:.6; rotate:-8deg; }
+@media (max-width:650px) { .ga.ga-behind { display:none; } }
+@media (prefers-reduced-motion:reduce) { .ga { transition:none; } .hub-card:hover .ga { translate:none; } }
+
+/* Wordle: three guesses at SHORT on flat tiles, then three empty rows with their outline. */
+.ga-wordle-board { grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(6,1fr); gap:3.2cqh; rotate:4deg; font-size:10cqh; }
+.ga-wordle-board i { border-radius:1cqh; }
+.ga-wordle-board .correct { background:var(--fh-tile-green); }
+.ga-wordle-board .present { background:var(--fh-tile-yellow); }
+.ga-wordle-board .absent { background:var(--fh-tile-gray); }
+.ga-wordle-board .empty { box-shadow:inset 0 0 0 .7cqh color-mix(in srgb, var(--fh-ink) 22%, transparent); background:color-mix(in srgb, var(--fh-bg) 50%, transparent); }
+
+/* Sudoku: the 9 by 9 board with its digits, thick lines between the boxes, a light frame and the picked cell lit. */
+.ga-sudoku-board { grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(9,1fr); rotate:-3deg; font-size:7cqh; border:.9cqh solid color-mix(in srgb, var(--fh-ink) 90%, transparent); border-radius:3cqh;
+    background:var(--fh-raised); overflow:hidden; }
+.ga-sudoku-board i { border-right:.25cqh solid var(--fh-tile-gray); border-bottom:.25cqh solid var(--fh-tile-gray); }
+.ga-sudoku-board i:nth-child(9n) { border-right:0; } .ga-sudoku-board i:nth-child(n+73) { border-bottom:0; }
+.ga-sudoku-board i.box-right { border-right:.7cqh solid color-mix(in srgb, var(--fh-ink) 90%, transparent); } .ga-sudoku-board i.box-below { border-bottom:.7cqh solid color-mix(in srgb, var(--fh-ink) 90%, transparent); }
+.ga-sudoku-board .related { background:var(--fh-raised-2); }
+.ga-sudoku-board .picked { background:color-mix(in srgb, var(--fh-tile-yellow) 55%, var(--fh-raised)); box-shadow:inset 0 0 4cqh color-mix(in srgb, var(--fh-tile-yellow) 70%, transparent); }
+
+/* Word Families: one group found (its name over its words in the group's colour) above the twelve words left, two picked. */
+.ga-families-board { grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,1fr); gap:2.6cqh; rotate:-3deg; font-size:4cqh; letter-spacing:.02em; }
+.ga-families-board i { border-radius:2cqh; background:var(--fh-raised-2); }
+.ga-families-board i.picked { background:var(--fh-ink); color:var(--fh-surface); }
+.ga-group { grid-column:1 / -1; display:grid; place-content:center; gap:1.4cqh; border-radius:2cqh; background:var(--fh-tile-green); text-align:center; }
+.ga-group span { font-size:5cqh; } .ga-group small { font-size:3cqh; font-weight:700; }
+
+/* Shapes: the board with three pieces placed, and two pieces waiting in the tray beside it. */
+.ga-shapes { display:flex; gap:4cqh; align-items:center; height:100%; rotate:-2deg; }
+.ga-shapes-board, .ga-shapes-tray { display:grid; grid-template-rows:repeat(5,1fr); height:100%; }
+.ga-shapes-board { aspect-ratio:1; width:auto; grid-template-columns:repeat(5,1fr); padding:1cqh; border-radius:2cqh; background:var(--fh-raised);
+    box-shadow:inset 0 0 0 .7cqh var(--fh-raised-2); gap:.5cqh; }
+.ga-shapes-board i { border-radius:.8cqh; background:var(--fh-raised-2); box-shadow:inset 0 0 0 .35cqh var(--fh-tile-gray); }
+.ga-shapes-tray { aspect-ratio:2 / 5; grid-template-columns:repeat(2,1fr); gap:1cqh; padding-block:6cqh; box-sizing:border-box; }
+.ga-shapes-tray .none { visibility:hidden; }
+.ga-shapes :is(.p0, .p1, .p2, .p3, .p4) { border-radius:1cqh; box-shadow:inset 0 .8cqh 0 color-mix(in srgb, var(--fh-ink) 22%, transparent), inset 0 -.8cqh 0 color-mix(in srgb, var(--fh-bg) 18%, transparent); }
+.ga-shapes .p0 { background:var(--fh-piece-0); } .ga-shapes .p1 { background:var(--fh-piece-1); } .ga-shapes .p2 { background:var(--fh-piece-2); }
+.ga-shapes .p3 { background:var(--fh-piece-3); } .ga-shapes .p4 { background:var(--fh-piece-4); }
+
+/* Topple: the floor seen from a corner, blue tiles, the orange block standing and the hole with its orange edge. */
+svg.ga-topple { display:block; width:100%; height:100%; overflow:visible; }
+.ga-topple polygon { stroke-width:.03; stroke-linejoin:round; fill:var(--side); stroke:var(--side); }
+.ga-topple :is(.top, .left, .right) { --face:color-mix(in srgb, var(--fh-piece-3) 62%, var(--fh-raised-2)); }
+.ga-topple .odd { --face:color-mix(in srgb, var(--fh-piece-3) 46%, var(--fh-raised-2)); }
+.ga-topple .block { --face:var(--fh-piece-0); }
+.ga-topple .top { --side:var(--face); } .ga-topple .left { --side:color-mix(in srgb, var(--face) 72%, var(--fh-bg)); } .ga-topple .right { --side:color-mix(in srgb, var(--face) 52%, var(--fh-bg)); }
+.ga-topple .top.block { --side:color-mix(in srgb, var(--face) 84%, var(--fh-ink)); }
+.ga-topple .top.hole { fill:var(--fh-bg); stroke:var(--fh-piece-0); stroke-width:.07; }

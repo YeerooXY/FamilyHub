@@ -129,19 +129,8 @@
 }
 body[data-effects="off"] .word-families :is(button.wf-tile, button.wf-tile.wf-hop, .wf-shake button.wf-picked, .wf-group.wf-new, .wf-life, .wf-pad, .wf-compare, .wf-bar i, .wf-leaving .wf-group) { animation:none; transition:none; }
 
-/* Games tile art: a tilted board with the green group found as a bar and two tiles picked. Text-free. */
+/* Games card colours; the picture is GameArt (games-art.css). */
 .hub-families { --card-glow:var(--fh-tile-green-card); --card-lit:color-mix(in srgb, var(--fh-tile-green-light) 40%, transparent); }
-.hub-families-board { position:absolute; right:5%; top:9%; height:76%; aspect-ratio:1; display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:1fr;
-    gap:calc(var(--art) * .03); padding:calc(var(--art) * .05); border-radius:var(--fh-radius-md); background:linear-gradient(160deg,var(--fh-raised-2),var(--fh-raised));
-    box-shadow:0 calc(var(--art) * .08) calc(var(--art) * .1) color-mix(in srgb, var(--fh-bg) 67%, transparent), inset 0 1px color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    transform:perspective(900px) rotateY(-12deg) rotateX(5deg) rotate(-3deg); transition:transform .3s cubic-bezier(.2,.7,.2,1); }
-.hub-families-board i { border-radius:var(--fh-radius-sm); }
-.hub-families-board .bar { grid-column:1 / -1; background:linear-gradient(150deg,var(--fh-tile-green-light),var(--fh-tile-green-deep)); box-shadow:0 0 calc(var(--art) * .06) color-mix(in srgb, var(--fh-tile-green-light) 53%, transparent); }
-.hub-families-board .tile { background:color-mix(in srgb, var(--fh-ink) 14%, transparent); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 12%, transparent); }
-.hub-families-board .picked { background:linear-gradient(150deg,var(--fh-ink),var(--fh-muted)); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 53%, transparent); }
-@media (hover:hover) { .hub-card:hover .hub-families-board { transform:perspective(900px) rotateY(-8deg) rotateX(3deg) rotate(-1deg) translateY(-6px) scale(1.04); } }
-@media (max-width:650px) { .hub-families-board { right:calc(var(--art) * .04); top:calc(var(--art) * .06); height:calc(var(--art) * 1.4); } }
-@media (prefers-reduced-motion:reduce) { .hub-families-board { transition:none; } }
 /* Once finished, the done panel shows the result, so the status line is read out but not drawn twice. */
 .word-families[data-finished] .sd-status { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 

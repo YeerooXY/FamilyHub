@@ -1,37 +1,27 @@
 @inject IJSRuntime JS
-@* The Games screen: one tile per game, drawn like the app tiles on the first screen. *@
+@* The Games screen (owner's pick B, 21 Dec 2026): Wordle as one large card, the other games as rows beside it on wide windows and
+   under it on phones; the whole list fits the window without scrolling. Each card's picture is a small copy of its game (GameArt). *@
 <section class="hub-apps games-apps" aria-labelledby="games-title">
     <h1 id="games-title" class="games-title" tabindex="-1">@L["Games"]</h1>
     <nav class="hub-grid games-grid" aria-label="@L["Games"].Value">
         <button id="game-wordle" type="button" class="hub-card hub-word" @ref="cards[0]" @onkeydown="e => MoveFocus(0, e)" @onclick='() => Open.InvokeAsync("Wordle")'>
-            <span class="hub-art" aria-hidden="true">
-                <span class="hub-board">@foreach (var mark in HubApps.WordleMarks) { <i class="@mark"></i> }</span>
-            </span>
+            <span class="hub-art"><GameArt Game="wordle" /></span>
             <span class="hub-text"><span class="hub-label">@L["Daily Wordle"]</span><span class="hub-note">@L["Guess the five-letter word in six tries"]</span></span>
         </button>
         <button id="game-sudoku" type="button" class="hub-card hub-sudoku" @ref="cards[1]" @onkeydown="e => MoveFocus(1, e)" @onclick='() => Open.InvokeAsync("Sudoku")'>
-            <span class="hub-art" aria-hidden="true">
-                <span class="hub-sudoku-grid">@foreach (var mark in SudokuMarks) { <i class="@mark"></i> }</span>
-            </span>
+            <span class="hub-art"><GameArt Game="sudoku" /></span>
             <span class="hub-text"><span class="hub-label">@L["Sudoku"]</span><span class="hub-note">@L["A new family puzzle every day"]</span></span>
         </button>
         <button id="game-word-families" type="button" class="hub-card hub-families" @ref="cards[2]" @onkeydown="e => MoveFocus(2, e)" @onclick='() => Open.InvokeAsync("WordFamilies")'>
-            <span class="hub-art" aria-hidden="true">
-                <span class="hub-families-board">@foreach (var mark in FamilyMarks) { <i class="@mark"></i> }</span>
-            </span>
+            <span class="hub-art"><GameArt Game="families" /></span>
             <span class="hub-text"><span class="hub-label">@L["Word Families"]</span><span class="hub-note">@L["Sort sixteen words into four groups"]</span></span>
         </button>
         <button id="game-shapes" type="button" class="hub-card hub-shapes" @ref="cards[3]" @onkeydown="e => MoveFocus(3, e)" @onclick='() => Open.InvokeAsync("Shapes")'>
-            <span class="hub-art" aria-hidden="true">
-                <span class="hub-shapes-board">@foreach (var mark in ShapeBoard) { <i class="@mark"></i> }</span>
-                <span class="hub-shapes-piece">@foreach (var mark in ShapePiece) { <i class="@mark"></i> }</span>
-            </span>
+            <span class="hub-art"><GameArt Game="shapes" /></span>
             <span class="hub-text"><span class="hub-label">@L["Shapes"]</span><span class="hub-note">@L["Fit every piece into the board"]</span></span>
         </button>
         <button id="game-topple" type="button" class="hub-card hub-topple" @ref="cards[4]" @onkeydown="e => MoveFocus(4, e)" @onclick='() => Open.InvokeAsync("Topple")'>
-            <span class="hub-art" aria-hidden="true">
-                <svg class="hub-topple-floor" viewBox="-3.6 -1.1 7.7 6">@foreach (var (points, side) in ToppleArt.Sides) { <polygon points="@points" class="@side" /> }</svg>
-            </span>
+            <span class="hub-art"><GameArt Game="topple" /></span>
             <span class="hub-text"><span class="hub-label">@L["Topple"]</span><span class="hub-note">@L["Tip the block into the hole"]</span></span>
         </button>
     </nav>
@@ -41,22 +31,6 @@
     [Parameter] public EventCallback<string> Open { get; set; }
 
     private readonly ElementReference[] cards = new ElementReference[5];
-
-    // A Shapes board five by four with four pieces placed, and the last piece lifted above the gap it fills.
-    public static readonly string[] ShapeBoard = ["p0", "p0", "p1", "p1", "p1", "p0", "p2", "p2", "p1", "hole", "p0", "p2", "p3", "hole", "hole", "p3", "p3", "p3", "hole", "hole"];
-    public static readonly string[] ShapePiece = ["none", "p4", "p4", "p4", "p4", "p4"];
-
-    // A Word Families board part way through: the green group found as a bar, two tiles picked, the rest waiting. No words.
-    public static readonly string[] FamilyMarks = ["bar", .. Enumerable.Range(0, 12).Select(i => i is 5 or 10 ? "picked" : "tile")];
-
-    // A corner of a board in progress, six by six: filled cells, the picked cell and its row and column.
-    // It has no digits, so the art stays text-free.
-    public static readonly string[] SudokuMarks = Enumerable.Range(0, 36).Select(i => (Row: i / 6, Column: i % 6) switch
-    {
-        (2, 2) => "picked",
-        (2, _) or (_, 2) => (i * 7 % 5 == 0 ? "given" : "related"),
-        _ => i * 5 % 7 < 3 ? "given" : "empty"
-    }).ToArray();
 
     private async Task MoveFocus(int from, KeyboardEventArgs e)
     {

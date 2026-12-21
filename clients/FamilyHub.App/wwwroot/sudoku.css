@@ -3,36 +3,34 @@
 .workspace[data-app-view="Games"] > main { padding:0; overflow:auto; }
 .workspace:is([data-app-view="Sudoku"], [data-app-view="WordFamilies"], [data-app-view="Shapes"], [data-app-view="Topple"]) > main { padding:0; container-type:size; scroll-padding:0; }
 
-/* Games: the hub's tiles and its grid, three above two, capped so they never stretch across a wide window. */
-.games-apps { grid-template-rows:auto minmax(0,1fr); }
+/* Games (owner's pick B, 21 Dec 2026): Wordle as one large card at the left, the other games as rows at the right; on phones the
+   large card on top and the rows under it. The list fits the window: no page scroll at 1280 x 720 or on a 390 x 760 phone. Rows
+   keep their pictures in one slot as wide as the widest picture, so every name starts on the same line. */
+.games-apps { grid-template-rows:auto minmax(0,1fr); height:100%; min-height:0; box-sizing:border-box; }
 .games-apps .games-title { margin:0; color:var(--fh-ink); font-size:clamp(26px,3vw,44px); font-weight:750; letter-spacing:-.02em; }
-
-.games-grid { grid-auto-rows:minmax(220px,min(60vh,560px)); max-width:1400px; width:100%; margin-inline:auto; }
+.games-grid { grid-template-columns:3fr 2fr; grid-template-rows:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); max-width:1500px; width:100%; height:100%; margin-inline:auto; }
+.games-grid > .hub-card, .games-grid > .hub-card:nth-child(n+4) { grid-column:2; min-height:0; }
+.games-grid > .hub-card:first-child { grid-column:1; grid-row:1 / -1; }
+.games-grid > .hub-card:first-child .ga { right:7%; top:9%; height:72%; }
+.games-grid > .hub-card:first-child .hub-label { font-size:var(--fh-text-4xl); }
+.games-grid > .hub-card:not(:first-child) { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; column-gap:clamp(14px,1.6vw,24px); padding-block:0; padding-left:clamp(14px,1.6vw,24px); }
+.games-grid > .hub-card:not(:first-child) .hub-art { position:relative; inset:auto; height:72%; aspect-ratio:1.52; }
+.games-grid > .hub-card:not(:first-child) .ga { inset:0; height:100%; margin:auto; }
+.games-grid > .hub-card:not(:first-child)::after { display:none; }
+.games-grid > .hub-card:not(:first-child) .hub-label { font-size:var(--fh-text-xl); }
+.games-grid > .hub-card:not(:first-child) .hub-note { font-size:var(--fh-text-sm); }
 .hub-sudoku { --card-glow:#2d4a78; --card-lit:#6f9fe066; }
 @media (max-width:650px) {
-    .games-grid { grid-template-columns:minmax(0,1fr); grid-auto-rows:minmax(200px,1fr); }
+    .games-grid { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1.7fr) repeat(4,minmax(0,1fr)); gap:var(--fh-space-2); }
+    .games-grid > .hub-card, .games-grid > .hub-card:nth-child(n+4), .games-grid > .hub-card:first-child { grid-column:1; grid-row:auto; }
+    .games-grid > .hub-card:first-child .ga { right:5%; top:8%; height:84%; }
+    .games-grid > .hub-card:first-child .hub-text { max-width:60%; }
+    .games-grid > .hub-card:not(:first-child) { padding-left:var(--fh-space-3); column-gap:var(--fh-space-3); }
     .games-grid .hub-note { display:block; }
+    .games-grid > .hub-card:first-child .hub-label { font-size:var(--fh-text-2xl); }
+    .games-grid > .hub-card:not(:first-child) .hub-label { font-size:var(--fh-text-lg); }
 }
-
-/* Sudoku tile art: a corner of a board in progress, no digits. */
-.hub-sudoku-grid { position:absolute; right:5%; top:7%; height:80%; aspect-ratio:1; display:grid; grid-template-columns:repeat(6,1fr); gap:calc(var(--art) * .025);
-    padding:calc(var(--art) * .05); border-radius:calc(var(--art) * .08); background:linear-gradient(160deg,var(--fh-raised-2),var(--fh-raised));
-    box-shadow:0 calc(var(--art) * .08) calc(var(--art) * .1) color-mix(in srgb, var(--fh-bg) 67%, transparent), inset 0 1px color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    transform:perspective(900px) rotateY(-12deg) rotateX(5deg) rotate(4deg); transition:transform .3s cubic-bezier(.2,.7,.2,1); }
-.hub-sudoku-grid i { border-radius:20%; }
-.hub-sudoku-grid i:nth-child(6n+3) { margin-right:calc(var(--art) * -.012); }
-.hub-sudoku-grid .given { background:linear-gradient(150deg,var(--fh-ink),var(--fh-muted)); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 53%, transparent), 0 calc(var(--art) * .015) 0 color-mix(in srgb, var(--fh-bg) 47%, transparent); }
-.hub-sudoku-grid .empty { background:color-mix(in srgb, var(--fh-ink) 5%, transparent); box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--fh-ink) 19%, transparent); }
-.hub-sudoku-grid .related { background:#6f9fe040; box-shadow:inset 0 0 0 2px #6f9fe066; }
-.hub-sudoku-grid .picked { background:linear-gradient(150deg,#78c47d,#3f8a4a); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 33%, transparent), 0 0 calc(var(--art) * .06) #78c47d99; }
-/* On the Games tile of the first screen the Sudoku board sits behind the Wordle board. */
-.hub-sudoku-behind { right:34%; top:18%; height:62%; opacity:.85; transform:perspective(900px) rotateY(10deg) rotateX(4deg) rotate(-8deg); }
-@media (hover:hover) { .hub-card:hover .hub-sudoku-grid:not(.hub-sudoku-behind) { transform:perspective(900px) rotateY(-8deg) rotateX(3deg) rotate(2deg) translateY(-6px) scale(1.04); } }
-@media (max-width:650px) {
-    .hub-sudoku-grid { right:calc(var(--art) * .04); top:calc(var(--art) * .06); height:calc(var(--art) * 1.4); }
-    .hub-sudoku-behind { display:none; }
-}
-@media (prefers-reduced-motion:reduce) { .hub-sudoku-grid { transition:none; } }
+@media (min-width:1600px) { .games-grid > .hub-card:first-child .hub-label { font-size:var(--fh-text-5xl); } .games-grid > .hub-card:not(:first-child) .hub-label { font-size:var(--fh-text-2xl); } .games-grid > .hub-card:not(:first-child) .hub-note { font-size:var(--fh-text-lead); } }
 
 .sudoku {
     --sd-paper:var(--fh-ink); --sd-ink:var(--fh-surface); --sd-muted:#54575c; --sd-line:var(--fh-muted); --sd-soft:var(--fh-ink); --sd-key:var(--fh-faint);

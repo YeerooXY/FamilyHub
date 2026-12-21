@@ -144,23 +144,5 @@
 }
 body[data-effects="off"] .shapes :is(.sh-cell, .sh-cell.sh-filled, .sh-celebrate .sh-cell, .sh-clearing .sh-cell.sh-filled, .sh-piece, .sh-piece.sh-returning, .sh-shape, .sh-solver, .sh-steps .sd-tool) { animation:none; transition:none; }
 
-/* Games tile art: a board nearly full, the last piece lifted above its gap. Text-free. */
+/* Games card colours; the picture is GameArt (games-art.css). */
 .hub-shapes { --card-glow:color-mix(in srgb, var(--fh-piece-3) 45%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-0) 40%, transparent); }
-.hub-shapes-board, .hub-shapes-piece { position:absolute; display:grid; grid-auto-rows:1fr; gap:calc(var(--art) * .012); }
-.hub-shapes-board { right:6%; top:16%; height:70%; aspect-ratio:5 / 4; grid-template-columns:repeat(5,1fr); padding:calc(var(--art) * .03); border-radius:var(--fh-radius-md);
-    background:linear-gradient(160deg,var(--fh-raised-2),var(--fh-raised));
-    box-shadow:0 calc(var(--art) * .08) calc(var(--art) * .1) color-mix(in srgb, var(--fh-bg) 67%, transparent), inset 0 1px color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    transform:perspective(900px) rotateY(-12deg) rotateX(6deg) rotate(-3deg); transition:transform .3s cubic-bezier(.2,.7,.2,1); }
-.hub-shapes-piece { right:9%; top:7%; height:42%; aspect-ratio:2 / 3; grid-template-columns:repeat(2,1fr); rotate:14deg;
-    filter:drop-shadow(0 calc(var(--art) * .05) calc(var(--art) * .04) color-mix(in srgb, var(--fh-bg) 60%, transparent)); transition:translate .3s cubic-bezier(.2,.7,.2,1), rotate .3s ease; }
-.hub-shapes-board i, .hub-shapes-piece i { border-radius:var(--fh-radius-sm); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 25%, transparent); }
-.hub-shapes-board .hole { background:color-mix(in srgb, var(--fh-bg) 40%, transparent); box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--fh-ink) 10%, transparent); }
-.hub-shapes-piece .none { visibility:hidden; }
-.hub-shapes :is(.p0) { background:var(--fh-piece-0); } .hub-shapes .p1 { background:var(--fh-piece-1); } .hub-shapes .p2 { background:var(--fh-piece-2); }
-.hub-shapes .p3 { background:var(--fh-piece-3); } .hub-shapes .p4 { background:var(--fh-piece-4); }
-@media (hover:hover) { .hub-card:hover .hub-shapes-piece { translate:-6% 12%; rotate:4deg; } }
-@media (max-width:650px) {
-    .hub-shapes-board { right:calc(var(--art) * .05); top:calc(var(--art) * .22); height:calc(var(--art) * 1.1); }
-    .hub-shapes-piece { right:calc(var(--art) * .12); top:calc(var(--art) * .06); height:calc(var(--art) * .62); }
-}
-@media (prefers-reduced-motion:reduce) { .hub-shapes-board, .hub-shapes-piece { transition:none; } }
