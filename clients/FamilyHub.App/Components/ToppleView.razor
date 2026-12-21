@@ -1,0 +1,178 @@
+@using FamilyHub.Client.Core
+@* Topple: tip a two-tile block over the floor until it stands in the hole. It shares the paper, header, chips and dialogs of Sudoku,
+   and the finished panel and statistics of Shapes. topple.js draws the floor and the block. *@
+<section class="sudoku shapes topple" aria-labelledby="topple-title" @ref="surface" tabindex="-1" data-solved="@(finished ? "true" : null)">
+    <div class="sd-shell tp-shell">
+        <header class="sd-header">
+            <button id="tp-help-open" class="sd-icon" type="button" aria-label="@L["How to play"].Value" title="@L["How to play"].Value" aria-haspopup="dialog" @onclick="() => showHelp = true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .6-1.6 1.3-1.6 2.6m0 2.5h.01"/></svg>
+            </button>
+            <h1 id="topple-title" tabindex="-1">@L["Topple"]</h1>
+            <div class="sd-actions">
+                <button id="tp-stats-open" class="sd-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" aria-haspopup="dialog" @onclick="OpenStats">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
+                </button>
+                <button id="tp-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" @onclick="OpenNew">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>
+                </button>
+                <button class="sd-icon sd-theme" type="button" aria-label="@L["Dark theme"].Value" title="@L["Dark theme"].Value" aria-pressed="false">
+                    <svg class="sd-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.1A9 9 0 0 1 10.9 3 9 9 0 1 0 21 13.1Z"/></svg>
+                    <svg class="sd-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+                </button>
+            </div>
+        </header>
+        <p class="sd-context">
+            <span class="sd-chip">@(game.Daily && PastDay(game.Board.Seed) is { } past ? DayName(past) : SharedFrom is { } from ? SharedText.Puzzle(L, from) : L[game.Daily ? "Today's puzzle" : "New puzzle"].Value)</span>
+            <span class="sd-chip sd-level-@game.Board.Level.ToString().ToLowerInvariant()">@L[LevelName(game.Board.Level)]</span>
+            @if (!game.Daily)
+            {
+                <GameShareButton Game="topple" Puzzle="@SharePuzzle" Name="@L["Topple"].Value" />
+            }
+            else if (shares.Queued is { } waiting && !finished)
+            {
+                <SharedNextChip From="@shares.Name(waiting)" />
+            }
+        </p>
+        <div class="tp-play">
+            <div class="tp-stage">
+                <p class="tp-count"><span>@L["Moves"] <b id="tp-moves">@Shown.Moves</b></span><span>@L["Fewest"] <b>@game.Board.Best</b></span></p>
+                @* The drawing is for the eyes; the list says the same in words, and the status line names every move. *@
+                <div class="tp-board" tabindex="0" role="group" aria-label="@L["Board, arrow keys tip the block"].Value" aria-describedby="tp-floor">
+                    <canvas aria-hidden="true"></canvas>
+                </div>
+                <ul id="tp-floor" class="tp-words">
+                    @for (var row = 0; row < game.Board.Rows; row++)
+                    {
+                        <li>@L["Row {0}: {1}", row + 1, string.Join(", ", game.Board.Floor[row].Select(TileName))]</li>
+                    }
+                </ul>
+            </div>
+            @if (!finished)
+            {
+                <div class="tp-pad" role="group" aria-label="@L["Tip the block"].Value">
+                    @foreach (var (move, name, arrow) in Arrows)
+                    {
+                        <button type="button" class="tp-key tp-@move.ToString().ToLowerInvariant()" data-move="@((int)move)" aria-label="@L[name].Value" @key="move">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@arrow"/></svg>
+                        </button>
+                    }
+                    <button id="tp-over" type="button" class="tp-restart" aria-disabled="@(game.Moves == 0 ? "true" : null)" @onclick="StartOver">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 4v7h7"/></svg><span>@L["Start again"]</span>
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="sd-done tp-done">
+                    <p id="tp-done-title" class="sd-done-title" tabindex="-1">@DoneTitle</p>
+                    <div class="sh-solvers" role="group" aria-label="@L["Watch a solution"].Value">
+                        @foreach (var (id, name, solve) in Solutions)
+                        {
+                            <button type="button" class="sh-solver" aria-pressed="@(id == shownId ? "true" : "false")" @key="@("solver-" + id)" @onclick="() => WatchAsync(id)">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg><span>@name</span><small>@solve.Moves</small>
+                            </button>
+                        }
+                    </div>
+                    <div class="sd-done-actions tp-actions">
+                        @if (shares.Queued is { } next)
+                        {
+                            <button id="tp-shared-play" class="sd-primary" type="button" @onclick="PlayQueued">@SharedText.Play(L, shares.Name(next))</button>
+                        }
+                        else
+                        {
+                            <button class="sd-primary" type="button" @onclick="OpenNew">@L["Play a new puzzle"]</button>
+                        }
+                        @if (game.Moves > game.Board.Best)
+                        {
+                            <button id="tp-again" class="sd-tool" type="button" @onclick="StartOver">@L["Try for fewer moves"]</button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="sd-status" role="status">@announcement</div>
+    </div>
+
+    <dialog class="sd-dialog" aria-labelledby="tp-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus @onclose="() => newOpen = false">
+        <div class="sd-dialog-content">
+            <header class="sd-dialog-header">
+                <h2 id="tp-new-title">@L["New puzzle"]</h2>
+                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (newOpen)
+            {
+                <p>@L["Today's puzzle is the same for the whole family. A new puzzle is yours alone."]</p>
+                <button class="sd-choice sd-choice-daily" type="button" @onclick="() => Start(Topple.Daily(Today()), true)">
+                    <span>@L["Today's puzzle"]</span><small>@L[LevelName(Topple.DailyLevel(Today()))]</small>
+                </button>
+                <div class="sd-choices">
+                    @foreach (var level in Enum.GetValues<ToppleLevel>())
+                    {
+                        var choice = level;
+                        <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @onclick="() => StartNew(choice)">
+                            <span>@L[LevelName(choice)]</span>
+                        </button>
+                    }
+                </div>
+                @if (PastBoards() is { Count: > 0 } earlier)
+                {
+                    <h3>@L["Earlier boards you solved"]</h3>
+                    <div class="sd-choices">
+                        @foreach (var (day, result) in earlier)
+                        {
+                            <button class="sd-choice" type="button" @key="day" @onclick="() => Start(Topple.Daily(day), true)">
+                                <span class="sh-day">@DayName(day)</span><small>@L["{0} moves", result.Moves]</small>
+                            </button>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </dialog>
+    <dialog class="sd-dialog" aria-labelledby="tp-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => stats = null">
+        <div class="sd-dialog-content">
+            <header class="sd-dialog-header">
+                <h2 id="tp-stats-title">@L["Statistics"]</h2>
+                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close statistics"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            @if (stats is { Solved: > 0 } summary)
+            {
+                <dl class="sh-totals">
+                    <div><dt>@L["Solved"]</dt><dd>@summary.Solved</dd></div>
+                    <div><dt>@L["Fewest moves"]</dt><dd>@summary.Fewest</dd></div>
+                    <div><dt>@L["Current streak"]</dt><dd>@summary.CurrentStreak</dd></div>
+                    <div><dt>@L["Longest streak"]</dt><dd>@summary.LongestStreak</dd></div>
+                </dl>
+                <table class="sh-levels">
+                    <thead><tr><th scope="col">@L["Level"]</th><th scope="col">@L["Solved"]</th><th scope="col">@L["Fewest moves"]</th><th scope="col">@L["Best time"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var level in summary.Levels)
+                        {
+                            <tr><th scope="row">@L[LevelName(level.Level)]</th><td>@level.Solved</td><td>@level.Fewest</td><td>@(level.BestMs is { } fastest ? Time(fastest) : "-")</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else if (stats is not null)
+            {
+                <p>@L["No puzzles solved yet."]</p>
+            }
+        </div>
+    </dialog>
+    <dialog class="sd-dialog" aria-labelledby="tp-help-title" @ref="helpDialog" data-dismiss-backdrop data-return-focus>
+        <div class="sd-dialog-content">
+            <header class="sd-dialog-header">
+                <h2 id="tp-help-title">@L["How to play"]</h2>
+                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close how to play"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            <p>@L["Tip the block over the floor until it stands upright in the hole, in as few moves as you can."]</p>
+            <p>@L["Swipe on the board, or use the arrows. A block that goes over the edge is put back, and the move still counts."]</p>
+            <ul class="tp-legend">
+                <li><i class="tp-weak"></i><span>@L["Weak tile: breaks when the block stands upright on it"]</span></li>
+                <li><i class="tp-switch"></i><span>@L["Switch: lowers the bridge, or raises it again"]</span></li>
+                <li><i class="tp-bridge"></i><span>@L["Bridge: holds the block only while it is lowered"]</span></li>
+            </ul>
+            <p>@L["Monday and Tuesday are easy, Wednesday to Friday medium, and the weekend hard."]</p>
+        </div>
+    </dialog>
+</section>

@@ -4838,4 +4838,38 @@
   <data name="Puzzle continued, {0}" xml:space="preserve"><value>Puzzle continued, {0}</value></data>
   <data name="{0} queued on {1}." xml:space="preserve"><value>{0} queued on {1}.</value></data>
   <data name="Playable songs queued on {0}." xml:space="preserve"><value>Playable songs queued on {0}.</value></data>
+  <data name="Topple" xml:space="preserve"><value>Topple</value></data>
+  <data name="Tip the block into the hole" xml:space="preserve"><value>Tip the block into the hole</value></data>
+  <data name="Moves" xml:space="preserve"><value>Moves</value></data>
+  <data name="Fewest" xml:space="preserve"><value>Fewest</value></data>
+  <data name="Fewest moves" xml:space="preserve"><value>Fewest moves</value></data>
+  <data name="Board, arrow keys tip the block" xml:space="preserve"><value>Board, arrow keys tip the block</value></data>
+  <data name="Row {0}: {1}" xml:space="preserve"><value>Row {0}: {1}</value></data>
+  <data name="Tip the block" xml:space="preserve"><value>Tip the block</value></data>
+  <data name="Up" xml:space="preserve"><value>Up</value></data>
+  <data name="Down" xml:space="preserve"><value>Down</value></data>
+  <data name="Left" xml:space="preserve"><value>Left</value></data>
+  <data name="Right" xml:space="preserve"><value>Right</value></data>
+  <data name="Watch a solution" xml:space="preserve"><value>Watch a solution</value></data>
+  <data name="Try for fewer moves" xml:space="preserve"><value>Try for fewer moves</value></data>
+  <data name="{0} moves" xml:space="preserve"><value>{0} moves</value></data>
+  <data name="Tip the block over the floor until it stands upright in the hole, in as few moves as you can." xml:space="preserve"><value>Tip the block over the floor until it stands upright in the hole, in as few moves as you can.</value></data>
+  <data name="Swipe on the board, or use the arrows. A block that goes over the edge is put back, and the move still counts." xml:space="preserve"><value>Swipe on the board, or use the arrows. A block that goes over the edge is put back, and the move still counts.</value></data>
+  <data name="Weak tile: breaks when the block stands upright on it" xml:space="preserve"><value>Weak tile: breaks when the block stands upright on it</value></data>
+  <data name="Switch: lowers the bridge, or raises it again" xml:space="preserve"><value>Switch: lowers the bridge, or raises it again</value></data>
+  <data name="Bridge: holds the block only while it is lowered" xml:space="preserve"><value>Bridge: holds the block only while it is lowered</value></data>
+  <data name="The block fell and is back on row {0}, column {1}." xml:space="preserve"><value>The block fell and is back on row {0}, column {1}.</value></data>
+  <data name="Row {0}, column {1}, upright" xml:space="preserve"><value>Row {0}, column {1}, upright</value></data>
+  <data name="Row {0}, columns {1} and {2}" xml:space="preserve"><value>Row {0}, columns {1} and {2}</value></data>
+  <data name="Rows {0} and {1}, column {2}" xml:space="preserve"><value>Rows {0} and {1}, column {2}</value></data>
+  <data name="Solved in the fewest moves, {0}" xml:space="preserve"><value>Solved in the fewest moves, {0}</value></data>
+  <data name="Solved in {0} moves" xml:space="preserve"><value>Solved in {0} moves</value></data>
+  <data name="{0}: {1} moves" xml:space="preserve"><value>{0}: {1} moves</value></data>
+  <data name="floor" xml:space="preserve"><value>floor</value></data>
+  <data name="weak tile" xml:space="preserve"><value>weak tile</value></data>
+  <data name="switch" xml:space="preserve"><value>switch</value></data>
+  <data name="bridge" xml:space="preserve"><value>bridge</value></data>
+  <data name="hole" xml:space="preserve"><value>hole</value></data>
+  <data name="gap" xml:space="preserve"><value>gap</value></data>
+  <data name="Start again" xml:space="preserve"><value>Start again</value></data>
 </root>

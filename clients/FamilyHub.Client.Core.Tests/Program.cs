@@ -728,6 +728,7 @@ checks += FitnessSessionChecks.Run();
 checks += SudokuChecks.Run();
 checks += WordFamiliesChecks.Run();
 checks += ShapesChecks.Run();
+checks += ToppleChecks.Run();
 checks += SharedGameChecks.Run();
 checks += await QueueFeedChecks.RunAsync();
 checks += WordleKeyChecks.Run();

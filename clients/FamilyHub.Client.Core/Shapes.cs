@@ -245,7 +245,7 @@ public static class Shapes
     }
 
     // string.GetHashCode changes between runs, so seeds use FNV-1a.
-    private static int StableHash(string text)
+    internal static int StableHash(string text)
     {
         var hash = 2166136261u;
         foreach (var letter in text) hash = (hash ^ letter) * 16777619u;

@@ -4838,4 +4838,38 @@
   <data name="Puzzle continued, {0}" xml:space="preserve"><value>Feladvány folytatva, {0}</value></data>
   <data name="{0} queued on {1}." xml:space="preserve"><value>{0} várólistán itt: {1}.</value></data>
   <data name="Playable songs queued on {0}." xml:space="preserve"><value>A lejátszható dalok várólistán itt: {0}.</value></data>
+  <data name="Topple" xml:space="preserve"><value>Billenő</value></data>
+  <data name="Tip the block into the hole" xml:space="preserve"><value>Billentsd a hasábot a lyukba</value></data>
+  <data name="Moves" xml:space="preserve"><value>Lépések</value></data>
+  <data name="Fewest" xml:space="preserve"><value>Legkevesebb</value></data>
+  <data name="Fewest moves" xml:space="preserve"><value>Legkevesebb lépés</value></data>
+  <data name="Board, arrow keys tip the block" xml:space="preserve"><value>Pálya, a nyilak billentik a hasábot</value></data>
+  <data name="Row {0}: {1}" xml:space="preserve"><value>{0}. sor: {1}</value></data>
+  <data name="Tip the block" xml:space="preserve"><value>A hasáb billentése</value></data>
+  <data name="Up" xml:space="preserve"><value>Fel</value></data>
+  <data name="Down" xml:space="preserve"><value>Le</value></data>
+  <data name="Left" xml:space="preserve"><value>Balra</value></data>
+  <data name="Right" xml:space="preserve"><value>Jobbra</value></data>
+  <data name="Start again" xml:space="preserve"><value>Újrakezdés</value></data>
+  <data name="Watch a solution" xml:space="preserve"><value>Megoldás lejátszása</value></data>
+  <data name="Try for fewer moves" xml:space="preserve"><value>Próbáld kevesebb lépéssel</value></data>
+  <data name="{0} moves" xml:space="preserve"><value>{0} lépés</value></data>
+  <data name="Tip the block over the floor until it stands upright in the hole, in as few moves as you can." xml:space="preserve"><value>Billentsd a hasábot a pályán, amíg állva bele nem esik a lyukba, minél kevesebb lépéssel.</value></data>
+  <data name="Swipe on the board, or use the arrows. A block that goes over the edge is put back, and the move still counts." xml:space="preserve"><value>Húzd az ujjad a pályán, vagy használd a nyilakat. Ha a hasáb leesik, visszakerül a helyére, de a lépés számít.</value></data>
+  <data name="Weak tile: breaks when the block stands upright on it" xml:space="preserve"><value>Gyenge lap: eltörik, ha a hasáb állva kerül rá</value></data>
+  <data name="Switch: lowers the bridge, or raises it again" xml:space="preserve"><value>Kapcsoló: leengedi vagy felhúzza a hidat</value></data>
+  <data name="Bridge: holds the block only while it is lowered" xml:space="preserve"><value>Híd: csak leengedve tartja meg a hasábot</value></data>
+  <data name="The block fell and is back on row {0}, column {1}." xml:space="preserve"><value>A hasáb leesett, és visszakerült ide: {0}. sor, {1}. oszlop.</value></data>
+  <data name="Row {0}, column {1}, upright" xml:space="preserve"><value>{0}. sor, {1}. oszlop, állva</value></data>
+  <data name="Row {0}, columns {1} and {2}" xml:space="preserve"><value>{0}. sor, {1}. és {2}. oszlop</value></data>
+  <data name="Rows {0} and {1}, column {2}" xml:space="preserve"><value>{0}. és {1}. sor, {2}. oszlop</value></data>
+  <data name="Solved in the fewest moves, {0}" xml:space="preserve"><value>Megoldva a legkevesebb lépéssel: {0}</value></data>
+  <data name="Solved in {0} moves" xml:space="preserve"><value>Megoldva {0} lépéssel</value></data>
+  <data name="{0}: {1} moves" xml:space="preserve"><value>{0}: {1} lépés</value></data>
+  <data name="floor" xml:space="preserve"><value>padló</value></data>
+  <data name="weak tile" xml:space="preserve"><value>gyenge lap</value></data>
+  <data name="switch" xml:space="preserve"><value>kapcsoló</value></data>
+  <data name="bridge" xml:space="preserve"><value>híd</value></data>
+  <data name="hole" xml:space="preserve"><value>lyuk</value></data>
+  <data name="gap" xml:space="preserve"><value>üres</value></data>
 </root>

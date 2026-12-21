@@ -12,6 +12,7 @@ public static class GameViews
         new("Sudoku", "sudoku", "sudoku-title"),
         new("WordFamilies", "word-families", "word-families-title"),
         new("Shapes", "shapes", "shapes-title"),
+        new("Topple", "topple", "topple-title"),
     ];
 
     public static bool Is(string? view) => All.Any(game => game.View == view);

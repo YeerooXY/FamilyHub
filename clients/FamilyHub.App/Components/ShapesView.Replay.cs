@@ -48,7 +48,7 @@ public partial class ShapesView
         try
         {
             using var timeout = new CancellationTokenSource(RequestTimeout);
-            var entries = await api.GetSharedShapesAsync(ShapesGame.ResultId(board.Seed), timeout.Token);
+            var entries = await api.GetSharedBoardAsync("shapes", ShapesGame.ResultId(board.Seed), timeout.Token);
             await InvokeAsync(() =>
             {
                 if (disposed || !ReferenceEquals(game.Puzzle, board)) return;

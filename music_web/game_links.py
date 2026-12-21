@@ -8,7 +8,7 @@ import re
 
 from flask import Response, request
 
-GAMES = {'wordle': 'Wordle', 'sudoku': 'Sudoku', 'word-families': 'Word Families', 'shapes': 'Shapes'}
+GAMES = {'wordle': 'Wordle', 'sudoku': 'Sudoku', 'word-families': 'Word Families', 'shapes': 'Shapes', 'topple': 'Topple'}
 CODE = re.compile(r'[A-Za-z0-9_-]{4,200}')
 
 

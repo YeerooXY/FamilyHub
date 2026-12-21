@@ -42,7 +42,7 @@ async function check(name, engine, options, reducedMotion) {
         const receive = async url => assert.equal(await (await page.request.post(origin + '/fixture/game-link?url=' + encodeURIComponent(url))).json(), true);
         await page.waitForTimeout(1000);
         await page.request.post(origin + '/fixture/startup/default');
-        for (const prefix of ['sudoku-', 'shapes-', 'wordfamilies-', 'shared-', 'wordle-new-only'])
+        for (const prefix of ['sudoku-', 'shapes-', 'topple-', 'wordfamilies-', 'shared-', 'wordle-new-only'])
             await page.request.post(origin + '/fixture/preferences/forget/' + prefix);
         await page.request.post(origin + '/fixture/word-families/time?utc=' + encodeURIComponent('2026-12-24T11:00:00Z'));
         await page.request.post(origin + '/fixture/wordle-reset/86400');
@@ -104,6 +104,17 @@ async function check(name, engine, options, reducedMotion) {
         await page.waitForFunction(() => document.activeElement && document.activeElement !== document.body);
         await noSideScroll('Shapes shared');
         await shot('3-shapes-shared');
+
+        // Topple: the same, and its own link holds the board that came in.
+        await receive(link('topple', 'easy.0123456789abcdef'));
+        const topple = page.locator('.topple');
+        await topple.locator('.sd-chip', {hasText: "June's puzzle"}).first().waitFor();
+        assert.match(await topple.locator('.sd-chip').nth(1).textContent(), /Easy/);
+        await topple.getByRole('button', {name: 'Share this puzzle'}).click();
+        await topple.getByText('Copied', {exact: true}).waitFor();
+        assert.equal(read(await (await page.request.get(origin + '/fixture/clipboard')).text()), 'easy.0123456789abcdef~fixture', name + ': the Topple link');
+        await page.waitForFunction(() => document.activeElement && document.activeElement !== document.body);
+        await noSideScroll('Topple shared');
 
         // Word Families: one wrong guess makes today's half done; the link waits, then takes the result's button.
         const openGame = async tile => {
@@ -202,7 +213,7 @@ async function check(name, engine, options, reducedMotion) {
         await wordle.focus();
         await page.keyboard.type('slate');
         await page.keyboard.press('Enter');
-        await page.waitForFunction(() => document.querySelectorAll('.dw-row')[0]?.textContent.trim().length === 5);
+        await page.waitForFunction(() => document.querySelectorAll('.dw-row')[0]?.textContent.trim().length === 5 && !document.querySelector('.dw-row .dw-filled'));
         await receive(link('wordle', 'spore'));
         await wordle.locator('.dw-shared-note').getByText("June's puzzle is next").waitFor();
         await shot('10-wordle-queued');

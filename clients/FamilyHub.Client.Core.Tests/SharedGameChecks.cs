@@ -9,7 +9,7 @@ internal static class SharedGameChecks
 
         SharedGame[] games = [
             new("wordle", "crane", "alex"), new("sudoku", "hard." + new string('a', 32), "june-2"),
-            new("shapes", "easy.0123456789abcdef", "alex"), new("word-families", "fedcba9876543210", "alex")];
+            new("shapes", "easy.0123456789abcdef", "alex"), new("topple", "hard.0123456789abcdef", "alex"), new("word-families", "fedcba9876543210", "alex")];
         foreach (var game in games)
         {
             var link = SharedGames.Link("http://family.local:8080/", game);

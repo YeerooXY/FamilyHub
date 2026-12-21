@@ -80,7 +80,7 @@ public static class FitnessStoreFixture
             shared.Add(JsonNode.Parse("""{"id":"ffffffffffffffffffffffffffffffff","kind":"program","at":1700000000,"author":"Sam","data":{"name":"Sam hills","blocks":[{"seconds":120,"kmh":6,"incline":0},{"seconds":120,"kmh":6,"incline":6}]}}"""));
             body = new { entries = shared };
         }
-        else if (request.Method == HttpMethod.Get && path.Contains("/shared/shapes/", StringComparison.Ordinal))
+        else if (request.Method == HttpMethod.Get && (path.Contains("/shared/shapes/", StringComparison.Ordinal) || path.Contains("/shared/topple/", StringComparison.Ordinal)))
         {
             // As on the server: the family's solutions open once the listener has solved the same board.
             var id = path[(path.LastIndexOf('/') + 1)..];

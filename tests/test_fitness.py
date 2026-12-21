@@ -47,6 +47,8 @@ class FitnessTests(Base):
         self.assertEqual([(entry["author"], entry["data"]["active_ms"]) for entry in entries], [("sample-a", 412000), ("sample-b", 90000)])
         self.assertEqual(self.go(other, "GET", f"{API}/shared/shapes/{SECOND}").json["entries"], [])
         self.assertEqual(self.go(other, "GET", f"{API}/shared/shapes/short").status_code, 400)
+        self.assertEqual(self.go(other, "GET", f"{API}/shared/topple/{FIRST}").json["entries"], [])
+        self.assertEqual(self.go(other, "GET", f"{API}/shared/weighin/{FIRST}").status_code, 404)
 
     def test_invalid_results_are_refused(self):
         owner, token = self.selected("sample-a")

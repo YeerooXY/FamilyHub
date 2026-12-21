@@ -1,0 +1,282 @@
+using System.Text.Json;
+using FamilyHub.App.Services;
+using FamilyHub.Client.Core;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace FamilyHub.App.Components;
+
+// One Topple board on the device: today's family board or a new one at a chosen level. Every move is saved on the device,
+// so leaving the screen or closing the app keeps the game.
+public partial class ToppleView : IAsyncDisposable
+{
+    [Inject] private MusicSession Session { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+
+    private static readonly TimeZoneInfo Budapest = FindBudapest();
+    private static readonly (ToppleMove Move, string Name, string Arrow)[] Arrows =
+    [
+        (ToppleMove.Up, "Up", "M12 19V5m-6 6 6-6 6 6"), (ToppleMove.Left, "Left", "M19 12H5m6-6-6 6 6 6"),
+        (ToppleMove.Down, "Down", "M12 5v14m6-6-6 6-6-6"), (ToppleMove.Right, "Right", "M5 12h14m-6-6 6 6-6 6")
+    ];
+
+    private ElementReference surface, newDialog, helpDialog, statsDialog;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<ToppleView>? receiver;
+    private bool disposed, newOpen, showNew, showHelp, showStats;
+    // The finished panel waits until the block has sunk into the hole on screen.
+    private bool finished;
+    private ToppleGame game = null!;
+    private string announcement = "";
+    private string? focusSelector;
+    private long runningSince = -1;
+    private DateOnly openedOn;
+    private readonly CancellationTokenSource lifetime = new();
+
+    private string Key(string seed) => $"topple-{Session.User}-{seed}";
+    private string CurrentKey => $"topple-{Session.User}-current";
+
+    protected override void OnInitialized()
+    {
+        shares = new(Session, "topple");
+        var current = Preferences.Default.Get(CurrentKey, "");
+        if (Load(current) is { } saved && (!saved.Daily || saved.Board.Seed == Shapes.DailySeed(Today()))) Use(saved);
+        else Begin(Topple.Daily(Today()), true);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        try
+        {
+            if (firstRender)
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./topple.js");
+                receiver = DotNetObjectReference.Create(this);
+                await module.InvokeVoidAsync("bind", surface, receiver);
+                await DrawBoardAsync();
+                if (await module.InvokeAsync<bool>("isVisible")) Resume();
+                _ = WatchDayAsync();
+                _ = LoadResultsAsync();
+                WatchShared();
+                await TakeSharedAsync();
+            }
+            if (module is null) return;
+            if (showNew) { showNew = false; await module.InvokeVoidAsync("open", newDialog, "tp-new-open"); }
+            if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "tp-help-open"); }
+            if (showStats) { showStats = false; await module.InvokeVoidAsync("open", statsDialog, "tp-stats-open"); }
+            if (focusSelector is { } target) { focusSelector = null; await module.InvokeVoidAsync("focus", surface, target); }
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    private static object Pose(ToppleState at, bool fell = false, ToppleMove move = ToppleMove.Up) =>
+        new { at.Row, at.Column, Lie = (int)at.Lie, at.Bridge, Fell = fell, Move = (int)move };
+
+    private async Task DrawBoardAsync()
+    {
+        if (module is null) return;
+        try { await module.InvokeVoidAsync("show", surface, game.Board.Floor, Pose(game.At)); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+
+    /// <summary>One tip of the block. The page asks for them one after another and shows each before the next, so quick presses all count.</summary>
+    [JSInvokable]
+    public async Task<object?> Move(int direction)
+    {
+        object? reply = null;
+        await InvokeAsync(() =>
+        {
+            if (disposed || finished || direction is < 0 or > 3 || game.Tip((ToppleMove)direction) is not { } step) return;
+            if (game.Solved)
+            {
+                Pause();
+                SubmitResult();
+            }
+            else announcement = step.Fell ? L["The block fell and is back on row {0}, column {1}.", step.At.Row + 1, step.At.Column + 1].Value : Place(step.At);
+            Save();
+            StateHasChanged();
+            reply = new { Step = Pose(step.At, step.Fell, step.Move), game.Solved };
+        });
+        return reply;
+    }
+
+    private string Place(ToppleState at) => at.Lie switch
+    {
+        ToppleLie.Upright => L["Row {0}, column {1}, upright", at.Row + 1, at.Column + 1].Value,
+        ToppleLie.Across => L["Row {0}, columns {1} and {2}", at.Row + 1, at.Column + 1, at.Column + 2].Value,
+        _ => L["Rows {0} and {1}, column {2}", at.Row + 1, at.Row + 2, at.Column + 1].Value
+    };
+
+    /// <summary>The block has sunk into the hole on screen.</summary>
+    [JSInvokable]
+    public Task Landed() => InvokeAsync(() =>
+    {
+        if (disposed || finished || !game.Solved) return;
+        ShowFinished();
+        announcement = DoneTitle;
+        focusSelector = "#tp-done-title";
+        _ = LoadSolvesAsync();
+        StateHasChanged();
+    });
+
+    private string DoneTitle => game.Moves == game.Board.Best ? L["Solved in the fewest moves, {0}", game.Moves].Value : L["Solved in {0} moves", game.Moves].Value;
+
+    private async Task StartOver()
+    {
+        if (game.Moves == 0) return;
+        game.StartOver();
+        finished = false;
+        shownId = "";
+        Resume();
+        Save();
+        announcement = Place(game.At);
+        focusSelector = ".tp-board";
+        await DrawBoardAsync();
+    }
+
+    private DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), Budapest).DateTime);
+    private DateOnly? PastDay(string seed) => Shapes.TryParseDaily(seed, out var day) && day != Today() ? day : null;
+    private string DayName(DateOnly day) => day.ToString(Language.Hungarian ? "MMM d." : "ddd d MMM", Language.Culture);
+
+    // As in Sudoku and Shapes: a daily or finished board left from yesterday moves on to the new day's board at midnight and when
+    // the app comes back. A random board in progress stays.
+    private async Task WatchDayAsync()
+    {
+        try
+        {
+            while (!disposed)
+            {
+                var midnight = TimeZoneInfo.ConvertTimeToUtc(Today().AddDays(1).ToDateTime(TimeOnly.MinValue), Budapest);
+                await Task.Delay(midnight - Clock.GetUtcNow().UtcDateTime + TimeSpan.FromMilliseconds(100), Clock, lifetime.Token);
+                await InvokeAsync(RefreshDayAsync);
+            }
+        }
+        catch (OperationCanceledException) when (disposed) { }
+    }
+
+    private async Task RefreshDayAsync()
+    {
+        if (disposed || openedOn == Today() || !game.Daily && !game.Solved) return;
+        await KeepFocusAsync();
+        Pause();
+        Save();
+        Begin(Topple.Daily(Today()), true);
+        Resume();
+        announcement = L["Today's puzzle, {0}", L[LevelName(game.Board.Level)].Value].Value;
+        StateHasChanged();
+        await DrawBoardAsync();
+    }
+
+    // Another board takes over by itself: if the keyboard was on a control that is about to go, focus moves to the title.
+    private async Task KeepFocusAsync()
+    {
+        try { if (module is not null && await module.InvokeAsync<bool>("onControls", surface)) focusSelector = "#topple-title"; }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+
+    private static TimeZoneInfo FindBudapest()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"); }
+        catch (Exception error) when (error is TimeZoneNotFoundException or InvalidTimeZoneException) { return TimeZoneInfo.Local; }
+    }
+
+    private ToppleGame? Load(string seed)
+    {
+        if (seed.Length == 0) return null;
+        try { return JsonSerializer.Deserialize<ToppleSave>(Preferences.Default.Get(Key(seed), "")) is { } save ? ToppleGame.Restore(save) : null; }
+        catch (JsonException) { return null; }
+    }
+
+    private void Use(ToppleGame next)
+    {
+        game = next;
+        announcement = "";
+        openedOn = Today();
+        ShowFinished();
+        Remember();
+    }
+
+    private void Begin(ToppleBoard board, bool daily)
+    {
+        var saved = Load(board.Seed) is { } found && found.Daily == daily ? found : null;
+        // Solved on another device: show that solution, unless the board is being played again here for fewer moves.
+        if (saved is not ({ Solved: true } or { Retry: true }) && results.FirstOrDefault(result => result.Seed == board.Seed) is { } remote)
+            saved = ToppleGame.FromResult(remote, board) ?? saved;
+        Use(saved ?? new ToppleGame(board, daily));
+        Save();
+    }
+
+    private void Remember() => Preferences.Default.Set(CurrentKey, game.Board.Seed);
+
+    private void Save()
+    {
+        Remember();
+        Preferences.Default.Set(Key(game.Board.Seed), JsonSerializer.Serialize(game.Save() with { ActiveMs = ActiveMs }));
+    }
+
+    // Time counts only while the screen is open and visible.
+    private long ActiveMs => game.ActiveMs + (runningSince >= 0 ? Environment.TickCount64 - runningSince : 0);
+    private void Resume() { if (!game.Solved && runningSince < 0) runningSince = Environment.TickCount64; }
+    private void Pause() { game.ActiveMs = ActiveMs; runningSince = -1; }
+
+    [JSInvokable]
+    public Task Visible(bool visible) => InvokeAsync(async () =>
+    {
+        if (disposed) return;
+        if (!visible) { Pause(); Save(); return; }
+        await RefreshDayAsync();
+        Resume();
+        await LoadSolvesAsync();
+    });
+
+    private string TileName(char tile) => L[tile switch { '#' => "floor", '~' => "weak tile", 'o' => "switch", '=' => "bridge", 'X' => "hole", _ => "gap" }].Value;
+    private static string LevelName(ToppleLevel level) => level switch { ToppleLevel.Easy => "Easy", ToppleLevel.Medium => "Medium", _ => "Hard" };
+
+    private static string Time(long ms)
+    {
+        var seconds = Math.Max(0, ms) / 1000;
+        return seconds >= 3600 ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}" : $"{seconds / 60}:{seconds % 60:00}";
+    }
+
+    private void OpenNew() { newOpen = true; showNew = true; }
+    private void OpenStats() { stats = ToppleStatistics.From(results, Today()); showStats = true; }
+
+    private Task StartNew(ToppleLevel level) => Start(Topple.Generate(Guid.NewGuid().ToString("N")[..16], level), false);
+
+    private async Task Start(ToppleBoard board, bool daily)
+    {
+        Pause();
+        Save();
+        Begin(board, daily);
+        Resume();
+        announcement = daily && PastDay(board.Seed) is { } past ? DayName(past)
+            : SharedFrom is { } from ? SharedText.Puzzle(L, from) + ", " + L[LevelName(board.Level)].Value
+            : L[daily ? "Today's puzzle, {0}" : "New puzzle, {0}", L[LevelName(board.Level)].Value].Value;
+        _ = LoadSolvesAsync();
+        StateHasChanged();
+        await Task.Yield();
+        if (module is null) return;
+        await DrawBoardAsync();
+        try { await module.InvokeVoidAsync("closeDialog", newDialog, surface, finished ? "#tp-done-title" : ".tp-board"); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (disposed) return;
+        disposed = true;
+        StopShared();
+        lifetime.Cancel();
+        lifetime.Dispose();
+        Pause();
+        Save();
+        if (module is not null)
+        {
+            try { await module.InvokeVoidAsync("unbind", surface); await module.DisposeAsync(); }
+            catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+        }
+        receiver?.Dispose();
+    }
+}

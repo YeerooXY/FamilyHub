@@ -17,6 +17,11 @@ class GameLinks(Base):
         self.assertEqual(reply.headers['Referrer-Policy'], 'no-referrer')
         self.assertIn('no-store', reply.headers['Cache-Control'])
 
+    def test_topple_links_open(self):
+        page = self.go(self.app.test_client(), 'GET', '/api/play/topple/AbC-_123').get_data(as_text=True)
+        self.assertIn('href="familyhub://play/topple/AbC-_123"', page)
+        self.assertIn('A Topple puzzle for you', page)
+
     def test_unknown_games_and_bad_codes_are_not_found(self):
         client = self.app.test_client()
         for path in ('/api/play/chess/abcd', '/api/play/wordle/ab', '/api/play/wordle/<script>', '/api/play/wordle/' + 'a' * 201):

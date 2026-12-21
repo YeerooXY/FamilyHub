@@ -28,13 +28,19 @@
             </span>
             <span class="hub-text"><span class="hub-label">@L["Shapes"]</span><span class="hub-note">@L["Fit every piece into the board"]</span></span>
         </button>
+        <button id="game-topple" type="button" class="hub-card hub-topple" @ref="cards[4]" @onkeydown="e => MoveFocus(4, e)" @onclick='() => Open.InvokeAsync("Topple")'>
+            <span class="hub-art" aria-hidden="true">
+                <svg class="hub-topple-floor" viewBox="-3.6 -1.1 7.7 6">@foreach (var (points, side) in ToppleArt.Sides) { <polygon points="@points" class="@side" /> }</svg>
+            </span>
+            <span class="hub-text"><span class="hub-label">@L["Topple"]</span><span class="hub-note">@L["Tip the block into the hole"]</span></span>
+        </button>
     </nav>
 </section>
 
 @code {
     [Parameter] public EventCallback<string> Open { get; set; }
 
-    private readonly ElementReference[] cards = new ElementReference[4];
+    private readonly ElementReference[] cards = new ElementReference[5];
 
     // A Shapes board five by four with four pieces placed, and the last piece lifted above the gap it fills.
     public static readonly string[] ShapeBoard = ["p0", "p0", "p1", "p1", "p1", "p0", "p2", "p2", "p1", "hole", "p0", "p2", "p3", "hole", "hole", "p3", "p3", "p3", "hole", "hole"];

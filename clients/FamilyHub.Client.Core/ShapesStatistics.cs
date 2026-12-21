@@ -39,19 +39,9 @@ public sealed record ShapesStatistics(int Solved, IReadOnlyList<ShapesLevelStats
             return new ShapesLevelStats(level, at.Count, at.Count == 0 ? null : at.Min(result => result.ActiveMs),
                 at.Count == 0 ? null : (long)at.Average(result => result.ActiveMs));
         }).ToList();
-        var days = list.Where(result => result.Daily && Shapes.TryParseDaily(result.Seed, out _))
-            .Select(result => { Shapes.TryParseDaily(result.Seed, out var day); return day; }).Distinct().OrderBy(day => day).ToList();
-        int longest = 0, run = 0;
-        for (var i = 0; i < days.Count; i++)
-        {
-            run = i > 0 && days[i] == days[i - 1].AddDays(1) ? run + 1 : 1;
-            longest = Math.Max(longest, run);
-        }
-        var current = 0;
-        var cursor = days.Contains(today) ? today : today.AddDays(-1);
-        while (days.Contains(cursor)) { current++; cursor = cursor.AddDays(-1); }
+        var streaks = DailyStreaks.Of(list.Where(result => result.Daily).Select(result => result.Seed), today);
         var count = Math.Max(1, list.Count);
-        return new(list.Count, levels, days.Count, current, longest, list.Sum(result => result.Moves) / (double)count,
+        return new(list.Count, levels, streaks.Days, streaks.Current, streaks.Longest, list.Sum(result => result.Moves) / (double)count,
             list.Sum(result => result.Turns) / (double)count, list.Count == 0 ? null : list.Min(result => result.ActiveMs));
     }
 }

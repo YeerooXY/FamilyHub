@@ -158,6 +158,30 @@ app.MapPost("/fixture/shapes/solve/{author}/{daysAgo:int}", (string author, int 
     if (author == "fixture") MusicPopupHost.FitnessStoreFixture.Put(result.Id, json);
     else MusicPopupHost.FitnessStoreFixture.PutFamily(result.Id, author, json);
 });
+// Topple: today's board and its shortest way, and a board solved that way by a family member.
+FamilyHub.Client.Core.ToppleBoard ToppleBoardOf(int daysAgo) => FamilyHub.Client.Core.Topple.Daily(DateOnly.FromDateTime(
+    TimeZoneInfo.ConvertTime(wordFamiliesClock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest")).DateTime).AddDays(-daysAgo));
+app.MapGet("/fixture/topple/today", () =>
+{
+    var board = ToppleBoardOf(0);
+    var path = FamilyHub.Client.Core.Topple.Solve(board, board.Start)!;
+    var game = FamilyHub.Client.Core.ToppleGame.Replay(board, true, FamilyHub.Client.Core.ToppleGame.PathOf(path), 0)!;
+    return new
+    {
+        board.Floor, board.Best, Level = board.Level.ToString(), Start = new[] { board.Start.Row, board.Start.Column, (int)board.Start.Lie }, Path = path.Select(move => (int)move),
+        Places = game.Steps.Select(step => new[] { step.At.Row, step.At.Column, (int)step.At.Lie }),
+        Fall = FamilyHub.Client.Core.Topple.Moves.Where(move => board.After(board.Start, move) is null).Select(move => (int?)move).FirstOrDefault()
+    };
+});
+app.MapPost("/fixture/topple/solve/{author}/{daysAgo:int}", (string author, int daysAgo) =>
+{
+    var board = ToppleBoardOf(daysAgo);
+    var path = FamilyHub.Client.Core.Topple.Solve(board, board.Start)!;
+    var result = FamilyHub.Client.Core.ToppleGame.Replay(board, true, FamilyHub.Client.Core.ToppleGame.PathOf(path), 42000)!.Result(DateTimeOffset.UtcNow.AddDays(-daysAgo)).Pending();
+    var json = "{\"kind\":\"topple\",\"at\":" + result.At + ",\"data\":" + result.DataJson + "}";
+    if (author == "fixture") MusicPopupHost.FitnessStoreFixture.Put(result.Id, json);
+    else MusicPopupHost.FitnessStoreFixture.PutFamily(result.Id, author, json);
+});
 // Any saved result, and a record photo, for screens that show records.
 app.MapPost("/fixture/fitness/entry/{id}", async (string id, HttpRequest request) => MusicPopupHost.FitnessStoreFixture.Put(id, await new StreamReader(request.Body).ReadToEndAsync()));
 app.MapPost("/fixture/fitness/photo/{id}", async (string id, HttpRequest request) => { using var memory = new MemoryStream(); await request.Body.CopyToAsync(memory); MusicPopupHost.FitnessStoreFixture.PutPhoto(id, memory.ToArray()); });

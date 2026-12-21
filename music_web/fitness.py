@@ -13,6 +13,7 @@ from .fitness_profile import clean_goal, clean_plan, clean_profile, clean_setup
 from .state import state_path
 from .sudoku_kind import clean_sudoku
 from .shapes_kind import clean_shapes
+from .topple_kind import clean_topple
 from .wordfamilies_kind import clean_wordfamilies
 
 ID = re.compile(r"[a-f0-9]{32}")
@@ -48,7 +49,7 @@ def clean_weighin(data):
 CLEANERS = {"beep": clean_beep, "weighin": clean_weighin, "lift": clean_lift, "program": clean_program, "cardio": clean_cardio,
             "activity": clean_activity,
             "profile": clean_profile, "setup": clean_setup, "goal": clean_goal, "plan": clean_plan, "sudoku": clean_sudoku,
-            "wordfamilies": clean_wordfamilies, "shapes": clean_shapes}
+            "wordfamilies": clean_wordfamilies, "shapes": clean_shapes, "topple": clean_topple}
 
 
 class FitnessStore:
@@ -126,13 +127,13 @@ def register(app, cfg, require_family, body, api_error):
         response.cache_control.no_store = True
         return response
 
-    @app.get("/api/fitness/shared/shapes/<entry_id>")
-    def fitness_shared_shapes(entry_id):
-        # How everyone filled one Shapes board. It would give the board away, so it stays empty until you have solved it too.
+    @app.get("/api/fitness/shared/<any(shapes, topple):kind>/<entry_id>")
+    def fitness_shared_board(kind, entry_id):
+        # How everyone solved one board of a game. It would give the board away, so it stays empty until you have solved it too.
         require_family()
         if not ID.fullmatch(entry_id):
             raise api_error("Invalid result id.")
-        entries = store.same("shapes", entry_id)
+        entries = store.same(kind, entry_id)
         if not any(entry["author"] == g.user for entry in entries):
             entries = []
         response = jsonify(entries=entries)

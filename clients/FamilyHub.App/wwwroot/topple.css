@@ -1,0 +1,87 @@
+/* Topple: Sudoku's paper, header, chips and dialogs, the solvers and statistics of Shapes, and a floor drawn by topple-draw.js.
+   The canvas reads its colours from here. The hole's frame has the block's colour. */
+.topple {
+    --tp-floor:color-mix(in srgb, var(--fh-piece-3) 38%, var(--fh-ink)); --tp-floor-2:color-mix(in srgb, var(--fh-piece-3) 48%, var(--fh-ink));
+    --tp-weak:color-mix(in srgb, var(--fh-piece-2) 55%, var(--fh-ink)); --tp-bridge:var(--fh-piece-1); --tp-hole:var(--fh-bg); --tp-block:var(--fh-piece-0); --tp-rim:var(--fh-piece-0);
+}
+.topple[data-theme="dark"] {
+    --tp-floor:color-mix(in srgb, var(--fh-piece-3) 42%, var(--fh-raised-2)); --tp-floor-2:color-mix(in srgb, var(--fh-piece-3) 30%, var(--fh-raised-2));
+    --tp-weak:color-mix(in srgb, var(--fh-piece-2) 62%, var(--fh-raised-2));
+}
+.topple .sd-shell.tp-shell { width:min(100%,560px); }
+
+/* The floor takes what the buttons leave. Their area keeps one height, so the floor stays where it is once the board is solved. */
+.topple .tp-play { min-height:0; display:grid; grid-template-rows:minmax(0,1fr) 148px; gap:var(--fh-space-2); padding:var(--fh-space-1) 0 var(--fh-space-2); }
+.topple .tp-stage { position:relative; min-width:0; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr); }
+.topple .tp-count { display:flex; justify-content:space-between; padding:0 var(--fh-space-3); color:var(--sd-muted); font-size:var(--fh-text-sm); font-weight:600; }
+.topple .tp-count b { margin-left:var(--fh-space-1); color:var(--sd-ink); font-size:var(--fh-text-lg); font-variant-numeric:tabular-nums; }
+.topple .tp-board { position:relative; min-height:0; overflow:hidden; border-radius:var(--fh-radius-lg); outline:none; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+    transition:box-shadow 200ms ease; }
+.topple .tp-board canvas { position:absolute; inset:0; width:100%; height:100%; }
+.topple .tp-board:focus-visible { box-shadow:inset 0 0 26px color-mix(in srgb, var(--fh-accent) 40%, transparent); }
+.topple .tp-words { position:absolute; width:1px; height:1px; margin:0; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+.topple .tp-pad { display:grid; grid-template-columns:minmax(0,1fr) repeat(3,64px) minmax(0,1fr); grid-template-rows:repeat(2,68px); gap:var(--fh-space-2); align-content:center; }
+.topple .tp-pad button { transition:scale 160ms ease, background-color 160ms ease, box-shadow 200ms ease; }
+.topple .tp-key { display:grid; place-items:center; border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--sd-ink) 10%, var(--sd-paper)); }
+.topple .tp-key svg { width:26px; height:26px; }
+.topple .tp-key:active { scale:.94; background:color-mix(in srgb, var(--sd-ink) 20%, var(--sd-paper)); }
+@media (hover:hover) { .topple .tp-pad button:not([aria-disabled="true"]):hover { background:color-mix(in srgb, var(--sd-ink) 16%, var(--sd-paper)); } }
+.topple .tp-up { grid-area:1 / 3; } .topple .tp-left { grid-area:2 / 2; } .topple .tp-down { grid-area:2 / 3; } .topple .tp-right { grid-area:2 / 4; }
+.topple .tp-restart { grid-area:1 / 4 / 2 / 6; justify-self:end; display:flex; align-items:center; gap:var(--fh-space-2); padding:0 var(--fh-space-3); border-radius:var(--fh-radius-md); font-size:var(--fh-text-sm); font-weight:700; }
+.topple .tp-restart svg { width:20px; height:20px; flex:none; }
+.topple :is(.tp-pad button, .tp-done button):focus-visible { outline:none; scale:1.04; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 60%, transparent), 0 0 16px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
+
+/* Solved: the result stands where the buttons were. */
+.topple .tp-done { align-content:center; justify-items:stretch; gap:var(--fh-space-1); min-width:0; padding:0; }
+.topple .tp-done .sd-done-title { font-size:var(--fh-text-md); outline:none; }
+/* The title and the result take focus as text: the letters glow, with no box around them. */
+.topple :is(#topple-title, #tp-done-title):focus-visible { outline:none; box-shadow:none; background:none; text-shadow:0 0 14px color-mix(in srgb, var(--fh-accent) 70%, transparent); }
+.topple .tp-done .sh-solvers { justify-content:safe center; }
+.topple .tp-done .tp-actions { display:flex; justify-content:center; gap:var(--fh-space-2); }
+.topple .tp-actions button { flex:0 1 auto; min-height:44px; margin:0; padding:0 var(--fh-space-4); font-size:var(--fh-text-sm); line-height:1.2; font-weight:700; }
+.topple .tp-actions .sd-tool { justify-content:center; background:color-mix(in srgb, var(--sd-ink) 10%, var(--sd-paper)); }
+
+/* Wide windows and phones on their side: the floor on the left, the buttons or the result beside it. */
+@media (min-width:700px), (orientation:landscape) and (max-height:500px) {
+    .topple .sd-shell.tp-shell { width:min(100%,1120px); }
+    .topple .tp-play { grid-template-rows:none; grid-template-columns:minmax(0,1fr) clamp(220px,26%,280px); align-items:center; gap:var(--fh-space-4); }
+    .topple .tp-stage { height:100%; }
+    .topple .tp-pad { grid-template-rows:repeat(2,64px) 48px; }
+    .topple .tp-restart { grid-area:3 / 1 / 4 / 6; justify-self:center; }
+    .topple .tp-done { gap:var(--fh-space-3); }
+    .topple .tp-done .sh-solvers { flex-wrap:wrap; justify-content:center; max-height:40cqh; overflow-y:auto; }
+    .topple .tp-done .tp-actions { flex-direction:column; align-items:center; }
+}
+/* A phone on its side has about 390 px: the header and the chips share one tight block. */
+@media (orientation:landscape) and (max-height:500px) {
+    .topple .sd-header { min-height:44px; }
+    .topple .sd-header h1 { font-size:var(--fh-text-xl); }
+    .topple .sd-context { padding:var(--fh-space-1) 0 0; }
+    .topple .tp-pad { grid-template-columns:minmax(0,1fr) repeat(3,56px) minmax(0,1fr); grid-template-rows:repeat(2,56px) 44px; }
+    .topple .tp-done { gap:var(--fh-space-1); }
+}
+
+.topple .tp-legend { display:grid; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; text-align:left; }
+.topple .tp-legend li { display:grid; grid-template-columns:28px 1fr; align-items:center; gap:var(--fh-space-3); }
+.topple .tp-legend i { width:28px; height:28px; border-radius:var(--fh-radius-sm); background:var(--tp-floor); }
+.topple .tp-legend .tp-weak { background:linear-gradient(62deg, transparent 47%, color-mix(in srgb, var(--tp-weak) 45%, var(--fh-bg)) 47% 54%, transparent 54%), var(--tp-weak); }
+.topple .tp-legend .tp-switch { background:radial-gradient(circle, var(--tp-bridge) 46%, color-mix(in srgb, var(--tp-floor) 60%, var(--fh-bg)) 48% 56%, transparent 58%), var(--tp-floor); }
+.topple .tp-legend .tp-bridge { background:linear-gradient(transparent 30%, color-mix(in srgb, var(--tp-bridge) 60%, var(--fh-bg)) 30% 36%, transparent 36% 64%, color-mix(in srgb, var(--tp-bridge) 60%, var(--fh-bg)) 64% 70%, transparent 70%), var(--tp-bridge); }
+
+@media (prefers-reduced-motion:reduce) { .topple :is(.tp-board, .tp-pad button, .tp-done button) { transition:none; scale:1; } }
+body[data-effects="off"] .topple :is(.tp-board, .tp-pad button, .tp-done button) { transition:none; }
+
+/* Games tile art: a corner of the floor with the block standing beside the hole. Text-free. */
+.hub-topple { --card-glow:color-mix(in srgb, var(--fh-piece-0) 45%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-3) 40%, transparent); }
+.hub-topple-floor { right:3%; top:2%; height:88%; width:auto; filter:drop-shadow(0 calc(var(--art) * .06) calc(var(--art) * .06) color-mix(in srgb, var(--fh-bg) 60%, transparent)); transition:translate .3s cubic-bezier(.2,.7,.2,1); }
+.hub-topple-floor polygon { stroke-width:.03; stroke-linejoin:round; fill:var(--side); stroke:var(--side); }
+.hub-topple-floor :is(.top, .left, .right) { --face:color-mix(in srgb, var(--fh-piece-3) 62%, var(--fh-raised-2)); }
+.hub-topple-floor .odd { --face:color-mix(in srgb, var(--fh-piece-3) 46%, var(--fh-raised-2)); }
+.hub-topple-floor .block { --face:var(--fh-piece-0); }
+.hub-topple-floor .hole { --face:var(--fh-bg); }
+.hub-topple-floor .top { --side:var(--face); } .hub-topple-floor .left { --side:color-mix(in srgb, var(--face) 72%, var(--fh-bg)); } .hub-topple-floor .right { --side:color-mix(in srgb, var(--face) 52%, var(--fh-bg)); }
+.hub-topple-floor .top.block { --side:color-mix(in srgb, var(--face) 84%, var(--fh-ink)); }
+@media (hover:hover) { .hub-card:hover .hub-topple-floor { translate:0 -6px; } }
+@media (max-width:650px) { .hub-topple-floor { right:calc(var(--art) * .05); top:calc(var(--art) * .04); height:calc(var(--art) * 1.35); } }
+@media (prefers-reduced-motion:reduce) { .hub-topple-floor { transition:none; } }

@@ -5,7 +5,7 @@ namespace FamilyHub.Client.Core;
 
 /// <summary>A free-play puzzle someone shared: which game, the puzzle itself and the profile that sent it.</summary>
 /// <remarks>
-/// Puzzle per game: wordle is the five-letter word, word-families its seed, sudoku and shapes "level.seed" (level in lower case).
+/// Puzzle per game: wordle is the five-letter word, word-families its seed, sudoku, shapes and topple "level.seed" (level in lower case).
 /// </remarks>
 public sealed record SharedGame(string Game, string Puzzle, string From);
 
@@ -15,7 +15,7 @@ public sealed record SharedGame(string Game, string Puzzle, string From);
 /// </summary>
 public static partial class SharedGames
 {
-    public static readonly IReadOnlyList<string> Games = ["wordle", "sudoku", "word-families", "shapes"];
+    public static readonly IReadOnlyList<string> Games = ["wordle", "sudoku", "word-families", "shapes", "topple"];
     static readonly byte[] Mask = "FamilyHub shared puzzle"u8.ToArray();
 
     [GeneratedRegex("^[a-z]{5}$")] private static partial Regex WordleRule();
@@ -29,7 +29,7 @@ public static partial class SharedGames
     {
         "wordle" => WordleRule().IsMatch(game.Puzzle),
         "sudoku" => SudokuRule().IsMatch(game.Puzzle),
-        "shapes" => ShapesRule().IsMatch(game.Puzzle),
+        "shapes" or "topple" => ShapesRule().IsMatch(game.Puzzle),
         "word-families" => FamiliesRule().IsMatch(game.Puzzle),
         _ => false
     };
