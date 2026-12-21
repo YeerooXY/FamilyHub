@@ -4922,4 +4922,6 @@
   <data name="Now" xml:space="preserve"><value>Most</value></data>
   <data name="Planned" xml:space="preserve"><value>Tervezett</value></data>
   <data name="Workout overview, exercise {0} of {1}" xml:space="preserve"><value>Edzés áttekintése, {1} gyakorlatból a {0}.</value></data>
+  <data name="Start without heart rate" xml:space="preserve"><value>Indítás pulzus nélkül</value></data>
+  <data name="Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet." xml:space="preserve"><value>Garmin: kapcsold be az órán a pulzus közvetítését (Broadcast heart rate). Az Apple Watch és a Galaxy Watch még nem csatlakoztatható.</value></data>
 </root>

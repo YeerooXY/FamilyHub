@@ -55,6 +55,16 @@ public sealed class HeartRateSession(IHeartRateTransport transport)
     public long ReadAt { get; private set; }
     public event Action? Changed;
     bool listening;
+    int reconnects;
+
+    /// <summary>Readings older than this are not shown: a watch that stops sending leaves a number that is no longer true.</summary>
+    public const long FreshMs = 10_000;
+    /// <summary>The latest heart rate while it is fresh and the link is up, otherwise null.</summary>
+    public int? FreshBpm => State == HeartRateState.Connected && Bpm is { } bpm && Environment.TickCount64 - ReadAt <= FreshMs ? bpm : null;
+    /// <summary>While true (a workout is open), a dropped link is retried with growing waits: 2, 4, 8, 15, then every 30 seconds.</summary>
+    public bool KeepConnected { get; set; }
+    /// <summary>The waits before each retry, for tests.</summary>
+    public Func<int, TimeSpan> RetryDelay { get; set; } = attempt => TimeSpan.FromSeconds(attempt switch { 0 => 2, 1 => 4, 2 => 8, 3 => 15, _ => 30 });
 
     public IHeartRateTransport Transport => transport;
 
@@ -80,12 +90,31 @@ public sealed class HeartRateSession(IHeartRateTransport transport)
 
     public async Task DisconnectAsync()
     {
+        reconnects++;
         Set(HeartRateState.Disconnected);
         Bpm = null;
         await transport.DisconnectAsync();
     }
 
-    void Lost() { Bpm = null; Set(HeartRateState.Lost); }
+    void Lost()
+    {
+        // A link closed on purpose is not lost.
+        if (State is HeartRateState.Disconnected) return;
+        Bpm = null; Set(HeartRateState.Lost);
+        if (KeepConnected && DeviceId is { } id) _ = Reconnect(id);
+    }
+
+    async Task Reconnect(string id)
+    {
+        var round = ++reconnects;
+        for (var attempt = 0; KeepConnected && round == reconnects && DeviceId == id && State is HeartRateState.Lost or HeartRateState.Disconnected; attempt++)
+        {
+            await Task.Delay(RetryDelay(attempt));
+            if (!KeepConnected || round != reconnects || DeviceId != id || State is HeartRateState.Connected or HeartRateState.Connecting) return;
+            try { await ConnectAsync(id); return; }
+            catch (Exception) { Set(HeartRateState.Lost); }
+        }
+    }
 
     void Set(HeartRateState state) { State = state; Changed?.Invoke(); }
 }

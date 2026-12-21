@@ -273,6 +273,7 @@ async function run(name, engine, options) {
                 .observe(document.body, {childList: true, subtree: true});
         });
         await page.locator('#fit-start-day').click();
+        await page.locator('#fit-heart-start').click();
         await page.locator('.wk-stage').waitFor();
         assert.equal(await page.evaluate(() => window.__pickerSeen), false, name + ' the exercise picker flashed before the workout');
         await expectFocus(page, 'wk-title', name + ' the workout focuses its title');

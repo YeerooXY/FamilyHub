@@ -14,7 +14,7 @@
 .fit-dev-card[data-state="off"], .fit-dev-card[data-state="lost"] { filter:saturate(.5) brightness(.72); }
 .fit-dev-card[data-state="connecting"] { animation:fit-dev-blink 1.2s ease-in-out infinite; }
 /* The drawings are white lines on black; screen blending keeps the lines and drops the black onto the card colour. */
-.fit-dev-pic { grid-row:1 / -1; display:block; height:100%; overflow:hidden; border-radius:var(--fh-radius-lg); }
+.fit-dev-pic { grid-column:1; grid-row:1 / -1; display:block; height:100%; overflow:hidden; border-radius:var(--fh-radius-lg); }
 .fit-dev-pic img { width:100%; height:100%; object-fit:contain; mix-blend-mode:screen; filter:brightness(1.6) contrast(1.3); }
 .fit-dev-name { grid-column:2; grid-row:1; align-self:end; font-size:var(--fh-text-lg); font-weight:800; line-height:1.2; overflow-wrap:anywhere; }
 .fit-page button.fit-dev-forget { grid-column:3; grid-row:1; align-self:start; display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; border-radius:50%; background:color-mix(in srgb, var(--fh-bg) 24%, transparent); color:var(--fh-ink); cursor:pointer; }
@@ -40,3 +40,19 @@
 .fit-dev-found button small { color:var(--fh-faint); font-size:var(--fh-text-sm); }
 .fit-dev-error { margin:0; color:#ff9a9a; text-align:center; }
 @media (prefers-reduced-motion: reduce) { .fit-dev-card[data-state="connecting"], .fit-page .fit-dev-card, .fit-dev-found li { animation:none; } .fit-page .fit-dev-card, .fit-page button.fit-dev-toggle { transition:none; } }
+/* The live heart rate of a connected strap or watch, over the bottom of its picture. */
+.fit-dev-bpm { grid-column:1; grid-row:2; justify-self:start; align-self:end; z-index:1; display:flex; align-items:baseline; gap:var(--fh-space-1); margin:0 0 var(--fh-space-1) var(--fh-space-1); padding:var(--fh-space-1) var(--fh-space-2); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-bg) 70%, transparent); font-size:var(--fh-text-lg); font-weight:800; font-variant-numeric:tabular-nums; }
+.fit-dev-bpm svg { align-self:center; width:var(--fh-icon-sm); height:var(--fh-icon-sm); fill:var(--fh-danger); animation:fit-dev-beat 1s ease-in-out infinite; }
+.fit-dev-bpm small { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:700; }
+@keyframes fit-dev-beat { 15% { scale:1.25; } 30% { scale:1; } }
+@media (prefers-reduced-motion:reduce) { .fit-dev-bpm svg { animation:none; } }
+
+/* The heart rate step before a workout (WorkoutHeartStep): a full-screen layer over Lift, which stays mounted with the music pick. */
+.fit-heart-step { position:fixed; inset:0; z-index:20; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:var(--fh-space-3);
+    padding:calc(var(--fh-space-3) + env(safe-area-inset-top)) var(--fh-space-4) calc(var(--fh-space-4) + env(safe-area-inset-bottom)); background:var(--fh-bg); animation:fit-dev-in .3s ease both; }
+.fit-heart-body { display:grid; align-content:start; gap:var(--fh-space-3); min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.fit-heart-step .fit-devices { padding-bottom:0; }
+.fit-heart-help { width:100%; max-width:560px; margin:0 auto; color:var(--fh-muted); font-size:var(--fh-text-md); line-height:1.4; text-align:center; }
+.fit-heart-actions { display:grid; justify-items:center; }
+.fit-page button.fit-heart-start, .fit-heart-step button.fit-heart-start { width:min(100%, 560px); min-height:var(--fh-control-lg); border:0; border-radius:var(--fh-radius-pill); background:var(--fh-accent); color:var(--fh-on-accent); font:inherit; font-size:var(--fh-text-lg); font-weight:800; }
+@media (prefers-reduced-motion:reduce) { .fit-heart-step { animation:none; } }

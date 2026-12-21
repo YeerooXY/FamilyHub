@@ -1,4 +1,5 @@
 @inject MusicSession Session
+@inject IServiceProvider Services
 @* Today's lifting: the day's name, how the lifter feels (under the weather or strong), one bar with its size (exercises, minutes, sets, energy), a
    panel to make the session longer or shorter or add the cardio, the muscles worked next to the ones trained lately, one card
    per exercise and the cardio last. Every change is saved to this week's plan. *@
@@ -6,7 +7,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<div class="fit-lift">
+<div class="fit-lift" inert="@heartStep">
     @if (running is { } current)
     {
         <WorkoutView @key="current" PlannedExercise="@Name(current.Exercise)" PlannedKg="current.Kg" Strong="Today.Strong" Light="Today.Light" RunningChanged="Ran" Stored="Logged"
@@ -117,6 +118,7 @@
         }
     }
 </div>
+@if (heartStep) { <WorkoutHeartStep Started="HeartDone" Back="HeartBack" /> }
 
 @code {
     [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
@@ -385,6 +387,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        if (Services.GetService<HeartRateSession>() is { } heart) heart.KeepConnected = false;
         try { await JS.InvokeVoidAsync("fitLift.unwatch", "fit-lift-top"); } catch (Exception unexpected) { Session.Report("fitness", "fitness_lift_unexpected_4", unexpected); }
     }
 
@@ -419,7 +422,10 @@
         if (next is null && AddedCardio is { } cardio) { await StartCardio.InvokeAsync(cardio with { Name = TreadmillPrograms.NameFor(cardio) }); return; }
         // Everything is done: the workout starts over, with its time and calories from zero.
         if (next is null) { done.Clear(); next = Today.Items[0]; (workoutStarted, pausedSoFar, kcalSoFar) = (null, 0, 0); }
-        // Later releases start the connected watch or strap here, before the first set.
+        // A new workout first offers the heart rate step (the screen after Start workout), unless a heart rate is coming in.
+        if (workoutStarted is null && !heartPassed && WorkoutHeartStep.Needed(Services)) { heartStep = true; return; }
+        heartPassed = false;
+        if (Services.GetService<HeartRateSession>() is { } heart) heart.KeepConnected = true;
         // The chosen music starts with the first exercise of the workout.
         // The first exercise shows at once; the music starts alongside and never holds the workout up.
         var startMusic = workoutStarted is null ? music : null;
@@ -436,13 +442,6 @@
 
     string DayTitle => FitnessText.Day(L, Today);
     int ToneOf(PlanItem item) { var at = Today.Items.ToList().IndexOf(item); var tones = Tones; return at >= 0 && at < tones.Length ? tones[at] : 0; }
-
-    IReadOnlyList<WorkoutOverviewRow> OverviewOf(PlanItem current) => WorkoutOverview.Rows(Today.Items, current, done,
-        LiftLogs.Where(log => DateOnly.FromDateTime(log.When.LocalDateTime) == DateOnly.FromDateTime(DateTime.Now)), Language.Culture);
-
-    string? NextName(PlanItem current) =>
-        Today.Items.FirstOrDefault(item => item != current && !done.Contains(item.Exercise)) is { } next ? FitnessText.Exercise(L, Name(next.Exercise))
-        : AddedCardio is not null ? L["Cardio"].Value : null;
 
     Task Logged(PendingFitness lift)
     {

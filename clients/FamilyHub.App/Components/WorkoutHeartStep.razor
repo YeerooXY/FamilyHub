@@ -1,0 +1,49 @@
+@* The heart rate step between Start workout and the first exercise (owner, 21 Dec 2026): the paired straps and watches, the
+   one used last connecting by itself, a way to add one, and the start button. The button reads Start workout once a heart
+   rate arrives and Start without heart rate until then; it keeps its place and focus as the label changes. *@
+@implements IDisposable
+@inject IServiceProvider Services
+@inject FamilyHub.App.Services.MusicSession Session
+@inject IJSRuntime JS
+
+<section class="fit-heart-step" aria-labelledby="fit-heart-title">
+    <div class="fit-lift-titlebar">
+        <button type="button" id="fit-heart-back" class="fit-lift-back" aria-label="@L["Back"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+        <div class="fit-lift-name"><h2 id="fit-heart-title" tabindex="-1">@L["Heart rate"]</h2></div>
+    </div>
+    <div class="fit-heart-body">
+        <FitnessDevices HeartOnly="true" />
+        <p class="fit-heart-help">@L["Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet."]</p>
+    </div>
+    <div class="fit-heart-actions">
+        <button type="button" id="fit-heart-start" class="fit-primary fit-heart-start" @onclick="Start">@L[Reading ? "Start workout" : "Start without heart rate"]</button>
+    </div>
+</section>
+
+@code {
+    [Parameter] public EventCallback Started { get; set; }
+    [Parameter] public EventCallback Back { get; set; }
+
+    HeartRateSession? heart;
+    bool Reading => heart?.FreshBpm is not null;
+
+    /// <summary>Whether the step has anything to offer: Bluetooth works here and no heart rate is coming in yet.</summary>
+    public static bool Needed(IServiceProvider services) => services.GetService<HeartRateSession>() is { } heart && heart.FreshBpm is null;
+
+    protected override void OnInitialized()
+    {
+        heart = Services.GetService<HeartRateSession>();
+        if (heart is not null) heart.Changed += Refresh;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await JS.InvokeVoidAsync("familyhub.focus", "fit-heart-title"); } catch (Exception unexpected) { Session.Report("fitness", "heart_step_focus", unexpected); }
+    }
+
+    void Refresh() => _ = InvokeAsync(StateHasChanged);
+    Task Start() => Started.InvokeAsync();
+
+    public void Dispose() { if (heart is not null) heart.Changed -= Refresh; }
+}

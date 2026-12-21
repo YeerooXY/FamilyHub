@@ -724,6 +724,7 @@ checks += FitnessChecks.Run();
 checks += WorkoutChecks.Run();
 checks += LiftFeedbackChecks.Run();
 checks += StretchChoiceChecks.Run();
+checks += HeartRateChecks.Run();
 checks += WorkoutDayChecks.Run();
 checks += PlanChecks.Run();
 checks += FitnessRecordsChecks.Run();

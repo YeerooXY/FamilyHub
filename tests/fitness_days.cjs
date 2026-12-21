@@ -96,6 +96,7 @@ async function run(name, engine, options, sizes) {
                 .observe(document.body, {subtree: true, childList: true});
         });
         await page.locator('#fit-start-day').click();
+        await page.locator('#fit-heart-start').click();
         await page.locator('.wk-stage .fit-plates li').first().waitFor();
         assert.ok(await page.locator('.wk-stage .fit-plates li[data-now]').count() === 1, `${name} one plate is current`);
         for (let step = 0; step < 400 && !(await page.locator('#wk-next').count()); step++) {

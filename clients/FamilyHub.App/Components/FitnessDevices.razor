@@ -9,12 +9,15 @@
 @inject IJSRuntime JS
 
 <div class="fit-devices">
-    <div class="fit-lift-titlebar">
-        <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to settings"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
-        <div class="fit-lift-name"><h2 id="fit-screen-title" tabindex="-1">@L["Devices"]</h2></div>
-    </div>
+    @if (!HeartOnly)
+    {
+        <div class="fit-lift-titlebar">
+            <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to settings"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+            <div class="fit-lift-name"><h2 id="fit-screen-title" tabindex="-1">@L["Devices"]</h2></div>
+        </div>
+    }
     <ul class="fit-dev-list">
-        @foreach (var device in paired)
+        @foreach (var device in paired.Where(item => !HeartOnly || item.Kind != "treadmill"))
         {
             var state = StateOf(device);
             var key = device.Id;
@@ -22,6 +25,10 @@
                 <span class="fit-dev-pic" aria-hidden="true"><img src="@($"fitness-icons/device-card-{device.Kind}.webp")" alt="" draggable="false" /></span>
                 <b class="fit-dev-name" id="@($"fit-dev-{key}-name")">@device.Name</b>
                 <span class="fit-visually-hidden">@L[StateName(state)]</span>
+                @if (state == "connected" && device.Kind != "treadmill" && heart?.FreshBpm is { } bpm)
+                {
+                    <span class="fit-dev-bpm" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>@bpm<small>bpm</small></span>
+                }
                 <button type="button" id="@($"fit-dev-{key}-forget")" class="fit-dev-forget" aria-label="@L["Remove {0}", device.Name].Value" title="@L["Remove"].Value" @onclick="() => Forget(device)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>
                 </button>
@@ -57,6 +64,8 @@
 
 @code {
     [Parameter] public EventCallback Back { get; set; }
+    /// <summary>Only heart rate sources, with no title bar: the step before a workout (WorkoutHeartStep).</summary>
+    [Parameter] public bool HeartOnly { get; set; }
 
     /// <summary>A device paired on this phone.</summary>
     public sealed record Paired(string Kind, string Id, string Name);
@@ -77,7 +86,7 @@
         treadmillTransport = Services.GetService<ITreadmillTransport>();
         if (heart is not null) heart.Changed += Refresh;
         if (treadmill is not null) treadmill.Changed += Refresh;
-        try { paired = System.Text.Json.JsonSerializer.Deserialize<List<Paired>>(Preferences.Default.Get(Key, "[]")) ?? []; } catch (System.Text.Json.JsonException) { paired = []; }
+        paired = Load();
         // Opening the screen reconnects the heart rate source used last, quietly.
         if (heart is { State: HeartRateState.Disconnected } && paired.LastOrDefault(item => item.Kind != "treadmill") is { } last)
             try { await heart.ConnectAsync(last.Id); } catch (Exception reportError) { Session.Report("fitness", "heart_reconnect_failed", reportError); }
@@ -91,6 +100,9 @@
     }
 
     void Refresh() { if (!disposed) _ = InvokeAsync(StateHasChanged); }
+    // A watch that stops sending leaves no beat to redraw on, so a slow check hides the number once it is stale.
+    System.Threading.Timer? staleCheck;
+    protected override void OnInitialized() => staleCheck = new System.Threading.Timer(_ => { if (heart is { State: HeartRateState.Connected }) Refresh(); }, null, 3000, 3000);
 
     string StateOf(Paired device) => device.Kind == "treadmill"
         ? treadmill?.State switch { TreadmillState.Ready or TreadmillState.Running => "connected", TreadmillState.Connecting => "connecting", _ => "off" }
@@ -107,7 +119,7 @@
             var near = new List<Paired>();
             foreach (var item in await heart.Transport.ScanAsync(TimeSpan.FromSeconds(6), CancellationToken.None))
                 near.Add(new(HeartRateMath.KindOf(item.Name), item.Id, item.Name));
-            if (treadmillTransport is not null)
+            if (treadmillTransport is not null && !HeartOnly)
                 try { foreach (var item in await treadmillTransport.ScanAsync(TimeSpan.FromSeconds(3), CancellationToken.None)) near.Add(new("treadmill", item.Id, item.Name)); }
                 catch (TreadmillException) { }
             found = near.Where(item => paired.All(known => known.Id != item.Id)).ToList();
@@ -159,6 +171,13 @@
         focusNext = at < paired.Count ? $"fit-dev-{paired[at].Id}-forget" : at > 0 ? $"fit-dev-{paired[at - 1].Id}-forget" : "fit-dev-add";
     }
 
+    /// <summary>The devices paired on this phone, in the order they were added.</summary>
+    public static List<Paired> Load()
+    {
+        try { return System.Text.Json.JsonSerializer.Deserialize<List<Paired>>(Preferences.Default.Get(Key, "[]")) ?? []; }
+        catch (System.Text.Json.JsonException) { return []; }
+    }
+
     void Store() => Preferences.Default.Set(Key, System.Text.Json.JsonSerializer.Serialize(paired));
 
     static int Tone(string kind) => kind switch { "watch" => 5, "treadmill" => 3, _ => 0 };
@@ -168,6 +187,7 @@
     public void Dispose()
     {
         disposed = true;
+        staleCheck?.Dispose();
         if (heart is not null) heart.Changed -= Refresh;
         if (treadmill is not null) treadmill.Changed -= Refresh;
     }

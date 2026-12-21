@@ -14,6 +14,7 @@ public sealed class BleHeartRateTransport : IHeartRateTransport
     readonly Dictionary<string, IDevice> found = [];
     IDevice? device;
     ICharacteristic? measurement;
+    EventHandler<CharacteristicUpdatedEventArgs>? updated;
 
     public event Action? ConnectionLost;
 
@@ -50,7 +51,10 @@ public sealed class BleHeartRateTransport : IHeartRateTransport
             ?? throw new InvalidOperationException("This device does not send a heart rate.");
         measurement = await service.GetCharacteristicAsync(Guid.Parse(HeartRateMath.MeasurementUuid))
             ?? throw new InvalidOperationException("This device does not send a heart rate.");
-        measurement.ValueUpdated += (_, e) => { if (HeartRateMath.Bpm(e.Characteristic.Value) is { } bpm) onBpm(bpm); };
+        // One handler at a time: a reconnect reuses the characteristic object, and two handlers would report every beat twice.
+        if (updated is not null) measurement.ValueUpdated -= updated;
+        updated = (_, e) => { if (HeartRateMath.Bpm(e.Characteristic.Value) is { } bpm) onBpm(bpm); };
+        measurement.ValueUpdated += updated;
         await measurement.StartUpdatesAsync(cancel);
     }
 
@@ -71,7 +75,12 @@ public sealed class BleHeartRateTransport : IHeartRateTransport
     public async Task DisconnectAsync()
     {
         var current = device; device = null;
-        if (measurement is not null) { try { await measurement.StopUpdatesAsync(); } catch (Exception) { } measurement = null; }
+        if (measurement is not null)
+        {
+            if (updated is not null) measurement.ValueUpdated -= updated;
+            try { await measurement.StopUpdatesAsync(); } catch (Exception) { }
+            measurement = null; updated = null;
+        }
         if (current is not null) await adapter.DisconnectDeviceAsync(current);
     }
 

@@ -74,7 +74,7 @@ public partial class WorkoutStage
     string Figure => ExerciseCatalog.Find(ExerciseId) is { } exercise ? FitnessExerciseCard.ArtFor(exercise) : $"fitness-icons/line-{ExerciseId}.webp";
     /// <summary>For a moment after a rest runs out, "Rest over" shows where the ring was before the drawing returns.</summary>
     bool RestJustEnded => restEnded is { } ended && Now - ended < TimeSpan.FromSeconds(2.6);
-    int? Bpm => Services.GetService(typeof(HeartRateSession)) is HeartRateSession { State: HeartRateState.Connected, Bpm: { } bpm } ? bpm : null;
+    int? Bpm => Services.GetService(typeof(HeartRateSession)) is HeartRateSession { FreshBpm: { } bpm } ? bpm : null;
 
     protected override void OnInitialized()
     {
@@ -117,6 +117,8 @@ public partial class WorkoutStage
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // The screen stays on through the workout, as on a treadmill run, so the heart rate and the rest timer stay in view.
+        if (firstRender) try { await JS.InvokeVoidAsync("familyhub.beep.keepAwake", true); } catch (Exception) { }
         if (flip)
         {
             // The card's numbers travel to their places on "How did it go?".
@@ -331,6 +333,7 @@ public partial class WorkoutStage
         disposed = true;
         ticks.Cancel();
         ticks.Dispose();
+        _ = JS.InvokeVoidAsync("familyhub.beep.keepAwake", false).AsTask().ContinueWith(_ => { }, TaskScheduler.Default);
         if (Services.GetService(typeof(HeartRateSession)) is HeartRateSession heart) heart.Changed -= Refresh;
     }
 }

@@ -196,7 +196,26 @@ async function run(name, engine, options, sizes) {
         const planned = await page.locator('.fit-ex-card').count();
         const exercise = await app.text('.fit-ex-card >> nth=0 >> b');
         await page.locator('#fit-start-day').click();
+        // Start workout opens the heart rate step first: it offers to add a strap or watch, and its button says what will happen.
+        const start = page.locator('#fit-heart-start');
+        await page.waitForFunction(() => document.activeElement?.id === 'fit-heart-title');
+        // Paired devices are kept per device, and the host shares them between profiles: one paired elsewhere connects by itself.
+        if (await page.locator('.fit-heart-step .fit-dev-card').count() === 0) {
+            assert.equal((await start.textContent()).trim(), 'Start without heart rate', name + ' with no heart rate the button says so');
+            await page.locator('#fit-dev-add').click();
+            await page.locator('#fit-dev-found-fixture-strap').click();
+        }
+        await page.locator('.fit-heart-step .fit-dev-bpm').waitFor();
+        await page.waitForFunction(() => document.getElementById('fit-heart-start')?.textContent.trim() === 'Start workout');
+        const step = await page.evaluate(() => { const box = document.getElementById('fit-heart-start').getBoundingClientRect();
+            return {inside: box.bottom <= innerHeight + 1, top: document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.id === 'fit-heart-start',
+                scroll: document.scrollingElement.scrollHeight <= innerHeight + 1}; });
+        assert.ok(step.inside && step.top && step.scroll, name + ' the start button sits on screen, on top, with no page scroll ' + JSON.stringify(step));
+        await page.waitForTimeout(400);
+        await app.shoot(name, '0-heart-step');
+        await start.click();
         await page.locator('.wk-stage').waitFor();
+        assert.ok(await page.locator('.wk-stat-heart').count() === 1, name + ' the workout shows the heart rate');
         await finishExercise(page);
         await app.sent('lift', entry => entry.data.exercise === exercise && entry.data.light === true, name + ' the lighter exercise');
         // The next exercise opens with the rest that is left, and its dots have their own colours, the current one too.
