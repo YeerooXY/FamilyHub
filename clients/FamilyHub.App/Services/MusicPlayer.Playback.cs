@@ -57,13 +57,14 @@ public sealed partial class MusicPlayer
             Autoplay = true;
             FinishListening("skipped"); queueSource = source;
             return PlayCoreAsync(track, sequence, sequenceStartIndex, true, requestedAt: started,
-                keepQueueOnFailure: source == "quick_play");
+                keepQueueOnFailure: source == "quick_play", newShufflePass: Shuffle && !FollowingHost);
         });
     }
 
     private async Task PlayCoreAsync(MusicTrack track, IEnumerable<MusicTrack>? sequence, int? sequenceStartIndex, bool play,
         bool advance = false, bool retry = false, bool background = false, PlayAction? action = null,
-        long? requestedAt = null, string? retrySource = null, bool directStream = false, bool keepQueueOnFailure = false)
+        long? requestedAt = null, string? retrySource = null, bool directStream = false, bool keepQueueOnFailure = false,
+        bool newShufflePass = false)
     {
         var started = requestedAt ?? PlaybackTimestamp();
         if (deck is null) throw new InvalidOperationException("Player is starting. Try again.");
@@ -103,6 +104,12 @@ public sealed partial class MusicPlayer
         if (!advance && !previousQueue.Select(t => t.Id).SequenceEqual(selected.Select(t => t.Id))) QueueIdentity = new();
         if (!advance) order = selected.ToList();
         if (!advance) manualQueue.Clear(); else manualQueue.Remove(selected[selectedIndex]);
+        if (newShufflePass)
+        {
+            selected = QueueSongs.ShuffledPass(selected, selectedIndex, manualQueue, Random.Shared);
+            selectedIndex = index = 0;
+            queueSnapshot = null; queue.Clear(); queue.AddRange(selected);
+        }
         track = session.CurrentRecording(track);
         Current = track;
         if (!retry) { listenRecorded = false; listenedSeconds = 0; }
@@ -291,7 +298,7 @@ public sealed partial class MusicPlayer
             if (interrupted) SaveInterruptedPosition();
             if (start && (interrupted || !preparing && !sourceReady))
             {
-                await PlayCoreAsync(Current, queue, index, true, advance: interrupted, retry: interrupted,
+                await PlayCoreAsync(Current, queue, index, true, advance: true, retry: interrupted,
                     background: !localUserAction, requestedAt: started);
                 return;
             }

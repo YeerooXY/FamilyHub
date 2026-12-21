@@ -4,7 +4,7 @@
 @using System.Globalization
 
 <section class="wk-ask" aria-labelledby="wk-sheet-title" @onkeydown="Key">
-        <h3 id="wk-sheet-title" tabindex="-1">@L["How did it go?"]</h3>
+        <h3 id="wk-sheet-title" tabindex="-1">@(Title ?? L["How did it go?"].Value)</h3>
 
         <div class="wk-ask-fields">
         <div class="wk-field">
@@ -36,6 +36,7 @@
 
         </div>
         <div class="wk-sheet-actions">
+            @if (Title is not null) { <button type="button" id="wk-sheet-cancel" class="wk-quiet" @onclick="() => Closed.InvokeAsync()">@L["Cancel"]</button> }
             <button type="button" id="wk-sheet-save" class="wk-primary" @onclick="Save">@L["Save"]</button>
         </div>
 </section>
@@ -43,6 +44,8 @@
 @code {
     [Parameter, EditorRequired] public SetTarget Target { get; set; } = default!;
     [Parameter] public bool Warmup { get; set; }
+    /// <summary>A set being corrected: its name replaces "How did it go?" and Cancel keeps it as it was.</summary>
+    [Parameter] public string? Title { get; set; }
     [Parameter] public double Increment { get; set; } = 2.5;
     [Parameter] public EventCallback<LiftSet> Saved { get; set; }
     [Parameter] public EventCallback Closed { get; set; }

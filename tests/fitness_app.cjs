@@ -266,8 +266,15 @@ async function run(name, engine, options) {
         await page.locator('#fit-music-list .fit-music-row').first().waitFor();
         await page.locator('#fit-music-list .fit-music-row').first().click();
         await expectFocus(page, 'fit-music', name + ' choosing music returns to the Music button');
+        // The old exercise picker (Workout log, Start workout) never shows, not even for a frame, while the planned exercise loads.
+        await page.evaluate(() => {
+            window.__pickerSeen = false;
+            new MutationObserver(() => { if (document.querySelector('.wk-page:not(.wk-starting), #wk-start, input#wk-exercise')) window.__pickerSeen = true; })
+                .observe(document.body, {childList: true, subtree: true});
+        });
         await page.locator('#fit-start-day').click();
         await page.locator('.wk-stage').waitFor();
+        assert.equal(await page.evaluate(() => window.__pickerSeen), false, name + ' the exercise picker flashed before the workout');
         await expectFocus(page, 'wk-title', name + ' the workout focuses its title');
         await page.waitForTimeout(900);
         await shoot(page, name, '29-workout');
@@ -294,6 +301,8 @@ async function run(name, engine, options) {
             await page.locator('#wk-set-done').dispatchEvent('click'); await page.waitForTimeout(700);
         }
         await page.locator('#wk-end').click();
+        // The day's summary comes first; Finish goes on to the cool-down.
+        await page.locator('#fit-summary-done').click();
         await page.locator('.st-stage').waitFor();
         await expectFocus(page, 'st-pause', name + ' the cool-down focuses Pause');
         assert.match(await page.locator('.st-count').innerText(), /^1 of 6$/, name + ' six stretches');

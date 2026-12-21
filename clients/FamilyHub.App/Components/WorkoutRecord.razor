@@ -2,7 +2,6 @@
    and white sparkles twinkling across the page. A gold medal, a photo slot to keep a picture with the record, the exercise, the lift in large
    numbers and the date and time it was set. Continue sits where Set done was. *@
 @using System.Globalization
-@using Microsoft.AspNetCore.Components.Forms
 @inject IJSRuntime JS
 
 <section class="wk-pr" role="alertdialog" aria-modal="true" aria-labelledby="wk-pr-title" aria-describedby="wk-pr-lift">
@@ -20,24 +19,8 @@
     </button>
     <div class="wk-pr-body">
         <h2 class="wk-pr-kicker" id="wk-pr-title">@L["New personal record"]</h2>
-        <label class="wk-pr-photo" data-filled="@(photo is null ? null : "true")">
-            @if (photo is { } picture)
-            {
-                <img src="@picture" alt="@L["Photo of this record"].Value" />
-                <span class="wk-pr-photo-change"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>@L["Change photo"]</span>
-            }
-            else
-            {
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
-                <span>@L["Add photo"]</span>
-            }
-            <InputFile id="wk-pr-photo" class="wk-pr-photo-input" accept="image/*" capture="environment" OnChange="Picked" />
-        </label>
+        <RecordPhoto Exercise="@Exercise" When="When" Id="wk-pr-photo" Changed="photo => this.photo = photo" />
         <time class="wk-pr-when" datetime="@When.ToString("yyyy-MM-ddTHH:mm")">@When.ToLocalTime().ToString("f", Language.Culture)</time>
-        @if (photoError)
-        {
-            <p class="wk-pr-error" role="alert">@L["That photo could not be opened. Try another one."]</p>
-        }
         @if (shareError)
         {
             <p class="wk-pr-error" role="alert">@L["The record could not be shared. Try again."]</p>
@@ -66,9 +49,8 @@
     ];
 
     [Inject] MusicSession Session { get; set; } = default!;
-    const long MaxPhotoBytes = 15 * 1024 * 1024;
     string? photo;
-    bool left, photoError, sharing, shareError;
+    bool left, sharing, shareError;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -109,32 +91,6 @@
         catch (Exception reportError) { Session.Report("fitness", "share_failed", reportError); shareError = true; }
         finally { sharing = false; }
         try { await JS.InvokeVoidAsync("familyhub.focus", "wk-pr-share"); } catch (Exception unexpected) { Session.Report("fitness", "workout_record_unexpected_4", unexpected); }
-    }
-
-    // The photo is resized on the phone (1280 px, smaller if the JPEG would pass 900 KB), kept on this device with the
-    // record and uploaded; a photo that could not be sent goes up the next time Records opens.
-    async Task Picked(InputFileChangeEventArgs args)
-    {
-        photoError = false;
-        try
-        {
-            var jpeg = await Shrunk(args.File, 1280);
-            if (jpeg.Length > FitnessPhotos.MaxBytes) jpeg = await Shrunk(args.File, 900);
-            var photos = FitnessLocal.Photos(Session);
-            photos.Keep(FitnessPhotos.Id(Exercise, When), jpeg);
-            photo = "data:image/jpeg;base64," + Convert.ToBase64String(jpeg);
-            if (Session.Api is { } api) _ = photos.UploadAsync((id, data) => api.SaveFitnessPhotoAsync(id, data));
-        }
-        catch (Exception reportError) { Session.Report("fitness", "photo_failed", reportError); photoError = true; }
-    }
-
-    static async Task<byte[]> Shrunk(IBrowserFile picked, int size)
-    {
-        var file = await picked.RequestImageFileAsync("image/jpeg", size, size);
-        await using var stream = file.OpenReadStream(MaxPhotoBytes);
-        using var memory = new MemoryStream();
-        await stream.CopyToAsync(memory);
-        return memory.ToArray();
     }
 
 }

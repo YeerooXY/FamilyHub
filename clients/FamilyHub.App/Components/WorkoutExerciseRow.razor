@@ -1,0 +1,47 @@
+@* One exercise of a finished workout: its drawing (the same as on the lift cards), its name, the heaviest set and what changed
+   since the session before, with its sets as plates. With Opened it is a button that opens the exercise. *@
+@using System.Globalization
+
+@if (Opened.HasDelegate)
+{
+    <button type="button" id="@Id" class="fit-done-ex" data-record="@(Item.HasRecord ? "true" : null)" style="@($"--at:{Index}")" @onclick="() => Opened.InvokeAsync(Id)">@Body</button>
+}
+else
+{
+    <div id="@Id" class="fit-done-ex" data-record="@(Item.HasRecord ? "true" : null)" style="@($"--at:{Index}")">@Body</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public DayExercise Item { get; set; } = null!;
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public int Index { get; set; }
+    /// <summary>The same exercise in the session before; null hides the change.</summary>
+    [Parameter] public DayExercise? Before { get; set; }
+    [Parameter] public EventCallback<string> Opened { get; set; }
+
+    RenderFragment Body => __builder =>
+    {
+        <span class="fit-done-art">@if (Item.Exercise is { } exercise) { <img src="@FitnessExerciseCard.ArtFor(exercise)" alt="" draggable="false" /> }</span>
+        <span class="fit-done-text">
+            <b>@FitnessText.Exercise(L, Item.Log.Exercise)@if (Item.HasRecord) { <FlamingSkull Class="fit-done-skull" /><span class="fit-sr">, @L["New personal record"]</span> }</b>
+            <small>@Top@if (Change is { } change) { <span class="fit-ex-change" data-change="@change.Kind"><span class="fit-sr">@L["Last time"]: </span>@change.Text</span> }</small>
+        </span>
+        <WorkoutPlates Plates="WorkoutPlates.From(Item.Sets)" Size="card" Exercise="@Item.Log.Exercise" />
+    };
+
+    string Top => Item.Top is { } top
+        ? top.Kg > 0 ? $"{FitnessText.Kilos(Language, top.Kg)} kg \u00d7 {top.Reps.ToString(CultureInfo.InvariantCulture)}" : FitnessText.Sets(Language, Item.Log)
+        : FitnessText.Sets(Language, Item.Log);
+
+    // The heaviest set next to the heaviest set of the session before.
+    (string Kind, string Text)? Change
+    {
+        get
+        {
+            if (Before?.Top is not { } was || Item.Top is not { } now) return null;
+            var change = new PlanChange(false, now.Kg - was.Kg, now.Reps - was.Reps, 0);
+            var kind = change.Same ? "same" : change.Kg < -0.01 || (Math.Abs(change.Kg) < 0.01 && change.Reps < 0) ? "down" : "up";
+            return (kind, FitnessText.Change(L, Language, change));
+        }
+    }
+}

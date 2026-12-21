@@ -21,7 +21,7 @@
                 <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
                 <div class="fit-lift-name">
                     <h2 id="fit-screen-title" tabindex="-1" data-strong="@(Today.Strong && Today.Type != DayType.Rest ? "true" : null)">@DayTitle</h2>
-                    @if (Today.Type != DayType.Rest && MakingUp) { <span class="fit-makeup">@L["Making up {0}'s workout", DayName(TodayIndex)]</span> }
+                    @if (Today.Type != DayType.Rest && MakingUp && State.Picked?.Date != Date) { <span class="fit-makeup">@L["Making up {0}'s workout", DayName(TodayIndex)]</span> }
                 </div>
             </div>
             @if (Today.Type != DayType.Rest)
@@ -52,6 +52,14 @@
                 </div>
             }
         </header>
+        @if (LiftDays.Count > 1)
+        {
+            <FitnessDayPick Days="LiftDays" Selected="TodayIndex" Calendar="CalendarIndex" Trained="TrainedDays" Picked="PickDay" />
+        }
+        @if (Today.Type != DayType.Rest && WorkoutDays.Previous(PastDays, PlanEngine.Focus(Today), Date) is { } last)
+        {
+            <p class="fit-last-time">@L["Last time {0}", last.Date.ToString("ddd d MMM", Language.Culture)]</p>
+        }
         @if (Today.Type == DayType.Rest)
         {
             @if (NextDay is { } next) { <p class="fit-rest-next">@L["Next workout on {0}", DayName(next.Day)]</p> }
@@ -85,7 +93,7 @@
                     var planned = Today.Items[at];
                     if (ExerciseCatalog.Find(planned.Exercise) is not { } exercise) continue;
                     <FitnessExerciseCard @key="planned.Exercise" Index="at" Item="planned" Exercise="exercise" Type="Today.Type" Tone="tones[at]" Open="open == at"
-                                         Done="done.Contains(planned.Exercise)" Last="at == Today.Items.Count - 1" Logged="logged.ContainsKey(planned.Exercise)"
+                                         Change="@(done.Contains(planned.Exercise) ? null : WorkoutDays.Change(planned, PastDays, Date))" Done="done.Contains(planned.Exercise)" Last="at == Today.Items.Count - 1" Logged="logged.ContainsKey(planned.Exercise)"
                                          Max="maxes.TryGetValue(planned.Exercise, out var max) ? max : null"
                                          BestMax="logged.TryGetValue(planned.Exercise, out var best) ? best : null" HeaviestKg="heaviest.TryGetValue(planned.Exercise, out var top) ? top : null"
                                          WarmUps="at == firstHeavy ? LiftEstimates.WarmUps(planned, State.Choices?.Context?.LadderFor(exercise)) : []"
@@ -125,7 +133,8 @@
     /// <summary>Opens the treadmill with the added cardio once the lifting is done.</summary>
     [Parameter] public EventCallback<CardioProgram> StartCardio { get; set; }
     /// <summary>Opens the cool-down for the day's focus after Finish workout.</summary>
-    [Parameter] public EventCallback<string> Stretch { get; set; }
+    /// <summary>The workout is finished: its time in seconds and energy, for the summary before the cool-down.</summary>
+    [Parameter] public EventCallback<(int Seconds, double Kcal)> Finished { get; set; }
     [Parameter] public EventCallback Back { get; set; }
 
     readonly HashSet<string> done = [];
@@ -137,8 +146,18 @@
 
     static int CalendarIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
     // The plan day trained today: a missed workout is made up on a rest day (PlanEngine.TrainingDay).
-    int TodayIndex => PlanEngine.TrainingDay(week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day),
-        Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), State.Target?.Start, DateOnly.FromDateTime(DateTime.Now));
+    // Unless the lifter picked another workout, the one started today or the next one not trained this week (FitnessState.DayFor).
+    int TodayIndex => dayIndex ??= State.DayFor(week, LiftLogs, PlanEngine.TrainingDay(week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day),
+        Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), State.Target?.Start, Date), Date);
+    int? dayIndex;
+    static DateOnly Date => DateOnly.FromDateTime(DateTime.Now);
+    List<LiftLog> LiftLogs => Entries.Where(entry => entry.Kind == "lift").Select(WorkoutRecents.Read).OfType<LiftLog>().ToList();
+    IReadOnlyList<PlanDay> LiftDays => week.Days.Where(day => day.Type != DayType.Rest && day.Items.Count > 0).ToList();
+    IReadOnlyCollection<int> TrainedDays => WorkoutDays.Trained(week, LiftLogs, Date).Values;
+    // Past workouts, grouped once per list of entries, for "Last time" and each card's change.
+    IReadOnlyList<WorkoutDay> PastDays => ReferenceEquals(pastFrom, Entries) ? pastDays : (pastDays = WorkoutDays.Group((pastFrom = Entries).Where(entry => entry.Kind == "lift")));
+    IReadOnlyList<WorkoutDay> pastDays = [];
+    IReadOnlyList<FitnessEntry>? pastFrom;
     bool MakingUp => TodayIndex != CalendarIndex;
     // The plan as saved, which every edit changes, and the day as trained: the same one, or an easier version when the lifter is under the weather.
     PlanDay Planned => week.Days[TodayIndex];
@@ -235,6 +254,18 @@
         if (filled || changed || !ReferenceEquals(current, State.Week)) _ = Store();
         // What is already logged today stays ticked after leaving and coming back.
         done.UnionWith(WorkoutRecents.DoneOn(Entries, Planned, DateOnly.FromDateTime(DateTime.Now)));
+    }
+
+    // Another workout picked for today: its weights follow the lifts before it, and its ticks what is logged today.
+    void PickDay(int day)
+    {
+        State.Picked = (Date, day);
+        dayIndex = null;
+        open = null;
+        var progressed = LiftProgression.Refresh(week, TodayIndex, LiftLogs, Context, DateTimeOffset.Now);
+        if (!progressed.Days.SelectMany(item => item.Items).SequenceEqual(week.Days.SelectMany(item => item.Items))) { week = progressed; _ = Store(); }
+        done.Clear();
+        done.UnionWith(WorkoutRecents.DoneOn(Entries, Planned, Date));
     }
 
     void Replace(int index, PlanItem item) => SetToday([.. Planned.Items.Take(index), item, .. Planned.Items.Skip(index + 1)]);
@@ -430,7 +461,12 @@
         if (leaving.How == "next") { await StartNext(); return; }
         watching = false;
         await Running.InvokeAsync(false);
-        if (leaving.How == "finish" && Stretch.HasDelegate) { await Stretch.InvokeAsync(PlanEngine.Focus(Today)); return; }
+        if (leaving.How == "finish" && Finished.HasDelegate)
+        {
+            var seconds = workoutStarted is { } started ? (int)Math.Max(0, (DateTimeOffset.UtcNow - started).TotalSeconds - pausedSoFar) : 0;
+            await Finished.InvokeAsync((seconds, kcalSoFar));
+            return;
+        }
         focusNext = "fit-start-day";
     }
 

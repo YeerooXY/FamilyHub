@@ -77,9 +77,10 @@
     }catch(e){say(e.message, "error");}finally{controls(false);await refresh().catch(()=>{});render();}
   });
   $('playlist-play').addEventListener('click',()=>{
-    const tracks=selected?.tracks.map((t,index)=>t.state==='saved'&&t.match ? {...t.match,saved:true,playlistEntry:identity(selected)+':'+index} : null).filter(Boolean)||[];
+    let tracks=selected?.tracks.map((t,index)=>t.state==='saved'&&t.match ? {...t.match,saved:true,playlistEntry:identity(selected)+':'+index} : null).filter(Boolean)||[];
     if(!tracks.length){say('This playlist has no saved recordings. Save a matched recording to play it.', 'warning');return;}
-    queue=tracks.slice(1);manualQueue.clear();queue.forEach(t=>manualQueue.add(sourceKey(t)));
+    if ($('queue-mode').value === 'shuffle') tracks = shuffled(tracks);
+    history = []; queue=tracks.slice(1);manualQueue.clear();queue.forEach(t=>manualQueue.add(sourceKey(t)));
     renderQueue();listen(tracks[0],true);
   });
 })();

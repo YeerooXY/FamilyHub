@@ -77,7 +77,7 @@ public static class LiftEstimates
         {
             var kg = at < done.Count ? done[at].Kg : at == done.Count && !workout.IsWarmup && workout.Target is { } target ? target.WeightKg : workout.PlannedKg;
             grades.Add(WorkingIntensity(kg, max, heaviestKg));
-            if (at >= done.Count || done[at].Reps > 0) heaviestKg = heaviestKg is { } before ? Math.Max(before, kg) : heaviestKg;
+            if (at >= done.Count || done[at].Reps > 0) heaviestKg = Math.Max(heaviestKg ?? kg, kg);
         }
         return grades;
     }

@@ -62,7 +62,8 @@ public sealed class WorkoutSession
     public bool Log(double kg, int reps, int rir, int? seconds = null, DateTimeOffset? at = null)
     {
         if (IsFinished || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < 0 or > MaxRirChoice) return false;
-        var logged = new LoggedSet(kg, reps, reps == 0 ? 0 : rir, IsWarmup, seconds is > 0 ? Math.Min(seconds.Value, 3600) : null, at);
+        var goal = IsWarmup ? new SetGoal(warmups[warmupIndex].WeightKg, warmups[warmupIndex].Reps) : planned ? PlannedGoal : null;
+        var logged = new LoggedSet(kg, reps, reps == 0 ? 0 : rir, IsWarmup, seconds is > 0 ? Math.Min(seconds.Value, 3600) : null, at, goal);
         sets.Add(logged);
         if (SkipWarmup()) return true;
 
@@ -71,11 +72,31 @@ public sealed class WorkoutSession
         // A plan shows its number of sets, so all of them are done: a tired set lowers the weight, never the count.
         if (planned ? working.Count >= engine.MaxSets : engine.ShouldStop(working)) return Finish();
 
+        Aim(latest);
+        return true;
+    }
+
+    /// <summary>The weight and reps the day's plan asks of every working set.</summary>
+    public SetGoal PlannedGoal => new(PlannedKg, engine.TargetReps);
+
+    void Aim(LiftSet latest)
+    {
         next = engine.Next(latest, previousMax);
         // One try a session at the next weight when "5+" hides how strong the lifter is; a miss there steps straight back.
         if (working.Count == 1 && engine.Probe(latest, previousMax)) next = next with { WeightKg = engine.Up(latest.WeightKg) };
-        var limit = rir == 0 ? kg : MaxWeightKg;
+        var limit = latest.Rir == 0 ? latest.WeightKg : MaxWeightKg;
         next = next with { WeightKg = Math.Min(next.WeightKg, limit) };
+    }
+
+    /// <summary>Corrects a logged set. It keeps its time and goal; correcting the latest working set also changes the next target.</summary>
+    public bool Edit(int index, double kg, int reps, int rir)
+    {
+        if (index < 0 || index >= sets.Count || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < 0 or > MaxRirChoice) return false;
+        sets[index] = sets[index] with { Kg = kg, Reps = reps, Rir = reps == 0 ? 0 : rir };
+        if (sets[index].Warmup) return true;
+        var at = sets.Take(index).Count(set => !set.Warmup);
+        working[at] = sets[index].ToLiftSet();
+        if (at == working.Count - 1 && !IsFinished) Aim(working[at]);
         return true;
     }
 

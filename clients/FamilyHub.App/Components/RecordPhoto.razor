@@ -1,0 +1,102 @@
+@* A record's photo: the frame shows it, or a camera mark while there is none. Under it, Take photo opens the phone's camera
+   (RecordCamera) and Choose photo the photo library; where the app cannot open a camera, only Choose photo shows. The photo
+   is resized on the device (1280 px, smaller when the JPEG would pass 900 KB), kept with the record and uploaded; a photo that
+   could not be sent goes up the next time Records opens. *@
+@using Microsoft.AspNetCore.Components.Forms
+@inject MusicSession Session
+@inject IJSRuntime JS
+
+<div class="fit-photo" data-filled="@(photo is null ? null : "true")">
+    <div class="fit-photo-frame">
+        @if (photo is { } picture) { <img src="@picture" alt="@L["Photo of this record"].Value" /> }
+        else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg> }
+    </div>
+    <div class="fit-photo-actions">
+        @if (RecordCamera.Take is not null)
+        {
+            <button type="button" id="@(Id + "-take")" class="fit-photo-pick" aria-disabled="@(busy ? "true" : null)" @onclick="Take">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>@L["Take photo"]
+            </button>
+        }
+        <label class="fit-photo-pick" for="@Id">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 16l5-5 4 4 3-3 5 5" /><circle cx="15.5" cy="9" r="1.6" /></svg>
+            @L[RecordCamera.Take is null ? (photo is null ? "Add photo" : "Change photo") : "Choose photo"]
+            <InputFile id="@Id" class="fit-photo-input" accept="image/*" OnChange="Picked" />
+        </label>
+    </div>
+    @if (failed)
+    {
+        <p class="fit-photo-error" role="alert">@L["That photo could not be opened. Try another one."]</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Exercise { get; set; } = "";
+    /// <summary>When the record was set; the photo is kept under the exercise and this time.</summary>
+    [Parameter, EditorRequired] public DateTimeOffset When { get; set; }
+    [Parameter] public string Id { get; set; } = "fit-photo";
+    /// <summary>A photo kept earlier, as a data URL.</summary>
+    [Parameter] public string? Initial { get; set; }
+    [Parameter] public EventCallback<string?> Changed { get; set; }
+
+    const long MaxPhotoBytes = 15 * 1024 * 1024;
+    string? photo;
+    bool failed, busy, started;
+
+    protected override void OnParametersSet()
+    {
+        if (started) return;
+        started = true;
+        photo = Initial;
+    }
+
+    async Task Take()
+    {
+        if (busy || RecordCamera.Take is not { } camera) return;
+        busy = true;
+        failed = false;
+        try
+        {
+            await using var stream = await camera();
+            if (stream is not null)
+            {
+                using var reference = new DotNetStreamReference(stream, leaveOpen: true);
+                await Keep(await JS.InvokeAsync<string>("familyhub.shrinkPhoto", reference, 1280, FitnessPhotos.MaxBytes));
+            }
+        }
+        catch (Exception reportError) { Session.Report("fitness", "camera_failed", reportError); failed = true; }
+        finally { busy = false; }
+        try { await JS.InvokeVoidAsync("familyhub.focus", Id + "-take"); } catch (Exception unexpected) { Session.Report("fitness", "record_photo_unexpected_1", unexpected); }
+    }
+
+    async Task Picked(InputFileChangeEventArgs args)
+    {
+        failed = false;
+        try
+        {
+            var jpeg = await Shrunk(args.File, 1280);
+            if (jpeg.Length > FitnessPhotos.MaxBytes) jpeg = await Shrunk(args.File, 900);
+            await Keep(Convert.ToBase64String(jpeg));
+        }
+        catch (Exception reportError) { Session.Report("fitness", "photo_failed", reportError); failed = true; }
+    }
+
+    async Task Keep(string base64)
+    {
+        var jpeg = Convert.FromBase64String(base64);
+        var photos = FitnessLocal.Photos(Session);
+        photos.Keep(FitnessPhotos.Id(Exercise, When), jpeg);
+        photo = "data:image/jpeg;base64," + base64;
+        if (Session.Api is { } api) _ = photos.UploadAsync((id, data) => api.SaveFitnessPhotoAsync(id, data));
+        await Changed.InvokeAsync(photo);
+    }
+
+    static async Task<byte[]> Shrunk(IBrowserFile picked, int size)
+    {
+        var file = await picked.RequestImageFileAsync("image/jpeg", size, size);
+        await using var stream = file.OpenReadStream(MaxPhotoBytes);
+        using var memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        return memory.ToArray();
+    }
+}

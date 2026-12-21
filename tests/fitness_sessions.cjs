@@ -42,6 +42,10 @@ async function screen(browser, options) {
         },
         async go(tile) { await page.locator('#fit-tile-' + tile).click(); await page.locator('#fit-screen-title').waitFor(); },
         async back() { await page.locator('#fit-back').click(); await page.locator('#fit-tile-lift').waitFor(); },
+        // Past workouts on one of its tabs; the workouts tab lists days, which open to their exercises.
+        async history(tab) { await this.go('history'); if (tab) { await page.locator('#fit-hist-tab-' + tab).click(); await page.locator(`#fit-hist-tab-${tab}[aria-selected="true"]`).waitFor(); } },
+        async day() { await page.locator('.fit-hist-day').first().click(); await page.locator('.fit-done-ex').first().waitFor(); return page.locator('.fit-done-ex').allInnerTexts(); },
+        async leaveDay() { await page.locator('#fit-back').click(); await page.locator('.fit-hist-tabs').waitFor(); await this.back(); },
         // The server gets a change in the background; wait until it has it.
         async sent(kind, matches, label) {
             for (const end = Date.now() + 8000; Date.now() < end; await page.waitForTimeout(150)) if ((await list(kind)).some(matches)) return;
@@ -142,7 +146,7 @@ async function run(name, engine, options, sizes) {
         await app.back();
 
         // Past workouts: the ride can be changed and removed. A failed removal keeps the sheet open and says what to do.
-        await app.go('history');
+        await app.history('activities');
         const row = page.locator('.fit-row-open');
         assert.match(await app.text('.fit-list li[data-open]'), /^Cycling 35 min, 12\.5 km, \d+ kcal/, name + ' the ride is listed');
         const rowId = await row.getAttribute('id');
@@ -202,7 +206,7 @@ async function run(name, engine, options, sizes) {
         await app.shoot(name, '3-rest-before-next');
         await page.locator('#wk-set-done').dispatchEvent('click');
         await page.locator('#wk-rest').waitFor({state: 'detached'});
-        const workingNow = page.locator('.wk-dots li[data-now]:not([data-intensity="warmup"])');
+        const workingNow = page.locator('.wk-stage .fit-plates li[data-now]:not([data-intensity="warmup"])');
         for (let i = 0; i < 6 && !(await workingNow.count()); i++) {
             if (await page.locator('#wk-rest').count()) { await page.locator('#wk-set-done').dispatchEvent('click'); await page.locator('#wk-rest').waitFor({state: 'detached'}); }
             await page.locator('#wk-set-done').dispatchEvent('click');
@@ -212,12 +216,14 @@ async function run(name, engine, options, sizes) {
             await page.locator('#wk-rest').waitFor();
         }
         await workingNow.waitFor();
+        // Plates: the current one keeps its own colour (a copy marked done shows it) and is wider than the others.
         const dots = await page.evaluate(async () => {
-            const list = [...document.querySelectorAll('.wk-dots li:not([data-intensity="warmup"])')];
-            await Promise.all(list.flatMap(dot => dot.getAnimations()).map(animation => animation.finished.catch(() => {})));
-            const probe = dot => { const copy = dot.cloneNode(); copy.removeAttribute('data-now'); copy.style.transition = 'none'; dot.parentNode.append(copy); const colour = getComputedStyle(copy).backgroundColor; copy.remove(); return colour; };
-            const now = list.find(dot => dot.dataset.now);
-            return {now: getComputedStyle(now).backgroundColor, own: probe(now), size: now.offsetWidth, rest: list[1].offsetWidth};
+            const list = [...document.querySelectorAll('.wk-stage .fit-plates li:not([data-intensity="warmup"])')];
+            await Promise.all(list.flatMap(dot => dot.querySelector('.fit-plate-bar').getAnimations()).map(animation => animation.finished.catch(() => {})));
+            const bar = dot => dot.querySelector('.fit-plate-bar');
+            const probe = dot => { const copy = dot.cloneNode(true); copy.removeAttribute('data-now'); copy.dataset.done = 'true'; bar(copy).style.transition = bar(copy).style.animation = 'none'; dot.parentNode.append(copy); const colour = getComputedStyle(bar(copy)).backgroundColor; copy.remove(); return colour; };
+            const now = list.find(dot => dot.dataset.now), other = list.find(dot => !dot.dataset.now);
+            return {now: getComputedStyle(bar(now)).backgroundColor, own: probe(now), size: bar(now).offsetWidth, rest: bar(other).offsetWidth};
         });
         assert.equal(dots.now, dots.own, name + ' the current dot keeps its own colour');
         assert.ok(dots.size > dots.rest, name + ' the current dot is larger');
@@ -231,9 +237,9 @@ async function run(name, engine, options, sizes) {
         };
         const everywhere = async when => {
             assert.match(await app.text('.fit-today'), new RegExp(`1 of ${planned} exercises done Continue workout`), `${name} Home shows how far the workout is ${when}`);
-            await app.go('history');
-            assert.ok((await page.locator('.fit-list li').allInnerTexts()).some(line => line.startsWith(exercise)), `${name} Past workouts lists it ${when}`);
-            await app.back(); await app.go('results');
+            await app.history();
+            assert.ok((await app.day()).some(line => line.startsWith(exercise)), `${name} Past workouts lists it ${when}`);
+            await app.leaveDay(); await app.go('results');
             assert.equal(await app.text('#fit-week-days b'), '1', `${name} Results counts the day ${when}`);
             assert.ok(Number(await app.text('#fit-week-kcal b')) > 0, `${name} lifting burns calories ${when}`);
             await app.back(); await app.go('records');
@@ -255,7 +261,7 @@ async function run(name, engine, options, sizes) {
         const more = await app.sets();
         assert.ok(more > before, name + ' the added sets show');
         await app.shoot(name, '4-waiting');
-        await app.back(); await app.go('history');
+        await app.back(); await app.history('activities');
         await page.locator('#fit-activity-add').click();
         await page.locator('#fit-act-swimming').click();
         await page.locator('#fit-act-save').click();
@@ -278,8 +284,8 @@ async function run(name, engine, options, sizes) {
         assert.equal(await app.text('#fit-week-days b'), '1', name + ' one day is one training day');
         assert.equal(await app.text('#fit-week-cardio b'), '55', name + ' the run and the swim add up');
         await app.shoot(name, '5-results');
-        await app.back(); await app.go('history');
-        const rows = await page.locator('.fit-list li').allInnerTexts();
+        await app.back(); await app.history();
+        const rows = await app.day();
         assert.ok(rows.some(line => /^Push-up\s+12, 10 reps/.test(line)), name + ' push-ups show reps without a weight: ' + rows.join(' / '));
         assert.deepEqual(app.errors, [], name + ' no page errors');
         console.log('PASS', name, 'weigh-in sizes, rest day, activities, how the lifter feels, saving and results');
@@ -294,14 +300,16 @@ async function hungarian(name, engine, options) {
         for (const [index, data] of [{exercise: 'Bench press', sets: [set(42.5, 8), set(42.5, 7)]}, {exercise: 'Push-up', sets: [set(0, 12)]}].entries())
             await post('entry/' + String(index + 1).padStart(32, '0'), {kind: 'lift', at: now() - 86400, data});
         await app.open();
-        for (const [tile, expected] of [['history', /Fekvenyomás 42,5 × 8, 42,5 × 7[\s\S]*82,5 kg|82,5 kg[\s\S]*Fekvenyomás 42,5 × 8, 42,5 × 7/], ['records', /Fekvenyomás[\s\S]*Fekvőtámasz/], ['results', /82,5 kg/]]) {
-            await app.go(tile);
-            await page.locator('.fit-list li, .fit-rec-card, .fit-resultsum section').first().waitFor();
+        for (const [tile, expected] of [['history', /Fekvenyomás[\s\S]*42,5 kg × 8/], ['weighins', /82,5 kg/], ['records', /Fekvenyomás[\s\S]*Fekvőtámasz/], ['results', /82,5 kg/]]) {
+            if (tile === 'history') await app.history(), await app.day();
+            else if (tile === 'weighins') await app.history('weighins');
+            else await app.go(tile);
+            await page.locator('.fit-done-ex, .fit-list li, .fit-rec-card, .fit-resultsum section').first().waitFor();
             const text = await app.text('.fit-page');
             assert.match(text, expected, `${name} ${tile} in Hungarian`);
             assert.doesNotMatch(text, /Bench press|Push-up|\d\.\d/, `${name} ${tile} has no English names or decimal points`);
             await app.shoot(name, 'hu-' + tile);
-            await app.back();
+            if (tile === 'history') await app.leaveDay(); else await app.back();
         }
         await app.go('lift');
         assert.deepEqual((await page.locator('.fit-feel button').allInnerTexts()).map(label => label.trim()), ['Gyengélkedem', 'Erősnek érzem magam'], name + ' how you feel in Hungarian');

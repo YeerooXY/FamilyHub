@@ -36,7 +36,7 @@ internal static class WorkoutChecks
         using var data = JsonDocument.Parse(record.DataJson);
         var saved = WorkoutRecents.Read(new FitnessEntry(record.Id, record.Kind, record.At, data.RootElement));
         Check(record.At == started.ToUnixTimeSeconds() && saved?.Note == "Bench two" &&
-            saved.Sets.SequenceEqual([new LoggedSet(15, 6, 3, true), new(27.5, 8, 0, false), new(25, 5, 0, false)]),
+            saved.Sets.Select(set => set with { Goal = null }).SequenceEqual([new LoggedSet(15, 6, 3, true), new(27.5, 8, 0, false), new(25, 5, 0, false)]),
             "One lift record keeps the start time, actual sets, warm-up flag and note");
         Check(!WorkoutRecents.Matches(saved!, "Incline bench") && WorkoutRecents.Matches(saved!, " flat DUMBBELL bench "), "Recent names match case-insensitively");
 
@@ -61,7 +61,7 @@ internal static class WorkoutChecks
         var planned = new WorkoutSession(exercise, 60, null, started, new LiftEngine(TargetReps: 5, MaxSets: 3));
         while (planned.SkipWarmup()) { }
         Check(planned.Target == new SetTarget(60, 5, 2) && planned.PlannedSets == 3, "A planned exercise uses the plan's reps and sets");
-        Check(planned.Log(60, 0, 3, 35) && planned.Sets[^1] == new LoggedSet(60, 0, 0, false, 35) && planned.WorkingDone == 1,
+        Check(planned.Log(60, 0, 3, 35) && planned.Sets[^1] == new LoggedSet(60, 0, 0, false, 35, Goal: new(60, 5)) && planned.WorkingDone == 1,
             "A failed lift keeps its time and no reps in reserve");
         // A plan's sets are all done, however tired the lifter is (owner, 20 Dec 2026: 22.5 kg x 6 at 1, 3, 3 and 1 in reserve ended at set 4).
         var tired = new WorkoutSession(exercise, 22.5, 30, started, new LiftEngine(TargetReps: 6, MaxSets: 6));
@@ -79,6 +79,9 @@ internal static class WorkoutChecks
             "Coming sets took the current set's colour: " + string.Join(",", LiftEstimates.SetIntensities(graded, 100, 90)));
         var first = new WorkoutSession(exercise, 95, 100, started, new LiftEngine(TargetReps: 1, MaxSets: 3));
         Check(LiftEstimates.SetIntensities(first, 100, 90).SequenceEqual(["pr", "heavy", "heavy"]), "One record coloured several sets");
+        // The first workout of an exercise: a heavier set after the first working set is the record the workout celebrated (owner, 21 Dec 2026).
+        var firstDay = SetOutcomes.Grade([new(12.5, 3, 4, true), new(15, 6, 1, false), new(17.5, 3, 0, false), new(17.5, 3, 0, false)], 0, null);
+        Check(firstDay.Select(set => set.Outcome == SetOutcome.Record).SequenceEqual([false, false, true, false]), "A record in the first workout was missing from Past workouts");
         Check(LiftEstimates.WorkingIntensity(40, 100, 90) == "moderate", "A light working set was shown as a warm-up");
         var timed = FitnessRecords.Lift(new LiftLog(started, exercise, [new LoggedSet(60, 5, 1, false, 41, started.AddMinutes(3)), new LoggedSet(40, 6, 4, true)]));
         var read = new FitnessEntry("t", "lift", started.ToUnixTimeSeconds(), JsonSerializer.Deserialize<JsonElement>(timed.DataJson)).ToLiftLog();

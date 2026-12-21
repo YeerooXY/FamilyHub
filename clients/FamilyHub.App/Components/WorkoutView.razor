@@ -7,7 +7,15 @@
 {
     <WorkoutStage Workout="workout" ExerciseId="@Item.Exercise" Title="@DayTitle" Strong="Strong" Tone="Tone" BestMax="BestMax" HeaviestKg="HeaviestKg" RestSeconds="Item.RestSeconds"
                   MetHour="MetHour" Started="WorkoutStarted" PausedBefore="PausedBefore" KcalBefore="KcalBefore" RestUntil="RestUntil" NextName="@NextName"
-                  Saving="saving" SaveStatus="@saveStatus" Log="LogTimed" Leave="LeaveStage" />
+                  Saving="saving" SaveStatus="@saveStatus" Log="LogTimed" Correct="Correct" Leave="LeaveStage" />
+}
+else if (PlannedExercise is { Length: > 0 } && !planned)
+{
+    @* A planned exercise opens straight on the stage: while its history loads, only a quiet wait shows, never the picker below. *@
+    <section class="wk-page wk-starting" aria-labelledby="wk-title" aria-busy="true">
+        <h2 id="wk-title" class="fit-sr" tabindex="-1" @ref="heading">@FitnessText.Exercise(L, PlannedExercise)</h2>
+        <span class="fh-spinner" role="status" aria-label="@L["Loading"].Value"></span>
+    </section>
 }
 else
 {
@@ -100,6 +108,16 @@ else
         if (!workout.IsFinished) return;
         await Save();
         // The stage calls this directly, so its Next and Finish workout open up again only when this view draws itself.
+        StateHasChanged();
+    }
+
+    // A corrected set changes the next target; a finished exercise is saved again under the same id.
+    async Task Correct(int index, LiftSet set)
+    {
+        if (saving || workout is null || !workout.Edit(index, set.WeightKg, set.Reps, set.Rir)) return;
+        if (!workout.IsFinished || saveStatus is null) return;
+        saveStatus = null;
+        await Save();
         StateHasChanged();
     }
 

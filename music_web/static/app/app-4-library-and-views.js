@@ -310,10 +310,24 @@ $("volume").addEventListener("input", () => {
 function updateShuffle() { $("shuffle-toggle").setAttribute("aria-pressed", String($("queue-mode").value === "shuffle")); }
 $("shuffle-toggle").addEventListener("click", () => {
   $("queue-mode").value = $("queue-mode").value === "shuffle" ? "order" : "shuffle";
-  if ($("queue-mode").value === "shuffle") { queue = shuffled(queue); renderQueue(); }
   $("queue-mode").dispatchEvent(new Event("change"));
 });
-$("queue-mode").addEventListener("change", updateShuffle);
+$("queue-mode").addEventListener("change", () => {
+  if ($("queue-mode").value === "shuffle" && $("shuffle-toggle").getAttribute("aria-pressed") !== "true") {
+    const entry = currentTrack?.playlistEntry;
+    if (entry) {
+      const prefix = entry.slice(0, entry.lastIndexOf(":") + 1);
+      const earlier = history.filter(t => t.playlistEntry?.startsWith(prefix) && t.playlistEntry !== entry);
+      history = history.filter(t => !earlier.includes(t));
+      queue = [...new Map([...queue, ...earlier].map(t => [queueIdentity(t), t])).values()];
+    }
+    const incoming = blending ? queue.shift() : null;
+    queue = shuffled(queue);
+    if (incoming) queue.unshift(incoming);
+    renderQueue();
+  }
+  updateShuffle();
+});
 for (const id of ["allow-new", "autoplay", "queue-mode", "fade", "dj", "volume"]) {
   try {
     const value = localStorage.getItem("music:" + id);
