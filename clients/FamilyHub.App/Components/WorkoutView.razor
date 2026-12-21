@@ -9,6 +9,14 @@
                   MetHour="MetHour" Started="WorkoutStarted" PausedBefore="PausedBefore" KcalBefore="KcalBefore" RestUntil="RestUntil" NextName="@NextName"
                   Saving="saving" SaveStatus="@saveStatus" Log="LogTimed" Correct="Correct" Leave="LeaveStage" />
 }
+else if (PlannedExercise is { Length: > 0 } && !planned)
+{
+    @* A planned exercise opens straight on the stage: while its history loads, only a quiet wait shows, never the picker below. *@
+    <section class="wk-page wk-starting" aria-labelledby="wk-title" aria-busy="true">
+        <h2 id="wk-title" class="fit-sr" tabindex="-1" @ref="heading">@FitnessText.Exercise(L, PlannedExercise)</h2>
+        <span class="fh-spinner" role="status" aria-label="@L["Loading"].Value"></span>
+    </section>
+}
 else
 {
 <section class="wk-page" aria-labelledby="wk-title">

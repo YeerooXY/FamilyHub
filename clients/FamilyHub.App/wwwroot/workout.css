@@ -18,6 +18,10 @@
     color-scheme:dark;
 }
 .wk-page :is(h2,h3,p) { margin:0; }
+/* A planned exercise while its history loads: the spinner fades in only if the wait is long enough to notice. */
+.wk-page.wk-starting { min-height:60vh; display:grid; place-items:center; animation:wk-starting-in .2s .4s ease backwards; }
+@keyframes wk-starting-in { from { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .wk-page.wk-starting { animation:none; } }
 .wk-page h2 { font-size:clamp(22px,3vw,30px); }
 .wk-page h3 { font-size:var(--fh-text-lead); }
 .wk-page .wk-exercise { font-size:clamp(20px,2.5vw,25px); overflow-wrap:anywhere; }
