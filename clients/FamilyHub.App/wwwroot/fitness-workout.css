@@ -289,3 +289,30 @@ body:has(#fit-player-handle[aria-expanded="false"]:not([inert] *)) .player-bar, 
     body:has(.fit-page[data-player]:not([inert] *)) .player-bar, body:has(#fit-player-handle:not([inert] *)) .player-bar, .fit-page .fit-queue, .fit-page button.fit-player-handle, .fit-player-handle span { transition:none; }
 }
 :root[data-fit-pull] .fit-page button.fit-player-handle[aria-expanded="false"] { bottom:calc(var(--fit-player-lift, 0px) + var(--fit-player-drop, 0px) + var(--fit-player-h, 0px) + 8px + env(safe-area-inset-bottom)); }
+
+/* Workout overview (WorkoutOverviewSheet, concept A): a sheet from the bottom on phones, centred on wide windows. */
+.wk-stage .wk-progress { margin-left:var(--fh-space-2); min-height:0; padding:var(--fh-space-1) var(--fh-space-2); border:0; border-radius:var(--fh-radius-pill); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); font-variant-numeric:tabular-nums; cursor:pointer; vertical-align:1px; }
+/* The sheet stops above the floating music bar (its top is its lift plus drop plus 8 px plus its height), and reaches the edge
+   when the bar is hidden below it. */
+.wk-overview-backdrop { align-items:end; padding-bottom:max(var(--fh-space-4), calc(var(--fit-player-lift, 0px) + var(--fit-player-drop, 0px) + var(--fit-player-h, 0px) + 16px + env(safe-area-inset-bottom))); }
+.wk-overview { width:min(460px, 100%); max-height:100%; grid-template-rows:auto auto minmax(0,1fr) auto; padding-top:var(--fh-space-2); animation-name:wk-sheet-up; }
+@media (min-width:700px) and (min-height:600px) { .wk-overview-backdrop { align-items:center; } .wk-overview { animation-name:wk-rise; } }
+.wk-overview-grab { justify-self:center; width:56px; height:22px; touch-action:none; cursor:grab; }
+.wk-overview-grab::before { content:""; display:block; width:40px; height:4px; margin:var(--fh-space-2) auto; border-radius:var(--fh-radius-pill); background:var(--fh-faint); }
+.wk-overview-head { display:flex; align-items:baseline; justify-content:space-between; gap:var(--fh-space-3); }
+.wk-overview-head h3 { text-align:left; }
+.wk-overview-head p { margin:0; color:var(--fh-muted); font-variant-numeric:tabular-nums; }
+.wk-overview-list { display:grid; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; overflow-y:auto; overscroll-behavior:contain; }
+.wk-overview-row { display:grid; grid-template-columns:24px 48px minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-3); padding:var(--fh-space-2) var(--fh-space-3); border-radius:var(--fh-radius-lg); background:var(--fh-raised); }
+.wk-overview-row img { width:48px; height:48px; border-radius:var(--fh-radius-md); object-fit:contain; background:var(--fh-bg); mix-blend-mode:normal; }
+.wk-overview-name { font-weight:700; line-height:1.25; }
+.wk-overview-figures { color:var(--fh-muted); font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.wk-overview-mark { display:grid; place-items:center; width:24px; height:24px; border-radius:var(--fh-radius-pill); }
+.wk-overview-mark svg { width:16px; height:16px; fill:none; stroke:var(--fh-bg); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.wk-overview-row[data-state="done"] .wk-overview-mark { background:var(--fh-accent); }
+.wk-overview-row[data-state="done"] .wk-overview-figures { color:var(--fh-ink); }
+.wk-overview-row[data-state="current"] { background:color-mix(in srgb, var(--fh-accent) 16%, var(--fh-raised)); box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 30%, transparent); }
+.wk-overview-row[data-state="current"] .wk-overview-mark::before { content:""; width:10px; height:10px; border-radius:var(--fh-radius-pill); background:var(--fh-accent); box-shadow:0 0 10px var(--fh-accent); }
+.wk-overview-row[data-state="next"] .wk-overview-name { color:var(--fh-muted); }
+@keyframes wk-sheet-up { from { transform:translateY(100%); } }
+@media (prefers-reduced-motion:reduce) { .wk-overview { animation:none; } }

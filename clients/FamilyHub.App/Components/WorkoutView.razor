@@ -6,7 +6,7 @@
 @if (Item is not null && workout is not null)
 {
     <WorkoutStage Workout="workout" ExerciseId="@Item.Exercise" Title="@DayTitle" Strong="Strong" Tone="Tone" BestMax="BestMax" HeaviestKg="HeaviestKg" RestSeconds="Item.RestSeconds"
-                  MetHour="MetHour" Started="WorkoutStarted" PausedBefore="PausedBefore" KcalBefore="KcalBefore" RestUntil="RestUntil" NextName="@NextName"
+                  MetHour="MetHour" Started="WorkoutStarted" PausedBefore="PausedBefore" KcalBefore="KcalBefore" RestUntil="RestUntil" NextName="@NextName" Overview="Overview"
                   Saving="saving" SaveStatus="@saveStatus" Log="LogTimed" Correct="Correct" Leave="LeaveStage" />
 }
 else if (PlannedExercise is { Length: > 0 } && !planned)
@@ -99,6 +99,7 @@ else
     [Parameter] public double KcalBefore { get; set; }
     [Parameter] public DateTimeOffset? RestUntil { get; set; }
     [Parameter] public string? NextName { get; set; }
+    [Parameter] public IReadOnlyList<WorkoutOverviewRow> Overview { get; set; } = [];
     [Parameter] public EventCallback<StageLeft> Leave { get; set; }
 
     async Task LogTimed(LiftSet set, int? seconds)

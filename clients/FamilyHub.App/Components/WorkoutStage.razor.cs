@@ -29,6 +29,8 @@ public partial class WorkoutStage
     [Parameter] public double PausedBefore { get; set; }
     [Parameter] public double KcalBefore { get; set; }
     [Parameter] public string? NextName { get; set; }
+    /// <summary>The day's exercises for the overview sheet; empty for a single exercise.</summary>
+    [Parameter] public IReadOnlyList<WorkoutOverviewRow> Overview { get; set; } = [];
     [Parameter] public bool Saving { get; set; }
     [Parameter] public string? SaveStatus { get; set; }
     [Parameter] public Func<LiftSet, int?, Task> Log { get; set; } = (_, _) => Task.CompletedTask;
@@ -100,7 +102,8 @@ public partial class WorkoutStage
                 {
                     restEnded = setStarted = DateTimeOffset.UtcNow;
                     restSaying = NextSaying();
-                    if (!asking) focusNext = "wk-set-done";
+                    // An open sheet (muscles, form cues, overview) keeps focus; the rest ending only moves it on the bare stage.
+                    if (!asking && !muscles && !form && !overview) focusNext = "wk-set-done";
                     _ = Buzz(200);
                 }
                 resting = now;
@@ -293,7 +296,10 @@ public partial class WorkoutStage
 
     void OpenForm() { form = true; focusNext = "wk-form-close"; }
     void CloseForm() { form = false; focusNext = "wk-info"; }
-    bool muscles;
+    bool muscles, overview;
+    int OverviewAt => Overview.ToList().FindIndex(row => row.State == WorkoutOverview.Current) + 1;
+    void OpenOverview() { overview = true; focusNext = "wk-overview-close"; }
+    void CloseOverview() { overview = false; focusNext = "wk-overview-open"; }
     void OpenMuscles() { muscles = true; focusNext = "wk-muscles-close"; }
     void CloseMuscles() { muscles = false; focusNext = "wk-muscles"; }
     void MusclesKey(KeyboardEventArgs args) { if (args.Key == "Escape") CloseMuscles(); }

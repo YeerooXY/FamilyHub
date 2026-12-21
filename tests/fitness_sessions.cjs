@@ -239,11 +239,30 @@ async function run(name, engine, options, sizes) {
         assert.ok(await sheet.locator('#wk-muscles-close').isVisible(), name + ' Close stays visible');
         await page.waitForTimeout(400);
         await app.shoot(name, '3-info-muscles');
+        await page.waitForFunction(() => document.activeElement?.id === 'wk-muscles-close', null, {timeout: 8000})
+            .catch(async () => assert.fail(name + ' focus is on ' + await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))));
         await page.keyboard.press('Escape');
         await page.waitForFunction(() => document.activeElement?.id === 'wk-muscles');
         const head = await page.evaluate(() => { const box = id => document.getElementById(id).getBoundingClientRect(), title = box('wk-exercise');
             return {gap: box('wk-info').left - box('wk-muscles').right, clear: title.right <= box('wk-muscles').left + 1}; });
         assert.ok(head.gap >= 0 && head.clear, name + ' the two round buttons sit side by side, clear of the title ' + JSON.stringify(head));
+        // The overview lists the day's exercises with the current one marked, fits the window, and hands focus back to its button.
+        await page.locator('#wk-overview-open').click();
+        const overview = page.locator('.wk-overview');
+        await overview.locator('.wk-overview-row').first().waitFor();
+        assert.ok(await overview.locator('.wk-overview-row').count() > 1, name + ' the overview lists the day');
+        assert.equal(await overview.locator('.wk-overview-row[data-state="current"]').count(), 1, name + ' one exercise is current');
+        await page.waitForFunction(() => document.activeElement?.id === 'wk-overview-close');
+        await page.waitForFunction(() => document.querySelector('.wk-overview').getAnimations().every(animation => animation.playState !== 'running'));
+        const sheetBox = await overview.boundingBox(), viewBox = page.viewportSize();
+        assert.ok(sheetBox.y >= 0 && sheetBox.y + sheetBox.height <= viewBox.height + 1, name + ' the overview fits the window');
+        const closeHit = await page.evaluate(() => { const box = document.getElementById('wk-overview-close').getBoundingClientRect();
+            return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest('#wk-overview-close') !== null; });
+        assert.ok(closeHit, name + ' Close is painted on top, clear of the music bar');
+        await page.waitForTimeout(400);
+        await app.shoot(name, '3-overview');
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => document.activeElement?.id === 'wk-overview-open');
         await page.locator('#wk-back').click();
         await page.locator('#wk-quit').click();
         const lift = async when => {

@@ -4919,4 +4919,7 @@
   <data name="Puzzle sent to the family." xml:space="preserve"><value>A rejtvényt elküldted a családnak.</value></data>
   <data name="Couldn't send the puzzle. Try again." xml:space="preserve"><value>Nem sikerült elküldeni a rejtvényt. Próbáld újra.</value></data>
   <data name="Muscles in {0}" xml:space="preserve"><value>{0}: izmok</value></data>
+  <data name="Now" xml:space="preserve"><value>Most</value></data>
+  <data name="Planned" xml:space="preserve"><value>Tervezett</value></data>
+  <data name="Workout overview, exercise {0} of {1}" xml:space="preserve"><value>Edzés áttekintése, {1} gyakorlatból a {0}.</value></data>
 </root>

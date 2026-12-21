@@ -4919,4 +4919,7 @@
   <data name="Puzzle sent to the family." xml:space="preserve"><value>Puzzle sent to the family.</value></data>
   <data name="Couldn't send the puzzle. Try again." xml:space="preserve"><value>Couldn't send the puzzle. Try again.</value></data>
   <data name="Muscles in {0}" xml:space="preserve"><value>Muscles in {0}</value></data>
+  <data name="Now" xml:space="preserve"><value>Now</value></data>
+  <data name="Planned" xml:space="preserve"><value>Planned</value></data>
+  <data name="Workout overview, exercise {0} of {1}" xml:space="preserve"><value>Workout overview, exercise {0} of {1}</value></data>
 </root>

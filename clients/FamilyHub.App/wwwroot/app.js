@@ -44,10 +44,11 @@ window.familyhub = {
         if (content) content.scrollTop = 0;
         if (document.activeElement === document.body) document.getElementById("content")?.focus();
     },
-    focus(id) {
+    // A render can land a few frames after the call that asked for it (a timer redraw in between), so wait up to ten frames.
+    focus(id, tries = 10) {
         const target = document.getElementById(id);
         if (target) target.focus();
-        else requestAnimationFrame(() => document.getElementById(id)?.focus());
+        else if (tries > 0) requestAnimationFrame(() => familyhub.focus(id, tries - 1));
     }
 };
 

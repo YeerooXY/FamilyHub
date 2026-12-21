@@ -14,7 +14,10 @@
         <button type="button" id="wk-back" class="wk-round" aria-label="@L["Pause workout"].Value" aria-haspopup="dialog" @onclick="Pause"><MusicIcon Name="back" /></button>
         <div class="wk-name">
             <h2 id="wk-title" tabindex="-1" data-strong="@(Strong ? "true" : null)"><span class="wk-title-text">@Title</span>@if (Strong) { <span class="wk-flame" aria-label="@L["Feeling strong"].Value" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.1-3.6 2.3-4.6.2 1.7 1 2.8 2.2 3.1C11 9 11.2 5.6 12 3z" /></svg></span> }</h2>
-            <p class="wk-time"><span class="fit-visually-hidden">@L["Workout time"] </span>@Clock(Elapsed)</p>
+            <p class="wk-time"><span class="fit-visually-hidden">@L["Workout time"] </span>@Clock(Elapsed)@if (Overview.Count > 1 && OverviewAt > 0)
+                {
+                    <button type="button" id="wk-overview-open" class="wk-progress" aria-haspopup="dialog" aria-label="@L["Workout overview, exercise {0} of {1}", OverviewAt, Overview.Count].Value" @onclick="OpenOverview">@L["{0} of {1}", OverviewAt, Overview.Count]</button>
+                }</p>
         </div>
         <dl class="wk-stats">
             <div class="wk-stat wk-stat-kcal"><dt>@L["Calories burned"]</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.3 2.4-5.2 3.6-8.7 1.6 1.4 2.4 3 2.4 4.6 1.2-.6 2-1.9 2.2-3.6 2.3 2 4.8 4.8 4.8 7.9C18.5 18.4 16 21 12 21z" /></svg>@((int)Math.Round(Kcal))<small>kcal</small></dd></div>
@@ -130,6 +133,10 @@
                 <button type="button" id="wk-quit" class="wk-quiet" @onclick="QuitWorkout">@L[Workout.Sets.Count > 0 ? "Quit and save" : "Quit"]</button>
             </div>
         </div>
+    }
+    @if (overview)
+    {
+        <WorkoutOverviewSheet Rows="Overview" Title="@Title" Closed="CloseOverview" />
     }
     @if (muscles)
     {

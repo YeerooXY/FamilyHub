@@ -1,0 +1,48 @@
+@* The workout overview (owner, 21 Dec 2026, concept A): a sheet from the bottom listing the day's exercises with each one's
+   drawing. Finished ones carry a tick and their best set, the current one glows, the rest show their planned sets and reps.
+   It closes with Close, Escape, the backdrop or a downward swipe on its grab line. *@
+<div class="wk-overlay wk-overview-backdrop" @onclick="Close">
+    <div class="wk-dialog wk-overview" role="dialog" aria-modal="true" aria-labelledby="wk-overview-title" @onclick:stopPropagation="true" @onkeydown="Key" @onpointerup="Drop" @onpointercancel="() => grabbedAt = null">
+        <div class="wk-overview-grab" aria-hidden="true" @onpointerdown="Grab"></div>
+        <header class="wk-overview-head">
+            <h3 id="wk-overview-title">@Title</h3>
+            <p>@L["{0} of {1}", Position, Rows.Count]</p>
+        </header>
+        <ol class="wk-overview-list">
+            @foreach (var row in Rows)
+            {
+                <li class="wk-overview-row" data-state="@row.State" aria-current="@(row.State == WorkoutOverview.Current ? "step" : null)">
+                    <span class="wk-overview-mark" aria-hidden="true">
+                        @if (row.State == WorkoutOverview.Done) { <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> }
+                    </span>
+                    <img src="@Art(row.Exercise)" alt="" draggable="false" />
+                    <span class="wk-overview-name">@FitnessText.Exercise(L, ExerciseCatalog.Find(row.Exercise)?.Name ?? row.Exercise)</span>
+                    <span class="wk-overview-figures"><span class="fit-visually-hidden">@L[StateName(row.State)] </span>@row.Figures</span>
+                </li>
+            }
+        </ol>
+        <button type="button" id="wk-overview-close" class="wk-primary" @onclick="Close">@L["Close"]</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<WorkoutOverviewRow> Rows { get; set; } = [];
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public EventCallback Closed { get; set; }
+
+    int Position => Rows.ToList().FindIndex(row => row.State == WorkoutOverview.Current) + 1;
+    double? grabbedAt;
+
+    static string Art(string id) => ExerciseCatalog.Find(id) is { } exercise ? FitnessExerciseCard.ArtFor(exercise) : $"fitness-icons/line-{id}.webp";
+    static string StateName(string state) => state switch { WorkoutOverview.Done => "Done", WorkoutOverview.Current => "Now", _ => "Planned" };
+
+    Task Close() => Closed.InvokeAsync();
+    Task Key(KeyboardEventArgs args) => args.Key == "Escape" ? Close() : Task.CompletedTask;
+    void Grab(PointerEventArgs args) => grabbedAt = args.ClientY;
+    Task Drop(PointerEventArgs args)
+    {
+        var moved = grabbedAt is { } start ? args.ClientY - start : 0;
+        grabbedAt = null;
+        return moved > 60 ? Close() : Task.CompletedTask;
+    }
+}
