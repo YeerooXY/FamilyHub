@@ -147,6 +147,28 @@ async function run(name, engine, options, sizes) {
         await focused('fit-screen-title', 'the summary takes focus at its title');
         assert.equal(await page.locator('.fit-summary .fit-done-ex').count(), 1, `${name} the summary lists today's exercise`);
         assert.match(await text('.fit-summary-stats'), /Minutes[\s\S]*Sets[\s\S]*kcal/i, `${name} the summary adds up the day`);
+        // Finish rests on the bottom edge of the screen (above a desktop player), painted on top, and the last row scrolls clear of it: always on phones, and on any
+        // window shorter than the summary.
+        const phone = options.viewport.width <= 520;
+        for (const height of [options.viewport.height, 420]) {
+            await page.setViewportSize({width: options.viewport.width, height});
+            await settle();
+            const finish = await page.evaluate(() => {
+                const main = document.querySelector('main'), button = document.getElementById('fit-summary-done'), bar = button.parentElement;
+                const top = () => { const box = button.getBoundingClientRect(); return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest('#fit-summary-done') === button; };
+                main.scrollTop = 0;
+                const tall = main.scrollHeight > main.clientHeight + 1, gap = Math.round(main.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom), first = top();
+                main.scrollTop = main.scrollHeight;
+                const last = [...document.querySelectorAll('.fit-summary > :not(.fit-summary-actions)')].at(-1).getBoundingClientRect().bottom;
+                const result = {tall, gap, first, end: top(), clear: last <= bar.getBoundingClientRect().top + 1, width: Math.round(button.getBoundingClientRect().width)};
+                main.scrollTop = 0;
+                return result;
+            });
+            assert.ok(height > 420 || finish.tall, `${name} a ${height} px window is shorter than the summary`);
+            assert.ok((!phone && !finish.tall || Math.abs(finish.gap) <= 2) && finish.first && finish.end && finish.clear && finish.width === 280, `${name} Finish rests at the bottom edge at ${height} px ${JSON.stringify(finish)}`);
+            if (height === 420) await shoot('4-summary-short');
+        }
+        await page.setViewportSize(options.viewport);
         await shoot('4-summary');
         await fits('the summary');
         await page.locator('#fit-summary-done').click();

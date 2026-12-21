@@ -181,7 +181,7 @@ button.fit-done-ex { cursor:pointer; }
 @keyframes fit-rise { from { opacity:0; translate:0 14px; } }
 
 /* The summary at the end of a workout. */
-.fit-summary { display:grid; gap:var(--fh-space-4); width:min(100%, 720px); margin:0 auto; padding-bottom:var(--fh-space-6); }
+.fit-summary { display:grid; gap:var(--fh-space-4); width:min(100%, 720px); margin:0 auto; }
 .fit-summary-head { display:grid; justify-items:center; gap:var(--fh-space-1); text-align:center; animation:fit-rise .45s ease backwards; }
 .fit-summary-head h2 { margin:0; font-size:var(--fh-text-3xl); letter-spacing:-.01em; }
 .fit-summary-head p { margin:0; color:color-mix(in srgb, var(--fh-ink) 66%, transparent); font-weight:700; }
@@ -203,8 +203,19 @@ button.fit-done-ex { cursor:pointer; }
 .fit-summary-cardio { display:grid; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; }
 .fit-summary-cardio li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-3); padding:var(--fh-space-3); border-radius:var(--fh-radius-xl); background:var(--fh-surface); }
 .fit-summary-cardio small { color:color-mix(in srgb, var(--fh-ink) 70%, transparent); font-weight:700; }
-.fit-summary-actions { position:sticky; bottom:var(--fh-space-3); display:grid; justify-items:center; }
-.fit-summary-actions .fit-pill { min-width:min(100%, 280px); }
+/* Finish rests on the window's bottom edge: the shell's reserve for the player, which Fitness floats, would hold it mid-screen.
+   The bar behind it is opaque, so tiles scroll out of sight before they reach the button. */
+.workspace > main:has(.fit-summary:not([inert] *)), main .fit-page:has(> .fit-summary) { padding-bottom:0; }
+.fit-summary-actions { position:sticky; bottom:0; z-index:1; display:grid; justify-items:center; padding:var(--fh-space-3) 0 max(var(--fh-space-4), env(safe-area-inset-bottom)); background:var(--fh-bg); }
+.fit-summary-actions::before { content:""; position:absolute; inset:auto 0 100%; height:28px; background:linear-gradient(transparent, var(--fh-bg)); pointer-events:none; }
+.fit-page .fit-summary-actions .fit-pill { width:min(100%, 280px); }
+/* Phones: a short day fills the window too, so Finish is always in the same place. */
+@media (max-width:520px) {
+    .workspace > main:has(.fit-summary:not([inert] *)) { display:flex; flex-direction:column; }
+    main .fit-page:has(> .fit-summary) { flex:1 0 auto; display:flex; flex-direction:column; }
+    .fit-summary { flex:1 0 auto; display:flex; flex-direction:column; align-items:stretch; }
+    .fit-summary-actions { margin-top:auto; }
+}
 
 /* Past workouts: tabs, months of day cards, a day, an exercise. */
 .fit-hist-bar { position:relative; }
