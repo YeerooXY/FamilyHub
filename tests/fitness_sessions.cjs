@@ -228,6 +228,22 @@ async function run(name, engine, options, sizes) {
         assert.equal(dots.now, dots.own, name + ' the current dot keeps its own colour');
         assert.ok(dots.size > dots.rest, name + ' the current dot is larger');
         await app.shoot(name, '3-current-dot');
+        // The muscles button beside "i" opens the body drawing with this exercise's muscles lit, named beside it, and fits the window.
+        await page.locator('#wk-muscles').click();
+        const sheet = page.locator('.wk-muscle-sheet');
+        await sheet.locator('.fit-body [data-key="primary"] dd').waitFor();
+        assert.ok(await sheet.locator('.fit-fig [data-fill="primary"]').count() > 0, name + ' the main muscles are lit');
+        assert.ok((await sheet.locator('.fit-body [data-key="primary"] dd').textContent()).trim().length > 0, name + ' the info sheet names the main muscles');
+        const box = await sheet.boundingBox(), view = page.viewportSize();
+        assert.ok(box.y >= 0 && box.y + box.height <= view.height + 1, `${name} the info sheet fits the window (${Math.round(box.y)}+${Math.round(box.height)} of ${view.height})`);
+        assert.ok(await sheet.locator('#wk-muscles-close').isVisible(), name + ' Close stays visible');
+        await page.waitForTimeout(400);
+        await app.shoot(name, '3-info-muscles');
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => document.activeElement?.id === 'wk-muscles');
+        const head = await page.evaluate(() => { const box = id => document.getElementById(id).getBoundingClientRect(), title = box('wk-exercise');
+            return {gap: box('wk-info').left - box('wk-muscles').right, clear: title.right <= box('wk-muscles').left + 1}; });
+        assert.ok(head.gap >= 0 && head.clear, name + ' the two round buttons sit side by side, clear of the title ' + JSON.stringify(head));
         await page.locator('#wk-back').click();
         await page.locator('#wk-quit').click();
         const lift = async when => {

@@ -70,6 +70,9 @@
             <div class="wk-card-head">
                 <h3 id="wk-exercise" tabindex="-1">@FitnessText.Exercise(L, Workout.Exercise)</h3>
                 <p class="wk-diff" data-intensity="@intensity">@L[DifficultyName(intensity)]</p>
+                @* The muscles button sits beside "i" and opens the Muscle map's body drawing with only this exercise's muscles lit
+                   (owner, 21 Dec 2026). *@
+                <button type="button" id="wk-muscles" class="wk-round wk-muscles" aria-label="@L["Muscles in {0}", FitnessText.Exercise(L, Workout.Exercise)].Value" aria-haspopup="dialog" @onclick="OpenMuscles"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2" /><path d="M6 8.5l6 1.5 6-1.5M12 10v5M9.5 21l2.5-6 2.5 6M7 13.5l1.5-4M17 13.5l-1.5-4" /></svg></button>
                 <button type="button" id="wk-info" class="wk-round wk-info" aria-label="@L["How to do {0}", FitnessText.Exercise(L, Workout.Exercise)].Value" aria-haspopup="dialog" @onclick="OpenForm">i</button>
             </div>
             <dl class="wk-nums">
@@ -125,6 +128,16 @@
                 <h3 id="wk-paused">@L["Paused"]</h3>
                 <button type="button" id="wk-resume" class="wk-primary" @onclick="Resume">@L["Resume"]</button>
                 <button type="button" id="wk-quit" class="wk-quiet" @onclick="QuitWorkout">@L[Workout.Sets.Count > 0 ? "Quit and save" : "Quit"]</button>
+            </div>
+        </div>
+    }
+    @if (muscles)
+    {
+        <div class="wk-overlay" role="dialog" aria-modal="true" aria-labelledby="wk-muscles-title" @onkeydown="MusclesKey">
+            <div class="wk-dialog wk-muscle-sheet">
+                <h3 id="wk-muscles-title">@FitnessText.Exercise(L, Workout.Exercise)</h3>
+                <FitnessBodyMap Works="@ExerciseId" />
+                <button type="button" id="wk-muscles-close" class="wk-primary" @onclick="CloseMuscles">@L["Close"]</button>
             </div>
         </div>
     }

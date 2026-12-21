@@ -293,6 +293,10 @@ public partial class WorkoutStage
 
     void OpenForm() { form = true; focusNext = "wk-form-close"; }
     void CloseForm() { form = false; focusNext = "wk-info"; }
+    bool muscles;
+    void OpenMuscles() { muscles = true; focusNext = "wk-muscles-close"; }
+    void CloseMuscles() { muscles = false; focusNext = "wk-muscles"; }
+    void MusclesKey(KeyboardEventArgs args) { if (args.Key == "Escape") CloseMuscles(); }
     void FormKey(KeyboardEventArgs args) { if (args.Key == "Escape") CloseForm(); }
 
     // A different saying from the last one.
