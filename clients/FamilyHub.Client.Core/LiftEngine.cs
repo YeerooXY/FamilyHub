@@ -38,7 +38,9 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
     /// <summary>
     /// The next set after the one just logged. A set that hits the goal (target reps with at least 1 rep left) keeps its weight,
     /// one with 2 reps or 2 reps in reserve to spare moves up one step when the estimate allows it, and a missed set follows the
-    /// estimate, never heavier.
+    /// estimate, never heavier. A set that kept its weight with reps to spare ("3–4" left against a target of 2, or more reps
+    /// than planned) asks for one more rep, up to the target plus 3, as the plan does between sessions (owner, 21 Dec 2026:
+    /// 22.5 kg x 6 with 3–4 left set after set, and the app never asked for more).
     /// </summary>
     public SetTarget Next(LiftSet latest, double? previousMax = null)
     {
@@ -48,7 +50,10 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
         var weight = latest.Reps < TargetReps ? Math.Min(estimated, latest.WeightKg)
             : (latest.Reps >= TargetReps + 2 || reserve >= TargetRir + 2) && CanStep(latest.WeightKg, max) ? Up(latest.WeightKg)
             : reserve >= 1 ? latest.WeightKg : Math.Min(estimated, latest.WeightKg);
-        return new(weight, TargetReps, TargetRir);
+        var spare = latest.Reps - TargetReps + reserve - TargetRir;
+        var reps = latest.Reps >= TargetReps && spare >= 1.5 && Math.Abs(weight - latest.WeightKg) < 1e-9
+            ? Math.Clamp(latest.Reps + 1, TargetReps, LiftProgression.TopReps(TargetReps)) : TargetReps;
+        return new(weight, reps, TargetRir);
     }
 
     /// <summary>

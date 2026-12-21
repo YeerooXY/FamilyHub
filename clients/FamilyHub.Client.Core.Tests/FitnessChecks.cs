@@ -70,6 +70,11 @@ internal static class FitnessChecks
         Check(Math.Abs(LiftEngine.EstimatedMax(new(27.5, 8, 0)) - 34.833) < 0.01, "Epley estimate for 27.5 x 8 to failure");
         Check(lift.Next(new(27.5, 8, 0)) == new SetTarget(25, 8, 2), "A hard set (0 in reserve) lowers the next weight to 25 x 8");
         Check(lift.Next(new(27.5, 8, 3)).WeightKg == 27.5 && lift.Next(new(27.5, 8, 5)).WeightKg == 30, "More in reserve keeps or raises the weight");
+        Check(lift.Next(new(27.5, 8, 3)) == new SetTarget(27.5, 9, 2) && lift.Next(new(27.5, 8, 1)).Reps == 8,
+            "3–4 left keeps the weight and asks one more rep; 1–2 left keeps the reps");
+        Check(new LiftEngine(TargetReps: 6, Weights: [20, 22.5, 25, 27.5]).Next(new(22.5, 6, 3)) is { WeightKg: 22.5, Reps: 7 }
+            && new LiftEngine(TargetReps: 6).Next(new(22.5, 10, 3)).Reps == 6,
+            "22.5 kg x 6 with 3–4 left asks for 7; a set with reps to spare that moves up keeps the planned reps");
         Check(lift.Next(new(27.5, 5, 0)).WeightKg == 25 && lift.Next(new(27.5, 3, 0)).WeightKg == 22.5, "Missing reps lowers the weight further");
         Check(lift.First(35).WeightKg == 27.5, "A first set comes from the estimated max of earlier sessions");
         Check(Math.Abs(LiftEngine.Blend(new(27.5, 8, 0), 40) - (0.7 * 34.833 + 12)) < 0.01, "An earlier estimate counts for 30 percent");
