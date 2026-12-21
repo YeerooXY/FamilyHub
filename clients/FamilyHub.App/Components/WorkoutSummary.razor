@@ -26,6 +26,7 @@
         @* A day of body-weight exercises lifts no weight to add up, so it has no kg tile. *@
         @if ((Day?.VolumeKg ?? 0) > 0) { <div><dd>@VolumeText</dd><dt>kg</dt></div> }
         <div><dd>@KcalText</dd><dt>kcal</dt></div>
+        <HeartTiles Heart="Day?.Heart" />
     </dl>
     @if (Day is { } shown)
     {
@@ -82,7 +83,7 @@
 
     IReadOnlyList<(string Name, string Facts)> Cardio => Entries.Where(entry => entry.Kind == "cardio" && DateOnly.FromDateTime(entry.When.LocalDateTime) == Date)
         .Select(entry => entry.ToCardioRun()).Select(run => (L[string.IsNullOrWhiteSpace(run.Name) ? "Treadmill run" : run.Name].Value,
-            $"{L["{0} min", run.Seconds / 60].Value}, {L["{0} kcal", run.Kcal.ToString("0", CultureInfo.InvariantCulture)].Value}")).ToList();
+            $"{L["{0} min", run.Seconds / 60].Value}, {L["{0} kcal", run.Kcal.ToString("0", CultureInfo.InvariantCulture)].Value}{(run.Heart is { } heart ? ", " + L["{0} bpm average", heart.Average].Value : "")}")).ToList();
 
     // The stage's count, or the day's sets when the app was reopened.
     int Minutes => Math.Max((int)Math.Round(Seconds / 60.0), Day?.Minutes ?? 0);

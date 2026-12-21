@@ -2,6 +2,7 @@
 @using System.Globalization
 @inject MusicSession Session
 @inject IJSRuntime JS
+@inject IServiceProvider Services
 
 @if (Item is not null && workout is not null)
 {
@@ -258,7 +259,7 @@ else
         PendingFitness lift;
         try
         {
-            var log = workout.Result(note) with { Strong = Strong, Light = Light };
+            var log = workout.Result(note) with { Strong = Strong, Light = Light, Heart = Heart(workout) };
             lift = FitnessRecords.Lift(log, id);
             outbox!.Add(lift);
             history[id] = log;
@@ -288,6 +289,9 @@ else
         focus = "wk-saved";
         await RunningChanged.InvokeAsync(false);
     }
+
+    // From the exercise's start to its last set, so a correction saved later keeps the same heart rate.
+    HeartStats? Heart(WorkoutSession done) => (Services.GetService(typeof(HeartRateSession)) as HeartRateSession)?.Between(done.Started, done.Sets[^1].At ?? DateTimeOffset.UtcNow);
 
     async Task Done()
     {

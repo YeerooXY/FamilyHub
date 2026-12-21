@@ -8,7 +8,7 @@ import threading
 from flask import g, jsonify, request
 
 from . import fitness_photos
-from .fitness_kinds import _number, clean_activity, clean_cardio, clean_lift, clean_program
+from .fitness_kinds import HEART, _number, clean_activity, clean_cardio, clean_lift, clean_program
 from .fitness_profile import clean_goal, clean_plan, clean_profile, clean_setup, clean_place
 from .state import state_path
 from .sudoku_kind import clean_sudoku
@@ -90,9 +90,10 @@ class FitnessStore:
         return [{"id": id, "kind": kind, "at": at, "author": owner, "data": json.loads(data)} for owner, at, data in rows]
 
     def put(self, owner, id, kind, at, data, expected_at=None):
-        """Saves an entry. Sending the same id again replaces it, so a retry from the phone never duplicates a result."""
+        """Saves an entry. Sending the same id again replaces it, so a retry from the phone never duplicates a result.
+        An app from before heart rates were saved leaves them out when it corrects a set, so the saved ones stay."""
         with self.lock, self.connect() as db:
-            known = db.execute("SELECT kind, at FROM entries WHERE owner = ? AND id = ?", (owner, id)).fetchone()
+            known = db.execute("SELECT kind, at, data FROM entries WHERE owner = ? AND id = ?", (owner, id)).fetchone()
             if known and known[0] != kind:
                 return None
             if expected_at is not None:
@@ -101,6 +102,9 @@ class FitnessStore:
                 at = max(at, expected_at + 1)
             if not known and db.execute("SELECT COUNT(*) FROM entries WHERE owner = ?", (owner,)).fetchone()[0] >= MAX_ENTRIES:
                 return None
+            if known and kind in ("lift", "cardio") and not any(key in data for key in HEART):
+                saved = json.loads(known[2])
+                data = {**data, **{key: saved[key] for key in HEART if key in saved}}
             db.execute("INSERT OR REPLACE INTO entries VALUES (?, ?, ?, ?, ?)", (owner, id, kind, at, json.dumps(data, separators=(",", ":"))))
         return not known
 

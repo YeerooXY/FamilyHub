@@ -165,7 +165,7 @@
             {
                 case "cardio":
                     var run = entry.ToCardioRun();
-                    return new(entry, "treadmill", L[string.IsNullOrWhiteSpace(run.Name) ? "Treadmill run" : run.Name].Value, Facts(run.Seconds, null, run.Kcal));
+                    return new(entry, "treadmill", L[string.IsNullOrWhiteSpace(run.Name) ? "Treadmill run" : run.Name].Value, Facts(run.Seconds, null, run.Kcal, run.Heart));
                 case FamilyHub.Client.Core.Activities.Kind:
                     var session = entry.ToActivity();
                     var sport = FamilyHub.Client.Core.Activities.Find(session.Sport);
@@ -180,12 +180,13 @@
         return null;
     }
 
-    // "45 min, 14.5 km, 340 kcal"
-    string Facts(int seconds, double? km, double kcal) => string.Join(", ", new[]
+    // "45 min, 14.5 km, 340 kcal, 142 bpm average"
+    string Facts(int seconds, double? km, double kcal, HeartStats? heart = null) => string.Join(", ", new[]
     {
         L["{0} min", (seconds / 60).ToString(CultureInfo.InvariantCulture)].Value,
         km is { } distance ? L["{0} km", distance.ToString("0.##", Language.Culture)].Value : null,
-        L["{0} kcal", kcal.ToString("0", CultureInfo.InvariantCulture)].Value
+        L["{0} kcal", kcal.ToString("0", CultureInfo.InvariantCulture)].Value,
+        heart is { } beats ? L["{0} bpm average", beats.Average].Value : null
     }.OfType<string>());
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

@@ -3,6 +3,7 @@
 DAYS = ("push", "pull", "legs", "upper", "full", "arms", "core")
 SPORTS = ("cycling", "walking", "running", "swimming", "hiking", "ball", "yoga", "other")
 EFFORTS = ("easy", "moderate", "hard")
+HEART = ("bpm_avg", "bpm_max")
 
 
 def _number(value, low, high):
@@ -30,11 +31,18 @@ def _list(value, high):
     return value if isinstance(value, list) and 1 <= len(value) <= high else None
 
 
+def _heart(data):
+    """Whether the optional heart rate is valid: the average and the highest together, in beats per minute."""
+    if "bpm_avg" not in data and "bpm_max" not in data:
+        return True
+    return _int(data.get("bpm_avg"), 25, 250) and _int(data.get("bpm_max"), data["bpm_avg"], 250)
+
+
 def clean_lift(data):
     """One exercise in one session: its sets with weight, repetitions, reps in reserve, the warm-up flag and optionally how
     long the set took (seconds), when it was logged (at, Unix seconds) and what was planned for it (goal_kg, goal_reps and
-    goal_max for a range of reps), whether the lifter marked the day as a strong one or a light one, and the workout it belonged to."""
-    if not _keys(data, ("exercise", "sets"), ("note", "strong", "light", "day")) or not feeling(data) or data.get("day", "push") not in DAYS:
+    goal_max for a range of reps), whether the lifter marked the day as a strong one or a light one, the workout it belonged to and the heart rate during it."""
+    if not _keys(data, ("exercise", "sets"), ("note", "strong", "light", "day", *HEART)) or not feeling(data) or not _heart(data) or data.get("day", "push") not in DAYS:
         return None
     exercise, sets = _text(data["exercise"], 1, 60), _list(data["sets"], 30)
     if exercise is None or sets is None:
@@ -58,7 +66,7 @@ def clean_lift(data):
         if note is None:
             return None
         result["note"] = note
-    return {**result, **{key: data[key] for key in ("strong", "light", "day") if key in data}}
+    return {**result, **{key: data[key] for key in ("strong", "light", "day", *HEART) if key in data}}
 
 
 def _goal(item):
@@ -94,8 +102,8 @@ def clean_program(data):
 
 
 def clean_cardio(data):
-    """A finished cardio run: name, duration, estimated energy, body weight used and whether it ended early."""
-    if not _keys(data, ("name", "seconds", "kcal", "kg", "stoppedEarly")):
+    """A finished cardio run: name, duration, estimated energy, body weight used, whether it ended early and optionally the heart rate."""
+    if not _keys(data, ("name", "seconds", "kcal", "kg", "stoppedEarly"), HEART) or not _heart(data):
         return None
     name = _text(data["name"], 0, 40)
     if name is None or type(data["stoppedEarly"]) is not bool:

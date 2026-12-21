@@ -16,6 +16,18 @@ public sealed record WorkoutDay(DateOnly Date, string Focus, IReadOnlyList<DayEx
     public double VolumeKg => Exercises.Sum(item => item.VolumeKg);
     public bool HasRecord => Exercises.Any(item => item.HasRecord);
 
+    /// <summary>The day's heart rate from the exercises that have one, each counted by how long it took; null when none has.</summary>
+    public HeartStats? Heart
+    {
+        get
+        {
+            var measured = Exercises.Where(item => item.Log.Heart is not null).Select(item => (Heart: item.Log.Heart!,
+                Seconds: Math.Max(1, ((item.Log.Sets[^1].At ?? item.Log.When) - item.Log.When).TotalSeconds))).ToList();
+            return measured.Count == 0 ? null : new((int)Math.Round(measured.Sum(item => item.Heart.Average * item.Seconds) / measured.Sum(item => item.Seconds)),
+                measured.Max(item => item.Heart.Max));
+        }
+    }
+
     /// <summary>From the first set's start to the last set; null when the sets have no times, such as an imported log.</summary>
     public int? Minutes
     {

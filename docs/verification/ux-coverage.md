@@ -1,5 +1,13 @@
 # Interface verification
 
+## 21 December 2026 Fitness: saved heart rate
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Avg bpm and Max bpm tiles: Past workouts day and exercise, workout summary, treadmill result | Windows Chromium, Mac WebKit, Pixel 7 and iPhone 13 (emulated); no sideways scroll. | Same as the other tiles. | Not changed. | Number and label pairs in the existing lists. | No tiles without a heart rate; Hungarian catalogue parity. |
+
+A real strap or watch and real phones remain.
+
 ## 21 December 2026 Fitness: week's workouts, plates, summary, Past workouts by day
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

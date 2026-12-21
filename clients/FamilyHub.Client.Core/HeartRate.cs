@@ -42,6 +42,9 @@ public static class HeartRateMath
             .Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase)) ? "watch" : "strap";
 }
 
+/// <summary>The average and highest heart rate over an exercise, a workout or a run.</summary>
+public sealed record HeartStats(int Average, int Max);
+
 public enum HeartRateState { Disconnected, Connecting, Connected, Lost }
 
 /// <summary>One heart rate source at a time: its state, the latest heart rate and its battery level.</summary>
@@ -68,6 +71,33 @@ public sealed class HeartRateSession(IHeartRateTransport transport)
 
     public IHeartRateTransport Transport => transport;
 
+    /// <summary>Fewer readings than this say too little about an exercise.</summary>
+    public const int MinReadings = 5;
+    // About six hours at one reading a second; kept across a dropped link and a change of device.
+    const int MaxReadings = 21_600;
+    readonly Queue<(DateTimeOffset At, int Bpm)> readings = new();
+
+    /// <summary>The average and highest reading between two moments; null without enough readings.</summary>
+    public HeartStats? Between(DateTimeOffset from, DateTimeOffset to)
+    {
+        List<int> found;
+        lock (readings) found = readings.Where(item => item.At >= from && item.At <= to).Select(item => item.Bpm).ToList();
+        return found.Count < MinReadings ? null : new((int)Math.Round(found.Average(), MidpointRounding.AwayFromZero), found.Max());
+    }
+
+    void Read(int bpm)
+    {
+        Bpm = bpm; ReadAt = Environment.TickCount64;
+        // The server takes 25 to 250; anything else is a sensor without skin contact.
+        if (bpm is >= 25 and <= 250)
+            lock (readings)
+            {
+                readings.Enqueue((DateTimeOffset.UtcNow, bpm));
+                if (readings.Count > MaxReadings) readings.Dequeue();
+            }
+        Changed?.Invoke();
+    }
+
     public async Task ConnectAsync(string deviceId, CancellationToken cancel = default)
     {
         if (State is HeartRateState.Connected or HeartRateState.Connecting && DeviceId == deviceId) return;
@@ -77,7 +107,7 @@ public sealed class HeartRateSession(IHeartRateTransport transport)
         Set(HeartRateState.Connecting);
         try
         {
-            await transport.ConnectAsync(deviceId, bpm => { if (DeviceId == deviceId) { Bpm = bpm; ReadAt = Environment.TickCount64; Changed?.Invoke(); } }, cancel);
+            await transport.ConnectAsync(deviceId, bpm => { if (DeviceId == deviceId) Read(bpm); }, cancel);
             Battery = await transport.BatteryAsync(cancel);
             Set(HeartRateState.Connected);
         }

@@ -26,6 +26,7 @@
             }
             @if (Estimate(item) is { } max) { <div><dd>@FitnessText.Kilos(Language, Math.Round(max, 1))</dd><dt>@L["Estimated max"]</dt></div> }
             <div><dd>@item.VolumeKg.ToString("#,0", Language.Culture)</dd><dt>@L["Total kg"]</dt></div>
+            <HeartTiles Heart="item.Log.Heart" />
         </dl>
     </section>
     <WorkoutPlates Plates="WorkoutPlates.From(item.Sets)" Size="stage" Exercise="@item.Log.Exercise" IdPrefix="fit-hist-set" Edit="EditSet" Busy="saving" Kilos="true" />
@@ -50,6 +51,7 @@ else
             <div><dd>@Day.Exercises.Count</dd><dt>@L["Exercises"]</dt></div>
             <div><dd>@Day.Sets</dd><dt>@L["Sets"]</dt></div>
             <div><dd>@Day.VolumeKg.ToString("#,0", Language.Culture)</dd><dt>kg</dt></div>
+            <HeartTiles Heart="Day.Heart" />
         </dl>
     </section>
     <ol class="fit-done-list" aria-label="@L["Exercises"].Value">

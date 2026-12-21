@@ -112,6 +112,28 @@ class FitnessKindTests(test_fitness.FitnessTests):
             self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {**lift, "sets": [part]}}).status_code, 400, missing)
         self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": {**lift, "day": "monday"}}).status_code, 400)
 
+    def test_lifts_and_runs_keep_their_heart_rate(self):
+        owner, token = self.selected("sample-a")
+        heart = {"bpm_avg": 132, "bpm_max": 171}
+        lift = {"exercise": "Bench press", "sets": [{"kg": 60, "reps": 8, "rir": 2, "warmup": False}]}
+        for entry_id, kind, data in ((FIRST, "lift", lift), (SECOND, "cardio", {**CARDIO, "name": "Hills"})):
+            with self.subTest(kind=kind):
+                def put(value):
+                    return self.put(owner, token, entry_id, {"kind": kind, "at": AT, "data": value}).status_code
+
+                def kept():
+                    return self.go(owner, "GET", f"{API}?kind={kind}").json["entries"][0]["data"]
+                self.assertEqual(put({**data, **heart}), 201)
+                self.assertEqual(kept(), {**data, **heart})
+                # An older app leaves the heart rate out when it saves a correction: the saved one stays.
+                self.assertEqual(put(data), 200)
+                self.assertEqual(kept(), {**data, **heart})
+                self.assertEqual(put({**data, "bpm_avg": 25, "bpm_max": 250}), 200)
+                self.assertEqual(kept(), {**data, "bpm_avg": 25, "bpm_max": 250})
+                for bad in ({"bpm_avg": 132}, {"bpm_max": 171}, {"bpm_avg": 24, "bpm_max": 171}, {"bpm_avg": 132, "bpm_max": 251}, {"bpm_avg": 172, "bpm_max": 171},
+                            {"bpm_avg": 132.5, "bpm_max": 171}, {"bpm_avg": "132", "bpm_max": 171}, {"bpm_avg": True, "bpm_max": 171}, {"bpm_avg": None, "bpm_max": None}):
+                    self.assertEqual(put({**data, **bad}), 400, bad)
+
     def test_request_limit_accepts_full_lift_with_escaped_unicode(self):
         owner, token = self.selected("sample-a")
         mark = "\U0001f3cb"

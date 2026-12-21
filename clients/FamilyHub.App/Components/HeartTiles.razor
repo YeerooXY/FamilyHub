@@ -1,0 +1,10 @@
+@* The average and highest heart rate as two tiles of a workout's numbers; nothing when no heart rate was measured. *@
+@if (Heart is { } heart)
+{
+    <div><dd>@heart.Average</dd><dt>@L["Avg bpm"]</dt></div>
+    <div><dd>@heart.Max</dd><dt>@L["Max bpm"]</dt></div>
+}
+
+@code {
+    [Parameter] public HeartStats? Heart { get; set; }
+}

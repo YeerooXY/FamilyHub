@@ -32,6 +32,11 @@
                 <dl class="tm-totals">
                     <div><dt>@L["Duration"]</dt><dd>@TreadmillSetupChart.Clock(result.Seconds)</dd></div>
                     <div><dt>@L["Estimated calories"]</dt><dd>@L["{0:0} kcal", result.Kcal]</dd></div>
+                    @if (heartStats is { } beats)
+                    {
+                        <div><dt>@L["Avg bpm"]</dt><dd>@beats.Average</dd></div>
+                        <div><dt>@L["Max bpm"]</dt><dd>@beats.Max</dd></div>
+                    }
                 </dl>
                 <p class="tm-saved" role="status">@L[saveMessage]</p>
             }
@@ -116,6 +121,7 @@
     TreadmillHeartEstimate heart = null!;
     readonly CancellationTokenSource ticks = new();
     PendingFitness? pending;
+    HeartStats? heartStats;
     string saveMessage = "Saving your result";
     string? focus = "cb-stop";
     bool disposed, saving = true, saveFailed, retryingStop, controlsReleased, acting;
@@ -143,7 +149,7 @@
 
     int Elapsed => runner.Position is { } at ? Program.Blocks.Take(at.Index).Sum(block => block.Seconds) + at.Block.Seconds - at.SecondsLeft : runner.Result?.Seconds ?? 0;
     double Kcal => runner.Result?.Kcal ?? runner.Position?.Kcal ?? 0;
-    int? Bpm => Services.GetService(typeof(HeartRateSession)) is HeartRateSession { State: HeartRateState.Connected, Bpm: { } bpm } ? bpm : null;
+    int? Bpm => Services.GetService(typeof(HeartRateSession)) is HeartRateSession { FreshBpm: { } bpm } ? bpm : null;
 
     string ResultTitle => runner.EndedBy switch
     {
@@ -162,7 +168,7 @@
         {
             Target = Target, Age = Age ?? 35,
             // A reading older than 10 seconds counts as none, so the belt returns to the plan.
-            HeartRate = () => sensor is { State: HeartRateState.Connected, Bpm: { } bpm } && Environment.TickCount64 - sensor.ReadAt <= 10_000 ? bpm : null
+            HeartRate = () => sensor?.FreshBpm
         };
         runner.Changed += OnRunnerChanged;
     }
@@ -197,7 +203,8 @@
         }
         if (result is not null)
         {
-            pending = FitnessRecords.Cardio(result);
+            heartStats = (Services.GetService(typeof(HeartRateSession)) as HeartRateSession)?.Between(result.When, DateTimeOffset.UtcNow);
+            pending = FitnessRecords.Cardio(result with { Heart = heartStats });
             await Save();
         }
         else saving = false;

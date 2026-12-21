@@ -53,6 +53,31 @@ internal static class HeartRateChecks
         strap.Drop();
         Thread.Sleep(60);
         Check(strap.Connects == before, "no retry after a deliberate disconnect");
+
+        // The average and highest over an exercise come from its own readings; too few readings, or none in that time, give nothing.
+        var from = DateTimeOffset.UtcNow;
+        heart.ConnectAsync("strap").GetAwaiter().GetResult();
+        foreach (var bpm in new[] { 120, 130, 10, 140 }) strap.Beat!(bpm);
+        Check(heart.Between(from, DateTimeOffset.UtcNow) is null, "a few readings give no average, and 10 bpm is no reading");
+        foreach (var bpm in new[] { 150, 161 }) strap.Beat!(bpm);
+        var until = DateTimeOffset.UtcNow;
+        Check(heart.Between(from, until) == new HeartStats(140, 161), $"average and highest, got {heart.Between(from, until)}");
+        strap.Drop();
+        Check(heart.Between(from, until) == new HeartStats(140, 161), "a dropped link keeps the readings");
+        Check(heart.Between(until.AddMinutes(1), until.AddMinutes(2)) is null, "another exercise has its own readings");
+
+        // They are saved with the exercise and the run, survive a corrected set, and make up the day's numbers by how long each took.
+        var start = DateTimeOffset.FromUnixTimeSeconds(1796000000);
+        LiftLog Lift(string name, int minutes, int average, int max, int after) => new(start.AddMinutes(after), name,
+            [new LoggedSet(60, 8, 2, false, 40, start.AddMinutes(after + minutes))], Heart: new(average, max));
+        var bench = Lift("Bench press", 10, 120, 150, 0);
+        Check(FitnessRecords.Lift(bench).ToEntry().ToLiftLog().Heart == bench.Heart
+            && FitnessRecords.Lift(bench with { Heart = null }).ToEntry().ToLiftLog().Heart is null, "an exercise keeps its heart rate, or has none");
+        var run = new CardioRun(start, "Hills", 1800, 250, 78, false, new(142, 171));
+        Check(FitnessRecords.Cardio(run).ToEntry().ToCardioRun() == run, "a run keeps its heart rate");
+        var day = WorkoutDays.Group([FitnessRecords.Lift(bench).ToEntry(), FitnessRecords.Lift(Lift("Squat", 30, 140, 168, 10)).ToEntry(),
+            FitnessRecords.Lift(Lift("Deadlift", 5, 1, 1, 40) with { Heart = null }).ToEntry()]).Single();
+        Check(day.Heart == new HeartStats(135, 168), $"the day counts each exercise by its time, got {day.Heart}");
         return checks;
     }
 }

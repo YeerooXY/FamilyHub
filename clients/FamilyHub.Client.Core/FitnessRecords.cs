@@ -16,13 +16,13 @@ public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup, int? S
 public sealed record SetGoal(double Kg, int Reps, int? MaxReps = null);
 
 /// <summary>One exercise performed in one session ("lift" entry). Day is the workout it belonged to, such as "push" (PlanEngine.Focus).</summary>
-public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false, bool Light = false, string? Day = null)
+public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false, bool Light = false, string? Day = null, HeartStats? Heart = null)
 {
     public IReadOnlyList<LoggedSet> Working => Sets.Where(set => !set.Warmup).ToList();
 }
 
 /// <summary>A finished cardio run ("cardio" entry).</summary>
-public sealed record CardioRun(DateTimeOffset When, string Name, int Seconds, double Kcal, double Kg, bool StoppedEarly);
+public sealed record CardioRun(DateTimeOffset When, string Name, int Seconds, double Kcal, double Kg, bool StoppedEarly, HeartStats? Heart = null);
 
 public static class FitnessRecords
 {
@@ -37,7 +37,15 @@ public static class FitnessRecords
         entry.Data.TryGetProperty("note", out var note) ? note.GetString() : null,
         entry.Data.TryGetProperty("strong", out var strong) && strong.GetBoolean(),
         entry.Data.TryGetProperty("light", out var light) && light.GetBoolean(),
-        entry.Data.TryGetProperty("day", out var day) ? day.GetString() : null);
+        entry.Data.TryGetProperty("day", out var day) ? day.GetString() : null, Heart(entry.Data));
+
+    static HeartStats? Heart(JsonElement data) => data.TryGetProperty("bpm_avg", out var average) && data.TryGetProperty("bpm_max", out var max)
+        ? new(average.GetInt32(), max.GetInt32()) : null;
+
+    static void AddHeart(Dictionary<string, object> data, HeartStats? heart)
+    {
+        if (heart is not null) (data["bpm_avg"], data["bpm_max"]) = (heart.Average, heart.Max);
+    }
 
     public static CardioProgram ToCardioProgram(this FitnessEntry entry) => new(entry.Data.GetProperty("name").GetString()!,
         entry.Data.GetProperty("blocks").EnumerateArray().Select(block => new CardioBlock(block.GetProperty("seconds").GetInt32(),
@@ -46,7 +54,7 @@ public static class FitnessRecords
 
     public static CardioRun ToCardioRun(this FitnessEntry entry) => new(entry.When, entry.Data.GetProperty("name").GetString()!,
         entry.Data.GetProperty("seconds").GetInt32(), entry.Data.GetProperty("kcal").GetDouble(), entry.Data.GetProperty("kg").GetDouble(),
-        entry.Data.GetProperty("stoppedEarly").GetBoolean());
+        entry.Data.GetProperty("stoppedEarly").GetBoolean(), Heart(entry.Data));
 
     /// <summary>The same id replaces an earlier save, so a retry or a re-saved session stays one entry.</summary>
     public static PendingFitness Lift(LiftLog log, string? id = null)
@@ -60,6 +68,7 @@ public static class FitnessRecords
         if (log.Strong) data["strong"] = true;
         if (log.Light) data["light"] = true;
         if (log.Day is { } day) data["day"] = day;
+        AddHeart(data, log.Heart);
         return new(id ?? PendingFitness.NewId(), "lift", log.When.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
     }
 
@@ -86,9 +95,13 @@ public static class FitnessRecords
                 : new Dictionary<string, object> { ["seconds"] = block.Seconds, ["kmh"] = block.SpeedKmh, ["incline"] = block.InclinePercent }).ToList()
         }));
 
-    public static PendingFitness Cardio(CardioRun run, string? id = null) => new(id ?? PendingFitness.NewId(), "cardio", run.When.ToUnixTimeSeconds(),
-        JsonSerializer.Serialize(new Dictionary<string, object>
+    public static PendingFitness Cardio(CardioRun run, string? id = null)
+    {
+        var data = new Dictionary<string, object>
         {
             ["name"] = run.Name.Trim(), ["seconds"] = run.Seconds, ["kcal"] = run.Kcal, ["kg"] = run.Kg, ["stoppedEarly"] = run.StoppedEarly
-        }));
+        };
+        AddHeart(data, run.Heart);
+        return new(id ?? PendingFitness.NewId(), "cardio", run.When.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
+    }
 }

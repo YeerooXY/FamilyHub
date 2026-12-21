@@ -4946,4 +4946,7 @@
   <data name="New family place" xml:space="preserve"><value>Új családi hely</value></data>
   <data name="Everyone who picks this place gets its equipment. Changes here change it for them too." xml:space="preserve"><value>Aki ezt a helyet választja, ennek a felszerelését kapja. Az itteni változtatás nála is megjelenik.</value></data>
   <data name="Family places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>A családi helyek nem érhetők el. Nyisd meg újra a Fitnesst.</value></data>
+  <data name="Avg bpm" xml:space="preserve"><value>Átlagpulzus</value></data>
+  <data name="Max bpm" xml:space="preserve"><value>Max. pulzus</value></data>
+  <data name="{0} bpm average" xml:space="preserve"><value>átlagosan {0} bpm</value></data>
 </root>

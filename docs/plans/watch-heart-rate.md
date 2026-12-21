@@ -112,7 +112,7 @@ Difficulty is 1 (small, contained) to 5 (new platform app or uncertain signing).
 | 2 | Move "last paired heart device" out of `FitnessDevices.razor` so a workout or run connects it on open. Retry after `ConnectionLost` with growing waits while a workout is open. Remove old notification handlers. | 2 |
 | 3 | Keep the screen awake on the strength workout with the existing `familyhub.beep.keepAwake`. Add `bluetooth-central` and reword the iOS permission text. Test locked screens on both phones. | 2 |
 | 4 | Test with the family's real strap or watch and the treadmill. | 2 |
-| 5 | Save heart rate (below), show average and highest in the summary and history. | 3 |
+| 5 | Done 21 Dec 2026, awaiting server deployment: save the average and highest per exercise and run, show them in the summary and history. | 3 |
 | 6 | Chart and time in zones for a finished session. | 3 |
 | 7 | Windows transport: Plugin.BLE if its Windows support works, else `Windows.Devices.Bluetooth`. The app is unpackaged, so test whether any capability entry is needed. | 3 |
 | 8 | Health Connect summaries on Android. | 4 |

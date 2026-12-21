@@ -228,8 +228,14 @@ async function run(name, engine, options) {
             return {overflow: stage.scrollHeight - stage.clientHeight, bottom, window: innerHeight};
         });
         assert(runSize.overflow <= 1 && runSize.bottom <= runSize.window, name + ' heart rate fits ' + JSON.stringify(runSize));
-        await page.locator('#cb-stop').click();
-        await page.locator('#cb-done:not([aria-disabled=true])').click();
+        // The fixture's clock runs fast, so a short pattern can end by itself while the readings come in.
+        await page.waitForTimeout(5500);
+        if (await page.locator('#cb-stop').count()) await page.locator('#cb-stop').click();
+        await page.locator('#cb-done:not([aria-disabled=true])').waitFor();
+        assert.match((await page.locator('.tm-result .tm-totals').innerText()).replace(/\s+/g, ' '), /Avg bpm 1[34]\d Max bpm 14\d/, name + ' the run result shows its heart rate');
+        assert.equal(await noOverflow(page), true, name + ' the run result fits the width');
+        await shoot(page, name, '26-run-result');
+        await page.locator('#cb-done').click();
         await page.locator('#fit-back').click();
         await page.locator('#fit-tile-settings').click();
         await page.locator('#fit-set-devices').click();

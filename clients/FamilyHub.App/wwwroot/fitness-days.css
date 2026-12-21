@@ -195,7 +195,8 @@ button.fit-done-ex { cursor:pointer; }
 .fit-summary-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(76px, 1fr)); gap:var(--fh-space-2); margin:0; }
 /* Phones: two tiles a row, so four tiles never leave one alone on a second line. */
 @media (max-width:520px) { .fit-summary > .fit-summary-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-    .fit-summary > .fit-summary-stats:has(> div:nth-child(3):last-child) { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+    .fit-summary > .fit-summary-stats:has(> div:nth-child(3):last-child) { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    .fit-summary > .fit-summary-stats:has(> div:nth-child(5):last-child) > div:last-child { grid-column:1 / -1; } }
 .fit-summary-stats > div { display:grid; justify-items:center; gap:2px; padding:var(--fh-space-3) var(--fh-space-2); border-radius:var(--fh-radius-lg); background:var(--fh-surface); animation:fit-rise .45s .12s ease backwards; }
 .fit-summary-stats dd { margin:0; font-size:var(--fh-text-xl); font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .fit-summary-stats dt { color:color-mix(in srgb, var(--fh-ink) 66%, transparent); font-size:var(--fh-text-xs); font-weight:800; letter-spacing:.05em; text-transform:uppercase; }

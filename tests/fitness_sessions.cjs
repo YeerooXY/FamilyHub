@@ -216,8 +216,12 @@ async function run(name, engine, options, sizes) {
         await start.click();
         await page.locator('.wk-stage').waitFor();
         assert.ok(await page.locator('.wk-stat-heart').count() === 1, name + ' the workout shows the heart rate');
+        // Five readings, one a second, are enough for an average.
+        await page.waitForTimeout(5500);
         await finishExercise(page);
         await app.sent('lift', entry => entry.data.exercise === exercise && entry.data.light === true, name + ' the lighter exercise');
+        const beats = (await app.list('lift')).find(entry => entry.data.exercise === exercise).data;
+        assert.ok(beats.bpm_avg >= 138 && beats.bpm_avg <= beats.bpm_max && beats.bpm_max <= 142, name + ' the exercise is saved with its heart rate ' + JSON.stringify([beats.bpm_avg, beats.bpm_max]));
         // The next exercise opens with the rest that is left, and its dots have their own colours, the current one too.
         await page.locator('#wk-next').click();
         await page.locator('#wk-rest').waitFor();

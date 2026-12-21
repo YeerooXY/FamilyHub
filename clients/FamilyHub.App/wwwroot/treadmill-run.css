@@ -45,6 +45,9 @@
 .tm-stage .tm-result { grid-column:1 / -1; align-self:center; justify-self:center; display:grid; justify-items:center; gap:var(--fh-space-4); width:min(100%, 560px); text-align:center; }
 .tm-result h3, .tm-result p { margin:0; }
 .tm-result .tm-run-actions { width:100%; }
+/* With a heart rate the result has four numbers: two a row on phones. */
+@media (max-width:520px) { .tm-result .tm-totals:has(> :nth-child(3)) { display:grid; grid-template-columns:1fr 1fr; gap:var(--fh-space-4); }
+    .tm-result .tm-totals:has(> :nth-child(3)) > div { border:0; padding:0; } }
 .tm-result .tm-run-actions:has(> :only-child) { grid-template-columns:1fr; }
 
 @media (min-width:900px) {
