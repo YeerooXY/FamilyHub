@@ -26,11 +26,11 @@ else
             <b>@FitnessText.Exercise(L, Item.Log.Exercise)@if (Item.HasRecord) { <FlamingSkull Class="fit-done-skull" /><span class="fit-sr">, @L["New personal record"]</span> }</b>
             <small>@Top@if (Change is { } change) { <span class="fit-ex-change" data-change="@change.Kind"><span class="fit-sr">@L["Last time"]: </span>@change.Text</span> }</small>
         </span>
-        <WorkoutPlates Plates="WorkoutPlates.From(Item.Sets)" Size="card" Exercise="@Item.Log.Exercise" />
+        <WorkoutPlates Plates="WorkoutPlates.From(Item.Sets)" Size="card" Timed="Item.Log.InSeconds" />
     };
 
     string Top => Item.Top is { } top
-        ? top.Kg > 0 ? $"{FitnessText.Kilos(Language, top.Kg)} kg \u00d7 {top.Reps.ToString(CultureInfo.InvariantCulture)}" : FitnessText.Sets(Language, Item.Log)
+        ? top.Kg > 0 ? FitnessText.Lift(Language, top.Kg, top.Reps, Item.Log.InSeconds) : FitnessText.Sets(Language, Item.Log)
         : FitnessText.Sets(Language, Item.Log);
 
     // The heaviest set next to the heaviest set of the session before.
@@ -39,9 +39,9 @@ else
         get
         {
             if (Before?.Top is not { } was || Item.Top is not { } now) return null;
-            var change = new PlanChange(false, now.Kg - was.Kg, now.Reps - was.Reps, 0);
+            var change = new PlanChange(false, now.Kg - was.Kg, Before!.Log.InSeconds == Item.Log.InSeconds ? now.Reps - was.Reps : 0, 0);
             var kind = change.Same ? "same" : change.Kg < -0.01 || (Math.Abs(change.Kg) < 0.01 && change.Reps < 0) ? "down" : "up";
-            return (kind, FitnessText.Change(L, Language, change));
+            return (kind, FitnessText.Change(L, Language, change, Item.Log.InSeconds));
         }
     }
 }

@@ -3,7 +3,8 @@
    rate, calories and time. One meshed card for the exercise: weight and reps in large numbers, the lift's difficulty, an
    "i" for form cues, the line drawing, the planned reps in reserve and set dots. Set done turns to the "How did it go?"
    screen; a new personal record shows its own gold screen; then a rest ring takes the drawing's place and the numbers
-   show the next set. Space for the player stays below. *@
+   show the next set. A timed exercise (WorkoutStage.Timed.cs) counts its seconds in the same ring instead of ending on Set done.
+   Space for the player stays below. *@
 @using System.Globalization
 @implements IDisposable
 @inject IServiceProvider Services
@@ -30,17 +31,17 @@
 
     @if (record is { } best)
     {
-        <WorkoutRecord Exercise="@Workout.Exercise" Kg="best.WeightKg" Reps="best.Reps" When="recordAt" Done="RecordDone" />
+        <WorkoutRecord Exercise="@Workout.Exercise" Kg="best.WeightKg" Reps="best.Reps" Timed="Workout.Timed" When="recordAt" Done="RecordDone" />
     }
     @if (editing is { } fixing && fixing < Workout.Sets.Count)
     {
         var old = Workout.Sets[fixing];
-        <WorkoutSetSheet @key="@($"wk-edit-{fixing}")" Target="new SetTarget(old.Kg, old.Reps, old.Rir)" Warmup="old.Warmup" Increment="Increment" Title="@SetName(fixing)"
+        <WorkoutSetSheet @key="@($"wk-edit-{fixing}")" Target="new SetTarget(old.Kg, old.Reps, old.Rir)" Warmup="old.Warmup" Timed="Workout.Timed" Weighted="Weighted" Increment="Increment" Title="@SetName(fixing)"
                          Saved="Corrected" Closed="CloseEdit" />
     }
     else if (asking && Workout.Target is { } asked)
     {
-        <WorkoutSetSheet @key="@("wk-ask")" Target="asked" Warmup="Workout.IsWarmup" Increment="Increment" Saved="Logged" Closed="CloseSheet" />
+        <WorkoutSetSheet @key="@("wk-ask")" Target="@(Workout.Timed ? asked with { Reps = held } : asked)" Warmup="Workout.IsWarmup" Timed="Workout.Timed" Weighted="Weighted" Increment="Increment" Saved="Logged" Closed="CloseSheet" />
     }
     <article class="wk-card" data-tone="@Tone" aria-labelledby="wk-exercise" data-hidden="@(Sheet ? "true" : null)" inert="@Sheet">
         @if (Phase == "done")
@@ -52,7 +53,7 @@
                 @if (cheer is null)
                 {
                     <p role="status">@L["{0} sets done", Workout.WorkingDone]@(SaveStatus is { } status ? ". " + L[status].Value : "")</p>
-                    <WorkoutPlates Plates="Plates(LiftEstimates.SetIntensities(Workout, BestMax ?? 0, HeaviestKg))" Size="stage" Exercise="@Workout.Exercise" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving" />
+                    <WorkoutPlates Plates="Plates(LiftEstimates.SetIntensities(Workout, BestMax ?? 0, HeaviestKg))" Size="stage" Timed="Workout.Timed" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving" />
                 }
             </div>
             @if (cheer is null)
@@ -79,8 +80,8 @@
                 <button type="button" id="wk-info" class="wk-round wk-info" aria-label="@L["How to do {0}", FitnessText.Exercise(L, Workout.Exercise)].Value" aria-haspopup="dialog" @onclick="OpenForm">i</button>
             </div>
             <dl class="wk-nums">
-                <div><dt>@L["Weight"]</dt><dd id="wk-num-kg"><RollNumber Value="@target.WeightKg.ToString("0.##", Language.Culture)" Number="target.WeightKg" /><small>kg</small></dd></div>
-                <div><dt>@L["Reps"]</dt><dd id="wk-num-reps"><RollNumber Value="@target.Reps.ToString(CultureInfo.InvariantCulture)" Number="target.Reps" /></dd></div>
+                @if (Weighted) { <div><dt>@L["Weight"]</dt><dd id="wk-num-kg"><RollNumber Value="@target.WeightKg.ToString("0.##", Language.Culture)" Number="target.WeightKg" /><small>kg</small></dd></div> }
+                <div><dt>@L[Workout.Timed ? "Time" : "Reps"]</dt><dd id="wk-num-reps"><RollNumber Value="@(Workout.Timed ? Clock(target.Reps) : target.Reps.ToString(CultureInfo.InvariantCulture))" Number="target.Reps" /></dd></div>
             </dl>
             <div class="wk-mid">
                 @if (Phase == "rest")
@@ -97,6 +98,19 @@
                         <span class="wk-rest-hint" aria-hidden="true">@if (restPausedAt is null) { <svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" /></svg> } else { <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" /></svg> }</span>
                     </button>
                 }
+                else if (holdFrom is not null)
+                {
+                    @* The running time in the ring that rests use (concept A, timed-sets-2026-12-22). *@
+                    <div class="wk-rest wk-hold" role="timer" data-lead="@(Lead > 0 ? "true" : null)" data-reached="@(Lead == 0 && HoldSeconds >= target.Reps ? "true" : null)">
+                        <svg viewBox="0 0 200 200" aria-hidden="true">
+                            <circle class="wk-rest-track" cx="100" cy="100" r="86" />
+                            <circle class="wk-rest-arc" cx="100" cy="100" r="86" pathLength="100" stroke-dasharray="@($"{HoldShare(target.Reps) * 100:0.##} 100")" />
+                        </svg>
+                        @if (Lead > 0) { <span class="wk-rest-label">@L["Get ready"]</span> }
+                        <b id="wk-hold-time">@(Lead > 0 ? Lead.ToString(CultureInfo.InvariantCulture) : Clock(HoldSeconds))</b>
+                    </div>
+                    <span class="fit-visually-hidden" role="status">@(Lead > 0 ? L["Get ready"].Value : HoldSeconds >= target.Reps ? L["Time reached"].Value : "")</span>
+                }
                 else
                 {
                     @if (RestJustEnded)
@@ -110,14 +124,14 @@
                 }
             </div>
             <div class="wk-foot">
-                <WorkoutPlates Plates="Plates(intensities)" Size="stage" Exercise="@Workout.Exercise" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving"
+                <WorkoutPlates Plates="Plates(intensities)" Size="stage" Timed="Workout.Timed" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving"
                                Label="@L[Workout.IsWarmup ? "Warm-up {0} of {1}" : "Set {0} of {1}", Workout.SetNumber, Workout.IsWarmup ? Workout.Warmups.Count : Workout.PlannedSets].Value" />
-                @if (!Workout.IsWarmup)
+                @if (!Workout.IsWarmup && !Workout.Timed)
                 {
                     <p class="wk-reserve">@if (target.Rir == WorkoutMoments.Failure) { <b>@L["Failed (RIR)"]</b> } else { <b>@RirText(target.Rir)</b> @L["reps in reserve"] }</p>
                 }
             </div>
-            <button type="button" id="wk-set-done" class="wk-primary wk-set-done" @onclick="Primary">@L[Phase == "rest" ? "Start set" : "Set done"]</button>
+            <button type="button" id="wk-set-done" class="wk-primary wk-set-done" @onclick="Primary">@L[PrimaryLabel]</button>
         }
         @if (cheer is { } moment)
         {

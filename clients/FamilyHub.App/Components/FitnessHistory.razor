@@ -50,7 +50,7 @@
                                             {
                                                 <span class="fit-hist-lift">
                                                     <span class="fit-done-art">@if (lift.Exercise is { } drawn) { <img src="@FitnessExerciseCard.ArtFor(drawn)" alt="" draggable="false" loading="lazy" /> }</span>
-                                                    <WorkoutPlates Plates="WorkoutPlates.From(lift.Sets)" Size="mini" Exercise="@lift.Log.Exercise" />
+                                                    <WorkoutPlates Plates="WorkoutPlates.From(lift.Sets)" Size="mini" Timed="lift.Log.InSeconds" />
                                                 </span>
                                             }
                                         </span>

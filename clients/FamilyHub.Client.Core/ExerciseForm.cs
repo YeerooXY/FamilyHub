@@ -79,6 +79,7 @@ public static class ExerciseForm
         ["slam"] = ["Lift the ball overhead onto your toes.", "Slam it down in front of you, bending at the hips.", "Squat to pick it up with a flat back."],
         ["burpee"] = ["Squat down and place your hands on the floor.", "Jump your feet back to a plank, then forward again.", "Jump up with your arms overhead."],
         ["jump-rope"] = ["Keep your elbows close and turn the rope with your wrists.", "Jump just high enough to clear the rope.", "Land softly on the balls of your feet."],
+        ["battle-ropes"] = ["Hold one rope end in each hand and sink into a half squat, back flat.", "Whip one arm up as the other comes down, sending waves to the anchor.", "Keep the waves even and breathe steadily."],
     };
 
     /// <summary>The cues for an exercise id, found through its archetype; none for an unknown exercise.</summary>

@@ -128,7 +128,7 @@ public static class PlanEngine
                 if (!available.TryGetValue(group, out var names) || names.Count == 0) continue;
                 var pool = Pool(names, context);
                 // A max-strength day tests big lifts only.
-                if (type == DayType.Max) pool = pool.Where(exercise => exercise.Compound).ToList();
+                if (type == DayType.Max) pool = pool.Where(exercise => exercise.HasMax).ToList();
                 // A weight whose lightest load is too heavy for the day's reps (an empty 20 kg bar for a 17 kg row) gives way to one that fits.
                 else if (pool.Where(exercise => Fits(exercise, type, estimatedMax, context)).ToList() is { Count: > 0 } fitting) pool = fitting;
                 if (pool.Count == 0) continue;
@@ -154,7 +154,7 @@ public static class PlanEngine
                     items.Add(ItemFor(exercise, type, estimatedMax, engine, context));
                 }
             }
-            if (type == DayType.Max) items = items.Where(item => ExerciseCatalog.Find(item.Exercise)?.Compound == true).Take(3).ToList();
+            if (type == DayType.Max) items = items.Where(item => ExerciseCatalog.Find(item.Exercise)?.HasMax == true).Take(3).ToList();
             plan.Add(items.Count == 0 ? new(day, DayType.Rest, []) : new(day, type, items));
         }
         return new(monday, plan);
@@ -187,7 +187,11 @@ public static class PlanEngine
     private static PlanItem ItemFor(Exercise exercise, DayType type, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine engine, PlanContext? context)
     {
         var rest = Rest(exercise, type);
-        if (context is not null && exercise.Hold) return new(exercise.Id, type == DayType.Max ? 1 : 3, 30, 0, rest);
+        if (exercise.Hold && (context is not null || exercise.Loaded))
+        {
+            var kg = !exercise.Loaded || !estimatedMax.TryGetValue(exercise.Id, out var carried) ? 0 : LoadSteps.Nearest(carried, context?.LadderFor(exercise).Weights);
+            return new(exercise.Id, type == DayType.Max ? 1 : 3, TimedSets.Seconds(exercise), kg, rest);
+        }
         if (context is not null && exercise.Bodyweight)
             return type switch
             {
@@ -242,7 +246,7 @@ public static class PlanEngine
         {
             if (!available.TryGetValue(group, out var names)) continue;
             var pool = Pool(names, context).Where(exercise => inDay.All(taken => taken.Id != exercise.Id)).ToList();
-            if (day.Type == DayType.Max) pool = pool.Where(exercise => exercise.Compound).ToList();
+            if (day.Type == DayType.Max) pool = pool.Where(exercise => exercise.HasMax).ToList();
             // A region the day does not work yet comes first.
             var regions = inDay.Select(ExerciseRegions.Of).ToHashSet();
             var pick = pool.OrderBy(exercise => regions.Contains(ExerciseRegions.Of(exercise))).ThenBy(exercise => context?.Favourite(exercise) == true ? 0 : 1)
@@ -267,7 +271,7 @@ public static class PlanEngine
         var group = ExerciseCatalog.All.Where(exercise => exercise.Group == current.Group
             && (!exercise.Required.Contains("machine") || picked.Contains(exercise.Id))).Select(exercise => exercise.Id).ToList();
         return Pool(group, context)
-            .Where(exercise => day.Items.All(item => item.Exercise != exercise.Id) && (day.Type != DayType.Max || exercise.Compound))
+            .Where(exercise => day.Items.All(item => item.Exercise != exercise.Id) && (day.Type != DayType.Max || exercise.HasMax))
             .OrderBy(exercise => ExerciseRegions.Of(exercise) == region ? 0 : 1).ThenBy(exercise => context?.Favourite(exercise) == true ? 0 : 1)
             .ThenBy(exercise => picked.Contains(exercise.Id) ? 0 : 1)
             .ThenBy(exercise => exercise.Compound == current.Compound ? 0 : 1)

@@ -56,6 +56,20 @@ class FitnessKindTests(test_fitness.FitnessTests):
             with self.subTest(bad=bad):
                 self.assertEqual(self.put(owner, token, SECOND, {"kind": "program", "at": AT, "data": bad}).status_code, 400)
 
+    def test_timed_lift_counts_seconds(self):
+        owner, token = self.selected("sample-a")
+        carry = {"exercise": "Farmer carry", "timed": True, "sets": [{"kg": 20, "reps": 600, "rir": 0, "warmup": False, "goal_kg": 20, "goal_reps": 240}]}
+        go = lambda data: self.put(owner, token, FIRST, {"kind": "lift", "at": AT, "data": data}).status_code
+        self.assertEqual(go(carry), 201)
+        # An older app that corrects a set leaves the mark out; the seconds stay seconds.
+        older = {"exercise": "Farmer carry", "sets": [{"kg": 20, "reps": 45, "rir": 0, "warmup": False}]}
+        self.assertEqual(go(older), 200)
+        self.assertEqual(self.go(owner, "GET", f"{API}?kind=lift").json["entries"][0]["data"], {**older, "timed": True})
+        for bad in ({**carry, "timed": 1}, {**carry, "timed": False}, {"exercise": "x", "sets": carry["sets"]},
+                    {**carry, "sets": [{**carry["sets"][0], "reps": 601}]}, {**carry, "sets": [{**carry["sets"][0], "goal_reps": 601}]}):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.put(owner, token, SECOND, {"kind": "lift", "at": AT, "data": bad}).status_code, 400)
+
     def test_lift_keeps_strong_day_flag(self):
         owner, token = self.selected("sample-a")
         lift = {"exercise": "Bench press", "sets": [{"kg": 60, "reps": 5, "rir": 2, "warmup": False}], "strong": True}

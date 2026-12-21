@@ -4949,4 +4949,12 @@
   <data name="Avg bpm" xml:space="preserve"><value>Átlagpulzus</value></data>
   <data name="Max bpm" xml:space="preserve"><value>Max. pulzus</value></data>
   <data name="{0} bpm average" xml:space="preserve"><value>átlagosan {0} bpm</value></data>
+  <data name="Stop" xml:space="preserve"><value>Leállítás</value></data>
+  <data name="Get ready" xml:space="preserve"><value>Készülj</value></data>
+  <data name="Time reached" xml:space="preserve"><value>Megvan az idő</value></data>
+  <data name="Seconds completed" xml:space="preserve"><value>Teljesített másodpercek</value></data>
+  <data name="{0} kg for {1} seconds" xml:space="preserve"><value>{0} kg, {1} másodperc</value></data>
+  <data name="Hold one rope end in each hand and sink into a half squat, back flat." xml:space="preserve"><value>Fogd egy-egy kézbe a kötél végeit, és ereszkedj félguggolásba egyenes háttal.</value></data>
+  <data name="Whip one arm up as the other comes down, sending waves to the anchor." xml:space="preserve"><value>Az egyik karodat csapd fel, miközben a másikat le, hogy hullámok fussanak a rögzítésig.</value></data>
+  <data name="Keep the waves even and breathe steadily." xml:space="preserve"><value>Tartsd egyenletesen a hullámokat, és lélegezz egyenletesen.</value></data>
 </root>

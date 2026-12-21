@@ -99,7 +99,7 @@
                     var planned = Today.Items[at];
                     if (ExerciseCatalog.Find(planned.Exercise) is not { } exercise) continue;
                     <FitnessExerciseCard @key="planned.Exercise" Index="at" Item="planned" Exercise="exercise" Type="Today.Type" Tone="tones[at]" Open="open == at"
-                                         Change="@(done.Contains(planned.Exercise) ? null : WorkoutDays.Change(planned, PastDays, Date))" Done="done.Contains(planned.Exercise)" Last="at == Today.Items.Count - 1" Logged="logged.ContainsKey(planned.Exercise)"
+                                         Change="@(done.Contains(planned.Exercise) ? null : WorkoutDays.Change(planned, PastDays, Date))" Done="done.Contains(planned.Exercise)" Last="at == Today.Items.Count - 1" Logged="heaviest.ContainsKey(planned.Exercise)"
                                          Max="maxes.TryGetValue(planned.Exercise, out var max) ? max : null"
                                          BestMax="logged.TryGetValue(planned.Exercise, out var best) ? best : null" HeaviestKg="heaviest.TryGetValue(planned.Exercise, out var top) ? top : null"
                                          WarmUps="at == firstHeavy ? LiftEstimates.WarmUps(planned, State.Choices?.Context?.LadderFor(exercise)) : []"
@@ -244,13 +244,13 @@
         var context = Context;
         // A new week is rebuilt from the exercises the lifter can do, what they lifted lately and estimates for the rest.
         var current = MusclePlan.Current(State, DateOnly.FromDateTime(DateTime.Now), maxes, context);
-        // Plans saved before the estimates have weighted exercises without a weight: fill those from the estimates.
+        // Older plans can lack a weight, or have a carry planned in reps: fill those in.
         var filled = false;
         PlanItem Fill(PlanItem item, DayType type)
         {
-            if (item.Kg > 0 || ExerciseCatalog.Find(item.Exercise) is not { Bodyweight: false, Hold: false } exercise || !maxes.ContainsKey(exercise.Id)) return item;
-            filled = true;
-            return PlanEngine.Item(exercise, type, maxes, context) with { Sets = item.Sets, RestSeconds = item.RestSeconds, RestBeforeStrong = item.RestBeforeStrong };
+            var full = MusclePlan.Filled(item, type, maxes, context);
+            filled |= full != item;
+            return full;
         }
         week = current with { Days = current.Days.Select(day => day with { Items = day.Items.Select(item => Fill(item, day.Type)).ToList() }).ToList() };
         // Today and the days after it take their weights from the sessions logged before them (LiftProgression).

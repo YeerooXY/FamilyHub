@@ -10,16 +10,17 @@ public static class LiftEstimates
     // Share of the intermediate level reached at each strength level (0 = beginner, 5 = elite).
     static readonly double[] LevelScale = [0.45, 0.6, 0.75, 1.0, 1.2, 1.4];
 
-    /// <summary>The estimated one-rep max for an exercise, or null for bodyweight and timed work.</summary>
+    /// <summary>The estimated one-rep max for an exercise, or the starting weight of a carry. Null for work without a weight.</summary>
     public static double? StartingMax(Exercise exercise, double bodyKg, string sex, IReadOnlyDictionary<string, int>? strength)
     {
-        if (exercise.Bodyweight || exercise.Hold || bodyKg <= 0) return null;
+        if (!exercise.Weighted || bodyKg <= 0) return null;
         var chain = exercise.Group switch
         {
             "legs" => "squat", "back" => "pull", "core" => "plank",
             "arms" => exercise.Category is "biceps" or "forearms" ? "pull" : "push", _ => "push"
         };
         var level = Math.Clamp(StrengthCheck.Level(chain, strength), 0, LevelScale.Length - 1);
+        if (exercise.Loaded) return TimedSets.StartingKg(bodyKg, sex, LevelScale[level]);
         // An intermediate lifter's max as a share of body weight, by the kind of movement.
         var ratio = (exercise.Group, exercise.Category) switch
         {
@@ -45,6 +46,9 @@ public static class LiftEstimates
     public static Dictionary<string, double> Maxes(IReadOnlyList<LiftLog> logs, Athlete athlete, IReadOnlyDictionary<string, int>? strength, DateTimeOffset now)
     {
         var maxes = WorkoutRecents.Maxes(logs.Where(log => log.When <= now), now);
+        // A carry has no one-rep max: its entry is the weight carried last.
+        foreach (var carry in ExerciseCatalog.All.Where(exercise => exercise.Loaded))
+            if (TimedSets.LastKg(logs.Where(log => WorkoutRecents.Matches(log, carry.Name)), now) is { } last) maxes[carry.Id] = last;
         if (athlete.Sex is not { } sex || athlete.Kg is not { } kg) return maxes;
         foreach (var exercise in ExerciseCatalog.All)
             if (!maxes.ContainsKey(exercise.Id) && StartingMax(exercise, kg, sex, strength) is { } max)
@@ -132,7 +136,7 @@ public static class LiftEstimates
         LoggedSet? before = null;
         foreach (var set in log.Sets)
         {
-            double work = set.Seconds ?? Math.Max(20, set.Reps * 3);
+            double work = set.Seconds ?? (log.InSeconds ? set.Reps : Math.Max(20, set.Reps * 3));
             seconds += before is null ? work : set.At is { } at && before.At is { } last && at >= last
                 ? Math.Min((at - last).TotalSeconds, work + 300) : work + 90;
             before = set;

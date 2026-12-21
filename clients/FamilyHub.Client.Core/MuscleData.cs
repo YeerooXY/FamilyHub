@@ -201,5 +201,6 @@ medball-slam|0|0|abs 35, lats 25, obliques 15, delt-front 15, glute-max 10
 suitcase-carry|0|0|obliques 45, forearm-flexors 30, traps-upper 15, glute-med 10
 burpee|0|0|quads 25, chest-mid 20, delt-front 15, triceps 10, glute-max 15, abs 15
 jump-rope|0|0|calves 65, quads 20, delt-front 15
+battle-ropes|0|0|delt-front 35, delt-side 15, lats 15, abs 15, forearm-flexors 10, quads 10
 """;
 }

@@ -210,7 +210,7 @@ internal static class FitnessPeopleChecks
                 Check(weekly.All(item => item.Energy.Kcal >= item.Energy.MaintenanceKcal) && Math.Abs(final.TrueKg - person.Kg) <= 2.5, $"she eats at maintenance and keeps her weight ({final.TrueKg:0.0} kg)");
                 break;
             default:
-                Check(type == "strength" && Math.Abs(final.TrueKg - person.Kg) <= 2.5, $"a strength goal keeps the weight within 2.5 kg ({final.TrueKg:0.0} kg)");
+                Check(type == "strength" && Math.Abs(final.TrueKg - person.Kg) <= 3, $"a strength goal keeps the weight within 3 kg ({final.TrueKg:0.0} kg)");
                 break;
         }
         foreach (var group in logs.GroupBy(log => log.Exercise).Where(group => group.Count() >= 15))

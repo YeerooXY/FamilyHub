@@ -96,9 +96,10 @@ public partial class WorkoutStage
             while (await timer.WaitForNextTickAsync(ticks.Token))
             {
                 if (paused) continue;
+                HoldTick();
                 var now = Phase == "rest";
                 // Rest over: the next set's clock starts, and the phone buzzes once.
-                if (resting && !now)
+                if (resting && !now && !skippedRest)
                 {
                     restEnded = setStarted = DateTimeOffset.UtcNow;
                     restSaying = NextSaying();
@@ -107,6 +108,7 @@ public partial class WorkoutStage
                     _ = Buzz(200);
                 }
                 resting = now;
+                skippedRest = false;
                 await InvokeAsync(StateHasChanged);
             }
         }
@@ -133,11 +135,12 @@ public partial class WorkoutStage
     void Primary()
     {
         StopCheer();
-        if (Phase == "rest") { restUntil = DateTimeOffset.MinValue; restPausedAt = null; setStarted = DateTimeOffset.UtcNow; focusNext = "wk-set-done"; return; }
+        if (Phase == "rest") { restUntil = DateTimeOffset.MinValue; restPausedAt = null; setStarted = DateTimeOffset.UtcNow; focusNext = "wk-set-done"; if (Workout.Timed) { skippedRest = true; StartHold(); } return; }
+        if (Workout.Timed && !StopHold()) return;
         // The set ends here: its time is measured to this tap and the rest starts now, while "How did it go?" is open.
         setEnded = DateTimeOffset.UtcNow;
         asking = true;
-        flip = true;
+        flip = !Workout.Timed;
     }
 
     /// <summary>Tapping the rest ring pauses the countdown (a break away from the bar) and tapping again resumes it.</summary>
@@ -158,7 +161,7 @@ public partial class WorkoutStage
     // The heaviest weight so far, including today's completed working sets, so a record is only celebrated once.
     double? Heaviest => Workout.Sets.Where(set => !set.Warmup && set.Reps > 0).Select(set => (double?)set.Kg).Append(HeaviestKg).Max();
     // The best estimated max so far, including today's working sets, so a rep record at the same weight counts once.
-    double? BestSoFar => Workout.Sets.Where(set => !set.Warmup && set.Reps > 0).Select(set => (double?)LiftEngine.EstimatedMax(set.ToLiftSet())).Append(BestMax).Max();
+    double? BestSoFar => Workout.Sets.Where(set => !set.Warmup && set.Reps > 0).Where(set => !Workout.Timed || set.Kg > (Heaviest ?? 0) - 1e-9).Select(set => (double?)TimedSets.Score(set.ToLiftSet(), Workout.Timed)).Append(BestMax).Max();
 
     // After the record screen, the rest (or the finished exercise) follows.
     void RecordDone() { record = null; focusNext = Workout.IsFinished ? "wk-exercise" : "wk-set-done"; }
@@ -169,11 +172,11 @@ public partial class WorkoutStage
         var warmup = Workout.IsWarmup;
         var ended = setEnded ?? DateTimeOffset.UtcNow;
         var seconds = (int)Math.Round((ended - setStarted).TotalSeconds);
-        var moment = WorkoutMoments.Of(target, set, warmup, BestSoFar, Heaviest);
+        var moment = WorkoutMoments.Of(target, set, warmup, BestSoFar, Heaviest, Workout.Timed);
         asking = false;
         await Log(set, seconds);
         // "Better than planned" needs more than the day's plan too, not only more than a target lowered after a tired set.
-        if (moment == WorkoutMoments.Moment.Beat && Workout.Sets.Count > 0 && SetOutcomes.Of(Workout.Sets[^1]) is SetOutcome.Less or SetOutcome.Met) moment = WorkoutMoments.Moment.None;
+        if (moment == WorkoutMoments.Moment.Beat && Workout.Sets.Count > 0 && SetOutcomes.Of(Workout.Sets[^1], Workout.Timed) is SetOutcome.Less or SetOutcome.Met) moment = WorkoutMoments.Moment.None;
         if (moment == WorkoutMoments.Moment.Record) (record, recordAt) = (set, Workout.Sets[^1].At ?? DateTimeOffset.Now);
         else if (moment != WorkoutMoments.Moment.None) _ = Cheer(moment);
         restLength = warmup ? WarmupRestSeconds : Math.Max(15, RestSeconds);
@@ -211,7 +214,7 @@ public partial class WorkoutStage
     /// </summary>
     IReadOnlyList<WorkoutPlates.Plate> Plates(IReadOnlyList<string> intensities)
     {
-        var done = WorkoutPlates.From(SetOutcomes.Grade(Workout.Sets, BestMax ?? 0, HeaviestKg));
+        var done = WorkoutPlates.From(SetOutcomes.Grade(Workout.Sets, BestMax ?? 0, HeaviestKg, Workout.Timed));
         if (Workout.IsFinished) return done;
         var plates = done.Where(plate => plate.Warmup).ToList();
         if (Workout.IsWarmup)
@@ -252,7 +255,7 @@ public partial class WorkoutStage
     async Task Corrected(LiftSet set)
     {
         if (editing is not { } index || index >= Workout.Sets.Count) return;
-        bool Record() => SetOutcomes.Grade(Workout.Sets, BestMax ?? 0, HeaviestKg)[index].Outcome == SetOutcome.Record;
+        bool Record() => SetOutcomes.Grade(Workout.Sets, BestMax ?? 0, HeaviestKg, Workout.Timed)[index].Outcome == SetOutcome.Record;
         var was = Record();
         editing = null;
         await Correct(index, set);
@@ -265,7 +268,7 @@ public partial class WorkoutStage
         try { await JS.InvokeVoidAsync("navigator.vibrate", ms); } catch (Exception unexpected) { Session.Report("fitness", "workout_stage_unexpected_3", unexpected); }
     }
 
-    void Pause() { if (paused) return; paused = true; pausedAt = DateTimeOffset.UtcNow; focusNext = "wk-resume"; }
+    void Pause() { if (paused) return; paused = true; pausedAt = DateTimeOffset.UtcNow; focusNext = "wk-resume"; if (holdFrom is not null) _ = Beeps(false); }
 
     void Resume()
     {
@@ -278,9 +281,11 @@ public partial class WorkoutStage
             if (setEnded is { } ended) setEnded = ended + span;
             if (restPausedAt is { } held) restPausedAt = held + span;
             if (restUntil > at) restUntil += span;
+            if (holdFrom is { } from) holdFrom = from + span;
         }
         pausedAt = null;
         paused = false;
+        if (holdFrom is not null) _ = Beeps(true);
         focusNext = "wk-back";
     }
 
@@ -333,6 +338,7 @@ public partial class WorkoutStage
         disposed = true;
         ticks.Cancel();
         ticks.Dispose();
+        if (holdFrom is not null) _ = Beeps(false);
         _ = JS.InvokeVoidAsync("familyhub.beep.keepAwake", false).AsTask().ContinueWith(_ => { }, TaskScheduler.Default);
         if (Services.GetService(typeof(HeartRateSession)) is HeartRateSession heart) heart.Changed -= Refresh;
     }

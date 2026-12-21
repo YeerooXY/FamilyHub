@@ -19,13 +19,27 @@ public static class MusclePlan
         {
             if (day.Type == DayType.Rest) return day;
             var items = day.Items.Where(item => ExerciseCatalog.Find(item.Exercise) is { } exercise && FamilyWorkoutDay.Available(exercise, choices, context))
-                .Select(item => ExerciseCatalog.Find(item.Exercise) is { Bodyweight: false, Hold: false } exercise && item.Kg > 0 && !context.LadderFor(exercise).Weights.Contains(item.Kg)
+                .Select(item => ExerciseCatalog.Find(item.Exercise) is { Weighted: true } exercise && item.Kg > 0 && !context.LadderFor(exercise).Weights.Contains(item.Kg)
                     ? PlanEngine.Item(exercise, day.Type, maxes, context) with { Sets = item.Sets } : item).ToList();
             if (items.Count == 0)
                 return PlanEngine.Build(monday, choices.Days, choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks).Days.First(item => item.Day == day.Day);
             return items.SequenceEqual(day.Items) ? day : day with { Items = items };
         }).ToList();
         return updated.SequenceEqual(saved.Days) ? saved : saved with { Days = updated };
+    }
+
+    /// <summary>
+    /// A planned exercise with what its saved plan lacks: a weight from the estimates (plans from before they existed), or seconds
+    /// for a carry or jump rope that was planned in reps before 22 December 2026. The same item when nothing is missing.
+    /// </summary>
+    public static PlanItem Filled(PlanItem item, DayType type, IReadOnlyDictionary<string, double> maxes, PlanContext? context)
+    {
+        if (ExerciseCatalog.Find(item.Exercise) is not { } exercise) return item;
+        var inReps = exercise.OnceCounted && item.Reps < TimedSets.Seconds(exercise);
+        if (!inReps && (item.Kg > 0 || !exercise.Weighted || !maxes.ContainsKey(exercise.Id))) return item;
+        var fresh = PlanEngine.Item(exercise, type, maxes, context);
+        if (inReps) return item with { Reps = TimedSets.Seconds(exercise), Kg = !exercise.Weighted ? 0 : item.Kg > 0 ? item.Kg : fresh.Kg };
+        return fresh with { Sets = item.Sets, RestSeconds = item.RestSeconds, RestBeforeStrong = item.RestBeforeStrong };
     }
 
     /// <summary>Exercises for a muscle that the lifter can do, scored lifts first.</summary>
@@ -54,7 +68,7 @@ public static class MusclePlan
     {
         var left = week.Days.Where(day => day.Day >= today && day.Type != DayType.Rest).ToList();
         return left.Count == 0 ? today
-            : left.FirstOrDefault(day => day.Items.Count < PlanEngine.MaxItems(day.Type) && (day.Type != DayType.Max || exercise.Compound))?.Day;
+            : left.FirstOrDefault(day => day.Items.Count < PlanEngine.MaxItems(day.Type) && (day.Type != DayType.Max || exercise.HasMax))?.Day;
     }
 
     /// <summary>
@@ -68,7 +82,7 @@ public static class MusclePlan
                 return first ? day with { Items = [present, .. day.Items.Where(item => item != present)] } : day;
             var type = day.Type == DayType.Rest ? DayType.Hypertrophy : day.Type;
             // A single heavy rep is for big lifts; a small one on a max check gets normal sets.
-            var item = PlanEngine.Item(exercise, type == DayType.Max && !exercise.Compound ? DayType.Hypertrophy : type, maxes, context);
+            var item = PlanEngine.Item(exercise, type == DayType.Max && !exercise.HasMax ? DayType.Hypertrophy : type, maxes, context);
             return day with { Type = type, Items = first ? [item, .. day.Items] : [.. day.Items, item] };
         });
 

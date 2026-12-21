@@ -6,7 +6,7 @@
 
 @if (Item is not null && workout is not null)
 {
-    <WorkoutStage Workout="workout" ExerciseId="@Item.Exercise" Title="@DayTitle" Strong="Strong" Tone="Tone" BestMax="BestMax" HeaviestKg="HeaviestKg" RestSeconds="Item.RestSeconds"
+    <WorkoutStage Workout="workout" ExerciseId="@Item.Exercise" Title="@DayTitle" Strong="Strong" Tone="Tone" BestMax="@(workout.Timed ? timedBest : BestMax)" HeaviestKg="HeaviestKg" RestSeconds="Item.RestSeconds"
                   MetHour="MetHour" Started="WorkoutStarted" PausedBefore="PausedBefore" KcalBefore="KcalBefore" RestUntil="RestUntil" NextName="@NextName" Overview="Overview"
                   Saving="saving" SaveStatus="@saveStatus" Log="LogTimed" Correct="Correct" Leave="LeaveStage" />
 }
@@ -143,6 +143,8 @@ else
 
     readonly Dictionary<string, LiftLog> history = [];
     WorkoutSession? workout;
+    // The best timed set before this workout, for a new record; read once, since today's sets join the history.
+    double? timedBest;
     FitnessOutbox? outbox;
     FamilyHubApi? api;
     string exercise = "", weight = "", note = "", id = "";
@@ -218,9 +220,11 @@ else
             focus = invalidField = invalidName ? "wk-exercise" : "wk-start-kg";
             return;
         }
+        var planned = Item is null ? null : ExerciseCatalog.Find(Item.Exercise);
         var plan = Item is { } item ? new LiftEngine(TargetReps: item.Reps > 0 ? item.Reps : 8, MaxSets: item.Sets > 0 ? item.Sets : 5,
-            Weights: Weights, StepShare: LoadSteps.Share(ExerciseCatalog.Find(item.Exercise))) : null;
-        var starting = new WorkoutSession(exercise, kg, PreviousMax, DateTimeOffset.UtcNow, plan);
+            Weights: Weights, StepShare: LoadSteps.Share(planned)) : null;
+        var starting = new WorkoutSession(exercise, kg, PreviousMax, DateTimeOffset.UtcNow, plan, planned?.Hold == true);
+        timedBest = TimedSets.Best(Recent);
         await HoldFocus();
         workout = starting;
         id = PendingFitness.NewId();

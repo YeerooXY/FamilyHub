@@ -18,7 +18,7 @@
         var current = Records[^1];
         <article id="fit-rec-hero" class="fit-rec-hero" aria-labelledby="fit-rec-hero-lift">
             <div class="fit-rec-hero-text">
-                <p id="fit-rec-hero-lift" class="fit-rec-lift"><FitnessRecordLift Exercise="@Exercise" Record="current" /></p>
+                <p id="fit-rec-hero-lift" class="fit-rec-lift"><FitnessRecordLift Record="current" /></p>
                 <time datetime="@current.At.ToString("yyyy-MM-ddTHH:mm")">@Date(current)</time>
             </div>
             @if (pictures.GetValueOrDefault(Records.Count - 1) is { } photo)
@@ -39,7 +39,7 @@
                 {
                     var record = Records[index];
                     <li class="fit-rec-card" style="--at:@(Records.Count - 2 - index)">
-                        <p class="fit-rec-lift"><FitnessRecordLift Exercise="@Exercise" Record="record" /></p>
+                        <p class="fit-rec-lift"><FitnessRecordLift Record="record" /></p>
                         <time datetime="@record.At.ToString("yyyy-MM-ddTHH:mm")">@Date(record)</time>
                         @Slot(index)
                     </li>

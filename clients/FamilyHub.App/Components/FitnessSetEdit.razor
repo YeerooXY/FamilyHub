@@ -12,7 +12,7 @@
     </div>
     <form novalidate @onsubmit="Submit">
         @if (Weighted) { @Stepper("kg", "Weight", L["{0} kg", FitnessText.Kilos(Language, kg)].Value, kg > 0, kg < WorkoutSession.MaxWeightKg, direction => kg = Math.Clamp(Math.Round((kg + direction * Increment) / Increment) * Increment, 0, WorkoutSession.MaxWeightKg)) }
-        @Stepper("reps", Hold ? "Seconds" : "Reps", reps.ToString(CultureInfo.InvariantCulture), reps > 0, reps < (Hold ? 600 : WorkoutSession.MaxReps), StepReps)
+        @Stepper("reps", Hold ? "Seconds" : "Reps", reps.ToString(CultureInfo.InvariantCulture), reps > 0, reps < (Hold ? WorkoutSession.MaxSeconds : WorkoutSession.MaxReps), StepReps)
         @if (!Hold && !Set.Warmup) { @Stepper("rir", "Reps in reserve", rir == WorkoutMoments.Failure ? L["Failed (RIR)"].Value : rir.ToString(CultureInfo.InvariantCulture), reps > 0 && rir > WorkoutMoments.Failure, reps > 0 && rir < WorkoutSession.MaxRirChoice, direction => rir = Math.Clamp(rir + direction, WorkoutMoments.Failure, WorkoutSession.MaxRirChoice)) }
         @if (failed) { <p class="fit-act-error" role="alert">@L["The change could not be saved. Check your connection and try again."]</p> }
         <div class="fit-act-actions">
@@ -46,7 +46,7 @@
 
     void StepReps(int direction)
     {
-        reps = Math.Clamp(reps + direction * (Hold ? 5 : 1), 0, Hold ? 600 : WorkoutSession.MaxReps);
+        reps = Math.Clamp(reps + direction * (Hold ? 5 : 1), 0, Hold ? WorkoutSession.MaxSeconds : WorkoutSession.MaxReps);
         if (!Hold && reps == 0) rir = WorkoutMoments.Failure;
     }
 

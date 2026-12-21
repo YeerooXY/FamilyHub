@@ -13,8 +13,14 @@ public static class MuscleGroups
 /// A Hold is timed in seconds instead of counted in reps. A Pair exercise needs two dumbbells of one weight. A bench stands in for a box, except for box jumps. Variants share the drawing of their main movement (Archetype).
 /// </summary>
 public sealed record Exercise(string Id, string Name, string Group, bool Compound = false, bool Bodyweight = false,
-    string[]? Needs = null, string? Chain = null, int Rank = 0, bool Hold = false, string Category = "", string? Archetype = null, bool Pair = false)
+    string[]? Needs = null, string? Chain = null, int Rank = 0, bool Hold = false, string Category = "", string? Archetype = null, bool Pair = false, bool Loaded = false)
 {
+    /// <summary>Whether its sets have a weight. Timed work has none, except carries.</summary>
+    public bool Weighted => !Bodyweight && (!Hold || Loaded);
+    /// <summary>A big lift a max check can test: timed work has no one-rep max.</summary>
+    public bool HasMax => Compound && !Hold;
+    /// <summary>Timed exercises whose sets were logged in reps before 22 December 2026; a log from then says so itself (LiftLog.InSeconds).</summary>
+    public bool OnceCounted => Id is "farmer-carry" or "suitcase-carry" or "jump-rope";
     public string Icon => "lift-" + (Archetype ?? Id);
     public IReadOnlyList<string> Required => Needs ?? [];
     /// <summary>Work meant to keep the heart rate up (burpees, swings, jumps, carries): it rests the least.</summary>
@@ -32,8 +38,13 @@ public static class ExerciseCatalog
         var part = line.Split('|');
         var chain = part[6].Length > 0 ? part[6].Split(':') : null;
         return new Exercise(part[2], part[3], part[0], part[5].Contains('C'), part[5].Contains('B'), part[4].Length > 0 ? part[4].Split(',') : null,
-            chain?[0], chain is null ? 0 : int.Parse(chain[1], System.Globalization.CultureInfo.InvariantCulture), part[5].Contains('H'), part[1], part[7].Length > 0 ? part[7] : null, part[5].Contains('P'));
+            chain?[0], chain is null ? 0 : int.Parse(chain[1], System.Globalization.CultureInfo.InvariantCulture), part[5].Contains('H'), part[1], part[7].Length > 0 ? part[7] : null, part[5].Contains('P'), part[5].Contains('L'));
     }).ToList();
+
+    static readonly Dictionary<string, Exercise> ByName = All.ToDictionary(exercise => exercise.Name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The exercise with this catalogue name, as logs store it.</summary>
+    public static Exercise? Named(string name) => ByName.GetValueOrDefault(name.Trim());
 
     public static Exercise? Find(string id) => All.FirstOrDefault(exercise => exercise.Id == id);
 

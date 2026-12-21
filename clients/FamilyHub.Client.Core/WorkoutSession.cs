@@ -4,6 +4,8 @@ public sealed class WorkoutSession
 {
     public const double MaxWeightKg = 500;
     public const int MaxReps = 100;
+    /// <summary>The longest timed set, in seconds.</summary>
+    public const int MaxSeconds = 600;
     public const int MaxRirChoice = 5;
 
     readonly LiftEngine engine;
@@ -16,8 +18,10 @@ public sealed class WorkoutSession
     SetTarget next;
 
     /// <param name="plan">The day's plan for this exercise (reps and number of sets); the default engine otherwise.</param>
-    public WorkoutSession(string exercise, double startKg, double? previousMax, DateTimeOffset started, LiftEngine? plan = null)
+    /// <param name="timed">Sets are timed: reps are seconds, there are no warm-ups and the weight only drops after a set well short of its time.</param>
+    public WorkoutSession(string exercise, double startKg, double? previousMax, DateTimeOffset started, LiftEngine? plan = null, bool timed = false)
     {
+        Timed = timed;
         engine = plan ?? new();
         planned = plan is not null;
         PlannedKg = startKg;
@@ -28,11 +32,13 @@ public sealed class WorkoutSession
             throw new ArgumentOutOfRangeException(nameof(previousMax));
         Started = started;
         this.previousMax = previousMax;
-        next = new(startKg, engine.TargetReps, engine.TargetRir);
-        warmups = engine.Warmups(startKg);
+        next = new(startKg, engine.TargetReps, timed ? 0 : engine.TargetRir);
+        warmups = timed ? [] : engine.Warmups(startKg);
     }
 
     public string Exercise { get; }
+    public bool Timed { get; }
+    int Most => Timed ? MaxSeconds : MaxReps;
     public DateTimeOffset Started { get; }
     public IReadOnlyList<LoggedSet> Sets => sets;
     public IReadOnlyList<LiftSet> Warmups => warmups;
@@ -61,7 +67,7 @@ public sealed class WorkoutSession
 
     public bool Log(double kg, int reps, int rir, int? seconds = null, DateTimeOffset? at = null)
     {
-        if (IsFinished || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < WorkoutMoments.Failure or > MaxRirChoice) return false;
+        if (IsFinished || !ValidWeight(kg) || reps < 0 || reps > Most || rir is < WorkoutMoments.Failure or > MaxRirChoice) return false;
         var goal = IsWarmup ? new SetGoal(warmups[warmupIndex].WeightKg, warmups[warmupIndex].Reps) : planned ? PlannedGoal : null;
         var logged = new LoggedSet(kg, reps, reps == 0 ? WorkoutMoments.Failure : rir, IsWarmup, seconds is > 0 ? Math.Min(seconds.Value, 3600) : null, at, goal);
         sets.Add(logged);
@@ -90,6 +96,11 @@ public sealed class WorkoutSession
 
     void Aim(LiftSet latest)
     {
+        if (Timed)
+        {
+            next = new(latest.Reps < engine.TargetReps * TimedSets.ShortShare && latest.WeightKg > 0 ? engine.Lighter(latest.WeightKg) : latest.WeightKg, engine.TargetReps, 0);
+            return;
+        }
         var asked = next;
         next = engine.Next(latest, previousMax);
         // A try at the next weight whenever "5+" hides how strong the lifter is; a miss there steps straight back, and that weight
@@ -119,7 +130,7 @@ public sealed class WorkoutSession
     /// <summary>Corrects a logged set. It keeps its time and goal; correcting the latest working set also changes the next target.</summary>
     public bool Edit(int index, double kg, int reps, int rir)
     {
-        if (index < 0 || index >= sets.Count || !ValidWeight(kg) || reps is < 0 or > MaxReps || rir is < WorkoutMoments.Failure or > MaxRirChoice) return false;
+        if (index < 0 || index >= sets.Count || !ValidWeight(kg) || reps < 0 || reps > Most || rir is < WorkoutMoments.Failure or > MaxRirChoice) return false;
         sets[index] = sets[index] with { Kg = kg, Reps = reps, Rir = reps == 0 ? WorkoutMoments.Failure : rir };
         if (sets[index].Warmup) return true;
         var at = sets.Take(index).Count(set => !set.Warmup);
@@ -139,6 +150,6 @@ public sealed class WorkoutSession
     {
         if (!IsFinished) throw new InvalidOperationException("Finish the workout before saving it.");
         if (note?.Length > 200) throw new ArgumentOutOfRangeException(nameof(note));
-        return new(Started, Exercise, sets.ToArray(), note);
+        return new(Started, Exercise, sets.ToArray(), note, Timed: Timed);
     }
 }

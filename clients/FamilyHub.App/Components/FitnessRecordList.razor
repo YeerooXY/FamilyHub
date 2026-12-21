@@ -41,7 +41,7 @@ else
                     {
                         <button type="button" id="@id" class="fit-rec-card" @onclick="() => Open(name, exercise, id)">
                             <span class="fit-rec-name">@FitnessText.Exercise(L, name)</span>
-                            <span class="fit-rec-lift"><FitnessRecordLift Exercise="@name" Record="top" /></span>
+                            <span class="fit-rec-lift"><FitnessRecordLift Record="top" /></span>
                             <time datetime="@top.At.ToString("yyyy-MM-dd")">@ShortDate(top.At, Language.Culture)</time>
                             @if (exercise is not null) { <img class="fit-rec-art" src="@FitnessExerciseCard.ArtFor(exercise)" alt="" draggable="false" /> }
                         </button>

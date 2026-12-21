@@ -76,7 +76,7 @@
 
     // The day's biggest record by estimated max.
     (DayExercise Item, LoggedSet Set)? Record => Day?.Exercises.SelectMany(item => item.Sets.Where(set => set.Outcome == SetOutcome.Record).Select(set => (item, set.Set)))
-        .OrderByDescending(pair => LiftEngine.EstimatedMax(pair.Item2.ToLiftSet())).Select(pair => ((DayExercise, LoggedSet)?)pair).FirstOrDefault();
+        .OrderByDescending(pair => pair.item.Log.InSeconds ? pair.Item2.Kg : LiftEngine.EstimatedMax(pair.Item2.ToLiftSet())).Select(pair => ((DayExercise, LoggedSet)?)pair).FirstOrDefault();
 
     DayExercise? BeforeOf(DayExercise item) =>
         days.Where(day => day.Date < Date).SelectMany(day => day.Exercises).FirstOrDefault(done => done.Log.Exercise.Equals(item.Log.Exercise, StringComparison.OrdinalIgnoreCase) && done.Top is not null);

@@ -723,6 +723,7 @@ checks += await PerformanceChecks.RunAsync();
 checks += FitnessChecks.Run();
 checks += WorkoutChecks.Run();
 checks += LiftFeedbackChecks.Run();
+checks += TimedChecks.Run();
 checks += StretchChoiceChecks.Run();
 checks += HeartRateChecks.Run();
 checks += WorkoutDayChecks.Run();

@@ -7,6 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const {pressMain} = require('./workout_steps.cjs');
 const output = process.env.FITNESS_CAPTURE;
 
 const sideways = [750, 342];
@@ -77,7 +78,7 @@ const sheetFits = page => page.evaluate(async () => {
 async function finishExercise(page) {
     for (let step = 0; step < 400 && !(await page.locator('#wk-next').count()); step++) {
         for (const id of ['wk-sheet-save', 'wk-pr-continue', 'wk-set-done'])
-            if (await page.locator('#' + id).count()) { await page.locator('#' + id).dispatchEvent('click').catch(() => {}); break; }
+            if (await page.locator('#' + id).count()) { if (id === 'wk-set-done') await pressMain(page); else await page.locator('#' + id).dispatchEvent('click').catch(() => {}); break; }
         await page.waitForTimeout(120);
     }
     // Saving ends by itself: Next and Finish workout open up again.

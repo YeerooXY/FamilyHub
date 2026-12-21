@@ -1,7 +1,7 @@
 namespace FamilyHub.Client.Core;
 
-/// <summary>One time a record was set: the weight, the reps done with it, when, and the record it beat (null for the first lift).</summary>
-public sealed record LiftRecord(DateTimeOffset At, double Kg, int Reps, double? BeatKg, bool Timed)
+/// <summary>One time a record was set: the weight, the reps done with it (seconds when InSeconds), when, and the record it beat (null for the first lift).</summary>
+public sealed record LiftRecord(DateTimeOffset At, double Kg, int Reps, double? BeatKg, bool Timed, bool InSeconds = false)
 {
     public double? GainKg => BeatKg is { } beat ? Kg - beat : null;
 }
@@ -12,9 +12,9 @@ public sealed record LiftRecord(DateTimeOffset At, double Kg, int Reps, double? 
 /// </summary>
 public static class LiftRecords
 {
-    static IEnumerable<(DateTimeOffset At, LoggedSet Set)> Lifted(IEnumerable<LiftLog> logs, string exercise) =>
+    static IEnumerable<(DateTimeOffset At, LoggedSet Set, bool InSeconds)> Lifted(IEnumerable<LiftLog> logs, string exercise) =>
         logs.Where(log => WorkoutRecents.Matches(log, exercise))
-            .SelectMany(log => log.Working.Where(set => set.Reps > 0).Select(set => (At: set.At ?? log.When, Set: set)))
+            .SelectMany(log => log.Working.Where(set => set.Reps > 0).Select(set => (At: set.At ?? log.When, Set: set, log.InSeconds)))
             .OrderBy(item => item.At);
 
     /// <summary>Every record for an exercise, oldest first.</summary>
@@ -22,10 +22,10 @@ public static class LiftRecords
     {
         var records = new List<LiftRecord>();
         double? heaviest = null;
-        foreach (var (at, set) in Lifted(logs, exercise))
+        foreach (var (at, set, seconds) in Lifted(logs, exercise))
         {
             if (heaviest is { } best && set.Kg <= best) continue;
-            records.Add(new(at, set.Kg, set.Reps, heaviest, set.At is not null));
+            records.Add(new(at, set.Kg, set.Reps, heaviest, set.At is not null, seconds));
             heaviest = set.Kg;
         }
         return records;
@@ -37,8 +37,8 @@ public static class LiftRecords
         var sets = Lifted(logs, exercise).ToList();
         if (sets.Count == 0) return null;
         var top = sets.Max(item => item.Set.Kg);
-        var best = sets.Where(item => item.Set.Kg == top).MaxBy(item => (item.Set.Reps, -item.At.ToUnixTimeSeconds()));
-        return new(best.At, best.Set.Kg, best.Set.Reps, null, best.Set.At is not null);
+        var best = sets.Where(item => item.Set.Kg == top).MaxBy(item => (item.InSeconds, item.Set.Reps, -item.At.ToUnixTimeSeconds()));
+        return new(best.At, best.Set.Kg, best.Set.Reps, null, best.Set.At is not null, best.InSeconds);
     }
 
     /// <summary>Every exercise in the catalogue plus any other name in the log, in alphabetical order, with its best lift.</summary>

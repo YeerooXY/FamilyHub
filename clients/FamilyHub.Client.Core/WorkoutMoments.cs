@@ -21,13 +21,14 @@ public static class WorkoutMoments
     /// than planned (Beat), or completes a heavy set, from 88 percent of the max, as planned (Heavy). Warm-ups and failed
     /// lifts earn none.
     /// </summary>
-    public static Moment Of(SetTarget target, LiftSet done, bool warmup, double? bestMax, double? heaviestKg)
+    public static Moment Of(SetTarget target, LiftSet done, bool warmup, double? bestMax, double? heaviestKg, bool timed = false)
     {
         if (warmup || done.Reps <= 0) return Moment.None;
         var max = LiftEngine.EstimatedMax(done);
-        if (heaviestKg is > 0 && done.WeightKg > heaviestKg.Value + 1e-9 || SetOutcomes.RepRecord(done, bestMax, heaviestKg)) return Moment.Record;
+        if (heaviestKg is > 0 && done.WeightKg > heaviestKg.Value + 1e-9 || SetOutcomes.RepRecord(done, bestMax, heaviestKg, timed)) return Moment.Record;
         if (done.Reps > target.Reps && done.WeightKg >= target.WeightKg - 1e-9 || done.WeightKg > target.WeightKg + 1e-9 && done.Reps >= target.Reps)
             return Moment.Beat;
+        if (timed) return Moment.None;
         var reference = bestMax is > 0 ? bestMax.Value : max;
         return done.Reps >= target.Reps && LiftEstimates.Intensity(done.WeightKg, reference) == "heavy" ? Moment.Heavy : Moment.None;
     }

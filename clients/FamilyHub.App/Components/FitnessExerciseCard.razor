@@ -9,7 +9,7 @@
             aria-expanded="@(Open ? "true" : "false")" aria-controls="@(Id + "-detail")" @onclick="Toggled">
         <span><b>@L[Exercise.Name]</b><small>@L["{0} sets, {1}", Item.Sets.ToString(CultureInfo.InvariantCulture), L[ExerciseRegions.Name(ExerciseRegions.Of(Exercise))].Value]</small>@if (Change is { } change)
             {
-                <span class="fit-ex-change" data-change="@(change.New ? "new" : change.Same ? "same" : change.Kg < 0 || (Math.Abs(change.Kg) < 0.01 && change.Reps < 0) ? "down" : "up")"><span class="fit-sr">@L["Last time"]: </span>@FitnessText.Change(L, Language, change)</span>
+                <span class="fit-ex-change" data-change="@(change.New ? "new" : change.Same ? "same" : change.Kg < 0 || (Math.Abs(change.Kg) < 0.01 && change.Reps < 0) ? "down" : "up")"><span class="fit-sr">@L["Last time"]: </span>@FitnessText.Change(L, Language, change, Exercise.Hold)</span>
             }</span>
         <img class="fit-level-art" src="@ArtFor(Exercise)" alt="" draggable="false" />
     </button>
@@ -45,7 +45,7 @@
                         @if (Weighted)
                         {
                             <td>
-                                <span class="fit-kg" data-intensity="@LiftEstimates.Intensity(Item.Kg, Max ?? 0)" data-soft="@(Logged ? null : "true")">@Kg</span>
+                                <span class="fit-kg" data-intensity="@LiftEstimates.Intensity(Item.Kg, Exercise.Hold ? 0 : Max ?? 0)" data-soft="@(Logged ? null : "true")">@Kg</span>
                                 @if (record) { <span class="fit-pr">PR<span class="fit-sr">, @L["a new personal record"]</span></span> }
                             </td>
                         }
@@ -138,7 +138,7 @@
     async Task Remove() { if (CanRemove) await Removed.InvokeAsync(); }
 
     string Id => $"fit-ex-{Index}";
-    bool Weighted => !Exercise.Bodyweight && !Exercise.Hold;
+    bool Weighted => Exercise.Weighted;
     int Columns => 2 + (Weighted ? 1 : 0) + (Exercise.Hold ? 0 : 1);
     string Kg => KgText(Item.Kg);
     string KgText(double kg) => Logged && kg > 0 ? kg.ToString("0.#", Language.Culture) : L["TBD"].Value;

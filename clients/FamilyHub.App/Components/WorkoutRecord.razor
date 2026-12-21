@@ -26,7 +26,7 @@
             <p class="wk-pr-error" role="alert">@L["The record could not be shared. Try again."]</p>
         }
         <h3>@FitnessText.Exercise(L, Exercise)</h3>
-        <p id="wk-pr-lift" class="wk-pr-lift"><b>@Kg.ToString("0.##", Language.Culture)</b><small>kg</small> × <b>@Reps.ToString(CultureInfo.InvariantCulture)</b></p>
+        <p id="wk-pr-lift" class="wk-pr-lift"><b>@Kg.ToString("0.##", Language.Culture)</b><small>kg</small> × <b>@Reps.ToString(CultureInfo.InvariantCulture)</b>@if (Timed) { <small>@FitnessText.Unit(L, true)</small> }</p>
     </div>
     <button type="button" id="wk-pr-continue" class="wk-primary" @onclick="Continue">@L["Continue"]</button>
 </section>
@@ -35,6 +35,8 @@
     [Parameter] public string Exercise { get; set; } = "";
     [Parameter] public double Kg { get; set; }
     [Parameter] public int Reps { get; set; }
+    /// <summary>Reps are seconds.</summary>
+    [Parameter] public bool Timed { get; set; }
     [Parameter] public DateTimeOffset When { get; set; } = DateTimeOffset.Now;
     [Parameter] public EventCallback Done { get; set; }
 
@@ -75,7 +77,7 @@
         shareError = false;
         try
         {
-            var lift = $"{Kg.ToString("0.##", Language.Culture)} kg × {Reps.ToString(CultureInfo.InvariantCulture)}";
+            var lift = FitnessText.Lift(Language, Kg, Reps, Timed);
             var url = await JS.InvokeAsync<string>("familyhub.recordCard", new
             {
                 title = L["New personal record"].Value, exercise = FitnessText.Exercise(L, Exercise), lift, when = When.ToLocalTime().ToString("f", Language.Culture), photo

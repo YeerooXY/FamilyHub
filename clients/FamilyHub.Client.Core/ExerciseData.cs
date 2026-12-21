@@ -2,7 +2,7 @@ namespace FamilyHub.Client.Core;
 
 /// <summary>
 /// Every exercise the app knows, one per line: group | category | id | name | equipment needed (comma separated) | flags | chain:rank | icon.
-/// Flags: C compound, B bodyweight, H timed hold. The icon is the movement drawing it shares with similar exercises
+/// Flags: C compound, B bodyweight, H timed (its sets count seconds), L timed with a weight (carries). The icon is the movement drawing it shares with similar exercises
 /// (an incline, decline, Smith or cable variant uses the same picture as the main lift); empty means the id itself.
 /// </summary>
 internal static class ExerciseData
@@ -114,7 +114,7 @@ arms|triceps|dumbbell-skull-crusher|Dumbbell skull crusher|dumbbell,bench|||skul
 arms|triceps|machine-triceps|Triceps extension machine|machine|||pushdown
 arms|forearms|wrist-curl|Wrist curl|dumbbell|||wrist-curl
 arms|forearms|reverse-curl|Reverse curl|ez-bar|||bicep-curl
-arms|forearms|farmer-carry|Farmer carry|dumbbell|CP||carry
+arms|forearms|farmer-carry|Farmer carry|dumbbell|CPHL||carry
 arms|forearms|reverse-wrist-curl|Reverse wrist curl|dumbbell|||wrist-curl
 arms|forearms|barbell-wrist-curl|Barbell wrist curl|barbell|||wrist-curl
 arms|forearms|dumbbell-reverse-curl|Dumbbell reverse curl|dumbbell|||bicep-curl
@@ -185,8 +185,9 @@ core|rotation|russian-twist|Russian twist||B||russian-twist
 core|rotation|wood-chop|Cable wood chop|cable|||wood-chop
 core|rotation|side-bend|Dumbbell side bend|dumbbell|||carry
 core|rotation|medball-slam|Medicine ball slam|medball|C||slam
-core|carry|suitcase-carry|Suitcase carry|kettlebell|C||carry
+core|carry|suitcase-carry|Suitcase carry|kettlebell|CHL||carry
 core|conditioning|burpee|Burpee||CB||burpee
-core|conditioning|jump-rope|Jump rope|rope|B||jump-rope
+core|conditioning|jump-rope|Jump rope|rope|BH||jump-rope
+core|conditioning|battle-ropes|Battle ropes|battle-rope|BH||
 """;
 }

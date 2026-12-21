@@ -5,6 +5,7 @@ namespace FamilyHub.Client.Core;
 /// <summary>
 /// One logged set. Warmup sets are kept in the record but left out of progress calculations. Seconds is how long the set
 /// took when it was timed and At is when it was logged, so a record carries its exact date and time; zero reps is a failed lift.
+/// In a timed exercise (LiftLog.InSeconds) Reps and the goal's reps are seconds.
 /// Goal is what the plan asked for; null when nothing was planned for the set or it was logged before 20 December 2026.
 /// </summary>
 public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup, int? Seconds = null, DateTimeOffset? At = null, SetGoal? Goal = null)
@@ -16,8 +17,10 @@ public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup, int? S
 public sealed record SetGoal(double Kg, int Reps, int? MaxReps = null);
 
 /// <summary>One exercise performed in one session ("lift" entry). Day is the workout it belonged to, such as "push" (PlanEngine.Focus).</summary>
-public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false, bool Light = false, string? Day = null, HeartStats? Heart = null)
+public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false, bool Light = false, string? Day = null, HeartStats? Heart = null, bool Timed = false)
 {
+    /// <summary>Whether Reps holds seconds. Timed marks it; holds logged before the mark existed were always in seconds.</summary>
+    public bool InSeconds => Timed || ExerciseCatalog.Named(Exercise) is { Hold: true, OnceCounted: false };
     public IReadOnlyList<LoggedSet> Working => Sets.Where(set => !set.Warmup).ToList();
 }
 
@@ -37,7 +40,8 @@ public static class FitnessRecords
         entry.Data.TryGetProperty("note", out var note) ? note.GetString() : null,
         entry.Data.TryGetProperty("strong", out var strong) && strong.GetBoolean(),
         entry.Data.TryGetProperty("light", out var light) && light.GetBoolean(),
-        entry.Data.TryGetProperty("day", out var day) ? day.GetString() : null, Heart(entry.Data));
+        entry.Data.TryGetProperty("day", out var day) ? day.GetString() : null, Heart(entry.Data),
+        entry.Data.TryGetProperty("timed", out var timed) && timed.GetBoolean());
 
     static HeartStats? Heart(JsonElement data) => data.TryGetProperty("bpm_avg", out var average) && data.TryGetProperty("bpm_max", out var max)
         ? new(average.GetInt32(), max.GetInt32()) : null;
@@ -67,6 +71,7 @@ public static class FitnessRecords
         if (!string.IsNullOrWhiteSpace(log.Note)) data["note"] = log.Note.Trim();
         if (log.Strong) data["strong"] = true;
         if (log.Light) data["light"] = true;
+        if (log.Timed) data["timed"] = true;
         if (log.Day is { } day) data["day"] = day;
         AddHeart(data, log.Heart);
         return new(id ?? PendingFitness.NewId(), "lift", log.When.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));

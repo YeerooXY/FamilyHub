@@ -145,24 +145,26 @@ public static class LiftProgression
     {
         PlanItem Fresh(PlanItem item, PlanDay day)
         {
-            if (day.Strong || day.Type is DayType.Max or DayType.Rest || item.Kg <= 0 || ExerciseCatalog.Find(item.Exercise) is not { Bodyweight: false, Hold: false } exercise)
+            if (day.Strong || day.Type is DayType.Max or DayType.Rest || item.Kg <= 0 || ExerciseCatalog.Find(item.Exercise) is not { Weighted: true } exercise)
                 return item;
             var date = week.Monday.AddDays(day.Day);
             var before = logs.Where(log => WorkoutRecents.Matches(log, exercise.Name) && DateOnly.FromDateTime(log.When.LocalDateTime) < date).ToList();
-            var reps = PlanEngine.BaseReps(day.Type, exercise);
             var weights = context?.LadderFor(exercise).Weights;
             var share = LoadSteps.Share(exercise);
+            var when = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue));
+            if (exercise.Hold)
+                return TimedSets.NextKg(before, when < now ? now : when, item.Reps, kg => LoadSteps.Up(kg, weights, share), kg => LoadSteps.Down(kg, weights)) is { } carried ? item with { Kg = carried } : item;
+            var reps = PlanEngine.BaseReps(day.Type, exercise);
             // From the estimate the ladder sets the reps too: 6 kg dumbbells for a 7 kg max are 4 reps, not the target 8.
             NextLoad FromEstimate(double max, int target, int rir) =>
                 context?.LadderFor(exercise).Pick(max, target, rir) is { } pick ? new(pick.Kg, pick.Reps) : new(new LiftEngine().WeightFor(max, target, rir), target);
-            var when = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue));
             return Next(before, when < now ? now : when, reps, PlanEngine.Rir(day.Type, item), kg => LoadSteps.Up(kg, weights, share), kg => LoadSteps.Down(kg, weights), FromEstimate)
                 is { Kg: > 0 } load ? item with { Kg = load.Kg, Reps = load.Reps } : item;
         }
         return week with { Days = week.Days.Select(day => day.Day < fromDay ? day : day with { Items = day.Items.Select(item => Fresh(item, day)).ToList() }).ToList() };
     }
 
-    /// <summary>Logs with at least one working set that moved the weight, newest first.</summary>
+    /// <summary>Logs with at least one working set that moved the weight, newest first. Sets in seconds say nothing about a one-rep max.</summary>
     static IEnumerable<LiftLog> Sessions(IEnumerable<LiftLog> logs) =>
-        logs.Where(log => log.Working.Any(set => set.Reps > 0)).OrderByDescending(log => log.When);
+        logs.Where(log => !log.InSeconds && log.Working.Any(set => set.Reps > 0)).OrderByDescending(log => log.When);
 }

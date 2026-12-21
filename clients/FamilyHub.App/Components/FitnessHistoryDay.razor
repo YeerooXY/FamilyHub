@@ -22,19 +22,19 @@
         <dl class="fit-summary-stats">
             @if (item.Top is { } top)
             {
-                <div><dd>@(top.Kg > 0 ? $"{FitnessText.Kilos(Language, top.Kg)} \u00d7 {top.Reps}" : top.Reps.ToString(CultureInfo.InvariantCulture))</dd><dt>@L[top.Kg > 0 ? "Heaviest set" : "Best set"]</dt></div>
+                <div><dd>@(top.Kg > 0 ? $"{FitnessText.Kilos(Language, top.Kg)} \u00d7 {FitnessText.Count(L, top.Reps, item.Log.InSeconds)}" : FitnessText.Count(L, top.Reps, item.Log.InSeconds))</dd><dt>@L[top.Kg > 0 ? "Heaviest set" : "Best set"]</dt></div>
             }
             @if (Estimate(item) is { } max) { <div><dd>@FitnessText.Kilos(Language, Math.Round(max, 1))</dd><dt>@L["Estimated max"]</dt></div> }
-            <div><dd>@item.VolumeKg.ToString("#,0", Language.Culture)</dd><dt>@L["Total kg"]</dt></div>
+            @if (!item.Log.InSeconds) { <div><dd>@item.VolumeKg.ToString("#,0", Language.Culture)</dd><dt>@L["Total kg"]</dt></div> }
             <HeartTiles Heart="item.Log.Heart" />
         </dl>
     </section>
-    <WorkoutPlates Plates="WorkoutPlates.From(item.Sets)" Size="stage" Exercise="@item.Log.Exercise" IdPrefix="fit-hist-set" Edit="EditSet" Busy="saving" Kilos="true" />
+    <WorkoutPlates Plates="WorkoutPlates.From(item.Sets)" Size="stage" Timed="item.Log.InSeconds" IdPrefix="fit-hist-set" Edit="EditSet" Busy="saving" Kilos="true" />
     @if (editing is { } index && index < item.Log.Sets.Count)
     {
         var set = item.Log.Sets[index];
         <FitnessSetEdit @key="@($"fit-set-edit-{index}-{opened}")" Set="set" Opener="@($"fit-hist-set-{index}")" Title="@SetName(item, index)"
-                        Weighted="item.Exercise is not { Bodyweight: true } and not { Hold: true }" Hold="item.Exercise?.Hold == true"
+                        Weighted="item.Exercise?.Weighted != false" Hold="item.Log.InSeconds"
                         Saved="changed => Save(item, index, changed)" Closed="() => editing = null" />
     }
 }
@@ -116,7 +116,7 @@ else
         saving = true;
         var sets = item.Log.Sets.ToList();
         sets[index] = changed;
-        var ok = await Correct(item.Id, item.Log with { Sets = sets });
+        var ok = await Correct(item.Id, item.Log with { Sets = sets, Timed = item.Log.InSeconds });
         saving = false;
         return ok;
     }
@@ -124,7 +124,7 @@ else
     DayExercise? BeforeOf(DayExercise item) => Days.Where(day => day.Date < Day.Date).SelectMany(day => day.Exercises)
         .FirstOrDefault(done => done.Log.Exercise.Equals(item.Log.Exercise, StringComparison.OrdinalIgnoreCase) && done.Top is not null);
 
-    static double? Estimate(DayExercise item) => item.Log.Working.Where(set => set.Reps > 0 && set.Kg > 0).Select(set => (double?)LiftEngine.EstimatedMax(set.ToLiftSet())).Max();
+    static double? Estimate(DayExercise item) => item.Log.InSeconds ? null : item.Log.Working.Where(set => set.Reps > 0 && set.Kg > 0).Select(set => (double?)LiftEngine.EstimatedMax(set.ToLiftSet())).Max();
 
     static int Number(DayExercise item, int index) => item.Log.Sets.Take(index + 1).Count(set => set.Warmup == item.Log.Sets[index].Warmup);
     string SetName(DayExercise item, int index) => L[item.Log.Sets[index].Warmup ? "Warm-up {0}" : "Set {0}", Number(item, index)].Value;

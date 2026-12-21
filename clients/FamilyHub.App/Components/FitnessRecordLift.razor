@@ -3,15 +3,14 @@
 
 @if (Record.Kg > 0)
 {
-    <span aria-hidden="true"><b>@FitnessText.Kilos(Language, Record.Kg)</b><small>kg</small><i>×</i><b>@Record.Reps.ToString(CultureInfo.InvariantCulture)</b></span>
-    <span class="fit-visually-hidden">@L["{0} kg for {1} reps", FitnessText.Kilos(Language, Record.Kg), Record.Reps]</span>
+    <span aria-hidden="true"><b>@FitnessText.Kilos(Language, Record.Kg)</b><small>kg</small><i>×</i><b>@Record.Reps.ToString(CultureInfo.InvariantCulture)</b>@if (Record.InSeconds) { <small>@FitnessText.Unit(L, true)</small> }</span>
+    <span class="fit-visually-hidden">@L[Record.InSeconds ? "{0} kg for {1} seconds" : "{0} kg for {1} reps", FitnessText.Kilos(Language, Record.Kg), Record.Reps]</span>
 }
 else
 {
-    <span><b>@Record.Reps.ToString(CultureInfo.InvariantCulture)</b> <small>@FitnessText.Unit(L, Exercise)</small></span>
+    <span><b>@Record.Reps.ToString(CultureInfo.InvariantCulture)</b> <small>@FitnessText.Unit(L, Record.InSeconds)</small></span>
 }
 
 @code {
-    [Parameter, EditorRequired] public string Exercise { get; set; } = "";
     [Parameter, EditorRequired] public LiftRecord Record { get; set; } = default!;
 }

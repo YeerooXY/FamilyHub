@@ -4,7 +4,8 @@ namespace FamilyHub.Client.Core;
 public sealed record DayExercise(string Id, LiftLog Log, Exercise? Exercise, IReadOnlyList<GradedSet> Sets)
 {
     public bool HasRecord => Sets.Any(set => set.Outcome == SetOutcome.Record);
-    public double VolumeKg => Log.Working.Sum(set => set.Kg * set.Reps);
+    /// <summary>Weight times reps; none for a timed exercise.</summary>
+    public double VolumeKg => Log.InSeconds ? 0 : Log.Working.Sum(set => set.Kg * set.Reps);
     /// <summary>The heaviest working set, with the most reps done at it; null when every set failed.</summary>
     public LoggedSet? Top => Log.Working.Where(set => set.Reps > 0).OrderByDescending(set => set.Kg).ThenByDescending(set => set.Reps).FirstOrDefault();
 }
@@ -60,9 +61,10 @@ public static class WorkoutDays
             double? heaviest = null;
             foreach (var (id, log) in group)
             {
+                var carried = TimedSets.Best(before);
                 before.Add(log);
-                var max = LiftProgression.Estimate(before, log.When) ?? 0;
-                exercises.Add((DateOnly.FromDateTime(log.When.LocalDateTime), new(id, log, exercise, SetOutcomes.Grade(log.Sets, max, heaviest))));
+                var max = (log.InSeconds ? carried : LiftProgression.Estimate(before, log.When)) ?? 0;
+                exercises.Add((DateOnly.FromDateTime(log.When.LocalDateTime), new(id, log, exercise, SetOutcomes.Grade(log.Sets, max, heaviest, log.InSeconds))));
                 if (log.Working.Where(set => set.Reps > 0).Select(set => (double?)set.Kg).Max() is { } top) heaviest = Math.Max(heaviest ?? 0, top);
             }
         }
@@ -86,7 +88,7 @@ public static class WorkoutDays
     public static PlanChange Change(PlanItem item, IReadOnlyList<WorkoutDay> days, DateOnly date)
     {
         var last = days.Where(day => day.Date < date).SelectMany(day => day.Exercises).FirstOrDefault(done => done.Exercise?.Id == item.Exercise && done.Top is not null);
-        return last is null ? new(true) : new(false, item.Kg > 0 || last.Top!.Kg > 0 ? item.Kg - last.Top!.Kg : 0, item.Reps - last.Top!.Reps, item.Sets - last.Log.Working.Count);
+        return last is null ? new(true) : new(false, item.Kg > 0 || last.Top!.Kg > 0 ? item.Kg - last.Top!.Kg : 0, ExerciseCatalog.Find(item.Exercise)?.Hold == last.Log.InSeconds ? item.Reps - last.Top!.Reps : 0, item.Sets - last.Log.Working.Count);
     }
 
     /// <summary>

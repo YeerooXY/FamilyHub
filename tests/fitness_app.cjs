@@ -4,6 +4,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const {pressMain} = require('./workout_steps.cjs');
 const output = process.env.FITNESS_CAPTURE;
 
 const profiles = [
@@ -298,14 +299,14 @@ async function run(name, engine, options) {
         await page.waitForFunction(() => document.getElementById('fit-player-handle')?.getAttribute('aria-expanded') === 'false', null, {timeout: 3000});
         await expectFocus(page, 'fit-player-handle', name + ' hiding the player keeps focus on its line');
         // Failed sets end the exercise quickly; the loop stops at Finish workout.
-        for (let i = 0; i < 40 && !(await page.locator('#wk-end').count()); i++) {
+        for (let i = 0; i < 120 && !(await page.locator('#wk-end').count()); i++) {
             if (await page.locator('#wk-sheet-save').count()) {
                 while (await page.locator('#wk-sheet-reps-down').getAttribute('aria-disabled') !== 'true') await page.locator('#wk-sheet-reps-down').dispatchEvent('click');
                 await page.locator('#wk-sheet-save').dispatchEvent('click'); await page.waitForTimeout(900); continue;
             }
             if (await page.locator('#wk-pr-continue').count()) { await page.locator('#wk-pr-continue').dispatchEvent('click'); await page.waitForTimeout(500); continue; }
             if (await page.locator('#wk-next').count()) { await page.locator('#wk-next').dispatchEvent('click'); await page.waitForTimeout(900); continue; }
-            await page.locator('#wk-set-done').dispatchEvent('click'); await page.waitForTimeout(700);
+            await pressMain(page); await page.waitForTimeout(700);
         }
         await page.locator('#wk-end').click();
         // The day's summary comes first; Finish goes on to the cool-down.

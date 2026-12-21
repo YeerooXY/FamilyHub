@@ -4949,4 +4949,12 @@
   <data name="Avg bpm" xml:space="preserve"><value>Avg bpm</value></data>
   <data name="Max bpm" xml:space="preserve"><value>Max bpm</value></data>
   <data name="{0} bpm average" xml:space="preserve"><value>{0} bpm average</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Get ready" xml:space="preserve"><value>Get ready</value></data>
+  <data name="Time reached" xml:space="preserve"><value>Time reached</value></data>
+  <data name="Seconds completed" xml:space="preserve"><value>Seconds completed</value></data>
+  <data name="{0} kg for {1} seconds" xml:space="preserve"><value>{0} kg for {1} seconds</value></data>
+  <data name="Hold one rope end in each hand and sink into a half squat, back flat." xml:space="preserve"><value>Hold one rope end in each hand and sink into a half squat, back flat.</value></data>
+  <data name="Whip one arm up as the other comes down, sending waves to the anchor." xml:space="preserve"><value>Whip one arm up as the other comes down, sending waves to the anchor.</value></data>
+  <data name="Keep the waves even and breathe steadily." xml:space="preserve"><value>Keep the waves even and breathe steadily.</value></data>
 </root>

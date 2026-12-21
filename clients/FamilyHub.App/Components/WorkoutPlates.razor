@@ -31,8 +31,8 @@
     [Parameter, EditorRequired] public IReadOnlyList<Plate> Plates { get; set; } = [];
     [Parameter] public string Size { get; set; } = "card";
     [Parameter] public string? Label { get; set; }
-    /// <summary>The exercise's name, for "reps" or "s".</summary>
-    [Parameter] public string Exercise { get; set; } = "";
+    /// <summary>The plates count seconds, not reps.</summary>
+    [Parameter] public bool Timed { get; set; }
     [Parameter] public string IdPrefix { get; set; } = "fit-plate";
     [Parameter] public EventCallback<int> Edit { get; set; }
     [Parameter] public bool Busy { get; set; }
@@ -79,7 +79,7 @@
         return how is null ? $"{name}: {lift}" : $"{name}: {lift}, {how}";
     }
 
-    string Amount(int reps) => L[FitnessText.Find(Exercise)?.Hold == true ? "{0} s" : "{0} reps", reps.ToString(CultureInfo.InvariantCulture)].Value;
+    string Amount(int reps) => L[Timed ? "{0} s" : "{0} reps", reps.ToString(CultureInfo.InvariantCulture)].Value;
 
     Task Open(int set) => Busy ? Task.CompletedTask : Edit.InvokeAsync(set);
 }

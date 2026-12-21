@@ -1,5 +1,9 @@
 # Interface verification
 
+## 22 December 2026 Fitness: timed sets and the summary's Finish button
+
+Workout stage, set sheet, overview, summary, Past workouts and set correction for timed exercises: layout, states, focus, keyboard, pause and announcements checked on four emulated profiles; English only for the new screens. [Record](timed-sets-2026-12-22/README.md). Real phones, a real Mac and the beeps over music remain.
+
 ## 21 December 2026 Fitness: saved heart rate
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

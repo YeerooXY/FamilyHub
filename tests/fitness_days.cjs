@@ -8,6 +8,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const {pressMain} = require('./workout_steps.cjs');
 const output = process.env.FITNESS_CAPTURE;
 
 const sideways = [750, 342];
@@ -102,7 +103,7 @@ async function run(name, engine, options, sizes) {
         assert.ok(await page.locator('.wk-stage .fit-plates li[data-now]').count() === 1, `${name} one plate is current`);
         for (let step = 0; step < 400 && !(await page.locator('#wk-next').count()); step++) {
             for (const id of ['wk-sheet-save', 'wk-pr-continue', 'wk-set-done'])
-                if (await page.locator('#' + id).count()) { await page.locator('#' + id).dispatchEvent('click').catch(() => {}); break; }
+                if (await page.locator('#' + id).count()) { if (id === 'wk-set-done') await pressMain(page); else await page.locator('#' + id).dispatchEvent('click').catch(() => {}); break; }
             if (step === 6) await shoot('2-stage');
             await page.waitForTimeout(120);
         }
