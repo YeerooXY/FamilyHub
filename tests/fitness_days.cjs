@@ -159,9 +159,10 @@ async function run(name, engine, options, sizes) {
         await shoot('6-day');
         await fits('a day');
         await page.locator('#fit-hist-ex-0').click();
-        await page.locator('.fit-hist-sets tbody tr').first().waitFor();
+        await page.locator('#fit-hist-set-0').waitFor();
         await focused('fit-screen-title', 'an exercise takes focus at its title');
-        assert.match(await text('.fit-hist-sets'), /42,5|42\.5/, `${name} the sets are listed with their plan`);
+        assert.match(await text('.fit-plates'), /42,5|42\.5/, `${name} each plate shows its weight`);
+        assert.equal(await page.locator('.fit-hist-sets, table').count(), 0, `${name} the sets are listed once, as plates`);
         await shoot('7-exercise');
         await fits('an exercise');
         await page.locator('#fit-hist-set-2').click();

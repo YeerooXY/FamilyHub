@@ -25,7 +25,8 @@ public static class SetOutcomes
 
     /// <summary>
     /// Every set of an exercise with its colour and outcome. A set is a record when it is heavier than
-    /// <paramref name="heaviestKg"/>, the heaviest weight before this workout, and than the sets before it; the first lift ever has nothing to beat.
+    /// <paramref name="heaviestKg"/>, the heaviest weight before this workout, and than the working sets before it, as the workout
+    /// celebrates it (WorkoutStage.Heaviest): in the first workout of an exercise the first working set has nothing to beat, a heavier one after it does.
     /// </summary>
     public static IReadOnlyList<GradedSet> Grade(IEnumerable<LoggedSet> sets, double max, double? heaviestKg)
     {
@@ -35,7 +36,7 @@ public static class SetOutcomes
             if (set.Warmup) { graded.Add(new(set, "warmup", Of(set))); continue; }
             var intensity = LiftEstimates.WorkingIntensity(set.Kg, max, set.Reps > 0 ? heaviestKg : null);
             graded.Add(new(set, intensity, intensity == "pr" ? SetOutcome.Record : Of(set)));
-            if (set.Reps > 0 && heaviestKg is { } before) heaviestKg = Math.Max(before, set.Kg);
+            if (set.Reps > 0) heaviestKg = Math.Max(heaviestKg ?? set.Kg, set.Kg);
         }
         return graded;
     }

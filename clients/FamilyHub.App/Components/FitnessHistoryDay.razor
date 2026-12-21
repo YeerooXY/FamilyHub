@@ -1,6 +1,6 @@
 @* One past workout, opened from its card: its time, sets and kilos, then each exercise with its plates. An exercise opens to
-   its heaviest set, estimated max, total and every set against its plan, with the record's photo when it set one; tapping a
-   plate corrects that set (FitnessSetEdit). Each screen grows out of what was tapped (familyhub.morphFrom) and Back returns
+   its heaviest set, estimated max and total, with the record's photo when it set one, then its sets as plates with their
+   weights under them (owner, 21 Dec 2026: no second list of the same sets); tapping a plate corrects that set (FitnessSetEdit). Each screen grows out of what was tapped (familyhub.morphFrom) and Back returns
    focus to it. *@
 @using System.Globalization
 @inject MusicSession Session
@@ -28,23 +28,7 @@
             <div><dd>@item.VolumeKg.ToString("#,0", Language.Culture)</dd><dt>@L["Total kg"]</dt></div>
         </dl>
     </section>
-    <WorkoutPlates Plates="WorkoutPlates.From(item.Sets)" Size="stage" Exercise="@item.Log.Exercise" IdPrefix="fit-hist-set" Edit="EditSet" Busy="saving" />
-    <table class="fit-hist-sets">
-        <thead><tr><th scope="col">@L["Set"]</th><th scope="col">@L["Done"]</th><th scope="col">@L["Plan"]</th><th scope="col"><abbr title="@L["Reps in reserve"].Value">RIR</abbr></th></tr></thead>
-        <tbody>
-            @{ int warm = 0, work = 0; }
-            @foreach (var graded in item.Sets)
-            {
-                var set = graded.Set;
-                <tr data-intensity="@graded.Intensity" data-outcome="@graded.Outcome.ToString().ToLowerInvariant()">
-                    <th scope="row"><span class="fit-hist-swatch" aria-hidden="true"></span>@(set.Warmup ? L["Warm-up {0}", ++warm].Value : L["Set {0}", ++work].Value)</th>
-                    <td>@Lift(item, set.Kg, set.Reps)</td>
-                    <td>@(set.Goal is { } goal ? Lift(item, goal.Kg, goal.Reps) : "")</td>
-                    <td>@(set.Warmup || set.Reps == 0 ? "" : set.Rir.ToString(CultureInfo.InvariantCulture))</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <WorkoutPlates Plates="WorkoutPlates.From(item.Sets)" Size="stage" Exercise="@item.Log.Exercise" IdPrefix="fit-hist-set" Edit="EditSet" Busy="saving" Kilos="true" />
     @if (editing is { } index && index < item.Log.Sets.Count)
     {
         var set = item.Log.Sets[index];
@@ -139,12 +123,6 @@ else
         .FirstOrDefault(done => done.Log.Exercise.Equals(item.Log.Exercise, StringComparison.OrdinalIgnoreCase) && done.Top is not null);
 
     static double? Estimate(DayExercise item) => item.Log.Working.Where(set => set.Reps > 0 && set.Kg > 0).Select(set => (double?)LiftEngine.EstimatedMax(set.ToLiftSet())).Max();
-
-    string Lift(DayExercise item, double kg, int reps)
-    {
-        var amount = item.Exercise?.Hold == true ? L["{0} s", reps].Value : reps.ToString(CultureInfo.InvariantCulture);
-        return kg > 0 ? $"{FitnessText.Kilos(Language, kg)} kg \u00d7 {amount}" : amount;
-    }
 
     static int Number(DayExercise item, int index) => item.Log.Sets.Take(index + 1).Count(set => set.Warmup == item.Log.Sets[index].Warmup);
     string SetName(DayExercise item, int index) => L[item.Log.Sets[index].Warmup ? "Warm-up {0}" : "Set {0}", Number(item, index)].Value;

@@ -19,7 +19,7 @@
             {
                 <span class="fit-plate">@Bar(plate)<span class="fit-sr">@Describe(plate)</span></span>
             }
-            @if (Size == "stage") { <span class="fit-plate-no" aria-hidden="true">@(plate.Warmup ? "W" : plate.Number.ToString(CultureInfo.InvariantCulture))</span> }
+            @if (Size == "stage") { <span class="fit-plate-no" aria-hidden="true">@Caption(plate)</span> }
         </li>
     }
 </ol>
@@ -36,6 +36,8 @@
     [Parameter] public string IdPrefix { get; set; } = "fit-plate";
     [Parameter] public EventCallback<int> Edit { get; set; }
     [Parameter] public bool Busy { get; set; }
+    /// <summary>Under each stage plate, its weight instead of its number (Past workouts, where nothing else lists the sets).</summary>
+    [Parameter] public bool Kilos { get; set; }
 
     /// <summary>Done sets in order, numbered as warm-ups and working sets.</summary>
     public static List<Plate> From(IReadOnlyList<GradedSet> sets)
@@ -49,6 +51,9 @@
         }
         return plates;
     }
+
+    string Caption(Plate plate) => Kilos && plate.Kg > 0 ? plate.Kg.ToString("0.##", Language.Culture)
+        : plate.Warmup ? "W" : plate.Number.ToString(CultureInfo.InvariantCulture);
 
     static string OutcomeName(Plate plate) => !plate.Done ? "plan" : plate.Outcome switch
     {

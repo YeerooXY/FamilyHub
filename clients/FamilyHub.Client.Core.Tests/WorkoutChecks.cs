@@ -79,6 +79,9 @@ internal static class WorkoutChecks
             "Coming sets took the current set's colour: " + string.Join(",", LiftEstimates.SetIntensities(graded, 100, 90)));
         var first = new WorkoutSession(exercise, 95, 100, started, new LiftEngine(TargetReps: 1, MaxSets: 3));
         Check(LiftEstimates.SetIntensities(first, 100, 90).SequenceEqual(["pr", "heavy", "heavy"]), "One record coloured several sets");
+        // The first workout of an exercise: a heavier set after the first working set is the record the workout celebrated (owner, 21 Dec 2026).
+        var firstDay = SetOutcomes.Grade([new(12.5, 3, 4, true), new(15, 6, 1, false), new(17.5, 3, 0, false), new(17.5, 3, 0, false)], 0, null);
+        Check(firstDay.Select(set => set.Outcome == SetOutcome.Record).SequenceEqual([false, false, true, false]), "A record in the first workout was missing from Past workouts");
         Check(LiftEstimates.WorkingIntensity(40, 100, 90) == "moderate", "A light working set was shown as a warm-up");
         var timed = FitnessRecords.Lift(new LiftLog(started, exercise, [new LoggedSet(60, 5, 1, false, 41, started.AddMinutes(3)), new LoggedSet(40, 6, 4, true)]));
         var read = new FitnessEntry("t", "lift", started.ToUnixTimeSeconds(), JsonSerializer.Deserialize<JsonElement>(timed.DataJson)).ToLiftLog();
