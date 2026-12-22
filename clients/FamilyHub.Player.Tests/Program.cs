@@ -847,11 +847,12 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
     source.AttachDecks(sourcePrimary, sourceSecondary); target.AttachDecks(targetPrimary, targetSecondary);
     MusicTrack[] list = [new("abcdefghijk", "Previous", "Artist"), new("lmnopqrstuv", "Current", "Artist"),
         new("wxyzABCDEFG", "Next", "Artist"), new("HIJKLMNOPQR", "Last", "Artist")];
-    source.ToggleShuffle(); source.RepeatMode = "all"; target.RepeatMode = "one";
+    source.RepeatMode = "all"; target.RepeatMode = "one";
     await source.PlayAsync(list[1], list, 1);
     source.QueueIdentity.Radio = true;
     sourcePrimary.Tick(12);
-    var resume = source.CaptureResume()!;
+    // Shuffle puts the queue itself in a random order with the current song first, so the steps below use the list's order and only carry the mode.
+    var resume = source.CaptureResume()! with { Shuffle = true };
     var ids = resume.TrackIds;
     var first = new PlaybackHandover { Id = "forward", Action = "play", Resume = resume, Playing = true };
     var ready = new TaskCompletionSource<bool>();
@@ -918,6 +919,12 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
 
     var moved = Fresh();
     Check(await moved.ApplyPlaybackCommandAsync(Move(List(40, shuffle: true)), songs, () => Task.FromResult(true)) && moved.Shuffle, "Shuffled queue could not move");
+    var mixed = Fresh(); mixed.ToggleShuffle(); await mixed.PlayAsync(songs[1], songs.Take(8).ToArray(), 1);
+    var there = Fresh();
+    Check(await there.ApplyPlaybackCommandAsync(Move(mixed.CaptureResume()!), songs, () => Task.FromResult(true)) && there.Shuffle && there.Current?.Id == songs[1].Id, "A shuffled queue could not move");
+    var rest = new HashSet<string> { there.Current!.Id };
+    for (var i = 0; i < 7; i++) { await there.NextAsync(); rest.Add(there.Current!.Id); }
+    Check(rest.SetEquals(songs.Take(8).Select(t => t.Id)), "A moved shuffled queue skipped or repeated a song");
     var played = new List<string>();
     for (var i = 0; i < 15; i++) { await moved.NextAsync(); played.Add(moved.Current!.Id); }
     Check(!played.SequenceEqual(songs.Skip(1).Take(15).Select(t => t.Id)) && played.Distinct().Count() == 15, "Shuffle played in list order after a takeover");
