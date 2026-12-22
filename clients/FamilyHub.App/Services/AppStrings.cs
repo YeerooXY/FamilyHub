@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using System.Text.Json;
 using FamilyHub.Client.Core;
 using Microsoft.Extensions.Localization;
 
@@ -9,6 +10,14 @@ public sealed class AppStrings(string preferredLanguage = "en", CultureInfo? dev
 {
     internal const string PreferenceKey = "app-language";
     private static readonly ResourceManager Resources = new("FamilyHub.App.Resources.Strings", typeof(AppStrings).Assembly);
+    // The compiled resources keep one of two keys that differ only in capitals ("Days left", "days left"), so Hungarian
+    // is read from the exported catalogue (scripts/export-strings.py; tests/test_strings_export.py keeps it current).
+    private static readonly Lazy<Dictionary<string, string>> HungarianTexts = new(() =>
+    {
+        using var stream = typeof(AppStrings).Assembly.GetManifestResourceStream("FamilyHub.Strings.Hungarian")!;
+        using var catalogue = JsonDocument.Parse(stream);
+        return catalogue.RootElement.EnumerateObject().ToDictionary(text => text.Name, text => text.Value.GetString()!, StringComparer.Ordinal);
+    });
     private readonly string deviceLanguage = deviceCulture?.TwoLetterISOLanguageName == "hu" ? "hu" : "en";
 
     public string Preference { get; private set; } = Normalize(preferredLanguage);
@@ -39,7 +48,8 @@ public sealed class AppStrings(string preferredLanguage = "en", CultureInfo? dev
     {
         get
         {
-            var value = Resources.GetString(name, CultureInfo.GetCultureInfo(Language));
+            var value = Hungarian && HungarianTexts.Value.TryGetValue(name, out var hungarian) ? hungarian
+                : Resources.GetString(name, CultureInfo.InvariantCulture);
             return new(name, value ?? name, value is null);
         }
     }
@@ -55,11 +65,8 @@ public sealed class AppStrings(string preferredLanguage = "en", CultureInfo? dev
 
     public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures)
     {
-        var culture = Hungarian ? CultureInfo.GetCultureInfo("hu") : CultureInfo.InvariantCulture;
-        var entries = Resources.GetResourceSet(culture, true, false)?.Cast<System.Collections.DictionaryEntry>() ?? [];
-        var keys = entries.Select(entry => (string)entry.Key);
-        if (Hungarian && includeParentCultures && Resources.GetResourceSet(CultureInfo.InvariantCulture, true, false) is { } fallback)
-            keys = keys.Union(fallback.Cast<System.Collections.DictionaryEntry>().Select(entry => (string)entry.Key));
+        var english = Resources.GetResourceSet(CultureInfo.InvariantCulture, true, false)?.Cast<System.Collections.DictionaryEntry>().Select(entry => (string)entry.Key) ?? [];
+        var keys = !Hungarian ? english : includeParentCultures ? HungarianTexts.Value.Keys.Union(english) : HungarianTexts.Value.Keys;
         return keys.Select(key => this[key]);
     }
 }

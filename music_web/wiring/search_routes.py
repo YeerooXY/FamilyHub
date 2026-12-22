@@ -58,8 +58,8 @@ def register(app, ctx):
             raise ApiError("Invalid recommendation song.")
         if type(offset) is not int or not 0 <= offset <= 48 or offset % 8:
             raise ApiError("Invalid recommendation page.")
-        artist = radio.first_artist(artist)
-        genre = genre_labels.get(artist)
+        artist = radio.full_credit(artist)
+        genre = genre_labels.get(radio.first_artist(artist))
         key = (g.user, True, artist.casefold(), title.casefold())
         with lock:
             cached = search_cache.get(key) if offset else None

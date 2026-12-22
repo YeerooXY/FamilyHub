@@ -10,7 +10,7 @@ import unicodedata
 
 from ..playlist.link_playlists import _deezer, _row
 from ..playlist.playlists import PlaylistError
-from ..library.catalog_search import first_artist, clean_title
+from ..library.catalog_search import first_artist, full_credit, clean_title
 
 SIZE = 50
 PER_ARTIST = 4
@@ -40,6 +40,8 @@ def seed(artist, title="", read=_deezer):
     original_artist = (artist or "").split(",")[0].strip()
     title = clean_title(original_artist, title)
     artist = first_artist(original_artist)
+    # An act such as "Bruno x Spacc" is looked up whole first: "Bruno" alone is a chillout project (22 Dec 2026).
+    whole = full_credit(original_artist)
     if not artist or len(artist) > 200 or len(title or "") > 300:
         raise PlaylistError("Choose a song or an artist for the radio.")
     from urllib.parse import urlencode
@@ -63,18 +65,25 @@ def seed(artist, title="", read=_deezer):
     query = re.sub(r"\s*[\[(][^\])]*[\])]", "", title).strip() or title
     query = re.sub(r"\s+\b(?:HD|HQ|4K)$", "", query, flags=re.I).strip() or query
 
-    def song(words):
+    def song(words, artist=artist):
         rows = search("search?" + urlencode(dict(q=words, limit=10)))
         songs = [row for row in rows if _key(query) in _key(row.get("title"))]
         return next(iter([r for r in songs if _key(r.get("artist", {}).get("name")) == _key(artist)]
                          + [r for r in songs if _named_in(r.get("artist", {}).get("name"), artist)]), None)
 
-    found = song(artist + " " + query) if title else None
+    def artists(name):
+        return search("search/artist?" + urlencode(dict(q=name, limit=10)))
+
+    found = song(whole + " " + query, whole) if title else None
+    act = None
+    if not found and whole != artist:
+        act = max((row for row in artists(whole) if _key(row.get("name")) == _key(whole)), key=lambda r: r.get("nb_fan") or 0, default=None)
+        found = song(artist + " " + query) if title and not act else None
     if found:
         return f"familyhub-radio:track:{int(found['id'])}", f"{title} Radio"
     # Several artists can share a name; the one with the most fans is meant.
-    found = search("search/artist?" + urlencode(dict(q=artist, limit=10)))
-    named = [row for row in found if _key(row.get("name")) == _key(artist)] \
+    found = [act] if act else artists(artist)
+    named = [act] if act else [row for row in found if _key(row.get("name")) == _key(artist)] \
         or [row for row in found if _named_in(row.get("name"), artist)]
     if named:
         row = max(named, key=lambda r: r.get("nb_fan") or 0)

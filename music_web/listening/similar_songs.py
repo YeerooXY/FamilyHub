@@ -9,7 +9,6 @@ from http.client import HTTPException
 from . import radio
 from ..playlist.link_playlists import _deezer, _row
 from ..playlist.playlists import PlaylistError, reuse_library_match
-from ..library.song_facts import artist_key
 
 _RELATED_TTL = 7 * 86400
 _related_cache = OrderedDict()
@@ -29,7 +28,7 @@ def _bounded_reader(seconds):
 
 
 def related_artists(name):
-    key = artist_key(name)
+    key = radio._key(radio.full_credit(name))
     if not key:
         return []
     with _related_lock:

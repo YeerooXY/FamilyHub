@@ -27,6 +27,11 @@ def first_artist(artist):
     return re.split(r'\s*(?:,|&| x | feat\.?\s| ft\.?\s)\s*', artist or '', flags=re.I)[0].strip()
 
 
+def full_credit(artist):
+    """The name with its " x " or "&" kept: "Bruno x Spacc" is one act, although "A x B" can also be two artists."""
+    return re.split(r'\s*(?:,|\bfeat\.?\s|\bft\.?\s)\s*', artist or '', flags=re.I)[0].strip()
+
+
 def clean_title(artist, title):
     from ..listening.radio import _key, _TITLE_SUFFIX
     parts = re.split(r'\s+[-\u2013\u2014]\s+', title or '', maxsplit=1)

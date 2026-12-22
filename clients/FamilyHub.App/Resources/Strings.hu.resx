@@ -2722,7 +2722,7 @@
   <data name="Suggested for your goal" xml:space="preserve"><value>A célodhoz javasolva</value></data>
   <data name="Suggested session" xml:space="preserve"><value>Javasolt edzés</value></data>
   <data name="Target weight in kilograms" xml:space="preserve"><value>Célsúly kilogrammban</value></data>
-  <data name="This week" xml:space="preserve"><value>Ezen a héten</value></data>
+  <data name="This week" xml:space="preserve"><value>E héten</value></data>
   <data name="Time left in section" xml:space="preserve"><value>Szakaszból hátra</value></data>
   <data name="Time left" xml:space="preserve"><value>Hátralévő idő</value></data>
   <data name="Treadmill run" xml:space="preserve"><value>Futópados futás</value></data>
@@ -3120,7 +3120,7 @@
   <data name="First workout tomorrow" xml:space="preserve"><value>Az első edzés holnap</value></data>
   <data name="First workout on {0}" xml:space="preserve"><value>Az első edzés: {0}</value></data>
   <data name="See the plan" xml:space="preserve"><value>A terv megnyitása</value></data>
-  <data name="Days left" xml:space="preserve"><value>Hátralévő napok</value></data>
+  <data name="Days left" xml:space="preserve"><value>Nap maradt</value></data>
   <data name="Fitness sections" xml:space="preserve"><value>Fitnesz részei</value></data>
   <data name="{0} exercises, about {1} min" xml:space="preserve"><value>{0} gyakorlat, kb. {1} perc</value></data>
   <data name="Your plan for today is ready" xml:space="preserve"><value>Kész a mai terved</value></data>

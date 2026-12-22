@@ -78,6 +78,21 @@ class Radio(unittest.TestCase):
         self.assertEqual(radio.seed("koven shockone", "Collecting Thoughts", read=pages.__getitem__)[0], "familyhub-radio:track:70")
         self.assertEqual(radio.seed("mazare runn", read=pages.__getitem__)[0], "familyhub-radio:artist:6")
 
+    def test_seed_keeps_an_act_with_an_x_in_its_name_together(self):
+        # "Bruno" alone is a chillout project: a Hungarian pop radio went on with Koru, Viggo and Afterlife (22 Dec 2026).
+        act = {"id": 98, "name": "Bruno X Spacc", "nb_fan": 3}
+        pages = {"search?q=bruno+x+spacc+Bud%C3%A1n+vagy+Pesten&limit=10": {"data": [song(44, "Bruno X Spacc", "Budán Vagy Pesten")]},
+                 "search?q=bruno+x+spacc+Fiatal+Bajnokok&limit=10": {"data": []},
+                 "search/artist?q=bruno+x+spacc&limit=10": {"data": [{"id": 1, "name": "Bruno", "nb_fan": 4000}, act]}}
+        self.assertEqual(radio.seed("bruno x spacc", "Budán vagy Pesten", read=pages.__getitem__)[0], "familyhub-radio:track:44")
+        self.assertEqual(radio.seed("bruno x spacc", "Fiatal Bajnokok", read=pages.__getitem__), ("familyhub-radio:artist:98", "Fiatal Bajnokok Radio"))
+        self.assertEqual(radio.seed("bruno x spacc", read=pages.__getitem__)[0], "familyhub-radio:artist:98")
+
+    def test_seed_still_splits_two_artists_joined_by_an_x(self):
+        pages = {"search?q=koven+x+shockone+Night&limit=10": {"data": []}, "search/artist?q=koven+x+shockone&limit=10": {"data": []},
+                 "search?q=koven+Night&limit=10": {"data": [song(71, "Koven", "Night")]}}
+        self.assertEqual(radio.seed("koven x shockone", "Night", read=pages.__getitem__)[0], "familyhub-radio:track:71")
+
     def test_seed_finds_a_band_whose_name_has_an_extra_word(self):
         pages = {"search?q=tnt+zenekar+Titkos+%C3%BCzenet&limit=10": {"data": []}, "search/artist?q=tnt+zenekar&limit=10": {"data": []},
                  "search?q=Titkos+%C3%BCzenet&limit=10": {"data": [song(7, "DJ Edy", "Titkos üzenet"), song(8, "TNT", "Titkos üzenet")]}}

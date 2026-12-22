@@ -110,7 +110,7 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 .fit-today-art { position:absolute; right:var(--fh-space-3); top:var(--fh-space-2); width:44%; height:calc(100% - var(--fh-control-lg) - var(--fh-space-6)); object-fit:contain; object-position:right center; z-index:-1; pointer-events:none; }
 .fit-page .fit-today .fit-pill { flex:none; width:100%; min-height:var(--fh-control-lg); padding:0 var(--fh-space-5); background:var(--fh-accent); color:var(--fh-on-accent); }
 .fit-home .fit-goal { flex-wrap:nowrap; gap:var(--fh-space-4); align-items:center; }
-.fit-rings { flex:none; width:min(27vw,112px); fill:none; stroke-width:10; stroke-linecap:round; overflow:visible; }
+.fit-rings { flex:none; width:min(22vw,112px); fill:none; stroke-width:10; stroke-linecap:round; overflow:visible; }
 .fit-rings circle { transform:rotate(-90deg); transform-origin:center; }
 .fit-ring-track { opacity:.18; }
 .fit-ring { stroke-dashoffset:var(--off); animation:fit-ring-in 1s cubic-bezier(.3,.7,.2,1); }
@@ -120,7 +120,7 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 .fit-goal-facts h3 { margin:0; font-size:var(--fh-text-lg); }
 /* Why the daily target differs from the goal (reached, minimum, pace limit): one quiet line under the numbers. */
 .fit-goal-note { margin:0; color:var(--fh-muted); font-size:var(--fh-text-sm); line-height:1.35; overflow-wrap:anywhere; }
-.fit-home .fit-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--fh-space-2) var(--fh-space-3); }
+.fit-home .fit-stats { display:grid; grid-template-columns:repeat(2,minmax(max-content,1fr)); gap:var(--fh-space-2); }
 .fit-home .fit-stats dt { font-size:var(--fh-text-sm); white-space:nowrap; text-align:left; }
 .fit-home .fit-stats dd { white-space:nowrap; }
 .fit-home .fit-stats > div { text-align:left; }

@@ -70,6 +70,16 @@ async function run(name, engine, options) {
         await open();
         if (await page.locator('#fit-weigh-later').count()) await page.locator('#fit-weigh-later').click();
         if (english) assert.equal(await text('#fit-tile-lift'), 'Start workout', `${name} Home's one button`);
+        // "Days left" and "days left" are two texts; the compiled resources kept only one of them.
+        else assert.match(await text('#fit-stat-days'), /Nap maradt/, `${name} Days left is in Hungarian`);
+        // The four figures: each label and value inside its column, and the columns inside the card, also at 360 px.
+        for (const width of phone ? [360, options.viewport.width] : [options.viewport.width]) {
+            await page.setViewportSize({width, height: options.viewport.height});
+            const crowded = await page.evaluate(() => { const card = document.querySelector('.fit-goal-facts').parentElement.getBoundingClientRect().right;
+                return [...document.querySelectorAll('[id^="fit-stat-"] :is(dt, dd)')].filter(part => { const range = document.createRange(); range.selectNodeContents(part);
+                    const right = range.getBoundingClientRect().right; return right > part.parentElement.getBoundingClientRect().right + 1 || right > card - 8; }).map(part => part.textContent); });
+            assert.deepEqual(crowded, [], `${name} the figures stay in their columns at ${width}`);
+        }
         await shoot('1-home');
         await fits('home', true, phone ? sizes.slice(0, 2) : sizes);
 

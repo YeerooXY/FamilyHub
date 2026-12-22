@@ -26,6 +26,7 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="wwwroot/strings.hu.json" LogicalName="FamilyHub.Strings.Hungarian" WithCulture="false" />
     <EmbeddedResource Include="../../music_web/wordle_data/guesses.txt" LogicalName="FamilyHub.Wordle.Guesses" />
     <EmbeddedResource Include="../../music_web/wordle_data/extra_guesses.txt" LogicalName="FamilyHub.Wordle.ExtraGuesses" />
     <AssemblyMetadata Include="FamilyHubBuild" Value="$(ApplicationVersion)" />
