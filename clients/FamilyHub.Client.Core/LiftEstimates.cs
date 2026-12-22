@@ -24,6 +24,12 @@ public static class LiftEstimates
         // An intermediate lifter's max as a share of body weight, by the kind of movement.
         var ratio = (exercise.Group, exercise.Category) switch
         {
+            // Movements far from the main lift of their kind (22 Dec 2026: good mornings started at the deadlift's weight).
+            _ when exercise.Id == "good-morning" => 0.45,
+            _ when exercise.Id is "romanian-deadlift" or "dumbbell-rdl" => 0.75,
+            _ when exercise.Id == "leg-press" => 1.5,
+            _ when exercise.Id == "front-squat" => 0.8,
+            _ when exercise.Id == "cable-pull-through" => 0.6,
             ("legs", "quads") => 1.0, ("legs", "glutes") => 1.0, ("legs", "hamstrings") => 0.5, ("legs", "calves") => 0.8,
             ("back", "hinge") => 1.2, ("back", "traps") => 1.0, ("back", _) => 0.6,
             ("chest", "press") => 0.75, ("chest", "fly") => 0.25, ("chest", _) => 0.5,

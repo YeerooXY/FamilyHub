@@ -59,7 +59,7 @@ internal static class FitnessHouseholdChecks
         "pike-push-up" => person.Push * 0.45, "bench-dip" => 2 + person.Push * 1.1, "dip" => person.Push * 0.4, "burpee" => Math.Min(person.Push, person.Squats * 0.5),
         "sit-to-stand" => person.Squats * 1.4, "air-squat" => person.Squats, "split-squat" => person.Squats * 0.55, "bulgarian-split-squat" => person.Squats * 0.35,
         "jump-squat" => person.Squats * 0.5, "pistol-squat" => (person.Squats - 40) * 0.1, "step-up" => person.Squats * 0.8, "box-jump" => person.Squats * 0.4,
-        "pull-up" or "chin-up" => person.Push < 15 ? 0 : person.Push * 0.3, "band-pull-up" => person.Push * 0.6,
+        "negative-pull-up" => person.Push * 0.45, "doorway-row" => 8 + person.Push, "pull-up" or "chin-up" => person.Push < 15 ? 0 : person.Push * 0.3, "band-pull-up" => person.Push * 0.6,
         "leg-raise" or "toes-to-bar" => person.Push * 0.35, "hanging-knee-raise" => person.Push * 0.7, "v-up" => person.Push * 0.6, "ab-wheel" => person.Push * 0.5,
         _ => 14 + person.Upper * 12
     };

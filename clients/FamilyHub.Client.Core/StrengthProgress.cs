@@ -9,7 +9,12 @@ public static class StrengthProgress
 {
     public const int RepsToMoveUp = 15, SecondsToMoveUp = 60;
 
-    public static Dictionary<string, int> Earned(IEnumerable<FitnessEntry> entries)
+    /// <summary>Lowering from the bar is slow and hard, so ten of them already show the strength for a pull-up.</summary>
+    static int RepsFor(Exercise exercise) => exercise.Id == "negative-pull-up" ? 10 : RepsToMoveUp;
+
+    /// <summary>The level each progression has reached. With a context the next step is one the lifter's equipment allows, so a missing
+    /// box or band never holds anybody on the step before it.</summary>
+    public static Dictionary<string, int> Earned(IEnumerable<FitnessEntry> entries, PlanContext? context = null)
     {
         var logs = entries.Where(entry => entry.Kind == "lift").Select(WorkoutRecents.Read).OfType<LiftLog>().ToList();
         var earned = new Dictionary<string, int>();
@@ -17,8 +22,8 @@ public static class StrengthProgress
         {
             var mine = logs.Where(log => WorkoutRecents.Matches(log, exercise.Name)).ToList();
             if (mine.Count == 0) continue;
-            var goal = exercise.Hold ? SecondsToMoveUp : RepsToMoveUp;
-            var next = ExerciseCatalog.All.Where(other => other.Chain == exercise.Chain && other.Rank > exercise.Rank).Select(other => other.Rank).DefaultIfEmpty(exercise.Rank).Min();
+            var goal = exercise.Hold ? SecondsToMoveUp : RepsFor(exercise);
+            var next = ExerciseCatalog.All.Where(other => other.Chain == exercise.Chain && other.Rank > exercise.Rank && context?.Allows(other) != false).Select(other => other.Rank).DefaultIfEmpty(exercise.Rank).Min();
             var level = mine.Any(log => log.Working.Any(set => (exercise.Hold ? set.Reps : set.Reps > 0 ? set.Reps + LiftProgression.Reserve(set.Rir) : 0) >= goal)) ? next : exercise.Rank;
             earned[exercise.Chain!] = Math.Max(level, earned.GetValueOrDefault(exercise.Chain!));
         }
@@ -27,5 +32,5 @@ public static class StrengthProgress
 
     /// <summary>The plan context with what these entries show (levels earned, exercises logged) and the lifter's age added.</summary>
     public static PlanContext? WithProgress(this PlanContext? context, IReadOnlyCollection<FitnessEntry> entries, int? age) =>
-        context is null ? null : context with { Earned = Earned(entries), Lifted = WorkoutRecents.Heaviest(entries).Keys.ToHashSet(), Age = age };
+        context is null ? null : context with { Earned = Earned(entries, context), Lifted = WorkoutRecents.Heaviest(entries).Keys.ToHashSet(), Age = age };
 }

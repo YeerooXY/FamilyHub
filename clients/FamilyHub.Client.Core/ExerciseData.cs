@@ -28,15 +28,16 @@ chest|fly|high-cable-fly|High-to-low cable fly|cable|||cable-fly
 chest|fly|pec-deck|Pec deck|machine|||
 chest|fly|dumbbell-pullover|Dumbbell pullover|dumbbell,bench|||pullover
 chest|bodyweight|wall-push-up|Wall push-up||B|push:0|push-up-incline
-chest|bodyweight|incline-push-up|Incline push-up|box|CB|push:1|push-up-incline
+chest|bodyweight|incline-push-up|Incline push-up||CB|push:1|push-up-incline
 chest|bodyweight|knee-push-up|Knee push-up||CB|push:2|push-up
 chest|bodyweight|push-up|Push-up||CB|push:3|
-chest|bodyweight|decline-push-up|Decline push-up|box|CB|push:4|push-up
+chest|bodyweight|decline-push-up|Decline push-up||CB|push:4|push-up
 chest|bodyweight|archer-push-up|Archer push-up||CB|push:5|push-up
 chest|bodyweight|ring-push-up|Ring push-up|rings|CB||push-up
 chest|bodyweight|dip|Parallel bar dip|dip-bars|CB||dip
 back|vertical|dead-hang|Dead hang|pullup-bar|BH|pull:1|pull-up
 back|vertical|band-pull-up|Band-assisted pull-up|pullup-bar,bands|CB|pull:2|pull-up
+back|vertical|negative-pull-up|Negative pull-up|pullup-bar|CB|pull:2|pull-up
 back|vertical|pull-up|Pull-up|pullup-bar|CB|pull:3|
 back|vertical|chin-up|Chin-up|pullup-bar|CB|pull:4|pull-up
 back|vertical|assisted-pull-up|Assisted pull-up machine|machine|C||pull-up
@@ -55,6 +56,8 @@ back|row|single-arm-cable-row|Single-arm cable row|cable|C||seated-row
 back|row|machine-row|Machine row|machine|C||seated-row
 back|row|inverted-row|Ring row|rings|CB||inverted-row
 back|row|band-row|Band row|bands|B||seated-row
+back|row|doorway-row|Doorway row||CB||
+back|row|reverse-snow-angel|Reverse snow angel||B||superman
 back|hinge|deadlift|Deadlift|barbell|C||
 back|hinge|trap-bar-deadlift|Trap bar deadlift|trap-bar|C||deadlift
 back|hinge|rack-pull|Rack pull|barbell,rack|C||deadlift
@@ -131,10 +134,10 @@ legs|quads|lunge|Dumbbell lunge|dumbbell|CP||
 legs|quads|reverse-lunge|Reverse lunge|dumbbell|CP||lunge
 legs|quads|step-up|Step-up|box|CB||step-up
 legs|quads|box-jump|Box jump|box|CB||box-jump
-legs|quads|sit-to-stand|Sit to stand|box|CB|squat:0|air-squat
+legs|quads|sit-to-stand|Sit to stand||CB|squat:0|air-squat
 legs|quads|air-squat|Bodyweight squat||CB|squat:1|air-squat
 legs|quads|split-squat|Split squat||CB|squat:2|split-squat
-legs|quads|bulgarian-split-squat|Bulgarian split squat|box|CB|squat:3|split-squat
+legs|quads|bulgarian-split-squat|Bulgarian split squat||CB|squat:3|split-squat
 legs|quads|jump-squat|Jump squat||CB|squat:4|box-jump
 legs|quads|pistol-squat|Pistol squat|box|CB|squat:5|split-squat
 legs|quads|wall-sit|Wall sit||BH||wall-sit

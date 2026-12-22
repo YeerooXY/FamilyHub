@@ -666,6 +666,7 @@
   <data name="Mono" xml:space="preserve"><value>Monó</value></data>
   <data name="Monthly" xml:space="preserve"><value>Havi</value></data>
   <data name="Monthly energy estimate" xml:space="preserve"><value>Becsült havi energiafogyasztás</value></data>
+  <data name="Films" xml:space="preserve"><value>Filmek</value></data>
   <data name="More films" xml:space="preserve"><value>További filmek</value></data>
   <data name="More info" xml:space="preserve"><value>További adatok</value></data>
   <data name="More like this" xml:space="preserve"><value>Hasonló címek</value></data>
@@ -4974,4 +4975,23 @@
   <data name="Family can listen" xml:space="preserve"><value>A család hallgathatja</value></data>
   <data name="Family can listen; make private" xml:space="preserve"><value>A család hallgathatja. Legyen privát.</value></data>
   <data name="Private playlist; let the family listen" xml:space="preserve"><value>Saját lista. A család is hallgathassa.</value></data>
+  <data name="Negative pull-up" xml:space="preserve"><value>Negatív húzódzkodás</value></data>
+  <data name="Doorway row" xml:space="preserve"><value>Evezés ajtókeretben</value></data>
+  <data name="Reverse snow angel" xml:space="preserve"><value>Fordított hóangyal</value></data>
+  <data name="Put your hands on a sturdy table, sofa arm or bench." xml:space="preserve"><value>Tedd a kezed egy stabil asztalra, kanapékarfára vagy padra.</value></data>
+  <data name="Put your feet on a sturdy chair, sofa or box and your hands on the floor." xml:space="preserve"><value>Tedd a lábad egy stabil székre, kanapéra vagy dobozra, a kezed a padlóra.</value></data>
+  <data name="Lower your chest to just above the floor, then push away." xml:space="preserve"><value>Engedd a mellkasod közvetlenül a padló fölé, majd told el magad.</value></data>
+  <data name="Stand in front of a sturdy chair with its back against a wall." xml:space="preserve"><value>Állj egy stabil, falnak támasztott szék elé.</value></data>
+  <data name="Sit back and down slowly, arms forward for balance." xml:space="preserve"><value>Ülj lassan hátra és le, a karod előre az egyensúlyhoz.</value></data>
+  <data name="Stand up without using your hands." xml:space="preserve"><value>Állj fel a kezed használata nélkül.</value></data>
+  <data name="Rest your back foot on a sturdy chair, sofa or bench behind you." xml:space="preserve"><value>Tedd a hátsó lábad egy mögötted lévő stabil székre, kanapéra vagy padra.</value></data>
+  <data name="Step up on a chair until your chin is over the bar." xml:space="preserve"><value>Lépj fel egy székre, amíg az állad a rúd fölé ér.</value></data>
+  <data name="Take your feet off and lower yourself for 3 to 5 seconds." xml:space="preserve"><value>Emeld el a lábad, és engedd le magad 3–5 másodperc alatt.</value></data>
+  <data name="Step back up instead of pulling." xml:space="preserve"><value>Húzás helyett lépj vissza a székre.</value></data>
+  <data name="Hold both sides of a sturdy door frame with your feet close to it." xml:space="preserve"><value>Fogd meg egy erős ajtókeret két oldalát, a lábad legyen közel hozzá.</value></data>
+  <data name="Lean back until your arms are straight, body in one line." xml:space="preserve"><value>Dőlj hátra, amíg a karod kinyúlik, a tested egy vonalban.</value></data>
+  <data name="Pull your chest to the frame, then lean back slowly." xml:space="preserve"><value>Húzd a mellkasod a kerethez, majd dőlj vissza lassan.</value></data>
+  <data name="Lie face down with your arms stretched ahead." xml:space="preserve"><value>Feküdj hasra, a karod nyújtsd előre.</value></data>
+  <data name="Lift your hands and chest a little and sweep your arms round to your hips." xml:space="preserve"><value>Emeld meg kicsit a kezed és a mellkasod, és vezesd a karod körívben a csípődhöz.</value></data>
+  <data name="Sweep them back without letting your hands touch the floor." xml:space="preserve"><value>Vezesd vissza úgy, hogy a kezed ne érjen a padlóhoz.</value></data>
 </root>

@@ -20,6 +20,8 @@ public static class ExerciseFit
         "burpee" => [("push", 3), ("squat", 3)],
         "box-jump" or "jump-rope" => [("squat", 3)],
         "step-up" => [("squat", 1)],
+        // The bar sits far from the hips, so the lower back takes most of a mistake.
+        "good-morning" => [("squat", 3)],
         "mountain-climber" => [("push", 2)],
         "ab-wheel" => [("push", 3), ("plank", 2)],
         "v-up" or "hollow-hold" => [("plank", 2)],

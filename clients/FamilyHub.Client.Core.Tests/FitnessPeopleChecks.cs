@@ -216,7 +216,8 @@ internal static class FitnessPeopleChecks
         foreach (var group in logs.GroupBy(log => log.Exercise).Where(group => group.Count() >= 15))
         {
             var exercise = ExerciseCatalog.All.First(item => WorkoutRecents.Matches(group.First(), item.Name));
-            var end = Moment(start.AddDays(30 * 7), 17);
+            // Lifts take turns in blocks, so the last session can be weeks before the end: the estimate is read right after it.
+            var end = group.Last().When.AddDays(1);
             var tracked = LiftProgression.Estimate(group, end)!.Value;
             var real = strength[exercise.Id].Max;
             Check(Math.Abs(tracked - real) / real <= 0.15, $"the {exercise.Name} estimate {tracked:0.0} kg tracks the true max {real:0.0} kg");

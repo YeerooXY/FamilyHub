@@ -232,7 +232,7 @@ async function run(name, engine, options) {
         assert(runSize.overflow <= 1 && runSize.bottom <= runSize.window, name + ' heart rate fits ' + JSON.stringify(runSize));
         // The fixture's clock runs fast, so a short pattern can end by itself while the readings come in.
         await page.waitForTimeout(5500);
-        if (await page.locator('#cb-stop').count()) await page.locator('#cb-stop').click();
+        if (await page.locator('#cb-stop').count()) await page.locator('#cb-stop').click({timeout: 3000}).catch(() => {});
         await page.locator('#cb-done:not([aria-disabled=true])').waitFor();
         assert.match((await page.locator('.tm-result .tm-totals').innerText()).replace(/\s+/g, ' '), /Avg bpm 1[34]\d Max bpm 14\d/, name + ' the run result shows its heart rate');
         assert.equal(await noOverflow(page), true, name + ' the run result fits the width');

@@ -49,8 +49,8 @@ public sealed record PlanContext(IReadOnlyCollection<string> Owned, IReadOnlyDic
 /// <summary>
 /// Builds a training week from the lift days, the exercises the lifter can do and the goal. The split follows the number of
 /// days (full body, upper and lower, push pull legs). Day types rotate with the week number: hypertrophy by default,
-/// strength days mixed in, and a max-strength check on the first lift day every fourth week. Exercises rotate so the same
-/// ones are not repeated every week. Weights come from the estimated max per exercise through <see cref="LiftEngine"/>.
+/// strength days mixed in, and a max-strength check on the first lift day every fourth week. Exercises stay for a block
+/// of four weeks and then rotate (<see cref="PlanPicks"/>). Weights come from the estimated max per exercise through <see cref="LiftEngine"/>.
 /// </summary>
 public static class PlanEngine
 {
@@ -108,6 +108,8 @@ public static class PlanEngine
     public static DayType TypeFor(string goal, int week, int liftDayIndex, bool maxChecks = true)
     {
         if (liftDayIndex == 0 && week % 4 == 3 && maxChecks) return DayType.Max;
+        // Cutting keeps half the days heavy: that is what tells the body to hold on to muscle while eating less.
+        if (goal == "cut") return (week + liftDayIndex) % 2 == 0 ? DayType.Strength : DayType.Hypertrophy;
         var strengthShare = goal == "strength" ? 2 : 1;
         return (week + liftDayIndex) % 3 < strengthShare ? DayType.Strength : DayType.Hypertrophy;
     }
@@ -135,47 +137,19 @@ public static class PlanEngine
             {
                 if (!available.TryGetValue(group, out var names) || names.Count == 0) continue;
                 var pool = Pool(names, context);
-                // A max-strength day tests big lifts only.
-                if (type == DayType.Max) pool = pool.Where(Known).ToList();
-                // A weight whose lightest load is too heavy for the day's reps (an empty 20 kg bar for a 17 kg row) gives way to one that fits.
-                else if (pool.Where(exercise => Fits(exercise, type, estimatedMax, context)).ToList() is { Count: > 0 } fitting) pool = fitting;
-                if (group == "arms" && type != DayType.Max) pool = ArmsFor(split[index], week, pool);
+                if (group == "back") pool = PlanPicks.WithRows(pool, context);
                 if (pool.Count == 0) continue;
-                // Compound lifts lead; the pick rotates each week, and one exercise is not used twice in a day or twice in a row across days.
-                var fresh = pool.Where(exercise => !used.Contains(exercise.Id)).ToList();
-                var choices = fresh.Count > 0 ? fresh : pool;
-                var count = group is "arms" or "core" or "shoulders" ? 1 : 2;
-                if (type == DayType.Max) count = 1;
-                // The pool holds every exercise the equipment allows, so the lead pick (and every pick on a strength day) comes from the compound lifts when there are any.
-                // Arms and core have few of them (carries, dips), which would come back every week, so there the whole group takes turns.
-                var compounds = group is "arms" or "core" && type != DayType.Max ? [] : choices.Where(exercise => exercise.Compound).ToList();
-                for (var pick = 0; pick < Math.Min(count, choices.Count); pick++)
-                {
-                    var source = compounds.Count > pick && (pick == 0 || type == DayType.Strength) ? compounds : choices;
-                    // Starred exercises are preferred: the rotation runs over them while there are any to pick from.
-                    if (source.Where(exercise => context?.Favourite(exercise) == true && items.All(item => item.Exercise != exercise.Id)).ToList() is { Count: > 0 } favourites) source = favourites;
-                    var exercise = source[(week + pick + index) % source.Count];
-                    if (items.Any(item => item.Exercise == exercise.Id)) exercise = choices.First(candidate => items.All(item => item.Exercise != candidate.Id));
-                    // A second pick from the group works another region (upper chest after a flat press, rows after a pull-up).
-                    var regions = items.Select(item => ExerciseCatalog.Find(item.Exercise)).OfType<Exercise>().Where(taken => taken.Group == group).Select(ExerciseRegions.Of).ToHashSet();
-                    if (regions.Contains(ExerciseRegions.Of(exercise)))
-                        exercise = source.Concat(choices).FirstOrDefault(candidate => !regions.Contains(ExerciseRegions.Of(candidate)) && items.All(item => item.Exercise != candidate.Id)) ?? exercise;
-                    used.Add(exercise.Id);
-                    items.Add(ItemFor(exercise, type, estimatedMax, engine, context));
-                }
+                // A weight whose lightest load is too heavy for the day's reps (an empty 20 kg bar for a 17 kg row) gives way to one that
+                // fits. Every day type asks about the longer sets, so a block's lifts stay the same on light and heavy days.
+                var picks = PlanPicks.For(group, split[index], index, week, goal, pool, exercise => Fits(exercise, DayType.Hypertrophy, estimatedMax, context), used, context);
+                // A max-strength day tests one big lift a group, the one this block trains where it can.
+                if (type == DayType.Max) picks = (items.Count > 0 && group is ("shoulders" or "arms" or "core") ? picks : picks.Concat(pool)).Where(Known).Take(1).ToList();
+                items.AddRange(picks.Select(exercise => PlanPicks.ForGoal(ItemFor(exercise, type, estimatedMax, engine, context), exercise, type, goal)));
             }
             if (type == DayType.Max) items = items.Where(item => ExerciseCatalog.Find(item.Exercise)?.HasMax == true).Take(3).ToList();
             plan.Add(items.Count == 0 ? new(day, DayType.Rest, []) : Shortened(new(day, type, items)));
         }
         return new(monday, plan);
-    }
-
-    // Triceps after pressing and biceps after pulling, which have already warmed them up; a day with both takes turns by week.
-    static List<Exercise> ArmsFor(string[] groups, int week, List<Exercise> pool)
-    {
-        bool push = groups.Contains("chest"), pull = groups.Contains("back");
-        var triceps = push && !pull || push == pull && week % 2 == 0;
-        return pool.Where(exercise => exercise.Category == "triceps" == triceps).ToList() is { Count: > 0 } fitting ? fitting : pool;
     }
 
     /// <summary>The longest a planned day should take, before warm-ups.</summary>

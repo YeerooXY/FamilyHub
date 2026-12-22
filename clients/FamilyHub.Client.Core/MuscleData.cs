@@ -50,6 +50,7 @@ ring-push-up|1.0|0.64|chest-mid 40, chest-upper 10, chest-lower 10, delt-front 1
 dip|1.45|0.95|chest-lower 35, chest-mid 10, triceps 40, delt-front 15
 dead-hang|0|0|forearm-flexors 50, lats 30, rotator-cuff 20
 band-pull-up|0|0.7|lats 50, biceps 15, brachialis 8, traps-mid 10, rhomboids 10, forearm-flexors 7
+negative-pull-up|0|1.0|lats 50, biceps 12, brachialis 8, traps-mid 10, rhomboids 10, forearm-flexors 5, delt-rear 5
 pull-up|1.35|1.0|lats 50, biceps 12, brachialis 8, traps-mid 10, rhomboids 10, forearm-flexors 5, delt-rear 5
 chin-up|1.45|1.0|lats 45, biceps 22, brachialis 8, traps-mid 8, rhomboids 8, forearm-flexors 5, delt-rear 4
 assisted-pull-up|0|1.0|lats 50, biceps 12, brachialis 8, traps-mid 10, rhomboids 10, forearm-flexors 5, delt-rear 5
@@ -68,6 +69,8 @@ single-arm-cable-row|0.4|0|lats 40, traps-mid 17, rhomboids 15, delt-rear 10, bi
 machine-row|0.85|0|lats 33, traps-mid 22, rhomboids 20, delt-rear 12, biceps 9, brachialis 4
 inverted-row|0.93|0.6|lats 30, traps-mid 22, rhomboids 20, delt-rear 12, biceps 10, abs 6
 band-row|0|0|lats 35, traps-mid 20, rhomboids 18, delt-rear 12, biceps 10, brachialis 5
+doorway-row|0|0.35|lats 30, traps-mid 22, rhomboids 20, delt-rear 12, biceps 12, forearm-flexors 4
+reverse-snow-angel|0|0|traps-mid 30, delt-rear 25, rhomboids 20, lower-back 15, rotator-cuff 10
 deadlift|1.75|0|glute-max 22, hamstrings 18, lower-back 20, quads 12, traps-upper 8, lats 5, forearm-flexors 8, adductors 7
 trap-bar-deadlift|1.8|0|quads 22, glute-max 22, hamstrings 14, lower-back 16, traps-upper 8, forearm-flexors 8, adductors 10
 rack-pull|2.0|0|lower-back 25, glute-max 22, traps-upper 15, hamstrings 15, forearm-flexors 13, lats 10

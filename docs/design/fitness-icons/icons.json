@@ -127,6 +127,10 @@
   "<circle cx='8.5' cy='9' r='2' fill='currentColor' stroke='none'/>",
   "<path d='M10 12l5 6h4l1 3M6.5 14l5 6M11.5 13.5V6.5M7.5 6.5h8'/>"
  ],
+ "lift-doorway-row": [
+  "<circle cx='17' cy='5' r='2' fill='currentColor' stroke='none'/>",
+  "<path d='M5 3v18M5 9.5l10-.5M15.5 8.5 12 14.5 7.5 20.5'/>"
+ ],
  "lift-inverted-row": [
   "<circle cx='5' cy='13.5' r='2' fill='currentColor' stroke='none'/>",
   "<path d='M4 8.5h9M8 12.5 20 19M8 12.5V8.5'/>"

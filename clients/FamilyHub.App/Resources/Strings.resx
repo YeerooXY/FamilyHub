@@ -664,6 +664,7 @@
   <data name="Mono" xml:space="preserve"><value>Mono</value></data>
   <data name="Monthly" xml:space="preserve"><value>Monthly</value></data>
   <data name="Monthly energy estimate" xml:space="preserve"><value>Monthly energy estimate</value></data>
+  <data name="Films" xml:space="preserve"><value>Films</value></data>
   <data name="More films" xml:space="preserve"><value>More films</value></data>
   <data name="More info" xml:space="preserve"><value>More info</value></data>
   <data name="More like this" xml:space="preserve"><value>More like this</value></data>
@@ -4974,4 +4975,23 @@
   <data name="Family can listen" xml:space="preserve"><value>Family can listen</value></data>
   <data name="Family can listen; make private" xml:space="preserve"><value>Family can listen; make private</value></data>
   <data name="Private playlist; let the family listen" xml:space="preserve"><value>Private playlist; let the family listen</value></data>
+  <data name="Negative pull-up" xml:space="preserve"><value>Negative pull-up</value></data>
+  <data name="Doorway row" xml:space="preserve"><value>Doorway row</value></data>
+  <data name="Reverse snow angel" xml:space="preserve"><value>Reverse snow angel</value></data>
+  <data name="Put your hands on a sturdy table, sofa arm or bench." xml:space="preserve"><value>Put your hands on a sturdy table, sofa arm or bench.</value></data>
+  <data name="Put your feet on a sturdy chair, sofa or box and your hands on the floor." xml:space="preserve"><value>Put your feet on a sturdy chair, sofa or box and your hands on the floor.</value></data>
+  <data name="Lower your chest to just above the floor, then push away." xml:space="preserve"><value>Lower your chest to just above the floor, then push away.</value></data>
+  <data name="Stand in front of a sturdy chair with its back against a wall." xml:space="preserve"><value>Stand in front of a sturdy chair with its back against a wall.</value></data>
+  <data name="Sit back and down slowly, arms forward for balance." xml:space="preserve"><value>Sit back and down slowly, arms forward for balance.</value></data>
+  <data name="Stand up without using your hands." xml:space="preserve"><value>Stand up without using your hands.</value></data>
+  <data name="Rest your back foot on a sturdy chair, sofa or bench behind you." xml:space="preserve"><value>Rest your back foot on a sturdy chair, sofa or bench behind you.</value></data>
+  <data name="Step up on a chair until your chin is over the bar." xml:space="preserve"><value>Step up on a chair until your chin is over the bar.</value></data>
+  <data name="Take your feet off and lower yourself for 3 to 5 seconds." xml:space="preserve"><value>Take your feet off and lower yourself for 3 to 5 seconds.</value></data>
+  <data name="Step back up instead of pulling." xml:space="preserve"><value>Step back up instead of pulling.</value></data>
+  <data name="Hold both sides of a sturdy door frame with your feet close to it." xml:space="preserve"><value>Hold both sides of a sturdy door frame with your feet close to it.</value></data>
+  <data name="Lean back until your arms are straight, body in one line." xml:space="preserve"><value>Lean back until your arms are straight, body in one line.</value></data>
+  <data name="Pull your chest to the frame, then lean back slowly." xml:space="preserve"><value>Pull your chest to the frame, then lean back slowly.</value></data>
+  <data name="Lie face down with your arms stretched ahead." xml:space="preserve"><value>Lie face down with your arms stretched ahead.</value></data>
+  <data name="Lift your hands and chest a little and sweep your arms round to your hips." xml:space="preserve"><value>Lift your hands and chest a little and sweep your arms round to your hips.</value></data>
+  <data name="Sweep them back without letting your hands touch the floor." xml:space="preserve"><value>Sweep them back without letting your hands touch the floor.</value></data>
 </root>

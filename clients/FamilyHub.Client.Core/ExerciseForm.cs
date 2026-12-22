@@ -15,14 +15,21 @@ public static class ExerciseForm
         ["pullover"] = ["Lie across or along the bench with your hips stable.", "Lower the weight behind your head with slightly bent arms.", "Pull it back over your chest using your chest and lats."],
         ["push-up-incline"] = ["Place your hands on the wall or bench just wider than your shoulders.", "Keep a straight line from head to heels.", "Lower your chest to the edge, then push away."],
         ["push-up"] = ["Hands under your shoulders, body in one straight line.", "Lower your chest to just above the floor, elbows at about 45°.", "Push the floor away and keep your hips level."],
+        ["incline-push-up"] = ["Put your hands on a sturdy table, sofa arm or bench.", "Keep a straight line from head to heels.", "Lower your chest to the edge, then push away."],
+        ["decline-push-up"] = ["Put your feet on a sturdy chair, sofa or box and your hands on the floor.", "Keep a straight line from head to heels.", "Lower your chest to just above the floor, then push away."],
+        ["sit-to-stand"] = ["Stand in front of a sturdy chair with its back against a wall.", "Sit back and down slowly, arms forward for balance.", "Stand up without using your hands."],
+        ["bulgarian-split-squat"] = ["Rest your back foot on a sturdy chair, sofa or bench behind you.", "Lower straight down until your front thigh is level.", "Drive up through your front foot."],
         ["dip"] = ["Start with straight arms and shoulders pulled down.", "Lean slightly forward and lower until your upper arms are level.", "Press back up without shrugging."],
         ["pull-up"] = ["Hang with straight arms and engage your shoulders.", "Pull your chest toward the bar, elbows down and back.", "Lower all the way with control."],
+        ["negative-pull-up"] = ["Step up on a chair until your chin is over the bar.", "Take your feet off and lower yourself for 3 to 5 seconds.", "Step back up instead of pulling."],
         ["lat-pulldown"] = ["Grip just wider than shoulders and lock your thighs under the pad.", "Lean back slightly and pull the bar to your upper chest.", "Let the bar rise slowly until your arms are straight."],
         ["straight-arm-pulldown"] = ["Stand tall with a slight hip hinge and soft elbows.", "Sweep the bar down to your thighs using your lats.", "Return to eye level slowly."],
         ["barbell-row"] = ["Hinge at the hips with a flat back, bar under your shoulders.", "Pull the bar to your lower ribs, elbows close to your body.", "Lower it with control without standing up."],
         ["single-arm-row"] = ["Support yourself with one hand and keep your back flat.", "Pull the weight toward your hip, not your shoulder.", "Lower until your arm is straight, without twisting."],
         ["seated-row"] = ["Sit tall with your chest up and knees slightly bent.", "Pull the handle to your stomach and squeeze your shoulder blades.", "Let your arms extend fully without rounding your back."],
         ["inverted-row"] = ["Hang under the rings or bar with a straight body.", "Pull your chest up to your hands.", "Lower slowly and keep your hips from sagging."],
+        ["doorway-row"] = ["Hold both sides of a sturdy door frame with your feet close to it.", "Lean back until your arms are straight, body in one line.", "Pull your chest to the frame, then lean back slowly."],
+        ["reverse-snow-angel"] = ["Lie face down with your arms stretched ahead.", "Lift your hands and chest a little and sweep your arms round to your hips.", "Sweep them back without letting your hands touch the floor."],
         ["deadlift"] = ["Bar over the middle of your feet, shins close to it.", "Brace your core and keep your back flat as you push the floor away.", "Stand tall at the top, then lower the bar along your legs."],
         ["good-morning"] = ["Rest the bar on your upper back and soften your knees.", "Push your hips back with a flat back until you feel your hamstrings.", "Drive your hips forward to stand up."],
         ["back-extension"] = ["Set the pad just below your hips.", "Lower your upper body with a flat back.", "Rise until your body is in a straight line, no further."],
@@ -82,9 +89,10 @@ public static class ExerciseForm
         ["battle-ropes"] = ["Hold one rope end in each hand and sink into a half squat, back flat.", "Whip one arm up as the other comes down, sending waves to the anchor.", "Keep the waves even and breathe steadily."],
     };
 
-    /// <summary>The cues for an exercise id, found through its archetype; none for an unknown exercise.</summary>
+    /// <summary>The cues for an exercise id: its own, or those of its archetype; none for an unknown exercise.</summary>
     public static IReadOnlyList<string> Cues(string exerciseId) =>
-        ExerciseCatalog.Find(exerciseId) is { } exercise && ByArchetype.TryGetValue(exercise.Archetype ?? exercise.Id, out var cues) ? cues : [];
+        ByArchetype.TryGetValue(exerciseId, out var own) ? own
+            : ExerciseCatalog.Find(exerciseId) is { } exercise && ByArchetype.TryGetValue(exercise.Archetype ?? exercise.Id, out var cues) ? cues : [];
 
     public static IEnumerable<string> All => ByArchetype.Values.SelectMany(cues => cues);
 }

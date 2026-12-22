@@ -219,7 +219,7 @@ internal static class PlanChecks
         Check(beginner.Days[0].Items.Any(item => item.Exercise == "wall-push-up"), "A beginner who cannot do a push-up starts on wall push-ups");
         var stronger = PlanEngine.Build(monday, [0], bareSetup, "bulk", new Dictionary<string, double>(), context: new PlanContext(["box"], null, new Dictionary<string, int> { ["push"] = 3 }));
         Check(stronger.Days[0].Items.Any(item => item.Exercise == "decline-push-up"), "A plyo box unlocks decline push-ups at a higher level");
-        Check(ExerciseCatalog.AtLevel("push", 4, []) is { Id: "knee-push-up" or "push-up" }, "Without a box the harder level falls back to the best floor variant");
+        Check(ExerciseCatalog.AtLevel("push", 4, []) is { Id: "decline-push-up" }, "A harder level needs no box: a chair does");
         Check(StrengthCheck.Level("push", new Dictionary<string, int> { ["push"] = 0 }) == 0 && StrengthCheck.Level("pull", null) == StrengthCheck.DefaultLevel, "Strength answers become levels and skipping gives the middle");
         var gym = new PlanContext(["barbell", "bench", "dumbbell"], new Dictionary<string, WeightLadder> { ["dumbbell"] = new([new(4, 0, 4), new(8, 0, 8), new(12, 0, 12)]) });
         var gymWeek = PlanEngine.Build(monday, [0, 2, 4], new Dictionary<string, IReadOnlyList<string>> { ["arms"] = ["bicep-curl"], ["chest"] = ["bench-press"] }, "bulk",
@@ -242,6 +242,78 @@ internal static class PlanChecks
         Check(saved.Choices?.Kit is { Bar: 20 } back && back.Plates[5] == 3 && back.Dumbbells[15] == 1, "The counted kit survives saving and loading");
         Check(ExerciseCatalog.Available("legs", []).All(exercise => exercise.Required.Count == 0) && ExerciseCatalog.Available("legs", ["barbell", "rack"]).Any(exercise => exercise.Id == "squat"), "The picker lists only what the equipment allows");
         Check(ExerciseCatalog.Unlockable([]).First().Item.Id is "bench" or "barbell" or "dumbbell" or "machine" or "box" or "bands", "The app can suggest equipment that unlocks the most exercises");
+        return checks;
+    }
+
+    /// <summary>What the plan review of 22 December 2026 found: stuck progressions, heavy good mornings, no repeats, goals without effect, gaps.</summary>
+    public static int Blocks()
+    {
+        var checks = 0;
+        void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
+        var now = DateTimeOffset.Now;
+        FitnessEntry Did(string id, int reps) => new(PendingFitness.NewId(), "lift", now.ToUnixTimeSeconds(), System.Text.Json.JsonDocument.Parse(
+            FitnessRecords.Lift(new(now, ExerciseCatalog.Find(id)!.Name, [new(0, reps, 0, false)], Timed: ExerciseCatalog.Find(id)!.Hold)).DataJson).RootElement);
+
+        // Every step of a progression leads to one the equipment allows, down to nothing at all.
+        foreach (var owned in new string[][] { [], ["pullup-bar"], ["pullup-bar", "bands"], ["bench"], ["box"] })
+            foreach (var chain in new[] { "push", "pull", "squat", "bridge", "plank" })
+            {
+                var steps = ExerciseCatalog.All.Where(exercise => exercise.Chain == chain && exercise.Possible(owned)).ToList();
+                if (steps.Count == 0) continue;
+                var context = new PlanContext(owned, Strength: new Dictionary<string, int> { ["push"] = 0, ["pull"] = 0, ["squat"] = 0, ["plank"] = 0 }, Age: 30);
+                var log = new List<FitnessEntry>();
+                for (var step = 0; step < steps.Count; step++)
+                {
+                    var variant = ExerciseFit.Variant(chain, context.WithProgress(log, 30)!)!;
+                    log.Add(Did(variant.Id, variant.Hold ? 60 : 15));
+                }
+                Check(ExerciseFit.Variant(chain, context.WithProgress(log, 30)!)!.Rank == steps.Max(exercise => exercise.Rank), $"{chain} climbs to its hardest step with {(owned.Length == 0 ? "nothing" : string.Join(" and ", owned))}");
+            }
+
+        // A good morning is far lighter than a deadlift, and waits until the legs are strong.
+        double Max(string id) => LiftEstimates.StartingMax(ExerciseCatalog.Find(id)!, 85, "male", new Dictionary<string, int> { ["pull"] = 4, ["squat"] = 4 })!.Value;
+        Check(Max("good-morning") <= Max("deadlift") * 0.45 && Max("front-squat") < Max("squat") && Max("leg-press") > Max("squat"), "First weights follow the movement");
+        var gym = ExerciseCatalog.All.SelectMany(exercise => exercise.Required).Distinct().ToList();
+        Check(!new PlanContext(gym, Strength: new Dictionary<string, int> { ["squat"] = 1 }).Offers(ExerciseCatalog.Find("good-morning")!), "A beginner gets no good mornings");
+
+        // A gym lifter keeps the same big lifts for a block of four weeks, whatever the day type; the next block brings others.
+        var everything = MuscleGroups.All.ToDictionary(group => group, group => (IReadOnlyList<string>)ExerciseCatalog.In(group).Select(exercise => exercise.Id).ToList());
+        var answers = new Dictionary<string, int> { ["push"] = 3, ["pull"] = 2, ["squat"] = 3, ["plank"] = 2 };
+        var lifter = new PlanContext(gym, Strength: answers, Age: 30);
+        var maxes = ExerciseCatalog.All.Where(exercise => exercise.Weighted).ToDictionary(exercise => exercise.Id, exercise => LiftEstimates.StartingMax(exercise, 80, "male", answers)!.Value);
+        var first = new DateOnly(2026, 1, 5).AddDays(7 * 48);
+        PlanWeek Week(string goal, int week, IReadOnlyList<int> days, PlanContext? who = null) => PlanEngine.Build(first.AddDays(7 * week), days, everything, goal, maxes, context: who ?? lifter);
+        string[] Ids(PlanDay day, params string[] groups) => day.Items.Select(item => ExerciseCatalog.Find(item.Exercise)!).Where(exercise => groups.Contains(exercise.Group)).Select(exercise => exercise.Id).ToArray();
+        foreach (var goal in new[] { "strength", "bulk", "cut", "lose", "maintain" })
+            foreach (var days in new int[][] { [2], [0, 3], [0, 2, 4], [0, 1, 3, 4], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5] })
+            {
+                var block = Enumerable.Range(0, 4).Select(week => Week(goal, week, days)).ToList();
+                foreach (var day in days)
+                {
+                    var trained = block.Select(week => week.Days[day]).Where(planned => planned.Type != DayType.Max).ToList();
+                    Check(trained.Select(planned => string.Join(",", Ids(planned, "chest", "back", "legs"))).Distinct().Count() == 1, $"{goal}, {days.Length} days: day {day} keeps its big lifts for four weeks");
+                    Check(trained.All(planned => PlanEngine.Minutes(planned) <= PlanEngine.LongestMinutes), $"{goal}, {days.Length} days: day {day} stays within the longest day");
+                    if (Ids(trained[0], "legs").Length > 0)
+                        Check(trained.All(planned => planned.Items.Any(item => ExerciseCatalog.Find(item.Exercise)!.Category == "quads")), $"{goal}, {days.Length} days: every leg day trains the quads");
+                }
+                Check(days.Any(day => !Ids(block[0].Days[day], "chest", "back", "legs").SequenceEqual(Ids(Week(goal, 4, days).Days[day], "chest", "back", "legs"))), $"{goal}: the next block brings other lifts");
+                if (days.Length > 1) Check(block.All(week => week.Days.Any(day => day.Items.Any(item => ExerciseCatalog.Find(item.Exercise)!.Category == "calves"))), $"{goal}, {days.Length} days: calves come every week");
+                foreach (var day in block[3].Days.Where(day => day.Type == DayType.Max))
+                    Check(day.Items.All(item => block.Take(3).Any(week => week.Days[day.Day].Items.Any(trained => trained.Exercise == item.Exercise))), $"{goal}, {days.Length} days: the max check tests lifts of the block");
+            }
+
+        // Each goal builds a plan of its own.
+        int Sets(string goal) => Enumerable.Range(0, 3).Sum(week => Week(goal, week, [0, 2, 4]).Days.Sum(day => day.Items.Sum(item => item.Sets)));
+        int Heavy(string goal) => Enumerable.Range(0, 12).Sum(week => Week(goal, week, [0, 2, 4]).Days.Count(day => day.Type == DayType.Strength));
+        Check(Sets("bulk") > Sets("strength") && Sets("maintain") < Sets("cut") && Sets("maintain") < Sets("lose"), $"Bulk has the most sets and maintain the fewest ({Sets("bulk")}, {Sets("maintain")})");
+        Check(Heavy("strength") > Heavy("cut") && Heavy("cut") > Heavy("bulk"), "Strength has the most heavy days and cutting more than bulking");
+        Check(Week("lose", 0, [0, 2, 4]).Days.Any(day => day.Items.Count(item => ExerciseCatalog.Find(item.Exercise)!.Conditioning) > 0), "Losing weight has a finisher that keeps the heart rate up");
+
+        // Nothing at home still trains the back; somebody with dumbbells rows with those. A setup saved before the floor rows has them too.
+        var older = everything.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)pair.Value.Where(id => id is not ("doorway-row" or "reverse-snow-angel")).ToList());
+        var bare = PlanEngine.Build(first, [0, 2, 4], older, "strength", maxes, context: new PlanContext([], Strength: answers, Age: 30));
+        Check(bare.Days.Any(day => day.Items.Any(item => ExerciseCatalog.Find(item.Exercise)!.Category == "row")), "Without equipment the back still rows");
+        Check(Enumerable.Range(0, 12).All(week => Week("strength", week, [0, 2, 4], new PlanContext(["dumbbell"], Strength: answers, Age: 30)).Days.All(day => day.Items.All(item => item.Exercise is not ("doorway-row" or "reverse-snow-angel")))), "Dumbbells replace the floor rows");
         return checks;
     }
 

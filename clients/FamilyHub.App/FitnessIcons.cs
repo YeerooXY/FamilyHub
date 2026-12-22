@@ -71,6 +71,7 @@ internal static class FitnessIcons
         ["lift-deadlift"] = "<circle cx='16.5' cy='6.5' r='2' fill='currentColor' stroke='none'/><path d='M14 8.5 7 12l4 4.5-1 4.5M13.5 8.5V17.5M4 17.5h17M6 15v5M19 15v5'/>",
         ["lift-decline-press"] = "<circle cx='5.5' cy='16' r='2' fill='currentColor' stroke='none'/><path d='M8.5 15.5 17 12.5l3 3V20M4 21 14.5 17M11.5 14.5V8M7.5 8h8'/>",
         ["lift-dip"] = "<circle cx='12' cy='4.5' r='2' fill='currentColor' stroke='none'/><path d='M12 7.5V14M12 14l-2 6M12 14l2 6M12 8.5 8 13.5M12 8.5l4 5M3 13.5h6M15 13.5h6'/>",
+        ["lift-doorway-row"] = "<circle cx='17' cy='5' r='2' fill='currentColor' stroke='none'/><path d='M5 3v18M5 9.5l10-.5M15.5 8.5 12 14.5 7.5 20.5'/>",
         ["lift-face-pull"] = "<circle cx='14' cy='5' r='2' fill='currentColor' stroke='none'/><path d='M14 8V14M14 14l-2 7M14 14l2 7M14 8.5 10 8.5M3 5.5 10 8.5M10 8.5 8.5 11'/>",
         ["lift-front-raise"] = "<circle cx='10' cy='4.5' r='2' fill='currentColor' stroke='none'/><path d='M10 7.5V14M10 14l-2 7M10 14l2 7M10 8h8M18 6v4'/>",
         ["lift-glute-bridge"] = "<circle cx='3.5' cy='17' r='2' fill='currentColor' stroke='none'/><path d='M6.5 18.5 13 12.5l5 1V19.5'/>",
