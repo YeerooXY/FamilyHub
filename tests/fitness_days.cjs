@@ -57,12 +57,12 @@ async function run(name, engine, options, sizes) {
 
         // A week of training before today: the bench press twice, and a cardio run and a weigh-in that stay out of the workouts.
         await post('reset'); await post('seed/new');
-        const day = 86400;
+        const day = 86400, noon = Math.floor(new Date().setHours(12, 0, 0, 0) / 1000); // Near midnight, minutes before now are another date.
         // Yesterday's bench press and run have a heart rate; the push-ups and last week's lift do not.
         const lifts = [[8, 'Bench press', [set(20, 8, [20, 8], true), set(40, 8), set(40, 8), set(40, 6)]], [1, 'Bench press', [set(42.5, 8), set(42.5, 9, [42.5, 8]), set(42.5, 7, [42.5, 8])], {bpm_avg: 128, bpm_max: 157}],
             [1, 'Push-up', [set(0, 12), set(0, 10)]]];
         for (const [index, [ago, exercise, sets, heart]] of lifts.entries())
-            await post('entry/' + String(index + 1).padStart(32, 'a'), {kind: 'lift', at: now() - ago * day - 600 + index * 60, data: {exercise, sets, day: 'push', ...heart}});
+            await post('entry/' + String(index + 1).padStart(32, 'a'), {kind: 'lift', at: noon - ago * day + index * 60, data: {exercise, sets, day: 'push', ...heart}});
         await post('entry/' + '1'.padStart(32, 'c'), {kind: 'cardio', at: now() - day, data: {name: 'Treadmill run', seconds: 1500, kcal: 212.4, kg: 82.5, stoppedEarly: false, bpm_avg: 142, bpm_max: 171}});
 
         // The plan: the arrow beside the day's name opens the other workouts; each day of the week is one of them.
