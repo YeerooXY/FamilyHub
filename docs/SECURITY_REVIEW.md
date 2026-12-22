@@ -240,6 +240,8 @@ POST /api/files/rename
 PUT /api/files/upload
 GET /api/fitness
 GET /api/fitness/shared/programs
+GET /api/fitness/shared/workouts
+PUT /api/fitness/shared/places/<entry_id>
 GET /api/fitness/shared/<any(shapes, topple):kind>/<entry_id>
 GET /api/fitness/photos
 GET /api/fitness/photos/<photo_id>
@@ -247,6 +249,9 @@ PUT /api/fitness/photos/<photo_id>
 DELETE /api/fitness/photos/<photo_id>
 DELETE /api/fitness/<entry_id>
 PUT /api/fitness/<entry_id>
+GET /api/game-inbox/<game>
+POST /api/game-inbox/<game>
+DELETE /api/game-inbox/<game>/<id>
 GET /api/jobs
 POST /api/jobs
 GET /api/jobs/<job_id>
@@ -426,6 +431,10 @@ PUT /api/wordle/overrides/picture
 
 ## Fitness profile data and shared treadmill patterns
 
-Fitness entries are private to the signed-in profile, including the new kinds `profile` (birth date, sex, height), `setup`, `goal` and `plan`. The birth date is personal data and is returned only to its owner. Two reads cross profiles; both require a family sign-in and send `Cache-Control: no-store`. `GET /api/fitness/shared/programs` returns only entries of kind `program` (name and speed, incline and time blocks) with the author's profile name. `GET /api/fitness/shared/<kind>/<entry_id>`, for the kinds `shapes` and `topple`, returns only entries of that kind with that one id (the board, time, moves and, for Shapes, the order of the shapes) with the author's profile id, and is empty until the caller has solved the same board. Nobody can change or delete another profile's pattern; using one saves a copy under the caller's own profile.
+Fitness entries are private to the signed-in profile, including the new kinds `profile` (birth date, sex, height), `setup`, `goal` and `plan`. The birth date is personal data and is returned only to its owner. Three reads cross profiles; both require a family sign-in and send `Cache-Control: no-store`. `GET /api/fitness/shared/programs` returns only entries of kind `program` (name and speed, incline and time blocks) with the author's profile name. `GET /api/fitness/shared/<kind>/<entry_id>`, for the kinds `shapes` and `topple`, returns only entries of that kind with that one id (the board, time, moves and, for Shapes, the order of the shapes) with the author's profile id, and is empty until the caller has solved the same board. Nobody can change or delete another profile's pattern; using one saves a copy under the caller's own profile. `GET /api/fitness/shared/workouts` returns the family's workout places and, from each other member's latest plan, only the day types and exercise identifiers with the author's profile id.
+
+`PUT /api/fitness/shared/places/<entry_id>` lets any family member create or edit a shared workout place (its name and equipment, at most 8 KB). It needs a family sign-in and the usual CSRF and origin checks, and refuses an edit based on an older revision with 409.
+
+The game inbox (`/api/game-inbox/<game>`) needs a family sign-in. Members read and delete only their own waiting puzzles. Sending goes to every other family profile, accepts only the puzzle code format of that game, and is limited to 30 sends a minute and 500 waiting puzzles per profile.
 
 Personal-record photos (`/api/fitness/photos`) are private to the signed-in profile: every query is keyed by the caller's profile, ids must be 32 hexadecimal characters, uploads must be JPEG and at most 900 KB, each profile keeps a bounded number, and photo responses are `private` with `Vary: Cookie` (the list is `no-store`). Changes go through the same CSRF and origin checks as every other write.

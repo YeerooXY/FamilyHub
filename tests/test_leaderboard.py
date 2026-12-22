@@ -104,6 +104,10 @@ class LeaderboardTests(Base):
         self.win(self.a, self.token, date(2026, 12, 3), ('alley', 'apple'))
         self.win(self.a, self.token, date(2026, 12, 8), ('alley', 'apple'))
         self.win(self.a, self.token, DAY, ('apple',))
+        # Only people who play hold the results back, so the other player has a word in progress.
+        started = self.post(self.b, self.other_token, '/api/wordle/guess',
+                            json=dict(date=DAY.isoformat(), word='alley', guess_count=0, guess_active_ms=1000))
+        self.assertEqual(started.status_code, 200, started.json)
         private = self.get('wordle', 'today')
         self.assertEqual(private['hidden'], {'reason': 'wordle_today_waiting'})
         self.assertEqual([(r['profile_id'], r['rank']) for r in private['rows']], [('sample-a', None)])
@@ -115,7 +119,9 @@ class LeaderboardTests(Base):
         self.assertIsNone(private_records['wordle-fewest-guesses']['period'])
         self.assertEqual(private_records['wordle-fewest-guesses']['all_time']['value'], 2)
 
-        self.win(self.b, self.other_token, DAY, ('alley', 'apple'))
+        finished = self.post(self.b, self.other_token, '/api/wordle/guess',
+                             json=dict(date=DAY.isoformat(), word='apple', guess_count=1, guess_active_ms=1000))
+        self.assertEqual(finished.json['status'], 'won')
         for period, played in zip(PERIODS, (1, 2, 3, 4)):
             with self.subTest(period=period):
                 result = self.get('wordle', period, client=self.b, sort='avg_guesses')
