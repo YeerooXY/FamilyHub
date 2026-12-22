@@ -21,28 +21,14 @@ from .movie_aliases import fold
 from .movie_index_routes import film_key
 from ..state import state_path
 from .movie_sources import ICON_AGE, ICON_BYTES, fetch_source_icon, icon_type
-from .movie_titles import SEASON_QUERY, season_pack
+from .movie_titles import SEASON_QUERY, film_name_patterns, release_matches, season_pack
 
 
 log = logging.getLogger('music_web.movie.movies')
 
 
-def release_matches(film, names, title):
-    words = set(fold(title).split())
-    if film['imdb_id'] in words:
-        return True
-    return (not film['year'] or str(film['year']) in words) and any(
-        len(words & name) * 2 >= len(name) for name in names if name)
-
-
-def release_name_words(film):
-    # A release year in a learned search query is already checked separately.
-    year = str(film['year']) if film['year'] else None
-    return [set(row['folded'].split()) - {year} for row in film['names']]
-
-
 def merge_indexed(pages, film, season):
-    names = release_name_words(film)
+    patterns = film_name_patterns(film)
     groups, keys = {}, {}
     next_group = 0
 
@@ -52,7 +38,7 @@ def merge_indexed(pages, film, season):
 
     for page in pages:
         for row in page or ():
-            if not release_matches(film, names, row['torrent_title']):
+            if not release_matches(film, patterns, row['torrent_title']):
                 continue
             if season is not None and not season_pack(row['title'], set(), season):
                 continue
@@ -255,7 +241,7 @@ def register(app, ctx):
                         log.warning('Could not read the movie index for a release search')
                 known = {name['folded'] for name in matched_film['names']} if matched_film else set()
                 minutes = matched_film['runtime'] if matched_film else None
-                name_words = release_name_words(matched_film) if matched_film else []
+                patterns = film_name_patterns(matched_film) if matched_film else []
                 rows, seen = [], set()
                 name = title if season is not None else query
                 for page, term in [*((page, name) for page in pages), (extra, metadata.get('hungarian_title'))]:
@@ -266,7 +252,7 @@ def register(app, ctx):
                                 continue
                             seen.add(guid)
                         row = stored.copy()
-                        if matched_film and term and fold(term) not in known and release_matches(matched_film, name_words, row['torrent_title']):
+                        if matched_film and term and fold(term) not in known and release_matches(matched_film, patterns, row['torrent_title']):
                             row['learning'] = (*matched_key, term)
                         rows.append(row)
         if prefetch:

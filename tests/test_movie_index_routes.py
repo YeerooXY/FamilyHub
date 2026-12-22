@@ -6,7 +6,9 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from music_web.movie.movie_index_build import start
+from music_web.movie.movie_aliases import aliases, fold
 from music_web.movie.movie_releases import merge_indexed
+from music_web.movie.movie_titles import film_name_patterns, release_matches
 from test_movie_index import index_details
 import test_movies
 from test_movies import upstream_json
@@ -282,3 +284,32 @@ class FilmIndexRoutes(Base):
                 dict(torrent_title='Judgment.1983', torrent_hash='', guid='matching', seeders=5)]
         film = self.index.film('movie', 7)
         self.assertEqual([row['guid'] for row in merge_indexed([rows], film, None)], ['matching'])
+
+    def test_a_release_needs_the_films_own_name_and_part_number(self):
+        cases = {
+            ('Dune: Part Three', 2026): (
+                ['Dune.Part.Three.2026.1080p', 'Dune.Part.III.2026.2160p', 'Dune.3.2026.1080p', 'Dűne / Dune: Part Three (2026)'],
+                ['Batman.Knightfall.Part.2.Knightquest.2026.1080p.DDP5.1', 'Another.Film.Part.Three.2026.1080p',
+                 'Masik.Film.Harmadik.resz.2026', 'Dune.Part.Two.2026.1080p', 'Dune.Part.Three.2025.1080p']),
+            ('Dune', 2021): (['Dune.2021.2160p.DDP5.1', 'Dune.Part.One.2021.1080p'],
+                             ['The.Batman.Something.2021.1080p', 'Dune.Part.Two.2021.1080p']),
+            ('Dune', 1984): (['Dune.1984.REMASTERED.2160p'], ['The.Terminator.1984.1080p']),
+            ("Schindler's List", 1993): (['Schindlers.List.1993', "Schindler's List (1993)"], ['The.List.1993']),
+            ('Spider-Man', 2002): (['Spiderman.2002.720p', 'Spider-Man.2002'], ['Spider-Man.2.2002', 'The.Man.2002']),
+            ('1917', 2019): (['1917.2019.1080p'], ['The.Other.Film.2019']),
+            ('9', 2009): (['9.2009.1080p'], ['District.9.2009.1080p']),
+            ('1984', 1984): (['1984.1984.1080p', '1984.1080p'], ['The.Terminator.1984']),
+        }
+        for (title, year), (accepted, refused) in cases.items():
+            film = dict(title=title, original_title=title, year=year, imdb_id='tt1',
+                        names=[dict(folded=fold(name)) for name in (title, 'Harmadik rész', *(row[0] for row in aliases([title])))])
+            patterns = film_name_patterns(film)
+            for release in (*accepted, *refused):
+                with self.subTest(film=title, year=year, release=release):
+                    self.assertEqual(release_matches(film, patterns, release), release in accepted)
+
+    def test_the_part_number_alone_is_not_searched(self):
+        index_details(self.index, 8, 'Dune: Part Three')
+        searched = self.index.names_for_search('movie', 8)
+        self.assertTrue(searched)
+        self.assertTrue(all('dune' in fold(name).split() for name in searched), searched)

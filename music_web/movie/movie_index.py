@@ -5,6 +5,7 @@ import sqlite3
 
 from . import tmdb
 from .movie_aliases import aliases, fold
+from .movie_titles import names_a_film
 from ..state import state_path
 
 
@@ -210,7 +211,7 @@ class MovieIndex:
         remaining = 2
         for row in film['names']:
             name, key = row['name'], row['folded']
-            if key not in names and key not in queries:
+            if key not in names and key not in queries and names_a_film(name):
                 queries[key] = name
                 remaining -= 1
                 if not remaining:
