@@ -241,7 +241,7 @@ def register(app, ctx):
                         log.warning('Could not read the movie index for a release search')
                 known = {name['folded'] for name in matched_film['names']} if matched_film else set()
                 minutes = matched_film['runtime'] if matched_film else None
-                patterns = film_name_patterns(matched_film) if matched_film else []
+                patterns = film_name_patterns(matched_film) if matched_film else {}
                 rows, seen = [], set()
                 name = title if season is not None else query
                 for page, term in [*((page, name) for page in pages), (extra, metadata.get('hungarian_title'))]:

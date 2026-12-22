@@ -5,7 +5,7 @@ import sqlite3
 
 from . import tmdb
 from .movie_aliases import aliases, fold
-from .movie_titles import names_a_film
+from .movie_titles import is_series, names_a_film
 from ..state import state_path
 
 
@@ -195,7 +195,8 @@ class MovieIndex:
         film = self.film(kind, tmdb_id) if film is None else film
         if film is None:
             return []
-        suffix = f" {film['year']}" if film['year'] else ''
+        # Series releases carry the season, seldom the start year.
+        suffix = f" {film['year']}" if film['year'] and not is_series(film) else ''
         titles = [name for name in (film['title'], film['original_title']) if name]
         names = {fold(name) for name in titles}
         queries = {}

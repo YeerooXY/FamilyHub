@@ -93,7 +93,7 @@ class FilmIndexRoutes(Base):
         with patch.object(self.builder, 'configured', True), patch.object(self.builder.client, 'get', return_value=row) as get:
             response = self.go(self.client, 'GET', FILM + '?kind=tv&id=17')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json['queries'][:2], ['Sample Show 2026', 'Műsor 2026'])
+        self.assertEqual(response.json['queries'][:2], ['Sample Show', 'Műsor'])
         get.assert_called_once()
         self.assertEqual(get.call_args.args[0], 'tv/17')
         with self.index.connect() as db:
@@ -307,6 +307,29 @@ class FilmIndexRoutes(Base):
             for release in (*accepted, *refused):
                 with self.subTest(film=title, year=year, release=release):
                     self.assertEqual(release_matches(film, patterns, release), release in accepted)
+
+    def test_a_series_release_needs_no_start_year(self):
+        cases = {
+            ('Breaking Bad', 2008): (
+                ['Breaking.Bad.S01.1080p.BluRay', 'Breaking.Bad.2008.S01.1080p', 'Breaking.Bad.S05.2012.1080p', 'Breaking Bad Season 2',
+                 'Breaking.Bad.S01E02.720p', 'Totál szívás - Breaking Bad S03', 'Breaking Bad 1. évad', 'Breaking.Bad.Complete.1080p'],
+                ['Breaking.Point.S01.1080p', 'Breaking.Bad.Habits.S01', 'Bad.S01', 'Breaking.Bad.1999.S01']),
+            ('The Walking Dead', 2010): (['The.Walking.Dead.S01.1080p', 'Walking.Dead.S11'], ['Fear.the.Walking.Dead.S01.1080p',
+                                         'The.Walking.Dead.Dead.City.S01']),
+            ('Dark', 2017): (['Dark.S01.2160p'], ['Dark.Matter.S01.1080p', 'His.Dark.Materials.S01']),
+            ('The Office', 2005): (['The.Office.US.S02'], ['The.Office.2001.S01']),
+            ('9-1-1', 2018): (['9-1-1.S01.1080p', '911.S02.720p'], ['9-1-1.Lone.Star.S01']),
+        }
+        for (title, year), (accepted, refused) in cases.items():
+            film = dict(kind='tv', title=title, original_title=title, year=year, imdb_id='tt1',
+                        names=[dict(folded=fold(name)) for name in (title, *(['Totál szívás'] if year == 2008 else []),
+                                                                    *(row[0] for row in aliases([title])))])
+            patterns = film_name_patterns(film)
+            for release in (*accepted, *refused):
+                with self.subTest(series=title, release=release):
+                    self.assertEqual(release_matches(film, patterns, release), release in accepted)
+        index_details(self.index, 9, 'Breaking Bad', kind='tv', year=2008)
+        self.assertEqual(self.index.names_for_search('tv', 9)[0], 'Breaking Bad')
 
     def test_the_part_number_alone_is_not_searched(self):
         index_details(self.index, 8, 'Dune: Part Three')
