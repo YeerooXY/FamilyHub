@@ -133,6 +133,7 @@ public static class PlanEngine
             bool Known(Exercise exercise) => exercise.HasMax && context?.Lifted?.Contains(exercise.Id) != false && !beginner;
             if (type == DayType.Max && !split[index].Any(group => available.TryGetValue(group, out var ids) && Pool(ids, context).Any(Known))) type = DayType.Strength;
             var items = new List<PlanItem>();
+            bool Suited(Exercise exercise) => Fits(exercise, DayType.Hypertrophy, estimatedMax, context) && Heavy(exercise, estimatedMax, context);
             foreach (var group in split[index])
             {
                 if (!available.TryGetValue(group, out var names) || names.Count == 0) continue;
@@ -141,16 +142,38 @@ public static class PlanEngine
                 if (pool.Count == 0) continue;
                 // A weight whose lightest load is too heavy for the day's reps (an empty 20 kg bar for a 17 kg row) gives way to one that
                 // fits. Every day type asks about the longer sets, so a block's lifts stay the same on light and heavy days.
-                var picks = PlanPicks.For(group, split[index], index, week, goal, pool, exercise => Fits(exercise, DayType.Hypertrophy, estimatedMax, context), used, context);
+                var picks = PlanPicks.For(group, split[index], index, week, goal, pool, Suited, used, context);
                 // A max-strength day tests one big lift a group, the one this block trains where it can.
                 if (type == DayType.Max) picks = (items.Count > 0 && group is ("shoulders" or "arms" or "core") ? picks : picks.Concat(pool)).Where(Known).Take(1).ToList();
                 items.AddRange(picks.Select(exercise => PlanPicks.ForGoal(ItemFor(exercise, type, estimatedMax, engine, context), exercise, type, goal)));
             }
             if (type == DayType.Max) items = items.Where(item => ExerciseCatalog.Find(item.Exercise)?.HasMax == true).Take(3).ToList();
+            // Without equipment a push day held one push-up exercise, four minutes in all: the rest of the body fills a day that short,
+            // first the groups the days before and after leave alone.
+            int Near(string group) => (plan.Count > 0 && plan[^1].Items.Any(item => ExerciseCatalog.Find(item.Exercise)?.Group == group) ? 1 : 0)
+                + (days.Contains(day + 1) && split[index + 1].Contains(group) ? 1 : 0);
+            if (type != DayType.Max)
+                foreach (var group in Fill.Where(group => !split[index].Contains(group)).OrderBy(Near))
+                {
+                    if (items.Count >= FewestItems || !available.TryGetValue(group, out var names)) continue;
+                    var pool = Pool(names, context);
+                    if (group == "back") pool = PlanPicks.WithRows(pool, context);
+                    if (pool.Count == 0) continue;
+                    var pick = PlanPicks.For(group, split[index], index, week, goal, pool, Suited, [.. used], context)
+                        .FirstOrDefault(exercise => items.All(item => item.Exercise != exercise.Id));
+                    if (pick is null) continue;
+                    used.Add(pick.Id);
+                    items.Add(PlanPicks.ForGoal(ItemFor(pick, type, estimatedMax, engine, context), pick, type, goal));
+                }
             plan.Add(items.Count == 0 ? new(day, DayType.Rest, []) : Shortened(new(day, type, items)));
         }
         return new(monday, plan);
     }
+
+    /// <summary>A lift day has at least this many exercises when the lifter's equipment gives them.</summary>
+    public const int FewestItems = 4;
+    // The order other muscle groups fill a short day in.
+    static readonly string[] Fill = ["legs", "back", "chest", "core", "shoulders", "arms"];
 
     /// <summary>The longest a planned day should take, before warm-ups.</summary>
     public const int LongestMinutes = 75;
@@ -185,6 +208,11 @@ public static class PlanEngine
         var weights = context.LadderFor(exercise).Weights;
         return weights.Count == 0 || weights[0] <= max / (1 + (WeightLadder.FewestReps(BaseReps(type, exercise)) + 2) / 30.0) + 1e-9;
     }
+
+    /// <summary>Whether the heaviest load the lifter has still tires them within <see cref="WeightLadder.MostReps"/>: 10 kg dumbbells do not for a strong lifter's hip thrust.</summary>
+    static bool Heavy(Exercise exercise, IReadOnlyDictionary<string, double> estimatedMax, PlanContext? context) =>
+        context is null || exercise.Bodyweight || exercise.Hold || !estimatedMax.TryGetValue(exercise.Id, out var max)
+        || context.LadderFor(exercise).Weights is not { Count: > 0 } weights || weights[^1] >= max / (1 + (WeightLadder.MostReps + 2) / 30.0) - 1e-9;
 
     private static PlanItem ItemFor(Exercise exercise, DayType type, IReadOnlyDictionary<string, double> estimatedMax, LiftEngine engine, PlanContext? context)
     {

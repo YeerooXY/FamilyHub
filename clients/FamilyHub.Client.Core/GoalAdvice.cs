@@ -49,28 +49,30 @@ public static class GoalAdvice
         return Math.Round(target, 1);
     }
 
-    /// <summary>Weeks at the suggested pace, never fewer than the daily target needs: 4 to 52 for a loss, 8 to 52 for a gain, 12 otherwise.</summary>
+    /// <summary>Weeks at the suggested pace, never fewer than the daily target needs (<see cref="FewestWeeks"/>): 4 to 52 for a loss, 8 to 52 for a gain, 12 otherwise.</summary>
     public static int SuggestedWeeks(string type, double kg, double target) => type switch
     {
-        "lose" or "cut" => (int)Math.Clamp(Math.Max(Math.Round(Math.Abs(kg - target) / (kg * SuggestedLoss)), FewestWeeks(kg, target)), 4, 52),
-        "bulk" => (int)Math.Clamp(Math.Round(Math.Abs(target - kg) / (kg * SuggestedGain)), 8, 52),
+        "lose" or "cut" => (int)Math.Clamp(Math.Max(Math.Round(Math.Abs(kg - target) / (kg * SuggestedLoss)), FewestWeeks(type, kg, target)), 4, 52),
+        "bulk" => (int)Math.Clamp(Math.Max(Math.Round(Math.Abs(target - kg) / (kg * SuggestedGain)), Math.Ceiling((target - kg) * Nutrition.KcalPerKg / (Nutrition.BulkSurplus * 7))), 8, 52),
         _ => 12
     };
 
     /// <summary>
     /// The fewest weeks a loss takes at the most the daily target takes off: 750 kcal a day (about 0.68 kg a week) and 1 percent of
-    /// body weight a week, whichever is less, counted week by week as the weight falls. 100 kg to 70 kg takes 44 weeks.
+    /// body weight a week, whichever is less, counted week by week as the weight falls. 100 kg to 70 kg takes 44 weeks. A cut takes off
+    /// 400 kcal a day, so it needs longer: 80 kg to 76.8 kg takes 9 weeks.
     /// </summary>
-    public static int FewestWeeks(double kg, double target)
+    public static int FewestWeeks(string type, double kg, double target)
     {
         var weeks = 0;
+        var deficit = type == "cut" ? Nutrition.CutDeficit : Nutrition.MaxDeficit;
         for (var now = kg; now > target + 0.05 && weeks < 520; weeks++)
-            now -= Math.Min(now * Nutrition.MaxWeeklyLoss, Nutrition.MaxDeficit * 7 / Nutrition.KcalPerKg);
+            now -= Math.Min(now * Nutrition.MaxWeeklyLoss, deficit * 7 / Nutrition.KcalPerKg);
         return weeks;
     }
 
     /// <summary>Whether a loss asks for fewer weeks than the daily target needs, whatever the target's other warnings.</summary>
-    public static bool TooFast(string type, double kg, double target, int weeks) => type is "lose" or "cut" && weeks < FewestWeeks(kg, target);
+    public static bool TooFast(string type, double kg, double target, int weeks) => type is "lose" or "cut" && weeks < FewestWeeks(type, kg, target);
 
     /// <summary>A warning for a target: under BMI 18.5, a bulk to BMI 30 or more, or a loss in fewer weeks than <see cref="FewestWeeks"/>.</summary>
     public static TargetWarning Check(string type, double kg, double target, double cm, int weeks)

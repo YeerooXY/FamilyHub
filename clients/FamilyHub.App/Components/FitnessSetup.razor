@@ -393,7 +393,7 @@
 
     // The pace has its own warning, so a target under BMI 18.5 still shows that 4 weeks is too fast for it.
     string PaceWarningText => GoalAdvice.TooFast(goalType ?? "", weight, target, weeks)
-        ? L["This is faster than the daily target allows. It takes about {0} weeks.", GoalAdvice.FewestWeeks(weight, target).ToString(CultureInfo.InvariantCulture)].Value
+        ? L["This is faster than the daily target allows. It takes about {0} weeks.", GoalAdvice.FewestWeeks(goalType ?? "lose", weight, target).ToString(CultureInfo.InvariantCulture)].Value
         : "";
     string? Pace => Math.Abs(target - weight) < 0.05 ? null : L["{0} kg a week", (Math.Abs(target - weight) / weeks).ToString("0.0", Language.Culture)].Value;
     static void Toggle<T>(HashSet<T> set, T item) { if (!set.Remove(item)) set.Add(item); }

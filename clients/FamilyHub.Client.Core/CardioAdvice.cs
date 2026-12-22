@@ -17,6 +17,9 @@ public static class CardioAdvice
     public static CardioProgram? Suggest(Athlete athlete, int squatLevel, PlanDay day, IReadOnlyCollection<DateOnly> recent, bool light = false)
     {
         var kg = athlete.KgOrDefault;
+        // A climb that would take the heart near its maximum (a woman of 68 at 5 km/h) is walked slower.
+        CardioProgram Uphill(double speed) => TreadmillPrograms.UphillWalk(kg, speed) is var walk && athlete.Age is { } age
+            && walk.Blocks.Any(block => CardioEffort.HeartRate(block, age, athlete.Sex) >= CardioEffort.HighBpm(age)) && speed > 3.5 ? Uphill(speed - 0.5) : walk;
         var last = recent.Where(date => date < athlete.Today && date > athlete.Today.AddDays(-7)).ToList();
         return athlete.Goal?.Type switch
         {
@@ -24,7 +27,7 @@ public static class CardioAdvice
             "lose" or "cut" when light => TreadmillPrograms.Preset("maintain", kg, 150),
             "lose" or "cut" when CanJog(athlete, squatLevel) && PlanEngine.Focus(day) is not ("legs" or "full") && !last.Contains(athlete.Today.AddDays(-1)) =>
                 TreadmillPrograms.Preset("lose", kg, 350),
-            "lose" or "cut" => TreadmillPrograms.UphillWalk(kg, squatLevel <= 2 || athlete.Bmi >= JogBmi ? 4 : 5),
+            "lose" or "cut" => Uphill(squatLevel <= 2 || athlete.Bmi >= JogBmi ? 4 : 5),
             "strength" or "bulk" when last.Count == 0 && !light => TreadmillPrograms.Preset("maintain", kg, 150),
             _ => null
         };

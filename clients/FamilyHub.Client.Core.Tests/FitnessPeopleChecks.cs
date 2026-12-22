@@ -189,7 +189,7 @@ internal static class FitnessPeopleChecks
         switch (person.Seed)
         {
             case 101:
-                Check(warning == TargetWarning.TooFast && GoalAdvice.FewestWeeks(100, 70) == 44, "100 to 70 kg in 30 weeks is flagged as too fast");
+                Check(warning == TargetWarning.TooFast && GoalAdvice.FewestWeeks("lose", 100, 70) == 44, "100 to 70 kg in 30 weeks is flagged as too fast");
                 Check(weekly[0].Energy.Reason == EnergyReason.Pace && weekly[0].Energy.MaintenanceKcal - weekly[0].Energy.Kcal == 750, "the first weeks take off 750 kcal a day and say the goal will take longer");
                 Check(final.TrueKg is > 78 and < 86, $"30 weeks at the capped deficit take off 14 to 22 kg (ends at {final.TrueKg:0.0} kg)");
                 Check(final.Energy.Reason == EnergyReason.Ended, "on the end date the target returns to maintenance");

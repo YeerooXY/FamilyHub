@@ -71,7 +71,7 @@ internal static class FoundationChecks
         // 60 kg at 180 cm: BMI 22 is 71.3 kg, so the loss would be the 2 kg minimum, but BMI 18.5 is 59.94 kg: the target stays 60.0.
         Check(GoalAdvice.DefaultTarget("lose", 60, 180) == 60.0 && GoalAdvice.DefaultTarget("lose", 100, 166) == 90.0 && GoalAdvice.DefaultTarget("bulk", 58, 180) == 60.9, "default targets never start below BMI 18.5");
         // 100 to 70 kg: 750 kcal a day is 0.68 kg a week, under 1 percent the whole way: (100 - 70.05) / 0.682 = 43.9, so 44 weeks.
-        Check(GoalAdvice.FewestWeeks(100, 70) == 44 && GoalAdvice.FewestWeeks(60, 55) == 9 && GoalAdvice.FewestWeeks(70, 72) == 0, "the fewest weeks follow both limits");
+        Check(GoalAdvice.FewestWeeks("lose", 100, 70) == 44 && GoalAdvice.FewestWeeks("lose", 60, 55) == 9 && GoalAdvice.FewestWeeks("lose", 70, 72) == 0, "the fewest weeks follow both limits");
         Check(GoalAdvice.Check("lose", 100, 70, 166, 30) == TargetWarning.TooFast && GoalAdvice.Check("lose", 100, 70, 166, 44) == TargetWarning.None, "100 to 70 kg in 30 weeks is too fast");
         Check(GoalAdvice.TooFast("lose", 70, 52, 4) && GoalAdvice.Check("lose", 70, 52, 180, 4) == TargetWarning.UnderHealthy, "a target under BMI 18.5 can also be too fast; each has its own warning");
         Check(GoalAdvice.Check("lose", 70, 55, 180, 52) == TargetWarning.UnderHealthy && GoalAdvice.Check("bulk", 85, 90, 170, 20) == TargetWarning.BulkPastObese, "targets under BMI 18.5 or a bulk past 30 warn");

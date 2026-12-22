@@ -77,6 +77,9 @@ public sealed record WeightLadder(IReadOnlyList<LadderStep> Steps)
     /// <summary>The fewest reps the plan asks for a target: 3 under it, and never under 4 unless the target itself is lower (sets of 2 are not a workout).</summary>
     public static int FewestReps(int targetReps) => Math.Max(targetReps - LiftProgression.RepRangeTolerance, Math.Min(targetReps, 4));
 
+    /// <summary>The most reps a set asks for when the heaviest weight owned is light: beyond about 30 a set trains endurance.</summary>
+    public const int MostReps = 30;
+
     /// <summary>
     /// The weight and rep count for a target. The reps one can do at a weight follow from the estimated max (Epley), with some reps left in reserve.
     /// Of the weights just under and just over the ideal one, the one whose reps land closest to the target wins.
@@ -87,12 +90,12 @@ public sealed record WeightLadder(IReadOnlyList<LadderStep> Steps)
         var ideal = estimatedMax / (1 + (targetReps + rir) / 30.0);
         var below = weights.Where(weight => weight <= ideal + 1e-9).DefaultIfEmpty(weights[0]).Max();
         var above = weights.Where(weight => weight >= ideal - 1e-9).DefaultIfEmpty(weights[^1]).Min();
-        int RepsAt(double weight) => Math.Max(1, (int)Math.Round((estimatedMax / weight - 1) * 30 - rir));
+        int RepsAt(double weight) => (int)Math.Round(Math.Clamp((estimatedMax / weight - 1) * 30 - rir, 1, Math.Max(MostReps, targetReps)));
         var lower = (Kg: below, Reps: RepsAt(below));
         var upper = (Kg: above, Reps: RepsAt(above));
         // A heavier weight that leaves too few reps is too big a step (6 kg dumbbells for a 7 kg max): the
-        // lighter one wins, at up to 3 reps over the target.
-        if (upper.Reps < FewestReps(targetReps) && lower.Kg < upper.Kg) return (lower.Kg, Math.Min(lower.Reps, LiftProgression.TopReps(targetReps)));
+        // lighter one wins, at up to 3 reps over the target. So does a weight over the estimated max, also for a single.
+        if ((upper.Reps < FewestReps(targetReps) || upper.Kg > estimatedMax + 1e-9) && lower.Kg < upper.Kg) return (lower.Kg, Math.Min(lower.Reps, LiftProgression.TopReps(targetReps)));
         return Math.Abs(lower.Reps - targetReps) <= Math.Abs(upper.Reps - targetReps) ? lower : upper;
     }
 }

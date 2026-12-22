@@ -729,6 +729,7 @@ checks += HeartRateChecks.Run();
 checks += WorkoutDayChecks.Run();
 checks += PlanChecks.Run();
 checks += PlanChecks.Blocks();
+checks += PlanLimitChecks.Run();
 checks += FitnessRecordsChecks.Run();
 checks += FitnessSessionChecks.Run();
 checks += FitnessFamilyChecks.Run();

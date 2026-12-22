@@ -60,10 +60,12 @@ public sealed record FamilyWorkoutDay(string Author, int Day, DayType Type, IRea
     {
         var wanted = ids.Distinct().Select(ExerciseCatalog.Find).OfType<Exercise>().ToList();
         var taken = wanted.Where(exercise => Available(exercise, choices, context) && fits?.Invoke(exercise) != false).Select(exercise => exercise.Id).ToHashSet();
+        // A swap can be an exercise further down the list that is itself too heavy here, so what stays is settled before the swaps.
+        var stays = taken.ToHashSet();
         var items = new List<PlanItem>();
         foreach (var exercise in wanted)
         {
-            if (taken.Contains(exercise.Id)) { items.Add(item(exercise)); continue; }
+            if (stays.Contains(exercise.Id)) { items.Add(item(exercise)); continue; }
             if (ExerciseFit.Substitute(exercise, choices, context, taken, fits) is not { } other) continue;
             taken.Add(other.Id);
             items.Add(item(other) with { InsteadOf = exercise.Id });

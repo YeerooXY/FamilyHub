@@ -187,8 +187,11 @@ public static class PlanEdits
 
     /// <summary>
     /// "Feeling strong today": one more set on each big lift, the next loadable weight at least 5 percent heavier and 15
-    /// seconds less rest, each within the day's limits. Turning it off takes the same steps back.
+    /// seconds less rest, each within the day's limits. When that weight is over 15 percent heavier, or there is none, two more
+    /// reps take its place. Turning it off takes the same steps back.
     /// </summary>
+    const double MostStrongStep = 1.15;
+
     public static PlanDay Strong(PlanDay day, bool on, Func<Exercise, WeightLadder?> ladder)
     {
         if (day.Strong == on || day.Type == DayType.Rest) return day;
@@ -204,16 +207,20 @@ public static class PlanEdits
             var rest = on ? Math.Min(restMax, Math.Max(Math.Min(floor, item.RestSeconds), item.RestSeconds - RestStep))
                 : item.RestBeforeStrong ?? (item.RestSeconds < restMin ? item.RestSeconds
                     : Math.Clamp(item.RestSeconds + RestStep, restMin, restMax));
-            var kg = item.Kg;
+            var (kg, reps) = (item.Kg, item.Reps);
             if (kg > 0)
             {
                 var target = on ? kg * 1.05 : kg / 1.05;
                 var weights = ladder(exercise)?.Weights ?? [];
-                kg = weights.Count == 0 ? Math.Round(target * 2) / 2
-                    : on ? weights.Where(weight => weight >= target - 1e-9).DefaultIfEmpty(weights[^1]).Min()
-                         : weights.Where(weight => weight <= target + 1e-9).DefaultIfEmpty(weights[0]).Max();
+                var next = weights.Count == 0 ? Math.Round(target * 2) / 2
+                    : on ? weights.Where(weight => weight >= target - 1e-9).DefaultIfEmpty(kg).Min()
+                         : weights.Where(weight => weight <= target + 1e-9).DefaultIfEmpty(kg).Max();
+                // An 8 kg kettlebell whose next one is 12 kg, or the heaviest weight owned: two more reps at the same weight instead.
+                if (day.Type != DayType.Max && (Math.Abs(next - kg) < 1e-9 || Math.Max(next, kg) > Math.Min(next, kg) * MostStrongStep + 1e-9))
+                    reps = Math.Max(1, reps + direction * (exercise.Hold ? 10 : 2));
+                else kg = next;
             }
-            return item with { Sets = sets, RestSeconds = rest, Kg = kg, RestBeforeStrong = on ? item.RestSeconds : null };
+            return item with { Sets = sets, Reps = reps, RestSeconds = rest, Kg = kg, RestBeforeStrong = on ? item.RestSeconds : null };
         }).ToList();
         return day with { Items = items, Strong = on, Light = false };
     }
@@ -235,7 +242,10 @@ public static class PlanEdits
             {
                 // A planned single is the estimated max: five reps with two in reserve sit at 84 percent of it.
                 var item = day.Type == DayType.Max ? planned with { Sets = 4, Reps = 5, Kg = planned.Kg * 0.84, RestSeconds = 120 } : planned;
-                var kg = item.Kg > 0 && ExerciseCatalog.Find(item.Exercise) is { } exercise ? Lighter(item.Kg, ladder(exercise)?.Weights) : null;
+                var weights = item.Kg > 0 && ExerciseCatalog.Find(item.Exercise) is { } exercise ? ladder(exercise)?.Weights : null;
+                var kg = item.Kg > 0 ? Lighter(item.Kg, weights) : null;
+                // 84 percent of a max is seldom a weight the lifter has.
+                if (kg is null && item.Kg > 0 && weights is { Count: > 0 }) item = item with { Kg = LoadSteps.Down(item.Kg, weights) };
                 return item with
                 {
                     Sets = Math.Max(1, item.Sets - 1), RestSeconds = Math.Min(restMax, item.RestSeconds + RestStep),
