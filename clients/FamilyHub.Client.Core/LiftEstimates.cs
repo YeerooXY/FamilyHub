@@ -265,6 +265,8 @@ public static class PlanEdits
                     ? Math.Clamp(original + rest - item.RestSeconds, Math.Min(floor, original), Math.Max(max, original)) : null;
                 return item with { RestSeconds = rest, RestBeforeStrong = before };
             }).ToList() };
+            // Every rest is at its limit: a set more or less changes the time instead.
+            if (next.Items.SequenceEqual(current.Items)) next = Sets(current, direction);
             if (next.Items.SequenceEqual(current.Items)) break;
             current = next;
         }

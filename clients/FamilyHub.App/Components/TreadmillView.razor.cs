@@ -184,6 +184,13 @@ public partial class TreadmillView
         saveState = null;
     }
 
+    void RepeatMore()
+    {
+        if (busy || !editor.RepeatMore(selected)) return;
+        focus = "tm-repeat-more";
+        saveState = null;
+    }
+
     void LevelUp()
     {
         if (busy || selected < 0) return;

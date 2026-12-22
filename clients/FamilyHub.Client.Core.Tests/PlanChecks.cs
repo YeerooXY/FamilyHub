@@ -124,7 +124,10 @@ internal static class PlanChecks
         var shortDay = day with { Items = [new("burpee", 3, 8, 0, 30), new("bench-press", 3, 8, 60, 45)] };
         var shortStrong = PlanEdits.Strong(shortDay, true, _ => null);
         Check(shortStrong.Items.Select(i => i.RestSeconds).SequenceEqual([30, 45]) && PlanEdits.Strong(shortStrong, false, _ => null).Items.Select(i => i.RestSeconds).SequenceEqual([30, 45]), "Strong on and off preserves rests at their floors");
-        Check(PlanEdits.Minutes(shortDay, -1).Items.SequenceEqual(shortDay.Items), "Shortening a day at its exercise rest floors leaves it alone");
+        var shorter = PlanEdits.Minutes(shortDay, -1);
+        Check(shorter.Items.Select(i => i.RestSeconds).SequenceEqual([30, 45]) && PlanEngine.Minutes(shorter) < PlanEngine.Minutes(shortDay) && shorter.Items.Sum(i => i.Sets) < 6, "Shortening a day at its rest floors takes sets off");
+        var oneSet = shortDay with { Items = [new("bench-press", 1, 8, 60, 45)] };
+        Check(PlanEdits.Minutes(oneSet, -1).Items.SequenceEqual(oneSet.Items), "A single short set cannot get shorter");
         var shortStrength = new PlanDay(0, DayType.Strength, [new("burpee", 3, 8, 0, 30), new("bench-dip", 3, 8, 0, 80), new("bench-press", 4, 5, 60, 180)]);
         var strongStrength = PlanEdits.Strong(shortStrength, true, _ => null);
         Check(strongStrength.Items.Select(i => i.RestSeconds).SequenceEqual([30, 75, 165]) && PlanEdits.Strong(strongStrength, false, _ => null).Items.Select(i => i.RestSeconds).SequenceEqual([30, 80, 180]), "A partially clamped strength rest reverses exactly");
@@ -173,6 +176,17 @@ internal static class PlanChecks
         Check(pairs.Program.Blocks.All(block => block.Repeats == 1), "Removing half of a pair unlinks the other half");
         Check(pairs.SetRepeats(1, 4) && pairs.Program.Blocks[1].Repeats == 4 && !pairs.SetRepeats(2, 2) && pairs.SetRepeats(1, 1) && pairs.CanLink(1),
             "Linking sets the rounds, the last section cannot link, and 1 unlinks");
+        // The + works on every section: with the next one, for the last one with the one before, and else with an easy walk.
+        var plus = new CardioProgramEditor();
+        plus.Load(new("x", [new(60, 6), new(60, 9), new(180, 12, 2)]));
+        Check(plus.PairAt(2) == 1 && plus.RepeatMore(2) && plus.Rows[1].Block.Repeats == 2 && plus.RepeatMore(2) && plus.Rows[1].Block.Repeats == 3 && plus.Rows.Count == 3, "The last section repeats with the one before it");
+        plus.Load(new("x", [new(60, 6, 0, 3), new(60, 9), new(180, 12, 2)]));
+        Check(!plus.CanLink(2) && plus.CanRepeatMore(2) && plus.RepeatMore(2) && plus.Rows.Count == 4 && plus.Rows[2].Block == new CardioBlock(180, 12, 2, 2) && plus.Rows[3].Block == new CardioBlock(120, 4) && plus.Rows[0].Block.Repeats == 3,
+            "The last section after a repeated pair gets an easy walk to repeat with");
+        plus.Load(new("x", [new(60, 6, 0, TreadmillPrograms.MaxRepeats), new(60, 9)]));
+        Check(!plus.CanRepeatMore(0) && !plus.CanRepeatMore(1) && !plus.RepeatMore(1) && !new CardioProgramEditor().CanRepeatMore(-1), "The repeats stop at their limit");
+        plus.Load(new("x", Enumerable.Repeat(new CardioBlock(60, 6), CardioProgramEditor.MaxBlocks - 1).Append(new CardioBlock(60, 6)).ToArray()));
+        Check(plus.RepeatMore(39) && !plus.CanAdd && plus.Rows.Count == 40, "A full program still links its last two sections");
         var shaped = TreadmillPrograms.Step(new CardioProgram("x", [new CardioBlock(300, 4), new CardioBlock(600, 9, 1), new CardioBlock(300, 4)]), 1).Blocks;
         Check(shaped[0] == new CardioBlock(300, 4) && shaped[2] == new CardioBlock(300, 4) && shaped[1].SpeedKmh > 9, "Harder raises the work and leaves the warm-up and cool-down");
         Check(TreadmillPrograms.Step(new CardioProgram("x", [new CardioBlock(60, 25, 15)]), 1).Blocks[0] == new CardioBlock(60, 25, 15), "Difficulty stays inside the treadmill limits");

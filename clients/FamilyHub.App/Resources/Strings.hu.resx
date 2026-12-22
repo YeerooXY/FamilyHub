@@ -3205,12 +3205,6 @@
   <data name="Speed and incline over time" xml:space="preserve">
     <value>Sebesség és emelkedő az idő függvényében</value>
   </data>
-  <data name="Add cardio to the session" xml:space="preserve">
-    <value>Kardió hozzáadása az edzéshez</value>
-  </data>
-  <data name="Remove the cardio from the session" xml:space="preserve">
-    <value>Kardió eltávolítása az edzésből</value>
-  </data>
   <data name="Remove the last stretch" xml:space="preserve">
     <value>Utolsó szakasz törlése</value>
   </data>
@@ -4206,7 +4200,6 @@
   <data name="More" xml:space="preserve"><value>Továbbiak</value></data>
   <data name="Saving" xml:space="preserve"><value>Mentés</value></data>
   <data name="Connect the treadmill to start." xml:space="preserve"><value>Indításhoz csatlakoztasd a futópadot.</value></data>
-  <data name="Repeat with the next section" xml:space="preserve"><value>Ismétlés a következő szakasszal</value></data>
   <data name="Repeat more" xml:space="preserve"><value>Több ismétlés</value></data>
   <data name="Repeat less" xml:space="preserve"><value>Kevesebb ismétlés</value></data>
   <data name="Stop repeating" xml:space="preserve"><value>Ismétlés vége</value></data>
@@ -4925,14 +4918,9 @@
   <data name="Start without heart rate" xml:space="preserve"><value>Indítás pulzus nélkül</value></data>
   <data name="Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet." xml:space="preserve"><value>Garmin: kapcsold be az órán a pulzus közvetítését (Broadcast heart rate). Az Apple Watch és a Galaxy Watch még nem csatlakoztatható.</value></data>
   <data name="Choose another workout" xml:space="preserve"><value>Másik edzés választása</value></data>
-  <data name="Recommended workout" xml:space="preserve"><value>Ajánlott edzés</value></data>
-  <data name="Your workouts" xml:space="preserve"><value>Saját edzéseid</value></data>
-  <data name="Family workouts" xml:space="preserve"><value>Családi edzések</value></data>
   <data name="Family workouts and places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>A családi edzések és helyek nem érhetők el. Nyisd meg újra az Edzést, és próbáld újra.</value></data>
-  <data name="No family workouts yet" xml:space="preserve"><value>Még nincsenek családi edzések</value></data>
   <data name="{0}'s {1}" xml:space="preserve"><value>{0} edzése: {1}</value></data>
   <data name="Instead of {0}" xml:space="preserve"><value>{0} helyett</value></data>
-  <data name="{0} instead of {1}" xml:space="preserve"><value>{0} ({1} helyett)</value></data>
   <data name="Workout place" xml:space="preserve"><value>Edzéshely</value></data>
   <data name="Personal equipment" xml:space="preserve"><value>Saját felszerelés</value></data>
   <data name="New place" xml:space="preserve"><value>Új hely</value></data>
@@ -4958,4 +4946,26 @@
   <data name="Hold one rope end in each hand and sink into a half squat, back flat." xml:space="preserve"><value>Fogd egy-egy kézbe a kötél végeit, és ereszkedj félguggolásba egyenes háttal.</value></data>
   <data name="Whip one arm up as the other comes down, sending waves to the anchor." xml:space="preserve"><value>Az egyik karodat csapd fel, miközben a másikat le, hogy hullámok fussanak a rögzítésig.</value></data>
   <data name="Keep the waves even and breathe steadily." xml:space="preserve"><value>Tartsd egyenletesen a hullámokat, és lélegezz egyenletesen.</value></data>
+  <data name="Up to {0} bpm expected. Your maximum is about {1}." xml:space="preserve"><value>Akár {0} bpm várható. A maximumod kb. {1}.</value></data>
+  <data name="Your heart rate is close to your maximum. Slow down." xml:space="preserve"><value>A pulzusod közel van a maximumodhoz. Lassíts.</value></data>
+  <data name="Repeat with an easy walk in between" xml:space="preserve"><value>Ismétlés, közben könnyű sétával</value></data>
+  <data name="Recommended" xml:space="preserve"><value>Ajánlott</value></data>
+  <data name="Choose a workout" xml:space="preserve"><value>Edzés kiválasztása</value></data>
+  <data name="Create a workout" xml:space="preserve"><value>Edzés összeállítása</value></data>
+  <data name="Edit workout" xml:space="preserve"><value>Edzés szerkesztése</value></data>
+  <data name="Search workouts" xml:space="preserve"><value>Edzések keresése</value></data>
+  <data name="Whose workouts" xml:space="preserve"><value>Kinek az edzései</value></data>
+  <data name="No workout found. Try an exercise or a muscle, such as squat or back." xml:space="preserve"><value>Nincs találat. Próbálj egy gyakorlatot vagy izmot, például guggolás vagy hát.</value></data>
+  <data name="{0} workouts" xml:space="preserve"><value>{0} edzés</value></data>
+  <data name="{0} exercises, {1} min" xml:space="preserve"><value>{0} gyakorlat, {1} perc</value></data>
+  <data name="{0} exercise" xml:space="preserve"><value>{0} gyakorlat</value></data>
+  <data name="Done this week" xml:space="preserve"><value>Ezen a héten kész</value></data>
+  <data name="Workout name" xml:space="preserve"><value>Edzés neve</value></data>
+  <data name="Remove workout" xml:space="preserve"><value>Edzés eltávolítása</value></data>
+  <data name="Give the workout a name." xml:space="preserve"><value>Adj nevet az edzésnek.</value></data>
+  <data name="Pick at least one exercise." xml:space="preserve"><value>Válassz legalább egy gyakorlatot.</value></data>
+  <data name="A workout holds up to {0} exercises." xml:space="preserve"><value>Egy edzésben legfeljebb {0} gyakorlat lehet.</value></data>
+  <data name="The workout could not be removed. Try again." xml:space="preserve"><value>Az edzést nem sikerült eltávolítani. Próbáld újra.</value></data>
+  <data name="{0}, {1}" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Remove {0}?" xml:space="preserve"><value>Eltávolítod ezt: {0}?</value></data>
 </root>

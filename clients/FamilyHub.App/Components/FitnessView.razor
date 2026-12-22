@@ -20,7 +20,7 @@
     }
     else if (state is not null)
     {
-        @if (screen is not ("home" or "lift" or "settings" or "devices" or "records" or "stretch" or "treadmill" or "muscles" or "summary" or "history") && !Editing && !running)
+        @if (screen is not ("home" or "start" or "choose" or "create" or "lift" or "settings" or "devices" or "records" or "stretch" or "treadmill" or "muscles" or "summary" or "history") && !Editing && !running)
         {
             <div class="fit-bar">
                 <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
@@ -29,7 +29,10 @@
         }
         @switch (screen)
         {
-            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Finished="OpenSummary" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" /> break;
+            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Finished="OpenSummary" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" Choose='() => Go("choose", "fit-screen-title", "lift")' /> break;
+            case "start": <FitnessStart Day="Training.RecommendedDay" Recommended="Recommended" Choose='() => Go("choose", "fit-screen-title", "start")' Create="Create" Back="Back" /> break;
+            case "choose": <FitnessChoose State="state" Entries="entries" Training="Training" Chosen="Choose" Edit="EditWorkout" Back="ChooseBack" /> break;
+            case "create": <FitnessCreate @key="draft" State="state" Training="Training" Draft="draft!" Saved="WorkoutSaved" Removed="RemoveWorkout" Back="CreateBack" /> break;
             case "treadmill": <TreadmillView State="state" Stored="Show" Removed="Forget" Running="SetRunning" Program="cardioFromLift" Finished="CardioFinished" Back="Back" /> break;
             case "summary": <WorkoutSummary Entries="entries" Seconds="finished.Seconds" Kcal="finished.Kcal" MetHour="LiftEstimates.MetHourKcal(state.AthleteOn(DateOnly.FromDateTime(DateTime.Now)))" Done="OpenStretch" /> break;
             case "stretch": <FitnessStretch Focus="@stretchFocus" Exercises="stretchExercises" Done="StretchDone" /> break;
@@ -116,8 +119,8 @@
             if (quiet && refreshed)
             {
                 // The places known so far apply at once, so no screen sees the lifter's own list while the family reloads.
-                entries = loaded; var (other, available) = (state?.OtherDay, state?.FamilyAvailable ?? false);
-                state = FitnessState.From(entries); state.OtherDay = other; state.ApplyFamily(shared, available);
+                entries = loaded; var (other, picked, available) = (state?.OtherDay, state?.Picked, state?.FamilyAvailable ?? false);
+                state = FitnessState.From(entries); state.OtherDay = other; state.Picked = picked; state.ApplyFamily(shared, available);
             }
             else Start(loaded);
             await RefreshFamily();
@@ -231,16 +234,22 @@
 
     async Task<bool> RemoveActivity(string id)
     {
+        if (!await DeleteAsync(id, "activity_remove_failed")) return false;
+        note = L["Activity removed"].Value;
+        return true;
+    }
+
+    async Task<bool> DeleteAsync(string id, string failure)
+    {
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             try { await Session.Api!.DeleteFitnessAsync(id, timeout.Token); }
             catch (FamilyHubApiException gone) when (gone.StatusCode == 404) { }
         }
-        catch (Exception reportError) { Session.Report("fitness", "activity_remove_failed", reportError); return false; }
+        catch (Exception reportError) { Session.Report("fitness", failure, reportError); return false; }
         FitnessLocal.Changes(Session).Remove(item => item.Id == id);
         Forget(id);
-        note = L["Activity removed"].Value;
         return true;
     }
 
@@ -249,7 +258,7 @@
     // The muscle map shows at once and takes in the sets logged since Fitness opened.
     async Task OpenTile((string Name, string Opener) tile)
     {
-        if (tile.Name is "lift" or "equipment" or "settings") await RefreshFamily();
+        if (tile.Name is "start" or "lift" or "equipment" or "settings") await RefreshFamily();
         Open(tile);
         if (tile.Name == "muscles") await Load();
     }

@@ -1,0 +1,30 @@
+@* After Start workout on Home: the recommended workout, one of the others, or a new one, each a picture card. *@
+<div class="fit-start">
+    <div class="fit-bar">
+        <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+        <h2 id="fit-screen-title" tabindex="-1">@L["Start workout"]</h2>
+    </div>
+    <div class="fit-start-cards">
+        <button type="button" id="fit-start-recommended" class="fit-start-card" data-main @onclick="Recommended">
+            <span class="fit-start-text"><b>@L["Recommended"]</b><small>@FitnessText.Day(L, Day)</small></span>
+            <img src="@FitnessText.Art(Day)" alt="" draggable="false" />
+        </button>
+        <button type="button" id="fit-start-choose" class="fit-start-card" @onclick="Choose">
+            <span class="fit-start-text"><b>@L["Choose a workout"]</b></span>
+            <img src="fitness-start/choose.webp" alt="" draggable="false" />
+        </button>
+        <button type="button" id="fit-start-create" class="fit-start-card" @onclick="Create">
+            <span class="fit-start-text"><b>@L["Create a workout"]</b></span>
+            <img src="fitness-start/create.webp" alt="" draggable="false" />
+        </button>
+    </div>
+</div>
+
+@code {
+    /// <summary>What the plan gives for today.</summary>
+    [Parameter, EditorRequired] public PlanDay Day { get; set; } = default!;
+    [Parameter] public EventCallback Recommended { get; set; }
+    [Parameter] public EventCallback Choose { get; set; }
+    [Parameter] public EventCallback Create { get; set; }
+    [Parameter] public EventCallback Back { get; set; }
+}

@@ -6,6 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const openLift = require('./fitness_open.cjs');
 const output = process.env.FITNESS_CAPTURE;
 const profiles = [
     ['windows-1280', chromium, {viewport: {width: 1280, height: 720}}],
@@ -66,7 +67,7 @@ async function run(name, engine, options) {
         await page.goto(origin + '/outage/fitness');
         await page.locator('#fit-tile-lift').waitFor({timeout: 20000});
         await page.waitForFunction(() => !document.querySelector('.fit-loading'));
-        await page.locator('#fit-tile-lift').click();
+        await openLift(page);
         await page.locator('.fit-ex-card').nth(1).waitFor();
         const names = (await page.locator('.fit-ex-card b').allInnerTexts()).map(item => item.trim());
         assert.deepEqual([...names].sort(), ['Battle ropes', 'Farmer carry'], name + ' both are planned');

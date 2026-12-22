@@ -101,14 +101,14 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
 @media (min-width:700px) { .fit-page[data-screen="home"] { max-width:760px; } }
 
 /* Home: today's workout, the goal rings and the section shortcuts. */
-.fit-home .fit-today { position:relative; isolation:isolate; overflow:hidden; display:grid; gap:var(--fh-space-1); justify-items:start; align-content:end; flex:1 1 auto; min-height:150px; max-height:380px; padding:var(--fh-space-4) var(--fh-space-4) var(--fh-space-4); border-radius:var(--fh-radius-xl);
+.fit-home .fit-today { position:relative; isolation:isolate; overflow:hidden; display:grid; gap:var(--fh-space-1); justify-items:start; align-content:end; flex:1 1 auto; min-height:150px; max-height:300px; padding:var(--fh-space-4) var(--fh-space-4) var(--fh-space-4); border-radius:var(--fh-radius-xl);
   background:linear-gradient(135deg,#8a4dff 0%,#5b2fd6 55%,#2a1670 100%); }
 .fit-today[data-rest] { background:linear-gradient(135deg,var(--fh-raised-2) 0%,var(--fh-raised) 100%); }
 .fit-today-label { color:color-mix(in srgb, var(--fh-ink) 75%, transparent); font-size:var(--fh-text-md); font-weight:600; }
 .fit-today h2 { margin:0; max-width:62%; font-size:clamp(26px,7.4vw,34px); line-height:1.05; }
 .fit-today-sub { margin:0 0 var(--fh-space-2); max-width:62%; color:color-mix(in srgb, var(--fh-ink) 82%, transparent); font-size:var(--fh-text-md); }
-.fit-today .fit-art { position:absolute; right:-6px; bottom:0; width:46%; height:100%; object-fit:cover; z-index:-1; opacity:.55; mask-image:linear-gradient(90deg,transparent,var(--fh-bg) 45%); -webkit-mask-image:linear-gradient(90deg,transparent,var(--fh-bg) 45%); }
-.fit-page .fit-today .fit-pill { flex:none; width:auto; min-height:var(--fh-target); padding:0 var(--fh-space-5); background:var(--fh-accent); color:var(--fh-on-accent); }
+.fit-today-art { position:absolute; right:var(--fh-space-3); top:var(--fh-space-2); width:44%; height:calc(100% - var(--fh-control-lg) - var(--fh-space-6)); object-fit:contain; object-position:right center; z-index:-1; pointer-events:none; }
+.fit-page .fit-today .fit-pill { flex:none; width:100%; min-height:var(--fh-control-lg); padding:0 var(--fh-space-5); background:var(--fh-accent); color:var(--fh-on-accent); }
 .fit-home .fit-goal { flex-wrap:nowrap; gap:var(--fh-space-4); align-items:center; }
 .fit-rings { flex:none; width:min(27vw,112px); fill:none; stroke-width:10; stroke-linecap:round; overflow:visible; }
 .fit-rings circle { transform:rotate(-90deg); transform-origin:center; }
@@ -162,7 +162,6 @@ main:has(.fit-page[data-screen="home"]:not([inert] *)) { display:flex; flex-dire
    greys, and every shortcut icon sits on the same neutral square in the accent colour. */
 .fit-home .fit-today { background:linear-gradient(135deg,color-mix(in srgb,var(--fh-accent) 20%,var(--fit-card)) 0%,var(--fit-card) 70%); }
 .fit-today[data-rest] { background:var(--fit-card); }
-.fit-today .fit-art { opacity:.28; }
 .fit-ring-time, .fit-ring-outer { stroke:var(--fh-accent); filter:none; }
 .fit-ring-weight, .fit-ring-mid { stroke:color-mix(in srgb,var(--fh-ink) 55%,transparent); filter:none; }
 .fit-ring-week, .fit-ring-inner { stroke:var(--fh-ink); filter:none; }

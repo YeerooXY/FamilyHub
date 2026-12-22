@@ -1,0 +1,105 @@
+@* Every workout the lifter can train today: their own week, the ones they made and did, and each family member's. A card shows the
+   muscles it trains and its size; opening it shows the day's breakdown. Searching looks through everyone's workouts, by name,
+   exercise and muscle group. *@
+@using System.Globalization
+@inject MusicSession Session
+
+<div class="fit-choose">
+    <div class="fit-choose-top">
+        <div class="fit-bar">
+            <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+            <h2 id="fit-screen-title" tabindex="-1">@L["Choose a workout"]</h2>
+        </div>
+        <label class="fit-choose-search">
+            <MusicIcon Name="search" />
+            <input id="fit-choose-search" type="search" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="@L["Search workouts"].Value" placeholder="@L["Search workouts"].Value" @bind="query" @bind:event="oninput" />
+        </label>
+        @if (people.Count > 1)
+        {
+            <div class="fit-choose-people" role="group" aria-label="@L["Whose workouts"].Value">
+                @foreach (var one in people)
+                {
+                    <button type="button" id="@($"fit-choose-who-{people.IndexOf(one)}")" aria-pressed="@(!Searching && one.Id == who ? "true" : "false")" @onclick="() => Show(one.Id)">
+                        <ProfileAvatar Profile="one.Profile" Size="56" ShowCrown="false" /><span>@one.Name</span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+    @if (!State.FamilyAvailable) { <p class="fit-note" role="status">@L["Family workouts and places are unavailable. Reopen Fitness to retry."]</p> }
+    <p class="@(shown.Count == 0 ? "fit-empty" : "fit-sr")" role="status">@(shown.Count == 0 ? L["No workout found. Try an exercise or a muscle, such as squat or back."].Value : Searching ? L["{0} workouts", shown.Count].Value : null)</p>
+    <ul class="fit-choose-grid">
+        @foreach (var choice in shown)
+        {
+            <li @key="choice.Key">
+                <button type="button" id="@($"fit-choose-{choice.Key}")" class="fit-choose-card" aria-current="@(IsToday(choice) ? "true" : null)" @onclick="() => Chosen.InvokeAsync((Label(choice), choice))">
+                    <FitnessDayFigures Exercises="choice.Day.Items.Select(item => item.Exercise).ToList()" />
+                    <b>@Name(choice)</b>
+                    <small>@L["{0} exercises, {1} min", choice.Day.Items.Count.ToString(CultureInfo.InvariantCulture), PlanEngine.Minutes(choice.Day).ToString(CultureInfo.InvariantCulture)]</small>
+                    @if (Searching && choice.Author is { } author) { <small>@PersonName(author)</small> }
+                    @if (choice.Trained) { <span class="fit-choose-done"><MusicIcon Name="check" /><span class="fit-sr">@L["Done this week"]</span></span> }
+                </button>
+                @if (choice is { Author: null, Saved: { } mine })
+                {
+                    <button type="button" id="@($"fit-choose-edit-{mine.Id}")" class="fit-choose-edit" aria-label="@L["Edit {0}", mine.Name].Value" title="@L["Edit {0}", mine.Name].Value" @onclick="() => Edit.InvokeAsync(mine)"><MusicIcon Name="pencil" /></button>
+                }
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+    [Parameter, EditorRequired] public TrainingWeek Training { get; set; } = default!;
+    [Parameter] public EventCallback<(string Label, WorkoutChoice Choice)> Chosen { get; set; }
+    [Parameter] public EventCallback<SavedWorkout> Edit { get; set; }
+    [Parameter] public EventCallback Back { get; set; }
+
+    record Person(string? Id, string Name, ListenerProfile? Profile);
+    IReadOnlyList<WorkoutChoice> all = [];
+    List<Person> people = [];
+    string? who;
+    string query = "";
+    bool Searching => query.Trim().Length > 0;
+    IReadOnlyList<WorkoutChoice> shown => Searching ? all.Where(Matches).ToList() : all.Where(choice => choice.Author == who).ToList();
+
+    protected override void OnParametersSet()
+    {
+        // Workouts of a profile this device does not know, such as a removed one, stay out.
+        all = WorkoutChoice.All(State, Entries, Training, DateOnly.FromDateTime(DateTime.Now)).Where(choice => choice.Author is null || Profile(choice.Author) is not null).ToList();
+        people = [new(null, L["You"].Value, Profile(Session.User)), .. all.Select(choice => choice.Author).OfType<string>().Distinct().Select(id => new Person(id, PersonName(id), Profile(id))).OrderBy(person => person.Name, StringComparer.Create(Language.Culture, true))];
+        if (people.All(person => person.Id != who)) who = null;
+    }
+
+    ListenerProfile? Profile(string? id) => Session.Profiles.FirstOrDefault(profile => profile.Id == id);
+    string PersonName(string id) => Profile(id)?.Name ?? "";
+
+    void Show(string? id) { who = id; query = ""; }
+
+    // Two days of the week with the same focus are told apart by their weekday, a past workout by its date.
+    string Name(WorkoutChoice choice)
+    {
+        if (choice.Name is { } own) return own;
+        var day = FitnessText.Day(L, choice.Day);
+        if (choice.Date is { } date) return L["{0}, {1}", day, date.ToString("d MMM", Language.Culture)].Value;
+        return all.Count(other => other.Author == choice.Author && other.Name is null && other.Date is null && FitnessText.Day(L, other.Day) == day) > 1
+            ? L["{0}, {1}", day, Weekday(choice)].Value : day;
+    }
+
+    string Weekday(WorkoutChoice choice) => Language.Culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)(((choice.PlanDay ?? State.FamilyDays[int.Parse(choice.Key[7..], CultureInfo.InvariantCulture)].Day) + 1) % 7));
+
+    // The name on the day's screen: someone else's day says whose it is.
+    string Label(WorkoutChoice choice) => choice is { Author: { } author, Name: null } ? L["{0}'s {1}", PersonName(author), FitnessText.Day(L, choice.Day)].Value : choice.Name ?? FitnessText.Day(L, choice.Day);
+
+    bool IsToday(WorkoutChoice choice) => State.OtherDay is { } other && other.Date == DateOnly.FromDateTime(DateTime.Now) ? other.Label == Label(choice) && choice.PlanDay is null : choice.PlanDay == Training.Index;
+
+    bool Matches(WorkoutChoice choice)
+    {
+        var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var exercises = choice.Day.Items.Select(item => ExerciseCatalog.Find(item.Exercise)).OfType<Exercise>().ToList();
+        var text = string.Join(' ', exercises.SelectMany(exercise => new[] { L[exercise.Name].Value, exercise.Name, FitnessMuscleText.Region(L, exercise.Group), L[ExerciseRegions.Name(ExerciseRegions.Of(exercise))].Value })
+            .Prepend(choice.Author is { } author ? PersonName(author) : "").Prepend(Name(choice)));
+        return words.All(word => Language.Culture.CompareInfo.IndexOf(text, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+    }
+}

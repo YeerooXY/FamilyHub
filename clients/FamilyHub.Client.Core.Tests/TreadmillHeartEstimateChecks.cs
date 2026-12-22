@@ -16,7 +16,20 @@ static class TreadmillHeartEstimateChecks
         Assert(profile.Level(new("Hill", [hill])) > profile.Level(new("Walk", [easy])), "Level reflects the program's load.");
         Assert(profile.Level(new("Walk with a hill", [easy with { Seconds = 1800 }, hill])) < profile.Level(new("Hill", [hill])),
             "Longer easy sections lower the time-weighted level.");
-        return 6;
+        var young = new TreadmillHeartEstimate(20, "male");
+        Assert(young.Warning(new("Walk", [easy])) is null, "A walk brings no heart rate warning.");
+        Assert(young.Warning(new("Sprint", [easy, new(60, 16)])) is { Peak: >= 175, Max: 194 }, "One section near the maximum is enough for the warning.");
+        for (var age = 15; age <= 80; age += 5)
+        {
+            // Level 5 is an average near the maximum, so a level 5 program always warns.
+            var person = new TreadmillHeartEstimate(age, "female");
+            for (var speed = 3.0; speed <= 20; speed++)
+            {
+                var program = new CardioProgram("x", [new(600, speed)]);
+                Assert(person.Level(program) < 5 || person.Effort(person.Bpm(program.Blocks[0])) < 0.86 || person.Warning(program) is not null, $"Level 5 at {age} and {speed} km/h warns.");
+            }
+        }
+        return 9;
     }
 
     static void Assert(bool condition, string message)

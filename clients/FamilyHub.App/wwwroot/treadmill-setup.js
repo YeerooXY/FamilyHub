@@ -67,7 +67,7 @@ window.treadmillSetup = (() => {
             blocks: new Map([...preview.querySelectorAll("[data-section]")].map(node => [node.dataset.section, {
                 node, copy: node.cloneNode(true), left: node.style.getPropertyValue("--tm-left"), width: node.style.getPropertyValue("--tm-width")
             }])),
-            ticks: [...axis.querySelectorAll(":scope > span .roll-sr")].map(node => node.textContent),
+            ticks: [...axis.querySelectorAll(":scope > span")].map(node => node.textContent),
             curves: paths.map(path => path.dataset.curve)
         });
         let previous = read(), frame = 0, drawn = previous.curves.map(samples);

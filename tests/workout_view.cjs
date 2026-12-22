@@ -196,7 +196,8 @@ async function run(profile, engine, options, testOffline) {
     }
 }
 
+const [only] = process.argv.slice(2);
 runWithFixture(async () => {
-    for (const [index, [name, engine, options]] of profiles.entries()) await run(name, engine, options, index === 0);
+    for (const [index, [name, engine, options]] of profiles.entries()) if (!only || name.startsWith(only)) await run(name, engine, options, index === 0);
 }).then(() => console.log('PASS: workout logging on five emulated fitness profiles'))
     .catch(error => { console.error(error); process.exitCode = 1; });

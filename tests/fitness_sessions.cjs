@@ -7,6 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const openLift = require('./fitness_open.cjs');
 const {pressMain} = require('./workout_steps.cjs');
 const output = process.env.FITNESS_CAPTURE;
 
@@ -41,7 +42,7 @@ async function screen(browser, options) {
             await page.locator('#fit-tile-lift').waitFor({timeout: 20000});
             await page.waitForFunction(() => !document.querySelector('.fit-loading'));
         },
-        async go(tile) { await page.locator('#fit-tile-' + tile).click(); await page.locator('#fit-screen-title').waitFor(); },
+        async go(tile) { if (tile === 'lift') await openLift(page); else await page.locator('#fit-tile-' + tile).click(); await page.locator('#fit-screen-title').waitFor(); },
         async back() { await page.locator('#fit-back').click(); await page.locator('#fit-tile-lift').waitFor(); },
         // Past workouts on one of its tabs; the workouts tab lists days, which open to their exercises.
         async history(tab) { await this.go('history'); if (tab) { await page.locator('#fit-hist-tab-' + tab).click(); await page.locator(`#fit-hist-tab-${tab}[aria-selected="true"]`).waitFor(); } },
@@ -313,7 +314,6 @@ async function run(name, engine, options, sizes) {
         // A change while the server is down is shown, named as waiting, kept after reopening and sent once the server answers.
         const before = await app.sets();
         await post('api/fail');
-        await page.locator('#fit-sum-handle').click();
         await page.locator('#fit-sum-sets-up').click();
         await page.locator('#fit-plan-unsent:not(:empty)').waitFor({timeout: 12000});
         assert.equal(await app.text('#fit-plan-unsent'), 'Saved on this device. It uploads when the server answers.', name + ' a waiting change says so');

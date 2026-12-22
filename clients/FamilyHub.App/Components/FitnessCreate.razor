@@ -1,0 +1,124 @@
+@* A workout the lifter puts together: its name beside the back arrow, the muscles it trains so far, and the exercises they can do,
+   one muscle group at a time. Saving opens it for today; a shared one shows for the whole family. *@
+@using System.Globalization
+@inject IJSRuntime JS
+@inject MusicSession Session
+
+<div class="fit-create">
+    <div class="fit-create-top">
+        <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+        <h2 id="fit-screen-title" class="fit-sr" tabindex="-1">@L[Draft.Saved is null ? "Create a workout" : "Edit workout"]</h2>
+        <input id="fit-create-name" type="text" maxlength="@SavedWorkout.NameLength" autocomplete="off" enterkeyhint="done" aria-label="@L["Workout name"].Value" placeholder="@L["Workout name"].Value"
+               aria-invalid="@(error == NoName ? "true" : null)" aria-describedby="fit-create-error" value="@Draft.Name" @oninput="Rename" />
+        @if (Draft.Saved is not null)
+        {
+            <button type="button" id="fit-create-remove" class="fit-back" aria-label="@L["Remove workout"].Value" title="@L["Remove workout"].Value" @onclick="AskRemove"><MusicIcon Name="trash" /></button>
+        }
+    </div>
+    <div class="fit-create-sum">
+        <FitnessDayFigures Exercises="Draft.Exercises.ToList()" />
+        <div>
+            <p id="fit-create-count" role="status"><b>@L[Draft.Exercises.Count == 1 ? "{0} exercise" : "{0} exercises", Draft.Exercises.Count]</b><span>@L["{0} min", Minutes]</span></p>
+            <button type="button" id="fit-create-share" class="fit-choice" aria-pressed="@(Draft.Shared ? "true" : "false")" @onclick="() => Draft.Shared = !Draft.Shared">@L["Share with the family"]</button>
+        </div>
+    </div>
+    <div class="fit-create-groups" role="group" aria-label="@L["Muscles"].Value">
+        @foreach (var name in groups)
+        {
+            <button type="button" id="@($"fit-create-group-{name}")" class="fit-choice" aria-pressed="@(name == group ? "true" : "false")" @onclick="() => group = name">@FitnessMuscleText.Region(L, name)</button>
+        }
+    </div>
+    <ul class="fit-create-grid" aria-label="@FitnessMuscleText.Region(L, group)">
+        @foreach (var exercise in offered[group])
+        {
+            <li @key="exercise.Id">
+                <button type="button" id="@($"fit-create-{exercise.Id}")" class="fit-create-card" aria-pressed="@(Draft.Exercises.Contains(exercise.Id) ? "true" : "false")"
+                        aria-disabled="@(Draft.Full && !Draft.Exercises.Contains(exercise.Id) ? "true" : null)" @onclick="() => Toggle(exercise.Id)">
+                    <img src="@FitnessExerciseCard.ArtFor(exercise)" alt="" loading="lazy" draggable="false" />
+                    <b>@L[exercise.Name]</b>
+                    <i aria-hidden="true"><MusicIcon Name="check" /></i>
+                </button>
+            </li>
+        }
+    </ul>
+    <div class="fit-create-save">
+        <p id="fit-create-error" class="fit-create-error" role="alert">@(error is null ? null : L[error, SavedWorkout.MostExercises].Value)</p>
+        @if (removing)
+        {
+            <p class="fit-create-ask">@L["Remove {0}?", Draft.Saved!.Name]</p>
+            <div class="fit-create-confirm">
+                <button type="button" id="fit-create-keep" class="fit-pill fit-create-quiet" @onclick="KeepIt">@L["Cancel"]</button>
+                <button type="button" id="fit-create-remove-yes" class="fit-pill fit-create-danger" aria-disabled="@(busy ? "true" : null)" @onclick="RemoveIt">@L["Remove"]</button>
+            </div>
+        }
+        else
+        {
+            <button type="button" id="fit-create-save" class="fit-pill" aria-disabled="@(busy ? "true" : null)" @onclick="Save">@L["Save workout"]</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter, EditorRequired] public TrainingWeek Training { get; set; } = default!;
+    /// <summary>The workout as put together so far; it stays when the lifter leaves the screen.</summary>
+    [Parameter, EditorRequired] public WorkoutDraft Draft { get; set; } = default!;
+    [Parameter] public Func<SavedWorkout, Task> Saved { get; set; } = _ => Task.CompletedTask;
+    /// <summary>Removes the saved workout; false when the server could not.</summary>
+    [Parameter] public Func<SavedWorkout, Task<bool>> Removed { get; set; } = _ => Task.FromResult(true);
+    [Parameter] public EventCallback Back { get; set; }
+
+    const string NoName = "Give the workout a name.", NoExercise = "Pick at least one exercise.", Full = "A workout holds up to {0} exercises.", Failed = "The workout could not be removed. Try again.";
+    IReadOnlyList<string> groups = [];
+    Dictionary<string, List<Exercise>> offered = [];
+    string group = "";
+    string? error, focus;
+    bool busy, removing;
+
+    int Minutes => Draft.Exercises.Count == 0 ? 0 : PlanEngine.Minutes(new(0, DayType.Hypertrophy, Draft.Workout(Training.Maxes, Training.Context).Items
+        .Select(item => PlanEngine.Item(ExerciseCatalog.Find(item.Exercise)!, DayType.Hypertrophy, Training.Maxes, Training.Context) with { Sets = item.Sets, Reps = item.Reps }).ToList()));
+
+    // What the lifter can do here, favourites first; exercises already in an edited workout always show.
+    protected override void OnInitialized()
+    {
+        var favourites = State.Choices!.Favourites ?? [];
+        offered = new[] { "chest", "back", "legs", "shoulders", "arms", "core" }.Select(name => (name, list: ExerciseCatalog.All
+                .Where(exercise => exercise.Group == name && (Draft.Exercises.Contains(exercise.Id) || FamilyWorkoutDay.Available(exercise, State.Choices, Training.Context)))
+                .OrderByDescending(exercise => favourites.Contains(exercise.Id)).ThenByDescending(exercise => exercise.Compound).ThenBy(exercise => L[exercise.Name].Value, StringComparer.Create(Language.Culture, true)).ToList()))
+            .Where(item => item.list.Count > 0).ToDictionary(item => item.name, item => item.list);
+        groups = offered.Keys.ToList();
+        group = Draft.Exercises.Count > 0 && ExerciseCatalog.Find(Draft.Exercises[0]) is { } first && offered.ContainsKey(first.Group) ? first.Group : groups[0];
+    }
+
+    void Rename(ChangeEventArgs args) { Draft.Name = args.Value?.ToString() ?? ""; if (error == NoName) error = null; }
+
+    void Toggle(string id) => error = Draft.Toggle(id) ? null : Full;
+
+    async Task Save()
+    {
+        if (busy) return;
+        if (Draft.Name.Trim().Length == 0) { error = NoName; focus = "fit-create-name"; return; }
+        if (Draft.Exercises.Count == 0) { error = NoExercise; focus = $"fit-create-{offered[group][0].Id}"; return; }
+        busy = true;
+        try { await Saved(Draft.Workout(Training.Maxes, Training.Context)); }
+        finally { busy = false; }
+    }
+
+    void AskRemove() { removing = true; error = null; focus = "fit-create-keep"; }
+    void KeepIt() { removing = false; error = null; focus = "fit-create-remove"; }
+
+    async Task RemoveIt()
+    {
+        if (busy) return;
+        busy = true;
+        try { if (!await Removed(Draft.Saved!)) error = Failed; }
+        finally { busy = false; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focus is not { } target) return;
+        focus = null;
+        try { await JS.InvokeVoidAsync("familyhub.focusVisible", target); } catch (Exception unexpected) { Session.Report("fitness", "workout_create_focus", unexpected); }
+    }
+}

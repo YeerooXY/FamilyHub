@@ -41,6 +41,23 @@ public sealed class CardioProgramEditor
         return true;
     }
 
+    /// <summary>The first section of the pair the repeat control works on for a chosen section: its own pair, else it and the next one, else it and the one before.</summary>
+    public int PairAt(int index) => SecondOfPair(index) || index >= 0 && rows[index].Block.Repeats <= 1 && !CanLink(index) && CanLink(index - 1) ? index - 1 : index;
+
+    public bool CanRepeatMore(int index) => PairAt(index) is >= 0 and var at &&
+        (rows[at].Block.Repeats > 1 ? rows[at].Block.Repeats < TreadmillPrograms.MaxRepeats : CanLink(at) || CanAdd);
+
+    /// <summary>One repeat more. A section with nothing free beside it, such as the last one after a repeated pair, gets an easy walk to alternate with.</summary>
+    public bool RepeatMore(int index)
+    {
+        if (!CanRepeatMore(index)) return false;
+        var at = PairAt(index);
+        var block = rows[at].Block;
+        if (block.Repeats <= 1 && !CanLink(at))
+            rows.Insert(at + 1, new Row(++nextId, new CardioBlock(Math.Min(block.Seconds, 120), Math.Min(block.SpeedKmh, DefaultBlock.SpeedKmh))));
+        return SetRepeats(at, block.Repeats + 1);
+    }
+
     // A link needs a next section and cannot start on the second half of another pair.
     void Normalize()
     {

@@ -744,6 +744,7 @@ checks += LiftSimulationChecks.Run();
 checks += FoundationChecks.Run();
 checks += FitnessPeopleChecks.Run();
 checks += FitnessHouseholdChecks.Run();
+checks += WorkoutChoiceChecks.Run();
 checks += MuscleChecks.Run();
 var quickLibrary = new List<MusicTrack>
 {

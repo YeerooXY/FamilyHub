@@ -24,6 +24,16 @@ public sealed class TreadmillHeartEstimate(int age, string? sex, int? restingBpm
 
     public double Effort(double bpm) => Math.Clamp((bpm - resting) / (CardioEffort.MaxBpm(age) - resting), 0, 1);
 
+    /// <summary>The highest expected heart rate and the person's maximum when a section gets near it, else null.</summary>
+    public (int Peak, int Max)? Warning(CardioProgram program)
+    {
+        if (program.Blocks.Count == 0) return null;
+        var peak = (int)Math.Round(program.Blocks.Max(Bpm));
+        return High(peak) ? (peak, CardioEffort.MaxBpm(age)) : null;
+    }
+
+    public bool High(double bpm) => bpm >= CardioEffort.HighBpm(age);
+
     public int Level(CardioProgram program) => program.TotalSeconds == 0 ? 0
         : Math.Min(5, 1 + (int)(5 * program.Blocks.Sum(block => block.Seconds * Effort(Bpm(block))) / program.TotalSeconds));
 }

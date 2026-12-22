@@ -30,6 +30,11 @@ public static class FitnessStoreFixture
         lock (Gate) FamilyDays.Add(new JsonObject { ["id"] = author + "-plan", ["kind"] = "family-days", ["at"] = 1, ["author"] = author, ["data"] = JsonNode.Parse(daysJson) });
     }
 
+    public static void PutFamilyWorkout(string author, string id, string dataJson)
+    {
+        lock (Gate) FamilyDays.Add(new JsonObject { ["id"] = id, ["kind"] = "workout", ["at"] = 1, ["author"] = author, ["data"] = JsonNode.Parse(dataJson) });
+    }
+
     public static JsonArray ListPlaces() { lock (Gate) return new JsonArray(Places.Values.Select(place => place.DeepClone()).ToArray()); }
 
     /// <summary>A finished setup, so a test can start on the Fitness home screen. The weigh-in is today's, or 5 days old when asked.</summary>

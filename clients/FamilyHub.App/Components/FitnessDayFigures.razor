@@ -1,0 +1,12 @@
+@* The front and back of the body with the muscles these exercises train lit, for a workout's card. The text beside it says the rest. *@
+<span class="fit-day-figures" aria-hidden="true">
+    <FitnessMuscleFigure Front="true" Fill="Fill" />
+    <FitnessMuscleFigure Front="false" Fill="Fill" />
+</span>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Exercises { get; set; } = [];
+    HashSet<string> trained = [];
+    protected override void OnParametersSet() => trained = MuscleView.Trained(Exercises);
+    string? Fill(string muscle) => trained.Contains(muscle) ? "works" : null;
+}

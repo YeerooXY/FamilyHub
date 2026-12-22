@@ -7,6 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const openLift = require('./fitness_open.cjs');
 const output = process.env.FITNESS_CAPTURE;
 
 const profiles = [
@@ -103,48 +104,35 @@ async function run(name, engine, options) {
 
         // Today's workout keeps the recommended day as its main action and offers other days, June's among them.
         await page.locator('#fit-back').click();
-        await page.locator('#fit-tile-lift').click();
+        await openLift(page);
         await page.locator('.fit-ex-card').first().waitFor();
         const recommended = await text('#fit-screen-title');
         assert.match(await text('#fit-start-day'), /Start workout/, `${name} starting the recommended day stays the main action`);
-        await page.locator('#fit-other-days').click();
-        await page.locator('#fit-other-dialog[open]').waitFor();
-        await focused('fit-other-title', 'the choice opens at its title');
-        const june = page.locator('.fit-other-option', {hasText: "June's"});
+        await page.locator('#fit-switch-day').click();
+        await focused('fit-screen-title', 'the choice opens at its title');
+        await page.locator('.fit-choose-people button', {hasText: 'June'}).click();
+        const june = page.locator('.fit-choose-card[id^="fit-choose-family-"]');
+        await june.first().waitFor();
         assert.equal(await june.count(), 1, `${name} June's day is offered`);
-        assert.match((await june.innerText()).replace(/\s+/g, ' '), /Barbell squat[^]*instead of Leg press/, `${name} what the place cannot do is swapped, and the swap is named`);
         await shoot('3-choice');
-        // Every workout row shows its whole name and exercise line (a grid let the rows shrink and cut the lines).
-        const clipped = await page.locator('.fit-other-option').evaluateAll(rows => rows.filter(row => [...row.children].some(part => part.getBoundingClientRect().height < 14)).length);
-        assert.equal(clipped, 0, `${name} no workout row cuts its lines`);
-        await settle();
-        const box = await page.locator('#fit-other-dialog').boundingBox();
-        const viewport = page.viewportSize();
-        assert.ok(box.y >= 0 && box.y + box.height <= viewport.height + 0.5 && box.x >= 0 && box.x + box.width <= viewport.width, `${name} the choice fits the window ` + JSON.stringify(box));
-        // The Lift page behind may scroll; the sheet's own list scrolls inside it.
 
         // Picking June's day trains her exercises with this lifter's weights at this place.
         await june.click();
-        await page.locator('#fit-other-dialog').waitFor({state: 'detached'});
         await focused('fit-screen-title', 'the chosen day takes focus at its title');
         assert.match(await text('#fit-screen-title'), /^June's /, `${name} the day is named after June`);
         const plan = await text('.fit-plan');
         assert.match(plan, /Barbell squat/, `${name} June's squat is planned`);
         assert.match(plan, /Instead of Leg press/, `${name} the leg press the place lacks is swapped and named`);
-        assert.equal(await page.locator('.fit-day-pick [aria-checked="true"]').count(), 0, `${name} no week day is marked while another day is chosen`);
         await shoot('4-june');
 
-        // Escape closes the choice without changing it; the recommended day comes back from the same list.
-        await page.locator('#fit-other-days').click();
-        await page.locator('#fit-other-dialog[open]').waitFor();
-        await page.keyboard.press('Escape');
-        await page.locator('#fit-other-dialog[open]').waitFor({state: 'detached'}).catch(() => {});
-        await notOnBody('Escape');
-        assert.match(await text('#fit-screen-title'), /^June's /, `${name} Escape keeps June's day`);
-        if (await page.locator('#fit-other-dialog').count()) await page.locator('#fit-other-dialog').waitFor({state: 'detached'});
-        await page.locator('#fit-other-days').click();
-        await page.locator('#fit-recommended').click();
-        await page.locator('#fit-other-dialog').waitFor({state: 'detached'});
+        // Back from the choices keeps June's day; the recommended one comes back from the start screen.
+        await page.locator('#fit-switch-day').click();
+        await page.locator('.fit-choose').waitFor();
+        await page.locator('#fit-back').click();
+        await focused('fit-switch-day', 'Back returns to the arrow');
+        assert.match(await text('#fit-screen-title'), /^June's /, `${name} Back keeps June's day`);
+        await page.locator('#fit-switch-day').click();
+        await page.locator('.fit-choose-card[id^="fit-choose-day-"]', {hasText: recommended}).first().click();
         await focused('fit-screen-title', 'the recommended day takes focus at its title');
         assert.equal(await text('#fit-screen-title'), recommended, `${name} the recommended day returns`);
 

@@ -36,6 +36,9 @@ public static class CardioEffort
 
     public static int MaxBpm(int age) => (int)Math.Round(208 - 0.7 * age);
 
+    /// <summary>The heart rate that counts as near the maximum, 90 percent of it: 175 at 20, 156 at 50.</summary>
+    public static int HighBpm(int age) => (int)Math.Round(MaxBpm(age) * 0.9);
+
     /// <summary>The expected heart rate on a stretch, to the nearest 5 beats, never above the maximum.</summary>
     public static int HeartRate(CardioBlock block, int age, string? sex)
     {

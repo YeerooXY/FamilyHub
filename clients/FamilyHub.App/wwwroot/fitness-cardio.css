@@ -19,13 +19,7 @@
 .fit-cardio-add[aria-pressed="true"] .fit-add-plus { opacity:0; transform:rotate(90deg) scale(.4); }
 .fit-cardio-add[aria-pressed="true"] .fit-add-check { opacity:1; stroke-dashoffset:0; }
 /* The capsule, in the session panel and at the top of the cardio card. */
-.fit-sum-cardio, .fit-cardio-cap { display:flex; align-items:center; gap:var(--fh-space-1); border-radius:var(--fh-radius-pill); background:linear-gradient(100deg,#35a8ff 0%,#1f7bea 60%,#1857c8 100%); color:var(--fh-ink); }
-.fit-sum-cardio { justify-content:space-between; margin:var(--fh-space-1) 0 var(--fh-space-1); padding:var(--fh-space-1) var(--fh-space-1) var(--fh-space-1) var(--fh-space-5); }
-.fit-sum-cardio > span { display:flex; align-items:baseline; gap:var(--fh-space-2); }
-.fit-sum-cardio b { font-size:var(--fh-text-lg); font-weight:800; }
-.fit-sum-cardio small { font-size:var(--fh-text-sm); color:color-mix(in srgb, var(--fh-ink) 80%, transparent); white-space:nowrap; }
-.fit-sum-kcal b { display:inline-flex; align-items:baseline; gap:var(--fh-space-1); }
-.fit-sum-unit { font-size:var(--fh-text-md); font-weight:700; }
+.fit-cardio-cap { display:flex; align-items:center; gap:var(--fh-space-1); border-radius:var(--fh-radius-pill); background:linear-gradient(100deg,#35a8ff 0%,#1f7bea 60%,#1857c8 100%); color:var(--fh-ink); }
 .fit-cardio { display:grid; gap:var(--fh-space-3); }
 .fit-cardio-cap { padding:var(--fh-space-1) var(--fh-space-1) var(--fh-space-1) var(--fh-space-1); }
 .fit-page button.fit-cardio-head { flex:1; display:grid; grid-template-columns:auto 1fr 22px; align-items:baseline; gap:var(--fh-space-2); min-height:var(--fh-control-lg); padding:0 var(--fh-space-2) 0 var(--fh-space-4); border:0; border-radius:var(--fh-radius-pill); background:none; color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
@@ -112,10 +106,11 @@
 .fit-ex-swaps small { color:color-mix(in srgb, var(--fh-ink) 75%, transparent); font-size:var(--fh-text-sm); }
 /* Totals with the cardio added: the parts under the number, and the panel's workout and cardio rows. */
 .fit-day-split { color:var(--fh-faint); font-size:var(--fh-text-xs); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.fit-sum-part b { font-size:var(--fh-text-lead) !important; font-weight:700 !important; color:var(--fh-muted) !important; }
 
 @media (prefers-reduced-motion:reduce) {
     .fit-ex-swaps { animation:none; }
     .fit-cardio-chev, .fit-add-ring, .fit-add-plus, .fit-add-check, .fit-chart-dot { transition:none; }
     .fit-page button.fit-choice.fit-flame[aria-pressed="true"], .fit-lift-titlebar h2[data-strong], .fit-cardio-flow { animation:none; }
 }
+
+.fit-page .fit-cardio-heart { grid-column:1 / -1; margin:0; color:var(--fh-warning); font-size:var(--fh-text-sm); font-weight:650; }

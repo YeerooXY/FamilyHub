@@ -19,6 +19,7 @@ backups/
 Thumbs.db
 .paddock/
 .local/
+debug.log
 __pycache__/
 desktop/bin/
 desktop/obj/

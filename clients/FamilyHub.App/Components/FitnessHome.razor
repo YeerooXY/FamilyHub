@@ -7,11 +7,8 @@
         <span class="fit-today-label">@L[TodayPlan is null ? "Rest day" : "Today"]</span>
         <h2 id="fit-today-title">@(State.OtherDay is { } chosen && chosen.Date == Today ? chosen.Label : TodayPlan is { } plan ? FitnessText.Day(L, plan) : NextWorkout)</h2>
         @if (TodayPlan is not null) { <p class="fit-today-sub">@Summary</p> }
-        @if (FirstExercise is { } first)
-        {
-            <FitnessArt Name="@first.Icon" />
-        }
-        <button type="button" id="fit-tile-lift" class="fit-pill" @onclick='() => Open.InvokeAsync(("lift", "fit-tile-lift"))'>@L[TodayPlan is null || AllDone ? "See the plan" : DoneToday > 0 ? "Continue workout" : "Start workout"]</button>
+        <img class="fit-today-art" src="@FitnessText.Art(TodayPlan ?? training.RecommendedDay)" alt="" draggable="false" />
+        <button type="button" id="fit-tile-lift" class="fit-pill" @onclick="Start">@L[TodayPlan is null || AllDone ? "See the plan" : DoneToday > 0 ? "Continue workout" : "Start workout"]</button>
     </section>
 
     @if (State.Target is { } goal)
@@ -74,6 +71,7 @@
 
     protected override void OnParametersSet()
     {
+        training = TrainingWeek.Read(State, Entries, DateTimeOffset.Now);
         var athlete = State.AthleteOn(Today);
         body = MuscleRank.Overall(MuscleMap.States(Entries.Select(WorkoutRecents.Read).OfType<LiftLog>().ToList(), athlete.KgOrDefault, athlete.Sex, DateTimeOffset.Now));
     }
@@ -91,23 +89,18 @@
 
     DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
     static int CalendarIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
-    // A rest day after missed workouts makes up the next one (PlanEngine.TrainingDay), the same rule as the lift screen.
-    // A picked workout or one already started today wins (FitnessState.DayFor), as on the lift screen.
-    int TodayIndex => Week is { } shown
-        ? State.DayFor(shown, Entries.Where(entry => entry.Kind == "lift").Select(WorkoutRecents.Read).OfType<LiftLog>(), Training, Today) : Training;
-    int Training => PlanEngine.TrainingDay(Week is { } week ? week.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Day) : State.Choices?.Days ?? [],
-        Entries.Where(entry => entry.Kind == "lift").Select(entry => entry.When), State.Target?.Start, Today);
+    TrainingWeek training = null!;
+
+    // A rest day, a workout under way or one chosen for today opens at once; otherwise the lifter first says which workout to do.
+    Task Start() => Open.InvokeAsync((TodayPlan is null || DoneToday > 0 || State.OtherDay?.Date == Today || State.Picked?.Date == Today ? "lift" : "start", "fit-tile-lift"));
     static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
-    // This week's plan, once the lift screen has built it; before that the saved lift days decide.
-    PlanWeek? Week => State.Week is { } week && week.Monday == PlanEngine.MondayOf(Today) ? week : null;
-    PlanDay? TodayPlan => State.OtherDay is { } chosen && chosen.Date == Today ? chosen.Day : Week is { } week ? week.Days.FirstOrDefault(day => day.Day == TodayIndex && day.Type != DayType.Rest) is { } planned
-            ? PlanEdits.Shown(planned, exercise => State.Choices?.Context?.LadderFor(exercise)) : null
-        : State.Choices?.Days.Contains(TodayIndex) == true ? new PlanDay(TodayIndex, DayType.Hypertrophy, []) : null;
+    // Today's workout with its exercises, null on a rest day.
+    PlanDay? TodayPlan => State.OtherDay is { } chosen && chosen.Date == Today ? chosen.Day
+        : training.Day.Type == DayType.Rest ? null : PlanEdits.Shown(training.Day, exercise => State.Choices?.Context?.LadderFor(exercise));
     // The planned exercises already logged today.
     int DoneToday => TodayPlan is { } plan ? WorkoutRecents.DoneOn(Entries, plan, Today).Count : 0;
     bool AllDone => TodayPlan is { Items.Count: > 0 } plan && DoneToday == plan.Items.Count;
-    Exercise? FirstExercise => TodayPlan?.Items.Select(item => ExerciseCatalog.Find(item.Exercise)).FirstOrDefault(exercise => exercise is not null);
     int Planned => State.Choices?.Days.Count ?? 0;
     // A lift entry is one exercise, so a workout is a day with at least one logged exercise.
     int DoneThisWeek => Entries.Where(entry => entry.Kind == "lift").Select(entry => DateOnly.FromDateTime(entry.When.LocalDateTime))

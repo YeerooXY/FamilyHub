@@ -1,49 +1,46 @@
 @import url("fitness-muscle.css");   /* the body drawing, the Muscle map screen and its button on the Fitness home */
-/* Lift: a sticky header with the day's focus beside the back arrow and a handle that opens the session controls, one
-   summary bar, suggested cardio, the muscles worked, exercise cards that open into one row per set, and a sticky start button. */
+/* Lift: a sticky header with the day's name and the arrow to other workouts, the session's size with its controls, suggested cardio, the muscles worked, exercise cards that open into one row per set, and a sticky start button. */
 .fit-lift { display:grid; gap:var(--fh-space-4); }
 /* The scroll area keeps room for the player bar, which Fitness hides; sticky parts would stop short of the edges. */
 main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
 
 .fit-lift-top { position:sticky; top:0; z-index:5; padding:var(--fh-space-2) 0 var(--fh-space-1); background:var(--fh-bg); }
-/* The handle and the panel hang below the header, out of the flow, so the header keeps one height while it hides and shows them. */
 .fit-lift-top::after { content:""; position:absolute; left:0; right:0; top:100%; height:28px; background:linear-gradient(var(--fh-bg) 0, var(--fh-bg) 4px, transparent); pointer-events:none; }
 .fit-lift-titlebar { position:relative; display:flex; align-items:center; justify-content:center; width:100%; min-height:56px; }
 .fit-lift-name { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-3); padding:0 48px; }
 .fit-lift-titlebar h2 { margin:0; font-size:clamp(34px,10vw,48px); font-weight:800; line-height:1.05; letter-spacing:-.02em; color:var(--fh-ink); text-align:center; }
 .fit-lift-titlebar h2:focus-visible { outline:none; }
-.fit-page button.fit-lift-back { position:absolute; left:-6px; top:50%; display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; background:none; color:var(--fh-ink); transform:translateY(-50%); cursor:pointer; }
+.fit-page button.fit-lift-back { position:absolute; z-index:1; left:-6px; top:50%; display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; background:none; color:var(--fh-ink); transform:translateY(-50%); cursor:pointer; }
 /* The arrow matches the title's letter height. */
 .fit-lift-back svg { width:clamp(30px,8.5vw,40px); height:clamp(30px,8.5vw,40px); stroke-width:2.6; }
-.fit-page button.fit-handle { position:absolute; z-index:1; left:50%; top:100%; display:grid; place-items:center; width:84px; height:24px; min-height:0; padding:0 0 var(--fh-space-1); border:0; border-radius:0 0 16px 16px; background:var(--fh-bg); transform:translateX(-50%); cursor:pointer; touch-action:none; transition:opacity .2s, transform .2s; }
-.fit-handle span { width:40px; height:5px; border-radius:3px; background:color-mix(in srgb, var(--fh-ink) 40%, transparent); }
-.fit-page button.fit-handle:focus-visible { border-radius:var(--fh-radius-md); }
-/* Scrolling down leaves only the title; scrolling up, an open panel or keyboard focus on the handle brings it back. */
-.fit-lift-top[data-scrolled="true"][data-dir="down"]:not([data-panel]):not(:has(.fit-handle:focus-visible)) .fit-handle { opacity:0; transform:translate(-50%,-6px); pointer-events:none; }
-.fit-lift > .fit-feel { margin-top:44px; }
+/* The arrow beside the day's name opens the other workouts; a tap on the name does the same. */
+.fit-lift-name { position:relative; }
+.fit-page button.fit-switch-day { display:grid; flex:none; place-items:center; width:var(--fh-target); height:var(--fh-target); margin:0 -8px 0 -6px; padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-accent); cursor:pointer; transition:scale .2s ease, color .2s ease, filter .2s ease; }
+.fit-page button.fit-switch-day::after { content:""; position:absolute; inset:0 40px; }
+.fit-page button.fit-switch-day:hover { background:none; }
+.fit-page button.fit-switch-day:is(:hover,:focus-visible) { outline:none; box-shadow:none; scale:1.15; filter:drop-shadow(0 0 6px color-mix(in srgb, var(--fh-accent) 70%, transparent)); }
+.fit-switch-day svg { width:30px; height:30px; stroke-width:2.6; }
+@media (prefers-reduced-motion:reduce) { .fit-page button.fit-switch-day { transition:none; scale:none !important; } }
 .fit-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
-.fit-sum-panel { position:absolute; z-index:2; left:0; right:0; top:calc(100% + 44px); display:grid; gap:var(--fh-space-1); padding:var(--fh-space-2) var(--fh-space-3); border-radius:var(--fh-radius-xl); background:var(--fh-surface); box-shadow:0 18px 40px color-mix(in srgb, var(--fh-bg) 80%, transparent); animation:fit-ex-open .22s ease both; }
-.fit-sum-panel[hidden] { display:none; }
-.fit-sum-step { display:grid; grid-template-columns:1fr 48px 4.5ch 48px; align-items:center; min-height:52px; }
-.fit-sum-step + .fit-sum-step { border-top:1px solid color-mix(in srgb, var(--fh-ink) 8%, transparent); }
-.fit-sum-step > span { color:var(--fh-muted); font-size:var(--fh-text-lead); }
-.fit-sum-step output, .fit-sum-kcal b { justify-self:center; font-size:var(--fh-text-xl); font-weight:800; color:var(--fh-ink); font-variant-numeric:tabular-nums; }
-.fit-sum-kcal { grid-template-columns:1fr auto; }
-.fit-sum-kcal b { justify-self:end; padding-right:var(--fh-space-3); }
 .fit-page button.fit-glyph { display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; background:none; color:var(--fh-ink); font-size:var(--fh-text-2xl); font-weight:500; line-height:1; cursor:pointer; }
 .fit-page button.fit-glyph[aria-disabled="true"] { color:color-mix(in srgb, var(--fh-ink) 20%, transparent); cursor:default; }
 .fit-page button.fit-glyph:focus-visible { border-radius:var(--fh-radius-md); }
 
-.fit-day-sum { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; padding:var(--fh-space-3) var(--fh-space-1); border-radius:var(--fh-radius-xl); background:var(--fh-surface); }
-.fit-day-sum > div { display:grid; justify-items:center; gap:2px; }
-.fit-day-sum > div + div { border-left:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); }
-.fit-day-sum dd { margin:0; font-size:clamp(24px,7vw,30px); font-weight:800; line-height:1; color:var(--fh-ink); font-variant-numeric:tabular-nums; }
-.fit-day-sum dt { color:var(--fh-faint); font-size:var(--fh-text-sm); }
+/* The session's size: each number between its − and +, two by two on phones and in one row on wide windows. */
+.fit-day-sum { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--fh-space-2); margin:0; }
+.fit-sum-tile { display:grid; grid-template-columns:var(--fh-target) minmax(0,1fr) var(--fh-target); grid-template-rows:auto auto; align-items:center; justify-items:center; min-height:68px; padding:var(--fh-space-2) var(--fh-space-1); border-radius:var(--fh-radius-xl); background:var(--fh-surface); }
+.fit-sum-tile > output { grid-column:2; grid-row:1; font-size:clamp(24px,7vw,30px); font-weight:800; line-height:1; color:var(--fh-ink); font-variant-numeric:tabular-nums; }
+.fit-sum-tile > .fit-glyph { grid-row:1 / span 2; }
+.fit-sum-tile > .fit-glyph:first-child { grid-column:1; }
+.fit-sum-tile > .fit-glyph:not(:first-child) { grid-column:3; }
+.fit-sum-tile > span { grid-column:2; color:var(--fh-faint); font-size:var(--fh-text-sm); white-space:nowrap; }
+.fit-page .fit-glyph { touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+@media (min-width:700px) { .fit-day-sum { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 /* Energy lights up for bigger sessions. */
-[data-heat="warm"] dd, b[data-heat="warm"] { color:#ffbd58; }
-[data-heat="hot"] dd, b[data-heat="hot"] { color:#ff6a3d; text-shadow:0 0 12px #ff6a3d99, 0 0 26px #ff3d3d55; }
-[data-heat] dt { color:#ffbd58b3; }
+[data-heat="warm"] output { color:#ffbd58; }
+[data-heat="hot"] output { color:#ff6a3d; text-shadow:0 0 12px #ff6a3d99, 0 0 26px #ff3d3d55; }
+[data-heat] > span { color:#ffbd58b3; }
 
 .fit-body { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:var(--fh-space-3); padding:var(--fh-space-4) var(--fh-space-4); border-radius:var(--fh-radius-xl); background:var(--fit-card,var(--fh-surface)); }
 .fit-body-legend { display:grid; gap:var(--fh-space-2); margin:0; }
@@ -108,8 +105,8 @@ main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
 .fit-lift-start .fit-pill { width:100%; min-height:var(--fh-control-lg); background:var(--fh-accent); color:var(--fh-on-accent); }
 @keyframes fit-ex-open { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce) {
-    .fit-lift .fit-ex-detail, .fit-sum-panel { animation:none; }
-    .fit-page button.fit-handle, .fit-lift .fit-plan li.fit-ex { transition:none; }
+    .fit-lift .fit-ex-detail { animation:none; }
+    .fit-lift .fit-plan li.fit-ex { transition:none; }
 }
 /* Calm lift (owner, 9 Dec 2026): an open exercise is a raised grey panel with the accent glow, not a coloured mesh. Effort colours stay on the
    weights (warm to red mean something), but warm-ups use the accent instead of teal. */

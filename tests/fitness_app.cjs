@@ -4,6 +4,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const openLift = require('./fitness_open.cjs');
 const {pressMain} = require('./workout_steps.cjs');
 const output = process.env.FITNESS_CAPTURE;
 
@@ -140,7 +141,7 @@ async function run(name, engine, options) {
         await page.setViewportSize(viewport);
 
         // Lift: the day's plan, a favourite star when the day has exercises, then back to the tile that opened it.
-        await page.locator('#fit-tile-lift').click();
+        await openLift(page);
         await expectFocus(page, 'fit-screen-title', name + ' focus on the lift title');
         await page.waitForTimeout(600);
         await shoot(page, name, '22-lift');
@@ -267,7 +268,7 @@ async function run(name, engine, options) {
         await page.locator('#fit-weigh-dialog').waitFor({state: 'detached', timeout: 5000});
 
         // Lift: the Music choice above Start, then a workout with the floating music sheet, Finish workout and the cool-down.
-        await page.locator('#fit-tile-lift').click();
+        await openLift(page);
         await expectFocus(page, 'fit-screen-title', name + ' focus on the lift title before the workout');
         await page.locator('#fit-music').click();
         await page.locator('#fit-music-list .fit-music-row').first().waitFor();
@@ -338,6 +339,7 @@ async function run(name, engine, options) {
     }
 }
 
+const [only] = process.argv.slice(2);
 runWithFixture(async () => {
-    for (const [name, engine, options] of profiles) await run(name, engine, options);
+    for (const [name, engine, options] of profiles) if (!only || name.startsWith(only)) await run(name, engine, options);
 }).catch(error => { console.error(error); process.exitCode = 1; });

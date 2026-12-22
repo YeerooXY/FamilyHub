@@ -65,7 +65,7 @@ async function checkStepMotion(page, field, reduced) {
                 observer.disconnect();
                 resolve({
                     curves: paths.map(path => path.getAttribute('d') !== path.dataset.curve),
-                    digits: output.querySelector('.roll-in')?.getAnimations().length > 0
+                    digits: !!output.querySelector('.roll') || output.getAnimations({subtree: true}).length > 0
                 });
             });
             observer.observe(preview, {subtree:true, attributes:true, attributeFilter:['data-curve']});
@@ -78,7 +78,8 @@ async function checkStepMotion(page, field, reduced) {
     }, {line, before});
     const motion = await page.evaluate(() => window.stepMotion);
     assert(motion.curves.every(morph => morph === !reduced), field + ' morphs both layers when motion is enabled');
-    assert.equal(motion.digits, !reduced, field + ' rolls when motion is enabled');
+    // A value read while running changes at once: its digits never roll (owner, 22 Dec 2026).
+    assert.equal(motion.digits, false, field + ' changes without rolling digits');
 }
 
 async function assertLayout(page, name) {
@@ -99,7 +100,7 @@ async function assertLayout(page, name) {
                 .map(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]),
             alignment: rects.map(({top, height, width}, index) => [top, height, width,
                 parseFloat(getComputedStyle(row[index].querySelector('button') ?? row[index]).borderRadius)]),
-            startHit: document.elementFromPoint(start.left + start.width / 2, start.top + start.height / 2)?.id,
+            startHit: document.elementFromPoint(start.left + start.width / 2, start.top + start.height / 2)?.closest('button')?.id,
             actionGap: setup.querySelector('.tm-actions').getBoundingClientRect().top - difficulty.bottom,
             fits: start.bottom <= innerHeight && header.right <= totals.left + 1,
             edges: [screen.left, innerWidth - screen.right]
@@ -171,6 +172,32 @@ async function checkGraph(page, name) {
     else await last.click();
     await text(page, 'tm-section-select', 'Section 5');
     await assertLayout(page, name);
+}
+
+async function checkRepeats(page) {
+    const choose = async at => { await click(page, 'tm-section-select'); await click(page, 'tm-section-option-' + at); await text(page, 'tm-section-select', 'Section ' + (at + 1)); };
+    const sections = async count => { await click(page, 'tm-section-select'); await page.locator('#tm-section-option-0').waitFor(); assert.equal(await page.locator('[id^="tm-section-option-"]').count(), count); await click(page, 'tm-section-select'); await page.locator('.tm-dismiss').waitFor({state: 'detached'}); };
+    const more = async count => {
+        assert.equal(await page.locator('#tm-repeat-more').getAttribute('aria-disabled'), null, 'The repeat + is available');
+        await click(page, 'tm-repeat-more');
+        await text(page, 'tm-repeat-count', count);
+        await focus(page, 'tm-repeat-more');
+    };
+    await choose(4); await more('×2'); await more('×3'); await sections(5);
+    await choose(1); await more('×2');
+    // Sections 2 and 3 are a pair now, so section 1 gets an easy walk to repeat with.
+    await choose(0); await more('×2'); await sections(6);
+    // Harder sections bring the heart rate near the maximum, and the screen says so before the run starts.
+    const warning = page.locator('#tm-heart-warning');
+    for (let step = 0; step < 14 && !(await warning.innerText()); step++) { await click(page, 'tm-level-up'); await page.waitForTimeout(120); }
+    assert.match(await warning.innerText(), /^Up to 1\d\d bpm expected\. Your maximum is about 1\d\d\.$/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight <= 1), 'The warning does not make the page scroll');
+    await assertLayout(page, 'with the warning');
+    if (output) await page.screenshot({path: path.join(output, 'warning-' + page.viewportSize().width + '.png'), animations: 'disabled', scale: 'css'});
+    await chooseProgram(page, 'b'.repeat(32));
+    await stripCount(page, 5);
+    await text(page, 'tm-total', '48:00');
+    await choose(2);
 }
 
 async function checkSectionMotion(page, reduced) {
@@ -278,7 +305,7 @@ async function checkRun(page, name, reduced) {
     assert.equal(await page.getByRole('button', {name:'Pause', exact:true}).count(), 0);
     assert.equal((await belt()).writes.at(-1), '0802', 'Pause reaches the belt');
     const clock = await page.locator('#cb-time-left').innerText();
-    const distance = await page.locator('#tm-value-distance .roll-sr').innerText() + ' km';
+    const distance = (await page.locator('#tm-value-distance').innerText()).trim();
     await capture('paused');
     await page.waitForTimeout(1100);
     await text(page, 'cb-time-left', clock);
@@ -354,7 +381,8 @@ async function run(name, engine, options, index) {
         await assertLayout(page, name);
         if (/android|iphone/.test(name)) {
             await click(page, 'tm-tab-patterns');
-            await page.locator('#tm-name').fill('Long treadmill program name for a phone');
+            await focus(page, 'tm-new'); // the menu's own focus comes first
+            await page.locator('#tm-name').fill('Long treadmill program with WWWWWWWWWWWW');
             await page.locator('#tm-name').press('Tab');
             await click(page, 'tm-tab-patterns');
             await page.locator('#tm-panel-patterns').waitFor({state: 'detached'});
@@ -408,6 +436,8 @@ async function run(name, engine, options, index) {
         await click(page, 'tm-repeat-less');
         await stripCount(page, 5);
         await text(page, 'tm-total', '48:00');
+        // The + also works on the last section, which repeats with the one before it, and on a section whose neighbours are taken.
+        await checkRepeats(page);
         await checkSectionMotion(page, index % 2 !== 0);
         await click(page, 'tm-tab-patterns');
         await click(page, 'tm-new');
@@ -491,7 +521,8 @@ async function run(name, engine, options, index) {
     }
 }
 
+const [only] = process.argv.slice(2);
 runWithFixture(async () => {
-    for (const [index, [name, engine, options]] of profiles.entries()) await run(name, engine, options, index);
+    for (const [index, [name, engine, options]] of profiles.entries()) if (!only || name.startsWith(only)) await run(name, engine, options, index);
     console.log('PASS: treadmill setup and running on six browser profiles');
 }).catch(error => { console.error(error); process.exitCode = 1; });

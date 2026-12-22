@@ -1,5 +1,4 @@
-// Lift header: marks when the page has scrolled (data-scrolled) and which way it last moved (data-dir), so CSS can compact
-// the sticky header on the way down and bring the panel handle back on the way up. One passive listener, one frame per change.
+// Records headers: marks when the page has scrolled (data-scrolled) and which way it last moved (data-dir). One passive listener, one frame per change.
 window.fitLift = (() => {
     const watched = new Map();
     function scroller(element) {
@@ -24,23 +23,8 @@ window.fitLift = (() => {
             };
             const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
             target.addEventListener("scroll", onScroll, { passive: true });
-            // Pulling the handle down opens the panel, like a tap.
-            let pull = null;
-            const down = event => { const handle = event.target.closest?.(".fit-handle"); if (handle) pull = { y: event.clientY, handle }; };
-            const move = event => {
-                if (!pull || event.clientY - pull.y < 18) return;
-                if (pull.handle.getAttribute("aria-expanded") !== "true") pull.handle.click();
-                pull = null;
-            };
-            const up = () => { pull = null; };
-            header.addEventListener("pointerdown", down);
-            window.addEventListener("pointermove", move, { passive: true });
-            window.addEventListener("pointerup", up);
             watched.set(id, () => {
                 target.removeEventListener("scroll", onScroll);
-                header.removeEventListener("pointerdown", down);
-                window.removeEventListener("pointermove", move);
-                window.removeEventListener("pointerup", up);
             });
             update();
         },

@@ -18,9 +18,9 @@
                 @onclick="Back"><MusicIcon Name="back" /></button>
         <h2 id="cb-run-title" tabindex="-1" title="@Program.Name">@Program.Name</h2>
         <dl class="tm-totals tm-run-totals">
-            <div><dt>@L["Total distance"]</dt><dd><RollNumber Value="@L["{0} km", km.ToString("0.00", Language.Culture)].Value" Number="km" /></dd></div>
+            <div><dt>@L["Total distance"]</dt><dd>@L["{0} km", km.ToString("0.00", Language.Culture)].Value</dd></div>
             <div><dt>@L["Time left"]</dt><dd id="cb-time-left">@TreadmillSetupChart.Clock(Math.Max(0, Program.TotalSeconds - elapsed))</dd></div>
-            <div><dt>@L["Calories"]</dt><dd><RollNumber Value="@L["{0:0} kcal", kcal].Value" Number="kcal" /></dd></div>
+            <div><dt>@L["Calories"]</dt><dd>@L["{0:0} kcal", kcal].Value</dd></div>
         </dl>
     </header>
     @if (finished)
@@ -73,21 +73,24 @@
         <div class="tm-run-controls">
             <div class="tm-values">
                 <TreadmillValue Field="speed" Label="Speed" Value="@(position?.Block.SpeedKmh.ToString("0.0", Language.Culture) ?? "—")"
-                                Number="@(position?.Block.SpeedKmh ?? 0)" Unit="km/h"
+                                Unit="km/h"
                                 Less="Slower" More="Faster" Busy="@(ControlsBusy || runner.Paused)" Step="Step" />
                 <TreadmillValue Field="incline" Label="Incline" Value="@(position is { } at ? L["{0:0.#}%", at.Block.InclinePercent].Value : "—")"
-                                Number="@(position?.Block.InclinePercent ?? 0)"
                                 Less="Flatter" More="Steeper" Busy="@(ControlsBusy || runner.Paused || !Treadmill.CanSetIncline)"
                                 Unavailable="@(!Treadmill.CanSetIncline)" Step="Step" />
-                <TreadmillValue Field="distance" Label="Distance" Value="@km.ToString("0.00", Language.Culture)" Number="km" Unit="km" />
-                <TreadmillValue Field="calories" Label="Calories burned" Value="@kcal.ToString("0", Language.Culture)" Number="kcal" Unit="kcal" />
+                <TreadmillValue Field="distance" Label="Distance" Value="@km.ToString("0.00", Language.Culture)" Unit="km" />
+                <TreadmillValue Field="calories" Label="Calories burned" Value="@kcal.ToString("0", Language.Culture)" Unit="kcal" />
                 @if (bpm is { } rate)
                 {
-                    <TreadmillValue Field="heart" Label="Heart rate" Value="@rate.ToString(Language.Culture)" Number="rate" Unit="bpm">
+                    <TreadmillValue Field="heart" Label="Heart rate" Value="@rate.ToString(Language.Culture)" Unit="bpm">
                         <span class="fit-chip">@L[Zone(rate)]</span>
                     </TreadmillValue>
                 }
             </div>
+            @if (HeartHigh(bpm))
+            {
+                <p class="tm-hold tm-alert" id="tm-heart-high" role="alert">@L["Your heart rate is close to your maximum. Slow down."]</p>
+            }
             @if (Target is { } band)
             {
                 <p class="tm-hold">@L["Holding {0} to {1} bpm", band.Low, band.High]
@@ -138,6 +141,10 @@
             ? L["Next: {0}, {1:0.0} km/h, {2:0.#}%", SectionName(index), block.SpeedKmh, block.InclinePercent].Value
             : L["Next: {0}, {1:0.0} km/h", SectionName(index), block.SpeedKmh].Value;
     }
+
+    // Shown from 90 percent of the maximum and kept until it is 5 beats lower, so the line does not blink around the limit.
+    bool heartHigh;
+    bool HeartHigh(int? rate) => heartHigh = rate is { } now && heart.High(heartHigh ? now + 5 : now);
 
     string Zone(int rate) => heart.Effort(rate) switch
     {

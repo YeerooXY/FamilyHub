@@ -23,11 +23,8 @@ static class FitnessText
         }
     }].Value;
 
-    /// <summary>A workout's short name for a day picker: Push, Legs, Upper body.</summary>
-    public static string Focus(IStringLocalizer text, string focus) => text[focus switch
-    {
-        "legs" => "Legs", "push" => "Push", "pull" => "Pull", "upper" => "Upper body", "arms" => "Arms", "core" => "Core", _ => "Full body"
-    }].Value;
+    /// <summary>The picture for a day, by what it trains.</summary>
+    public static string Art(PlanDay day) => $"fitness-start/{PlanEngine.Focus(day) switch { "legs" => "legs", "push" => "push", "pull" => "pull", _ => "full" }}.webp";
 
     /// <summary>A workout's name from its saved focus: Push day, Leg day.</summary>
     public static string DayOf(IStringLocalizer text, string focus) => text[focus switch

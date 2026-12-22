@@ -25,7 +25,8 @@
         var level = heart.Level(plan);
         var runIssue = RunIssue(plan, valid);
         var current = selected >= 0 ? SupportedBlock(editor.Rows[selected].Block) : null;
-        var repeatAt = editor.SecondOfPair(selected) ? selected - 1 : selected;
+        var repeatAt = editor.PairAt(selected);
+        var warning = heart.Warning(plan);
         var repeats = repeatAt >= 0 ? editor.Rows[repeatAt].Block.Repeats : 1;
         <div class="tm-setup" @onkeydown="OnKey">
             <header class="tm-header">
@@ -57,8 +58,8 @@
                     }
                 </div>
                 <dl class="tm-totals">
-                    <div><dt>@L["Total time"]</dt><dd id="tm-total"><RollNumber Value="@TreadmillSetupChart.Clock(plan.TotalSeconds)" Number="plan.TotalSeconds" /></dd></div>
-                    <div><dt>@L["Calories"]</dt><dd id="tm-kcal"><RollNumber Value="@L["{0:0} kcal", calories].Value" Number="calories" /></dd></div>
+                    <div><dt>@L["Total time"]</dt><dd id="tm-total">@TreadmillSetupChart.Clock(plan.TotalSeconds)</dd></div>
+                    <div><dt>@L["Calories"]</dt><dd id="tm-kcal">@L["{0:0} kcal", calories].Value</dd></div>
                 </dl>
             </header>
             <TreadmillSetupChart @key="programVersion" Program="plan" Sources="sources" SectionIds="editor.Rows.Select(row => row.Id).ToArray()" Selected="selected" Select="SelectSection" Heart="heart" ShowIncline="CanIncline" />
@@ -70,7 +71,7 @@
                             <button id="tm-section-select" type="button" class="fh-btn tm-section-choice" aria-controls="tm-panel-sections"
                                     aria-expanded="@(editor.Rows.Count > 1 ? (panel == "sections" ? "true" : "false") : null)"
                                     @onclick='() => Toggle("sections")'>
-                                <span class="tm-section-label"><RollNumber Value="@L["Section {0}", selected + 1].Value" Number="@(selected + 1)" /></span>
+                                <span class="tm-section-label">@L["Section {0}", selected + 1].Value</span>
                                 <span class="tm-section-chevron" data-visible="@(editor.Rows.Count > 1 ? "" : null)"><MusicIcon Name="chevron-down" /></span>
                             </button>
                             @if (panel == "sections")
@@ -96,13 +97,13 @@
                         <div class="tm-repeat-control tm-section-action" role="group" aria-label="@L["Repeat"].Value"
                              title="@(repeatAt + 1 < editor.Rows.Count
                                  ? L["Sections {0} and {1} repeat", repeatAt + 1, repeatAt + 2].Value
-                                 : L["Repeat with the next section"].Value)">
+                                 : L["Repeat with an easy walk in between"].Value)">
                             <button type="button" id="tm-repeat-less" class="fh-btn tm-step" data-hold aria-label="@L["Repeat less"].Value"
                                     aria-disabled="@(busy || repeats <= 1 ? "true" : null)" @onclick='() => Repeat(repeatAt, repeats - 1, "tm-repeat-less")'>−</button>
-                            <div><span class="tm-label">@L["Repeat"]</span><output id="tm-repeat-count" aria-live="polite"><RollNumber Value="@($"×{repeats}")" Number="repeats" /></output></div>
+                            <div><span class="tm-label">@L["Repeat"]</span><output id="tm-repeat-count" aria-live="polite">@($"×{repeats}")</output></div>
                             <button type="button" id="tm-repeat-more" class="fh-btn tm-step" data-hold aria-label="@L["Repeat more"].Value"
-                                    aria-disabled="@(busy || repeats >= TreadmillPrograms.MaxRepeats || (repeats == 1 && !editor.CanLink(repeatAt)) ? "true" : null)"
-                                    @onclick='() => Repeat(repeatAt, repeats + 1, "tm-repeat-more")'>+</button>
+                                    aria-disabled="@(busy || !editor.CanRepeatMore(selected) ? "true" : null)"
+                                    @onclick="RepeatMore">+</button>
                         </div>
                         <button type="button" id="tm-remove" class="fh-btn tm-section-action" aria-label="@L["Remove section"].Value"
                                 title="@L["Remove section"].Value" aria-disabled="@(busy ? "true" : null)" @onclick="Remove"><MusicIcon Name="trash" /></button>
@@ -111,13 +112,14 @@
                 <TreadmillSection Block="current" Busy="busy" CanIncline="CanIncline"
                                   Calories="@(current is null ? 0 : new CardioProgram("", [current]).Kilocalories(Kg))" Step="Step" />
                 <div class="tm-difficulty">
-                    <div><span class="tm-label">@L["Difficulty"]</span><strong id="tm-level"><RollNumber Value="@(level == 0 ? "—" : L["Level {0} of 5", level].Value)" Number="level" /></strong></div>
-                    <div class="tm-level-bars" aria-hidden="true">
+                    <div><span class="tm-label">@L["Difficulty"]</span><strong id="tm-level">@(level == 0 ? "—" : L["Level {0} of 5", level].Value)</strong></div>
+                    <div class="tm-level-bars" data-high="@(warning is null ? null : "")" aria-hidden="true">
                         @for (var bar = 1; bar <= 5; bar++) { <i data-filled="@(bar <= level ? "" : null)"></i> }
                     </div>
                     <button class="fh-btn" id="tm-level-up" type="button" aria-disabled="@(busy || current is null ? "true" : null)" @onclick="LevelUp">@L["Level up"]</button>
                 </div>
                 <div class="tm-actions">
+                    <p id="tm-heart-warning" role="status">@if (warning is { } high) { @L["Up to {0} bpm expected. Your maximum is about {1}.", high.Peak, high.Max] }</p>
                     @if (runIssue is not null || saveState is not null)
                     {
                         <p id="tm-run-hint" role="status">@L[saveState ?? runIssue!]</p>

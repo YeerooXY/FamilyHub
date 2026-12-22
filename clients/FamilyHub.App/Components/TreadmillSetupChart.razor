@@ -13,7 +13,7 @@
     var nowX = ((Elapsed.GetValueOrDefault() / (double)Math.Max(1, total)) - offset) / span * 100;
     var point = At(position);
     var effort = Heart.Effort(point.Heart);
-    var zone = effort < .4 ? "easy" : effort < .6 ? "moderate" : "hard";
+    var zone = Heart.High(point.Heart) ? "max" : effort < .4 ? "easy" : effort < .6 ? "moderate" : "hard";
     var rightKey = ShowIncline ? "Incline (%)" : "Heart rate (bpm)";
     var (rightMin, rightMax) = RightAxis;
     var speedMax = SpeedAxis;
@@ -26,13 +26,10 @@
     <div class="tm-graph-head">
         <span class="tm-speed-label">@L["Speed (km/h)"]</span>
         <dl class="tm-readout" data-effort="@zone">
-            <div><dt>@L["Time"]</dt><dd>
-                @if (Elapsed is not null && !scrubbed) { @Clock(seconds) }
-                else { <RollNumber Value="@Clock(seconds)" Number="seconds" /> }
-            </dd></div>
-            <div><dt>@L["Speed"]</dt><dd><RollNumber Value="@(total == 0 ? "—" : L["{0:0.0} km/h", point.Speed].Value)" Number="point.Speed" /></dd></div>
-            <div><dt>@L["Incline"]</dt><dd><RollNumber Value="@(total == 0 ? "—" : L["{0:0.#}%", point.Incline].Value)" Number="point.Incline" /></dd></div>
-            <div><dt>@L["Expected HR"]</dt><dd><RollNumber Value="@(total == 0 ? "—" : L["{0:0} bpm", point.Heart].Value)" Number="point.Heart" /></dd></div>
+            <div><dt>@L["Time"]</dt><dd>@Clock(seconds)</dd></div>
+            <div><dt>@L["Speed"]</dt><dd>@(total == 0 ? "—" : L["{0:0.0} km/h", point.Speed].Value)</dd></div>
+            <div><dt>@L["Incline"]</dt><dd>@(total == 0 ? "—" : L["{0:0.#}%", point.Incline].Value)</dd></div>
+            <div><dt>@L["Expected HR"]</dt><dd>@(total == 0 ? "—" : L["{0:0} bpm", point.Heart].Value)</dd></div>
         </dl>
         <span class="tm-right-label">@L[rightKey]</span>
         @if (sectionName is not null)
@@ -45,7 +42,7 @@
             @for (var index = 4; index >= 0; index--)
             {
                 var mark = speedMax * index / 4;
-                <span><RollNumber Value="@mark.ToString(Language.Culture)" Number="mark" /></span>
+                <span>@mark.ToString(Language.Culture)</span>
             }
         </div>
         <div class="tm-plot" @ref="plot" tabindex="0" role="slider" aria-label="@L["Program time"].Value"
@@ -79,7 +76,7 @@
             @for (var index = 4; index >= 0; index--)
             {
                 var mark = rightMin + (rightMax - rightMin) * index / 4;
-                <span><RollNumber Value="@mark.ToString(Language.Culture)" Number="mark" /></span>
+                <span>@mark.ToString(Language.Culture)</span>
             }
         </div>
         <div class="tm-section-strip" role="group" aria-label="@L["Sections"].Value">
@@ -120,7 +117,7 @@
             @for (var tick = 0; tick <= 4; tick++)
             {
                 var mark = (int)Math.Round(first + duration * tick / 4);
-                <span><RollNumber Value="@Clock(mark)" Number="mark" /></span>
+                <span>@Clock(mark)</span>
             }
             <div class="tm-axis-ghosts"></div>
         </div>

@@ -277,6 +277,7 @@ async function run(name, engine, options) {
     }
 }
 
+const [only] = process.argv.slice(2);
 runWithFixture(async () => {
-    for (const [name, engine, options] of profiles) await run(name, engine, options);
+    for (const [name, engine, options] of profiles) if (!only || name.startsWith(only)) await run(name, engine, options);
 }).catch(error => { console.error(error); process.exitCode = 1; });

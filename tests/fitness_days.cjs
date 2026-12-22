@@ -8,6 +8,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const openLift = require('./fitness_open.cjs');
 const {pressMain} = require('./workout_steps.cjs');
 const output = process.env.FITNESS_CAPTURE;
 
@@ -64,29 +65,24 @@ async function run(name, engine, options, sizes) {
             await post('entry/' + String(index + 1).padStart(32, 'a'), {kind: 'lift', at: now() - ago * day - 600 + index * 60, data: {exercise, sets, day: 'push', ...heart}});
         await post('entry/' + '1'.padStart(32, 'c'), {kind: 'cardio', at: now() - day, data: {name: 'Treadmill run', seconds: 1500, kcal: 212.4, kg: 82.5, stoppedEarly: false, bpm_avg: 142, bpm_max: 171}});
 
-        // The plan: one choice per lift day, today picked; another day shows its own plan and arrows move between them.
+        // The plan: the arrow beside the day's name opens the other workouts; each day of the week is one of them.
         await open();
-        await page.locator('#fit-tile-lift').click();
+        await openLift(page);
         await page.locator('.fit-ex-card').first().waitFor();
-        const choices = page.locator('.fit-day-pick [role="radio"]');
-        assert.equal(await choices.count(), 7, `${name} every lift day can be picked`);
-        assert.equal(await page.locator('.fit-day-pick [aria-checked="true"][data-today]').count(), 1, `${name} today is picked`);
         const title = await text('#fit-screen-title');
-        const today = await page.locator('.fit-day-pick [aria-checked="true"]').getAttribute('id');
+        await page.locator('#fit-switch-day').click();
+        await page.locator('.fit-choose-card').first().waitFor();
+        assert.equal(await page.locator('[id^="fit-choose-day-"]').count(), 7, `${name} every lift day can be chosen`);
+        const today = await page.locator('.fit-choose-card[aria-current="true"]').getAttribute('id');
         // Push day (today may be another workout): the bench press says what changed since last time, then today's choice returns.
-        await page.locator('.fit-day-pick [role="radio"]', {hasText: 'Push'}).first().click();
+        await page.locator('[id^="fit-choose-day-"]', {hasText: 'Push'}).first().click();
+        await focused('fit-screen-title', 'the chosen day takes focus at its title');
         await page.waitForFunction(() => /Bench press/.test(document.querySelector('.fit-plan')?.innerText || ''));
         assert.match(await text('.fit-plan'), /Bench press 4 sets, [^]*?Last time: ?(\+|−|Same)/, `${name} the bench press says what changed since last time`);
         await shoot('1-plan');
+        await page.locator('#fit-switch-day').click();
         await page.locator('#' + today).click();
-        await page.waitForFunction(id => document.querySelector('.fit-day-pick [aria-checked="true"]')?.id === id, today);
-        await page.locator('#' + today).focus();
-        await page.keyboard.press('ArrowRight');
-        await page.waitForFunction(id => document.querySelector('.fit-day-pick [aria-checked="true"]')?.id !== id, today);
-        const next = await page.locator('.fit-day-pick [aria-checked="true"]').getAttribute('id');
-        await focused(next, 'the arrow key moves focus with the choice');
-        await page.keyboard.press('ArrowLeft');
-        await focused(today, 'and back');
+        await focused('fit-screen-title', 'and so does the first day');
         assert.equal(await text('#fit-screen-title'), title, `${name} today's workout returns`);
         await fits('the plan');
 
