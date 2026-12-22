@@ -339,8 +339,10 @@ async function audit(name, engine, options) {
         const menu = await playlistMenu();
         await capture('playlist-menu', menu, true);
         await closeByEscape(menu);
+        const editors = await open(target('playlist-coauthors'), 'playlist-coauthors-dialog');
+        await capture('playlist-coauthors', editors);
+        await closeByEscape(editors);
         for (const [button, id, state] of [
-            ['playlist-coauthors', 'playlist-coauthors-dialog', 'playlist-coauthors'],
             ['delete-playlist', 'delete-playlist-dialog', 'delete-playlist']
         ]) {
             await playlistMenu();

@@ -215,7 +215,6 @@
   <data name="Close Trakt link" xml:space="preserve"><value>Trakt-összekapcsolás bezárása</value></data>
   <data name="Close audio and subtitles" xml:space="preserve"><value>Hang és feliratok bezárása</value></data>
   <data name="Close clear listening history" xml:space="preserve"><value>Előzménytörlés bezárása</value></data>
-  <data name="Close co-authors" xml:space="preserve"><value>Társszerzők bezárása</value></data>
   <data name="Close create playlist" xml:space="preserve"><value>Listalétrehozás bezárása</value></data>
   <data name="Close delete playlist" xml:space="preserve"><value>Listatörlés bezárása</value></data>
   <data name="Close episodes" xml:space="preserve"><value>Epizódlista bezárása</value></data>
@@ -248,7 +247,6 @@
   <data name="Close update" xml:space="preserve"><value>Frissítés bezárása</value></data>
   <data name="Close yesterday’s results" xml:space="preserve"><value>Tegnapi eredmények bezárása</value></data>
   <data name="Close {0}" xml:space="preserve"><value>Bezárás: {0}</value></data>
-  <data name="Co-authors" xml:space="preserve"><value>Társszerzők</value></data>
   <data name="Collections" xml:space="preserve"><value>Gyűjtemények</value></data>
   <data name="Complete series" xml:space="preserve"><value>Teljes sorozat</value></data>
   <data name="Compressed 4K disc video" xml:space="preserve"><value>Tömörített 4K lemezvideó</value></data>
@@ -560,7 +558,6 @@
   <data name="Installed version is newer than {0}" xml:space="preserve"><value>A telepített verzió újabb, mint a(z) {0}</value></data>
   <data name="Intro" xml:space="preserve"><value>Intró</value></data>
   <data name="Invite a listener" xml:space="preserve"><value>Hallgató meghívása</value></data>
-  <data name="Invite collaborators" xml:space="preserve"><value>Közreműködők meghívása</value></data>
   <data name="Join a session" xml:space="preserve"><value>Csatlakozás egy munkamenethez</value></data>
   <data name="Keep" xml:space="preserve"><value>Megtartás</value></data>
   <data name="Keep file" xml:space="preserve"><value>Fájl megtartása</value></data>
@@ -888,7 +885,6 @@
   <data name="Previous seasons" xml:space="preserve"><value>Előző évadok</value></data>
   <data name="Previous song" xml:space="preserve"><value>Előző dal</value></data>
   <data name="Private playlist" xml:space="preserve"><value>Saját lista</value></data>
-  <data name="Private playlist; share with family" xml:space="preserve"><value>Saját lista. Megosztás a családdal.</value></data>
   <data name="Profile" xml:space="preserve"><value>Profil</value></data>
   <data name="Profile menu" xml:space="preserve"><value>Profilmenü</value></data>
   <data name="Projector or very large screen" xml:space="preserve"><value>Projektor vagy nagyon nagy képernyő</value></data>
@@ -1129,8 +1125,6 @@
   <data name="Shadow" xml:space="preserve"><value>Árnyék</value></data>
   <data name="Share link" xml:space="preserve"><value>Megosztási link</value></data>
   <data name="Share with the family" xml:space="preserve"><value>Megosztás a családdal</value></data>
-  <data name="Shared playlist" xml:space="preserve"><value>Megosztott lista</value></data>
-  <data name="Shared playlist; make private" xml:space="preserve"><value>Megosztott lista. Megosztás megszüntetése.</value></data>
   <data name="Shared with me" xml:space="preserve"><value>Velem megosztva</value></data>
   <data name="Share…" xml:space="preserve"><value>Megosztás…</value></data>
   <data name="Shifted to the film's start" xml:space="preserve"><value>A film kezdetéhez igazítva</value></data>
@@ -4968,4 +4962,16 @@
   <data name="The workout could not be removed. Try again." xml:space="preserve"><value>Az edzést nem sikerült eltávolítani. Próbáld újra.</value></data>
   <data name="{0}, {1}" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Remove {0}?" xml:space="preserve"><value>Eltávolítod ezt: {0}?</value></data>
+  <data name="Close who can edit" xml:space="preserve"><value>Szerkesztők bezárása</value></data>
+  <data name="Who can edit" xml:space="preserve"><value>Ki szerkesztheti?</value></data>
+  <data name="Choose who can edit" xml:space="preserve"><value>Szerkesztők kiválasztása</value></data>
+  <data name="{0} can edit" xml:space="preserve"><value>{0} szerkesztheti</value></data>
+  <data name="1 person can edit" xml:space="preserve"><value>1 ember szerkesztheti</value></data>
+  <data name="{0} people can edit" xml:space="preserve"><value>{0} ember szerkesztheti</value></data>
+  <data name="They can add, remove and reorder songs." xml:space="preserve"><value>Hozzáadhatnak, törölhetnek és átrendezhetnek dalokat.</value></data>
+  <data name="You can edit" xml:space="preserve"><value>Szerkesztheted</value></data>
+  <data name="You can listen" xml:space="preserve"><value>Meghallgathatod</value></data>
+  <data name="Family can listen" xml:space="preserve"><value>A család hallgathatja</value></data>
+  <data name="Family can listen; make private" xml:space="preserve"><value>A család hallgathatja. Legyen privát.</value></data>
+  <data name="Private playlist; let the family listen" xml:space="preserve"><value>Saját lista. A család is hallgathassa.</value></data>
 </root>

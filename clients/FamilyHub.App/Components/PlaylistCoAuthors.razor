@@ -3,9 +3,10 @@
 
 @if (Playlist.CanManageAuthors)
 {
-    @if (!HideTrigger) { <button id="playlist-coauthors" class="quiet playlist-coauthors" aria-haspopup="dialog" @onclick="Open"><MusicIcon Name="people" />@L["Invite collaborators"]</button> }
+    <button id="playlist-coauthors" class="quiet playlist-coauthors" aria-haspopup="dialog" @onclick="Open"><MusicIcon Name="pencil" />@Editors</button>
     <dialog id="playlist-coauthors-dialog" class="popup-panel" aria-labelledby="coauthors-heading">
-        <div class="dialog-heading"><h2 id="coauthors-heading">@L["Co-authors"]</h2><button id="coauthors-close" class="quiet" aria-label="@L["Close co-authors"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
+        <div class="dialog-heading"><h2 id="coauthors-heading">@L["Who can edit"]</h2><button id="coauthors-close" class="quiet" aria-label="@L["Close who can edit"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
+        <p class="muted">@L["They can add, remove and reorder songs."]</p>
         <div class="coauthor-list">
         @foreach (var profile in Session.Profiles.Where(p => p.Id != Playlist.OwnerId))
         {
@@ -18,14 +19,19 @@
 }
 
 @code {
-    [Parameter] public bool HideTrigger { get; set; }
-    [Parameter] public string ReturnFocusId { get; set; } = "playlist-coauthors";
     [Parameter, EditorRequired] public MusicPlaylist Playlist { get; set; } = null!;
     private HashSet<string> chosen = [];
     private bool saving;
     private string? error;
-    public async Task Open() { if (ReturnFocusId == "playlist-menu-toggle") await JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-options", ReturnFocusId); chosen = Playlist.CoAuthors.ToHashSet(); error = null; await JS.InvokeVoidAsync("familyhub.showDialog", "playlist-coauthors-dialog", "coauthors-close"); }
-    private Task Close() => JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-coauthors-dialog", ReturnFocusId).AsTask();
+    private string Editors => Playlist.CoAuthors.Count switch
+    {
+        0 => L["Choose who can edit"].Value,
+        1 when Session.Profiles.FirstOrDefault(p => p.Id == Playlist.CoAuthors[0]) is { } editor => L["{0} can edit", editor.Name].Value,
+        1 => L["1 person can edit"].Value,
+        var count => L["{0} people can edit", count].Value
+    };
+    public async Task Open() { chosen = Playlist.CoAuthors.ToHashSet(); error = null; await JS.InvokeVoidAsync("familyhub.showDialog", "playlist-coauthors-dialog", "coauthors-close", "playlist-coauthors"); }
+    private Task Close() => JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-coauthors-dialog", "playlist-coauthors").AsTask();
     private void Select(string id, ChangeEventArgs args) { if (args.Value is true) chosen.Add(id); else chosen.Remove(id); }
     private async Task Save()
     {

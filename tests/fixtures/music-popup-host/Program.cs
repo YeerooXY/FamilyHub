@@ -342,6 +342,9 @@ static MusicSession MakeSession(string repo)
         new MusicPlaylist { Id = "shared", Name = "Café Tapes", SourceUrl = "https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV", OwnerId = "june", OwnerName = "June", CanEdit = true, CoAuthors = ["fixture"] },
         new MusicPlaylist { Id = "radio", Name = "Night Station", OwnerId = "fixture", OwnerName = "Alex", Radio = true },
         new MusicPlaylist { Id = "old-radio", Name = "Early Station", OwnerId = "fixture", OwnerName = "Alex", SourceUrl = "familyhub-radio:track:42" }
+    ]).Concat(FixtureApi.Startup != "playlist-access" ? [] : [
+        new MusicPlaylist { Id = "AccessOwner00000000000", Name = "Shared by Alex", OwnerId = "fixture", OwnerName = "Alex", CanEdit = true, CanDelete = true, CanManageAuthors = true, Shared = true },
+        new MusicPlaylist { Id = "AccessViewer0000000000", Name = "Shared by June", OwnerId = "june", OwnerName = "June", Shared = true }
     ]).ToList());
     handler.QualityPlaylists = session.Playlists;
     foreach (var track in library.Where((_, i) => i % 3 == 0).Reverse()) session.RecordListen(track);
@@ -742,6 +745,19 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             }
             return new HttpResponseMessage(HttpStatusCode.OK)
             { Content = new StringContent(JsonSerializer.Serialize(payload, FamilyHubApi.JsonOptions), Encoding.UTF8, "application/json") };
+        }
+        if (path.StartsWith("/api/playlists/Access", StringComparison.Ordinal) && request.Method == HttpMethod.Patch
+            && QualityPlaylists.FirstOrDefault(p => path.EndsWith("/" + p.Id, StringComparison.Ordinal)) is { } sharing)
+        {
+            using var change = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
+            var fields = change.RootElement;
+            var changed = sharing with
+            {
+                Shared = fields.TryGetProperty("shared", out var shared) ? shared.GetBoolean() : sharing.Shared,
+                CoAuthors = fields.TryGetProperty("co_authors", out var authors) ? [.. authors.EnumerateArray().Select(a => a.GetString()!)] : sharing.CoAuthors
+            };
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            { Content = new StringContent(JsonSerializer.Serialize(new { playlist = changed }, FamilyHubApi.JsonOptions), Encoding.UTF8, "application/json") };
         }
         if (path == "/api/profile/name" && request.Method == HttpMethod.Patch)
         {

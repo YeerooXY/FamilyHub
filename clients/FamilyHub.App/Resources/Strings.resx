@@ -215,7 +215,6 @@
   <data name="Close Trakt link" xml:space="preserve"><value>Close Trakt link</value></data>
   <data name="Close audio and subtitles" xml:space="preserve"><value>Close audio and subtitles</value></data>
   <data name="Close clear listening history" xml:space="preserve"><value>Close clear listening history</value></data>
-  <data name="Close co-authors" xml:space="preserve"><value>Close co-authors</value></data>
   <data name="Close create playlist" xml:space="preserve"><value>Close create playlist</value></data>
   <data name="Close delete playlist" xml:space="preserve"><value>Close delete playlist</value></data>
   <data name="Close episodes" xml:space="preserve"><value>Close episodes</value></data>
@@ -248,7 +247,6 @@
   <data name="Close update" xml:space="preserve"><value>Close update</value></data>
   <data name="Close yesterday’s results" xml:space="preserve"><value>Close yesterday’s results</value></data>
   <data name="Close {0}" xml:space="preserve"><value>Close {0}</value></data>
-  <data name="Co-authors" xml:space="preserve"><value>Co-authors</value></data>
   <data name="Collections" xml:space="preserve"><value>Collections</value></data>
   <data name="Complete series" xml:space="preserve"><value>Complete series</value></data>
   <data name="Compressed 4K disc video" xml:space="preserve"><value>Compressed 4K disc video</value></data>
@@ -558,7 +556,6 @@
   <data name="Installed version is newer than {0}" xml:space="preserve"><value>Installed version is newer than {0}</value></data>
   <data name="Intro" xml:space="preserve"><value>Intro</value></data>
   <data name="Invite a listener" xml:space="preserve"><value>Invite a listener</value></data>
-  <data name="Invite collaborators" xml:space="preserve"><value>Invite collaborators</value></data>
   <data name="Join a session" xml:space="preserve"><value>Join a session</value></data>
   <data name="Keep" xml:space="preserve"><value>Keep</value></data>
   <data name="Keep file" xml:space="preserve"><value>Keep file</value></data>
@@ -886,7 +883,6 @@
   <data name="Previous seasons" xml:space="preserve"><value>Previous seasons</value></data>
   <data name="Previous song" xml:space="preserve"><value>Previous song</value></data>
   <data name="Private playlist" xml:space="preserve"><value>Private playlist</value></data>
-  <data name="Private playlist; share with family" xml:space="preserve"><value>Private playlist; share with family</value></data>
   <data name="Profile" xml:space="preserve"><value>Profile</value></data>
   <data name="Profile menu" xml:space="preserve"><value>Profile menu</value></data>
   <data name="Projector or very large screen" xml:space="preserve"><value>Projector or very large screen</value></data>
@@ -1127,8 +1123,6 @@
   <data name="Shadow" xml:space="preserve"><value>Shadow</value></data>
   <data name="Share link" xml:space="preserve"><value>Share link</value></data>
   <data name="Share with the family" xml:space="preserve"><value>Share with the family</value></data>
-  <data name="Shared playlist" xml:space="preserve"><value>Shared playlist</value></data>
-  <data name="Shared playlist; make private" xml:space="preserve"><value>Shared playlist; make private</value></data>
   <data name="Shared with me" xml:space="preserve"><value>Shared with me</value></data>
   <data name="Share…" xml:space="preserve"><value>Share…</value></data>
   <data name="Shifted to the film's start" xml:space="preserve"><value>Shifted to the film's start</value></data>
@@ -4968,4 +4962,16 @@
   <data name="The workout could not be removed. Try again." xml:space="preserve"><value>The workout could not be removed. Try again.</value></data>
   <data name="{0}, {1}" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Remove {0}?" xml:space="preserve"><value>Remove {0}?</value></data>
+  <data name="Close who can edit" xml:space="preserve"><value>Close who can edit</value></data>
+  <data name="Who can edit" xml:space="preserve"><value>Who can edit</value></data>
+  <data name="Choose who can edit" xml:space="preserve"><value>Choose who can edit</value></data>
+  <data name="{0} can edit" xml:space="preserve"><value>{0} can edit</value></data>
+  <data name="1 person can edit" xml:space="preserve"><value>1 person can edit</value></data>
+  <data name="{0} people can edit" xml:space="preserve"><value>{0} people can edit</value></data>
+  <data name="They can add, remove and reorder songs." xml:space="preserve"><value>They can add, remove and reorder songs.</value></data>
+  <data name="You can edit" xml:space="preserve"><value>You can edit</value></data>
+  <data name="You can listen" xml:space="preserve"><value>You can listen</value></data>
+  <data name="Family can listen" xml:space="preserve"><value>Family can listen</value></data>
+  <data name="Family can listen; make private" xml:space="preserve"><value>Family can listen; make private</value></data>
+  <data name="Private playlist; let the family listen" xml:space="preserve"><value>Private playlist; let the family listen</value></data>
 </root>

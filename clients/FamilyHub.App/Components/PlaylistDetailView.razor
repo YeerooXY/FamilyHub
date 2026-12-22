@@ -26,7 +26,10 @@
         }
         else { <PlaylistCover Playlist="selected" /> }
         <div class="playlist-heading">
-            <span class="playlist-kind"><PlaylistSource Playlist="selected" />@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value</span>
+            <div class="playlist-access">
+                <span class="playlist-kind"><PlaylistSource Playlist="selected" />@L[Access(selected)].Value</span>
+                <PlaylistCoAuthors Playlist="selected" />
+            </div>
             <h1 id="view-title" tabindex="-1">@selected.Name</h1>
             @if (!string.IsNullOrWhiteSpace(selected.Description)) { <div class="playlist-description"><ClampedText Text="@selected.Description" /></div> }
             <div class="playlist-summary"><ProfileAvatar Profile="PlaylistOwner(selected)" Size="28" /><strong>@PlaylistOwner(selected).Name</strong><span>@L[selected.Tracks.Count == 1 ? "{0} song" : "{0} songs", selected.Tracks.Count]</span><span>@PlaylistLength(selected)</span>
@@ -42,8 +45,8 @@
         <button id="shuffle-playlist" class="quiet playlist-shuffle" @onclick="ToggleShuffle" aria-label="@L["Shuffle playlist"].Value" title="@L["Shuffle playlist"].Value" aria-pressed="@Aria(Player.Shuffle)" aria-disabled="@Aria(Player.FollowingHost)"><MusicIcon Name="shuffle" /></button>
         <PlaylistDownloadButton Transfer="transfer" Tracks="deviceTracks" Unavailable="Busy" Download="OpenPreload" Remove="OpenRemovePlaylistDownloads" />
         @if (selected.CanManageAuthors)
-        { <button id="share-playlist" class="quiet playlist-sharing" aria-pressed="@Aria(selected.Shared)" aria-label="@L[selected.Shared ? "Shared playlist; make private" : "Private playlist; share with family"].Value" title="@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value" aria-disabled="@Aria(!Session.Connected || Busy)" @onclick="() => SharePlaylist(selected, !selected.Shared)"><MusicIcon Name="@(selected.Shared ? "people" : "person")" /></button> }
-        else { <span class="playlist-privacy" title="@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value"><MusicIcon Name="@(selected.Shared ? "people" : "person")" /><span class="sr">@L[selected.Shared ? "Shared playlist" : "Private playlist"].Value</span></span> }
+        { <button id="share-playlist" class="quiet playlist-sharing" aria-pressed="@Aria(selected.Shared)" aria-label="@ShareLabel(selected)" title="@ShareLabel(selected)" aria-disabled="@Aria(!Session.Connected || Busy)" @onclick="() => SharePlaylist(selected, !selected.Shared)"><MusicIcon Name="@(selected.Shared ? "people" : "person")" /></button> }
+        else { <span class="playlist-privacy" title="@L[Access(selected)].Value" aria-hidden="true"><MusicIcon Name="@(selected.Shared ? "people" : "person")" /></span> }
         <button id="playlist-menu-toggle" class="quiet" aria-label="@L["Playlist options"].Value" title="@L["Playlist options"].Value" aria-haspopup="dialog" @onclick="OpenPlaylistOptions"><MusicIcon Name="more" /></button>
         @if (selected.CanEdit) { <button id="add-playlist-song" class="quiet playlist-add-song" @onclick="() => EditPlaylist.InvokeAsync(true)"><MusicIcon Name="plus" />@L["Add songs"]</button> }
     </div>
@@ -56,7 +59,6 @@
         <button class="quiet" @onclick="() => QueuePlaylist(selected, playNext: true)" aria-disabled="@Aria(Player.FollowingHost || selected.Tracks.Count == 0)"><MusicIcon Name="next" />@L["Play next"]</button>
         <button id="pin-playlist" class="quiet" @onclick="TogglePlaylistPin"><MusicIcon Name="pin" />@L[Pinned ? "Unpin playlist" : "Pin playlist"]</button>
         @if (selected.CanEdit) { <button id="playlist-details-open" class="quiet" @onclick="() => EditPlaylist.InvokeAsync(false)"><MusicIcon Name="pencil" />@L["Edit playlist"]</button> }
-        @if (selected.CanManageAuthors) { <button id="playlist-coauthors" class="quiet" @onclick="() => playlistAuthors?.Open() ?? Task.CompletedTask"><MusicIcon Name="people" />@L["Invite collaborators"]</button> }
         @if (selected.Tracks.Count > 0 && Session.Playlists.Any(p => p.CanEdit && (p.OwnerId != selected.OwnerId || p.Id != selected.Id)))
         {
             <button id="playlist-merge" class="quiet" aria-haspopup="dialog" @onclick="() => playlistMerge?.Open() ?? Task.CompletedTask"><MusicIcon Name="queue" />@L["Merge into another playlist"]</button>
@@ -64,7 +66,6 @@
         @if (selected.CanDelete) { <button id="delete-playlist" class="quiet playlist-delete" aria-disabled="@Aria(!Session.Connected || Busy)" @onclick="DeleteFromMenu"><MusicIcon Name="trash" />@L["Delete playlist"]</button> }
     </dialog>
     <PlaylistMerge @ref="playlistMerge" Playlist="selected" ReturnFocusId="playlist-menu-toggle" />
-    <PlaylistCoAuthors @ref="playlistAuthors" Playlist="selected" ReturnFocusId="playlist-menu-toggle" HideTrigger="true" />
     <div class="playlist-tools playlist-song-tools">
         <div class="playlist-song-search @(SongSearchOpen ? "is-open" : "")">
             <button id="playlist-song-search-toggle" class="quiet" aria-label="@L[SongSearchOpen ? "Close playlist search" : "Open playlist search"].Value" aria-expanded="@Aria(SongSearchOpen)" aria-controls="playlist-song-search" @onclick="ToggleSongSearch"><MusicIcon Name="search" /></button>
@@ -156,7 +157,13 @@
 
     private PlaylistTransfer? playlistTransfer;
     private PlaylistMerge? playlistMerge;
-    private PlaylistCoAuthors? playlistAuthors;
+
+    // Sharing lets the family listen; only the owner and the people they choose can edit.
+    private static string Access(MusicPlaylist playlist) => !playlist.CanManageAuthors
+        ? playlist.CanEdit ? "You can edit" : "You can listen"
+        : playlist.Shared ? "Family can listen" : "Private playlist";
+    private string ShareLabel(MusicPlaylist playlist) =>
+        L[playlist.Shared ? "Family can listen; make private" : "Private playlist; let the family listen"].Value;
 
     private static string Aria(bool value) => value ? "true" : "false";
 
