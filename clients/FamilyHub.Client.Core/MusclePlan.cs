@@ -5,7 +5,7 @@ public static class MusclePlan
 {
     /// <summary>
     /// This week's saved plan, or a new one from the setup when the saved plan is from another week. A saved week with a max check
-    /// is rebuilt for someone under 18 (plans saved before the age rule could have one).
+    /// is rebuilt for someone the age rule spares it (under 18, from 50). An exercise the lifter cannot do, or that does not suit them, is swapped.
     /// </summary>
     public static PlanWeek Current(FitnessState state, DateOnly today, IReadOnlyDictionary<string, double> maxes, PlanContext? context)
     {
@@ -14,13 +14,15 @@ public static class MusclePlan
         var choices = state.Choices!;
         if (state.Week is not { } saved || saved.Monday != monday || (!maxChecks && saved.Days.Any(day => day.Type == DayType.Max)))
             return PlanEngine.Build(monday, choices.Days, choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks);
-        if (choices.PlaceId is null || context is null) return saved;
+        if (context is null) return saved;
         var updated = saved.Days.Select(day =>
         {
             if (day.Type == DayType.Rest) return day;
-            var items = day.Items.Where(item => ExerciseCatalog.Find(item.Exercise) is { } exercise && FamilyWorkoutDay.Available(exercise, choices, context))
+            var planned = day.Items.ToDictionary(item => item.Exercise);
+            var items = FamilyWorkoutDay.Fitted(day.Items.Select(item => item.Exercise), choices, context,
+                    exercise => planned.TryGetValue(exercise.Id, out var kept) ? kept : PlanEngine.Item(exercise, day.Type, maxes, context))
                 .Select(item => ExerciseCatalog.Find(item.Exercise) is { Weighted: true } exercise && item.Kg > 0 && !context.LadderFor(exercise).Weights.Contains(item.Kg)
-                    ? PlanEngine.Item(exercise, day.Type, maxes, context) with { Sets = item.Sets } : item).ToList();
+                    ? PlanEngine.Item(exercise, day.Type, maxes, context) with { Sets = item.Sets, InsteadOf = item.InsteadOf } : item).ToList();
             if (items.Count == 0)
                 return PlanEngine.Build(monday, choices.Days, choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks).Days.First(item => item.Day == day.Day);
             return items.SequenceEqual(day.Items) ? day : day with { Items = items };
@@ -53,8 +55,8 @@ public static class MusclePlan
     // As in the plan: counted weights must allow the exercise, a progression offers only the variant at the lifter's level and a
     // weight machine must be ticked in setup.
     static Func<Exercise, bool>? Fits(PlanContext? context, IReadOnlyCollection<string> picked) => context is null ? null : exercise =>
-        context.Allows(exercise) && (!exercise.Required.Contains("machine") || picked.Contains(exercise.Id))
-        && (exercise.Chain is not { } chain || ExerciseCatalog.AtLevel(chain, context.Level(chain), context.Owned)?.Id == exercise.Id);
+        context.Offers(exercise) && (!exercise.Required.Contains("machine") || picked.Contains(exercise.Id))
+        && (exercise.Chain is not { } chain || ExerciseFit.Variant(chain, context)?.Id == exercise.Id);
 
     /// <summary>The day, today or later this week, that already has the exercise.</summary>
     public static PlanDay? Planned(PlanWeek week, int today, string exercise) =>

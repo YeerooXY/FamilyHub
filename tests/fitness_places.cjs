@@ -112,7 +112,7 @@ async function run(name, engine, options) {
         await focused('fit-other-title', 'the choice opens at its title');
         const june = page.locator('.fit-other-option', {hasText: "June's"});
         assert.equal(await june.count(), 1, `${name} June's day is offered`);
-        assert.match((await june.innerText()).replace(/\s+/g, ' '), /Barbell squat[^]*Unavailable here: Leg press/, `${name} what the place cannot do is named`);
+        assert.match((await june.innerText()).replace(/\s+/g, ' '), /Barbell squat[^]*instead of Leg press/, `${name} what the place cannot do is swapped, and the swap is named`);
         await shoot('3-choice');
         // Every workout row shows its whole name and exercise line (a grid let the rows shrink and cut the lines).
         const clipped = await page.locator('.fit-other-option').evaluateAll(rows => rows.filter(row => [...row.children].some(part => part.getBoundingClientRect().height < 14)).length);
@@ -130,7 +130,7 @@ async function run(name, engine, options) {
         assert.match(await text('#fit-screen-title'), /^June's /, `${name} the day is named after June`);
         const plan = await text('.fit-plan');
         assert.match(plan, /Barbell squat/, `${name} June's squat is planned`);
-        assert.doesNotMatch(plan, /Leg press/, `${name} the leg press the place lacks is left out`);
+        assert.match(plan, /Instead of Leg press/, `${name} the leg press the place lacks is swapped and named`);
         assert.equal(await page.locator('.fit-day-pick [aria-checked="true"]').count(), 0, `${name} no week day is marked while another day is chosen`);
         await shoot('4-june');
 

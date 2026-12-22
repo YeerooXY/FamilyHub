@@ -31,12 +31,15 @@ public sealed class FitnessState
     public IReadOnlyList<FitnessPlace> Places { get; private set; } = [];
     public bool FamilyAvailable { get; private set; }
     public IReadOnlyList<FamilyWorkoutDay> FamilyDays { get; private set; } = [];
+    /// <summary>Workouts other members made and shared.</summary>
+    public IReadOnlyList<SavedWorkout> FamilyWorkouts { get; private set; } = [];
     public (DateOnly Date, string Label, PlanDay Day)? OtherDay { get; set; }
 
     public void ApplyFamily(IReadOnlyList<FitnessEntry> shared, bool available)
     {
         Places = shared.Where(entry => entry.Kind == "place").Select(FitnessPlace.Read).OrderBy(place => place.Name).ToList();
         FamilyDays = FamilyWorkoutDay.Read(shared);
+        FamilyWorkouts = SavedWorkout.Read(shared.Where(entry => entry.Author is not null));
         FamilyAvailable = available;
         var personal = PersonalChoices ?? Choices;
         if (personal?.PlaceId is { } id && Places.FirstOrDefault(place => place.Id == id) is { } selected)

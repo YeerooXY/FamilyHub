@@ -37,15 +37,37 @@ public sealed record FamilyWorkoutDay(string Author, int Day, DayType Type, IRea
             Enum.Parse<DayType>(day.GetProperty("type").GetString()!, true), day.GetProperty("exercises").EnumerateArray().Select(item => item.GetString()!).ToList()))).ToList();
 
     public static bool Available(Exercise exercise, FitnessSetupChoices choices, PlanContext? context) =>
-        (context?.Allows(exercise) ?? true) && (!exercise.Required.Any(id => id is "machine" or "legpress") || choices.Equipment is null ||
+        (context?.Offers(exercise) ?? true) && (!exercise.Required.Any(id => id is "machine" or "legpress") || choices.Equipment is null ||
             choices.Exercises.Values.Any(ids => ids.Contains(exercise.Id)));
 
+    /// <summary>
+    /// A workout made for someone else, or for another place, with this lifter's weights. An exercise they cannot do here, or that
+    /// does not suit them, is swapped for the closest one (<see cref="PlanItem.InsteadOf"/>); it is left out only when the muscle
+    /// group has nothing else.
+    /// </summary>
     public static PlanDay ForLifter(int day, DayType type, IEnumerable<string> ids, FitnessSetupChoices choices,
         IReadOnlyDictionary<string, double> maxes, PlanContext? context, bool maxChecks)
     {
         if (type == DayType.Max && !maxChecks) type = DayType.Hypertrophy;
-        var items = ids.Distinct().Select(ExerciseCatalog.Find).OfType<Exercise>()
-            .Where(exercise => Available(exercise, choices, context)).Select(exercise => PlanEngine.Item(exercise, type, maxes, context)).ToList();
-        return new(day, type, items);
+        return new(day, type, Fitted(ids, choices, context, exercise => PlanEngine.Item(exercise, type, maxes, context),
+            exercise => PlanEngine.Fits(exercise, type, maxes, context)));
+    }
+
+    /// <summary>The exercises as the lifter can do them: each available one stays, the others are swapped. With
+    /// <paramref name="fits"/>, so is one whose lightest weight is too heavy (an empty 20 kg bar for a 17 kg row).</summary>
+    public static List<PlanItem> Fitted(IEnumerable<string> ids, FitnessSetupChoices choices, PlanContext? context, Func<Exercise, PlanItem> item,
+        Func<Exercise, bool>? fits = null)
+    {
+        var wanted = ids.Distinct().Select(ExerciseCatalog.Find).OfType<Exercise>().ToList();
+        var taken = wanted.Where(exercise => Available(exercise, choices, context) && fits?.Invoke(exercise) != false).Select(exercise => exercise.Id).ToHashSet();
+        var items = new List<PlanItem>();
+        foreach (var exercise in wanted)
+        {
+            if (taken.Contains(exercise.Id)) { items.Add(item(exercise)); continue; }
+            if (ExerciseFit.Substitute(exercise, choices, context, taken, fits) is not { } other) continue;
+            taken.Add(other.Id);
+            items.Add(item(other) with { InsteadOf = exercise.Id });
+        }
+        return items;
     }
 }

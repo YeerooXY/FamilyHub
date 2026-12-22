@@ -13,6 +13,19 @@ public static class TimedSets
     /// <summary>The planned seconds of one set.</summary>
     public static int Seconds(Exercise exercise) => exercise.Id == "jump-rope" ? 60 : exercise.Loaded ? 40 : 30;
 
+    /// <summary>The first hold for this lifter: shorter when the strength check says a plank lasts under 15 or under 45 seconds.</summary>
+    public static int Seconds(Exercise exercise, PlanContext? context) =>
+        exercise is { Loaded: false, Conditioning: false } && context?.Strength?.TryGetValue("plank", out var answer) == true && answer < 2
+            ? answer == 0 ? 15 : 25 : Seconds(exercise);
+
+    /// <summary>The next hold: five seconds past the last one when every set reached it, up to a minute; the time reached when they fell short.</summary>
+    public static int? NextSeconds(IEnumerable<LiftLog> logs, Exercise exercise)
+    {
+        if (logs.Where(log => log.InSeconds && !log.Light && log.Working.Any(set => set.Reps > 0)).MaxBy(log => log.When) is not { } last) return null;
+        var held = last.Working.Min(set => set.Reps);
+        return Math.Clamp((last.Working.All(set => set.Goal is null || set.Reps >= set.Goal.Reps) ? held + 5 : held) / 5 * 5, 10, Math.Max(StrengthProgress.SecondsToMoveUp, Seconds(exercise)));
+    }
+
     /// <summary>What a set is compared by: weight times seconds for timed work, the estimated one-rep max otherwise.</summary>
     public static double Score(LiftSet set, bool timed) => timed ? set.WeightKg * set.Reps : LiftEngine.EstimatedMax(set);
 

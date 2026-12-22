@@ -743,6 +743,7 @@ checks += await CardioChecks.RunAsync();
 checks += LiftSimulationChecks.Run();
 checks += FoundationChecks.Run();
 checks += FitnessPeopleChecks.Run();
+checks += FitnessHouseholdChecks.Run();
 checks += MuscleChecks.Run();
 var quickLibrary = new List<MusicTrack>
 {

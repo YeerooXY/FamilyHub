@@ -33,10 +33,14 @@ public static class LiftEstimates
             _ => 0.3
         };
         if (!exercise.Compound && exercise.Group is "legs" or "chest" or "back") ratio *= 0.6;
+        // A lunge also carries the body on one leg, so each hand holds far less than in a squat.
+        if (exercise.Icon == "lift-lunge") ratio *= 0.6;
         // Dumbbells and kettlebells are loaded per hand.
         if (exercise.Required.Any(need => need is "dumbbell" or "kettlebell")) ratio *= 0.4;
         return Math.Round(bodyKg * ratio * LevelScale[level] * StrengthScaling.Factor(exercise.Id, sex), 1);
     }
+
+    const double StrengthBmi = 27;
 
     /// <summary>Logged maxes, with a starting estimate for every exercise that has none yet.</summary>
     public static Dictionary<string, double> Maxes(IEnumerable<FitnessEntry> entries, FitnessState state) =>
@@ -50,6 +54,10 @@ public static class LiftEstimates
         foreach (var carry in ExerciseCatalog.All.Where(exercise => exercise.Loaded))
             if (TimedSets.LastKg(logs.Where(log => WorkoutRecents.Matches(log, carry.Name)), now) is { } last) maxes[carry.Id] = last;
         if (athlete.Sex is not { } sex || athlete.Kg is not { } kg) return maxes;
+        // Strength follows muscle, not fat: above a BMI of 27 the extra weight adds nothing to a first load.
+        if (athlete.Person is { HeightCm: > 0 } person) kg = Math.Min(kg, StrengthBmi * Math.Pow(person.HeightCm / 100, 2));
+        // A logged lift also corrects the estimates of similar ones that were not logged, or not lately.
+        LiftCarry.Apply(maxes, logs, exercise => StartingMax(exercise, kg, sex, strength), now);
         foreach (var exercise in ExerciseCatalog.All)
             if (!maxes.ContainsKey(exercise.Id) && StartingMax(exercise, kg, sex, strength) is { } max)
                 maxes[exercise.Id] = max;

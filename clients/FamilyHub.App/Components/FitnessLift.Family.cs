@@ -11,7 +11,7 @@ public partial class FitnessLift
     void RefreshOther()
     {
         if (Other is not { } alternative) return;
-        var refreshed = FamilyWorkoutDay.ForLifter(alternative.Day.Day, alternative.Day.Type, alternative.Day.Items.Select(item => item.Exercise), State.Choices!, maxes, Context, Athlete.MaxChecks);
+        var refreshed = FamilyWorkoutDay.ForLifter(alternative.Day.Day, alternative.Day.Type, alternative.Day.Items.Select(item => item.InsteadOf ?? item.Exercise), State.Choices!, maxes, Context, Athlete.MaxChecks);
         State.OtherDay = refreshed.Items.Count > 0 ? (Date, alternative.Label, refreshed) : null;
     }
 

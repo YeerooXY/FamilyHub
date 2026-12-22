@@ -1,13 +1,17 @@
 @* One planned exercise. Closed it shows the name, the set count and the drawing; open, the same coloured card grows to list
    every set in one row (weight, reps, reps in reserve), with the rest between sets drawn as a white bar whose thickness
    follows the rest time. Weights are coloured by how hard they are (teal warm-ups to red heavy sets) and a set that would
-   beat the lifter's best carries a PR badge. A weight shows as TBD until the lifter has logged the exercise.
+   beat the lifter's best carries a PR badge. A weight the lifter has not lifted yet is an estimate and carries a tilde.
    Under the sets, the body shows the muscles it works, Swap offers other exercises for the same muscle (the same region first) and Remove drops it from the day. *@
 @using System.Globalization
 <li class="fit-ex" data-tone="@Tone" data-done="@(Done ? "true" : null)" data-open="@(Open ? "true" : null)">
     <button type="button" id="@Id" class="fit-row fit-row-big fit-row-level fit-ex-card" data-level="@Tone"
             aria-expanded="@(Open ? "true" : "false")" aria-controls="@(Id + "-detail")" @onclick="Toggled">
-        <span><b>@L[Exercise.Name]</b><small>@L["{0} sets, {1}", Item.Sets.ToString(CultureInfo.InvariantCulture), L[ExerciseRegions.Name(ExerciseRegions.Of(Exercise))].Value]</small>@if (Change is { } change)
+        <span><b>@L[Exercise.Name]</b><small>@L["{0} sets, {1}", Item.Sets.ToString(CultureInfo.InvariantCulture), L[ExerciseRegions.Name(ExerciseRegions.Of(Exercise))].Value]</small>@if (Item.InsteadOf is { } from && ExerciseCatalog.Find(from) is { } wanted)
+            {
+                <small class="fit-ex-instead">@L["Instead of {0}", L[wanted.Name].Value]</small>
+            }
+            @if (Change is { } change)
             {
                 <span class="fit-ex-change" data-change="@(change.New ? "new" : change.Same ? "same" : change.Kg < 0 || (Math.Abs(change.Kg) < 0.01 && change.Reps < 0) ? "down" : "up")"><span class="fit-sr">@L["Last time"]: </span>@FitnessText.Change(L, Language, change, Exercise.Hold)</span>
             }</span>
@@ -111,7 +115,7 @@
     [Parameter] public PlanChange? Change { get; set; }
     [Parameter] public bool Done { get; set; }
     [Parameter] public bool Last { get; set; }
-    /// <summary>The lifter has logged this exercise, so its weight is known.</summary>
+    /// <summary>The lifter has logged this exercise, so its weight is known; otherwise it is estimated from similar lifts and the strength check.</summary>
     [Parameter] public bool Logged { get; set; }
     [Parameter] public EventCallback Toggled { get; set; }
     /// <summary>Ramp-up sets before the working sets (only the day's first heavy lift has them).</summary>
@@ -141,7 +145,7 @@
     bool Weighted => Exercise.Weighted;
     int Columns => 2 + (Weighted ? 1 : 0) + (Exercise.Hold ? 0 : 1);
     string Kg => KgText(Item.Kg);
-    string KgText(double kg) => Logged && kg > 0 ? kg.ToString("0.#", Language.Culture) : L["TBD"].Value;
+    string KgText(double kg) => kg <= 0 ? L["TBD"].Value : (Logged ? "" : "~") + kg.ToString("0.#", Language.Culture);
     string Reps => Item.Reps == 0 ? L["Max"].Value : Item.Reps.ToString(CultureInfo.InvariantCulture);
     string Rir => PlanEngine.Rir(Type, Item).ToString(CultureInfo.InvariantCulture);
     static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";

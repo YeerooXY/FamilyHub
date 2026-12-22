@@ -4931,7 +4931,8 @@
   <data name="Family workouts and places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>Family workouts and places are unavailable. Reopen Fitness to retry.</value></data>
   <data name="No family workouts yet" xml:space="preserve"><value>No family workouts yet</value></data>
   <data name="{0}'s {1}" xml:space="preserve"><value>{0}'s {1}</value></data>
-  <data name="Unavailable here: {0}" xml:space="preserve"><value>Unavailable here: {0}</value></data>
+  <data name="Instead of {0}" xml:space="preserve"><value>Instead of {0}</value></data>
+  <data name="{0} instead of {1}" xml:space="preserve"><value>{0} instead of {1}</value></data>
   <data name="Workout place" xml:space="preserve"><value>Workout place</value></data>
   <data name="Personal equipment" xml:space="preserve"><value>Personal equipment</value></data>
   <data name="New place" xml:space="preserve"><value>New place</value></data>

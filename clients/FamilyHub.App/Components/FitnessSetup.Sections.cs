@@ -97,7 +97,7 @@ public partial class FitnessSetup
 
     Task<bool> SavePlan(FitnessSetupChoices choices, string goalType, DateTimeOffset now)
     {
-        var week = PlanEngine.Build(PlanEngine.MondayOf(Today), choices.Days, choices.Exercises, goalType, LiftEstimates.Maxes(Entries, State), context: choices.Context.WithProgress(Entries),
+        var week = PlanEngine.Build(PlanEngine.MondayOf(Today), choices.Days, choices.Exercises, goalType, LiftEstimates.Maxes(Entries, State), context: choices.Context.WithProgress(Entries, State.AthleteOn(Today).Age),
             maxChecks: State.AthleteOn(Today).MaxChecks);
         return Save(FitnessSetupEntries.Plan(week, now, State.Ids.GetValueOrDefault(FitnessState.PlanKind)));
     }

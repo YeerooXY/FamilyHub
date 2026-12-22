@@ -135,4 +135,11 @@ public static class TreadmillPrograms
             program = program with { Blocks = program.Blocks.Take(program.Blocks.Count - 1).ToList() };
         return program with { Name = NameFor(program) };
     }
+
+    /// <summary>25 minutes of walking with two climbs, for someone who should not jog.</summary>
+    public static CardioProgram UphillWalk(double kg, double speedKmh)
+    {
+        var program = new CardioProgram("", [new(300, speedKmh - 0.5), new(420, speedKmh, 4), new(180, speedKmh, 1), new(420, speedKmh, 4), new(180, speedKmh - 0.5)]);
+        return program with { Name = NameFor(program) };
+    }
 }

@@ -43,7 +43,7 @@ internal static class FitnessFamilyChecks
         mine.ApplyFamily([edited.ToEntry()], true);
         Check(mine.Choices!.Equipment!.SequenceEqual(["mat"]), "A member with their own list is not moved to a place");
 
-        // Another member's day: their exercises, the lifter's weights, and nothing the lifter's place cannot do.
+        // Another member's day: their exercises, the lifter's weights, and a swap for what the lifter's place cannot do.
         var shared = new FitnessEntry("b", "family-days", 1, JsonSerializer.SerializeToElement(new { days = new[] { new { day = 3, type = "max", exercises = new[] { "bench-press", "pec-deck", "push-up" } } } }), "dorci");
         var days = FamilyWorkoutDay.Read([shared, entry.ToEntry()]);
         Check(days is [{ Author: "dorci", Day: 3, Type: DayType.Max, Exercises.Count: 3 }], "Family days read only the family-days entries");
@@ -53,17 +53,17 @@ internal static class FitnessFamilyChecks
         PlanDay Borrowed(double benchMax) => FamilyWorkoutDay.ForLifter(0, days[0].Type, days[0].Exercises, atGym, new Dictionary<string, double> { ["bench-press"] = benchMax }, atGym.Context, maxChecks: false);
         var strong = Borrowed(80);
         Check(strong.Type == DayType.Hypertrophy, "A lifter without max checks trains a borrowed max day as normal sets");
-        Check(strong.Items.Select(item => item.Exercise).SequenceEqual(["bench-press", "push-up"]), "A machine the place does not have is left out, got " + string.Join(",", strong.Items.Select(item => item.Exercise)));
+        Check(strong.Items.Select(item => item.Exercise).SequenceEqual(["bench-press", "machine-chest-press", "push-up"]) && strong.Items[1].InsteadOf == "pec-deck", "A machine the place does not have is swapped for one it has, got " + string.Join(",", strong.Items.Select(item => item.Exercise)));
         var bench = ExerciseCatalog.Find("bench-press")!;
         Check(strong.Items[0].Kg > 0 && atGym.Context!.LadderFor(bench).Weights.Contains(strong.Items[0].Kg), "A borrowed lift lands on weights the place can load, got " + strong.Items[0]);
         Check(Borrowed(40).Items[0].Kg < strong.Items[0].Kg, "A borrowed lift follows the lifter's own estimate");
 
-        // This week's saved plan drops what the place lost, and an emptied day is planned again from the place.
+        // This week's saved plan swaps what the place lost, and an emptied day is planned again from the place.
         lifter.Person = new(new DateOnly(1990, 1, 1), "female", 165);
         lifter.Target = new("strength", today.AddDays(-7), today.AddDays(60), 70, null);
         lifter.Week = new(PlanEngine.MondayOf(today), [new(0, DayType.Hypertrophy, [new("pec-deck", 3, 10, 30, 90), new("push-up", 3, 10, 0, 60)]), new(1, DayType.Rest, [])]);
         var week = MusclePlan.Current(lifter, today, new Dictionary<string, double>(), atGym.Context);
-        Check(week.Days[0].Items.Select(item => item.Exercise).SequenceEqual(["push-up"]) && week.Days[1].Type == DayType.Rest, "A saved day loses an exercise the place cannot do");
+        Check(week.Days[0].Items.Select(item => item.Exercise).SequenceEqual(["bench-press", "push-up"]) && week.Days[0].Items[0].InsteadOf == "pec-deck" && week.Days[1].Type == DayType.Rest, "A saved day swaps an exercise the place cannot do, got " + string.Join(",", week.Days[0].Items.Select(item => item.Exercise)));
         return checks;
     }
 }

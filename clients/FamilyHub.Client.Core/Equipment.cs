@@ -74,6 +74,9 @@ public sealed record WeightLadder(IReadOnlyList<LadderStep> Steps)
 
     public double Nearest(double kg) => Weights.OrderBy(weight => Math.Abs(weight - kg)).ThenBy(weight => weight).First();
 
+    /// <summary>The fewest reps the plan asks for a target: 3 under it, and never under 4 unless the target itself is lower (sets of 2 are not a workout).</summary>
+    public static int FewestReps(int targetReps) => Math.Max(targetReps - LiftProgression.RepRangeTolerance, Math.Min(targetReps, 4));
+
     /// <summary>
     /// The weight and rep count for a target. The reps one can do at a weight follow from the estimated max (Epley), with some reps left in reserve.
     /// Of the weights just under and just over the ideal one, the one whose reps land closest to the target wins.
@@ -87,9 +90,9 @@ public sealed record WeightLadder(IReadOnlyList<LadderStep> Steps)
         int RepsAt(double weight) => Math.Max(1, (int)Math.Round((estimatedMax / weight - 1) * 30 - rir));
         var lower = (Kg: below, Reps: RepsAt(below));
         var upper = (Kg: above, Reps: RepsAt(above));
-        // A heavier weight that leaves fewer than the target less 3 reps is too big a step (6 kg dumbbells for a 7 kg max): the
+        // A heavier weight that leaves too few reps is too big a step (6 kg dumbbells for a 7 kg max): the
         // lighter one wins, at up to 3 reps over the target.
-        if (upper.Reps < targetReps - LiftProgression.RepRangeTolerance && lower.Kg < upper.Kg) return (lower.Kg, Math.Min(lower.Reps, LiftProgression.TopReps(targetReps)));
+        if (upper.Reps < FewestReps(targetReps) && lower.Kg < upper.Kg) return (lower.Kg, Math.Min(lower.Reps, LiftProgression.TopReps(targetReps)));
         return Math.Abs(lower.Reps - targetReps) <= Math.Abs(upper.Reps - targetReps) ? lower : upper;
     }
 }

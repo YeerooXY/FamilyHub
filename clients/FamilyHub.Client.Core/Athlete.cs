@@ -36,8 +36,8 @@ public sealed record Athlete(DateOnly Today, FitnessProfile? Person, FitnessGoal
     /// <summary>Under 18: no calorie deficit and no one-rep max checks. Children and teenagers grow, and adult formulas and maximum efforts do not suit them.</summary>
     public bool Minor => Age is < AdultAge;
 
-    /// <summary>Max-strength checks (single heavy reps) are for adults only.</summary>
-    public bool MaxChecks => !Minor;
+    /// <summary>Max-strength checks (single heavy reps) are for adults under 50: later, heavy sets of five show the same with less strain.</summary>
+    public bool MaxChecks => !Minor && !(Age >= ExerciseFit.GentleAge);
 
     public static Athlete From(FitnessState state, DateOnly today)
     {

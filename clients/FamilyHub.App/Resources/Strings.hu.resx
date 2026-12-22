@@ -4931,7 +4931,8 @@
   <data name="Family workouts and places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>A családi edzések és helyek nem érhetők el. Nyisd meg újra az Edzést, és próbáld újra.</value></data>
   <data name="No family workouts yet" xml:space="preserve"><value>Még nincsenek családi edzések</value></data>
   <data name="{0}'s {1}" xml:space="preserve"><value>{0} edzése: {1}</value></data>
-  <data name="Unavailable here: {0}" xml:space="preserve"><value>Itt nem végezhető: {0}</value></data>
+  <data name="Instead of {0}" xml:space="preserve"><value>{0} helyett</value></data>
+  <data name="{0} instead of {1}" xml:space="preserve"><value>{0} ({1} helyett)</value></data>
   <data name="Workout place" xml:space="preserve"><value>Edzéshely</value></data>
   <data name="Personal equipment" xml:space="preserve"><value>Saját felszerelés</value></data>
   <data name="New place" xml:space="preserve"><value>Új hely</value></data>

@@ -167,6 +167,23 @@ def clean_goal(data):
     return result
 
 
+def clean_workout(data):
+    """A workout someone put together: its name, exercises with sets and reps (seconds for timed work) and whether the family sees it. No weights."""
+    if not _keys(data, ("name", "items"), ("shared",)) or type(data.get("shared", False)) is not bool:
+        return None
+    name, items = _text(data["name"], 1, 40), _list(data["items"], 10)
+    if name is None or items is None:
+        return None
+    for item in items:
+        if not _keys(item, ("exercise", "sets", "reps")) or not isinstance(item["exercise"], str) or not EXERCISE.fullmatch(item["exercise"]):
+            return None
+        if not (_int(item["sets"], 1, 10) and _int(item["reps"], 1, 600)):
+            return None
+    if len({item["exercise"] for item in items}) != len(items):
+        return None
+    return {**data, "name": name}
+
+
 def clean_plan(data):
     """A generated week: for each day its type and its exercises with sets, reps, weight and rest."""
     if not _keys(data, ("week", "days")) or _date(data["week"], date(2020, 1, 1), date(2100, 1, 1)) is None:

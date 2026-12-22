@@ -9,7 +9,7 @@ from flask import g, jsonify, request
 
 from . import fitness_photos
 from .fitness_kinds import HEART, _number, clean_activity, clean_cardio, clean_lift, clean_program
-from .fitness_profile import clean_goal, clean_plan, clean_profile, clean_setup, clean_place
+from .fitness_profile import clean_goal, clean_plan, clean_profile, clean_setup, clean_place, clean_workout
 from .state import state_path
 from .sudoku_kind import clean_sudoku
 from .shapes_kind import clean_shapes
@@ -49,7 +49,7 @@ def clean_weighin(data):
 
 CLEANERS = {"beep": clean_beep, "weighin": clean_weighin, "lift": clean_lift, "program": clean_program, "cardio": clean_cardio,
             "activity": clean_activity,
-            "profile": clean_profile, "setup": clean_setup, "goal": clean_goal, "plan": clean_plan, "sudoku": clean_sudoku,
+            "profile": clean_profile, "setup": clean_setup, "goal": clean_goal, "plan": clean_plan, "workout": clean_workout, "sudoku": clean_sudoku,
             "wordfamilies": clean_wordfamilies, "shapes": clean_shapes, "topple": clean_topple}
 
 
@@ -155,7 +155,8 @@ def register(app, cfg, require_family, body, api_error, profiles, allow):
     def fitness_shared_workouts():
         require_family()
         family = {profile["id"] for profile in profiles.list()} - {g.user}
-        response = jsonify(entries=store.list(PLACES_OWNER, "place") + [entry for entry in store.family_days() if entry["author"] in family])
+        response = jsonify(entries=store.list(PLACES_OWNER, "place") + [entry for entry in store.family_days() if entry["author"] in family]
+                           + [entry for entry in store.shared("workout") if entry["author"] in family and entry["data"].get("shared")])
         response.cache_control.no_store = True
         return response
 

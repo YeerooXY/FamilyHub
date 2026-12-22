@@ -171,7 +171,7 @@
         gapRows = gaps.DistinctBy(gap => gap.Muscle).ToList();
         overall = MuscleRank.Overall(states);
         maxes = LiftEstimates.Maxes(Entries, State);
-        context = State.Choices?.Context.WithProgress(Entries);
+        context = State.Choices?.Context.WithProgress(Entries, State.AthleteOn(DateOnly.FromDateTime(DateTime.Now)).Age);
         machines = State.Choices?.Exercises.Values.SelectMany(ids => ids).ToHashSet() ?? [];
         week = MusclePlan.Current(State, DateOnly.FromDateTime(DateTime.Now), maxes, context);
     }

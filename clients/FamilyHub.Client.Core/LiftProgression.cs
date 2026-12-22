@@ -63,11 +63,20 @@ public static class LiftProgression
             && (set.Reps + Reserve(set.Rir) >= targetReps + 2.5 || set.Kg > working[0].Kg + 0.01));
     }
 
-    /// <summary>The estimate from one session: its working sets blended in order, as during the workout.</summary>
+    /// <summary>
+    /// The estimate from one session: its working sets blended in order, as during the workout. A set with "5+" left only shows the
+    /// least the lifter can do, so the sets before a heavier one do not hold the estimate down.
+    /// </summary>
     public static double SessionMax(LiftLog log)
     {
         double? estimate = null;
-        foreach (var set in log.Working.Where(set => set.Reps > 0)) estimate = LiftEngine.Blend(set.ToLiftSet(), estimate);
+        var least = false;
+        foreach (var set in log.Working.Where(set => set.Reps > 0))
+        {
+            var lift = set.ToLiftSet();
+            estimate = least ? Math.Max(estimate!.Value, LiftEngine.EstimatedMax(lift)) : LiftEngine.Blend(lift, estimate);
+            least = set.Rir >= WorkoutSession.MaxRirChoice;
+        }
         return estimate ?? 0;
     }
 
@@ -139,16 +148,20 @@ public static class LiftProgression
 
     /// <summary>
     /// The week with fresh weights for today and the days after it, from the sessions logged before each day. Days the lifter
-    /// marked strong, max checks and bodyweight work keep their plan; a weight the history cannot judge stays as it is.
+    /// marked strong and max checks keep their plan, and bodyweight work takes its reps from the last session. With
+    /// <paramref name="maxes"/> (<see cref="LiftEstimates.Maxes(IReadOnlyList{LiftLog}, Athlete, IReadOnlyDictionary{string, int}?, DateTimeOffset)"/>) a lift
+    /// that is new, or was not done for weeks, follows what similar lifts showed.
     /// </summary>
-    public static PlanWeek Refresh(PlanWeek week, int fromDay, IReadOnlyList<LiftLog> logs, PlanContext? context, DateTimeOffset now)
+    public static PlanWeek Refresh(PlanWeek week, int fromDay, IReadOnlyList<LiftLog> logs, PlanContext? context, DateTimeOffset now, IReadOnlyDictionary<string, double>? maxes = null)
     {
         PlanItem Fresh(PlanItem item, PlanDay day)
         {
-            if (day.Strong || day.Type is DayType.Max or DayType.Rest || item.Kg <= 0 || ExerciseCatalog.Find(item.Exercise) is not { Weighted: true } exercise)
+            if (day.Strong || day.Type is DayType.Max or DayType.Rest || ExerciseCatalog.Find(item.Exercise) is not { } exercise || exercise.Weighted && item.Kg <= 0)
                 return item;
             var date = week.Monday.AddDays(day.Day);
             var before = logs.Where(log => WorkoutRecents.Matches(log, exercise.Name) && DateOnly.FromDateTime(log.When.LocalDateTime) < date).ToList();
+            if (!exercise.Weighted)
+                return context is not null && (exercise.Hold ? TimedSets.NextSeconds(before, exercise) : BodyweightReps.Next(before, now, day.Type, exercise)) is { } count ? item with { Reps = count } : item;
             var weights = context?.LadderFor(exercise).Weights;
             var share = LoadSteps.Share(exercise);
             var when = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue));
@@ -156,9 +169,12 @@ public static class LiftProgression
                 return TimedSets.NextKg(before, when < now ? now : when, item.Reps, kg => LoadSteps.Up(kg, weights, share), kg => LoadSteps.Down(kg, weights)) is { } carried ? item with { Kg = carried } : item;
             var reps = PlanEngine.BaseReps(day.Type, exercise);
             // From the estimate the ladder sets the reps too: 6 kg dumbbells for a 7 kg max are 4 reps, not the target 8.
-            NextLoad FromEstimate(double max, int target, int rir) =>
+            var stale = before.Count > 0 && (now - before.Max(log => log.When)).TotalDays > BreakDays;
+            NextLoad FromEstimate(double own, int target, int rir) => stale && maxes is not null && maxes.TryGetValue(exercise.Id, out var known) ? Load(Math.Max(own, known), target, rir) : Load(own, target, rir);
+            NextLoad Load(double max, int target, int rir) =>
                 context?.LadderFor(exercise).Pick(max, target, rir) is { } pick ? new(pick.Kg, pick.Reps) : new(new LiftEngine().WeightFor(max, target, rir), target);
-            return Next(before, when < now ? now : when, reps, PlanEngine.Rir(day.Type, item), kg => LoadSteps.Up(kg, weights, share), kg => LoadSteps.Down(kg, weights), FromEstimate)
+            return (Next(before, when < now ? now : when, reps, PlanEngine.Rir(day.Type, item), kg => LoadSteps.Up(kg, weights, share), kg => LoadSteps.Down(kg, weights), FromEstimate)
+                ?? (before.Count == 0 && maxes is not null && maxes.TryGetValue(exercise.Id, out var similar) ? FromEstimate(similar, reps, PlanEngine.Rir(day.Type, item)) : null))
                 is { Kg: > 0 } load ? item with { Kg = load.Kg, Reps = load.Reps } : item;
         }
         return week with { Days = week.Days.Select(day => day.Day < fromDay ? day : day with { Items = day.Items.Select(item => Fresh(item, day)).ToList() }).ToList() };

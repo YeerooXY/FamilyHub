@@ -452,7 +452,7 @@
         // The first plan reads the same snapshot of the person as every later one (Athlete), built from the answers.
         var athlete = new FitnessState { Person = new(birth!.Value, sex!, height), Choices = choices, Target = goal, LastKg = weight }.AthleteOn(today);
         var plan = PlanEngine.Build(PlanEngine.MondayOf(today), effective.Days, effective.Exercises, goal.Type, LiftEstimates.Maxes([], athlete, choices.Strength, now),
-            context: effective.Context, maxChecks: athlete.MaxChecks);
+            context: effective.Context.WithProgress([], athlete.Age), maxChecks: athlete.MaxChecks);
         var saved = await Save(FitnessSetupEntries.Profile(new(birth!.Value, sex!, height), now))
             && await Save(FitnessSetupEntries.Setup(choices, now)) && await Save(FitnessSetupEntries.Goal(goal, now))
             && await Save(FitnessSetupEntries.Plan(plan, now)) && await Save(PendingFitness.WeighIn(weight, now));

@@ -44,6 +44,20 @@ class FitnessProfileTests(test_fitness.FitnessTests):
                     {"ladders": {"machine": [[60, 5, 5]]}}, {"ladders": {"machine": []}}, {"ladders": {"Machine!": [[5, 5, 60]]}}, {"ladders": {"machine": [[0, 5, 60]]}}):
             self.assertEqual(self.save("setup", {**SETUP, **bad}).status_code, 400, bad)
 
+    def test_shared_workouts_reach_the_family(self):
+        owner, token = self.selected("sample-a")
+        other, _ = self.selected("sample-b")
+        items = [{"exercise": "lat-pulldown", "sets": 3, "reps": 10}, {"exercise": "plank", "sets": 3, "reps": 45}]
+        for entry_id, data in (("a" * 32, {"name": " Gym day ", "items": items, "shared": True}), ("b" * 32, {"name": "Mine", "items": items})):
+            self.assertEqual(self.put(owner, token, entry_id, {"kind": "workout", "at": AT, "data": data}).status_code, 201)
+        seen = lambda client: [(entry["author"], entry["data"]) for entry in self.go(client, "GET", f"{API}/shared/workouts").json["entries"] if entry["kind"] == "workout"]
+        self.assertEqual(seen(other), [("sample-a", {"name": "Gym day", "items": items, "shared": True})])
+        self.assertEqual(seen(owner), [])
+        good = {"name": "Day", "items": items}
+        for bad in ({"items": []}, {"items": items * 2}, {"name": ""}, {"shared": 1}, {"items": items * 6}, {"items": [{**items[0], "kg": 40}]},
+                    {"items": [{**items[0], "reps": 0}]}, {"items": [{**items[0], "sets": 11}]}, {"items": [{**items[0], "exercise": "Bench!"}]}):
+            self.assertEqual(self.put(owner, token, "c" * 32, {"kind": "workout", "at": AT, "data": {**good, **bad}}).status_code, 400, bad)
+
     def test_plan_keeps_strong_day(self):
         strong = {**PLAN, "days": [{**PLAN["days"][0], "strong": True}, PLAN["days"][1]]}
         self.assertEqual(self.save("plan", strong).status_code, 201)
