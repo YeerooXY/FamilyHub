@@ -30,7 +30,12 @@ internal sealed class MauiAudioDeck : IAudioDeck
     public double SeekPosition => AudioRouting.Player(media)?.CurrentPosition is >= 0 and var milliseconds
         ? milliseconds / 1000d : Position;
 #endif
+#if ANDROID
+    // The toolkit reads the length once, when the song is ready. A preview grows after that (22 Dec 2026: the seek bar stood at 1:40).
+    public double Duration => Math.Max(media.Duration.TotalSeconds, AudioRouting.Player(media)?.Duration is > 0 and var milliseconds ? milliseconds / 1000d : 0);
+#else
     public double Duration => media.Duration.TotalSeconds;
+#endif
     public double Volume { get => media.Volume; set => media.Volume = value; }
     public bool TransportEnabled { set { } }
 

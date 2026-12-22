@@ -61,8 +61,15 @@ def related_artists(name):
 
 def suggestions(artist, title, library, *, read=None):
     reader = read or _bounded_reader(25)
-    url, name = radio.seed(artist, title, read=reader)
-    playlist = radio.read_radio(url, name, read=reader)
+    try:
+        url, name = radio.seed(artist, title, read=reader)
+        playlist = radio.read_radio(url, name, read=reader)
+    except (PlaylistError, OSError):
+        # Deezer has no such artist, or one without songs: often the channel that uploaded the song.
+        url = radio.seed_by_title(title, read=reader)
+        if url is None:
+            raise
+        playlist = radio.read_radio(url, f"{title} Radio", read=reader)
     kind, seed_id = radio.URL.fullmatch(url).groups()
     results = []
     for row in playlist["tracks"]:

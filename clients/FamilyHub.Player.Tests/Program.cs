@@ -88,9 +88,9 @@ for (var run = 0; run < 100; run++)
     await player.NextAsync(); Check(player.QueueIndex == tracks.Count - 1, "Queue did not stop at its end");
     player.ToggleShuffle(); await player.PlayAsync(tracks[0], tracks); await player.NextAsync();
     Check(player.Current == tracks[1], "Normal order changed");
-    player.ToggleShuffle(); var before = player.Queue.ToList(); session.FailPlayback = true;
+    player.ToggleShuffle(); var (before, at) = (player.Queue.ToList(), player.QueueIndex); session.FailPlayback = true;
     try { await player.NextAsync(); throw new Exception("Expected playback failure"); } catch (IOException) { }
-    Check(player.Queue.SequenceEqual(before) && player.QueueIndex == 1, "Failed shuffle changed queue");
+    Check(player.Queue.SequenceEqual(before) && player.QueueIndex == at, "Failed shuffle changed queue");
     Check(session.StageReasons[(session.Stages.Last(entry => entry.Stage == "play").Action, "failed")] == "io",
         "Playback failure diagnostics lost the load error category");
     await player.SetVolumeAsync(-5); Check(player.Volume == 0 && WindowsAudioPlayer.Last!.Volume == 0, "Volume minimum");
@@ -516,6 +516,11 @@ for (var run = 0; run < 100; run++)
     for (var tick = 0; tick < 24; tick++) primary.Tick(1);
     await Task.Delay(30);
     Check(!secondary.Playing && player.Current == preview, "Growing preview began a crossfade");
+    // The deck knows the 10 seconds written so far; the song is 30 seconds long.
+    primary.StreamDuration = primary.LocalDuration = 10;
+    Check(player.Duration == 30 && player.Position > 10, "A growing preview showed the length written so far");
+    primary.StreamDuration = primary.LocalDuration = 34;
+    Check(player.Duration == 34, "A preview longer than announced kept the shorter length");
     await player.NextAsync();
     Check(player.Current?.Id == tracks[3].Id, "Preview prevented the next-track handoff");
     Check(session.Events.Count == 1, "Preview recorded duplicate listening events");

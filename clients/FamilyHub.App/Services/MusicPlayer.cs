@@ -115,7 +115,9 @@ public sealed partial class MusicPlayer(MusicSession session)
         ? RemoteActive && RemotePlaying ? Math.Min(saved + Math.Min(remoteValidFor, System.Diagnostics.Stopwatch.GetElapsedTime(remoteAt).TotalSeconds),
             remoteDuration > 0 ? remoteDuration : Current?.Duration is > 0 and var length ? length : double.MaxValue) : saved
         : sourceReady ? deck?.Position ?? 0 : 0;
-    public double Duration => preparing || !sourceReady || deck?.Opening == true ? Current?.Duration ?? 0 : deck?.Duration ?? 0;
+    // A preview plays while the server still writes it, so the deck knows only the length written so far.
+    public double Duration => preparing || !sourceReady || deck?.Opening == true ? Current?.Duration ?? 0
+        : Current?.PlaybackVersion is "preview-hls" or "preview-source" ? Math.Max(deck?.Duration ?? 0, Current.Duration) : deck?.Duration ?? 0;
     private long? seekingVersion;
     public bool Seeking => seekingVersion == requestVersion;
     public bool CanSeek => (sourceReady || resumePosition is not null) && !Preparing && !Seeking && Duration > 0;

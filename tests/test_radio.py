@@ -88,6 +88,21 @@ class Radio(unittest.TestCase):
         self.assertEqual(radio.seed("bruno x spacc", "Fiatal Bajnokok", read=pages.__getitem__), ("familyhub-radio:artist:98", "Fiatal Bajnokok Radio"))
         self.assertEqual(radio.seed("bruno x spacc", read=pages.__getitem__)[0], "familyhub-radio:artist:98")
 
+    def test_an_upload_by_a_channel_goes_on_from_the_song_itself(self):
+        # "Bombalaya" by the channel "Music Nation": Deezer's artist of that name is empty, and the queue stopped (22 Dec 2026).
+        from music_web.listening import similar_songs
+        dnmo = song(90, "DNMO", "Bombalaya")
+        pages = {"search?q=music+nation+Bombalaya&limit=10": {"data": [dnmo]}, "search/artist?q=music+nation&limit=10": {"data": [{"id": 5, "name": "Music Nation"}]},
+                 "artist/5/radio?limit=50": {"error": {"code": 800}}, "artist/5/top?limit=50": {"data": []}, "artist/5/top?limit=5": {"data": []}, "artist/5/related?limit=8": {"data": []},
+                 "search?q=Bombalaya&limit=10": {"data": [song(91, "DNMO", "Bombalaya (Blooom Remix)"), dnmo]},
+                 "track/90": dnmo} | {path: page for path, page in PAGES.items() if path.startswith("artist/")}
+        found = similar_songs.suggestions("music nation", "Bombalaya", [], read=pages.__getitem__)
+        self.assertIn("Break Your Heart", [row["title"] for row in found])
+        self.assertNotIn("deezer:90", [row["id"] for row in found])
+        pages["search?q=Bombalaya&limit=10"] = {"data": [song(92, "Someone", "Bombalaya twice")]}
+        with self.assertRaises(OSError):
+            similar_songs.suggestions("music nation", "Bombalaya", [], read=pages.__getitem__)
+
     def test_seed_still_splits_two_artists_joined_by_an_x(self):
         pages = {"search?q=koven+x+shockone+Night&limit=10": {"data": []}, "search/artist?q=koven+x+shockone&limit=10": {"data": []},
                  "search?q=koven+Night&limit=10": {"data": [song(71, "Koven", "Night")]}}

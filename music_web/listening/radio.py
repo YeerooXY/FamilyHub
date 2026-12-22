@@ -97,6 +97,18 @@ def seed(artist, title="", read=_deezer):
     raise PlaylistError("No radio found for this song. Try a song by another artist.")
 
 
+def seed_by_title(title, read=_deezer):
+    """The best-known song with this exact title, as a radio address, or None. For uploads whose channel is not the artist:
+    "Bombalaya" by "Music Nation" is a song by DNMO, and Deezer's Music Nation has no songs (22 Dec 2026)."""
+    from urllib.parse import urlencode
+    title = _TITLE_SUFFIX.sub("", (title or "").strip())
+    plain = re.sub(r"\s*[\[(][^\])]*[\])]", "", title).strip() or title
+    if not _key(plain): return None
+    rows = read("search?" + urlencode(dict(q=plain, limit=10))).get("data")
+    songs = [row for row in rows or [] if isinstance(row, dict) and _key(row.get("title")) == _key(plain)]
+    return f"familyhub-radio:track:{int(songs[0]['id'])}" if songs else None
+
+
 def read_radio(url, name, progress=None, read=_deezer):
     """Builds the radio's track rows: the seed song first, then a mix of similar songs."""
     match = URL.fullmatch(url or "")
