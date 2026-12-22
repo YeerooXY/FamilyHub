@@ -82,6 +82,11 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
 
     return {
         connectionChanged: ctx.connectionChanged,
+        // A new media ticket after the server forgot the old one. The base is changed in place: every module holds this same URL.
+        renewMedia({media_url, media_ticket}) {
+            ctx.mediaBase.pathname = new URL(media_url).pathname;
+            ctx.session.media_ticket = media_ticket;
+        },
         stepBack,
         async restoreNavigation(value, keepFocus = false, showHome = false) {
             ctx.playback.abortResume();

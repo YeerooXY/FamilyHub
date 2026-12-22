@@ -26,10 +26,16 @@ internal static class MovieCollectionsFixture
          "ProviderIds":{"Tmdb":"11"}}
         """;
 
+    // A restarted server knows none of the tickets it gave out before.
+    public static int Ticket = 1, Sessions;
+
     public static async Task<HttpResponseMessage?> Respond(HttpRequestMessage request, string path, CancellationToken token)
     {
         switch (path)
         {
+            case "/api/movies/session":
+                Interlocked.Increment(ref Sessions);
+                return Json($$"""{"media_ticket":"fixture{{Ticket}}","url":"https://movies.fixture.test/","media_url":"https://music.fixture.test/media/fixture{{Ticket}}/","user":"viewer","downloads_enabled":true,"audio_tracks_enabled":true}""");
             case "/api/movies/collections":
                 return request.Method == HttpMethod.Get ? Json(Collections) : new(HttpStatusCode.MethodNotAllowed);
             case "/api/movies/collections/request":
@@ -49,6 +55,7 @@ internal static class MovieCollectionsFixture
             case "/api/movies/library":
                 using (var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)))
                 {
+                    if (body.RootElement.GetProperty("ticket").GetString() != "fixture" + Ticket) return new(HttpStatusCode.NotFound);
                     var resource = body.RootElement.GetProperty("path").GetString();
                     var query = body.RootElement.GetProperty("query").GetString() ?? "";
                     return Json(resource switch
@@ -56,6 +63,8 @@ internal static class MovieCollectionsFixture
                         "Items" when query.Contains("includeItemTypes=Movie", StringComparison.Ordinal) =>
                             "{\"result\":{\"Items\":[" + LocalFilm + "],\"TotalRecordCount\":1}}",
                         "Items/1234567890abcdef1234567890abcdef" => "{\"result\":" + LocalFilm + "}",
+                        "Items/1234567890abcdef1234567890abcdef/PlaybackInfo" =>
+                            """{"result":{"PlaySessionId":"1","MediaSources":[{"Id":"source","Container":"mp4","SupportsDirectPlay":true,"SupportsDirectStream":true,"MediaStreams":[]}]}}""",
                         _ => """{"result":{"Items":[],"TotalRecordCount":0}}"""
                     });
                 }

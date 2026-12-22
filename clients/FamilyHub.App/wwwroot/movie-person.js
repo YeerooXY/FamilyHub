@@ -114,7 +114,13 @@ export function createMoviePerson(ctx) {
                     bio.classList.toggle("movie-person-bio-clipped", !expand.hidden);
                 }
             }
-            if (!owned) return;
+            // Without the library the films still show, but which of them are already here is unknown.
+            if (!owned) { renderMore(); return; }
+            const unchecked = shelves.querySelector("[data-unchecked]");
+            if (unchecked) {
+                if (unchecked.contains(document.activeElement)) heading.focus({preventScroll: true});
+                unchecked.remove();
+            }
             if (shelves.childElementCount) { renderMore(); return; }
             const inLibrary = el("section"), rows = el("div");
             inLibrary.className = "movie-shelf";
@@ -134,17 +140,18 @@ export function createMoviePerson(ctx) {
             renderMore();
         }
         function renderMore() {
-            if (!owned || !person || shelves.querySelector(".movie-person-films")) return;
-            const localIds = new Set(owned.filter(item => item.Type === "Movie").map(tmdbIdOf));
-            const localNames = new Set(owned.filter(item => item.Type === "Movie" && !tmdbIdOf(item))
+            if (!person || shelves.querySelector(".movie-person-films")) return;
+            const localIds = new Set((owned ?? []).filter(item => item.Type === "Movie").map(tmdbIdOf));
+            const localNames = new Set((owned ?? []).filter(item => item.Type === "Movie" && !tmdbIdOf(item))
                 .map(item => searchTitle(item.Name) + ":" + item.ProductionYear));
             const films = person.films.filter(film => !localIds.has(String(film.id)) &&
                 !localNames.has(searchTitle(film.title) + ":" + film.year));
             if (!films.length) return;
             const more = el("section"), list = el("ul");
             more.className = "movie-person-films";
+            more.toggleAttribute("data-unchecked", !owned);
             list.setAttribute("role", "list");
-            more.append(el("h3", t("More films")), list);
+            more.append(el("h3", owned ? t("More films") : t("Films")), list);
             for (const film of films) {
                 const row = el("li"), message = el("p");
                 message.setAttribute("role", "status");
@@ -155,7 +162,7 @@ export function createMoviePerson(ctx) {
                 if (film.year) open.append(el("small", film.year));
                 open.setAttribute("aria-label", film.year ? `${film.title} (${film.year})` : film.title);
                 row.append(open);
-                if (session.requests_enabled) {
+                if (owned && session.requests_enabled) {
                     const action = ctx.requestTitleAction(film, null, message, row);
                     if (action) row.append(action);
                     row.append(message);

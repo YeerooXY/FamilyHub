@@ -287,8 +287,16 @@
         try
         {
             var usage = path == "MediaUsage";
-            var result = await api.RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Post, "/api/movies/library",
+            Task<System.Text.Json.JsonElement> Ask() => api.RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Post, "/api/movies/library",
                 new { ticket = mediaTicket, path, query = usage ? MovieConnectionKind() : query, payload }, timeout.Token);
+            var ticket = mediaTicket;
+            System.Text.Json.JsonElement result;
+            try { result = await Ask(); }
+            catch (FamilyHubApiException error) when (error.StatusCode == 404)
+            {
+                if (!await RenewMedia(api, ticket, timeout.Token)) throw;
+                result = await Ask();
+            }
             if (result.ValueKind == System.Text.Json.JsonValueKind.Object &&
                 (usage || path.StartsWith("Sessions/Playing", StringComparison.Ordinal)) &&
                 result.TryGetProperty("result", out var snapshot)) dataUsage.Record(snapshot);
@@ -296,6 +304,35 @@
         }
         catch (Exception error) when (error is FamilyHubApiException or HttpRequestException or OperationCanceledException or InvalidDataException or ObjectDisposedException)
         { return "{}"; }
+    }
+
+    private readonly SemaphoreSlim renewing = new(1, 1);
+
+    // The server keeps media tickets in memory for eight hours, so an open Movies screen loses its ticket when the server restarts
+    // (22 Dec 2026: every library check failed after an update until the app was reopened). A 404 can also mean a missing title, so
+    // a small request checks first that the ticket itself is gone; a working ticket stays, because a playing film uses it.
+    private async Task<bool> RenewMedia(FamilyHubApi api, string? used, CancellationToken cancel)
+    {
+        await renewing.WaitAsync(cancel);
+        try
+        {
+            if (mediaTicket != used) return true;
+            if (shelf is null) return false;
+            try
+            {
+                await api.RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Post, "/api/movies/library",
+                    new { ticket = used, path = "Items", query = "recursive=true&limit=1", payload = (object?)null }, cancel);
+                return false;
+            }
+            catch (FamilyHubApiException error) when (error.StatusCode == 404) { }
+            var connection = await api.RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Post, "/api/movies/session",
+                new { device = Guid.NewGuid().ToString("N") }, cancellationToken: cancel);
+            mediaTicket = connection.GetProperty("media_ticket").GetString();
+            await shelf.InvokeVoidAsync("renewMedia", cancel, connection);
+            return true;
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or KeyNotFoundException) { return false; }
+        finally { renewing.Release(); }
     }
 
     [JSInvokable]

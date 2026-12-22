@@ -106,6 +106,8 @@ app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
     FixtureLauncher.LastAddress = null;
     FixtureApi.Startup = scenario;
 });
+app.MapPost("/fixture/movie-server-restart", () => { MovieCollectionsFixture.Sessions = 0; return ++MovieCollectionsFixture.Ticket; });
+app.MapGet("/fixture/movie-sessions", () => MovieCollectionsFixture.Sessions);
 app.MapGet("/fixture/update-check", () => new {
     Count = Volatile.Read(ref FixtureApi.UpdateChecks),
     PublicRequests = Volatile.Read(ref FixtureApi.PublicUpdateRequests),

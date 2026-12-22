@@ -12,8 +12,20 @@ reviewMovieProfiles(async (browser, profile, options) => {
         await trailer.waitFor();
         assert.equal(await trailer.getAttribute("href"), "https://www.youtube.com/watch?v=abcdefghijk");
         const credit = film.getByRole("button", {name: "Film Actor 1 Crew member", exact: true});
+        // The library check fails (the server had restarted, 22 Dec 2026): the films still show, without download buttons, until a retry works.
+        const down = url => url.searchParams.has("personIds"), fail = route => route.request().method() === "OPTIONS"
+            ? route.fallback() : route.fulfill({status: 404, headers: {"Access-Control-Allow-Origin": "*"}, body: ""});
+        await page.route(down, fail);
         await credit.press("Space");
         const person = page.getByRole("region", {name: "Film Actor 1", exact: true});
+        await person.getByText("Could not check your library. Try again.").waitFor();
+        await person.getByRole("heading", {name: "Films", exact: true}).waitFor();
+        assert.equal(await person.getByRole("button", {name: "Open Road (2018)", exact: true}).count(), 1);
+        assert.equal(await person.getByRole("button", {name: /^Request download/}).count(), 0);
+        await page.unroute(down, fail);
+        await person.getByRole("button", {name: "Retry person details"}).press("Enter");
+        await person.getByRole("heading", {name: "More films", exact: true}).waitFor();
+        assert.equal(await person.getByRole("heading", {name: "Films", exact: true}).count(), 0);
         await person.getByText("1974", {exact: true}).waitFor();
         assert.equal(await person.getByText("Acting", {exact: true}).isVisible(), true);
         assert.equal(await person.getByRole("heading", {level: 2}).evaluate(node => document.activeElement === node), true);
