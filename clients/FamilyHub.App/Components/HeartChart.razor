@@ -5,6 +5,7 @@
     <div class="hr-head">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
         <b>@Trace.Stats.Average</b><span>@L["Avg bpm"]</span>
+        @if (Trace.Peak is null) { <b>@Trace.Stats.Max</b><span>@L["Max bpm"]</span> }
         <output class="hr-read" aria-hidden="true"></output>
     </div>
     <div class="hr-plot">
@@ -17,13 +18,15 @@
                 <defs><linearGradient id="@($"{Id}-fill")" x1="0" y1="0" x2="0" y2="1"><stop class="hr-fill-top" offset="0" /><stop class="hr-fill-end" offset="1" /></linearGradient></defs>
                 @foreach (var part in Parts())
                 {
+                    @if (part.Gap is { } gap) { <path class="hr-stroke hr-gap" d="@gap" /> }
                     <path fill="url(#@Id-fill)" d="@($"{part.Line} L{F(part.To)} 100 L{F(part.From)} 100 Z")" />
                     <path class="hr-stroke" d="@part.Line" />
                 }
             </svg>
-            <span class="hr-dot hr-peak" style="@Place(Trace.Peak)" aria-hidden="true"><b>@Trace.Stats.Max</b></span>
+            @foreach (var part in Parts().Where(part => part.Alone is not null)) { <span class="hr-dot hr-mean" style="@Place(part.Alone!)" aria-hidden="true"></span> }
+            @if (Trace.Peak is { } peak) { <span class="hr-dot hr-peak" style="@Place(peak)" aria-hidden="true"><b>@Trace.Stats.Max</b></span> }
             <span class="hr-cursor" aria-hidden="true"></span><span class="hr-dot hr-at" aria-hidden="true"></span>
-            <input id="@Id" class="hr-range" type="range" min="0" max="@(Trace.Points.Count - 1)" value="@PeakIndex" aria-label="@L["Heart rate"].Value" aria-valuetext="@($"{Clock(Trace.Peak.Second)}, {L["{0} bpm", Trace.Stats.Max].Value}")" />
+            <input id="@Id" class="hr-range" type="range" min="0" max="@(Trace.Points.Count - 1)" value="@Start" aria-label="@L["Heart rate"].Value" aria-valuetext="@($"{Clock(Trace.Points[Start].Second)}, {L["{0} bpm", Trace.Points[Start].Bpm].Value}")" />
         </div>
     </div>
     <div class="hr-times" aria-hidden="true"><span>@Clock(0)</span><span>@Clock(Trace.Seconds / 2)</span><span>@Clock(Trace.Seconds)</span></div>
@@ -38,13 +41,14 @@
     protected override void OnParametersSet()
     {
         var bottom = Trace.Points.Min(point => point.Bpm);
-        step = Trace.Stats.Max - bottom > 70 ? 40 : 20;
+        var top = Trace.Points.Max(point => point.Bpm);
+        step = top - bottom > 70 ? 40 : 20;
         low = Math.Max(0, (bottom - 4) / step * step);
         // Room above the highest point for its number.
-        high = Math.Max(low + 2 * step, (int)Math.Ceiling((Trace.Stats.Max + 4.0) / step) * step);
+        high = Math.Max(low + 2 * step, (int)Math.Ceiling((top + 4.0) / step) * step);
     }
 
-    int PeakIndex => Trace.Points.TakeWhile(point => point != Trace.Peak).Count();
+    int Start => Trace.Peak is { } peak ? Trace.Points.TakeWhile(point => point != peak).Count() : 0;
     double X(HeartPoint point) => Math.Clamp(point.Second * 100.0 / Trace.Seconds, 0, 100);
     double Y(int bpm) => (high - bpm) * 100.0 / (high - low);
     static string Clock(double seconds) => TreadmillBars.Clock((int)Math.Round(seconds));
@@ -55,18 +59,20 @@
     string Data => System.Text.Json.JsonSerializer.Serialize(Trace.Points.Select(point =>
         new object[] { Math.Round(X(point), 2), Math.Round(Y(point.Bpm), 2), Clock(point.Second), L["{0} bpm", point.Bpm].Value }));
 
-    // One line for each stretch without a break; a lone reading is a dot.
-    IEnumerable<(string Line, double From, double To)> Parts()
+    // One line for each measured stretch, with a dotted one from the stretch before it (owner, 23 Dec 2026); a lone reading or average is a dot.
+    IEnumerable<(string Line, double From, double To, string? Gap, HeartPoint? Alone)> Parts()
     {
         var part = new List<HeartPoint>();
+        HeartPoint? before = null;
         foreach (var point in Trace.Points)
         {
-            if (point.Break && part.Count > 0) { yield return Draw(part); part = []; }
+            if (point.Break && part.Count > 0) { yield return Draw(part, before); before = part[^1]; part = []; }
             part.Add(point);
         }
-        yield return Draw(part);
+        yield return Draw(part, before);
     }
 
-    (string, double, double) Draw(List<HeartPoint> part) =>
-        ("M" + string.Join(" L", part.Select(point => $"{F(X(point))} {F(Y(point.Bpm))}")) + (part.Count == 1 ? " h0" : ""), X(part[0]), X(part[^1]));
+    (string, double, double, string?, HeartPoint?) Draw(List<HeartPoint> part, HeartPoint? before) =>
+        ("M" + string.Join(" L", part.Select(At)), X(part[0]), X(part[^1]), before is null ? null : $"M{At(before)} L{At(part[0])}", part.Count == 1 ? part[0] : null);
+    string At(HeartPoint point) => $"{F(X(point))} {F(Y(point.Bpm))}";
 }

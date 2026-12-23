@@ -84,7 +84,10 @@ internal static class HeartRateChecks
         CardioRun Ran(int after) => new(began.AddMinutes(after), "Hills", 600, 90, 78, false, new(150, 172), [new(0, 130), new(600, 172)]);
         var joined = HeartTrace.Joined([Measured(9, 120), saved], [FitnessRecords.Cardio(Ran(20)).ToEntry().ToCardioRun(), Ran(300)])!;
         Check(joined.Seconds == 1800 && joined.Peak == new HeartPoint(1800, 172) && joined.Points.Count == 8 && joined.Stats.Average == 128, $"a day's line, got {joined.Seconds}, {joined.Peak}, {joined.Stats}");
-        Check(HeartTrace.Joined([], [Ran(0)]) is null && HeartTrace.Joined([Measured(0, 110) with { HeartLine = null }], []) is null, "no line without a measured exercise");
+        Check(HeartTrace.Joined([], [Ran(0)]) is null && HeartTrace.Joined([Measured(0, 110) with { HeartLine = null }], []) is null, "one average is no line");
+        var averages = HeartTrace.Joined([Measured(0, 110) with { HeartLine = null }, Measured(9, 120) with { HeartLine = null }, Measured(18, 130)], [])!;
+        Check(averages.Points.Take(3).SequenceEqual([new(0, 110), new(540, 120, true), new(1080, 130, true)]) && averages.Peak is { Bpm: 139 }, "exercises with only an average join by it, with dotted lines");
+        Check(HeartTrace.Joined([Measured(0, 110) with { HeartLine = null }, Measured(9, 120) with { HeartLine = null }], []) is { Peak: null, Stats.Max: 129 }, "a highest value that is not on the line has no mark");
 
         // They are saved with the exercise and the run, survive a corrected set, and make up the day's numbers by how long each took.
         var start = DateTimeOffset.FromUnixTimeSeconds(1796000000);

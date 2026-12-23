@@ -14,7 +14,9 @@
 .hr-fill-top { stop-color:var(--hr-line); stop-opacity:.5; }
 .hr-fill-end { stop-color:var(--hr-line); stop-opacity:0; }
 .hr-stroke { fill:none; stroke:var(--hr-line); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.hr-gap { stroke-dasharray:0 7; opacity:.75; }
 .hr-dot { position:absolute; width:12px; height:12px; translate:-50% -50%; border-radius:50%; background:var(--hr-line); box-shadow:0 0 0 2px var(--fh-bg); pointer-events:none; }
+.hr-mean { width:9px; height:9px; }
 .hr-peak b { position:absolute; left:50%; bottom:calc(100% + 4px); translate:-50% 0; white-space:nowrap; font-size:var(--fh-text-md); font-weight:850; line-height:1; text-shadow:0 0 6px var(--fh-bg), 0 0 3px var(--fh-bg); }
 .hr-cursor { position:absolute; inset-block:0; width:1px; background:color-mix(in srgb, var(--fh-ink) 50%, transparent); pointer-events:none; }
 .hr-chart:not([data-reading]) :is(.hr-cursor, .hr-at) { display:none; }

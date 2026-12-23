@@ -60,11 +60,11 @@ async function run(name, engine, options, sizes) {
         // A week of training before today: the bench press twice, and a cardio run and a weigh-in that stay out of the workouts.
         await post('reset'); await post('seed/new');
         const day = 86400, noon = Math.floor(new Date().setHours(12, 0, 0, 0) / 1000); // Near midnight, minutes before now are another date.
-        // Yesterday's bench press and run have a heart rate over time, last week's bench press only its numbers; the push-ups have none.
+        // Yesterday's bench press and run have a heart rate over time, last week's bench press only its numbers; as do yesterday's push-ups.
         const lifts = [[8, 'Bench press', [set(20, 8, [20, 8], true), set(40, 8), set(40, 8), set(40, 6)], {bpm_avg: 119, bpm_max: 141}], [1, 'Bench press', [set(42.5, 8), set(42.5, 9, [42.5, 8]), set(42.5, 7, [42.5, 8])], {bpm_avg: 128, bpm_max: 157, bpm_line: [0, 96, 60, 118, 120, 141, 180, 122, 240, 152, 270, 157, 330, 131, 420, 126]}],
-            [1, 'Push-up', [set(0, 12), set(0, 10)]]];
+            [1, 'Push-up', [set(0, 12), set(0, 10)], {bpm_avg: 112, bpm_max: 130}]];
         for (const [index, [ago, exercise, sets, heart]] of lifts.entries())
-            await post('entry/' + String(index + 1).padStart(32, 'a'), {kind: 'lift', at: noon - ago * day + index * 60, data: {exercise, sets, day: 'push', ...heart}});
+            await post('entry/' + String(index + 1).padStart(32, 'a'), {kind: 'lift', at: noon - ago * day + index * 600, data: {exercise, sets, day: 'push', ...heart}});
         await post('entry/' + '1'.padStart(32, 'c'), {kind: 'cardio', at: noon - day + 18000, data: {name: 'Treadmill run', seconds: 1500, kcal: 212.4, kg: 82.5, stoppedEarly: false, bpm_avg: 142, bpm_max: 171, bpm_line: [0, 92, 200, 128, 500, 149, 520, 0, 700, 140, 1000, 171, 1300, 155, 1500, 138]}});
 
         // The plan: Back from the day leads to the other workouts; each day of the week is one of them.
@@ -207,7 +207,7 @@ async function run(name, engine, options, sizes) {
         assert.match(await text('.fit-list .hr-head'), /142 Avg bpm/, `${name} the past run shows its average`);
         assert.equal(await text('.fit-list .hr-peak'), '171', `${name} the past run marks its highest point`);
         assert.ok((await page.locator('.fit-list .hr-peak b').boundingBox()).height < 30, `${name} the highest number stays on one line`);
-        assert.equal(await chart.locator('.hr-stroke').count(), 2, `${name} no line is drawn across the gap`);
+        assert.deepEqual([await chart.locator('.hr-stroke:not(.hr-gap)').count(), await chart.locator('.hr-gap').count()], [2, 1], `${name} the gap is dotted`);
         await page.waitForTimeout(450);
         const spot = await page.locator('#fit-run-heart').boundingBox();
         await page.mouse.move(spot.x + 2, spot.y + spot.height / 2);
@@ -226,6 +226,7 @@ async function run(name, engine, options, sizes) {
         assert.equal(await page.locator('.fit-done-ex').count(), 2, `${name} the day lists its exercises`);
         assert.match(await text('.fit-summary-stats'), /kg/i, `${name} the day shows its numbers`);
         assert.deepEqual([await text('.hr-head'), await text('.hr-peak')], ['128 Avg bpm', '157'], `${name} the day draws its heart rate, without the evening run`);
+        assert.deepEqual([await page.locator('.hr-gap').count(), await page.locator('.hr-mean').count()], [1, 1], `${name} a dotted line leads to the average of an exercise without readings`);
         await shoot('6-day');
         await fits('a day');
         await page.locator('#fit-hist-ex-0').click();
