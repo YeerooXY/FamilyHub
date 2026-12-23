@@ -78,6 +78,13 @@ async function check(browser, name, options) {
         assert.ok(await page.locator('.fit-summary .fit-done-list li').count() >= 1, `${name} ${label} lists the exercise`);
     }
 
+    // The cool-down still follows the summary (owner, 23 Dec 2026: it was skipped together with it).
+    async function stretch() {
+        await page.locator('#fit-summary-done').click();
+        await page.locator('.st-stage').waitFor({timeout: 5000});
+        await focus('st-pause', 'the cool-down after the summary');
+    }
+
     await post('reset');
     await post('seed/new');
     await page.goto(origin + '/outage/fitness');
@@ -89,6 +96,7 @@ async function check(browser, name, options) {
     await page.locator('#tm-skip').click();
     await summary('Skip cardio');
     await shoot('2-summary');
+    await stretch();
 
     // Back is the same as skipping, and connecting from the main button hands over to Start.
     await post('reset');
@@ -106,6 +114,7 @@ async function check(browser, name, options) {
     await fits('the connected treadmill screen');
     await page.locator('#fit-back').click();
     await summary('Back from the treadmill');
+    await stretch();
     assert.deepEqual(errors, [], name + ' no page errors');
     await page.context().close();
     console.log(name + ' passed');
