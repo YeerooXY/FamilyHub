@@ -110,6 +110,7 @@ export function bind(surface, receiver) {
         if (!done.ghost) return null;
         done.ghost.remove();
         done.source.classList.remove('sh-lifted');
+        surface.style.removeProperty('--sh-dragged');
         suppressUntil = performance.now() + 400;
         return done;
     };
@@ -120,6 +121,8 @@ export function bind(surface, receiver) {
             if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_START) return;
             drag.ghost = ghost(surface, drag);
             drag.source.classList.add('sh-lifted');
+            surface.style.setProperty('--sh-dragged', drag.ghost.style.getPropertyValue('--piece'));
+            receiver.invokeMethodAsync('Lifted').catch(() => {});
         }
         event.preventDefault();
         [drag.x, drag.y] = [event.clientX, event.clientY];
@@ -133,6 +136,9 @@ export function bind(surface, receiver) {
         const fromBoard = done.source.classList.contains('sh-cell');
         // A tray piece dropped off the board stays in the tray, turned as it was in the hand; a board piece goes back to the tray.
         if (!target && !fromBoard && !done.turns) return;
+        // The press focused the tray piece, whose button goes away with the drop. The game takes the focus, so the keys keep acting on
+        // the piece under the mouse.
+        if (target && document.activeElement === done.source) surface.focus({preventScroll: true});
         receiver.invokeMethodAsync('Drop', done.piece, target ? Number(target.dataset.row) - done.grab[0] : -1,
             target ? Number(target.dataset.col) - done.grab[1] : -1, !!target, done.turns).catch(() => {});
     };

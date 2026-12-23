@@ -190,6 +190,14 @@ async function check(name, engine, options, reducedMotion) {
             await orient(today.pieces[1].orientation, false);
             await trayPiece(1).click();
             await pressed(1, 'false');
+            // Another piece is still picked and shows its place on the board. It ends with the drag: only the piece in the hand
+            // shows where it would land, in its own colour.
+            await trayPiece(2).click();
+            await pressed(2, 'true');
+            if (desktop) {
+                await cell(...today.pieces[1].first).hover();
+                await screen.locator('.sh-preview, .sh-blocked').first().waitFor();
+            }
             const from = await trayPiece(1).locator('i').first().boundingBox();
             const to = await cell(...today.pieces[1].first).boundingBox();
             await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -197,10 +205,20 @@ async function check(name, engine, options, reducedMotion) {
             await page.mouse.move(to.x + to.width / 2 - 20, to.y + to.height / 2 - 20, {steps: 6});
             await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {steps: 4});
             assert.ok(await screen.locator('.sh-drop-ok').count() > 0, name + ': the drop target lights up');
+            await pressed(2, 'false');
+            assert.equal(await screen.locator('.sh-preview, .sh-blocked').count(), 0, name + ': an earlier pick still shows its place while another piece is dragged');
+            await page.waitForFunction(piece => {
+                const board = document.querySelector('.sh-board'), probe = board.appendChild(document.createElement('i'));
+                probe.style.background = `color-mix(in srgb, var(--fh-piece-${piece}) 45%, var(--sh-empty))`;
+                const colour = getComputedStyle(probe).backgroundColor;
+                probe.remove();
+                return [...document.querySelectorAll('.sh-drop-ok')].every(cell => getComputedStyle(cell).backgroundColor === colour);
+            }, 1, {timeout: 5000});
             await shot('3-dragging');
             await page.mouse.up();
             await isPlaced(1);
             assert.equal(await page.locator('.sh-ghost').count(), 0, name + ': the dragged copy is gone');
+            assert.ok(await page.evaluate(() => document.activeElement !== document.body), name + ': focus was lost with the dropped piece');
         }
 
         // With a mouse: R and F turn the piece under the pointer without picking it first, and the one in the hand while dragging.
@@ -210,9 +228,10 @@ async function check(name, engine, options, reducedMotion) {
             await trayPiece(last).hover();
             const dealt = await shape(last);
             for (const key of ['f', 'f', 'r', 'r', 'r', 'r']) {
-                const before = await page.evaluate(() => document.querySelector('.sd-status').textContent);
+                // Every turn draws the piece anew. The status line reads the same after two flips, so it cannot tell.
+                const before = await trayPiece(last).locator('.sh-shape').elementHandle();
                 await page.keyboard.press(key);
-                await page.waitForFunction(before => document.querySelector('.sd-status').textContent !== before, before).catch(() => {});
+                await page.waitForFunction(shape => !shape.isConnected, before);
             }
             await page.waitForFunction(([piece, cells]) => document.querySelector(`.sh-piece[data-piece="${piece}"]`).dataset.cells === cells, [last, dealt]);
             await trayPiece(last).click();

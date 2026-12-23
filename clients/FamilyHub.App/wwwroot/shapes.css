@@ -51,10 +51,10 @@
 .shapes .sh-cell.sh-filled:focus-visible { scale:none; z-index:auto; box-shadow:var(--et), var(--er), var(--eb), var(--el); filter:brightness(1.2); }
 
 /* Where the picked or dragged piece would land: its colour faintly when it fits, a red tint when it does not. */
-.shapes .sh-cell:is(.sh-preview, .sh-drop-ok) { background:color-mix(in srgb, var(--preview, var(--fh-accent)) 45%, var(--sh-empty)); }
+.shapes .sh-cell:is(.sh-preview, .sh-drop-ok) { background:color-mix(in srgb, var(--sh-dragged, var(--preview, var(--fh-accent))) 45%, var(--sh-empty)); }
 .shapes .sh-cell:is(.sh-blocked, .sh-drop-bad) { background:color-mix(in srgb, var(--sd-error) 30%, var(--sh-empty)); }
 .shapes .sh-cell:focus-visible { outline:none; scale:1.08; z-index:2; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 70%, transparent), 0 0 16px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
-@media (hover:hover) { .shapes .sh-cell:not(.sh-filled):not(.sh-wall):not(.sh-preview):not(.sh-blocked):hover { background:color-mix(in srgb, var(--sd-ink) 12%, var(--sd-paper)); } }
+@media (hover:hover) { .shapes .sh-cell:not(.sh-filled, .sh-wall, .sh-preview, .sh-blocked, .sh-drop-ok, .sh-drop-bad):hover { background:color-mix(in srgb, var(--sd-ink) 12%, var(--sd-paper)); } }
 
 /* The tray: each piece drawn on its own small grid, in the turn and flip it will be placed with. Every piece has a square place of
    its own, so nothing else moves when it is turned, placed or taken back. */

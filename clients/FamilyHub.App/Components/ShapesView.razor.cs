@@ -209,6 +209,15 @@ public partial class ShapesView : IAsyncDisposable
         StateHasChanged();
     });
 
+    // A drag starts. The piece in the hand is the only one in play, so an earlier pick ends and its outline leaves the board.
+    [JSInvokable]
+    public Task Lifted() => InvokeAsync(() =>
+    {
+        if (disposed || selected is null) return;
+        (selected, hover) = (null, null);
+        StateHasChanged();
+    });
+
     // A piece dragged onto the board: its top-left corner goes to that cell. Dropped outside, a placed piece goes back.
     // Turns are the R and F keys pressed while it was dragged, in order.
     [JSInvokable]
