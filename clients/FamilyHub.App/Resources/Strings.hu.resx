@@ -1233,6 +1233,8 @@
   <data name="Subtitles added to the video" xml:space="preserve"><value>Felirat hozzáadva a videóhoz</value></data>
   <data name="Subtitles were saved. Give the library a moment, then retry or reopen the video." xml:space="preserve"><value>A felirat mentve. Várj egy kicsit, majd próbáld újra, vagy nyisd meg újra a videót.</value></data>
   <data name="Subtitles were saved. Jellyfin could not refresh this title. Retry or ask an admin to check the library." xml:space="preserve"><value>A felirat mentve. A Jellyfin nem frissítette ezt a címet. Próbáld újra, vagy kérd meg az adminisztrátort a könyvtár ellenőrzésére.</value></data>
+  <data name="Getting the subtitles ready. The first time can take a few minutes." xml:space="preserve"><value>A felirat előkészítése folyamatban. Az első alkalommal ez néhány percig is eltarthat.</value></data>
+  <data name="Could not load the subtitles. Close the film and try again." xml:space="preserve"><value>Nem sikerült betölteni a feliratot. Zárd be a filmet, és próbáld újra.</value></data>
   <data name="Subtitles: {0}" xml:space="preserve"><value>Feliratok: {0}</value></data>
   <data name="Suggested details available." xml:space="preserve"><value>Vannak javasolt adatok.</value></data>
   <data name="Suggested guess" xml:space="preserve"><value>Javasolt tipp</value></data>

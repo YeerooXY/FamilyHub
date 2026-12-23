@@ -465,6 +465,6 @@ async function checkArrowPress(page, row, next) {
     assert.deepEqual(await next.evaluate(focusLook), {outline: false, glow: true}, "focused arrow glows without an outline");
 }
 
-module.exports = { app, jellyfin, cors, chromium, output, homeOutput, playerOutput, moviePage, playMovieDetails,
+module.exports = { app, jellyfin, cors, chromium, webkit, devices, output, homeOutput, playerOutput, moviePage, playMovieDetails,
     dismissPlayerTracks, useMovieBridge, verifyMovieProfiles, reviewMovieProfiles, movieFixtureHeader, movieHomeFixture,
     movieDetailFixture, movieAssetPath, stubMovieHls, checkHover, checkArrowPress, focusLook };

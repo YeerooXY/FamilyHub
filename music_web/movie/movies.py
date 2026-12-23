@@ -43,7 +43,7 @@ from types import SimpleNamespace
 from . import movie_catalogue
 from . import movie_index_routes
 from . import movie_releases
-from . import missing_seasons_routes
+from . import missing_seasons_routes, subtitle_warmup
 from .indexer_limits import IndexerLimits
 from . import movie_torrents
 from .movie_sources import fetch_source_icon, service_url
@@ -147,6 +147,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
     movie_trakt.register(app, cfg, body, allow, base)
     audio_items = audio_tracks.register(app, cfg, body, allow, audio_access, audio_library)
     subtitle_provider = movie_subtitles.register(app, cfg, body, allow, audio_library)
+    subtitle_warmup.start(base, cfg.get('JELLYFIN_API_KEY'))
     subtitle_imported = movie_import.start(cfg, service_url(qb.get('url')), base, subtitle_provider)
 
     @app.get('/api/movies/estimate')

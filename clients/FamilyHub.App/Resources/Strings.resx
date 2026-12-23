@@ -1231,6 +1231,8 @@
   <data name="Subtitles added to the video" xml:space="preserve"><value>Subtitles added to the video</value></data>
   <data name="Subtitles were saved. Give the library a moment, then retry or reopen the video." xml:space="preserve"><value>Subtitles were saved. Give the library a moment, then retry or reopen the video.</value></data>
   <data name="Subtitles were saved. Jellyfin could not refresh this title. Retry or ask an admin to check the library." xml:space="preserve"><value>Subtitles were saved. Jellyfin could not refresh this title. Retry or ask an admin to check the library.</value></data>
+  <data name="Getting the subtitles ready. The first time can take a few minutes." xml:space="preserve"><value>Getting the subtitles ready. The first time can take a few minutes.</value></data>
+  <data name="Could not load the subtitles. Close the film and try again." xml:space="preserve"><value>Could not load the subtitles. Close the film and try again.</value></data>
   <data name="Subtitles: {0}" xml:space="preserve"><value>Subtitles: {0}</value></data>
   <data name="Suggested details available." xml:space="preserve"><value>Suggested details available.</value></data>
   <data name="Suggested guess" xml:space="preserve"><value>Suggested guess</value></data>

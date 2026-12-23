@@ -63,11 +63,11 @@ export async function negotiateStream({ctx, item, opener, options, prefs, reques
         DirectPlayProfiles: [{ Type: "Video", Container: "mp4,m4v", VideoCodec: "h264", AudioCodec: "aac,mp3" }],
         TranscodingProfiles: [{ Type: "Video", Context: "Streaming", Protocol: hls ? "hls" : "http",
             Container: hls ? "ts" : "mp4", VideoCodec: "h264", AudioCodec: "aac", MaxAudioChannels: String(outputChannels) }],
-        SubtitleProfiles: [{ Format: "vtt", Method: t("External") }, ...(burnedSubtitle == null ? [] :
-            ["dvdsub", "dvd_subtitle", "pgs", "pgssub", "hdmv_pgs_subtitle"].map(Format => ({ Format, Method: t("Encode") })))] };
+        SubtitleProfiles: [{ Format: "vtt", Method: "External" }, ...(burnedSubtitle == null ? [] :
+            ["dvdsub", "dvd_subtitle", "pgs", "pgssub", "hdmv_pgs_subtitle"].map(Format => ({ Format, Method: "Encode" })))] };
     const condition = (Property, Value) => ({ Condition: "LessThanEqual", Property, Value: String(Value), IsRequired: true });
     profile.CodecProfiles = [{ Type: "Video", Codec: "h264",
-        Conditions: [condition(t("Height"), maxHeight), condition(t("Width"), configuredScreen.width)] }];
+        Conditions: [condition("Height", maxHeight), condition("Width", configuredScreen.width)] }];
     if (limit) {
         profile.MaxStreamingBitrate = limit.bitrate;
         if (limit.audioBitrate) {

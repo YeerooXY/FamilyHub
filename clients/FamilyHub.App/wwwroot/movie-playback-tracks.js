@@ -2,6 +2,7 @@ import { text as t } from "./strings.js";
 import { el, select } from "./movie-dom.js";
 import { preferencesKey, saveMoviePreferences } from "./movie-preferences.js";
 import { libraryId } from "./movie-helpers.js";
+import { subtitleRetries } from "./movie-subtitle-retry.js";
 
 export const languageCodes = {
     hu: ["hu", "hun", "hungarian", "magyar"],
@@ -126,10 +127,18 @@ export async function preparePlaybackTracks({ctx, item, opener, options, prefs, 
     media.referrerPolicy = "no-referrer";
     media.setAttribute("aria-label", item.Name);
     const textTracks = new Map();
+    const retries = subtitleRetries({signal: playerSignal, selected: () => Number(subtitlePick.value),
+        status: text => { if (!searchingSubtitles) run.ui?.subtitleStatus(text); },
+        reload(stream) {
+            removeSubtitleTrack(stream.Index);
+            addSubtitleTrack(stream);
+            playback.setSubtitles(playback.subtitleOverride);
+        }});
     function addSubtitleTrack(s, revision) {
         const track = el("track"); track.kind = "subtitles"; track.label = s.DisplayTitle || s.Language || t("Subtitles");
         track.srclang = s.Language || "und";
         track.src = subtitleUrl(s, revision);
+        retries.watch(track, s);
         media.append(track);
         textTracks.set(s.Index, track.track);
     }
@@ -157,6 +166,7 @@ export async function preparePlaybackTracks({ctx, item, opener, options, prefs, 
         for (const [trackIndex, track] of textTracks)
             track.mode = trackIndex === activeSubtitle ? "hidden" : "disabled"; // hidden: the player draws the cues itself
         subtitlePick.value = String(activeSubtitle);
+        retries.changed();
         const audioFallback = audioIndex == null && audioLanguage !== "default" && (!preferredAudio || preferredAudio.Index !== selectedAudio);
         notice.textContent = [
             audioFallback ? t("{0} audio unavailable. Using the default track.", t(labels[audioLanguage])) : "",
