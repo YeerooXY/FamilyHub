@@ -23,12 +23,10 @@
 .fit-skull { filter:drop-shadow(0 0 6px color-mix(in srgb, var(--fh-flame-glow) 67%, transparent)); }
 @keyframes fit-flicker { from { transform:scale(1, .94) skewX(-2deg); } to { transform:scale(1.03, 1.05) skewX(2deg); } }
 
-/* Plates: a row of bars standing on one floor, with the plan as a thin line across them. */
+/* Plates: a row of bars standing on one floor; a bar's height says how the set went. */
 .fit-plates { --plate-max:40px; --plate-w:24px; --plate-gap:4px; --plate-no:0px; --plate-top:0px; --plate-text:calc(var(--plate-w) * .47); --plate-round:calc(var(--plate-w) * .3); position:relative; display:flex; align-items:flex-end; gap:0; margin:0; padding:0; list-style:none; min-width:0; padding-top:var(--plate-top); }
 .fit-plates[data-size="stage"] { --plate-max:80px; --plate-w:34px; --plate-no:22px; --plate-top:26px; width:100%; justify-content:center; }
 .fit-plates[data-size="mini"] { --plate-max:24px; --plate-w:6px; --plate-gap:2px; }
-.fit-plates::before { content:""; position:absolute; z-index:0; left:0; right:0; bottom:calc(var(--plate-no) + var(--plate-max) * .675); height:1px; background:color-mix(in srgb, var(--fh-ink) 34%, transparent); pointer-events:none; }
-.fit-plates[data-size="mini"]::before { background:color-mix(in srgb, var(--fh-ink) 24%, transparent); }
 .fit-plates li { position:relative; z-index:1; display:grid; justify-items:center; align-content:end; flex:0 1 auto; min-width:0; padding:0 calc(var(--plate-gap) / 2); }
 .fit-plates[data-size="stage"] li { flex:1 1 0; max-width:56px; }
 .fit-plate { position:relative; display:grid; justify-items:center; align-content:end; width:100%; height:var(--plate-max); }

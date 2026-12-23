@@ -72,7 +72,7 @@ async function assertLayout(page, name) {
         const setup = document.querySelector('.tm-setup');
         const box = selector => document.querySelector(selector).getBoundingClientRect();
         const start = box('#tm-start'), title = box('.tm-program'), screen = setup.getBoundingClientRect();
-        const parts = ['.tm-header', '.tm-figure', '.tm-values', '.tm-timeline', '.tm-section-row', '.tm-tool-row', '.tm-sums', '.tm-actions'].map(box);
+        const parts = ['.tm-header', '.tm-sums', '.tm-figure', '.tm-values', '.tm-timeline', '.tm-section-row', '.tm-actions'].map(box);
         const bars = box('.tm-section-strip'), add = box('#tm-add');
         return {
             overflow: [document.scrollingElement, main, document.querySelector('.fit-page'), setup]
@@ -92,7 +92,7 @@ async function assertLayout(page, name) {
     assert(layout.frames.every(color => color === 'rgba(0, 0, 0, 0)'), name + ' no frame around a part ' + layout.frames);
     assert(layout.edges.every(edge => Math.abs(edge) < 1), name + ' setup reaches both edges ' + layout.edges);
     assert.equal(await page.locator('#tm-time-down').innerText(), '−', 'The minus glyph renders');
-    for (const id of ['tm-time-down', 'tm-time-up', 'tm-speed-down', 'tm-speed-up', 'tm-incline-down', 'tm-incline-up', 'tm-add', 'tm-repeat-less', 'tm-repeat-more', 'tm-remove', 'tm-level-up', 'tm-section-select']) {
+    for (const id of ['tm-time-down', 'tm-time-up', 'tm-speed-down', 'tm-speed-up', 'tm-incline-down', 'tm-incline-up', 'tm-add', 'tm-section-select']) {
         const box = await page.locator('#' + id).boundingBox();
         assert(box.width >= 44 && box.height >= 44, name + ' target size ' + id);
     }
@@ -113,14 +113,30 @@ async function checkBars(page, name) {
     await assertLayout(page, name);
 }
 
+// Repeat and Remove live in the section's menu, Level up in the program's (owner, 23 Dec 2026: the screen was crowded).
+async function openMenu(page, button, control) {
+    if (await page.locator('#' + button).getAttribute('aria-expanded') !== 'true') await click(page, button);
+    const target = page.locator('#' + control);
+    await target.waitFor();
+    const box = await target.boundingBox();
+    assert(box.width >= 44 && box.height >= 44, 'target size ' + control);
+}
+async function closeMenu(page, button) {
+    await page.keyboard.press('Escape');
+    await page.locator('.tm-dismiss').waitFor({state: 'detached'});
+    await focus(page, button);
+}
+
 async function checkRepeats(page) {
     const choose = async at => { await click(page, 'tm-section-select'); await click(page, 'tm-section-option-' + at); await text(page, 'tm-section-select', 'Section ' + (at + 1)); };
     const sections = async count => { await click(page, 'tm-section-select'); await page.locator('#tm-section-option-0').waitFor(); assert.equal(await page.locator('[id^="tm-section-option-"]').count(), count); await click(page, 'tm-section-select'); await page.locator('.tm-dismiss').waitFor({state: 'detached'}); };
     const more = async count => {
+        await openMenu(page, 'tm-section-select', 'tm-repeat-more');
         assert.equal(await page.locator('#tm-repeat-more').getAttribute('aria-disabled'), null, 'The repeat + is available');
         await click(page, 'tm-repeat-more');
         await text(page, 'tm-repeat-count', count);
         await focus(page, 'tm-repeat-more');
+        await closeMenu(page, 'tm-section-select');
     };
     await choose(4); await more('×2'); await more('×3'); await sections(5);
     await choose(1); await more('×2');
@@ -128,7 +144,10 @@ async function checkRepeats(page) {
     await choose(0); await more('×2'); await sections(6);
     // Harder sections bring the heart rate near the maximum, and the screen says so before the run starts.
     const warning = page.locator('#tm-heart-warning');
-    for (let step = 0; step < 14 && !(await warning.innerText()); step++) { await click(page, 'tm-level-up'); await page.waitForTimeout(120); }
+    await openMenu(page, 'tm-tab-patterns', 'tm-level-up');
+    for (let step = 0; step < 14 && (!step || !(await warning.innerText())); step++) { await click(page, 'tm-level-up'); await page.waitForTimeout(120); }
+    await focus(page, 'tm-level-up');
+    await closeMenu(page, 'tm-tab-patterns');
     assert.match(await warning.innerText(), /^Up to 1\d\d bpm expected\. Your maximum is about 1\d\d\.$/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight <= 1), 'The warning does not make the page scroll');
     await assertLayout(page, 'with the warning');
@@ -160,6 +179,7 @@ async function checkSectionMotion(page, reduced) {
     await stripCount(page, 6);
     await page.waitForFunction(() => window.tmMotion.some(frame => frame.added > 0));
     await settled();
+    await openMenu(page, 'tm-section-select', 'tm-remove');
     await click(page, 'tm-remove');
     await stripCount(page, 5);
     await settled();
@@ -330,7 +350,12 @@ async function run(name, engine, options, index) {
         await text(page, 'tm-value-speed', '5.5 km/h');
         await click(page, 'tm-speed-down');
         await text(page, 'tm-start', 'Start');
+        await openMenu(page, 'tm-tab-patterns', 'tm-level-up');
+        await focus(page, 'tm-new'); // the menu's own focus comes first
         await click(page, 'tm-level-up');
+        await focus(page, 'tm-level-up');
+        if (output) { await fs.mkdir(output, {recursive: true}); await page.screenshot({path: path.join(output, name + '-program.png'), animations: 'disabled', scale: 'css'}); }
+        await closeMenu(page, 'tm-tab-patterns');
         await text(page, 'tm-start', 'Save and start');
 
         if (name.includes('iphone')) assert.equal(await page.locator('#tm-incline-up').getAttribute('aria-disabled'), 'true');
@@ -343,12 +368,16 @@ async function run(name, engine, options, index) {
             await page.screenshot({path: path.join(output, name + '.png'), animations: 'disabled', scale: 'css'});
         }
 
+        await openMenu(page, 'tm-section-select', 'tm-repeat-more');
+        if (output) await page.screenshot({path: path.join(output, name + '-section.png'), animations: 'disabled', scale: 'css'});
         await click(page, 'tm-repeat-more');
         await text(page, 'tm-repeat-count', '×2');
         await stripCount(page, 7);
         await text(page, 'tm-total', '1:10:00');
         await click(page, 'tm-repeat-less');
         await stripCount(page, 5);
+        await focus(page, 'tm-repeat-less');
+        await closeMenu(page, 'tm-section-select');
         await text(page, 'tm-total', '48:00');
         // The + also works on the last section, which repeats with the one before it, and on a section whose neighbours are taken.
         await checkRepeats(page);
@@ -377,6 +406,7 @@ async function run(name, engine, options, index) {
             await page.mouse.up();
             assert.equal(await page.evaluate(() => window.treadmillHold.release), 0, 'Holding a step suppresses the release click');
         }
+        await openMenu(page, 'tm-section-select', 'tm-remove');
         await click(page, 'tm-remove');
         await focus(page, 'tm-add');
         await stripCount(page, 0);

@@ -174,6 +174,7 @@ public partial class TreadmillView
     {
         if (busy || selected < 0) return;
         editor.Remove(selected);
+        panel = null;
         selected = Math.Min(selected, editor.Rows.Count - 1);
         focus = selected < 0 ? "tm-add" : "tm-section-select";
         saveState = null;
@@ -348,10 +349,10 @@ public partial class TreadmillView
 
     void Toggle(string name)
     {
-        if (BlockExit || (name == "sections" && editor.Rows.Count < 2)) return;
+        if (BlockExit) return;
         if (panel == name) { ClosePanel(); return; }
         panel = name;
-        focus = name switch { "patterns" => "tm-new", "sections" => $"tm-section-option-{selected}", _ => "tm-close-tools" };
+        focus = name switch { "patterns" => "tm-new", "sections" => editor.Rows.Count > 1 ? $"tm-section-option-{selected}" : "tm-repeat-more", _ => "tm-close-tools" };
     }
 
     void ClosePanel()
