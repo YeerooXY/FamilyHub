@@ -155,7 +155,7 @@ Existing wording flagged during the review. The introduction in `docs/FILES.md` 
 - `/api/wordle/practice-review` (family members): grades a finished free-play game for the suggested better words. It takes only a word from the answer list and up to six accepted guesses, answers with the review, and reveals nothing about a daily puzzle. With a 32-character hex game id it also stores the finished game for the signed-in profile (once per id), apart from the daily results.
 - `/api/wordle/practice-stats` (family members): returns only the signed-in profile's free-play totals and last ten games.
 - `/api/wordle/collection` (family members): returns the signed-in profile's own guessed words and two counts: words the family has guessed and the word list size. Other members' words are counted, never listed, and a special day's answer counts only after its day.
-- `/api/groceries` and `/api/recipes` (family members): one shopping list and recipe book shared by the whole family. Every family profile may read, add, tick, move and delete items and recipes; items record who added them. Names are capped at 80 characters, amounts at 30, recipes at 60 ingredients and 4,000 characters of method, the list at 500 items and the book at 500 recipes. Ids are 32-character hex; nothing outside the groceries store is read or written.
+- `/api/groceries` and `/api/recipes` (family members): one shopping list and recipe book shared by the whole family. Every family profile may read, add, tick, move and delete items and recipes; items record who added them. Names are capped at 80 characters, amounts at 30, recipes at 60 ingredients and 4,000 characters of method, the list at 500 items and the book at 500 recipes. Ids are 32-character hex; nothing outside the groceries store is read or written. The price routes under it (`prices`, `shops`, `products`, `product`) are for family members too: they read public prices kept from one fixed government site, never send the list or the user's text there, and save only the family's chosen shops (at most 6) and products.
 - `/api/wordle/preview` (administrators only): scores a practice game against a later day's answer. It saves nothing and never creates the day's puzzle, so the word stays changeable. Days after today and within 60 days only; it reveals the answer only after the practice game ends.
 - `/api/wordle/overrides`, `/api/wordle/overrides/picture` (administrators only): choose a day's word, text and picture. Pictures are converted to JPEG with a 3 MB limit.
 - `/api/wordle/explanation` and its picture (family profiles that finished that day's puzzle): the picture route also checks the day and the word.
@@ -417,6 +417,11 @@ POST /api/groceries/items
 PATCH /api/groceries/items/<raw_id>
 DELETE /api/groceries/items/<raw_id>
 POST /api/groceries/clear
+GET /api/groceries/prices
+GET /api/groceries/shops
+PUT /api/groceries/shops
+GET /api/groceries/items/<raw_id>/products
+PUT /api/groceries/items/<raw_id>/product
 GET /api/recipes
 POST /api/recipes
 PUT /api/recipes/<raw_id>
