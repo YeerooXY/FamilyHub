@@ -9,3 +9,7 @@ The owner chose workout A, treadmill setup B and the ring for the run, all witho
 - The stretch screen keeps its cards until the owner decides.
 
 Checks: `treadmill_view` on all its profiles including 1920 px, `fitness_app`, `fitness_sessions`, `fitness_timed`, `fitness_days`, `fitness_start` and `fitness_cardio_end` on the four profiles, `fitness_view`, `workout_view`, `fitness_muscle_map`, `fitness_places`. Hungarian: treadmill setup on Android, looked at by eye. All profiles are emulated. A real phone and treadmill are still to be checked.
+
+## Heart rate line and totals
+
+The total time and calories sit large above the main button of the setup and the program's screen. Estimated heart rates are gone. A finished run and a finished workout draw the measured heart rate (`HeartChart.razor`, `HeartTrace.cs`) from a strap or watch, or from the treadmill's own sensor when neither is sending. The line lives on the device until the app closes; the server keeps the average and the highest value. Checked with `fitness_app`, `fitness_days`, `fitness_view`, `fitness_sessions`, `fitness_cardio_end`, `treadmill_view` and `workout_view` on emulated Windows, Mac, Android and iPhone profiles. The treadmill's own heart rate is not covered by a browser test, and no real strap or treadmill was used.

@@ -3196,12 +3196,6 @@
   <data name="{0} bpm" xml:space="preserve">
     <value>{0} bpm</value>
   </data>
-  <data name="{0}–{1} bpm" xml:space="preserve">
-    <value>{0}–{1} bpm</value>
-  </data>
-  <data name="Expected heart rate" xml:space="preserve">
-    <value>Expected heart rate</value>
-  </data>
   <data name="{0} sets, {1}" xml:space="preserve">
     <value>{0} sets, {1}</value>
   </data>
@@ -4919,7 +4913,7 @@
   <data name="Hold one rope end in each hand and sink into a half squat, back flat." xml:space="preserve"><value>Hold one rope end in each hand and sink into a half squat, back flat.</value></data>
   <data name="Whip one arm up as the other comes down, sending waves to the anchor." xml:space="preserve"><value>Whip one arm up as the other comes down, sending waves to the anchor.</value></data>
   <data name="Keep the waves even and breathe steadily." xml:space="preserve"><value>Keep the waves even and breathe steadily.</value></data>
-  <data name="Up to {0} bpm expected. Your maximum is about {1}." xml:space="preserve"><value>Up to {0} bpm expected. Your maximum is about {1}.</value></data>
+  <data name="As hard as is safe for your heart" xml:space="preserve"><value>As hard as is safe for your heart</value></data>
   <data name="Your heart rate is close to your maximum. Slow down." xml:space="preserve"><value>Your heart rate is close to your maximum. Slow down.</value></data>
   <data name="Repeat with an easy walk in between" xml:space="preserve"><value>Repeat with an easy walk in between</value></data>
   <data name="Recommended" xml:space="preserve"><value>Recommended</value></data>

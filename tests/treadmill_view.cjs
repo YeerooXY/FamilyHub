@@ -72,7 +72,7 @@ async function assertLayout(page, name) {
         const setup = document.querySelector('.tm-setup');
         const box = selector => document.querySelector(selector).getBoundingClientRect();
         const start = box('#tm-start'), title = box('.tm-program'), screen = setup.getBoundingClientRect();
-        const parts = ['.tm-header', '.tm-sums', '.tm-figure', '.tm-values', '.tm-timeline', '.tm-section-row', '.tm-actions'].map(box);
+        const parts = ['.tm-header', '.tm-figure', '.tm-values', '.tm-timeline', '.tm-section-row', '.tm-sums', '.tm-actions'].map(box);
         const bars = box('.tm-section-strip'), add = box('#tm-add');
         return {
             overflow: [document.scrollingElement, main, document.querySelector('.fit-page'), setup]
@@ -179,8 +179,7 @@ async function checkRepeats(page) {
     await choose(1); await more('×2');
     // Sections 2 and 3 are a pair now, so section 1 gets an easy walk to repeat with.
     await choose(0); await more('×2'); await sections(6);
-    // Harder sections bring the heart rate near the maximum, and the screen says so before the run starts.
-    const warning = page.locator('#tm-heart-warning');
+    // The difficulty stops before a section would need the maximum heart rate, and says so without estimated numbers (owner, 23 Dec 2026).
     await openMenu(page, 'tm-program-open', 'tm-level-up');
     const level = async () => Number(await page.locator('#tm-level').innerText());
     for (let now = await level(); await page.locator('#tm-level-up').getAttribute('aria-disabled') !== 'true'; now = await level()) {
@@ -188,11 +187,10 @@ async function checkRepeats(page) {
         await text(page, 'tm-level', String(now + 1));
         await focus(page, 'tm-level-up');
     }
-    assert.match(await page.locator('#tm-level-warning').innerText(), /bpm expected/, 'The difficulty stops near the maximum heart rate, and says so');
+    assert.equal(await page.locator('#tm-level-limit').innerText(), await level() < 5 ? 'As hard as is safe for your heart' : '', 'The difficulty says why it stops');
     await closeMenu(page, 'tm-program-open');
-    assert.match(await warning.innerText(), /^Up to 1\d\d bpm expected\. Your maximum is about 1\d\d\.$/);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight <= 1), 'The warning does not make the page scroll');
-    await assertLayout(page, 'with the warning');
+    assert.equal(await page.locator('.tm-setup').getByText('bpm').count(), 0, 'No estimated heart rate before the run');
+    await assertLayout(page, 'with the hardest program');
     if (output) await page.screenshot({path: path.join(output, 'warning-' + page.viewportSize().width + '.png'), animations: 'disabled', scale: 'css'});
     await chooseProgram(page, 'b'.repeat(32));
     await stripCount(page, 5);

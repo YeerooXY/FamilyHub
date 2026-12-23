@@ -3211,12 +3211,6 @@
   <data name="{0} bpm" xml:space="preserve">
     <value>{0} bpm</value>
   </data>
-  <data name="{0}–{1} bpm" xml:space="preserve">
-    <value>{0}–{1} bpm</value>
-  </data>
-  <data name="Expected heart rate" xml:space="preserve">
-    <value>Várható pulzus</value>
-  </data>
   <data name="{0} sets, {1}" xml:space="preserve">
     <value>{0} sorozat, {1}</value>
   </data>
@@ -4919,7 +4913,7 @@
   <data name="Hold one rope end in each hand and sink into a half squat, back flat." xml:space="preserve"><value>Fogd egy-egy kézbe a kötél végeit, és ereszkedj félguggolásba egyenes háttal.</value></data>
   <data name="Whip one arm up as the other comes down, sending waves to the anchor." xml:space="preserve"><value>Az egyik karodat csapd fel, miközben a másikat le, hogy hullámok fussanak a rögzítésig.</value></data>
   <data name="Keep the waves even and breathe steadily." xml:space="preserve"><value>Tartsd egyenletesen a hullámokat, és lélegezz egyenletesen.</value></data>
-  <data name="Up to {0} bpm expected. Your maximum is about {1}." xml:space="preserve"><value>Akár {0} bpm várható. A maximumod kb. {1}.</value></data>
+  <data name="As hard as is safe for your heart" xml:space="preserve"><value>Ennél nehezebb már nem biztonságos a szívednek</value></data>
   <data name="Your heart rate is close to your maximum. Slow down." xml:space="preserve"><value>A pulzusod közel van a maximumodhoz. Lassíts.</value></data>
   <data name="Repeat with an easy walk in between" xml:space="preserve"><value>Ismétlés, közben könnyű sétával</value></data>
   <data name="Recommended" xml:space="preserve"><value>Ajánlott</value></data>

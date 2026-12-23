@@ -237,7 +237,23 @@ async function run(name, engine, options) {
         await page.waitForTimeout(5500);
         if (await page.locator('#cb-stop').count()) await page.locator('#cb-stop').click({timeout: 3000}).catch(() => {});
         await page.locator('#cb-done:not([aria-disabled=true])').waitFor();
-        assert.match((await page.locator('.tm-result .tm-totals').innerText()).replace(/\s+/g, ' '), /Avg bpm 1[34]\d Max bpm 14\d/, name + ' the run result shows its heart rate');
+        assert.match((await page.locator('.tm-result .hr-head').innerText()).replace(/\s+/g, ' '), /^1[2-5]\d Avg bpm/, name + ' the run result shows its average heart rate');
+        const plot = await page.evaluate(() => {
+            const box = selector => document.querySelector('.tm-result ' + selector).getBoundingClientRect();
+            const area = box('.hr-area'), dot = box('.hr-peak'), number = box('.hr-peak b'), done = box('#cb-done'), line = box('.hr-stroke');
+            return {height: area.height, onLine: Math.abs(dot.top + 6 - line.top) < 4, number: number.top > box('.hr-head').bottom - 4 && number.right <= innerWidth && number.left >= 0, done: done.bottom <= innerHeight && done.top > area.bottom};
+        });
+        assert(plot.height > 80 && plot.onLine && plot.number && plot.done, name + ' the heart rate line fits, with its highest point marked ' + JSON.stringify(plot));
+        // Arrow keys and the pointer read any moment of it.
+        await page.locator('#cb-heart').focus();
+        await page.keyboard.press('Home');
+        await page.keyboard.press('ArrowRight');
+        const readout = () => page.locator('.tm-result .hr-read').innerText();
+        const early = await readout();
+        assert.match(early, /^0:0\d\s+1\d\d bpm$/, name + ' the arrow keys read the line');
+        const area = await page.locator('#cb-heart').boundingBox();
+        await page.mouse.move(area.x + area.width - 3, area.y + area.height / 2);
+        assert.notEqual(await readout(), early, name + ' the pointer reads the line');
         assert.equal(await noOverflow(page), true, name + ' the run result fits the width');
         await shoot(page, name, '26-run-result');
         await page.locator('#cb-done').click();

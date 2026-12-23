@@ -1,0 +1,72 @@
+@* The heart rate over a run or a workout as one line, with its average above and its highest point marked. A pointer, a finger or the
+   arrow keys read any moment of it: an invisible range input lies over the plot (heart-chart.js). Text is HTML, so it keeps its size. *@
+@using System.Globalization
+<section class="hr-chart" data-points="@Data" aria-label="@L["Heart rate"].Value">
+    <div class="hr-head">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+        <b>@Trace.Stats.Average</b><span>@L["Avg bpm"]</span>
+        <output class="hr-read" aria-hidden="true"></output>
+    </div>
+    <div class="hr-plot">
+        @for (var bpm = low; bpm <= high; bpm += step)
+        {
+            <i class="hr-line" style="@($"top:{F(Y(bpm))}%")" aria-hidden="true"><small>@bpm</small></i>
+        }
+        <div class="hr-area">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id="@($"{Id}-fill")" x1="0" y1="0" x2="0" y2="1"><stop class="hr-fill-top" offset="0" /><stop class="hr-fill-end" offset="1" /></linearGradient></defs>
+                @foreach (var part in Parts())
+                {
+                    <path fill="url(#@Id-fill)" d="@($"{part.Line} L{F(part.To)} 100 L{F(part.From)} 100 Z")" />
+                    <path class="hr-stroke" d="@part.Line" />
+                }
+            </svg>
+            <span class="hr-dot hr-peak" style="@Place(Trace.Peak)" aria-hidden="true"><b>@Trace.Stats.Max</b></span>
+            <span class="hr-cursor" aria-hidden="true"></span><span class="hr-dot hr-at" aria-hidden="true"></span>
+            <input id="@Id" class="hr-range" type="range" min="0" max="@(Trace.Points.Count - 1)" value="@PeakIndex" aria-label="@L["Heart rate"].Value" aria-valuetext="@($"{Clock(Trace.Peak.Second)}, {L["{0} bpm", Trace.Stats.Max].Value}")" />
+        </div>
+    </div>
+    <div class="hr-times" aria-hidden="true"><span>@Clock(0)</span><span>@Clock(Trace.Seconds / 2)</span><span>@Clock(Trace.Seconds)</span></div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public HeartTrace Trace { get; set; } = null!;
+    [Parameter] public string Id { get; set; } = "hr-range";
+
+    int low, high, step;
+
+    protected override void OnParametersSet()
+    {
+        var bottom = Trace.Points.Min(point => point.Bpm);
+        step = Trace.Stats.Max - bottom > 70 ? 40 : 20;
+        low = Math.Max(0, (bottom - 4) / step * step);
+        // Room above the highest point for its number.
+        high = Math.Max(low + 2 * step, (int)Math.Ceiling((Trace.Stats.Max + 4.0) / step) * step);
+    }
+
+    int PeakIndex => Trace.Points.TakeWhile(point => point != Trace.Peak).Count();
+    double X(HeartPoint point) => Math.Clamp(point.Second * 100.0 / Trace.Seconds, 0, 100);
+    double Y(int bpm) => (high - bpm) * 100.0 / (high - low);
+    static string Clock(double seconds) => TreadmillBars.Clock((int)Math.Round(seconds));
+    static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    string Place(HeartPoint point) => $"left:{F(X(point))}%;top:{F(Y(point.Bpm))}%";
+
+    // Left, top, and what the point says.
+    string Data => System.Text.Json.JsonSerializer.Serialize(Trace.Points.Select(point =>
+        new object[] { Math.Round(X(point), 2), Math.Round(Y(point.Bpm), 2), Clock(point.Second), L["{0} bpm", point.Bpm].Value }));
+
+    // One line for each stretch without a break; a lone reading is a dot.
+    IEnumerable<(string Line, double From, double To)> Parts()
+    {
+        var part = new List<HeartPoint>();
+        foreach (var point in Trace.Points)
+        {
+            if (point.Break && part.Count > 0) { yield return Draw(part); part = []; }
+            part.Add(point);
+        }
+        yield return Draw(part);
+    }
+
+    (string, double, double) Draw(List<HeartPoint> part) =>
+        ("M" + string.Join(" L", part.Select(point => $"{F(X(point))} {F(Y(point.Bpm))}")) + (part.Count == 1 ? " h0" : ""), X(part[0]), X(part[^1]));
+}

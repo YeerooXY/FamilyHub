@@ -3,6 +3,7 @@
    Finish goes on to the cool-down. *@
 @using System.Globalization
 @inject MusicSession Session
+@inject IServiceProvider Services
 
 <div class="fit-summary">
     <header class="fit-summary-head">
@@ -26,8 +27,9 @@
         @* A day of body-weight exercises lifts no weight to add up, so it has no kg tile. *@
         @if ((Day?.VolumeKg ?? 0) > 0) { <div><dd>@VolumeText</dd><dt>kg</dt></div> }
         <div><dd>@KcalText</dd><dt>kcal</dt></div>
-        <HeartTiles Heart="Day?.Heart" />
+        <HeartTiles Heart="trace is null ? Day?.Heart : null" />
     </dl>
+    @if (trace is not null) { <HeartChart Trace="trace" Id="fit-summary-heart" /> }
     @if (Day is { } shown)
     {
         <ol class="fit-done-list" aria-label="@L["Exercises"].Value">
@@ -62,6 +64,14 @@
     IReadOnlyList<WorkoutDay> days = [];
     WorkoutDay? Day => days.FirstOrDefault(day => day.Date == Date);
     string? photo;
+    /// <summary>The heart rate from the day's first entry to now, as this device measured it; kept from when the summary opened.</summary>
+    HeartTrace? trace;
+
+    protected override void OnInitialized()
+    {
+        var today = Entries.Where(entry => entry.Kind is "lift" or "cardio" && DateOnly.FromDateTime(entry.When.LocalDateTime) == Date).ToList();
+        if (today.Count > 0) trace = (Services.GetService(typeof(HeartRateSession)) as HeartRateSession)?.Trace(today.Min(entry => entry.When), DateTimeOffset.UtcNow);
+    }
 
     protected override async Task OnParametersSetAsync()
     {

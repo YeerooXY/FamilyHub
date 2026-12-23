@@ -26,12 +26,11 @@
         var runIssue = RunIssue(plan, valid);
         var current = selected >= 0 ? SupportedBlock(editor.Rows[selected].Block) : null;
         var repeatAt = editor.PairAt(selected);
-        var warning = heart.Warning(plan);
         var repeats = repeatAt >= 0 ? editor.Rows[repeatAt].Block.Repeats : 1;
         @* The programs, and what belongs to the whole program, have their own screen; Back goes one step up. *@
         @if (panel == "program")
         {
-            <TreadmillProgramScreen @key="@("tm-screen-program")" Plan="plan" Title="@Title(program)" Kcal="calories" Level="level" Warning="@(warning is { } near ? L["Up to {0} bpm expected. Your maximum is about {1}.", near.Peak, near.Max].Value : null)"
+            <TreadmillProgramScreen @key="@("tm-screen-program")" Plan="plan" Title="@Title(program)" Kcal="calories" Level="level"
                                     CanEase="ChangedLevel(-1) is not null" CanHarden="ChangedLevel(1) is not null" Saved="entryId is not null" Busy="busy"
                                     Connected="Connected" Zone="@TreadmillHeartTarget.Name(heartZone)" Problem="@saveState" Change="ChangeLevel" Open="Toggle"
                                     Focus="id => focus = id" Rename="RenameProgram" Remove="DeleteProgram" Closed="ClosePanel" />
@@ -83,10 +82,6 @@
                 <button type="button" id="tm-program-open" class="fh-btn tm-icon" aria-label="@L["Program settings"].Value" title="@L["Program settings"].Value"
                         aria-disabled="@(busy ? "true" : null)" @onclick='() => Toggle("program")'><MusicIcon Name="settings" /></button>
             </header>
-            <dl class="tm-sums">
-                <div><dt>@L["Total time"]</dt><dd id="tm-total">@TreadmillBars.Clock(plan.TotalSeconds)</dd></div>
-                <div><dt>@L["Calories"]</dt><dd id="tm-kcal">@L["{0:0} kcal", calories].Value</dd></div>
-            </dl>
             <div class="tm-figure" aria-hidden="true"><img src="fitness-icons/treadmill-walk.webp" alt="" draggable="false" /></div>
             <TreadmillSection Block="current" Busy="busy" CanIncline="CanIncline" Step="Step" />
             <div class="tm-timeline" data-empty="@(current is null ? "" : null)">
@@ -110,8 +105,11 @@
                         <TreadmillValue Field="time" Label="Time" Value="@TreadmillBars.Clock(current.Seconds)" Less="Shorter" More="Longer" Busy="busy" Hold="true" Step="Step" />
                     </div>
                 }
+                <dl class="tm-sums">
+                    <div><dt>@L["Total time"]</dt><dd id="tm-total"><MusicIcon Name="clock" />@TreadmillBars.Clock(plan.TotalSeconds)</dd></div>
+                    <div><dt>@L["Calories"]</dt><dd id="tm-kcal"><svg class="tm-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.3 2.4-5.2 3.6-8.7 1.6 1.4 2.4 3 2.4 4.6 1.2-.6 2-1.9 2.2-3.6 2.3 2 4.8 4.8 4.8 7.9C18.5 18.4 16 21 12 21z" /></svg>@L["{0:0} kcal", calories].Value</dd></div>
+                </dl>
                 <div class="tm-actions">
-                    <p id="tm-heart-warning" role="status">@if (warning is { } high) { @L["Up to {0} bpm expected. Your maximum is about {1}.", high.Peak, high.Max] }</p>
                     @if (runIssue is not null || saveState is not null)
                     {
                         <p id="tm-run-hint" role="status">@L[saveState ?? runIssue!]</p>

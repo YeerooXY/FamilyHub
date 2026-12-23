@@ -19,15 +19,11 @@
             }
         </div>
     </header>
-    <dl class="tm-sums">
-        <div><dt>@L["Total time"]</dt><dd>@TreadmillBars.Clock(Plan.TotalSeconds)</dd></div>
-        <div><dt>@L["Calories"]</dt><dd>@L["{0:0} kcal", Kcal].Value</dd></div>
-    </dl>
     <div class="tm-program-body">
         @if (Plan.Blocks.Count > 0)
         {
             <TreadmillShape Program="Plan" />
-            <div class="tm-level" role="group" aria-label="@L["Difficulty"].Value" data-high="@(Warning is not null ? "" : null)">
+            <div class="tm-level" role="group" aria-label="@L["Difficulty"].Value">
                 <button type="button" id="tm-level-down" class="fh-btn tm-step" aria-label="@L["Easier"].Value" aria-disabled="@(Busy || !CanEase ? "true" : null)" @onclick="() => Change.InvokeAsync(-1)">−</button>
                 <output id="tm-level" aria-live="polite">@Level</output>
                 <button type="button" id="tm-level-up" class="fh-btn tm-step" aria-label="@L["Harder"].Value" aria-disabled="@(Busy || !CanHarden ? "true" : null)" @onclick="() => Change.InvokeAsync(1)">+</button>
@@ -39,7 +35,11 @@
             <button type="button" id="tm-tab-connect" class="fh-btn" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Open.InvokeAsync("connect")'><MusicIcon Name="bluetooth" /><b>@L["Treadmill"]</b><span>@L[Connected ? "Connected" : "Not connected"]</span></button>
         </div>
     </div>
-    <div class="tm-actions"><p id="tm-level-warning" class="tm-warning" role="status">@Warning</p><button type="button" id="tm-program-done" class="fh-btn fh-primary tm-primary" @onclick="Closed">@L["Done"]</button></div>
+    <dl class="tm-sums">
+        <div><dt>@L["Total time"]</dt><dd><MusicIcon Name="clock" />@TreadmillBars.Clock(Plan.TotalSeconds)</dd></div>
+        <div><dt>@L["Calories"]</dt><dd><svg class="tm-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.3 2.4-5.2 3.6-8.7 1.6 1.4 2.4 3 2.4 4.6 1.2-.6 2-1.9 2.2-3.6 2.3 2 4.8 4.8 4.8 7.9C18.5 18.4 16 21 12 21z" /></svg>@L["{0:0} kcal", Kcal].Value</dd></div>
+    </dl>
+    <div class="tm-actions"><p id="tm-level-limit" role="status">@(CanHarden || Level >= 5 || Plan.Blocks.Count == 0 ? "" : L["As hard as is safe for your heart"].Value)</p><button type="button" id="tm-program-done" class="fh-btn fh-primary tm-primary" @onclick="Closed">@L["Done"]</button></div>
     @if (menu)
     {
         <div class="tm-dismiss" aria-hidden="true" @onclick="ToggleMenu"></div>
@@ -68,8 +68,6 @@
     [Parameter] public string Title { get; set; } = "";
     [Parameter] public double Kcal { get; set; }
     [Parameter] public int Level { get; set; }
-    /// <summary>Said when a section is expected near the maximum heart rate; the difficulty stops there.</summary>
-    [Parameter] public string? Warning { get; set; }
     [Parameter] public bool CanEase { get; set; }
     [Parameter] public bool CanHarden { get; set; }
     /// <summary>One of the user's own saved programs, which can be removed.</summary>

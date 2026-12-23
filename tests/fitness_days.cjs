@@ -96,6 +96,13 @@ async function run(name, engine, options, sizes) {
                 .observe(document.body, {subtree: true, childList: true});
         });
         await page.locator('#fit-start-day').click();
+        // A strap measures this workout, so its summary draws the heart rate.
+        await page.waitForFunction(() => document.activeElement?.id === 'fit-heart-title');
+        if (await page.locator('.fit-heart-step .fit-dev-card').count() === 0) {
+            await page.locator('#fit-dev-add').click();
+            await page.locator('#fit-dev-found-fixture-strap').click();
+        }
+        await page.locator('.fit-heart-step .fit-dev-bpm').waitFor();
         await page.locator('#fit-heart-start').click();
         await page.locator('.wk-stage .fit-plates li').first().waitFor();
         assert.ok(await page.locator('.wk-stage .fit-plates li[data-now]').count() === 1, `${name} one plate is current`);
@@ -146,6 +153,13 @@ async function run(name, engine, options, sizes) {
         await focused('fit-screen-title', 'the summary takes focus at its title');
         assert.equal(await page.locator('.fit-summary .fit-done-ex').count(), 1, `${name} the summary lists today's exercise`);
         assert.match(await text('.fit-summary-stats'), /Minutes[\s\S]*Sets[\s\S]*kcal/i, `${name} the summary adds up the day`);
+        const heart = await page.evaluate(() => {
+            const box = selector => document.querySelector('.fit-summary ' + selector).getBoundingClientRect(), dot = box('.hr-peak'), line = box('.hr-stroke');
+            return {charts: document.querySelectorAll('.fit-summary .hr-chart').length, height: box('.hr-area').height, onLine: Math.abs(dot.top + 6 - line.top) < 4,
+                text: document.querySelector('.hr-head').innerText, tiles: document.querySelector('.fit-summary-stats').innerText};
+        });
+        assert.ok(heart.charts === 1 && heart.height > 100 && heart.onLine && /^\s*1\d\d/.test(heart.text), `${name} the summary draws the heart rate ${JSON.stringify(heart)}`);
+        assert.doesNotMatch(heart.tiles, /bpm/i, `${name} the average shows once`);
         // Finish rests on the bottom edge of the screen (above a desktop player), painted on top, and the last row scrolls clear of it: always on phones, and on any
         // window shorter than the summary.
         const phone = options.viewport.width <= 520;

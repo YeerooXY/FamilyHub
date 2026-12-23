@@ -29,7 +29,7 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .fit-vitals svg { width:var(--fh-icon-sm); height:var(--fh-icon-sm); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .tm-stage .fit-vitals { justify-content:space-around; }
 .tm-stage .fit-vitals dd { font-size:var(--fh-text-lead); }
-.wk-stat-heart svg { fill:#ff4d6d; stroke:#ff4d6d; animation:wk-beat 1s ease-in-out infinite; }
+.wk-stat-heart svg { fill:var(--fh-heart); stroke:var(--fh-heart); animation:wk-beat 1s ease-in-out infinite; }
 .wk-stat-kcal svg { stroke:#ffb347; }
 @keyframes wk-beat { 15% { transform:scale(1.25); } 30% { transform:scale(1); } }
 

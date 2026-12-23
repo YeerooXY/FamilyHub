@@ -23,6 +23,7 @@
   --fh-focus: var(--focus, var(--fh-accent));
 
   /* Meaning */
+  --fh-heart: #ff4d6d;
   --fh-danger: #ff6b6b;
   --fh-warning: #ffc861;
   --fh-success: #4fd18b;

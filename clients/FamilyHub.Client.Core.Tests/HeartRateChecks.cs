@@ -66,6 +66,17 @@ internal static class HeartRateChecks
         Check(heart.Between(from, until) == new HeartStats(140, 161), "a dropped link keeps the readings");
         Check(heart.Between(until.AddMinutes(1), until.AddMinutes(2)) is null, "another exercise has its own readings");
 
+        // The line to draw: a machine's own readings count only while no strap sends, the highest reading stays on it, and a gap breaks it.
+        heart.Note(200);
+        Check(heart.Trace(from, DateTimeOffset.UtcNow) is { Stats.Max: 161 or 200 }, "a line from the readings");
+        var began = DateTimeOffset.FromUnixTimeSeconds(1796000000);
+        var beats = Enumerable.Range(0, 2400).Where(second => second is < 600 or > 900).Select(second => (began.AddSeconds(second), second == 1234 ? 181 : 120 + second / 60)).ToList();
+        var drawn = HeartTrace.From(beats, began, began.AddMinutes(41))!;
+        Check(drawn.Points.Count <= HeartTrace.MaxPoints && drawn.Seconds == 2399 && drawn.Stats.Max == 181 && drawn.Peak == new HeartPoint(1234, 181), $"the highest reading stays on the line, got {drawn.Peak}");
+        Check(drawn.Points.Count(point => point.Break) == 1 && drawn.Points.Single(point => point.Break).Second is >= 900 and < 925, "five minutes without a reading break the line once");
+        Check(HeartTrace.From([.. beats.Select(beat => (beat.Item1.AddHours(-3), 100)), .. beats], began.AddHours(-3), began.AddMinutes(41)) is { Seconds: 2399, Stats.Max: 181 } late && late.Points[0].Second == 0, "a morning workout is not drawn with the evening's");
+        Check(HeartTrace.From(beats[..4], began, began.AddMinutes(1)) is null, "four readings are no line");
+
         // They are saved with the exercise and the run, survive a corrected set, and make up the day's numbers by how long each took.
         var start = DateTimeOffset.FromUnixTimeSeconds(1796000000);
         LiftLog Lift(string name, int minutes, int average, int max, int after) => new(start.AddMinutes(after), name,

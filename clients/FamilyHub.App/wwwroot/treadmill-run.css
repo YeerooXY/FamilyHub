@@ -35,7 +35,5 @@
 .tm-result p { margin:0; color:var(--fh-muted); }
 .tm-result .tm-run-actions { width:100%; }
 .tm-result .tm-run-actions:has(> :only-child) { grid-template-columns:1fr; }
-/* With a heart rate the result has four numbers: two a row on phones. */
-@media (max-width:520px) { .tm-result .tm-totals:has(> :nth-child(3)) { display:grid; grid-template-columns:1fr 1fr; gap:var(--fh-space-4) var(--fh-space-5); } }
 @media (min-width:1920px) { .tm-stage .tm-run-actions button { min-height:68px; } .tm-ring { width:min(100cqw, 100cqh, 420px); } .tm-ring p, #cb-time-left { font-size:var(--fh-text-lead); } }
 @media (prefers-reduced-motion:reduce) { .tm-progress-parts b, .tm-ring-arc { transition:none; } }

@@ -73,15 +73,6 @@
         <footer class="fit-sheet-foot">
             <div><span>@L["Energy"]</span><b>@KcalRange(Program)</b></div>
             <div><span>@L["Distance"]</span><b>@L["{0} km", Distance]</b></div>
-            @if (Age is { } years)
-            {
-                var rates = Program.Blocks.Select(block => CardioEffort.HeartRate(block, years, Sex)).ToList();
-                <div><span>@L["Expected heart rate"]</span><b>@L["{0}–{1} bpm", rates.Min().ToString(CultureInfo.InvariantCulture), rates.Max().ToString(CultureInfo.InvariantCulture)]</b></div>
-            }
-            @if (Age is { } old && new TreadmillHeartEstimate(old, Sex).Warning(Program) is { } high)
-            {
-                <p id="fit-cardio-heart" class="fit-cardio-heart" role="status">@L["Up to {0} bpm expected. Your maximum is about {1}.", high.Peak, high.Max]</p>
-            }
             <button type="button" id="fit-cardio-save" class="fit-sheet-secondary" aria-disabled="@(saving ? "true" : null)" @onclick="SaveSession">@L[savedNow ? "Saved" : "Save"]</button>
         </footer>
         @if (error is not null) { <p class="fit-sheet-error" role="alert">@L[error]</p> }

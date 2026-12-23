@@ -1,0 +1,31 @@
+/* The heart rate line on a finished run and a finished workout (HeartChart.razor). The plot takes the height it is given. */
+.hr-chart { --hr-line:var(--fh-heart); --hr-axis:40px; --hr-end:6px; display:grid; grid-template-rows:auto minmax(0, 1fr) auto; gap:var(--fh-space-2); min-width:0; text-align:start; }
+.hr-head { display:flex; align-items:baseline; gap:var(--fh-space-2); white-space:nowrap; }
+.hr-head svg { align-self:center; flex:none; width:22px; height:22px; fill:var(--hr-line); }
+.hr-head b { font-size:var(--fh-text-2xl); font-weight:850; line-height:1; font-variant-numeric:tabular-nums; }
+.hr-head span, .hr-times, .hr-line small { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:600; }
+.hr-read { margin-inline-start:auto; font-size:var(--fh-text-md); font-weight:750; font-variant-numeric:tabular-nums; white-space:pre; opacity:0; }
+.hr-chart[data-reading] .hr-read { opacity:1; }
+.hr-plot { position:relative; min-height:0; margin-block:var(--fh-space-3) var(--fh-space-1); }
+.hr-line { position:absolute; inset-inline:0; height:0; border-top:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); font-style:normal; }
+.hr-line small { position:absolute; left:0; top:0; translate:0 -50%; padding-inline-end:var(--fh-space-2); background:var(--fh-bg); line-height:1; font-variant-numeric:tabular-nums; }
+.hr-area { position:absolute; inset:0 var(--hr-end) 0 var(--hr-axis); }
+.hr-area svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.hr-fill-top { stop-color:var(--hr-line); stop-opacity:.5; }
+.hr-fill-end { stop-color:var(--hr-line); stop-opacity:0; }
+.hr-stroke { fill:none; stroke:var(--hr-line); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.hr-dot { position:absolute; width:12px; height:12px; translate:-50% -50%; border-radius:50%; background:var(--hr-line); box-shadow:0 0 0 2px var(--fh-bg); pointer-events:none; }
+.hr-peak b { position:absolute; left:50%; bottom:calc(100% + 4px); translate:-50% 0; font-size:var(--fh-text-md); font-weight:850; line-height:1; text-shadow:0 0 6px var(--fh-bg), 0 0 3px var(--fh-bg); }
+.hr-cursor { position:absolute; inset-block:0; width:1px; background:color-mix(in srgb, var(--fh-ink) 50%, transparent); pointer-events:none; }
+.hr-chart:not([data-reading]) :is(.hr-cursor, .hr-at) { display:none; }
+.hr-at { background:var(--fh-ink); }
+.hr-chart input.hr-range, .hr-chart input.hr-range:focus-visible { position:absolute; inset:0; width:100%; height:100%; min-height:0; margin:0; padding:0; border:0; scale:1; box-shadow:none; background:none; opacity:0; cursor:crosshair; touch-action:pan-y; -webkit-appearance:none; appearance:none; }
+.hr-times { display:flex; justify-content:space-between; padding-inline:var(--hr-axis) var(--hr-end); font-variant-numeric:tabular-nums; }
+@media (min-width:1920px) { .hr-head span, .hr-times, .hr-line small, .hr-read { font-size:var(--fh-text-lead); } .hr-chart { --hr-axis:56px; } }
+@media (max-height:480px) { .hr-times { display:none; } }
+
+/* A finished run: the numbers, then the line in the height that is left; a phone on its side scrolls instead. */
+.tm-result:has(.hr-chart) { align-content:stretch; grid-template-rows:auto auto minmax(170px, 1fr) auto auto; min-height:0; }
+.tm-result .hr-chart { width:100%; max-height:420px; }
+/* A finished workout scrolls, so its line has a height of its own. */
+.fit-summary > .hr-chart { height:clamp(210px, 32dvh, 300px); flex:none; padding-block:var(--fh-space-2); }

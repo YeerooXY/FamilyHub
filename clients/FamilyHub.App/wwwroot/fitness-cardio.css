@@ -112,5 +112,3 @@
     .fit-cardio-chev, .fit-add-ring, .fit-add-plus, .fit-add-check, .fit-chart-dot { transition:none; }
     .fit-page button.fit-choice.fit-flame[aria-pressed="true"], .fit-lift-titlebar h2[data-strong], .fit-cardio-flow { animation:none; }
 }
-
-.fit-page .fit-cardio-heart { grid-column:1 / -1; margin:0; color:var(--fh-warning); font-size:var(--fh-text-sm); font-weight:650; }

@@ -85,9 +85,26 @@ public sealed class HeartRateSession(IHeartRateTransport transport)
         return found.Count < MinReadings ? null : new((int)Math.Round(found.Average(), MidpointRounding.AwayFromZero), found.Max());
     }
 
+    /// <summary>The readings between two moments as a line to draw; null without enough of them.</summary>
+    public HeartTrace? Trace(DateTimeOffset from, DateTimeOffset to)
+    {
+        List<(DateTimeOffset At, int Bpm)> found;
+        lock (readings) found = readings.Where(item => item.At >= from && item.At <= to).ToList();
+        return HeartTrace.From(found, from, to);
+    }
+
+    /// <summary>A heart rate from a machine's own sensor, such as the treadmill's grips; a strap or watch that is sending goes first.</summary>
+    public void Note(int bpm) { if (FreshBpm is null) Keep(bpm); }
+
     void Read(int bpm)
     {
         Bpm = bpm; ReadAt = Environment.TickCount64;
+        Keep(bpm);
+        Changed?.Invoke();
+    }
+
+    void Keep(int bpm)
+    {
         // The server takes 25 to 250; anything else is a sensor without skin contact.
         if (bpm is >= 25 and <= 250)
             lock (readings)
@@ -95,7 +112,6 @@ public sealed class HeartRateSession(IHeartRateTransport transport)
                 readings.Enqueue((DateTimeOffset.UtcNow, bpm));
                 if (readings.Count > MaxReadings) readings.Dequeue();
             }
-        Changed?.Invoke();
     }
 
     public async Task ConnectAsync(string deviceId, CancellationToken cancel = default)

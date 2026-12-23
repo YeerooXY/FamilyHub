@@ -2,7 +2,7 @@ using FamilyHub.Client.Core;
 
 namespace MusicPopupHost;
 
-/// <summary>A pretend heart rate strap and watch: scanning finds both, and a connected one beats around 140 bpm.</summary>
+/// <summary>A pretend heart rate strap and watch: scanning finds both, and a connected one beats four times a second in waves between 116 and 164 bpm.</summary>
 public sealed class HeartRateFixture : IHeartRateTransport
 {
     Timer? beat;
@@ -15,7 +15,7 @@ public sealed class HeartRateFixture : IHeartRateTransport
     public Task ConnectAsync(string deviceId, Action<int> onBpm, CancellationToken cancel)
     {
         beat?.Dispose();
-        beat = new Timer(_ => onBpm(138 + (tick++ % 5)), null, 0, 1000);
+        beat = new Timer(_ => onBpm((int)Math.Round(140 + 14 * Math.Sin(tick / 3.0 - 1.5) + 10 * Math.Sin(tick++ / 9.0 - 1.5))), null, 0, 250);
         return Task.CompletedTask;
     }
 

@@ -46,7 +46,7 @@ main:has(:is(.tm-setup,.tm-stage):not([inert] *)) { display:flex; flex-direction
 .tm-program > span, .tm-section-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tm-totals { display:flex; align-items:center; justify-content:center; gap:clamp(12px, 5vw, 32px); margin:0; font-variant-numeric:tabular-nums; }
 .tm-totals dt, .tm-label { color:var(--fh-muted); font-size:var(--fh-text-sm); }
-.tm-totals dd { margin:0; font-size:var(--fh-text-xl); font-weight:750; }
+.tm-totals dd { margin:0; font-size:var(--fh-text-3xl); font-weight:850; line-height:1.15; white-space:nowrap; }
 
 /* The drawing takes the height that is left and goes away on short windows; the controls never do. */
 .tm-figure { flex:1 1 0; min-height:0; display:grid; place-items:center; grid-template-rows:minmax(0, 1fr); container-type:size; }
@@ -88,12 +88,13 @@ main:has(:is(.tm-setup,.tm-stage):not([inert] *)) { display:flex; flex-direction
 .tm-value-cell[data-field="time"] { grid-template:"down value up" auto / var(--tm-target) minmax(76px, auto) var(--tm-target); align-items:center; column-gap:var(--fh-space-1); }
 .tm-value-cell[data-field="time"] > .tm-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .tm-value-cell[data-field="time"] output { font-size:var(--fh-text-xl); }
-.tm-sums { display:flex; justify-content:center; flex-wrap:wrap; gap:2px clamp(14px, 5vw, 28px); margin:calc(-1 * var(--fh-space-2)) 0 0; color:var(--fh-muted); font-size:var(--fh-text-md); font-weight:650; font-variant-numeric:tabular-nums; }
+.tm-sums { display:flex; justify-content:center; flex-wrap:wrap; gap:2px clamp(14px, 5vw, 28px); margin:0; font-size:var(--fh-text-2xl); font-weight:850; line-height:1.1; font-variant-numeric:tabular-nums; }
 .tm-sums dt { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-.tm-sums dd { margin:0; }
-.tm-actions { display:grid; gap:var(--fh-space-1); }
+.tm-sums dd { display:flex; align-items:center; gap:var(--fh-space-2); margin:0; white-space:nowrap; }
+:is(.tm-setup,.tm-stage) .tm-sums svg { width:22px; height:22px; flex:none; color:var(--fh-muted); }
+.tm-sums .tm-flame { fill:var(--fh-warning); }
+.tm-actions { display:grid; gap:var(--fh-space-2); }
 .tm-actions p:empty { display:none; }
-.tm-actions :is(#tm-heart-warning, .tm-warning) { color:var(--fh-warning); font-weight:650; }
 .tm-actions p { margin:0; text-align:center; font-size:var(--fh-text-sm); color:var(--fh-muted); }
 :is(.tm-setup,.tm-stage) button.tm-primary, :is(.tm-setup,.tm-stage) button.tm-primary:hover { width:100%; min-height:max(var(--tm-target), 54px); color:var(--fh-on-accent); background:var(--fh-accent); font-size:var(--fh-text-lg); font-weight:800; }
 :is(.tm-setup,.tm-stage) button.tm-skip { width:100%; background:transparent; color:var(--fh-muted); font-size:var(--fh-text-md); font-weight:650; }
@@ -182,7 +183,7 @@ main:has(:is(.tm-setup,.tm-stage):not([inert] *)) { display:flex; flex-direction
     :is(.tm-setup,.tm-stage) button.tm-primary, :is(.tm-setup,.tm-stage) button.tm-primary:hover { min-height:68px; }
     .tm-value-cell output { font-size:72px; }
     :is(.tm-setup,.tm-stage) button.tm-program { font-size:var(--fh-text-2xl); }
-    :is(.tm-setup,.tm-stage) :is(.tm-label, .tm-sums) { font-size:var(--fh-text-lead); }
+    :is(.tm-setup,.tm-stage) .tm-label { font-size:var(--fh-text-lead); }
     :is(.tm-setup,.tm-stage) :is(button,input):focus-visible { scale:1.045; }
 }
 @media (prefers-reduced-motion:reduce) {
