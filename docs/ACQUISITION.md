@@ -63,13 +63,15 @@ Verify a harmless HTTPS request succeeds inside the qBittorrent network namespac
 
 ## Scope and limits
 
-Prowlarr manages and searches indexers. The indexers determine catalogue coverage and availability. The Compose project provides the existing download services. The optional FamilyHub request feature connects to operator-configured Seerr, Radarr and Sonarr services. Jellyfin handles subtitle search and downloads separately. Inbound peer connectivity requires a separate network change.
+Prowlarr manages and searches indexers. The indexers determine catalogue coverage and availability. The Compose project provides the existing download services. The optional FamilyHub request feature connects to operator-configured Seerr, Radarr and Sonarr services. [Automatic subtitles and sound](#automatic-subtitles-and-sound) describes how titles get English and Hungarian. Inbound peer connectivity requires a separate network change.
 
 ### Release search
 
 To include torrent releases in Movies & TV searches without an exact library match, add `MOVIE_RELEASE_SEARCH` to FamilyHub's private server configuration. Set `api_key` to the Prowlarr API key, `indexer_ids` to the configured indexer IDs (up to eight), and `profiles` to the FamilyHub profile IDs allowed to search. Each profile also needs a Movies connection. `url` defaults to `http://127.0.0.1:9696`.
 
 A source that belongs to one person's account, such as a private tracker, needs a rule in `restricted_indexers` before its ID goes into `indexer_ids`: `"restricted_indexers": {"12": {"profiles": ["owner-id"], "daily_limit": 2, "minimum_age_days": 7}}`. Only the listed profiles search it and download from it, `daily_limit` counts the last 24 hours, and newer releases stay out of the results. An incomplete rule closes the source for everybody. Downloads started outside FamilyHub are not counted. The seeding recorder starts queued nCore torrents at once, because nCore counts only running torrents as seeding.
+
+Prowlarr fetches every torrent file twice by default: once to test the link and once to pass the file on. A source that counts fetched files then counts one download as two. Copy the source's definition from `/config/Definitions/<name>.yml` to `/config/Definitions/Custom/<name>-once.yml`, give the copy its own `id` and `name`, and add the top-level lines `testLinkTorrent: false` and `testlinktorrent: false`. Then set the indexer's `definitionFile` to `<name>-once` through Prowlarr's API, which keeps the stored login. Prowlarr reads the first spelling and ignores the second one, although its own definitions use it (checked with its public source, 23 Dec 2026). A changed copy is read again after a restart or the daily definition update.
 
 A query ending in `S2` or `Season 2` first searches with `S02`. An indexer that returns no matching pack gets a title-only lookup. FamilyHub keeps packs matching the requested title and season in both cases.
 
@@ -127,9 +129,16 @@ when the release supplies a year. An episode goes into
 `tv/Series/Season 01/Series - S01E01.mkv`. The importer reuses an existing
 series folder even when its name includes a year. Check the folder names if
 more than one series matches. The importer preserves the video
-extension and embedded tracks. Archives, extras and external sidecar files
+extension and embedded tracks. English and Hungarian subtitles and sound
+that came with the release as files of their own go beside the video. Extras
 stay in the download directory. Season videos need a season and episode
 number in their filenames.
+
+A video in RAR volumes is unpacked to `downloads/unpacked/<torrent hash>`,
+imported from there and removed again. This needs `7z` on the server (Debian
+package `7zip`), which opens volumes that hold the video without compression,
+as release groups make them. An archive that cannot be unpacked is tried again
+after six hours.
 
 Existing videos in the same film folder or episode slot stay in place.
 FamilyHub hardlinks files with the expected owner and mode when the storage
@@ -183,11 +192,59 @@ has stopped before removing an interrupted staging file.
    service and check that the library still has a single copy. Compare
    **Server work > Seeding** with qBittorrent and the recorder.
 
-In Jellyfin, set both libraries to download English and Hungarian subtitles.
-Turn off the setting that skips downloads when the audio matches the subtitle
-language. Keep subtitle files in Jellyfin's metadata directory while the media
-mounts are read-only. Jellyfin's **Download Missing Subtitles** task runs the
-searches through the configured Open Subtitles account.
+### Automatic subtitles and sound
+
+FamilyHub gives films and episodes English and Hungarian subtitles and sound
+in the background. The app has no switches for it. The work needs
+`JELLYFIN_API_KEY`, FFmpeg and FFprobe, starts five minutes after the service,
+and keeps its history in `STATE_DIR/.movie-languages.sqlite3`. It starts
+no work on a film while somebody is watching.
+
+**Subtitles.** Text subtitles inside a video are written out beside it, so a
+player does not wait for them. The rest comes from OpenSubtitles.com with
+`OPENSUBTITLES_API_KEY`, `OPENSUBTITLES_USERNAME` and
+`OPENSUBTITLES_PASSWORD`, and gets its timing from the film. New films come
+first, then the next two episodes of shows somebody watches, the other films
+and the other episodes. A third of each day's downloads stays free for people
+who ask in the app. A title without a result is tried again after 2, 4, 8 and
+16 days, then every 30.
+
+Jellyfin can download exact matches as well. Set both libraries to English and
+Hungarian subtitles and turn off the setting that skips downloads when the
+audio matches the subtitle language. Keep those files in Jellyfin's metadata
+directory while the media mounts are read-only. FamilyHub counts them as
+present.
+
+**Sound.** The missing language comes from another copy of the same film or
+season on a private tracker. FamilyHub compares the two copies at 16 places
+and adds the sound as `<video>.hu.mka` or `<video>.en.mka` only when they
+surely match. The video itself stays as it is. Create the qBittorrent category
+`familyhub-dubs` with a save path under `/data/downloads`, then merge this into
+`MOVIE_DOWNLOADS`:
+
+```json
+"dubs": {
+  "indexer_id": 12,
+  "profiles": ["owner-id"],
+  "older_from": "2027-01-01"
+}
+```
+
+- `indexer_id` is a Prowlarr indexer with a rule in `restricted_indexers`. One
+  of its daily downloads stays free for people, and its age rule applies.
+- `profiles` lists the FamilyHub profiles whose films start downloads. Films
+  that others asked for wait. For series, the season one of these profiles
+  watches gets sound, in one piece when the tracker has it.
+- From `older_from` on, films follow that were in the library before 3.7.1 or
+  came without a request in the app, one a day. Without the date they stay as
+  they are.
+
+A film that somebody asked for goes first: the search waits up to two days for
+it. The largest copies are 12 GB for a film, 30 GB for a season and 4 GB for an
+episode. Camera recordings, disc images and other cuts are left out. After
+three copies that do not match, a title is left alone. qBittorrent stops a copy
+at ratio 2 or after 14 days, and FamilyHub deletes it once the tracker's seeding
+rule is met as well (ratio 1, or 48 hours and 0.4 hours for each GB).
 
 ### Torrent ratio recorder
 

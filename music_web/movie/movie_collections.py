@@ -134,8 +134,8 @@ def _import_titles(cfg):
     try:
         with closing(sqlite3.connect(path.absolute().as_uri() + '?mode=ro', uri=True, timeout=0.1)) as db:
             tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            if 'download_options' in tables:
-                for (key,) in db.execute('SELECT key FROM download_options WHERE expires > ?', (_clock(),)):
+            if 'download_requests' in tables:
+                for (key,) in db.execute('SELECT key FROM download_requests WHERE expires > ?', (_clock(),)):
                     if isinstance(key, str) and key.startswith('title:'):
                         _add_release_title(titles, key[6:])
             if 'subtitle_imports' in tables:
@@ -150,13 +150,13 @@ def _import_titles(cfg):
     return frozenset(titles)
 
 
-def _qb_titles(qb, cfg):
-    snapshot = read_downloads(qb, cfg)
+def _qb_titles(qb):
+    snapshot = read_downloads(qb)
     if not snapshot.get('available'):
         return frozenset()
     titles = set()
     for item in snapshot.get('items', ()):
-        if item.get('state') != 'Problem' and (item.get('progress', 0) < 1 or item.get('fetching')):
+        if item.get('state') != 'Problem' and item.get('progress', 0) < 1:
             _add_release_title(titles, item.get('name'))
     return frozenset(titles)
 
@@ -355,7 +355,7 @@ def register(app, ctx):
     def ownership():
         jf = cached_search(('movie-collections-jellyfin',), OWNED_TTL,
                            lambda: _fetch_jellyfin_owned(jellyfin_base, jellyfin_key)) or (frozenset(), frozenset(), frozenset())
-        qb_dl = cached_search(('movie-collections-qb',), OWNED_TTL, lambda: _qb_titles(ctx.qb, cfg)) or frozenset()
+        qb_dl = cached_search(('movie-collections-qb',), OWNED_TTL, lambda: _qb_titles(ctx.qb)) or frozenset()
         local_dl = cached_search(('movie-collections-local',), OWNED_TTL,
                                  lambda: (_import_titles(cfg), store.pending_ids())) or (frozenset(), frozenset())
         return dict(available_tmdb=jf[0], available_imdb=jf[1], available_titles=jf[2],

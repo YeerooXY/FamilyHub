@@ -47,8 +47,17 @@ def convolution(signal, template):
 
 
 def audio_features(samples, smooth):
-    frames = zip(*[iter(samples)] * 80)
-    levels = [math.log1p(math.sqrt(sum(value * value for value in frame) / 80) / 32) for frame in frames]
+    """One loudness value per hundredth of a second, from 8 kHz samples."""
+    try:
+        import numpy as np
+    except ImportError:
+        frames = zip(*[iter(samples)] * 80)
+        levels = [math.log1p(math.sqrt(sum(value * value for value in frame) / 80) / 32) for frame in frames]
+    else:
+        levels, count = [], len(samples) // 80
+        for start in range(0, count, 6000):  # a minute at a time keeps a long film out of memory
+            frames = np.frombuffer(samples, np.int16, min(6000, count - start) * 80, start * 160).reshape(-1, 80).astype(float)
+            levels += np.log1p(np.sqrt((frames * frames).mean(1)) / 32).tolist()
     if smooth and len(levels) >= 11:
         sums = list(accumulate(levels, initial=0.))
         return [(sums[min(len(levels), i + 6)] - sums[max(0, i - 5)]) / 11 for i in range(len(levels))]
@@ -61,8 +70,58 @@ def estimate_sync(target_pcm, source_pcm, less_certain=False):
                           audio_features(source_pcm, less_certain), less_certain)
 
 
+RATE = 100
+CHECKS = 16
+
+
+def best_lag(target, source, start, window, speed, intercept, radius):
+    """Where the source repeats this window of the film: how far from the expected place, and how alike (0 to 1)."""
+    original = target[start:start + window]
+    stretched = []
+    for index in range(round(window * speed)):
+        sample = min(index / speed, len(original) - 1)
+        lower, upper = int(sample), min(int(sample) + 1, len(original) - 1)
+        stretched.append(original[lower] + (sample - lower) * (original[upper] - original[lower]))
+    mean = sum(stretched) / len(stretched)
+    stretched = [value - mean for value in stretched]
+    predicted = round(start * speed + intercept)
+    size = len(stretched)
+    lo, hi = max(0, predicted - radius), min(len(source), predicted + radius + size)
+    segment = source[lo:hi]
+    norm = math.sqrt(sum(value * value for value in stretched))
+    if len(segment) < size or norm < .015 * math.sqrt(size):
+        return 0., 0.
+    numerator = convolution(segment, stretched[::-1])
+    sums = list(accumulate(segment, initial=0.))
+    squares = list(accumulate((value ** 2 for value in segment), initial=0.))
+    best, lag = 0., 0.
+    for index, dot in enumerate(numerator):
+        power = squares[index + size] - squares[index] - (sums[index + size] - sums[index]) ** 2 / size
+        score = dot / (math.sqrt(max(power, 1e-8)) * norm)
+        if score > best:
+            best, lag = min(1., float(score)), lo + index - start * speed - intercept
+    return lag, best
+
+
+def confirm(target, source, speed, intercept):
+    """True when many places of the film, each on its own, find the same offset again.
+
+    A film and its dub share their music and effects, so each place agrees within a few hundredths of a second, also in
+    another language. A different cut agrees only up to the cut, and chance only about once in twenty places."""
+    window = min(20 * RATE, len(target) // 7)
+    first = max(0, math.ceil(-intercept / speed))
+    last = min(len(target), int((len(source) - intercept) / speed)) - window
+    if last - first < CHECKS * RATE or last + window - first < .9 * len(target):
+        return False  # too short to tell, or the other copy lacks a part of the film
+    places = [best_lag(target, source, round(first + (last - first) * i / (CHECKS - 1)), window, speed, intercept, 3 * RATE)
+              for i in range(CHECKS)]
+    agree = [abs(lag) <= .15 * RATE and score >= .3 for lag, score in places if score]
+    return (len(agree) >= CHECKS * .6 and sum(agree) >= len(agree) * .75
+            and not any(not one and not other for one, other in zip(agree, agree[1:])))
+
+
 def match_features(target, source, less_certain):
-    rate = 100
+    rate = RATE
     if min(len(target), len(source)) < 8 * rate:
         raise ValueError('The audio is too short to match.')
     window = min(20 * rate, len(target) // 7)
@@ -71,32 +130,7 @@ def match_features(target, source, less_certain):
     threshold = .32 if less_certain else .40
 
     def match(point, speed, radius):
-        start = point - window // 2
-        original = target[start:start + window]
-        stretched = []
-        for index in range(round(window * speed)):
-            sample = min(index / speed, len(original) - 1)
-            lower, upper = int(sample), min(int(sample) + 1, len(original) - 1)
-            stretched.append(original[lower] + (sample - lower) * (original[upper] - original[lower]))
-        mean = sum(stretched) / len(stretched)
-        stretched = [value - mean for value in stretched]
-        predicted = round(start * speed)
-        size = len(stretched)
-        lo, hi = max(0, predicted - radius), min(len(source), predicted + radius + size)
-        segment = source[lo:hi]
-        norm = math.sqrt(sum(value * value for value in stretched))
-        if len(segment) < size or norm < .015 * math.sqrt(size):
-            return 0., 0.
-        numerator = convolution(segment, stretched[::-1])
-        sums = list(accumulate(segment, initial=0.))
-        squares = list(accumulate((value ** 2 for value in segment), initial=0.))
-        best, lag = 0., 0.
-        for index, dot in enumerate(numerator):
-            power = squares[index + size] - squares[index] - (sums[index + size] - sums[index]) ** 2 / size
-            score = dot / (math.sqrt(max(power, 1e-8)) * norm)
-            if score > best:
-                best, lag = min(1., float(score)), lo + index - start * speed
-        return lag, best
+        return best_lag(target, source, point - window // 2, window, speed, 0, radius)
 
     pal = 25 * 1001 / 24000
     standard = (1., pal, 1 / pal, 1000 / 1001, 1001 / 1000)
@@ -124,13 +158,14 @@ def match_features(target, source, less_certain):
     confidence = 'low'
     if len(lags) < 3:
         return dict(offset_ms=0, speed_ratio=1., confidence=confidence, less_certain=less_certain,
-                    deviation_ms=None, cut_warning=False, matched=False)
+                    deviation_ms=None, cut_warning=False, matched=False, certain=False)
     intercept = median(lags)
     deviation = max(abs(lag - intercept) for lag in lags)
-    cut_warning = deviation > rate * .3
-    if not cut_warning and (not less_certain or score >= .45):
+    certain = confirm(target, source, speed, intercept)
+    cut_warning = deviation > rate * .3 and not certain
+    if certain or not cut_warning and (not less_certain or score >= .45):
         confidence = 'high' if len(lags) == 5 and score >= .74 and not less_certain else 'medium'
     offset = round(-1000 * intercept / rate / speed)
     return dict(offset_ms=offset if abs(offset) >= 20 else 0, speed_ratio=round(speed, 7),
                 confidence=confidence, less_certain=less_certain, deviation_ms=round(deviation * 1000 / rate / speed),
-                cut_warning=cut_warning, matched=True)
+                cut_warning=cut_warning, matched=True, certain=certain)

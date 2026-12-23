@@ -1,6 +1,5 @@
 import { text as t } from "./strings.js";
 import { button, el, icon } from "./movie-dom.js";
-import { readMoviePreferences } from "./movie-preferences.js";
 
 // Get missing seasons (11 Dec 2026): the server plans the fewest downloads that hold every aired season the
 // library lacks, preferring one complete pack. The plan shows in place, and one button sends every download.
@@ -16,7 +15,7 @@ function quality(height) {
 }
 
 export function attachMissingSeasons(ctx, {item, actions, anchor, signal, onSent, fallbackFocus}) {
-    const { call, preferenceViewer } = ctx;
+    const { call } = ctx;
     // A series outside the library has no seasons yet: the button fetches every aired season.
     const outside = Boolean(item.FamilyHubLookup);
     const open = button(outside ? t("Get all seasons") : t("Get missing seasons"), () => void find());
@@ -113,13 +112,11 @@ export function attachMissingSeasons(ctx, {item, actions, anchor, signal, onSent
     async function sendAll() {
         if (busy || !plan.length) return;
         setBusy(download, true);
-        const prefs = readMoviePreferences(preferenceViewer);
-        const options = [prefs.downloadAudio ?? false, prefs.downloadSubtitles ?? true];
         let sent = 0;
         for (const [index, release] of plan.entries()) {
             const state = list.children[index]?.querySelector(".movie-missing-state");
             if (state?.dataset.sent) { sent++; continue; }
-            const reply = await call("MovieDownload", release.guid, release.indexerId, release.title, ...options).catch(() => null);
+            const reply = await call("MovieDownload", release.guid, release.indexerId, release.title).catch(() => null);
             if (signal.aborted) return;
             const ok = reply?.state === "sent";
             if (state) {

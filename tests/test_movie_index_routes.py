@@ -198,7 +198,7 @@ class FilmIndexRoutes(Base):
             self.assertEqual([call.args for call in touch.call_args_list], [([('tv', 42)],)] * 2)
         self.assertEqual(opener.return_value.open.call_count, 2)
 
-    @patch('music_web.movie.movie_torrents.movie_import.record_options', return_value=None)
+    @patch('music_web.movie.movie_torrents.movie_import.record_request', return_value=None)
     @patch('music_web.movie.movie_releases.urllib.request.build_opener')
     def test_release_queries_merge_filter_fallback_and_learn_after_grab(self, opener, options):
         queries = self.index.names_for_search('movie', 6)

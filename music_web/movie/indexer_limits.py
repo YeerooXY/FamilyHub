@@ -40,9 +40,10 @@ class IndexerLimits:
         hours = row.get('ageHours')
         return type(hours) in (int, float) and hours >= rule[2]
 
-    def reserve(self, indexer):
+    def reserve(self, indexer, spare=0):
         """Counts a download before it is sent. Returns its ticket, or None when the last 24 hours are full.
-        A rolling day never holds more than the limit in any calendar day either."""
+        A rolling day never holds more than the limit in any calendar day either. A download that nobody waits for keeps
+        `spare` of the day's downloads free."""
         rule = self.rules.get(indexer)
         if rule is None:
             return 0
@@ -52,7 +53,7 @@ class IndexerLimits:
             conn.execute('BEGIN IMMEDIATE')
             conn.execute('DELETE FROM grabs WHERE at <= ?', (now - DAY,))
             used = conn.execute('SELECT COUNT(*) FROM grabs WHERE indexer=?', (indexer,)).fetchone()[0]
-            ticket = None if used >= rule[1] else conn.execute('INSERT INTO grabs (indexer, at) VALUES (?, ?)', (indexer, now)).lastrowid
+            ticket = None if used + spare >= rule[1] else conn.execute('INSERT INTO grabs (indexer, at) VALUES (?, ?)', (indexer, now)).lastrowid
             conn.execute('COMMIT')
             return ticket
 

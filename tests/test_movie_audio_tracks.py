@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from music_web.library import audio_tracks as audio
+from music_web.state import state_path
 from test_music_web import Base
 
 
@@ -205,7 +206,7 @@ class AudioGatewayTests(Base):
             self.assertFalse(result['refresh_pending'])
             self.assertTrue(result['can_delete'])
             self.assertNotIn('files', job)
-            self.assertTrue(audio.state_path(self.extra, '.movie-audio-jobs.json').exists())
+            self.assertTrue(state_path(self.extra, '.movie-audio-jobs.json').exists())
             delete = route + '/' + job['id'] + '/delete-source'
             sidecar = video.with_name('Film.hu.mka')
             old_stat, contents = sidecar.stat(), sidecar.read_bytes()
@@ -236,7 +237,7 @@ class AudioGatewayTests(Base):
                 patch('music_web.movie.movies.urllib.request.build_opener') as opener:
             def jellyfin(req, timeout):
                 if req.full_url.endswith('/AuthenticateByName'):
-                    return io.BytesIO(json.dumps(dict(User={'Id': 'viewer', 'Name': 'owner', 'Policy': {}},
+                    return io.BytesIO(json.dumps(dict(User={'Id': 'viewer', 'Name': 'owner', 'Policy': {'IsAdministrator': False}},
                                                       AccessToken='fixture-token')).encode())
                 self.assertTrue(req.full_url.split('?')[0].endswith('/Items/' + ident))
                 return io.BytesIO(json.dumps(item).encode())

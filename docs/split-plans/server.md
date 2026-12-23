@@ -141,7 +141,7 @@ Risk: low. The split leaves admission, stage context, and shared provider gates 
 
 Shared state: Path helpers receive torrent rows, file lists and resolved roots. They read the filesystem for matching and return existing tuples/maps. Publication remains in `movie_import`. `poll` and track import update one SQLite journal. `watch.read` rebinds its per-pass `opener` and uses `qb_url`/`qb`. Refresh uses `jellyfin_url`/`key`. The subtitle-managed callback reads the same DB using the same roots. Keep torrent hook lookup in the parent and preserve the directory, link and size checks before publication.
 
-Tests: `test_movie_import.py`, `test_movie_subtitle_import.py`, `test_movie_audio_tracks.py`, and `test_movies.py`. Keep `movie_import.FREE_RESERVE`, `os.link`, `import_hungarian_audio`, `torrent_login`, and `record_options` patch targets. Poll tests cover restart/retry and collision paths with fixtures. Actual daemon reconnect and live qBittorrent/Jellyfin refresh are gaps.
+Tests: `test_movie_import.py`, `test_movie_subtitle_import.py`, `test_movie_audio_tracks.py`, and `test_movies.py`. Keep `movie_import.FREE_RESERVE`, `os.link`, `import_sound`, `torrent_login`, and `record_request` patch targets. Poll tests cover restart/retry and collision paths with fixtures. Actual daemon reconnect and live qBittorrent/Jellyfin refresh are gaps.
 
 Order: 5. Move the path helpers, then verify dry-run output, restart recovery, and completed-season mapping.
 

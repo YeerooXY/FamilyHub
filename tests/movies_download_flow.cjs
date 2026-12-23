@@ -129,8 +129,6 @@ async function verify(browser, profile, options) {
         const dialog = page.getByRole("dialog", {name: "Confirm download"});
         const confirm = dialog.getByRole("button", {name: "Download", exact: true});
         const cancel = dialog.getByRole("button", {name: "Cancel"});
-        const sound = dialog.getByRole("switch", {name: "Hungarian audio"});
-        const subs = dialog.getByRole("switch", {name: "Hungarian subtitles"});
         await download.click();
         await dialog.waitFor();
         const qualityStyle = badge => badge.evaluate(node => {
@@ -140,14 +138,13 @@ async function verify(browser, profile, options) {
         assert.deepEqual(await qualityStyle(dialog.locator(".movie-release-quality")),
             await qualityStyle(row.locator(".movie-release-block > .movie-release-quality")));
         assert.equal(await focused(confirm), true);
-        assert.equal(await sound.isChecked(), false);
-        assert.equal(await subs.isChecked(), true);
-        assert.equal(await dialog.getByRole("switch").count(), 2);
-        assert.equal(await dialog.getByText("Added automatically", {exact: true}).isVisible(), true);
+        // Subtitles and missing sound come without asking, so the window only confirms the file (owner, 23 Dec 2026).
+        assert.equal(await dialog.getByRole("switch").count(), 0);
+        assert.doesNotMatch(await dialog.innerText(), /Hungarian|subtitles/i);
         assert.equal(await dialog.getByRole("img", {name: "Age rating 12"}).isVisible(), true);
         const layout = await dialog.evaluate(panel => {
             const style = getComputedStyle(panel);
-            const sections = panel.querySelectorAll(".movie-confirm-summary, .movie-confirm-option, .movie-confirm-buttons");
+            const sections = panel.querySelectorAll(".movie-confirm-summary, .movie-confirm-buttons");
             return {
                 filter: style.filter,
                 backdropFilter: style.getPropertyValue("backdrop-filter") || style.getPropertyValue("-webkit-backdrop-filter"),
@@ -156,33 +153,15 @@ async function verify(browser, profile, options) {
                 widths: [...sections].map(section => [section.className, section.offsetWidth]),
                 buttons: [...panel.querySelectorAll(".movie-confirm-buttons button")].map(button => {
                     return {x: button.offsetLeft, width: button.offsetWidth, height: button.offsetHeight};
-                }),
-                options: [...panel.querySelectorAll(".movie-confirm-option")].map(option => {
-                    const row = option.getBoundingClientRect();
-                    const toggle = option.querySelector(".movie-confirm-switch").getBoundingClientRect();
-                    return {
-                        height: row.height,
-                        fontSize: getComputedStyle(option).fontSize,
-                        rightInset: row.right - toggle.right,
-                        centerOffset: toggle.top + toggle.height / 2 - (row.top + row.height / 2)
-                    };
                 })
             };
         });
         assert.equal(layout.filter, "none", `${profile} panel filter`);
         if (layout.backdropFilter) assert.equal(layout.backdropFilter, "none", `${profile} panel backdrop filter`);
         if (viewport.width >= 1280) assert.ok(layout.titleSize >= 32, `${profile} title: ${layout.titleSize}px`);
-        assert.equal(layout.options.length, 3);
-        assert.equal(layout.widths.length, 5);
+        assert.equal(layout.widths.length, 2);
         for (const [section, width] of layout.widths) {
             assert.ok(width >= layout.innerWidth * .95, `${profile} ${section}: ${width}px of ${layout.innerWidth}px`);
-        }
-        for (const [index, option] of layout.options.entries()) {
-            const message = `${profile} option ${index + 1}`;
-            assert.ok(Math.abs(option.height - layout.options[0].height) <= 1, `${message} row height`);
-            assert.equal(option.fontSize, layout.options[0].fontSize, `${message} label size`);
-            assert.ok(option.rightInset >= 0 && option.rightInset <= 40, `${message} switch right inset`);
-            assert.ok(Math.abs(option.centerOffset) <= 1, `${message} switch vertical center`);
         }
         const [cancelBox, confirmBox] = layout.buttons;
         assert.ok(cancelBox.x < confirmBox.x);
@@ -192,38 +171,15 @@ async function verify(browser, profile, options) {
         if (reduced || effectsOff) assert.equal(await dialog.evaluate(node => getComputedStyle(node).animationName), "none");
         assert.equal(await fits(), true);
         assert.equal(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth), true);
-        const soundRow = dialog.locator(".movie-confirm-option").filter({has: page.getByRole("switch", {name: "Hungarian audio"})});
-        assert.equal(await soundRow.locator(".movie-confirm-switch").evaluate(node =>
-            getComputedStyle(node, "::after").transitionDuration), reduced || effectsOff ? "0s" : "0.18s");
-        if (options.hasTouch) await soundRow.tap();
-        else await soundRow.click();
-        assert.equal(await sound.isChecked(), true);
-        assert.equal(await soundRow.evaluate(node => getComputedStyle(node).outlineStyle), "none");
-        await soundRow.click();
-        assert.equal(await sound.isChecked(), false);
-        await confirm.focus();
-        for (const action of [sound, subs, cancel, confirm]) {
-            await page.keyboard.press("Tab");
-            assert.equal(await focused(action), true);
+        for (const key of ["Tab", "Shift+Tab"]) for (const action of [cancel, confirm]) {
+            await page.keyboard.press(key);
+            assert.equal(await focused(action), true, `${profile} ${key}`);
         }
-        await sound.press("Tab");
-        await page.keyboard.press("Shift+Tab");
-        await page.waitForFunction(node => getComputedStyle(node).boxShadow !== "none",
-            await soundRow.elementHandle());
-        await confirm.focus();
-        for (const action of [cancel, subs, sound, confirm]) {
-            await page.keyboard.press("Shift+Tab");
-            assert.equal(await focused(action), true);
-        }
-        await sound.press("Space");
-        await subs.press("Space");
         await page.keyboard.press("Escape");
         await dialog.waitFor({state: "hidden"});
         assert.equal(await focused(download), true);
         await page.keyboard.press("Enter");
         await confirm.waitFor();
-        assert.equal(await sound.isChecked(), true);
-        assert.equal(await subs.isChecked(), false);
         await page.evaluate(() => {
             window.bodyReceivedFocus = false;
             window.watchHandoffFocus = new MutationObserver(() => {
@@ -244,7 +200,7 @@ async function verify(browser, profile, options) {
             return window.bodyReceivedFocus;
         }), false);
         assert.deepEqual(await page.evaluate(() => requests.find(([method]) => method === "MovieDownload")),
-            ["MovieDownload", "film", 1, filmRelease, true, false]);
+            ["MovieDownload", "film", 1, filmRelease]);
         await page.clock.fastForward(3200);
         // The button shows how much has arrived: 42% of 5 GB.
         await play.getByText("2.1 / 5.0 GB", {exact: true}).waitFor();
@@ -271,10 +227,10 @@ async function verify(browser, profile, options) {
         await film.waitFor();
         assert.equal(await focused(play), true);
         makeOwned(movie);
-        await page.evaluate(name => { window.queue = [{name, progress: 1, state: "Finished", fetching: ["Hungarian audio"]}]; }, filmRelease);
+        await page.evaluate(name => { window.queue = [{name, progress: 1, state: "Finished"}]; }, filmRelease);
         await page.clock.fastForward(5000);
         await play.getByText("Play", {exact: true}).waitFor();
-        await film.getByText("Fetching Hungarian audio", {exact: true}).waitFor();
+        assert.equal(await film.locator(".movie-download-tracks").isVisible(), false);
         assert.equal(await focused(play), true);
         assert.equal(await play.getAttribute("data-downloading"), null);
 

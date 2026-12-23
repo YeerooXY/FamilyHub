@@ -26,7 +26,8 @@ STATE_NAMES = (
     '.source-quality.json', '.song-analysis.json', '.replacements.json', '.library-additions.json',
     '.metadata-votes.json', '.deezer-chart.json', '.playlists', '.lyrics', '.listening-versions.json',
     '.movie-audio-jobs.json', '.profile-passwords.json',
-    '.server-stats.sqlite3', '.torrent-ratio.sqlite3', '.movie-imports.sqlite3', '.movie-indexer-grabs.sqlite3', '.fitness.sqlite3',
+    '.server-stats.sqlite3', '.torrent-ratio.sqlite3', '.movie-imports.sqlite3', '.movie-indexer-grabs.sqlite3', '.movie-languages.sqlite3',
+    '.fitness.sqlite3',
 )
 
 

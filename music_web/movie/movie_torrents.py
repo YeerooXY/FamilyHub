@@ -45,7 +45,7 @@ def register(app, ctx):
                 queue_refreshing = True
         if refresh:
             try:
-                fresh = read_downloads(qb, cfg)
+                fresh = read_downloads(qb)
             except BaseException:
                 with queue_lock:
                     queue_refreshing = False
@@ -269,10 +269,8 @@ def register(app, ctx):
             return jsonify(error='Downloading is not switched on for your profile.'), 403
         data = body()
         ref, indexer, title = data.get('guid'), data.get('indexer_id'), data.get('title')
-        options = (data.get('hungarian_audio', False), data.get('hungarian_subtitles', False))
         if (not isinstance(ref, str) or not re.fullmatch(r'[A-Za-z0-9_-]{24}', ref)
-                or type(indexer) is not int or not isinstance(title, str) or not 0 < len(title) <= 250
-                or any(type(option) is not bool for option in options)):
+                or type(indexer) is not int or not isinstance(title, str) or not 0 < len(title) <= 250):
             return jsonify(error='Search again and select a release.'), 400
         if not allow('movie-download:' + g.user, 8, 60):
             return jsonify(error='Wait a minute before starting another download.'), 429
@@ -292,16 +290,16 @@ def register(app, ctx):
                     return error.code, error.read(8192).lower()
 
         try:
-            forget_options = movie_import.record_options(cfg, entry[4], entry[5], options)
+            forget_request = movie_import.record_request(cfg, entry[4], entry[5], g.user)
         except (OSError, ValueError, sqlite3.Error):
-            return jsonify(error='Could not save download options. Try again.'), 503
+            return jsonify(error='The server could not save this download. Try again.'), 503
         try:
             ticket = ctx.limits.reserve(indexer)
         except (OSError, sqlite3.Error):
             ticket = None
         if ticket is None:
-            if forget_options:
-                forget_options()
+            if forget_request:
+                forget_request()
             return jsonify(error='The daily download limit of this source is reached. Try again tomorrow.'), 429
         try:
             code, detail = grab([release])
@@ -310,8 +308,8 @@ def register(app, ctx):
                 code, detail = grab(release)
         except (OSError, http.client.HTTPException, ValueError):
             return jsonify(error='Could not confirm the download. Check On the server before trying again.'), 503
-        if code and code < 500 and forget_options:
-            forget_options()
+        if code and code < 500 and forget_request:
+            forget_request()
         if code and code < 500 or b'getting release from indexer failed' in detail:
             ctx.limits.release(ticket)
         if b'download client' in detail and any(word in detail for word in (b'configur', b'no download client')):

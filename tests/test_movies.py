@@ -696,14 +696,11 @@ class MovieDownloads(Base):
         self.assertEqual(opener.return_value.open.call_count, 2)
         mismatched = self.post(client, profile['csrf_token'], '/api/movies/download', json={**payload, 'indexer_id': 3})
         self.assertEqual(mismatched.status_code, 404)
-        with patch('music_web.movie.movie_import.record_options', return_value=None) as options:
-            invalid = self.post(client, profile['csrf_token'], '/api/movies/download',
-                                json={**payload, 'hungarian_subtitles': 'true'})
-            self.assertEqual(invalid.status_code, 400)
-            options.assert_not_called()
+        with patch('music_web.movie.movie_import.record_request', return_value=None) as request:
+            # Apps up to 3.7.0 still send the two switches that are gone.
             reply = self.post(client, profile['csrf_token'], '/api/movies/download',
                               json={**payload, 'title': 'Client label', 'hungarian_subtitles': True})
-            self.assertEqual(options.call_args.args[1:], ('Sample Release', 'b' * 40, (False, True)))
+            self.assertEqual(request.call_args.args[1:], ('Sample Release', 'b' * 40, 'sample-a'))
         self.assertEqual(reply.json, {'state': 'sent'})
         req = opener.return_value.open.call_args.args[0]
         self.assertTrue(req.full_url.endswith('/api/v1/search'))

@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
-from threading import Lock
 import unittest
 from unittest.mock import Mock, patch
 
@@ -97,8 +96,6 @@ class SubtitleImportFileTests(unittest.TestCase):
         text = self.file('Example.en.srt', srt(1000))
         idx = self.file('Subs/Example.idx', b'# VobSub index file, v7\nid: en, index: 0\n')
         sub = self.file('Subs/Example.sub', b'fixture bitmap')
-        fallback = Mock(return_value=None)
-
         tool = Path('/opt/vobsub2srt')
 
         def native(command, cwd, env, timeout):
@@ -113,51 +110,43 @@ class SubtitleImportFileTests(unittest.TestCase):
                 patch.object(subtitles.subtitle_sync, 'tool_path', return_value=tool), \
                 patch.object(subtitles, 'background_command', side_effect=lambda command, **kwargs: command), \
                 patch.object(subtitles.subtitle_sync, 'run_tool', side_effect=native) as run:
-            subtitles.import_subtitles(self.video, self.source, [text, idx, sub], ['en'], fallback, None, None)
+            subtitles.import_subtitles(self.video, self.source, [text, idx, sub], None, None)
             run.assert_not_called()
             output = self.video.with_suffix('.en.srt')
             self.assertEqual(output.read_bytes(), srt(1000))
             output.unlink()
             with patch.object(subtitles, 'embedded_text', return_value={'en'}):
-                subtitles.import_subtitles(self.video, self.source, [idx, sub], ['en'], fallback, None, None)
+                subtitles.import_subtitles(self.video, self.source, [idx, sub], None, None)
             run.assert_not_called()
             self.align.reset_mock()
-            subtitles.import_subtitles(self.video, self.source, [idx, sub], ['en'], fallback, None, None)
+            subtitles.import_subtitles(self.video, self.source, [idx, sub], None, None)
             run.assert_called_once()
             self.align.assert_not_called()
             self.assertEqual(output.read_bytes(), srt(2000))
-        fallback.assert_not_called()
 
-    def test_publish_applies_shift_and_skips_unrequested_hungarian(self):
+    def test_publish_applies_shift_and_adds_both_languages(self):
         english = self.file('Example.en.srt', srt(1000, 20000, 49000))
         hungarian = self.file('Example.hu.srt', srt(1000))
         report = silence((0, 4), (18, 23.2), (46, 52))
         with patch.object(subtitles, 'media_command', return_value=report) as ffmpeg, \
                 self.assertLogs(subtitles.log, 'INFO') as log:
-            subtitles.import_subtitles(self.video, self.source, [english, hungarian], ['en'],
-                                      Mock(return_value=None), 'ffmpeg', None)
+            subtitles.import_subtitles(self.video, self.source, [english, hungarian], 'ffmpeg', None)
         self.assertEqual(self.video.with_suffix('.en.srt').read_bytes(), srt(4000, 23000, 52000))
-        self.assertFalse(self.video.with_suffix('.hu.srt').exists())
+        self.assertEqual(self.video.with_suffix('.hu.srt').read_bytes(), srt(1000))
         self.assertIn('3000 ms', log.output[0])
         self.assertIn('900', ffmpeg.call_args.args[2])
         self.assertEqual(ffmpeg.call_args.kwargs, {'timeout': 120, 'diagnostics': True})
 
-    def test_optional_audio_reuses_existing_matching_and_sidecar_flow(self):
-        origin = self.file('Example.hun.ac3', b'fixture audio')
-        english = {'language': 'eng', 'index': 2, 'duration': 90}
-        hungarian = {'language': 'und', 'index': 0, 'duration': 90}
-        report = {'offset_ms': 123, 'speed_ratio': 1}
-        tracks = movie_import.audio_tracks
-        with patch.object(tracks, 'probe_audio', side_effect=[[english], [hungarian]]) as probe, \
-                patch.object(tracks, 'match_track', return_value=report) as match, \
-                patch.object(tracks, 'write_sidecar') as write:
-            movie_import.import_hungarian_audio(self.video, self.source, [origin], 'ffmpeg', 'ffprobe')
-        self.assertEqual([call.args[1] for call in probe.call_args_list], [self.video, origin])
-        self.assertEqual(match.call_args.args[:6], ('ffmpeg', self.video, origin, 2, None, 0))
-        self.assertEqual(write.call_args.args[:8], ('ffmpeg', 'ffprobe', origin, self.video,
-                                                   hungarian, 'hu', 'Hungarian', report))
+    def test_sound_that_came_with_the_release_is_tried_in_its_own_language(self):
+        named, other = self.file('Example.hun.ac3', b'fixture audio'), self.file('Example.German.ac3', b'fixture audio')
+        second = self.file('CD2/Example.mkv', b'another copy')
+        with patch.object(movie_import.movie_sound, 'add_language', side_effect=[OSError, 'missing', 'added']) as add:
+            movie_import.import_sound(self.video, self.source, [named, other, second], 'ffmpeg', 'ffprobe')
+        self.assertEqual([(call.args[2:], call.kwargs) for call in add.call_args_list], [
+            ((self.video, second, 'en'), {'assume': False}), ((self.video, second, 'hu'), {'assume': False}),
+            ((self.video, named, 'hu'), {'assume': True})])
 
-    def test_poll_carries_options_selects_episode_subtitles_and_records_fallback(self):
+    def test_poll_takes_each_episodes_own_subtitles_and_nothing_from_the_provider(self):
         shows, movies = self.root / 'shows', self.root / 'movies'
         shows.mkdir()
         movies.mkdir()
@@ -172,26 +161,17 @@ class SubtitleImportFileTests(unittest.TestCase):
         files = [dict(name=p.relative_to(self.root).as_posix(), size=p.stat().st_size, progress=1, priority=1)
                  for p in (first, second, hungarian)]
         database = self.root / movie_import.DATABASE
-        movie_import.record_options({'STATE_DIR': self.root, 'MOVIE_DOWNLOADS': {'import': {'enabled': True}}},
-                                    name, ident, (True, True))
-        provider = Mock(configured=True, **{'fetch.side_effect': movie_subtitles.SubtitleError('Quota', 429)})
         refresh = Mock()
-        importer = movie_import.MovieImport(database, (self.root, movies, shows), lambda: [row], lambda _: files,
-                                             refresh, (provider, Lock()))
-        with patch.object(movie_import, 'import_hungarian_audio') as audio:
+        importer = movie_import.MovieImport(database, (self.root, movies, shows), lambda: [row], lambda _: files, refresh)
+        with patch.object(movie_import, 'import_sound') as sound:
             importer.poll()
-            self.assertEqual(audio.call_count, 2)
+            self.assertEqual(sound.call_count, 2)
         season = shows / 'Fixture Show' / 'Season 02'
         self.assertEqual((season / 'Fixture Show - S02E01.en.srt').read_bytes(), ASS_CONVERTED)
         self.assertEqual((season / 'Fixture Show - S02E02.hu.srt').read_bytes(), srt(3000))
-        self.assertEqual([call.args[0]['languages'] for call in provider.fetch.call_args_list], ['hu', 'en'])
-        self.assertTrue(movie_import.subtitle_managed(database, (self.root, movies, shows),
-                        '/data/tv/Fixture Show/Season 02/Fixture Show - S02E02.mkv'))
-        refresh.assert_called_once()
+        self.assertEqual(len(list(season.glob('*.srt'))), 2)
+        self.assertEqual(refresh.call_count, 2)
         with closing(sqlite3.connect(database)) as db, db:
-            self.assertEqual(db.execute("SELECT language FROM subtitle_imports WHERE language != '' ORDER BY language").fetchall(),
-                             [('en',), ('hu',)])
-            self.assertEqual(db.execute('SELECT count(*) FROM download_options').fetchone(), (0,))
             db.execute('DELETE FROM imported')  # Simulate a restart before the finished import was recorded.
         importer.poll()
-        self.assertEqual(provider.fetch.call_count, 2)
+        self.assertEqual(len(list(season.iterdir())), 5)  # two episodes, two subtitles and the record of their timing

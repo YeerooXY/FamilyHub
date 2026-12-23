@@ -1,9 +1,9 @@
-// Download confirmation, language preferences and submission.
+// Download confirmation and submission. The server adds subtitles and missing sound on its own.
 import { text as t } from "./strings.js";
 import { movieDialog } from "./movie-audio-ui.js";
 import { appendSoundChip, chip, ratingBadge, releaseStats, upscaleWarning } from "./movie-releases-metadata.js";
 
-export function downloadOptions(parent, opener, signal, identity, row, {icon, chainImages, palette, preferences, save, download}) {
+export function confirmDownload(parent, opener, signal, identity, row, {icon, chainImages, palette, download}) {
     const form = document.createElement("form");
     form.className = "movie-confirm-form";
     const summary = document.createElement("div"), art = document.createElement("span"), poster = document.createElement("img");
@@ -35,32 +35,6 @@ export function downloadOptions(parent, opener, signal, identity, row, {icon, ch
     info.append(title, pills, stats);
     summary.append(art, info);
     form.append(summary);
-    const options = document.createElement("div");
-    options.className = "movie-confirm-options";
-    const audioPath = "M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12";
-    const subtitlesPath = "M4 5h16v11H9l-5 4V5Zm4 5h8M8 13h5";
-    const defaults = preferences();
-    const fields = [t("Hungarian audio"), t("Hungarian subtitles")].map((title, index) => {
-        const label = document.createElement("label"), input = document.createElement("input");
-        label.className = "movie-confirm-option";
-        input.type = "checkbox";
-        input.setAttribute("role", "switch");
-        input.checked = defaults[index];
-        const visual = chip("movie-confirm-switch", "");
-        visual.setAttribute("aria-hidden", "true");
-        label.append(icon(index ? subtitlesPath : audioPath), chip("", title), input, visual);
-        options.append(label);
-        return input;
-    });
-    const english = document.createElement("div"), englishLabel = chip("", t("English subtitles"));
-    english.className = "movie-confirm-option";
-    const note = document.createElement("small");
-    note.textContent = t("Added automatically");
-    englishLabel.append(note);
-    const locked = chip("movie-confirm-switch movie-confirm-locked", "");
-    locked.setAttribute("aria-hidden", "true");
-    english.append(icon(subtitlesPath), englishLabel, locked);
-    options.append(english);
     const buttons = document.createElement("div"), cancel = document.createElement("button"), submit = document.createElement("button");
     buttons.className = "movie-confirm-buttons";
     cancel.type = "button";
@@ -69,7 +43,7 @@ export function downloadOptions(parent, opener, signal, identity, row, {icon, ch
     submit.autofocus = true;
     submit.append(icon("M12 3v12m-5-5 5 5 5-5M5 20h14"), t("Download"));
     buttons.append(cancel, submit);
-    form.append(options, buttons);
+    form.append(buttons);
     const dialog = movieDialog(parent, opener, t("Confirm download"), signal,
         {content: form, initialFocus: submit, className: "movie-download-confirm"});
     void palette(identity.backdrop).then(colors => {
@@ -83,13 +57,11 @@ export function downloadOptions(parent, opener, signal, identity, row, {icon, ch
     dialog.addEventListener("cancel", event => { if (pending) event.preventDefault(); });
     dialog.addEventListener("keydown", event => {
         if (event.key !== "Tab") return;
-        if (pending || (event.shiftKey ? event.target === fields[0] : event.target === submit)) {
+        if (pending || (event.shiftKey ? event.target === cancel : event.target === submit)) {
             event.preventDefault();
-            (pending || event.shiftKey ? submit : fields[0]).focus();
+            (pending || event.shiftKey ? submit : cancel).focus();
         }
     });
-    const choices = () => fields.map(input => input.checked);
-    for (const field of fields) field.addEventListener("change", () => save(choices()));
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (pending) return;
@@ -97,8 +69,7 @@ export function downloadOptions(parent, opener, signal, identity, row, {icon, ch
         submit.focus({preventScroll: true});
         submit.setAttribute("aria-disabled", "true");
         cancel.disabled = true;
-        fields.forEach(field => { field.disabled = true; });
-        await download(choices(), () => { if (dialog.open) dialog.close(); });
+        await download(() => { if (dialog.open) dialog.close(); });
         if (dialog.open) dialog.close();
     });
 }

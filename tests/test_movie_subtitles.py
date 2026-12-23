@@ -6,7 +6,7 @@ import os
 from email.message import Message
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Lock
+import time
 import unittest
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
@@ -139,30 +139,27 @@ class OpenSubtitlesTests(unittest.TestCase):
             self.provider.fetch(self.params, 'Film')
         self.assertEqual(self.http.open.call_count, 4)
 
-    def test_import_uses_key_only_and_records_attempts_even_during_quota(self):
+    def test_downloads_nobody_asked_for_leave_a_third_of_the_day(self):
         provider = subtitles.OpenSubtitles({'OPENSUBTITLES_API_KEY': CONFIG['OPENSUBTITLES_API_KEY']}, self.http)
-        self.http.open.side_effect = [response({'data': [result(1)]}), failure(406, {'reset_time': '2 hours'})]
-        tried = set()
+        self.assertTrue(provider.ready())  # the first download of a run tells how many are left
+        reset = {'reset_time': '2 hours'}
+        for remaining, ready in ((11, True), (10, False), (0, False)):
+            self.http.open.side_effect = [response({'data': [result(1)]}),
+                                          response({'link': LINK, 'requests': 30 - remaining, 'remaining': remaining, **reset}),
+                                          io.BytesIO(CUE.encode())]
+            self.assertEqual(provider.fetch(self.params, 'Film'), CUE.encode())
+            self.assertIs(provider.ready(), ready)
+        self.assertFalse(self.http.open.call_args_list[1].args[0].has_header('Authorization'))
+        with patch.object(subtitles, 'time', return_value=time.time() + 3 * 3600):
+            self.assertTrue(provider.ready())  # a new day
+        self.assertFalse(subtitles.OpenSubtitles({}).ready())
 
-        def mark(language):
-            if language in tried:
-                return False
-            tried.add(language)
-            return True
-
-        for language in ('en', 'hu', 'en'):
-            self.assertIsNone(subtitles.fetch_for_import(provider, Lock(), mark, 'Film', '2024', (1, 2),
-                                                         Path('Film.S01E02.mkv'), language))
-        self.assertEqual(tried, {'en', 'hu'})
-        self.assertEqual(self.http.open.call_count, 2)
-        search, download = [call.args[0] for call in self.http.open.call_args_list]
-        self.assertEqual(parse_qs(urlsplit(search.full_url).query), {'query': ['Film'], 'type': ['episode'],
-            'year': ['2024'], 'languages': ['en'], 'season_number': ['1'], 'episode_number': ['2']})
-        self.assertTrue(download.has_header('Api-key'))
-        self.assertFalse(download.has_header('Authorization'))
-        provider.quota_until = 0
-        self.assertIsNone(subtitles.fetch_for_import(provider, Lock(), mark, 'Film', None, None, Path('Film.mkv'), 'en'))
-        self.assertEqual(self.http.open.call_count, 2)
+    def test_an_episode_is_searched_by_its_show(self):
+        episode = {'Type': 'Episode', 'ParentIndexNumber': 2, 'IndexNumber': 3, 'SeriesId': SERIES, 'ProviderIds': {'Imdb': 'tt0999999'}}
+        for show, expected in ((dict(Type='Series', ProviderIds={'Tmdb': '55'}), {'parent_tmdb_id': 55}),
+                               (dict(Type='Series', ProviderIds={}), {'imdb_id': 999999})):
+            self.assertEqual(subtitles.search_parameters(episode, Mock(return_value=show), 'hu'),
+                             dict(languages='hu', type='episode', season_number=2, episode_number=3, **expected))
 
     def test_retry_after_short_circuits_and_file_host_is_restricted(self):
         self.http.open.side_effect = [
@@ -356,8 +353,9 @@ class SubtitleSidecarTests(SubtitleGateway):
                 raise TimeoutError()
             return self.library(req, timeout)
 
-        with patch.object(self.jellyfin, 'side_effect', unavailable):
-            self.assertEqual(self.fetch().json, {'added': True, 'existing': False, 'refresh_pending': True})
+        self.jellyfin.side_effect = unavailable
+        self.assertEqual(self.fetch().json, {'added': True, 'existing': False, 'refresh_pending': True})
+        self.jellyfin.side_effect = self.library
         self.assertEqual(video.with_suffix('.en.srt').read_bytes(), CUE.encode())
         self.assertEqual(self.fetch().json, {'added': True, 'existing': True, 'refresh_pending': False})
         self.assertEqual(self.http.open.call_count, 4)

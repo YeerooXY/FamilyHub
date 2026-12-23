@@ -403,7 +403,6 @@ export async function preparePlaybackTracks({ctx, item, opener, options, prefs, 
         }
     };
     function autoSubtitles() {
-        if (source.FamilyHubSubtitleImport) return;
         if (!wantsSubtitles || options.subtitleIndex != null || preferredTrack(subtitles, subtitleLanguage)) return;
         const key = preferencesKey(preferenceViewer) + ":autosub:" + item.Id + ":" + subtitleLanguage;
         let tried = subtitleAttempts.has(key);

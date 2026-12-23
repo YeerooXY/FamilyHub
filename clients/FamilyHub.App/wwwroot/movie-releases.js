@@ -9,7 +9,7 @@ export { appendSoundChip, ASSUMED_MBPS, availability, cleanResultTitle, displayT
     librarySound, nominalHeight, ratingBadge, releaseKind, releaseQuality, releaseSeasons, releaseSound, videoQualityTier } from "./movie-releases-metadata.js";
 
 export function buildReleaseSearch(search, signal, download, {term, screen, icon, searchTitle, titleHue, chainImages, palette,
-    preferences, save, downloadProgress, watchLink, onResults, onSlowSources, sourceIcon, matchTitle, seriesSeasons, searchButton}) {
+    downloadProgress, watchLink, onResults, onSlowSources, sourceIcon, matchTitle, seriesSeasons, searchButton}) {
     const panel = document.createElement("section");
     panel.className = "movie-releases";
     panel.hidden = true;
@@ -119,7 +119,7 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
     }
 
     const {loadRowArtwork, renderRow} = createReleaseRows({panel, list, signal, canDownload, download, icon, chainImages,
-        palette, preferences, save, downloadProgress, watchLink, sourceIcon, searchTitle, titleHue, matchTitle, sharesPoster,
+        palette, downloadProgress, watchLink, sourceIcon, searchTitle, titleHue, matchTitle, sharesPoster,
         getIdentity: () => identity, getDetails: () => details});
 
     async function load() {

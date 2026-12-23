@@ -2,7 +2,7 @@ import { text as t } from "./strings.js";
 import { el } from "./movie-dom.js";
 import { buildReleaseSearch, formatMinutes } from "./movie-releases.js";
 import { createServiceStatus } from "./service-status.js";
-import { movieScreen, readMoviePreferences, saveMoviePreferences } from "./movie-preferences.js";
+import { movieScreen, readMoviePreferences } from "./movie-preferences.js";
 import { chainImages, plural, searchTitle, titleHue } from "./movie-helpers.js";
 import { releaseSeason } from "./movie-downloads-data.js";
 
@@ -123,12 +123,12 @@ export function createExternalSearch(ctx) {
                 ...(identity.poster && {poster: identity.poster}), ...(identity.backdrop && {backdrop: identity.backdrop})} : null;
             const details = torrents?.title_details || youtube?.title_details;
             return {results: ranked, title_details: picked ? {...details, ...picked} : details, slow_sources: torrents?.slow_sources};
-        }, signal, session.downloads_enabled ? async (row, options, identity, opener, close) => {
+        }, signal, session.downloads_enabled ? async (row, identity, opener, close) => {
             const reply = row.episodes
                 ? await call("MovieVideaSeasonDownload", row.name, row.episodes)
                 : row.site
                 ? await call(row.site === "Videa" ? "MovieVideaDownload" : "MovieYouTubeDownload", row.url, row.title)
-                : await call("MovieDownload", row.guid, row.indexerId, row.title, ...options);
+                : await call("MovieDownload", row.guid, row.indexerId, row.title);
             if (reply?.state !== "sent") return reply;
             ctx.refreshDownloadsAfterGrab();
             if (row.site) return reply;
@@ -194,12 +194,6 @@ export function createExternalSearch(ctx) {
                     .filter(number => Number.isInteger(number) && number > 0) : [];
             },
             palette: ctx.backdropPalette,
-            preferences: () => {
-                const prefs = readMoviePreferences(preferenceViewer);
-                return [prefs.downloadAudio ?? false, prefs.downloadSubtitles ?? true];
-            },
-            save: ([downloadAudio, downloadSubtitles]) => saveMoviePreferences(preferenceViewer,
-                {...readMoviePreferences(preferenceViewer), downloadAudio, downloadSubtitles}),
             watchLink: ctx.youtubeWatch,
             downloadProgress: row => {
                 const key = searchTitle(row.episodes ? row.name : row.title);

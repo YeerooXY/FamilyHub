@@ -132,7 +132,7 @@ def metadata(folder):
     return entries, info
 
 
-def timing_snapshot(video, folder, *, include_unrecorded):
+def timing_snapshot(video, folder):
     names = [f'{video.stem}.{code}.srt' for code in LANGUAGES]
     # Read state first so a job finishing during this read cannot pair idle with stale metadata.
     with JOBS_LOCK:
@@ -141,8 +141,7 @@ def timing_snapshot(video, folder, *, include_unrecorded):
         entries, _ = metadata(folder)
     except (OSError, ValueError, RecursionError):
         entries = {}
-    return {name: timing_status(entries, name, states[name]) for name in names
-            if include_unrecorded or name in entries or states[name]}
+    return {name: timing_status(entries, name, states[name]) for name in names}
 
 
 def record_timing(video, folder, owner, name, method):
@@ -173,7 +172,7 @@ def sync_running(video, name):
         return (video, name) in RUNNING
 
 
-def start_job(video, name, work, *, queue=False):
+def start_job(video, name, work, *, queue=False, wait=False):
     key = video, name
     with JOBS_LOCK:
         if key in RUNNING or len(RUNNING) >= 16 or (not queue and not SYNC_SLOT.acquire(blocking=False)):
@@ -200,7 +199,8 @@ def start_job(video, name, work, *, queue=False):
             finish(success)
 
     try:
-        Thread(target=run, name='movie-subtitle-sync', daemon=True).start()
+        thread = Thread(target=run, name='movie-subtitle-sync', daemon=True)
+        thread.start()
     except RuntimeError:
         if queue:
             with JOBS_LOCK:
@@ -209,4 +209,6 @@ def start_job(video, name, work, *, queue=False):
             finish(False)
         log.warning('Could not start movie subtitle sync.')
         return False
+    if wait:
+        thread.join()
     return True

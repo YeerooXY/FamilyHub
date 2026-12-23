@@ -1,5 +1,14 @@
 # Interface verification
 
+## 23 December 2026 Sudoku's Clear board and the shorter download window
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Sudoku tools: Clear board with and without entries, after Undo | Windows Chromium, Mac WebKit, Pixel 7 and iPhone 13 (emulated). One row, no overlap, the board keeps its size. | Same as the other tools. | Same as the other tools. | `aria-disabled` on an untouched board; the change is announced. | English, and Hungarian measured at 360 and 390 px. |
+| Movies: Confirm download without the language switches | Four emulated profiles. | Entry animation unchanged, none with reduced motion. | Tab stays in the window, Escape returns to Download. | One heading, two buttons. | English; "Fetching" on a finished film is gone. |
+
+[Sudoku](sudoku-clear-2026-12-23/README.md), [Movies](automatic-languages-2026-12-23/README.md). Real phones and a real Mac remain.
+
 ## 22 December 2026 Fitness: timed sets and the summary's Finish button
 
 Workout stage, set sheet, overview, summary, Past workouts and set correction for timed exercises: layout, states, focus, keyboard, pause and announcements checked on four emulated profiles; English only for the new screens. [Record](timed-sets-2026-12-22/README.md). Real phones, a real Mac and the beeps over music remain.

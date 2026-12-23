@@ -1,7 +1,7 @@
 // Release rows, artwork lookups, list keyboard navigation and download actions.
 import { fixed, locale, serverError, text as t } from "./strings.js";
 import { appendSoundChip, ASSUMED_MBPS, chip, formatMinutes, gib, releaseKind, releaseStats, upscaleWarning } from "./movie-releases-metadata.js";
-import { downloadOptions } from "./movie-releases-download-options.js";
+import { confirmDownload } from "./movie-releases-confirm.js";
 import { toggleDisclosure } from "./movie-releases-filters.js";
 
 const sourceBadges = new Map([
@@ -19,8 +19,8 @@ const sourceBadges = new Map([
 ]);
 const sourcePalette = ["#16675a", "#344e82", "#754274", "#795022", "#375c4a", "#654b70"];
 
-export function createReleaseRows({panel, list, signal, canDownload, download, icon, chainImages, palette, preferences,
-    save, downloadProgress, watchLink, sourceIcon, searchTitle, titleHue, matchTitle, sharesPoster, getIdentity, getDetails}) {
+export function createReleaseRows({panel, list, signal, canDownload, download, icon, chainImages, palette,
+    downloadProgress, watchLink, sourceIcon, searchTitle, titleHue, matchTitle, sharesPoster, getIdentity, getDetails}) {
     const artworkLookups = new Map();
     function loadRowArtwork(rows) {
         for (const row of rows) {
@@ -206,13 +206,13 @@ export function createReleaseRows({panel, list, signal, canDownload, download, i
         };
         if (!allowed) action.title = canDownload ? t("Search again to get a download reference.") : t("Ask the server owner to enable downloads for your profile.");
         updateAction();
-        const send = async (selectedIdentity, options, close) => {
+        const send = async (selectedIdentity, close) => {
             row.pending = true;
             receipt.classList.add("movie-visually-hidden");
             receipt.textContent = "";
             updateAction();
             let reply;
-            try { reply = await download(row, options, selectedIdentity, action, close); } catch {}
+            try { reply = await download(row, selectedIdentity, action, close); } catch {}
             if (signal.aborted) return;
             row.pending = false;
             row.sent = reply?.state === "sent";
@@ -227,9 +227,8 @@ export function createReleaseRows({panel, list, signal, canDownload, download, i
             if (action.getAttribute("aria-disabled") === "true" || panel.querySelector("dialog[open]")) return;
             const selectedIdentity = releaseIdentity();
             if (row.site) { action.focus(); void send(selectedIdentity); }
-            else downloadOptions(panel, action, signal, selectedIdentity, row,
-                {icon, chainImages, palette, preferences, save,
-                    download: (options, close) => send(selectedIdentity, options, close)});
+            else confirmDownload(panel, action, signal, selectedIdentity, row,
+                {icon, chainImages, palette, download: close => send(selectedIdentity, close)});
         });
         // A recommended card downloads from anywhere on the card. The press and the release can land on different
         // layers of the card, which the browser reports as a click on the card itself, so the card listens too.

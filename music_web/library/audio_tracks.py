@@ -44,7 +44,10 @@ LANGUAGES = {
 EPISODE = re.compile(r'(?<![a-z0-9])s(\d{1,2})e(\d{1,3})(?!\d|e\d)', re.I)
 SEASON = re.compile(r'(?<![a-z0-9])(?:s|season[ ._-]*)(\d{1,2})(?![a-z0-9])', re.I)
 AUDIO_SUFFIX = re.compile(r'(?:[\W_]+(?:dub(?:bed)?|audio|hun|eng|hungarian|english|magyar))+$', re.I)
+COMMENT = re.compile(r'comment|komment', re.I)
 MAX_SECONDS = 6 * 3600
+# Keep the sound where its time stamps put it: silence for a late start and for gaps.
+TIMELINE = 'aresample=async=1:first_pts=0'
 PAGE = 4
 HISTORY = 32
 
@@ -250,22 +253,26 @@ def duration(value):
 
 def probe_audio(tool, path, expected=None):
     raw = media_command(tool, path, ['-select_streams', 'a', '-show_entries',
-                         'stream=index,codec_name,channels,duration:stream_tags=language:format=duration',
+                         'stream=index,codec_name,channels,start_time,duration:stream_tags=language,title:'
+                         'stream_disposition=comment:format=start_time,duration',
                          '-of', 'json'], timeout=4, probe=True, expected=expected)
     result = json.loads(raw)
-    total = duration(result.get('format', {}).get('duration'))
+    file = result.get('format', {})
+    total, begins = duration(file.get('duration')), duration(file.get('start_time')) or 0
     return [dict(index=s['index'], codec=s.get('codec_name'), channels=s.get('channels'),
                  language=str(s.get('tags', {}).get('language', 'und'))[:16].lower(),
+                 comment=bool(s.get('disposition', {}).get('comment') or COMMENT.search(str(s.get('tags', {}).get('title', '')))),
+                 late=max(0, round((duration(s.get('start_time')) or 0) - begins, 3)),
                  duration=duration(s.get('duration')) or total) for s in result.get('streams', [])[:64]]
 
 
 def english(streams):
-    return next((s['index'] for s in streams if s['language'].split('-')[0] in ('en', 'eng')), None)
+    return next((s['index'] for s in streams if s['language'].split('-')[0] in ('en', 'eng') and not s.get('comment')), None)
 
 
 def read_features(ffmpeg, path, index, output, smooth, expected):
     media_command(ffmpeg, path, ['-map', f'0:{index}', '-vn', '-sn', '-dn', '-t', str(MAX_SECONDS),
-                                '-ac', '1', '-ar', '8000', '-f', 's16le', str(output)], timeout=1800, expected=expected)
+                                '-af', TIMELINE, '-ac', '1', '-ar', '8000', '-f', 's16le', str(output)], timeout=1800, expected=expected)
     with output.open('rb') as file, mmap(file.fileno(), 0, access=ACCESS_READ) as raw:
         with memoryview(raw).cast('h') as pcm:
             features = audio_features(pcm, smooth)
@@ -279,9 +286,7 @@ def match_track(ffmpeg, video, source, target_index, reference, selected_index, 
         temp = Path(temp)
         smooth = reference is None
         target = read_features(ffmpeg, video, target_index, temp / 'target.pcm', smooth, video_stamp)
-        origin = read_features(ffmpeg, source, selected_index, temp / 'source.pcm', smooth, original)
-        if reference is not None and reference != selected_index:
-            origin = read_features(ffmpeg, source, reference, temp / 'english.pcm', False, original)
+        origin = read_features(ffmpeg, source, selected_index if smooth else reference, temp / 'source.pcm', smooth, original)
         return match_features(target, origin, smooth)
 
 
@@ -306,7 +311,9 @@ def write_sidecar(ffmpeg, ffprobe, source, video, stream, language, title, repor
             args = ['-map', f"0:{stream['index']}", '-map_metadata', '-1', '-map_chapters', '-1',
                     '-metadata:s:a:0', 'language=' + LANGUAGES.get(language, (language, title))[0],
                     '-metadata:s:a:0', 'title=' + title, '-disposition:a:0', '0']
-            if filters:
+            # A player starts a file of its own at its first sound, so a track that begins late is written with its silence.
+            if filters or stream.get('late', 0) > .02:
+                filters.insert(0, TIMELINE)
                 channels = 6 if (stream['channels'] or 2) >= 6 else max(1, min(stream['channels'] or 2, 2))
                 args += ['-af', ','.join(filters), '-c:a', 'eac3', '-ac', str(channels),
                          '-b:a', '448k' if channels == 6 else '192k']

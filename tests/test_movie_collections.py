@@ -149,14 +149,14 @@ class MovieCollectionsTests(Base):
             opener.return_value.open.assert_called_once()
 
     def test_ownership_mix_ranking_and_60s_cache(self):
-        # Write local movie-imports state: Empire Strikes Back in download_options, Attack of the Clones pending import.
+        # Write local movie-imports state: Empire Strikes Back was asked for, Attack of the Clones is being imported.
         imp_path = Path(self.ws) / movie_import.DATABASE
         with closing(sqlite3.connect(imp_path)) as db, db:
-            db.execute('CREATE TABLE download_options (key TEXT PRIMARY KEY, audio INTEGER, subtitles INTEGER, expires INTEGER)')
+            db.execute(movie_import.REQUESTS)
             db.execute('CREATE TABLE subtitle_imports (path TEXT, language TEXT, torrent TEXT, PRIMARY KEY (path, language))')
             db.execute('CREATE TABLE imported (hash TEXT PRIMARY KEY, refresh_pending INTEGER NOT NULL)')
-            db.execute('INSERT INTO download_options VALUES (?, 0, 0, ?)',
-                       ('title:The Empire Strikes Back 1980', int(time.time() + 3600)))
+            db.execute('INSERT INTO download_requests VALUES (?, ?, ?)',
+                       ('title:The Empire Strikes Back 1980', 'sample-a', int(time.time() + 3600)))
             db.execute('INSERT INTO subtitle_imports VALUES (?, ?, ?)',
                        ('/srv/media/movies/Attack of the Clones (2002)/Attack of the Clones (2002).mkv', '', 'h1'))
             db.execute('INSERT INTO imported VALUES (?, 1)', ('h1',))

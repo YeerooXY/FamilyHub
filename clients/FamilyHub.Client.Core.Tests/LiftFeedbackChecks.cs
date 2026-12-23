@@ -1,6 +1,6 @@
 using FamilyHub.Client.Core;
 
-// Owner's report, 21 Dec 2026: Dorci's warm-up went better than planned and her sets beat the plan, yet the weight stayed and a
+// Owner's report, 21 Dec 2026: a family member's warm-up went better than planned and the sets beat the plan, yet the weight stayed and a
 // same-weight record went uncelebrated; and a failed rep after a done one should lighten the next set, then also cut its reps.
 internal static class LiftFeedbackChecks
 {

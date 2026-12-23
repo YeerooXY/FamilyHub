@@ -360,8 +360,8 @@ export function createDownloadsUi(ctx) {
         for (const job of jobs) {
             const entry = ctx.queueEntry(job);
             if (entry && entry !== job.last) {
-                const {name, state, progress, fetching} = entry;
-                const snapshot = {name, state, progress, fetching};
+                const {name, state, progress} = entry;
+                const snapshot = {name, state, progress};
                 if (JSON.stringify(snapshot) !== JSON.stringify(job.last)) {
                     job.last = snapshot;
                     changed ||= ctx.trackedDownloads.get(job.item.Id) === job;
@@ -403,7 +403,7 @@ export function createDownloadsUi(ctx) {
         renderDownloadQueue();
         if (refreshAfterGrabAt) scheduleDownloads(Math.max(0, refreshAfterGrabAt - Date.now()));
         else if (pendingAudioJobs.size || !library.hidden && (runningDownloads().length ||
-            [...ctx.trackedDownloads.values()].some(job => downloadPercent(ctx.queueEntry(job)) < 100 || ctx.queueEntry(job)?.fetching?.length) ||
+            [...ctx.trackedDownloads.values()].some(job => downloadPercent(ctx.queueEntry(job)) < 100) ||
             [...ctx.pendingCards.values()].some(entry => entry.importUntil) ||
             ctx.seriesView?.shouldPollLibrary?.()))
             scheduleDownloads(downloadPollInterval);

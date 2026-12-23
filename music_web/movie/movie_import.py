@@ -5,7 +5,6 @@ import errno
 import http.client
 import http.cookiejar
 from itertools import combinations
-import json
 import logging
 import os
 from pathlib import Path
@@ -22,14 +21,14 @@ import urllib.request
 from ..sources import torrent_clients
 from ..library.catalog_search import NoRedirect
 from ..library import audio_tracks
+from . import movie_sound
 from . import movie_subtitle_import
 from . import movie_subtitles
-from .movie_import_paths import (
-    EPISODE, EXTRAS, QUALITY, SEASON, VIDEO, YEAR,
-    episode_code, plan, related_files, release_files, release_title, safe_parts,
-)
+from .movie_import_paths import (EPISODE, SEASON, VIDEO, episode_code, plan, related_files, release_files, release_title,
+                                 safe_parts)
 from .movie_search import plain_title
 from .movie_youtube_downloads import FREE_RESERVE
+from .release_archives import forget, unpacked
 from ..resources import lower_background_priority
 from ..state import state_path
 from ..logs import swallowed
@@ -40,6 +39,7 @@ CATEGORY = 'familyhub'
 DATABASE = '.movie-imports.sqlite3'
 COMPLETE_STATES = {'uploading', 'stalledUP', 'forcedUP', 'queuedUP', 'pausedUP', 'stoppedUP'}
 TORRENT_ERRORS = (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, OverflowError)
+REQUESTS = 'CREATE TABLE IF NOT EXISTS download_requests (key TEXT PRIMARY KEY, profile TEXT, expires INTEGER)'
 TORRENT_HASH = re.compile(r'[a-f0-9]{40}|[a-f0-9]{64}', re.I)
 
 
@@ -66,7 +66,8 @@ def job_key(title, ident):
     return ident or ('title:' + plain_title(title).casefold())
 
 
-def record_options(cfg, title, ident, options):
+def record_request(cfg, title, ident, profile):
+    """Remembers who asked for a release until it is in the library. Returns a function that forgets it again."""
     settings = (cfg.get('MOVIE_DOWNLOADS') or {}).get('import') or {}
     if settings.get('enabled') is not True or settings.get('dry_run') is True:
         return
@@ -75,63 +76,32 @@ def record_options(cfg, title, ident, options):
         raise ValueError('The movie import database path is linked.')
     key, expires = job_key(title, ident), time() + 30 * 86400
     with closing(sqlite3.connect(path, timeout=2)) as db, db:
-        db.execute('CREATE TABLE IF NOT EXISTS download_options (key TEXT PRIMARY KEY, audio INTEGER, subtitles INTEGER, expires INTEGER)')
-        db.execute('DELETE FROM download_options WHERE expires <= ?', (time(),))
-        db.execute('INSERT OR REPLACE INTO download_options VALUES (?, ?, ?, ?)',
-                   (key, *options, expires))
+        db.execute(REQUESTS)
+        db.execute('DELETE FROM download_requests WHERE expires <= ?', (time(),))
+        db.execute('INSERT OR REPLACE INTO download_requests VALUES (?, ?, ?)', (key, profile, expires))
 
     def forget():
         if path.is_symlink():
             return
         try:
             with closing(sqlite3.connect(path, timeout=2)) as db, db:
-                db.execute('DELETE FROM download_options WHERE key = ? AND expires = ?', (key, expires))
+                db.execute('DELETE FROM download_requests WHERE key = ? AND expires = ?', (key, expires))
         except sqlite3.Error:
-            log.warning('Movie import could not clear download options for a rejected release.')
+            log.warning('Movie import could not forget a rejected release.')
 
     return forget
 
 
-def pending_tracks(cfg, rows):
-    settings = (cfg.get('MOVIE_DOWNLOADS') or {}).get('import') or {}
-    if settings.get('enabled') is not True or settings.get('dry_run') is True or not rows:
-        return {}
+def library_records(cfg):
+    """{file in the library: (who asked for it, name of its release)} for everything imported since 3.7.1."""
     path = state_path(cfg, DATABASE)
     if path.is_symlink() or not path.is_file():
         return {}
-    try:
-        with closing(sqlite3.connect(path.absolute().as_uri() + '?mode=ro', uri=True, timeout=0.1)) as db:
-            options = {key: (audio, subtitles) for key, audio, subtitles in
-                       db.execute('SELECT key, audio, subtitles FROM download_options WHERE expires > ?', (time(),))}
-        return {row['name']: [label for flag, label in zip(
-                    options.get(job_key(row['name'], str(row.get('hash') or '').lower()),
-                                options.get(job_key(row['name'], ''), (False, False))),
-                    ('Hungarian audio', 'Hungarian subtitles')) if flag]
-                for row in rows}
-    except (OSError, sqlite3.Error):
-        return {}
-
-
-def import_path(roots, path):
-    if isinstance(path, str) and len(path) <= 4096:
-        video = Path(path)
-        for root, mounted in zip(roots[1:], (Path('/data/movies'), Path('/data/tv'))):
-            if video.is_relative_to(mounted):
-                return str(root / video.relative_to(mounted))
-            if video.is_relative_to(root):
-                return str(video)
-    return None
-
-
-def subtitle_managed(database, roots, path):
-    path = import_path(roots, path)
-    if not path or database.is_symlink() or not database.is_file():
-        return False
-    try:
-        with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True, timeout=.1)) as db:
-            return db.execute('SELECT 1 FROM subtitle_imports WHERE path = ? AND language = ?', (path, '')).fetchone() is not None
-    except sqlite3.Error:
-        return False
+    with closing(sqlite3.connect(path.absolute().as_uri() + '?mode=ro', uri=True, timeout=2)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'library_files'").fetchone():
+            return {}
+        return {Path(file): (profile, release) for file, profile, release in
+                db.execute('SELECT path, profile, release FROM library_files')}
 
 
 torrent_login, torrent_rows = torrent_clients.login, torrent_clients.rows
@@ -210,7 +180,7 @@ def import_plan(entries, dry_run, known=(), remember=None):
                 log.info('Movie import already in library: %s', target)
             elif target.is_file() and (str(target) in known or source.samefile(target)):
                 if remember:
-                    remember(target)
+                    remember(source, target, code)
                 imported.append((source, target, code))
             continue  # Covers earlier manual imports here and recovery after a partial import.
         if dry_run:
@@ -219,96 +189,58 @@ def import_plan(entries, dry_run, known=(), remember=None):
         folder.mkdir(mode=0o770, parents=True, exist_ok=True)
         place(source, target, info)
         if remember:
-            remember(target)
+            remember(source, target, code)
         imported.append((source, target, code))
     return imported
 
 
-def import_hungarian_audio(video, source, files, ffmpeg, ffprobe):
+def import_sound(video, source, files, ffmpeg, ffprobe):
+    """English and Hungarian sound that came with the release in a file of its own."""
     if not ffmpeg or not ffprobe or video.suffix.lower() not in audio_tracks.FORMATS:
         return
-
-    def hungarian(stream):
-        return movie_subtitle_import.language(movie_subtitle_import.words(stream['language'])) == 'hu'
-
-    def named_hungarian(path):
-        return movie_subtitle_import.subtitle_label(path, source)[0] == 'hu'
-
-    if os.path.lexists(video.with_suffix('.hu.mka')):
-        return
-    with audio_tracks.opened(video) as fd:
-        video_stamp = audio_tracks.fingerprint(os.fstat(fd))
-    target = audio_tracks.probe_audio(ffprobe, video, video_stamp)
-    if any(hungarian(stream) for stream in target):
-        return
-    target_index = audio_tracks.english(target)
-    if target_index is None and len(target) == 1 and target[0]['language'] == 'und':
-        target_index = target[0]['index']
-    if target_index is None:
-        return
-    candidates = (path for path in sorted(files) if path.suffix.lower() in audio_tracks.FORMATS
-                  and (named_hungarian(path) or
-                       path.suffix.lower() in VIDEO and release_title(path.name)[0] == release_title(source.name)[0]))
-    for path in candidates:
-        try:
-            with audio_tracks.opened(path) as fd:
-                stamp = audio_tracks.fingerprint(os.fstat(fd))
-            if stamp[:2] == video_stamp[:2]:
-                continue
-            streams = audio_tracks.probe_audio(ffprobe, path, stamp)
-        except movie_subtitle_import.MEDIA_ERRORS as error:
-            swallowed(__name__, "named_hungarian", error)
+    title = release_title(source.name)[0]
+    for path in sorted(files):
+        if path.suffix.lower() not in audio_tracks.FORMATS:
             continue
-        track = next((stream for stream in streams if hungarian(stream)), None)
-        if (not track and len(streams) == 1 and streams[0]['language'] == 'und'
-                and named_hungarian(path)):
-            track = streams[0]
-        if not track or max(track['duration'] or 0, *(stream['duration'] or 0 for stream in target)) > audio_tracks.MAX_SECONDS:
-            continue
-        report = audio_tracks.match_track(ffmpeg, video, path, target_index, audio_tracks.english(streams),
-                                          track['index'], stamp, video_stamp)
-        audio_tracks.write_sidecar(ffmpeg, ffprobe, path, video, track, 'hu', 'Hungarian', report, stamp, video_stamp)
-        return
+        named = movie_subtitle_import.subtitle_label(path, source)[0]
+        whole = path.suffix.lower() in VIDEO and release_title(path.name)[0] == title
+        for code in movie_subtitles.LANGUAGES if whole and not named else filter(None, [named]):
+            try:
+                movie_sound.add_language(ffmpeg, ffprobe, video, path, code, assume=bool(named))
+            except movie_subtitle_import.MEDIA_ERRORS as error:
+                swallowed(__name__, "import_sound", error)
 
 
 class MovieImport:
-    def __init__(self, path, roots, torrents, files, refresh, subtitles=None, ffmpeg=None, ffprobe=None):
+    def __init__(self, path, roots, torrents, files, refresh, ffmpeg=None, ffprobe=None):
         self.path, self.roots = path, roots
         self.torrents, self.files, self.refresh = torrents, files, refresh
-        self.subtitles, self.ffmpeg, self.ffprobe = subtitles, ffmpeg, ffprobe
+        self.ffmpeg, self.ffprobe = ffmpeg, ffprobe
 
-    def import_tracks(self, db, row, files, entries, options, ident):
+    def import_tracks(self, row, files, entries):
         if not hasattr(os, 'O_PATH') or not hasattr(os, 'O_NOFOLLOW'):
             return
         listed = release_files(row, files, self.roots[0])
         save = safe_parts(row['save_path'], absolute=True).relative_to('/data/downloads')
         save = self.roots[0].joinpath(*save.parts)
-        title, year = release_title(row['name'])
-        audio, hungarian = options or (False, False)
         for source, video, episode in entries:
             relative = source.relative_to(save)
             release_folder = save / relative.parts[0] if len(relative.parts) > 1 else None
             paths = related_files(source, episode, listed, release_folder)
-
-            def mark_tried(code):
-                with db:
-                    return db.execute('INSERT OR IGNORE INTO subtitle_imports VALUES (?, ?, ?)',
-                                      (str(video), code, ident)).rowcount == 1
-
-            def fallback(language):
-                return movie_subtitles.fetch_for_import(*self.subtitles, mark_tried, title, year,
-                                                        episode, source, language) if self.subtitles else None
-
             try:
-                movie_subtitle_import.import_subtitles(video, source, paths, ['en', 'hu'] if hungarian else ['en'],
-                                                       fallback, self.ffmpeg, self.ffprobe)
+                movie_subtitle_import.import_subtitles(video, source, paths, self.ffmpeg, self.ffprobe)
             except movie_subtitle_import.MEDIA_ERRORS + (movie_subtitles.SubtitleError,):
                 log.warning('Movie import could not save a subtitle sidecar.')
-            if audio:
-                try:
-                    import_hungarian_audio(video, source, paths, self.ffmpeg, self.ffprobe)
-                except movie_subtitle_import.MEDIA_ERRORS:
-                    log.warning('Movie import could not add the Hungarian audio track.')
+            import_sound(video, source, paths, self.ffmpeg, self.ffprobe)
+
+    def show(self):
+        """Shows a new film while its subtitles are still on their way. The poll refreshes the library again at its end."""
+        try:
+            self.refresh()
+        except TORRENT_ERRORS as error:
+            if isinstance(error, urllib.error.HTTPError):
+                error.close()
+            log.info('The library will show the new film after the import: %s', type(error).__name__)
 
     def poll(self, dry_run=False):
         if self.path.is_symlink():
@@ -323,7 +255,9 @@ class MovieImport:
             if not dry_run or not self.path.exists():
                 db.execute('CREATE TABLE IF NOT EXISTS imported (hash TEXT PRIMARY KEY, refresh_pending INTEGER NOT NULL)')
             if not dry_run:
-                db.execute('CREATE TABLE IF NOT EXISTS download_options (key TEXT PRIMARY KEY, audio INTEGER, subtitles INTEGER, expires INTEGER)')
+                db.execute('DROP TABLE IF EXISTS download_options')  # the two switches of 3.7.0 and earlier
+                db.execute(REQUESTS)
+                db.execute('CREATE TABLE IF NOT EXISTS library_files (path TEXT PRIMARY KEY, profile TEXT, release TEXT)')
                 db.execute('CREATE TABLE IF NOT EXISTS subtitle_imports (path TEXT, language TEXT, torrent TEXT, '
                            'PRIMARY KEY (path, language))')
             try:
@@ -346,6 +280,8 @@ class MovieImport:
                     if db.execute('SELECT 1 FROM imported WHERE hash = ?', (ident,)).fetchone():
                         continue
                     files = self.files(ident)
+                    if not dry_run:
+                        row, files = unpacked(row, files, self.roots[0])
                     entries = plan(row, files, self.roots)
                     if dry_run:
                         import_plan(entries, True)
@@ -355,19 +291,25 @@ class MovieImport:
                         'SELECT 1 FROM subtitle_imports WHERE path = ? AND language = ? AND torrent = ?',
                         (str(video), '', ident)).fetchone()}
 
-                    def remember(video):
+                    request = db.execute('SELECT key, expires, profile FROM download_requests '
+                                         'WHERE key IN (?, ?) AND expires > ? ORDER BY key = ? DESC LIMIT 1',
+                                         (*keys, time(), ident)).fetchone() or (None, None, None)
+
+                    def remember(source, video, code):
+                        # A season's episodes keep their own names; a film's file often has a short one.
+                        release = source.stem if code or row['name'] == source.name else row['name']
                         with db:
                             db.execute('INSERT OR IGNORE INTO subtitle_imports VALUES (?, ?, ?)', (str(video), '', ident))
+                            db.execute('INSERT OR REPLACE INTO library_files VALUES (?, ?, ?)', (str(video), request[2], release))
 
                     placed = import_plan(entries, False, known, remember)
-                    options = db.execute('SELECT key, expires, audio, subtitles FROM download_options '
-                                         'WHERE key IN (?, ?) AND expires > ? ORDER BY key = ? DESC LIMIT 1',
-                                         (*keys, time(), ident)).fetchone()
-                    self.import_tracks(db, row, files, placed, options[2:] if options else None, ident)
+                    if placed and self.refresh is not None:
+                        self.show()
+                    self.import_tracks(row, files, placed)
                     with db:
                         db.execute('INSERT OR IGNORE INTO imported VALUES (?, ?)', (ident, int(self.refresh is not None)))
-                        if options:
-                            db.execute('DELETE FROM download_options WHERE key = ? AND expires = ?', options[:2])
+                        db.execute('DELETE FROM download_requests WHERE key = ? AND expires = ?', request[:2])
+                    forget(self.roots[0], ident)
                     log.info('Movie import recorded %s with %d library entries.', ident, len(entries))
                 except TORRENT_ERRORS as error:
                     if isinstance(error, urllib.error.HTTPError):
@@ -381,7 +323,7 @@ class MovieImport:
                         db.executemany('UPDATE imported SET refresh_pending = 0 WHERE hash = ?', pending)
 
 
-def start(config, qb_url, jellyfin_url, subtitles=None):
+def start(config, qb_url, jellyfin_url):
     downloads = config.get('MOVIE_DOWNLOADS') or {}
     settings = downloads.get('import') or {}
     if settings.get('enabled') is not True:
@@ -434,7 +376,7 @@ def start(config, qb_url, jellyfin_url, subtitles=None):
                 importer = MovieImport(database, roots,
                     lambda: read('info?category=' + CATEGORY),
                     lambda ident: read('files?hash=' + ident),
-                    refresh if valid_key else None, subtitles, ffmpeg, ffprobe)
+                    refresh if valid_key else None, ffmpeg, ffprobe)
                 importer.poll(dry_run)
             except urllib.error.HTTPError as error:
                 error.close()
@@ -444,4 +386,3 @@ def start(config, qb_url, jellyfin_url, subtitles=None):
             sleep(120)
 
     Thread(target=watch, name='movie-import', daemon=True).start()
-    return lambda path: subtitle_managed(database, roots, path)

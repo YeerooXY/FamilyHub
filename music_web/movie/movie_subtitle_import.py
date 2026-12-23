@@ -176,18 +176,31 @@ def ocr_english(paths, source):
     return None
 
 
-def embedded_text(ffprobe, video):
+def text_tracks(ffprobe, video):
+    """The English and Hungarian text subtitles inside a video, in their order."""
     if not ffprobe or video.suffix.lower() not in FORMATS:
-        return {}
+        return []
+    result = media_command(ffprobe, video, ['-select_streams', 's', '-show_entries',
+                           'stream=index,codec_name:stream_tags=language,title:stream_disposition=forced,hearing_impaired,comment',
+                           '-of', 'json'], timeout=4, probe=True)
+    tracks = []
+    for stream in json.loads(result)['streams']:
+        tags, flags = stream.get('tags') or {}, stream.get('disposition') or {}
+        code, label = language(words(tags.get('language', ''))), set(words(tags.get('title', '')))
+        if (code and stream.get('codec_name') in {'subrip', 'ass', 'ssa', 'mov_text', 'webvtt', 'text'}
+                and type(stream.get('index')) is int and stream['index'] >= 0):
+            tracks.append(dict(index=stream['index'], language=code, codec=stream['codec_name'],
+                               forced=bool(flags.get('forced') or 'forced' in label),
+                               described=bool(flags.get('hearing_impaired') or flags.get('comment') or label & (VARIANTS | {'commentary'}))))
+    return tracks
+
+
+def embedded_text(ffprobe, video):
     try:
-        result = media_command(ffprobe, video, ['-select_streams', 's', '-show_entries',
-                               'stream=index,codec_name:stream_tags=language', '-of', 'json'], timeout=4, probe=True)
         tracks = {}
-        for stream in json.loads(result)['streams']:
-            code = language(words((stream.get('tags') or {}).get('language', '')))
-            if (code and stream.get('codec_name') in {'subrip', 'ass', 'ssa', 'mov_text', 'webvtt', 'text'}
-                    and type(stream.get('index')) is int and stream['index'] >= 0):
-                tracks.setdefault(code, stream['index'])
+        for track in text_tracks(ffprobe, video):
+            if not track['forced']:
+                tracks.setdefault(track['language'], track['index'])
         return tracks
     except MEDIA_ERRORS:
         return {}
@@ -283,29 +296,23 @@ def time_subtitle(video, folder, code, data, ffmpeg, ffprobe, *, embedded=None, 
     return data, None
 
 
-def import_subtitles(video, source, paths, wanted, fallback, ffmpeg, ffprobe):
+def import_subtitles(video, source, paths, ffmpeg, ffprobe):
+    """Subtitles that came with the release as files of their own. The rest is up to subtitle_fill."""
     with opened(video.parent, directory=True) as folder, opened(video) as video_fd:
         owner = os.fstat(video_fd)
         names = {}
-        for code in wanted:
+        for code in LANGUAGES:
             name = f'{video.stem}.{code}.srt'
             try:
                 if not sidecar_exists(folder, name):
                     names[code] = name
             except (OSError, SubtitleError):
                 log.warning('Movie import could not use the %s subtitle destination.', code)
-        wanted = names.keys()
-        data = select_text(paths, source, wanted)
-        release = set(data)
-        embedded = embedded_text(ffprobe, video) if wanted else {}
-        missing = [code for code in wanted if code not in data and code not in embedded]
-        ocr = ocr_english(paths, source) if 'en' in missing else None
+        data = select_text(paths, source, names)
+        embedded = embedded_text(ffprobe, video) if names else {}
+        ocr = ocr_english(paths, source) if 'en' in names and 'en' not in data and 'en' not in embedded else None
         if ocr:
             data['en'] = ocr
-            missing.remove('en')
-        for code in missing:
-            if fetched := fallback(code):
-                data[code] = fetched
 
         @lru_cache(maxsize=1)
         def report():
@@ -322,7 +329,7 @@ def import_subtitles(video, source, paths, wanted, fallback, ffmpeg, ffprobe):
                         subtitle, method = time_subtitle(video, folder, code, data[code], ffmpeg, ffprobe,
                                                          embedded=embedded, report=report)
                     write_sidecar(video, folder, owner, names[code], subtitle)
-                    subtitle_sync.record_timing(video, folder, owner, names[code], method or ('release' if code in release else 'unknown'))
+                    subtitle_sync.record_timing(video, folder, owner, names[code], method or 'release')
             except FileExistsError:
                 pass  # A concurrent writer published the sidecar first.
             except (OSError, SubtitleError):

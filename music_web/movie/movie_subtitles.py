@@ -12,6 +12,7 @@ import shutil
 import struct
 from threading import Lock
 from time import monotonic, time
+from types import SimpleNamespace
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -36,6 +37,7 @@ UNREACHABLE = 'The subtitle provider is unreachable. Try again later.'
 SIGN_IN = 'The subtitle provider could not sign in. Ask an admin to check the OpenSubtitles account settings.'
 RATE_LIMIT = 'Too many subtitle requests. Wait a moment and try again.'
 LIBRARY_UNAVAILABLE = 'The movie library is unavailable. Try again later.'
+FETCH_WAIT = 8  # seconds a person's request waits for a download that is on its way
 
 
 def provider_id(item):
@@ -75,13 +77,14 @@ def search_parameters(item, library, language, movie_hash=None):
             raise SubtitleError(NO_RESULTS, 404)
         params.update(type='episode', season_number=season, episode_number=episode)
         series = item.get('SeriesId')
-        if not ids and isinstance(series, str) and re.fullmatch(ITEM, series, re.I):
+        # OpenSubtitles knows an episode by its show and numbers; a search by the episode's own ID found none (23 Dec 2026).
+        if isinstance(series, str) and re.fullmatch(ITEM, series, re.I):
             try:
                 parent = library(f'Items/{series}', {'fields': 'ProviderIds'})
             except (OSError, HTTPException, ValueError, RecursionError):
                 raise SubtitleError(LIBRARY_UNAVAILABLE, 502) from None
-            if isinstance(parent, dict) and parent.get('Type') == 'Series':
-                ids = {'parent_' + key: value for key, value in provider_id(parent).items()}
+            if isinstance(parent, dict) and parent.get('Type') == 'Series' and (show := provider_id(parent)):
+                ids = {'parent_' + key: value for key, value in show.items()}
     if not ids and not movie_hash:
         raise SubtitleError(NO_RESULTS, 404)
     return dict(params, **ids)
@@ -164,6 +167,13 @@ class OpenSubtitles:
         self.token = None
         self.token_until = self.rate_until = self.quota_until = 0
         self.reset = None
+        self.today = 1, 1, 0  # downloads left, downloads a day, and when the day ends
+
+    def ready(self):
+        """True while a download nobody asked for may run: a third of each day's downloads stays for people who ask in the app."""
+        left, total, until = self.today
+        return (self.configured and self.quota_until <= time() and self.rate_until <= monotonic()
+                and (until <= time() or left * 3 > total))
 
     def quota_error(self):
         message = 'Daily subtitle limit reached, try again tomorrow.'
@@ -254,6 +264,8 @@ class OpenSubtitles:
         reply = self.request(self.base + '/download', payload={'file_id': file_id, 'sub_format': 'srt'},
                              token=self.token, download=True)
         link = reply.get('link')
+        if type(reply.get('remaining')) is int and type(reply.get('requests')) is int:
+            self.today = reply['remaining'], reply['remaining'] + reply['requests'], quota_reset(reply)[0]
         if reply.get('remaining') == 0:
             self.quota_until, self.reset = quota_reset(reply)
             if not link:
@@ -270,7 +282,7 @@ class OpenSubtitles:
         return subtitle_bytes(self.request(link, api=False), params['languages'])
 
 
-def ensure_sidecar(item, library, provider, language, start_sync):
+def ensure_sidecar(item, library, provider, language, start_sync, release=None):
     from .subtitle_sync import record_timing
 
     try:
@@ -286,7 +298,7 @@ def ensure_sidecar(item, library, provider, language, start_sync):
             except OSError:
                 hashed = None
             params = search_parameters(item, library, language, hashed)
-            data = provider.fetch(params, video.stem)
+            data = provider.fetch(params, release or video.stem)
             try:
                 expected = write_sidecar(video, folder, owner, name, data)
             except FileExistsError:
@@ -298,27 +310,6 @@ def ensure_sidecar(item, library, provider, language, start_sync):
             return False
     except (OSError, ValueError):
         raise SubtitleError('Could not save subtitles beside this video. Ask an admin to check the library file and folder permissions.', 409) from None
-
-
-def fetch_for_import(provider, lock, mark_tried, title, year, episode, source, language):
-    if not provider.configured or not title or not mark_tried(language):
-        return None
-    params = dict(query=title, languages=language, type='episode' if episode else 'movie')
-    if year:
-        params['year'] = year
-    if episode:
-        params.update(season_number=episode[0], episode_number=episode[1])
-    try:
-        with opened(source) as fd, open(fd, 'rb', closefd=False) as file:
-            if hashed := moviehash(file):
-                params['moviehash'] = hashed
-    except (OSError, ValueError, AttributeError) as error:
-        swallowed(__name__, "fetch_for_import", error)
-    try:
-        with lock:
-            return provider.fetch(params, source.stem)
-    except SubtitleError:
-        return None
 
 
 def register(app, cfg, body, allow, library_for, http=None):
@@ -348,7 +339,7 @@ def register(app, cfg, body, allow, library_for, http=None):
         headers = {'Retry-After': str(error.retry_after)} if error.retry_after else {}
         return jsonify(error=str(error)), error.status, headers
 
-    def start_sync(video, language, owner, expected, *, queue=False):
+    def start_sync(video, language, owner, expected, *, queue=False, wait=False):
         name = f'{video.stem}.{language}.srt'
 
         def work():
@@ -375,7 +366,16 @@ def register(app, cfg, body, allow, library_for, http=None):
                 log.warning('Could not resync movie subtitles.')
                 return False
 
-        return subtitle_sync.start_job(video, name, work, queue=queue)
+        return subtitle_sync.start_job(video, name, work, queue=queue, wait=wait)
+
+    def add(item, library, language, release=None):
+        """Finds and times one subtitle that nobody asked for. True when it was added, False when there was one."""
+        timing = []
+        with lock:
+            existing = ensure_sidecar(item, library, automatic, language, lambda *args: timing.append(args), release)
+        for args in timing:
+            start_sync(*args, queue=True, wait=True)
+        return not existing
 
     @app.post('/api/movies/subtitle')
     def movie_subtitle():
@@ -390,7 +390,7 @@ def register(app, cfg, body, allow, library_for, http=None):
             return jsonify(error=RATE_LIMIT), 429, {'Retry-After': '60'}
         if not provider.configured:
             return jsonify(error='Subtitle provider is not set up'), 503
-        if not lock.acquire(blocking=False):
+        if not lock.acquire(timeout=FETCH_WAIT):
             return jsonify(error='Another subtitle download is in progress. Try again in a moment.'), 409
         try:
             item = library_item(library, ident)
@@ -433,7 +433,7 @@ def register(app, cfg, body, allow, library_for, http=None):
                     if not start_sync(video, language, os.fstat(video_fd), expected):
                         return jsonify(error=subtitle_sync.BUSY), 409
                     return jsonify(state='running'), 202
-                timing = subtitle_sync.timing_snapshot(video, folder, include_unrecorded=True)
+                timing = subtitle_sync.timing_snapshot(video, folder)
                 states = {}
                 for code in LANGUAGES:
                     name = f'{video.stem}.{code}.srt'
@@ -449,4 +449,4 @@ def register(app, cfg, body, allow, library_for, http=None):
         except library_errors:
             return jsonify(error='Could not check subtitle timing. Try again later.'), 502
 
-    return automatic, lock
+    return SimpleNamespace(ready=automatic.ready, add=add)

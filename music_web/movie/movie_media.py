@@ -118,8 +118,7 @@ def mark_dismissed_items(result, hidden, resource, params):
             result['TotalRecordCount'] = max(0, result['TotalRecordCount'] - len(items) + len(visible))
 
 
-def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_key=None, subtitle_imported=None,
-             cached_lookup=None, watching=None):
+def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_key=None, cached_lookup=None, watching=None):
     from ..library.audio_tracks import opened, target_path
     from .movie_subtitles import LANGUAGES
     from .subtitle_sync import timing_snapshot
@@ -308,16 +307,11 @@ def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_
                 for source in result.get('MediaSources') or []:
                     if not isinstance(source, dict) or not isinstance(source.get('Path'), str):
                         continue
-                    managed = bool(subtitle_imported and subtitle_imported(source['Path']))
-                    if managed:
-                        source['FamilyHubSubtitleImport'] = True
-                    parent, _, filename = source['Path'].rpartition('/')
-                    stem = filename.rsplit('.', 1)[0]
-                    timing = {f'{stem}.{code}.srt': {'method': 'unknown', 'state': 'idle'} for code in LANGUAGES} if managed else {}
+                    parent, timing = source['Path'].rpartition('/')[0], {}
                     try:
                         video = target_path(source)
                         with opened(video.parent, directory=True) as folder:
-                            timing = timing_snapshot(video, folder, include_unrecorded=managed)
+                            timing = timing_snapshot(video, folder)
                     except (OSError, ValueError, AttributeError) as error:
                         swallowed(__name__, "item", error)
                     for track in source.get('MediaStreams') or []:
@@ -330,7 +324,7 @@ def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_
                                 continue
                             track['FamilyHubSubtitleSidecar'] = True
                             track['FamilyHubSubtitleTiming'] = timing[name]
-                        elif managed and not track.get('IsExternal') and track.get('IsTextSubtitleStream'):
+                        elif not track.get('IsExternal') and track.get('IsTextSubtitleStream'):
                             language = track.get('Language')
                             if isinstance(language, str) and any(language.lower() in codes for codes in LANGUAGES.values()):
                                 track['FamilyHubSubtitleTiming'] = {'method': 'release', 'state': 'idle'}

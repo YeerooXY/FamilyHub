@@ -308,9 +308,7 @@ export function createMovieDetail(ctx) {
             if (!job) return;
             const jobEntry = ctx.queueEntry(job);
             const percent = downloadPercent(jobEntry);
-            const tracks = Array.isArray(jobEntry?.fetching) ? jobEntry.fetching : [];
-            trackStatus.textContent = tracks.length ? t("Fetching ") + tracks.join(" and ") :
-                percent === 100 && !localTitle && !isSeries ? t("Waiting for the library") : "";
+            trackStatus.textContent = percent === 100 && !localTitle && !isSeries ? t("Waiting for the library") : "";
             trackStatus.hidden = !trackStatus.textContent;
             if (!isSeries) {
                 playButton.setDownload(percent, localTitle, jobEntry);
@@ -320,7 +318,7 @@ export function createMovieDetail(ctx) {
                         if (signal.aborted || !found) return;
                         localTitle = found;
                         playButton.setDownload(100, found);
-                        if (!tracks.length) trackStatus.hidden = true;
+                        trackStatus.hidden = true;
                     }).finally(() => { lookingUp = false; });
                 }
             }

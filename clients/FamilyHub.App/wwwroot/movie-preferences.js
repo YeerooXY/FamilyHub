@@ -171,8 +171,6 @@ function normalizeMoviePreferences(prefs) {
         ...(prefs?.autoSkipRecap === true ? {autoSkipRecap: true} : {}),
         ...(prefs?.autoNext === false ? {autoNext: false} : {}),
         ...(prefs?.parentalGuide === true ? {parentalGuide: true} : {}),
-        ...(typeof prefs?.downloadAudio === "boolean" ? {downloadAudio: prefs.downloadAudio} : {}),
-        ...(typeof prefs?.downloadSubtitles === "boolean" ? {downloadSubtitles: prefs.downloadSubtitles} : {}),
         ...(["preset", "backdrop"].includes(prefs?.backgroundStyle) ? {backgroundStyle: prefs.backgroundStyle} : {}),
         ...(prefs?.layoutPreview === true ? {layoutPreview: true} : {}),
         ...(prefs?.ratings === false ? {ratings: false} : {}),

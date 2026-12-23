@@ -48,14 +48,16 @@ def safe_parts(value, *, absolute=False):
     return path
 
 
-def plan(row, files, roots):
-    downloads, movies, shows = roots
-    save = safe_parts(row['save_path'], absolute=True).relative_to('/data/downloads')
+def is_extra(name):
+    return name.stem.casefold() in EXTRAS or any(part.casefold() in EXTRAS for part in name.parts[:-1])
+
+
+def release_videos(files):
+    """(path, size) of each finished video of a release, without its samples, trailers and extras."""
     videos = []
     for file in files:
         name = safe_parts(file['name'])
-        if (name.suffix.lower() not in VIDEO or name.stem.casefold() in EXTRAS
-                or any(part.casefold() in EXTRAS for part in name.parts[:-1])):
+        if name.suffix.lower() not in VIDEO or is_extra(name):
             continue
         if file.get('priority') == 0:
             continue
@@ -65,6 +67,13 @@ def plan(row, files, roots):
         if re.search(r'[ ._-](?:sample|trailer)$', name.stem, re.I) and size < 150 * 1024 * 1024:
             continue
         videos.append((name, size))
+    return videos
+
+
+def plan(row, files, roots):
+    downloads, movies, shows = roots
+    save = safe_parts(row['save_path'], absolute=True).relative_to('/data/downloads')
+    videos = release_videos(files)
     if not videos:
         raise ValueError('No video files found.')
 

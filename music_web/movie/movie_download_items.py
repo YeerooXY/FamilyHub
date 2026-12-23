@@ -42,19 +42,14 @@ def download_item(row):
                 seeding_state=torrent_seeding.STATES.get(state, 'Unknown'))
 
 
-def read_downloads(qb, cfg=None):
+def read_downloads(qb):
     url = service_url(qb.get('url'))
     if not all((url, qb.get('user'), qb.get('password'))):
         return dict(available=False, reason='Server downloads are not set up.')
     try:
         opener = movie_import.torrent_login(url, qb, timeout=2)
         rows = movie_import.torrent_rows(opener, url + '/api/v2/torrents/info?category=' + movie_import.CATEGORY, 2)
-        items = [download_item(row) for row in rows]
-        tracks = movie_import.pending_tracks(cfg or {}, [row for row, item in zip(rows, items) if item['progress'] == 1])
-        for item in items:
-            if tracks.get(item['name']):
-                item['fetching'] = tracks[item['name']]
-        return dict(available=True, items=items)
+        return dict(available=True, items=[download_item(row) for row in rows])
     except urllib.error.HTTPError as error:
         error.close()
     except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError, OverflowError) as error:

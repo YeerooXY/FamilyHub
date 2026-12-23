@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from music_web.movie import movie_import
+from music_web.movie import release_archives
 
 
 class MovieImportTests(unittest.TestCase):
@@ -56,7 +57,8 @@ class MovieImportTests(unittest.TestCase):
         self.torrents.side_effect = None
         self.importer().poll()
         self.files.assert_called_once_with(self.row['hash'])
-        self.assertEqual(self.refresh.call_count, 2)
+        # Once when the episodes were placed and once at the end of each round, until the library answers.
+        self.assertEqual(self.refresh.call_count, 3)
 
     def test_movie_copy_is_atomic_and_keeps_original(self):
         source = self.video('pack/Tears.of.Steel.2012.mkv')
@@ -73,7 +75,7 @@ class MovieImportTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), source.read_bytes())
         self.assertFalse(target.samefile(source))
         self.assertEqual(list(target.parent.iterdir()), [target])
-        self.refresh.assert_called_once()
+        self.assertEqual(self.refresh.call_count, 2)
 
     def test_existing_series_uses_its_year_tagged_folder_and_realtime_monitor(self):
         self.row['name'] = 'Peaky.Blinders.S02.1080p.BluRay'
@@ -148,3 +150,44 @@ class MovieImportTests(unittest.TestCase):
         self.assertEqual(list(folder.iterdir()), [existing])
         self.assertEqual(existing.read_bytes(), b'keep')
         self.refresh.assert_called_once()
+
+    def test_library_files_remember_who_asked_and_which_release_they_are(self):
+        cfg = {'STATE_DIR': self.database.parent, 'MOVIE_DOWNLOADS': {'import': {'enabled': True}}}
+        self.assertEqual(movie_import.library_records(cfg), {})
+        movie_import.record_request(cfg, self.row['name'], self.row['hash'], 'june')
+        rejected = movie_import.record_request(cfg, 'Other.Film.2020', '', 'alex')
+        rejected()
+        self.video('pack/film.mkv')
+        self.importer().poll()
+        film = self.roots[1] / 'Tears of Steel (2012)' / 'Tears of Steel (2012).mkv'
+        self.assertEqual(movie_import.library_records(cfg), {film: ('june', 'Tears.of.Steel.2012.1080p.WEB-DL')})
+        with closing(sqlite3.connect(self.database)) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM download_requests').fetchone(), (0,))
+        # An episode keeps the name of its own file, and a download from elsewhere has nobody's name.
+        self.row.update(hash='b' * 40, name='Peaky.Blinders.S01.1080p.BluRay')
+        self.files.return_value.clear()
+        self.video('pack/Peaky.Blinders.S01E01.1080p.BluRay.mkv')
+        self.importer().poll()
+        episode = self.roots[2] / 'Peaky Blinders' / 'Season 01' / 'Peaky Blinders - S01E01.mkv'
+        self.assertEqual(movie_import.library_records(cfg)[episode], (None, 'Peaky.Blinders.S01E01.1080p.BluRay'))
+
+    def test_a_film_in_rar_volumes_reaches_the_library_and_leaves_no_copy(self):
+        self.row['name'] = 'Tears.of.Steel.2012.720p.BluRay.x264.HuN-Grp'
+        for name in ('pack/grp-tos.rar', 'pack/grp-tos.r00', 'pack/Sample/grp-tos-sample.mkv'):
+            self.video(name)
+        unpacked = self.roots[0] / 'unpacked' / self.row['hash']
+
+        def seven_zip(command, **options):
+            self.assertEqual(command[-2:], ['--', str(self.roots[0] / 'complete/pack/grp-tos.rar')])
+            if 'l' in command:
+                return Mock(stdout=b'Path = tos.mkv\nFolder = -\nSize = 9\nEncrypted = -\n\n')
+            options['stdout'].write(b'the video')
+
+        with patch.object(release_archives, 'tool', return_value='7z'), patch.object(release_archives, 'FREE_RESERVE', 0), \
+                patch.object(release_archives.subprocess, 'run', side_effect=seven_zip) as run:
+            self.importer().poll()
+        film = self.roots[1] / 'Tears of Steel (2012)' / 'Tears of Steel (2012).mkv'
+        self.assertEqual(film.read_bytes(), b'the video')
+        self.assertEqual(run.call_count, 2)
+        self.assertFalse(unpacked.exists())
+        self.assertTrue((self.roots[0] / 'complete/pack/grp-tos.rar').is_file())

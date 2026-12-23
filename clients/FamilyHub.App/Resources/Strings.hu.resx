@@ -49,7 +49,6 @@
   <data name="Add to queue" xml:space="preserve"><value>Hozzáadás a lejátszási sorhoz</value></data>
   <data name="Add {0} to playlist" xml:space="preserve"><value>Hozzáadás a lejátszási listához: {0}</value></data>
   <data name="Added" xml:space="preserve"><value>Hozzáadva</value></data>
-  <data name="Added automatically" xml:space="preserve"><value>Automatikusan hozzáadva</value></data>
   <data name="Added by" xml:space="preserve"><value>Hozzáadta</value></data>
   <data name="Added {0} to the download queue." xml:space="preserve"><value>Hozzáadva a letöltési sorhoz: {0}.</value></data>
   <data name="Adults only" xml:space="preserve"><value>Csak felnőtteknek</value></data>
@@ -295,7 +294,7 @@
   <data name="Could not open this chapter. Try again." xml:space="preserve"><value>Ez a fejezet nem nyílt meg. Próbáld újra.</value></data>
   <data name="Could not remove this title. Try again." xml:space="preserve"><value>Ezt a címet nem sikerült eltávolítani. Próbáld újra.</value></data>
   <data name="Could not resync the {0} subtitles. Try again later." xml:space="preserve"><value>A(z) {0} feliratot nem sikerült újraigazítani. Próbáld újra később.</value></data>
-  <data name="Could not save download options. Try again." xml:space="preserve"><value>A letöltési beállításokat nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="The server could not save this download. Try again." xml:space="preserve"><value>A szerver nem tudta elmenteni ezt a letöltést. Próbáld újra.</value></data>
   <data name="Could not save notifications. Try again." xml:space="preserve"><value>Az értesítések beállítását nem sikerült menteni. Próbáld újra.</value></data>
   <data name="Could not save this to the server. It is kept on this device." xml:space="preserve"><value>A szerverre nem sikerült menteni. Ezen az eszközön megmarad.</value></data>
   <data name="Could not save your display name. Try again." xml:space="preserve"><value>A megjelenített nevet nem sikerült menteni. Próbáld újra.</value></data>
@@ -396,7 +395,6 @@
   <data name="End" xml:space="preserve"><value>Vége</value></data>
   <data name="English" xml:space="preserve"><value>Angol</value></data>
   <data name="English (original)" xml:space="preserve"><value>Angol (eredeti)</value></data>
-  <data name="English subtitles" xml:space="preserve"><value>Angol felirat</value></data>
   <data name="English,Magyar" xml:space="preserve"><value>angol,magyar</value></data>
   <data name="Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Enter a name." xml:space="preserve"><value>Adj meg egy nevet.</value></data>
@@ -470,7 +468,6 @@
   <data name="Favourite genre" xml:space="preserve"><value>Kedvenc műfaj</value></data>
   <data name="Feedback" xml:space="preserve"><value>Visszajelzés</value></data>
   <data name="Feedback type" xml:space="preserve"><value>Visszajelzés típusa</value></data>
-  <data name="Fetching " xml:space="preserve"><value>Betöltés: </value></data>
   <data name="Few sources" xml:space="preserve"><value>Kevés forrás</value></data>
   <data name="Fewest guesses wins the day. A tie goes to the game that followed Hard Mode rules, then to the faster time." xml:space="preserve"><value>A napi győztes az, aki kevesebbet tippelt. Döntetlennél a nehéz mód szabályainak betartása, majd a gyorsabb idő dönt.</value></data>
   <data name="Fewest guesses wins. A tie goes to the game that followed Hard Mode rules, then to the faster time." xml:space="preserve"><value>Az nyer, aki kevesebbet tippelt. Döntetlennél a nehéz mód szabályainak betartása, majd a gyorsabb idő dönt.</value></data>
@@ -543,9 +540,7 @@
   <data name="How scores are counted" xml:space="preserve"><value>A pontszámok számítása</value></data>
   <data name="How to play" xml:space="preserve"><value>Játékszabályok</value></data>
   <data name="Hungarian" xml:space="preserve"><value>Magyar</value></data>
-  <data name="Hungarian audio" xml:space="preserve"><value>Magyar hangsáv</value></data>
   <data name="Hungarian audio listed" xml:space="preserve"><value>Magyar hangsáv szerepel a listában</value></data>
-  <data name="Hungarian subtitles" xml:space="preserve"><value>Magyar felirat</value></data>
   <data name="IMDb,Rotten Tomatoes,Metacritic,TMDB,episode scores" xml:space="preserve"><value>IMDb,Rotten Tomatoes,Metacritic,TMDB,epizódértékelés</value></data>
   <data name="Import from a link" xml:space="preserve"><value>Importálás linkről</value></data>
   <data name="Import playlist link" xml:space="preserve"><value>Lista importálása linkről</value></data>

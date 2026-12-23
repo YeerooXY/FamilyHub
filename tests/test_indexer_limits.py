@@ -45,6 +45,18 @@ class Rules(unittest.TestCase):
             self.assertTrue(make().reserve(3))
             self.assertIsNone(make().reserve(3))
 
+    def test_a_download_nobody_waits_for_leaves_one_for_the_person(self):
+        with tempfile.TemporaryDirectory() as folder:
+            limits = IndexerLimits({'STATE_DIR': folder}, {'restricted_indexers': {'3': RULE}})
+            first = limits.reserve(3, spare=1)
+            self.assertTrue(first)
+            self.assertIsNone(limits.reserve(3, spare=1))
+            self.assertTrue(limits.reserve(3))
+            self.assertIsNone(limits.reserve(3))
+            limits.release(first)
+            self.assertIsNone(limits.reserve(3, spare=1))
+            self.assertEqual(limits.reserve(1, spare=1), 0)
+
 
 class Routes(Base):
     extra = {**MovieDownloads.extra, 'JELLYFIN_PROFILES': {name: {'username': name, 'password': 'fixture'} for name in ('sample-a', 'sample-b')},

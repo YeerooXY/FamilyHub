@@ -44,9 +44,9 @@ internal static class FitnessFamilyChecks
         Check(mine.Choices!.Equipment!.SequenceEqual(["mat"]), "A member with their own list is not moved to a place");
 
         // Another member's day: their exercises, the lifter's weights, and a swap for what the lifter's place cannot do.
-        var shared = new FitnessEntry("b", "family-days", 1, JsonSerializer.SerializeToElement(new { days = new[] { new { day = 3, type = "max", exercises = new[] { "bench-press", "pec-deck", "push-up" } } } }), "dorci");
+        var shared = new FitnessEntry("b", "family-days", 1, JsonSerializer.SerializeToElement(new { days = new[] { new { day = 3, type = "max", exercises = new[] { "bench-press", "pec-deck", "push-up" } } } }), "anna");
         var days = FamilyWorkoutDay.Read([shared, entry.ToEntry()]);
-        Check(days is [{ Author: "dorci", Day: 3, Type: DayType.Max, Exercises.Count: 3 }], "Family days read only the family-days entries");
+        Check(days is [{ Author: "anna", Day: 3, Type: DayType.Max, Exercises.Count: 3 }], "Family days read only the family-days entries");
         var lifter = FitnessState.From([FitnessSetupEntries.Setup(personal, now).ToEntry()]);
         lifter.ApplyFamily([entry.ToEntry()], true);
         var atGym = lifter.Choices!;
