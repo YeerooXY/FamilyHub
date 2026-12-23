@@ -2,6 +2,7 @@
 @inject MusicSession Session
 @inject IJSRuntime JS
 @using static FamilyHub.App.Components.GroceryModels
+@using static FamilyHub.App.Components.GroceryPriceModels
 @* Groceries (17 Dec 2026, design A in docs/plans/groceries): the family's shopping list grouped by aisle, and saved
    recipes. The list refreshes every 8 seconds while the app is in front; a device with the latest list downloads nothing. *@
 
@@ -22,9 +23,13 @@
                    RetryLabel="@L["Retry groceries"].Value" Retry="Retry" Busy="retrying" AutoRetry="true" FocusTarget="#gro-tab-list" />
     <Notice Id="gro-error" Level="error" Message="@error" />
     <CascadingValue Value="this" IsFixed="true">
-        @if (tab == "list")
+        @if (tab == "list" && planning)
         {
-            <GroceryList Items="items" Loaded="loaded" />
+            <GroceryPlan Items="items" Prices="prices" />
+        }
+        else if (tab == "list")
+        {
+            <GroceryList Items="items" Loaded="loaded" Prices="prices" SortShops="sortShops" />
         }
         else
         {
@@ -40,12 +45,26 @@
     private long? revision;
     private string tab = "list";
     private string? error, announcement;
-    private bool offline, retrying, loaded;
+    private bool offline, retrying, loaded, planning;
+    private PricesResponse? prices;
+    private string[] sortShops = [];
+    private int priceRun;
+    private DateTime pricesAgain;
 
     public IReadOnlyList<ListenerProfile> Profiles => Session.Profiles;
     public string Me => Session.User ?? "";
 
     protected override void OnInitialized() => _ = Poll();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The phone may close the app between two shops, so the device keeps the sorting.
+        if (firstRender && await Script<string[]>("sortedShops") is { Length: > 0 } saved)
+        {
+            sortShops = saved;
+            StateHasChanged();
+        }
+    }
 
     private async Task Poll()
     {
@@ -69,9 +88,11 @@
             var path = revision is { } known ? $"/api/groceries?since={known}" : "/api/groceries";
             var answer = await api.RequestJsonAsync<ListResponse>(HttpMethod.Get, path, cancellationToken: timeout.Token, background: true);
             if (answer.Changed && answer.Items is { } fresh) items = fresh;
+            var stale = (answer.Revision != prices?.Revision || prices.Fetching) && DateTime.UtcNow >= pricesAgain;
             revision = answer.Revision;
             loaded = true;
             offline = false;
+            if (stale) _ = LoadPrices();
         }
         catch (Exception problem) when (!lifetime.IsCancellationRequested)
         {
@@ -90,9 +111,60 @@
         retrying = false;
     }
 
+    // Prices come after the list: a list without them still works, so a failure only leaves them as they were.
+    public async Task LoadPrices()
+    {
+        if (Session.Api is not { } api) return;
+        var run = ++priceRun;
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            var answer = await api.RequestJsonAsync<PricesResponse>(HttpMethod.Get, "/api/groceries/prices", cancellationToken: timeout.Token, background: true);
+            if (run != priceRun) return;
+            prices = answer;
+        }
+        catch (Exception problem) when (!lifetime.IsCancellationRequested)
+        {
+            Session.Report("groceries", "prices_failed", problem);
+            pricesAgain = DateTime.UtcNow.AddMinutes(1);
+            return;
+        }
+        catch (OperationCanceledException) { return; }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public string ShopName(string id) => prices?.Shops.FirstOrDefault(shop => shop.Id == id)?.Chain ?? "";
+
+    public async Task ShowPlan()
+    {
+        planning = true;
+        StateHasChanged();
+        await Task.Yield();
+        await Focus("gro-plan-title");
+    }
+
+    public async Task ShowList()
+    {
+        planning = false;
+        StateHasChanged();
+        await Task.Yield();
+        await Focus("gro-plan-open");
+    }
+
+    // Sorts the list for these shops, or by aisle again when there are none.
+    public async Task SortByShops(string[] shops)
+    {
+        sortShops = shops;
+        await Script("keepSortedShops", (object)shops);
+        await ShowList();
+        Announce(shops.Length > 0 ? L["The list is sorted by shop"].Value : L["The list is sorted by aisle"].Value);
+    }
+
     private void Show(string next)
     {
         tab = next;
+        planning = false;
         error = null;
     }
 
@@ -138,6 +210,7 @@
     {
         items = items.Any(existing => existing.Id == item.Id) ? items.Select(existing => existing.Id == item.Id ? item : existing).ToArray() : [.. items, item];
         revision = null;
+        _ = LoadPrices();
         StateHasChanged();
     }
 
@@ -145,6 +218,7 @@
     {
         items = all ? items.Where(item => !item.Done).ToArray() : items.Where(item => item.Id != id).ToArray();
         revision = null;
+        _ = LoadPrices();
         StateHasChanged();
     }
 
@@ -158,14 +232,16 @@
 
     public Task Focus(string id) => Script("focus", id);
 
-    private async Task Script(string name, params object[] arguments)
+    private Task Script(string name, params object[] arguments) => Script<object?>(name, arguments);
+
+    private async Task<T?> Script<T>(string name, params object[] arguments)
     {
         try
         {
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./groceries.js");
-            await module.InvokeVoidAsync(name, arguments);
+            return await module.InvokeAsync<T>(name, arguments);
         }
-        catch (JSDisconnectedException) { }
+        catch (JSDisconnectedException) { return default; }
     }
 
     public async ValueTask DisposeAsync()

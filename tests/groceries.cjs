@@ -90,7 +90,7 @@ async function check(name, engine, options) {
         await row('Milk').locator('.gro-name').click();
         const sheet = page.getByRole('dialog', {name: 'Milk'});
         await sheet.waitFor();
-        await sheet.getByRole('radio', {name: 'Drinks'}).check();
+        await sheet.locator('#gro-edit-aisle').selectOption('drinks');
         await sheet.getByRole('button', {name: 'Save'}).click();
         await sheet.waitFor({state: 'hidden'});
         await page.waitForFunction(() => [...document.querySelectorAll('.gro-heading')].some(h => h.textContent === 'Drinks'));

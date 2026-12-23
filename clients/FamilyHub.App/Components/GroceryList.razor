@@ -1,7 +1,9 @@
 @inject IJSRuntime JS
 @using static FamilyHub.App.Components.GroceryModels
+@using static FamilyHub.App.Components.GroceryPriceModels
 @* The shopping list: one field adds an item ("2 l milk"), items sit under their aisle in shop order, and a ticked item
-   moves to In the basket. Tapping a name opens a sheet to change it, move it to another aisle or delete it.
+   moves to In the basket. Tapping a name opens a sheet to change it, pick its product, move it to another aisle or
+   delete it. With shops chosen, each row shows its cheapest price and the list can sort by shop (23 Dec 2026).
    The add button is never marked disabled for an empty field: Enter submits by clicking it, app.js drops clicks on
    aria-disabled controls, and the mark lags the last keystrokes, so a quick Enter after typing was lost. *@
 
@@ -23,12 +25,23 @@ else if (Items.Count == 0)
 }
 else
 {
-    @foreach (var (aisle, label) in Aisles)
+    @* The answer first: where the whole list is cheapest today. It opens Where to shop. *@
+    @if (Prices is not null)
     {
-        var group = Items.Where(item => !item.Done && item.Aisle == aisle).ToList();
-        if (group.Count == 0) continue;
-        <h2 class="gro-heading" id="@($"gro-aisle-{aisle}")">@L[label]</h2>
-        <ul class="gro-items" aria-labelledby="@($"gro-aisle-{aisle}")">
+        <button id="gro-plan-open" type="button" class="gro-plan-open" @onclick="Host.ShowPlan">
+            <span class="gro-lines"><b>@Best.Title</b>@if (Best.Note.Length > 0) { <span class="gro-shop">@Best.Note</span> }</span>
+            @if (Best.Total is { } total) { <span class="gro-price">@Forints(total)</span> }
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+        @if (Sorted.Length > 0)
+        {
+            <button id="gro-sort-aisles" type="button" class="gro-back" @onclick="() => Host.SortByShops([])">@L["Sort by aisle"]</button>
+        }
+    }
+    @foreach (var (id, label, group) in Groups())
+    {
+        <h2 @key="@($"heading-{id}")" class="gro-heading" id="@($"gro-aisle-{id}")">@label</h2>
+        <ul @key="@($"group-{id}")" class="gro-items" aria-labelledby="@($"gro-aisle-{id}")">
             @foreach (var item in group) { @Row(item) }
         </ul>
     }
@@ -55,15 +68,15 @@ else
         <form class="gro-sheet-form" @onsubmit="Save" @onsubmit:preventDefault>
             <label for="gro-edit-name">@L["Item"]</label>
             <input id="gro-edit-name" @bind="editName" maxlength="80" autocomplete="off" />
-            <label for="gro-edit-amount">@L["Amount"]</label>
-            <input id="gro-edit-amount" @bind="editAmount" maxlength="30" autocomplete="off" placeholder="@L["For example 500 g"].Value" />
-            <fieldset class="gro-aisles">
-                <legend>@L["Aisle"]</legend>
-                @foreach (var (aisle, label) in Aisles)
-                {
-                    <label class="gro-aisle-choice"><input type="radio" name="gro-aisle" checked="@(editAisle == aisle)" @onchange="() => editAisle = aisle" /><span>@L[label]</span></label>
-                }
-            </fieldset>
+            <div class="gro-fields">
+                <div><label for="gro-edit-amount">@L["Amount"]</label>
+                    <input id="gro-edit-amount" @bind="editAmount" maxlength="30" autocomplete="off" placeholder="@L["For example 500 g"].Value" /></div>
+                <div><label for="gro-edit-aisle">@L["Aisle"]</label>
+                    <select id="gro-edit-aisle" @bind="editAisle">
+                        @foreach (var (aisle, label) in Aisles) { <option value="@aisle">@L[label]</option> }
+                    </select></div>
+            </div>
+            @if (Prices is { Shops.Length: > 0 }) { <GroceryProductPick @key="editing" @ref="pick" Item="edited" /> }
             <div class="gro-sheet-actions">
                 <button type="button" id="gro-delete" class="gro-quiet gro-danger" @onclick="Delete">@L["Delete"]</button>
                 <button type="submit" id="gro-save" class="gro-primary">@L["Save"]</button>
@@ -76,20 +89,84 @@ else
     [CascadingParameter] public GroceriesView Host { get; set; } = default!;
     [Parameter] public IReadOnlyList<Item> Items { get; set; } = [];
     [Parameter] public bool Loaded { get; set; }
+    [Parameter] public PricesResponse? Prices { get; set; }
+    [Parameter] public string[] SortShops { get; set; } = [];
+
+    private GroceryProductPick? pick;
+
+    // The shops the list is sorted for, as long as the family still uses them.
+    private string[] Sorted => SortShops.Where(id => Prices?.Shops.Any(shop => shop.Id == id) == true).ToArray();
+
+    private IReadOnlyDictionary<string, Offer>? Offers(Item item) => Prices?.Items.GetValueOrDefault(item.Id);
+
+    // Headings and rows: by aisle, or by the shop where each item is cheapest, in aisle order inside a shop.
+    private string GroupOf(Item item) => Sorted.Length == 0 ? item.Aisle : BuyAt(Offers(item), Sorted) ?? "anywhere";
+
+    private IEnumerable<(string Id, string Label, List<Item> Items)> Groups()
+    {
+        var open = Items.Where(item => !item.Done).ToList();
+        IEnumerable<(string Id, string Label)> headings = Sorted.Length == 0
+            ? Aisles.Select(aisle => (aisle.Id, L[aisle.Label].Value))
+            : [.. Sorted.Select(id => (id, Host.ShopName(id))), ("anywhere", L["No price"].Value)];
+        var order = Aisles.Select((aisle, index) => (aisle.Id, index)).ToDictionary(entry => entry.Id, entry => entry.index);
+        foreach (var (id, label) in headings)
+            if (open.Where(item => GroupOf(item) == id).OrderBy(item => order.GetValueOrDefault(item.Aisle, 99)).ToList() is { Count: > 0 } group)
+                yield return (id, label, group);
+    }
+
+    private (string Title, string Note, int? Total) Best
+    {
+        get
+        {
+            if (Prices is not { Shops.Length: > 0 } prices) return (L["See prices at your shops"].Value, L["Choose the shops your family uses"].Value, null);
+            if (prices.Totals.Length == 0) return (L["Where to shop"].Value, prices.Fetching ? L["Getting today's prices"].Value : L["No prices for this list"].Value, null);
+            var one = prices.Totals[0];
+            if (prices.Pair is { } pair && (pair.Saves >= WorthASecondShop || pair.Missing.Length < one.Missing.Length))
+                return (L["{0} and {1}", Host.ShopName(pair.Shops[0]), Host.ShopName(pair.Shops[1])].Value,
+                        pair.Saves > 0 ? L["{0} less than {1} alone", Forints(pair.Saves), Host.ShopName(one.Shop)].Value : L["Together they have the most of your list"].Value, pair.Total);
+            return (Host.ShopName(one.Shop), prices.Totals.Length > 1 ? L["Cheapest for this list"].Value : "", one.Total);
+        }
+    }
+
+    // Under a name: where it is cheapest, and the amount the price is for when the list does not say.
+    private string Where(Item item, IReadOnlyDictionary<string, Offer> offers, Offer offer)
+    {
+        if (Sorted.Length > 0) return offer.Name;
+        var shops = offers.Where(entry => entry.Value.Cost == offer.Cost).Select(entry => Host.ShopName(entry.Key)).ToArray();
+        var where = shops.Length switch
+        {
+            1 => shops[0],
+            2 => L["{0} or {1}", shops[0], shops[1]].Value,
+            _ when shops.Length == Prices!.Shops.Length => L["Same price everywhere"].Value,
+            _ => L["{0} and {1} more shops", shops[0], shops.Length - 1].Value
+        };
+        return offer.For is { Length: > 0 } amount ? L["{0}, for {1}", where, amount].Value : where;
+    }
 
     private string entry = "";
     private bool adding;
     private Item? editing;
     private string editName = "", editAmount = "", editAisle = "other";
 
-    private RenderFragment Row(Item item) => @<li @key="item.Id" class="gro-item" data-done="@(item.Done ? "true" : null)">
+    private RenderFragment Row(Item item)
+    {
+        var offers = Offers(item);
+        var offer = offers is null ? null : BuyAt(offers, Sorted) is { } shop ? offers[shop] : offers.Values.MinBy(entry => entry.Cost);
+        return Row(item, offers, offer);
+    }
+
+    private RenderFragment Row(Item item, IReadOnlyDictionary<string, Offer>? offers, Offer? offer) => @<li @key="item.Id" class="gro-item" data-done="@(item.Done ? "true" : null)">
         <button id="@($"gro-check-{item.Id}")" type="button" role="checkbox" class="gro-check" aria-checked="@(item.Done ? "true" : "false")"
                 aria-label="@item.Name" @onclick="() => Toggle(item)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </button>
         <button id="@($"gro-open-{item.Id}")" type="button" class="gro-name" aria-haspopup="dialog" @onclick="() => Open(item)">
-            <span class="gro-name-text">@item.Name</span>
-            @if (item.Amount.Length > 0) { <span class="gro-amount">@item.Amount</span> }
+            <span class="gro-lines">
+                <span class="gro-title"><span class="gro-name-text">@item.Name</span>@if (item.Amount.Length > 0) { <span class="gro-amount">@item.Amount</span> }</span>
+                @if (offer is not null) { <span class="gro-shop">@Where(item, offers!, offer)</span> }
+            </span>
+            @if (offer is not null) { <span class="gro-price">@Forints(offer.Cost)</span> }
+            else if (Prices is { Totals.Length: > 0 }) { <span class="gro-price" data-none="true">@L["No price"]</span> }
         </button>
         @if (Host.Profiles.FirstOrDefault(profile => profile.Id == item.AddedBy) is { } adder)
         {
@@ -113,7 +190,7 @@ else
     private async Task Toggle(Item item)
     {
         // The row that takes the moved row's place: the next item in its group, else the previous one, else the field.
-        var group = Items.Where(other => other.Done == item.Done && (item.Done || other.Aisle == item.Aisle)).ToList();
+        var group = Items.Where(other => other.Done == item.Done && (item.Done || GroupOf(other) == GroupOf(item))).ToList();
         var index = group.FindIndex(other => other.Id == item.Id);
         var successor = index + 1 < group.Count ? group[index + 1] : index > 0 ? group[index - 1] : null;
         var changed = await Host.Send((api, token) => api.RequestJsonAsync<ItemResponse>(HttpMethod.Patch, $"/api/groceries/items/{item.Id}", new { done = !item.Done }, token), "The item could not be ticked. Try again.");
@@ -156,6 +233,12 @@ else
             if (changed is null) return;
             Host.Replace(changed.Item);
             if (changes.ContainsKey("aisle")) Host.Announce(L["{0} moved to {1}", changed.Item.Name, L[AisleLabel(editAisle)].Value].Value);
+        }
+        if (pick?.Changed is { } choice)
+        {
+            object data = choice.Split(':', 2) switch { ["group", var id] => new { group = int.Parse(id) }, ["product", var id] => new { product = id }, _ => new { } };
+            if (await Host.Send((api, token) => api.RequestJsonAsync<RevisionResponse>(HttpMethod.Put, $"/api/groceries/items/{item.Id}/product", data, token), "The product could not be saved. Try again.") is null) return;
+            _ = Host.LoadPrices();
         }
         await JS.InvokeVoidAsync("familyhub.closeDialog", "gro-item-sheet", $"gro-open-{item.Id}");
     }

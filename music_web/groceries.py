@@ -13,6 +13,7 @@ import uuid
 
 from flask import g, jsonify, request
 
+from . import grocery_price_routes
 from .groceries_aisles import AISLES, add_amounts, fold, guess_aisle, scale_amount
 from .state import state_path
 
@@ -307,4 +308,5 @@ def register(app, cfg, require_family, body, api_error):
             raise api_error("This recipe was deleted.", 404)
         return fresh(jsonify(revision=revision, added=added))
 
+    grocery_price_routes.register(app, cfg, store, require_family, body, api_error, fresh, item_id)
     return store

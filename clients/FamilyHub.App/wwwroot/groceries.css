@@ -3,10 +3,9 @@
 .gro-page { --gro-col: 720px; display:grid; gap:var(--fh-space-3); width:min(100%, var(--gro-col)); margin:0 auto; padding-bottom:var(--fh-space-6); }
 .workspace[data-app-view="Groceries"] #view-title { width:min(100%, 720px); margin-inline:auto; }
 
-.gro-page :is(button, input, textarea, .gro-aisle-choice) { transition:scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease), background-color var(--fh-medium) var(--fh-ease); }
-.gro-page :is(button, .gro-aisle-choice:has(input:focus-visible)):focus-visible,
-.gro-sheet :is(button, .gro-aisle-choice:has(input:focus-visible)):focus-visible { outline:none; scale:1.04; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 55%, transparent), 0 0 18px color-mix(in srgb, var(--fh-accent) 35%, transparent); }
-.gro-sheet .gro-aisle-choice:has(input:focus-visible) { outline:none; scale:1.04; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
+.gro-page :is(button, input, textarea) { transition:scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease), background-color var(--fh-medium) var(--fh-ease); }
+.gro-page :is(button):focus-visible,
+.gro-sheet :is(button):focus-visible { outline:none; scale:1.04; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 55%, transparent), 0 0 18px color-mix(in srgb, var(--fh-accent) 35%, transparent); }
 .gro-page :is(input, textarea):focus-visible, .gro-sheet :is(input, textarea):focus-visible { outline:none; border-color:var(--fh-accent); }
 .gro-recipe-title:focus-visible { outline:none; }
 
@@ -20,8 +19,9 @@
 @media (hover:hover) { .gro-tabs button:hover:not([aria-pressed="true"]) { color:var(--fh-ink); } }
 
 /* The add field and its button share one height. */
-.gro-page .gro-add { display:flex; gap:var(--fh-space-2); width:100%; max-width:none; margin:0; }
-.gro-add input { flex:1; min-width:0; min-height:var(--fh-target); padding:0 var(--fh-space-4); border:1px solid transparent; border-radius:var(--fh-radius-md);
+/* The shared form rule (app-native-1.css) caps a form at 520px; this one lines up with the rows below it. */
+.gro-page form.gro-add:not(#search-form) { display:flex; gap:var(--fh-space-2); width:100%; max-width:none; margin:0; }
+.gro-add input { flex:1; min-width:0; max-width:none; min-height:var(--fh-target); padding:0 var(--fh-space-4); border:1px solid transparent; border-radius:var(--fh-radius-md);
     background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); }
 .gro-add button, .gro-primary { display:grid; place-items:center; min-width:var(--fh-target); min-height:var(--fh-target); padding:0 var(--fh-space-4); border:0;
     border-radius:var(--fh-radius-md); background:var(--fh-accent); color:var(--fh-on-accent); font:inherit; font-weight:var(--fh-weight-medium); }
@@ -60,18 +60,62 @@
 @keyframes gro-in { from { opacity:0; translate:0 6px; } }
 
 /* The edit sheet: fields, aisle choices as a grid of equal rectangles, actions at the end. */
-.gro-sheet-form, .gro-editor { display:grid; gap:var(--fh-space-2); }
+.gro-sheet-form, .gro-editor { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-2); }
 .gro-page .gro-editor { max-width:none; }
-.gro-sheet-form label, .gro-editor label, .gro-aisles legend { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
+.gro-sheet-form label, .gro-editor label, .gro-options legend { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
 .gro-sheet-form input, .gro-editor :is(input, textarea) { width:100%; box-sizing:border-box; min-height:var(--fh-target); padding:var(--fh-space-2) var(--fh-space-3);
     border:1px solid transparent; border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); }
 .gro-editor textarea { resize:vertical; line-height:1.5; }
 .gro-editor [aria-invalid="true"] { border-color:var(--fh-danger); }
-.gro-aisles { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:var(--fh-space-2); margin:var(--fh-space-2) 0 0; padding:0; border:0; }
-.gro-aisles legend { margin-bottom:var(--fh-space-2); padding:0; }
-.gro-aisle-choice { position:relative; display:flex; align-items:center; min-height:var(--fh-target); padding:0 var(--fh-space-3); border-radius:var(--fh-radius-md); background:var(--fh-raised); font-size:var(--fh-text-sm); }
-.gro-aisle-choice input { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
-.gro-aisle-choice:has(input:checked) { background:color-mix(in srgb, var(--fh-accent) 22%, var(--fh-raised)); color:var(--fh-ink); box-shadow:inset 0 0 0 2px var(--fh-accent); }
+.gro-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--fh-space-3); }
+.gro-fields > div { display:grid; gap:var(--fh-space-2); }
+.gro-sheet form.gro-sheet-form:not(#search-form) select { width:100%; height:var(--fh-target); min-height:var(--fh-target); margin:0; padding:0 var(--fh-space-6) 0 var(--fh-space-3); border:1px solid transparent; border-radius:var(--fh-radius-md);
+    background-color:var(--fh-raised-2); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); text-overflow:ellipsis; }
+.gro-sheet .gro-sheet-form input { background:var(--fh-raised-2); }
+.gro-sheet .gro-sheet-form select:focus-visible { outline:none; border-color:var(--fh-accent); }
+
+/* Which one: one row per product, the whole row picks it. */
+.gro-options { min-width:0; margin:var(--fh-space-2) 0 0; padding:0; border:0; }
+.gro-options legend { margin-bottom:var(--fh-space-1); padding:0; }
+.gro-sheet-form .gro-option { display:flex; margin:0; align-items:center; gap:var(--fh-space-3); min-height:56px; padding:var(--fh-space-1) 0; border-bottom:1px solid var(--fh-line); color:var(--fh-ink); font-weight:inherit; cursor:pointer; }
+.gro-sheet .gro-sheet-form .gro-option input { flex:none; appearance:none; width:20px; max-width:20px; height:20px; min-height:20px; margin:0 0 0 2px; padding:0; border:2px solid var(--fh-faint); border-radius:50%; background:transparent; }
+.gro-sheet .gro-sheet-form .gro-option input:checked { border:6px solid var(--fh-accent); }
+.gro-sheet-form .gro-option:has(input:focus-visible) { background:color-mix(in srgb, var(--fh-accent) 14%, transparent); }
+.gro-sheet-form .gro-option input:focus-visible { outline:none; box-shadow:0 0 12px color-mix(in srgb, var(--fh-accent) 60%, transparent); }
+.gro-option .gro-name-text { font-size:var(--fh-text-md); }
+.gro-cost { flex:none; justify-items:end; }
+
+/* Prices (23 Dec 2026, docs/plans/groceries/prices.png): the shop under the name, the price at the row's end. */
+.gro-lines { flex:1; display:grid; gap:1px; min-width:0; padding:var(--fh-space-2) 0; }
+.gro-option .gro-cost { flex:none; }
+.gro-title { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--fh-space-2); min-width:0; }
+.gro-shop { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-regular); overflow-wrap:anywhere; }
+.gro-price { flex:none; font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.gro-price[data-none] { color:var(--fh-faint); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-regular); }
+.gro-item[data-done] .gro-price { color:var(--fh-faint); }
+.gro-plan-open { display:flex; align-items:center; gap:var(--fh-space-3); width:100%; min-height:60px; padding:var(--fh-space-2) var(--fh-space-4); border:0; border-radius:var(--fh-radius-md);
+    background:var(--fh-surface); color:var(--fh-ink); font:inherit; text-align:left; }
+.gro-page .gro-plan-open:hover { background:var(--fh-raised); }
+.gro-plan-open b { font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); }
+.gro-plan-open .gro-price { font-size:var(--fh-text-lg); }
+.gro-plan-open svg { flex:none; width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:var(--fh-muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#gro-shops-open.gro-back, #gro-sort-aisles { padding-inline:var(--fh-space-3); }
+.gro-plan { display:grid; gap:var(--fh-space-2); }
+.gro-total { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px var(--fh-space-3); margin:0; padding:var(--fh-space-3) 0; border-bottom:1px solid var(--fh-line); }
+.gro-total b { font-size:var(--fh-text-lead); font-weight:var(--fh-weight-medium); }
+.gro-total .gro-price { font-size:var(--fh-text-lead); }
+.gro-total .gro-shop { grid-column:1 / -1; }
+.gro-total .gro-shop:empty { display:none; }
+.gro-total[data-best] .gro-shop { color:var(--fh-accent); }
+.gro-pair { display:grid; gap:var(--fh-space-2); }
+.gro-pair .gro-total { padding-bottom:0; border:0; }
+.gro-pair .gro-primary { margin-top:var(--fh-space-1); }
+.gro-plain { margin:0; font-size:var(--fh-text-md); line-height:1.5; overflow-wrap:anywhere; }
+.gro-pick { display:flex; align-items:center; gap:var(--fh-space-2); width:100%; min-height:56px; padding:0 var(--fh-space-2); border:0; border-radius:var(--fh-radius-md); background:transparent; color:var(--fh-ink); font:inherit; text-align:left; }
+.gro-sheet .gro-pick:hover { background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
+
+/* Save stays in reach under a long list of products. */
+.gro-sheet-form .gro-sheet-actions { position:sticky; bottom:calc(-1 * var(--popup-gutter, 0px)); z-index:1; margin:0; padding:var(--fh-space-3) 0; background:var(--popup-surface, var(--fh-surface)); }
 .gro-sheet-actions { display:flex; justify-content:space-between; gap:var(--fh-space-3); margin-top:var(--fh-space-3); }
 .gro-sheet-actions .gro-primary { min-width:120px; }
 .gro-sheet { width:min(520px, calc(100vw - 2 * var(--fh-space-4))); }
@@ -121,6 +165,6 @@
 
 @media (prefers-reduced-motion:reduce) {
     .gro-item { animation:none; }
-    .gro-page :is(button, input, textarea, .gro-aisle-choice), .gro-check::before, .gro-check svg { transition:none; }
+    .gro-page :is(button, input, textarea), .gro-check::before, .gro-check svg { transition:none; }
     .gro-page button:focus-visible, .gro-sheet button:focus-visible { scale:1; }
 }

@@ -1,0 +1,342 @@
+"""Shop prices for the shopping list (23 Dec 2026), from the official price tracker, arfigyelo.gvh.hu.
+
+Once a day the server reads what the family's chosen branches sell and keeps it in a small cache. Asking per branch
+gives that branch's own prices, so an Express shop is not shown with a hypermarket's prices. The shopping list itself
+never leaves the server: matching and totals are worked out here."""
+from contextlib import contextmanager
+from itertools import combinations
+import json
+import logging
+import math
+import re
+import sqlite3
+import threading
+import time
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+from .groceries_aisles import fold, format_amount, parse_amount
+from .grocery_groups import GROUPS, guess_group
+
+SOURCE = "https://arfigyelo.gvh.hu/api/"
+PAGE, DAY = 100, 24 * 3600
+MAX_AGE, RETRY, PAUSE = 20 * 3600, 1800, 0.15
+CHAINS = ("Aldi", "Auchan", "Lidl", "Penny", "Spar", "Tesco")
+SPOONS = {"tbsp", "tsp", "cup", "cups", "ek", "kk", "tk", "bogre", "csipet", "pinch"}
+log = logging.getLogger(__name__)
+
+
+def fetch_json(path, **query):
+    request = Request(SOURCE + path + ("?" + urlencode(query) if query else ""), headers={"User-Agent": "price-list-reader/1.0"})
+    with urlopen(request, timeout=30) as answer:
+        return json.load(answer)
+
+
+def tidy(name):
+    """Tracker names as people read them: no stray commas, codes or capitals ('TESCO TEJFÖL 12% QQ')."""
+    name = re.sub(r"\bQQ\b|^\d+\.\s", "", " ".join(re.sub(r'[\\"¨„”]', "", name).split())).replace(" ,", ",")
+    name = re.sub(r",(?=[^\s\d])", ", ", name).strip(" ,.")
+    letters = [letter for letter in name if letter.isalpha()]
+    if letters and sum(letter.isupper() for letter in letters) > 0.7 * len(letters):
+        name = name.capitalize()
+    return name
+
+
+# Meat, fish, fruit and vegetables: a one-kilo entry there is a price per kilo, unless its name says "1 kg".
+FRESH = {*range(15, 22), *range(28, 46), 64, 85, 86, 87, 91, 92, 97, 118, 119}
+
+
+def is_loose(name, unit, pack, category):
+    """Sold by weight at the counter or the scales, so half a kilo costs half."""
+    folded = fold(name)
+    return unit == "kg" and pack == 1 and ("ledig" in folded or category in FRESH and not re.search(r"\b1\s*kg", folded))
+
+
+def read_product(raw, category):
+    """One tracker product at one branch as a cache row, or None when it has no price anyone can pay there."""
+    kinds = {price["type"]: price for chain in raw.get("pricesOfChainStores", []) for price in chain["prices"]}
+    offers = [kinds[kind] for kind in ("NORMAL", "DISCOUNTED") if kind in kinds]
+    try:
+        pack = float(str(raw["packaging"]).replace(",", "."))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not offers or pack <= 0:
+        return None
+    best = min(offers, key=lambda price: price["amount"])
+    if best["amount"] <= 0:
+        return None
+    unit = (raw.get("unit") or "db").lower()
+    name = tidy(raw["name"])
+    return (raw["id"], category, name, fold(name), pack, unit, int(is_loose(raw["name"], unit, pack, category)), best["amount"], best["unitAmount"])
+
+
+class PriceStore:
+    """The tracker's branches and what each chosen branch sells. Everything here can be fetched again."""
+
+    def __init__(self, path):
+        self.path, self.lock = path, threading.Lock()
+        with self.connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS branches (id TEXT PRIMARY KEY, chain TEXT NOT NULL, city TEXT NOT NULL, address TEXT NOT NULL, search TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS products (shop TEXT NOT NULL, id TEXT NOT NULL, category INTEGER NOT NULL, name TEXT NOT NULL, search TEXT NOT NULL, "
+                       "pack REAL NOT NULL, unit TEXT NOT NULL, loose INTEGER NOT NULL, price REAL NOT NULL, unit_price REAL NOT NULL, PRIMARY KEY (shop, id))")
+            db.execute("CREATE INDEX IF NOT EXISTS products_by_group ON products (shop, category)")
+            db.execute("CREATE TABLE IF NOT EXISTS fetched (name TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+
+    @contextmanager
+    def connect(self):
+        db = sqlite3.connect(self.path, timeout=10)
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
+    def fetched(self):
+        with self.lock, self.connect() as db:
+            return dict(db.execute("SELECT name, at FROM fetched"))
+
+    def save_branches(self, shops, chains):
+        names = {chain["uuid"]: chain["name"] for chain in chains}
+        rows = []
+        for shop in shops:
+            chain = names.get(shop["chainStoreUuid"])
+            if chain in CHAINS:
+                city, address = " ".join(shop["city"].split()), " ".join(shop["address"].split())
+                rows.append((shop["uuid"], chain, f"{shop['postalCode']} {city}", address, fold(f"{chain} {shop['postalCode']} {city} {address}")))
+        if not rows:
+            raise ValueError("The price tracker listed no shops")
+        with self.lock, self.connect() as db:
+            db.execute("DELETE FROM branches")
+            db.executemany("INSERT OR REPLACE INTO branches VALUES (?, ?, ?, ?, ?)", rows)
+            db.execute("INSERT OR REPLACE INTO fetched VALUES ('branches', ?)", (int(time.time()),))
+
+    def branches(self, ids=None, search="", limit=20):
+        with self.lock, self.connect() as db:
+            if ids is not None:
+                found = {row[0]: row for row in db.execute(f"SELECT id, chain, city, address FROM branches WHERE id IN ({','.join('?' * len(ids))})", ids)}
+                rows = [found[id] for id in ids if id in found]
+            else:
+                words = [word.replace("%", "").replace("_", "") for word in fold(search).split()]
+                where = " AND ".join(["search LIKE ?"] * len(words)) or "0"
+                rows = db.execute(f"SELECT id, chain, city, address FROM branches WHERE {where} ORDER BY chain, city, address LIMIT ?",
+                                  [f"%{word}%" for word in words] + [limit]).fetchall()
+        return [{"id": id, "chain": chain, "city": city, "address": address} for id, chain, city, address in rows]
+
+    def save_products(self, shop, rows):
+        with self.lock, self.connect() as db:
+            db.execute("DELETE FROM products WHERE shop = ?", (shop,))
+            db.executemany("INSERT OR REPLACE INTO products VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(shop, *row) for row in rows])
+            db.execute("INSERT OR REPLACE INTO fetched VALUES (?, ?)", (shop, int(time.time())))
+
+    @staticmethod
+    def _product(row):
+        return dict(zip(("shop", "id", "category", "name", "pack", "unit", "loose", "price", "unit_price"), row))
+
+    def group(self, shops, category):
+        return self._select(shops, "category = ?", [category])
+
+    def product(self, shops, id):
+        return self._select(shops, "id = ?", [id])
+
+    def search(self, shops, text, limit=30):
+        words = [word.replace("%", "").replace("_", "") for word in fold(text).split()]
+        return self._select(shops, " AND ".join(["search LIKE ?"] * len(words)), [f"%{word}%" for word in words], limit) if words else []
+
+    def _select(self, shops, where, values, limit=5000):
+        if not shops:
+            return []
+        with self.lock, self.connect() as db:
+            rows = db.execute(f"SELECT shop, id, category, name, pack, unit, loose, price, unit_price FROM products WHERE shop IN ({','.join('?' * len(shops))}) "
+                              f"AND {where} ORDER BY price LIMIT ?", [*shops, *values, limit]).fetchall()
+        return [self._product(row) for row in rows]
+
+
+def read_branch(fetch, shop, categories, pause=PAUSE):
+    """Everything one branch sells in the tracker, a page at a time with a short pause between requests."""
+    rows = {}
+    for category in categories:
+        offset = 0
+        while True:
+            answer = fetch(f"products-by-category/{category}", limit=PAGE, offset=offset, order="unitAmount_asc", shopIds=shop)
+            page = answer.get("products", [])
+            for raw in page:
+                row = read_product(raw, category)
+                if row:
+                    rows[row[0]] = row
+            offset += PAGE
+            time.sleep(pause)
+            if len(page) < PAGE or offset >= answer.get("count", 0):
+                break
+    return list(rows.values())
+
+
+def leaf_categories(node):
+    """The tracker's product groups: the entries of its category tree that hold no further groups."""
+    if isinstance(node, list):
+        return [id for entry in node for id in leaf_categories(entry)]
+    if not isinstance(node, dict):
+        return []
+    children = [value for value in node.values() if isinstance(value, list) and value]
+    if children:
+        return [id for value in children for id in leaf_categories(value)]
+    return [int(node["id"])] if str(node.get("id", "")).isdigit() else []
+
+
+# ---- what an item costs ----
+
+SHORT = 0.26  # a 450 g pot does for "500 g", and four apples for a kilo
+BASE = {"kg": 1000, "g": 1, "l": 1000, "ml": 1, "dkg": 10, "dl": 100, "cl": 10}
+
+
+def wanted(amount):
+    """('weight', grams or ml), ('count', n), ('pack', None) for an unclear amount, or ('spoon', None)."""
+    parsed = parse_amount(amount)
+    if not parsed:
+        return "pack", None
+    value, unit = parsed
+    unit = fold(unit)
+    if unit in ("g", "ml"):
+        return "weight", value
+    if unit in ("", "db", "pcs", "piece", "pieces", "csomag", "doboz", "pack", "packs"):
+        return "count", max(value, 0)
+    return ("spoon", None) if unit in SPOONS else ("pack", None)
+
+
+def cost(product, need, group=None):
+    """What buying the needed amount as this product costs, in forints. None when it cannot be compared.
+
+    Without an amount every shop is asked for the same usual one, so a small pack does not win over a large one."""
+    kind, value = need
+    pack, price, piece = product["pack"], product["price"], group.piece if group else None
+    counted = product["unit"] not in BASE
+    size = pack if counted else pack * BASE[product["unit"]]
+    if counted and piece:
+        size, counted = pack * piece, False
+    if kind == "weight":
+        if counted:  # eggs by the kilo: only a product picked by hand is worth one pack's price
+            return None if group else price
+    elif group and counted:
+        value = value if kind == "count" else group.usual
+    elif group:
+        value = value * (piece or group.usual) if kind == "count" else group.usual
+    else:  # a product picked by hand: "2" means two of it
+        value = (value if kind == "count" else 1) * (1 if counted else size)
+        size = 1 if counted and size > 1 and kind != "count" else size
+    if product["loose"]:
+        return price * value / size
+    return price * max(1, math.ceil(value / size - (1e-6 if counted else SHORT)))
+
+
+def assumed(product, need, group):
+    """The amount a price was worked out for when the list does not say it: "Bananas, 6" is about 900 g."""
+    kind, value = need
+    if kind == "weight" or product["unit"] not in BASE:
+        return None
+    if kind == "count":
+        return format_amount(value * (group.piece if group and group.piece else 1000), "g") if product["loose"] else None
+    return format_amount(group.usual, "ml" if product["unit"] in ("l", "ml") else "g") if group else "1 kg" if product["loose"] else None
+
+
+def match(name, amount, choice):
+    """What an item means: the family's choice for its name, else its group. (group id, product id)"""
+    if choice is not None:
+        return choice.get("group"), choice.get("product")
+    group = guess_group(name)
+    if group is None or (group.piece and wanted(amount)[0] == "spoon"):
+        return None, None  # "2 tbsp paprika" is the spice, not the vegetable
+    return group.id, None
+
+
+def price_item(store, shops, name, amount, choice):
+    """{shop: {cost, product...}} for one item: the cheapest way to buy it at each branch."""
+    group_id, product_id = match(name, amount, choice)
+    group = GROUPS.get(group_id) if group_id else None
+    products = store.product(shops, product_id) if product_id else store.group(shops, group_id) if group else []
+    best, need = {}, wanted(amount)
+    for product in products:
+        total = cost(product, need, group)
+        if total is None:
+            continue
+        total = round(total)
+        if product["shop"] not in best or total < best[product["shop"]]["cost"]:
+            best[product["shop"]] = {"cost": total, "product": product["id"], "name": product["name"], "unit_price": round(product["unit_price"], 1),
+                                     "unit": product["unit"], "for": assumed(product, need, group)}
+    return best
+
+
+def plan(shops, priced):
+    """Totals for each shop and the best pair. priced is {item id: {shop: cost}}; items without any price stay out.
+
+    A shop that lacks something says so, and shops that have more of the list come first, so a short list never looks
+    like a cheap one."""
+    known = {id: costs for id, costs in priced.items() if costs}
+    singles = []
+    for shop in shops:
+        missing = [id for id, costs in known.items() if shop not in costs]
+        singles.append({"shop": shop, "total": sum(costs[shop] for costs in known.values() if shop in costs), "missing": missing})
+    singles.sort(key=lambda entry: (len(entry["missing"]), entry["total"]))
+    pair = None
+    if singles and known:
+        for a, b in combinations([entry["shop"] for entry in singles], 2):
+            parts = {id: {shop: costs[shop] for shop in (a, b) if shop in costs} for id, costs in known.items()}
+            missing = [id for id, costs in parts.items() if not costs]
+            total = sum(min(costs.values()) for costs in parts.values() if costs)
+            if pair is None or (len(missing), total) < (len(pair["missing"]), pair["total"]):
+                # The first shop keeps everything that costs the same at both, so the second trip stays short.
+                counts = {shop: sum(1 for costs in parts.values() if costs and costs.get(shop, math.inf) == min(costs.values())) for shop in (a, b)}
+                main, second = (a, b) if counts[a] >= counts[b] else (b, a)
+                at = {id: second if costs.get(second, math.inf) < costs.get(main, math.inf) else main for id, costs in parts.items() if costs}
+                pair = {"shops": [main, second], "total": total, "missing": missing, "at": at}
+        best = singles[0]
+        if pair and (second_items := [id for id, shop in pair["at"].items() if shop == pair["shops"][1]]):
+            fuller = len(pair["missing"]) < len(best["missing"])
+            pair["saves"] = 0 if fuller else best["total"] - pair["total"]
+            pair["second"] = second_items
+            if not fuller and pair["saves"] <= 0:
+                pair = None
+        else:
+            pair = None
+    return singles, pair
+
+
+class Refresher:
+    """Reads prices in the background: once a day, and at once for a branch the family has just chosen."""
+
+    def __init__(self, store, chosen, fetch=fetch_json, pause=PAUSE):
+        self.store, self.chosen, self.fetch, self.pause = store, chosen, fetch, pause
+        self.wake, self.thread, self.lock, self.categories = threading.Event(), None, threading.Lock(), None
+        self.failed = False
+
+    def due(self, now=None):
+        now, fetched = now or time.time(), self.store.fetched()
+        return [shop for shop in self.chosen() if now - fetched.get(shop, 0) > MAX_AGE]
+
+    def load_branches(self):
+        if time.time() - self.store.fetched().get("branches", 0) > 7 * DAY:
+            self.store.save_branches(self.fetch("shops")["shops"], self.fetch("chain-stores")["chainStores"])
+
+    def run_once(self):
+        """Reads every branch that is due. A failure keeps the prices already here."""
+        self.failed = False
+        for shop in self.due():
+            try:
+                if self.categories is None:
+                    self.categories = sorted(set(leaf_categories(self.fetch("categories"))))
+                self.store.save_products(shop, read_branch(self.fetch, shop, self.categories, self.pause))
+            except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+                log.exception("Shop prices could not be read")
+                self.failed = True
+
+    def start(self):
+        """Starts the daily reading the first time a branch is chosen; a server without chosen shops asks nothing."""
+        with self.lock:
+            if self.thread is None:
+                self.thread = threading.Thread(target=self._loop, name="grocery-prices", daemon=True)
+                self.thread.start()
+        self.wake.set()
+
+    def _loop(self):
+        while True:
+            self.wake.clear()
+            self.run_once()
+            self.wake.wait(RETRY)

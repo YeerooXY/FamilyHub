@@ -1,0 +1,76 @@
+@using static FamilyHub.App.Components.GroceryModels
+@using static FamilyHub.App.Components.GroceryPriceModels
+@* Which product an item means (23 Dec 2026): any of its kind, one product, or no price. The family's choice is saved with
+   the item's name, so the next "milk" already knows. *@
+
+<fieldset class="gro-options">
+    <legend>@L["Which one?"]</legend>
+    @if (answer is null && !failed)
+    {
+        <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading prices..."]</p>
+    }
+    else if (failed)
+    {
+        <p class="gro-hint">@L["The products could not be loaded. Close this and try again."]</p>
+    }
+    else
+    {
+        @foreach (var group in answer!.Groups)
+        {
+            @Option($"group:{group.Group}", L["Any {0}", Language.Hungarian ? group.Label.Hu : group.Label.En].Value, L["Cheapest at each shop"].Value, group.Cost, UnitPrice(group.UnitPrice, group.Unit))
+        }
+        @foreach (var product in answer.Products)
+        {
+            @Option($"product:{product.Product}", product.Name, Host.ShopName(product.Shop), product.Cost, UnitPrice(product.UnitPrice, product.Unit))
+        }
+        @if (search.Trim().Length > 0 && answer.Groups.Length + answer.Products.Length == 0)
+        {
+            <p class="gro-hint" role="status">@L["Nothing found at your shops."]</p>
+        }
+        @Option("none", L["No price"].Value, "", null, "")
+    }
+</fieldset>
+<label for="gro-product-search">@L["Find another product"]</label>
+<input id="gro-product-search" value="@search" @oninput="Search" maxlength="60" autocomplete="off" enterkeyhint="search" />
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public Item Item { get; set; } = default!;
+
+    private ProductsResponse? answer;
+    private string? selected, original;
+    private string search = "";
+    private bool failed;
+    private int run;
+
+    // The choice to save, or null when nothing changed.
+    public string? Changed => selected != original ? selected : null;
+
+    protected override Task OnInitializedAsync() => Load(0);
+
+    private RenderFragment Option(string key, string name, string note, int? cost, string unitPrice) => @<label @key="@($"option-{key}")" class="gro-option">
+        <input type="radio" name="gro-product" value="@key" checked="@(selected == key)" @onchange="() => selected = key" />
+        <span class="gro-lines"><span class="gro-name-text">@name</span>@if (note.Length > 0) { <span class="gro-shop">@note</span> }</span>
+        @if (cost is { } price) { <span class="gro-lines gro-cost"><span class="gro-price">@Forints(price)</span><span class="gro-shop">@unitPrice</span></span> }
+    </label>;
+
+    private async Task Load(int mine)
+    {
+        var query = search.Trim() is { Length: > 0 } text ? $"?q={Uri.EscapeDataString(text)}" : "";
+        var found = await Host.Send((api, token) => api.RequestJsonAsync<ProductsResponse>(HttpMethod.Get, $"/api/groceries/items/{Item.Id}/products{query}", null, token), "The products could not be loaded. Try again.");
+        if (mine != run) return;
+        failed = found is null;
+        if (found is null) return;
+        answer = found;
+        original ??= found.Selected;
+        selected ??= found.Selected;
+    }
+
+    private async Task Search(ChangeEventArgs change)
+    {
+        search = change.Value?.ToString() ?? "";
+        var mine = ++run;
+        await Task.Delay(300);
+        if (mine == run) await Load(mine);
+    }
+}

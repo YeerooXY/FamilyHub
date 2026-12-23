@@ -10,3 +10,15 @@ export function focusSuccessor(movedId, successorId) {
 export function focus(id) {
     document.getElementById(id)?.focus({preventScroll: false});
 }
+
+// The shops the list is sorted for, kept on this device: a phone may close the app between two shops.
+const SORTED = 'familyhub:groceries-sorted-shops';
+export function sortedShops() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SORTED));
+        return Array.isArray(saved) ? saved.filter(id => typeof id === 'string') : [];
+    } catch { return []; }
+}
+export function keepSortedShops(shops) {
+    try { localStorage.setItem(SORTED, JSON.stringify(shops)); } catch {}
+}

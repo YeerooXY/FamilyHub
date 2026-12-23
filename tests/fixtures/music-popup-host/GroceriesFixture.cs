@@ -6,7 +6,7 @@ namespace MusicPopupHost;
 
 // Groceries (17 Dec 2026): an in-memory family list and recipe book for tests/groceries.cjs. The state is shared by
 // every page, so that test runs its browser profiles one after another and resets before each.
-public static class GroceriesFixture
+public static partial class GroceriesFixture
 {
     static readonly object Gate = new();
     static readonly List<JsonObject> Items = [];
@@ -33,6 +33,7 @@ public static class GroceriesFixture
         lock (Gate)
         {
             Items.Clear(); Recipes.Clear(); revision = 1; next = 0;
+            ResetPrices();
             if (empty) return;
             Items.AddRange([Item("Bananas", "6", "fixture"), Item("Tomatoes", "500 g", "june"), Item("Milk", "2 l", "fixture"),
                             Item("Bread", "1", "june"), Item("Eggs", "10", "fixture", done: true)]);
@@ -79,6 +80,7 @@ public static class GroceriesFixture
                 var added = Items.First(item => string.Equals((string)item["name"]!, ((string)body["name"]!).Trim(), StringComparison.OrdinalIgnoreCase) && !(bool)item["done"]!);
                 return Json(new { revision, item = added.DeepClone() }, HttpStatusCode.Created);
             }
+            if (PriceReply(request, path, body) is { } prices) return prices;
             if (path.StartsWith("/api/groceries/items/", StringComparison.Ordinal))
             {
                 var item = Items.FirstOrDefault(entry => (string)entry["id"]! == path[21..]);

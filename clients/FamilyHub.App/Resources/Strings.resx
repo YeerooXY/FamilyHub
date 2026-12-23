@@ -4994,4 +4994,59 @@
   <data name="Lie face down with your arms stretched ahead." xml:space="preserve"><value>Lie face down with your arms stretched ahead.</value></data>
   <data name="Lift your hands and chest a little and sweep your arms round to your hips." xml:space="preserve"><value>Lift your hands and chest a little and sweep your arms round to your hips.</value></data>
   <data name="Sweep them back without letting your hands touch the floor." xml:space="preserve"><value>Sweep them back without letting your hands touch the floor.</value></data>
+  <data name="Where to shop" xml:space="preserve"><value>Where to shop</value></data>
+  <data name="Getting today&#x27;s prices. This takes a few minutes for a new shop." xml:space="preserve"><value>Getting today&#x27;s prices. This takes a few minutes for a new shop.</value></data>
+  <data name="Today&#x27;s prices could not be loaded. The server tries again every half hour." xml:space="preserve"><value>Today&#x27;s prices could not be loaded. The server tries again every half hour.</value></data>
+  <data name="One shop" xml:space="preserve"><value>One shop</value></data>
+  <data name="Two shops" xml:space="preserve"><value>Two shops</value></data>
+  <data name="{0} and {1}" xml:space="preserve"><value>{0} and {1}</value></data>
+  <data name="Saves {0}." xml:space="preserve"><value>Saves {0}.</value></data>
+  <data name="Buy at {0}: {1}. The rest at {2}." xml:space="preserve"><value>Buy at {0}: {1}. The rest at {2}.</value></data>
+  <data name="Sort my list by shop" xml:space="preserve"><value>Sort my list by shop</value></data>
+  <data name="No price, not in these totals" xml:space="preserve"><value>No price, not in these totals</value></data>
+  <data name="Tap an item on the list to choose its product." xml:space="preserve"><value>Tap an item on the list to choose its product.</value></data>
+  <data name="Your shops" xml:space="preserve"><value>Your shops</value></data>
+  <data name="Change shops" xml:space="preserve"><value>Change shops</value></data>
+  <data name="Prices from Árfigyelő, {0}" xml:space="preserve"><value>Prices from Árfigyelő, {0}</value></data>
+  <data name="Choose the branches your family uses. The list then shows what each item costs there today." xml:space="preserve"><value>Choose the branches your family uses. The list then shows what each item costs there today.</value></data>
+  <data name="Choose shops" xml:space="preserve"><value>Choose shops</value></data>
+  <data name="Close your shops" xml:space="preserve"><value>Close your shops</value></data>
+  <data name="Find a branch" xml:space="preserve"><value>Find a branch</value></data>
+  <data name="Shop, postcode or street" xml:space="preserve"><value>Shop, postcode or street</value></data>
+  <data name="One branch of each shop." xml:space="preserve"><value>One branch of each shop.</value></data>
+  <data name="Looking for shops..." xml:space="preserve"><value>Looking for shops...</value></data>
+  <data name="No shop found. Prices exist for Aldi, Auchan, Lidl, Penny, Spar and Tesco." xml:space="preserve"><value>No shop found. Prices exist for Aldi, Auchan, Lidl, Penny, Spar and Tesco.</value></data>
+  <data name="Shops" xml:space="preserve"><value>Shops</value></data>
+  <data name="Not found here: {0}" xml:space="preserve"><value>Not found here: {0}</value></data>
+  <data name="Cheapest" xml:space="preserve"><value>Cheapest</value></data>
+  <data name="Same total" xml:space="preserve"><value>Same total</value></data>
+  <data name="The shops could not be loaded. Try again." xml:space="preserve"><value>The shops could not be loaded. Try again.</value></data>
+  <data name="The shops could not be saved. Try again." xml:space="preserve"><value>The shops could not be saved. Try again.</value></data>
+  <data name="{0} added to your shops" xml:space="preserve"><value>{0} added to your shops</value></data>
+  <data name="{0} removed from your shops" xml:space="preserve"><value>{0} removed from your shops</value></data>
+  <data name="Which one?" xml:space="preserve"><value>Which one?</value></data>
+  <data name="Loading prices..." xml:space="preserve"><value>Loading prices...</value></data>
+  <data name="The products could not be loaded. Close this and try again." xml:space="preserve"><value>The products could not be loaded. Close this and try again.</value></data>
+  <data name="The products could not be loaded. Try again." xml:space="preserve"><value>The products could not be loaded. Try again.</value></data>
+  <data name="The product could not be saved. Try again." xml:space="preserve"><value>The product could not be saved. Try again.</value></data>
+  <data name="Any {0}" xml:space="preserve"><value>Any {0}</value></data>
+  <data name="Cheapest at each shop" xml:space="preserve"><value>Cheapest at each shop</value></data>
+  <data name="Nothing found at your shops." xml:space="preserve"><value>Nothing found at your shops.</value></data>
+  <data name="No price" xml:space="preserve"><value>No price</value></data>
+  <data name="Find another product" xml:space="preserve"><value>Find another product</value></data>
+  <data name="The list is sorted by shop" xml:space="preserve"><value>The list is sorted by shop</value></data>
+  <data name="The list is sorted by aisle" xml:space="preserve"><value>The list is sorted by aisle</value></data>
+  <data name="Sort by aisle" xml:space="preserve"><value>Sort by aisle</value></data>
+  <data name="See prices at your shops" xml:space="preserve"><value>See prices at your shops</value></data>
+  <data name="Choose the shops your family uses" xml:space="preserve"><value>Choose the shops your family uses</value></data>
+  <data name="Getting today&#x27;s prices" xml:space="preserve"><value>Getting today&#x27;s prices</value></data>
+  <data name="No prices for this list" xml:space="preserve"><value>No prices for this list</value></data>
+  <data name="{0} less than {1} alone" xml:space="preserve"><value>{0} less than {1} alone</value></data>
+  <data name="Together they have the most of your list" xml:space="preserve"><value>Together they have the most of your list</value></data>
+  <data name="Cheapest for this list" xml:space="preserve"><value>Cheapest for this list</value></data>
+  <data name="{0} or {1}" xml:space="preserve"><value>{0} or {1}</value></data>
+  <data name="Same price everywhere" xml:space="preserve"><value>Same price everywhere</value></data>
+  <data name="{0} and {1} more shops" xml:space="preserve"><value>{0} and {1} more shops</value></data>
+  <data name="{0}, for {1}" xml:space="preserve"><value>{0}, for {1}</value></data>
+  <data name="Costs {0} more" xml:space="preserve"><value>Costs {0} more</value></data>
 </root>
