@@ -4178,7 +4178,6 @@
   <data name="Sections" xml:space="preserve"><value>Sections</value></data>
   <data name="More" xml:space="preserve"><value>More</value></data>
   <data name="Saving" xml:space="preserve"><value>Saving</value></data>
-  <data name="Connect the treadmill to start." xml:space="preserve"><value>Connect the treadmill to start.</value></data>
   <data name="Repeat more" xml:space="preserve"><value>Repeat more</value></data>
   <data name="Repeat less" xml:space="preserve"><value>Repeat less</value></data>
   <data name="Stop repeating" xml:space="preserve"><value>Stop repeating</value></data>
@@ -5051,4 +5050,6 @@
   <data name="Start a new one" xml:space="preserve"><value>Start a new one</value></data>
   <data name="This workout isn’t saved. Discard it?" xml:space="preserve"><value>This workout isn’t saved. Discard it?</value></data>
   <data name="Your changes aren’t saved. Discard them?" xml:space="preserve"><value>Your changes aren’t saved. Discard them?</value></data>
+  <data name="Connect treadmill" xml:space="preserve"><value>Connect treadmill</value></data>
+  <data name="Skip cardio" xml:space="preserve"><value>Skip cardio</value></data>
 </root>

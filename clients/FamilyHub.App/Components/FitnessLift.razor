@@ -102,7 +102,7 @@
     [Parameter] public string? Note { get; set; }
     [Parameter] public EventCallback<bool> Running { get; set; }
     /// <summary>Opens the treadmill with the added cardio once the lifting is done.</summary>
-    [Parameter] public EventCallback<CardioProgram> StartCardio { get; set; }
+    [Parameter] public EventCallback<(CardioProgram Program, int Seconds, double Kcal)> StartCardio { get; set; }
     /// <summary>Opens the cool-down for the day's focus after Finish workout.</summary>
     /// <summary>The workout is finished: its time in seconds and energy, for the summary before the cool-down.</summary>
     [Parameter] public EventCallback<(int Seconds, double Kcal)> Finished { get; set; }
@@ -337,7 +337,7 @@
     async Task StartNext()
     {
         var next = Today.Items.FirstOrDefault(item => !done.Contains(item.Exercise));
-        if (next is null && AddedCardio is { } cardio) { await StartCardio.InvokeAsync(cardio with { Name = TreadmillPrograms.NameFor(cardio) }); return; }
+        if (next is null && AddedCardio is { } cardio) { await StartCardio.InvokeAsync((cardio with { Name = TreadmillPrograms.NameFor(cardio) }, WorkoutSeconds, kcalSoFar)); return; }
         // Everything is done: the workout starts over, with its time and calories from zero.
         if (next is null) { done.Clear(); next = Today.Items[0]; (workoutStarted, pausedSoFar, kcalSoFar) = (null, 0, 0); }
         // A new workout first offers the heart rate step (the screen after Start workout), unless a heart rate is coming in.
@@ -382,8 +382,7 @@
         await Running.InvokeAsync(false);
         if (leaving.How == "finish" && Finished.HasDelegate)
         {
-            var seconds = workoutStarted is { } started ? (int)Math.Max(0, (DateTimeOffset.UtcNow - started).TotalSeconds - pausedSoFar) : 0;
-            await Finished.InvokeAsync((seconds, kcalSoFar));
+            await Finished.InvokeAsync((WorkoutSeconds, kcalSoFar));
             return;
         }
         focusNext = "fit-start-day";

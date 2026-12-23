@@ -254,7 +254,7 @@ async function run(name, engine, options, sizes) {
         assert.equal(dots.now, dots.own, name + ' the current dot keeps its own colour');
         assert.ok(dots.size > dots.rest, name + ' the current dot is larger');
         await app.shoot(name, '3-current-dot');
-        // The muscles button beside "i" opens the body drawing with this exercise's muscles lit, named beside it, and fits the window.
+        // The muscles button opens the body drawing with this exercise's muscles lit, named beside it, and fits the window.
         await page.locator('#wk-muscles').click();
         const sheet = page.locator('.wk-muscle-sheet');
         await sheet.locator('.fit-body [data-key="primary"] dd').waitFor();
@@ -270,8 +270,9 @@ async function run(name, engine, options, sizes) {
         await page.keyboard.press('Escape');
         await page.waitForFunction(() => document.activeElement?.id === 'wk-muscles');
         const head = await page.evaluate(() => { const box = id => document.getElementById(id).getBoundingClientRect(), title = box('wk-exercise');
-            return {gap: box('wk-info').left - box('wk-muscles').right, clear: title.right <= box('wk-muscles').left + 1}; });
-        assert.ok(head.gap >= 0 && head.clear, name + ' the two round buttons sit side by side, clear of the title ' + JSON.stringify(head));
+            const card = document.querySelector('.wk-card').getBoundingClientRect();
+            return {left: box('wk-muscles').left - card.left, right: card.right - box('wk-info').right, middle: title.left + title.width / 2 - card.left - card.width / 2, clear: title.left >= box('wk-muscles').right - 1 && title.right <= box('wk-info').left + 1}; });
+        assert.ok(Math.abs(head.left - head.right) < 2 && Math.abs(head.middle) < 1 && head.clear, name + ' the name is centred between the two round buttons ' + JSON.stringify(head));
         // The overview lists the day's exercises with the current one marked, fits the window, and hands focus back to its button.
         await page.locator('#wk-overview-open').click();
         const overview = page.locator('.wk-overview');

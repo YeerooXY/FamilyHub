@@ -17,6 +17,8 @@ public sealed record Exercise(string Id, string Name, string Group, bool Compoun
 {
     /// <summary>Whether its sets have a weight. Timed work has none, except carries.</summary>
     public bool Weighted => !Bodyweight && (!Hold || Loaded);
+    /// <summary>Done against a band: a weight on it is the band's pull, not a load added to the body.</summary>
+    public bool Band => Bodyweight && Required.Contains("bands");
     /// <summary>A big lift a max check can test: timed work has no one-rep max.</summary>
     public bool HasMax => Compound && !Hold;
     /// <summary>Timed exercises whose sets were logged in reps before 22 December 2026; a log from then says so itself (LiftLog.InSeconds).</summary>

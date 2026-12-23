@@ -86,6 +86,9 @@
 
 @code {
     [Parameter] public EventCallback<bool> Running { get; set; }
+    /// <summary>Search as soon as this opens.</summary>
+    [Parameter] public bool Find { get; set; }
+    [Parameter] public EventCallback Connected { get; set; }
 
     private TreadmillSession? session;
     private ITreadmillTransport? transport;
@@ -128,6 +131,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender && Find && session is { State: not (TreadmillState.Ready or TreadmillState.Running) })
+        {
+            await FindAsync();
+            StateHasChanged();
+            return;
+        }
         var next = focus;
         if (next is null) return;
         focus = null;
@@ -139,6 +148,7 @@
         if (scanning || session?.State == TreadmillState.Connecting) return;
         scanCancel?.Cancel(); scanCancel = new();
         scanning = true; error = null; devices = [];
+        StateHasChanged();
         try { devices = await transport!.ScanAsync(TimeSpan.FromSeconds(6), scanCancel.Token); }
         catch (TreadmillException problem) { Session.Report("treadmill", "search_failed", problem); error = problem.Message; }
         catch (OperationCanceledException) { }
@@ -156,7 +166,8 @@
             await session!.ConnectAsync(device.Id);
             deviceName = device.Name; devices = []; searched = false;
             target = Math.Max(session.Speeds.MinKmh, 3.0); incline = 0;
-            focus = "fit-run";
+            focus = Find ? null : "fit-run";
+            await Connected.InvokeAsync();
         }
         catch (TreadmillException problem) { error = problem.Message; focus = "scan"; }
         catch (Exception) { error = "Could not connect to the treadmill. Move closer, check that it is on and try again."; focus = "scan"; }

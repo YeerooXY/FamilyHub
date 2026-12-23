@@ -140,6 +140,8 @@ main:has(:is(.tm-setup,.tm-stage):not([inert] *)) { display:flex; flex-direction
 .tm-actions p { margin:0; padding-inline:var(--fh-space-1); text-align:center; font-size:var(--fh-text-sm); color:var(--fh-muted); }
 :is(.tm-setup,.tm-stage) button.tm-primary { width:100%; min-height:max(var(--tm-target), 52px); color:var(--fh-on-accent); background:var(--fh-accent); font-size:var(--fh-text-lg); font-weight:750; }
 
+:is(.tm-setup,.tm-stage) button.tm-skip { width:100%; background:transparent; color:var(--fh-muted); font-size:var(--fh-text-md); font-weight:650; }
+
 /* Program and section lists share their spacing, fill and focus treatment. */
 .tm-dismiss { position:fixed; inset:0; z-index:2; }
 .tm-dropdown { position:absolute; z-index:4; display:grid; align-content:start; gap:var(--fh-space-1); padding:var(--fh-space-1); overflow:auto;

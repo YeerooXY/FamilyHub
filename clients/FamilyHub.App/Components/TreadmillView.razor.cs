@@ -11,6 +11,8 @@ public partial class TreadmillView
     [Parameter] public CardioProgram? Program { get; set; }
     [Parameter] public EventCallback Finished { get; set; }
     [Parameter] public EventCallback Back { get; set; }
+    /// <summary>Ends the workout without this cardio; only offered when it follows the lifting.</summary>
+    [Parameter] public EventCallback Skip { get; set; }
     /// <summary>Called for every run, beep test and program saved here, so the other Fitness screens show it at once.</summary>
     [Parameter] public EventCallback<PendingFitness> Stored { get; set; }
     /// <summary>A saved program was deleted.</summary>
@@ -274,7 +276,7 @@ public partial class TreadmillView
     string? RunIssue(CardioProgram program, bool valid)
     {
         if (treadmill is null) return "Treadmill control is available in the Android and iPhone apps.";
-        if (treadmill.State != TreadmillState.Ready && !manualRunning) return "Connect the treadmill to start.";
+        if (NeedsConnection) return null;
         if (!CardioProgramEditor.ValidRunWeight(Kg)) return "Cardio results support body weights from 20 to 300 kg.";
         if (!valid) return null;
         var fullRun = Supported(TreadmillPrograms.WithWarmup(program));
@@ -284,17 +286,25 @@ public partial class TreadmillView
         return null;
     }
 
+    bool NeedsConnection => treadmill is not null && !Connected;
+
+    // Connect on the main button searches at once and hands over to Start; the menu's Connect stays open for the belt controls.
+    bool findNow;
+    void Connect() { if (busy) return; findNow = true; panel = "connect"; focus = "tm-close-tools"; }
+    void TreadmillConnected() { if (!findNow) return; ClosePanel(); }
+    Task SkipCardio() => BlockExit ? Task.CompletedTask : Skip.InvokeAsync();
+
     async Task Start()
     {
         var program = editor.Program;
         var plan = Supported(TreadmillPrograms.Expand(program).Program);
-        if (busy || manualRunning || !CardioProgramEditor.ValidProgram(program) || RunIssue(plan, true) is not null) return;
+        if (busy || manualRunning || NeedsConnection || !CardioProgramEditor.ValidProgram(program) || RunIssue(plan, true) is not null) return;
         busy = starting = true;
         saveState = null;
         try
         {
             if (Dirty && !await SavePattern(program)) return;
-            if (disposed || RunIssue(plan, true) is not null) return;
+            if (disposed || NeedsConnection || RunIssue(plan, true) is not null) return;
             runProgram = TreadmillPrograms.WithWarmup(plan);
         }
         finally
@@ -347,7 +357,8 @@ public partial class TreadmillView
     void ClosePanel()
     {
         if (BlockExit || panel is null) return;
-        focus = panel == "sections" ? "tm-section-select" : "tm-tab-patterns";
+        focus = panel == "sections" ? "tm-section-select" : findNow ? "tm-start" : "tm-tab-patterns";
+        findNow = false;
         panel = null;
         confirmId = null;
     }

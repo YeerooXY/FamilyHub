@@ -160,6 +160,10 @@ public static class LiftProgression
                 return item;
             var date = week.Monday.AddDays(day.Day);
             var before = logs.Where(log => WorkoutRecents.Matches(log, exercise.Name) && DateOnly.FromDateTime(log.When.LocalDateTime) < date).ToList();
+            // With weight added the reps start over: the last session's count was for the body alone.
+            if (exercise is { Bodyweight: true, Hold: false } && BodyweightReps.AddedKg(before, now, exercise) is > 0 and var added)
+                return item with { Kg = added, Reps = BodyweightReps.Start(day.Type, exercise) };
+            if (exercise is { Bodyweight: true, Hold: false }) item = item with { Kg = 0 };
             if (!exercise.Weighted)
                 return context is not null && (exercise.Hold ? TimedSets.NextSeconds(before, exercise) : BodyweightReps.Next(before, now, day.Type, exercise)) is { } count ? item with { Reps = count } : item;
             var weights = context?.LadderFor(exercise).Weights;

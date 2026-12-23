@@ -46,7 +46,6 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-card, .wk-ask { grid-row:2; grid-column:1; }
 .wk-card { transition:opacity .3s ease, transform .3s ease; }
 .wk-card[data-hidden] { opacity:0; transform:scale(.96); pointer-events:none; transition:opacity .35s ease, transform .35s ease; }
-.wk-card[data-hidden] .wk-nums dd { opacity:0; transition:none; }
 .wk-card-head { position:relative; display:grid; justify-items:center; gap:var(--fh-space-1); padding:0 50px; text-align:center; }
 .wk-card h3 { margin:0; font-size:var(--fh-text-lg); font-weight:800; line-height:1.15; text-shadow:0 1px 8px color-mix(in srgb, var(--fh-bg) 27%, transparent); }
 .wk-stage .wk-info, .wk-stage .wk-muscles { position:absolute; top:-4px; right:-4px; background:color-mix(in srgb, var(--fh-bg) 25%, transparent); font-size:var(--fh-text-lg); font-family:var(--fh-font-title); font-style:italic; }
@@ -153,8 +152,7 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-dialog { display:grid; gap:var(--fh-space-3); width:min(380px, 100%); padding:var(--fh-space-5); border-radius:var(--fh-radius-xl); background:var(--fh-surface); box-shadow:0 20px 60px color-mix(in srgb, var(--fh-bg) 80%, transparent); animation:wk-rise .3s cubic-bezier(.2,.8,.2,1) both; }
 .wk-dialog h3 { margin:0 0 var(--fh-space-1); font-size:var(--fh-text-xl); font-weight:800; text-align:center; }
 .wk-form img { width:100%; max-height:150px; object-fit:contain; mix-blend-mode:screen; filter:brightness(1.5); }
-.wk-stage .wk-muscles { right:calc(var(--fh-target) + var(--fh-space-1)); font-size:inherit; }
-.wk-stage .wk-card-head:has(.wk-muscles) { padding:0 calc(2 * var(--fh-target) + var(--fh-space-2)) 0 calc(var(--fh-target) + var(--fh-space-2)); }
+.wk-stage .wk-muscles { right:auto; left:-4px; font-size:inherit; }
 /* The Muscle map's front and back drawing, large, with only this exercise's muscles lit. */
 .fit-page .wk-muscle-sheet .fit-body { grid-template-columns:minmax(0,1fr); justify-items:center; padding:var(--fh-space-3); background:var(--fh-bg); }
 .fit-page .wk-muscle-sheet .fit-body-figures { gap:var(--fh-space-3); }
@@ -168,12 +166,8 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-ask { position:relative; z-index:1; display:flex; flex-direction:column; gap:var(--fh-space-4); min-height:0; overflow:auto; padding:var(--fh-space-4) var(--fh-space-4) var(--fh-space-4);
 }
 @keyframes wk-fade-in { from { opacity:0; } }
-@keyframes wk-rise-in { from { opacity:0; transform:translateY(10px) scale(.85); } }
-.wk-ask h3 { animation:wk-fade-in .4s .1s ease both; }
-.wk-ask .wk-field-name { animation:wk-fade-in .35s .35s ease both; }
-.wk-ask .wk-stepper button { animation:wk-rise-in .35s .55s cubic-bezier(.2,1.4,.4,1) both; }
-.wk-ask .wk-rir-scale { animation:wk-rise-in .4s .65s ease both; }
-.wk-ask .wk-sheet-actions { animation:wk-fade-in .35s .7s ease both; }
+/* The weight and reps are there at once (owner, 23 Dec 2026); only their controls fade in. */
+.wk-ask :is(h3, .wk-field-name, .wk-stepper button, .wk-rir-scale, .wk-sheet-actions) { animation:wk-fade-in .2s ease both; }
 .wk-ask h3 { margin:0; font-size:38px; font-weight:900; text-align:center; }
 .wk-field { display:grid; gap:var(--fh-space-2); margin:0; padding:0; border:0; min-width:0; }
 .wk-field-name { padding:0; color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:800; letter-spacing:.08em; text-transform:uppercase; text-align:center; }

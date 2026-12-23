@@ -140,7 +140,7 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
                 finally { belt.Release(); }
 
                 Changed?.Invoke();
-                await HoldSpeedAsync(block.SpeedKmh, token);
+                await HoldSpeedAsync(block.SpeedKmh, index + 1 < program.Blocks.Count ? program.Blocks[index + 1] : null, token);
                 var finished = Volatile.Read(ref active)!;
                 seconds += block.Seconds;
                 kcal += BlockKcal(finished, block.Seconds);
@@ -198,15 +198,24 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
     }
 
     /// <summary>
-    /// Waits out a block. In its first twelve seconds the speed is sent again, up to three times, when the belt reports a
+    /// How long before a faster, flatter section the incline starts to go down: a deck takes about 2 seconds a percent, so a run after
+    /// a steep walk would otherwise start uphill (owner, 23 Dec 2026: 15 to 30 seconds). At most 30 seconds and half the section.
+    /// </summary>
+    public static double LowerEarly(CardioBlock current, CardioBlock next) => next.SpeedKmh > current.SpeedKmh && current.InclinePercent - next.InclinePercent >= 1
+        ? Math.Min(Math.Min(30, current.Seconds / 2.0), 2 * (current.InclinePercent - next.InclinePercent)) : 0;
+
+    /// <summary>
+    /// Waits out a block, with the incline on its way to the next one near the end (<see cref="LowerEarly"/>). In its first twelve seconds the speed is sent again, up to three times, when the belt reports a
     /// different speed; after that, changes made on the treadmill's own console are left alone. With a heart rate target
     /// the speed follows the heart rate instead (<see cref="HeartRateControl.Next"/>).
     /// </summary>
-    async Task HoldSpeedAsync(double planned, CancellationToken token)
+    async Task HoldSpeedAsync(double planned, CardioBlock? after, CancellationToken token)
     {
         var lastSent = 0.0;
         var lastChange = 0.0;
         var resent = 0;
+        var lowered = after is null || !session.CanSetIncline;
+        var flatter = after is null ? 0 : session.Inclines.Clamp(after.InclinePercent);
         while (true)
         {
             Task? waitForResume;
@@ -218,10 +227,21 @@ public sealed class CardioRunner(TreadmillSession session, CardioProgram program
                 waitForResume = resumed?.Task;
                 var elapsed = BlockSeconds(current);
                 waitUntil = Math.Min(current.StartedAt + current.Block.Seconds, clock.Now() + 2);
+                var lead = lowered ? 0 : LowerEarly(current.Block, after! with { InclinePercent = flatter });
+                if (lead > 0 && current.Block.Seconds - lead > elapsed) waitUntil = Math.Min(waitUntil, current.StartedAt + current.Block.Seconds - lead);
                 if (waitForResume is null)
                 {
                     CheckRunning(token);
                     if (elapsed >= current.Block.Seconds) return;
+                    if (lead > 0 && elapsed >= current.Block.Seconds - lead - 1e-6)
+                    {
+                        lowered = true;
+                        var down = await session.SetInclineAsync(flatter, token);
+                        CheckRunning(token);
+                        UpdateSegment(current, current.Block with { InclinePercent = down });
+                        current = Volatile.Read(ref active)!;
+                        Changed?.Invoke();
+                    }
                     var speed = current.Block.SpeedKmh;
                     if (Target is { } target &&
                         HeartRateControl.Next(target, Age, planned, speed, HeartRate?.Invoke(), elapsed, elapsed - lastChange) is { } next)

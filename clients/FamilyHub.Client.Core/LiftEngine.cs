@@ -11,10 +11,10 @@ public sealed record SetTarget(double WeightKg, int Reps, int Rir);
 /// (Epley: weight x (1 + reps to failure / 30), where reps to failure = reps + RIR). The next set is the weight that
 /// would take the target reps at the target RIR, rounded to the weights the lifter owns (<paramref name="Weights"/>, or a grid
 /// of <paramref name="IncrementKg"/> without them). Doing more than planned or leaving more in reserve raises the estimate;
-/// missing reps lowers it. <paramref name="OnBody"/> says the weight is added to the lifter's own (a bench dip with 10 kg). A step up is <paramref name="StepShare"/> of the weight or more (<see cref="LoadSteps"/>).
+/// missing reps lowers it. <paramref name="OnBody"/> says the weight is added to the lifter's own (a bench dip with 10 kg), <paramref name="Band"/> that it is a band's pull. A step up is <paramref name="StepShare"/> of the weight or more (<see cref="LoadSteps"/>).
 /// </summary>
 public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, int TargetRir = 2, int MaxSets = 5,
-    IReadOnlyList<double>? Weights = null, double StepShare = LoadSteps.CompoundShare, bool OnBody = false)
+    IReadOnlyList<double>? Weights = null, double StepShare = LoadSteps.CompoundShare, bool OnBody = false, bool Band = false)
 {
     public static double EstimatedMax(LiftSet set) => set.WeightKg * (1 + (set.Reps + LiftProgression.Reserve(set.Rir)) / 30.0);
 
@@ -89,6 +89,8 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
     /// <summary>Warmup sets ramping to the working weight, rounded to owned weights, always lighter than the working set.</summary>
     public IReadOnlyList<LiftSet> Warmups(double workingKg)
     {
+        // The body alone warms up for the same movement with weight added. A lighter band is no given.
+        if (OnBody) return workingKg > 0 && !Band ? [new(0, 6, 4)] : [];
         var sets = new List<LiftSet>();
         foreach (var (share, reps) in new[] { (0.55, 6), (0.75, 5), (0.90, 3) })
         {

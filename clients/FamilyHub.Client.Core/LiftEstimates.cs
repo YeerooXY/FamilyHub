@@ -59,6 +59,12 @@ public static class LiftEstimates
         // A carry has no one-rep max: its entry is the weight carried last.
         foreach (var carry in ExerciseCatalog.All.Where(exercise => exercise.Loaded))
             if (TimedSets.LastKg(logs.Where(log => WorkoutRecents.Matches(log, carry.Name)), now) is { } last) maxes[carry.Id] = last;
+        // Neither has a bodyweight exercise: its entry is the weight to add, for the lifters who add one.
+        foreach (var plain in ExerciseCatalog.All.Where(exercise => exercise is { Bodyweight: true, Hold: false }))
+        {
+            maxes.Remove(plain.Id);
+            if (BodyweightReps.AddedKg(logs.Where(log => log.When <= now && WorkoutRecents.Matches(log, plain.Name)), now, plain) is > 0 and var added) maxes[plain.Id] = added;
+        }
         if (athlete.Sex is not { } sex || athlete.Kg is not { } kg) return maxes;
         // Strength follows muscle, not fat: above a BMI of 27 the extra weight adds nothing to a first load.
         if (athlete.Person is { HeightCm: > 0 } person) kg = Math.Min(kg, StrengthBmi * Math.Pow(person.HeightCm / 100, 2));

@@ -60,6 +60,21 @@ internal static class LiftFeedbackChecks
         int? After(params LoggedSet[] sets) => BodyweightReps.Next([new LiftLog(started, bench.Name, sets)], started.AddDays(2), DayType.Hypertrophy, bench);
         Check(After(new LoggedSet(10, 4, 1, false)) == BodyweightReps.Start(DayType.Hypertrophy, bench), "loaded dips do not lower the next plan");
         Check(After(new LoggedSet(0, 12, 2, false), new LoggedSet(10, 4, 1, false)) == 12, "the set without weight sets the reps");
+        // Weight added once is planned the next time, after a warm-up with the body alone (owner, 23 Dec 2026: "0 kg when it needs weight").
+        double Added(Exercise exercise, int days, params LoggedSet[] sets) => BodyweightReps.AddedKg([new LiftLog(started, exercise.Name, sets)], started.AddDays(days), exercise);
+        LoggedSet[] dips = [new(0, 8, 5, false), new(5, 9, 5, false), new(10, 4, 1, false), new(5, 10, 3, false)];
+        Check(Added(bench, 2, dips) == 7.5, "dips go on between the weight that was easy and the one that was not, got " + Added(bench, 2, dips));
+        Check(Added(bench, 60, dips) == 2.5, "after a break the added weight starts lower, got " + Added(bench, 60, dips));
+        Check(Added(bench, 2, new LoggedSet(5, 8, 1, false)) == 5, "a weight that just reached the reps stays");
+        Check(Added(bench, 2, new LoggedSet(2.5, 3, 0, false)) == 0, "a weight that was far too heavy comes off");
+        Check(Added(bench, 2, new LoggedSet(0, 12, 2, false)) == 0, "dips without weight stay without");
+        var band = ExerciseCatalog.Find("band-pushdown")!;
+        Check(Added(band, 2, new LoggedSet(10, 12, 5, false), new LoggedSet(15, 10, 3, false)) == 15, "a band keeps to the bands used");
+        var maxes = LiftEstimates.Maxes([new LiftLog(started, bench.Name, dips)], new Athlete(DateOnly.FromDateTime(started.DateTime), null, null, null, []), null, started.AddDays(2));
+        Check(maxes[bench.Id] == 7.5 && PlanEngine.Item(bench, DayType.Hypertrophy, maxes, null) is { Kg: 7.5, Reps: 8 }, "every plan starts the dips with the weight");
+        var loaded = new WorkoutSession(bench.Name, 7.5, null, started, new LiftEngine(TargetReps: 8, MaxSets: 3, OnBody: true));
+        Check(loaded.Warmups is [{ WeightKg: 0, Reps: 6 }], "weighted dips warm up with the body alone");
+        Check(new WorkoutSession(band.Name, 15, null, started, new LiftEngine(TargetReps: 12, OnBody: true, Band: true)).Warmups.Count == 0, "a band has no lighter warm-up");
         return checks;
     }
 }

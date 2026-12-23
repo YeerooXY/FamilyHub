@@ -75,6 +75,16 @@ internal static class CardioChecks
         Check(limited.Runner.Result is { } adjusted && Math.Abs(adjusted.Kcal - new CardioProgram("Steep", [new(60, 20, 2)]).Kilocalories(80)) < 1e-8,
             "Energy uses the speed and incline the treadmill accepted");
 
+        // A run after a steep walk starts flat: the deck goes down before the walk ends (owner, 23 Dec 2026).
+        CardioBlock steep = new(120, 5, 10), flat = new(60, 9, 0);
+        Check(CardioRunner.LowerEarly(steep, flat) == 20 && CardioRunner.LowerEarly(steep with { InclinePercent = 15 }, flat) == 30
+              && CardioRunner.LowerEarly(steep with { Seconds = 20 }, flat) == 10, "the deck gets 2 seconds a percent, up to 30 and half the section");
+        Check(CardioRunner.LowerEarly(flat, steep) == 0 && CardioRunner.LowerEarly(steep, flat with { SpeedKmh = 4 }) == 0, "going up, or down to a slower walk, changes at the section");
+        var early = await Run(new("Hill, run", [steep, flat]), started);
+        Check(early.Fake.Writes.SequenceEqual(["00", "07", "02F401", "036400", "030000", "028403", "030000", "0801"]), "the incline goes down before the speed goes up, got " + string.Join(" ", early.Fake.Writes));
+        Check(early.Runner.Result is { Seconds: 180, StoppedEarly: false } hill && hill.Kcal < new CardioProgram("", [steep, flat]).Kilocalories(80)
+              && Math.Abs(hill.Kcal - new CardioProgram("", [new(100, 5, 10), new(20, 5, 0), flat]).Kilocalories(80)) < 1, "the program keeps its time and counts the flat end of the walk");
+
         var countdown = await Run(plan, started, ignoreFirstSpeed: true);
         Check(countdown.Fake.Writes.Count(command => command == "029001") == 3 && countdown.Session.Reading?.SpeedKmh == 4.0,
             "A speed the belt ignored during its countdown is sent again until the belt reports it");

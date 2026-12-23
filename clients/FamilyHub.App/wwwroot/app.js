@@ -54,19 +54,6 @@ window.familyhub = {
 
 appRecovery.registerReloadRecovery();
 
-// Moves each target from the place of its source (centre and height) to its own place, so a number appears to travel.
-familyhub.flipNumbers = pairs => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.effects === 'off') return;
-    for (const [from, to] of pairs) {
-        const source = document.getElementById(from)?.getBoundingClientRect(), target = document.getElementById(to);
-        if (!source?.height || !target) continue;
-        const end = target.getBoundingClientRect();
-        const dx = source.x + source.width / 2 - (end.x + end.width / 2), dy = source.y + source.height / 2 - (end.y + end.height / 2);
-        target.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${source.height / end.height})` }, { transform: 'none' }],
-            { duration: 650, easing: 'cubic-bezier(.2,.85,.25,1)' });
-    }
-};
-
 // A card's place on screen, so the next view can grow out of it (null when motion is off).
 familyhub.rectOf = id => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.effects === 'off') return null;

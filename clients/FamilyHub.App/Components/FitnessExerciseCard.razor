@@ -142,7 +142,7 @@
     async Task Remove() { if (CanRemove) await Removed.InvokeAsync(); }
 
     string Id => $"fit-ex-{Index}";
-    bool Weighted => Exercise.Weighted;
+    bool Weighted => Exercise.Weighted || Item.Kg > 0;
     int Columns => 2 + (Weighted ? 1 : 0) + (Exercise.Hold ? 0 : 1);
     string Kg => KgText(Item.Kg);
     string KgText(double kg) => kg <= 0 ? L["TBD"].Value : (Logged ? "" : "~") + kg.ToString("0.#", Language.Culture);

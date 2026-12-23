@@ -124,12 +124,24 @@
                     {
                         <p id="tm-run-hint" role="status">@L[saveState ?? runIssue!]</p>
                     }
-                    <button type="button" id="tm-start" class="fh-btn fh-primary tm-primary" aria-busy="@(busy ? "true" : null)"
+                    @* One button, so it keeps focus: Connect until the treadmill answers, then Start. *@
+                    @if (NeedsConnection)
+                    {
+                    <button type="button" @key="@("tm-start")" id="tm-start" class="fh-btn fh-primary tm-primary" aria-haspopup="dialog" @onclick="Connect"><MusicIcon Name="bluetooth" />@L["Connect treadmill"]</button>
+                    }
+                    else
+                    {
+                    <button type="button" @key="@("tm-start")" id="tm-start" class="fh-btn fh-primary tm-primary" aria-busy="@(busy ? "true" : null)"
                             aria-disabled="@(busy || !valid || runIssue is not null || manualRunning ? "true" : null)"
                             aria-describedby="@(runIssue is not null || saveState is not null ? "tm-run-hint" : null)" @onclick="Start">
                         @if (starting) { <span class="fh-spinner" aria-hidden="true"></span> }
                         @L[Dirty ? "Save and start" : "Start"]
                     </button>
+                    }
+                    @if (Skip.HasDelegate)
+                    {
+                        <button type="button" id="tm-skip" class="fh-btn tm-skip" aria-disabled="@(BlockExit ? "true" : null)" @onclick="SkipCardio">@L["Skip cardio"]</button>
+                    }
                 </div>
             </div>
             @if (panel is not null)
@@ -142,7 +154,7 @@
                     <button type="button" id="tm-close-tools" class="fh-btn tm-icon" aria-label="@L["Close"].Value" @onclick="ClosePanel"><MusicIcon Name="close" /></button>
                     @if (panel == "connect")
                     {
-                        <TreadmillManual Running="ManualRunning" />
+                        <TreadmillManual Running="ManualRunning" Find="findNow" Connected="TreadmillConnected" />
                     }
                     else
                     {

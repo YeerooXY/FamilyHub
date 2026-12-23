@@ -235,13 +235,14 @@ public static class PlanEngine
             var kg = !exercise.Loaded || !estimatedMax.TryGetValue(exercise.Id, out var carried) ? 0 : LoadSteps.Nearest(carried, context?.LadderFor(exercise).Weights);
             return new(exercise.Id, type == DayType.Max ? 1 : 3, TimedSets.Seconds(exercise, context), kg, rest);
         }
+        var addedKg = exercise.Bodyweight && type != DayType.Max ? estimatedMax.GetValueOrDefault(exercise.Id) : 0;
         if (context is not null && exercise.Bodyweight)
             return type switch
             {
                 // Reps of 0 mean "as many as you can": the max-strength check for bodyweight work.
                 DayType.Max => new(exercise.Id, 1, 0, 0, rest),
-                DayType.Strength => new(exercise.Id, 4, BodyweightReps.Start(type, exercise), 0, rest),
-                _ => new(exercise.Id, 3, BodyweightReps.Start(type, exercise), 0, rest)
+                DayType.Strength => new(exercise.Id, 4, BodyweightReps.Start(type, exercise), addedKg, rest),
+                _ => new(exercise.Id, 3, BodyweightReps.Start(type, exercise), addedKg, rest)
             };
         var (sets, reps, rir) = type switch
         {
@@ -249,7 +250,7 @@ public static class PlanEngine
             DayType.Max => (1, 1, 0),
             _ => (exercise.Compound ? 4 : 3, exercise.Compound ? 8 : 12, 2)
         };
-        if (exercise.Bodyweight || !estimatedMax.TryGetValue(exercise.Id, out var max)) return new(exercise.Id, sets, reps, 0, rest);
+        if (exercise.Bodyweight || !estimatedMax.TryGetValue(exercise.Id, out var max)) return new(exercise.Id, sets, reps, addedKg, rest);
         // With equipment the weight is one the lifter can load; when the steps are far apart the reps shift to keep the effort right.
         if (context is not null) { var pick = context.LadderFor(exercise).Pick(max, reps, rir); return new(exercise.Id, sets, type == DayType.Max ? 1 : pick.Reps, pick.Kg, rest); }
         return new(exercise.Id, sets, reps, engine.WeightFor(max, reps, rir), rest);

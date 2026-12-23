@@ -12,6 +12,8 @@ public partial class FitnessLift
     IReadOnlyList<WorkoutOverviewRow> OverviewOf(PlanItem current) => WorkoutOverview.Rows(Today.Items, current, done,
         LiftLogs.Where(log => DateOnly.FromDateTime(log.When.LocalDateTime) == DateOnly.FromDateTime(DateTime.Now)), Language.Culture, L["{0} s"].Value);
 
+    int WorkoutSeconds => workoutStarted is { } started ? (int)Math.Max(0, (DateTimeOffset.UtcNow - started).TotalSeconds - pausedSoFar) : 0;
+
     string? NextName(PlanItem current) =>
         Today.Items.FirstOrDefault(item => item != current && !done.Contains(item.Exercise)) is { } next ? FitnessText.Exercise(L, Name(next.Exercise))
         : AddedCardio is not null ? L["Cardio"].Value : null;

@@ -29,11 +29,11 @@
         }
         @switch (screen)
         {
-            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Finished="OpenSummary" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="LiftBack" /> break;
+            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Finished="OpenSummary" StartCardio="CardioAfterLift" Back="LiftBack" /> break;
             case "start": <FitnessStart Day="Training.RecommendedDay" Today="ChosenToday" Unfinished="memory.Unfinished" Entries="entries" Continue='() => Go("lift", "fit-screen-title")' Recommended="Recommended" Choose='() => Go("choose", "fit-screen-title")' Create="Create" Back="Back" /> break;
             case "choose": <FitnessChoose State="state" Entries="entries" Training="Training" Chosen="Choose" Edit="EditWorkout" Back='() => Go("start", "fit-start-choose")' /> break;
             case "create": <FitnessCreate @key="draft" State="state" Training="Training" Draft="draft!" Saved="WorkoutSaved" Removed="RemoveWorkout" Changed="memory.Write" Fresh="FreshWorkout" Back="CreateBack" /> break;
-            case "treadmill": <TreadmillView State="state" Stored="Show" Removed="Forget" Running="SetRunning" Program="cardioFromLift" Finished="CardioFinished" Back="Back" /> break;
+            case "treadmill": <TreadmillView State="state" Stored="Show" Removed="Forget" Running="SetRunning" Program="cardioFromLift" Finished="CardioFinished" Skip="CardioSkipped" Back="TreadmillBack" /> break;
             case "summary": <WorkoutSummary Entries="entries" Seconds="finished.Seconds" Kcal="finished.Kcal" MetHour="LiftEstimates.MetHourKcal(state.AthleteOn(DateOnly.FromDateTime(DateTime.Now)))" Done="OpenStretch" /> break;
             case "stretch": <FitnessStretch Focus="@stretchFocus" Exercises="stretchExercises" Done="StretchDone" /> break;
             case "muscles": <FitnessMuscleMap State="state" Entries="entries" Save="SaveAsync" Back="Back" Lift="OpenTest" /> break;
@@ -287,6 +287,15 @@
     // A finished workout shows its summary first; so does cardio that followed the lifting.
     (int Seconds, double Kcal) finished;
     void OpenSummary((int Seconds, double Kcal) workout) { finished = workout; screen = "summary"; focus = "fit-screen-title"; }
+    void CardioAfterLift((CardioProgram Program, int Seconds, double Kcal) next)
+    {
+        Open(("treadmill", "fit-start-day"));
+        cardioFromLift = next.Program;
+        finished = (next.Seconds, next.Kcal);
+    }
+    // Without the treadmill the workout is over as it stands, so Back and Skip cardio still end on its summary (owner, 23 Dec 2026).
+    EventCallback CardioSkipped => cardioFromLift is null ? default : EventCallback.Factory.Create(this, CardioFinished);
+    void TreadmillBack() { if (cardioFromLift is null) Back(); else CardioFinished(); }
     void CardioFinished()
     {
         if (cardioFromLift is not null || entries.Any(entry => entry.Kind == "lift" && DateOnly.FromDateTime(entry.When.LocalDateTime) == DateOnly.FromDateTime(DateTime.Now)))

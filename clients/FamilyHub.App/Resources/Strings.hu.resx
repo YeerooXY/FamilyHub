@@ -4193,7 +4193,6 @@
   <data name="Sections" xml:space="preserve"><value>Szakaszok</value></data>
   <data name="More" xml:space="preserve"><value>Továbbiak</value></data>
   <data name="Saving" xml:space="preserve"><value>Mentés</value></data>
-  <data name="Connect the treadmill to start." xml:space="preserve"><value>Indításhoz csatlakoztasd a futópadot.</value></data>
   <data name="Repeat more" xml:space="preserve"><value>Több ismétlés</value></data>
   <data name="Repeat less" xml:space="preserve"><value>Kevesebb ismétlés</value></data>
   <data name="Stop repeating" xml:space="preserve"><value>Ismétlés vége</value></data>
@@ -5051,4 +5050,6 @@
   <data name="Start a new one" xml:space="preserve"><value>Új edzés kezdése</value></data>
   <data name="This workout isn’t saved. Discard it?" xml:space="preserve"><value>Ez az edzés nincs elmentve. Elveted?</value></data>
   <data name="Your changes aren’t saved. Discard them?" xml:space="preserve"><value>A módosítások nincsenek elmentve. Elveted őket?</value></data>
+  <data name="Connect treadmill" xml:space="preserve"><value>Futópad csatlakoztatása</value></data>
+  <data name="Skip cardio" xml:space="preserve"><value>Kardió kihagyása</value></data>
 </root>
