@@ -3345,6 +3345,7 @@
 "The code expired. Close this window and choose Link Trakt again.": "A kód lejárt. Zárd be az ablakot, és válaszd újra a Trakt összekapcsolása gombot.",
 "The connection was refreshed. Try again.": "A kapcsolat frissült. Próbáld újra.",
 "The cuts may differ. The largest timing difference was {0} s.": "Eltérhet a vágás. A legnagyobb időeltérés {0} mp volt.",
+"The daily download limit of this source is reached. Try again tomorrow.": "Ennek a forrásnak elérted a napi letöltési korlátját. Próbáld újra holnap.",
 "The daily target stops at {0} kcal. Eating less needs a doctor or dietitian.": "A napi cél nem megy {0} kcal alá. Ennél kevesebb evéshez orvos vagy dietetikus segítsége kell.",
 "The daily target takes off at most 750 kcal a day and 1% of your weight a week, so the goal may take longer.": "A napi cél legfeljebb napi 750 kcal-t és a testsúlyod heti 1%-át veszi el, ezért a cél elérése tovább tarthat.",
 "The destination folder changed. Open the folder you want and upload again.": "A célmappa megváltozott. Nyisd meg a kívánt mappát, és töltsd fel újra a fájlt.",

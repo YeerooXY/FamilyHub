@@ -5047,4 +5047,5 @@
   <data name="{0} was not added to {1}." xml:space="preserve"><value>{0} nem került be ide: {1}.</value></data>
   <data name="{0} was not removed from {1}." xml:space="preserve"><value>{0} nem lett eltávolítva innen: {1}.</value></data>
   <data name="A selected playlist is unavailable. Reopen Add to playlist to see the current list." xml:space="preserve"><value>A kiválasztott lejátszási lista nem érhető el. Nyisd meg újra a hozzáadást az aktuális listához.</value></data>
+  <data name="The daily download limit of this source is reached. Try again tomorrow." xml:space="preserve"><value>Ennek a forrásnak elérted a napi letöltési korlátját. Próbáld újra holnap.</value></data>
 </root>

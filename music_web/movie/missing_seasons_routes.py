@@ -53,13 +53,14 @@ def register(app, ctx):
         if isinstance(detail, dict):
             wanted += [movie_search.words(detail[field]) for field in ('name', 'original_name') if isinstance(detail.get(field), str)]
         deadline = monotonic() + 25
+        usable = ctx.limits.usable(ctx.configured_indexers, g.user)
 
         def search(indexer, term):
             return cached_search(('releases', (indexer,), term), 60, lambda: search_prowlarr(
-                ctx.prowlarr, ctx.releases['api_key'], (indexer,), term, min(deadline - monotonic(), 10)))
+                ctx.prowlarr, ctx.releases['api_key'], (indexer,), term, min(deadline - monotonic(), 10), ctx.limits.ripe))
 
         def run(terms):
-            jobs = [(indexer, term) for term in terms for indexer in ctx.configured_indexers]
+            jobs = [(indexer, term) for term in terms for indexer in usable]
             if not jobs:
                 return [], 0
             with ThreadPoolExecutor(max_workers=min(len(jobs), 12)) as pool:
@@ -89,7 +90,7 @@ def register(app, ctx):
                  len(missing), len(picks), len(not_found), failed)
         for row in picks:
             row.pop('learning', None)
-        ctx.grabs.issue(picks, g.user, ctx.configured_indexers, clock=monotonic)
+        ctx.grabs.issue(picks, g.user, usable, clock=monotonic)
         plan = [dict(title=row['title'], seasons=row['seasons'], size=row.get('size'), seeders=row.get('seeders'),
                      source=row.get('source'), guid=row.get('guid'), indexerId=row.get('indexerId'),
                      height=missing_seasons.release_picker.resolution(row['title']))

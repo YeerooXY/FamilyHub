@@ -44,6 +44,7 @@ from . import movie_catalogue
 from . import movie_index_routes
 from . import movie_releases
 from . import missing_seasons_routes
+from .indexer_limits import IndexerLimits
 from . import movie_torrents
 from .movie_sources import fetch_source_icon, service_url
 from .movie_session import authenticate, MovieAccountError
@@ -96,6 +97,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
     slow_ids = releases.get('slow_indexer_ids') or []
     slow_indexers = tuple(dict.fromkeys(i for i in slow_ids if type(i) is int and i > 0 and i not in normal_ids))[:4] if isinstance(slow_ids, list) else ()
     configured_indexers = indexers + slow_indexers
+    limits = IndexerLimits(cfg, releases)
     slow_followups = {}
     requests = cfg.get('MOVIE_REQUESTS') or {}
     downloads = cfg.get('MOVIE_DOWNLOADS') or {}
@@ -124,7 +126,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
         return user if type(user) is int and user > 1 and list(profiles.values()).count(user) == 1 else None
 
     def release_access():
-        return bool(prowlarr and releases.get('api_key') and configured_indexers and g.user in releases.get('profiles', [])
+        return bool(prowlarr and releases.get('api_key') and limits.usable(configured_indexers, g.user) and g.user in releases.get('profiles', [])
                     and g.user in cfg.get('JELLYFIN_PROFILES', {}))
 
     def download_access():
@@ -355,7 +357,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
             return jsonify(error='Could not connect this profile to Jellyfin.'), 503
 
     # The route groups live in their own modules; each reads the shared settings and helpers from ctx.
-    ctx = SimpleNamespace(allow=allow, app=app, audio_items=audio_items, audio_library=audio_library, body=body, cached_search=cached_search, grabs=grabs, cfg=cfg, configured_indexers=configured_indexers, download_access=download_access, grab_lock=grab_lock, grab_refs=grab_refs, indexers=indexers, movie_dismissals=movie_dismissals, poster_key=poster_key, posters_enabled=posters_enabled, prowlarr=prowlarr, qb=qb, queue_lock=queue_lock, release_access=release_access, releases=releases, request_user=request_user, search_cache=search_cache, search_lock=search_lock, seerr=seerr, seerr_key=seerr_key, slow_followups=slow_followups, slow_indexers=slow_indexers, stills=stills, tmdb_get=tmdb_get, tmdb_token=tmdb_token, videa_seeds=videa_seeds, youtube=youtube)
+    ctx = SimpleNamespace(allow=allow, app=app, audio_items=audio_items, audio_library=audio_library, body=body, cached_search=cached_search, grabs=grabs, cfg=cfg, configured_indexers=configured_indexers, download_access=download_access, grab_lock=grab_lock, grab_refs=grab_refs, indexers=indexers, limits=limits, movie_dismissals=movie_dismissals, poster_key=poster_key, posters_enabled=posters_enabled, prowlarr=prowlarr, qb=qb, queue_lock=queue_lock, release_access=release_access, releases=releases, request_user=request_user, search_cache=search_cache, search_lock=search_lock, seerr=seerr, seerr_key=seerr_key, slow_followups=slow_followups, slow_indexers=slow_indexers, stills=stills, tmdb_get=tmdb_get, tmdb_token=tmdb_token, videa_seeds=videa_seeds, youtube=youtube)
     source_details = movie_catalogue.register(app, ctx)
     ctx.source_details = source_details
     ctx.movie_index, ctx.movie_index_builder = movie_index

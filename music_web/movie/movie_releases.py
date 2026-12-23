@@ -60,8 +60,9 @@ def merge_indexed(pages, film, season):
     return [row.copy() for row, _ in groups.values()]
 
 
-def search_prowlarr(prowlarr, api_key, ids, term, timeout):
-    """One Prowlarr search as release rows, or None when the source did not answer in time."""
+def search_prowlarr(prowlarr, api_key, ids, term, timeout, ripe):
+    """One Prowlarr search as release rows, or None when the source did not answer in time. `ripe` leaves out releases
+    their source does not hand out yet."""
     if timeout <= 0:
         return None
     params = urllib.parse.urlencode({'query': term, 'type': 'search', 'indexerIds': ids, 'limit': 50}, doseq=True)
@@ -75,17 +76,19 @@ def search_prowlarr(prowlarr, api_key, ids, term, timeout):
                      torrent_hash=movie_import.release_hash(row.get('infoHash'), row.get('magnetUrl')),
                      torrent_title=cleaned[:4096],
                      guid=row.get('guid'), indexerId=row.get('indexerId', ids[0] if len(ids) == 1 else None)) for row in rows
-                if isinstance(row.get('title'), str) and (cleaned := movie_search.plain_title(row['title']))]
+                if isinstance(row.get('title'), str) and ripe(row if 'indexerId' in row or len(ids) != 1 else dict(row, indexerId=ids[0]))
+                and (cleaned := movie_search.plain_title(row['title']))]
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
 def register(app, ctx):
+    limits = ctx.limits
     allow, app, body, cached_search, cfg, configured_indexers, grab_lock, grab_refs, indexers, prowlarr, release_access, releases, request_user, search_lock, slow_followups, slow_indexers, source_details = ctx.allow, ctx.app, ctx.body, ctx.cached_search, ctx.cfg, ctx.configured_indexers, ctx.grab_lock, ctx.grab_refs, ctx.indexers, ctx.prowlarr, ctx.release_access, ctx.releases, ctx.request_user, ctx.search_lock, ctx.slow_followups, ctx.slow_indexers, ctx.source_details
 
     @app.get('/api/movies/source-icon/<int:indexer_id>')
     def movie_source_icon(indexer_id):
-        if not release_access() or indexer_id not in configured_indexers:
+        if not release_access() or indexer_id not in limits.usable(configured_indexers, g.user):
             return '', 404
 
         def fetch():
@@ -138,6 +141,7 @@ def register(app, ctx):
         if query is None:
             return jsonify(error='Enter a title of 2 to 120 characters.'), 400
         slow = request.args.get('slow') == '1'
+        later_indexers = limits.usable(slow_indexers, g.user)
         # A title page opened in the app warms the search quietly, so the real search answers from the cache (3 Dec 2026).
         prefetch = data.get('prefetch') is True and not slow
         if prefetch:
@@ -160,9 +164,10 @@ def register(app, ctx):
         if slow:
             with search_lock:
                 permitted = slow_followups.pop(phase_key, 0) > monotonic()
-            if not permitted or not slow_indexers:
+            if not permitted or not later_indexers:
                 return jsonify(error='Search for the title before checking more sources.'), 404
-        phase_indexers = slow_indexers if slow else indexers
+        # A page that merely opens never spends requests on somebody's private account.
+        phase_indexers = later_indexers if slow else limits.unrestricted(indexers) if prefetch else limits.usable(indexers, g.user)
         # The first search answers within 12 s whatever the sources do; the slow sources get the longer 30 s follow-up (3 Dec 2026).
         deadline = monotonic() + (30 if slow else 12)
 
@@ -175,7 +180,7 @@ def register(app, ctx):
             timeout = deadline - monotonic()
             if not slow:
                 timeout = min(timeout, 4 if season is not None else 8)
-            return search_prowlarr(prowlarr, releases['api_key'], ids, term, timeout)
+            return search_prowlarr(prowlarr, releases['api_key'], ids, term, timeout, limits.ripe)
 
         def lookup(indexer):
             if season is None:
@@ -259,7 +264,7 @@ def register(app, ctx):
             log.info('Release search warmed results=%d unavailable_sources=%d', len(rows), unavailable)
             return jsonify(prefetched=not all_failed)
         log.info('Release search results=%d unavailable_sources=%d', len(rows), unavailable)
-        if all_failed and (slow or not slow_indexers):
+        if all_failed and (slow or not later_indexers):
             return jsonify(error='The sources did not respond. Try again.'), 503
         # The server ranks: the three recommended releases, as positions in the result list (3 Dec 2026).
         for position, row in enumerate(rows):
@@ -274,10 +279,10 @@ def register(app, ctx):
             reply['picks'] = picks
         if metadata:
             reply['title_details'] = metadata
-        if not slow and slow_indexers:
+        if not slow and later_indexers:
             with search_lock:
                 slow_followups[phase_key] = monotonic() + 120
                 while len(slow_followups) > 256:
                     del slow_followups[next(iter(slow_followups))]
-            reply['slow_sources'] = len(slow_indexers)
+            reply['slow_sources'] = len(later_indexers)
         return jsonify(reply)

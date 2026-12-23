@@ -69,6 +69,8 @@ Prowlarr manages and searches indexers. The indexers determine catalogue coverag
 
 To include torrent releases in Movies & TV searches without an exact library match, add `MOVIE_RELEASE_SEARCH` to FamilyHub's private server configuration. Set `api_key` to the Prowlarr API key, `indexer_ids` to the configured indexer IDs (up to eight), and `profiles` to the FamilyHub profile IDs allowed to search. Each profile also needs a Movies connection. `url` defaults to `http://127.0.0.1:9696`.
 
+A source that belongs to one person's account, such as a private tracker, needs a rule in `restricted_indexers` before its ID goes into `indexer_ids`: `"restricted_indexers": {"12": {"profiles": ["owner-id"], "daily_limit": 2, "minimum_age_days": 7}}`. Only the listed profiles search it and download from it, `daily_limit` counts the last 24 hours, and newer releases stay out of the results. An incomplete rule closes the source for everybody. Downloads started outside FamilyHub are not counted. The seeding recorder starts queued nCore torrents at once, because nCore counts only running torrents as seeding.
+
 A query ending in `S2` or `Season 2` first searches with `S02`. An indexer that returns no matching pack gets a title-only lookup. FamilyHub keeps packs matching the requested title and season in both cases.
 
 Best match puts shared 1080p and higher releases first, followed by shared lower resolutions and releases with no active shares. Each tile estimates download time at 100 Mbps. The actual speed depends on the server's connection and the people sharing the file.

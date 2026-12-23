@@ -93,6 +93,30 @@ def record(config, database):
     sample(database, rows, observed_at, (totals['alltime_ul'], totals['alltime_dl']))
     removed = remove_finished(database, observed_at, opener, base)
     apply_share_limits(database, [row for row in rows if row['hash'] not in removed], opener, base)
+    skip_queue(rows, opener, base)
+
+
+def skip_queue(rows, opener, base):
+    """nCore counts only running torrents as seeding, so its torrents never wait in the queue. qBittorrent does not apply
+    share limits to a forced torrent; one that met its limit goes back to normal, and the limit then stops it.
+    A queued torrent may not name its tracker yet, so a queued private one without a tracker is started as well."""
+    def wants(row):
+        host = tracker_host(row.get('tracker')) or ''
+        state = row.get('state')
+        if state in ('queuedDL', 'queuedUP'):
+            return 'true' if row.get('private') is True and (not host or 'ncore' in host) else None
+        if state == 'forcedUP' and 'ncore' in host:
+            done = row.get('ratio', 0) >= GOAL or (row.get('seeding_time') or 0) >= SEEDING_MINUTES * 60
+            return 'false' if done else None
+        return None
+
+    for value in ('true', 'false'):
+        hashes = [row['hash'] for row in rows if wants(row) == value]
+        if hashes:
+            request = urllib.request.Request(base + '/api/v2/torrents/setForceStart', headers={'Referer': base + '/'},
+                data=urllib.parse.urlencode(dict(hashes='|'.join(hashes), value=value)).encode())
+            with opener.open(request, timeout=3):
+                pass
 
 
 def remove_finished(database, observed_at, opener, base):

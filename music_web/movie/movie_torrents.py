@@ -277,7 +277,7 @@ def register(app, ctx):
         if not allow('movie-download:' + g.user, 8, 60):
             return jsonify(error='Wait a minute before starting another download.'), 429
         entry = ctx.grabs.find(ref, g.user, indexer, clock=monotonic)
-        if not entry:
+        if not entry or not ctx.limits.usable((indexer,), g.user):
             return jsonify(error='This release is no longer available. Search again.'), 404
         release = {'guid': entry[2], 'indexerId': indexer}
 
@@ -296,6 +296,14 @@ def register(app, ctx):
         except (OSError, ValueError, sqlite3.Error):
             return jsonify(error='Could not save download options. Try again.'), 503
         try:
+            ticket = ctx.limits.reserve(indexer)
+        except (OSError, sqlite3.Error):
+            ticket = None
+        if ticket is None:
+            if forget_options:
+                forget_options()
+            return jsonify(error='The daily download limit of this source is reached. Try again tomorrow.'), 429
+        try:
             code, detail = grab([release])
             # Prowlarr's single-grab route on current versions binds a JSON object.
             if code == 400 and any(problem in detail for problem in (b'convert', b'"release"', b"body can't be empty")):
@@ -304,6 +312,8 @@ def register(app, ctx):
             return jsonify(error='Could not confirm the download. Check On the server before trying again.'), 503
         if code and code < 500 and forget_options:
             forget_options()
+        if code and code < 500 or b'getting release from indexer failed' in detail:
+            ctx.limits.release(ticket)
         if b'download client' in detail and any(word in detail for word in (b'configur', b'no download client')):
             return jsonify(error='Prowlarr has no download client set up for this release.'), 503
         if code == 404 or b'getting release from indexer failed' in detail:
