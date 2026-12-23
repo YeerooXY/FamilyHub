@@ -101,6 +101,9 @@
                     <button class="sd-tool @(noteMode ? "sd-on" : "")" type="button" aria-pressed="@(noteMode ? "true" : "false")" @onclick="ToolNotes">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>@L["Notes"]</span>
                     </button>
+                    <button class="sd-tool" type="button" aria-disabled="@(HasEntries ? null : "true")" @onclick="ClearBoard">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 9 6 6M15 9l-6 6"/></svg><span>@L["Clear board"]</span>
+                    </button>
                 </div>
                 <div class="sd-digits" role="group" aria-label="@L["Numbers"].Value">
                     @for (var digit = '1'; digit <= '9'; digit++)

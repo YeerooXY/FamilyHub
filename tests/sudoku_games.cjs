@@ -128,6 +128,7 @@ async function check(name, engine, options) {
             return item.textContent && box.top >= outer.top - .5 && box.bottom <= outer.bottom + .5;
         })), name + ': a note is missing or outside its cell');
         await shot('4-sudoku-playing');
+        await checkClear(page, name, {labels, height});
         await notes.click();
         for (let i = 0; i < 10; i++) await page.getByRole('button', {name: 'Undo', exact: true}).click();
         await until(first, 'aria-label', /empty$/);
@@ -181,6 +182,33 @@ async function check(name, engine, options) {
     } finally {
         await browser.close();
     }
+}
+
+// Clear board takes away every number and note the player wrote, and one Undo brings them back (owner, 23 Dec 2026).
+async function checkClear(page, name, {labels, height}) {
+    const tools = page.locator('.sd-tools'), clear = tools.getByRole('button', {name: 'Clear board', exact: true});
+    const shown = () => page.locator('.sd-cell').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+    const until = expected => page.waitForFunction(wanted =>
+        JSON.stringify([...document.querySelectorAll('.sd-cell')].map(node => node.getAttribute('aria-label'))) === wanted, JSON.stringify(expected), {timeout: 5000});
+    const played = await shown(), board = await page.locator('.sd-grid').boundingBox();
+    assert.notDeepEqual(played, labels, name + ': the check needs a board with moves on it');
+    const boxes = await tools.getByRole('button').evaluateAll(nodes => nodes.map(node => {
+        const box = node.getBoundingClientRect(), text = node.querySelector('span').getBoundingClientRect();
+        return {left: box.left, right: box.right, top: box.top, bottom: box.bottom, inside: text.left >= box.left - .5 && text.right <= box.right + .5};
+    }));
+    assert.equal(boxes.length, 4, name + ': four tools');
+    assert.ok(boxes.every(box => box.inside && box.bottom - box.top >= 44 && Math.abs(box.top - boxes[0].top) < 1 && box.bottom <= height),
+        `${name}: the tools do not fit in one row ${JSON.stringify(boxes)}`);
+    assert.ok(boxes.every((box, at) => at === 0 || box.left >= boxes[at - 1].right - .5), name + ': the tools overlap');
+    await clear.click();
+    await page.locator('.sd-status').getByText('Board cleared. Undo brings it back.').waitFor();
+    await until(labels);
+    await page.waitForFunction(button => button.getAttribute('aria-disabled') === 'true', await clear.elementHandle(), {timeout: 5000});
+    await clear.click({force: true}); // nothing left to clear, and nothing for Undo to bring back
+    assert.deepEqual(await page.locator('.sd-grid').boundingBox(), board, name + ': clearing resized the board');
+    await tools.getByRole('button', {name: 'Undo', exact: true}).click();
+    await until(played);
+    assert.equal(await clear.getAttribute('aria-disabled'), null, name + ': the board can be cleared again');
 }
 
 // New puzzles left unfinished wait under Continue in the New puzzle window (owner, 20 Dec 2026).
@@ -261,5 +289,6 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
 
 runWithFixture(async () => {
     if (capture) fs.mkdirSync(capture, {recursive: true});
-    for (const [name, engine, options] of profiles) await check(name, engine, options);
+    const only = process.argv[2] ?? ''; // the start of a profile's name runs that one alone
+    for (const [name, engine, options] of profiles) if (name.startsWith(only)) await check(name, engine, options);
 }).catch(error => { console.error(error); process.exitCode = 1; });

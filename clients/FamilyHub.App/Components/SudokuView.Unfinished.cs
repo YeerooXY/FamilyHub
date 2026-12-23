@@ -23,8 +23,7 @@ public partial class SudokuView
         if (daily) return;
         var before = UnfinishedSeeds();
         var seeds = before.Where(seed => seed != puzzle.Seed).ToList();
-        var started = notes.Any(marks => marks != 0) || !values.AsSpan().SequenceEqual(puzzle.Givens);
-        if (started && !solved) seeds.Insert(0, puzzle.Seed);
+        if (HasEntries && !solved) seeds.Insert(0, puzzle.Seed);
         foreach (var dropped in seeds.Skip(UnfinishedKept)) Preferences.Default.Remove(Key(dropped));
         seeds = seeds.Take(UnfinishedKept).ToList();
         if (!seeds.SequenceEqual(before)) Preferences.Default.Set(UnfinishedKey, JsonSerializer.Serialize(seeds));

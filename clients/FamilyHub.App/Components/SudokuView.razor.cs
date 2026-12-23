@@ -268,6 +268,17 @@ public partial class SudokuView : IAsyncDisposable
         Apply([new(selected, '0', 0)]);
     }
 
+    private bool HasEntries => notes.Any(marks => marks != 0) || !values.AsSpan().SequenceEqual(puzzle.Givens);
+
+    // Empties the whole board as one move, so a single Undo brings it back. The clock and the counts go on.
+    private void ClearBoard()
+    {
+        if (solved || !HasEntries) return;
+        Apply(Enumerable.Range(0, Sudoku.Cells).Where(cell => !Locked(cell) && (values[cell] != '0' || notes[cell] != 0))
+            .OrderBy(cell => cell != selected).Select(cell => new Move(cell, '0', 0)).ToList());
+        announcement = L["Board cleared. Undo brings it back."].Value;
+    }
+
     private void Apply(List<Move> moves)
     {
         undo.Push(moves.Select(move => new Move(move.Cell, values[move.Cell], notes[move.Cell])).ToList());

@@ -84,12 +84,12 @@
 /* The board shows every move, so messages are only read out (owner, 20 Dec 2026). */
 .shapes.sudoku .sd-status { position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .shapes .sh-pad { display:flex; justify-content:center; flex-wrap:wrap; gap:var(--fh-space-2); padding:var(--fh-space-1) 0 var(--fh-space-2); }
-/* Phones: the four tools share one row, each icon above its label. */
+/* Phones: the four tools share one row, each icon above its label, here and in Sudoku. */
 @media (max-width:560px) {
-  .shapes .sh-pad { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0; }
-  .shapes .sh-pad .sd-tool { flex-direction:column; justify-content:center; gap:var(--fh-space-1); padding:var(--fh-space-1) 0; border-radius:var(--fh-radius-md); white-space:nowrap; }
+  .sudoku :is(.sh-pad, .sd-tools) { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0; }
+  .sudoku :is(.sh-pad, .sd-tools) .sd-tool { flex-direction:column; justify-content:center; gap:var(--fh-space-1); padding:var(--fh-space-1) 0; border-radius:var(--fh-radius-md); white-space:nowrap; }
   /* One height for the tools and for the step buttons that replace them, so the board stays still when it is solved. */
-  .shapes :is(.sh-pad, .sh-steps) .sd-tool { min-height:54px; }
+  .sudoku :is(.sh-pad, .sh-steps, .sd-tools) .sd-tool { min-height:54px; }
 }
 .shapes .sd-tool kbd { display:none; min-width:20px; padding:1px 5px; border-radius:calc(var(--fh-radius-sm) * .7); background:color-mix(in srgb, var(--sd-ink) 12%, transparent); color:var(--sd-muted);
     font:600 var(--fh-text-xs) var(--fh-font); text-align:center; }

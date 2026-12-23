@@ -4594,6 +4594,7 @@
   <data name="{0} of {1} placed" xml:space="preserve"><value>{0} of {1} placed</value></data>
   <data name="{0}: piece {1}" xml:space="preserve"><value>{0}: piece {1}</value></data>
   <data name="Days with today's puzzle solved: {0}." xml:space="preserve"><value>Days with today's puzzle solved: {0}.</value></data>
+  <data name="Board cleared. Undo brings it back." xml:space="preserve"><value>Board cleared. Undo brings it back.</value></data>
   <data name="Clear board" xml:space="preserve"><value>Clear board</value></data>
   <data name="Every piece is back in the tray." xml:space="preserve"><value>Every piece is back in the tray.</value></data>
   <data name="Legendary" xml:space="preserve"><value>Legendary</value></data>
