@@ -92,7 +92,7 @@ window.fitnessBack = () => {
     const page = [...document.querySelectorAll('.fit-page')].find(el => !el.closest('[inert]'));
     if (!page) return false;
     if (page.querySelector('.tm-stage[data-phase="run"]')) return true;
-    const control = ['#fit-setup-back', '#wk-back', '#st-back', '#tm-section-close', '#tm-close-tools', '#tm-beep-back', '#fit-back'].map(id => page.querySelector(id))
+    const control = ['#fit-setup-back', '#wk-back', '#st-back', '#tm-section-close', '#tm-ask-cancel', '#tm-more[aria-expanded="true"]', '#tm-close-tools', '#tm-beep-back', '#fit-back'].map(id => page.querySelector(id))
         .find(el => el && el.offsetParent !== null && el.getAttribute('aria-disabled') !== 'true');
     if (!control) return false;
     control.click();

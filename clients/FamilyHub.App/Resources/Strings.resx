@@ -2678,12 +2678,9 @@
   <data name="No weigh-in yet" xml:space="preserve"><value>No weigh-in yet</value></data>
   <data name="OK!" xml:space="preserve"><value>OK!</value></data>
   <data name="Past workouts" xml:space="preserve"><value>Past workouts</value></data>
-  <data name="Pattern name" xml:space="preserve"><value>Pattern name</value></data>
   <data name="Patterns could not load. Check the connection and try again." xml:space="preserve"><value>Patterns could not load. Check the connection and try again.</value></data>
-  <data name="Patterns" xml:space="preserve"><value>Patterns</value></data>
   <data name="Program summary" xml:space="preserve"><value>Program summary</value></data>
   <data name="Reload patterns" xml:space="preserve"><value>Reload patterns</value></data>
-  <data name="Remove pattern {0}" xml:space="preserve"><value>Remove pattern {0}</value></data>
   <data name="Remove section {0}" xml:space="preserve"><value>Remove section {0}</value></data>
   <data name="Rest day" xml:space="preserve"><value>Rest day</value></data>
   <data name="Results" xml:space="preserve"><value>Results</value></data>
@@ -4304,7 +4301,6 @@
   <data name="This treadmill cannot set incline." xml:space="preserve"><value>This treadmill cannot set incline.</value></data>
   <data name="{0:0} bpm" xml:space="preserve"><value>{0:0} bpm</value></data>
   <data name="{0:0.#}%" xml:space="preserve"><value>{0:0.#}%</value></data>
-  <data name="Level {0} of 5" xml:space="preserve"><value>Level {0} of 5</value></data>
   <data name="Section {0} at {1}" xml:space="preserve"><value>Section {0} at {1}</value></data>
   <data name="The program could not be saved. Try again." xml:space="preserve"><value>The program could not be saved. Try again.</value></data>
   <data name="Walk 5 km/h" xml:space="preserve"><value>Walk 5 km/h</value></data>
@@ -5043,4 +5039,11 @@
   <data name="Programs" xml:space="preserve"><value>Programs</value></data>
   <data name="Previous section" xml:space="preserve"><value>Previous section</value></data>
   <data name="Next section" xml:space="preserve"><value>Next section</value></data>
+  <data name="Search programs" xml:space="preserve"><value>Search programs</value></data>
+  <data name="No programs found" xml:space="preserve"><value>No programs found</value></data>
+  <data name="Program settings" xml:space="preserve"><value>Program settings</value></data>
+  <data name="Remove program" xml:space="preserve"><value>Remove program</value></data>
+  <data name="Faster at every level" xml:space="preserve"><value>Faster at every level</value></data>
+  <data name="by you" xml:space="preserve"><value>by you</value></data>
+  <data name="by {0}" xml:space="preserve"><value>by {0}</value></data>
 </root>

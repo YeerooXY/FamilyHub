@@ -32,6 +32,9 @@ public sealed class TreadmillHeartEstimate(int age, string? sex, int? restingBpm
         return High(peak) ? (peak, CardioEffort.MaxBpm(age)) : null;
     }
 
+    /// <summary>A section would need the person's maximum heart rate.</summary>
+    public bool AtMaximum(CardioBlock block) => Effort(Bpm(block)) >= 1;
+
     public bool High(double bpm) => bpm >= CardioEffort.HighBpm(age);
 
     public int Level(CardioProgram program) => program.TotalSeconds == 0 ? 0

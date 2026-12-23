@@ -1,0 +1,116 @@
+@* One program (concept A, owner's pick 23 Dec 2026): its shape, how hard it is, the heart rate target and the treadmill. Rename and
+   Remove are behind the three dots in the corner. *@
+<div id="tm-panel-program" class="tm-setup tm-screen" tabindex="-1" @onkeydown="Key">
+    <header class="tm-header">
+        <button type="button" id="tm-close-tools" class="fh-btn tm-icon" aria-label="@L["Back"].Value" @onclick="Closed"><MusicIcon Name="back" /></button>
+        <h2 id="tm-panel-title" tabindex="-1">@Title</h2>
+        <div class="tm-more">
+            <button type="button" id="tm-more" class="fh-btn tm-icon" aria-label="@L["More options"].Value" title="@L["More options"].Value" aria-expanded="@(menu ? "true" : "false")"
+                    aria-disabled="@(Busy ? "true" : null)" @onclick="ToggleMenu"><MusicIcon Name="more" /></button>
+            @if (menu)
+            {
+                <div class="tm-options" role="group" aria-label="@L["More options"].Value">
+                    <button type="button" id="tm-rename" class="fh-btn" @onclick='() => Ask("rename", "tm-name")'><MusicIcon Name="pencil" />@L["Rename"]</button>
+                    @if (Saved)
+                    {
+                        <button type="button" id="tm-delete" class="fh-btn tm-danger" @onclick='() => Ask("remove", "tm-ask-cancel")'><MusicIcon Name="trash" />@L["Remove program"]</button>
+                    }
+                </div>
+            }
+        </div>
+    </header>
+    <dl class="tm-sums">
+        <div><dt>@L["Total time"]</dt><dd>@TreadmillBars.Clock(Plan.TotalSeconds)</dd></div>
+        <div><dt>@L["Calories"]</dt><dd>@L["{0:0} kcal", Kcal].Value</dd></div>
+    </dl>
+    <div class="tm-program-body">
+        @if (Plan.Blocks.Count > 0)
+        {
+            <TreadmillShape Program="Plan" />
+            <div class="tm-level" role="group" aria-label="@L["Difficulty"].Value" data-high="@(Warning is not null ? "" : null)">
+                <button type="button" id="tm-level-down" class="fh-btn tm-step" aria-label="@L["Easier"].Value" aria-disabled="@(Busy || !CanEase ? "true" : null)" @onclick="() => Change.InvokeAsync(-1)">−</button>
+                <output id="tm-level" aria-live="polite">@Level</output>
+                <button type="button" id="tm-level-up" class="fh-btn tm-step" aria-label="@L["Harder"].Value" aria-disabled="@(Busy || !CanHarden ? "true" : null)" @onclick="() => Change.InvokeAsync(1)">+</button>
+                <span class="tm-label" aria-hidden="true">@L["Difficulty"]</span>
+            </div>
+        }
+        <div class="tm-links">
+            <button type="button" id="tm-tab-heart" class="fh-btn" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Open.InvokeAsync("heart")'><MusicIcon Name="pulse" /><b>@L["Heart rate target"]</b><span>@L[Zone]</span></button>
+            <button type="button" id="tm-tab-connect" class="fh-btn" aria-disabled="@(Busy ? "true" : null)" @onclick='() => Open.InvokeAsync("connect")'><MusicIcon Name="bluetooth" /><b>@L["Treadmill"]</b><span>@L[Connected ? "Connected" : "Not connected"]</span></button>
+        </div>
+    </div>
+    <div class="tm-actions"><p id="tm-level-warning" class="tm-warning" role="status">@Warning</p><button type="button" id="tm-program-done" class="fh-btn fh-primary tm-primary" @onclick="Closed">@L["Done"]</button></div>
+    @if (menu)
+    {
+        <div class="tm-dismiss" aria-hidden="true" @onclick="ToggleMenu"></div>
+    }
+    @if (ask is not null)
+    {
+        <div class="wk-overlay" @onclick="Cancel">
+            <div class="wk-dialog tm-ask" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tm-ask-title" @onclick:stopPropagation="true">
+                <h3 id="tm-ask-title">@(ask == "rename" ? L["Program name"] : L["Remove {0}?", Title])</h3>
+                @if (ask == "rename")
+                {
+                    <input id="tm-name" type="text" maxlength="40" aria-labelledby="tm-ask-title" autocomplete="off" enterkeyhint="done" @bind="name" @bind:event="oninput" @onkeydown="NameKey" />
+                }
+                @if (Problem is not null) { <p role="alert">@L[Problem]</p> }
+                <div class="tm-ask-actions">
+                    <button type="button" id="tm-ask-cancel" class="fh-btn" @onclick="Cancel">@L[ask == "rename" ? "Cancel" : "Keep"]</button>
+                    <button type="button" id="tm-ask-ok" class="@(ask == "rename" ? "fh-btn fh-primary tm-primary" : "fh-btn tm-danger")" aria-disabled="@(Busy ? "true" : null)" @onclick="Accept">@L[ask == "rename" ? "Save" : "Remove"]</button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CardioProgram Plan { get; set; } = null!;
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public double Kcal { get; set; }
+    [Parameter] public int Level { get; set; }
+    /// <summary>Said when a section is expected near the maximum heart rate; the difficulty stops there.</summary>
+    [Parameter] public string? Warning { get; set; }
+    [Parameter] public bool CanEase { get; set; }
+    [Parameter] public bool CanHarden { get; set; }
+    /// <summary>One of the user's own saved programs, which can be removed.</summary>
+    [Parameter] public bool Saved { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Connected { get; set; }
+    [Parameter] public string Zone { get; set; } = "Off";
+    [Parameter] public string? Problem { get; set; }
+    [Parameter] public EventCallback<int> Change { get; set; }
+    [Parameter] public EventCallback<string> Open { get; set; }
+    [Parameter] public EventCallback<string> Focus { get; set; }
+    /// <summary>True when the name is kept; the dialog stays open with the problem otherwise.</summary>
+    [Parameter] public Func<string, Task<bool>> Rename { get; set; } = _ => Task.FromResult(true);
+    [Parameter] public Func<Task> Remove { get; set; } = () => Task.CompletedTask;
+    [Parameter] public EventCallback Closed { get; set; }
+
+    bool menu;
+    string? ask;
+    string name = "";
+
+    Task ToggleMenu()
+    {
+        if (Busy) return Task.CompletedTask;
+        menu = !menu;
+        return Focus.InvokeAsync(menu ? "tm-rename" : "tm-more");
+    }
+
+    Task Ask(string what, string control) { menu = false; ask = what; name = Title; return Focus.InvokeAsync(control); }
+    Task Cancel() { if (Busy) return Task.CompletedTask; ask = null; return Focus.InvokeAsync("tm-more"); }
+
+    async Task Accept()
+    {
+        if (Busy) return;
+        if (ask == "remove") { await Remove(); return; }
+        if (name.Trim().Length == 0) { await Focus.InvokeAsync("tm-name"); return; }
+        if (await Rename(name.Trim())) { ask = null; await Focus.InvokeAsync("tm-more"); }
+        else await Focus.InvokeAsync("tm-ask-ok");
+    }
+
+    Task NameKey(KeyboardEventArgs key) => key.Key == "Enter" ? Accept() : Task.CompletedTask;
+
+    // Escape closes the top layer: the dialog, the options, then the screen.
+    Task Key(KeyboardEventArgs key) => key.Key != "Escape" ? Task.CompletedTask : ask is not null ? Cancel() : menu ? ToggleMenu() : Closed.InvokeAsync();
+}

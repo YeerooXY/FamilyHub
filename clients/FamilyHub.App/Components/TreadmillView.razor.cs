@@ -29,7 +29,7 @@ public partial class TreadmillView
     FitnessOutbox outbox = null!;
     CardioProgram loaded = new("", []);
     CardioProgram? runProgram;
-    string? entryId, confirmId, focus, saveState, panel;
+    string? entryId, currentId, focus, saveState, panel;
     DateTimeOffset created;
     int selected = -1, programVersion;
     bool busy, starting, programsLoaded, programsFailed, disposed, beepOpen, manualRunning;
@@ -121,6 +121,7 @@ public partial class TreadmillView
     async Task<bool> SavePattern(CardioProgram program)
     {
         entryId ??= PendingFitness.NewId();
+        currentId = entryId;
         if (created == default) created = DateTimeOffset.UtcNow;
         try
         {
@@ -195,29 +196,34 @@ public partial class TreadmillView
         saveState = null;
     }
 
-    void LevelUp()
+    // One level easier or harder; null at a real limit.
+    CardioProgram? ChangedLevel(int direction)
     {
-        if (busy || selected < 0) return;
-        var original = editor.Program;
-        var stepped = TreadmillPrograms.LevelUp(original, Speeds, Inclines);
-        for (var index = 0; index < stepped.Blocks.Count; index++)
-        {
-            var block = stepped.Blocks[index];
-            editor.Update(index, block with
-            {
-                SpeedKmh = Math.Round(Math.Clamp(block.SpeedKmh, 0.5, 25), 1),
-                InclinePercent = CanIncline ? Math.Clamp(block.InclinePercent, 0, 15) : original.Blocks[index].InclinePercent
-            });
-        }
-        focus = "tm-level-up";
+        var heart = new TreadmillHeartEstimate(Age ?? 35, Athlete.Sex);
+        return TreadmillPrograms.ChangeLevel(editor.Program, direction, Speeds, CanIncline ? Inclines : null, program => heart.Level(Supported(TreadmillPrograms.Expand(program).Program)), block => heart.AtMaximum(SupportedBlock(block)));
+    }
+
+    void ChangeLevel(int direction)
+    {
+        focus = direction > 0 ? "tm-level-up" : "tm-level-down";
+        if (busy || ChangedLevel(direction) is not { } changed) return;
+        for (var index = 0; index < changed.Blocks.Count; index++) editor.Update(index, changed.Blocks[index]);
         saveState = null;
     }
 
-    void Rename(ChangeEventArgs args)
+    // A saved program keeps its new name at once; other changes to it still wait for Start.
+    async Task<bool> RenameProgram(string name)
     {
-        if (busy) return;
-        editor.Name = args.Value?.ToString()?.Trim() ?? "";
         saveState = null;
+        if (entryId is not null)
+        {
+            busy = true;
+            StateHasChanged();
+            try { if (!await SavePattern(loaded with { Name = name })) return false; }
+            finally { busy = false; }
+        }
+        editor.Name = name;
+        return true;
     }
 
     void Load(CardioProgram program, string? id, DateTimeOffset when)
@@ -225,7 +231,7 @@ public partial class TreadmillView
         programVersion++;
         editor.Load(program);
         loaded = editor.Program;
-        entryId = id;
+        entryId = currentId = id;
         created = when;
         selected = editor.Rows.Count > 0 ? 0 : -1;
         saveState = null;
@@ -244,35 +250,36 @@ public partial class TreadmillView
         if (busy) return;
         var mine = programs.Any(own => own.Id == entry.Id);
         Load(entry.ToCardioProgram(), mine ? entry.Id : null, mine ? entry.When : default);
+        currentId = entry.Id;
         ClosePanel();
     }
 
-    void ConfirmDelete(string id) { if (!busy) { confirmId = id; focus = "tm-cancel-delete"; } }
-    void CancelDelete() { focus = "tm-delete-" + confirmId; confirmId = null; }
-
-    async Task DeleteProgram(FitnessEntry entry)
+    async Task DeleteProgram()
     {
-        if (busy || confirmId != entry.Id) return;
+        if (busy || entryId is not { } id) return;
         busy = true;
+        saveState = null;
+        StateHasChanged();
         try
         {
             using var timeout = new CancellationTokenSource(RequestTimeout);
-            try { await Api.DeleteFitnessAsync(entry.Id, timeout.Token); }
+            try { await Api.DeleteFitnessAsync(id, timeout.Token); }
             catch (FamilyHubApiException error) when (error.StatusCode == (int)System.Net.HttpStatusCode.NotFound) { }
-            var at = programs.FindIndex(program => program.Id == entry.Id);
-            if (at >= 0) programs.RemoveAt(at);
-            await Removed.InvokeAsync(entry.Id);
-            if (entryId == entry.Id) { entryId = null; created = default; }
-            confirmId = null;
-            focus = programs.Count == 0 ? "tm-new" : "tm-use-" + programs[Math.Clamp(at, 0, programs.Count - 1)].Id;
+            programs.RemoveAll(program => program.Id == id);
+            await Removed.InvokeAsync(id);
+            // The next program takes its place, and the list shows what is left.
+            if (programs.FirstOrDefault() is { } next) Load(next.ToCardioProgram(), next.Id, next.When);
+            else Load(TreadmillPrograms.Default with { Name = L[TreadmillPrograms.Default.Name].Value }, null, default);
+            panel = "patterns";
+            focus = "tm-panel-title";
         }
         catch (Exception error)
         {
             Session.Report("treadmill", "program_delete_failed", error);
             saveState = "The pattern could not be removed. Try again.";
-            focus = "tm-confirm-delete";
+            focus = "tm-ask-ok";
         }
-        finally { busy = false; }
+        finally { busy = false; StateHasChanged(); }
     }
 
     string? RunIssue(CardioProgram program, bool valid)
@@ -358,12 +365,11 @@ public partial class TreadmillView
     void ClosePanel()
     {
         if (BlockExit || panel is null) return;
-        // One step up: Connect and the heart rate target go back to the programs, unless Connect came from the main button.
+        // One step up: Connect and the heart rate target go back to the program, unless Connect came from the main button.
         var tool = !findNow && panel is ("connect" or "heart");
-        focus = panel == "sections" ? "tm-section-select" : findNow ? "tm-start" : tool ? "tm-tab-" + panel : "tm-tab-patterns";
+        focus = findNow ? "tm-start" : tool ? "tm-tab-" + panel : panel switch { "sections" => "tm-section-select", "program" => "tm-program-open", _ => "tm-tab-patterns" };
         findNow = false;
-        panel = tool ? "patterns" : null;
-        confirmId = null;
+        panel = tool ? "program" : null;
     }
 
     void OnKey(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs key) { if (key.Key == "Escape") ClosePanel(); }

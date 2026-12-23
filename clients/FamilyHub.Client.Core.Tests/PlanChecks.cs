@@ -187,6 +187,25 @@ internal static class PlanChecks
         Check(!plus.CanRepeatMore(0) && !plus.CanRepeatMore(1) && !plus.RepeatMore(1) && !new CardioProgramEditor().CanRepeatMore(-1), "The repeats stop at their limit");
         plus.Load(new("x", Enumerable.Repeat(new CardioBlock(60, 6), CardioProgramEditor.MaxBlocks - 1).Append(new CardioBlock(60, 6)).ToArray()));
         Check(plus.RepeatMore(39) && !plus.CanAdd && plus.Rows.Count == 40, "A full program still links its last two sections");
+        // The difficulty control always moves one level, comes back, and stops only at a real limit.
+        foreach (var age in new[] { 20, 35, 60 })
+        {
+            var heart = new TreadmillHeartEstimate(age, null);
+            int LevelOf(CardioProgram program) => heart.Level(TreadmillPrograms.Expand(program).Program);
+            foreach (var kph in new[] { 3.0, 5, 7, 10 })
+            {
+                var plain = new CardioProgram("x", [new CardioBlock(300, 4), new CardioBlock(600, kph, 1), new CardioBlock(300, 4)]);
+                var level = LevelOf(plain);
+                foreach (var way in new[] { -1, 1 })
+                {
+                    if (TreadmillPrograms.ChangeLevel(plain, way, new(0.5, 25, 0.1), new(0, 15, 0.5), LevelOf, heart.AtMaximum) is not { } moved) continue;
+                    Check((LevelOf(moved) - level) * way >= 1 && CardioProgramEditor.ValidProgram(moved) && (way < 0 || moved.Blocks.Where((block, at) => block != plain.Blocks[at]).All(block => !heart.AtMaximum(block))), $"Difficulty moves from {level} at {kph} km/h, age {age}");
+                    Check(TreadmillPrograms.ChangeLevel(plain, way, new(0.5, 25, 0.1), null, LevelOf, heart.AtMaximum)?.Blocks.All(block => block.InclinePercent is 0 or 1) ?? true, "A flat treadmill keeps the inclines");
+                }
+                if (kph <= 5 && age < 60) Check(TreadmillPrograms.ChangeLevel(plain, 1, new(0.5, 25, 0.1), new(0, 15, 0.5), LevelOf, heart.AtMaximum) is not null, $"A walk can get harder at {kph} km/h, age {age}");
+                Check(TreadmillPrograms.ChangeLevel(plain, 1, new(0.5, 0.5, 0.1), null, _ => 5, heart.AtMaximum) is null, "Level 5 is the top");
+            }
+        }
         var shaped = TreadmillPrograms.Step(new CardioProgram("x", [new CardioBlock(300, 4), new CardioBlock(600, 9, 1), new CardioBlock(300, 4)]), 1).Blocks;
         Check(shaped[0] == new CardioBlock(300, 4) && shaped[2] == new CardioBlock(300, 4) && shaped[1].SpeedKmh > 9, "Harder raises the work and leaves the warm-up and cool-down");
         Check(TreadmillPrograms.Step(new CardioProgram("x", [new CardioBlock(60, 25, 15)]), 1).Blocks[0] == new CardioBlock(60, 25, 15), "Difficulty stays inside the treadmill limits");

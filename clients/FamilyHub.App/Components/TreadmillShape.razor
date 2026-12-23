@@ -1,0 +1,17 @@
+@* A program as a small picture: one bar per section, as wide as its share of the time and as high as its effort. Without a program
+   it is the beep test's staircase. *@
+@using System.Globalization
+<span class="tm-shape" aria-hidden="true">
+    @foreach (var (width, height) in Bars)
+    {
+        <i style="@FormattableString.Invariant($"flex-grow:{width:0.###};height:{height:0.#}%")"></i>
+    }
+</span>
+
+@code {
+    [Parameter] public CardioProgram? Program { get; set; }
+
+    IEnumerable<(double Width, double Height)> Bars => Program is null
+        ? Enumerable.Range(1, 6).Select(step => (1.0, step * 100 / 6.0))
+        : TreadmillPrograms.Expand(Program).Program is var plan ? plan.Blocks.Select(block => ((double)block.Seconds, TreadmillBars.Height(plan, block))) : [];
+}

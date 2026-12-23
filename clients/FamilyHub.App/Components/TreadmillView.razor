@@ -29,7 +29,14 @@
         var warning = heart.Warning(plan);
         var repeats = repeatAt >= 0 ? editor.Rows[repeatAt].Block.Repeats : 1;
         @* The programs, and what belongs to the whole program, have their own screen; Back goes one step up. *@
-        @if (panel is "patterns" or "connect" or "heart")
+        @if (panel == "program")
+        {
+            <TreadmillProgramScreen @key="@("tm-screen-program")" Plan="plan" Title="@Title(program)" Kcal="calories" Level="level" Warning="@(warning is { } near ? L["Up to {0} bpm expected. Your maximum is about {1}.", near.Peak, near.Max].Value : null)"
+                                    CanEase="ChangedLevel(-1) is not null" CanHarden="ChangedLevel(1) is not null" Saved="entryId is not null" Busy="busy"
+                                    Connected="Connected" Zone="@TreadmillHeartTarget.Name(heartZone)" Problem="@saveState" Change="ChangeLevel" Open="Toggle"
+                                    Focus="id => focus = id" Rename="RenameProgram" Remove="DeleteProgram" Closed="ClosePanel" />
+        }
+        else if (panel is "patterns" or "connect" or "heart")
         {
         <div @key="@("tm-screen-" + panel)" id="@("tm-panel-" + panel)" class="tm-setup tm-screen" tabindex="-1" @onkeydown="OnKey">
             <header class="tm-header">
@@ -53,29 +60,9 @@
                 else
                 {
                     <TreadmillLibrary Mine="programs" Family="familyPrograms" Loaded="programsLoaded" Failed="programsFailed" Busy="busy"
-                                      ConfirmId="@confirmId" CurrentId="@entryId" Use="UseEntry" Confirm="ConfirmDelete"
-                                      Cancel="CancelDelete" Delete="DeleteProgram" Retry="LoadPrograms" />
+                                      CurrentId="@currentId" Use="UseEntry" Beep="OpenBeep" Retry="LoadPrograms" />
                 }
             </div>
-            @if (panel == "patterns")
-            {
-                <div class="tm-program-tools">
-                    <label for="tm-name">@L["Program name"]</label>
-                    <input id="tm-name" type="text" maxlength="40" value="@(program.Name)" @onchange="Rename" />
-                    @if (current is not null)
-                    {
-                        <div class="tm-menu-row" data-high="@(warning is null ? null : "")">
-                            <span id="tm-level">@(level > 0 ? L["Level {0} of 5", level].Value : L["Difficulty"].Value)</span>
-                            <button class="fh-btn" id="tm-level-up" type="button" aria-disabled="@(busy ? "true" : null)" @onclick="LevelUp">@L["Level up"]</button>
-                        </div>
-                    }
-                </div>
-                <div class="tm-tiles">
-                    <button class="fh-btn" type="button" id="tm-tab-connect" data-on="@(treadmill is not null && Connected ? "" : null)" @onclick='() => Toggle("connect")'><MusicIcon Name="bluetooth" />@L["Connect"]</button>
-                    <button class="fh-btn" type="button" id="tm-tab-heart" data-on="@(heartZone is not null ? "" : null)" @onclick='() => Toggle("heart")'><MusicIcon Name="pulse" />@L["Heart rate target"]</button>
-                    <button class="fh-btn" type="button" id="tm-beep" @onclick="OpenBeep"><MusicIcon Name="heart" />@L["Beep test"]</button>
-                </div>
-            }
         </div>
         }
         else
@@ -93,6 +80,8 @@
                         <span>@Title(program)</span><MusicIcon Name="chevron-down" />
                     </button>
                 </div>
+                <button type="button" id="tm-program-open" class="fh-btn tm-icon" aria-label="@L["Program settings"].Value" title="@L["Program settings"].Value"
+                        aria-disabled="@(busy ? "true" : null)" @onclick='() => Toggle("program")'><MusicIcon Name="settings" /></button>
             </header>
             <dl class="tm-sums">
                 <div><dt>@L["Total time"]</dt><dd id="tm-total">@TreadmillBars.Clock(plan.TotalSeconds)</dd></div>

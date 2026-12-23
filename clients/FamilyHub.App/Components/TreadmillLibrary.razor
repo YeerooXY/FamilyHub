@@ -1,4 +1,10 @@
-<div class="tm-library" role="group" aria-label="@L["Patterns"].Value">
+@* Choosing a program (concept A, owner's pick 23 Dec 2026): a search and one row per program with who made it and its shape. The whole
+   row is the button. The beep test is a program like the others. *@
+<div class="tm-library" role="group" aria-label="@L["Programs"].Value">
+    <label class="fit-choose-search">
+        <MusicIcon Name="search" />
+        <input id="tm-search" type="search" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="@L["Search programs"].Value" placeholder="@L["Search programs"].Value" @bind="query" @bind:event="oninput" />
+    </label>
     @if (Failed)
     {
         <p role="alert">@L["Patterns could not load. Check the connection and try again."]</p>
@@ -8,35 +14,24 @@
     {
         <p role="status"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading patterns"]</p>
     }
-    @foreach (var entry in Mine.Concat(Family))
-    {
-        var program = entry.ToCardioProgram();
-        var mine = Mine.Contains(entry);
-        <div class="tm-pattern-row" @key="entry.Id" data-current="@(entry.Id == CurrentId ? "" : null)">
-            @if (ConfirmId == entry.Id)
-            {
-                <span title="@program.Name">@program.Name</span>
-                <button class="fh-btn" type="button" id="tm-cancel-delete" @onclick="() => Cancel.InvokeAsync()">@L["Keep"]</button>
-                <button class="fh-btn" type="button" id="tm-confirm-delete" aria-disabled="@(Busy ? "true" : null)"
-                        @onclick="() => Delete.InvokeAsync(entry)">@L["Remove"]</button>
-            }
-            else
-            {
-                <button class="fh-btn" type="button" id="@("tm-use-" + entry.Id)" aria-disabled="@(Busy ? "true" : null)"
-                        aria-pressed="@(entry.Id == CurrentId ? "true" : "false")" title="@program.Name"
-                        @onclick="() => Use.InvokeAsync(entry)">
-                    <span>@program.Name</span>
-                    @if (!mine) { <small>@L["By {0}", entry.Author ?? ""]</small> }
-                </button>
-                @if (mine)
-                {
-                    <button type="button" id="@("tm-delete-" + entry.Id)" class="fh-btn tm-icon" aria-disabled="@(Busy ? "true" : null)"
-                            title="@L["Remove pattern {0}", program.Name].Value" aria-label="@L["Remove pattern {0}", program.Name].Value"
-                            @onclick="() => Confirm.InvokeAsync(entry.Id)"><MusicIcon Name="trash" /></button>
-                }
-            }
-        </div>
-    }
+    <div class="tm-programs">
+        @foreach (var (entry, program, by) in Rows)
+        {
+            <button class="fh-btn tm-row" type="button" @key="entry.Id" id="@("tm-use-" + entry.Id)" aria-disabled="@(Busy ? "true" : null)"
+                    aria-pressed="@(entry.Id == CurrentId ? "true" : "false")" title="@program.Name" @onclick="() => Use.InvokeAsync(entry)">
+                <span><b>@program.Name</b><small>@L["{0} min", Math.Max(1, (int)Math.Round(TreadmillPrograms.Expand(program).Program.TotalSeconds / 60.0))], @by</small></span>
+                <TreadmillShape Program="program" />
+            </button>
+        }
+        @if (BeepShown)
+        {
+            <button class="fh-btn tm-row" type="button" @key="@("tm-beep")" id="tm-beep" aria-disabled="@(Busy ? "true" : null)" @onclick="() => Beep.InvokeAsync()">
+                <span><b>@L["Beep test"]</b><small>@L["Faster at every level"]</small></span>
+                <TreadmillShape />
+            </button>
+        }
+    </div>
+    <p role="status" class="tm-no-match">@if (Loaded && !BeepShown && !Rows.Any()) { @L["No programs found"] }</p>
 </div>
 
 @code {
@@ -45,11 +40,19 @@
     [Parameter] public bool Loaded { get; set; }
     [Parameter] public bool Failed { get; set; }
     [Parameter] public bool Busy { get; set; }
-    [Parameter] public string? ConfirmId { get; set; }
     [Parameter] public string? CurrentId { get; set; }
     [Parameter] public EventCallback<FitnessEntry> Use { get; set; }
-    [Parameter] public EventCallback<string> Confirm { get; set; }
-    [Parameter] public EventCallback Cancel { get; set; }
-    [Parameter] public EventCallback<FitnessEntry> Delete { get; set; }
+    [Parameter] public EventCallback Beep { get; set; }
     [Parameter] public EventCallback Retry { get; set; }
+
+    string query = "";
+
+    // The search looks in the names and in who made them.
+    IEnumerable<(FitnessEntry Entry, CardioProgram Program, string By)> Rows =>
+        Mine.Select(entry => (entry, entry.ToCardioProgram(), L["by you"].Value))
+            .Concat(Family.Select(entry => (entry, entry.ToCardioProgram(), L["by {0}", entry.Author ?? ""].Value)))
+            .Where(row => Matches(row.Item2.Name) || Matches(row.Item3));
+    bool BeepShown => Matches(L["Beep test"].Value);
+    bool Matches(string text) => System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, query.Trim(),
+        System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
 }

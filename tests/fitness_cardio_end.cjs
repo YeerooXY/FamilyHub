@@ -93,6 +93,17 @@ async function check(browser, name, options) {
     assert.equal(await page.locator('#tm-start').getAttribute('aria-disabled'), null, name + ' Connect is available');
     await fits('the treadmill screen');
     await shoot('1-connect');
+    // The program's own screen and the list fit in every language (this test also runs in Hungarian).
+    for (const [open, label] of [['tm-program-open', '1-program'], ['tm-tab-patterns', '1-programs']]) {
+        await page.locator('#' + open).click();
+        await focus('tm-panel-title', label);
+        const cut = await page.evaluate(() => [...document.querySelectorAll('.tm-screen :is(button, h2, b, small, span)')]
+            .filter(node => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline' && !node.closest('[title]')).map(node => node.id || node.textContent));
+        assert.deepEqual(cut, [], name + ' ' + label + ' has no cut text');
+        await shoot(label);
+        await page.keyboard.press('Escape');
+        await focus(open, label + ' closes');
+    }
     await page.locator('#tm-skip').click();
     await summary('Skip cardio');
     await shoot('2-summary');

@@ -35,8 +35,11 @@ const filled = (page, selector) => page.locator(selector).evaluate(n => {
 });
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 const openTool = async (page, id) => {
-    await page.locator('#tm-panel-patterns, #tm-tab-patterns').first().waitFor();
-    if (!await page.locator('#tm-panel-patterns').count()) await page.locator('#tm-tab-patterns').click();
+    // The beep test is one of the programs; Connect belongs to the program's own screen.
+    const [screen, open] = id === 'tm-beep' ? ['#tm-panel-patterns', '#tm-tab-patterns'] : ['#tm-panel-program', '#tm-program-open'];
+    if (await page.locator('.tm-screen').count()) { await page.locator('.tm-screen #tm-close-tools').click(); await page.locator(open).waitFor(); }
+    await page.locator(open).click();
+    await page.locator(screen).waitFor();
     await page.locator('#' + id).click();
 };
 
@@ -140,7 +143,7 @@ async function run(name, engine, options, full) {
         assert.equal((await state(page)).running, false, name + ' stopped');
 
         await page.locator('#tm-close-tools').click();
-        await page.locator('#tm-panel-patterns #tm-close-tools').click();
+        await page.locator('#tm-panel-program #tm-close-tools').click();
         await page.locator('#tm-tab-patterns').waitFor();
         if (full) {
             await page.locator('#tm-start').click();
@@ -208,6 +211,7 @@ async function run(name, engine, options, full) {
 
         // Losing the connection returns to the search screen and focus never falls to the page.
         await page.locator('#tm-beep-back').click();
+        await page.locator('#tm-panel-patterns').waitFor();
         await openTool(page, 'tm-tab-connect');
         await page.getByRole('button', {name: 'Start belt'}).click();
         await page.getByRole('button', {name: 'Stop belt'}).waitFor();

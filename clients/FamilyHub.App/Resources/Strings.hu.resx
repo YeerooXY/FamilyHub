@@ -2693,12 +2693,9 @@
   <data name="No weigh-in yet" xml:space="preserve"><value>Még nincs mérés</value></data>
   <data name="OK!" xml:space="preserve"><value>Rendben!</value></data>
   <data name="Past workouts" xml:space="preserve"><value>Korábbi edzések</value></data>
-  <data name="Pattern name" xml:space="preserve"><value>Minta neve</value></data>
   <data name="Patterns could not load. Check the connection and try again." xml:space="preserve"><value>A minták nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
-  <data name="Patterns" xml:space="preserve"><value>Minták</value></data>
   <data name="Program summary" xml:space="preserve"><value>Program összegzése</value></data>
   <data name="Reload patterns" xml:space="preserve"><value>Minták újratöltése</value></data>
-  <data name="Remove pattern {0}" xml:space="preserve"><value>{0} minta eltávolítása</value></data>
   <data name="Remove section {0}" xml:space="preserve"><value>{0}. szakasz eltávolítása</value></data>
   <data name="Rest day" xml:space="preserve"><value>Pihenőnap</value></data>
   <data name="Results" xml:space="preserve"><value>Eredmények</value></data>
@@ -4304,7 +4301,6 @@
   <data name="This treadmill cannot set incline." xml:space="preserve"><value>Ezen a futópadon az emelkedő nem állítható.</value></data>
   <data name="{0:0} bpm" xml:space="preserve"><value>{0:0} bpm</value></data>
   <data name="{0:0.#}%" xml:space="preserve"><value>{0:0.#}%</value></data>
-  <data name="Level {0} of 5" xml:space="preserve"><value>{0}. szint az 5-ből</value></data>
   <data name="Section {0} at {1}" xml:space="preserve"><value>{0}. szakasz, kezdés: {1}</value></data>
   <data name="The program could not be saved. Try again." xml:space="preserve"><value>A program mentése sikertelen. Próbáld újra.</value></data>
   <data name="Walk 5 km/h" xml:space="preserve"><value>Séta 5 km/h</value></data>
@@ -5043,4 +5039,11 @@
   <data name="Programs" xml:space="preserve"><value>Programok</value></data>
   <data name="Previous section" xml:space="preserve"><value>Előző szakasz</value></data>
   <data name="Next section" xml:space="preserve"><value>Következő szakasz</value></data>
+  <data name="Search programs" xml:space="preserve"><value>Programok keresése</value></data>
+  <data name="No programs found" xml:space="preserve"><value>Nincs ilyen program</value></data>
+  <data name="Program settings" xml:space="preserve"><value>Program beállításai</value></data>
+  <data name="Remove program" xml:space="preserve"><value>Program törlése</value></data>
+  <data name="Faster at every level" xml:space="preserve"><value>Szintenként gyorsabb</value></data>
+  <data name="by you" xml:space="preserve"><value>tőled</value></data>
+  <data name="by {0}" xml:space="preserve"><value>készítette: {0}</value></data>
 </root>

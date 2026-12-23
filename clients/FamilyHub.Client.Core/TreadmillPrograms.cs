@@ -90,11 +90,42 @@ public static class TreadmillPrograms
         return program.Blocks.Any(block => block.InclinePercent > 0) ? "incline walk" : "walk";
     }
 
-    /// <summary>One level harder ("Level up"), kept within what the treadmill can do.</summary>
+    /// <summary>One small step harder ("Level up"), kept within what the treadmill can do.</summary>
     public static CardioProgram LevelUp(CardioProgram program, SpeedRange speeds, InclineRange inclines)
     {
         var harder = Step(program, 1);
         return harder with { Blocks = harder.Blocks.Select(block => block with { SpeedKmh = speeds.Clamp(block.SpeedKmh), InclinePercent = inclines.Clamp(block.InclinePercent) }).ToList() };
+    }
+
+    /// <summary>The program one difficulty level easier or harder: small steps until the level changes, within what the treadmill can do.
+    /// Without an incline range the inclines stay. A section that would become too hard stays as it is. Null when no step reaches another level.</summary>
+    public static CardioProgram? ChangeLevel(CardioProgram program, int direction, SpeedRange speeds, InclineRange? inclines, Func<CardioProgram, int> level, Func<CardioBlock, bool> tooHard)
+    {
+        var start = level(program);
+        if (start == 0 || start + direction is < 1 or > 5) return null;
+        var now = program;
+        for (var step = 0; step < 100; step++)
+        {
+            var stepped = Step(now, direction);
+            var next = stepped with
+            {
+                Blocks = stepped.Blocks.Select((block, index) =>
+                {
+                    var before = now.Blocks[index];
+                    if (before == block) return block;
+                    var moved = block with
+                    {
+                        SpeedKmh = Math.Round(Math.Clamp(speeds.Clamp(block.SpeedKmh), 0.5, 25), 1),
+                        InclinePercent = inclines is { } range ? Math.Clamp(range.Clamp(block.InclinePercent), 0, 15) : before.InclinePercent
+                    };
+                    return direction > 0 && tooHard(moved) ? before : moved;
+                }).ToList()
+            };
+            if (next.Blocks.SequenceEqual(now.Blocks)) return null;
+            now = next;
+            if ((level(now) - start) * direction > 0) return now;
+        }
+        return null;
     }
 
     /// <summary>The energy estimate as a range, about 15 percent either side, in steps of ten.</summary>
