@@ -64,13 +64,14 @@
     IReadOnlyList<WorkoutDay> days = [];
     WorkoutDay? Day => days.FirstOrDefault(day => day.Date == Date);
     string? photo;
-    /// <summary>The heart rate from the day's first entry to now, as this device measured it; kept from when the summary opened.</summary>
+    /// <summary>The heart rate from the day's first entry to now, as this device measured it, or as it was saved after the app was reopened.</summary>
     HeartTrace? trace;
 
     protected override void OnInitialized()
     {
         var today = Entries.Where(entry => entry.Kind is "lift" or "cardio" && DateOnly.FromDateTime(entry.When.LocalDateTime) == Date).ToList();
-        if (today.Count > 0) trace = (Services.GetService(typeof(HeartRateSession)) as HeartRateSession)?.Trace(today.Min(entry => entry.When), DateTimeOffset.UtcNow);
+        if (today.Count > 0) trace = (Services.GetService(typeof(HeartRateSession)) as HeartRateSession)?.Trace(today.Min(entry => entry.When), DateTimeOffset.UtcNow)
+            ?? HeartTrace.Joined(today.Where(entry => entry.Kind == "lift").Select(entry => entry.ToLiftLog()), today.Where(entry => entry.Kind == "cardio").Select(entry => entry.ToCardioRun()));
     }
 
     protected override async Task OnParametersSetAsync()

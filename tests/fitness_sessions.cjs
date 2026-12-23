@@ -225,6 +225,7 @@ async function run(name, engine, options, sizes) {
         await app.sent('lift', entry => entry.data.exercise === exercise && entry.data.light === true, name + ' the lighter exercise');
         const beats = (await app.list('lift')).find(entry => entry.data.exercise === exercise).data;
         assert.ok(beats.bpm_avg >= 116 && beats.bpm_avg <= beats.bpm_max && beats.bpm_max <= 164, name + ' the exercise is saved with its heart rate ' + JSON.stringify([beats.bpm_avg, beats.bpm_max]));
+        assert.ok(beats.bpm_line?.length >= 10 && beats.bpm_line.length % 2 === 0, name + ' and with its line ' + JSON.stringify(beats.bpm_line));
         // The next exercise opens with the rest that is left, and its dots have their own colours, the current one too.
         await page.locator('#wk-next').click();
         await page.locator('#wk-rest').waitFor();

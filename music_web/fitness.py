@@ -105,6 +105,9 @@ class FitnessStore:
             if known and kind in ("lift", "cardio"):
                 saved = json.loads(known[2])
                 keep = () if any(key in data for key in HEART) else HEART
+                # An app from before the heart rate line was saved sends the same numbers without it.
+                if not keep and "bpm_line" not in data and all(data[key] == saved.get(key) for key in ("bpm_avg", "bpm_max")):
+                    keep = ("bpm_line",)
                 if kind == "lift" and "timed" not in data and data["exercise"] == saved["exercise"]:
                     keep = (*keep, "timed")
                 data = {**data, **{key: saved[key] for key in keep if key in saved}}

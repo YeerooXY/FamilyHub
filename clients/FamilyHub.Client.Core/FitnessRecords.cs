@@ -17,7 +17,7 @@ public sealed record LoggedSet(double Kg, int Reps, int Rir, bool Warmup, int? S
 public sealed record SetGoal(double Kg, int Reps, int? MaxReps = null);
 
 /// <summary>One exercise performed in one session ("lift" entry). Day is the workout it belonged to, such as "push" (PlanEngine.Focus).</summary>
-public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false, bool Light = false, string? Day = null, HeartStats? Heart = null, bool Timed = false)
+public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList<LoggedSet> Sets, string? Note = null, bool Strong = false, bool Light = false, string? Day = null, HeartStats? Heart = null, bool Timed = false, IReadOnlyList<HeartPoint>? HeartLine = null)
 {
     /// <summary>Whether Reps holds seconds. Timed marks it; holds logged before the mark existed were always in seconds.</summary>
     public bool InSeconds => Timed || ExerciseCatalog.Named(Exercise) is { Hold: true, OnceCounted: false };
@@ -25,7 +25,7 @@ public sealed record LiftLog(DateTimeOffset When, string Exercise, IReadOnlyList
 }
 
 /// <summary>A finished cardio run ("cardio" entry).</summary>
-public sealed record CardioRun(DateTimeOffset When, string Name, int Seconds, double Kcal, double Kg, bool StoppedEarly, HeartStats? Heart = null);
+public sealed record CardioRun(DateTimeOffset When, string Name, int Seconds, double Kcal, double Kg, bool StoppedEarly, HeartStats? Heart = null, IReadOnlyList<HeartPoint>? HeartLine = null);
 
 public static class FitnessRecords
 {
@@ -41,14 +41,30 @@ public static class FitnessRecords
         entry.Data.TryGetProperty("strong", out var strong) && strong.GetBoolean(),
         entry.Data.TryGetProperty("light", out var light) && light.GetBoolean(),
         entry.Data.TryGetProperty("day", out var day) ? day.GetString() : null, Heart(entry.Data),
-        entry.Data.TryGetProperty("timed", out var timed) && timed.GetBoolean());
+        entry.Data.TryGetProperty("timed", out var timed) && timed.GetBoolean(), HeartLine(entry.Data));
 
     static HeartStats? Heart(JsonElement data) => data.TryGetProperty("bpm_avg", out var average) && data.TryGetProperty("bpm_max", out var max)
         ? new(average.GetInt32(), max.GetInt32()) : null;
 
-    static void AddHeart(Dictionary<string, object> data, HeartStats? heart)
+    // Seconds and beats in turn; 0 beats mark a gap before the next point.
+    static IReadOnlyList<HeartPoint>? HeartLine(JsonElement data)
     {
-        if (heart is not null) (data["bpm_avg"], data["bpm_max"]) = (heart.Average, heart.Max);
+        if (!data.TryGetProperty("bpm_line", out var line)) return null;
+        var (points, gap) = (new List<HeartPoint>(), false);
+        foreach (var pair in line.EnumerateArray().Select(number => number.GetInt32()).Chunk(2))
+        {
+            if (pair[1] > 0) points.Add(new(pair[0], pair[1], gap));
+            gap = pair[1] == 0;
+        }
+        return points.Count == 0 ? null : points;
+    }
+
+    static void AddHeart(Dictionary<string, object> data, HeartStats? heart, IReadOnlyList<HeartPoint>? line)
+    {
+        if (heart is null) return;
+        (data["bpm_avg"], data["bpm_max"]) = (heart.Average, heart.Max);
+        if (line is { Count: > 0 }) data["bpm_line"] = line.SelectMany(point => point.Break
+            ? new[] { (int)point.Second, 0, (int)point.Second, point.Bpm } : [(int)point.Second, point.Bpm]).ToList();
     }
 
     public static CardioProgram ToCardioProgram(this FitnessEntry entry) => new(entry.Data.GetProperty("name").GetString()!,
@@ -58,7 +74,7 @@ public static class FitnessRecords
 
     public static CardioRun ToCardioRun(this FitnessEntry entry) => new(entry.When, entry.Data.GetProperty("name").GetString()!,
         entry.Data.GetProperty("seconds").GetInt32(), entry.Data.GetProperty("kcal").GetDouble(), entry.Data.GetProperty("kg").GetDouble(),
-        entry.Data.GetProperty("stoppedEarly").GetBoolean(), Heart(entry.Data));
+        entry.Data.GetProperty("stoppedEarly").GetBoolean(), Heart(entry.Data), HeartLine(entry.Data));
 
     /// <summary>The same id replaces an earlier save, so a retry or a re-saved session stays one entry.</summary>
     public static PendingFitness Lift(LiftLog log, string? id = null)
@@ -73,7 +89,7 @@ public static class FitnessRecords
         if (log.Light) data["light"] = true;
         if (log.Timed) data["timed"] = true;
         if (log.Day is { } day) data["day"] = day;
-        AddHeart(data, log.Heart);
+        AddHeart(data, log.Heart, log.HeartLine);
         return new(id ?? PendingFitness.NewId(), "lift", log.When.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
     }
 
@@ -106,7 +122,7 @@ public static class FitnessRecords
         {
             ["name"] = run.Name.Trim(), ["seconds"] = run.Seconds, ["kcal"] = run.Kcal, ["kg"] = run.Kg, ["stoppedEarly"] = run.StoppedEarly
         };
-        AddHeart(data, run.Heart);
+        AddHeart(data, run.Heart, run.HeartLine);
         return new(id ?? PendingFitness.NewId(), "cardio", run.When.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
     }
 }

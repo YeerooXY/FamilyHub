@@ -7,15 +7,15 @@
 .hr-read { margin-inline-start:auto; font-size:var(--fh-text-md); font-weight:750; font-variant-numeric:tabular-nums; white-space:pre; opacity:0; }
 .hr-chart[data-reading] .hr-read { opacity:1; }
 .hr-plot { position:relative; min-height:0; margin-block:var(--fh-space-3) var(--fh-space-1); }
-.hr-line { position:absolute; inset-inline:0; height:0; border-top:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); font-style:normal; }
-.hr-line small { position:absolute; left:0; top:0; translate:0 -50%; padding-inline-end:var(--fh-space-2); background:var(--fh-bg); line-height:1; font-variant-numeric:tabular-nums; }
+.hr-line { position:absolute; inset-inline:var(--hr-axis) 0; height:0; border-top:1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); font-style:normal; }
+.hr-line small { position:absolute; left:calc(-1 * var(--hr-axis)); top:0; translate:0 -50%; line-height:1; font-variant-numeric:tabular-nums; }
 .hr-area { position:absolute; inset:0 var(--hr-end) 0 var(--hr-axis); }
 .hr-area svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
 .hr-fill-top { stop-color:var(--hr-line); stop-opacity:.5; }
 .hr-fill-end { stop-color:var(--hr-line); stop-opacity:0; }
 .hr-stroke { fill:none; stroke:var(--hr-line); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
 .hr-dot { position:absolute; width:12px; height:12px; translate:-50% -50%; border-radius:50%; background:var(--hr-line); box-shadow:0 0 0 2px var(--fh-bg); pointer-events:none; }
-.hr-peak b { position:absolute; left:50%; bottom:calc(100% + 4px); translate:-50% 0; font-size:var(--fh-text-md); font-weight:850; line-height:1; text-shadow:0 0 6px var(--fh-bg), 0 0 3px var(--fh-bg); }
+.hr-peak b { position:absolute; left:50%; bottom:calc(100% + 4px); translate:-50% 0; white-space:nowrap; font-size:var(--fh-text-md); font-weight:850; line-height:1; text-shadow:0 0 6px var(--fh-bg), 0 0 3px var(--fh-bg); }
 .hr-cursor { position:absolute; inset-block:0; width:1px; background:color-mix(in srgb, var(--fh-ink) 50%, transparent); pointer-events:none; }
 .hr-chart:not([data-reading]) :is(.hr-cursor, .hr-at) { display:none; }
 .hr-at { background:var(--fh-ink); }
@@ -27,5 +27,14 @@
 /* A finished run: the numbers, then the line in the height that is left; a phone on its side scrolls instead. */
 .tm-result:has(.hr-chart) { align-content:stretch; grid-template-rows:auto auto minmax(170px, 1fr) auto auto; min-height:0; }
 .tm-result .hr-chart { width:100%; max-height:420px; }
-/* A finished workout scrolls, so its line has a height of its own. */
-.fit-summary > .hr-chart { height:clamp(210px, 32dvh, 300px); flex:none; padding-block:var(--fh-space-2); }
+/* A finished or past workout scrolls, so its line has a height of its own. */
+.fit-summary > .hr-chart, .fit-history .hr-chart { height:clamp(210px, 32dvh, 300px); flex:none; padding-block:var(--fh-space-2); }
+/* A past run's line opens under its row, above the row's own stretched button. */
+.fit-list .hr-chart { grid-column:1 / -1; position:relative; z-index:1; animation:hr-open .3s ease backwards; }
+.fit-list li .hr-chart .hr-head, .fit-list li .hr-chart .hr-times { display:flex; }
+.fit-list li .hr-chart :is(.hr-plot, .hr-area) { display:block; }
+.fit-page .fit-list button.fit-run-open { display:inline-flex; align-items:center; gap:var(--fh-space-1); }
+.fit-list li .fit-run-open .icon { width:18px; height:18px; flex:none; color:var(--fh-muted); transition:rotate .25s ease; }
+.fit-list .fit-run-open[aria-expanded="true"] .icon { rotate:180deg; }
+@keyframes hr-open { from { opacity:0; translate:0 -8px; } }
+@media (prefers-reduced-motion:reduce) { .fit-list .hr-chart { animation:none; } .fit-list li .fit-run-open .icon { transition:none; } }

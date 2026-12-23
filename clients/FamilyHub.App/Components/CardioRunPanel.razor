@@ -216,7 +216,7 @@
         if (result is not null)
         {
             trace = Sensor?.Trace(result.When, DateTimeOffset.UtcNow);
-            pending = FitnessRecords.Cardio(result with { Heart = trace?.Stats });
+            pending = FitnessRecords.Cardio(result with { Heart = trace?.Stats, HeartLine = trace?.Points });
             await Save();
         }
         else saving = false;

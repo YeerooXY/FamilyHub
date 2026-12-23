@@ -3,7 +3,7 @@
 DAYS = ("push", "pull", "legs", "upper", "full", "arms", "core")
 SPORTS = ("cycling", "walking", "running", "swimming", "hiking", "ball", "yoga", "other")
 EFFORTS = ("easy", "moderate", "hard")
-HEART = ("bpm_avg", "bpm_max")
+HEART = ("bpm_avg", "bpm_max", "bpm_line")
 
 
 def _number(value, low, high):
@@ -33,9 +33,17 @@ def _list(value, high):
 
 def _heart(data):
     """Whether the optional heart rate is valid: the average and the highest together, in beats per minute."""
-    if "bpm_avg" not in data and "bpm_max" not in data:
+    if not any(key in data for key in HEART):
         return True
-    return _int(data.get("bpm_avg"), 25, 250) and _int(data.get("bpm_max"), data["bpm_avg"], 250)
+    return (_int(data.get("bpm_avg"), 25, 250) and _int(data.get("bpm_max"), data["bpm_avg"], 250)
+            and ("bpm_line" not in data or _heart_line(data["bpm_line"], data["bpm_max"])))
+
+
+def _heart_line(line, highest):
+    """Whether a heart rate over time is valid: seconds and beats per minute in turn, in order; 0 beats mark a gap in the readings."""
+    if _list(line, 480) is None or len(line) % 2 or not all(_int(second, 0, 43200) for second in line[::2]):
+        return False
+    return line[::2] == sorted(line[::2]) and all(bpm == 0 and type(bpm) is int or _int(bpm, 25, highest) for bpm in line[1::2])
 
 
 def clean_lift(data):

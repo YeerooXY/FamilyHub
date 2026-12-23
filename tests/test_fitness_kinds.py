@@ -142,6 +142,15 @@ class FitnessKindTests(test_fitness.FitnessTests):
                 # An older app leaves the heart rate out when it saves a correction: the saved one stays.
                 self.assertEqual(put(data), 200)
                 self.assertEqual(kept(), {**data, **heart})
+                # The line over time stays too, also when an app that does not know it sends the same numbers; new numbers drop it.
+                line = {**heart, "bpm_line": [0, 98, 30, 171, 31, 0, 400, 120]}
+                self.assertEqual(put({**data, **line}), 200)
+                for older in (data, {**data, **heart}):
+                    self.assertEqual(put(older), 200)
+                    self.assertEqual(kept(), {**data, **line})
+                for bad in ([], [0], [0, 172], [0, 24], [0, 120.5], [0, True], [30, 120, 0, 120], [-1, 120], [0, 120] * 241, "0,120", None):
+                    self.assertEqual(put({**data, **heart, "bpm_line": bad}), 400, bad)
+                self.assertEqual(put({**data, "bpm_line": [0, 120]}), 400)
                 self.assertEqual(put({**data, "bpm_avg": 25, "bpm_max": 250}), 200)
                 self.assertEqual(kept(), {**data, "bpm_avg": 25, "bpm_max": 250})
                 for bad in ({"bpm_avg": 132}, {"bpm_max": 171}, {"bpm_avg": 24, "bpm_max": 171}, {"bpm_avg": 132, "bpm_max": 251}, {"bpm_avg": 172, "bpm_max": 171},

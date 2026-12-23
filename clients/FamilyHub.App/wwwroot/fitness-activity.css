@@ -14,7 +14,7 @@
 }
 
 /* Adding an activity, and what came of the last save. */
-.fit-page button.fit-activity-add { flex:none; display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); width:100%; max-width:360px; min-height:var(--fh-control-lg); margin-inline:auto; padding-inline:var(--fh-space-5); }
+.fit-page button.fit-activity-add { flex:none; display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); width:100%; max-width:360px; margin-bottom:var(--fh-space-3); min-height:var(--fh-control-lg); margin-inline:auto; padding-inline:var(--fh-space-5); }
 .fit-activity-add .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 .fit-page .fit-saved-note { margin:0; padding-block:var(--fh-space-2); text-align:center; }
 .fit-page .fit-saved-note:empty { padding:0; }

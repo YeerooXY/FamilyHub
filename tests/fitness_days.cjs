@@ -60,12 +60,12 @@ async function run(name, engine, options, sizes) {
         // A week of training before today: the bench press twice, and a cardio run and a weigh-in that stay out of the workouts.
         await post('reset'); await post('seed/new');
         const day = 86400, noon = Math.floor(new Date().setHours(12, 0, 0, 0) / 1000); // Near midnight, minutes before now are another date.
-        // Yesterday's bench press and run have a heart rate; the push-ups and last week's lift do not.
-        const lifts = [[8, 'Bench press', [set(20, 8, [20, 8], true), set(40, 8), set(40, 8), set(40, 6)]], [1, 'Bench press', [set(42.5, 8), set(42.5, 9, [42.5, 8]), set(42.5, 7, [42.5, 8])], {bpm_avg: 128, bpm_max: 157}],
+        // Yesterday's bench press and run have a heart rate over time, last week's bench press only its numbers; the push-ups have none.
+        const lifts = [[8, 'Bench press', [set(20, 8, [20, 8], true), set(40, 8), set(40, 8), set(40, 6)], {bpm_avg: 119, bpm_max: 141}], [1, 'Bench press', [set(42.5, 8), set(42.5, 9, [42.5, 8]), set(42.5, 7, [42.5, 8])], {bpm_avg: 128, bpm_max: 157, bpm_line: [0, 96, 60, 118, 120, 141, 180, 122, 240, 152, 270, 157, 330, 131, 420, 126]}],
             [1, 'Push-up', [set(0, 12), set(0, 10)]]];
         for (const [index, [ago, exercise, sets, heart]] of lifts.entries())
             await post('entry/' + String(index + 1).padStart(32, 'a'), {kind: 'lift', at: noon - ago * day + index * 60, data: {exercise, sets, day: 'push', ...heart}});
-        await post('entry/' + '1'.padStart(32, 'c'), {kind: 'cardio', at: now() - day, data: {name: 'Treadmill run', seconds: 1500, kcal: 212.4, kg: 82.5, stoppedEarly: false, bpm_avg: 142, bpm_max: 171}});
+        await post('entry/' + '1'.padStart(32, 'c'), {kind: 'cardio', at: noon - day + 18000, data: {name: 'Treadmill run', seconds: 1500, kcal: 212.4, kg: 82.5, stoppedEarly: false, bpm_avg: 142, bpm_max: 171, bpm_line: [0, 92, 200, 128, 500, 149, 520, 0, 700, 140, 1000, 171, 1300, 155, 1500, 138]}});
 
         // The plan: Back from the day leads to the other workouts; each day of the week is one of them.
         await open();
@@ -199,6 +199,24 @@ async function run(name, engine, options, sizes) {
         await page.keyboard.press('ArrowRight');
         await focused('fit-hist-tab-activities', 'the arrow key moves to Activities');
         assert.match(await text('.fit-hist-panel'), /Treadmill run[\s\S]*142 bpm average/, `${name} the run is under Activities with its heart rate`);
+        // A run with a saved heart rate opens its line under the row; the same button closes it.
+        const run = page.locator('.fit-run-open'), chart = page.locator('.fit-list .hr-chart');
+        await run.focus(); await page.keyboard.press('Enter');
+        await chart.waitFor();
+        assert.equal(await run.getAttribute('aria-expanded'), 'true', `${name} the run says it is open`);
+        assert.match(await text('.fit-list .hr-head'), /142 Avg bpm/, `${name} the past run shows its average`);
+        assert.equal(await text('.fit-list .hr-peak'), '171', `${name} the past run marks its highest point`);
+        assert.ok((await page.locator('.fit-list .hr-peak b').boundingBox()).height < 30, `${name} the highest number stays on one line`);
+        assert.equal(await chart.locator('.hr-stroke').count(), 2, `${name} no line is drawn across the gap`);
+        await page.waitForTimeout(450);
+        const spot = await page.locator('#fit-run-heart').boundingBox();
+        await page.mouse.move(spot.x + 2, spot.y + spot.height / 2);
+        assert.match(await text('.fit-list .hr-read'), /^0:00 92 bpm$/, `${name} the pointer reads a past run`);
+        await shoot('5-run-heart');
+        await fits('a past run');
+        await run.focus(); await page.keyboard.press(' ');
+        await chart.waitFor({state: 'detached'});
+        await focused(await run.getAttribute('id'), 'closing the run keeps focus');
         await page.locator('#fit-hist-tab-workouts').click();
         const card = page.locator('.fit-hist-day').nth(1);
         const cardId = await card.getAttribute('id');
@@ -206,7 +224,8 @@ async function run(name, engine, options, sizes) {
         await focused('fit-screen-title', 'a day takes focus at its title');
         assert.match(await text('#fit-screen-title'), /Push day/, `${name} the day keeps its workout's name`);
         assert.equal(await page.locator('.fit-done-ex').count(), 2, `${name} the day lists its exercises`);
-        assert.match(await text('.fit-summary-stats'), /128 Avg bpm 157 Max bpm/i, `${name} the day shows its heart rate`);
+        assert.match(await text('.fit-summary-stats'), /kg/i, `${name} the day shows its numbers`);
+        assert.deepEqual([await text('.hr-head'), await text('.hr-peak')], ['128 Avg bpm', '157'], `${name} the day draws its heart rate, without the evening run`);
         await shoot('6-day');
         await fits('a day');
         await page.locator('#fit-hist-ex-0').click();
@@ -214,7 +233,8 @@ async function run(name, engine, options, sizes) {
         await focused('fit-screen-title', 'an exercise takes focus at its title');
         assert.match(await text('.fit-plates'), /42,5|42\.5/, `${name} each plate shows its weight`);
         assert.equal(await page.locator('.fit-hist-sets, table').count(), 0, `${name} the sets are listed once, as plates`);
-        assert.match(await text('.fit-summary-stats'), /128 Avg bpm 157 Max bpm/i, `${name} the exercise shows its heart rate`);
+        assert.match(await text('.fit-summary-stats'), /Heaviest set/i, `${name} the exercise shows its numbers`);
+        assert.deepEqual([await text('.hr-head'), await text('.hr-peak')], ['128 Avg bpm', '157'], `${name} the exercise draws its heart rate`);
         await shoot('7-exercise');
         await fits('an exercise');
         await page.locator('#fit-hist-set-2').click();
@@ -225,11 +245,17 @@ async function run(name, engine, options, sizes) {
         await focused('fit-hist-set-2', 'a corrected set returns focus to its plate');
         const fixed = (await list('lift')).find(entry => entry.id === '2'.padStart(32, 'a'));
         assert.equal(fixed?.data.sets[2].reps, 8, `${name} the server has the corrected set`);
-        assert.deepEqual([fixed.data.bpm_avg, fixed.data.bpm_max], [128, 157], `${name} a corrected set keeps the heart rate`);
+        assert.deepEqual([fixed.data.bpm_avg, fixed.data.bpm_max, fixed.data.bpm_line?.length], [128, 157, 16], `${name} a corrected set keeps the heart rate`);
         await page.locator('#fit-back').click();
         await focused('fit-hist-ex-0', 'Back returns to the exercise');
         await page.locator('#fit-back').click();
         await focused(cardId, 'Back returns to the day');
+        // A workout saved before the line was kept shows its average and highest as numbers.
+        await page.locator('.fit-hist-day').nth(2).click();
+        await focused('fit-screen-title', 'the older day takes focus at its title');
+        assert.match(await text('.fit-summary-stats'), /119 Avg bpm 141 Max bpm/i, `${name} an older workout shows its heart rate as numbers`);
+        assert.equal(await page.locator('.hr-chart').count(), 0, `${name} an older workout has no line`);
+        await page.locator('#fit-back').click();
 
         // Reduced motion: the cards and plates appear without moving; the record flame stops.
         await page.emulateMedia({reducedMotion: 'reduce'});

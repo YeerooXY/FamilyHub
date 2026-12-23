@@ -77,20 +77,12 @@ public sealed class HeartRateSession(IHeartRateTransport transport)
     const int MaxReadings = 21_600;
     readonly Queue<(DateTimeOffset At, int Bpm)> readings = new();
 
-    /// <summary>The average and highest reading between two moments; null without enough readings.</summary>
-    public HeartStats? Between(DateTimeOffset from, DateTimeOffset to)
-    {
-        List<int> found;
-        lock (readings) found = readings.Where(item => item.At >= from && item.At <= to).Select(item => item.Bpm).ToList();
-        return found.Count < MinReadings ? null : new((int)Math.Round(found.Average(), MidpointRounding.AwayFromZero), found.Max());
-    }
-
     /// <summary>The readings between two moments as a line to draw; null without enough of them.</summary>
-    public HeartTrace? Trace(DateTimeOffset from, DateTimeOffset to)
+    public HeartTrace? Trace(DateTimeOffset from, DateTimeOffset to, int most = HeartTrace.MaxPoints)
     {
         List<(DateTimeOffset At, int Bpm)> found;
         lock (readings) found = readings.Where(item => item.At >= from && item.At <= to).ToList();
-        return HeartTrace.From(found, from, to);
+        return HeartTrace.From(found, from, to, most);
     }
 
     /// <summary>A heart rate from a machine's own sensor, such as the treadmill's grips; a strap or watch that is sending goes first.</summary>

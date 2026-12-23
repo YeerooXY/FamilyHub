@@ -10,7 +10,7 @@
 <div class="fit-history" data-view="@(day is null ? "list" : "detail")">
     @if (day is { } open && Days.FirstOrDefault(item => item.Date == open) is { } shown)
     {
-        <FitnessHistoryDay @key="@($"fit-hist-day-{open:yyyyMMdd}")" Day="shown" Days="Days" From="from" Exercise="exercise" Back="CloseDay" Correct="Correct" ExerciseOpened="index => exercise = index" />
+        <FitnessHistoryDay @key="@($"fit-hist-day-{open:yyyyMMdd}")" Day="shown" Days="Days" Runs="RunsOn(open)" From="from" Exercise="exercise" Back="CloseDay" Correct="Correct" ExerciseOpened="index => exercise = index" />
     }
     else
     {
@@ -99,7 +99,11 @@
     List<WorkoutDay> days = [];
     IReadOnlyList<FitnessEntry>? daysFrom;
 
-    record Row(FitnessEntry Entry, string Icon, string Title, string Detail, bool Opens = false);
+    // Heart: a run with a saved heart rate line, which opens under its row.
+    record Row(FitnessEntry Entry, string Icon, string Title, string Detail, bool Opens = false, HeartTrace? Heart = null);
+    string? openRun;
+
+    IReadOnlyList<CardioRun> RunsOn(DateOnly date) => Entries.Where(entry => entry.Kind == "cardio" && DateOnly.FromDateTime(entry.When.LocalDateTime) == date).Select(entry => entry.ToCardioRun()).ToList();
 
     IReadOnlyList<Row> Activities => Entries.Where(entry => entry.Kind is "cardio" or "beep" or FamilyHub.Client.Core.Activities.Kind).Select(Make).OfType<Row>().OrderByDescending(row => row.Entry.When).Take(60).ToList();
     IReadOnlyList<Row> WeighIns => Entries.Where(entry => entry.Kind == "weighin").Select(Make).OfType<Row>().OrderByDescending(row => row.Entry.When).Take(60).ToList();
@@ -140,7 +144,7 @@
         <ul class="fit-list">
             @foreach (var row in rows)
             {
-                <li @key="row.Entry.Id" data-open="@(row.Opens ? "true" : null)">
+                <li @key="row.Entry.Id" data-open="@(row.Opens || row.Heart is not null ? "true" : null)">
                     <MusicIcon Name="@row.Icon" />
                     <div>
                         @if (row.Opens)
@@ -148,10 +152,16 @@
                             var id = "fit-activity-" + row.Entry.Id;
                             <button type="button" id="@id" class="fit-row-open" aria-haspopup="dialog" @onclick="() => Activity.InvokeAsync((row.Entry, id))">@row.Title</button>
                         }
+                        else if (row.Heart is not null)
+                        {
+                            var run = row.Entry.Id;
+                            <button type="button" id="@("fit-run-" + run)" class="fit-row-open fit-run-open" aria-expanded="@(openRun == run ? "true" : "false")" @onclick="() => openRun = openRun == run ? null : run">@row.Title<MusicIcon Name="chevron-down" /></button>
+                        }
                         else { <b>@row.Title</b> }
                         <small>@row.Detail</small>
                     </div>
                     <time datetime="@row.Entry.When.ToLocalTime().ToString("yyyy-MM-dd")">@row.Entry.When.ToLocalTime().ToString("d", Language.Culture)</time>
+                    @if (row.Heart is { } heart && openRun == row.Entry.Id) { <HeartChart Trace="heart" Id="fit-run-heart" /> }
                 </li>
             }
         </ul>
@@ -165,7 +175,7 @@
             {
                 case "cardio":
                     var run = entry.ToCardioRun();
-                    return new(entry, "treadmill", L[string.IsNullOrWhiteSpace(run.Name) ? "Treadmill run" : run.Name].Value, Facts(run.Seconds, null, run.Kcal, run.Heart));
+                    return new(entry, "treadmill", L[string.IsNullOrWhiteSpace(run.Name) ? "Treadmill run" : run.Name].Value, Facts(run.Seconds, null, run.Kcal, run.Heart), Heart: HeartTrace.Saved(run.Heart, run.HeartLine));
                 case FamilyHub.Client.Core.Activities.Kind:
                     var session = entry.ToActivity();
                     var sport = FamilyHub.Client.Core.Activities.Find(session.Sport);

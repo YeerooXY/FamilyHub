@@ -263,7 +263,8 @@ else
         PendingFitness lift;
         try
         {
-            var log = workout.Result(note) with { Strong = Strong, Light = Light, Heart = Heart(workout) };
+            var heart = Heart(workout);
+            var log = workout.Result(note) with { Strong = Strong, Light = Light, Heart = heart?.Stats, HeartLine = heart?.Points };
             lift = FitnessRecords.Lift(log, id);
             outbox!.Add(lift);
             history[id] = log;
@@ -295,7 +296,7 @@ else
     }
 
     // From the exercise's start to its last set, so a correction saved later keeps the same heart rate.
-    HeartStats? Heart(WorkoutSession done) => (Services.GetService(typeof(HeartRateSession)) as HeartRateSession)?.Between(done.Started, done.Sets[^1].At ?? DateTimeOffset.UtcNow);
+    HeartTrace? Heart(WorkoutSession done) => (Services.GetService(typeof(HeartRateSession)) as HeartRateSession)?.Trace(done.Started, done.Sets[^1].At ?? DateTimeOffset.UtcNow, 40);
 
     async Task Done()
     {
