@@ -1,18 +1,16 @@
+@* The selected section's speed and incline, large, as on the running screen. *@
 <div class="tm-values">
-    @Cell("time", "Time", Block is null ? "—" : TreadmillSetupChart.Clock(Block.Seconds), less: "Shorter", more: "Longer")
-    @Cell("calories", "Calories", Block is null ? "—" : L["~{0:0}", Calories].Value, "kcal")
     @Cell("speed", "Speed", Block is null ? "—" : L["{0:0.0}", Block.SpeedKmh].Value, "km/h", "Slower", "Faster")
-    @Cell("incline", "Incline", Block is null ? "—" : L["{0:0.#}%", Block.InclinePercent].Value, less: "Flatter", more: "Steeper", unavailable: !CanIncline)
+    @Cell("incline", "Incline", Block is null ? "—" : L["{0:0.#}%", Block.InclinePercent].Value, null, "Flatter", "Steeper", !CanIncline)
 </div>
 
 @code {
     [Parameter] public CardioBlock? Block { get; set; }
-    [Parameter] public double Calories { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public bool CanIncline { get; set; }
     [Parameter] public EventCallback<(string Field, int Direction)> Step { get; set; }
 
-    RenderFragment Cell(string id, string label, string value, string? unit = null, string? less = null, string? more = null, bool unavailable = false) =>
+    RenderFragment Cell(string id, string label, string value, string? unit, string less, string more, bool unavailable = false) =>
         @<TreadmillValue Field="@id" Label="@label" Value="@value" Unit="@(Block is null ? null : unit)" Less="@less" More="@more"
                          Busy="@(Busy || Block is null || unavailable)" Unavailable="unavailable" Hold="true" Step="Step" />;
 }

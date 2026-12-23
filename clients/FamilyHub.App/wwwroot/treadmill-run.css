@@ -1,80 +1,41 @@
-.tm-stage { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); }
-.tm-stage .tm-header { display:grid; grid-template-columns:var(--tm-target) minmax(0, max-content) auto; justify-content:start; }
-.tm-stage h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0; font-size:var(--fh-text-2xl); }
-.tm-stage .tm-header .tm-totals { gap:clamp(10px, 2vw, 25px); }
-.tm-readout-section { grid-column:1 / -1; margin:0; text-align:center; font-size:var(--fh-text-xs); color:var(--fh-muted); }
-.tm-stage .tm-preview .tm-plan-lines { opacity:.32; }
-.tm-playhead { position:absolute; inset-block:0; left:var(--tm-x); border-inline-start:2px solid var(--fh-ink); pointer-events:none; }
-.tm-stage .tm-strip-block[aria-current] { color:var(--fh-on-accent); }
-.tm-stage .tm-strip-block[aria-current]::before { background:var(--fh-accent); }
-.tm-stage .tm-strip-block { pointer-events:none; }
-.tm-stage .tm-strip-block > span { white-space:nowrap; }
-.tm-stage .tm-strip-short { display:none; }
-@container (20px <= width < 6em) {
-    .tm-stage .tm-strip-full { display:none; }
-    .tm-stage .tm-strip-short { display:inline; }
-}
-@container (20px <= width < 10em) {
-    .tm-stage .tm-strip-full:lang(hu) { display:none; }
-    .tm-stage .tm-strip-short:lang(hu) { display:inline; }
-}
-.tm-playhead { transition:left .38s ease-out; }
-#tm-elapsed-clip rect { transition:width .38s ease-out; }
+/* The running screen (ring, owner's pick 23 Dec 2026). The column, values and buttons come from treadmill.css. */
+.tm-stage h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0; font-size:var(--fh-text-lg); font-weight:750; }
+.tm-stage h2:focus, .tm-result h3:focus { outline:none; }
 
-.tm-countdown, .tm-result { border-radius:var(--tm-radius); }
-.tm-countdown { display:grid; gap:var(--fh-space-1); text-align:center; align-content:center; min-width:0; padding:var(--fh-space-2) var(--fh-space-4); }
-.tm-countdown p { margin:0; }
-.tm-countdown-clock { display:block; font-size:var(--fh-text-4xl); font-weight:var(--fh-weight-bold); font-variant-numeric:tabular-nums; line-height:1; }
-.tm-next { font-size:var(--fh-text-sm); color:var(--fh-muted); }
-.tm-countdown progress { display:block; width:100%; height:5px; margin-block:3px; border:0; border-radius:var(--tm-radius); appearance:none; overflow:hidden; background:var(--fh-raised-2); }
-.tm-countdown progress::-webkit-progress-bar { background:var(--fh-raised-2); }
-.tm-countdown progress::-webkit-progress-value { background:var(--fh-accent); transition:width var(--fh-medium) var(--fh-ease); }
-.tm-countdown progress::-moz-progress-bar { background:var(--fh-accent); }
+/* The whole program on one line: a part per section, filled as it goes, with the time left at its end. */
+.tm-progress { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:var(--fh-space-3); }
+.tm-progress-parts { display:flex; gap:3px; height:6px; }
+.tm-progress-parts i { flex:1 1 0; min-width:1px; overflow:hidden; border-radius:var(--fh-radius-pill); background:var(--fh-raised-2); }
+.tm-progress-parts b { display:block; height:100%; border-radius:inherit; background:var(--fh-accent); transition:width .38s ease-out; }
+#cb-time-left { margin:0; color:var(--fh-muted); font-size:var(--fh-text-md); font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+.tm-ring-space { flex:1 1 0; min-height:0; margin:0; display:grid; place-items:center; container-type:size; }
+.tm-alert.tm-ring-space { font-size:var(--fh-text-lg); font-weight:700; text-align:center; container-type:normal; }
+.tm-ring { position:relative; display:grid; align-content:center; justify-items:center; gap:var(--fh-space-1); width:min(100cqw, 100cqh, 340px); aspect-ratio:1; text-align:center; }
+.tm-ring svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+.tm-ring circle { fill:none; stroke-width:12; stroke-linecap:round; }
+.tm-ring-track { stroke:var(--fh-raised-2); }
+.tm-ring-arc { stroke:var(--fh-accent); transition:stroke-dasharray 1s linear; }
+.tm-ring p { position:relative; margin:0; font-size:var(--fh-text-md); font-weight:700; }
+.tm-ring strong { position:relative; font-size:clamp(44px, 24cqmin, 84px); font-weight:850; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+.tm-ring .tm-next { max-width:74%; color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:600; }
+/* No room for the ring (a phone on its side): only the time. */
+@container (height < 150px) { .tm-ring { width:auto; aspect-ratio:auto; } .tm-ring svg { display:none; } .tm-ring strong { font-size:40px; } }
 .tm-alert { color:var(--fh-danger); }
 
-.tm-run-controls { display:grid; grid-template-rows:minmax(0, 1fr) auto; gap:var(--tm-gap); min-width:0; min-height:0; }
-.tm-run-controls:has(.tm-hold) { grid-template-rows:minmax(0, 1fr) auto auto; }
-.tm-stage .tm-values { grid-template-rows:repeat(2, minmax(0, 1fr)); align-content:stretch; }
-.tm-stage .tm-values:has([data-field="heart"]) { grid-template-rows:repeat(3, minmax(0, 1fr)); }
-.tm-stage .tm-value-cell[data-field="heart"] { grid-column:1 / -1; }
-.tm-stage [data-field="heart"] .tm-value-controls { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-3); }
-.tm-hold { display:flex; justify-content:space-between; gap:var(--fh-space-2); margin:0; padding-inline:var(--fh-space-2); color:var(--fh-muted); font-size:var(--fh-text-sm); }
-.tm-run-actions { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--tm-gap); }
-.tm-stage .tm-run-actions button { min-height:max(var(--tm-target), 52px); font-size:var(--fh-text-lg); }
-.tm-stage button.tm-end { font-weight:var(--fh-weight-bold); }
-.tm-stage .tm-result { grid-column:1 / -1; align-self:center; justify-self:center; display:grid; justify-items:center; gap:var(--fh-space-4); width:min(100%, 560px); text-align:center; }
-.tm-result h3, .tm-result p { margin:0; }
-.tm-result .tm-run-actions { width:100%; }
-/* With a heart rate the result has four numbers: two a row on phones. */
-@media (max-width:520px) { .tm-result .tm-totals:has(> :nth-child(3)) { display:grid; grid-template-columns:1fr 1fr; gap:var(--fh-space-4); }
-    .tm-result .tm-totals:has(> :nth-child(3)) > div { border:0; padding:0; } }
-.tm-result .tm-run-actions:has(> :only-child) { grid-template-columns:1fr; }
+.tm-run-controls { display:grid; gap:clamp(10px, 2dvh, 20px); min-width:0; }
+.tm-hold { margin:0; color:var(--fh-muted); font-size:var(--fh-text-sm); text-align:center; }
+.tm-hold.tm-alert { color:var(--fh-danger); font-weight:700; }
+.tm-run-actions { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:var(--fh-space-3); }
+.tm-stage .tm-run-actions button { min-height:max(var(--tm-target), 54px); font-size:var(--fh-text-lg); }
+.tm-stage .tm-run-actions button.tm-end, .tm-stage .tm-run-actions button.tm-end:hover { border:0; box-shadow:none; background:color-mix(in srgb, var(--fh-ink) 12%, transparent); color:var(--fh-danger); font-weight:800; }
 
-@media (min-width:900px) {
-    .tm-stage { grid-template: auto minmax(0, 1fr) auto / minmax(0, 2fr) minmax(342px, 1fr); }
-    .tm-stage .tm-header { grid-column:1 / -1; }
-    .tm-stage .tm-run-controls { grid-column:2; grid-row:2 / 4; }
-    .tm-stage .tm-values { grid-template:repeat(4, minmax(0, 1fr)) / minmax(0, 1fr); }
-    .tm-stage .tm-values:has([data-field="heart"]) { grid-template-rows:repeat(5, minmax(0, 1fr)); }
-    .tm-stage .tm-countdown { grid-column:1; grid-row:3; min-height:clamp(128px, 19dvh, 200px); }
-}
-@media (min-width:1920px) {
-    .tm-countdown-clock { font-size:var(--fh-text-5xl); }
-    .tm-countdown #tm-now { font-size:var(--fh-text-lg); }
-}
-@media (max-width:899px) {
-    .tm-stage h2 { font-size:var(--fh-text-lg); }
-    .tm-stage .tm-header { grid-template-columns:var(--tm-target) minmax(0, 1fr); gap:0 var(--fh-space-2); padding-block:0 var(--fh-space-2); }
-    .tm-stage .tm-run-totals { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0; text-align:center; }
-    .tm-stage .tm-run-totals > div { padding:0; }
-    .tm-stage .tm-totals dd { font-size:var(--fh-text-md); }
-    .tm-stage .tm-values { grid-template-rows:repeat(2, auto); }
-    .tm-stage .tm-values:has([data-field="heart"]) { grid-template-rows:repeat(3, auto); }
-    .tm-stage .tm-value-controls output { font-size:var(--fh-text-xl); }
-    .tm-stage .tm-value-cell { min-height:0; padding-block:3px; }
-    .tm-stage .tm-graph-head > span { overflow-wrap:normal; }
-}
-@media (prefers-reduced-motion:reduce) {
-    .tm-countdown progress::-webkit-progress-value { transition:none; }
-    .tm-playhead, #tm-elapsed-clip rect { transition:none; }
-}
+.tm-result { flex:1; display:grid; align-content:center; justify-items:center; gap:var(--fh-space-5); text-align:center; }
+.tm-result h3 { margin:0; font-size:var(--fh-text-2xl); }
+.tm-result p { margin:0; color:var(--fh-muted); }
+.tm-result .tm-run-actions { width:100%; }
+.tm-result .tm-run-actions:has(> :only-child) { grid-template-columns:1fr; }
+/* With a heart rate the result has four numbers: two a row on phones. */
+@media (max-width:520px) { .tm-result .tm-totals:has(> :nth-child(3)) { display:grid; grid-template-columns:1fr 1fr; gap:var(--fh-space-4) var(--fh-space-5); } }
+@media (min-width:1920px) { .tm-stage .tm-run-actions button { min-height:68px; } .tm-ring { width:min(100cqw, 100cqh, 420px); } .tm-ring p, #cb-time-left { font-size:var(--fh-text-lead); } }
+@media (prefers-reduced-motion:reduce) { .tm-progress-parts b, .tm-ring-arc { transition:none; } }

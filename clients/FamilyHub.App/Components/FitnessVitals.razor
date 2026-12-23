@@ -1,0 +1,18 @@
+@* One quiet line of live values: heart rate when there is a reading, distance on the treadmill, and calories. *@
+<dl class="fit-vitals">
+    @if (Bpm is { } bpm)
+    {
+        <div class="wk-stat-heart"><dt class="fit-visually-hidden">@L["Heart rate"]</dt><dd id="tm-value-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>@bpm<small>bpm</small></dd></div>
+    }
+    @if (Km is { } km)
+    {
+        <div><dt class="fit-visually-hidden">@L["Distance"]</dt><dd id="tm-value-distance">@km.ToString("0.00", Language.Culture)<small>km</small></dd></div>
+    }
+    <div class="wk-stat-kcal"><dt class="fit-visually-hidden">@L["Calories burned"]</dt><dd id="tm-value-calories"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.3 2.4-5.2 3.6-8.7 1.6 1.4 2.4 3 2.4 4.6 1.2-.6 2-1.9 2.2-3.6 2.3 2 4.8 4.8 4.8 7.9C18.5 18.4 16 21 12 21z" /></svg>@((int)Math.Round(Kcal))<small>kcal</small></dd></div>
+</dl>
+
+@code {
+    [Parameter] public int? Bpm { get; set; }
+    [Parameter] public double Kcal { get; set; }
+    [Parameter] public double? Km { get; set; }
+}

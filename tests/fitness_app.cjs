@@ -225,7 +225,7 @@ async function run(name, engine, options) {
         await page.locator('#tm-close-tools').click();
         await page.locator('#tm-start').click();
         await page.locator('#cb-pause:not([aria-disabled=true])').waitFor();
-        await page.locator('.tm-stage [data-field="heart"] .fit-chip').waitFor();
+        await page.locator('.tm-stage #tm-value-heart').waitFor();
         const runSize = await page.evaluate(() => {
             const stage = document.querySelector('.tm-stage');
             const bottom = document.querySelector('#cb-stop').getBoundingClientRect().bottom;

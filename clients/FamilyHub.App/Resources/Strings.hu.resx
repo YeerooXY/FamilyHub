@@ -2589,8 +2589,6 @@
   <data name="Program name" xml:space="preserve"><value>Program neve</value></data>
   <data name="Block {0}" xml:space="preserve"><value>{0}. szakasz</value></data>
   <data name="Duration (seconds)" xml:space="preserve"><value>Időtartam (másodperc)</value></data>
-  <data name="Speed (km/h)" xml:space="preserve"><value>Sebesség (km/h)</value></data>
-  <data name="Incline (%)" xml:space="preserve"><value>Emelkedő (%)</value></data>
   <data name="Move block {0} up" xml:space="preserve"><value>A(z) {0}. szakasz feljebb helyezése</value></data>
   <data name="Move block {0} down" xml:space="preserve"><value>A(z) {0}. szakasz lejjebb helyezése</value></data>
   <data name="Delete block {0}" xml:space="preserve"><value>A(z) {0}. szakasz törlése</value></data>
@@ -2698,7 +2696,6 @@
   <data name="Pattern name" xml:space="preserve"><value>Minta neve</value></data>
   <data name="Patterns could not load. Check the connection and try again." xml:space="preserve"><value>A minták nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
   <data name="Patterns" xml:space="preserve"><value>Minták</value></data>
-  <data name="Program preview" xml:space="preserve"><value>Program előnézete</value></data>
   <data name="Program summary" xml:space="preserve"><value>Program összegzése</value></data>
   <data name="Reload patterns" xml:space="preserve"><value>Minták újratöltése</value></data>
   <data name="Remove pattern {0}" xml:space="preserve"><value>{0} minta eltávolítása</value></data>
@@ -4304,16 +4301,11 @@
   <data name="Search for releases" xml:space="preserve"><value>Kiadások keresése</value></data>
   <data name="Total time" xml:space="preserve"><value>Teljes idő</value></data>
   <data name="Save and start" xml:space="preserve"><value>Mentés és indítás</value></data>
-  <data name="Expected HR" xml:space="preserve"><value>Várt pulzus</value></data>
-  <data name="Heart rate (bpm)" xml:space="preserve"><value>Pulzus (bpm)</value></data>
-  <data name="Program time" xml:space="preserve"><value>Programidő</value></data>
   <data name="This treadmill cannot set incline." xml:space="preserve"><value>Ezen a futópadon az emelkedő nem állítható.</value></data>
   <data name="{0:0} bpm" xml:space="preserve"><value>{0:0} bpm</value></data>
   <data name="{0:0.#}%" xml:space="preserve"><value>{0:0.#}%</value></data>
   <data name="Level {0} of 5" xml:space="preserve"><value>{0}. szint az 5-ből</value></data>
-  <data name="Warm-up initial" xml:space="preserve"><value>B</value></data>
   <data name="Section {0} at {1}" xml:space="preserve"><value>{0}. szakasz, kezdés: {1}</value></data>
-  <data name="{0}, {1:0.0} km/h, estimated heart rate {2:0} bpm" xml:space="preserve"><value>{0}, {1:0.0} km/h, várható pulzus: {2:0} bpm</value></data>
   <data name="The program could not be saved. Try again." xml:space="preserve"><value>A program mentése sikertelen. Próbáld újra.</value></data>
   <data name="Walk 5 km/h" xml:space="preserve"><value>Séta 5 km/h</value></data>
   <data name="Repeat" xml:space="preserve"><value>Ismétlés</value></data>
@@ -4321,14 +4313,8 @@
   <data name="km/h" xml:space="preserve"><value>km/h</value></data>
   <data name="~{0:0}" xml:space="preserve"><value>~{0:0}</value></data>
   <data name="{0:0.0}" xml:space="preserve"><value>{0:0.0}</value></data>
-  <data name="{0}, {1:0.0} km/h, {2:0.#}% incline, estimated heart rate {3:0} bpm" xml:space="preserve"><value>{0}, {1:0.0} km/h, {2:0.#}% emelkedő, várható pulzus: {3:0} bpm</value></data>
   <data name="Final section" xml:space="preserve"><value>Utolsó szakasz</value></data>
-  <data name="Section progress" xml:space="preserve"><value>Szakasz előrehaladása</value></data>
-  <data name="Near maximum" xml:space="preserve"><value>Közel a maximumhoz</value></data>
-  <data name="Total distance" xml:space="preserve"><value>Teljes távolság</value></data>
   <data name="km" xml:space="preserve"><value>km</value></data>
-  <data name="Next: {0}, {1:0.0} km/h, {2:0.#}%" xml:space="preserve"><value>Következő: {0}, {1:0.0} km/h, {2:0.#}%</value></data>
-  <data name="Next: {0}, {1:0.0} km/h" xml:space="preserve"><value>Következő: {0}, {1:0.0} km/h</value></data>
   <data name="Merge into another playlist" xml:space="preserve"><value>Összefésülés másik lejátszási listába</value></data>
   <data name="Close merge dialog" xml:space="preserve"><value>Összefésülés bezárása</value></data>
   <data name="Merge" xml:space="preserve"><value>Összefésülés</value></data>
@@ -5052,4 +5038,6 @@
   <data name="Your changes aren’t saved. Discard them?" xml:space="preserve"><value>A módosítások nincsenek elmentve. Elveted őket?</value></data>
   <data name="Connect treadmill" xml:space="preserve"><value>Futópad csatlakoztatása</value></data>
   <data name="Skip cardio" xml:space="preserve"><value>Kardió kihagyása</value></data>
+  <data name="Next: {0:0.0} km/h, {1:0.#}%" xml:space="preserve"><value>Következő: {0:0.0} km/h, {1:0.#}%</value></data>
+  <data name="Next: {0:0.0} km/h" xml:space="preserve"><value>Következő: {0:0.0} km/h</value></data>
 </root>

@@ -7,4 +7,4 @@
 
 Checks: 57,759 core checks; `fitness_cardio_end` on the four profiles (Hungarian on Android and iPhone); `fitness_sessions` and `fitness_app` on four; `fitness_timed` on Android and iPhone; `fitness_start` on Android; `fitness_muscle_map`; `fitness_view` and `treadmill_view` on all their profiles. All browser profiles are emulated. The timing of a real treadmill's deck and a real phone are still to be checked.
 
-The new look of the workout, treadmill setup and run screens waits for the owner's choice: `docs/concepts/workout-treadmill-2026-12-23`.
+The new look that followed: `docs/verification/fitness-frameless-2026-12-23`.

@@ -1,0 +1,63 @@
+@* The program as bars (concept B, owner's pick 23 Dec 2026): one bar per section, as wide as its share of the time and as high as
+   its effort (speed and incline together). A tap selects the section. *@
+@implements IAsyncDisposable
+@using System.Globalization
+@inject IJSRuntime JS
+
+<div class="tm-section-strip" @ref="strip" role="group" aria-label="@L["Sections"].Value">
+    @{ var start = 0; var occurrences = new Dictionary<int, int>(); }
+    @for (var index = 0; index < Program.Blocks.Count; index++)
+    {
+        var block = Program.Blocks[index];
+        var source = Sources[index];
+        var occurrence = occurrences[source] = occurrences.GetValueOrDefault(source) + 1;
+        var key = $"{SectionIds[source]}-{occurrence}";
+        var style = $"--tm-left:{Share(start)}%;--tm-width:{Share(block.Seconds)}%;--tm-height:{Number(Height(block))}%";
+        <button @key="key" type="button" class="fh-btn tm-strip-block" data-section="@key" aria-pressed="@(Selected == source ? "true" : "false")"
+                aria-label="@L["Section {0} at {1}", source + 1, Clock(start)].Value" style="@style" @onclick="() => Select.InvokeAsync(source)"></button>
+        start += block.Seconds;
+    }
+    <div class="tm-strip-ghosts" aria-hidden="true"></div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CardioProgram Program { get; set; } = null!;
+    /// <summary>The edited section each block comes from; a repeated section has several blocks.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<int> Sources { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<int> SectionIds { get; set; } = [];
+    [Parameter] public int Selected { get; set; }
+    [Parameter] public EventCallback<int> Select { get; set; }
+
+    ElementReference strip;
+
+    string Share(int seconds) => Number(seconds * 100.0 / Math.Max(1, Program.TotalSeconds));
+
+    // An easy walk stays visible and the hardest section fills the height; a program of walks only stays low.
+    double Height(CardioBlock block)
+    {
+        var top = Math.Max(8, Program.Blocks.Max(Met));
+        return Math.Clamp(15 + 85 * Met(block) / top, 15, 100);
+    }
+
+    static double Met(CardioBlock block) => CardioProgram.Met(block.SpeedKmh, block.InclinePercent);
+    static string Number(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+
+    internal static string Clock(int seconds) => seconds >= 3600
+        ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
+        : $"{seconds / 60}:{seconds % 60:00}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await JS.InvokeVoidAsync("treadmillSetup.bind", strip); }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("treadmillSetup.unbind", strip); }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+}

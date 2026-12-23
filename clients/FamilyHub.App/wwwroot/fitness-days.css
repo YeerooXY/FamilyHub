@@ -7,14 +7,14 @@
 .fit-page [data-intensity="hard"] { --lv:var(--lv-hard); --lv-ink:var(--fh-level-ink-orange); }
 .fit-page [data-intensity="heavy"] { --lv:var(--lv-heavy); --lv-ink:var(--fh-level-ink-light); }
 .fit-page [data-intensity="pr"] { --lv:var(--lv-pr-mid); --lv-ink:var(--fh-level-ink-light); }
-.fit-page .fit-flame-fill, .fit-page [data-intensity="pr"] > .fit-plate .fit-plate-bar, .fit-page .wk-diff[data-intensity="pr"], .fit-page .fit-kg[data-intensity="pr"] {
+.fit-page .fit-flame-fill, .fit-page [data-intensity="pr"] > .fit-plate .fit-plate-bar, .fit-page .fit-kg[data-intensity="pr"] {
     background:var(--fh-level-pr-rainbow) 0 0 / 300% 100%; animation:fit-rainbow 6s linear infinite; text-shadow:0 1px 2px color-mix(in srgb, var(--fh-bg) 45%, transparent); }
 @keyframes fit-rainbow { from { background-position:0 0; box-shadow:0 0 12px color-mix(in srgb, var(--fh-level-pr-glow) 45%, transparent); } to { background-position:150% 0; box-shadow:0 0 12px color-mix(in srgb, var(--fh-level-pr-glow) 45%, transparent); } }
 @keyframes fit-flame { from { background-position:0 0; box-shadow:0 0 10px color-mix(in srgb, var(--fh-flame-glow) 44%, transparent); } to { background-position:0 100%; box-shadow:0 0 18px color-mix(in srgb, var(--fh-flame-glow) 65%, transparent); } }
 
 /* The same ladder on the difficulty pill and the planned weights. */
-.fit-page .wk-diff[data-intensity], .fit-page .fit-kg[data-intensity] { background:var(--lv); color:var(--lv-ink); }
-.fit-page .wk-diff[data-intensity="pr"], .fit-page .fit-kg[data-intensity="pr"] { color:var(--fh-level-ink-light); }
+.fit-page .fit-kg[data-intensity] { background:var(--lv); color:var(--lv-ink); }
+.fit-page .fit-kg[data-intensity="pr"] { color:var(--fh-level-ink-light); }
 
 /* The skull's flame flickers; the skull stays still. */
 .fit-skull { overflow:visible; }
@@ -61,7 +61,7 @@
 .fit-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
 @media (prefers-reduced-motion:reduce) {
-    .fit-page .fit-flame-fill, .fit-page [data-intensity="pr"] > .fit-plate .fit-plate-bar, .fit-page .wk-diff[data-intensity="pr"], .fit-page .fit-kg[data-intensity="pr"],
+    .fit-page .fit-flame-fill, .fit-page [data-intensity="pr"] > .fit-plate .fit-plate-bar, .fit-page .fit-kg[data-intensity="pr"],
     .fit-skull-flame, .fit-skull-core, .fit-plates li[data-done] .fit-plate-bar, .fit-plates li[data-intensity="pr"][data-done] .fit-plate-bar { animation:none; }
     .fit-page [data-intensity="pr"] > .fit-plate .fit-plate-bar { box-shadow:0 0 14px color-mix(in srgb, var(--fh-level-pr-glow) 48%, transparent); }
     .fit-plate-bar { transition:none; }
@@ -69,7 +69,8 @@
 }
 
 /* The workout stage: the plates take the dots' place under the drawing, and on the finished card they show what was done. */
-.wk-stage .wk-foot .fit-plates { max-width:420px; }
+.wk-stage .wk-foot .fit-plates { width:auto; max-width:min(100%, 420px); }
+.wk-stage .wk-foot .fit-plates li { flex:0 1 56px; width:56px; }
 .wk-finished .fit-plates { margin-top:var(--fh-space-3); max-width:420px; }
 .wk-finished[data-held] { align-content:center; }
 /* While a celebration holds the finished card, a tap anywhere on it ends the celebration. */

@@ -40,132 +40,71 @@ const chooseProgram = async (page, id) => {
 };
 
 async function assertStepperRow(page, screen) {
-    const rows = await page.locator(screen + ' .tm-value-controls[data-step]').evaluateAll(nodes => nodes.map(node =>
-        [...node.children].slice(0, 3).map(child => {
-            const {left, top, width, height} = child.getBoundingClientRect();
-            return {left, top, width, height, radius: getComputedStyle(child).borderRadius};
-        })));
-    for (const [minus, value, plus] of rows) {
-        assert(minus.left < value.left && value.left < plus.left, screen + ' stepper order');
-        assert(Math.abs(minus.top + minus.height / 2 - value.top - value.height / 2) < 1, screen + ' stepper centered');
-        assert(minus.top === plus.top && minus.height === plus.height && minus.radius === plus.radius, screen + ' stepper buttons align');
+    const rows = await page.locator(screen + ' .tm-value-cell').evaluateAll(nodes => nodes.map(node => {
+        const box = child => { const {left, top, width, height, bottom} = child.getBoundingClientRect(); return {left, top, width, height, bottom}; };
+        const [minus, plus] = node.querySelectorAll('.tm-step');
+        return {field: node.dataset.field, minus: box(minus), value: box(node.querySelector('output')), plus: box(plus)};
+    }));
+    assert(rows.length >= 2, screen + ' has its steppers');
+    for (const {field, minus, value, plus} of rows) {
+        assert(minus.top === plus.top && minus.height === plus.height && minus.left < plus.left, screen + ' stepper buttons align');
+        assert(Math.abs((minus.left + plus.left + plus.width) / 2 - value.left - value.width / 2) < 1.5, screen + ' the value is centred over its buttons ' + field);
+        if (field === 'time') assert(Math.abs(minus.top + minus.height / 2 - value.top - value.height / 2) < 1, screen + ' the time sits between its buttons');
+        else assert(value.bottom <= minus.top, screen + ' the buttons sit under the value');
+        assert(value.left >= 0 && value.left + value.width <= page.viewportSize().width, screen + ' the value fits');
     }
 }
 
-async function checkStepMotion(page, field, reduced) {
-    const line = field === 'speed' ? '.tm-speed-line' : '.tm-right-line';
-    const before = await page.locator('.tm-plan-lines ' + line).getAttribute('data-curve');
-    await page.evaluate(({line, field, before}) => {
-        const preview = document.querySelector('.tm-preview');
-        const paths = [...preview.querySelectorAll(line)];
-        const output = document.getElementById('tm-value-' + field);
-        window.stepMotion = new Promise(resolve => {
-            const observer = new MutationObserver(() => {
-                if (paths[0].dataset.curve === before) return;
-                observer.disconnect();
-                resolve({
-                    curves: paths.map(path => path.getAttribute('d') !== path.dataset.curve),
-                    digits: !!output.querySelector('.roll') || output.getAnimations({subtree: true}).length > 0
-                });
-            });
-            observer.observe(preview, {subtree:true, attributes:true, attributeFilter:['data-curve']});
-        });
-    }, {line, field, before});
+async function checkStep(page, field) {
+    const height = () => page.locator('.tm-strip-block[aria-pressed="true"]').first().evaluate(bar => bar.style.getPropertyValue('--tm-height'));
+    const setup = await page.locator('.tm-setup').count();
+    const before = setup ? await height() : null, value = await page.locator('#tm-value-' + field).innerText();
     await click(page, 'tm-' + field + '-up');
-    await page.waitForFunction(({line, before}) => {
-        const path = document.querySelector('.tm-plan-lines ' + line);
-        return path.dataset.curve !== before && path.getAttribute('d') === path.dataset.curve;
-    }, {line, before});
-    const motion = await page.evaluate(() => window.stepMotion);
-    assert(motion.curves.every(morph => morph === !reduced), field + ' morphs both layers when motion is enabled');
+    await page.waitForFunction(([id, old]) => document.getElementById(id).innerText !== old, ['tm-value-' + field, value]);
     // A value read while running changes at once: its digits never roll (owner, 22 Dec 2026).
-    assert.equal(motion.digits, false, field + ' changes without rolling digits');
+    assert.equal(await page.locator('#tm-value-' + field + ' .roll').count(), 0, field + ' changes without rolling digits');
+    if (setup) assert(parseFloat(await height()) > parseFloat(before), field + ' raises the section\'s bar');
 }
 
 async function assertLayout(page, name) {
-    await page.waitForFunction(() => !document.querySelector('.tm-section-row').getAnimations({subtree: true})
-        .some(animation => animation.playState === 'running'));
     const layout = await page.evaluate(() => {
         const main = document.querySelector('main');
         const setup = document.querySelector('.tm-setup');
-        const row = [...setup.querySelector('.tm-section-row').children];
-        const rects = row.map(node => node.getBoundingClientRect());
-        const start = document.querySelector('#tm-start').getBoundingClientRect();
-        const header = document.querySelector('.tm-program').getBoundingClientRect();
-        const totals = document.querySelector('.tm-totals').getBoundingClientRect();
-        const screen = setup.getBoundingClientRect();
-        const difficulty = setup.querySelector('.tm-difficulty').getBoundingClientRect();
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        const start = box('#tm-start'), title = box('.tm-program'), screen = setup.getBoundingClientRect();
+        const parts = ['.tm-header', '.tm-figure', '.tm-values', '.tm-timeline', '.tm-section-row', '.tm-tool-row', '.tm-sums', '.tm-actions'].map(box);
+        const bars = box('.tm-section-strip'), add = box('#tm-add');
         return {
             overflow: [document.scrollingElement, main, document.querySelector('.fit-page'), setup]
                 .map(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]),
-            alignment: rects.map(({top, height, width}, index) => [top, height, width,
-                parseFloat(getComputedStyle(row[index].querySelector('button') ?? row[index]).borderRadius)]),
             startHit: document.elementFromPoint(start.left + start.width / 2, start.top + start.height / 2)?.closest('button')?.id,
-            actionGap: setup.querySelector('.tm-actions').getBoundingClientRect().top - difficulty.bottom,
-            fits: start.bottom <= innerHeight && header.right <= totals.left + 1,
+            order: parts.slice(1).every((part, at) => part.top >= parts[at].bottom - 1),
+            inside: parts.every(part => part.left >= 16 && part.right <= innerWidth - 16),
+            title: Math.abs(title.left + title.width / 2 - innerWidth / 2), fits: start.bottom <= innerHeight && bars.right <= add.left && bars.width > 100,
+            frames: [...setup.children].filter(part => !part.matches('button, .tm-dropdown, .tm-dismiss')).map(part => getComputedStyle(part).backgroundColor),
             edges: [screen.left, innerWidth - screen.right]
         };
     });
     assert(layout.overflow.flat().every(extra => extra <= 1), name + ' overflow ' + JSON.stringify(layout.overflow));
-    assert.equal(layout.alignment.length, 4);
-    for (const rect of layout.alignment) {
-        assert(rect.every((value, i) => Math.abs(value - layout.alignment[0][i]) < 1), name + ' uneven section row');
-    }
     assert.equal(layout.startHit, 'tm-start', name + ' Start button can receive a tap');
-    assert(layout.actionGap >= 0 && layout.actionGap <= 10, name + ' Start follows Difficulty');
-    assert(layout.fits, name + ' Start and header fit');
+    assert(layout.order && layout.inside && layout.fits, name + ' parts follow each other inside the margins ' + JSON.stringify(layout));
+    assert(layout.title < 1, name + ' the program name is centred ' + layout.title);
+    assert(layout.frames.every(color => color === 'rgba(0, 0, 0, 0)'), name + ' no frame around a part ' + layout.frames);
     assert(layout.edges.every(edge => Math.abs(edge) < 1), name + ' setup reaches both edges ' + layout.edges);
     assert.equal(await page.locator('#tm-time-down').innerText(), '−', 'The minus glyph renders');
-    for (const id of ['tm-time-down', 'tm-time-up', 'tm-speed-down', 'tm-speed-up', 'tm-incline-down', 'tm-incline-up']) {
+    for (const id of ['tm-time-down', 'tm-time-up', 'tm-speed-down', 'tm-speed-up', 'tm-incline-down', 'tm-incline-up', 'tm-add', 'tm-repeat-less', 'tm-repeat-more', 'tm-remove', 'tm-level-up', 'tm-section-select']) {
         const box = await page.locator('#' + id).boundingBox();
         assert(box.width >= 44 && box.height >= 44, name + ' target size ' + id);
     }
 }
 
-async function checkGraph(page, name) {
-    const plot = page.locator('.tm-plot');
-    await plot.focus();
-    await plot.press('ArrowRight');
-    await page.waitForFunction(() => Number(document.querySelector('.tm-plot').dataset.time) > 0);
-    await plot.press('+');
-    await page.waitForFunction(() => Number(document.querySelector('.tm-plot').dataset.span) < 1);
-    const box = await plot.boundingBox();
-    if (!/android|iphone/.test(name)) {
-        await page.mouse.move(box.x + box.width * .75, box.y + box.height * .5);
-        await page.mouse.down();
-        await page.mouse.move(box.x + box.width * .3, box.y + box.height * .5, {steps: 4});
-        await page.mouse.up();
-        await page.waitForFunction(() => Number(document.querySelector('.tm-plot').dataset.offset) > 0.1);
-        await page.keyboard.down('Control');
-        await page.mouse.wheel(0, -180);
-        await page.keyboard.up('Control');
-        await page.waitForFunction(() => Number(document.querySelector('.tm-plot').dataset.span) < .6);
-    }
-    if (name.includes('android')) {
-        const session = await page.context().newCDPSession(page);
-        const before = Number(await plot.getAttribute('data-span'));
-        const y = Math.round(box.y + box.height / 2);
-        const x = Math.round(box.x + box.width / 2);
-        const touch = (type, distances) => session.send('Input.dispatchTouchEvent', {
-            type, touchPoints: distances.map((distance, id) => ({x: x + distance, y, id}))
-        });
-        await touch('touchStart', [-30, 30]);
-        await touch('touchMove', [-60, 60]);
-        await touch('touchEnd', []);
-        await page.waitForFunction(value => Number(document.querySelector('.tm-plot').dataset.span) < value, before);
-        await session.detach();
-    }
-    for (let step = 0; step < 8; step++) {
-        if (Number(await plot.getAttribute('data-span')) === 1) break;
-        const previous = Number(await plot.getAttribute('data-span'));
-        await plot.press('-');
-        await page.waitForFunction(value => Number(document.querySelector('.tm-plot').dataset.span) > value, previous);
-    }
+async function checkBars(page, name) {
     if (name.includes('-tv-')) {
-        await plot.press('ArrowDown');
-        await focus(page, 'tm-section-select');
+        await page.locator('#tm-speed-down').focus();
+        await page.keyboard.press('ArrowRight');
+        await focus(page, 'tm-speed-up');
         await page.keyboard.press('ArrowDown');
-        await focus(page, 'tm-time-down');
+        await page.waitForFunction(() => document.activeElement.matches('.tm-strip-block, #tm-add'));
     }
     const last = page.locator('.tm-strip-block').last();
     if (/android|iphone/.test(name)) await last.tap();
@@ -201,90 +140,80 @@ async function checkRepeats(page) {
 }
 
 async function checkSectionMotion(page, reduced) {
-    await page.waitForFunction(() => !document.querySelector('.tm-preview').getAnimations({subtree:true})
-        .some(animation => animation.playState === 'running'));
+    const settled = () => page.waitForFunction(() => !document.querySelector('.tm-section-strip').getAnimations({subtree:true}).some(animation => animation.playState === 'running'));
+    await settled();
     await page.evaluate(() => {
         window.tmMotion = [];
-        const preview = document.querySelector('.tm-preview');
-        const read = () => {
-            const added = preview.querySelector('[data-section]:nth-child(6)');
-            const removed = preview.querySelector('.tm-strip-ghosts .tm-strip-block');
-            const line = preview.querySelector('.tm-speed-line');
+        const strip = document.querySelector('.tm-section-strip');
+        const frame = () => {
+            const added = strip.querySelector('[data-section]:nth-child(6)');
             window.tmMotion.push({
                 added: added && parseFloat(getComputedStyle(added).width),
-                addedTarget: added && parseFloat(added.style.getPropertyValue('--tm-width')) / 100 *
-                    added.parentElement.getBoundingClientRect().width,
-                removed: Boolean(removed), morph: line.getAttribute('d') !== line.dataset.curve
+                addedTarget: added && parseFloat(added.style.getPropertyValue('--tm-width')) / 100 * strip.getBoundingClientRect().width,
+                removed: Boolean(strip.querySelector('.tm-strip-ghosts .tm-strip-block'))
             });
+            window.tmMotionFrame = requestAnimationFrame(frame);
         };
-        const frame = () => { read(); window.tmMotionFrame = requestAnimationFrame(frame); };
         frame();
     });
     await click(page, 'tm-add');
     await stripCount(page, 6);
-    await page.waitForFunction(() => window.tmMotion.some(frame => frame.added > 0) &&
-        !document.querySelector('.tm-preview').getAnimations({subtree:true}).some(a => a.playState === 'running'));
+    await page.waitForFunction(() => window.tmMotion.some(frame => frame.added > 0));
+    await settled();
     await click(page, 'tm-remove');
     await stripCount(page, 5);
-    await page.waitForFunction(() => !document.querySelector('.tm-preview').getAnimations({subtree:true})
-        .some(animation => animation.playState === 'running'));
-    const frames = await page.evaluate(() => {
-        cancelAnimationFrame(window.tmMotionFrame);
-        return window.tmMotion;
-    });
+    await settled();
+    const frames = await page.evaluate(() => { cancelAnimationFrame(window.tmMotionFrame); return window.tmMotion; });
     assert.equal(frames.some(frame => frame.added && frame.added < frame.addedTarget - 1), !reduced, 'New section width animates');
     assert.equal(frames.some(frame => frame.removed), !reduced, 'Deleted section collapses before leaving');
-    assert.equal(frames.some(frame => frame.morph), !reduced, 'The path morphs with the strip');
 }
 
-async function checkRun(page, name, reduced) {
+async function checkRun(page, name) {
     const belt = () => page.request.get(origin + '/fixture/fitness/state').then(response => response.json());
     const pause = page.locator('#cb-pause');
-    const plot = page.locator('.tm-plot');
     const allowed = await pause.getAttribute('aria-disabled');
     assert.notEqual(allowed, 'true', 'The belt has reached its first section');
-    await page.waitForFunction(() => Number(document.querySelector('#tm-elapsed-clip rect').getAttribute('width')) > 0);
+    await page.waitForFunction(() => parseFloat(document.querySelector('.tm-progress-parts b').style.width) > 0);
     const bar = await page.evaluate(() => {
-        const bounds = id => document.getElementById(id).getBoundingClientRect();
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
         const stage = document.querySelector('.tm-stage');
-        const pause = bounds('cb-pause'), end = bounds('cb-stop');
-        const totals = [...stage.querySelectorAll('.tm-run-totals > div')].map(node => node.getBoundingClientRect());
-        const cells = [...stage.querySelectorAll('.tm-value-cell')].map(node => node.getBoundingClientRect());
+        const pause = bounds('#cb-pause'), end = bounds('#cb-stop'), ring = bounds('.tm-ring'), title = bounds('#cb-run-title');
+        const parts = ['.tm-header', '.tm-progress', '.tm-ring', '.tm-values', '.fit-vitals', '.tm-run-actions'].map(bounds);
+        const inside = [...document.querySelectorAll('.tm-ring > :is(p, strong)')].map(node => node.getBoundingClientRect());
         return {
             overflow: [document.scrollingElement, document.querySelector('main'), document.querySelector('.fit-page'), stage]
                 .map(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]),
             edges: [stage.getBoundingClientRect().left, innerWidth - stage.getBoundingClientRect().right],
             aligned: pause.top === end.top && pause.height === end.height && end.bottom <= innerHeight &&
                 getComputedStyle(document.getElementById('cb-pause')).borderRadius === getComputedStyle(document.getElementById('cb-stop')).borderRadius,
-            totalsAlign: totals.length === 3 && totals.every(cell => cell.top === totals[0].top &&
-                (innerWidth >= 900 || Math.abs(cell.width - totals[0].width) < 1)),
-            heights: cells.map(cell => cell.height),
+            order: parts.slice(1).every((part, at) => part.top >= parts[at].bottom - 1) && parts.every(part => part.left >= 16 && part.right <= innerWidth - 16),
+            centred: [ring, title].map(box => Math.abs(box.left + box.width / 2 - innerWidth / 2)),
+            ring: [ring.width, ring.height], text: inside.every((box, at) => box.left > ring.left + 14 && box.right < ring.right - 14 && (!at || box.top >= inside[at - 1].bottom - 1)),
             target: document.elementFromPoint(end.x + end.width / 2, end.y + end.height / 2)?.id
         };
     });
     assert(bar.overflow.flat().every(extra => extra <= 1), name + ' run overflow ' + JSON.stringify(bar.overflow));
     assert(bar.edges.every(edge => Math.abs(edge) < 1));
-    assert(bar.aligned && bar.totalsAlign && bar.target === 'cb-stop', name + ' run actions and header align');
-    if (!/android|iphone/.test(name)) assert(Math.max(...bar.heights) - Math.min(...bar.heights) < 1);
+    assert(bar.aligned && bar.order && bar.text && bar.target === 'cb-stop', name + ' the run screen lines up ' + JSON.stringify(bar));
+    assert(bar.centred.every(off => off < 1) && bar.ring[0] >= 170 && Math.abs(bar.ring[0] - bar.ring[1]) < 1, name + ' a round ring in the middle ' + JSON.stringify(bar));
     await assertStepperRow(page, '.tm-stage');
-    await plot.focus();
-    await plot.press('ArrowRight');
-    await page.locator('.tm-cursor').waitFor();
+    // Every value shows once (owner, 23 Dec 2026).
+    const shown = await page.locator('.tm-stage').innerText();
+    for (const unit of [/km\/h/g, /\bkm\b(?!\/)/g, /kcal/g, /bpm/g, /Section \d/g]) {
+        const count = (shown.replace(/Next:.*/g, '').match(unit) ?? []).length;
+        assert(count <= 1, name + ' repeats ' + unit + ': ' + shown.replace(/\s+/g, ' '));
+    }
     await page.waitForFunction(() => document.querySelector('#tm-now').textContent === 'Section 1');
-    const warmup = page.getByRole('img', {name: 'Warm-up', exact: true});
-    assert.equal(await warmup.locator('span:visible').count(), 1);
-    assert.match(await warmup.locator('span:visible').innerText(), /^(W|Warm-up)$/);
     const before = await belt();
-    await checkStepMotion(page, 'speed', reduced);
+    await checkStep(page, 'speed');
     await text(page, 'tm-value-speed', (before.speed + .5).toFixed(1) + ' km/h');
     const stepped = await belt();
     assert.equal(stepped.speed, before.speed + .5, 'The speed step reaches the belt');
     if (!name.includes('iphone')) {
-        await checkStepMotion(page, 'incline', reduced);
+        await checkStep(page, 'incline');
         await text(page, 'tm-value-incline', '1%');
         assert((await belt()).incline > 0, 'The incline step reaches the belt');
     }
-    const adjustedCurve = await page.locator('.tm-plan-lines .tm-speed-line').getAttribute('data-curve');
     if (name.includes('-tv-')) {
         await pause.focus();
         await pause.press('ArrowRight');
@@ -321,13 +250,7 @@ async function checkRun(page, name, reduced) {
         assert.equal(speeds(writes.slice(at))[0], speeds(writes.slice(0, at)).at(-1), 'Resume restores the speed from before the pause');
         await page.waitForFunction(value => document.querySelector('#cb-time-left').innerText !== value, clock);
     }
-    if (name === 'windows-1280x720') {
-        await text(page, 'tm-now', 'Section 2');
-        await page.waitForFunction(previous => {
-            const line = document.querySelector('.tm-plan-lines .tm-speed-line');
-            return line.dataset.curve !== previous && line.getAttribute('d') === line.dataset.curve;
-        }, adjustedCurve);
-    }
+    if (name === 'windows-1280x720') await text(page, 'tm-now', 'Section 2');
 }
 
 async function run(name, engine, options, index) {
@@ -395,14 +318,14 @@ async function run(name, engine, options, index) {
         await chooseProgram(page, 'b'.repeat(32));
         await stripCount(page, 5);
         await text(page, 'tm-total', '48:00');
-        await checkGraph(page, name);
+        await checkBars(page, name);
         await click(page, 'tm-section-select');
         await focus(page, 'tm-section-option-4');
         await click(page, 'tm-section-option-1');
         await focus(page, 'tm-section-select');
         await text(page, 'tm-section-select', 'Section 2');
         await assertStepperRow(page, '.tm-setup');
-        await checkStepMotion(page, 'speed', index % 2 !== 0);
+        await checkStep(page, 'speed');
         await text(page, 'tm-start', 'Save and start');
         await text(page, 'tm-value-speed', '5.5 km/h');
         await click(page, 'tm-speed-down');
@@ -410,22 +333,13 @@ async function run(name, engine, options, index) {
         await click(page, 'tm-level-up');
         await text(page, 'tm-start', 'Save and start');
 
-        const secondAxis = page.locator('.tm-graph-head > .tm-right-label');
-        if (name.includes('iphone')) {
-            assert.equal(await secondAxis.innerText(), 'Heart rate (bpm)');
-            assert.equal(await page.locator('#tm-incline-up').getAttribute('aria-disabled'), 'true');
-        } else {
-            assert.equal(await secondAxis.innerText(), 'Incline (%)');
-            assert.notEqual(await page.locator('#tm-incline-up').getAttribute('aria-disabled'), 'true');
-        }
-        // Put the marker over the middle of the program and clear pointer hover for the visual record.
+        if (name.includes('iphone')) assert.equal(await page.locator('#tm-incline-up').getAttribute('aria-disabled'), 'true');
+        else assert.notEqual(await page.locator('#tm-incline-up').getAttribute('aria-disabled'), 'true');
         await page.locator('.tm-strip-block').nth(2).click();
         await text(page, 'tm-section-select', 'Section 3');
         await page.mouse.move(0, 0);
         if (output) {
             await fs.mkdir(output, {recursive: true});
-            await page.waitForFunction(() => [...document.querySelectorAll('.tm-plan-lines path')]
-                .every(line => line.getAttribute('d') === line.dataset.curve));
             await page.screenshot({path: path.join(output, name + '.png'), animations: 'disabled', scale: 'css'});
         }
 
@@ -442,7 +356,7 @@ async function run(name, engine, options, index) {
         await click(page, 'tm-tab-patterns');
         await click(page, 'tm-new');
         await focus(page, 'tm-add');
-        assert.equal(await page.locator('.tm-section-row').locator(':scope > *').count(), 1);
+        assert.equal(await page.locator('.tm-section-row').count(), 0);
         await click(page, 'tm-add');
         await focus(page, 'tm-section-select');
         await stripCount(page, 1);
@@ -482,12 +396,10 @@ async function run(name, engine, options, index) {
         await click(page, 'tm-start');
         await focus(page, 'cb-stop');
         await text(page, 'tm-now', 'Warm-up');
-        assert.equal(await page.locator('.tm-playhead').count(), 1);
-        assert.equal(await page.locator('.tm-stage .tm-plan-lines').evaluate(el => getComputedStyle(el).opacity), '0.32');
-        if (withHeart) await page.locator('[data-field="heart"] .fit-chip').waitFor();
+        if (withHeart) await page.locator('#tm-value-heart').waitFor();
         else assert.equal(await page.locator('#tm-value-heart').count(), 0, 'Heart rate requires a connected sensor');
         assert.equal((await entries(page, 'program')).length, 2, name + ' family pattern saved as a copy');
-        await checkRun(page, name, index % 2 !== 0);
+        await checkRun(page, name);
         await click(page, index === 1 ? 'cb-back' : 'cb-stop');
         await focus(page, 'cb-result');
         await page.getByText('Saved to your history.').waitFor();

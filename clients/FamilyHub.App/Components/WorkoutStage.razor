@@ -1,7 +1,7 @@
 @inject MusicSession Session
-@* The full-screen workout (concept 19 A). A top bar with back (pause, or quit and save), the day's name and the live heart
-   rate, calories and time. One meshed card for the exercise: weight and reps in large numbers, the lift's difficulty, an
-   "i" for form cues, the line drawing, the planned reps in reserve and set dots. Set done turns to the "How did it go?"
+@* The full-screen workout (concept A without its frame, owner's pick 23 Dec 2026). A top bar with back (pause, or quit and save),
+   the time and the place in the workout. Below it, straight on the page: the exercise with the muscles button and an "i" for form
+   cues, heart rate and calories, weight × reps in large numbers, the line drawing, the set bars and the planned reps in reserve. Set done turns to the "How did it go?"
    screen; a new personal record shows its own gold screen; then a rest ring takes the drawing's place and the numbers
    show the next set. A timed exercise (WorkoutStage.Timed.cs) counts its seconds in the same ring instead of ending on Set done.
    Space for the player stays below. *@
@@ -11,22 +11,14 @@
 @inject IJSRuntime JS
 
 <div class="wk-stage" data-phase="@Phase" data-moment="@(cheer?.ToString().ToLowerInvariant())">
-    <header class="wk-top">
+    <header class="wk-top wk-bar">
         <button type="button" id="wk-back" class="wk-round" aria-label="@L["Pause workout"].Value" aria-haspopup="dialog" @onclick="Pause"><MusicIcon Name="back" /></button>
-        <div class="wk-name">
-            <h2 id="wk-title" tabindex="-1" data-strong="@(Strong ? "true" : null)"><span class="wk-title-text">@Title</span>@if (Strong) { <span class="wk-flame" aria-label="@L["Feeling strong"].Value" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.1-3.6 2.3-4.6.2 1.7 1 2.8 2.2 3.1C11 9 11.2 5.6 12 3z" /></svg></span> }</h2>
-            <p class="wk-time"><span class="fit-visually-hidden">@L["Workout time"] </span>@Clock(Elapsed)@if (Overview.Count > 1 && OverviewAt > 0)
-                {
-                    <button type="button" id="wk-overview-open" class="wk-progress" aria-haspopup="dialog" aria-label="@L["Workout overview, exercise {0} of {1}", OverviewAt, Overview.Count].Value" @onclick="OpenOverview">@L["{0} of {1}", OverviewAt, Overview.Count]</button>
-                }</p>
-        </div>
-        <dl class="wk-stats">
-            <div class="wk-stat wk-stat-kcal"><dt>@L["Calories burned"]</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.3 2.4-5.2 3.6-8.7 1.6 1.4 2.4 3 2.4 4.6 1.2-.6 2-1.9 2.2-3.6 2.3 2 4.8 4.8 4.8 7.9C18.5 18.4 16 21 12 21z" /></svg>@((int)Math.Round(Kcal))<small>kcal</small></dd></div>
-            @if (Bpm is { } bpm)
-            {
-                <div class="wk-stat wk-stat-heart"><dt>@L["Heart rate"]</dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg><RollNumber Value="@bpm.ToString(CultureInfo.InvariantCulture)" Number="bpm" /><small>bpm</small></dd></div>
-            }
-        </dl>
+        <h2 id="wk-title" class="fit-visually-hidden" tabindex="-1">@Title</h2>
+        <p class="wk-time"><span class="fit-visually-hidden">@L["Workout time"] </span>@Clock(Elapsed)@if (Strong) { <span class="wk-flame" aria-label="@L["Feeling strong"].Value" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.1-3.6 2.3-4.6.2 1.7 1 2.8 2.2 3.1C11 9 11.2 5.6 12 3z" /></svg></span> }</p>
+        @if (Overview.Count > 1 && OverviewAt > 0)
+        {
+            <button type="button" id="wk-overview-open" class="wk-progress" aria-haspopup="dialog" aria-label="@L["Workout overview, exercise {0} of {1}", OverviewAt, Overview.Count].Value" @onclick="OpenOverview">@L["{0} of {1}", OverviewAt, Overview.Count]</button>
+        }
     </header>
 
     @if (record is { } best)
@@ -53,7 +45,7 @@
                 @if (cheer is null)
                 {
                     <p role="status">@L["{0} sets done", Workout.WorkingDone]@(SaveStatus is { } status ? ". " + L[status].Value : "")</p>
-                    <WorkoutPlates Plates="Plates(LiftEstimates.SetIntensities(Workout, BestMax ?? 0, HeaviestKg))" Size="stage" Timed="Workout.Timed" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving" />
+                    <WorkoutPlates Plates="Plates(LiftEstimates.SetIntensities(Workout, BestMax ?? 0, HeaviestKg))" Size="stage" Kilos="true" Timed="Workout.Timed" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving" />
                 }
             </div>
             @if (cheer is null)
@@ -73,15 +65,16 @@
             var intensity = Workout.IsWarmup ? "warmup" : intensities[Workout.WorkingDone];
             <div class="wk-card-head">
                 <h3 id="wk-exercise" tabindex="-1">@FitnessText.Exercise(L, Workout.Exercise)</h3>
-                <p class="wk-diff" data-intensity="@intensity">@L[DifficultyName(intensity)]</p>
+                <span class="fit-visually-hidden">@L[DifficultyName(intensity)]</span>
+                <FitnessVitals Bpm="Bpm" Kcal="Kcal" />
                 @* The muscles button sits at the left of the name, "i" at its right (owner, 23 Dec 2026). It opens the Muscle map's body drawing with only this exercise's muscles lit
                    (owner, 21 Dec 2026). *@
                 <button type="button" id="wk-muscles" class="wk-round wk-muscles" aria-label="@L["Muscles in {0}", FitnessText.Exercise(L, Workout.Exercise)].Value" aria-haspopup="dialog" @onclick="OpenMuscles"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2" /><path d="M6 8.5l6 1.5 6-1.5M12 10v5M9.5 21l2.5-6 2.5 6M7 13.5l1.5-4M17 13.5l-1.5-4" /></svg></button>
                 <button type="button" id="wk-info" class="wk-round wk-info" aria-label="@L["How to do {0}", FitnessText.Exercise(L, Workout.Exercise)].Value" aria-haspopup="dialog" @onclick="OpenForm">i</button>
             </div>
             <dl class="wk-nums">
-                @if (Weighted && (target.WeightKg > 0 || ExerciseCatalog.Find(ExerciseId)?.Weighted != false)) { <div><dt>@L["Weight"]</dt><dd id="wk-num-kg">@target.WeightKg.ToString("0.##", Language.Culture)<small>kg</small></dd></div> }
-                <div><dt>@L[Workout.Timed ? "Time" : "Reps"]</dt><dd id="wk-num-reps">@(Workout.Timed ? Clock(target.Reps) : target.Reps.ToString(CultureInfo.InvariantCulture))</dd></div>
+                @if (Weighted && (target.WeightKg > 0 || ExerciseCatalog.Find(ExerciseId)?.Weighted != false)) { <div><dt class="fit-visually-hidden">@L["Weight"]</dt><dd id="wk-num-kg">@target.WeightKg.ToString("0.##", Language.Culture)<small>kg</small></dd></div> }
+                <div><dt class="fit-visually-hidden">@L[Workout.Timed ? "Time" : "Reps"]</dt><dd id="wk-num-reps">@(Workout.Timed ? Clock(target.Reps) : target.Reps.ToString(CultureInfo.InvariantCulture))@if (!Weighted && !Workout.Timed) { <small>@FitnessText.Unit(L, false)</small> }</dd></div>
             </dl>
             <div class="wk-mid">
                 @if (Phase == "rest")
@@ -124,9 +117,13 @@
                 }
             </div>
             <div class="wk-foot">
-                <WorkoutPlates Plates="Plates(intensities)" Size="stage" Timed="Workout.Timed" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving"
+                <WorkoutPlates Plates="Plates(intensities)" Size="stage" Kilos="true" Timed="Workout.Timed" IdPrefix="wk-plate" Edit="OpenEdit" Busy="Saving"
                                Label="@L[Workout.IsWarmup ? "Warm-up {0} of {1}" : "Set {0} of {1}", Workout.SetNumber, Workout.IsWarmup ? Workout.Warmups.Count : Workout.PlannedSets].Value" />
-                @if (!Workout.IsWarmup && !Workout.Timed)
+                @if (Workout.IsWarmup)
+                {
+                    <p class="wk-reserve"><b>@L["Warm-up"]</b></p>
+                }
+                else if (!Workout.Timed)
                 {
                     <p class="wk-reserve">@if (target.Rir == WorkoutMoments.Failure) { <b>@L["Failed (RIR)"]</b> } else { <b>@RirText(target.Rir)</b><span>@L["reps in reserve"]</span> }</p>
                 }

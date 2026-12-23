@@ -52,7 +52,8 @@
         return plates;
     }
 
-    string Caption(Plate plate) => Kilos && plate.Kg > 0 ? plate.Kg.ToString("0.##", Language.Culture)
+    // With up to five sets there is room for the unit.
+    string Caption(Plate plate) => Kilos && plate.Kg > 0 ? (Plates.Count <= 5 ? L["{0} kg", plate.Kg.ToString("0.##", Language.Culture)].Value : plate.Kg.ToString("0.##", Language.Culture))
         : plate.Warmup ? "W" : plate.Number.ToString(CultureInfo.InvariantCulture);
 
     static string OutcomeName(Plate plate) => !plate.Done ? "plan" : plate.Outcome switch

@@ -16,18 +16,19 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 /* Only the name truncates; the heading itself never clips, so the strong-day glow fades out softly on every side. */
 .wk-top h2 { display:flex; align-items:center; gap:var(--fh-space-1); max-width:100%; min-height:44px; margin:0 -18px; padding:0 var(--fh-space-4); font-size:var(--fh-text-lg); font-weight:800; white-space:nowrap; }
 .wk-title-text { min-width:0; overflow:hidden; text-overflow:ellipsis; padding:var(--fh-space-1) 2px; }
-.wk-top h2[data-strong] { background:linear-gradient(100deg, var(--fh-ink) 0%, #ffd36b 18%, #ff8a2e 36%, #ff3d3d 52%, #ff8a2e 68%, #ffd36b 84%, var(--fh-ink) 100%); background-size:240% 100%;
-    -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 10px #ff6a2e88); animation:fit-fire 3.2s linear infinite; }
 .wk-flame { display:grid; place-items:center; flex:none; width:28px; height:28px; border-radius:50%; background:radial-gradient(circle at 50% 70%, #ffd36b 0%, #ff8a2e 45%, #e8333a 100%);
     box-shadow:0 0 12px #ff6a2ecc; }
 .wk-flame svg { width:var(--fh-icon-sm); height:var(--fh-icon-sm); fill:var(--fh-ink); stroke:var(--fh-ink); stroke-width:2; stroke-linejoin:round; }
-.wk-time { margin:0; color:var(--fh-muted); font-size:var(--fh-text-md); font-weight:700; font-variant-numeric:tabular-nums; }
-.wk-stats { grid-column:3; display:grid; justify-items:end; gap:var(--fh-space-1); margin:var(--fh-space-2) 0 0; }
-.wk-stat { display:flex; align-items:center; min-height:30px; padding:0 var(--fh-space-2); border-radius:var(--fh-radius-pill); background:var(--fh-surface); }
-.wk-stat dt { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-.wk-stat dd small { color:var(--fh-muted); font-size:var(--fh-text-xs); font-weight:700; }
-.wk-stat dd { display:flex; align-items:center; gap:var(--fh-space-1); margin:0; font-size:var(--fh-text-md); font-weight:800; font-variant-numeric:tabular-nums; }
-.wk-stat svg { width:var(--fh-icon-sm); height:var(--fh-icon-sm); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+/* The workout's own bar: back, the time in the middle, the place in the workout. */
+.wk-bar { align-items:center; }
+.wk-time { grid-column:2; display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); margin:0; font-size:var(--fh-text-2xl); font-weight:850; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+/* Live values on one line, under the exercise's name and on the treadmill (FitnessVitals). */
+.fit-vitals { display:flex; align-items:center; justify-content:center; gap:clamp(12px, 5vw, 28px); margin:0; white-space:nowrap; }
+.fit-vitals dd { display:flex; align-items:center; gap:var(--fh-space-1); margin:0; font-size:var(--fh-text-md); font-weight:800; font-variant-numeric:tabular-nums; }
+.fit-vitals small { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:700; }
+.fit-vitals svg { width:var(--fh-icon-sm); height:var(--fh-icon-sm); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.tm-stage .fit-vitals { justify-content:space-around; }
+.tm-stage .fit-vitals dd { font-size:var(--fh-text-lead); }
 .wk-stat-heart svg { fill:#ff4d6d; stroke:#ff4d6d; animation:wk-beat 1s ease-in-out infinite; }
 .wk-stat-kcal svg { stroke:#ffb347; }
 @keyframes wk-beat { 15% { transform:scale(1.25); } 30% { transform:scale(1); } }
@@ -36,7 +37,10 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
     background:color-mix(in srgb, var(--fh-ink) 12%, transparent); color:var(--fh-ink); font:inherit; font-weight:800; cursor:pointer; }
 .wk-round svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
 
-/* The exercise card. */
+/* The exercise, straight on the page: no frame (owner, 23 Dec 2026). The cool-down keeps its card. */
+/* The button keeps clear of the music bar's grab line. */
+.wk-stage > .wk-card { padding:var(--fh-space-3) 4px 16px; border-radius:0; box-shadow:none; overflow:visible; }
+html body .fit-page .wk-stage > .wk-card { background:none; }
 .wk-card { position:relative; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto auto; gap:var(--fh-space-1); min-height:0; padding:var(--fh-space-4) var(--fh-space-4) var(--fh-space-4);
     border-radius:32px; overflow:hidden; box-shadow:inset 0 1px 0 color-mix(in srgb, var(--fh-ink) 25%, transparent);
     background:radial-gradient(120% 80% at 0% 0%, var(--m-a) 0%, transparent 55%), radial-gradient(90% 90% at 100% 100%, var(--m-c) 0%, transparent 62%),
@@ -49,20 +53,12 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-card-head { position:relative; display:grid; justify-items:center; gap:var(--fh-space-1); padding:0 50px; text-align:center; }
 .wk-card h3 { margin:0; font-size:var(--fh-text-lg); font-weight:800; line-height:1.15; text-shadow:0 1px 8px color-mix(in srgb, var(--fh-bg) 27%, transparent); }
 .wk-stage .wk-info, .wk-stage .wk-muscles { position:absolute; top:-4px; right:-4px; background:color-mix(in srgb, var(--fh-bg) 25%, transparent); font-size:var(--fh-text-lg); font-family:var(--fh-font-title); font-style:italic; }
-.wk-diff { margin:0; padding:var(--fh-space-1) var(--fh-space-3); border-radius:var(--fh-radius-pill); color:#1a1300; font-size:var(--fh-text-sm); font-weight:800; }
-.wk-diff[data-intensity="warmup"] { background:linear-gradient(120deg,#5ef0c8,#2bb8d9); }
-.wk-diff[data-intensity="moderate"] { background:linear-gradient(120deg,#ffe36b,#ffc52e); }
-.wk-diff[data-intensity="hard"] { background:linear-gradient(120deg,#ffb347,#ff7a1f); }
-.wk-diff[data-intensity="heavy"] { background:linear-gradient(120deg,#ff6a4d,#e8233a); color:var(--fh-ink); }
-.wk-diff[data-intensity="pr"] { padding:var(--fh-space-1) var(--fh-space-4); background:linear-gradient(110deg,#fff4c2,#ffd24a 35%,#e8a317 60%,#fff1b0); background-size:200% 100%; color:#3a2600;
-    box-shadow:0 0 14px #ffd24a99; animation:wk-gold 2.5s linear infinite; }
-@keyframes wk-gold { to { background-position:-200% 0; } }
-.wk-nums { display:flex; justify-content:space-between; align-items:end; gap:var(--fh-space-2); margin:0; }
-.wk-nums > div { display:grid; gap:0; min-width:0; }
-.wk-nums > div:not(:first-child) { text-align:right; }
-.wk-nums dt { color:color-mix(in srgb, var(--fh-ink) 80%, transparent); font-size:var(--fh-text-xs); font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
-.wk-nums dd { margin:0; white-space:nowrap; font-size:clamp(46px, 14vw, 80px); font-weight:900; line-height:.95; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
-.wk-nums small { margin-left:var(--fh-space-1); font-size:var(--fh-text-lg); font-weight:800; line-height:1; }
+.wk-nums { display:flex; justify-content:center; align-items:baseline; gap:var(--fh-space-3); margin:var(--fh-space-3) 0 0; }
+.wk-nums > div { min-width:0; }
+.wk-nums > div + div { display:flex; align-items:baseline; gap:var(--fh-space-3); }
+.wk-nums > div + div::before { content:"×"; color:var(--fh-muted); font-size:var(--fh-text-2xl); font-weight:800; }
+.wk-nums dd { margin:0; white-space:nowrap; font-size:clamp(46px, 14vw, 72px); font-weight:900; line-height:.95; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+.wk-nums small { margin-left:var(--fh-space-1); font-size:var(--fh-text-lg); font-weight:800; line-height:1; letter-spacing:0; }
 .wk-mid { position:relative; display:grid; grid-template-rows:minmax(0,1fr); place-items:center; min-height:0; padding:var(--fh-space-4) 0 var(--fh-space-2); }
 .wk-figure { width:100%; max-width:320px; height:100%; max-height:240px; object-fit:contain; mix-blend-mode:screen; filter:brightness(1.6) contrast(1.3);
     animation:wk-fade .4s ease both; }
@@ -73,7 +69,7 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 /* Rest: a large ring takes the drawing's place. */
 .wk-rest { position:relative; display:grid; place-items:center; width:min(68vw, 250px, 100%); max-height:100%; aspect-ratio:1; animation:wk-rest-in .45s cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes wk-rest-in { from { opacity:0; transform:scale(.7); } }
-.wk-rest svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+.wk-rest svg { overflow:visible; position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
 .wk-rest circle { fill:none; stroke-width:12; stroke-linecap:round; }
 .wk-rest-track { stroke:color-mix(in srgb, var(--fh-ink) 18%, transparent); }
 .wk-rest-arc { stroke:var(--fh-ink); transition:stroke-dasharray 1s linear; filter:drop-shadow(0 0 6px color-mix(in srgb, var(--fh-ink) 50%, transparent)); }
@@ -92,7 +88,6 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 .wk-hold[data-lead] .wk-rest-arc { opacity:.45; }
 .wk-hold .wk-rest-arc { transition:stroke-dasharray 1s linear, stroke .4s; }
 .wk-hold[data-reached] .wk-rest-arc { stroke:#7dffb0; }
-.wk-nums > div:only-child { margin-inline:auto; text-align:center; }
 
 .wk-foot { display:grid; justify-items:center; gap:var(--fh-space-2); padding-bottom:var(--fh-space-1); }
 .wk-reserve { margin:0; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); font-size:var(--fh-text-md); font-weight:700; }
@@ -163,8 +158,7 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 
 /* "How did it go?": a dark screen that slides in where the card was. */
 /* Same padding as the card, so Save lands exactly where Set done was; the fields share the space above it evenly. */
-.wk-ask { position:relative; z-index:1; display:flex; flex-direction:column; gap:var(--fh-space-4); min-height:0; overflow:auto; padding:var(--fh-space-4) var(--fh-space-4) var(--fh-space-4);
-}
+.wk-ask { position:relative; z-index:1; display:flex; flex-direction:column; gap:var(--fh-space-4); min-height:0; overflow:auto; padding:var(--fh-space-3) 4px 16px; }
 @keyframes wk-fade-in { from { opacity:0; } }
 /* The weight and reps are there at once (owner, 23 Dec 2026); only their controls fade in. */
 .wk-ask :is(h3, .wk-field-name, .wk-stepper button, .wk-rir-scale, .wk-sheet-actions) { animation:wk-fade-in .2s ease both; }
@@ -236,7 +230,7 @@ body:has(.wk-pr:not([inert] *)) .workspace { transform:none; animation:none; }
 .wk-ask h3:focus { outline:none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .wk-card, .wk-figure, .wk-rest, .wk-overlay, .wk-dialog, .wk-ask, .wk-pr, .wk-diff[data-intensity="pr"], .wk-cheer b, .wk-stage[data-moment="record"] .wk-card  { animation:none; }
+    .wk-card, .wk-figure, .wk-rest, .wk-overlay, .wk-dialog, .wk-ask, .wk-pr, .wk-cheer b, .wk-stage[data-moment="record"] .wk-card  { animation:none; }
     .wk-cheer { animation:wk-cheer 2.4s steps(1, end) both; }
     .wk-cheer::before { display:none; }
     .wk-pr-sparkles i { animation:none; opacity:.8; }
@@ -247,7 +241,7 @@ body:has(.wk-pr:not([inert] *)) .workspace { transform:none; animation:none; }
     .wk-rir-thumb, .wk-card { transition:none; }
     .wk-check circle, .wk-check path { animation:none; stroke-dashoffset:0; }
     .wk-rest-arc { transition:none; }
-    .wk-stat-heart svg, .wk-top h2[data-strong] { animation:none; }
+    .wk-stat-heart svg { animation:none; }
 }
 
 /* The music sheet floats over the screen and never resizes it (FitnessPlayerHandle, fitness-player.js): a grab line (a black
@@ -293,7 +287,7 @@ body:has(#fit-player-handle[aria-expanded="false"]:not([inert] *)) .player-bar, 
 :root[data-fit-pull] .fit-page button.fit-player-handle[aria-expanded="false"] { bottom:calc(var(--fit-player-lift, 0px) + var(--fit-player-drop, 0px) + var(--fit-player-h, 0px) + 8px + env(safe-area-inset-bottom)); }
 
 /* Workout overview (WorkoutOverviewSheet, concept A): a sheet from the bottom on phones, centred on wide windows. */
-.wk-stage .wk-progress { margin-left:var(--fh-space-2); min-height:0; padding:var(--fh-space-1) var(--fh-space-2); border:0; border-radius:var(--fh-radius-pill); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); font-variant-numeric:tabular-nums; cursor:pointer; vertical-align:1px; }
+.wk-stage .wk-progress { grid-column:3; justify-self:end; min-height:var(--fh-target); padding:0 var(--fh-space-3); border:0; border-radius:var(--fh-radius-pill); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; cursor:pointer; }
 /* The sheet stops above the floating music bar (its top is its lift plus drop plus 8 px plus its height), and reaches the edge
    when the bar is hidden below it. */
 .wk-overview-backdrop { align-items:end; padding-bottom:max(var(--fh-space-4), calc(var(--fit-player-lift, 0px) + var(--fit-player-drop, 0px) + var(--fit-player-h, 0px) + 16px + env(safe-area-inset-bottom))); }
