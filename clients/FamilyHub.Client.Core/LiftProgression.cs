@@ -171,11 +171,13 @@ public static class LiftProgression
             // From the estimate the ladder sets the reps too: 6 kg dumbbells for a 7 kg max are 4 reps, not the target 8.
             var stale = before.Count > 0 && (now - before.Max(log => log.When)).TotalDays > BreakDays;
             NextLoad FromEstimate(double own, int target, int rir) => stale && maxes is not null && maxes.TryGetValue(exercise.Id, out var known) ? Load(Math.Max(own, known), target, rir) : Load(own, target, rir);
+            // The last session may have been at another gym, with weights this one does not have.
+            double Loadable(double kg) => weights is { Count: > 0 } && !weights.Any(weight => Math.Abs(weight - kg) < 0.01) ? LoadSteps.Down(kg, weights) : kg;
             NextLoad Load(double max, int target, int rir) =>
                 context?.LadderFor(exercise).Pick(max, target, rir) is { } pick ? new(pick.Kg, pick.Reps) : new(new LiftEngine().WeightFor(max, target, rir), target);
             return (Next(before, when < now ? now : when, reps, PlanEngine.Rir(day.Type, item), kg => LoadSteps.Up(kg, weights, share), kg => LoadSteps.Down(kg, weights), FromEstimate)
                 ?? (before.Count == 0 && maxes is not null && maxes.TryGetValue(exercise.Id, out var similar) ? FromEstimate(similar, reps, PlanEngine.Rir(day.Type, item)) : null))
-                is { Kg: > 0 } load ? item with { Kg = load.Kg, Reps = load.Reps } : item;
+                is { Kg: > 0 } load ? item with { Kg = Loadable(load.Kg), Reps = load.Reps } : item;
         }
         return week with { Days = week.Days.Select(day => day.Day < fromDay ? day : day with { Items = day.Items.Select(item => Fresh(item, day)).ToList() }).ToList() };
     }

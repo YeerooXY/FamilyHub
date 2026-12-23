@@ -224,10 +224,12 @@ internal static class FitnessPeopleChecks
             var first = group.First().Working.Max(set => set.Kg);
             var latest = group.Last().Working.Max(set => set.Kg);
             Check(latest >= first - 1e-9, $"{exercise.Name} never ends lighter than it started ({first} to {latest} kg)");
-            // Up to 10 percent, or the heaviest weight the person owns.
+            // Up 10 percent, or to the heaviest weight the person owns. A machine 5 kg a step can keep its weight while the reps climb:
+            // 20 kg that failed on the first day is 20 kg for six reps at the end.
             var heaviest = context.LadderFor(exercise).Weights[^1];
             if (person.Ceiling >= 1.35 && exercise.Compound)
-                Check(latest >= Math.Min(first * 1.1, heaviest) - 1e-9, $"a beginner's {exercise.Name} climbs at least 10 percent or to the heaviest weight ({first} to {latest} kg of {heaviest})");
+                Check(latest >= Math.Min(first * 1.1, heaviest) - 1e-9 || LiftProgression.SessionMax(group.Last()) >= LiftProgression.SessionMax(group.First()) * 1.1,
+                    $"a beginner's {exercise.Name} climbs at least 10 percent, in weight or in reps, or to the heaviest weight ({first} to {latest} kg of {heaviest})");
         }
         return checks;
     }

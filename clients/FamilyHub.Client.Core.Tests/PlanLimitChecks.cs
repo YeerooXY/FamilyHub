@@ -84,6 +84,35 @@ internal static class PlanLimitChecks
                 Check((kg - now) / (kg - target) > 0.9, $"{type} from {kg} kg reaches {now:0.0} of {target:0.0} kg");
             }
 
+        // Two or three workouts with rest between them train the whole body each time; next to each other they split it.
+        string[] full = ["barbell", "rack", "bench", "dumbbell", "cable", "legpress", "plates", "pullup-bar", "machine"];
+        var three = Answers(3);
+        foreach (var own in new[] { full, ["dumbbell", "bench"], [] })
+            foreach (var goal in new[] { "strength", "bulk", "cut", "lose", "maintain" })
+                foreach (var days in new int[][] { [0, 3], [1, 5], [0, 2, 4], [1, 3, 5] })
+                    for (var week = 0; week < 12; week++)
+                    {
+                        var plan = PlanEngine.Build(monday.AddDays(7 * week), days, Everything(own), goal, Maxes(80, "male", three), context: new PlanContext(own, Strength: three, Age: 30));
+                        if (plan.Days.Any(day => day.Type == DayType.Max)) continue;
+                        var trained = plan.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Items.Select(item => ExerciseCatalog.Find(item.Exercise)!).ToList()).ToList();
+                        foreach (var group in new[] { "chest", "back", "legs" })
+                            Check(trained.All(day => day.Any(exercise => exercise.Group == group)), $"{goal}, {days.Length} full-body days: every day trains the {group}");
+                        Check(trained.Any(day => day.Any(exercise => exercise.Category == "row")), $"{goal}, {days.Length} full-body days: the back rows every week");
+                        Check(own.Length < 5 || trained.Any(day => day.Any(exercise => exercise.Category == "vertical")), $"{goal}, {days.Length} full-body days: the back pulls from above every week");
+                        Check(trained.All(day => day.Count <= 9 && day.Count(exercise => exercise.Category == "hinge") <= 1), $"{goal}: a full-body day has one deadlift at most");
+                        Check(plan.Days.Where(day => day.Type != DayType.Rest).All(day => PlanEngine.Minutes(day) <= PlanEngine.LongestMinutes), $"{goal}, {days.Length} full-body days fit the longest day");
+                    }
+        Check(PlanEngine.Split([0, 1, 2])[2].SequenceEqual(["legs", "core"]) && PlanEngine.Split([0, 6]).All(day => !(day.Contains("chest") && day.Contains("legs"))), "Workouts on neighbouring days split the body, also from Sunday to Monday");
+        var starred = PlanEngine.Build(monday, [0, 3], Everything(full), "bulk", Maxes(80, "male", three), context: new PlanContext(full, Strength: three, Age: 30, Favourites: ["deadlift"]));
+        Check(starred.Days.Any(day => day.Items.Any(item => item.Exercise == "deadlift")), "A starred deadlift stays in a two-day plan");
+
+        // The last session was with 9 kg dumbbells; this place has only even weights.
+        var visited = new PlanContext(["dumbbell"], Kit: new KitInventory(20, new Dictionary<double, int>(), new Dictionary<double, int> { [6] = 2, [8] = 2, [10] = 2 }), Age: 30);
+        var at9 = new DateTimeOffset(monday.ToDateTime(new TimeOnly(18, 0)));
+        var log9 = new LiftLog(at9, "Dumbbell row", [new(9, 8, 0, false), new(9, 8, 0, false)]);
+        var moved = LiftProgression.Refresh(new PlanWeek(monday, [new(2, DayType.Hypertrophy, [new("dumbbell-row", 3, 8, 8, 90)])]), 2, [log9], visited, at9.AddDays(2));
+        Check(moved.Days[0].Items[0].Kg == 8, "A weight from another gym becomes one this gym has");
+
         // The suggested walk never expects 90 percent of the maximum heart rate.
         var bench = new PlanDay(0, DayType.Hypertrophy, [new("bench-press", 3, 8, 20, 60)]);
         foreach (var sex in new[] { "female", "male", "other" })

@@ -48,7 +48,7 @@ public sealed record PlanContext(IReadOnlyCollection<string> Owned, IReadOnlyDic
 
 /// <summary>
 /// Builds a training week from the lift days, the exercises the lifter can do and the goal. The split follows the number of
-/// days (full body, upper and lower, push pull legs). Day types rotate with the week number: hypertrophy by default,
+/// days (full body up to three, upper and lower, push pull legs). Day types rotate with the week number: hypertrophy by default,
 /// strength days mixed in, and a max-strength check on the first lift day every fourth week. Exercises stay for a block
 /// of four weeks and then rotate (<see cref="PlanPicks"/>). Weights come from the estimated max per exercise through <see cref="LiftEngine"/>.
 /// </summary>
@@ -58,7 +58,19 @@ public static class PlanEngine
     private static readonly string[][] Upper = [["chest", "back", "shoulders", "arms"], ["legs", "core"]];
     private static readonly string[][] Push = [["chest", "shoulders", "arms"], ["back", "arms", "core"], ["legs", "core"]];
 
-    public static IReadOnlyList<string[]> Split(int days) => days switch
+    // Two or three workouts a week train the whole body each time, so a muscle works two or three times a week and not once (owner,
+    // 23 Dec 2026). Each day leads with another big lift. Shoulders, arms, calves and core share the time that is left;
+    // the calves are on the second day, because the first one is the max check every fourth week.
+    private static readonly string[][] FullTwice = [["legs", "chest", "back", "shoulders", "arms", "core"], ["chest", "back", "legs", "shoulders", "core"]];
+    private static readonly string[][] FullThrice = [["legs", "chest", "back", "shoulders", "arms", "core"], ["chest", "back", "legs", "core"], ["back", "legs", "chest", "shoulders", "arms"]];
+
+    internal static bool OnlyDay(string[] day) => ReferenceEquals(day, Full[0]);
+
+    /// <summary>What each lift day of a week trains. Two or three full-body days need a day of rest between them, also from Sunday to Monday; without it the week splits the body.</summary>
+    public static IReadOnlyList<string[]> Split(IReadOnlyList<int> days) =>
+        days.Count is 2 or 3 && !days.Any(day => days.Contains((day + 1) % 7)) ? days.Count == 2 ? FullTwice : FullThrice : Split(days.Count);
+
+    static IReadOnlyList<string[]> Split(int days) => days switch
     {
         1 => Full,
         2 => Upper,
@@ -120,7 +132,7 @@ public static class PlanEngine
         engine ??= new LiftEngine();
         var week = WeekNumber(monday);
         var days = liftDays.Distinct().OrderBy(day => day).ToList();
-        var split = Split(days.Count);
+        var split = Split(days);
         var plan = new List<PlanDay>();
         var used = new HashSet<string>();
         var beginner = context is not null && context.Level("push") < 2;
@@ -134,6 +146,7 @@ public static class PlanEngine
             if (type == DayType.Max && !split[index].Any(group => available.TryGetValue(group, out var ids) && Pool(ids, context).Any(Known))) type = DayType.Strength;
             var items = new List<PlanItem>();
             bool Suited(Exercise exercise) => Fits(exercise, DayType.Hypertrophy, estimatedMax, context) && Heavy(exercise, estimatedMax, context);
+            var hinge = available.TryGetValue("back", out var backs) && Pool(backs, context).Any(exercise => exercise is { Category: "hinge", Weighted: true } && Suited(exercise));
             foreach (var group in split[index])
             {
                 if (!available.TryGetValue(group, out var names) || names.Count == 0) continue;
@@ -142,7 +155,7 @@ public static class PlanEngine
                 if (pool.Count == 0) continue;
                 // A weight whose lightest load is too heavy for the day's reps (an empty 20 kg bar for a 17 kg row) gives way to one that
                 // fits. Every day type asks about the longer sets, so a block's lifts stay the same on light and heavy days.
-                var picks = PlanPicks.For(group, split[index], index, week, goal, pool, Suited, used, context);
+                var picks = PlanPicks.For(group, split[index], index, week, goal, pool, Suited, used, context, hinge);
                 // A max-strength day tests one big lift a group, the one this block trains where it can.
                 if (type == DayType.Max) picks = (items.Count > 0 && group is ("shoulders" or "arms" or "core") ? picks : picks.Concat(pool)).Where(Known).Take(1).ToList();
                 items.AddRange(picks.Select(exercise => PlanPicks.ForGoal(ItemFor(exercise, type, estimatedMax, engine, context), exercise, type, goal)));
@@ -159,7 +172,7 @@ public static class PlanEngine
                     var pool = Pool(names, context);
                     if (group == "back") pool = PlanPicks.WithRows(pool, context);
                     if (pool.Count == 0) continue;
-                    var pick = PlanPicks.For(group, split[index], index, week, goal, pool, Suited, [.. used], context)
+                    var pick = PlanPicks.For(group, split[index], index, week, goal, pool, Suited, [.. used], context, hinge)
                         .FirstOrDefault(exercise => items.All(item => item.Exercise != exercise.Id));
                     if (pick is null) continue;
                     used.Add(pick.Id);

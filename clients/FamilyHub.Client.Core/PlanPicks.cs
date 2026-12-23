@@ -10,21 +10,22 @@ internal static class PlanPicks
     /// <summary>Weeks a lifter keeps the same exercises. The max check in a block's last week tests what it trained.</summary>
     public const int BlockWeeks = 4;
 
-    /// <summary>One place in a day: which exercises may take it, whether a big lift comes first, and whether it may stay empty.</summary>
-    sealed record Slot(Func<Exercise, bool> Wants, bool Compound = false, bool Optional = false);
+    /// <summary>One place in a day: which exercises may take it, whether a big lift comes first, and whether it may stay empty, and whether a starred exercise of the group takes it whatever it asks for.</summary>
+    sealed record Slot(Func<Exercise, bool> Wants, bool Compound = false, bool Optional = false, bool AnyStarred = false);
 
     /// <param name="pool">Every exercise of the group that suits the lifter.</param>
     /// <param name="fits">Whether a loadable weight suits the lifter's strength.</param>
+    /// <param name="hinge">Whether the lifter has a deadlift or another hinge for the back.</param>
     /// <param name="used">Exercises other days of the week have; the picks are added.</param>
     public static List<Exercise> For(string group, string[] day, int dayIndex, int week, string goal, List<Exercise> pool, Func<Exercise, bool> fits,
-        HashSet<string> used, PlanContext? context)
+        HashSet<string> used, PlanContext? context, bool hinge)
     {
         var offset = week / BlockWeeks + dayIndex;
         var allowed = pool.Where(fits).ToList() is { Count: > 0 } fitting ? fitting : pool;
         var picks = new List<Exercise>();
         // Where there is a weight for the calves, their own body weight is no longer enough.
         var weights = allowed.Any(exercise => exercise is { Category: "calves", Weighted: true });
-        foreach (var slot in Slots(group, day, week + dayIndex / 2, week, goal, weights))
+        foreach (var slot in Slots(group, day, dayIndex, week, goal, weights, category => allowed.Any(exercise => exercise.Category == category), hinge))
         {
             var at = offset + picks.Count;
             bool Free(Exercise exercise) => picks.All(taken => taken.Id != exercise.Id);
@@ -39,7 +40,7 @@ internal static class PlanPicks
                 return Enumerable.Range(0, turn.Count).Select(step => turn[(at + step) % turn.Count]).FirstOrDefault(exercise => allowed.Contains(exercise) && may(exercise));
             }
             bool Big(Exercise exercise) => slot.Wants(exercise) && exercise.Compound && !exercise.Conditioning;
-            bool Starred(Exercise exercise) => slot.Wants(exercise) && context?.Favourite(exercise) == true;
+            bool Starred(Exercise exercise) => (slot.AnyStarred || slot.Wants(exercise)) && context?.Favourite(exercise) == true;
             var pick = First(Starred, exercise => Fresh(exercise) && New(exercise)) ?? First(Starred, Fresh);
             if (slot.Compound) pick ??= First(Big, exercise => Fresh(exercise) && New(exercise)) ?? First(Big, Fresh);
             pick ??= First(slot.Wants, exercise => Fresh(exercise) && New(exercise)) ?? First(slot.Wants, Fresh);
@@ -52,30 +53,43 @@ internal static class PlanPicks
         return picks;
     }
 
-    // turn changes with every upper-body day.
-    static IEnumerable<Slot> Slots(string group, string[] day, int turn, int week, string goal, bool weights)
+    static IEnumerable<Slot> Slots(string group, string[] day, int dayIndex, int week, string goal, bool weights, Func<string, bool> has, bool hinge)
     {
+        // Changes with every upper-body day.
+        var turn = week + dayIndex / 2;
         var block = week / BlockWeeks;
         bool push = day.Contains("chest"), pull = day.Contains("back"), full = push && day.Contains("legs");
+        // One of several full-body days in the week: one lift for the chest and one for the back, since the other days have more.
+        var shared = full && !PlanEngine.OnlyDay(day);
         static bool Any(Exercise exercise) => true;
         switch (group)
         {
+            case "back" when shared:
+                // The week's days share the back: a row, a pull from above, and with three days a deadlift on the day it leads.
+                var kind = dayIndex switch { 1 when has("vertical") => "vertical", 2 when hinge => "hinge", _ => "row" };
+                yield return new(exercise => exercise.Category == kind && (exercise.Weighted || kind != "hinge"), Compound: true, AnyStarred: true);
+                break;
             case "chest" or "back":
-                yield return new(Any, Compound: true);
+                // A back day always rows or pulls from above; deadlifts and shrugs come second.
+                yield return new(exercise => group == "chest" || exercise.Category is "row" or "vertical", Compound: true, AnyStarred: true);
+                if (shared) break;
                 // Strength asks for a second big lift; the other goals take turns with smaller work.
                 yield return goal == "strength" || block % 2 == 0 ? new(Any, Compound: true) : new(exercise => exercise is { Compound: false, Weighted: true });
                 break;
             case "legs":
                 // Every leg day trains the front and the back of the legs, and the calves when there is time.
                 yield return new(exercise => exercise.Category == "quads", Compound: true);
+                // The deadlift already worked the back of the legs.
+                if (shared && hinge && day[0] == "back") break;
                 yield return new(exercise => exercise.Category is "hamstrings" or "glutes", Compound: goal == "strength" || block % 2 == 0);
-                if (!full) yield return new(exercise => exercise.Category == "calves" && (exercise.Weighted || !weights), Optional: true);
+                if (!full || shared && !day.Contains("arms")) yield return new(exercise => exercise.Category == "calves" && (exercise.Weighted || !weights), Optional: true);
                 break;
             case "shoulders":
                 static bool Press(Exercise exercise) => exercise.Category == "press";
                 static bool Raise(Exercise exercise) => ExerciseRegions.Of(exercise) != "front-delts";
                 // A push day has time for both. An upper-body day takes turns: its chest presses already work the front.
                 if (!pull) { yield return new(Press, Compound: true); yield return new(Raise, Optional: true); }
+                else if (shared) yield return dayIndex == 0 ? new(Press, Compound: true) : new(Raise);
                 else yield return !full && turn % 2 == 1 ? new(Raise) : new(Press, Compound: true);
                 break;
             case "arms":
