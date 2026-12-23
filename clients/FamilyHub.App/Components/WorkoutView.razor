@@ -222,7 +222,7 @@ else
         }
         var planned = Item is null ? null : ExerciseCatalog.Find(Item.Exercise);
         var plan = Item is { } item ? new LiftEngine(TargetReps: item.Reps > 0 ? item.Reps : 8, MaxSets: item.Sets > 0 ? item.Sets : 5,
-            Weights: Weights, StepShare: LoadSteps.Share(planned)) : null;
+            Weights: Weights, StepShare: LoadSteps.Share(planned), OnBody: planned is { Weighted: false }) : null;
         var starting = new WorkoutSession(exercise, kg, PreviousMax, DateTimeOffset.UtcNow, plan, planned?.Hold == true);
         timedBest = TimedSets.Best(Recent);
         await HoldFocus();

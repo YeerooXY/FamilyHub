@@ -7,17 +7,39 @@ public partial class FitnessView
 {
     TrainingWeek Training => TrainingWeek.Read(state!, entries, DateTimeOffset.Now);
     static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
-    // The screen the choices were opened from, where Back returns to.
-    string chooseFrom = "start", createFrom = "start";
+    // Home, the three choices, one of them, the workout: Back always goes one step up. Only an edit goes back to the choices it was opened from.
+    string createFrom = "start";
     WorkoutDraft? draft;
+    // What the lifter was in the middle of, kept on this device.
+    WorkoutMemory memory = null!;
 
-    void Go(string name, string target, string? from = null)
+    FitnessState Remembered(FitnessState fresh)
     {
-        if (name == "choose" && from is not null) chooseFrom = from;
-        screen = name; focus = target; note = null;
+        memory.Restore(fresh);
+        fresh.TodayChanged = () => memory.Remember(fresh);
+        return fresh;
     }
 
-    void ChooseBack() => Go(chooseFrom, chooseFrom == "lift" ? "fit-switch-day" : "fit-start-choose");
+    // Another workout than the recommended one, chosen for today.
+    (string Label, PlanDay Day)? ChosenToday
+    {
+        get
+        {
+            if (state!.OtherDay is { } other && other.Date == Today) return (other.Label, other.Day);
+            var training = Training;
+            return state.Picked is { } picked && picked.Date == Today && training.Index != training.Recommended ? (FitnessText.Day(L, training.Day), training.Day) : null;
+        }
+    }
+
+    void Go(string name, string target) { screen = name; focus = target; note = null; }
+
+    Task LiftBack()
+    {
+        if (testing) return OpenTile(("muscles", "fit-tile-muscles"));
+        opener = "fit-tile-lift";
+        Go("start", ChosenToday is null ? "fit-start-recommended" : "fit-start-continue");
+        return Task.CompletedTask;
+    }
 
     void Recommended()
     {
@@ -34,25 +56,26 @@ public partial class FitnessView
 
     void Create()
     {
-        if (draft?.Saved is not null) draft = null;
-        draft ??= new();
+        draft = memory.Resume();
         createFrom = "start";
         Go("create", "fit-screen-title");
     }
 
+    // Throwing one draft away opens an empty one, or the other unsaved one when there are two.
+    void FreshWorkout() { memory.Drop(draft); Create(); }
+
     void EditWorkout(SavedWorkout workout)
     {
-        if (draft?.Saved?.Id != workout.Id) draft = new(workout);
+        draft = memory.Edit(workout);
         createFrom = "choose";
         Go("create", "fit-screen-title");
     }
 
     void CreateBack()
     {
-        var edited = draft?.Saved?.Id;
-        // Leaving an edit drops it; a new workout stays as it is until it is saved.
-        if (edited is not null) draft = null;
-        Go(createFrom, edited is not null ? $"fit-choose-edit-{edited}" : "fit-start-create");
+        // What was put together stays, and Create on the start screen opens it again.
+        memory.Write();
+        Go(createFrom, createFrom == "choose" && draft?.Saved is { } edited ? $"fit-choose-edit-{edited.Id}" : "fit-start-create");
     }
 
     // A new workout opens for today, where it can start; an edited one returns to the choices.
@@ -61,6 +84,7 @@ public partial class FitnessView
         var made = draft?.Saved is null;
         // Shown and kept on this device at once; the upload goes on behind it.
         var sending = StoreAsync(workout.Entry(DateTimeOffset.UtcNow));
+        memory.Drop(draft);
         draft = null;
         var day = workout.For((int)(DateTime.Now.DayOfWeek + 6) % 7, state!.Choices!, Training.Maxes, Training.Context);
         if (made || state.OtherDay is { } other && other.Date == Today && other.Label == workout.Name) (state.OtherDay, state.Picked) = ((Today, workout.Name, day), null);
@@ -72,6 +96,7 @@ public partial class FitnessView
     async Task<bool> RemoveWorkout(SavedWorkout workout)
     {
         if (!await DeleteAsync(workout.Id, "workout_remove_failed")) return false;
+        memory.Drop(draft);
         draft = null;
         Go("choose", "fit-screen-title");
         StateHasChanged();

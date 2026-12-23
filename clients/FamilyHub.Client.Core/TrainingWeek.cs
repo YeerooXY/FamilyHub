@@ -70,13 +70,17 @@ public sealed record WorkoutChoice(string Key, PlanDay Day, string? Author = nul
     static string Exercises(PlanDay day) => string.Join(',', day.Items.Select(item => item.Exercise).Order(StringComparer.Ordinal));
 }
 
-/// <summary>A workout being put together. It stays while the app runs, so leaving the screen loses nothing.</summary>
+/// <summary>A workout being put together. WorkoutMemory keeps it on the device until it is saved.</summary>
 public sealed class WorkoutDraft(SavedWorkout? saved = null)
 {
     public SavedWorkout? Saved { get; } = saved;
     public string Name { get; set; } = saved?.Name ?? "";
     public bool Shared { get; set; } = saved?.Shared ?? false;
     public List<string> Exercises { get; } = saved?.Items.Select(item => item.Exercise).ToList() ?? [];
+
+    /// <summary>Whether leaving would lose something: a new workout with a name or an exercise, or a saved one that differs now.</summary>
+    public bool Changed => Saved is null ? Name.Trim().Length > 0 || Exercises.Count > 0
+        : Name.Trim() != Saved.Name || Shared != Saved.Shared || !Exercises.SequenceEqual(Saved.Items.Select(item => item.Exercise));
 
     public bool Full => Exercises.Count >= SavedWorkout.MostExercises;
 

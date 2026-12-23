@@ -12,7 +12,12 @@ body:has(.fit-page:is([data-screen="start"], [data-screen="choose"], [data-scree
 /* The three cards share the window's height, one above the other on phones and side by side on wide windows. */
 main:has(.fit-page[data-screen="start"]:not([inert] *)) { display:flex; flex-direction:column; min-height:0; }
 .fit-page[data-screen="start"] { flex:1; display:flex; min-height:0; box-sizing:border-box; padding-bottom:max(var(--fh-space-4), env(safe-area-inset-bottom)); }
-.fit-start { flex:1; display:grid; grid-template-rows:auto minmax(0,1fr); min-width:0; min-height:0; }
+.fit-start { flex:1; display:grid; grid-template-rows:auto auto minmax(0,1fr); min-width:0; min-height:0; }
+.fit-start-cards { grid-row:3; }
+/* A workout already chosen for today: one line above the three cards. */
+.fit-page button.fit-start-continue { align-items:center; justify-content:space-between; gap:var(--fh-space-3); min-height:60px; margin:var(--fh-space-1) 0; padding:var(--fh-space-2) var(--fh-space-4); border-radius:var(--fh-radius-lg); }
+.fit-start-continue b { min-width:0; font-size:var(--fh-text-lead); font-weight:800; line-height:1.2; overflow-wrap:break-word; }
+.fit-start-continue small { flex:none; max-width:45%; color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:600; text-align:right; }
 .fit-start .fit-bar, .fit-choose .fit-bar { margin:0; padding:var(--fh-space-2) 0; }
 .fit-page :is(.fit-start, .fit-choose) .fit-bar button.fit-back { top:var(--fh-space-2); }
 .fit-page :is(.fit-start, .fit-choose) .fit-bar h2 { font-size:var(--fh-text-2xl); font-weight:800; line-height:44px; }
@@ -84,6 +89,7 @@ main:has(.fit-page[data-screen="create"]:not([inert] *)) { display:flex; flex-di
 .fit-create-sum { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-5); }
 .fit-page .fit-create-sum .fit-fig { width:62px; }
 .fit-create-sum > div { display:grid; gap:var(--fh-space-2); min-width:0; }
+.fit-page .fit-create-sum button.fit-choice { width:100%; }
 .fit-create-sum p { display:grid; margin:0; color:var(--fh-muted); font-size:var(--fh-text-md); }
 .fit-create-sum p b { color:var(--fh-ink); font-size:var(--fh-text-lead); }
 .fit-create-groups { display:flex; gap:var(--fh-space-2); margin:0 calc(-1 * var(--fh-space-1)); padding:var(--fh-space-2) var(--fh-space-1); overflow-x:auto; scrollbar-width:none; }
@@ -98,7 +104,7 @@ main:has(.fit-page[data-screen="create"]:not([inert] *)) { display:flex; flex-di
 .fit-page button.fit-create-card:focus-visible { outline:none; scale:1.025; box-shadow:0 0 20px color-mix(in srgb, var(--fh-accent) 60%, transparent); }
 .fit-page button.fit-create-card[aria-disabled="true"] { opacity:.45; cursor:default; }
 .fit-create-card img { width:min(100%, 128px); aspect-ratio:1; object-fit:contain; mix-blend-mode:screen; }
-.fit-create-card b { max-width:100%; font-size:var(--fh-text-md); font-weight:700; line-height:1.2; overflow-wrap:break-word; hyphens:auto; }
+.fit-create-card b { max-width:100%; font-size:var(--fh-text-md); font-weight:700; line-height:1.2; overflow-wrap:break-word; }
 .fit-create-card i { position:absolute; right:var(--fh-space-2); top:var(--fh-space-2); display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--fh-accent); color:var(--fh-on-accent); opacity:0; scale:.6; transition:opacity .2s ease, scale .2s ease; }
 .fit-create-card[aria-pressed="true"] i { opacity:1; scale:1; }
 .fit-create-card i .icon { width:16px; height:16px; stroke-width:3.4; }

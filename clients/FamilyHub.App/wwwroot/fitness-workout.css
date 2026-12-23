@@ -97,6 +97,7 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
 
 .wk-foot { display:grid; justify-items:center; gap:var(--fh-space-2); padding-bottom:var(--fh-space-1); }
 .wk-reserve { margin:0; color:color-mix(in srgb, var(--fh-ink) 85%, transparent); font-size:var(--fh-text-md); font-weight:700; }
+.wk-reserve span { margin-left:.35em; }
 .wk-reserve b { color:var(--fh-ink); font-size:var(--fh-text-lead); font-weight:900; }
 /* Reps in reserve: a five-step scale on "How did it go?". */
 .wk-rir-scale { display:grid; gap:var(--fh-space-2); }

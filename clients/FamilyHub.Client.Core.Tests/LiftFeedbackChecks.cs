@@ -42,6 +42,24 @@ internal static class LiftFeedbackChecks
         Check(jump.Target!.WeightKg == 5 && jump.Target.Reps is >= 3 and <= 6, "a doubled weight asks for fewer reps, got " + jump.Target);
         jump.Log(5, jump.Target.Reps, 5);
         Check(jump.Target!.WeightKg == 5 && jump.Target.Reps > 6, "acing the lighter ask keeps the weight and adds reps, got " + jump.Target);
+        // Owner, 23 Dec 2026: a bench dip with 10 kg for 4 reps, 1-2 left, was followed by 10 kg x 8.
+        var dip = new WorkoutSession("Bench dip", 0, null, started, new LiftEngine(TargetReps: 8, MaxSets: 4, OnBody: true));
+        dip.Log(10, 4, 1);
+        Check(dip.Target is { WeightKg: 10, Reps: 4 }, "a heavy dip asks for the same reps again, got " + dip.Target);
+        dip.Log(10, 4, 3);
+        Check(dip.Target is { WeightKg: 10, Reps: 5 or 6 }, "reps to spare ask for a little more, got " + dip.Target);
+        dip.Log(10, 3, WorkoutMoments.Failure);
+        Check(dip.Target is { WeightKg: 7.5, Reps: <= 3 }, "a failed rep takes weight off, got " + dip.Target);
+        // The same for a weight the lifter cannot lower.
+        var only = new WorkoutSession("Goblet squat", 10, null, started, new LiftEngine(TargetReps: 8, MaxSets: 4, Weights: [10]));
+        while (only.IsWarmup) only.SkipWarmup();
+        only.Log(10, 4, 1);
+        Check(only.Target is { WeightKg: 10, Reps: 4 }, "the lightest weight asks for fewer reps, got " + only.Target);
+        // The next session of a bodyweight exercise never drops because the last one had weight on.
+        var bench = ExerciseCatalog.Find("bench-dip")!;
+        int? After(params LoggedSet[] sets) => BodyweightReps.Next([new LiftLog(started, bench.Name, sets)], started.AddDays(2), DayType.Hypertrophy, bench);
+        Check(After(new LoggedSet(10, 4, 1, false)) == BodyweightReps.Start(DayType.Hypertrophy, bench), "loaded dips do not lower the next plan");
+        Check(After(new LoggedSet(0, 12, 2, false), new LoggedSet(10, 4, 1, false)) == 12, "the set without weight sets the reps");
         return checks;
     }
 }

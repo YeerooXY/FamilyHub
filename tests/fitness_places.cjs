@@ -46,6 +46,7 @@ async function run(name, engine, options) {
                 .map(node => [node.scrollHeight - node.clientHeight, node.scrollWidth - node.clientWidth]));
             for (const [down, across] of over) assert.ok(down <= 1 && across <= 0, `${name} ${label} scrolls by ${down}px down and ${across}px across`);
         };
+        const openChoices = async () => { await page.locator('#fit-back').click(); await page.locator('#fit-start-choose').click(); };
         const open = async () => {
             await page.goto(origin + '/outage/fitness');
             await page.locator('#fit-tile-lift').waitFor({timeout: 20000});
@@ -108,7 +109,7 @@ async function run(name, engine, options) {
         await page.locator('.fit-ex-card').first().waitFor();
         const recommended = await text('#fit-screen-title');
         assert.match(await text('#fit-start-day'), /Start workout/, `${name} starting the recommended day stays the main action`);
-        await page.locator('#fit-switch-day').click();
+        await openChoices();
         await focused('fit-screen-title', 'the choice opens at its title');
         await page.locator('.fit-choose-people button', {hasText: 'June'}).click();
         const june = page.locator('.fit-choose-card[id^="fit-choose-family-"]');
@@ -125,13 +126,15 @@ async function run(name, engine, options) {
         assert.match(plan, /Instead of Leg press/, `${name} the leg press the place lacks is swapped and named`);
         await shoot('4-june');
 
-        // Back from the choices keeps June's day; the recommended one comes back from the start screen.
-        await page.locator('#fit-switch-day').click();
+        // Back from the choices keeps June's day first; the recommended one comes back from the start screen.
+        await openChoices();
         await page.locator('.fit-choose').waitFor();
         await page.locator('#fit-back').click();
-        await focused('fit-switch-day', 'Back returns to the arrow');
+        await focused('fit-start-choose', 'Back returns to Choose');
+        await page.locator('#fit-start-continue').click();
+        await page.locator('.fit-lift').waitFor();
         assert.match(await text('#fit-screen-title'), /^June's /, `${name} Back keeps June's day`);
-        await page.locator('#fit-switch-day').click();
+        await openChoices();
         await page.locator('.fit-choose-card[id^="fit-choose-day-"]', {hasText: recommended}).first().click();
         await focused('fit-screen-title', 'the recommended day takes focus at its title');
         assert.equal(await text('#fit-screen-title'), recommended, `${name} the recommended day returns`);

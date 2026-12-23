@@ -29,10 +29,10 @@
         }
         @switch (screen)
         {
-            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Finished="OpenSummary" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="Back" Choose='() => Go("choose", "fit-screen-title", "lift")' /> break;
-            case "start": <FitnessStart Day="Training.RecommendedDay" Recommended="Recommended" Choose='() => Go("choose", "fit-screen-title", "start")' Create="Create" Back="Back" /> break;
-            case "choose": <FitnessChoose State="state" Entries="entries" Training="Training" Chosen="Choose" Edit="EditWorkout" Back="ChooseBack" /> break;
-            case "create": <FitnessCreate @key="draft" State="state" Training="Training" Draft="draft!" Saved="WorkoutSaved" Removed="RemoveWorkout" Back="CreateBack" /> break;
+            case "lift": <FitnessLift State="state" Entries="entries" Save="SaveAsync" Keep="StoreAsync" Stored="Show" Activity="OpenActivity" Note="@note" Running="SetRunning" Finished="OpenSummary" StartCardio='program => { Open(("treadmill", "fit-start-day")); cardioFromLift = program; }' Back="LiftBack" /> break;
+            case "start": <FitnessStart Day="Training.RecommendedDay" Today="ChosenToday" Unfinished="memory.Unfinished" Entries="entries" Continue='() => Go("lift", "fit-screen-title")' Recommended="Recommended" Choose='() => Go("choose", "fit-screen-title")' Create="Create" Back="Back" /> break;
+            case "choose": <FitnessChoose State="state" Entries="entries" Training="Training" Chosen="Choose" Edit="EditWorkout" Back='() => Go("start", "fit-start-choose")' /> break;
+            case "create": <FitnessCreate @key="draft" State="state" Training="Training" Draft="draft!" Saved="WorkoutSaved" Removed="RemoveWorkout" Changed="memory.Write" Fresh="FreshWorkout" Back="CreateBack" /> break;
             case "treadmill": <TreadmillView State="state" Stored="Show" Removed="Forget" Running="SetRunning" Program="cardioFromLift" Finished="CardioFinished" Back="Back" /> break;
             case "summary": <WorkoutSummary Entries="entries" Seconds="finished.Seconds" Kcal="finished.Kcal" MetHour="LiftEstimates.MetHourKcal(state.AthleteOn(DateOnly.FromDateTime(DateTime.Now)))" Done="OpenStretch" /> break;
             case "stretch": <FitnessStretch Focus="@stretchFocus" Exercises="stretchExercises" Done="StretchDone" /> break;
@@ -86,6 +86,7 @@
 
     protected override Task OnInitializedAsync()
     {
+        memory = FitnessLocal.Memory(Session);
         lock (Recent)
         {
             if (Recent.TryGetValue(Profile, out var known)) Start(known);
@@ -96,7 +97,7 @@
     void Start(IReadOnlyList<FitnessEntry> loaded)
     {
         entries = loaded;
-        state = FitnessState.From(entries);
+        state = Remembered(FitnessState.From(entries));
         state.ApplyFamily(shared, false);
         weighInOpen = state.Ready && GoalClock.WeighInDue(state.LastWeighIn, DateOnly.FromDateTime(DateTime.Now));
         loading = false; loadFailed = false;
@@ -119,8 +120,8 @@
             if (quiet && refreshed)
             {
                 // The places known so far apply at once, so no screen sees the lifter's own list while the family reloads.
-                entries = loaded; var (other, picked, available) = (state?.OtherDay, state?.Picked, state?.FamilyAvailable ?? false);
-                state = FitnessState.From(entries); state.OtherDay = other; state.Picked = picked; state.ApplyFamily(shared, available);
+                entries = loaded; var available = state?.FamilyAvailable ?? false;
+                state = Remembered(FitnessState.From(entries)); state.ApplyFamily(shared, available);
             }
             else Start(loaded);
             await RefreshFamily();
@@ -269,12 +270,7 @@
     // The cardio added on the Lift screen, handed to the treadmill when the lifting is done.
     CardioProgram? cardioFromLift;
 
-    Task Back()
-    {
-        if (testing && screen == "lift") return OpenTile(("muscles", "fit-tile-muscles"));
-        screen = "home"; focus = opener ?? "fit-tile-lift";
-        return Task.CompletedTask;
-    }
+    void Back() { screen = "home"; focus = opener is null or "fit-start-day" ? "fit-tile-lift" : opener; }
 
     // The cool-down follows a finished workout, or the cardio that ended it; it focuses its own Pause button.
     string stretchFocus = "full";

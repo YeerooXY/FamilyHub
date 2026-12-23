@@ -43,7 +43,8 @@ async function screen(browser, options) {
             await page.waitForFunction(() => !document.querySelector('.fit-loading'));
         },
         async go(tile) { if (tile === 'lift') await openLift(page); else await page.locator('#fit-tile-' + tile).click(); await page.locator('#fit-screen-title').waitFor(); },
-        async back() { await page.locator('#fit-back').click(); await page.locator('#fit-tile-lift').waitFor(); },
+        // Up to Home, through the three choices when the day was open.
+        async back() { await page.locator('#fit-back').click(); await page.locator('#fit-start-choose, #fit-tile-lift').first().waitFor(); if (await page.locator('#fit-start-choose').count()) await page.locator('#fit-back').click(); await page.locator('#fit-tile-lift').waitFor(); },
         // Past workouts on one of its tabs; the workouts tab lists days, which open to their exercises.
         async history(tab) { await this.go('history'); if (tab) { await page.locator('#fit-hist-tab-' + tab).click(); await page.locator(`#fit-hist-tab-${tab}[aria-selected="true"]`).waitFor(); } },
         async day() { await page.locator('.fit-hist-day').first().click(); await page.locator('.fit-done-ex').first().waitFor(); return page.locator('.fit-done-ex').allInnerTexts(); },
@@ -112,7 +113,7 @@ async function run(name, engine, options, sizes) {
         const [setup] = await app.list('setup');
         await post('entry/' + setup.id, {kind: 'setup', at: setup.at, data: {...setup.data, days: [(weekday + 6) % 7]}});
         await app.open();
-        assert.doesNotMatch(await app.text('.fit-today'), /Recover|Start workout/, name + ' Home names the next workout on a rest day');
+        assert.match(await app.text('.fit-today'), /^Rest day Next workout .*Start workout$/, name + ' Home names the next workout on a rest day');
         await app.go('lift');
         assert.equal(await app.text('#fit-screen-title'), 'Rest day', name + ' the first day is a rest day');
         assert.equal(await page.locator('.fit-makeup').count(), 0, name + ' nothing is made up from before the goal');
@@ -296,7 +297,7 @@ async function run(name, engine, options, sizes) {
             assert.equal(await page.locator('.fit-ex[data-done="true"]').count(), 1, `${name} the finished exercise is ticked ${when}`);
         };
         const everywhere = async when => {
-            assert.match(await app.text('.fit-today'), new RegExp(`1 of ${planned} exercises done Continue workout`), `${name} Home shows how far the workout is ${when}`);
+            assert.match(await app.text('.fit-today'), new RegExp(`1 of ${planned} exercises done Start workout`), `${name} Home shows how far the workout is ${when}`);
             await app.history();
             assert.ok((await app.day()).some(line => line.startsWith(exercise)), `${name} Past workouts lists it ${when}`);
             await app.leaveDay(); await app.go('results');

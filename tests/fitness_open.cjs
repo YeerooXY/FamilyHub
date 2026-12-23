@@ -1,8 +1,7 @@
-// Opens today's workout from the Fitness home: Start workout asks which workout to do, unless one is under way or was chosen today.
+// Opens today's workout from the Fitness home: Start workout asks which workout to do; one already chosen for today comes first.
 module.exports = async function openLift(page) {
     await page.locator('#fit-tile-lift').click();
-    const recommended = page.locator('#fit-start-recommended');
-    await page.locator('#fit-start-recommended, .fit-lift').first().waitFor();
-    if (await recommended.count()) await recommended.click();
+    await page.locator('#fit-start-recommended').waitFor();
+    await page.locator('#fit-start-continue, #fit-start-recommended').first().click();
     await page.locator('.fit-lift').waitFor();
 };

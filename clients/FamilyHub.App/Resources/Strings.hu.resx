@@ -3114,7 +3114,6 @@
   <data name="First workout today" xml:space="preserve"><value>Az első edzés ma</value></data>
   <data name="First workout tomorrow" xml:space="preserve"><value>Az első edzés holnap</value></data>
   <data name="First workout on {0}" xml:space="preserve"><value>Az első edzés: {0}</value></data>
-  <data name="See the plan" xml:space="preserve"><value>A terv megnyitása</value></data>
   <data name="Days left" xml:space="preserve"><value>Nap maradt</value></data>
   <data name="Fitness sections" xml:space="preserve"><value>Fitnesz részei</value></data>
   <data name="{0} exercises, about {1} min" xml:space="preserve"><value>{0} gyakorlat, kb. {1} perc</value></data>
@@ -4800,7 +4799,6 @@
   <data name="The family has guessed every word, so this one is from the whole list." xml:space="preserve"><value>A család már minden szót tippelt, ez a teljes listából jön.</value></data>
   <data name="Workout day" xml:space="preserve"><value>Edzésnap</value></data>
   <data name="Cardio minutes" xml:space="preserve"><value>Kardió percek</value></data>
-  <data name="Continue workout" xml:space="preserve"><value>Edzés folytatása</value></data>
   <data name="Repeat workout" xml:space="preserve"><value>Edzés ismétlése</value></data>
   <data name="Today’s workout is done" xml:space="preserve"><value>A mai edzés kész</value></data>
   <data name="{0} of {1} exercises done" xml:space="preserve"><value>{0}/{1} gyakorlat kész</value></data>
@@ -4912,7 +4910,6 @@
   <data name="Workout overview, exercise {0} of {1}" xml:space="preserve"><value>Edzés áttekintése, {1} gyakorlatból a {0}.</value></data>
   <data name="Start without heart rate" xml:space="preserve"><value>Indítás pulzus nélkül</value></data>
   <data name="Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet." xml:space="preserve"><value>Garmin: kapcsold be az órán a pulzus közvetítését (Broadcast heart rate). Az Apple Watch és a Galaxy Watch még nem csatlakoztatható.</value></data>
-  <data name="Choose another workout" xml:space="preserve"><value>Másik edzés választása</value></data>
   <data name="Family workouts and places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>A családi edzések és helyek nem érhetők el. Nyisd meg újra az Edzést, és próbáld újra.</value></data>
   <data name="{0}'s {1}" xml:space="preserve"><value>{0} edzése: {1}</value></data>
   <data name="Instead of {0}" xml:space="preserve"><value>{0} helyett</value></data>
@@ -5049,4 +5046,9 @@
   <data name="{0} and {1} more shops" xml:space="preserve"><value>{0} és még {1} bolt</value></data>
   <data name="{0}, for {1}" xml:space="preserve"><value>{0}, ennyire: {1}</value></data>
   <data name="Costs {0} more" xml:space="preserve"><value>{0}-tal több</value></data>
+  <data name="Continue {0}" xml:space="preserve"><value>Folytatás: {0}</value></data>
+  <data name="Continue your unsaved workout" xml:space="preserve"><value>Mentetlen edzés folytatása</value></data>
+  <data name="Start a new one" xml:space="preserve"><value>Új edzés kezdése</value></data>
+  <data name="This workout isn’t saved. Discard it?" xml:space="preserve"><value>Ez az edzés nincs elmentve. Elveted?</value></data>
+  <data name="Your changes aren’t saved. Discard them?" xml:space="preserve"><value>A módosítások nincsenek elmentve. Elveted őket?</value></data>
 </root>

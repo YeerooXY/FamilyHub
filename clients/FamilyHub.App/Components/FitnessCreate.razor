@@ -19,7 +19,11 @@
         <FitnessDayFigures Exercises="Draft.Exercises.ToList()" />
         <div>
             <p id="fit-create-count" role="status"><b>@L[Draft.Exercises.Count == 1 ? "{0} exercise" : "{0} exercises", Draft.Exercises.Count]</b><span>@L["{0} min", Minutes]</span></p>
-            <button type="button" id="fit-create-share" class="fit-choice" aria-pressed="@(Draft.Shared ? "true" : "false")" @onclick="() => Draft.Shared = !Draft.Shared">@L["Share with the family"]</button>
+            <button type="button" id="fit-create-share" class="fit-choice" aria-pressed="@(Draft.Shared ? "true" : "false")" @onclick="Share">@L["Share with the family"]</button>
+            @if (resumed)
+            {
+                <button type="button" id="fit-create-fresh" class="fit-choice" @onclick="AskFresh">@L["Start a new one"]</button>
+            }
         </div>
     </div>
     <div class="fit-create-groups" role="group" aria-label="@L["Muscles"].Value">
@@ -43,7 +47,15 @@
     </ul>
     <div class="fit-create-save">
         <p id="fit-create-error" class="fit-create-error" role="alert">@(error is null ? null : L[error, SavedWorkout.MostExercises].Value)</p>
-        @if (removing)
+        @if (discarding)
+        {
+            <p class="fit-create-ask">@L[Draft.Saved is null ? "This workout isn’t saved. Discard it?" : "Your changes aren’t saved. Discard them?"]</p>
+            <div class="fit-create-confirm">
+                <button type="button" id="fit-create-fresh-no" class="fit-pill fit-create-quiet" @onclick="KeepDraft">@L["Cancel"]</button>
+                <button type="button" id="fit-create-fresh-yes" class="fit-pill fit-create-danger" @onclick="Fresh">@L["Discard"]</button>
+            </div>
+        }
+        else if (removing)
         {
             <p class="fit-create-ask">@L["Remove {0}?", Draft.Saved!.Name]</p>
             <div class="fit-create-confirm">
@@ -61,11 +73,15 @@
 @code {
     [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
     [Parameter, EditorRequired] public TrainingWeek Training { get; set; } = default!;
-    /// <summary>The workout as put together so far; it stays when the lifter leaves the screen.</summary>
+    /// <summary>The workout as put together so far; it stays on the device until it is saved.</summary>
     [Parameter, EditorRequired] public WorkoutDraft Draft { get; set; } = default!;
     [Parameter] public Func<SavedWorkout, Task> Saved { get; set; } = _ => Task.CompletedTask;
     /// <summary>Removes the saved workout; false when the server could not.</summary>
     [Parameter] public Func<SavedWorkout, Task<bool>> Removed { get; set; } = _ => Task.FromResult(true);
+    /// <summary>The draft changed and should be kept.</summary>
+    [Parameter] public Action Changed { get; set; } = () => { };
+    /// <summary>Throws the draft away and opens an empty one.</summary>
+    [Parameter] public EventCallback Fresh { get; set; }
     [Parameter] public EventCallback Back { get; set; }
 
     const string NoName = "Give the workout a name.", NoExercise = "Pick at least one exercise.", Full = "A workout holds up to {0} exercises.", Failed = "The workout could not be removed. Try again.";
@@ -73,7 +89,7 @@
     Dictionary<string, List<Exercise>> offered = [];
     string group = "";
     string? error, focus;
-    bool busy, removing;
+    bool busy, removing, discarding, resumed;
 
     int Minutes => Draft.Exercises.Count == 0 ? 0 : PlanEngine.Minutes(new(0, DayType.Hypertrophy, Draft.Workout(Training.Maxes, Training.Context).Items
         .Select(item => PlanEngine.Item(ExerciseCatalog.Find(item.Exercise)!, DayType.Hypertrophy, Training.Maxes, Training.Context) with { Sets = item.Sets, Reps = item.Reps }).ToList()));
@@ -81,6 +97,7 @@
     // What the lifter can do here, favourites first; exercises already in an edited workout always show.
     protected override void OnInitialized()
     {
+        resumed = Draft.Changed;
         var favourites = State.Choices!.Favourites ?? [];
         offered = new[] { "chest", "back", "legs", "shoulders", "arms", "core" }.Select(name => (name, list: ExerciseCatalog.All
                 .Where(exercise => exercise.Group == name && (Draft.Exercises.Contains(exercise.Id) || FamilyWorkoutDay.Available(exercise, State.Choices, Training.Context)))
@@ -90,9 +107,11 @@
         group = Draft.Exercises.Count > 0 && ExerciseCatalog.Find(Draft.Exercises[0]) is { } first && offered.ContainsKey(first.Group) ? first.Group : groups[0];
     }
 
-    void Rename(ChangeEventArgs args) { Draft.Name = args.Value?.ToString() ?? ""; if (error == NoName) error = null; }
+    void Rename(ChangeEventArgs args) { Draft.Name = args.Value?.ToString() ?? ""; if (error == NoName) error = null; Changed(); }
 
-    void Toggle(string id) => error = Draft.Toggle(id) ? null : Full;
+    void Share() { Draft.Shared = !Draft.Shared; Changed(); }
+
+    void Toggle(string id) { error = Draft.Toggle(id) ? null : Full; Changed(); }
 
     async Task Save()
     {
@@ -104,7 +123,10 @@
         finally { busy = false; }
     }
 
-    void AskRemove() { removing = true; error = null; focus = "fit-create-keep"; }
+    void AskFresh() { (discarding, removing, error, focus) = (true, false, null, "fit-create-fresh-no"); }
+    void KeepDraft() { discarding = false; focus = "fit-create-fresh"; }
+
+    void AskRemove() { (removing, discarding) = (true, false); error = null; focus = "fit-create-keep"; }
     void KeepIt() { removing = false; error = null; focus = "fit-create-remove"; }
 
     async Task RemoveIt()

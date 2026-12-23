@@ -18,7 +18,15 @@ public static class FitnessStoreFixture
 
     public static void PutPhoto(string id, byte[] data) { lock (Gate) Photos[id] = data; }
 
-    public static void Reset() { lock (Gate) { Entries.Clear(); Photos.Clear(); Family.Clear(); Places.Clear(); FamilyDays.Clear(); } Fail = false; }
+    public static void Reset() { lock (Gate) { Entries.Clear(); Photos.Clear(); Family.Clear(); Places.Clear(); FamilyDays.Clear(); } Fail = false; ForgetToday(); }
+
+    // The workout chosen for today and unsaved ones are kept in a file on the device.
+    static void ForgetToday()
+    {
+        var folder = Environment.GetEnvironmentVariable("FAMILYHUB_FIXTURE_DATA");
+        if (string.IsNullOrEmpty(folder)) { try { folder = Microsoft.Maui.Storage.FileSystem.AppDataDirectory; } catch (Exception) { folder = Path.GetTempPath(); } }
+        foreach (var file in Directory.GetFiles(folder, "workout-memory-*.json")) File.Delete(file);
+    }
 
     public static void PutPlace(string id, long at, string dataJson)
     {

@@ -1,12 +1,18 @@
-@* After Start workout on Home: the recommended workout, one of the others, or a new one, each a picture card. *@
+@* After Start workout on Home: the recommended workout, one of the others, or a new one, each a picture card.
+   A workout already chosen for today comes first, so going on with it is one tap. *@
+@using System.Globalization
 <div class="fit-start">
     <div class="fit-bar">
         <button type="button" id="fit-back" class="fit-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
         <h2 id="fit-screen-title" tabindex="-1">@L["Start workout"]</h2>
     </div>
+    @if (Today is { } today)
+    {
+        <button type="button" id="fit-start-continue" class="fit-start-card fit-start-continue" data-main @onclick="Continue"><b>@L["Continue {0}", today.Label]</b><small>@Progress(today.Day)</small></button>
+    }
     <div class="fit-start-cards">
-        <button type="button" id="fit-start-recommended" class="fit-start-card" data-main @onclick="Recommended">
-            <span class="fit-start-text"><b>@L["Recommended"]</b><small>@FitnessText.Day(L, Day)</small></span>
+        <button type="button" id="fit-start-recommended" class="fit-start-card" data-main="@(Today is null)" @onclick="Recommended">
+            <span class="fit-start-text"><b>@L["Recommended"]</b><small>@FitnessText.Day(L, Day)</small>@if (Done(Day) > 0) { <small>@Progress(Day)</small> }</span>
             <img src="@FitnessText.Art(Day)" alt="" draggable="false" />
         </button>
         <button type="button" id="fit-start-choose" class="fit-start-card" @onclick="Choose">
@@ -14,7 +20,7 @@
             <img src="fitness-start/choose.webp" alt="" draggable="false" />
         </button>
         <button type="button" id="fit-start-create" class="fit-start-card" @onclick="Create">
-            <span class="fit-start-text"><b>@L["Create a workout"]</b></span>
+            <span class="fit-start-text"><b>@L["Create a workout"]</b>@if (Unfinished is { } draft) { <small id="fit-start-unfinished">@(draft.Name.Trim() is { Length: > 0 } name ? L["Continue {0}", name].Value : L["Continue your unsaved workout"].Value)</small> }</span>
             <img src="fitness-start/create.webp" alt="" draggable="false" />
         </button>
     </div>
@@ -23,8 +29,19 @@
 @code {
     /// <summary>What the plan gives for today.</summary>
     [Parameter, EditorRequired] public PlanDay Day { get; set; } = default!;
+    /// <summary>Another workout chosen for today, null while the recommended one stands.</summary>
+    [Parameter] public (string Label, PlanDay Day)? Today { get; set; }
+    /// <summary>A workout put together or changed but not saved; Create opens it.</summary>
+    [Parameter] public WorkoutDraft? Unfinished { get; set; }
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+    [Parameter] public EventCallback Continue { get; set; }
     [Parameter] public EventCallback Recommended { get; set; }
     [Parameter] public EventCallback Choose { get; set; }
     [Parameter] public EventCallback Create { get; set; }
     [Parameter] public EventCallback Back { get; set; }
+
+    int Done(PlanDay day) => WorkoutRecents.DoneOn(Entries, day, DateOnly.FromDateTime(DateTime.Now)).Count;
+    string Progress(PlanDay day) => Done(day) is var done and > 0
+        ? L["{0} of {1} exercises done", done.ToString(CultureInfo.InvariantCulture), day.Items.Count.ToString(CultureInfo.InvariantCulture)].Value
+        : L[day.Items.Count == 1 ? "{0} exercise" : "{0} exercises", day.Items.Count].Value;
 }

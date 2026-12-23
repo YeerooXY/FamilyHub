@@ -126,18 +126,31 @@ async function run(name, engine, options) {
         const sets = Number(await page.locator('#fit-sum-sets').getAttribute('aria-label') || (await page.locator('#fit-sum-sets').innerText()).match(/\d+/)[0]);
         await page.locator('#fit-sum-sets-up').click();
         await page.waitForFunction(was => Number(document.querySelector('#fit-sum-sets').innerText.match(/\d+/)?.[0]) > was, sets);
-        // The arrow opens the choices again, and Back returns to it with the workout as it was.
-        await page.locator('#fit-switch-day').click();
-        await page.locator('.fit-choose').waitFor();
+        const changed = await text('#fit-sum-sets');
+        // Back goes one step up at a time: the three choices, with today's workout first, then Home.
         await page.locator('#fit-back').click();
-        await focused('fit-switch-day', 'Back returns to the arrow');
-        assert.equal(await text('#fit-screen-title'), 'Gym visit', `${name} the choice stays`);
+        await focused('fit-start-continue', 'Back leads to the choices, on the chosen workout');
+        assert.match(await text('#fit-start-continue'), /Gym visit/, `${name} it is named`);
+        assert.equal(await page.locator('.fit-start-cards .fit-start-card').count(), 3, `${name} the three choices stay`);
+        await shoot('5-start-chosen');
+        await fits('start with a chosen workout', true);
         await page.locator('#fit-back').click();
         await focused('fit-tile-lift', 'and Home');
-        // A workout chosen for today opens at once.
+        if (english) assert.equal(await text('#fit-tile-lift'), 'Start workout', `${name} Home's button never changes`);
+        // Closing the app keeps today's workout with its changes.
+        await open();
         await page.locator('#fit-tile-lift').click();
+        await page.locator('#fit-start-continue').click();
         await page.locator('.fit-lift').waitFor();
-        assert.equal(await text('#fit-screen-title'), 'Gym visit', `${name} today's choice opens without asking again`);
+        assert.equal(await text('#fit-screen-title'), 'Gym visit', `${name} the chosen workout is there after reopening`);
+        assert.equal(await text('#fit-sum-sets'), changed, `${name} with its changes`);
+        // The recommended one replaces it.
+        await page.locator('#fit-back').click();
+        await page.locator('#fit-start-recommended').click();
+        await page.locator('.fit-lift').waitFor();
+        await page.locator('#fit-back').click();
+        await focused('fit-start-recommended', 'Back from the recommended workout');
+        assert.equal(await page.locator('#fit-start-continue').count(), 0, `${name} nothing else to continue`);
 
         // Putting one together, from a fresh start.
         await open();
@@ -168,8 +181,21 @@ async function run(name, engine, options) {
         // Leaving keeps what was put together.
         await page.locator('#fit-back').click();
         await focused('fit-start-create', 'Back returns to Create');
+        assert.match(await text('#fit-start-unfinished'), /Garage day/, `${name} Create names the unsaved workout`);
+        await shoot('6-start-unsaved');
+        await fits('start with an unsaved workout', true);
+        // It is still there after the app was closed, and an empty one is one question away.
+        await open();
+        await page.locator('#fit-tile-lift').click();
         await page.locator('#fit-start-create').click();
         assert.equal(await page.locator('#fit-create-name').inputValue(), 'Garage day', `${name} an unsaved workout stays`);
+        assert.match(await text('#fit-create-count'), /^3/, `${name} with its exercises`);
+        await shoot('6-create-resumed');
+        await fits('create, resumed', false);
+        await page.locator('#fit-create-fresh').click();
+        await focused('fit-create-fresh-no', 'starting a new one asks first, on Cancel');
+        await page.locator('#fit-create-fresh-no').click();
+        await focused('fit-create-fresh', 'Cancel returns to its button');
         await page.locator('#fit-create-save').click();
         await focused('fit-screen-title', 'the saved workout opens');
         assert.equal(await text('#fit-screen-title'), 'Garage day', `${name} it opens for today`);
@@ -179,10 +205,30 @@ async function run(name, engine, options) {
         assert.equal(saved[0]?.data.name, 'Garage day', `${name} it reaches the server`);
         assert.ok(saved[0].data.shared === true && saved[0].data.items.length === 3 && saved[0].data.items.every(item => item.sets > 0 && item.reps > 0), `${name} shared, with sets and reps ` + JSON.stringify(saved[0].data));
 
-        // Changing it keeps its id; removing it asks first.
-        await page.locator('#fit-switch-day').click();
+        // Changing it keeps its id; an unsaved change is offered on the start screen; removing it asks first.
+        await page.locator('#fit-back').click();
+        await focused('fit-start-continue', 'the saved workout is today\'s');
+        assert.equal(await page.locator('#fit-start-unfinished').count(), 0, `${name} a saved workout leaves nothing unfinished`);
+        await page.locator('#fit-start-choose').click();
         await page.locator('[id^="fit-choose-edit-"]').click();
         await focused('fit-screen-title', 'the workout opens for changes at its title');
+        await page.locator('#fit-create-name').fill('Garage day 3');
+        await page.locator('#fit-back').click();
+        await focused('fit-choose-edit-' + saved[0].id, 'Back returns to the pencil');
+        await page.locator('#fit-back').click();
+        await page.locator('#fit-start-create').click();
+        assert.equal(await page.locator('#fit-create-name').inputValue(), 'Garage day 3', `${name} Create opens the unsaved change`);
+        await page.locator('#fit-create-fresh').click();
+        await page.locator('#fit-create-fresh-yes').click();
+        await page.waitForFunction(() => document.getElementById('fit-create-name').value === '');
+        await focused('fit-screen-title', 'a new workout opens at its title');
+        assert.equal(await page.locator('#fit-create-fresh').count(), 0, `${name} an empty workout has nothing to discard`);
+        await page.locator('#fit-back').click();
+        await page.locator('#fit-start-choose').click();
+        await page.locator('[id^="fit-choose-edit-"]').click();
+        // The screen moves focus to its title once drawn, and WebKit types into whatever has focus.
+        await focused('fit-screen-title', 'the workout opens for changes again');
+        assert.equal(await page.locator('#fit-create-name').inputValue(), 'Garage day', `${name} the saved workout is as it was`);
         await page.locator('#fit-create-name').fill('Garage day 2');
         await page.locator('#fit-create-save').click();
         await page.locator('.fit-choose-card', {hasText: 'Garage day 2'}).waitFor();

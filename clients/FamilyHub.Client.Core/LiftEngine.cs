@@ -11,10 +11,10 @@ public sealed record SetTarget(double WeightKg, int Reps, int Rir);
 /// (Epley: weight x (1 + reps to failure / 30), where reps to failure = reps + RIR). The next set is the weight that
 /// would take the target reps at the target RIR, rounded to the weights the lifter owns (<paramref name="Weights"/>, or a grid
 /// of <paramref name="IncrementKg"/> without them). Doing more than planned or leaving more in reserve raises the estimate;
-/// missing reps lowers it. A step up is <paramref name="StepShare"/> of the weight or more (<see cref="LoadSteps"/>).
+/// missing reps lowers it. <paramref name="OnBody"/> says the weight is added to the lifter's own (a bench dip with 10 kg). A step up is <paramref name="StepShare"/> of the weight or more (<see cref="LoadSteps"/>).
 /// </summary>
 public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, int TargetRir = 2, int MaxSets = 5,
-    IReadOnlyList<double>? Weights = null, double StepShare = LoadSteps.CompoundShare)
+    IReadOnlyList<double>? Weights = null, double StepShare = LoadSteps.CompoundShare, bool OnBody = false)
 {
     public static double EstimatedMax(LiftSet set) => set.WeightKg * (1 + (set.Reps + LiftProgression.Reserve(set.Rir)) / 30.0);
 
@@ -50,6 +50,10 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
     public SetTarget Next(LiftSet latest, double? previousMax = null)
     {
         var reserve = LiftProgression.Reserve(latest.Rir);
+        // The body is most of the load, so the added weight says nothing about a one-rep max: a missed set keeps it and asks for the
+        // reps the lifter showed, and it only gets lighter after a failed rep or when fewer than three are left.
+        if (OnBody && latest.Reps < TargetReps)
+            return new(latest.Rir < 0 || Shown(latest) < 3 ? Lighter(latest.WeightKg) : latest.WeightKg, Shown(latest), TargetRir);
         var max = Blend(latest, previousMax);
         var estimated = WeightFor(max, TargetReps, TargetRir);
         // A set taken to failure leaves the lifter tired: the next set goes a step lighter, or to the estimate if that is lighter still.
@@ -60,7 +64,16 @@ public sealed record LiftEngine(double IncrementKg = 2.5, int TargetReps = 8, in
         var spare = latest.Reps - TargetReps + reserve - TargetRir;
         var reps = latest.Reps >= TargetReps && spare >= 1.5 && Math.Abs(weight - latest.WeightKg) < 1e-9
             ? Math.Clamp(latest.Reps + 1, TargetReps, LiftProgression.TopReps(TargetReps)) : TargetReps;
+        // No lighter weight to go to: the reps follow what the set showed (owner, 23 Dec 2026: 10 kg x 4 with 1–2 left was followed by 10 kg x 8).
+        if (latest.Reps is > 0 && latest.Reps < TargetReps && weight > latest.WeightKg - 1e-9) reps = Shown(latest);
         return new(weight, reps, TargetRir);
+    }
+
+    // The reps to ask at the same weight after a set short of the target: the same again, one more with several left, one fewer after a set to the limit.
+    int Shown(LiftSet latest)
+    {
+        var limit = latest.Reps + LiftProgression.Reserve(latest.Rir);
+        return Math.Clamp((int)Math.Max(Math.Min(latest.Reps, Math.Floor(limit - 1)), Math.Floor(limit - TargetRir)), 1, TargetReps);
     }
 
     /// <summary>

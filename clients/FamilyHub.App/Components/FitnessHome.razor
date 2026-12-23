@@ -8,7 +8,7 @@
         <h2 id="fit-today-title">@(State.OtherDay is { } chosen && chosen.Date == Today ? chosen.Label : TodayPlan is { } plan ? FitnessText.Day(L, plan) : NextWorkout)</h2>
         @if (TodayPlan is not null) { <p class="fit-today-sub">@Summary</p> }
         <img class="fit-today-art" src="@FitnessText.Art(TodayPlan ?? training.RecommendedDay)" alt="" draggable="false" />
-        <button type="button" id="fit-tile-lift" class="fit-pill" @onclick="Start">@L[TodayPlan is null || AllDone ? "See the plan" : DoneToday > 0 ? "Continue workout" : "Start workout"]</button>
+        <button type="button" id="fit-tile-lift" class="fit-pill" @onclick="Start">@L["Start workout"]</button>
     </section>
 
     @if (State.Target is { } goal)
@@ -91,8 +91,8 @@
     static int CalendarIndex => ((int)DateTime.Now.DayOfWeek + 6) % 7;
     TrainingWeek training = null!;
 
-    // A rest day, a workout under way or one chosen for today opens at once; otherwise the lifter first says which workout to do.
-    Task Start() => Open.InvokeAsync((TodayPlan is null || DoneToday > 0 || State.OtherDay?.Date == Today || State.Picked?.Date == Today ? "lift" : "start", "fit-tile-lift"));
+    // The button always opens the same screen: which workout to do.
+    Task Start() => Open.InvokeAsync(("start", "fit-tile-lift"));
     static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     // Today's workout with its exercises, null on a rest day.

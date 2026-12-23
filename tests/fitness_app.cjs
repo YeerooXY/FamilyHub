@@ -156,7 +156,9 @@ async function run(name, engine, options) {
             assert.notEqual(await star.getAttribute('aria-pressed'), before, name + ' the star toggles a favourite');
         }
         await page.locator('#fit-back').click();
-        await expectFocus(page, 'fit-tile-lift', name + ' back returns to the lift tile');
+        await expectFocus(page, 'fit-start-recommended', name + ' back returns to the choices');
+        await page.locator('#fit-back').click();
+        await expectFocus(page, 'fit-tile-lift', name + ' and then to the lift tile');
         for (const tile of ['muscles', 'results','records', 'history', 'treadmill']) {
             await page.locator('#fit-tile-' + tile).click();
             await page.locator('#fit-back').waitFor();

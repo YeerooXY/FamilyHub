@@ -13,14 +13,6 @@ main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
 .fit-page button.fit-lift-back { position:absolute; z-index:1; left:-6px; top:50%; display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; background:none; color:var(--fh-ink); transform:translateY(-50%); cursor:pointer; }
 /* The arrow matches the title's letter height. */
 .fit-lift-back svg { width:clamp(30px,8.5vw,40px); height:clamp(30px,8.5vw,40px); stroke-width:2.6; }
-/* The arrow beside the day's name opens the other workouts; a tap on the name does the same. */
-.fit-lift-name { position:relative; }
-.fit-page button.fit-switch-day { display:grid; flex:none; place-items:center; width:var(--fh-target); height:var(--fh-target); margin:0 -8px 0 -6px; padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-accent); cursor:pointer; transition:scale .2s ease, color .2s ease, filter .2s ease; }
-.fit-page button.fit-switch-day::after { content:""; position:absolute; inset:0 40px; }
-.fit-page button.fit-switch-day:hover { background:none; }
-.fit-page button.fit-switch-day:is(:hover,:focus-visible) { outline:none; box-shadow:none; scale:1.15; filter:drop-shadow(0 0 6px color-mix(in srgb, var(--fh-accent) 70%, transparent)); }
-.fit-switch-day svg { width:30px; height:30px; stroke-width:2.6; }
-@media (prefers-reduced-motion:reduce) { .fit-page button.fit-switch-day { transition:none; scale:none !important; } }
 .fit-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
 .fit-page button.fit-glyph { display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; background:none; color:var(--fh-ink); font-size:var(--fh-text-2xl); font-weight:500; line-height:1; cursor:pointer; }

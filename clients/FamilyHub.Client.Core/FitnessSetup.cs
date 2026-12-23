@@ -33,7 +33,10 @@ public sealed class FitnessState
     public IReadOnlyList<FamilyWorkoutDay> FamilyDays { get; private set; } = [];
     /// <summary>Workouts other members made and shared.</summary>
     public IReadOnlyList<SavedWorkout> FamilyWorkouts { get; private set; } = [];
-    public (DateOnly Date, string Label, PlanDay Day)? OtherDay { get; set; }
+    public (DateOnly Date, string Label, PlanDay Day)? OtherDay { get => otherDay; set { otherDay = value; TodayChanged?.Invoke(); } }
+    (DateOnly, string, PlanDay)? otherDay;
+    /// <summary>Called when the workout chosen for today, or a change to it, should be kept.</summary>
+    public Action? TodayChanged { get; set; }
 
     public void ApplyFamily(IReadOnlyList<FitnessEntry> shared, bool available)
     {
@@ -50,13 +53,14 @@ public sealed class FitnessState
     public DateOnly? LastWeighIn { get; set; }
     public double? LastKg { get; set; }
     public Dictionary<string, string> Ids { get; } = [];
-    /// <summary>The plan day the lifter picked for a date, kept while the app runs; other dates follow <see cref="DayFor"/>.</summary>
-    public (DateOnly Date, int Day)? Picked { get; set; }
+    /// <summary>The plan day the lifter picked for a date, kept on the device for that day; other dates follow <see cref="DayFor"/>.</summary>
+    public (DateOnly Date, int Day)? Picked { get => picked; set { picked = value; TodayChanged?.Invoke(); } }
+    (DateOnly, int)? picked;
 
     /// <summary>The plan day trained on <paramref name="today"/>: the one picked, else the one WorkoutDays.Suggest gives.</summary>
     public int DayFor(PlanWeek week, IEnumerable<LiftLog> logs, int trainingDay, DateOnly today) =>
-        Picked is { } picked && picked.Date == today && week.Days.Any(day => day.Day == picked.Day && day.Type != DayType.Rest)
-            ? picked.Day : WorkoutDays.Suggest(week, logs, trainingDay, today);
+        Picked is { } choice && choice.Date == today && week.Days.Any(day => day.Day == choice.Day && day.Type != DayType.Rest)
+            ? choice.Day : WorkoutDays.Suggest(week, logs, trainingDay, today);
 
     /// <summary>Every weigh-in, oldest first. The body weight the calculators use is a trend over these (<see cref="Athlete"/>).</summary>
     public IReadOnlyList<WeighIn> WeighIns => weighIns;

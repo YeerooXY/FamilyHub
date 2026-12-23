@@ -30,5 +30,8 @@ static class FitnessLocal
     public static FitnessOutbox BeepTests(MusicSession session) => Open("fitness-outbox-" + Regex.Replace(session.User, "[^A-Za-z0-9_-]", "_") + ".json");
     public static FitnessOutbox[] Outboxes(MusicSession session) => [Lifts(session), Runs(session), Changes(session), BeepTests(session)];
 
+    /// <summary>The workout chosen for today and the ones not saved yet.</summary>
+    public static WorkoutMemory Memory(MusicSession session) => WorkoutMemory.Load(Path.Combine(Folder(), $"workout-memory-{Owner(session)}.json"), DateOnly.FromDateTime(DateTime.Now));
+
     public static FitnessPhotos Photos(MusicSession session) => new(Path.Combine(Folder(), "record-photos-" + Owner(session)));
 }

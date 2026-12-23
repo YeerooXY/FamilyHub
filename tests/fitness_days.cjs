@@ -49,6 +49,8 @@ async function run(name, engine, options, sizes) {
             }
             await page.setViewportSize(options.viewport);
         };
+        // From the workout, Back leads to the three choices.
+        const openChoices = async () => { await page.locator('#fit-back').click(); await page.locator('#fit-start-choose').click(); };
         const open = async () => {
             await page.goto(origin + '/outage/fitness');
             await page.locator('#fit-tile-lift').waitFor({timeout: 20000});
@@ -65,12 +67,12 @@ async function run(name, engine, options, sizes) {
             await post('entry/' + String(index + 1).padStart(32, 'a'), {kind: 'lift', at: noon - ago * day + index * 60, data: {exercise, sets, day: 'push', ...heart}});
         await post('entry/' + '1'.padStart(32, 'c'), {kind: 'cardio', at: now() - day, data: {name: 'Treadmill run', seconds: 1500, kcal: 212.4, kg: 82.5, stoppedEarly: false, bpm_avg: 142, bpm_max: 171}});
 
-        // The plan: the arrow beside the day's name opens the other workouts; each day of the week is one of them.
+        // The plan: Back from the day leads to the other workouts; each day of the week is one of them.
         await open();
         await openLift(page);
         await page.locator('.fit-ex-card').first().waitFor();
         const title = await text('#fit-screen-title');
-        await page.locator('#fit-switch-day').click();
+        await openChoices();
         await page.locator('.fit-choose-card').first().waitFor();
         assert.equal(await page.locator('[id^="fit-choose-day-"]').count(), 7, `${name} every lift day can be chosen`);
         const today = await page.locator('.fit-choose-card[aria-current="true"]').getAttribute('id');
@@ -80,7 +82,7 @@ async function run(name, engine, options, sizes) {
         await page.waitForFunction(() => /Bench press/.test(document.querySelector('.fit-plan')?.innerText || ''));
         assert.match(await text('.fit-plan'), /Bench press 4 sets, [^]*?Last time: ?(\+|−|Same)/, `${name} the bench press says what changed since last time`);
         await shoot('1-plan');
-        await page.locator('#fit-switch-day').click();
+        await openChoices();
         await page.locator('#' + today).click();
         await focused('fit-screen-title', 'and so does the first day');
         assert.equal(await text('#fit-screen-title'), title, `${name} today's workout returns`);

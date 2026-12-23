@@ -1,6 +1,6 @@
 @inject MusicSession Session
 @inject IServiceProvider Services
-@* Today's lifting: the day's name with an arrow to other workouts, how the lifter feels (under the weather or strong), the size of the
+@* Today's lifting: the day's name, how the lifter feels (under the weather or strong), the size of the
    session with − and + for its exercises, minutes and sets, the muscles worked next to the ones trained lately, one card per
    exercise and the cardio last. Every change is saved to this week's plan. *@
 @using System.Globalization
@@ -19,10 +19,9 @@
     {
         <header class="fit-lift-top" id="fit-lift-top">
             <div class="fit-lift-titlebar">
-                <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back to Fitness"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
+                <button type="button" id="fit-back" class="fit-lift-back" aria-label="@L["Back"].Value" @onclick="Back"><MusicIcon Name="back" /></button>
                 <div class="fit-lift-name">
                     <h2 id="fit-screen-title" tabindex="-1" data-strong="@(Today.Strong && Today.Type != DayType.Rest ? "true" : null)">@DayTitle</h2>
-                    <button type="button" id="fit-switch-day" class="fit-switch-day" aria-label="@L["Choose another workout"].Value" title="@L["Choose another workout"].Value" @onclick="Choose"><MusicIcon Name="chevron-down" /></button>
                     @if (Other is null && Today.Type != DayType.Rest && MakingUp && State.Picked?.Date != Date) { <span class="fit-makeup">@L["Making up {0}'s workout", DayName(TodayIndex)]</span> }
                 </div>
             </div>
@@ -108,8 +107,6 @@
     /// <summary>The workout is finished: its time in seconds and energy, for the summary before the cool-down.</summary>
     [Parameter] public EventCallback<(int Seconds, double Kcal)> Finished { get; set; }
     [Parameter] public EventCallback Back { get; set; }
-    /// <summary>Opens the other workouts, from the arrow beside the day's name.</summary>
-    [Parameter] public EventCallback Choose { get; set; }
 
     readonly HashSet<string> done = [];
     PlanItem? running;

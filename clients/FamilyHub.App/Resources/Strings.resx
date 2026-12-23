@@ -3099,7 +3099,6 @@
   <data name="First workout today" xml:space="preserve"><value>First workout today</value></data>
   <data name="First workout tomorrow" xml:space="preserve"><value>First workout tomorrow</value></data>
   <data name="First workout on {0}" xml:space="preserve"><value>First workout on {0}</value></data>
-  <data name="See the plan" xml:space="preserve"><value>See the plan</value></data>
   <data name="Days left" xml:space="preserve"><value>Days left</value></data>
   <data name="Fitness sections" xml:space="preserve"><value>Fitness sections</value></data>
   <data name="{0} exercises, about {1} min" xml:space="preserve"><value>{0} exercises, about {1} min</value></data>
@@ -4800,7 +4799,6 @@
   <data name="The family has guessed every word, so this one is from the whole list." xml:space="preserve"><value>The family has guessed every word, so this one is from the whole list.</value></data>
   <data name="Workout day" xml:space="preserve"><value>Workout day</value></data>
   <data name="Cardio minutes" xml:space="preserve"><value>Cardio minutes</value></data>
-  <data name="Continue workout" xml:space="preserve"><value>Continue workout</value></data>
   <data name="Repeat workout" xml:space="preserve"><value>Repeat workout</value></data>
   <data name="Today’s workout is done" xml:space="preserve"><value>Today’s workout is done</value></data>
   <data name="{0} of {1} exercises done" xml:space="preserve"><value>{0} of {1} exercises done</value></data>
@@ -4912,7 +4910,6 @@
   <data name="Workout overview, exercise {0} of {1}" xml:space="preserve"><value>Workout overview, exercise {0} of {1}</value></data>
   <data name="Start without heart rate" xml:space="preserve"><value>Start without heart rate</value></data>
   <data name="Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet." xml:space="preserve"><value>Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet.</value></data>
-  <data name="Choose another workout" xml:space="preserve"><value>Choose another workout</value></data>
   <data name="Family workouts and places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>Family workouts and places are unavailable. Reopen Fitness to retry.</value></data>
   <data name="{0}'s {1}" xml:space="preserve"><value>{0}'s {1}</value></data>
   <data name="Instead of {0}" xml:space="preserve"><value>Instead of {0}</value></data>
@@ -5049,4 +5046,9 @@
   <data name="{0} and {1} more shops" xml:space="preserve"><value>{0} and {1} more shops</value></data>
   <data name="{0}, for {1}" xml:space="preserve"><value>{0}, for {1}</value></data>
   <data name="Costs {0} more" xml:space="preserve"><value>Costs {0} more</value></data>
+  <data name="Continue {0}" xml:space="preserve"><value>Continue {0}</value></data>
+  <data name="Continue your unsaved workout" xml:space="preserve"><value>Continue your unsaved workout</value></data>
+  <data name="Start a new one" xml:space="preserve"><value>Start a new one</value></data>
+  <data name="This workout isn’t saved. Discard it?" xml:space="preserve"><value>This workout isn’t saved. Discard it?</value></data>
+  <data name="Your changes aren’t saved. Discard them?" xml:space="preserve"><value>Your changes aren’t saved. Discard them?</value></data>
 </root>

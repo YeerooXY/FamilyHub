@@ -50,6 +50,30 @@ static class WorkoutChoiceChecks
         var full = new WorkoutDraft();
         foreach (var exercise in ExerciseCatalog.All.Take(SavedWorkout.MostExercises)) full.Toggle(exercise.Id);
         Check(full.Full && !full.Toggle(ExerciseCatalog.All[20].Id) && full.Toggle(ExerciseCatalog.All[0].Id) && !full.Full, "A full workout takes no more until one is taken out");
+
+        // What was under way comes back after the app closed: today's workout, a new one and changes to a saved one.
+        var file = Path.Combine(Path.GetTempPath(), $"workout-memory-{Guid.NewGuid():N}.json");
+        try
+        {
+            var memory = WorkoutMemory.Load(file, today);
+            Check(memory.Unfinished is null && !memory.Resume().Changed, "Nothing kept opens an empty workout");
+            var fresh = memory.Resume(); fresh.Name = "Legs"; fresh.Toggle("lunge"); memory.Write();
+            memory.Edit(mine).Toggle("lunge");
+            var chosen = State(); chosen.TodayChanged = () => memory.Remember(chosen); chosen.OtherDay = (today, "Garage day", garage.Day with { Strong = true });
+            var back = WorkoutMemory.Load(file, today); var again = State(); back.Restore(again);
+            Check(again.OtherDay is { Label: "Garage day", Day.Strong: true } kept && kept.Day.Items.SequenceEqual(garage.Day.Items), "Today's workout comes back with its changes");
+            Check(back.Resume() is { Saved.Id: var id } last && id == mine.Id && last.Exercises.SequenceEqual(["goblet-squat", "dumbbell-press", "lunge"]), "The draft worked on last opens first");
+            back.Drop(back.Resume());
+            Check(back.Resume() is { Saved: null, Name: "Legs" } other2 && other2.Exercises.SequenceEqual(["lunge"]), "Dropping it leaves the other one");
+            Check(back.Edit(mine) is { Changed: false }, "Dropped changes leave the saved workout as it was");
+            back.Drop(back.Resume());
+            Check(WorkoutMemory.Load(file, today.AddDays(1)) is { OtherDay: null, Picked: null, Unfinished: null }, "Tomorrow starts with the plan again");
+            chosen.OtherDay = null; chosen.Picked = (today, 2);
+            Check(WorkoutMemory.Load(file, today).Picked == (today, 2), "A picked day of the plan is kept too");
+            File.WriteAllText(file, "{broken");
+            Check(WorkoutMemory.Load(file, today).Unfinished is null, "A damaged file starts empty");
+        }
+        finally { File.Delete(file); }
         return checks;
     }
 }
