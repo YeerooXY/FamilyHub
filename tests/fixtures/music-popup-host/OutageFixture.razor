@@ -66,6 +66,13 @@
                 <button id="fixture-action" @onclick='() => picker?.Open(Session.Library[0], "fixture-action")'>Open playlist picker</button>
                 <SongPlaylistPicker @ref="picker" />
                 break;
+            case "playlist-adds":
+                @foreach (var song in PlaylistAddsFixture.Songs)
+                {
+                    <button id="@("add-" + song.Id)" @key="song.Id" @onclick='() => picker?.Open(song, "add-" + song.Id)'>Add @song.Title</button>
+                }
+                <SongPlaylistPicker @ref="picker" />
+                break;
             case "playlist-progress":
                 <PlaylistTransfer Playlist="@Session.Playlists[0]" />
                 break;

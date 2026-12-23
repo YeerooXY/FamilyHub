@@ -44,6 +44,7 @@ builder.Services.AddScoped(service => {
 builder.Services.AddSingleton<PerformanceReporter>();
 builder.Services.AddScoped<ListenTogether>();
 builder.Services.AddScoped<UploadQueue>();
+builder.Services.AddScoped<PlaylistSaves>();
 builder.Services.AddScoped<PlaybackConnection>();
 builder.Services.AddScoped<PlaybackDevicePoll>();
 builder.Services.AddScoped<MusicPopupHost.FitnessFixture>();
@@ -210,6 +211,7 @@ app.MapPost("/fixture/fitness/lose", () => MusicPopupHost.FitnessFixture.Current
 app.MapGet("/fixture/fitness/state", () => MusicPopupHost.FitnessFixture.Current?.State);
 MusicPopupHost.WorkoutFixture.Map(app);
 MusicPopupHost.CardioFixture.Map(app);
+PlaylistAddsFixture.Map(app);
 app.MapGet("/fixture/similar-seeds", () => FixtureApi.SimilarSeeds.ToArray());
 app.MapPost("/fixture/similar-release", () => FixtureApi.SimilarRelease.TrySetResult());
 app.MapPost("/fixture/playlist-step/{step:int}", (int step) => FixtureApi.PlaylistStep = step);
@@ -350,6 +352,7 @@ static MusicSession MakeSession(string repo)
     ]).ToList());
     handler.QualityPlaylists = session.Playlists;
     foreach (var track in library.Where((_, i) => i % 3 == 0).Reverse()) session.RecordListen(track);
+    if (FixtureApi.Startup == "playlist-adds") Set("Playlists", PlaylistAddsFixture.Keep(session.Playlists));
     return session;
 }
 
@@ -546,6 +549,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
         }
         if (Startup == "better-quality" && BetterQualityFixture.Reply(request, library, QualityPlaylists) is { } betterQuality)
             return betterQuality;
+        if (Startup == "playlist-adds" && await PlaylistAddsFixture.Reply(request, token) is { } playlistAdds)
+            return playlistAdds;
         if ((Startup is "quick-play" or "better-quality") && await QuickPlayFixture.Reply(request, library, token) is { } quickPlay)
             return quickPlay;
         if (path.StartsWith("/api/groceries", StringComparison.Ordinal) || path.StartsWith("/api/recipes", StringComparison.Ordinal))

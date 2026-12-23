@@ -1,4 +1,6 @@
 ﻿@inject MusicSession Session
+@inject PlaylistSaves Saves
+@implements IDisposable
 @inject IJSRuntime JS
 
 <dialog id="song-playlist-dialog" class="popup-panel popup-centered song-playlist-picker" aria-labelledby="song-playlist-heading">
@@ -12,7 +14,7 @@
         <form class="pe-row add-new" @onsubmit="CreateAndSave" @onsubmit:preventDefault>
             <span class="cover add-tile" aria-hidden="true"><MusicIcon Name="plus" /></span>
             <input id="picker-new-name" aria-label="@L["New playlist name"].Value" @bind="name" @bind:event="oninput" maxlength="200" placeholder="@L["Playlist name"].Value" autocomplete="off" />
-            <button type="submit" class="pe-icon" aria-label="@L["Create playlist"].Value" aria-disabled="@Aria(Waiting || string.IsNullOrWhiteSpace(name))"><MusicIcon Name="check" /></button>
+            <button type="submit" class="pe-icon" aria-label="@L["Create playlist"].Value" aria-disabled="@Aria(creatingPlaylist || string.IsNullOrWhiteSpace(name))"><MusicIcon Name="check" /></button>
         </form>
     }
     else
@@ -26,32 +28,38 @@
         @{ var shown = Session.Playlists.Where(p => p.CanEdit && p.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList(); }
         @foreach (var playlist in shown)
         {
-            var ticked = chosen.Contains(Key(playlist));
-            <button class="pe-row pe-choice" type="button" role="checkbox" aria-checked="@Aria(ticked)" aria-disabled="@Aria(saving)" @key="Key(playlist)" @onclick="() => Toggle(Key(playlist))"><PlaylistCover Playlist="playlist" /><span class="pe-song"><strong>@playlist.Name</strong><small>@L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count]</small></span><span class="pe-check" aria-hidden="true">@if (ticked) { <MusicIcon Name="check" /> }</span></button>
+            var key = PlaylistSaves.Key(playlist);
+            var ticked = Ticked(playlist);
+            var waiting = track is null ? null : Saves.Waiting(track.Id, key);
+            <button class="pe-row pe-choice" type="button" role="checkbox" aria-checked="@Aria(ticked)" @key="key" @onclick="() => Toggle(playlist)"><PlaylistCover Playlist="playlist" /><span class="pe-song"><strong>@playlist.Name</strong><small>@(waiting is { } adding ? L[adding ? "Adding..." : "Removing..."] : L[playlist.Tracks.Count == 1 ? "{0} song" : "{0} songs", playlist.Tracks.Count])</small></span><span class="pe-check" aria-hidden="true">@if (ticked) { <MusicIcon Name="check" /> }</span></button>
         }
         @if (shown.Count == 0) { <Notice Level="empty" Message="@(filter.Length > 0 ? "No playlists match this search." : "You have no editable playlists.")"
                ActionLabel="@(filter.Length > 0 ? "Reset playlist search" : null)" Action='() => filter = ""' FocusTarget="#playlist-picker-filter" /> }
     </div>
     <ServiceStatus Active="connectionFailed" Detail="@L["Check the playlist before retrying the save."].Value"
-                   RetryLabel="@L["Retry playlist connection"].Value" Retry="RetryConnection" Busy="@(saving || creatingPlaylist || reconnecting)"
+                   RetryLabel="@L["Retry playlist connection"].Value" Retry="RetryConnection" Busy="@(creatingPlaylist || reconnecting)"
                    FocusTarget="#playlist-picker-done" />
-    <Notice Level="@(saving && !saveFailed ? "info" : "error")" Message="@(connectionFailed ? null : message)" />
-    <button id="playlist-picker-done" class="pe-pill pe-save add-done" type="button" @onclick="Save" aria-disabled="@Aria(Waiting)">@L[saving ? "Saving..." : "Done"]</button>
+    <Notice Level="error" Message="@(connectionFailed ? null : message.Length > 0 ? message : track is { } shownSong && Saves.Failure(shownSong.Id) is { } failure ? FailureText(failure) : null)" />
+    <button id="playlist-picker-done" class="pe-pill pe-save add-done" type="button" @onclick="Save" aria-disabled="@Aria(creatingPlaylist)">@L[creatingPlaylist ? "Saving..." : "Done"]</button>
 </dialog>
 
 @code {
     private MusicTrack? track;
     private string opener = "content", filter = "", name = "", message = "";
-    private bool opening, saving, creating, creatingPlaylist, focusName, saveFailed;
-    private bool connectionFailed, reconnecting;
-    private HashSet<string> chosen = [];
-    private HashSet<string> initial = [];
-    private static string Key(MusicPlaylist playlist) => playlist.OwnerId + ":" + playlist.Id;
+    private bool opening, creating, creatingPlaylist, focusName, connectionFailed, reconnecting;
+    // Counts openings: an answer that belongs to an earlier song never touches the one shown now.
+    private int opened;
+    private readonly Dictionary<string, bool> choices = [];
+
+    protected override void OnInitialized() { Saves.Changed += Refresh; Saves.Finished += Announce; }
+    public void Dispose() { Saves.Changed -= Refresh; Saves.Finished -= Announce; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
     public void Open(MusicTrack value, string returnId)
     {
-        track = value; opener = returnId; filter = name = message = ""; creating = false; connectionFailed = false;
-        chosen = Session.Playlists.Where(p => p.CanEdit && p.Tracks.Any(t => t.RecordingId == value.Id)).Select(Key).ToHashSet();
-        initial = new(chosen);
+        track = value; opener = returnId; filter = name = message = ""; opened++;
+        creating = creatingPlaylist = connectionFailed = false;
+        choices.Clear();
         opening = true; StateHasChanged();
     }
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -60,9 +68,12 @@
         if (focusName) { focusName = false; await JS.InvokeVoidAsync("familyhub.focus", "picker-new-name"); }
     }
     private void BeginCreate() { creating = true; focusName = true; }
-    private bool Waiting => saving || creatingPlaylist;
     private static string Aria(bool value) => value ? "true" : "false";
-    private void Toggle(string id) { if (!saving && !chosen.Remove(id)) chosen.Add(id); }
+    // What the playlist holds once the changes already on their way are saved.
+    private bool Holds(MusicPlaylist playlist) => track is { } song
+        && (Saves.Waiting(song.Id, PlaylistSaves.Key(playlist)) ?? playlist.Tracks.Any(row => row.RecordingId == song.Id));
+    private bool Ticked(MusicPlaylist playlist) => choices.TryGetValue(PlaylistSaves.Key(playlist), out var choice) ? choice : Holds(playlist);
+    private void Toggle(MusicPlaylist playlist) => choices[PlaylistSaves.Key(playlist)] = !Ticked(playlist);
     private Task Close() => JS.InvokeVoidAsync("familyhub.closeDialog", "song-playlist-dialog", opener).AsTask();
     private async Task RetryConnection()
     {
@@ -72,68 +83,46 @@
         {
             if (!Session.Connected) await Session.ReconnectAsync();
             else await Session.RefreshAsync();
-            if (Session.Connected && track is { } current)
-            {
-                initial = Session.Playlists.Where(p => p.CanEdit && p.Tracks.Any(t => t.RecordingId == current.Id)).Select(Key).ToHashSet();
-                connectionFailed = false;
-                message = "";
-            }
+            if (Session.Connected) { connectionFailed = false; message = ""; }
         }
         finally { reconnecting = false; }
     }
     private async Task CreateAndSave()
     {
-        if (saving || creatingPlaylist || string.IsNullOrWhiteSpace(name)) return;
+        if (creatingPlaylist || track is not { } song || string.IsNullOrWhiteSpace(name)) return;
+        var mine = opened;
         creatingPlaylist = true;
-        try { await Session.CreatePlaylistAsync(name.Trim()); chosen.Add(Key(Session.Playlists.Last())); await Save(); }
-        catch (Exception ex) { SaveError(ex); }
-        finally { creatingPlaylist = false; }
+        try
+        {
+            var playlist = await Session.CreatePlaylistAsync(name.Trim());
+            if (mine == opened) { choices[PlaylistSaves.Key(playlist)] = true; await Save(); }
+            else Saves.Save(song, [(playlist, true)]);
+        }
+        catch (Exception error) when (mine == opened)
+        {
+            connectionFailed = !Session.Connected || error is HttpRequestException or OperationCanceledException or FamilyHubApiException { StatusCode: >= 500 };
+            message = NoticeText.Error(error, "The playlist could not be saved. Try again.");
+        }
+        finally { if (mine == opened) creatingPlaylist = false; }
     }
     private async Task Save()
     {
-        if (saving || track is null) return;
-        saving = true; saveFailed = false; message = "";
-        try
-        {
-            var targets = new HashSet<string>(chosen);
-            targets.SymmetricExceptWith(initial);
-            MusicTrack? saved = null;
-            foreach (var target in targets)
-            {
-                var playlist = Session.Playlists.FirstOrDefault(p => p.CanEdit && Key(p) == target)
-                    ?? throw new InvalidOperationException("A selected playlist is unavailable. Reopen Add to playlist to see the current list.");
-                var positions = playlist.Tracks.Select((t, i) => (t, i)).Where(row => row.t.RecordingId == track.Id).Select(row => row.i).Reverse().ToList();
-                if (chosen.Contains(target))
-                {
-                    if (positions.Count == 0)
-                    {
-                        message = track.Saved ? "Saving playlist..." : "Saving recording to server...";
-                        await InvokeAsync(StateHasChanged);
-                        saved ??= await Session.EnsureServerRecordingAsync(track, CancellationToken.None, background: true, prefetch: true);
-                        await Session.EditPlaylistAsync(playlist, new { add_source_id = saved.Id });
-                    }
-                    initial.Add(target);
-                }
-                else
-                {
-                    foreach (var position in positions)
-                    {
-                        playlist = Session.Playlists.First(p => Key(p) == target);
-                        await Session.EditPlaylistAsync(playlist, new { remove_index = position });
-                    }
-                    initial.Remove(target);
-                }
-            }
-            await Close();
-            if (targets.Count > 0) await JS.InvokeVoidAsync("FamilyHubNotices.toast", "Playlist selection saved.");
-        }
-        catch (Exception ex) { SaveError(ex); }
-        finally { saving = false; }
+        if (track is not { } song) return;
+        var changes = Session.Playlists.Where(p => p.CanEdit && Ticked(p) != Holds(p)).Select(p => (p, Ticked(p))).ToList();
+        if (changes.Count > 0 && !Session.Connected) { connectionFailed = true; return; }
+        choices.Clear();
+        Saves.Save(song, changes);
+        await Close();
     }
-    private void SaveError(Exception error)
+    private void Announce(PlaylistSaveResult result) => _ = InvokeAsync(async () =>
     {
-        saveFailed = true;
-        connectionFailed = !Session.Connected || error is HttpRequestException or OperationCanceledException or FamilyHubApiException { StatusCode: >= 500 };
-        message = NoticeText.Error(error, "The playlist could not be saved. Try again.");
-    }
+        var title = result.Track.DisplayTitle;
+        if (result.Added.Count > 0) await Toast(L["Added {0} to {1}.", title, string.Join(", ", result.Added)].Value);
+        if (result.Removed.Count > 0) await Toast(L["Removed {0} from {1}.", title, string.Join(", ", result.Removed)].Value);
+        if (result.Failed.Count > 0) Session.SetMessage(FailureText(result), "error");
+    });
+    private Task Toast(string text) => PlaybackInterop.TryInvokeVoidAsync(JS, "FamilyHubNotices.toast", text).AsTask();
+    private string FailureText(PlaylistSaveResult result) =>
+        L[result.Failed[0].Add ? "{0} was not added to {1}." : "{0} was not removed from {1}.", result.Track.DisplayTitle,
+            string.Join(", ", result.Failed.Select(change => change.Playlist))].Value + " " + L[result.Error ?? ""].Value;
 }

@@ -5040,4 +5040,11 @@
   <data name="Faster at every level" xml:space="preserve"><value>Faster at every level</value></data>
   <data name="by you" xml:space="preserve"><value>by you</value></data>
   <data name="by {0}" xml:space="preserve"><value>by {0}</value></data>
+  <data name="Adding..." xml:space="preserve"><value>Adding...</value></data>
+  <data name="Removing..." xml:space="preserve"><value>Removing...</value></data>
+  <data name="Added {0} to {1}." xml:space="preserve"><value>Added {0} to {1}.</value></data>
+  <data name="Removed {0} from {1}." xml:space="preserve"><value>Removed {0} from {1}.</value></data>
+  <data name="{0} was not added to {1}." xml:space="preserve"><value>{0} was not added to {1}.</value></data>
+  <data name="{0} was not removed from {1}." xml:space="preserve"><value>{0} was not removed from {1}.</value></data>
+  <data name="A selected playlist is unavailable. Reopen Add to playlist to see the current list." xml:space="preserve"><value>A selected playlist is unavailable. Reopen Add to playlist to see the current list.</value></data>
 </root>
