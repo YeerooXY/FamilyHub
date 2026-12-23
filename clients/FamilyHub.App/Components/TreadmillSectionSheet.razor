@@ -1,0 +1,57 @@
+@* What is done to a whole section: go to another one, repeat it, remove it. A sheet from the bottom, like the workout overview;
+   it closes with Close, Escape, the backdrop or a downward swipe on its grab line. *@
+<div class="wk-overlay wk-overview-backdrop" @onclick="Close">
+    <div id="tm-panel-sections" class="wk-dialog tm-section-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tm-sheet-title"
+         @onclick:stopPropagation="true" @onkeydown="Key" @onkeydown:stopPropagation="true" @onpointerup="Drop" @onpointercancel="() => grabbedAt = null">
+        <div class="wk-overview-grab" aria-hidden="true" @onpointerdown="args => grabbedAt = args.ClientY"></div>
+        <header class="tm-sheet-head">
+            @if (Count > 1)
+            {
+                <button type="button" id="tm-section-before" class="fh-btn tm-icon" aria-label="@L["Previous section"].Value" aria-disabled="@(Selected == 0 ? "true" : null)"
+                        @onclick="() => Go(Selected - 1)"><MusicIcon Name="back" /></button>
+            }
+            <h3 id="tm-sheet-title" tabindex="-1" aria-live="polite">@L["Section {0}", Selected + 1]</h3>
+            @if (Count > 1)
+            {
+                <button type="button" id="tm-section-after" class="fh-btn tm-icon tm-forward" aria-label="@L["Next section"].Value" aria-disabled="@(Selected == Count - 1 ? "true" : null)"
+                        @onclick="() => Go(Selected + 1)"><MusicIcon Name="back" /></button>
+            }
+        </header>
+        <div class="tm-menu-row" role="group" aria-label="@L["Repeat"].Value" title="@RepeatHint">
+            <span>@L["Repeat"]</span>
+            <button type="button" id="tm-repeat-less" class="fh-btn tm-step" data-hold aria-label="@L["Repeat less"].Value"
+                    aria-disabled="@(Busy || Repeats <= 1 ? "true" : null)" @onclick="Less">−</button>
+            <output id="tm-repeat-count" aria-live="polite">@($"×{Repeats}")</output>
+            <button type="button" id="tm-repeat-more" class="fh-btn tm-step" data-hold aria-label="@L["Repeat more"].Value"
+                    aria-disabled="@(Busy || !CanRepeat ? "true" : null)" @onclick="More">+</button>
+        </div>
+        <button type="button" id="tm-section-close" class="fh-btn fh-primary tm-primary" @onclick="Close">@L["Close"]</button>
+        <button type="button" id="tm-remove" class="fh-btn tm-quiet-danger" aria-disabled="@(Busy ? "true" : null)" @onclick="Remove">@L["Remove section"]</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Selected { get; set; }
+    [Parameter] public int Count { get; set; }
+    [Parameter] public int Repeats { get; set; }
+    [Parameter] public bool CanRepeat { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? RepeatHint { get; set; }
+    [Parameter] public EventCallback<int> Select { get; set; }
+    [Parameter] public EventCallback Less { get; set; }
+    [Parameter] public EventCallback More { get; set; }
+    [Parameter] public EventCallback Remove { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+
+    double? grabbedAt;
+
+    Task Go(int at) => at < 0 || at >= Count ? Task.CompletedTask : Select.InvokeAsync(at);
+    Task Close() => Closed.InvokeAsync();
+    Task Key(KeyboardEventArgs args) => args.Key == "Escape" ? Close() : Task.CompletedTask;
+    Task Drop(PointerEventArgs args)
+    {
+        var moved = grabbedAt is { } start ? args.ClientY - start : 0;
+        grabbedAt = null;
+        return moved > 60 ? Close() : Task.CompletedTask;
+    }
+}

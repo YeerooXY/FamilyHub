@@ -1,7 +1,4 @@
 <div class="tm-library" role="group" aria-label="@L["Patterns"].Value">
-    <button class="fh-btn" id="tm-new" type="button" aria-disabled="@(Busy ? "true" : null)" @onclick="() => New.InvokeAsync()">
-        <MusicIcon Name="plus" />@L["New program"]
-    </button>
     @if (Failed)
     {
         <p role="alert">@L["Patterns could not load. Check the connection and try again."]</p>
@@ -15,7 +12,7 @@
     {
         var program = entry.ToCardioProgram();
         var mine = Mine.Contains(entry);
-        <div class="tm-pattern-row" @key="entry.Id">
+        <div class="tm-pattern-row" @key="entry.Id" data-current="@(entry.Id == CurrentId ? "" : null)">
             @if (ConfirmId == entry.Id)
             {
                 <span title="@program.Name">@program.Name</span>
@@ -50,7 +47,6 @@
     [Parameter] public bool Busy { get; set; }
     [Parameter] public string? ConfirmId { get; set; }
     [Parameter] public string? CurrentId { get; set; }
-    [Parameter] public EventCallback New { get; set; }
     [Parameter] public EventCallback<FitnessEntry> Use { get; set; }
     [Parameter] public EventCallback<string> Confirm { get; set; }
     [Parameter] public EventCallback Cancel { get; set; }

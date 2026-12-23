@@ -99,7 +99,7 @@ public partial class TreadmillView
         }
         catch (Exception error) { Session.Report("treadmill", "programs_load_failed", error); programsFailed = true; }
         programsLoaded = true;
-        if (panel == "patterns") focus = programsFailed ? "tm-retry-library" : "tm-new";
+        if (panel == "patterns") focus = programsFailed ? "tm-retry-library" : "tm-panel-title";
         if (!disposed) StateHasChanged();
     }
 
@@ -142,7 +142,8 @@ public partial class TreadmillView
     }
 
     void SelectSection(int index) { if (!busy) selected = index; }
-    void ChooseSection(int index) { SelectSection(index); ClosePanel(); }
+    // Safari does not focus a clicked button, so the arrow takes it and Escape still reaches the sheet.
+    void StepSection(int index) { focus = index > selected ? "tm-section-after" : "tm-section-before"; SelectSection(index); }
 
     void Add()
     {
@@ -291,7 +292,7 @@ public partial class TreadmillView
 
     // Connect on the main button searches at once and hands over to Start; the menu's Connect stays open for the belt controls.
     bool findNow;
-    void Connect() { if (busy) return; findNow = true; panel = "connect"; focus = "tm-close-tools"; }
+    void Connect() { if (busy) return; findNow = true; panel = "connect"; focus = "tm-panel-title"; }
     void TreadmillConnected() { if (!findNow) return; ClosePanel(); }
     Task SkipCardio() => BlockExit ? Task.CompletedTask : Skip.InvokeAsync();
 
@@ -350,23 +351,24 @@ public partial class TreadmillView
     void Toggle(string name)
     {
         if (BlockExit) return;
-        if (panel == name) { ClosePanel(); return; }
         panel = name;
-        focus = name switch { "patterns" => "tm-new", "sections" => editor.Rows.Count > 1 ? $"tm-section-option-{selected}" : "tm-repeat-more", _ => "tm-close-tools" };
+        focus = name == "sections" ? "tm-sheet-title" : "tm-panel-title";
     }
 
     void ClosePanel()
     {
         if (BlockExit || panel is null) return;
-        focus = panel == "sections" ? "tm-section-select" : findNow ? "tm-start" : "tm-tab-patterns";
+        // One step up: Connect and the heart rate target go back to the programs, unless Connect came from the main button.
+        var tool = !findNow && panel is ("connect" or "heart");
+        focus = panel == "sections" ? "tm-section-select" : findNow ? "tm-start" : tool ? "tm-tab-" + panel : "tm-tab-patterns";
         findNow = false;
-        panel = null;
+        panel = tool ? "patterns" : null;
         confirmId = null;
     }
 
     void OnKey(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs key) { if (key.Key == "Escape") ClosePanel(); }
     void OpenBeep() { if (!BlockExit) { ClosePanel(); beepOpen = true; focus = "tm-beep-back"; } }
-    void CloseBeep() { beepOpen = false; focus = "tm-tab-patterns"; }
+    void CloseBeep() { beepOpen = false; panel = "patterns"; focus = "tm-beep"; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

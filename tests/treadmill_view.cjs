@@ -81,7 +81,7 @@ async function assertLayout(page, name) {
             order: parts.slice(1).every((part, at) => part.top >= parts[at].bottom - 1),
             inside: parts.every(part => part.left >= 16 && part.right <= innerWidth - 16),
             title: Math.abs(title.left + title.width / 2 - innerWidth / 2), fits: start.bottom <= innerHeight && bars.right <= add.left && bars.width > 100,
-            frames: [...setup.children].filter(part => !part.matches('button, .tm-dropdown, .tm-dismiss')).map(part => getComputedStyle(part).backgroundColor),
+            frames: [...setup.children].filter(part => !part.matches('button, .wk-overlay')).map(part => getComputedStyle(part).backgroundColor),
             edges: [screen.left, innerWidth - screen.right]
         };
     });
@@ -115,21 +115,43 @@ async function checkBars(page, name) {
 
 // Repeat and Remove live in the section's menu, Level up in the program's (owner, 23 Dec 2026: the screen was crowded).
 async function openMenu(page, button, control) {
-    if (await page.locator('#' + button).getAttribute('aria-expanded') !== 'true') await click(page, button);
+    const sheet = button === 'tm-section-select';
+    if (!await page.locator(sheet ? '.tm-section-sheet' : '#tm-panel-patterns').count()) await click(page, button);
+    if (!await page.locator('#tm-level-up:focus, .tm-section-sheet button:focus').count()) await focus(page, sheet ? 'tm-sheet-title' : 'tm-panel-title');
     const target = page.locator('#' + control);
     await target.waitFor();
+    await page.waitForFunction(id => !document.getElementById(id).closest('.tm-screen, .wk-overlay').getAnimations({subtree: true}).some(animation => animation.playState === 'running'), control);
     const box = await target.boundingBox();
     assert(box.width >= 44 && box.height >= 44, 'target size ' + control);
+    const layout = await page.evaluate(sheet => {
+        const panel = document.querySelector(sheet ? '.tm-section-sheet' : '.tm-screen');
+        const last = document.querySelector(sheet ? '#tm-remove' : '#tm-beep').getBoundingClientRect(), box = panel.getBoundingClientRect();
+        return {inside: box.left >= 0 && box.right <= innerWidth && last.bottom <= box.bottom && box.bottom <= innerHeight,
+            overflow: panel.scrollWidth - panel.clientWidth, hit: document.elementFromPoint(last.left + last.width / 2, last.top + last.height / 2)?.closest('button')?.id,
+            cut: [...panel.querySelectorAll('button')].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.id)};
+    }, sheet);
+    assert(layout.inside && layout.overflow <= 1 && layout.hit === (sheet ? 'tm-remove' : 'tm-beep') && !layout.cut.length, control + ' screen fits ' + JSON.stringify(layout));
 }
 async function closeMenu(page, button) {
     await page.keyboard.press('Escape');
-    await page.locator('.tm-dismiss').waitFor({state: 'detached'});
+    await page.locator('.tm-section-sheet, .tm-screen').waitFor({state: 'detached'});
     await focus(page, button);
 }
 
 async function checkRepeats(page) {
-    const choose = async at => { await click(page, 'tm-section-select'); await click(page, 'tm-section-option-' + at); await text(page, 'tm-section-select', 'Section ' + (at + 1)); };
-    const sections = async count => { await click(page, 'tm-section-select'); await page.locator('#tm-section-option-0').waitFor(); assert.equal(await page.locator('[id^="tm-section-option-"]').count(), count); await click(page, 'tm-section-select'); await page.locator('.tm-dismiss').waitFor({state: 'detached'}); };
+    const choose = async at => {
+        await openMenu(page, 'tm-section-select', 'tm-remove');
+        const title = () => page.locator('#tm-sheet-title').innerText().then(label => Number(label.match(/\d+/)[0]) - 1);
+        for (let now = await title(); now !== at; now = await title()) {
+            const step = Math.sign(at - now);
+            await click(page, step > 0 ? 'tm-section-after' : 'tm-section-before');
+            await text(page, 'tm-sheet-title', 'Section ' + (now + step + 1));
+        }
+        await click(page, 'tm-section-close');
+        await focus(page, 'tm-section-select');
+        await text(page, 'tm-section-select', 'Section ' + (at + 1));
+    };
+    const sections = count => page.waitForFunction(expected => new Set([...document.querySelectorAll('.tm-strip-block')].map(bar => bar.getAttribute('aria-label').match(/\d+/)[0])).size === expected, count);
     const more = async count => {
         await openMenu(page, 'tm-section-select', 'tm-repeat-more');
         assert.equal(await page.locator('#tm-repeat-more').getAttribute('aria-disabled'), null, 'The repeat + is available');
@@ -145,7 +167,7 @@ async function checkRepeats(page) {
     // Harder sections bring the heart rate near the maximum, and the screen says so before the run starts.
     const warning = page.locator('#tm-heart-warning');
     await openMenu(page, 'tm-tab-patterns', 'tm-level-up');
-    for (let step = 0; step < 14 && (!step || !(await warning.innerText())); step++) { await click(page, 'tm-level-up'); await page.waitForTimeout(120); }
+    for (let step = 0; step < 14 && (!step || !(await page.locator('.tm-menu-row[data-high]').count())); step++) { await click(page, 'tm-level-up'); await page.waitForTimeout(120); }
     await focus(page, 'tm-level-up');
     await closeMenu(page, 'tm-tab-patterns');
     assert.match(await warning.innerText(), /^Up to 1\d\d bpm expected\. Your maximum is about 1\d\d\.$/);
@@ -306,17 +328,19 @@ async function run(name, engine, options, index) {
         await click(page, 'fit-device-0');
         await focus(page, 'fit-run');
         await click(page, 'tm-close-tools');
-        await focus(page, 'tm-tab-patterns');
-        await click(page, 'tm-tab-patterns');
+        await focus(page, 'tm-tab-connect');
         await click(page, 'tm-tab-heart');
-        await focus(page, 'tm-close-tools');
+        await focus(page, 'tm-panel-title');
         await click(page, 'tm-heart-easy');
         await page.locator('#tm-heart-easy[aria-pressed=true]').waitFor();
         await focus(page, 'tm-heart-easy');
         await click(page, 'tm-heart-off');
         await page.locator('#tm-heart-off[aria-pressed=true]').waitFor();
         await focus(page, 'tm-heart-off');
+        // Back and Escape go one step up: the programs, then the setup.
         await page.keyboard.press('Escape');
+        await focus(page, 'tm-tab-heart');
+        assert.equal(await page.evaluate(() => window.fitnessBack()), true, 'Android Back closes the programs');
         await focus(page, 'tm-tab-patterns');
 
         await text(page, 'tm-start', 'Start');
@@ -324,10 +348,10 @@ async function run(name, engine, options, index) {
         await assertLayout(page, name);
         if (/android|iphone/.test(name)) {
             await click(page, 'tm-tab-patterns');
-            await focus(page, 'tm-new'); // the menu's own focus comes first
+            await focus(page, 'tm-panel-title'); // the screen's own focus comes first
             await page.locator('#tm-name').fill('Long treadmill program with WWWWWWWWWWWW');
             await page.locator('#tm-name').press('Tab');
-            await click(page, 'tm-tab-patterns');
+            await click(page, 'tm-close-tools');
             await page.locator('#tm-panel-patterns').waitFor({state: 'detached'});
             await page.waitForFunction(() => {
                 const title = document.querySelector('.tm-program > span');
@@ -339,9 +363,11 @@ async function run(name, engine, options, index) {
         await stripCount(page, 5);
         await text(page, 'tm-total', '48:00');
         await checkBars(page, name);
-        await click(page, 'tm-section-select');
-        await focus(page, 'tm-section-option-4');
-        await click(page, 'tm-section-option-1');
+        await openMenu(page, 'tm-section-select', 'tm-section-before');
+        assert.equal(await page.locator('#tm-section-after').getAttribute('aria-disabled'), 'true', 'No section follows the last');
+        await page.locator('#tm-section-after').click({force: true}); // nothing happens at the end
+        for (let at = 4; at > 1; at--) { await click(page, 'tm-section-before'); await text(page, 'tm-sheet-title', 'Section ' + at); await focus(page, 'tm-section-before'); }
+        await page.keyboard.press('Escape');
         await focus(page, 'tm-section-select');
         await text(page, 'tm-section-select', 'Section 2');
         await assertStepperRow(page, '.tm-setup');
@@ -351,7 +377,6 @@ async function run(name, engine, options, index) {
         await click(page, 'tm-speed-down');
         await text(page, 'tm-start', 'Start');
         await openMenu(page, 'tm-tab-patterns', 'tm-level-up');
-        await focus(page, 'tm-new'); // the menu's own focus comes first
         await click(page, 'tm-level-up');
         await focus(page, 'tm-level-up');
         if (output) { await fs.mkdir(output, {recursive: true}); await page.screenshot({path: path.join(output, name + '-program.png'), animations: 'disabled', scale: 'css'}); }

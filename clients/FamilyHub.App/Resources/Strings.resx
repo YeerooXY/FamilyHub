@@ -5040,4 +5040,7 @@
   <data name="Skip cardio" xml:space="preserve"><value>Skip cardio</value></data>
   <data name="Next: {0:0.0} km/h, {1:0.#}%" xml:space="preserve"><value>Next: {0:0.0} km/h, {1:0.#}%</value></data>
   <data name="Next: {0:0.0} km/h" xml:space="preserve"><value>Next: {0:0.0} km/h</value></data>
+  <data name="Programs" xml:space="preserve"><value>Programs</value></data>
+  <data name="Previous section" xml:space="preserve"><value>Previous section</value></data>
+  <data name="Next section" xml:space="preserve"><value>Next section</value></data>
 </root>

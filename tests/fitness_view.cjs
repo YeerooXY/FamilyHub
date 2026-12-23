@@ -35,7 +35,8 @@ const filled = (page, selector) => page.locator(selector).evaluate(n => {
 });
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 const openTool = async (page, id) => {
-    await page.locator('#tm-tab-patterns').click();
+    await page.locator('#tm-panel-patterns, #tm-tab-patterns').first().waitFor();
+    if (!await page.locator('#tm-panel-patterns').count()) await page.locator('#tm-tab-patterns').click();
     await page.locator('#' + id).click();
 };
 
@@ -139,6 +140,8 @@ async function run(name, engine, options, full) {
         assert.equal((await state(page)).running, false, name + ' stopped');
 
         await page.locator('#tm-close-tools').click();
+        await page.locator('#tm-panel-patterns #tm-close-tools').click();
+        await page.locator('#tm-tab-patterns').waitFor();
         if (full) {
             await page.locator('#tm-start').click();
             await page.locator('#cb-pause:not([aria-disabled=true])').waitFor();

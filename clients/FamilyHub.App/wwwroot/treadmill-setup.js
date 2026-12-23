@@ -11,7 +11,7 @@ window.treadmillSetup = (() => {
         };
         const here = center(current);
         const across = axis === "x" ? "y" : "x";
-        const scope = current.closest(".tm-dropdown") || root;
+        const scope = current.closest(".tm-section-sheet") || root;
         let next = null, best = Infinity;
         for (const candidate of scope.querySelectorAll("button:not([aria-disabled=true]), input")) {
             if (candidate === current || !candidate.getClientRects().length) continue;

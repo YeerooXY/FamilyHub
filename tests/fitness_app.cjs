@@ -223,6 +223,7 @@ async function run(name, engine, options) {
         await page.locator('#fit-device-0').click();
         await page.locator('#fit-run').waitFor();
         await page.locator('#tm-close-tools').click();
+        await page.locator('#tm-panel-patterns #tm-close-tools').click();
         await page.locator('#tm-start').click();
         await page.locator('#cb-pause:not([aria-disabled=true])').waitFor();
         await page.locator('.tm-stage #tm-value-heart').waitFor();
