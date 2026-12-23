@@ -1,27 +1,30 @@
-/* The cool-down (FitnessStretch, concept 25 A). The top bar and card shape come from fitness-workout.css. */
+/* The cool-down (FitnessStretch), straight on the page without frames (owner, 23 Dec 2026). The top bar comes from fitness-workout.css. */
 .fit-page > .st-stage { flex:1; height:auto; min-height:0; }
 .st-stage .wk-top { grid-template-columns:88px minmax(0,1fr) 88px; align-items:center; }
 .st-stage .wk-top h2 { justify-content:center; }
 .st-count { grid-column:3; justify-self:end; margin:0; color:var(--fh-muted); font-size:var(--fh-text-md); font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.st-body { display:flex; flex-direction:column; gap:var(--fh-space-3); min-height:0; overflow:auto; padding-bottom:calc(var(--fit-player-h, 0px) + 12px); }
+.st-body { display:flex; flex-direction:column; gap:var(--fh-space-3); min-height:0; overflow:auto; padding-bottom:var(--fh-space-3); }
+/* The floating music bar covers the page and drags away, as in the workout; the buttons only keep clear of its grab line. */
+.fit-page:has(.fit-player-handle) .st-body { padding-bottom:calc(30px + env(safe-area-inset-bottom)); }
 
-.wk-stage .st-card { --m-a:#5ff0d8; --m-b:#3a9ef0; --m-c:#7a6af0; --m-d:#7fd8ff; flex:none; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); grid-template-rows:none;
-    align-items:center; gap:var(--fh-space-2); min-height:clamp(260px, 72vw, 330px); padding:var(--fh-space-4) var(--fh-space-4) var(--fh-space-4) var(--fh-space-2); }
-.st-figure { width:100%; height:clamp(220px, 62vw, 290px); object-fit:contain; mix-blend-mode:screen; animation:st-in .45s ease both; }
+/* The drawing takes the height that is left; the ring, the name and the side sit under it. */
+.wk-stage .st-card { flex:1 1 0; display:flex; flex-direction:column; justify-content:center; gap:clamp(10px, 2.4dvh, 24px); min-height:0; padding:0; border-radius:0; overflow:visible; background:none; box-shadow:none; }
+html body .fit-page .wk-stage .st-card { background:none; }
+.st-figure { flex:1 1 0; width:100%; min-height:0; max-height:460px; object-fit:contain; mix-blend-mode:screen; animation:st-in .45s ease both; }
 @keyframes st-in { from { opacity:0; transform:scale(.96); } }
 .st-hold { display:grid; justify-items:center; gap:var(--fh-space-2); min-width:0; text-align:center; }
 .st-ring { position:relative; display:grid; place-items:center; width:clamp(116px, 34vw, 150px); aspect-ratio:1; }
 .st-ring svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
 .st-ring circle { fill:none; stroke-width:8; stroke-linecap:round; }
-.st-ring-track { stroke:color-mix(in srgb, var(--fh-ink) 25%, transparent); }
-.st-ring-arc { stroke:var(--fh-ink); transition:stroke-dasharray 1s linear; }
+.st-ring-track { stroke:var(--fh-raised-2); }
+.st-ring-arc { stroke:var(--fh-accent); transition:stroke-dasharray 1s linear; }
 .st-ring b { position:relative; font-size:clamp(32px, 10vw, 42px); font-weight:900; font-variant-numeric:tabular-nums; }
 .st-hold h3 { margin:0; font-size:clamp(19px, 5.6vw, 24px); font-weight:800; line-height:1.15; text-wrap:balance; text-shadow:0 1px 8px color-mix(in srgb, var(--fh-bg) 20%, transparent); }
-.st-side { margin:0; padding:var(--fh-space-1) var(--fh-space-3); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-ink) 20%, transparent); font-size:var(--fh-text-sm); font-weight:700; }
+.st-side { margin:0; color:var(--fh-muted); font-size:var(--fh-text-lead); font-weight:650; }
 
-.st-next { display:flex; align-items:center; gap:var(--fh-space-3); padding:var(--fh-space-3); border-radius:var(--fh-radius-xl); background:var(--fh-surface); box-shadow:inset 0 1px 0 color-mix(in srgb, var(--fh-ink) 8%, transparent); }
-.st-thumb { display:grid; place-items:center; flex:none; width:72px; height:72px; padding:var(--fh-space-1); border-radius:var(--fh-radius-lg); background:linear-gradient(135deg, #3fc8e8, #6a6af0); }
-.st-thumb img { display:block; width:60px; height:60px; object-fit:contain; mix-blend-mode:screen; }
+.st-next { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); }
+.st-thumb { flex:none; }
+.st-thumb img { display:block; width:56px; height:56px; object-fit:contain; mix-blend-mode:screen; }
 .st-next p { display:grid; gap:2px; min-width:0; margin:0; }
 .st-next small { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:600; }
 .st-next b { font-size:var(--fh-text-lead); font-weight:800; overflow-wrap:anywhere; }
@@ -30,11 +33,11 @@
 .fit-page .st-stage button.st-action, .fit-page .st-stage button.st-action:hover { display:grid; justify-items:center; align-content:center; gap:var(--fh-space-1); min-height:76px; margin:0; padding:var(--fh-space-2);
     border:0; border-radius:var(--fh-radius-xl); color:var(--fh-ink); background:var(--fh-raised); font:inherit; font-size:var(--fh-text-md); font-weight:700; transform:none; box-shadow:inset 0 1px 0 color-mix(in srgb, var(--fh-ink) 8%, transparent); cursor:pointer; }
 .fit-page .st-stage button.st-primary, .fit-page .st-stage button.st-primary:hover { background:linear-gradient(160deg, #4fb8ff, #5a6af0); }
-.fit-page .st-stage button.st-wide { grid-column:1 / -1; min-height:var(--fh-control-lg); border-radius:var(--fh-radius-pill); font-size:var(--fh-text-lg); }
+.fit-page .st-stage button.st-wide, .fit-page .st-stage button.st-wide:hover { grid-column:1 / -1; min-height:var(--fh-control-lg); border-radius:var(--fh-radius-pill); font-size:var(--fh-text-lg); }
 .st-action svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 .st-action[aria-pressed="true"] svg { fill:currentColor; }
 .st-action svg path[d^="M4 6"] { fill:currentColor; }
-.wk-stage .st-finished { grid-template-columns:minmax(0,1fr); justify-items:center; gap:var(--fh-space-3); padding:36px var(--fh-space-4); text-align:center; }
+.wk-stage .st-finished { align-items:center; text-align:center; }
 .st-finished h3 { margin:0; font-size:var(--fh-text-xl); font-weight:800; }
 .st-hold h3, .st-side { animation:st-text .4s ease both; }
 @keyframes st-text { from { opacity:0; transform:translateY(6px); } }
@@ -44,4 +47,14 @@
 .fit-page .st-stage button.st-action { transition:transform .15s ease, background .3s ease; }
 .fit-page .st-stage button.st-action:active { transform:scale(.96); }
 .st-finished .wk-check { width:96px; height:96px; }
+/* A phone on its side: the drawing beside the ring, and the next stretch gives way. */
+@media (max-height:560px) {
+    .wk-stage .st-card { flex-direction:row; align-items:center; }
+    .st-figure { height:100%; flex:1 1 0; min-width:0; }
+    .st-hold { flex:1 1 0; gap:var(--fh-space-1); }
+    .st-ring { width:104px; }
+    .st-ring b { font-size:var(--fh-text-2xl); }
+    .st-next { display:none; }
+    .fit-page .st-stage button.st-action, .fit-page .st-stage button.st-action:hover { min-height:var(--fh-target); display:flex; align-items:center; justify-content:center; }
+}
 @media (prefers-reduced-motion: reduce) { .st-figure, .st-hold h3, .st-side, .st-body > * { animation:none; } .st-ring-arc, .fit-page .st-stage button.st-action { transition:none; } }

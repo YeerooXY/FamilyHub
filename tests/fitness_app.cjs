@@ -337,6 +337,20 @@ async function run(name, engine, options) {
         assert.equal(await noOverflow(page), true, name + ' the cool-down fits the width');
         await page.waitForTimeout(900);
         await shoot(page, name, '30-stretch');
+        // No frames; the drawing takes the room that is left, and everything fits the window at any height without scrolling.
+        const stretchSize = page.viewportSize();
+        for (const size of [stretchSize, {width: 390, height: 640}, {width: 844, height: 390}]) {
+            await page.setViewportSize(size);
+            await page.waitForTimeout(250);
+            const fit = await page.evaluate(() => {
+                const box = selector => document.querySelector(selector).getBoundingClientRect(), body = document.querySelector('.st-body');
+                return {scroll: body.scrollHeight - body.clientHeight, figure: box('.st-figure').height, clear: box('.st-hold').bottom <= box('.st-actions').top, bottom: box('#st-pause').bottom <= innerHeight - 12,
+                    ringClear: box('.st-ring').top >= box('.wk-top').bottom && box('.st-ring b').width < box('.st-ring').width * .78, frames: ['.st-card', '.st-next', '.st-thumb', '.st-side'].filter(part => { const style = getComputedStyle(document.querySelector(part) ?? document.body); return document.querySelector(part) && (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none' || style.boxShadow !== 'none'); })};
+            });
+            assert(fit.scroll <= 1 && fit.figure > 110 && fit.ringClear && fit.clear && fit.bottom && fit.frames.length === 0, `${name} the cool-down fits ${size.width} x ${size.height} without frames ${JSON.stringify(fit)}`);
+            if (size !== stretchSize) await shoot(page, name, '30-stretch-' + size.height);
+        }
+        await page.setViewportSize(stretchSize);
         await page.locator('#st-pause').click();
         await page.waitForFunction(() => document.getElementById('st-pause')?.getAttribute('aria-pressed') === 'true', null, {timeout: 3000}).catch(() => {});
         assert.equal(await page.locator('#st-pause').getAttribute('aria-pressed'), 'true', name + ' Pause holds the timer');
@@ -349,6 +363,8 @@ async function run(name, engine, options) {
         assert.match(await page.locator('.st-count').innerText(), /^2 of 6$/, name + ' Skip moves past both sides');
         for (let i = 0; i < 6 && await page.locator('#st-skip').count(); i++) { await page.locator('#st-skip').click(); await page.waitForTimeout(300); }
         await expectFocus(page, 'st-done', name + ' the last stretch hands focus to Done');
+        await page.waitForTimeout(600);
+        await shoot(page, name, '31-stretch-done');
         await page.locator('#st-done').click();
         await expectFocus(page, 'fit-tile-lift', name + ' Done returns to the Lift tile');
         assert.deepEqual(errors, [], name + ' no page errors');

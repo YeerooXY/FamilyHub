@@ -13,3 +13,7 @@ Checks: `treadmill_view` on all its profiles including 1920 px, `fitness_app`, `
 ## Heart rate line and totals
 
 The total time and calories sit large above the main button of the setup and the program's screen. Estimated heart rates are gone. A finished run and a finished workout draw the measured heart rate (`HeartChart.razor`, `HeartTrace.cs`) from a strap or watch, or from the treadmill's own sensor when neither is sending. The line is saved with each exercise and run (`bpm_line`: seconds and beats in turn, 0 beats for a gap) and shows again in Past workouts: on the day, on the exercise and under a run in Activities. Results saved earlier keep only their average and highest value. The server must be updated before the apps, because an older server refuses the new field. Checked with `fitness_app`, `fitness_days`, `fitness_view`, `fitness_sessions`, `fitness_cardio_end`, `treadmill_view` and `workout_view` on emulated Windows, Mac, Android and iPhone profiles. The treadmill's own heart rate is not covered by a browser test, and no real strap or treadmill was used.
+
+## Stretch screen
+
+The cool-down has no frames either: the drawing takes the height that is left, with the ring, the name and the side under it. `fitness_app` checks it at the usual size, 390 x 640 and 844 x 390 on emulated Windows, Mac, Android and iPhone profiles. Not in 3.7.0.

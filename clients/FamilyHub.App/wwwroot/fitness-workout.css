@@ -37,7 +37,7 @@ main .fit-page:has(.wk-stage:not([inert] *)) { flex:1; display:flex; flex-direct
     background:color-mix(in srgb, var(--fh-ink) 12%, transparent); color:var(--fh-ink); font:inherit; font-weight:800; cursor:pointer; }
 .wk-round svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
 
-/* The exercise, straight on the page: no frame (owner, 23 Dec 2026). The cool-down keeps its card. */
+/* The exercise, straight on the page: no frame (owner, 23 Dec 2026). */
 /* The button keeps clear of the music bar's grab line. */
 .wk-stage > .wk-card { padding:var(--fh-space-3) 4px 16px; border-radius:0; box-shadow:none; overflow:visible; }
 html body .fit-page .wk-stage > .wk-card { background:none; }

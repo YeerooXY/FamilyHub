@@ -50,7 +50,6 @@
 /* Calm workout, devices, cool-down and weigh-in (owner, 9 Dec 2026): grey panels, the accent for what is active. */
 html body .fit-page :is(.wk-card, .fit-dev-card, .fit-cardio-cap) { background:var(--fh-surface); }
 html body .fit-page .fit-dev-card[data-state="connected"] { background:color-mix(in srgb,var(--fh-accent) 16%,var(--fh-surface)); }
-html body .fit-page .st-thumb { background:var(--fh-raised); }
 html body .fit-page .st-stage button.st-primary, html body .fit-page .st-stage button.st-primary:hover { background:var(--fh-accent); color:var(--fh-on-accent); }
 html body .fit-weigh .fit-ruler-read b { background:none; color:var(--fh-ink); }
 html body .fit-weigh .fit-ruler-wrap::after { display:none; }
