@@ -140,8 +140,8 @@ class Timing(Case):
         self.run_fill(self.film)
         return [(call.args[2], call.args[4]) for call in self.provider.add.call_args_list]
 
-    def test_what_the_old_way_timed_by_the_sound_is_fetched_again_once(self):
-        for method in ('audio', 'offset', 'unknown'):
+    def test_what_was_timed_in_the_old_way_is_fetched_again_once(self):
+        for method in ('audio', 'offset', 'unknown', 'embedded'):
             self.attempts.db.execute('DELETE FROM attempts')
             self.timed(en=method, hu='english')
             self.assertEqual(self.fetched(), [('en', True), ('hu', True)])
@@ -150,13 +150,21 @@ class Timing(Case):
 
     def test_an_interrupted_one_is_finished_and_the_others_stay(self):
         for methods, expected in ((dict(en='release', hu='pending'), ['hu']), (dict(en='pending', hu='english', way=2), ['en']),
-                                  (dict(en='release', hu='english'), []), (dict(en='embedded', hu='embedded'), []), (dict(hu='release'), []),
-                                  (dict(en='unknown', hu='audio', way=2), [])):
+                                  (dict(en='release', hu='english'), ['hu']), (dict(hu='release'), []),
+                                  (dict(en='release', hu='english', way=2), []), (dict(en='unknown', hu='audio', way=2), [])):
             self.attempts.db.execute('DELETE FROM attempts')
             (self.root / subtitle_sync.METADATA).unlink(missing_ok=True)
             self.timed(**methods)
             with self.subTest(methods):
                 self.assertEqual(self.fetched(), [(code, True) for code in expected])
+
+    def test_one_that_the_end_of_the_day_interrupted_gets_another_day(self):
+        self.timed(en='audio', hu='release')
+        self.provider.add.side_effect = lambda *args: self.timed(en='pending', way=2) or True
+        self.assertEqual(self.fetched(), [('en', True)])
+        self.assertEqual(self.fetched(), [])
+        self.now[0] += 2 * DAY
+        self.assertEqual(self.fetched(), [('en', True)])
 
     def test_one_that_is_gone_is_fetched_as_a_missing_one(self):
         self.film.streams.clear()

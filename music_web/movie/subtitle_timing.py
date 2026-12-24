@@ -68,6 +68,11 @@ def speeches(video, folder, code, lines, ffmpeg, ffprobe):
         yield 'audio', sound
 
 
+def in_place(data, timed):
+    """Whether no line of a subtitle had to move by more than a second."""
+    return all(abs(new[0] - old[0]) <= 1 for old, new in zip(subtitle_cues(data), subtitle_cues(timed)))
+
+
 def time_subtitle(video, folder, code, data, ffmpeg, ffprobe):
     """(the subtitle with the times of the film, how it got them), or (the subtitle as it is, None) when nothing surely fits."""
     cues = subtitle_cues(data)

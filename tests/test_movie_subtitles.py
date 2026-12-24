@@ -368,21 +368,33 @@ class SubtitleSidecarTests(SubtitleGateway):
         self.downloads('One', 'Two')
         self.left = 0
         text, method = self.add('Two')
-        self.assertEqual((text, method, self.asked), (CUE.replace('Café', 'One'), 'unknown', [1]))
+        self.assertEqual((text, method, self.asked), (CUE.replace('Café', 'One'), 'pending', [1]))
 
-    def test_a_badly_timed_subtitle_is_replaced_by_a_new_download(self):
+    def test_an_older_subtitle_stays_until_another_one_surely_fits(self):
         video = self.root / 'Film.mkv'
         video.touch()
         output = video.with_suffix('.hu.srt')
         output.write_bytes(CUE.encode())
+        self.downloads('One', 'Two', 'Three', 'Four')
+        self.assertEqual((*self.add('Four', again=True), self.asked), (CUE, 'unknown', [1, 2, 3]))
         self.downloads('One')
-        text, method = self.add('One', again=True)
-        self.assertIn('One', text)
-        self.assertEqual((method, self.asked), ('embedded', [1]))
+        with patch.object(subtitles.OpenSubtitles, 'ready', return_value=False):
+            self.assertEqual((*self.add('One', again=True), self.asked), (CUE, 'pending', []))
+        self.downloads('One', 'Two')
+        self.assertEqual(self.add('Caf', again=True), (CUE + '\ntimed', 'embedded'))  # in its place, so nothing is downloaded
+        self.assertEqual(self.asked, [])
+        with patch.object(subtitle_timing, 'in_place', return_value=False):
+            output.write_bytes(CUE.encode())
+            self.downloads('One')
+            self.assertEqual((*self.add('Caf', again=True), self.asked), (CUE + '\ntimed', 'embedded', [1]))  # moved back at least
+            self.downloads('One', 'Two')
+            text, method = self.add('Two', again=True)
+        self.assertIn('Two', text)
+        self.assertEqual((method, self.asked), ('embedded', [1, 2]))
         output.unlink()
         with self.assertRaisesRegex(subtitles.SubtitleError, 'Could not save'):
             self.automatic.add(self.item, None, 'hu', again=True)
-        self.assertEqual(self.asked, [1])
+        self.assertEqual(self.asked, [1, 2])
 
     def test_library_reports_on_demand_sidecar_timing_without_paths(self):
         video = self.root / 'Film.mkv'

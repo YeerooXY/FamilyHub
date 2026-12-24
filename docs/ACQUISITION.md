@@ -219,10 +219,11 @@ first one keeps its times and the player shows "Timing not checked".
 Subtitles that came with the download keep their times. The matching needs
 numpy, which `requirements-mobile.txt` installs with librosa.
 
-Releases up to 3.7.1 used a program named alass. When it went by the sound of
-a film, it moved many lines by minutes. FamilyHub fetches those subtitles
-again by itself, and also the ones that nothing could line up or whose turn a
-restart ended.
+Releases up to 3.7.1 used a program named alass, which left many lines out of
+place, some by minutes. FamilyHub checks every subtitle it timed that way,
+and also one whose turn a restart ended. When lines are out of place, it looks
+for another one that surely fits. Without one, it moves the old lines back as
+well as it can.
 
 Jellyfin can download exact matches as well. Set both libraries to English and
 Hungarian subtitles and turn off the setting that skips downloads when the

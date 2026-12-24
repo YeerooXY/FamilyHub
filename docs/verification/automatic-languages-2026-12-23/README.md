@@ -27,8 +27,9 @@ Windows only. The seven archive tests also pass on the server with its own 7-Zip
 
 **The first night, 24 December 2026.** 3.7.1 found Hungarian sound for a season by itself and added it to all six episodes,
 one every 14 to 33 minutes. Each track begins with its episode. The subtitles went wrong: compared with the times of the
-subtitles inside the films, the lines of five titles were out of place, some by ten minutes, and three more titles kept the
-times of the download.
+subtitles inside the films, eight of fifteen titles had lines out of place by more than a second, one of them by almost
+five minutes. One Hungarian subtitle had its first hundred lines half a minute early, although it followed an English one
+that was right.
 
 ## 24 December 2026: new timing for subtitles
 
@@ -53,14 +54,20 @@ subtitle in its right place reaches about 65 to 100%. One that is seconds off st
 - **Time.** At most 33 s for each subtitle by the film's own subtitles. By the sound 3 to 74 s for files up to 9 GB and eight
   minutes for 53 GB.
 - **Wrong subtitles.** From 1 on, a subtitle counts as the right one. Those of other films reached 0.43 at most, the right ones
-  0.86 to 6.7. Two of these stayed below 1: one made for a television copy with other cuts, and one compared with a track
+  0.86 to 8.5. Two of these stayed below 1: one made for a television copy with other cuts, and one compared with a track
   that only translates signs. FamilyHub then goes on to the sound and to the next download.
+- **The whole run.** On scratch copies of four titles on the server, with real searches and downloads, lines that were 26 and
+  30 seconds off ended within 0.2 seconds. A title whose lines were in place needed no download, and a missing Hungarian
+  subtitle was found and timed. The run took 20 seconds and four downloads.
+- **Another cut.** The first English and Hungarian downloads for a film of 137 minutes were made for its longer cut and reached
+  0.37 and 0.41. The next ones on the list were made for the right cut and reached 8.1 and 4.4.
 - **A busy disk.** On the server FFprobe once needed more than its four seconds to open the 53 GB film, and its English
   subtitle went without the sound. Background work now waits a minute; the number above comes from the same sound on a PC.
 - **Sound that begins late.** FFprobe does not see that a track starts 20 seconds into a film. Such a track was written 20
   seconds early; now its silence is kept. No track on the server was affected.
-- **Tests.** 1,534 server tests pass on Windows. In Linux the same three music tests fail as before, and one test of who is
-  online fails now and then, also in 3.7.1. The style tests ran on Windows only.
+- **Tests.** 1,536 server tests pass on Windows. In Linux the same three music tests fail as before. When all files run at
+  once, a test of who is online fails now and then, also in 3.7.1, and one test could not delete its temporary folder; both
+  pass on their own. The style tests ran on Windows only.
 - **Player.** The label under a subtitle now says "Synced to the film's own subtitles", because they can be in any language. It
   fits beside its button in English and Hungarian at 360, 390, 750 × 342 and 1280 px, and `movies_subtitles` and
   `movies_subtitle_wait` pass on eight emulated profiles.

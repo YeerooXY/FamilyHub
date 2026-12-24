@@ -15,8 +15,7 @@ from ..library.audio_tracks import media_command, opened
 from ..logs import swallowed
 from . import subtitle_sync
 from .movie_subtitle_import import CUE_TIME, MEDIA_ERRORS, ass_to_srt, language, read_file, text_tracks, words
-from .movie_subtitles import (LANGUAGES, LIBRARY_UNAVAILABLE, MAX_FILE, UNREACHABLE, SubtitleError, subtitle_bytes,
-                              write_sidecar)
+from .movie_subtitles import LANGUAGES, MAX_FILE, SubtitleError, passing, subtitle_bytes, write_sidecar
 
 
 log = logging.getLogger(__name__)
@@ -90,8 +89,8 @@ class SubtitleFill:
         return codes if codes and self.attempts.due(title.video, 'own subtitles', stamp) else []
 
     def untimed(self, title, stamp):
-        """The languages whose subtitle needs another go: a restart ended its turn, or the old way of timing (see
-        subtitle_match) went by the sound, which moved many lines by minutes, or gave up."""
+        """The languages whose subtitle needs another go: a restart ended its turn, or it was timed in the old way, which
+        left lines out of place (see subtitle_match)."""
         if not os.path.lexists(title.video.with_name(subtitle_sync.METADATA)):
             return []
         try:
@@ -100,14 +99,16 @@ class SubtitleFill:
         except (OSError, ValueError) as error:
             swallowed(__name__, 'untimed', error)
             return []
-        names = {code: title.beside(f'.{code}.srt').name for code in LANGUAGES}
-        methods = {code: (entries.get(name) or {}).get('method') for code, name in names.items()}
-        poor = {'audio', 'offset', 'unknown'} | ({'english'} if methods['en'] != 'release' else set())
-        late = [code for code, name in names.items() if methods[code] == 'pending'
-                or methods[code] in poor and entries[name].get('way') != subtitle_sync.WAY]
-        return [code for code in late if os.path.lexists(title.beside(f'.{code}.srt'))
-                and not subtitle_sync.sync_running(title.video, names[code])
-                and self.attempts.due(title.video, 'timing ' + code, stamp)]
+        late = []
+        for code in LANGUAGES:
+            file = title.beside(f'.{code}.srt')
+            entry = entries.get(file.name) or {}
+            method = entry.get('method', 'release')  # one that came with the film keeps its times
+            if ((method == 'pending' or method != 'release' and entry.get('way') != subtitle_sync.WAY) and os.path.lexists(file)
+                    and not subtitle_sync.sync_running(title.video, file.name)
+                    and self.attempts.due(title.video, 'timing ' + code, stamp)):
+                late.append(code)
+        return late
 
     def write_own(self, title, stamp):
         """Writes the video's own subtitles beside it. Reading them takes minutes in a large film."""
@@ -135,11 +136,13 @@ class SubtitleFill:
         try:
             added = self.provider.add(title.item, self.library.item, code, release, again)
         except SubtitleError as error:
-            if error.status in (429, 503) or str(error) in (UNREACHABLE, LIBRARY_UNAVAILABLE):
+            if passing(error):
                 raise
             self.attempts.failed(title.video, job, stamp)
             return False
-        self.attempts.finished(title.video, job, stamp)
+        # The day's downloads can end before one fits.
+        done = self.attempts.failed if again and code in self.untimed(title, stamp) else self.attempts.finished
+        done(title.video, job, stamp)
         return added
 
     def run(self, until):

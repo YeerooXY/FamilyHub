@@ -41,6 +41,11 @@ FETCH_WAIT = 8  # seconds a person's request waits for a download that is on its
 OTHERS = 2  # more downloads for one film when the first subtitle does not fit it
 
 
+def passing(error):
+    """Whether the same request may well work another time."""
+    return error.status in (429, 503) or str(error) in (UNREACHABLE, LIBRARY_UNAVAILABLE)
+
+
 def provider_id(item):
     ids = item.get('ProviderIds')
     if isinstance(ids, dict):
@@ -300,7 +305,7 @@ class OpenSubtitles:
 
 
 def ensure_sidecar(item, library, provider, language, start_sync, release=None, again=False):
-    """Fetches a subtitle unless there is one, or `again` in its place. True when the one that was there stays."""
+    """Fetches a subtitle unless there is one. `again` lets the one that is there show first whether it is in its place."""
     from .subtitle_sync import record_timing
 
     try:
@@ -310,23 +315,25 @@ def ensure_sidecar(item, library, provider, language, start_sync, release=None, 
             owner = os.fstat(video_fd)
             if sidecar_exists(folder, name) and not again:
                 return True
-            old = os.stat(name, dir_fd=folder, follow_symlinks=False) if again else None
             try:
                 with open(video_fd, 'rb', closefd=False) as file:
                     hashed = moviehash(file)
             except OSError:
                 hashed = None
             params = search_parameters(item, library, language, hashed)
-            first, *others = provider.search(params, release or video.stem)
-            data = provider.download(first, language)
+            files = provider.search(params, release or video.stem)[:1 + OTHERS]
+            if again:
+                start_sync(video, language, owner, os.stat(name, dir_fd=folder, follow_symlinks=False), files, True)
+                return False
+            data = provider.download(files.pop(0), language)
             try:
-                expected = write_sidecar(video, folder, owner, name, data, expected=old)
+                expected = write_sidecar(video, folder, owner, name, data)
             except FileExistsError:
                 if not sidecar_exists(folder, name):
                     raise
                 return True
             record_timing(video, folder, owner, name, 'pending')
-            start_sync(video, language, owner, expected, others[:OTHERS])
+            start_sync(video, language, owner, expected, files)
             return False
     except (OSError, ValueError):
         raise SubtitleError('Could not save subtitles beside this video. Ask an admin to check the library file and folder permissions.', 409) from None
@@ -358,7 +365,7 @@ def register(app, cfg, body, allow, library_for, http=None):
         headers = {'Retry-After': str(error.retry_after)} if error.retry_after else {}
         return jsonify(error=str(error)), error.status, headers
 
-    def start_sync(video, language, owner, expected, others=(), *, queue=False, wait=False):
+    def start_sync(video, language, owner, expected, others=(), again=False, *, queue=False, wait=False):
         name = f'{video.stem}.{language}.srt'
 
         def timed(folder, data):
@@ -367,16 +374,21 @@ def register(app, cfg, body, allow, library_for, http=None):
         def fitting(folder, data):
             """The first subtitle that surely belongs to the video, with its times, or the one that is there as it is."""
             aligned, method = timed(folder, data)
-            try:
-                for file_id in others:
-                    if method or not automatic.ready():
-                        break
+            # An older release may have pulled its lines apart, so another one is better than the same one moved back.
+            apart = again and method and not subtitle_timing.in_place(data, aligned)
+            while others and (apart or not method):
+                try:
+                    if not automatic.ready():
+                        return data, 'pending'  # the others get their turn another day
                     with lock:
-                        other = automatic.download(file_id, language)
-                    other, method = timed(folder, other)
-                    aligned = other if method else aligned
-            except SubtitleError as error:
-                log.info('No other subtitle was tried: %s', error)
+                        other = automatic.download(others.pop(0), language)
+                except SubtitleError as error:
+                    if passing(error):
+                        return data, 'pending'
+                    continue
+                other, found = timed(folder, other)
+                if found:
+                    return other, found
             return aligned, method
 
         def work():
