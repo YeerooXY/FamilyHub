@@ -90,13 +90,17 @@ public partial class ToppleView : IAsyncDisposable
         object? reply = null;
         await InvokeAsync(() =>
         {
-            if (disposed || finished || direction is < 0 or > 3 || game.Tip((ToppleMove)direction) is not { } step) return;
+            if (disposed || finished || direction is < 0 or > 3) return;
+            var landing = game.At.Tip((ToppleMove)direction);
+            if (game.Tip((ToppleMove)direction) is not { } step) return;
             if (game.Solved)
             {
                 Pause();
                 SubmitResult();
             }
-            else announcement = step.Fell ? L["The block fell and is back on row {0}, column {1}.", step.At.Row + 1, step.At.Column + 1].Value : Place(step.At);
+            else announcement = step.Fell ? L["The block fell and is back on row {0}, column {1}.", step.At.Row + 1, step.At.Column + 1].Value
+                : (step.At.Row, step.At.Column) != (landing.Row, landing.Column) ? L["The lift took the block to row {0}, column {1}.", step.At.Row + 1, step.At.Column + 1].Value
+                : Place(step.At);
             Save();
             StateHasChanged();
             reply = new { Step = Pose(step.At, step.Fell, step.Move), game.Solved };
@@ -247,7 +251,7 @@ public partial class ToppleView : IAsyncDisposable
         await LoadSolvesAsync();
     });
 
-    private string TileName(char tile) => L[tile switch { '#' => "floor", '~' => "weak tile", 'o' => "switch", '=' => "bridge", 'X' => "hole", _ => "gap" }].Value;
+    private string TileName(char tile) => L[tile switch { '#' => "floor", '~' => "weak tile", 'o' => "switch", '=' => "bridge", 'O' => "lift tile", 'X' => "hole", _ => "gap" }].Value;
     private static string LevelName(ToppleLevel level) => level switch { ToppleLevel.Easy => "Easy", ToppleLevel.Medium => "Medium", _ => "Hard" };
 
     private static string Time(long ms)
@@ -280,7 +284,7 @@ public partial class ToppleView : IAsyncDisposable
             ? L["{0} so far", L["{0} moves", playing.Moves].Value].Value : L["Not started"].Value;
     }
 
-    private Task StartNew(ToppleLevel level) => Start(Topple.Generate(Guid.NewGuid().ToString("N")[..16], level), false);
+    private Task StartNew(ToppleLevel level) => Start(Topple.Generate(Topple.NewSeed(level), level), false);
 
     private async Task Start(ToppleBoard board, bool daily)
     {

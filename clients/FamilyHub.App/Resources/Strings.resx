@@ -2763,8 +2763,8 @@
   <data name="Close how to play" xml:space="preserve"><value>Close how to play</value></data>
   <data name="Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once." xml:space="preserve"><value>Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once.</value></data>
   <data name="Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red." xml:space="preserve"><value>Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red.</value></data>
-  <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes and Ctrl+Z undoes." xml:space="preserve"><value>Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes and Ctrl+Z undoes.</value></data>
-  <data name="Monday and Tuesday are easy, Wednesday to Friday medium, and the weekend hard." xml:space="preserve"><value>Monday and Tuesday are easy, Wednesday to Friday medium, and the weekend hard.</value></data>
+  <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, C sets a checkpoint, B goes back to it and Ctrl+Z undoes." xml:space="preserve"><value>Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, C sets a checkpoint, B goes back to it and Ctrl+Z undoes.</value></data>
+  <data name="Each day has an easy, a medium and a hard puzzle." xml:space="preserve"><value>Each day has an easy, a medium and a hard puzzle.</value></data>
   <data name="Row {0}, column {1}" xml:space="preserve"><value>Row {0}, column {1}</value></data>
   <data name="{0}: {1}, given" xml:space="preserve"><value>{0}: {1}, given</value></data>
   <data name="{0}: {1}, repeats" xml:space="preserve"><value>{0}: {1}, repeats</value></data>
@@ -4572,7 +4572,7 @@
   <data name="Average solve {0}, fastest {1}. Solved with the red group first: {2}." xml:space="preserve"><value>Average solve {0}, fastest {1}. Solved with the red group first: {2}.</value></data>
   <data name="Best time at {0}: {1}. Boards solved at this level: {2}." xml:space="preserve"><value>Best time at {0}: {1}. Boards solved at this level: {2}.</value></data>
   <data name="Board" xml:space="preserve"><value>Board</value></data>
-  <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins. Some boards have barriers, which stay uncovered." xml:space="preserve"><value>Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills the board wins. Some boards have barriers, which stay uncovered.</value></data>
+  <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills an easy or medium board wins. Some boards have barriers, which stay uncovered." xml:space="preserve"><value>Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills an easy or medium board wins. Some boards have barriers, which stay uncovered.</value></data>
   <data name="Fastest" xml:space="preserve"><value>Fastest</value></data>
   <data name="Fit every piece into the board" xml:space="preserve"><value>Fit every piece into the board</value></data>
   <data name="Flip" xml:space="preserve"><value>Flip</value></data>
@@ -5054,4 +5054,24 @@
   <data name="{0} was not removed from {1}." xml:space="preserve"><value>{0} was not removed from {1}.</value></data>
   <data name="A selected playlist is unavailable. Reopen Add to playlist to see the current list." xml:space="preserve"><value>A selected playlist is unavailable. Reopen Add to playlist to see the current list.</value></data>
   <data name="The daily download limit of this source is reached. Try again tomorrow." xml:space="preserve"><value>The daily download limit of this source is reached. Try again tomorrow.</value></data>
+  <data name="Hard boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it." xml:space="preserve"><value>Hard boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it.</value></data>
+  <data name="Put two dots next to each ring." xml:space="preserve"><value>Put two dots next to each ring.</value></data>
+  <data name="No piece goes on a ring. Put two dots next to it." xml:space="preserve"><value>No piece goes on a ring. Put two dots next to it.</value></data>
+  <data name="Every piece is down, but a ring is still empty. Each ring needs two dots next to it." xml:space="preserve"><value>Every piece is down, but a ring is still empty. Each ring needs two dots next to it.</value></data>
+  <data name="{0}: ring" xml:space="preserve"><value>{0}: ring</value></data>
+  <data name="{0}: ring, one dot next to it" xml:space="preserve"><value>{0}: ring, one dot next to it</value></data>
+  <data name="{0}: ring, filled" xml:space="preserve"><value>{0}: ring, filled</value></data>
+  <data name="{0}: piece {1}, dot" xml:space="preserve"><value>{0}: piece {1}, dot</value></data>
+  <data name="Piece {0}: {1} squares, {2} wide and {3} tall, a dot in row {4}, column {5}" xml:space="preserve"><value>Piece {0}: {1} squares, {2} wide and {3} tall, a dot in row {4}, column {5}</value></data>
+  <data name="Lift: a block standing upright on it comes out of the other lift" xml:space="preserve"><value>Lift: a block standing upright on it comes out of the other lift</value></data>
+  <data name="lift tile" xml:space="preserve"><value>lift tile</value></data>
+  <data name="The lift took the block to row {0}, column {1}." xml:space="preserve"><value>The lift took the block to row {0}, column {1}.</value></data>
+  <data name="Checkpoint" xml:space="preserve"><value>Checkpoint</value></data>
+  <data name="Clear all" xml:space="preserve"><value>Clear all</value></data>
+  <data name="Checkpoint set. Go back returns to this position." xml:space="preserve"><value>Checkpoint set. Go back returns to this position.</value></data>
+  <data name="Checkpoint removed" xml:space="preserve"><value>Checkpoint removed</value></data>
+  <data name="Back at the checkpoint" xml:space="preserve"><value>Back at the checkpoint</value></data>
+  <data name="{0}: {1}, after the checkpoint" xml:space="preserve"><value>{0}: {1}, after the checkpoint</value></data>
+  <data name="Checkpoint keeps a position you are sure of. Numbers you write after it have another colour, and Go back returns to it in one step." xml:space="preserve"><value>Checkpoint keeps a position you are sure of. Numbers you write after it have another colour, and Go back returns to it in one step.</value></data>
+  <data name="Go back (checkpoint)" xml:space="preserve"><value>Go back</value></data>
 </root>

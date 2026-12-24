@@ -221,19 +221,21 @@ async function check(name, engine, options, reducedMotion) {
         await stats.waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.activeElement?.id === 'wf-stats-open');
 
-        // Today's puzzle is finished, so Play another puzzle starts a random one at once, with focus on the first word.
+        // Play another puzzle opens the choices, which include puzzles the family sent. A random one starts with focus on the first word.
         const dialog = page.getByRole('dialog', {name: 'New puzzle'});
         const again = screen.getByRole('button', {name: 'Play another puzzle'});
-        assert.equal(await again.getAttribute('aria-haspopup'), null, name + ': no choice to make');
+        assert.equal(await again.getAttribute('aria-haspopup'), 'dialog', name + ': the button says that a window opens');
         if (options.isMobile) await again.tap();
         else await again.click();
+        await dialog.getByRole('button', {name: /^Today's puzzle/}).getByText('Finished', {exact: true}).waitFor();
+        await dialog.getByRole('button', {name: 'Random puzzle'}).click();
         if (reducedMotion !== 'reduce') {
             await screen.locator('.wf-leaving').waitFor();
             assert.equal(await screen.locator('.wf-group').first().evaluate(node => getComputedStyle(node).animationName), 'wf-leave');
         }
         await screen.getByText('Free play', {exact: true}).waitFor();
         await page.waitForFunction(() => document.querySelectorAll('.wf-tile').length === 16 && document.activeElement?.classList.contains('wf-tile'));
-        assert.equal(await dialog.isVisible(), false, name + ': the choice dialog stayed shut');
+        assert.equal(await dialog.isVisible(), false, name + ': the choices close with the choice');
         assert.equal(await tiles.nth(15).evaluate(node => getComputedStyle(node).animationName), reducedMotion === 'reduce' ? 'none' : 'wf-deal');
         await shot('8-new');
 
@@ -295,9 +297,10 @@ async function check(name, engine, options, reducedMotion) {
             await shot('7-lost');
             await screen.getByRole('region', {name: 'Against your other games'}).locator('.wf-measure-head b').first().getByText('Not solved').waitFor();
             await screen.locator('#wf-again').click();
+            await dialog.getByRole('button', {name: 'Random puzzle'}).click();
             await screen.getByText('Free play', {exact: true}).waitFor();
             await page.waitForFunction(() => document.activeElement?.classList.contains('wf-tile'));
-            // After midnight today's puzzle is new and unplayed, so New puzzle asks again.
+            // After midnight today's puzzle is new and unplayed.
             await time('2026-12-25T01:00:00Z');
             await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
             await screen.locator('#wf-new-open').click();

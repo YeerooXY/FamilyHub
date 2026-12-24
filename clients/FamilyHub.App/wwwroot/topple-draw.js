@@ -3,7 +3,7 @@
 export const UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3;
 export const UPRIGHT = 0, ACROSS = 1, ALONG = 2;
 const THICK = .3, TILT = 40 * Math.PI / 180, EYE = 24, GAP = .035;
-const NAMES = ['floor', 'floor-2', 'weak', 'bridge', 'hole', 'rim', 'block'];
+const NAMES = ['floor', 'floor-2', 'weak', 'bridge', 'lift', 'hole', 'rim', 'block'];
 
 // The colours come from topple.css, so both themes and the tokens apply; shading the sides needs them as numbers.
 function colours(screen) {
@@ -157,6 +157,19 @@ function tile(scene, r, c) {
         const ring = size => Array.from({length: 28}, (_, at) => [.5 + size * Math.cos(at * Math.PI / 14), .5 + size * Math.sin(at * Math.PI / 14)]);
         shape(pen, on(ring(.36)), shade(base, .6));
         shape(pen, on(ring(.3), z + (covered(scene.pose, r, c) ? 0 : .08)), shade(colour.bridge, 1), shade(colour.bridge, 1.35), 1.2);
+    }
+    if (kind === 'O') {
+        // A square plate in a dark shaft; the one the block is riding lights up.
+        const riding = effects.sunk && scene.pose.at.row === r && scene.pose.at.column === c;
+        const plate = inset => [[inset, inset], [1 - inset, inset], [1 - inset, 1 - inset], [inset, 1 - inset]];
+        shape(pen, on(plate(.12)), shade(colour.lift, .42));
+        shape(pen, on(plate(.18)), shade(colour.lift, riding ? 1.35 : 1), shade(colour.lift, 1.3), 1.2);
+        for (const y of [.62, .44]) {
+            trace(pen, on([[.34, y], [.5, y - .16], [.66, y]]));
+            pen.strokeStyle = shade(colour.lift, riding ? .7 : 1.75);
+            pen.lineWidth = Math.max(1.6, scale * .05);
+            pen.stroke();
+        }
     }
     if (kind === '=') for (const y of [.34, .66]) { trace(pen, on([[GAP, y], [1 - GAP, y]])); pen.strokeStyle = shade(base, .62); pen.lineWidth = 1.5; pen.stroke(); }
 }

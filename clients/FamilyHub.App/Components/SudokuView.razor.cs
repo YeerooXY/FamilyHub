@@ -15,7 +15,7 @@ public partial class SudokuView : IAsyncDisposable
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private sealed record Saved(string Seed, string Level, bool Daily, string Values, int[] Notes, long ActiveMs, bool Solved,
-        int Moves = 0, int Mistakes = 0, int Undos = 0, int NoteToggles = 0, string UnitOrder = "");
+        int Moves = 0, int Mistakes = 0, int Undos = 0, int NoteToggles = 0, string UnitOrder = "", List<Checkpoint>? Checkpoints = null);
     private sealed record Move(int Cell, char Value, int Notes);
 
     private static readonly TimeZoneInfo Budapest = FindBudapest();
@@ -145,6 +145,7 @@ public partial class SudokuView : IAsyncDisposable
         activeMs = saved.ActiveMs;
         play = SudokuPlay.Restore(saved.Moves, saved.Mistakes, saved.Undos, saved.NoteToggles, saved.UnitOrder);
         solved = saved.Solved && Sudoku.IsSolved(new string(values), puzzle.Solution);
+        checkpoints = Kept(saved.Checkpoints);
         undo.Clear();
         conflicts = Sudoku.Conflicts(values);
         selected = FirstEmpty();
@@ -183,6 +184,7 @@ public partial class SudokuView : IAsyncDisposable
         activeMs = 0;
         play = new();
         solved = false;
+        checkpoints = [];
         undo.Clear();
         conflicts = new bool[Sudoku.Cells];
         selected = FirstEmpty();
@@ -197,7 +199,7 @@ public partial class SudokuView : IAsyncDisposable
     {
         Remember();
         Preferences.Default.Set(Key(puzzle.Seed), JsonSerializer.Serialize(new Saved(puzzle.Seed, puzzle.Level.ToString(), daily,
-            new string(values), notes, ActiveMs, solved, play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder)));
+            new string(values), notes, ActiveMs, solved, play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder, checkpoints)));
         RememberUnfinished();
     }
 
@@ -234,6 +236,8 @@ public partial class SudokuView : IAsyncDisposable
             case "Backspace" or "Delete" or "0": Erase(); break;
             case "Undo": Undo(); break;
             case "n" or "N": noteMode = !noteMode; announcement = L[noteMode ? "Notes on" : "Notes off"].Value; break;
+            case "c" or "C": ToggleCheckpoint(); break;
+            case "b" or "B": GoBack(); break;
             default: if (key is [>= '1' and <= '9']) Enter(key[0]); break;
         }
         focusGrid = fromGrid || key.StartsWith("Arrow", StringComparison.Ordinal);
@@ -281,10 +285,17 @@ public partial class SudokuView : IAsyncDisposable
 
     private void Apply(List<Move> moves)
     {
-        undo.Push(moves.Select(move => new Move(move.Cell, values[move.Cell], notes[move.Cell])).ToList());
-        foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
+        LeaveCheckpoint(moves[0].Cell);
+        Write(moves);
         if (moves[0].Value != '0') play.Placed(values, moves[0].Cell, Sudoku.Conflicts(values)[moves[0].Cell]);
         Changed();
+    }
+
+    // Changes the board as one step for Undo.
+    private void Write(List<Move> moves)
+    {
+        undo.Push(moves.Select(move => new Move(move.Cell, values[move.Cell], notes[move.Cell])).ToList());
+        foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
     }
 
     private void Undo()
@@ -305,6 +316,7 @@ public partial class SudokuView : IAsyncDisposable
             Pause();
             solved = celebrate = true;
             noteMode = false;
+            checkpoints = [];
             RecordBest();
             _ = SubmitResultAsync();
             announcement = L["Solved in {0}.", Time(activeMs)].Value;

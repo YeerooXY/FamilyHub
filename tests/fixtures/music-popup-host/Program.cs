@@ -144,15 +144,25 @@ app.MapGet("/fixture/shapes/today", () =>
 {
     var puzzle = ShapesBoard(0);
     var answer = FamilyHub.Client.Core.ShapesSolver.Solve(puzzle)!;
+    object Laid(FamilyHub.Client.Core.Placement[] way) => way.Select((at, piece) =>
+    {
+        var held = puzzle.Pieces[piece].Held(at.Orientation);
+        var cells = puzzle.Pieces[piece].Oriented(at.Orientation).Select(cell => new[] { cell.Row + at.Row, cell.Column + at.Column }).ToArray();
+        var dot = puzzle.Pieces[piece].DotAt(at.Orientation) is { } on ? new[] { on.Row + at.Row, on.Column + at.Column } : null;
+        return new { at.Orientation, Held = new[] { held.Row + at.Row, held.Column + at.Column }, First = cells[0], Cells = cells, Dot = dot };
+    });
+    // On a board with rings: every piece down, but a ring still empty.
+    bool Loose(FamilyHub.Client.Core.Placement[] way)
+    {
+        var game = new FamilyHub.Client.Core.ShapesGame(puzzle, true);
+        for (var piece = 0; piece < way.Length; piece++) game.Place(piece, way[piece]);
+        return game is { Full: true, Solved: false };
+    }
+    var plain = puzzle with { Pieces = [.. puzzle.Pieces.Select(piece => piece with { Dot = null })], Blocked = [.. puzzle.Blocked, .. puzzle.Rings], Rings = [] };
     return new
     {
-        puzzle.Rows, puzzle.Columns, Level = puzzle.Level.ToString(), Blocked = puzzle.Blocked.Select(cell => new[] { cell.Row, cell.Column }),
-        Pieces = answer.Select((at, piece) =>
-        {
-            var held = puzzle.Pieces[piece].Held(at.Orientation);
-            var cells = puzzle.Pieces[piece].Oriented(at.Orientation).Select(cell => new[] { cell.Row + at.Row, cell.Column + at.Column }).ToArray();
-            return new { at.Orientation, Held = new[] { held.Row + at.Row, held.Column + at.Column }, First = cells[0], Cells = cells };
-        })
+        puzzle.Rows, puzzle.Columns, Level = puzzle.Level.ToString(), Blocked = puzzle.Blocked.Select(cell => new[] { cell.Row, cell.Column }), Rings = puzzle.Rings.Select(cell => new[] { cell.Row, cell.Column }),
+        Pieces = Laid(answer), Loose = puzzle.Rings.Count > 0 ? Laid(FamilyHub.Client.Core.ShapesSolver.Solutions(plain, 40).First(Loose)) : null
     };
 });
 // A solved board by a family member, last piece first, three seconds a piece. The listener's own ("fixture") goes to the normal results.

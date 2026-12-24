@@ -18,7 +18,7 @@ export function bind(surface, receiver) {
         const undo = (event.ctrlKey || event.metaKey) && key.toLowerCase() === 'z';
         if (event.ctrlKey || event.metaKey) { if (!undo) return; }
         const handled = undo || /^[1-9]$/.test(key) || /^Arrow(Up|Down|Left|Right)$/.test(key) ||
-            key === 'Backspace' || key === 'Delete' || key === '0' || key.toLowerCase() === 'n';
+            key === 'Backspace' || key === 'Delete' || key === '0' || /^[nbc]$/i.test(key);
         if (!handled) return;
         // Buttons other than the cells keep Enter and Space; arrows and digits always reach the grid.
         event.preventDefault();

@@ -141,6 +141,7 @@ public partial class ShapesView : IAsyncDisposable
         announcement = "";
         openedOn = Today();
         reoriented = (-1, false, reoriented.Count);
+        ringNote = game.Puzzle.Rings.Count > 0 && !Preferences.Default.Get(RingsKnownKey, false);
         ShowFinished();
         Remember();
     }
@@ -245,15 +246,6 @@ public partial class ShapesView : IAsyncDisposable
     // The preview follows the pointer: once it leaves the board, no outline stays behind on the last square.
     private void LeaveBoard() { skipRender = selected is null || hover is null; hover = null; }
 
-    // Grooves and rounded corners where a placed piece meets the edge or another piece.
-    private string Edges(int[,] owners, int row, int column)
-    {
-        var owner = owners[row, column];
-        if (owner < 0) return "";
-        bool Other(int r, int c) => r < 0 || c < 0 || r >= game.Puzzle.Rows || c >= game.Puzzle.Columns || owners[r, c] != owner;
-        return (Other(row - 1, column) ? "sh-et " : "") + (Other(row, column + 1) ? "sh-er " : "") + (Other(row + 1, column) ? "sh-eb " : "") + (Other(row, column - 1) ? "sh-el" : "");
-    }
-
     private void PickPiece(int piece)
     {
         if (game.Solved || clearing) return;
@@ -272,6 +264,7 @@ public partial class ShapesView : IAsyncDisposable
         if (owner >= 0) { selected = null; announcement = L["No piece picked."].Value; return; }
         if (selected is not { } piece) { announcement = L["Pick a piece first, then a square."].Value; return; }
         if (game.Puzzle.Blocked.Contains(cursor)) { announcement = L["A barrier is on that square."].Value; return; }
+        if (game.Puzzle.Rings.Contains(cursor)) { announcement = L["No piece goes on a ring. Put two dots next to it."].Value; return; }
         Put(piece, PlaceOn(piece, cursor).At);
     }
 
@@ -288,18 +281,21 @@ public partial class ShapesView : IAsyncDisposable
 
     private void Put(int piece, Placement at)
     {
+        var filled = FilledRings;
         if (!game.Place(piece, at, ActiveMs)) { announcement = L["Piece {0} does not fit there.", piece + 1].Value; return; }
         selected = null;
         reoriented = (-1, false, reoriented.Count);
-        announcement = L["Piece {0} placed. {1} of {2} placed.", piece + 1, game.PlacedCount, game.Puzzle.Pieces.Count].Value;
-        if (!game.Solved) Sound("plop", game.PlacedCount);
+        announcement = game.Full ? RingWaits : L["Piece {0} placed. {1} of {2} placed.", piece + 1, game.PlacedCount, game.Puzzle.Pieces.Count].Value;
+        if (!game.Solved) Sound(FilledRings > filled ? "link" : "plop", game.PlacedCount);
         Changed();
     }
 
     private void Reorient(bool flip)
     {
         if (game.Solved || clearing || selected is not { } piece) return;
+        var filled = FilledRings;
         var stayed = game.Reorient(piece, flip);
+        if (!game.Solved && FilledRings > filled) Sound("link");
         reoriented = (piece, flip, reoriented.Count + 1);
         announcement = !stayed ? L["Piece {0} did not fit after turning and went back to the tray.", piece + 1].Value
             : L[flip ? "Piece {0} flipped." : "Piece {0} turned.", piece + 1].Value;
@@ -363,28 +359,20 @@ public partial class ShapesView : IAsyncDisposable
             announcement = L["Solved in {0}.", Time(game.ActiveMs)].Value;
             focusSelector = "#sh-done-title";
         }
+        if (FilledRings > 0) Preferences.Default.Set(RingsKnownKey, true);
         Save();
     }
 
     // Where the picked piece would go on the hovered or focused square, and whether it fits there.
-    private (HashSet<Square> Cells, bool Fits)? Preview()
+    private (HashSet<Square> Cells, bool Fits, Square? Dot)? Preview()
     {
-        if (selected is not { } piece || hover is not { } at || game.Solved || game.Puzzle.Blocked.Contains(at) || game.Owners()[at.Row, at.Column] >= 0) return null;
+        if (selected is not { } piece || hover is not { } at || game.Solved || game.Puzzle.Blocked.Contains(at) || game.Puzzle.Rings.Contains(at) || game.Owners()[at.Row, at.Column] >= 0) return null;
         var (place, fits) = PlaceOn(piece, at);
         var covered = game.CellsOf(piece, place).Where(cell => cell.Row >= 0 && cell.Column >= 0 && cell.Row < game.Puzzle.Rows && cell.Column < game.Puzzle.Columns);
-        return (covered.ToHashSet(), fits);
+        return (covered.ToHashSet(), fits, fits ? game.DotOf(piece, place) : null);
     }
 
     private static string PieceColour(int piece) => $"--piece:var(--fh-piece-{piece % 12})";
-
-    private string CellLabel(int row, int column, int owner, bool wall)
-    {
-        var place = L["Row {0}, column {1}", row + 1, column + 1].Value;
-        return wall ? L["{0}: barrier", place].Value : owner >= 0 ? L["{0}: piece {1}", place, owner + 1].Value : L["{0}: empty", place].Value;
-    }
-
-    private string PieceLabel(int piece, IReadOnlyList<Square> cells) =>
-        L["Piece {0}: {1} squares, {2} wide and {3} tall", piece + 1, cells.Count, cells.Max(cell => cell.Column) + 1, cells.Max(cell => cell.Row) + 1].Value;
 
     private static string LevelName(ShapesLevel level) => level switch { ShapesLevel.Easy => "Easy", ShapesLevel.Medium => "Medium", _ => "Hard" };
 
@@ -422,7 +410,7 @@ public partial class ShapesView : IAsyncDisposable
         return DailySolvedMs(level) is { } ms ? L["Solved in {0}", Time(ms)].Value
             : Load(seed) is { ActiveMs: > 0 } saved ? L["{0} so far", Time(saved.ActiveMs)].Value : L["Not started"].Value;
     }
-    private Task StartNew(ShapesLevel level) => Start(Shapes.Generate(Guid.NewGuid().ToString("N")[..16], level), false);
+    private Task StartNew(ShapesLevel level) => Start(Shapes.Generate(Shapes.NewSeed(level), level), false);
 
     private async Task Start(ShapesPuzzle puzzle, bool daily)
     {

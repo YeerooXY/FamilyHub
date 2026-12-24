@@ -2,7 +2,7 @@
    The canvas reads its colours from here. The hole's frame has the block's colour. */
 .topple {
     --tp-floor:color-mix(in srgb, var(--fh-piece-3) 38%, var(--fh-ink)); --tp-floor-2:color-mix(in srgb, var(--fh-piece-3) 48%, var(--fh-ink));
-    --tp-weak:color-mix(in srgb, var(--fh-piece-2) 55%, var(--fh-ink)); --tp-bridge:var(--fh-piece-1); --tp-hole:var(--fh-bg); --tp-block:var(--fh-piece-0); --tp-rim:var(--fh-piece-0);
+    --tp-weak:color-mix(in srgb, var(--fh-piece-2) 55%, var(--fh-ink)); --tp-bridge:var(--fh-piece-1); --tp-lift:var(--fh-piece-4); --tp-hole:var(--fh-bg); --tp-block:var(--fh-piece-0); --tp-rim:var(--fh-piece-0);
 }
 .topple[data-theme="dark"] {
     --tp-floor:color-mix(in srgb, var(--fh-piece-3) 42%, var(--fh-raised-2)); --tp-floor-2:color-mix(in srgb, var(--fh-piece-3) 30%, var(--fh-raised-2));
@@ -83,6 +83,9 @@
 .topple .tp-legend i { width:28px; height:28px; border-radius:var(--fh-radius-sm); background:var(--tp-floor); }
 .topple .tp-legend .tp-weak { background:linear-gradient(62deg, transparent 47%, color-mix(in srgb, var(--tp-weak) 45%, var(--fh-bg)) 47% 54%, transparent 54%), var(--tp-weak); }
 .topple .tp-legend .tp-switch { background:radial-gradient(circle, var(--tp-bridge) 46%, color-mix(in srgb, var(--tp-floor) 60%, var(--fh-bg)) 48% 56%, transparent 58%), var(--tp-floor); }
+.topple .tp-legend .tp-lift { background:linear-gradient(var(--tp-lift), var(--tp-lift)) center / 60% 60% no-repeat, linear-gradient(color-mix(in srgb, var(--tp-lift) 42%, var(--fh-bg)), color-mix(in srgb, var(--tp-lift) 42%, var(--fh-bg))) center / 76% 76% no-repeat, var(--tp-floor); }
+.topple .tp-legend .tp-lift { display:grid; place-items:center; }
+.topple .tp-legend .tp-lift::after { content:""; width:6px; height:6px; margin-top:var(--fh-space-1); border:solid color-mix(in srgb, var(--tp-lift) 45%, var(--fh-ink)); border-width:2px 0 0 2px; rotate:45deg; }
 .topple .tp-legend .tp-bridge { background:linear-gradient(transparent 30%, color-mix(in srgb, var(--tp-bridge) 60%, var(--fh-bg)) 30% 36%, transparent 36% 64%, color-mix(in srgb, var(--tp-bridge) 60%, var(--fh-bg)) 64% 70%, transparent 70%), var(--tp-bridge); }
 
 @media (prefers-reduced-motion:reduce) { .topple :is(.tp-board, .tp-pad button, .tp-done button) { transition:none; scale:1; } }

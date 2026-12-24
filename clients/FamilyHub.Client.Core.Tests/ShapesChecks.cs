@@ -128,6 +128,8 @@ internal static class ShapesChecks
         Check(ShapesGame.FromResult(Received(sent.DataJson)! with { Steps = [.. family.Steps.Skip(1)] }) is null, "Steps that leave a gap are not shown");
         Check(ShapesGame.FromResult(Received(sent.DataJson)! with { Steps = null }) is null, "A result from an older app has no steps to show");
 
+        checks += Hard();
+
         // Statistics.
         var today = new DateOnly(2026, 12, 20);
         ShapesResult Daily(int ago, ShapesLevel level, long ms) => new(Shapes.DailySeed(today.AddDays(-ago)), level, true, ms, 20, 6, DateTimeOffset.UnixEpoch);
@@ -137,6 +139,80 @@ internal static class ShapesChecks
         Check(stats.Levels[0].Solved == 2 && stats.Levels[0].BestMs == 60000 && stats.FastestMs == 60000, "Shapes per-level times");
         return checks;
     }
+
+    // The hard boards since 26 Dec 2026: eleven pieces, rings between dotted ends, and exactly one solution.
+    private static int Hard()
+    {
+        var checks = 0;
+        void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
+
+        // Boards from before stay as they were: earlier days, and links and saves with a seed of the old kind.
+        Check(Shapes.Daily(HardBoards.From.AddDays(-1), ShapesLevel.Hard) is { Columns: 7, Rings.Count: 0 } && Shapes.Generate("0123456789abcdef", ShapesLevel.Hard) is { Columns: 7, Rings.Count: 0 },
+            "Hard boards from before changed");
+        var made = Shapes.NewSeed(ShapesLevel.Hard);
+        Check(made.Length == 16 && made.All(char.IsAsciiHexDigitLower) && Shapes.Generate(made, ShapesLevel.Hard).Rings.Count > 0, "A new hard board has rings");
+        Check(Shapes.NewSeed(ShapesLevel.Easy).Length == 16 && Shapes.Generate("1101456789abcdef", ShapesLevel.Medium).Rings.Count == 0, "Only hard boards have rings");
+
+        var seen = new HashSet<string>();
+        var print = 17L;
+        for (var i = 0; i < 160; i++)
+        {
+            var seed = i < 120 ? Shapes.DailySeed(HardBoards.From.AddDays(i), "hard") : "1101-check-" + i;
+            var puzzle = Shapes.FromSeed(seed, ShapesLevel.Hard);
+            Check(puzzle is { Rows: 7, Columns: 8, Pieces.Count: 11, Rings.Count: 2 or 3 }, "Size of " + seed);
+            Check(puzzle.Pieces.Sum(p => p.Cells.Count) + puzzle.Blocked.Count + puzzle.Rings.Count == 56 && puzzle.Blocked.Concat(puzzle.Rings).Distinct().Count() == puzzle.Blocked.Count + puzzle.Rings.Count,
+                "Pieces cover all but barriers and rings on " + seed);
+            Check(puzzle.Pieces.All(p => Connected(p.Cells)) && puzzle.Pieces.Select(p => Shapes.Canonical(p.Cells)).Distinct().Count() == 11, "Every piece has its own shape on " + seed);
+            Check(puzzle.Pieces.All(p => p.Dot is not { } dot || p.Cells.Contains(dot)), "A dot sits on its piece on " + seed);
+            var ways = ShapesSolver.Solutions(puzzle, 2);
+            Check(ways.Count == 1, $"{seed} has {ways.Count} solutions");
+            var filled = new ShapesGame(puzzle, true);
+            for (var id = 0; id < 11; id++) Check(filled.Place(id, ways[0][id], 1000 * (id + 1)), "The solution fits on " + seed);
+            Check(filled.Solved && puzzle.Rings.All(ring => filled.Dots(ring).Count == 2), "Two dots fill every ring on " + seed);
+            if (i >= 120) continue;
+            var board = string.Join(" ", puzzle.Pieces.Select(p => string.Concat(p.Cells) + p.Dot)) + string.Concat(puzzle.Blocked) + string.Concat(puzzle.Rings);
+            Check(seen.Add(board), seed + " was there before");
+            foreach (var letter in board) print = unchecked(print * 31 + letter);
+        }
+        // The family's daily boards, pinned: Data/shapes-hard.txt keeps its first thousand lines in this order.
+        Check(print == HardPrint, "The daily hard boards changed: " + print);
+
+        // Rings: no piece goes on one, a turn keeps the dot on its square, and all pieces down with a ring empty is not solved.
+        var puzzled = Shapes.Daily(HardBoards.From, ShapesLevel.Hard);
+        var game = new ShapesGame(puzzled, true);
+        for (var id = 0; id < 11; id++)
+            for (var row = 0; row < 7; row++)
+                for (var column = 0; column < 8; column++)
+                    if (game.Place(id, row, column)) { Check(!game.CellsOf(id, game[id]).Any(puzzled.Rings.Contains), "A piece covers a ring"); game.Remove(id); }
+        var dotted = puzzled.Pieces.First(p => p.Dot is not null);
+        for (var o = 0; o < 8; o++) Check(dotted.Oriented(o).Contains(dotted.DotAt(o)!.Value), "The dot leaves its piece in orientation " + o);
+        // Without its dots the board can be covered in other ways, and those leave a ring empty.
+        var plain = puzzled with { Pieces = [.. puzzled.Pieces.Select(p => p with { Dot = null })], Blocked = [.. puzzled.Blocked, .. puzzled.Rings], Rings = [] };
+        var only = ShapesSolver.Solve(puzzled)!;
+        var empty = 0;
+        foreach (var way in ShapesSolver.Solutions(plain, 9))
+        {
+            for (var id = 0; id < 11; id++) game.Remove(id);
+            for (var id = 0; id < 11; id++) Check(game.Place(id, way[id]), "Another way to cover the board fits");
+            Check(game.Full && game.Solved == puzzled.Rings.All(ring => game.Dots(ring).Count > 1), "A board is solved only with every ring filled");
+            if (!game.Solved) { empty++; break; }
+        }
+        Check(empty > 0, "Another way to cover the board leaves a ring empty");
+        Check(ShapesGame.Restore(game.Save()) is { Full: true, Solved: false }, "A full board that is not solved is kept");
+
+        // Solved, saved, sent and looked back at: the ring fills when the second dot goes down.
+        var solved = new ShapesGame(puzzled, true) { ActiveMs = 11000 };
+        for (var id = 0; id < 11; id++) solved.Place(id, only[id], 1000 * (id + 1));
+        var sent = solved.Result(DateTimeOffset.UnixEpoch);
+        var received = ShapesResult.From(new(sent.Id, sent.Kind, sent.At, System.Text.Json.JsonDocument.Parse(sent.DataJson).RootElement, "june"))!;
+        Check(ShapesGame.FromResult(received) is { Solved: true } rebuilt && rebuilt.Steps.SequenceEqual(solved.Steps), "A hard result rebuilds the board");
+        var first = puzzled.Rings[0];
+        var counts = Enumerable.Range(0, 12).Select(step => solved.Dots(first, step).Count).ToList();
+        Check(counts[0] == 0 && counts[^1] == 2 && counts.SequenceEqual(counts.Order()), "Dots come one after the other");
+        return checks;
+    }
+
+    private const long HardPrint = 4125660504669838907;
 
     private static bool Connected(IReadOnlyList<Square> cells)
     {

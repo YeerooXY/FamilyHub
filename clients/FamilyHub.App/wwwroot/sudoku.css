@@ -33,15 +33,15 @@
 @media (min-width:1600px) { .games-grid > .hub-card:first-child .hub-label { font-size:var(--fh-text-5xl); } .games-grid > .hub-card:not(:first-child) .hub-label { font-size:var(--fh-text-2xl); } .games-grid > .hub-card:not(:first-child) .hub-note { font-size:var(--fh-text-lead); } }
 
 .sudoku {
-    --sd-paper:var(--fh-ink); --sd-ink:var(--fh-surface); --sd-muted:#54575c; --sd-line:var(--fh-muted); --sd-soft:var(--fh-ink); --sd-key:var(--fh-faint);
-    --sd-green:#538d4e; --sd-yellow:#c9b458; --sd-entered:#2f6db5; --sd-pick:#f6e7a3; --sd-related:var(--fh-ink); --sd-same:#d7e8d2;
+    --sd-paper:var(--fh-ink); --sd-ink:var(--fh-surface); --sd-muted:#54575c; --sd-line:var(--fh-muted); --sd-soft:color-mix(in srgb, var(--sd-ink) 7%, var(--sd-paper)); --sd-key:var(--fh-faint);
+    --sd-green:#538d4e; --sd-yellow:#c9b458; --sd-entered:#2f6db5; --sd-guess:#a85a0c; --sd-pick:#f6e7a3; --sd-related:color-mix(in srgb, var(--sd-ink) 6%, var(--sd-paper)); --sd-same:#d7e8d2;
     --sd-error:#b3261e; --sd-error-soft:#fbe3e1; --sd-bottom:max(8px, env(safe-area-inset-bottom));
     color-scheme:light; background:var(--sd-paper); color:var(--sd-ink); font:14px var(--fh-font);
     min-height:100%; box-sizing:border-box; padding:0 clamp(8px,2.5vw,20px) var(--sd-bottom); outline:none;
 }
 .sudoku[data-theme="dark"] {
     --sd-paper:var(--fh-surface); --sd-ink:var(--fh-ink); --sd-muted:var(--fh-muted); --sd-line:var(--fh-line); --sd-soft:var(--fh-raised-2); --sd-key:#565758;
-    --sd-entered:#8db8f2; --sd-pick:#5b5022; --sd-related:var(--fh-raised); --sd-same:#26402a; --sd-error:#ffb4ab; --sd-error-soft:#4a1f1c;
+    --sd-entered:#8db8f2; --sd-guess:#ffb86b; --sd-pick:#5b5022; --sd-related:var(--fh-raised); --sd-same:#26402a; --sd-error:#ffb4ab; --sd-error-soft:#4a1f1c;
     color-scheme:dark;
 }
 .sudoku :is(h1, h2, p) { margin:0; }
@@ -92,6 +92,8 @@
 
 .sudoku .sd-cell:focus-visible::after { box-shadow:inset 0 0 12px color-mix(in srgb, var(--sd-entered) 70%, transparent); }
 .sudoku .sd-entered { color:var(--sd-entered); }
+/* Written after the checkpoint: Go back takes these away. */
+.sudoku .sd-entered.sd-guess { color:var(--sd-guess); }
 .sudoku .sd-entered .sd-digit { animation:sd-pop 160ms ease-out; }
 .sudoku .sd-cell.sd-conflict { color:var(--sd-error); background:var(--sd-error-soft); }
 /* Notes sit over the cell on a fixed 3 x 3 grid, so all nine fit and never resize the cell (owner, 8 Dec 2026: the 7-9 row
@@ -112,8 +114,11 @@
 .sudoku .sd-status { min-height:22px; padding-top:var(--fh-space-1); text-align:center; color:var(--sd-muted); font-size:var(--fh-text-sm); font-weight:600; }
 
 .sudoku .sd-pad { display:grid; gap:var(--fh-space-2); padding-top:var(--fh-space-1); }
-.sudoku .sd-tools { display:flex; justify-content:center; gap:var(--fh-space-2); }
+.sudoku .sd-tools { --tools:5; display:flex; justify-content:center; gap:var(--fh-space-1); }
+.sudoku .sd-tools .sd-tool { padding:0 var(--fh-space-3); white-space:nowrap; }
 .sudoku .sd-tool { display:flex; align-items:center; gap:var(--fh-space-1); min-height:44px; padding:0 var(--fh-space-4); border-radius:var(--fh-radius-pill); font-weight:700; font-size:var(--fh-text-sm); }
+/* Five names in a row on a narrow phone: one size smaller, so the longest one ends before the next. */
+@container (max-width:380px) { .sudoku .sd-tools .sd-tool { font-size:var(--fh-text-xs); } }
 @media (hover:hover) { .sudoku .sd-tool:not([aria-disabled="true"]):hover { background:var(--sd-soft); } }
 .sudoku .sd-tool.sd-on { background:var(--sd-green); color:var(--fh-ink); }
 .sudoku .sd-digits { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:clamp(3px,1.05vw,6px); }
@@ -148,7 +153,7 @@
 .sudoku .sd-choices .sd-choice.sd-choice-daily { grid-auto-flow:row; justify-content:normal; justify-items:center; padding:var(--fh-space-3) var(--fh-space-2); background:var(--sd-soft); color:inherit; }
 .sudoku .sd-choices .sd-choice.sd-choice-daily small { color:var(--sd-muted); font-size:var(--fh-text-xs); font-weight:600; }
 .sudoku .sd-choices .sd-choice.sd-choice-daily[data-solved] { background:color-mix(in srgb, var(--sd-green) 42%, var(--sd-soft)); }
-.sudoku .sd-choices .sd-choice.sd-choice-daily[data-solved] small { color:var(--fh-ink); }
+.sudoku .sd-choices .sd-choice.sd-choice-daily[data-solved] small { color:inherit; }
 .sudoku .sd-choice.sd-level-easy { box-shadow:inset 0 -4px 0 var(--sd-green); }
 .sudoku .sd-choice.sd-level-medium { box-shadow:inset 0 -4px 0 var(--sd-yellow); }
 .sudoku .sd-choice.sd-level-hard { box-shadow:inset 0 -4px 0 #b5513b; }

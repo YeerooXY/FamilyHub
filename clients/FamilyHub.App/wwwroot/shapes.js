@@ -1,6 +1,6 @@
 // Shapes screen: theme (shared with Wordle and Sudoku), dragging pieces with mouse or touch, board keys and the play clock.
 export {open} from './daily-wordle.js';
-export {plop, cheer} from './game-sounds.js';
+export {plop, link, cheer} from './game-sounds.js';
 import {bindTheme} from './sudoku.js';
 
 const bound = new WeakMap();
@@ -47,30 +47,33 @@ export function bind(surface, receiver) {
         const cell = document.elementFromPoint(x, y)?.closest?.('.sh-cell');
         return cell && surface.contains(cell) ? cell : null;
     };
-    const clearMarks = () => surface.querySelectorAll('.sh-drop-ok, .sh-drop-bad').forEach(cell => cell.classList.remove('sh-drop-ok', 'sh-drop-bad'));
+    const clearMarks = () => surface.querySelectorAll('.sh-drop-ok, .sh-drop-bad, .sh-drop-near').forEach(cell => cell.classList.remove('sh-drop-ok', 'sh-drop-bad', 'sh-drop-near'));
 
-    // A piece picked up from the tray or the board: its squares relative to its top-left, and which square the pointer holds.
+    // A piece picked up from the tray or the board: its squares relative to its top-left, the one with a dot, and which square the pointer holds.
     surface.addEventListener('pointerdown', event => {
         if (event.button !== 0 || drag) return;
         const source = event.target.closest?.('.sh-piece, .sh-cell.sh-filled');
         if (!source || !surface.contains(source)) return;
         const piece = Number(source.dataset.piece);
-        let cells, grab;
+        let cells, grab, dot = null;
         if (source.classList.contains('sh-piece')) {
             cells = source.dataset.cells.split(';').map(pair => pair.split(',').map(Number));
+            dot = source.dataset.dot?.split(',').map(Number) ?? null;
             const columns = Math.max(...cells.map(([, column]) => column)) + 1;
             const rows = Math.max(...cells.map(([row]) => row)) + 1;
             const inner = source.querySelector('.sh-shape').getBoundingClientRect();
             grab = [clamp(Math.floor((event.clientY - inner.top) / (inner.height / rows)), 0, rows - 1),
                 clamp(Math.floor((event.clientX - inner.left) / (inner.width / columns)), 0, columns - 1)];
         } else {
-            const own = [...surface.querySelectorAll(`.sh-cell[data-piece="${piece}"]`)].map(cell => [Number(cell.dataset.row), Number(cell.dataset.col)]);
+            const covers = [...surface.querySelectorAll(`.sh-cell[data-piece="${piece}"]`)];
+            const own = covers.map(cell => [Number(cell.dataset.row), Number(cell.dataset.col)]);
             const top = Math.min(...own.map(([row]) => row));
             const left = Math.min(...own.map(([, column]) => column));
             cells = own.map(([row, column]) => [row - top, column - left]);
+            dot = cells[covers.findIndex(cell => cell.classList.contains('sh-dot'))] ?? null;
             grab = [Number(source.dataset.row) - top, Number(source.dataset.col) - left];
         }
-        drag = {piece, cells, grab, source, x: event.clientX, y: event.clientY, id: event.pointerId, ghost: null, turns: ''};
+        drag = {piece, cells, dot, grab, source, x: event.clientX, y: event.clientY, id: event.pointerId, ghost: null, turns: ''};
     }, {signal});
 
     // Turns the dragged piece a quarter clockwise, or flips it left to right, around the square it is held by.
@@ -82,8 +85,9 @@ export function bind(surface, receiver) {
         const grab = around(drag.grab);
         drag.cells = cells.map(([row, column]) => [row - top, column - left]);
         drag.grab = [grab[0] - top, grab[1] - left];
+        if (drag.dot) { const dot = around(drag.dot); drag.dot = [dot[0] - top, dot[1] - left]; }
         drag.turns += flip ? 'F' : 'R';
-        draw(drag.ghost, drag.cells);
+        draw(drag.ghost, drag);
         follow();
         if (!motionAllowed()) return;
         const size = Number(drag.ghost.dataset.size);
@@ -101,6 +105,9 @@ export function bind(surface, receiver) {
         const covered = drag.cells.map(([row, column]) => surface.querySelector(`.sh-cell[data-row="${top + row}"][data-col="${left + column}"]`));
         const fits = covered.every(cell => cell && !('wall' in cell.dataset) && (!cell.dataset.piece || Number(cell.dataset.piece) === drag.piece));
         covered.forEach(cell => cell?.classList.add(fits ? 'sh-drop-ok' : 'sh-drop-bad'));
+        // A ring lights up while the piece would put its dot next to it.
+        if (fits && drag.dot) for (const [row, column] of [[-1, 0], [1, 0], [0, -1], [0, 1]])
+            surface.querySelector(`.sh-cell[data-ring][data-row="${top + drag.dot[0] + row}"][data-col="${left + drag.dot[1] + column}"]`)?.classList.add('sh-drop-near');
     };
     // Ends a drag and returns it, or null when the piece never left its place.
     const letGo = () => {
@@ -167,17 +174,18 @@ function ghost(surface, drag) {
     element.setAttribute('aria-hidden', 'true');
     element.style.setProperty('--piece', getComputedStyle(drag.source).getPropertyValue('--piece'));
     element.dataset.size = size;
-    draw(element, drag.cells);
+    draw(element, drag);
     document.body.append(element);
     return element;
 }
 
-function draw(element, cells) {
+function draw(element, {cells, dot}) {
     const size = element.dataset.size;
     element.style.gridTemplateRows = `repeat(${Math.max(...cells.map(([row]) => row)) + 1}, ${size}px)`;
     element.style.gridTemplateColumns = `repeat(${Math.max(...cells.map(([, column]) => column)) + 1}, ${size}px)`;
     element.replaceChildren(...cells.map(([row, column]) => {
         const square = document.createElement('i');
+        square.classList.toggle('sh-dot', row === dot?.[0] && column === dot[1]);
         square.style.gridRow = row + 1;
         square.style.gridColumn = column + 1;
         return square;
@@ -198,7 +206,7 @@ function fitTray(surface, signal) {
         const tray = surface.querySelector('.sh-tray');
         const play = surface.querySelector('.sh-play');
         if (!tray || !play) { fitted = ''; return; }
-        const places = [play.clientWidth, play.clientHeight, ...[...tray.children].map(slot => slot.style.getPropertyValue('--n'))].join(' ');
+        const places = [surface.clientWidth, surface.clientHeight, play.clientWidth, play.clientHeight, ...[...tray.children].map(slot => slot.style.getPropertyValue('--n'))].join(' ');
         if (places === fitted) return;
         fitted = places;
         tray.style.removeProperty('--sh-tray-cell');
@@ -211,6 +219,7 @@ function fitTray(surface, signal) {
     const watch = () => { const play = surface.querySelector('.sh-play'); if (play) resize.observe(play); };
     const changes = new MutationObserver(() => { watch(); later(); });
     changes.observe(surface, {childList: true, subtree: true});
+    resize.observe(surface);
     watch();
     fit();
     signal.addEventListener('abort', () => { resize.disconnect(); changes.disconnect(); cancelAnimationFrame(frame); });

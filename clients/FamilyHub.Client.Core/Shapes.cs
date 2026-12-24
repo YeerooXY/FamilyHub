@@ -13,19 +13,34 @@ public sealed record ShapePiece(int Id, IReadOnlyList<Square> Cells)
     /// <summary>The piece turned and flipped: orientations 0 to 3 are quarter turns, 4 to 7 the same after a mirror flip.</summary>
     public IReadOnlyList<Square> Oriented(int orientation) => Shapes.Normalize(Cells.Select(cell => Shapes.Transform(cell, orientation)));
 
+    /// <summary>The end square with a dot, in the starting orientation. Only some pieces of a board with rings have one.</summary>
+    public Square? Dot { get; init; }
+
     /// <summary>The square nearest the middle, in the given orientation. The piece is held by it, so it turns under the pointer instead of jumping away.</summary>
     public Square Held(int orientation)
     {
         var (row, column) = (Cells.Average(cell => cell.Row), Cells.Average(cell => cell.Column));
-        var held = Cells.MinBy(cell => (cell.Row - row) * (cell.Row - row) + (cell.Column - column) * (cell.Column - column));
-        var turned = Cells.Select(cell => Shapes.Transform(cell, orientation)).ToList();
-        var at = Shapes.Transform(held, orientation);
-        return new(at.Row - turned.Min(cell => cell.Row), at.Column - turned.Min(cell => cell.Column));
+        return Moved(Cells.MinBy(cell => (cell.Row - row) * (cell.Row - row) + (cell.Column - column) * (cell.Column - column)), orientation);
+    }
+
+    /// <summary>The square with the dot, in the given orientation.</summary>
+    public Square? DotAt(int orientation) => Dot is { } dot ? Moved(dot, orientation) : null;
+
+    // One of the piece's squares after turning and flipping, counted from the top-left of the turned piece.
+    private Square Moved(Square cell, int orientation)
+    {
+        var turned = Cells.Select(other => Shapes.Transform(other, orientation)).ToList();
+        var at = Shapes.Transform(cell, orientation);
+        return new(at.Row - turned.Min(other => other.Row), at.Column - turned.Min(other => other.Column));
     }
 }
 
 /// <summary>A board of rows and columns cut into pieces of different shapes. Any way of covering every square except the barriers with every piece wins.</summary>
-public sealed record ShapesPuzzle(string Seed, ShapesLevel Level, int Rows, int Columns, IReadOnlyList<ShapePiece> Pieces, IReadOnlyList<Square> Blocked);
+public sealed record ShapesPuzzle(string Seed, ShapesLevel Level, int Rows, int Columns, IReadOnlyList<ShapePiece> Pieces, IReadOnlyList<Square> Blocked)
+{
+    /// <summary>Squares no piece covers. A block grows in a ring once the dots of two pieces are next to it, and the board wins only with every ring filled.</summary>
+    public IReadOnlyList<Square> Rings { get; init; } = [];
+}
 
 /// <summary>
 /// Random numbers from a seed (SplitMix64), the same on every device. Draw from it only in plain loops: inside a LINQ sort the
@@ -105,11 +120,15 @@ public static class Shapes
 
     public static ShapesPuzzle Daily(DateOnly day) => Generate(DailySeed(day), DailyLevel(day));
 
+    /// <summary>A seed for a new board of one's own.</summary>
+    public static string NewSeed(ShapesLevel level) => HardBoards.NewSeed(level == ShapesLevel.Hard);
+
     /// <summary>Goes up whenever the generator cuts different boards from the same seed, so a game saved on an older board is not laid over a new one.</summary>
     public const int Version = 2;
 
     public static ShapesPuzzle Generate(string seed, ShapesLevel level)
     {
+        if (level == ShapesLevel.Hard && HardBoards.Has(seed)) return ShapesHard.Board(seed);
         var (rows, columns, smallest, largest) = Size(level);
         var random = new SeededRandom(StableHash(seed + ":" + level));
         for (var attempt = 0; attempt < 5000; attempt++)

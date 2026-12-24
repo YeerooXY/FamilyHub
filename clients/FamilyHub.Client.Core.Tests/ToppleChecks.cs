@@ -54,6 +54,8 @@ static class ToppleChecks
         }
         Check(print == Fingerprint, "The family's boards changed; raise Topple.Version and pin " + print);
 
+        checks += Hard();
+
         // A game: falls count and put the block back, saving and restoring keeps every move, a solve can be bettered.
         var first = Topple.Daily(new(2026, 12, 21));
         var best = Topple.Solve(first, first.Start)!;
@@ -83,5 +85,47 @@ static class ToppleChecks
         return checks;
     }
 
+    // Hard boards since 26 Dec 2026: at least forty moves, and a pair of lifts on the way.
+    static int Hard()
+    {
+        var checks = 0;
+        void Check(bool condition, string message) { if (!condition) throw new Exception("Topple: " + message); checks++; }
+
+        // A block that comes to stand on a lift comes out of the other one; one that lies on it stays.
+        var board = new ToppleBoard("lifts", ToppleLevel.Hard, ["##O#.", "....#", "##.O#", "....#"], new(0, 0, ToppleLie.Upright), 0);
+        Check(board.After(new(0, 0, ToppleLie.Across), ToppleMove.Right) is { Row: 2, Column: 3, Lie: ToppleLie.Upright }, "The first lift leads to the second");
+        Check(board.After(new(0, 0, ToppleLie.Upright), ToppleMove.Right) is { Row: 0, Column: 1, Lie: ToppleLie.Across }, "A lying block rode a lift");
+        Check(new ToppleBoard("back", ToppleLevel.Hard, ["O.....", "...##O"], new(1, 3, ToppleLie.Across), 0).After(new(1, 3, ToppleLie.Across), ToppleMove.Right) is { Row: 0, Column: 0 }, "The second lift leads to the first");
+
+        Check(!Topple.Daily(HardBoards.From.AddDays(-1), ToppleLevel.Hard).Floor.Any(row => row.Contains('O')) && !Topple.Generate("0123456789abcdef", ToppleLevel.Hard).Floor.Any(row => row.Contains('O')),
+            "Hard boards from before changed");
+        Check(Topple.Generate(Topple.NewSeed(ToppleLevel.Hard), ToppleLevel.Hard).Best >= 40 && Topple.Generate("1101456789abcdef", ToppleLevel.Medium).Best < 40, "Only hard boards are long");
+
+        var print = 17L;
+        var bridges = 0;
+        for (var i = 0; i < 160; i++)
+        {
+            var made = i < 120 ? Topple.Daily(HardBoards.From.AddDays(i), ToppleLevel.Hard) : Topple.Generate("1101-check-" + i, ToppleLevel.Hard);
+            var way = Topple.Solve(made, made.Start)!;
+            Check(made.Best >= 40 && way.Count == made.Best, $"{made.Seed} takes {way.Count} moves, not {made.Best}");
+            var lifts = Enumerable.Range(0, made.Floor.Count).SelectMany(row => Enumerable.Range(0, made.Floor[row].Length).Where(column => made.Floor[row][column] == 'O').Select(column => (row, column))).ToList();
+            Check(lifts.Count == 2 && Math.Abs(lifts[0].row - lifts[1].row) + Math.Abs(lifts[0].column - lifts[1].column) >= 4, "Two lifts, apart, on " + made.Seed);
+            var (at, rides) = (made.Start, 0);
+            foreach (var move in way)
+            {
+                var landing = at.Tip(move);
+                at = made.After(at, move)!.Value;
+                if ((at.Row, at.Column) != (landing.Row, landing.Column)) rides++;
+            }
+            Check(rides > 0, "The shortest way takes no lift on " + made.Seed);
+            if (made.HasBridge) bridges++;
+            if (i < 120) foreach (var letter in string.Concat(made.Floor) + made.Start.Row + made.Start.Column) print = unchecked(print * 31 + letter);
+        }
+        Check(bridges is > 60 and < 150, bridges + " boards with a bridge");
+        Check(print == HardPrint, "The family's hard boards changed; pin " + print);
+        return checks;
+    }
+
+    const long HardPrint = 7364574763883932040;
     const long Fingerprint = -2672083034220523033;
 }

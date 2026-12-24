@@ -42,7 +42,8 @@ public readonly record struct ToppleState(int Row, int Column, ToppleLie Lie, bo
 
 /// <summary>
 /// A floor over nothing. '#' is floor, '~' a weak tile that breaks under the upright block, 'o' the switch that raises or lowers
-/// the bridge, '=' the bridge, 'X' the hole and '.' nothing. Best is the fewest moves that bring the block into the hole.
+/// the bridge, '=' the bridge, 'O' one of two lifts, 'X' the hole and '.' nothing. A block that comes to stand upright on a lift
+/// comes out of the other one. Best is the fewest moves that bring the block into the hole.
 /// </summary>
 public sealed record ToppleBoard(string Seed, ToppleLevel Level, IReadOnlyList<string> Floor, ToppleState Start, int Best)
 {
@@ -62,7 +63,16 @@ public sealed record ToppleBoard(string Seed, ToppleLevel Level, IReadOnlyList<s
             if (kind == '.' || kind == '=' && !next.Bridge || kind == '~' && next.Lie == ToppleLie.Upright) return null;
             pressed |= kind == 'o';
         }
+        if (next.Lie == ToppleLie.Upright && At(new(next.Row, next.Column)) == 'O') next = Lifted(next);
         return pressed ? next with { Bridge = !next.Bridge } : next;
+    }
+
+    private ToppleState Lifted(ToppleState at)
+    {
+        for (var row = 0; row < Rows; row++)
+            for (var column = 0; column < Columns; column++)
+                if (Floor[row][column] == 'O' && (row != at.Row || column != at.Column)) return at with { Row = row, Column = column };
+        return at;
     }
 
     public bool Solved(ToppleState at) => at.Lie == ToppleLie.Upright && At(new(at.Row, at.Column)) == 'X';
@@ -124,8 +134,12 @@ public static class Topple
         return null;
     }
 
+    /// <summary>A seed for a new board of one's own.</summary>
+    public static string NewSeed(ToppleLevel level) => HardBoards.NewSeed(level == ToppleLevel.Hard);
+
     public static ToppleBoard Generate(string seed, ToppleLevel level)
     {
+        if (level == ToppleLevel.Hard && HardBoards.Has(seed)) return ToppleHard.Build(seed);
         var (rows, columns, fewest, most, gaps) = Size(level);
         var random = new SeededRandom(Shapes.StableHash("topple:" + Version + ":" + seed + ":" + level));
         for (var attempt = 0; attempt < 20000; attempt++)

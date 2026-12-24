@@ -112,16 +112,19 @@ async function check(name, engine, options, reducedMotion) {
         await at(today.start);
         await moves(1);
 
-        // Swipes on the board, then the arrow buttons.
+        // Swipes on the board, then the arrow buttons. However long a swipe is, it is one move (owner, 24 Dec 2026).
         const middle = {x: boardBox.x + boardBox.width / 2, y: boardBox.y + boardBox.height / 2}, along = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-        for (let step = 0; step < 2; step++) {
+        for (const [step, length] of [45, 150].entries()) {
             const [x, y] = along[today.path[step]];
-            await page.mouse.move(middle.x, middle.y);
+            await page.mouse.move(middle.x - x * length / 2, middle.y - y * length / 2);
             await page.mouse.down();
-            await page.mouse.move(middle.x + x * 45, middle.y + y * 45, {steps: 5});
+            await page.mouse.move(middle.x + x * length / 2, middle.y + y * length / 2, {steps: 12});
+            await page.waitForTimeout(length);
+            await page.mouse.move(middle.x + x * (length / 2 + 40), middle.y + y * (length / 2 + 40), {steps: 4});
             await page.mouse.up();
             await at(today.places[step]);
         }
+        await page.waitForTimeout(300);
         await moves(3);
         const arrow = move => screen.locator(`.tp-key[data-move="${move}"]`);
         await (options.hasTouch ? arrow(today.path[2]).tap() : arrow(today.path[2]).click());

@@ -133,6 +133,7 @@ async function check(name, engine, options) {
         for (let i = 0; i < 10; i++) await page.getByRole('button', {name: 'Undo', exact: true}).click();
         await until(first, 'aria-label', /empty$/);
         await until(empty[1], 'aria-label', /empty$/);
+        await checkCheckpoint(page, name, {shot, empty, options});
 
         // Keyboard: digits write into the focused cell, arrows move focus with the selection.
         await cell(first).focus();
@@ -186,7 +187,7 @@ async function check(name, engine, options) {
 
 // Clear board takes away every number and note the player wrote, and one Undo brings them back (owner, 23 Dec 2026).
 async function checkClear(page, name, {labels, height}) {
-    const tools = page.locator('.sd-tools'), clear = tools.getByRole('button', {name: 'Clear board', exact: true});
+    const tools = page.locator('.sd-tools'), clear = tools.getByRole('button', {name: 'Clear all', exact: true});
     const shown = () => page.locator('.sd-cell').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
     const until = expected => page.waitForFunction(wanted =>
         JSON.stringify([...document.querySelectorAll('.sd-cell')].map(node => node.getAttribute('aria-label'))) === wanted, JSON.stringify(expected), {timeout: 5000});
@@ -196,7 +197,7 @@ async function checkClear(page, name, {labels, height}) {
         const box = node.getBoundingClientRect(), text = node.querySelector('span').getBoundingClientRect();
         return {left: box.left, right: box.right, top: box.top, bottom: box.bottom, inside: text.left >= box.left - .5 && text.right <= box.right + .5};
     }));
-    assert.equal(boxes.length, 4, name + ': four tools');
+    assert.equal(boxes.length, 5, name + ': five tools');
     assert.ok(boxes.every(box => box.inside && box.bottom - box.top >= 44 && Math.abs(box.top - boxes[0].top) < 1 && box.bottom <= height),
         `${name}: the tools do not fit in one row ${JSON.stringify(boxes)}`);
     assert.ok(boxes.every((box, at) => at === 0 || box.left >= boxes[at - 1].right - .5), name + ': the tools overlap');
@@ -209,6 +210,78 @@ async function checkClear(page, name, {labels, height}) {
     await tools.getByRole('button', {name: 'Undo', exact: true}).click();
     await until(played);
     assert.equal(await clear.getAttribute('aria-disabled'), null, name + ': the board can be cleared again');
+}
+
+// A checkpoint keeps a position; Go back returns to it in one step, and one Undo brings the guess back (owner, 24 Dec 2026).
+async function checkCheckpoint(page, name, {shot, empty, options}) {
+    const tools = page.locator('.sd-tools'), tool = label => tools.getByRole('button', {name: label, exact: true}), status = page.locator('.sd-status');
+    const press = async button => { await (options.hasTouch ? button.tap() : button.click()); };
+    const read = () => page.locator('.sd-cell').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+    const until = (expected, what) => page.waitForFunction(wanted =>
+        JSON.stringify([...document.querySelectorAll('.sd-cell')].map(node => node.getAttribute('aria-label'))) === wanted, JSON.stringify(expected), {timeout: 5000})
+        .catch(async () => assert.fail(`${name}: ${what}: ${JSON.stringify((await read()).filter((label, at) => label !== expected[at]))}`));
+    const said = text => status.getByText(text, {exact: true}).waitFor({timeout: 5000});
+    const off = async (button, value, what) => page.waitForFunction(([button, value]) => (button.getAttribute('aria-disabled') === 'true') === value, [await button.elementHandle(), value], {timeout: 5000})
+        .catch(() => assert.fail(`${name}: ${what}`));
+    const write = async (cell, digit) => {
+        await page.locator(`.sd-cell[data-cell="${cell}"]`).click();
+        await page.locator('.sd-digits').getByRole('button', {name: new RegExp(`^${digit},`)}).click();
+        await page.waitForFunction(([cell, digit]) => document.querySelector(`.sd-cell[data-cell="${cell}"]`).getAttribute('aria-label').includes(': ' + digit), [cell, digit]);
+    };
+    const colour = cell => page.locator(`.sd-cell[data-cell="${cell}"]`).evaluate(node => getComputedStyle(node).color);
+    const [sure, guess, further, last] = empty.slice(4, 8);
+    await write(sure, 1);
+    const board = await page.locator('.sd-grid').boundingBox();
+    await press(tool('Checkpoint'));
+    await said('Checkpoint set. Go back returns to this position.');
+    assert.equal(await tool('Checkpoint').getAttribute('aria-pressed'), 'true', name + ': the checkpoint is on');
+    const first = await read();
+    await off(tool('Go back'), true, 'Go back waits for a move');
+
+    // A guess in another colour, a second checkpoint inside it, and back one after the other.
+    await write(guess, 2);
+    assert.equal(await tool('Checkpoint').getAttribute('aria-pressed'), 'false', name + ': the position has moved on');
+    assert.match(await page.locator(`.sd-cell[data-cell="${guess}"]`).getAttribute('aria-label'), /after the checkpoint|repeats/);
+    await write(further, 3);
+    await page.locator(`.sd-cell[data-cell="${sure}"]`).click();
+    await shot('4b-sudoku-guess');
+    const second = await read();
+    await press(tool('Checkpoint'));
+    await said('Checkpoint set. Go back returns to this position.');
+    await write(last, 4);
+    const third = await read();
+    await press(tool('Go back'));
+    await said('Back at the checkpoint');
+    await until(second, 'the second checkpoint');
+    assert.equal(await page.locator('.sd-cell.sd-selected').getAttribute('data-cell'), String(last), name + ': the cell the guess began in is picked');
+    await press(tool('Undo'));
+    await until(third, 'one Undo brings the guess back');
+    await page.locator(`.sd-cell[data-cell="${sure}"]`).focus();
+    await page.keyboard.press('b');
+    await until(second, 'B goes back too');
+    await page.keyboard.press('b');
+    await until(first, 'the first checkpoint');
+    await off(tool('Go back'), true, 'nothing is left to go back to');
+    assert.deepEqual(await page.locator('.sd-grid').boundingBox(), board, name + ': the checkpoint resized the board');
+
+    // The checkpoint is kept with the game when the app opens again.
+    await write(guess, 5);
+    await page.goto(origin);
+    await page.getByRole('button', {name: /^Games\b/}).click();
+    await page.getByRole('button', {name: /^Sudoku\b/}).click();
+    await tool('Go back').waitFor();
+    await press(tool('Go back'));
+    await until(first, 'the checkpoint after a restart');
+
+    // Pressed again at the checkpoint, it is gone and the board can be cleared.
+    await page.locator(`.sd-cell[data-cell="${sure}"]`).focus();
+    await page.keyboard.press('c');
+    await said('Checkpoint removed');
+    await tool('Clear all').waitFor();
+    assert.equal(await tool('Checkpoint').getAttribute('aria-pressed'), 'false');
+    await press(tool('Clear all'));
+    await said('Board cleared. Undo brings it back.');
+    await page.locator(`.sd-cell[data-cell="${empty[0]}"]`).click(); // where the checks that follow begin
 }
 
 // New puzzles left unfinished wait under Continue in the New puzzle window (owner, 20 Dec 2026).

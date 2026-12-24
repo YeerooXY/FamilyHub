@@ -38,7 +38,9 @@ public sealed class ShapesGame
     public int Moves { get; private set; }
     public int Turns { get; private set; }
     public Placement this[int piece] => pieces[piece];
-    public bool Solved => pieces.All(piece => piece.OnBoard);
+    public bool Solved => Full && Puzzle.Rings.All(ring => Dots(ring).Count > 1);
+    /// <summary>Every piece is down. On a board with rings that is not always the solution.</summary>
+    public bool Full => pieces.All(piece => piece.OnBoard);
     public int PlacedCount => pieces.Count(piece => piece.OnBoard);
 
     public IEnumerable<Square> CellsOf(int piece, Placement at) =>
@@ -57,12 +59,24 @@ public sealed class ShapesGame
         return owners;
     }
 
-    /// <summary>True when the piece fits there: inside the board, over no barrier and no other piece.</summary>
+    /// <summary>The dots next to a ring, in the order their pieces went down. Two of them fill it. With a count, as it was after that many steps.</summary>
+    public IReadOnlyList<(int Piece, Square At)> Dots(Square ring, int steps = int.MaxValue)
+    {
+        var dots = new List<(int Piece, Square At)>();
+        foreach (var (piece, _) in order.Take(steps))
+            if (DotOf(piece, pieces[piece]) is { } dot && Math.Abs(dot.Row - ring.Row) + Math.Abs(dot.Column - ring.Column) == 1) dots.Add((piece, dot));
+        return dots;
+    }
+
+    /// <summary>The board square under a piece's dot, if it has one.</summary>
+    public Square? DotOf(int piece, Placement at) => Puzzle.Pieces[piece].DotAt(at.Orientation) is { } dot ? new Square(dot.Row + at.Row, dot.Column + at.Column) : null;
+
+    /// <summary>True when the piece fits there: inside the board, over no barrier, no ring and no other piece.</summary>
     public bool Fits(int piece, Placement at)
     {
         var owners = Owners();
         return CellsOf(piece, at).All(cell => cell.Row >= 0 && cell.Column >= 0 && cell.Row < Puzzle.Rows && cell.Column < Puzzle.Columns
-            && !Puzzle.Blocked.Contains(cell) && owners[cell.Row, cell.Column] is var owner && (owner < 0 || owner == piece));
+            && !Puzzle.Blocked.Contains(cell) && !Puzzle.Rings.Contains(cell) && owners[cell.Row, cell.Column] is var owner && (owner < 0 || owner == piece));
     }
 
     public bool Place(int piece, int row, int column, long ms = 0) => Place(piece, pieces[piece] with { Row = row, Column = column }, ms);

@@ -4,7 +4,7 @@ export {open} from './daily-wordle.js';
 export {closeDialog, focus, isVisible} from './shapes.js';
 import {motionAllowed} from './shapes.js';
 import {bindTheme} from './sudoku.js';
-import {UP, RIGHT, DOWN, LEFT, UPRIGHT, paint} from './topple-draw.js';
+import {UP, RIGHT, DOWN, LEFT, UPRIGHT, ACROSS, ALONG, paint} from './topple-draw.js';
 
 const KEYS = {ArrowUp: UP, ArrowRight: RIGHT, ArrowDown: DOWN, ArrowLeft: LEFT};
 const SWIPE = 24;
@@ -50,21 +50,22 @@ export function bind(surface, receiver) {
         if (key) press(Number(key.dataset.move));
     }, {signal});
 
-    // A swipe tips the block as soon as it is long enough, and going on tips it again.
+    // One swipe is one move (owner, 24 Dec 2026): the block tips as soon as the swipe is long enough and its direction is clear,
+    // and nothing more happens until the finger comes up. Another finger on the board is left alone.
     let from = null;
     screen.board.addEventListener('pointerdown', event => {
-        if (event.button !== 0) return;
-        from = {x: event.clientX, y: event.clientY, id: event.pointerId, length: SWIPE};
+        if (event.button !== 0 || !event.isPrimary) return;
+        from = {x: event.clientX, y: event.clientY, id: event.pointerId};
         try { screen.board.setPointerCapture(event.pointerId); } catch { /* the pointer is already up */ }
     }, {signal});
     screen.board.addEventListener('pointermove', event => {
         if (!from || event.pointerId !== from.id) return;
-        const x = event.clientX - from.x, y = event.clientY - from.y;
-        if (Math.max(Math.abs(x), Math.abs(y)) < from.length) return;
+        const x = event.clientX - from.x, y = event.clientY - from.y, along = Math.max(Math.abs(x), Math.abs(y)), aside = Math.min(Math.abs(x), Math.abs(y));
+        if (along < SWIPE || aside > along * .7 && along < SWIPE * 2) return;
+        from = null;
         press(Math.abs(x) > Math.abs(y) ? x > 0 ? RIGHT : LEFT : y > 0 ? DOWN : UP);
-        from = {x: event.clientX, y: event.clientY, id: from.id, length: SWIPE * 3};
     }, {signal});
-    for (const type of ['pointerup', 'pointercancel']) screen.board.addEventListener(type, () => { from = null; }, {signal});
+    for (const type of ['pointerup', 'pointercancel']) screen.board.addEventListener(type, event => { if (event.pointerId === from?.id) from = null; }, {signal});
 
     const sizes = new ResizeObserver(() => paint(screen));
     sizes.observe(screen.board);
@@ -131,6 +132,12 @@ function rest(screen, at) {
     screen.board.dataset.at = [at.row, at.column, at.lie].join(',');
 }
 
+// The tile a tip leaves the block on. A step that ends somewhere else went on by lift.
+const landed = ({row, column, lie}, move) => ({
+    row: row + (move === UP ? lie === UPRIGHT ? -2 : -1 : move === DOWN ? lie === ALONG ? 2 : 1 : 0),
+    column: column + (move === LEFT ? lie === UPRIGHT ? -2 : -1 : move === RIGHT ? lie === ACROSS ? 2 : 1 : 0)
+});
+
 async function tip(screen, step, run, ms) {
     const from = screen.pose.at, {move} = step;
     await animate(screen, run, ms, t => { screen.pose = {at: from, move, turn: t * (2 - t) * Math.PI / 2}; });
@@ -143,6 +150,16 @@ async function tip(screen, step, run, ms) {
         rest(screen, step);
         await animate(screen, run, 200, t => { screen.effects.drop = (1 - t) ** 2 * 1.2; });
         return;
+    }
+    const lift = landed(from, move);
+    if (lift.row !== step.row || lift.column !== step.column) {
+        // The block goes down into the lift it stands on and comes up out of the other one.
+        rest(screen, {...step, ...lift});
+        await animate(screen, run, ms + 60, t => { screen.effects.sunk = t * 2; });
+        if (run !== screen.run) return;
+        rest(screen, step);
+        await animate(screen, run, ms + 60, t => { screen.effects.sunk = (1 - t) * (1 - t) * 2; });
+        if (run !== screen.run) return;
     }
     rest(screen, step);
     if (from.bridge !== step.bridge) await animate(screen, run, 260, t => { screen.effects.span = step.bridge ? t : 1 - t; });

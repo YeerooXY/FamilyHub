@@ -34,6 +34,13 @@ export function plop(step = 0) {
     tone(0.02, 1240 * lift, 900 * lift, 0.06, 0.03);
 }
 
+/** A block growing in a ring: the plop with two quick notes on top, going up. */
+export function link(step = 0) {
+    plop(step);
+    tone(0.09, 659.25, 661, 0.16, 0.09);
+    tone(0.17, 987.77, 990, 0.26, 0.09);
+}
+
 /** A board done: four rising notes and a soft sparkle on top. */
 export function cheer() {
     [523.25, 659.25, 783.99, 1046.5].forEach((note, at) => tone(at * 0.09, note, note * 1.002, 0.32, 0.12));
