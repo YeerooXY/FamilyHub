@@ -21,6 +21,7 @@ from .grocery_groups import GROUPS, guess_group
 SOURCE = "https://arfigyelo.gvh.hu/api/"
 PAGE, DAY = 100, 24 * 3600
 MAX_AGE, RETRY, PAUSE = 20 * 3600, 1800, 0.15
+AGAIN, KEEP, EMPTY = 3 * 3600, 14 * DAY, 12
 CHAINS = ("Aldi", "Auchan", "Lidl", "Penny", "Spar", "Tesco")
 SPOONS = {"tbsp", "tsp", "cup", "cups", "ek", "kk", "tk", "bogre", "csipet", "pinch"}
 log = logging.getLogger(__name__)
@@ -122,11 +123,19 @@ class PriceStore:
                                   [f"%{word}%" for word in words] + [limit]).fetchall()
         return [{"id": id, "chain": chain, "city": city, "address": address} for id, chain, city, address in rows]
 
+    def held(self, shop):
+        """How many products of a branch are here, and when they were read."""
+        with self.lock, self.connect() as db:
+            count = db.execute("SELECT COUNT(*) FROM products WHERE shop = ?", (shop,)).fetchone()[0]
+            return count, (db.execute("SELECT at FROM fetched WHERE name = ?", (shop,)).fetchone() or (0,))[0]
+
     def save_products(self, shop, rows):
         with self.lock, self.connect() as db:
             db.execute("DELETE FROM products WHERE shop = ?", (shop,))
+            db.execute("DELETE FROM fetched WHERE name = ?", (shop,))
             db.executemany("INSERT OR REPLACE INTO products VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(shop, *row) for row in rows])
-            db.execute("INSERT OR REPLACE INTO fetched VALUES (?, ?)", (shop, int(time.time())))
+            if rows:
+                db.execute("INSERT INTO fetched VALUES (?, ?)", (shop, int(time.time())))
 
     @staticmethod
     def _product(row):
@@ -152,9 +161,14 @@ class PriceStore:
 
 
 def read_branch(fetch, shop, categories, pause=PAUSE):
-    """Everything one branch sells in the tracker, a page at a time with a short pause between requests."""
+    """Everything one branch sells in the tracker, a page at a time with a short pause between requests.
+
+    The tracker lists some chains only at the shops that are open that day: on 24 Dec 2026 the one Spar with prices was
+    at the airport. A branch with nothing in the first groups (milk, butter, eggs) is not asked for the other hundred."""
     rows = {}
-    for category in categories:
+    for number, category in enumerate(categories):
+        if number == EMPTY and not rows:
+            break
         offset = 0
         while True:
             answer = fetch(f"products-by-category/{category}", limit=PAGE, offset=offset, order="unitAmount_asc", shopIds=shop)
@@ -306,10 +320,24 @@ class Refresher:
         self.store, self.chosen, self.fetch, self.pause = store, chosen, fetch, pause
         self.wake, self.thread, self.lock, self.categories = threading.Event(), None, threading.Lock(), None
         self.failed = False
+        self.later = {}  # a branch that listed nothing today: when to ask it again
 
     def due(self, now=None):
         now, fetched = now or time.time(), self.store.fetched()
-        return [shop for shop in self.chosen() if now - fetched.get(shop, 0) > MAX_AGE]
+        return [shop for shop in self.chosen() if now - fetched.get(shop, 0) > MAX_AGE and now >= self.later.get(shop, 0)]
+
+    def keep(self, shop, rows):
+        """Saves what a branch listed. One that is closed today lists nothing or next to nothing, so its last prices stay
+        with their date, for two weeks at most, and it is asked again in a few hours."""
+        held, at = self.store.held(shop)
+        if rows and len(rows) * 3 >= held:
+            self.later.pop(shop, None)
+        else:
+            self.later[shop] = time.time() + AGAIN
+            log.info("A shop listed %s products after %s; the last prices stay", len(rows), held)
+            if time.time() - at < KEEP:
+                return
+        self.store.save_products(shop, rows)
 
     def load_branches(self):
         if time.time() - self.store.fetched().get("branches", 0) > 7 * DAY:
@@ -322,7 +350,7 @@ class Refresher:
             try:
                 if self.categories is None:
                     self.categories = sorted(set(leaf_categories(self.fetch("categories"))))
-                self.store.save_products(shop, read_branch(self.fetch, shop, self.categories, self.pause))
+                self.keep(shop, read_branch(self.fetch, shop, self.categories, self.pause))
             except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
                 log.exception("Shop prices could not be read")
                 self.failed = True

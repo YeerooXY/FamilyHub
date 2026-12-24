@@ -1,8 +1,9 @@
 """Prices on the shopping list (23 Dec 2026). The price tracker is replaced by a small fake; no test reaches the network."""
+import time
 import unittest
 
 from music_web.grocery_groups import GROUPS, guess_group
-from music_web.grocery_prices import cost, leaf_categories, plan, read_product, tidy, wanted
+from music_web.grocery_prices import DAY, KEEP, MAX_AGE, cost, leaf_categories, plan, read_branch, read_product, tidy, wanted
 from tests import test_wordle
 from tests.test_music_web import Base
 
@@ -166,6 +167,83 @@ class PriceRouteTests(Base):
         answer = self.go(a, "GET", f"{LIST}/prices").json
         self.assertTrue(answer["failed"])
         self.assertEqual(answer["items"][milk][LIDL]["cost"], 295)
+
+    def test_a_closed_shop_keeps_its_last_prices(self):
+        """24 Dec 2026: the tracker listed no Penny at all and no Spar but the one at the airport."""
+        a, token = self.selected("sample-a")
+        self.choose(a, token, LIDL, PENNY)
+        milk = self.post(a, token, f"{LIST}/items", json={"name": "Milk"}).json["item"]["id"]
+        store, refresher = self.app.extensions["grocery_prices"]
+        asked = []
+
+        def closed(path, **query):
+            asked.append((path, query.get("shopIds")))
+            return {"products": [], "count": 0} if query.get("shopIds") == PENNY else fake_fetch(path, **query)
+
+        def age(seconds):
+            with store.connect() as db:
+                db.execute("UPDATE fetched SET at = ?", (int(time.time() - seconds),))
+        refresher.fetch = closed
+        age(3 * DAY)
+        refresher.run_once()
+        answer = self.go(a, "GET", f"{LIST}/prices").json
+        shops = {shop["id"]: shop for shop in answer["shops"]}
+        self.assertEqual({shop: offer["cost"] for shop, offer in answer["items"][milk].items()}, {LIDL: 295, PENNY: 295})
+        self.assertGreater(shops[LIDL]["updated"] - shops[PENNY]["updated"], 2 * DAY, "each shop says how old its prices are")
+        self.assertEqual((answer["fetching"], answer["failed"], shops[PENNY]["empty"]), (False, False, False))
+
+        asked.clear()
+        refresher.run_once()
+        self.assertEqual(asked, [], "a closed shop is left alone for a few hours")
+        refresher.later[PENNY] = 0
+        refresher.fetch = fake_fetch
+        refresher.run_once()
+        shops = {shop["id"]: shop for shop in self.go(a, "GET", f"{LIST}/prices").json["shops"]}
+        self.assertLess(time.time() - shops[PENNY]["updated"], 60, "it is asked again and has prices once it is open")
+
+        refresher.fetch = closed
+        age(KEEP + DAY)
+        refresher.run_once()
+        answer = self.go(a, "GET", f"{LIST}/prices").json
+        shops = {shop["id"]: shop for shop in answer["shops"]}
+        self.assertEqual(list(answer["items"][milk]), [LIDL], "prices two weeks old no longer say anything")
+        self.assertEqual((answer["fetching"], shops[PENNY]["ready"], shops[PENNY]["empty"]), (False, False, True))
+
+    def test_a_shop_chosen_on_a_day_it_is_closed_does_not_load_for_ever(self):
+        a, token = self.selected("sample-a")
+        self.go(a, "GET", f"{LIST}/shops?q=utca")
+        refresher = self.app.extensions["grocery_prices"][1]
+        refresher.fetch = lambda path, **query: {"products": [], "count": 0} if "shopIds" in query else fake_fetch(path, **query)
+        self.put(a, token, f"{LIST}/shops", json={"ids": [PENNY]})
+        refresher.run_once()
+        answer = self.go(a, "GET", f"{LIST}/prices").json
+        self.assertEqual((answer["fetching"], answer["shops"][0]["empty"], answer["totals"]), (False, True, []))
+
+    def test_an_empty_branch_is_not_asked_for_every_group(self):
+        asked = []
+
+        def nothing(path, **query):
+            asked.append(path)
+            return {"products": [], "count": 0}
+        self.assertEqual(read_branch(nothing, PENNY, range(1, 137), 0), [])
+        self.assertEqual(len(asked), 12)
+
+        def one_milk(path, **query):
+            asked.append(path)
+            return {"products": [raw("m", "Tej", "l", "1", 300)], "count": 1} if path.endswith("/3") else {"products": [], "count": 0}
+        asked.clear()
+        self.assertEqual(len(read_branch(one_milk, PENNY, range(1, 137), 0)), 1)
+        self.assertEqual(len(asked), 136, "a shop that sells something is read to the end")
+
+    def test_a_smaller_list_is_saved_when_it_is_still_a_list(self):
+        store, refresher = self.app.extensions["grocery_prices"]
+        rows = [(f"p{n}", 1, "x", "x", 1.0, "l", 0, 100.0, 100.0) for n in range(90)]
+        refresher.keep(LIDL, rows)
+        refresher.keep(LIDL, rows[:40])
+        self.assertEqual((store.held(LIDL)[0], refresher.later), (40, {}))
+        refresher.keep(LIDL, rows[:10])
+        self.assertEqual((store.held(LIDL)[0], list(refresher.later)), (40, [LIDL]), "a quarter of a list is a gap")
+        self.assertLess(MAX_AGE, DAY)
 
 
 if __name__ == "__main__":

@@ -53,7 +53,9 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
         refresher.start()
 
     def shop_view(shop, fetched):
-        return {**shop, "ready": shop["id"] in fetched}
+        """updated is this branch's own date. empty: it listed nothing today and has no older prices either."""
+        ready = shop["id"] in fetched
+        return {**shop, "ready": ready, "updated": fetched.get(shop["id"]), "empty": not ready and shop["id"] in refresher.later}
 
     def chosen(fetched=None):
         fetched = prices.fetched() if fetched is None else fetched
@@ -78,7 +80,7 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
         ids = [id for id in ids if any(id in found for found in priced.values())]
         singles, pair = plan(ids, {item["id"]: {shop: offer["cost"] for shop, offer in priced[item["id"]].items()} for item in items if not item["done"]})
         return fresh(jsonify(
-            revision=revision, shops=shops, fetching=any(not shop["ready"] for shop in shops) and not refresher.failed, failed=refresher.failed,
+            revision=revision, shops=shops, fetching=any(not shop["ready"] and not shop["empty"] for shop in shops) and not refresher.failed, failed=refresher.failed,
             updated=min((fetched[shop["id"]] for shop in shops if shop["ready"]), default=None),
             items={id: found for id, found in priced.items() if found}, totals=singles if any(priced.values()) else [], pair=pair))
 
