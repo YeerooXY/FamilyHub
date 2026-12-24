@@ -56,6 +56,7 @@ def guess_aisle(name):
 
 UNITS = {"g": ("g", 1), "gram": ("g", 1), "gramm": ("g", 1), "dkg": ("g", 10), "kg": ("g", 1000),
          "ml": ("ml", 1), "dl": ("ml", 100), "cl": ("ml", 10), "l": ("ml", 1000), "liter": ("ml", 1000)}
+WHOLE = {"", "db", "fej", "szál"}
 AMOUNT = re.compile(r"^\s*(\d+/\d+|\d+(?:[.,]\d+)?)\s*([^\d\s].*)?$")
 
 
@@ -94,8 +95,8 @@ def add_amounts(first, second):
     if not second:
         return first
     a, b = parse_amount(first), parse_amount(second)
-    if a and b and a[1].lower() == b[1].lower():
-        return format_amount(a[0] + b[0], a[1])
+    if a and b and (a[1].lower() == b[1].lower() or "" in (a[1], b[1]) and {a[1].lower(), b[1].lower()} <= WHOLE):
+        return format_amount(a[0] + b[0], a[1] or b[1])  # "2 fej" and "1" are three onions
     return f"{first} + {second}"
 
 

@@ -16,14 +16,20 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from .groceries_aisles import fold, format_amount, parse_amount
-from .grocery_groups import GROUPS, guess_group
+from .grocery_groups import GROUPS, TINNED, guess_group
 
 SOURCE = "https://arfigyelo.gvh.hu/api/"
 PAGE, DAY = 100, 24 * 3600
 MAX_AGE, RETRY, PAUSE = 20 * 3600, 1800, 0.15
 AGAIN, KEEP, EMPTY = 3 * 3600, 14 * DAY, 12
 CHAINS = ("Aldi", "Auchan", "Lidl", "Penny", "Spar", "Tesco")
-SPOONS = {"tbsp", "tsp", "cup", "cups", "ek", "kk", "tk", "bogre", "csipet", "pinch"}
+# Kitchen measures in grams or millilitres. Nobody buys a spoonful, so for the shop a spoon only says that some is needed.
+SPOONS = {"tbsp": 15, "ek": 15, "tsp": 5, "tk": 5, "kk": 5, "mk": 2, "csipet": 1, "pinch": 1, "pinches": 1, "keshegynyi": 1}
+MEASURES = {"cup": 200, "cups": 200, "bogre": 200, "gerezd": 5, "clove": 5, "cloves": 5, "szelet": 30, "slice": 30, "slices": 30, "rasher": 15, "rashers": 15,
+            "marek": 30, "handful": 30, "handfuls": 30, "knob": 15, "knobs": 15}
+TINS = {"tin", "tins", "can", "cans", "konzerv"}
+PIECES = TINS | {"", "db", "pcs", "piece", "pieces", "csomag", "doboz", "pack", "packs", "fej", "szal", "csokor", "uveg", "tasak", "zacsko", "tabla", "pohar",
+                 "head", "heads", "jar", "jars", "stick", "sticks", "szem"}
 log = logging.getLogger(__name__)
 
 
@@ -202,8 +208,18 @@ SHORT = 0.26  # a 450 g pot does for "500 g", and four apples for a kilo
 BASE = {"kg": 1000, "g": 1, "l": 1000, "ml": 1, "dkg": 10, "dl": 100, "cl": 10}
 
 
-def wanted(amount):
-    """('weight', grams or ml), ('count', n), ('pack', None) for an unclear amount, or ('spoon', None)."""
+def wanted(amount, group=None):
+    """('weight', grams or ml), ('count', n), ('spoon', grams), or ('pack', None) for an unclear amount.
+
+    "2 + 200 g", two recipes added up, is a weight when the group knows what one piece weighs."""
+    parts = (amount or "").split(" + ")
+    if len(parts) > 1:
+        parts = [wanted(part) for part in parts]
+        if all(kind == "count" for kind, _ in parts):
+            return "count", sum(value for _, value in parts)
+        piece = group.piece if group else None
+        grams = [value * piece if kind == "count" and piece else None if kind == "count" else value for kind, value in parts]
+        return ("pack", None) if None in grams else ("weight", sum(grams))
     parsed = parse_amount(amount)
     if not parsed:
         return "pack", None
@@ -211,9 +227,11 @@ def wanted(amount):
     unit = fold(unit)
     if unit in ("g", "ml"):
         return "weight", value
-    if unit in ("", "db", "pcs", "piece", "pieces", "csomag", "doboz", "pack", "packs"):
+    if unit in PIECES:
         return "count", max(value, 0)
-    return ("spoon", None) if unit in SPOONS else ("pack", None)
+    if unit in MEASURES:
+        return "weight", value * MEASURES[unit]
+    return ("spoon", value * SPOONS[unit]) if unit in SPOONS else ("pack", None)
 
 
 def cost(product, need, group=None):
@@ -237,7 +255,7 @@ def cost(product, need, group=None):
         value = (value if kind == "count" else 1) * (1 if counted else size)
         size = 1 if counted and size > 1 and kind != "count" else size
     if product["loose"]:
-        return price * value / size
+        return price * max(value, piece or 0) / size  # two cloves of garlic still take a bulb
     return price * max(1, math.ceil(value / size - (1e-6 if counted else SHORT)))
 
 
@@ -258,6 +276,8 @@ def match(name, amount, choice):
     group = guess_group(name)
     if group is None or (group.piece and wanted(amount)[0] == "spoon"):
         return None, None  # "2 tbsp paprika" is the spice, not the vegetable
+    if fold((parse_amount(amount) or (0, ""))[1]) in TINS and group.id not in TINNED:
+        return None, None  # a tin of lentils is not the bag of dry ones
     return group.id, None
 
 
@@ -266,7 +286,7 @@ def price_item(store, shops, name, amount, choice):
     group_id, product_id = match(name, amount, choice)
     group = GROUPS.get(group_id) if group_id else None
     products = store.product(shops, product_id) if product_id else store.group(shops, group_id) if group else []
-    best, need = {}, wanted(amount)
+    best, need = {}, wanted(amount, group)
     for product in products:
         total = cost(product, need, group)
         if total is None:

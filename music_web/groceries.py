@@ -1,11 +1,9 @@
-"""The family's shopping list and saved recipes (17 Dec 2026).
+"""The family's shopping list (17 Dec 2026).
 
 One list for the whole family: every item records who added it, sorts into a shop aisle, and an item added twice
-merges its amounts. A move to another aisle is remembered for that item's name. Recipes are shared too; adding one
-puts its ingredients on the list, scaled to the portions asked for. A revision number lets a device that already has
-the latest list skip the download."""
+merges its amounts. A move to another aisle is remembered for that item's name. A revision number lets a device that
+already has the latest list skip the download. Recipes are in recipe_book.py and share this database."""
 from contextlib import contextmanager
-import json
 import sqlite3
 import threading
 import time
@@ -13,47 +11,13 @@ import uuid
 
 from flask import g, jsonify, request
 
-from . import grocery_price_routes
-from .groceries_aisles import AISLES, add_amounts, fold, guess_aisle, scale_amount
+from . import grocery_price_routes, recipe_routes
+from .groceries_aisles import AISLES, add_amounts, fold, guess_aisle
+from .recipe_book import text
 from .state import state_path
 
-MAX_ITEMS, MAX_RECIPES, MAX_INGREDIENTS = 500, 500, 60
+MAX_ITEMS = 500
 ID_LENGTH = 32
-
-
-def _text(value, limit, required=True):
-    if not isinstance(value, str):
-        return None if required or value is not None else ""
-    value = " ".join(value.split())
-    if (required and not value) or len(value) > limit:
-        return None
-    return value
-
-
-def clean_ingredients(value):
-    if not isinstance(value, list) or len(value) > MAX_INGREDIENTS:
-        return None
-    cleaned = []
-    for entry in value:
-        if not isinstance(entry, dict) or set(entry) - {"name", "amount"}:
-            return None
-        name, amount = _text(entry.get("name"), 80), _text(entry.get("amount"), 30, required=False)
-        if name is None or amount is None:
-            return None
-        cleaned.append({"name": name, "amount": amount})
-    return cleaned
-
-
-def clean_recipe(data):
-    title = _text(data.get("title"), 100)
-    portions = data.get("portions")
-    ingredients = clean_ingredients(data.get("ingredients"))
-    notes = data.get("notes", "")
-    if title is None or type(portions) is not int or not 1 <= portions <= 50 or ingredients is None:
-        return None
-    if not isinstance(notes, str) or len(notes) > 4000:
-        return None
-    return {"title": title, "portions": portions, "ingredients": ingredients, "notes": notes.strip()}
 
 
 class GroceryStore:
@@ -62,7 +26,6 @@ class GroceryStore:
         with self.connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT NOT NULL, amount TEXT NOT NULL, aisle TEXT NOT NULL, "
                        "added_by TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, done_at INTEGER)")
-            db.execute("CREATE TABLE IF NOT EXISTS recipes (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_by TEXT NOT NULL, updated INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS aisle_memory (name TEXT PRIMARY KEY, aisle TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS revision (id INTEGER PRIMARY KEY CHECK (id = 0), value INTEGER NOT NULL)")
             db.execute("INSERT OR IGNORE INTO revision VALUES (0, 0)")
@@ -149,47 +112,8 @@ class GroceryStore:
             removed = db.execute("DELETE FROM items WHERE done = 1").rowcount
             return (self._bump(db) if removed else self._revision(db)), removed
 
-    def recipes(self):
-        with self.lock, self.connect() as db:
-            rows = db.execute("SELECT id, data, created_by, updated FROM recipes").fetchall()
-        recipes = [{"id": id, **json.loads(data), "created_by": by, "updated": updated} for id, data, by, updated in rows]
-        return sorted(recipes, key=lambda recipe: fold(recipe["title"]))
 
-    def save_recipe(self, recipe_id, recipe, owner):
-        """Creates (recipe_id None) or replaces a recipe. Returns its id, or None when it is missing or the book is full."""
-        now = int(time.time() * 1000)
-        with self.lock, self.connect() as db:
-            if recipe_id is None:
-                if db.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] >= MAX_RECIPES:
-                    return None
-                recipe_id = uuid.uuid4().hex
-                db.execute("INSERT INTO recipes VALUES (?, ?, ?, ?)", (recipe_id, json.dumps(recipe), owner, now))
-            elif db.execute("UPDATE recipes SET data = ?, updated = ? WHERE id = ?", (json.dumps(recipe), now, recipe_id)).rowcount == 0:
-                return None
-            return recipe_id
-
-    def delete_recipe(self, recipe_id):
-        with self.lock, self.connect() as db:
-            return db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,)).rowcount > 0
-
-    def add_recipe(self, recipe_id, portions, skip, owner):
-        """Puts a recipe's ingredients on the list for the given portions, leaving out the indexes in skip."""
-        with self.lock, self.connect() as db:
-            row = db.execute("SELECT data FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
-            if row is None:
-                return None, 0
-            recipe, now, added = json.loads(row[0]), int(time.time() * 1000), 0
-            factor = portions / recipe["portions"]
-            for index, ingredient in enumerate(recipe["ingredients"]):
-                if index in skip:
-                    continue
-                if self._add(db, ingredient["name"], scale_amount(ingredient["amount"], factor), owner, now + index) is None:
-                    break
-                added += 1
-            return (self._bump(db) if added else self._revision(db)), added
-
-
-def register(app, cfg, require_family, body, api_error):
+def register(app, cfg, require_family, body, api_error, resources=None):
     store = GroceryStore(state_path(cfg, ".groceries.sqlite3"))
     app.extensions["grocery_store"] = store
 
@@ -215,7 +139,7 @@ def register(app, cfg, require_family, body, api_error):
     def groceries_add():
         require_family()
         data = body(limit=1024)
-        name, amount = _text(data.get("name"), 80), _text(data.get("amount", ""), 30, required=False)
+        name, amount = text(data.get("name"), 80), text(data.get("amount", ""), 30, required=False)
         if name is None or amount is None:
             raise api_error("Write the item's name, up to 80 letters.")
         revision, item = store.add(name, amount, g.user)
@@ -239,9 +163,9 @@ def register(app, cfg, require_family, body, api_error):
                 raise api_error("Unknown aisle.")
             changes["aisle"] = data["aisle"]
         if "name" in data:
-            changes["name"] = _text(data["name"], 80)
+            changes["name"] = text(data["name"], 80)
         if "amount" in data:
-            changes["amount"] = _text(data["amount"], 30, required=False)
+            changes["amount"] = text(data["amount"], 30, required=False)
         if any(value is None for value in changes.values()):
             raise api_error("Invalid change.")
         revision, item = store.update(item_id(raw_id), changes)
@@ -263,50 +187,6 @@ def register(app, cfg, require_family, body, api_error):
         revision, removed = store.clear_done()
         return fresh(jsonify(revision=revision, removed=removed))
 
-    @app.get("/api/recipes")
-    def recipes_list():
-        require_family()
-        return fresh(jsonify(recipes=store.recipes()))
-
-    @app.post("/api/recipes")
-    def recipes_create():
-        require_family()
-        recipe = clean_recipe(body(limit=16384))
-        if recipe is None:
-            raise api_error("Give the recipe a name, 1 to 50 portions and up to 60 ingredients.")
-        recipe_id = store.save_recipe(None, recipe, g.user)
-        if recipe_id is None:
-            raise api_error("The recipe book is full.", 409)
-        return fresh(jsonify(id=recipe_id)), 201
-
-    @app.put("/api/recipes/<raw_id>")
-    def recipes_update(raw_id):
-        require_family()
-        recipe = clean_recipe(body(limit=16384))
-        if recipe is None:
-            raise api_error("Give the recipe a name, 1 to 50 portions and up to 60 ingredients.")
-        if store.save_recipe(item_id(raw_id), recipe, g.user) is None:
-            raise api_error("This recipe was deleted.", 404)
-        return fresh(jsonify(id=raw_id))
-
-    @app.delete("/api/recipes/<raw_id>")
-    def recipes_delete(raw_id):
-        require_family()
-        if not store.delete_recipe(item_id(raw_id)):
-            raise api_error("This recipe was deleted.", 404)
-        return fresh(jsonify(ok=True))
-
-    @app.post("/api/recipes/<raw_id>/add")
-    def recipes_add(raw_id):
-        require_family()
-        data = body(limit=1024)
-        portions, skip = data.get("portions"), data.get("skip", [])
-        if type(portions) is not int or not 1 <= portions <= 50 or not isinstance(skip, list) or any(type(i) is not int for i in skip):
-            raise api_error("Invalid portions.")
-        revision, added = store.add_recipe(item_id(raw_id), portions, set(skip), g.user)
-        if revision is None:
-            raise api_error("This recipe was deleted.", 404)
-        return fresh(jsonify(revision=revision, added=added))
-
-    grocery_price_routes.register(app, cfg, store, require_family, body, api_error, fresh, item_id)
+    prices = grocery_price_routes.register(app, cfg, store, require_family, body, api_error, fresh, item_id)
+    recipe_routes.register(app, cfg, store, prices, resources, require_family, body, api_error, fresh, item_id)
     return store

@@ -21,6 +21,7 @@ class AisleTests(unittest.TestCase):
         self.assertEqual(add_amounts("2", "3"), "5")
         self.assertEqual(add_amounts("2 db", "1 kg"), "2 db + 1 kg")
         self.assertEqual(add_amounts("", "2 l"), "2 l")
+        self.assertEqual((add_amounts("2 fej", "1"), add_amounts("1", "2 szál"), add_amounts("2 fej", "1 szál")), ("3 fej", "3 szál", "2 fej + 1 szál"))
         self.assertEqual(scale_amount("200 g", 2), "400 g")
         self.assertEqual(scale_amount("1/2 cup", 2), "1 cup")
         self.assertEqual(scale_amount("1", 0.25), "0.5", "whole things never drop to nothing")

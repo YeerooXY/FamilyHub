@@ -3,7 +3,7 @@ import time
 import unittest
 
 from music_web.grocery_groups import GROUPS, guess_group
-from music_web.grocery_prices import DAY, KEEP, MAX_AGE, cost, leaf_categories, plan, read_branch, read_product, tidy, wanted
+from music_web.grocery_prices import DAY, KEEP, MAX_AGE, cost, leaf_categories, match, plan, read_branch, read_product, tidy, wanted
 from tests import test_wordle
 from tests.test_music_web import Base
 
@@ -50,6 +50,9 @@ class MatchingTests(unittest.TestCase):
     def test_names_mean_a_group_only_as_a_whole(self):
         for name, label in [("Milk", 1), ("tej", 1), ("Friss tej", 1), ("Tomatoes", 34), ("Red onions", 40), ("Pork chops", 16), ("tojás", 14), ("Potatoes", 41)]:
             self.assertEqual(guess_group(name).id, label, name)
+        for name, label in [("Szoba-hőmérsékletű vaj", 12), ("langyos tej", 1), ("tojássárgája", 14), ("skinless, boneless chicken breasts", 18), ("egész csirke", 17)]:
+            self.assertEqual(guess_group(name).id, label, name)
+        self.assertEqual((match("lencse", "1 konzerv", None)[0], match("lencse", "300 g", None)[0], match("kukorica", "1 konzerv", None)[0]), (None, 96, 56))
         for name in ["Paprika powder", "tomato sauce", "fűszerpaprika", "milk chocolate", "hummus", "Vajas keksz", ""]:
             self.assertIsNone(guess_group(name), name)
 
@@ -57,7 +60,10 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(wanted("1.5 kg"), ("weight", 1500))
         self.assertEqual(wanted("2 l"), ("weight", 2000))
         self.assertEqual(wanted("6"), ("count", 6))
-        self.assertEqual(wanted("2 tbsp"), ("spoon", None))
+        self.assertEqual(wanted("2 tbsp"), ("spoon", 30))
+        self.assertEqual((wanted("2 gerezd"), wanted("1 cup"), wanted("2 fej"), wanted("1 pohár")), (("weight", 10), ("weight", 200), ("count", 2), ("count", 1)))
+        self.assertEqual(wanted("2 fej + 200 g", GROUPS[40]), ("weight", 420), "two onions and 200 g more")
+        self.assertEqual((wanted("2 + 1 db"), wanted("2 + 200 g", GROUPS[14]), wanted("1 marok")), (("count", 3), ("pack", None), ("pack", None)))
         self.assertEqual(wanted(""), ("pack", None))
 
     def test_costs(self):
@@ -71,6 +77,7 @@ class MatchingTests(unittest.TestCase):
         self.assertAlmostEqual(cost(product("kg", 1, 400, True), wanted("5"), GROUPS[31]), 360, msg="five bananas are about 900 g")
         self.assertEqual(cost(product("db", 5, 499), wanted("1 kg"), GROUPS[31]), 499, "a bunch of five is about a kilo")
         self.assertEqual(cost(product("kg", .4, 159), wanted("1"), GROUPS[46]), 159, "one bread is one loaf")
+        self.assertEqual(cost(product("kg", 1, 2000, True), wanted("2 gerezd"), GROUPS[39]), 100, "two cloves of garlic take a whole bulb")
         self.assertEqual(cost(product("kg", .4, 159), wanted("2")), 318, "a product picked by hand, twice")
         self.assertIsNone(cost(product("db", 10, 500), wanted("1 kg"), GROUPS[14]))
 

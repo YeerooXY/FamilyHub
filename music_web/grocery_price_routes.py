@@ -1,12 +1,14 @@
 """Prices on the shopping list: what each item costs at the family's shops, where the list is cheapest, and which
 product an item means (23 Dec 2026). The chosen branches and products belong to the family and live with the list."""
 import json
+from types import SimpleNamespace
 
 from flask import jsonify, request
 
 from .groceries_aisles import fold
 from .grocery_groups import GROUPS
 from .grocery_prices import PriceStore, Refresher, cost, fetch_json, match, plan, price_item, wanted
+from .recipe_costs import portion
 from .state import state_path
 
 MAX_SHOPS = 6
@@ -68,10 +70,8 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
                 return item
         raise api_error("This item is no longer on the list.", 404)
 
-    @app.get("/api/groceries/prices")
-    def grocery_prices():
-        require_family()
-        revision, items = groceries.items()
+    def price_rows(items):
+        """What rows of {id, name, amount, done} cost at the family's branches, and where all of them are cheapest."""
         fetched, remembered = prices.fetched(), choices.all()
         shops = chosen(fetched)
         ids = [shop["id"] for shop in shops if shop["ready"]]
@@ -79,10 +79,30 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
         # A branch with no prices at all (the tracker lists a few) takes no part in the totals.
         ids = [id for id in ids if any(id in found for found in priced.values())]
         singles, pair = plan(ids, {item["id"]: {shop: offer["cost"] for shop, offer in priced[item["id"]].items()} for item in items if not item["done"]})
-        return fresh(jsonify(
-            revision=revision, shops=shops, fetching=any(not shop["ready"] and not shop["empty"] for shop in shops) and not refresher.failed, failed=refresher.failed,
+        return dict(
+            shops=shops, fetching=any(not shop["ready"] and not shop["empty"] for shop in shops) and not refresher.failed, failed=refresher.failed,
             updated=min((fetched[shop["id"]] for shop in shops if shop["ready"]), default=None),
-            items={id: found for id, found in priced.items() if found}, totals=singles if any(priced.values()) else [], pair=pair))
+            items={id: found for id, found in priced.items() if found}, totals=singles if any(priced.values()) else [], pair=pair)
+
+    def portion_prices(recipes):
+        """{recipe id: what a portion costs}, each product group read once however many recipes use it."""
+        fetched, remembered, known = prices.fetched(), choices.all(), {}
+        ids = [id for id in choices.shops() if id in fetched]
+
+        def products(group, product):
+            if group is None and product is None:
+                return []
+            if (group, product) not in known:
+                known[group, product] = prices.product(ids, product) if product else prices.group(ids, group)
+            return known[group, product]
+        found = {recipe["id"]: portion(recipe, ids, products, remembered) for recipe in recipes} if ids else {}
+        return {id: price for id, price in found.items() if price}
+
+    @app.get("/api/groceries/prices")
+    def grocery_prices():
+        require_family()
+        revision, items = groceries.items()
+        return fresh(jsonify(revision=revision, **price_rows(items)))
 
     @app.get("/api/groceries/shops")
     def grocery_shops():
@@ -163,3 +183,5 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
             raise api_error("This product is no longer sold at your shops.", 404)
         choice = {"group": group} if group else {"product": product} if product else {}
         return fresh(jsonify(revision=choices.remember(item["name"], choice)))
+
+    return SimpleNamespace(rows=price_rows, portions=portion_prices)

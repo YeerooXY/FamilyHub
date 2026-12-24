@@ -107,6 +107,7 @@ NEUTRAL = {"fresh", "friss", "large", "small", "nagy", "kicsi", "kis", "some", "
 
 
 COUNTED = {14, 38}  # eggs and cucumbers are sold by the piece
+TINNED = {56, 57}  # sweetcorn and gherkins come in tins and jars
 
 
 class Group:
@@ -139,6 +140,14 @@ def _key(name):
 _NAMES = {_key(name): group.id for group in GROUPS.values() for name in group.names}
 # A colour or kind that is part of a listed name wins over the neutral reading.
 _EXACT = {name: group.id for group in GROUPS.values() for name in group.names}
+
+
+WATER = {"viz", "csapviz", "meleg viz", "forro viz", "water", "tap water", "hot water", "boiling water", "lukewarm water", "iced water"}
+
+
+def tap_water(name):
+    """Water in a recipe comes from the tap; on the shopping list the same word means bottles."""
+    return _key(name) in WATER
 
 
 def guess_group(name):
