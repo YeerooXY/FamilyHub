@@ -82,7 +82,7 @@ def register(app, ctx):
                         elif job and job["owner"] == owner:
                             track["state"] = ("preparing" if job["state"] == "done"
                                               and (job.get("committed") or job.get("already_saved")) else job["state"])
-                        elif source and saved_source(source):
+                        elif source in recordings or source and saved_source(source):  # reading a listed song again takes long
                             track["state"] = "preparing"
                         elif track.get("state") in ("saved", "queued", "running"):
                             track["state"] = "ready" if source else "unmatched"

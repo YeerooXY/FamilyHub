@@ -13,6 +13,7 @@ from test_music_web import Base
 import test_native_music_api as native
 from music_web.library.library_index import LibraryIndex, search_words
 from music_web.library.library_loudness import measurement_path
+from music_web.playlist.playlists import PlaylistStore
 from music_web.state import write_json
 
 
@@ -146,6 +147,27 @@ class LibraryIndexTests(unittest.TestCase):
         self.assertIsNone(index.query())
         self.assertTrue(index.reconcile())
         self.assertEqual(index.get(A)['id'], A)
+
+
+class UnfinishedPlaylistSongs(Base):
+    extra = {'LIBRARY_INDEX_WORKER': True, 'REQUIRE_FINISHED_AUDIO': True}
+
+    def test_playlists_do_not_read_listed_songs_again(self):
+        # 24 Dec 2026: the first answer after a restart took 24 s, because the server read 185 unfinished songs again.
+        self.enterContext(patch('music_web.wiring.source_helpers.MAX_VERIFIED_SOURCES', 0))  # nothing is remembered
+        native.NativeMusicApi.recording(self, FIRST)
+        index = self.state.library_index
+        index.wake.set()
+        deadline = time.monotonic() + 10
+        while index.get(FIRST) is None and time.monotonic() < deadline:
+            time.sleep(.02)
+        self.assertTrue(index.get(FIRST)['preparing'])
+        PlaylistStore(self.ws).save('sample-a', {'id': 'p' * 22, 'name': 'Old playlist', 'revision': 1, 'tracks': [
+            {'title': 'First', 'artist': 'Artist', 'duration': .02, 'state': 'saved', 'source_id': FIRST}]})
+        client, _ = self.signed_in()
+        with patch.object(self.intake, 'load_item', side_effect=AssertionError('read again')):
+            playlist = self.go(client, 'GET', '/api/playlists').json['playlists'][0]
+        self.assertEqual(playlist['tracks'][0]['state'], 'preparing')
 
 
 class LibraryIndexApiTests(Base):
