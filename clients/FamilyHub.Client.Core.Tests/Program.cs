@@ -740,6 +740,7 @@ checks += ToppleChecks.Run();
 checks += SharedGameChecks.Run();
 checks += await QueueFeedChecks.RunAsync();
 checks += WordleKeyChecks.Run();
+checks += WordleGradeChecks.Run();
 checks += await TreadmillSessionChecks.RunAsync();
 checks += await CardioChecks.RunAsync();
 checks += LiftSimulationChecks.Run();

@@ -137,24 +137,30 @@ internal static class WordleModels
     {
         "legendary" => "Legendary", "brilliant" => "Brilliant", "great" => "Great", "best" => "Best", "excellent" => "Excellent", "good" => "Good",
         "book" => "Book", "inaccuracy" => "Inaccuracy", "mistake" => "Mistake", "blunder" => "Blunder", "miss" => "Miss",
-        "dice" => "Dice roll", "bangi" => "Bangi", "donut" => "Donut", "zebra" => "Zebra", "ebony" => "Ebony",
+        "dice" => "Dice roll", "unlucky" => "Unlucky", "opener" => "Family word", "bangi" => "Bangi", "donut" => "Donut", "zebra" => "Zebra", "ebony" => "Ebony",
         _ => null
     };
 
-    // Brilliant names two feats: a lucky solve, and a guess that ruled out almost every word of a huge list without solving.
-    public static string GradeExplanation(string grade, bool solved = true) => grade switch
+    // The marks and the row pick the text of a badge with more than one reason: Brilliant is a lucky solve or a guess that ruled out
+    // almost every word of a huge list, and Unlucky is right letters in the wrong order, a last guess that fitted, or a solid choice
+    // that left many words.
+    public static string GradeExplanation(string grade, IReadOnlyList<string> marks, int row) => grade switch
     {
         "legendary" => "Solved with more than 200 words still possible. One of the luckiest guesses there is.",
-        "brilliant" when !solved => "More than 1,000 words were still possible, and this guess ruled out almost all of them.",
+        "brilliant" when marks.Any(mark => mark != "correct") => "More than 1,000 words were still possible, and this guess ruled out almost all of them.",
         "brilliant" => "Solved with 21 to 200 words still possible. A lucky hit.",
         "great" => "Solved with 6 to 20 words still possible.",
         "best" => "Solved with 5 or fewer words still possible.",
         "excellent" => "This guess left very few words: at most 6% of those still possible.",
-        "good" => "A solid guess. It left up to 15% of the words still possible.",
+        "good" => "A solid guess: it left few words, or no other word would have done much better.",
+        "unlucky" when !marks.Contains("absent") => "All five letters were right, only in the wrong order.",
+        "unlucky" when row == 5 => "The last guess fitted every clue, and another word was the answer.",
+        "unlucky" => "A solid choice with little luck. Over a third of the words were left, and no other word would have done much better.",
+        "opener" => "The family's first word of the day. The app picked it, so it gets no rating.",
         "book" => "A strong opening word. It tests common letters in useful places.",
-        "inaccuracy" => "This guess left up to 35% of the words still possible. Another word would have narrowed them more.",
-        "mistake" => "This guess left most of the words still possible.",
-        "blunder" => "This guess left almost every word still possible, or could not win on the last turn.",
+        "inaccuracy" => "A fair guess, but another word would have ruled out more.",
+        "mistake" => "This guess left many words, and another word would have ruled out far more.",
+        "blunder" => "This guess did not fit the clues. It ruled out almost nothing, or it was the last chance to win.",
         "miss" => "The answer was within reach, and this guess was not it.",
         "dice" => "A few words still fit, differing in one letter. Any of them was a fair pick, so this one was down to luck.",
         "bangi" => "A family word. It always earns the cat.",

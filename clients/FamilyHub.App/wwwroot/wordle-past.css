@@ -5,7 +5,7 @@
 .daily-wordle .dw-past-head { display: flex; align-items: center; gap: var(--fh-space-3); }
 .daily-wordle .dw-past-head h2 { margin: 0; font-family: var(--fh-font-title); font-size: var(--fh-text-xl); }
 .daily-wordle .dw-past-head h2:focus { outline: none; }
-.daily-wordle .dw-past-grid { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: var(--fh-space-5); min-height: 0; flex: 1; max-width: 1200px; width: 100%; margin-inline: auto; }
+.daily-wordle .dw-past-grid { display: grid; grid-template-columns: minmax(330px, min(380px, 40%)) minmax(0, 1fr); gap: var(--fh-space-5); min-height: 0; flex: 1; max-width: 1200px; width: 100%; margin-inline: auto; }
 .daily-wordle .dw-past-days, .daily-wordle .dw-past-detail { align-self: stretch; align-content: start; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .daily-wordle .dw-past-days ol { display: grid; align-content: start; gap: var(--fh-space-1); margin: 0; padding: 0; list-style: none; }
 .daily-wordle .dw-past-day {

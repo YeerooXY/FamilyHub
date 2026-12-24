@@ -145,7 +145,7 @@ async function dailyPlay(name, engine, options) {
         await waiting.waitFor({state: 'hidden'});
         assert.equal(await june.locator('.dw-mini i').count(), 30);
         await member.locator('.dw-inspect li[aria-label*="G, absent"]').waitFor();
-        await member.getByText('(12 left)', {exact: true}).waitFor();
+        await member.getByText(options.isMobile ? '12' : '(12 left)', {exact: true}).waitFor();
         await member.getByText('0:11 active time').waitFor();
         const bounds = await member.boundingBox();
         const viewport = page.viewportSize();
@@ -587,22 +587,26 @@ async function boardFit() {
     console.log('Wordle six rows fit above the keyboard without scrolling on four viewports');
 }
 
+// One profile or one part on its own: node tests/daily_wordle.cjs mac-webkit | explanation | fit | rest
+const part = process.argv[2];
 runWithFixture(async () => {
-    if (process.env.WORDLE_ONLY === 'fit') { await boardFit(); return; }
-    if (process.env.WORDLE_ONLY === 'explanation') { await wordleExplanations(); await recapOnce(); return; }
+    if (process.env.WORDLE_ONLY === 'fit' || part === 'fit') { await boardFit(); return; }
+    if (process.env.WORDLE_ONLY === 'explanation' || part === 'explanation') { await wordleExplanations(); await recapOnce(); return; }
     for (const [name, engine, profile] of [
         ['windows-chromium', chromium, {viewport: {width: 1280, height: 900}}],
         ['mac-webkit', webkit, {...devices['Desktop Safari'], viewport: {width: 850, height: 900}}],
         ['android-chromium', chromium, {...devices['Pixel 7'], viewport: {width: 390, height: 844}}],
         ['iphone-webkit', webkit, {...devices['iPhone 13'], viewport: {width: 320, height: 750}}]
-    ]) {
+    ].filter(([name]) => !part || name === part)) {
         if (process.env.WORDLE_ONLY !== 'grades') await dailyPlay(name, engine, profile);
         await ordinaryWinReview(name, engine, profile);
     }
-    if (process.env.WORDLE_ONLY === 'grades') return;
-    await wordleExplanations();
-    await boardFit();
-    await recapOnce();
+    if (process.env.WORDLE_ONLY === 'grades' || part && part !== 'rest') return;
+    if (!part) {
+        await wordleExplanations();
+        await boardFit();
+        await recapOnce();
+    }
     await rollover();
     await localScoring();
     await privateFamilyProgress();

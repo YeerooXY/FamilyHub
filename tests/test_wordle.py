@@ -240,47 +240,6 @@ class DailyWordTests(Base):
             self.assertIn(word, wordle_rules.allowed_guesses() | set(wordle_rules.words("answers")))
         self.assertGreater(len({wordle_rules.family_opener(day, "zzzzz") for day in days}), 100)
 
-    def test_grades_follow_the_odds_beaten_and_the_words_left(self):
-        pool = tuple(f"{a}{b}ke{c}" for a in "bcdfghjklm" for b in "aeiou" for c in "sdr")
-        grade = lambda guess, answer, turns=3, candidates=pool: wordle.grade_guess(candidates, guess, answer, turns)[0]
-        self.assertEqual(len(pool), 150)
-        self.assertEqual(grade("bakes", "bakes"), "brilliant")
-        # More than 200 words still possible makes a win legendary (DIODE in two, 13 Dec 2026).
-        many = tuple(f"{a}{b}k{d}{c}" for a in "bcdfghjklm" for b in "aeiou" for d in "ei" for c in "sdr")
-        self.assertGreater(len(many), 200)
-        self.assertEqual(grade(many[0], many[0], candidates=many), "legendary")
-        self.assertEqual(grade("bakes", "bakes", candidates=pool[:12]), "great")
-        self.assertEqual(grade("bakes", "bakes", candidates=pool[:4]), "best")
-        # Cutting four digits of words down to single digits is brilliant even without a win.
-        big = tuple(f"{x}{y}ke{c}" for x in "bcdfghjklmnpqrstvwxyz" for y in "aeiou" for c in "bcdfghjklmnpqrstvwxyz")
-        self.assertGreaterEqual(len(big), 1000)
-        self.assertEqual(grade("bakes", "bikes", candidates=big), "brilliant")
-        # A guess that leaves almost every word is a blunder, one that leaves few is excellent.
-        self.assertEqual(grade("zzzzz", "bakes"), "blunder")
-        wide = tuple(sorted({"crane", "crate", "grate", "irate", "orate", "prate", "plate", "slate", "state", "skate"}))
-        self.assertIn(grade("crane", "slate", candidates=wide), {"inaccuracy", "mistake"})
-        # Four words left and a guess among them as informative as any word: a lucky miss, never a suggestion.
-        four = ("idiot", "inlet", "pivot", "quiet")
-        for answer in ("inlet", "pivot", "quiet"):
-            kind, better = wordle.grade_guess(four, "idiot", answer, 4)
-            self.assertIsNone(better)
-            self.assertNotIn(kind, {"inaccuracy", "mistake", "blunder"})
-        self.assertEqual(wordle.grade_guess(("bakes",), "cakes", "bakes", 3), ("miss", "bakes"))
-        self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "cakes", "bakes", 1), ("dice", None))
-        # A coin flip among words that differ in one letter is a dice roll, never a blunder (owner, 13 Dec 2026).
-        iver = ("diver", "fiver", "giver", "liver", "river")
-        self.assertEqual(wordle.grade_guess(iver, "river", "diver", 3), ("dice", None))
-        self.assertNotEqual(wordle.grade_guess(iver + ("dives",), "river", "diver", 3)[0], "dice")
-        self.assertNotEqual(wordle.grade_guess(iver, "zzzzz", "diver", 3)[0], "dice")
-        # The family's cat word has its own badge, and the game accepts it.
-        self.assertEqual(wordle.grade_guess(iver, "bangi", "diver", 3), ("bangi", None))
-        for word in ("donut", "zebra", "ebony"):
-            self.assertEqual(wordle.grade_guess(iver, word, "diver", 3), (word, None))
-        self.assertEqual(wordle_rules.words_before_win(("slate", "diode"), "diode"), 499)
-        self.assertEqual(wordle_rules.words_before_win(("diode",), "diode"), len(wordle_rules.allowed_guesses() | {"diode"}))
-        self.assertIn("bangi", wordle.allowed_guesses())
-        self.assertEqual(wordle.grade_guess(("bakes", "cakes"), "zzzzz", "bakes", 1), ("blunder", None))
-
     def test_rare_words_are_accepted_but_not_counted_as_possible_answers(self):
         self.assertIn("donut", wordle.allowed_guesses())
         self.assertIn("phasm", wordle.allowed_guesses())

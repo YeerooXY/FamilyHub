@@ -1,3 +1,4 @@
+using FamilyHub.Client.Core;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -22,7 +23,10 @@ public partial class DailyWordle
         if (puzzle is not { Status: "lost", Guesses.Length: > 0 } lost || (lost.Answer ?? lost.LocalSolution) is not { } answer) return null;
         var pool = AllowedWords.Value.Append(answer).Distinct();
         foreach (var guess in lost.Guesses[..^1])
-            pool = pool.Where(word => MarksFor(guess.Word, word).SequenceEqual(guess.Marks));
+        {
+            var colours = WordleGrades.Colours(guess.Marks);
+            pool = pool.Where(word => WordleGrades.Colours(guess.Word, word) == colours);
+        }
         var words = pool.ToList();
         return (answer, words.Contains(answer) ? words : [.. words, answer]);
     }

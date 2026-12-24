@@ -1,5 +1,15 @@
 # Interface verification
 
+## 24 December 2026 Wordle's badges
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Result list: Unlucky, Family word, a meaning open, the widest numbers | Seven emulated profiles from 320 × 640 to 1280 × 900, also 750 × 342; dark, and light on Pixel 7 and Windows. No overlap, no sideways scroll. | A tapped badge grows and glows; no transition with reduced motion. | Tab, Shift+Tab, Enter, Space; the badge keeps the focus. | Each badge is a named button that says whether it is open; each row says its word, marks and words left. | English and Hungarian. |
+| Finished board: badges, numbers, suggested words | Same profiles; on short windows the number stands beside the badge. | Unchanged. | The board itself has no focus ring. | Unchanged. | English and Hungarian. |
+| Past words: badges with meanings | Same profiles. | Unchanged. | Enter and touch. | Same as the result list. | English and Hungarian. |
+
+[Record](wordle-badges-2026-12-24/README.md). Real phones and a real Mac remain.
+
 ## 23 December 2026 Sudoku's Clear board and the shorter download window
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

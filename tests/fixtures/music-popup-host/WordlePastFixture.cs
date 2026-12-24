@@ -22,7 +22,7 @@ internal static class WordlePastFixture
     {
         var rows = words.Select(word => Marks(word, answer)).ToArray();
         return new { id, name, rows, finished = true, active_ms = active,
-            guesses = words.Select((word, index) => new { word, marks = rows[index] }).ToArray() };
+            guesses = words.Select((word, index) => new { word, marks = rows[index] }).ToArray(), review = WordleBadgesFixture.Review(words, answer) };
     }
 
     public static object? Reply(string path, Uri uri, string today)

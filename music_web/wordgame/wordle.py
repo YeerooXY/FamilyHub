@@ -40,14 +40,10 @@ from .wordle_rules import (
     choose_answer,
     family_opener,
     current_day,
-    feedback_groups,
     followed_hard_rules,
     grade_guess,
     hard_clue_history,
-    information,
-    information_baseline,
     keep_clues,
-    legal_guesses,
     marks_for,
     member_insights,
     next_reset,
@@ -215,7 +211,7 @@ class WordPuzzles:
         result = dict(date=key, status=status, guesses=[dict(word=word, marks=marks) for word, marks in zip(words, rows)])
         if status != "playing":
             result["answer"] = answer
-            result["review"] = review(words, answer)
+            result["review"] = review(words, answer, opener=family_opener(day, answer))
         return result
 
     def play(self, profile, day, word=None, expected_guesses=None, measured_ms=None):
@@ -265,13 +261,14 @@ class WordPuzzles:
                     elif current_view and now - activity.seen < ACTIVITY_TIMEOUT:
                         self.activity[profile] = ActiveView(activity.view, key, len(guesses), 0, now, activity.seen)
         wait_for_write(done)
+        opener = family_opener(day, answer)
         result = dict(date=key, next_reset=next_reset(day), status=status, special=key in self.overrides(),
-                      max_guesses=MAX_GUESSES, word_length=WORD_LENGTH, opener=family_opener(day, answer),
+                      max_guesses=MAX_GUESSES, word_length=WORD_LENGTH, opener=opener,
                       guesses=[dict(word=guess, marks=marks_for(guess, answer)) for guess in guesses])
         if status != "playing":
             result["answer"] = answer
             result["active_ms"] = active_ms
-            result["review"] = review(guesses, answer, guess_times)
+            result["review"] = review(guesses, answer, guess_times, opener)
         return result
 
     def settings(self, profile, hide=None):
@@ -335,7 +332,7 @@ class WordPuzzles:
             if status != "playing":
                 entry["active_ms"] = active_ms
                 if reveal or viewer_done:
-                    entry["review"] = review(guesses, answer, json.loads(raw_times) if raw_times else None)
+                    entry["review"] = review(guesses, answer, json.loads(raw_times) if raw_times else None, family_opener(day, answer))
             family.append(entry)
         return dict(family=family, family_revealed=reveal)
 

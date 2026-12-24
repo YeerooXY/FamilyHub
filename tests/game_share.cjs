@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
 const capture = process.env.GAMESHARE_CAPTURE;
-const only = process.env.GAMESHARE_PROFILES?.split(',');
+const only = (process.argv[2] ?? process.env.GAMESHARE_PROFILES)?.split(',');
 
 const profiles = [
     ['windows-chromium', chromium, {viewport: {width: 1280, height: 800}}, 'no-preference'],

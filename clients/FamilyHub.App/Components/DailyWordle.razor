@@ -150,7 +150,7 @@
                         @if (open)
                         {
                             <p id="dw-grade-pop" class="dw-grade-pop @(row >= 3 ? "dw-grade-pop-up" : "")" role="status">
-                                <strong>@L[GradeName(grade.Kind) ?? ""].</strong> @L[GradeExplanation(grade.Kind, grade.To == 0)]
+                                <strong>@L[GradeName(grade.Kind) ?? ""].</strong> @L[GradeExplanation(grade.Kind, guess?.Marks ?? [], gradeRow)]
                                 @if (grade.Better is not null) { @(" ") <span>@L["Suggested guess"] <strong>@grade.Better.ToUpperInvariant()</strong>.</span> }
                             </p>
                         }

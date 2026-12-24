@@ -188,30 +188,40 @@
 .daily-wordle .dw-outcome[data-outcome="lucky"] { border-inline-start-color: var(--dw-green); }
 .daily-wordle .dw-member-dialog .dw-outcome h3 { margin: 0; }
 .daily-wordle .dw-help-list { display: grid; gap: var(--fh-space-2); margin-top: var(--fh-space-3); }
-.daily-wordle .dw-help-list li { display: flex; align-items: center; gap: var(--fh-space-2); }.daily-wordle .dw-inspect { display: grid; gap: var(--fh-space-1); margin-block: var(--fh-space-2) var(--fh-space-3); }
-.daily-wordle .dw-member-dialog .dw-inspect {
-    --dw-inspect-tile: clamp(22px, 7.5vw, 52px);
-    --dw-inspect-font: clamp(16px, 4vw, 27px);
-}
-.daily-wordle .dw-inspect li {
-    --dw-inspect-size: var(--dw-inspect-tile, 24px);
-    display: grid; grid-template-columns: 1.1em repeat(5, var(--dw-inspect-size)) minmax(0, 1fr);
-    align-items: center; gap: clamp(3px, 1vw, 6px);
+.daily-wordle .dw-help-list li { display: flex; align-items: center; gap: var(--fh-space-2); }
+.daily-wordle .dw-inspect { display: grid; gap: var(--fh-space-1); margin-block: var(--fh-space-2) var(--fh-space-3); container-type: inline-size; }
+/* The finished rows and the row being typed share these sizes. A phone's tiles leave room for the words left, the badge and the time. */
+.daily-wordle .dw-member-dialog { --dw-inspect-tile: clamp(20px, 15vw - 27px, 52px); --dw-inspect-font: clamp(16px, 5vw, 27px); --dw-inspect-gap: clamp(3px, 1vw, 6px); }
+.daily-wordle :is(.dw-inspect li, .dw-typing) {
+    --dw-inspect-size: var(--dw-inspect-tile, min(24px, 9.2cqi - 5px));
+    display: grid; grid-template-columns: .8em repeat(5, var(--dw-inspect-size)) minmax(0, 1fr);
+    align-items: center; gap: var(--dw-inspect-gap, clamp(3px, 1.2cqi, 6px));
 }
 .daily-wordle .dw-inspect-number, .daily-wordle .dw-inspect-count, .daily-wordle .dw-guess-time {
     color: var(--dw-muted); font-variant-numeric: tabular-nums;
 }
+/* One column per kind of detail, so the words left, the badges and the times line up down the list. */
 .daily-wordle .dw-inspect-meta {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--fh-space-1); min-width: 0;
-    margin-inline-start: clamp(0px, 1vw, 8px); font-size: clamp(12px, 3.5vw, 18px);
+    display: grid; grid-template-columns: minmax(0, 1fr) 36px 3.1em; align-items: center; gap: 0 var(--fh-space-1); min-width: 0;
+    margin-inline-start: clamp(0px, 1vw, 8px); font-size: clamp(12px, 4cqi, 18px);
 }
-.daily-wordle .dw-guess-time { margin-inline-start: auto; white-space: nowrap; }
-.daily-wordle .dw-grade {
+.daily-wordle .dw-inspect-count { grid-column: 1; justify-self: end; white-space: nowrap; }
+.daily-wordle .dw-inspect-meta > :is(.dw-grade, .dw-grade-icon) { grid-column: 2; justify-self: center; }
+.daily-wordle .dw-guess-time { grid-column: 3; justify-self: end; white-space: nowrap; }
+/* A narrow list (every phone) shows the number alone in the board's pill: "(2 153 maradt)" ran over the tiles. */
+.daily-wordle .dw-inspect-count b { display: none; }
+@container (max-width: 539px) {
+    .daily-wordle .dw-inspect-count span { display: none; }
+    .daily-wordle .dw-inspect-count b { display: block; }
+}
+/* A tapped badge grows and glows, as on the board; the 44 px target around it stays clear of the words left and the time. */
+.daily-wordle .dw-grade, .daily-wordle .dw-grade:hover {
     display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
-    color: inherit; background: transparent; border: 0; border-radius: var(--fh-radius-sm); cursor: pointer;
+    color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; transition: scale 160ms ease, filter 160ms ease;
 }
-.daily-wordle .dw-grade:hover, .daily-wordle .dw-grade[aria-expanded="true"] { background: var(--dw-line); }
-@media (pointer: coarse) { .daily-wordle .dw-grade { width: 44px; height: 44px; } }
+@media (pointer: coarse) { .daily-wordle .dw-grade, .daily-wordle .dw-grade:hover { width: 44px; height: 44px; } }
+.daily-wordle .dw-grade[aria-expanded="true"] { scale: 1.2; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--dw-green) 70%, transparent)); }
+@media (prefers-reduced-motion: reduce) { .daily-wordle .dw-grade, .daily-wordle .dw-grade:hover { transition: none; } }
 
 .daily-wordle .dw-grade-icon {
     display: block; width: 20px; height: 20px; flex: none;
@@ -227,8 +237,11 @@
 .daily-wordle .dw-grade-icon.mistake { --grade: 7; }
 .daily-wordle .dw-grade-icon.blunder { --grade: 8; }
 .daily-wordle .dw-grade-icon.miss { --grade: 9; }
-/* Grades drawn as their own images (13 Dec 2026): a coin-flip guess among near-identical words, and the family's cat word. */
+/* Grades drawn as their own images: a coin-flip guess among near-identical words, bad luck, the family's first word of the day
+   (the house of the results screen) and the family's own words. */
 .daily-wordle .dw-grade-icon.dice { background: url("./wordle-grade-dice.svg") center / 20px 20px no-repeat; }
+.daily-wordle .dw-grade-icon.unlucky { background: url("./wordle-grade-unlucky.svg") center / 20px 20px no-repeat; }
+.daily-wordle .dw-grade-icon.opener { background: url("./wordle-family-opener.svg") center / 20px 20px no-repeat; }
 .daily-wordle .dw-grade-icon.bangi { background: url("./wordle-grade-bangi.svg") center / 20px 20px no-repeat; }
 .daily-wordle .dw-grade-icon.donut { background: url("./wordle-grade-donut.svg") center / 20px 20px no-repeat; }
 .daily-wordle .dw-grade-icon.zebra { background: url("./wordle-grade-zebra.svg") center / 20px 20px no-repeat; }

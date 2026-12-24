@@ -75,7 +75,7 @@
                                 <div id="@("dw-player-board-" + board.Id)" class="dw-past-board" hidden="@(!open)">
                                     @if (open && board.Rows.Length > 0)
                                     {
-                                        <WordleInspectRows Rows="board.Rows" Guesses="board.Guesses" Review="board.Review" />
+                                        <WordleInspectRows Rows="board.Rows" Guesses="board.Guesses" Review="board.Review" Interactive="true" />
                                     }
                                 </div>
                             </li>

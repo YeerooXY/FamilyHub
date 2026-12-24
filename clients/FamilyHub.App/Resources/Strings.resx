@@ -26,7 +26,7 @@
   <data name="A file could not be uploaded. Try again." xml:space="preserve"><value>A file could not be uploaded. Try again.</value></data>
   <data name="A new daily puzzle is ready." xml:space="preserve"><value>A new daily puzzle is ready.</value></data>
   <data name="A profile with this name already exists." xml:space="preserve"><value>A profile with this name already exists.</value></data>
-  <data name="A solid guess. It left up to 15% of the words still possible." xml:space="preserve"><value>A solid guess. It left up to 15% of the words still possible.</value></data>
+  <data name="A solid guess: it left few words, or no other word would have done much better." xml:space="preserve"><value>A solid guess: it left few words, or no other word would have done much better.</value></data>
   <data name="A strong opening word. It tests common letters in useful places." xml:space="preserve"><value>A strong opening word. It tests common letters in useful places.</value></data>
   <data name="The answer was within reach, and this guess was not it." xml:space="preserve"><value>The answer was within reach, and this guess was not it.</value></data>
   <data name="About {0} GB per hour" xml:space="preserve"><value>About {0} GB per hour</value></data>
@@ -68,8 +68,8 @@
   <data name="Always backdrop" xml:space="preserve"><value>Always backdrop</value></data>
   <data name="Always preset" xml:space="preserve"><value>Always preset</value></data>
   <data name="Amber" xml:space="preserve"><value>Amber</value></data>
-  <data name="This guess left most of the words still possible." xml:space="preserve"><value>This guess left most of the words still possible.</value></data>
-  <data name="This guess left up to 35% of the words still possible. Another word would have narrowed them more." xml:space="preserve"><value>This guess left up to 35% of the words still possible. Another word would have narrowed them more.</value></data>
+  <data name="This guess left many words, and another word would have ruled out far more." xml:space="preserve"><value>This guess left many words, and another word would have ruled out far more.</value></data>
+  <data name="A fair guess, but another word would have ruled out more." xml:space="preserve"><value>A fair guess, but another word would have ruled out more.</value></data>
   <data name="Anyone with the link can download “{0}” until it expires." xml:space="preserve"><value>Anyone with the link can download “{0}” until it expires.</value></data>
   <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="Apply my change again" xml:space="preserve"><value>Apply my change again</value></data>
@@ -1304,7 +1304,14 @@
   <data name="This file uses over 40 GB of server space." xml:space="preserve"><value>This file uses over 40 GB of server space.</value></data>
   <data name="This folder contains files added by another profile." xml:space="preserve"><value>This folder contains files added by another profile.</value></data>
   <data name="This folder is empty." xml:space="preserve"><value>This folder is empty.</value></data>
-  <data name="This guess left almost every word still possible, or could not win on the last turn." xml:space="preserve"><value>This guess left almost every word still possible, or could not win on the last turn.</value></data>
+  <data name="This guess did not fit the clues. It ruled out almost nothing, or it was the last chance to win." xml:space="preserve"><value>This guess did not fit the clues. It ruled out almost nothing, or it was the last chance to win.</value></data>
+  <data name="Unlucky" xml:space="preserve"><value>Unlucky</value></data>
+  <data name="All five letters were right, only in the wrong order." xml:space="preserve"><value>All five letters were right, only in the wrong order.</value></data>
+  <data name="The last guess fitted every clue, and another word was the answer." xml:space="preserve"><value>The last guess fitted every clue, and another word was the answer.</value></data>
+  <data name="A solid choice with little luck. Over a third of the words were left, and no other word would have done much better." xml:space="preserve"><value>A solid choice with little luck. Over a third of the words were left, and no other word would have done much better.</value></data>
+  <data name="Family word" xml:space="preserve"><value>Family word</value></data>
+  <data name="The family's first word of the day. The app picked it, so it gets no rating." xml:space="preserve"><value>The family's first word of the day. The app picked it, so it gets no rating.</value></data>
+  <data name="Speed rank {0} of {1} among {2} guesses." xml:space="preserve"><value>Speed rank {0} of {1} among {2} guesses.</value></data>
   <data name="Solved with 6 to 20 words still possible." xml:space="preserve"><value>Solved with 6 to 20 words still possible.</value></data>
   <data name="This is how subtitles look." xml:space="preserve"><value>This is how subtitles look.</value></data>
   <data name="This month" xml:space="preserve"><value>This month</value></data>

@@ -993,7 +993,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 "wordle-explanation-abstract" => "worth",
                 "wordle-explanation-special" => "lunda",
                 "wordle-lunda-preview" => SpecialPreviewWord,
-                _ => "crate"
+                _ => WordleBadgesFixture.Answer(Startup) ?? "crate"
             };
             if (day != wordleDate) { wordleGuesses.Clear(); wordleDate = day; }
             if (Startup == "wordle-recap" && wordleGuesses.Count == 0)
@@ -1140,10 +1140,10 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                     return Json(new { error = "The puzzle changed." }, HttpStatusCode.Conflict);
                 }
                 wordleGuesses.Add((word, word == solution ? ["correct", "correct", "correct", "correct", "correct"]
-                    : ["absent", "absent", "correct", "correct", "correct"]));
+                    : WordleBadgesFixture.Answer(Startup) is null ? ["absent", "absent", "correct", "correct", "correct"] : WordleBadgesFixture.Marks(word, solution)));
             }
             var won = wordleGuesses.LastOrDefault().Word == solution;
-            var lost = Startup == "wordle-unlucky" && wordleGuesses.Count == 6 && !won;
+            var lost = (Startup == "wordle-unlucky" || WordleBadgesFixture.Answer(Startup) is not null) && wordleGuesses.Count == 6 && !won;
             var finishedBoard = won || lost;
             var fastFamilyWin = Startup == "wordle-lucky";
             var familyRevealed = finishedBoard && opponentFinished;
@@ -1196,17 +1196,18 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 guesses = wordleGuesses.Select(guess => new { word = guess.Word, marks = guess.Marks }),
                 answer = finishedBoard ? solution : null,
                 active_ms = finishedBoard ? 23000 : (int?)null,
-                review = finishedBoard ? new { remaining = wordleGuesses.Select((_, i) => won && i == wordleGuesses.Count - 1 ? 0 : 6 - i),
+                review = finishedBoard && WordleBadgesFixture.Answer(Startup) is not null ? WordleBadgesFixture.Review([.. wordleGuesses.Select(guess => guess.Word)], solution)
+                    : finishedBoard ? new { remaining = wordleGuesses.Select((_, i) => won && i == wordleGuesses.Count - 1 ? 0 : 6 - i),
                     outcome = lost ? "unlucky" : fastFamilyWin ? "lucky" : null,
                     final_options = lost ? 2 : fastFamilyWin ? 5193 : (int?)null,
                     hard_rules = won && wordleGuesses.Count == 2 && wordleGuesses[0].Word == "slate",
-                    grades = wordleGuesses.Select((_, i) => new { kind = i == 0 ? "book" : won && i == wordleGuesses.Count - 1 ? "best" : "inaccuracy",
+                    grades = wordleGuesses.Select((_, i) => new { kind = won && i == wordleGuesses.Count - 1 ? i == 0 ? "legendary" : "best" : i == 0 ? "book" : "inaccuracy",
                         better = i == 0 || (won && i == wordleGuesses.Count - 1) ? null : "crane" }),
-                    guess_times_ms = wordleGuesses.Select((_, i) => i == 0 ? 4400 : 18600) } : null,
+                    guess_times_ms = wordleGuesses.Select((_, i) => i == 0 ? 4400 : 18600) } : (object?)null,
                 family,
                 family_revealed = familyRevealed,
                 local_solution = Startup is "wordle-delayed" or "wordle-lucky" or "wordle-unlucky" ? "crate" : null,
-                opener = "slate",
+                opener = WordleBadgesFixture.Answer(Startup) is null ? "slate" : WordleBadgesFixture.Opener,
                 next_reset = nextDay ? WordleReset.AddDays(1) : WordleReset
             });
         }

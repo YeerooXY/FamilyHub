@@ -125,14 +125,6 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 .daily-wordle .dw-recap-name small { display: block; color: var(--dw-muted); font-size: var(--fh-text-xs); }
 .daily-wordle .dw-recap-time { color: var(--dw-muted); text-align: end; font-variant-numeric: tabular-nums; }
 
-/* One column per kind of detail, so the grade icons and the times line up down the list. */
-.daily-wordle .dw-inspect-meta {
-    display: grid; grid-template-columns: minmax(0, 1fr) 32px 3.6em; align-items: center; gap: 0 var(--fh-space-1);
-}
-.daily-wordle .dw-inspect-count { grid-column: 1; justify-self: end; white-space: nowrap; }
-.daily-wordle .dw-inspect-meta .dw-grade, .daily-wordle .dw-inspect-meta .dw-grade-icon { grid-column: 2; justify-self: center; }
-.daily-wordle .dw-inspect-meta .dw-guess-time { grid-column: 3; justify-self: end; margin-inline-start: 0; }
-
 @media (max-width: 720px) {
     .daily-wordle .dw-screen { display: flex; flex-direction: column; }
 }
@@ -252,6 +244,8 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 /* A board opened already finished makes room at once: its badges start at 300 ms and must not wait outside the board while it
    narrows (owner, 13 Dec 2026). */
 .daily-wordle .dw-board.dw-graded.dw-graded-now { transition-delay: 0s; }
+/* The board is the game surface: focus never grows it or rings it (owner, 21 Dec 2026). */
+.daily-wordle .dw-board:focus-visible { scale: none; box-shadow: none; }
 .daily-wordle .dw-row { position: relative; }
 .daily-wordle .dw-row-grade {
     position: absolute; inset-block: 0; left: calc(100% + 8px); width: calc(var(--dw-grade-room, 52px) - 8px);
@@ -259,9 +253,19 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
     animation: dw-bubble-in 900ms var(--dw-grade-delay) cubic-bezier(.3, 1.35, .5, 1) backwards;
     transform-origin: left center;
 }
-.daily-wordle .dw-row-grade .dw-left {
+/* On a short window (a phone on its side) a row is lower than a badge with its number under it, so the number stands beside the badge. */
+@container (max-height: 565px) {
+    .daily-wordle button.dw-row-grade { flex-direction: row; justify-content: start; gap: var(--fh-space-1); width: max-content; min-height: 0; }
+}
+/* A suggested word needs a third line, 54 px a row, or room beside the number. Without either, a tap on the badge names the word. */
+@container ((max-width: 720px) and (max-height: 712px)) or ((min-height: 566px) and (max-height: 630px)) { .daily-wordle .dw-try { display: none; } }
+.daily-wordle .dw-row-grade .dw-left, .daily-wordle .dw-inspect-count b {
     min-width: 28px; padding: 1px var(--fh-space-1); border-radius: var(--fh-radius-pill); background: var(--dw-soft); color: var(--dw-ink);
     font-size: var(--fh-text-xs); font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums;
+}
+/* A past day's list sits on a card of the pill's own colour. */
+.daily-wordle .dw-inspect-count b { background: color-mix(in srgb, var(--dw-ink) 12%, transparent); }
+.daily-wordle .dw-row-grade .dw-left {
     --dw-left: var(--to); counter-reset: dw-left var(--dw-left); animation: dw-count 1800ms var(--dw-grade-delay) cubic-bezier(.2, .7, .2, 1) backwards;
 }
 .daily-wordle .dw-row-grade .dw-left::before { content: counter(dw-left); }
@@ -396,11 +400,7 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 body[data-effects="off"] .daily-wordle :is(button.dw-key:is(.dw-turn-0, .dw-turn-1), .dw-board.dw-board-new, .dw-board.dw-board-new .dw-tile) { animation: none; }
 
 /* Watching a board being played: the guess being typed, letter by letter, under the finished rows (owner, 13 Dec 2026). */
-.daily-wordle .dw-member-dialog .dw-typing {
-    --dw-inspect-size: clamp(22px, 7.5vw, 52px); --dw-inspect-font: clamp(16px, 4vw, 27px);
-    display: grid; grid-template-columns: 1.1em repeat(5, var(--dw-inspect-size)) minmax(0, 1fr);
-    align-items: center; gap: clamp(3px, 1vw, 6px); margin-block: calc(var(--fh-space-1) * -1) var(--fh-space-3);
-}
+.daily-wordle .dw-typing { margin-block: calc(var(--fh-space-1) * -1) var(--fh-space-3); }
 .daily-wordle .dw-typing-tile { box-sizing: border-box; border: 2px solid var(--dw-line); color: var(--dw-ink); }
 .daily-wordle .dw-typing-tile.dw-typed { border-color: var(--dw-filled); animation: dw-pop 110ms ease-out; }
 .daily-wordle .dw-typing-tile.dw-caret { position: relative; }

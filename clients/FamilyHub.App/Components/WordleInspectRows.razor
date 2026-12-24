@@ -23,7 +23,7 @@
             @if (remaining is not null || duration is not null || gradeName is not null)
             {
                 <div class="dw-inspect-meta">
-                    @if (remaining is { } count) { <span class="dw-inspect-count" aria-hidden="true">@L["({0:N0} left)", count]</span> }
+                    @if (remaining is { } count) { <span class="dw-inspect-count" aria-hidden="true"><span>@L["({0:N0} left)", count]</span><b>@count.ToString("N0", Language.Culture)</b></span> }
                     @if (grade is not null && gradeName is not null)
                     {
                         @if (Interactive)
@@ -47,7 +47,7 @@
             }
             @if (expanded && grade is not null && gradeName is not null)
             {
-                <p class="dw-grade-detail" role="status"><strong>@gradeName.</strong> @L[GradeExplanation(grade.Kind, row.All(mark => mark == "correct"))]
+                <p class="dw-grade-detail" role="status"><strong>@gradeName.</strong> @L[GradeExplanation(grade.Kind, row, index)]
                     @if (IsPuzzleWord(grade.Better)) { @(" ") <span>@L["Suggested guess"] <strong>@grade.Better?.ToUpperInvariant()</strong>.</span> }
                     @if (duration is >= 0 && Review is { GuessTimes: { } times, Grades: { } grades })
                     {
@@ -56,7 +56,7 @@
                         if (peers.Length > 1)
                         {
                             var rank = 1 + peers.Count(time => time / 1000 < duration / 1000);
-                            @(" ") <span>Speed rank @rank of @peers.Length among @gradeName guesses.</span>
+                            @(" ") <span>@L["Speed rank {0} of {1} among {2} guesses.", rank, peers.Length, gradeName]</span>
                         }
                     }
                 </p>

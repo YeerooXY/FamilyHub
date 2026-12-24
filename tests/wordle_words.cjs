@@ -32,7 +32,8 @@ async function check(name, engine, options) {
         await page.waitForTimeout(800); // the collection loads after the puzzle
         const keys = panel.getByRole('group', {name: 'On-screen keyboard'});
         const play = async word => {
-            for (const letter of word.toUpperCase()) await keys.getByRole('button', {name: letter, exact: true}).click();
+            // A letter's key says its mark once the last word is revealed ("E, right spot").
+            for (const letter of word.toUpperCase()) await keys.getByRole('button', {name: new RegExp('^' + letter + '(,|$)')}).click();
             await keys.getByRole('button', {name: 'Submit guess'}).click();
         };
         const found = panel.locator('.dw-toast.is-found');

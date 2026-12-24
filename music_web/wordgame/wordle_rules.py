@@ -1,6 +1,6 @@
 """Daily Our Word rules: word lists, marks, clues, grading and the statistics derived from finished games."""
 import hashlib
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from functools import lru_cache
@@ -116,13 +116,8 @@ def hard_clue_history(guesses, answer):
     return tuple(history) if any(clues != EMPTY_CLUES for clues in history) else None
 
 
-def legal_guesses(clues):
-    pool = allowed_guesses()
-    return frozenset(word for word in pool if keep_clues(word, clues)) if clues else pool
-
-
 @lru_cache(maxsize=128)
-def analyze_guesses(guesses, answer):
+def analyze_guesses(guesses, answer, opener=None):
     candidates = allowed_guesses() | {answer}
     remaining = []
     grades = []
@@ -131,7 +126,7 @@ def analyze_guesses(guesses, answer):
     for index, guess in enumerate(guesses):
         before = len(candidates)
         clues = hard_history[index] if hard_history else None
-        grades.append(grade_guess(tuple(sorted(candidates)), guess, answer, MAX_GUESSES - index, clues))
+        grades.append(grade_guess(tuple(sorted(candidates)), guess, answer, MAX_GUESSES - index, clues, opener))
         if guess == answer:
             if before > 5:
                 verdict = ("lucky", before)
@@ -149,6 +144,8 @@ BOOK_OPENERS = frozenset(("adieu", "arise", "crate", "raise", "slate", "stare", 
 # Family words with their own badge whenever they are guessed (owner, 13 Dec 2026).
 EASTER_EGGS = {word: word for word in ("bangi", "donut", "zebra", "ebony")}
 LEGENDARY = 200
+# What a guess may cost on average against the best word for that moment, in guesses: a solid choice, a fair one, a weak one.
+SOLID, FAIR, WEAK = 0.25, 0.4, 0.65
 
 
 @lru_cache(maxsize=8192)
@@ -168,33 +165,50 @@ def coin_flip(candidates):
     return sum(len({word[i] for word in candidates}) == 1 for i in range(5)) >= 4
 
 
-def feedback_groups(guess, candidates):
-    groups = defaultdict(int)
-    for index, candidate in enumerate(candidates):
-        groups[tuple(marks_for(guess, candidate))] |= 1 << index
-    return groups
+def guesses_to_go(left):
+    """How many more guesses a careful player needs with this many words left, measured on real games."""
+    return 1 if left <= 1 else 1.5 if left <= 2 else 1.6 + 0.19 * log2(left)
 
 
-def information(guess, candidates):
-    sizes = (group.bit_count() for group in feedback_groups(guess, candidates).values())
-    return log2(len(candidates)) - sum(size * log2(size) for size in sizes) / len(candidates)
+def expected_guesses(guess, words):
+    """How many guesses this one and the rest take on average when each of the words is as likely to be the answer."""
+    # A regular sample keeps the first guesses, with thousands of words left, quick on the result request.
+    sample = words[::max(1, (len(words) + 255) // 256)]
+    sizes = Counter(tuple(marks_for(guess, word)) for word in sample if word != guess)
+    return 1 + sum(size * guesses_to_go(size * len(words) / len(sample)) for size in sizes.values()) / len(sample)
 
 
-@lru_cache(maxsize=256)
-def information_baseline(candidates, clues):
-    # A deterministic sample keeps opening analysis bounded on the result request.
-    sample = candidates[::max(1, (len(candidates) + 255) // 256)]
-    letters = Counter(letter for word in candidates for letter in set(word))
-    pool = legal_guesses(clues) | set(candidates)
-    shortlist = sorted(pool, key=lambda word: (-sum(letters[c] for c in set(word)), word))[:96]
-    if len(candidates) <= 256:
-        shortlist = set(shortlist) | set(candidates)
-    best = max(shortlist, key=lambda word: (information(word, sample), word in candidates, word))
-    return best, information(best, sample), sample
+@lru_cache(maxsize=512)
+def best_everyday_guess(words, clues):
+    """The word people know that tells these words apart best, with the guesses it takes on average."""
+    everyday, possible = accepted_guesses(), frozenset(words)
+    letters = Counter(letter for word in words for letter in set(word))
+    legal = (word for word in everyday if clues is None or keep_clues(word, clues))
+    shortlist = set(sorted(legal, key=lambda word: (-sum(letters[letter] for letter in set(word)), word))[:96])
+    if len(words) <= 256:
+        shortlist |= everyday & possible
+    return min(((round(expected_guesses(word, words), 9), word not in possible, word) for word in shortlist), default=None)
 
 
-def grade_guess(candidates, guess, answer, turns, clues=None):
-    """Grade a guess by what it did: a win by the odds it beat, any other guess by how many words it left."""
+def lost_guesses(guess, candidates, clues):
+    """How many guesses this one cost on average against the best everyday word, and that word.
+
+    Playing only for the words people know is as fair as counting every accepted word, so the milder count is used.
+    """
+    costs = []
+    for words in (candidates, tuple(word for word in candidates if word in accepted_guesses())):
+        best = best_everyday_guess(words, clues) if words else None
+        if best:
+            costs.append((round(expected_guesses(guess, words) - best[0], 6), best[2]))
+    return min(costs, default=(0, None))
+
+
+def grade_guess(candidates, guess, answer, turns, clues=None, opener=None):
+    """Grade a win by the odds it beat and any other guess by how many words it left.
+
+    A guess that left many words is marked down only when another word would have done clearly better (owner, 24 Dec 2026):
+    a solid choice with a poor result is unlucky, and only a guess that could not be the answer can be a blunder.
+    """
     count = len(candidates)
     if guess == answer:
         # Most solves come from 5-20 words left; more than 20 is a lucky hit, and more than 200 one of the luckiest
@@ -204,33 +218,41 @@ def grade_guess(candidates, guess, answer, turns, clues=None):
         return EASTER_EGGS[guess], None
     if count == 1:
         return ("miss" if turns > 1 else "blunder"), answer
+    possible = guess in candidates
     # Picking one of a few words that differ in one letter is a roll of the dice, not a blunder (owner, 13 Dec 2026).
-    if guess in candidates and coin_flip(candidates):
+    if possible and coin_flip(candidates):
         return "dice", None
+    if turns == 1:
+        return ("unlucky" if possible else "blunder"), None
     marks = marks_for(guess, answer)
     left = sum(marks_for(guess, word) == marks for word in candidates)
     share = left / count
-    if turns == 1:
-        return ("miss" if guess in candidates else "blunder"), None
     if count >= 1000 and (left < 10 or share <= 0.015):
         return "brilliant", None
+    # ADOBE for ABODE: every letter was right and only the order was not.
+    if possible and "absent" not in marks:
+        return "unlucky", None
     if turns == MAX_GUESSES and guess in BOOK_OPENERS and share > 0.06:
         return "book", None
-    for limit, grade in ((0.06, "excellent"), (0.15, "good")):
-        if share <= limit:
-            return grade, None
-    better, best_information, sample = information_baseline(candidates, clues)
-    # A guess as informative as the best possible one was only unlucky; never suggest a word it could not beat.
-    if guess == better or information(guess, sample) >= best_information - 0.05:
+    if share <= 0.06:
+        return "excellent", None
+    if share <= 0.15 or left == 1:
         return "good", None
-    for limit, grade in ((0.35, "inaccuracy"), (0.6, "mistake")):
-        if share <= limit:
-            return grade, better
-    return "blunder", better
+    # The app picks the family's first word, so nobody is marked down for playing it.
+    if turns == MAX_GUESSES and guess == opener:
+        return "opener", None
+    lost, better = lost_guesses(guess, candidates, clues)
+    if left == count:
+        return "blunder", better
+    if lost <= SOLID:
+        return ("good" if share <= 0.35 else "unlucky"), None
+    if lost <= FAIR or share <= 0.35:
+        return "inaccuracy", better
+    return ("mistake" if possible or lost <= WEAK or share <= 0.6 else "blunder"), better
 
 
-def review(guesses, answer, guess_times=None):
-    remaining, verdict, grades, hard_rules = analyze_guesses(tuple(guesses), answer)
+def review(guesses, answer, guess_times=None, opener=None):
+    remaining, verdict, grades, hard_rules = analyze_guesses(tuple(guesses), answer, opener)
     result = dict(remaining=remaining, grades=[dict(kind=kind, better=better) for kind, better in grades])
     if hard_rules:
         result["hard_rules"] = True
