@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Groceries recipes concept</title>
+<link rel="stylesheet" href="../../../clients/FamilyHub.App/wwwroot/tokens.css"><style>
+  /* Recipes with prices, 24 Dec 2026. Prices are real: Lidl and Aldi branches in Árfigyelő that day. Pictures are generated. */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0a0a; font-family: var(--fh-font); color: var(--fh-ink); --accent: #89b4ff; }
+  h1, h2, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .row { display: flex; gap: 28px; padding: 24px; align-items: flex-start; }
+  .phone { position: relative; flex: none; width: 390px; height: 844px; background: var(--fh-bg); border-radius: 28px; overflow: hidden; }
+  .page { position: absolute; inset: 0 0 64px; overflow: hidden; padding: 16px 16px 0; }
+  h1 { font-size: var(--fh-text-2xl); line-height: 1.15; margin: 8px 0 16px; }
+  h2 { font-size: var(--fh-text-md); color: var(--fh-muted); font-weight: 600; margin: 20px 0 2px; }
+  .field, .area { background: var(--fh-raised); border-radius: var(--fh-radius-md); padding: 0 14px; font-size: 15px; min-height: 46px; display: flex; align-items: center; }
+  .ph { color: var(--fh-muted); }
+  .add { display: flex; gap: 8px; } .add .field { flex: 1; }
+  .plus { width: 46px; border-radius: var(--fh-radius-md); background: var(--fh-accent); color: var(--fh-on-accent); display: grid; place-items: center; }
+  .btn { display: grid; place-items: center; min-height: 48px; border-radius: var(--fh-radius-md); background: var(--fh-accent); color: var(--fh-on-accent); font-weight: 600; font-size: 15px; }
+  .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: var(--fh-surface); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+  .nav svg { width: 22px; height: 22px; } .tabs { display: flex; gap: 22px; } .tabs span { display: grid; justify-items: center; gap: 2px; font-size: 12px; color: var(--fh-muted); min-width: 46px; } .tabs .on { color: var(--fh-ink); }
+  .me { width: 34px; height: 34px; border-radius: 50%; background: #a9b9f5; color: #10111b; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+
+  /* The recipes: a picture, a name, what a portion costs */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; margin-top: 16px; }
+  .cards img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--fh-radius-md); }
+  .cards b { display: block; margin-top: 8px; font-size: 15px; font-weight: 600; } .cards small { color: var(--fh-muted); font-size: 13px; }
+
+  /* One recipe */
+  .hero { position: relative; margin: -16px -16px 0; height: 200px; } .hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, var(--fh-bg)); }
+  .back { position: absolute; left: 16px; top: 16px; display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px 0 8px; border-radius: var(--fh-radius-md); background: #000000b0; font-size: 13px; font-weight: 600; }
+  .back.flat { position: static; width: max-content; background: var(--fh-raised); }
+  .portions { display: flex; align-items: center; justify-content: space-between; margin: 0 0 14px; font-size: 15px; }
+  .step { display: flex; align-items: center; gap: 12px; color: var(--fh-muted); font-size: 14px; } .step i { width: 40px; height: 40px; border-radius: var(--fh-radius-md); background: var(--fh-raised); display: grid; place-items: center; color: var(--fh-ink); }
+  .portions > span { color: var(--fh-muted); font-size: 14px; }
+  .go { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; background: var(--fh-surface); border-radius: var(--fh-radius-md); padding: 11px 14px; min-height: 60px; }
+  .go div { flex: 1; font-size: 15px; font-weight: 600; } .go b { font-size: 20px; font-variant-numeric: tabular-nums; } .go svg { stroke: var(--fh-muted); }
+  em { display: block; font-style: normal; font-weight: 400; font-size: 13px; color: var(--fh-muted); margin-top: 1px; }
+  .item { display: flex; align-items: center; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--fh-line); }
+  .box { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--fh-faint); flex: none; display: grid; place-items: center; } .box svg { display: none; width: 14px; height: 14px; stroke-width: 3; color: var(--fh-on-accent); }
+  .name { flex: 1; font-size: 15px; } .name small { font-size: 14px; color: var(--fh-muted); margin-left: 5px; }
+  .price { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .home .box { background: var(--fh-accent); border-color: var(--fh-accent); } .home .box svg { display: block; } .home .name { color: var(--fh-faint); text-decoration: line-through; }
+
+  /* A recipe from a link */
+  .shot { position: relative; height: 168px; margin-top: 4px; } .shot img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--fh-radius-lg); display: block; }
+  .shot span { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; display: flex; align-items: center; gap: 6px; background: #000000b8; border-radius: var(--fh-radius-md); padding: 8px 12px; font-size: 13px; font-weight: 600; } .shot svg { width: 16px; height: 16px; }
+  .src { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--fh-accent); font-size: 14px; } .src svg { width: 15px; height: 15px; }
+  .lab { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--fh-muted); }
+  .two { display: grid; grid-template-columns: 1fr 118px; gap: 12px; }
+  .area { display: block; padding: 11px 14px; line-height: 1.6; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 64px; padding: 30px 16px 12px; background: linear-gradient(transparent, var(--fh-bg) 30px); }
+
+  /* The week */
+  .day { display: flex; align-items: center; gap: 12px; min-height: 74px; border-bottom: 1px solid var(--fh-line); } .day > span { width: 42px; font-size: 14px; color: var(--fh-muted); } .day.now > span { color: var(--fh-accent); font-weight: 600; }
+  .day img { width: 74px; height: 56px; object-fit: cover; border-radius: var(--fh-radius-md); } .day b { flex: 1; font-size: 15px; font-weight: 600; } .day.free b { color: var(--fh-muted); font-weight: 400; }
+  .day .slot { width: 74px; height: 56px; border-radius: var(--fh-radius-md); border: 2px dashed var(--fh-line); display: grid; place-items: center; color: var(--fh-muted); }
+  .week { margin-top: 14px; }
+
+  /* The PC window */
+  .pc { position: relative; width: 1280px; height: 760px; margin: 4px 24px 32px; background: #000; border-radius: 14px; overflow: hidden; border: 1px solid #ffffff14; }
+  .top { display: flex; align-items: center; justify-content: space-between; height: 58px; padding: 0 28px; } .top svg { width: 22px; height: 22px; }
+  .panel { position: absolute; inset: 58px 8px 8px; background: #121212; border-radius: 16px; overflow: hidden; padding: 26px 0 0; }
+  .col { width: 1040px; margin: 0 auto; } .seg { display: flex; gap: 6px; margin-bottom: 18px; } .seg span { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: var(--fh-radius-md); font-size: 13px; font-weight: 600; color: var(--fh-muted); } .seg .on { background: var(--fh-raised-2); color: var(--fh-ink); } .seg svg { width: 18px; height: 18px; }
+  .wide { display: grid; grid-template-columns: 430px 1fr; gap: 44px; align-items: start; } .wide .big { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--fh-radius-lg); display: block; }
+  .wide h1 { margin: 16px 0 12px; } .wide h2:first-child { margin-top: 0; } .wide .go { background: var(--fh-raised); } .wide .notes { font-size: 15px; line-height: 1.6; margin-top: 6px; }
+</style></head><body>
+<svg style="display:none"><defs>
+  <symbol id="cart" viewBox="0 0 24 24"><path d="M3 4h2.5l2 11h10.5l2-8H6.2M9 20h.01M17 20h.01"/></symbol><symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></symbol><symbol id="cal" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 11h14M9 3v4M15 3v4"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="more" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="less" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="pic" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01"/></symbol><symbol id="out" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+</defs></svg>
+
+<div class="row">
+<section class="phone" id="recipes"><div class="page"><h1>Recipes</h1>
+  <div class="add"><div class="field ph">Paste a link or type a name</div><div class="plus"><svg><use href="#more"/></svg></div></div>
+  <ul class="cards">
+    <li><img src="recipes/bolognai.jpg" alt=""><b>Bolognai spagetti</b><small>486 Ft a portion</small></li><li><img src="recipes/gulyas.jpg" alt=""><b>Gulyásleves</b><small>455 Ft a portion</small></li>
+    <li><img src="recipes/lecso.jpg" alt=""><b>Lecsó</b><small>539 Ft a portion</small></li><li><img src="recipes/palacsinta.jpg" alt=""><b>Palacsinta</b><small>62 Ft a portion</small></li>
+    <li><img src="recipes/paprikas.jpg" alt=""><b>Paprikás csirke</b><small>271 Ft a portion</small></li><li><img src="recipes/rakott.jpg" alt=""><b>Rakott krumpli</b><small>374 Ft a portion</small></li>
+  </ul></div><div class="nav"><svg><use href="#cart"/></svg><div class="tabs"><span><svg><use href="#list"/></svg>List</span><span class="on"><svg><use href="#book"/></svg>Recipes</span><span><svg><use href="#cal"/></svg>Week</span></div><i class="me">A</i></div></section>
+
+<section class="phone" id="recipe"><div class="page"><div class="hero"><img src="recipes/paprikas.jpg" alt=""><span class="back"><svg><use href="#left"/></svg>Recipes</span></div><h1 style="margin:10px 0 10px">Paprikás csirke</h1>
+  <div class="portions"><div class="step"><i><svg><use href="#less"/></svg></i>4 portions<i><svg><use href="#more"/></svg></i></div><span>271 Ft a portion</span></div>
+  <div class="go"><div>Lidl and Aldi<em>400 Ft less than Lidl alone</em></div><b>1 083 Ft</b><svg><use href="#right"/></svg></div><div class="btn">Add 5 items to the list</div>
+  <h2>Ingredients</h2><ul>
+    <li class="item"><i class="box"></i><span class="name">Chicken thighs<small>1 kg</small><em>Lidl</em></span><span class="price">699 Ft</span></li>
+    <li class="item"><i class="box"></i><span class="name">Onions<small>2</small><em>Lidl</em></span><span class="price">28 Ft</span></li>
+    <li class="item"><i class="box"></i><span class="name">Tomatoes<small>1</small><em>Aldi</em></span><span class="price">99 Ft</span></li>
+    <li class="item"><i class="box"></i><span class="name">Green peppers<small>1</small><em>Lidl</em></span><span class="price">108 Ft</span></li>
+    <li class="item"><i class="box"></i><span class="name">Sour cream<small>200 g</small><em>Lidl</em></span><span class="price">149 Ft</span></li>
+    <li class="item home"><i class="box"><svg><use href="#tick"/></svg></i><span class="name">Flour<small>1 tbsp</small></span></li>
+    <li class="item home"><i class="box"><svg><use href="#tick"/></svg></i><span class="name">Oil<small>3 tbsp</small></span></li>
+  </ul></div><div class="nav"><svg><use href="#cart"/></svg><div class="tabs"><span><svg><use href="#list"/></svg>List</span><span class="on"><svg><use href="#book"/></svg>Recipes</span><span><svg><use href="#cal"/></svg>Week</span></div><i class="me">A</i></div></section>
+
+<section class="phone" id="link"><div class="page"><span class="back flat"><svg><use href="#left"/></svg>Recipes</span><h1 style="margin:12px 0 12px">New recipe</h1>
+  <div class="shot"><img src="recipes/palacsinta.jpg" alt=""><span><svg><use href="#pic"/></svg>Change picture</span></div><p class="src">mindmegette.hu <svg><use href="#out"/></svg></p>
+  <div class="two"><div><span class="lab">Name</span><div class="field">Palacsinta</div></div><div><span class="lab">Portions</span><div class="field">4</div></div></div>
+  <span class="lab">Ingredients</span><div class="area">20 dkg liszt<br>2 tojás<br>3 dl tej<br>2 dl szénsavas ásványvíz<br>1 csipet só<br>0,75 dl olaj</div><span class="lab">Method</span><div class="area">Keverőtálba töltjük a tejet, hozzáadjuk a tojást, az olajat és a sót.</div></div>
+  <div class="bar"><div class="btn">Save recipe</div></div><div class="nav"><svg><use href="#cart"/></svg><div class="tabs"><span><svg><use href="#list"/></svg>List</span><span class="on"><svg><use href="#book"/></svg>Recipes</span><span><svg><use href="#cal"/></svg>Week</span></div><i class="me">A</i></div></section>
+
+<section class="phone" id="week"><div class="page"><h1 style="margin-bottom:4px">This week</h1><ul>
+    <li class="day now"><span>Today</span><img src="recipes/paprikas.jpg" alt=""><b>Paprikás csirke</b></li><li class="day"><span>Fri</span><img src="recipes/rakott.jpg" alt=""><b>Rakott krumpli</b></li>
+    <li class="day free"><span>Sat</span><i class="slot"><svg><use href="#more"/></svg></i><b>Add a dinner</b></li><li class="day"><span>Sun</span><img src="recipes/gulyas.jpg" alt=""><b>Gulyásleves</b></li>
+    <li class="day"><span>Mon</span><img src="recipes/palacsinta.jpg" alt=""><b>Palacsinta</b></li><li class="day free"><span>Tue</span><i class="slot"><svg><use href="#more"/></svg></i><b>Add a dinner</b></li><li class="day free" style="border:0"><span>Wed</span><i class="slot"><svg><use href="#more"/></svg></i><b>Add a dinner</b></li></ul>
+  <div class="week"><div class="go"><div>Lidl and Aldi<em>384 Ft less than Lidl alone</em></div><b>5 444 Ft</b><svg><use href="#right"/></svg></div><div class="btn">Add 12 items to the list</div></div></div>
+  <div class="nav"><svg><use href="#cart"/></svg><div class="tabs"><span><svg><use href="#list"/></svg>List</span><span><svg><use href="#book"/></svg>Recipes</span><span class="on"><svg><use href="#cal"/></svg>Week</span></div><i class="me">A</i></div></section>
+</div>
+
+<section class="pc" id="pc"><div class="top"><svg><use href="#cart"/></svg><i class="me">A</i></div><div class="panel"><div class="col">
+  <div class="seg"><span><svg><use href="#list"/></svg>List</span><span class="on"><svg><use href="#book"/></svg>Recipes</span><span><svg><use href="#cal"/></svg>Week</span></div>
+  <div class="wide"><div style="position:relative"><img class="big" src="recipes/paprikas.jpg" alt=""><span class="back" style="left:12px;top:12px"><svg><use href="#left"/></svg>Recipes</span><h1>Paprikás csirke</h1>
+    <div class="portions"><div class="step"><i><svg><use href="#less"/></svg></i>4 portions<i><svg><use href="#more"/></svg></i></div><span>271 Ft a portion</span></div></div>
+  <div><h2>Ingredients</h2><ul>
+    <li class="item"><i class="box"></i><span class="name">Chicken thighs<small>1 kg</small><em>Lidl</em></span><span class="price">699 Ft</span></li><li class="item"><i class="box"></i><span class="name">Onions<small>2</small><em>Lidl</em></span><span class="price">28 Ft</span></li>
+    <li class="item"><i class="box"></i><span class="name">Tomatoes<small>1</small><em>Aldi</em></span><span class="price">99 Ft</span></li><li class="item"><i class="box"></i><span class="name">Green peppers<small>1</small><em>Lidl</em></span><span class="price">108 Ft</span></li>
+    <li class="item"><i class="box"></i><span class="name">Sour cream<small>200 g</small><em>Lidl</em></span><span class="price">149 Ft</span></li><li class="item home"><i class="box"><svg><use href="#tick"/></svg></i><span class="name">Flour<small>1 tbsp</small></span></li><li class="item home"><i class="box"><svg><use href="#tick"/></svg></i><span class="name">Oil<small>3 tbsp</small></span></li></ul>
+    <div class="go" style="margin-top:16px"><div>Lidl and Aldi<em>400 Ft less than Lidl alone</em></div><b>1 083 Ft</b><svg><use href="#right"/></svg></div><div class="btn">Add 5 items to the list</div></div></div>
+</div></div></section>
+</body></html>

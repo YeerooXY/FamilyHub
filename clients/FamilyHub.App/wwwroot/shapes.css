@@ -157,15 +157,16 @@
     .shapes .sh-solvers { padding-block:2px; }
 }
 
-/* A phone on its side: the board gets the whole height under a tight header; the chips, the tray and the tools share the column beside it. */
+/* A phone on its side: the board gets the whole height under a tight header; the chips, the tray and the tools share the column beside it.
+   Topple's screen carries the class "shapes" as well, so every rule here goes through this game's own shell. */
 @media (orientation:landscape) and (max-height:500px) {
     .shapes .sd-shell.sh-shell { width:min(100%,960px); grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto minmax(0,1fr) auto; column-gap:var(--fh-space-4); }
-    .shapes .sd-header { grid-column:1 / -1; min-height:44px; }
-    .shapes .sd-header h1 { font-size:var(--fh-text-xl); }
+    .shapes .sh-shell .sd-header { grid-column:1 / -1; min-height:44px; }
+    .shapes .sh-shell .sd-header h1 { font-size:var(--fh-text-xl); }
     .shapes .sh-play { display:contents; }
     .shapes .sh-play :is(.sh-board, .sh-tray) { --sh-cell:round(down, min(calc(50cqw / var(--cols)), calc((100cqh - 72px) / var(--rows))), 1px); }
     .shapes .sh-board { grid-area:2 / 1 / -1 / 2; align-self:center; }
-    .shapes .sd-context { grid-area:2 / 2; padding:var(--fh-space-2) 0 0; }
+    .shapes .sh-shell .sd-context { grid-area:2 / 2; padding:var(--fh-space-2) 0 0; }
     .shapes .sh-note { grid-area:3 / 2; }
     .shapes :is(.sh-tray, .sh-done) { grid-area:4 / 2; }
     .shapes :is(.sh-pad, .sh-steps) { grid-area:5 / 2; padding:0; gap:0; }
