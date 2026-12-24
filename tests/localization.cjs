@@ -5,7 +5,7 @@ const test = require("node:test");
 
 const app = path.resolve(__dirname, "../clients/FamilyHub.App");
 const allowedText = new Set(["FamilyHub", "Spotify", "TMDB", "Trakt", "YouTube", "English", "Magyar",
-    "kg", "kcal", "km/h", "bpm", "RIR", "Del"]);
+    "kg", "kcal", "km", "km/h", "bpm", "RIR", "Del"]);
 
 function decodeXml(text) {
     const entities = {amp: "&", lt: "<", gt: ">", quot: '"', apos: "'"};

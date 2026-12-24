@@ -4,6 +4,10 @@ namespace FamilyHub.Client.Core;
 
 public static class PlaylistSongs
 {
+    /// <summary>The order the playlist itself has. Its owner can move songs only while it shows.</summary>
+    public const string OwnOrder = "Custom order";
+    public static bool InOwnOrder(string sort, bool descending) => sort == OwnOrder || sort == "Position" && !descending;
+
     public static bool PreparationActive(System.Text.Json.JsonElement status) =>
         status.ValueKind == System.Text.Json.JsonValueKind.Object &&
         status.TryGetProperty("state", out var state) && state.ValueKind == System.Text.Json.JsonValueKind.String &&

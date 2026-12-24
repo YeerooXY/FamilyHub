@@ -152,27 +152,27 @@ public partial class Music
     {
         if (Player.FollowingHost || Player.RemoteActive) return;
         var mix = artist.Tracks.OrderBy(_ => Random.Shared.Next()).ToList();
-        await PlayPlaylist(mix, "artist_mix");
-        _ = AddArtistReleases(artist, mix);
+        var list = new MusicPlayer.PlayingList { GoesOn = false };
+        await PlayPlaylist(mix, "artist_mix", list: list);
+        _ = AddArtistReleases(artist, mix, list);
     }
 
-    private async Task AddArtistReleases(ArtistMatch artist, List<MusicTrack> mix)
+    private async Task AddArtistReleases(ArtistMatch artist, List<MusicTrack> mix, MusicPlayer.PlayingList list)
     {
-        if (!Session.Connected) return;
         var identity = AppearanceKey;
         try
         {
+            if (!Session.Connected) return;
             var found = await Session.ArtistSongsAsync(artist.Name);
             var known = mix.Select(Similarity.SongKey).ToHashSet();
             var mixIds = mix.Select(t => t.Id).ToHashSet();
-            // The queue still belongs to this mix while a song from it is playing.
-            for (var wait = 0; wait < 20 && Player.Current is null; wait++) await Task.Delay(500);
-            if (identity != AppearanceKey || Player.FollowingHost || Player.RemoteActive || Player.Current is not { } current || !mixIds.Contains(current.Id)) return;
+            if (identity != AppearanceKey || Player.FollowingHost || Player.RemoteActive || !ReferenceEquals(list, Player.QueueIdentity)) return;
             foreach (var track in found.Tracks.OrderBy(_ => Random.Shared.Next()))
                 if (!mixIds.Contains(track.Id) && known.Add(Similarity.SongKey(track)) && !Player.Queue.Any(t => t.Id == track.Id))
                     Player.AddToQueue(track, manual: false);
         }
         catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException or System.Text.Json.JsonException) { }
+        finally { list.GoesOn = true; if (!musicDisposed) _ = TopUpQueue(); }
     }
     private Task PlayAlbumMatch(AlbumMatch album) => Player.FollowingHost || Player.RemoteActive ? Task.CompletedTask
         : PlayPlaylist(album.Tracks, "library");
@@ -180,7 +180,7 @@ public partial class Music
     {
         return RunPlaybackAt(requestedAt =>
         {
-            var playing = Player.PlayAsync(track, Session.AutoplayQueue(track), source: "search", requestedAt: requestedAt);
+            var playing = Player.PlayAsync(track, Session.AutoplayQueue(track), source: "search", requestedAt: requestedAt, list: new() { GoesOn = false });
             // The similar-songs lookup runs while the first song loads.
             var seeds = new RadioSeeds();
             seeds.Add([track]);

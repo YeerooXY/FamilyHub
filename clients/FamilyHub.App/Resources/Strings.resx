@@ -860,6 +860,7 @@
   <data name="Playlist name" xml:space="preserve"><value>Playlist name</value></data>
   <data name="Playlist options" xml:space="preserve"><value>Playlist options</value></data>
   <data name="Playlists" xml:space="preserve"><value>Playlists</value></data>
+  <data name="Playlists (tab)" xml:space="preserve"><value>Playlists</value></data>
   <data name="Posters" xml:space="preserve"><value>Posters</value></data>
   <data name="Posters and details from TMDB. " xml:space="preserve"><value>Posters and details from TMDB. </value></data>
   <data name="Posters are unavailable right now." xml:space="preserve"><value>Posters are unavailable right now.</value></data>
@@ -5044,7 +5045,7 @@
   <data name="Remove program" xml:space="preserve"><value>Remove program</value></data>
   <data name="Faster at every level" xml:space="preserve"><value>Faster at every level</value></data>
   <data name="by you" xml:space="preserve"><value>by you</value></data>
-  <data name="by {0}" xml:space="preserve"><value>by {0}</value></data>
+  <data name="by {0} (program)" xml:space="preserve"><value>by {0}</value></data>
   <data name="Adding..." xml:space="preserve"><value>Adding...</value></data>
   <data name="Removing..." xml:space="preserve"><value>Removing...</value></data>
   <data name="Added {0} to {1}." xml:space="preserve"><value>Added {0} to {1}.</value></data>

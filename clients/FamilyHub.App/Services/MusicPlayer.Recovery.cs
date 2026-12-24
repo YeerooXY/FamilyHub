@@ -208,7 +208,7 @@ public sealed partial class MusicPlayer
                 await PlayCoreAsync(repeated, queue, index, true, true, background: true);
             else if (Autoplay && (index + 1 < queue.Count || RepeatMode == "all" && !FollowingHost))
                 await NextSkippingUnavailableAsync();
-            else { waitingForNext = Autoplay && !FollowingHost; PlaybackRequested = false; deck?.SetPlaying(false); Changed?.Invoke(); }
+            else { waitingForNext = Autoplay && !FollowingHost; waitingSince = DateTime.UtcNow; PlaybackRequested = false; deck?.SetPlaying(false); Changed?.Invoke(); }
         }
         catch (Exception) { session.SetMessage("The next song could not start. Choose a song from the queue.", "error"); }
     }

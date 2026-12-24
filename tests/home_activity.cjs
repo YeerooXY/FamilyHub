@@ -188,6 +188,8 @@ async function check(browser, profileName, profile, reduced, engineName) {
         await openSettings();
         await page.getByRole('heading', {name: 'Settings', level: 1, exact: true}).waitFor();
         const server = page.getByRole('navigation', {name: 'Settings categories'}).getByRole('button', {name: 'Server', exact: true});
+        // The new screen takes the focus for its title; a key pressed before that is lost.
+        await page.waitForFunction(() => document.activeElement?.id === 'view-title');
         if (phone) await server.tap();
         else await server.press('Enter');
         await page.getByRole('region', {name: 'Server settings', exact: true}).waitFor();
@@ -212,7 +214,9 @@ async function check(browser, profileName, profile, reduced, engineName) {
     for (const [name, engine] of [['chromium', chromium], ['webkit', webkit]]) {
         const browser = await engine.launch({headless: true});
         try {
-            for (const [profileName, profile, reduced] of profiles) await check(browser, profileName, profile, reduced, name);
+            // node tests/home_activity.cjs webkit-2000 checks one profile.
+            for (const [profileName, profile, reduced] of profiles)
+                if (!process.argv[2] || process.argv[2] === name + '-' + profileName) await check(browser, profileName, profile, reduced, name);
         } finally { await browser.close(); }
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -606,7 +606,7 @@ internal sealed class DeviceInfo
     public string Name => "Test device";
     public string Model => "Test";
 }
-internal static class AppInfo
+internal static class AppUpdater
 {
-    public static string VersionString => "0.0.0";
+    public static string CurrentVersion => "0.0.0";
 }

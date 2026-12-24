@@ -25,8 +25,24 @@ public sealed partial class MusicPlayer
     /// or chosen from it. Song IDs cannot tell lists apart, because an online suggestion gets its recording's ID when it plays.</summary>
     public PlayingList QueueIdentity { get; private set; } = new();
 
-    /// <summary>Radio: the list never ends. The mark is saved with the queue, so a restart or another device keeps it going.</summary>
-    public sealed class PlayingList { public bool Radio { get; set; } }
+    public sealed class PlayingList
+    {
+        /// <summary>The list never ends. The mark is saved with the queue, so a restart or another device keeps it going.</summary>
+        public bool Radio { get; set; }
+
+        /// <summary>Similar songs follow the list's last one. Off while more of its own songs are on their way, and for a
+        /// recording that someone only checks.</summary>
+        public bool GoesOn { get; set; } = true;
+
+        /// <summary>The list has ended: the songs added from now on are similar ones. They play after all of its own songs,
+        /// even with shuffle on, and leave again when the list itself goes on.</summary>
+        public bool Extended { get; set; }
+
+        internal HashSet<MusicTrack> Similar { get; } = new(ReferenceEqualityComparer.Instance);
+    }
+
+    /// <summary>The song was added after the end of the chosen list.</summary>
+    public bool IsSimilar(MusicTrack track) => QueueIdentity.Similar.Contains(track);
 
     private MusicTrack[]? queueSnapshot;
 
@@ -44,13 +60,13 @@ public sealed partial class MusicPlayer
         if (FollowingHost) throw new InvalidOperationException("The host controls playback. Leave Listen Together to choose your own music.");
     }
 
-    public bool ReplaceUpcoming(string seedId, IEnumerable<MusicTrack> tracks, string source = "auto_dj")
+    public bool ReplaceUpcoming(string seedId, IEnumerable<MusicTrack> tracks, string source = "auto_dj", PlayingList? list = null)
     {
         RequirePlaybackControl();
         if (Current?.Id != seedId) return false;
         var candidates = tracks.Where(t => t.Id != seedId).DistinctBy(t => t.Id).ToList();
         if (candidates.Count == 0) return false;
-        upcomingReplacementRevision++; QueueIdentity = new();
+        upcomingReplacementRevision++; QueueIdentity = list ?? new();
         var keep = blending ? blendTarget + 1 : index + 1;
         if (!blending) CancelUpcoming();
         queueSnapshot = null; queue.RemoveRange(keep, queue.Count - keep);
@@ -66,6 +82,7 @@ public sealed partial class MusicPlayer
     {
         RequirePlaybackControl();
         Shuffle = !Shuffle;
+        DropSimilar();
         if (Shuffle && index >= 0 && index < queue.Count)
         {
             var shuffled = QueueSongs.ShuffledPass(queue, index, manualQueue, Random.Shared, blending);
@@ -85,7 +102,12 @@ public sealed partial class MusicPlayer
         var next = blending ? blendTarget + 1 : index + 1;
         if (next >= queue.Count)
         {
-            if (RepeatMode == "off" || FollowingHost || queue.Count == 0) return Task.CompletedTask;
+            if (RepeatMode == "off" || FollowingHost || queue.Count == 0)
+            {
+                // Similar songs may still be on their way: the first one starts as soon as it is here.
+                if (PlaybackRequested && !FollowingHost) nextWanted = UserPlaybackRevision;
+                return Task.CompletedTask;
+            }
             next = 0;
         }
         if (Current?.PlaybackVersion is not ("preview-hls" or "preview-source") && preparedTrack?.PlaybackVersion is not ("preview-hls" or "preview-source")
@@ -93,7 +115,7 @@ public sealed partial class MusicPlayer
         var sequence = queue;
         if (Shuffle && !FollowingHost && !manualQueue.Contains(queue[next]) && !nextChosen && !ReferenceEquals(preparedTrack, queue[next]))
         {
-            var chosen = Random.Shared.Next(next, queue.Count);
+            var chosen = Random.Shared.Next(next, ShuffleEnd(next));
             if (chosen != next)
             {
                 sequence = queue.ToList();
@@ -123,6 +145,36 @@ public sealed partial class MusicPlayer
         if (!background) UserPlaybackRevision++;
         return PlayCoreAsync(queue[index - 1], queue, index - 1, PlaybackRequested, advance: true, background: background);
     });
+
+    // Shuffle goes through the list's own songs first; the similar ones after its end wait for their turn.
+    private int ShuffleEnd(int next)
+    {
+        var similar = IsSimilar(queue[next]) ? -1 : queue.FindIndex(next, IsSimilar);
+        return similar < 0 ? queue.Count : similar;
+    }
+
+    /// <summary>The list itself goes on: it repeats, or shuffle starts it again or puts it back in order. The similar songs
+    /// after its end leave, unless one is already playing; its next end finds new ones.</summary>
+    private void DropSimilar()
+    {
+        var at = blending ? blendTarget : index;
+        if (!QueueIdentity.Extended || at < 0 || at >= queue.Count || IsSimilar(queue[at])) return;
+        queueSnapshot = null;
+        for (var i = queue.Count - 1; i > at; i--) if (IsSimilar(queue[i])) queue.RemoveAt(i);
+        QueueIdentity = new();
+    }
+
+    // A prepared recording takes the place of its entry, and stays a queued or a similar song.
+    private MusicTrack TakePlace(MusicTrack entry, MusicTrack track)
+    {
+        foreach (var marked in new[] { manualQueue, QueueIdentity.Similar })
+            if (marked.Remove(entry)) { track = track with { }; marked.Add(track); queueSnapshot = null; }
+        return track;
+    }
+
+    // Songs added after the end of the chosen list are recorded as the app's choice, not as part of a playlist.
+    private string SourceOf(MusicTrack track) => manualQueue.Contains(track) ? "queue"
+        : IsSimilar(track) || queueSource == "search" ? "auto_dj" : queueSource;
 
     /// <summary>Shuffle off: the songs after the current one follow the list's own order again
     /// (queued songs stay first), like Spotify.</summary>
@@ -158,11 +210,16 @@ public sealed partial class MusicPlayer
         return name;
     }
 
+    /// <summary>Music plays, or its list ended a moment ago: the next song starts as soon as there is one. Ten minutes of
+    /// silence end the wait, so music never starts by itself later in the day.</summary>
+    public bool GoingOn => PlaybackRequested || waitingForNext && DateTime.UtcNow - waitingSince < TimeSpan.FromMinutes(10);
+
     public Task ContinueQueueAsync(long revision) => MainThread.InvokeOnMainThreadAsync(() =>
     {
-        if (!waitingForNext || UserPlaybackRevision != revision || Preparing || FollowingHost || RemoteActive || index + 1 >= queue.Count)
+        if (!(waitingForNext ? GoingOn : nextWanted == UserPlaybackRevision)
+            || UserPlaybackRevision != revision || Preparing || FollowingHost || RemoteActive || index + 1 >= queue.Count)
             return Task.CompletedTask;
-        waitingForNext = false;
+        waitingForNext = false; nextWanted = null;
         PlaybackRequested = true;
         return NextSkippingUnavailableAsync(() => NextCoreAsync(background: true));
     });
@@ -196,7 +253,8 @@ public sealed partial class MusicPlayer
             }
             if (first < 0) first = insertion;
             queue.Insert(insertion++, entry);
-            if (!manual) order.Add(entry);
+            if (!manual && QueueIdentity.Extended) QueueIdentity.Similar.Add(entry);
+            else if (!manual) order.Add(entry);
             changed = true;
         }
         if (changed)

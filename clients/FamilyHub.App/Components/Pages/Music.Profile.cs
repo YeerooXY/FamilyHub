@@ -92,7 +92,7 @@ public partial class Music
         CancelAlbumLookup(); fullAlbum = preparedAlbum = null; albumWaiting = null;
         view = "Hub"; profileMenu = false; addingProfile = false; selectedId = ""; selectedAlbum = null; selectedArtist = null; artistSongs = null; editing = null; CancelArtistLookup(); ClearPlaylists(); CancelOnline(); selectedOnline = null; onlineSongs = null;
         searchResults = []; filter = ""; genre = ""; showPlaybackCache = false;
-        playlistFilter = "All"; playlistSearch = ""; playlistSort = "Recent";
+        playlistFilter = "All"; playlistSearch = "";
         pendingFocus = "content";
         if (keepDeepLink) { lastRoute = null; ApplyDeepLink(); }
     }

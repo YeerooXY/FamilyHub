@@ -161,7 +161,7 @@
 
     private Task Preview(MusicTrack recording) => Player.Current?.Id == recording.Id
         ? Player.ToggleAsync()
-        : RunPlaybackAt.InvokeAsync(requestedAt => Player.PlayAsync(recording, [recording], 0, source: "search", requestedAt: requestedAt));
+        : RunPlaybackAt.InvokeAsync(requestedAt => Player.PlayAsync(recording, [recording], 0, source: "search", requestedAt: requestedAt, list: new() { GoesOn = false }));
 
     private async Task Replace(int choice, MusicTrack recording)
     {

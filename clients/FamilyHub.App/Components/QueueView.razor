@@ -4,8 +4,12 @@
 <div id="queue" class="library-list unified-song-list">
 @{ var queuedTracks = Player.Queue.ToList(); }
 @{ var queueStart = Math.Max(0, Player.QueueIndex - 3); }
+@{ var similarStart = queuedTracks.FindIndex(queueStart, Player.IsSimilar); }
 @foreach (var position in Enumerable.Range(queueStart, Math.Max(0, Math.Min(queuedTracks.Count - queueStart, Shown("queue")))))
-{ @TrackRow(queuedTracks[position], queuedTracks, false, position) }
+{
+    @if (position == similarStart) { <h2 @key="@("similar-heading")" class="queue-similar-heading">@L["Similar songs"]</h2> }
+    @TrackRow(queuedTracks[position], queuedTracks, false, position)
+}
 </div>
 @PageEnd(queuedTracks.Count - queueStart)
 

@@ -87,7 +87,8 @@
 .playlist-action-bar .album-get .fh-spinner { width: var(--fh-icon-md); height: var(--fh-icon-md); }
 .playlist-action-bar .album-get[aria-disabled=true] { cursor: progress; }
 .albums-found { margin-top: var(--fh-space-5); }
-.albums-found-heading { margin: 0 0 var(--fh-space-3); font-size: var(--fh-text-lg); font-weight: var(--fh-weight-bold); }
+.albums-found-heading, .queue-similar-heading { margin: 0 0 var(--fh-space-3); font-size: var(--fh-text-lg); font-weight: var(--fh-weight-bold); }
+.queue-similar-heading { margin-top: var(--fh-space-5); }
 @media (prefers-reduced-motion: reduce) { .album-get-progress > span { transition: none; } }
 /* Desktop: the action strip has its own side padding and a 40 px fade below; status and errors sit inside it, level with the buttons. */
 @media (min-width: 721px) {

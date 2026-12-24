@@ -63,7 +63,7 @@ public sealed partial class MusicPlayer
         if (!early && (attemptedNext == key || Environment.TickCount64 < retryUpcomingAt)) return;
         if (Shuffle && !FollowingHost && !nextChosen && !manualQueue.Contains(queue[next]))
         {
-            var chosen = Random.Shared.Next(next, queue.Count);
+            var chosen = Random.Shared.Next(next, ShuffleEnd(next));
             queueSnapshot = null;
             (queue[next], queue[chosen]) = (queue[chosen], queue[next]);
             key = requestVersion + ":" + next + ":" + queue[next].Id;
@@ -128,8 +128,7 @@ public sealed partial class MusicPlayer
             token.ThrowIfCancellationRequested();
             if (version != requestVersion || next >= queue.Count || !ReferenceEquals(queue[next], original) || standby is null) return;
             track = session.PlaybackRecording(session.CurrentRecording(track), path);
-            if (manualQueue.Remove(original)) { track = track with { }; manualQueue.Add(track); queueSnapshot = null; }
-            queue[next] = track;
+            queue[next] = track = TakePlace(original, track);
             incomingFailed = false;
             standby.Stop(); playActions.Remove(standby); standby.TransportEnabled = false; standby.Volume = 0;
             MarkStream(standby, path);
@@ -255,7 +254,7 @@ public sealed partial class MusicPlayer
                 () => PlaybackRequested, SetBlendGain, cancellation.Token, () => incomingFailed, elapsed);
             if (version != requestVersion || !blending) return;
             FinishListening(completed ? "completed" : "skipped");
-            eventSource = manualQueue.Contains(incomingTrack) ? "queue" : queueSource == "search" ? "auto_dj" : queueSource;
+            eventSource = SourceOf(incomingTrack);
             eventFinalized = false;
             eventStarted = incomingOwner == session.HistoryOwner && !session.PlaybackPreferences.ListeningHistoryPaused ? incomingStarted : null;
             eventOwner = incomingOwner; incomingStarted = null;

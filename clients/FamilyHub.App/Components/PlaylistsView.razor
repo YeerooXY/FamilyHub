@@ -80,7 +80,7 @@ else
 
     private static readonly string[] PlaylistOrders = ["Recent", "Alphabetical", "Most songs"], AlbumOrders = ["Alphabetical", "Most songs", "Artist"];
     private bool AlbumMode => Filter == "Albums";
-    // Albums have no play history, so the playlists' Recent order shows them A to Z.
+    // A remembered order that the list does not offer falls back to the usual one.
     private string ShownSort => AlbumMode && !AlbumOrders.Contains(Sort) ? "Alphabetical" : !AlbumMode && !PlaylistOrders.Contains(Sort) ? "Recent" : Sort;
 
     // The card to start a playlist leads the list; a search shows only what it found.

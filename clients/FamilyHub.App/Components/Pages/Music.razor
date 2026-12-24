@@ -157,7 +157,7 @@ else
             else if (slot == "Playlists")
             {
                     <PlaylistsView Active="active" Filter="@playlistFilter" FilterChanged="SetPlaylistFilter"
-                                   Search="@playlistSearch" Sort="@playlistSort" Collection="playlistCollection" Playlists="@(active ? FilteredPlaylists().ToList() : [])"
+                                   Search="@playlistSearch" Sort="@(playlistFilter == "Albums" ? playlistCollection.AlbumSort : playlistCollection.Sort)" Collection="playlistCollection" Playlists="@(active ? FilteredPlaylists().ToList() : [])"
                                    HasPlaylists="@(Session.Playlists.Count > 0)" PlaylistKey="PlaylistKey" OpenPlaylist="OpenPlaylist"
                                    SearchPlaylists="SearchPlaylists" ClearPlaylistSearch="ClearPlaylistSearch" ClearPlaylistFilters="ClearPlaylistFilters"
                                    OpenPlaylistSort="OpenPlaylistSort" SortPlaylists="SortPlaylists" NewPlaylist="NewPlaylist"
@@ -174,7 +174,7 @@ else
             {
                     <PlaylistDetailView Playlist="selected" SelectedId="@selectedId" InitialReviewIndex="initialPlaylistReviewIndex"
                                         DeviceTracks="PlaylistDeviceTracks(selected)" @bind-SongSearch="songSearch" SongSearchOpen="songSearchOpen"
-                                        SongSort="@songSort" SongDescending="songDescending" PageLimit="playlistLimit"
+                                        SongSort="@SongOrder.Sort" SongDescending="SongOrder.Descending" PageLimit="playlistLimit"
                                         Busy="busy" Pinned="playlistCollection.Pinned.Contains(PlaylistKey(selected))" ShowPause="ShowPause"
                                         AllPlaylists="AllPlaylists" ToggleShuffle="ToggleShuffle" OpenImportFeedback="OpenImportFeedback"
                                         OpenPreload="OpenPreload" OpenRemovePlaylistDownloads="OpenRemovePlaylistDownloads"
@@ -182,7 +182,7 @@ else
                                         EditPlaylist="adding => EditPlaylist(selected, adding)" TogglePlaylistPin="() => TogglePlaylistPin(selected)"
                                         DeleteFromMenu="DeleteFromMenu" ToggleSongSearch="ToggleSongSearch"
                                         PlaylistSearchKey="PlaylistSearchKey" PlaylistEmptyAction="PlaylistEmptyAction"
-                                        SongSortChanged="sort => (songSort, songDescending) = sort" AppendPlaylistPage="page => AppendPlaylistPage(page.Playlist, page.Limit)"
+                                        SongSortChanged="SortSongs" AppendPlaylistPage="page => AppendPlaylistPage(page.Playlist, page.Limit)"
                                         FindPlaylistRecording="FindPlaylistRecording" OpenPlaylistPicker="OpenPlaylistPicker" OpenReportSong="OpenReportSong"
                                         QueueTrack="QueueTrack" Download="Download" RunAction="Run" RunPlayback="RunPlayback"
                                         RunPlaybackAt="action => RunPlaybackAt(action)"

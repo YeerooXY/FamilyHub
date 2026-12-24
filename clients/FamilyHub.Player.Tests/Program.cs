@@ -6,6 +6,7 @@ static (MusicSession Session, MusicPlayer Player) Setup()
 {
     var session = new MusicSession(); var player = new MusicPlayer(session); player.Attach(new()); return (session, player);
 }
+await ListEndChecks.RunAsync();
 var tracks = Enumerable.Range(0, 8).Select(i => new MusicTrack(i % 2 == 0 ? "duplicate" : $"id{i}", $"Occurrence {i}", "Artist")).ToList();
 {
     var session = new MusicSession();

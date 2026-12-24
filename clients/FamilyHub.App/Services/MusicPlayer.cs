@@ -34,6 +34,9 @@ public sealed partial class MusicPlayer(MusicSession session)
     private double filteredDrift;
     private int largeDriftSamples, driftDirection;
     private bool waitingForNext;
+    internal DateTime waitingSince;
+    // Next was pressed on the last song, at this point; a later play, pause or seek takes the wish back.
+    private long? nextWanted;
     private long upcomingReplacementRevision;
     private int syncSeeks;
     private bool uiActive = true;
@@ -61,6 +64,7 @@ public sealed partial class MusicPlayer(MusicSession session)
             if (value is not ("off" or "all" or "one")) throw new ArgumentException("Choose repeat off, all or one.");
             if (repeatMode == value) return;
             RequirePlaybackControl(); repeatMode = value;
+            if (value != "off") DropSimilar();
             if (!blending) CancelUpcoming();
             Changed?.Invoke(); if (Playing) WarmNext();
         }

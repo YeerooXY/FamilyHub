@@ -50,7 +50,7 @@
     // The search looks in the names and in who made them.
     IEnumerable<(FitnessEntry Entry, CardioProgram Program, string By)> Rows =>
         Mine.Select(entry => (entry, entry.ToCardioProgram(), L["by you"].Value))
-            .Concat(Family.Select(entry => (entry, entry.ToCardioProgram(), L["by {0}", entry.Author ?? ""].Value)))
+            .Concat(Family.Select(entry => (entry, entry.ToCardioProgram(), L["by {0} (program)", entry.Author ?? ""].Value)))
             .Where(row => Matches(row.Item2.Name) || Matches(row.Item3));
     bool BeepShown => Matches(L["Beep test"].Value);
     bool Matches(string text) => System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, query.Trim(),

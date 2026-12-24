@@ -214,6 +214,7 @@ MusicPopupHost.CardioFixture.Map(app);
 PlaylistAddsFixture.Map(app);
 app.MapGet("/fixture/similar-seeds", () => FixtureApi.SimilarSeeds.ToArray());
 app.MapPost("/fixture/similar-release", () => FixtureApi.SimilarRelease.TrySetResult());
+app.MapPost("/fixture/song-end", () => FixtureDeck.Last?.EndSong());
 app.MapPost("/fixture/playlist-step/{step:int}", (int step) => FixtureApi.PlaylistStep = step);
 app.MapPost("/fixture/wordle-reset/{seconds:int}", (int seconds) =>
 {
@@ -414,8 +415,11 @@ static class PlatformStubs
 sealed class FixtureDeck : IAudioDeck
 {
     public event Action? Changed;
-    public event Action? Ended { add { } remove { } }
+    public event Action? Ended;
     public event Action<string>? Failed;
+    public static FixtureDeck? Last { get; private set; }
+    public FixtureDeck() => Last = this;
+    public void EndSong() => Ended?.Invoke();
     public bool Opening => false;
     public bool PlaybackRequested => Playing;
     public bool Playing { get; private set; }
@@ -879,12 +883,14 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             var offset = payload.RootElement.GetProperty("offset").GetInt32();
             await SimilarRelease.Task.WaitAsync(token);
             await Task.Delay(300, token);
-            if (Startup == "similar-endless")
+            if (Startup is "similar-endless" or "similar-list")
             {
                 // Every artist brings six songs by artists nobody has asked about yet: the first one 0 to 5, Band 0 the next six.
-                // Closed pages of earlier checks keep their radios, so other artists get an empty answer.
+                // Closed pages of earlier checks keep their radios, so other artists get an empty answer. In similar-list a
+                // library artist brings the first six too, after any list.
                 var artist = payload.RootElement.GetProperty("seed_artist").GetString()!;
-                var band = artist == "fixture seed" ? -1 : artist.StartsWith("band ") ? int.Parse(artist[5..]) : -2;
+                var band = artist == "fixture seed" || Startup == "similar-list" && !artist.StartsWith("band ") ? -1
+                    : artist.StartsWith("band ") ? int.Parse(artist[5..]) : -2;
                 if (offset == 0 && band > -2) SimilarSeeds.Enqueue(artist);
                 return new(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(new { state = "ready", from_deezer = true,
                     results = Enumerable.Range((band + 1) * 6, offset == 0 && band > -2 ? 6 : 0).Select(i => new { id = "deezer:" + (7000 + i), title = "Endless " + i, channel = "Band " + i, saved = false }) }) };

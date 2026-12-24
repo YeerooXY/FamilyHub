@@ -28,6 +28,7 @@ public partial class Music
         var key = PlaylistKey(playlist);
         playlistCollection.Pinned.Remove(key);
         playlistCollection.Recent.Remove(key);
+        playlistCollection.Orders.Remove(key);
         await SavePlaylistCollection();
         selectedId = "";
         await JS.InvokeVoidAsync("familyhub.closeDialog", "delete-playlist-dialog", "create-playlist");
@@ -61,11 +62,27 @@ public partial class Music
     private bool playlistTransitionPending;
     private int? initialPlaylistReviewIndex;
     private string selectedId = "";
-    private string playlistFilter = "All", playlistSearch = "", playlistSort = "Recent";
-    public sealed record PlaylistCollection(List<string> Pinned, List<string> Recent);
+    private string playlistFilter = "All", playlistSearch = "";
+    /// <summary>What this device remembers about a profile's playlists: pinned and recent ones, the order chosen inside each
+    /// playlist ("-" in front of the column: descending), and the orders of the playlists and the albums.</summary>
+    public sealed record PlaylistCollection(List<string> Pinned, List<string> Recent)
+    {
+        public Dictionary<string, string> Orders { get; init; } = [];
+        public string Sort { get; set; } = "Recent";
+        public string AlbumSort { get; set; } = "Alphabetical";
+    }
     private PlaylistCollection playlistCollection = new([], []);
-    private string songSearch = "", songSort = "Custom order";
-    private bool songSearchOpen, songDescending;
+    private string songSearch = "";
+    private bool songSearchOpen;
+    // The order chosen in a playlist stays until it is changed there (24 Dec 2026: every visit went back to the playlist's own order).
+    private (string Sort, bool Descending) SongOrder => !playlistCollection.Orders.TryGetValue(selectedId, out var order) ? (PlaylistSongs.OwnOrder, false)
+        : order.StartsWith('-') ? (order[1..], true) : (order, false);
+    private Task SortSongs((string Sort, bool Descending) order)
+    {
+        if (order.Sort == PlaylistSongs.OwnOrder) playlistCollection.Orders.Remove(selectedId);
+        else playlistCollection.Orders[selectedId] = (order.Descending ? "-" : "") + order.Sort;
+        return SavePlaylistCollection();
+    }
     private int playlistLimit = ListPage;
     private void ToggleSongSearch()
     {
@@ -95,7 +112,7 @@ public partial class Music
                     || System.Text.RegularExpressions.Regex.IsMatch(p.Name, @"\bmix(?:es)?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase),
                 _ => true
             }) && (text.Length == 0 || comparison.IndexOf(p.Name, text, options) >= 0 || comparison.IndexOf(p.OwnerName ?? "", text, options) >= 0));
-        return playlistSort switch
+        return playlistCollection.Sort switch
         {
             "Alphabetical" => playlists.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase),
             "Most songs" => playlists.OrderByDescending(p => p.Tracks.Count),
@@ -120,7 +137,7 @@ public partial class Music
     }
     private void ClearPlaylistFilters()
     {
-        playlistFilter = "All"; playlistSearch = ""; playlistSort = "Recent";
+        playlistFilter = "All"; playlistSearch = "";
         pendingFocus = "playlist-filter-all";
     }
     private async Task TogglePlaylistPin(MusicPlaylist playlist)
@@ -147,7 +164,8 @@ public partial class Music
     private Task OpenPlaylistSort() => JS.InvokeVoidAsync("familyhub.showDialog", "playlist-sort-options", "playlist-sort-recent", "playlist-sort").AsTask();
     private async Task SortPlaylists(string order)
     {
-        playlistSort = order;
+        if (playlistFilter == "Albums") playlistCollection.AlbumSort = order; else playlistCollection.Sort = order;
+        await SavePlaylistCollection();
         await JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-sort-options", "playlist-sort");
     }
     private Task PlaylistEmptyAction()
@@ -179,7 +197,7 @@ public partial class Music
         if (view != "Playlists") await Navigate("Playlists");
         viewHistory.Visit(CurrentRoute, new("Playlists", PlaylistKey(playlist)));
         selectedId = PlaylistKey(playlist); playlistTransitionPending = true;
-        playlistLimit = ListPage; songDescending = false; songSearch = ""; songSort = "Custom order"; songSearchOpen = false;
+        playlistLimit = ListPage; songSearch = ""; songSearchOpen = false;
         await RememberPlaylist(playlist);
         pendingFocus = "view-title";
     }
@@ -244,9 +262,12 @@ public partial class Music
         shown = Math.Max(shown, entry.Position + 1);
         pendingFocus = entry.FocusId;
     }
+    // Adds a playlist's songs to its queue as the server prepares them, for as long as that list is playing. With startAt the
+    // list starts with the first song that is ready, unless the listener has chosen something else by then.
     private async Task FollowPlaylistPreparation(MusicPlaylist playlist, List<int> positions, List<MusicTrack> initial,
-        long revision, string identity, long? startAt = null, long? startRequest = null)
+        MusicPlayer.PlayingList list, string identity, long? startAt = null, long? startRequest = null)
     {
+        var revision = Player.UserPlaybackRevision;
         var api = Session.Api!;
         var owner = string.IsNullOrEmpty(playlist.OwnerId) ? "" : "&owner_id=" + Uri.EscapeDataString(playlist.OwnerId);
         var path = "/api/playlists/" + Uri.EscapeDataString(playlist.Id) + "/prepare?follow=1" + owner;
@@ -254,8 +275,9 @@ public partial class Music
         var originalEntries = positions.Count == playlist.Tracks.Count ? null
             : positions.Select(i => PlaylistSongs.EntryKey(playlist.Tracks[i])).ToHashSet();
         bool Current() => !musicDisposed && identity == AppearanceKey && Session.Connected
-            && Player.UserPlaybackRevision == revision && !Player.FollowingHost && !Player.RemoteActive
-            && (startAt is null || playbackNoticeVersion == startRequest);
+            && !Player.FollowingHost && !Player.RemoteActive
+            && (startAt is null ? ReferenceEquals(list, Player.QueueIdentity)
+                : Player.UserPlaybackRevision == revision && playbackNoticeVersion == startRequest);
         try
         {
             using var timeout = new CancellationTokenSource();
@@ -276,8 +298,7 @@ public partial class Music
                     var available = ready.ToList();
                     if (available.Count > 0)
                     {
-                        await Player.PlayAsync(available[0], available, source: "playlist:" + playlist.Id, requestedAt: requestedAt);
-                        revision++;
+                        await Player.PlayAsync(available[0], available, source: "playlist:" + playlist.Id, requestedAt: requestedAt, list: list);
                         startAt = null;
                         if (albumWaiting == startRequest) { albumWaiting = null; await InvokeAsync(StateHasChanged); }
                         if (!Current()) return;
@@ -293,7 +314,7 @@ public partial class Music
                         Player.AddToQueue(track, manual: false);
                         appended = true;
                     }
-                    if (appended) _ = ContinuePreparedQueue(revision);
+                    if (appended) _ = ContinuePreparedQueue(Player.UserPlaybackRevision);
                 }
                 if (!active)
                 {
@@ -313,6 +334,8 @@ public partial class Music
         }
         finally
         {
+            list.GoesOn = true;
+            if (!musicDisposed) _ = TopUpQueue();
             if (startRequest is not null && albumWaiting == startRequest)
             {
                 albumWaiting = null;

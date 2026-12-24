@@ -237,6 +237,8 @@ body[data-theme] { --focus:var(--accent-blue); --lilac:var(--accent-blue); }
 body[data-theme] .avatar { background:var(--accent-blue); color:var(--on-accent); }
 body[data-theme] input[type=checkbox] { accent-color:var(--accent-blue); }
 body[data-theme] .song-primary.is-current strong,body[data-theme] .song-playing { color:var(--accent-blue); }
+/* The web page's bar at the row's edge lies under the cover here, and only its rounded end showed. */
+.song-primary.is-current { box-shadow:none; }
 body[data-theme] #shuffle-toggle[aria-pressed=true] { color:var(--accent-blue); background:color-mix(in srgb,var(--accent-blue) 12%,transparent); }
 
 /* The shared Paddock palette supplies glass tint, focus and motion accents. */

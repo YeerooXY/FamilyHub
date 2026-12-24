@@ -163,6 +163,14 @@ class MovieImportTests(unittest.TestCase):
         self.assertEqual(movie_import.library_records(cfg), {film: ('june', 'Tears.of.Steel.2012.1080p.WEB-DL')})
         with closing(sqlite3.connect(self.database)) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM download_requests').fetchone(), (0,))
+        # nCore's releases reach the search with their language after the name.
+        self.row.update(hash='c' * 40, name='Minions.2015.1080p.Blu-ray.HuN-Grp')
+        movie_import.record_request(cfg, self.row['name'] + ' HUN', '', 'june')
+        self.files.return_value.clear()
+        self.video('pack/minions.mkv')
+        self.importer().poll()
+        film = self.roots[1] / 'Minions (2015)' / 'Minions (2015).mkv'
+        self.assertEqual(movie_import.library_records(cfg)[film], ('june', 'Minions.2015.1080p.Blu-ray.HuN-Grp'))
         # An episode keeps the name of its own file, and a download from elsewhere has nobody's name.
         self.row.update(hash='b' * 40, name='Peaky.Blinders.S01.1080p.BluRay')
         self.files.return_value.clear()

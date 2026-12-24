@@ -1,5 +1,15 @@
 # Interface verification
 
+## 24 December 2026 Music: similar songs after a list, orders that stay
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Queue with "Similar songs" behind the list's own ones | Windows Chromium 1280, Mac WebKit, Pixel 7 and iPhone 13 (emulated). No sideways scroll. | Unchanged. | The rows keep their keys; the heading takes no focus. | A level 2 heading under the screen's title. | English and Hungarian; leaves with repeat. |
+| Playlist, playlists and albums: a chosen order after leaving, another list and a restart | Same profiles. | Unchanged. | Unchanged. | The status line names the order as before. | English and Hungarian. |
+| Phone bottom row | Pixel 7 and iPhone 13. Each name on one line, inside the window. | Unchanged. | Unchanged. | Screen readers get the full names. | English and Hungarian. |
+
+[Record](list-end-and-orders-2026-12-24/README.md). Real phones and a real Mac remain.
+
 ## 24 December 2026 Movies: the timing label under a subtitle
 
 "Synced to the film's own subtitles" replaced "Synced to the film's English subtitles". Layout in English and Hungarian at 360, 390, 750 × 342 and 1280 px on Chromium and WebKit; states, focus, keyboard and announcements on eight emulated profiles. [Record](automatic-languages-2026-12-23/README.md). Real phones and a real Mac remain.

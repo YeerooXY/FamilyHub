@@ -2,12 +2,12 @@ using FamilyHub.Client.Core;
 
 namespace FamilyHub.App.Services;
 
-/// <summary>Keeps a queue going (Quick play, or the radio of a song): asks the server for the next songs, never repeating one,
+/// <summary>Keeps a queue going (Quick play, the radio of a song, or similar songs after the end of any other list): asks the server for the next songs, never repeating one,
 /// whenever the queue runs low. It belongs to the player page, so it keeps working after the screen that started it is closed.
 /// The fetch gets the songs to leave out, the number of the request and where to put songs as they come in.</summary>
 public sealed class QueueFeed(Func<IReadOnlyCollection<string>, int, Action<IEnumerable<MusicTrack>>, CancellationToken, Task> fetch)
 {
-    public const int LowWater = 10, MaxExclude = 1000;
+    public const int LowWater = 10, ListEnd = 3, MaxExclude = 1000;
     private static readonly TimeSpan Retry = TimeSpan.FromSeconds(20);
     private readonly HashSet<string> seen = new(StringComparer.Ordinal);
     private readonly List<string> order = [];

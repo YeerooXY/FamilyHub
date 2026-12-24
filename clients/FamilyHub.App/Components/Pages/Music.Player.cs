@@ -180,12 +180,12 @@ public partial class Music
     private object? fedQueue;
     private Task PlayQuick(QuickPlayLaunch launch) => RunPlaybackAt(requestedAt =>
     {
-        var playing = Player.PlayAsync(launch.Tracks[0], launch.Tracks, source: "quick_play", requestedAt: requestedAt);
+        var playing = Player.PlayAsync(launch.Tracks[0], launch.Tracks, source: "quick_play", requestedAt: requestedAt, list: new() { GoesOn = false });
         FeedQueue(launch.Feed);
         return playing;
     });
-    // Quick play and the radio of a song never end: when few songs are left the feed adds the next batch to the queue
-    // it was started for, and it stops as soon as the listener plays another list.
+    // The music never ends: when few songs are left the feed adds the next batch to the queue it was started for (Quick play,
+    // the radio of a song, or similar songs after any other list), and it stops as soon as the listener plays another list.
     private void FeedQueue(QueueFeed feed)
     {
         if (!ReferenceEquals(feed, queueFeed)) queueFeed?.Stop();
@@ -194,16 +194,22 @@ public partial class Music
         Player.QueueIdentity.Radio = true;
         _ = TopUpQueue();
     }
+    private bool ListEnding => Player.QueueIdentity.GoesOn && Player.Autoplay && Player.RepeatMode == "off"
+        && Player.Queue.Count - Player.QueueIndex - 1 <= QueueFeed.ListEnd;
     private async Task TopUpQueue()
     {
         if (Player.Current is null || Player.FollowingHost || Player.RemoteActive) return;
         if (!ReferenceEquals(fedQueue, Player.QueueIdentity)) { queueFeed?.Stop(); queueFeed = null; }
         if (queueFeed is not { } feed)
         {
-            // A radio that came back after a restart, or moved here from another device, goes on from the songs it has.
-            if (!Player.QueueIdentity.Radio || !Player.PlaybackRequested || !Session.Connected) return;
+            if (!Player.GoingOn || !Session.Connected) return;
             var seeds = new RadioSeeds();
-            seeds.Add(Player.Queue);
+            // A radio that came back after a restart, or moved here from another device, goes on from the songs it has.
+            if (Player.QueueIdentity.Radio) seeds.Add(Player.Queue);
+            // Any other list goes on with songs like its last ones (24 Dec 2026: "Recently played" holds six songs, and the
+            // music stopped after the sixth).
+            else if (ListEnding) { Player.QueueIdentity.Extended = true; seeds.Add(Player.Queue.Reverse()); }
+            else return;
             KeepRadioGoing(seeds);
             return;
         }
@@ -221,17 +227,18 @@ public partial class Music
     private Task PlayHomeTracks((IEnumerable<MusicTrack> Tracks, long RequestedAt) play) =>
         PlayPlaylist(play.Tracks, "library", play.RequestedAt);
     private Task PlayPlaylist(IEnumerable<MusicTrack> tracks, string source, long? originalRequest = null,
-        MusicPlaylist? follow = null, List<int>? positions = null) => RunPlaybackAt(async requestedAt =>
+        MusicPlaylist? follow = null, List<int>? positions = null, MusicPlayer.PlayingList? list = null) => RunPlaybackAt(async requestedAt =>
     {
         var available = Session.Connected ? tracks as List<MusicTrack> ?? tracks.ToList() : tracks.Where(t => Session.LocalPath(t) is not null).ToList();
         if (available.Count == 0) throw new InvalidOperationException("No playable recordings are available. Download songs while connected.");
         // Shuffle starts at a random song but keeps the list's order; the player picks each next song
         // at random, so turning shuffle off continues in playlist order from the current song.
         if (Player.Shuffle) { var start = Random.Shared.Next(available.Count); available = available.Skip(start).Concat(available.Take(start)).ToList(); }
-        var revision = Player.UserPlaybackRevision + 1;
         var identity = AppearanceKey;
-        await Player.PlayAsync(available[0], available, source: source, requestedAt: requestedAt);
-        if (follow is not null && positions is not null && Session.Connected && Player.UserPlaybackRevision == revision)
-            _ = FollowPlaylistPreparation(follow, positions, available, revision, identity);
+        // Songs of the playlist that are still being prepared come before similar ones.
+        var following = follow is not null && positions is not null && Session.Connected;
+        var playing = list ?? new() { GoesOn = !following };
+        await Player.PlayAsync(available[0], available, source: source, requestedAt: requestedAt, list: playing);
+        if (following) _ = FollowPlaylistPreparation(follow!, positions!, available, playing, identity);
     }, originalRequest);
 }

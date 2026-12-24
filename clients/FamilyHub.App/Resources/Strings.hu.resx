@@ -862,6 +862,7 @@
   <data name="Playlist name" xml:space="preserve"><value>A lejátszási lista neve</value></data>
   <data name="Playlist options" xml:space="preserve"><value>Listabeállítások</value></data>
   <data name="Playlists" xml:space="preserve"><value>Lejátszási listák</value></data>
+  <data name="Playlists (tab)" xml:space="preserve"><value>Listák</value></data>
   <data name="Posters" xml:space="preserve"><value>Borítók</value></data>
   <data name="Posters and details from TMDB. " xml:space="preserve"><value>Borítók és adatok a TMDB-től. </value></data>
   <data name="Posters are unavailable right now." xml:space="preserve"><value>A borítók jelenleg nem érhetők el.</value></data>
@@ -5044,7 +5045,7 @@
   <data name="Remove program" xml:space="preserve"><value>Program törlése</value></data>
   <data name="Faster at every level" xml:space="preserve"><value>Szintenként gyorsabb</value></data>
   <data name="by you" xml:space="preserve"><value>tőled</value></data>
-  <data name="by {0}" xml:space="preserve"><value>készítette: {0}</value></data>
+  <data name="by {0} (program)" xml:space="preserve"><value>készítette: {0}</value></data>
   <data name="Adding..." xml:space="preserve"><value>Hozzáadás...</value></data>
   <data name="Removing..." xml:space="preserve"><value>Eltávolítás...</value></data>
   <data name="Added {0} to {1}." xml:space="preserve"><value>{0} hozzáadva ide: {1}.</value></data>

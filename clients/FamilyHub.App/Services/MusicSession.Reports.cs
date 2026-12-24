@@ -94,7 +94,7 @@ public sealed partial class MusicSession
         var platform = DeviceInfo.Current.Platform == DevicePlatform.Android ? "android"
             : DeviceInfo.Current.Platform == DevicePlatform.iOS ? "ios"
             : DeviceInfo.Current.Platform == DevicePlatform.WinUI ? "windows" : "other";
-        var version = AppInfo.VersionString;
+        var version = AppUpdater.CurrentVersion; // the package's own version is 0.1.0.0 on Windows
         try
         {
             while (true)

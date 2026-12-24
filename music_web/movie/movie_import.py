@@ -63,7 +63,8 @@ def release_hash(value, magnet):
 
 
 def job_key(title, ident):
-    return ident or ('title:' + plain_title(title).casefold())
+    # Prowlarr adds the language to a title from nCore; the torrent keeps its own name.
+    return ident or ('title:' + plain_title(title).casefold().removesuffix(' hun'))
 
 
 def record_request(cfg, title, ident, profile):

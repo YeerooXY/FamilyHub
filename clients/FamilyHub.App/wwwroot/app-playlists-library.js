@@ -4,7 +4,10 @@ const appPlaylistsLibrary = {
             let saved;
             try { saved = JSON.parse(localStorage.getItem('familyhub:playlist-collection:' + key)); } catch {}
             const ids = value => Array.isArray(value) ? [...new Set(value.filter(id => typeof id === 'string'))] : [];
-            return {pinned:ids(saved?.pinned), recent:ids(saved?.recent).slice(0, 12)};
+            const text = (value, fallback) => typeof value === 'string' ? value : fallback;
+            const orders = Object.fromEntries(Object.entries(saved?.orders ?? {}).filter(([, order]) => typeof order === 'string'));
+            return {pinned:ids(saved?.pinned), recent:ids(saved?.recent).slice(0, 12), orders,
+                sort:text(saved?.sort, 'Recent'), albumSort:text(saved?.albumSort, 'Alphabetical')};
         };
         window.familyhub.savePlaylistCollection = (key, collection) => {
             try { localStorage.setItem('familyhub:playlist-collection:' + key, JSON.stringify(collection)); } catch {}

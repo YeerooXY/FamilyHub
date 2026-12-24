@@ -90,7 +90,7 @@ public sealed partial class MusicPlayer
     {
         if (incomingStarted is { } started && !FollowingHost && standby is { } audible && preparedTrack is { } track)
             session.QueueListeningEvent(track, started, audible.Position, audible.Duration, audible.Position, outcome,
-                manualQueue.Contains(track) ? "queue" : queueSource == "search" ? "auto_dj" : queueSource, incomingOwner);
+                SourceOf(track), incomingOwner);
         incomingStarted = null;
     }
 

@@ -68,7 +68,7 @@ public partial class Music
         editing = null;
         if (created && view == "Playlists") viewHistory.Visit(CurrentRoute, new("Playlists", PlaylistKey(playlist)));
         selectedId = PlaylistKey(playlist);
-        playlistLimit = ListPage; songSearch = ""; songSort = "Custom order"; songSearchOpen = false;
+        playlistLimit = ListPage; songSearch = ""; songSearchOpen = false;
         pendingFocus = "view-title";
         await RememberPlaylist(playlist);
     }

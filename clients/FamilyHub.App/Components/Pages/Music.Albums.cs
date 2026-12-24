@@ -106,16 +106,16 @@ public partial class Music
     private List<LibraryAlbum> ShownLibraryAlbums()
     {
         var all = AllLibraryAlbums();
-        if (shownAlbums is { } cached && ReferenceEquals(cached.Source, all) && cached.Search == playlistSearch && cached.Sort == playlistSort)
+        if (shownAlbums is { } cached && ReferenceEquals(cached.Source, all) && cached.Search == playlistSearch && cached.Sort == playlistCollection.AlbumSort)
             return cached.Result;
         var found = LibraryAlbums.Search(all, playlistSearch);
-        List<LibraryAlbum> result = playlistSort switch
+        List<LibraryAlbum> result = playlistCollection.AlbumSort switch
         {
             "Most songs" => found.OrderByDescending(a => a.Tracks.Count).ThenBy(a => a, Comparer<LibraryAlbum>.Create(LibraryAlbums.Order)).ToList(),
             "Artist" => found.OrderBy(a => a.Artist, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a, Comparer<LibraryAlbum>.Create(LibraryAlbums.Order)).ToList(),
             _ => found.ToList()
         };
-        shownAlbums = (all, playlistSearch, playlistSort, result);
+        shownAlbums = (all, playlistSearch, playlistCollection.AlbumSort, result);
         return result;
     }
 
@@ -306,7 +306,7 @@ public partial class Music
                 if (start >= playlist.Tracks.Count) return;
                 var positions = Enumerable.Range(start, playlist.Tracks.Count - start).ToList();
                 albumWaiting = request;
-                _ = FollowPlaylistPreparation(playlist, positions, [], revision, identity, requestedAt, request);
+                _ = FollowPlaylistPreparation(playlist, positions, [], new() { GoesOn = false }, identity, requestedAt, request);
             }
             finally { albumStarting = false; }
         });

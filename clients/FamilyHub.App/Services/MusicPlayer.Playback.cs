@@ -45,7 +45,7 @@ public sealed partial class MusicPlayer
     }
 
     public Task PlayAsync(MusicTrack track, IEnumerable<MusicTrack>? sequence = null, int? sequenceStartIndex = null,
-        string source = "library", long? requestedAt = null)
+        string source = "library", long? requestedAt = null, PlayingList? list = null)
     {
         var started = requestedAt ?? PlaybackTimestamp();
         RequirePlaybackControl();
@@ -57,14 +57,14 @@ public sealed partial class MusicPlayer
             Autoplay = true;
             FinishListening("skipped"); queueSource = source;
             return PlayCoreAsync(track, sequence, sequenceStartIndex, true, requestedAt: started,
-                keepQueueOnFailure: source == "quick_play", newShufflePass: Shuffle && !FollowingHost);
+                keepQueueOnFailure: source == "quick_play", newShufflePass: Shuffle && !FollowingHost, list: list);
         });
     }
 
     private async Task PlayCoreAsync(MusicTrack track, IEnumerable<MusicTrack>? sequence, int? sequenceStartIndex, bool play,
         bool advance = false, bool retry = false, bool background = false, PlayAction? action = null,
         long? requestedAt = null, string? retrySource = null, bool directStream = false, bool keepQueueOnFailure = false,
-        bool newShufflePass = false)
+        bool newShufflePass = false, PlayingList? list = null)
     {
         var started = requestedAt ?? PlaybackTimestamp();
         if (deck is null) throw new InvalidOperationException("Player is starting. Try again.");
@@ -85,7 +85,7 @@ public sealed partial class MusicPlayer
         if (!retry)
         {
             FinishListening("skipped");
-            eventSource = manualQueue.Contains(track) ? "queue" : advance && queueSource == "search" ? "auto_dj" : queueSource;
+            eventSource = advance ? SourceOf(track) : manualQueue.Contains(track) ? "queue" : queueSource;
             eventFinalized = false; eventStarted = null;
         }
         if (Current?.Id != track.Id) resumePosition = null;
@@ -97,16 +97,17 @@ public sealed partial class MusicPlayer
         CancelUpcoming(keepReady: openedNext is not null); preparation?.Cancel();
         using var cancellation = new CancellationTokenSource(retrySource is null ? TimeSpan.FromMinutes(10) : TimeSpan.FromSeconds(12));
         preparation = cancellation;
-        preparing = true; waitingForNext = false; PlaybackRequested = play; sourceReady = false; resumeStartPending = false;
+        preparing = true; waitingForNext = false; nextWanted = null; PlaybackRequested = play; sourceReady = false; resumeStartPending = false;
         if (!ReferenceEquals(sequence, queue)) queueSnapshot = null;
         partialRestore = null;
         queue.Clear(); queue.AddRange(selected); index = selectedIndex;
-        if (!advance && !previousQueue.Select(t => t.Id).SequenceEqual(selected.Select(t => t.Id))) QueueIdentity = new();
-        if (!advance) order = selected.ToList();
+        if (!advance && (list is not null || !previousQueue.Select(t => t.Id).SequenceEqual(selected.Select(t => t.Id)))) QueueIdentity = list ?? new();
+        if (!advance) order = selected.Where(entry => !IsSimilar(entry)).ToList();
         if (!advance) manualQueue.Clear(); else manualQueue.Remove(selected[selectedIndex]);
         if (newShufflePass)
         {
             selected = QueueSongs.ShuffledPass(selected, selectedIndex, manualQueue, Random.Shared);
+            if (QueueIdentity.Extended) selected = [selected[0], .. selected.Skip(1).OrderBy(IsSimilar)];
             selectedIndex = index = 0;
             queueSnapshot = null; queue.Clear(); queue.AddRange(selected);
         }
@@ -171,7 +172,7 @@ public sealed partial class MusicPlayer
                 var original = order.FindIndex(entry => entry.Id == selected[selectedIndex].Id);
                 if (original >= 0) order[original] = track;
             }
-            Current = track; queue[index] = track; session.PinPlayback(track.Id);
+            Current = queue[index] = track = TakePlace(queue[index], track); session.PinPlayback(track.Id);
             // Before the new song counts as ready, or the old one's last position is taken for it.
             if (holding) deck.Stop();
             sourceReady = true; deck.TransportEnabled = !FollowingHost; ApplyVolumes();
@@ -292,6 +293,8 @@ public sealed partial class MusicPlayer
             if (deck is null || Current is null || RemoteActive) return;
             var interrupted = PlaybackInterrupted;
             var start = play ?? (interrupted || !PlaybackRequested);
+            // Play and pause after the end of a list are about its last song: the next one no longer cuts in.
+            waitingForNext = false;
             if (play.HasValue && start == PlaybackRequested && !interrupted) return;
             if (localUserAction) UserPlaybackRevision++;
             if (localUserAction && start) session.MarkLocalPlayback();
@@ -355,7 +358,7 @@ public sealed partial class MusicPlayer
     {
         RequirePlaybackControl();
         if (!CanSeek || deck is null || !double.IsFinite(seconds)) return;
-        if (!background) UserPlaybackRevision++;
+        if (!background) { UserPlaybackRevision++; waitingForNext = false; }
         ControlRevision++;
         if (!sourceReady && resumePosition is not null)
         {

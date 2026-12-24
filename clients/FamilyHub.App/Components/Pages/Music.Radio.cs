@@ -13,7 +13,8 @@ public partial class Music
     private string? radioProgress;
     private bool radioPaused => radioProgress?.StartsWith("Radio preparation paused", StringComparison.Ordinal) == true;
     // The normal library refresh is every three minutes; radio needs each new recording now.
-    private async Task FillRadioQueue(MusicPlaylist radio, MusicTrack seed, string identity, bool startedSeed, CancellationToken token)
+    private async Task FillRadioQueue(MusicPlaylist radio, MusicTrack seed, string identity, bool startedSeed, MusicPlayer.PlayingList playing,
+        CancellationToken token)
     {
         var api = Session.Api!;
         var queued = Player.Queue.Select(t => t.Id).Append(seed.Id).ToHashSet();
@@ -40,7 +41,7 @@ public partial class Music
                     .Where(t => t.Id != seed.Id && Similarity.SongKey(t) != Similarity.SongKey(seed)).ToList();
                 if (list is null && candidates.Count > 0)
                 {
-                    if (!startedSeed && !Player.ReplaceUpcoming(seed.Id, candidates, source: "radio"))
+                    if (!startedSeed && !Player.ReplaceUpcoming(seed.Id, candidates, source: "radio", list: playing))
                     {
                         await Task.Delay(1500, token);
                         continue;
@@ -87,7 +88,12 @@ public partial class Music
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception) { if (Current()) { error = "Radio preparation was interrupted. Open the playlist to check its progress."; await InvokeAsync(StateHasChanged); } }
-        finally { if (!token.IsCancellationRequested && identity == AppearanceKey) { if (!paused || !Current()) radioProgress = null; await InvokeAsync(StateHasChanged); } }
+        finally
+        {
+            playing.GoesOn = true;
+            if (!musicDisposed) _ = TopUpQueue();
+            if (!token.IsCancellationRequested && identity == AppearanceKey) { if (!paused || !Current()) radioProgress = null; await InvokeAsync(StateHasChanged); }
+        }
     }
     private Task StartHomeRadio((MusicTrack Track, bool ArtistOnly) seed) => StartSongRadio(seed.Track, seed.ArtistOnly);
     private Task PlayHomeMix(List<MusicTrack> tracks) => PlayPlaylist(tracks, "radio");
@@ -115,14 +121,15 @@ public partial class Music
         finally { radioProgress = null; }
         if (!RadioIsCurrent()) return;
         var startedSeed = currentId != seed.Id;
+        var playing = new MusicPlayer.PlayingList { GoesOn = false };
         if (startedSeed)
         {
-            await Player.PlayAsync(seed, source: "radio", requestedAt: requestedAt);
+            await Player.PlayAsync(seed, source: "radio", requestedAt: requestedAt, list: playing);
             if (identity != AppearanceKey || Player.FollowingHost || Player.RemoteActive
                 || Player.Current?.Id != seed.Id || Player.UserPlaybackRevision != revision + 1) return;
         }
         radioCancellation = new();
-        _ = FillRadioQueue(radio, seed, identity, startedSeed, radioCancellation.Token);
+        _ = FillRadioQueue(radio, seed, identity, startedSeed, playing, radioCancellation.Token);
         if (view == origin && selectedId == originPlaylist)
         {
             await JS.InvokeVoidAsync("familyhub.focus", "content");

@@ -72,7 +72,7 @@
             <input id="playlist-song-search" type="search" aria-label="@L["Search in playlist"].Value" placeholder="@L["Search in playlist"].Value" disabled="@(!SongSearchOpen)" @bind:get="SongSearch" @bind:set="(string value) => SongSearchChanged.InvokeAsync(value)" @bind:event="oninput" @onkeydown="PlaylistSearchKey" />
         </div>
     </div>
-    <span class="sr" role="status">@L[playlistPositions.Count == 1 ? "{0} song" : "{0} songs", playlistPositions.Count]. @(SongSort == "Custom order" ? L["Playlist order"] : L[SongDescending ? "{0}, descending" : "{0}, ascending", L[SongSort].Value])</span>
+    <span class="sr" role="status">@L[playlistPositions.Count == 1 ? "{0} song" : "{0} songs", playlistPositions.Count]. @(SongSort == PlaylistSongs.OwnOrder ? L["Playlist order"] : L[SongDescending ? "{0}, descending" : "{0}, ascending", L[SongSort].Value])</span>
     @if (playlistPositions.Count == 0)
     { <Notice Level="empty" Message="@(selected.Tracks.Count == 0 ? "No songs in this playlist." : "No songs match these filters.")"
         ActionLabel="@(selected.Tracks.Count == 0 ? (selected.CanEdit ? "Choose songs for this playlist" : "Browse other playlists") : "Reset playlist song filters")"
@@ -85,7 +85,7 @@
     @{ var pageLimit = PageLimit; var pagePlaylist = SelectedId; }
     @{ var retryUnavailable = Busy || transfer.DownloadUnavailable; }
     <div class="library-list unified-song-list playlist-song-list">
-    @{ var canReorder = Session.Connected && selected.CanEdit && SongSort == "Custom order" && string.IsNullOrWhiteSpace(SongSearch); }
+    @{ var canReorder = Session.Connected && selected.CanEdit && PlaylistSongs.InOwnOrder(SongSort, SongDescending) && string.IsNullOrWhiteSpace(SongSearch); }
     @for (var visibleIndex = 0; visibleIndex < Math.Min(playlistPositions.Count, pageLimit); visibleIndex++)
     {
         var position = playlistPositions[visibleIndex];
@@ -120,7 +120,7 @@
     [Parameter] public string SongSearch { get; set; } = "";
     [Parameter] public EventCallback<string> SongSearchChanged { get; set; }
     [Parameter] public bool SongSearchOpen { get; set; }
-    [Parameter] public string SongSort { get; set; } = "Custom order";
+    [Parameter] public string SongSort { get; set; } = PlaylistSongs.OwnOrder;
     [Parameter] public bool SongDescending { get; set; }
     [Parameter] public int PageLimit { get; set; }
     [Parameter] public bool Busy { get; set; }
@@ -167,8 +167,9 @@
 
     private static string Aria(bool value) => value ? "true" : "false";
 
-    private List<int> VisiblePlaylistPositions(MusicPlaylist playlist) =>
-        PlaylistSongs.Positions(playlist, Session.Resolve, SongSearch, SongSort, SongDescending, entry => PlaylistContributor(playlist, entry).Name);
+    private List<int> VisiblePlaylistPositions(MusicPlaylist playlist) => Positions(playlist, SongSearch);
+    private List<int> Positions(MusicPlaylist playlist, string search) =>
+        PlaylistSongs.Positions(playlist, Session.Resolve, search, SongSort, SongDescending, entry => PlaylistContributor(playlist, entry).Name);
 
     private RenderFragment SortHeader(string column, string? label = null) => @<button type="button"
         class="playlist-column-label" data-tooltip="@L[column]" data-sort="@column"
@@ -180,7 +181,7 @@
     private Task SortPlaylistSongs(string column)
     {
         if (SongSort != column) return SongSortChanged.InvokeAsync((column, false));
-        return SongSortChanged.InvokeAsync(SongDescending ? ("Custom order", false) : (column, true));
+        return SongSortChanged.InvokeAsync(SongDescending ? (PlaylistSongs.OwnOrder, false) : (column, true));
     }
 
     private Task PlayVisiblePlaylist(MusicPlaylist playlist, List<int> positions) =>
@@ -249,7 +250,7 @@
     {
         if (Player.FollowingHost || playlist.Tracks.Count == 0) return;
         await ClosePlaylistOptions.InvokeAsync();
-        var playable = playlist.Tracks.Select(Session.Resolve).OfType<MusicTrack>()
+        var playable = Positions(playlist, "").Select(i => Session.Resolve(playlist.Tracks[i])).OfType<MusicTrack>()
             .Where(track => Session.Connected || Session.LocalPath(track) is not null).ToList();
         var device = playable.Count > 0 ? await Player.QueueSongsAsync(playable, playNext) : null;
         var missing = playlist.Tracks.Count - playable.Count;

@@ -242,7 +242,7 @@ public partial class CatalogueReviewPanel
     {
         var requestedAt = MusicPlayer.PlaybackTimestamp();
         if (Player.FollowingHost || Session.Library.FirstOrDefault(t => t.Id == id && t.Saved) is not { } track) return;
-        try { await Player.PlayAsync(track, requestedAt: requestedAt); }
+        try { await Player.PlayAsync(track, requestedAt: requestedAt, list: new() { GoesOn = false }); }
         catch (Exception) { error = "Could not play this recording. Try listening again."; }
     }
 
