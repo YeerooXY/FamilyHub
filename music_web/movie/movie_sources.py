@@ -1,14 +1,11 @@
 """Service addresses and the small icons release sources show."""
-import http.client
-import ipaddress
 import io
-import socket
-import ssl
 import struct
 import urllib.error
 import urllib.parse
 import urllib.request
 
+from ..public_fetch import connect
 
 try:
     from PIL import Image
@@ -70,21 +67,11 @@ def icon_type(data):
 
 
 def fetch_source_icon(base):
-    origin = urllib.parse.urlsplit(base)
-    port = origin.port or (443 if origin.scheme == 'https' else 80)
-    if origin.scheme not in ('http', 'https') or not origin.hostname or origin.username is not None or port not in (80, 443):
+    connection = connect(base, 4)
+    if connection is None:
         return None
-    addresses = [ipaddress.ip_address(info[4][0]) for info in
-                 socket.getaddrinfo(origin.hostname, port, type=socket.SOCK_STREAM)]
-    # Pin the resolved address so a DNS change or redirect cannot send the request to a private service.
-    if not addresses or any(not address.is_global or address.is_multicast or address.is_reserved for address in addresses):
-        return None
-    connection = http.client.HTTPConnection(str(addresses[0]), port, timeout=4)
     try:
-        connection.connect()
-        if origin.scheme == 'https':
-            connection.sock = ssl.create_default_context().wrap_socket(connection.sock, server_hostname=origin.hostname)
-        connection.request('GET', '/favicon.ico', headers={'Host': origin.netloc, 'Accept': 'image/png, image/x-icon'})
+        connection.request('GET', '/favicon.ico', headers={'Host': urllib.parse.urlsplit(base).netloc, 'Accept': 'image/png, image/x-icon'})
         reply = connection.getresponse()
         if reply.status != 200:
             return None

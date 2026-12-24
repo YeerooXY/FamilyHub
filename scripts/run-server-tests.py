@@ -22,7 +22,7 @@ KNOWN = {
 
 pattern = sys.argv[1] if len(sys.argv) > 1 else 'test_*.py'
 suite = unittest.defaultTestLoader.discover(str(ROOT / 'tests'), pattern=pattern, top_level_dir=str(ROOT / 'tests'))
-result = unittest.TextTestRunner(verbosity=0, stream=open('nul' if sys.platform == 'win32' else '/dev/null', 'w')).run(suite)
+result = unittest.TextTestRunner(verbosity=0, stream=open('nul' if sys.platform == 'win32' else '/dev/null', 'w', encoding='utf-8')).run(suite)
 problems = [test.id() for test, _ in result.failures + result.errors]
 new = sorted({name for name in problems if not any(name.startswith(known) for known in KNOWN)})
 print(f'{result.testsRun} tests, {len(problems)} failing, {len(problems) - len(new)} of them known, {len(new)} new.')
