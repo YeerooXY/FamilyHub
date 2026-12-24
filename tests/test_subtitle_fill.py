@@ -119,6 +119,47 @@ class Provider(Case):
         self.provider.add.assert_not_called()
 
 
+@unittest.skipUnless(hasattr(os, 'O_PATH'), 'Linux media paths')
+class Timing(Case):
+    def setUp(self):
+        super().setUp()
+        self.film = self.film('Film', stream('eng', external=True), stream('hun', external=True))
+        self.provider.retime.side_effect = lambda video, code: self.timed(**{code: 'embedded'})
+
+    def timed(self, **methods):
+        path = self.root / subtitle_sync.METADATA
+        entries = json.loads(path.read_text()) if path.exists() else {}
+        entries.update({f'Film.{code}.srt': dict(method=method, synced_at='') for code, method in methods.items()})
+        path.write_text(json.dumps(entries))
+
+    def codes(self):
+        self.provider.retime.reset_mock()
+        self.run_fill(self.film)
+        return [call.args for call in self.provider.retime.call_args_list]
+
+    def test_what_nothing_could_line_up_is_tried_again_with_what_followed_it(self):
+        self.timed(en='unknown', hu='english')
+        self.assertEqual(self.codes(), [(self.film.video, 'en'), (self.film.video, 'hu')])
+        self.assertEqual(self.codes(), [])
+        self.provider.add.assert_not_called()
+
+    def test_an_interrupted_one_is_finished_and_the_others_stay(self):
+        for methods, expected in ((dict(en='release', hu='pending'), ['hu']), (dict(en='audio', hu='english'), []), (dict(en='offset', hu='embedded'), [])):
+            self.timed(**methods)
+            self.assertEqual([code for _, code in self.codes()], expected)
+
+    def test_a_failure_waits_and_nothing_is_read_while_somebody_watches(self):
+        self.timed(en='unknown', hu='release')
+        self.library.watching.return_value = True
+        self.assertEqual(self.codes(), [])
+        self.library.watching.return_value = False
+        self.provider.retime.side_effect = FileNotFoundError
+        self.assertEqual(len(self.codes()), 1)
+        self.assertEqual(self.codes(), [])
+        self.now[0] += 2 * DAY
+        self.assertEqual(len(self.codes()), 1)
+
+
 @unittest.skipUnless(hasattr(os, 'O_PATH') and shutil.which('ffmpeg') and shutil.which('ffprobe'), 'Linux media paths and FFmpeg')
 class Own(Case):
     def build(self, *tracks):

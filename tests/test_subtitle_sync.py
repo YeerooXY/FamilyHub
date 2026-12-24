@@ -27,6 +27,7 @@ class AlignmentTests(unittest.TestCase):
         self.enterContext(patch.object(subtitle_sync, 'alass_path', return_value=Path('/opt/alass')))
         self.enterContext(patch.object(Path, 'resolve', lambda path, strict=False: path))
         self.enterContext(patch.object(subtitle_sync, 'media_command', return_value=b'20.0\n'))
+        self.size = self.enterContext(patch.object(subtitle_sync.os.path, 'getsize', return_value=5_000_000_000))
         self.priority = self.enterContext(patch.object(subtitle_sync, 'background_command', side_effect=lambda command, **_: command))
         self.enterContext(patch.object(importer, 'read_file', side_effect=lambda path, size: path.read_bytes()))
 
@@ -40,7 +41,8 @@ class AlignmentTests(unittest.TestCase):
         return patch.object(subtitle_sync, 'run_tool', side_effect=run)
 
     def test_native_alass_limits_and_reference(self):
-        for reference, timeout in ((None, 600), (srt(2), 120)):
+        for reference, size, timeout in ((None, 5_000_000_000, 600), (None, 72_000_000_000, 1800), (srt(2), 72_000_000_000, 120)):
+            self.size.return_value = size
             with self.subTest(timeout=timeout), self.output(srt(3)) as run:
                 self.assertEqual(subtitle_sync.align(self.video, srt(1), reference), srt(3))
                 command, cwd, env, limit = run.call_args.args
@@ -92,6 +94,20 @@ class AlignmentTests(unittest.TestCase):
 
 
 class ReferenceTests(unittest.TestCase):
+    def setUp(self):
+        self.pictures = self.enterContext(patch.object(importer, 'picture_reference', return_value=None))
+
+    def test_the_films_own_picture_times_come_before_other_files_and_audio(self):
+        video, data, aligned = Path('/library/Film.mkv'), srt(1), srt(3)
+        self.pictures.return_value = srt(2)
+        with patch.object(importer, 'embedded_text', return_value={}), patch.object(importer, 'read_sidecar') as read, \
+                patch.object(subtitle_sync, 'align', return_value=aligned) as align:
+            for code in ('en', 'hu'):
+                self.assertEqual(importer.time_subtitle(video, 0, code, data, 'ffmpeg', 'ffprobe'), (aligned, 'embedded'))
+                align.assert_called_with(video, data, srt(2))
+                self.pictures.assert_called_with(video, code, data)
+            read.assert_not_called()
+
     def test_embedded_reference_precedes_audio_and_is_never_aligned_to_itself(self):
         video = Path('/library/Film.mkv')
         data, embedded, aligned = srt(1), srt(2), srt(3)

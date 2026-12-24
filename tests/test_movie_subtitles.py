@@ -189,7 +189,11 @@ class SubtitleGateway(Base):
         self.root = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.object(audio_tracks, 'LIBRARIES', {'movies': self.root, 'tv': self.root}))
         register = subtitles.register
-        self.enterContext(patch.object(subtitles, 'register', side_effect=lambda *args: register(*args, http=self.http)))
+
+        def connect(*args):
+            self.automatic = register(*args, http=self.http)
+            return self.automatic
+        self.enterContext(patch.object(subtitles, 'register', side_effect=connect))
         super().setUp()
         self.enterContext(patch('music_web.movie.movie_media.urllib.request.build_opener',
                                 return_value=Mock(open=self.jellyfin)))
@@ -305,6 +309,21 @@ class SubtitleSidecarTests(SubtitleGateway):
         self.assertEqual(output.read_bytes(), aligned)
         self.assertEqual(self.go(self.client, 'GET', poll).json, {'en': {'method': 'audio', 'state': 'idle'}})
         self.http.open.assert_not_called()
+
+    def test_the_automatic_work_lines_up_a_subtitle_again(self):
+        video = self.root / 'Film.mkv'
+        video.touch()
+        output = video.with_suffix('.hu.srt')
+        output.write_bytes(CUE.encode())
+        aligned = CUE.replace('00:00:01,000', '00:00:00,500').encode()
+        for answer, method in (((CUE.encode(), None), 'unknown'), ((aligned, 'embedded'), 'embedded')):
+            with patch.object(movie_subtitle_import, 'time_subtitle', return_value=answer) as time:
+                self.automatic.retime(video, 'hu')
+            self.assertEqual(time.call_args.args[2:4], ('hu', CUE.encode()))
+            self.assertEqual(output.read_bytes(), answer[0])
+            self.assertEqual(json.loads((self.root / subtitle_sync.METADATA).read_bytes())[output.name]['method'], method)
+        with self.assertRaises(FileNotFoundError):
+            self.automatic.retime(video, 'en')
 
     def test_library_reports_on_demand_sidecar_timing_without_paths(self):
         video = self.root / 'Film.mkv'

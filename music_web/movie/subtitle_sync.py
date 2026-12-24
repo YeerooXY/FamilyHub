@@ -27,6 +27,7 @@ JOBS_LOCK = Lock()
 RUNNING = set()
 FAILED = {}
 BUSY = 'Another subtitle sync is in progress. Try again in a moment.'
+SLOWEST = 40_000_000  # bytes a second that a film is read at while the disk has other work
 
 
 def cue_end_times(data):
@@ -109,7 +110,7 @@ def align(video, subtitle_bytes, reference_bytes=None):
             command = background_command([prlimit, f'--as={ADDRESS_LIMIT}', '--', str(alass), reference,
                                           'incorrect.srt', 'out.srt'], nice=19)
             env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'ALASS_FFMPEG_PATH': ffmpeg, 'ALASS_FFPROBE_PATH': probe}
-            run_tool(command, directory, env, 600 if reference_bytes is None else 120)
+            run_tool(command, directory, env, max(600, os.path.getsize(video) / SLOWEST) if reference_bytes is None else 120)
             from .movie_subtitle_import import read_file
             output = parse_subtitle(read_file(scratch / 'out.srt', MAX_FILE), 'en')
             cues = cue_end_times(output)

@@ -377,6 +377,12 @@ def register(app, cfg, body, allow, library_for, http=None):
             start_sync(*args, queue=True, wait=True)
         return not existing
 
+    def retime(video, language):
+        """Lines up a subtitle that is already there with its video."""
+        with opened(video.parent, directory=True) as folder, opened(video) as video_fd:
+            args = video, language, os.fstat(video_fd), os.stat(f'{video.stem}.{language}.srt', dir_fd=folder, follow_symlinks=False)
+        start_sync(*args, queue=True, wait=True)
+
     @app.post('/api/movies/subtitle')
     def movie_subtitle():
         if g.user not in cfg.get('JELLYFIN_PROFILES', {}):
@@ -449,4 +455,4 @@ def register(app, cfg, body, allow, library_for, http=None):
         except library_errors:
             return jsonify(error='Could not check subtitle timing. Try again later.'), 502
 
-    return SimpleNamespace(ready=automatic.ready, add=add)
+    return SimpleNamespace(ready=automatic.ready, add=add, retime=retime)

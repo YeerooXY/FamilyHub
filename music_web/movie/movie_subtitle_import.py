@@ -15,6 +15,7 @@ from .movie_subtitles import (LANGUAGES, MAX_FILE, TIMESTAMP, SubtitleError, sid
                               subtitle_text, read_sidecar, write_sidecar)
 from ..resources import background_command
 from . import subtitle_sync
+from .picture_times import picture_times
 from ..logs import swallowed
 
 
@@ -219,6 +220,19 @@ def extract_english(ffmpeg, video, index):
         return None
 
 
+def picture_reference(video, code, data):
+    """The times of the video's own picture subtitles as an SRT file without words, or None."""
+    if video.suffix.lower() != '.mkv':
+        return None
+    try:
+        with opened(video) as fd, open(fd, 'rb', buffering=0, closefd=False) as file:
+            shown = picture_times(file, code, len(CUE_TIME.findall(data.decode('utf-8'))))
+    except (OSError, ValueError, LookupError) as error:
+        swallowed(__name__, 'picture_reference', error)
+        return None
+    return ''.join(f'{n}\n{timestamp(start)} --> {timestamp(end)}\n{n}\n\n' for n, (start, end) in enumerate(shown, 1)).encode() or None
+
+
 def sync_offset(data, report):
     gaps = []
     start = None
@@ -275,9 +289,10 @@ def time_subtitle(video, folder, code, data, ffmpeg, ffprobe, *, embedded=None, 
         reference = extract_english(ffmpeg, video, tracks.get('en'))
         if reference == data:
             return data, 'release'
-        if reference:
-            method = 'embedded'
-    else:
+    reference = reference or picture_reference(video, code, data)
+    if reference:
+        method = 'embedded'
+    elif code != 'en':
         name = f'{video.stem}.en.srt'
         if not subtitle_sync.sync_running(video, name):
             try:

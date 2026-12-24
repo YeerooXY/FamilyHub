@@ -203,11 +203,16 @@ no work on a film while somebody is watching.
 **Subtitles.** Text subtitles inside a video are written out beside it, so a
 player does not wait for them. The rest comes from OpenSubtitles.com with
 `OPENSUBTITLES_API_KEY`, `OPENSUBTITLES_USERNAME` and
-`OPENSUBTITLES_PASSWORD`, and gets its timing from the film. New films come
-first, then the next two episodes of shows somebody watches, the other films
-and the other episodes. A third of each day's downloads stays free for people
-who ask in the app. A title without a result is tried again after 2, 4, 8 and
-16 days, then every 30.
+`OPENSUBTITLES_PASSWORD`. New films come first, then the next two episodes of
+shows somebody watches, the other films and the other episodes. A third of
+each day's downloads stays free for people who ask in the app. A title without
+a result is tried again after 2, 4, 8 and 16 days, then every 30.
+
+A downloaded subtitle is lined up with the film. A Blu-ray copy holds picture
+subtitles, and the index of the file lists when each one shows, so this takes
+under a minute even in a 74 GB film. Without them FamilyHub listens to the
+whole sound, and a larger file gets more time. A subtitle that could not be
+lined up, or whose turn a restart ended, gets another try.
 
 Jellyfin can download exact matches as well. Set both libraries to English and
 Hungarian subtitles and turn off the setting that skips downloads when the
