@@ -228,7 +228,7 @@ class MovieImport:
             release_folder = save / relative.parts[0] if len(relative.parts) > 1 else None
             paths = related_files(source, episode, listed, release_folder)
             try:
-                movie_subtitle_import.import_subtitles(video, source, paths, self.ffmpeg, self.ffprobe)
+                movie_subtitle_import.import_subtitles(video, source, paths, self.ffprobe)
             except movie_subtitle_import.MEDIA_ERRORS + (movie_subtitles.SubtitleError,):
                 log.warning('Movie import could not save a subtitle sidecar.')
             import_sound(video, source, paths, self.ffmpeg, self.ffprobe)

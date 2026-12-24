@@ -48,6 +48,7 @@ COMMENT = re.compile(r'comment|komment', re.I)
 MAX_SECONDS = 6 * 3600
 # Keep the sound where its time stamps put it: silence for a late start and for gaps.
 TIMELINE = 'aresample=async=1:first_pts=0'
+PATIENCE = 60  # seconds that background work gives FFprobe, because the disk may be busy
 PAGE = 4
 HISTORY = 32
 
@@ -251,11 +252,11 @@ def duration(value):
         return None
 
 
-def probe_audio(tool, path, expected=None):
+def probe_audio(tool, path, expected=None, timeout=4):
     raw = media_command(tool, path, ['-select_streams', 'a', '-show_entries',
                          'stream=index,codec_name,channels,start_time,duration:stream_tags=language,title:'
                          'stream_disposition=comment:format=start_time,duration',
-                         '-of', 'json'], timeout=4, probe=True, expected=expected)
+                         '-of', 'json'], timeout=timeout, probe=True, expected=expected)
     result = json.loads(raw)
     file = result.get('format', {})
     total, begins = duration(file.get('duration')), duration(file.get('start_time')) or 0
@@ -270,9 +271,9 @@ def english(streams):
     return next((s['index'] for s in streams if s['language'].split('-')[0] in ('en', 'eng') and not s.get('comment')), None)
 
 
-def read_features(ffmpeg, path, index, output, smooth, expected):
-    media_command(ffmpeg, path, ['-map', f'0:{index}', '-vn', '-sn', '-dn', '-t', str(MAX_SECONDS),
-                                '-af', TIMELINE, '-ac', '1', '-ar', '8000', '-f', 's16le', str(output)], timeout=1800, expected=expected)
+def read_features(ffmpeg, path, index, output, smooth, expected, mix='', timeout=1800):
+    media_command(ffmpeg, path, ['-map', f'0:{index}', '-vn', '-sn', '-dn', '-t', str(MAX_SECONDS), '-af', TIMELINE + mix,
+                                 '-ac', '1', '-ar', '8000', '-f', 's16le', str(output)], timeout=timeout, expected=expected)
     with output.open('rb') as file, mmap(file.fileno(), 0, access=ACCESS_READ) as raw:
         with memoryview(raw).cast('h') as pcm:
             features = audio_features(pcm, smooth)
@@ -328,12 +329,16 @@ def write_sidecar(ffmpeg, ffprobe, source, video, stream, language, title, repor
                     raise ValueError('The audio track is too large.')
                 # Probe via the pinned fd path since the staging path itself traverses /proc.
                 verified = subprocess.run([ffprobe, '-v', 'error', '-protocol_whitelist', 'file', '-f', 'matroska',
-                                           '-select_streams', 'a', '-show_entries', 'stream=index',
+                                           '-select_streams', 'a', '-show_entries', 'stream=start_time',
                                            '-of', 'csv=p=0', f'/proc/self/fd/{out.fileno()}'],
                                           pass_fds=(out.fileno(),), timeout=4, stdout=subprocess.PIPE,
-                                          stderr=subprocess.DEVNULL, check=True)
-                if not verified.stdout.strip():
+                                          stderr=subprocess.DEVNULL, check=True).stdout.strip()
+                if not verified:
                     raise ValueError('The written audio could not be read.')
+                late = duration(verified) or 0
+                if not filters and late > .02:  # beside a picture FFprobe sees a late start only in the first seconds
+                    return write_sidecar(ffmpeg, ffprobe, source, video, {**stream, 'late': late}, language, title, report,
+                                         source_stamp, video_stamp)
                 if (info.st_uid, info.st_gid) != (owner.st_uid, owner.st_gid):
                     os.fchown(out.fileno(), owner.st_uid, owner.st_gid)
                 os.fchmod(out.fileno(), 0o660)

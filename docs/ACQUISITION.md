@@ -208,11 +208,21 @@ shows somebody watches, the other films and the other episodes. A third of
 each day's downloads stays free for people who ask in the app. A title without
 a result is tried again after 2, 4, 8 and 16 days, then every 30.
 
-A downloaded subtitle is lined up with the film. A Blu-ray copy holds picture
-subtitles, and the index of the file lists when each one shows, so this takes
-under a minute even in a 74 GB film. Without them FamilyHub listens to the
-whole sound, and a larger file gets more time. A subtitle that could not be
-lined up, or whose turn a restart ended, gets another try.
+A downloaded subtitle gets the times of the film. Most films hold subtitles in
+some language, as text or as pictures, and the index of an MKV file lists when
+each one shows, so this takes under a minute even in a 74 GB film. Without
+them FamilyHub listens to the voices, which takes as long as reading the whole
+file. Parts of a subtitle move on their own where the other release has a
+different cut, and a subtitle made for another speed is stretched. When one
+surely does not fit, the next two are tried. If none of the three fits, the
+first one keeps its times and the player shows "Timing not checked".
+Subtitles that came with the download keep their times. The matching needs
+numpy, which `requirements-mobile.txt` installs with librosa.
+
+Releases up to 3.7.1 used a program named alass. When it went by the sound of
+a film, it moved many lines by minutes. FamilyHub fetches those subtitles
+again by itself, and also the ones that nothing could line up or whose turn a
+restart ended.
 
 Jellyfin can download exact matches as well. Set both libraries to English and
 Hungarian subtitles and turn off the setting that skips downloads when the

@@ -13,9 +13,8 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 from music_web.library import audio_tracks
-from music_web.movie import movie_subtitle_import
 from music_web.movie import movie_subtitles as subtitles
-from music_web.movie import subtitle_sync
+from music_web.movie import subtitle_sync, subtitle_timing
 from test_music_web import Base
 
 
@@ -45,9 +44,13 @@ def failure(code, payload=None, **headers):
     return HTTPError(subtitles.API, code, 'Fixture failure', fields, response(payload))
 
 
-def result(file_id, release='Different.Release', hearing_impaired=False, downloads=1, name='Other.en.srt'):
-    return {'attributes': {'language': 'en', 'release': release, 'hearing_impaired': hearing_impaired,
+def result(file_id, release='Different.Release', hearing_impaired=False, downloads=1, name='Other.en.srt', language='en'):
+    return {'attributes': {'language': language, 'release': release, 'hearing_impaired': hearing_impaired,
                            'download_count': downloads, 'files': [{'file_id': file_id, 'file_name': name}]}}
+
+
+def fetch(provider, params, stem):
+    return provider.download(provider.search(params, stem)[0], params['languages'])
 
 
 class OpenSubtitlesTests(unittest.TestCase):
@@ -59,9 +62,9 @@ class OpenSubtitlesTests(unittest.TestCase):
     def test_login_failure_can_retry_without_exposing_provider_reply(self):
         self.http.open.side_effect = [failure(401, {'error': 'upstream details'}), login(), response({'data': []})]
         with self.assertRaisesRegex(subtitles.SubtitleError, 'could not sign in'):
-            self.provider.fetch(self.params, 'Film')
+            fetch(self.provider, self.params, 'Film')
         with self.assertRaisesRegex(subtitles.SubtitleError, 'No subtitles found for this title and language'):
-            self.provider.fetch(self.params, 'Film')
+            fetch(self.provider, self.params, 'Film')
         self.assertEqual([urlsplit(call.args[0].full_url).path.rsplit('/', 1)[1]
                           for call in self.http.open.call_args_list], ['login', 'login', 'subtitles'])
 
@@ -71,7 +74,7 @@ class OpenSubtitlesTests(unittest.TestCase):
                       result(5, 'Film.1080p', downloads=100, name='Film.ass')]
         self.http.open.side_effect = [login(), response({'data': candidates}), response({'link': LINK}),
                                       io.BytesIO(CUE.replace('\n', '\r\n').encode('cp1252')), response({'data': []})]
-        self.assertEqual(self.provider.fetch(self.params, 'Film.1080p'), CUE.encode('utf-8'))
+        self.assertEqual(fetch(self.provider, self.params, 'Film.1080p'), CUE.encode('utf-8'))
         login_request, search, download, file = [call.args[0] for call in self.http.open.call_args_list]
         self.assertEqual(login_request.full_url, subtitles.API + '/login')
         self.assertEqual(parse_qs(urlsplit(search.full_url).query), {'tmdb_id': ['123'], 'languages': ['en']})
@@ -82,7 +85,7 @@ class OpenSubtitlesTests(unittest.TestCase):
         self.assertTrue(download.has_header('Api-key'))
         self.assertEqual(file.header_items(), [('User-agent', subtitles.USER_AGENT)])
         with self.assertRaisesRegex(subtitles.SubtitleError, 'No subtitles found'):
-            self.provider.fetch(self.params, 'Film.1080p')
+            fetch(self.provider, self.params, 'Film.1080p')
         self.assertEqual(self.http.open.call_count, 5)
         with self.assertRaisesRegex(subtitles.SubtitleError, 'unreadable subtitle'):
             subtitles.subtitle_bytes(b'<html>Invalid data</html>', 'en')
@@ -107,10 +110,21 @@ class OpenSubtitlesTests(unittest.TestCase):
                          {'languages': 'en', 'type': 'movie', 'tmdb_id': 123, 'moviehash': hashed})
         matched = result(2, hearing_impaired=True)
         matched['attributes']['moviehash_match'] = True
-        self.assertEqual(subtitles.best_file([result(1, 'Film', downloads=900), matched], 'Film', 'en'), 2)
+        self.assertEqual(subtitles.suitable_files([result(1, 'Film', downloads=900), matched], 'Film', 'en'), [2, 1])
         # Files listed without an extension still count; an archive does not.
-        self.assertEqual(subtitles.best_file([result(7, 'Film', name='scary_movie_hun')], 'Film', 'en'), 7)
-        self.assertIsNone(subtitles.best_file([result(8, 'Film', name='Film.en.zip')], 'Film', 'en'))
+        self.assertEqual(subtitles.suitable_files([result(7, 'Film', name='scary_movie_hun')], 'Film', 'en'), [7])
+        self.assertEqual(subtitles.suitable_files([result(8, 'Film', name='Film.en.zip')], 'Film', 'en'), [])
+
+    def test_the_same_source_comes_before_more_downloads_and_a_machine_translation_last(self):
+        found = [result(1, 'Film.S01E01.HDTV.x264-ONE', downloads=9000), result(2, 'Film.S01E01.1080p.WEB-DL.x264', downloads=900),
+                 result(3, 'Film.S01E01.720p.BluRay.x264-TWO', downloads=5), result(4, 'Film.S01E01.BDRip', downloads=50, hearing_impaired=True),
+                 result(5, 'unnamed', downloads=1, name='Film.S01E01.BRRip.srt')]
+        for mark in ('ai_translated', 'foreign_parts_only'):
+            found.append(result(6 + len(found), 'Film.S01.1080p.BluRay.REMUX', downloads=99_000))
+            found[-1]['attributes'][mark] = True
+        self.assertEqual(subtitles.suitable_files(found, 'Film.S01.2160p.UHD.BluRay.x265', 'en'), [3, 5, 4, 1, 2, 11, 12])
+        self.assertEqual(subtitles.suitable_files(found, 'Film.S01.1080p.AMZN.WEB-DL', 'en')[:2], [2, 1])
+        self.assertEqual(subtitles.suitable_files(found, 'Film - S01E01', 'en')[:3], [1, 2, 3])
 
     def test_expired_token_is_replaced_and_vip_api_host_is_used(self):
         vip = json.load(login())
@@ -118,7 +132,7 @@ class OpenSubtitlesTests(unittest.TestCase):
         self.http.open.side_effect = [login(expiry=1), response({'data': []}), response(vip), response({'data': []})]
         for _ in range(2):
             with self.assertRaisesRegex(subtitles.SubtitleError, 'No subtitles found'):
-                self.provider.fetch(self.params, 'Film')
+                fetch(self.provider, self.params, 'Film')
         self.assertTrue(self.http.open.call_args.args[0].full_url.startswith('https://vip-api.opensubtitles.com/api/v1/'))
 
     def test_daily_quota_is_cached_with_reset_time(self):
@@ -127,16 +141,16 @@ class OpenSubtitlesTests(unittest.TestCase):
         ]
         for _ in range(2):
             with self.assertRaisesRegex(subtitles.SubtitleError, r'Daily subtitle limit reached.*2099-12-31 10:15 UTC'):
-                self.provider.fetch(self.params, 'Film')
+                fetch(self.provider, self.params, 'Film')
         self.assertEqual(self.http.open.call_count, 3)
 
     def test_last_download_succeeds_and_later_attempts_respect_quota(self):
         self.http.open.side_effect = [login(), response({'data': [result(1)]}),
                                       response({'link': LINK, 'remaining': 0, 'reset_time': '2 hours and 5 minutes'}),
                                       io.BytesIO(CUE.encode())]
-        self.assertEqual(self.provider.fetch(self.params, 'Film'), CUE.encode())
+        self.assertEqual(fetch(self.provider, self.params, 'Film'), CUE.encode())
         with self.assertRaisesRegex(subtitles.SubtitleError, 'resets in 2 hours and 5 minutes'):
-            self.provider.fetch(self.params, 'Film')
+            fetch(self.provider, self.params, 'Film')
         self.assertEqual(self.http.open.call_count, 4)
 
     def test_downloads_nobody_asked_for_leave_a_third_of_the_day(self):
@@ -147,7 +161,7 @@ class OpenSubtitlesTests(unittest.TestCase):
             self.http.open.side_effect = [response({'data': [result(1)]}),
                                           response({'link': LINK, 'requests': 30 - remaining, 'remaining': remaining, **reset}),
                                           io.BytesIO(CUE.encode())]
-            self.assertEqual(provider.fetch(self.params, 'Film'), CUE.encode())
+            self.assertEqual(fetch(provider, self.params, 'Film'), CUE.encode())
             self.assertIs(provider.ready(), ready)
         self.assertFalse(self.http.open.call_args_list[1].args[0].has_header('Authorization'))
         with patch.object(subtitles, 'time', return_value=time.time() + 3 * 3600):
@@ -168,13 +182,13 @@ class OpenSubtitlesTests(unittest.TestCase):
         ]
         for _ in range(2):
             with self.assertRaises(subtitles.SubtitleError) as error:
-                self.provider.fetch(self.params, 'Film')
+                fetch(self.provider, self.params, 'Film')
             self.assertEqual(error.exception.status, 429)
             self.assertGreaterEqual(error.exception.retry_after, 1)
         self.assertEqual(self.http.open.call_count, 2)
         self.provider.rate_until = 0
         with self.assertRaisesRegex(subtitles.SubtitleError, 'provider is unreachable'):
-            self.provider.fetch(self.params, 'Film')
+            fetch(self.provider, self.params, 'Film')
         self.assertEqual(self.http.open.call_count, 4)
 
 
@@ -298,7 +312,7 @@ class SubtitleSidecarTests(SubtitleGateway):
         self.assertEqual(busy.json, {'error': subtitle_sync.BUSY})
         self.assertEqual(output.read_bytes(), CUE.encode())
         aligned = CUE.replace('00:00:01,000', '00:00:00,500').encode()
-        with patch.object(movie_subtitle_import, 'time_subtitle', return_value=(aligned, 'audio')), \
+        with patch.object(subtitle_timing, 'time_subtitle', return_value=(aligned, 'audio')), \
                 patch.object(subtitle_sync, 'Thread') as thread, output.open('rb') as before:
             self.assertEqual(self.post(self.client, self.csrf, SYNC, json=payload).status_code, 202)
             poll = SYNC + '?item=' + ITEM
@@ -310,20 +324,65 @@ class SubtitleSidecarTests(SubtitleGateway):
         self.assertEqual(self.go(self.client, 'GET', poll).json, {'en': {'method': 'audio', 'state': 'idle'}})
         self.http.open.assert_not_called()
 
-    def test_the_automatic_work_lines_up_a_subtitle_again(self):
+    def downloads(self, *found):
+        """OpenSubtitles offers these subtitles, the first one with the most downloads, and hands each of them out."""
+        files = {number: CUE.replace('Café', name).encode() for number, name in enumerate(found, 1)}
+
+        def upstream(request, timeout):
+            if '/subtitles?' in request.full_url:
+                return response({'data': [result(number, downloads=99 - number, language='hu') for number in files]})
+            if request.full_url.endswith('/download'):
+                self.asked.append(json.loads(request.data)['file_id'])
+                return response({'link': f'https://dl.opensubtitles.com/download/{self.asked[-1]}', 'requests': 1, 'remaining': self.left,
+                                 'reset_time': '2 hours'})
+            return io.BytesIO(files[int(request.full_url.rsplit('/', 1)[1])])
+        self.asked, self.left, self.http.open.side_effect = [], 90, upstream
+
+    def add(self, fitting, **options):
+        """What the automatic work leaves beside the film when only one of the subtitles fits it."""
+        def time_subtitle(video, folder, code, data, *tools):
+            self.assertEqual((video.name, code), ('Film.mkv', 'hu'))
+            return (data + b'\ntimed', 'embedded') if fitting.encode() in data else (data, None)
+        with patch.object(subtitle_timing, 'time_subtitle', side_effect=time_subtitle):
+            self.assertTrue(self.automatic.add(self.item, None, 'hu', **options))
+        output = self.root / 'Film.hu.srt'
+        return output.read_text(encoding='utf-8'), json.loads((self.root / subtitle_sync.METADATA).read_bytes())[output.name]['method']
+
+    def test_the_automatic_work_tries_the_next_subtitle_when_one_does_not_fit(self):
+        (self.root / 'Film.mkv').touch()
+        self.downloads('One', 'Two', 'Three', 'Four', 'Five')
+        text, method = self.add('Two')
+        self.assertIn('Two', text)
+        self.assertEqual((text[-5:], method, self.asked), ('timed', 'embedded', [1, 2]))
+        self.assertFalse(self.automatic.add(self.item, None, 'hu'))
+        self.assertEqual(self.asked, [1, 2])
+
+    def test_the_first_subtitle_stays_as_it_is_when_none_of_three_fits(self):
+        (self.root / 'Film.mkv').touch()
+        self.downloads('One', 'Two', 'Three', 'Four', 'Five')
+        text, method = self.add('Four')
+        self.assertEqual((text, method, self.asked), (CUE.replace('Café', 'One'), 'unknown', [1, 2, 3]))
+
+    def test_other_subtitles_leave_a_third_of_the_day_to_people(self):
+        (self.root / 'Film.mkv').touch()
+        self.downloads('One', 'Two')
+        self.left = 0
+        text, method = self.add('Two')
+        self.assertEqual((text, method, self.asked), (CUE.replace('Café', 'One'), 'unknown', [1]))
+
+    def test_a_badly_timed_subtitle_is_replaced_by_a_new_download(self):
         video = self.root / 'Film.mkv'
         video.touch()
         output = video.with_suffix('.hu.srt')
         output.write_bytes(CUE.encode())
-        aligned = CUE.replace('00:00:01,000', '00:00:00,500').encode()
-        for answer, method in (((CUE.encode(), None), 'unknown'), ((aligned, 'embedded'), 'embedded')):
-            with patch.object(movie_subtitle_import, 'time_subtitle', return_value=answer) as time:
-                self.automatic.retime(video, 'hu')
-            self.assertEqual(time.call_args.args[2:4], ('hu', CUE.encode()))
-            self.assertEqual(output.read_bytes(), answer[0])
-            self.assertEqual(json.loads((self.root / subtitle_sync.METADATA).read_bytes())[output.name]['method'], method)
-        with self.assertRaises(FileNotFoundError):
-            self.automatic.retime(video, 'en')
+        self.downloads('One')
+        text, method = self.add('One', again=True)
+        self.assertIn('One', text)
+        self.assertEqual((method, self.asked), ('embedded', [1]))
+        output.unlink()
+        with self.assertRaisesRegex(subtitles.SubtitleError, 'Could not save'):
+            self.automatic.add(self.item, None, 'hu', again=True)
+        self.assertEqual(self.asked, [1])
 
     def test_library_reports_on_demand_sidecar_timing_without_paths(self):
         video = self.root / 'Film.mkv'

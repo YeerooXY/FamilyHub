@@ -57,6 +57,9 @@ class AddLanguage(unittest.TestCase):
                 out.writeframes(samples.tobytes())
             inputs += ['-itsoffset', str(late if index else 0), '-i', str(sound)]
             options += ['-map', str(index)] + ([] if language == 'und' else [f'-metadata:s:a:{index}', 'language=' + language])
+        if late:  # beside a picture FFprobe reads only the first seconds
+            inputs += ['-f', 'lavfi', '-i', f'testsrc2=s=640x360:d={SECONDS}']
+            options += ['-map', str(len(tracks)), '-c:v', 'libx264', '-preset', 'ultrafast']
         subprocess.run([shutil.which('ffmpeg'), '-v', 'error', '-y', *inputs, *options, '-c:a', 'ac3', '-ar', '48000', str(path)],
                        check=True, timeout=60)
         return path
@@ -68,7 +71,9 @@ class AddLanguage(unittest.TestCase):
         """How far the written track is from its place, in milliseconds."""
         raw = subprocess.run([shutil.which('ffmpeg'), '-v', 'error', '-i', str(path), '-ac', '1', '-ar', str(RATE), '-f', 's16le', '-'],
                              check=True, timeout=30, stdout=subprocess.PIPE).stdout
-        return estimate_sync(self.hungarian, array('h', raw[:len(raw) // 2 * 2]))['offset_ms']
+        report = estimate_sync(self.hungarian, array('h', raw[:len(raw) // 2 * 2]))
+        self.assertTrue(report['matched'])
+        return report['offset_ms']
 
     def test_a_shifted_copy_with_both_languages_is_added_in_place(self):
         lead = array('h', bytes(2 * int(1.4 * RATE)))
@@ -82,9 +87,13 @@ class AddLanguage(unittest.TestCase):
         self.assertEqual([path.name for path in self.root.iterdir() if path.name.startswith('.')], [])
 
     def test_a_track_that_starts_late_keeps_its_silence(self):
-        copy = self.build(self.root / 'copy.mkv', late=.8, eng=self.english, hun=self.hungarian[int(.8 * RATE):])
-        self.assertEqual(self.add(copy), 'added')
-        self.assertLessEqual(abs(self.heard(self.film.with_name('Film (2024).hu.mka'))), 40)
+        written = self.film.with_name('Film (2024).hu.mka')
+        for late in (.8, 20):
+            with self.subTest(late):
+                copy = self.build(self.root / 'copy.mkv', late=late, eng=self.english, hun=self.hungarian[int(late * RATE):])
+                self.assertEqual(self.add(copy), 'added')
+                self.assertLessEqual(abs(self.heard(written)), 40)
+                written.unlink()
 
     def test_a_copy_without_the_original_language_matches_by_its_music(self):
         copy = self.build(self.root / 'copy.mkv', und=self.hungarian)

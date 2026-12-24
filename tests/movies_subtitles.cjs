@@ -239,9 +239,9 @@ async function verify(browser, profile, options) {
         const revision = () => video.locator("track[srclang=eng]").getAttribute("src");
         const firstRevision = await revision();
         assert.match(firstRevision, /[?&]timingRevision=\d+/);
-        const timingLabel = english.getByText("Synced to the film's English subtitles", {exact: true});
+        const timingLabel = english.getByText("Synced to the film's own subtitles", {exact: true});
         await timingLabel.waitFor();
-        assert.equal(await subtitles.getByText("Synced to the film's English subtitles", {exact: true}).count(), 1);
+        assert.equal(await subtitles.getByText("Synced to the film's own subtitles", {exact: true}).count(), 1);
         const labelBox = await timingLabel.boundingBox();
         const actionBox = await resync.boundingBox();
         assert.ok(labelBox.x + labelBox.width <= actionBox.x);

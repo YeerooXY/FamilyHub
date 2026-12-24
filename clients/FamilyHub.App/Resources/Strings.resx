@@ -1236,8 +1236,8 @@
   <data name="Switch apps" xml:space="preserve"><value>Switch apps</value></data>
   <data name="Switch profile" xml:space="preserve"><value>Switch profile</value></data>
   <data name="Switched to Saver on mobile data." xml:space="preserve"><value>Switched to Saver on mobile data.</value></data>
-  <data name="Synced to the film's English subtitles" xml:space="preserve"><value>Synced to the film's English subtitles</value></data>
   <data name="Synced to the film's dialogue" xml:space="preserve"><value>Synced to the film's dialogue</value></data>
+  <data name="Synced to the film's own subtitles" xml:space="preserve"><value>Synced to the film's own subtitles</value></data>
   <data name="System" xml:space="preserve"><value>System</value></data>
   <data name="System default" xml:space="preserve"><value>System default</value></data>
   <data name="Temperature" xml:space="preserve"><value>Temperature</value></data>

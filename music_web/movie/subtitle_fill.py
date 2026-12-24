@@ -89,9 +89,9 @@ class SubtitleFill:
         codes = [code for code in self.lacking(title) if code in held]
         return codes if codes and self.attempts.due(title.video, 'own subtitles', stamp) else []
 
-    def untimed(self, title):
-        """The languages whose subtitle nothing could line up with the video, or that a restart interrupted. A Hungarian one
-        that followed such an English one counts as well."""
+    def untimed(self, title, stamp):
+        """The languages whose subtitle needs another go: a restart ended its turn, or the old way of timing (see
+        subtitle_match) went by the sound, which moved many lines by minutes, or gave up."""
         if not os.path.lexists(title.video.with_name(subtitle_sync.METADATA)):
             return []
         try:
@@ -100,17 +100,14 @@ class SubtitleFill:
         except (OSError, ValueError) as error:
             swallowed(__name__, 'untimed', error)
             return []
-        methods = {code: (entries.get(title.beside(f'.{code}.srt').name) or {}).get('method') for code in LANGUAGES}
-        late = [code for code, method in methods.items() if method in ('pending', 'unknown')]
-        return ['en', 'hu'] if late == ['en'] and methods['hu'] == 'english' else late
-
-    def retime(self, title, stamp, code):
-        try:
-            self.provider.retime(title.video, code)
-        except OSError as error:
-            swallowed(__name__, 'retime', error)
-        done = self.attempts.failed if code in self.untimed(title) else self.attempts.finished
-        done(title.video, 'timing ' + code, stamp)
+        names = {code: title.beside(f'.{code}.srt').name for code in LANGUAGES}
+        methods = {code: (entries.get(name) or {}).get('method') for code, name in names.items()}
+        poor = {'audio', 'offset', 'unknown'} | ({'english'} if methods['en'] != 'release' else set())
+        late = [code for code, name in names.items() if methods[code] == 'pending'
+                or methods[code] in poor and entries[name].get('way') != subtitle_sync.WAY]
+        return [code for code in late if os.path.lexists(title.beside(f'.{code}.srt'))
+                and not subtitle_sync.sync_running(title.video, names[code])
+                and self.attempts.due(title.video, 'timing ' + code, stamp)]
 
     def write_own(self, title, stamp):
         """Writes the video's own subtitles beside it. Reading them takes minutes in a large film."""
@@ -132,16 +129,17 @@ class SubtitleFill:
         self.attempts.finished(title.video, 'own subtitles', stamp)
         return bool(texts)
 
-    def fetch(self, title, stamp, code, release):
+    def fetch(self, title, stamp, code, release, again):
         """One subtitle from OpenSubtitles. Raises SubtitleError when no other title could get one now either."""
+        job = ('timing ' if again else 'subtitle ') + code
         try:
-            added = self.provider.add(title.item, self.library.item, code, release)
+            added = self.provider.add(title.item, self.library.item, code, release, again)
         except SubtitleError as error:
             if error.status in (429, 503) or str(error) in (UNREACHABLE, LIBRARY_UNAVAILABLE):
                 raise
-            self.attempts.failed(title.video, 'subtitle ' + code, stamp)
+            self.attempts.failed(title.video, job, stamp)
             return False
-        self.attempts.finished(title.video, 'subtitle ' + code, stamp)
+        self.attempts.finished(title.video, job, stamp)
         return added
 
     def run(self, until):
@@ -152,19 +150,18 @@ class SubtitleFill:
             stamp = title.stamp()
             if not stamp:
                 continue  # removed since the library listed it
-            wanted = [code for code in self.lacking(title) if self.attempts.due(title.video, 'subtitle ' + code, stamp)]
-            late = [code for code in self.untimed(title) if self.attempts.due(title.video, 'timing ' + code, stamp)]
-            if not late and not self.inside(title, stamp) and not (wanted and self.provider.ready()):
+            late = self.untimed(title, stamp)
+            wanted = [code for code in LANGUAGES if code in late
+                      or code in self.lacking(title) and self.attempts.due(title.video, 'subtitle ' + code, stamp)]
+            if not self.inside(title, stamp) and not (wanted and self.provider.ready()):
                 continue
             if self.library.watching():
                 return  # Reading a whole film could slow the one that is playing.
-            for code in late:
-                self.retime(title, stamp, code)
             added = self.write_own(title, stamp)
             try:
                 for code in wanted:
-                    if self.provider.ready() and code in self.lacking(title):
-                        added |= self.fetch(title, stamp, code, records.get(title.video, (None, None))[1])
+                    if self.provider.ready() and (code in late or code in self.lacking(title)):
+                        added |= self.fetch(title, stamp, code, records.get(title.video, (None, None))[1], code in late)
                         sleep(self.rest)
             except SubtitleError as error:
                 log.info('Subtitles wait for the provider: %s', error)

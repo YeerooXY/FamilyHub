@@ -5,7 +5,7 @@ import { createPlayerSoundSettings, createPlayerTrackSettings } from "./movie-pl
 
 const timingLabels = new Map([
     ["audio", "Synced to the film's dialogue"],
-    ["embedded", "Synced to the film's English subtitles"],
+    ["embedded", "Synced to the film's own subtitles"],
     ["english", "Timed to the English track"],
     ["release", "Timing from the release"],
     ["offset", "Shifted to the film's start"]

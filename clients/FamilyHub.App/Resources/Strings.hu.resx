@@ -1238,8 +1238,8 @@
   <data name="Switch apps" xml:space="preserve"><value>Alkalmazás váltása</value></data>
   <data name="Switch profile" xml:space="preserve"><value>Profilváltás</value></data>
   <data name="Switched to Saver on mobile data." xml:space="preserve"><value>Mobilneten adattakarékos módra váltott.</value></data>
-  <data name="Synced to the film's English subtitles" xml:space="preserve"><value>A film angol feliratához igazítva</value></data>
   <data name="Synced to the film's dialogue" xml:space="preserve"><value>A film beszédéhez igazítva</value></data>
+  <data name="Synced to the film's own subtitles" xml:space="preserve"><value>A film saját feliratához igazítva</value></data>
   <data name="System" xml:space="preserve"><value>Rendszer</value></data>
   <data name="System default" xml:space="preserve"><value>Rendszer alapbeállítása</value></data>
   <data name="Temperature" xml:space="preserve"><value>Hőmérséklet</value></data>

@@ -1,5 +1,9 @@
 # Interface verification
 
+## 24 December 2026 Movies: the timing label under a subtitle
+
+"Synced to the film's own subtitles" replaced "Synced to the film's English subtitles". Layout in English and Hungarian at 360, 390, 750 × 342 and 1280 px on Chromium and WebKit; states, focus, keyboard and announcements on eight emulated profiles. [Record](automatic-languages-2026-12-23/README.md). Real phones and a real Mac remain.
+
 ## 24 December 2026 Wordle's badges
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

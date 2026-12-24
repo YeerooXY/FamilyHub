@@ -1,20 +1,18 @@
-"""When a Matroska film shows the picture subtitles it holds, read from the index of the file.
+"""When a Matroska film shows the subtitles it holds, read from the index of the file.
 
 A Blu-ray keeps its subtitles as pictures. Their words are out of reach, but their times are exact, and the index names every one.
 That takes half a minute in a 74 GB film; listening to all of it takes a quarter of an hour (24 Dec 2026).
 """
 from ..library.audio_tracks import COMMENT
-from .movie_subtitles import LANGUAGES
 
 
 SEGMENT, SEEK_HEAD, INFO, TRACKS, CLUSTER, CUES = 0x18538067, 0x114D9B74, 0x1549A966, 0x1654AE6B, 0x1F43B675, 0x1C53BB6B
 SEEK, SEEK_ID, SEEK_POSITION, SCALE = 0x4DBB, 0x53AB, 0x53AC, 0x2AD7B1
 TRACK, TRACK_NUMBER, TRACK_CODEC, TRACK_NAME, TRACK_FORCED = 0xAE, 0xD7, 0x86, 0x536E, 0x55AA
-TRACK_LANGUAGE, TRACK_LANGUAGE_NEW = 0x22B59C, 0x22B59D  # 'eng', and 'en' or 'en-US' in newer files
-CUE, CUE_TIME, CUE_POSITIONS, CUE_TRACK, CUE_CLUSTER, CUE_BLOCK = 0xBB, 0xB3, 0xB7, 0xF7, 0xF1, 0xF0
-PICTURES = b'S_HDMV/PGS'
+CUE, CUE_TIME, CUE_POSITIONS, CUE_TRACK, CUE_CLUSTER, CUE_BLOCK, CUE_SHOWN = 0xBB, 0xB3, 0xB7, 0xF7, 0xF1, 0xF0, 0xB2
+PICTURES, TEXT = b'S_HDMV/PGS', b'S_TEXT/'
 CLEARED = 100  # bytes; a smaller block only takes the last picture away
-LONGEST = 10_000  # milliseconds that one picture counts, also when nothing takes it away
+LONGEST = 10  # seconds that a line counts, also when nothing takes it away
 PART_LIMIT = 64 << 20
 
 
@@ -82,16 +80,17 @@ class Matroska:
         return data
 
     def index(self):
-        """{track: [(milliseconds, its cluster, its block in there)]}, in the order of time."""
+        """{track: [(second, how long it shows if the index says so, its cluster, its block in there)]}, in the order of time."""
         name, start, end = self.element(self.places[CUES])
         if name != CUES:
             raise ValueError('The Matroska index is not where it should be.')
         found = {}
         for _, point in (part for part in parts(self.read(start, end)) if part[0] == CUE):
-            time = int.from_bytes(dict(parts(point))[CUE_TIME], 'big') * self.scale // 1_000_000
+            time = int.from_bytes(dict(parts(point))[CUE_TIME], 'big') * self.scale / 1e9
             for place in (integers(content) for part, content in parts(point) if part == CUE_POSITIONS):
                 if CUE_BLOCK in place:
-                    found.setdefault(place[CUE_TRACK], []).append((time, self.start + place[CUE_CLUSTER], place[CUE_BLOCK]))
+                    found.setdefault(place[CUE_TRACK], []).append((time, place.get(CUE_SHOWN, 0) * self.scale / 1e9,
+                                                                   self.start + place[CUE_CLUSTER], place[CUE_BLOCK]))
         return {track: sorted(entries) for track, entries in found.items()}
 
     def block_size(self, cluster, block):
@@ -100,26 +99,23 @@ class Matroska:
         return end - start
 
 
-def picture_times(file, code, lines):
-    """[(start, end)] in milliseconds of the picture subtitles that go with the dialogue, or [] when the file has none.
+def own_times(file, lines):
+    """[(start, end)] in seconds for each of the film's own subtitles, the ones with the most similar number of `lines` first.
 
-    They come in the language asked for, or in English, or in any other. Tracks with commentary or with forced lines only follow
-    other words, and so does one that shows much less than the `lines` of the text to be timed.
-    """
+    Tracks with commentary or with forced lines only follow other words, and so does one that shows much less than the text."""
     film = Matroska(file)
     entries = film.index()
     fitting = []
     for track in film.tracks:
-        name = track.get(TRACK_NAME, b'').decode('utf-8', 'replace')
+        codec, name = track.get(TRACK_CODEC, b''), track.get(TRACK_NAME, b'').decode('utf-8', 'replace')
         shown = entries.get(int.from_bytes(track[TRACK_NUMBER], 'big'), [])
-        if (track.get(TRACK_CODEC, b'').startswith(PICTURES) and not int.from_bytes(track.get(TRACK_FORCED, b''), 'big')
-                and not COMMENT.search(name) and 'forced' not in name.casefold() and len(shown) * 3 >= lines * 2):
-            spoken = (track.get(TRACK_LANGUAGE_NEW) or track.get(TRACK_LANGUAGE) or b'eng').decode('ascii', 'replace').split('-')[0]
-            fitting.append((spoken not in LANGUAGES[code], spoken not in LANGUAGES['en'], len(fitting), shown))
-    if not fitting:
-        return []
-    shown = min(fitting, key=lambda fit: fit[:3])[3]
-    pictures = [film.block_size(*place) > CLEARED for _, *place in shown]
-    times = [time for time, *_ in shown]
-    return [(start, min(end, start + LONGEST)) for picture, start, end in zip(pictures, times, [*times[1:], times[-1] + LONGEST])
-            if picture and end > start]
+        count = len(shown) // 2 if codec.startswith(PICTURES) else len(shown)  # one entry shows a picture, the next takes it away
+        if (codec.startswith((PICTURES, TEXT)) and not int.from_bytes(track.get(TRACK_FORCED, b''), 'big')
+                and not COMMENT.search(name) and 'forced' not in name.casefold() and count * 3 >= lines * 2 > 0):
+            fitting.append((abs(count - lines), len(fitting), codec.startswith(PICTURES), shown))
+    for _, _, pictures, shown in sorted(fitting):
+        starts = [start for start, *_ in shown]
+        times = [(start, min(start + LONGEST, start + length if length else end)) for (start, length, *_), end in
+                 zip(shown, [*starts[1:], starts[-1] + LONGEST])]
+        yield [(start, end) for (start, end), (_, _, *place) in zip(times, shown)
+               if end > start and not (pictures and film.block_size(*place) <= CLEARED)]

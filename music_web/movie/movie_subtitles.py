@@ -22,7 +22,7 @@ from flask import abort, g, jsonify, request
 from ..library.audio_tracks import fingerprint, opened, target_path
 from ..library.catalog_search import NoRedirect
 from .movie_media import ITEM
-from .movie_subtitle_sidecars import (MAX_FILE, SRT_START, TIMESTAMP, SubtitleError, read_sidecar,
+from .movie_subtitle_sidecars import (MAX_FILE, TIMESTAMP, SubtitleError, read_sidecar,
                                      sidecar_exists, subtitle_bytes, subtitle_text, write_sidecar)
 from ..logs import swallowed
 
@@ -38,6 +38,7 @@ SIGN_IN = 'The subtitle provider could not sign in. Ask an admin to check the Op
 RATE_LIMIT = 'Too many subtitle requests. Wait a moment and try again.'
 LIBRARY_UNAVAILABLE = 'The movie library is unavailable. Try again later.'
 FETCH_WAIT = 8  # seconds a person's request waits for a download that is on its way
+OTHERS = 2  # more downloads for one film when the first subtitle does not fit it
 
 
 def provider_id(item):
@@ -90,6 +91,9 @@ def search_parameters(item, library, language, movie_hash=None):
     return dict(params, **ids)
 
 
+POOR = 'foreign_parts_only', 'ai_translated', 'machine_translated'  # OpenSubtitles' own marks
+# Copies made from one source have the same cuts and the same speed.
+SOURCES = {'disc': ('bluray', 'bdrip', 'brrip', 'remux'), 'dvd': ('dvd',), 'tv': ('hdtv', 'pdtv'), 'web': ('web',)}
 OTHER_FORMATS = ('.ass', '.ssa', '.sub', '.idx', '.vtt', '.txt', '.zip', '.rar', '.7z')
 
 
@@ -97,9 +101,15 @@ def release_name(value):
     return ''.join(re.findall(r'[a-z0-9]+', value.lower())) if isinstance(value, str) else ''
 
 
-def best_file(results, stem, language):
-    best = None
+def made_from(name):
+    return next((source for source, marks in SOURCES.items() if any(mark in name for mark in marks)), None)
+
+
+def suitable_files(results, stem, language):
+    """The ids of the subtitles that may suit, the best first."""
+    found = {}
     target = release_name(stem)
+    source = made_from(target)
     for result in results:
         attrs = result.get('attributes') if isinstance(result, dict) else None
         if not isinstance(attrs, dict) or attrs.get('language') != language:
@@ -108,7 +118,7 @@ def best_file(results, stem, language):
         if not isinstance(files, list):
             continue
         downloads = attrs.get('download_count')
-        release_matches = bool(target and release_name(attrs.get('release')) == target)
+        release = release_name(attrs.get('release'))
         for file in files:
             if not isinstance(file, dict) or type(file.get('file_id')) is not int or file['file_id'] <= 0:
                 continue
@@ -117,12 +127,11 @@ def best_file(results, stem, language):
             if not isinstance(name, str) or not name.strip() or name.lower().endswith(OTHER_FORMATS):
                 continue
             filename = release_name(re.sub(r'[._-]' + language + r'$', '', Path(name).stem if name.lower().endswith('.srt') else name, flags=re.I))
-            score = (attrs.get('moviehash_match') is True, release_matches or bool(target and filename == target),
-                     attrs.get('hearing_impaired') is False,
-                     downloads if type(downloads) is int else 0, -file['file_id'])
-            if best is None or score > best:
-                best = score
-    return -best[-1] if best is not None else None
+            found[file['file_id']] = (attrs.get('moviehash_match') is True, not any(attrs.get(poor) is True for poor in POOR),
+                                      bool(target) and target in (release, filename),
+                                      source is not None and source in (made_from(release), made_from(filename)),
+                                      attrs.get('hearing_impaired') is False, downloads if type(downloads) is int else 0, -file['file_id'])
+    return sorted(found, key=found.get, reverse=True)
 
 
 def retry_delay(headers):
@@ -245,7 +254,7 @@ class OpenSubtitles:
         self.base = 'https://vip-api.opensubtitles.com/api/v1' if reply.get('base_url') == 'vip-api.opensubtitles.com' else API
         self.token = token
 
-    def fetch(self, params, stem):
+    def available(self):
         if self.quota_until > time():
             raise self.quota_error()
         remaining = self.rate_until - monotonic()
@@ -253,14 +262,22 @@ class OpenSubtitles:
             raise SubtitleError(RATE_LIMIT, 429, int(remaining) + 1)
         if self.signs_in:
             self.login()
+
+    def search(self, params, stem):
+        """The ids of the subtitles that may suit, the best first."""
+        self.available()
         # OpenSubtitles redirects any search whose parameters are not in alphabetical order, and redirects are refused.
         search = self.request(self.base + '/subtitles?' + urllib.parse.urlencode(sorted(params.items())), token=self.token)
         results = search.get('data')
         if not isinstance(results, list):
             raise SubtitleError(UNREACHABLE, 502)
-        file_id = best_file(results, stem, params['languages'])
-        if file_id is None:
+        files = suitable_files(results, stem, params['languages'])
+        if not files:
             raise SubtitleError(NO_RESULTS, 404)
+        return files
+
+    def download(self, file_id, language):
+        self.available()
         reply = self.request(self.base + '/download', payload={'file_id': file_id, 'sub_format': 'srt'},
                              token=self.token, download=True)
         link = reply.get('link')
@@ -279,10 +296,11 @@ class OpenSubtitles:
                 raise ValueError('Invalid file URL')
         except ValueError:
             raise SubtitleError(UNREACHABLE, 502) from None
-        return subtitle_bytes(self.request(link, api=False), params['languages'])
+        return subtitle_bytes(self.request(link, api=False), language)
 
 
-def ensure_sidecar(item, library, provider, language, start_sync, release=None):
+def ensure_sidecar(item, library, provider, language, start_sync, release=None, again=False):
+    """Fetches a subtitle unless there is one, or `again` in its place. True when the one that was there stays."""
     from .subtitle_sync import record_timing
 
     try:
@@ -290,31 +308,32 @@ def ensure_sidecar(item, library, provider, language, start_sync, release=None):
         name = f'{video.stem}.{language}.srt'
         with opened(video.parent, directory=True) as folder, opened(video) as video_fd:
             owner = os.fstat(video_fd)
-            if sidecar_exists(folder, name):
+            if sidecar_exists(folder, name) and not again:
                 return True
+            old = os.stat(name, dir_fd=folder, follow_symlinks=False) if again else None
             try:
                 with open(video_fd, 'rb', closefd=False) as file:
                     hashed = moviehash(file)
             except OSError:
                 hashed = None
             params = search_parameters(item, library, language, hashed)
-            data = provider.fetch(params, release or video.stem)
+            first, *others = provider.search(params, release or video.stem)
+            data = provider.download(first, language)
             try:
-                expected = write_sidecar(video, folder, owner, name, data)
+                expected = write_sidecar(video, folder, owner, name, data, expected=old)
             except FileExistsError:
                 if not sidecar_exists(folder, name):
                     raise
                 return True
             record_timing(video, folder, owner, name, 'pending')
-            start_sync(video, language, owner, expected)
+            start_sync(video, language, owner, expected, others[:OTHERS])
             return False
     except (OSError, ValueError):
         raise SubtitleError('Could not save subtitles beside this video. Ask an admin to check the library file and folder permissions.', 409) from None
 
 
 def register(app, cfg, body, allow, library_for, http=None):
-    from . import movie_subtitle_import
-    from . import subtitle_sync
+    from . import subtitle_sync, subtitle_timing
 
     provider = OpenSubtitles(cfg, http)
     automatic = provider if not provider.signs_in else OpenSubtitles({'OPENSUBTITLES_API_KEY': provider.key}, http)
@@ -339,8 +358,26 @@ def register(app, cfg, body, allow, library_for, http=None):
         headers = {'Retry-After': str(error.retry_after)} if error.retry_after else {}
         return jsonify(error=str(error)), error.status, headers
 
-    def start_sync(video, language, owner, expected, *, queue=False, wait=False):
+    def start_sync(video, language, owner, expected, others=(), *, queue=False, wait=False):
         name = f'{video.stem}.{language}.srt'
+
+        def timed(folder, data):
+            return subtitle_timing.time_subtitle(video, folder, language, data, shutil.which('ffmpeg'), shutil.which('ffprobe'))
+
+        def fitting(folder, data):
+            """The first subtitle that surely belongs to the video, with its times, or the one that is there as it is."""
+            aligned, method = timed(folder, data)
+            try:
+                for file_id in others:
+                    if method or not automatic.ready():
+                        break
+                    with lock:
+                        other = automatic.download(file_id, language)
+                    other, method = timed(folder, other)
+                    aligned = other if method else aligned
+            except SubtitleError as error:
+                log.info('No other subtitle was tried: %s', error)
+            return aligned, method
 
         def work():
             try:
@@ -350,8 +387,7 @@ def register(app, cfg, body, allow, library_for, http=None):
                             or fingerprint(os.fstat(video_fd)) != fingerprint(owner)):
                         return False
                     data = subtitle_bytes(raw, language)
-                    aligned, method = movie_subtitle_import.time_subtitle(
-                        video, folder, language, data, shutil.which('ffmpeg'), shutil.which('ffprobe'))
+                    aligned, method = fitting(folder, data)
                     if not method:
                         if queue:
                             subtitle_sync.record_timing(video, folder, owner, name, 'unknown')
@@ -362,26 +398,20 @@ def register(app, cfg, body, allow, library_for, http=None):
                     elif fingerprint(os.stat(name, dir_fd=folder, follow_symlinks=False)) != fingerprint(expected):
                         return False
                     return subtitle_sync.record_timing(video, folder, owner, name, method)
-            except movie_subtitle_import.MEDIA_ERRORS + (SubtitleError,):
+            except (*subtitle_timing.ERRORS, SubtitleError):
                 log.warning('Could not resync movie subtitles.')
                 return False
 
         return subtitle_sync.start_job(video, name, work, queue=queue, wait=wait)
 
-    def add(item, library, language, release=None):
+    def add(item, library, language, release=None, again=False):
         """Finds and times one subtitle that nobody asked for. True when it was added, False when there was one."""
         timing = []
         with lock:
-            existing = ensure_sidecar(item, library, automatic, language, lambda *args: timing.append(args), release)
+            existing = ensure_sidecar(item, library, automatic, language, lambda *args: timing.append(args), release, again)
         for args in timing:
             start_sync(*args, queue=True, wait=True)
         return not existing
-
-    def retime(video, language):
-        """Lines up a subtitle that is already there with its video."""
-        with opened(video.parent, directory=True) as folder, opened(video) as video_fd:
-            args = video, language, os.fstat(video_fd), os.stat(f'{video.stem}.{language}.srt', dir_fd=folder, follow_symlinks=False)
-        start_sync(*args, queue=True, wait=True)
 
     @app.post('/api/movies/subtitle')
     def movie_subtitle():
@@ -455,4 +485,4 @@ def register(app, cfg, body, allow, library_for, http=None):
         except library_errors:
             return jsonify(error='Could not check subtitle timing. Try again later.'), 502
 
-    return SimpleNamespace(ready=automatic.ready, add=add, retime=retime)
+    return SimpleNamespace(ready=automatic.ready, add=add)

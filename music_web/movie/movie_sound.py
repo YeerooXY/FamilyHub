@@ -36,10 +36,10 @@ def add_language(ffmpeg, ffprobe, video, source, code, *, assume=False):
         video_stamp, stamp = (audio_tracks.fingerprint(os.fstat(fd)) for fd in (film_fd, copy_fd))
     if stamp[:2] == video_stamp[:2]:
         return 'same'
-    film = by_language(audio_tracks.probe_audio(ffprobe, video, video_stamp))
+    film = by_language(audio_tracks.probe_audio(ffprobe, video, video_stamp, audio_tracks.PATIENCE))
     if code in film:
         return 'present'
-    tracks = audio_tracks.probe_audio(ffprobe, source, stamp)
+    tracks = audio_tracks.probe_audio(ffprobe, source, stamp, audio_tracks.PATIENCE)
     unlabelled = assume and len(tracks) == 1 and spoken(tracks[0]['language']) is None
     copy = {code: tracks[0]} if unlabelled else by_language(tracks)
     track = copy.get(code)

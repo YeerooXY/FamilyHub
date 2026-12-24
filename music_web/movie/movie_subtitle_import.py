@@ -1,6 +1,4 @@
 """Select and publish one English or Hungarian subtitle for a completed release."""
-from bisect import bisect_left
-from functools import lru_cache
 import json
 import logging
 import os
@@ -10,12 +8,11 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from ..library.audio_tracks import FORMATS, media_command, opened
+from ..library.audio_tracks import FORMATS, PATIENCE, media_command, opened
 from .movie_subtitles import (LANGUAGES, MAX_FILE, TIMESTAMP, SubtitleError, sidecar_exists, subtitle_bytes,
-                              subtitle_text, read_sidecar, write_sidecar)
+                              subtitle_text, write_sidecar)
 from ..resources import background_command
 from . import subtitle_sync
-from .picture_times import picture_times
 from ..logs import swallowed
 
 
@@ -65,6 +62,24 @@ def timestamp(value):
     return f'{hours:02d}:{minutes:02d}:{seconds:02d},{fraction:03d}'
 
 
+def subtitle_cues(data):
+    """[(start, end, text)] of an SRT file, in seconds."""
+    cues = []
+    for block in re.split(r'\n[ \t]*\n', data.decode('utf-8').strip()):
+        if match := CUE_TIME.search(block):
+            cues.append((milliseconds(match[2]) / 1000, milliseconds(match[4]) / 1000, block[match.end():].strip('\n')))
+        elif cues:  # an empty line inside a line's text
+            cues[-1] = *cues[-1][:2], (cues[-1][2] + '\n' + block).strip('\n')
+    return [cue for cue in cues if cue[2].strip()]
+
+
+def srt(cues):
+    """An SRT file from [(start, end, text)] in seconds. What would show before the film begins is left out."""
+    cues = sorted((max(0, round(start * 1000)), round(end * 1000), text) for start, end, text in cues)
+    return ''.join(f'{n}\n{timestamp(start)} --> {timestamp(end)}\n{text}\n\n'
+                   for n, (start, end, text) in enumerate((cue for cue in cues if cue[1] > cue[0]), 1)).encode()
+
+
 def ass_to_srt(raw, code):
     events, fields, cues = False, [], []
     clock = re.compile(r'\d{1,2}:[0-5]\d:[0-5]\d\.\d{2}')
@@ -92,14 +107,13 @@ def ass_to_srt(raw, code):
         start, end = cue['start'].strip(), cue['end'].strip()
         if not clock.fullmatch(start) or not clock.fullmatch(end):
             continue
-        start, end = milliseconds(start), milliseconds(end)
+        start, end = milliseconds(start) / 1000, milliseconds(end) / 1000
         body = re.sub(r'\{[^}]*\\p[1-9][^}]*\}.*?(?=\{[^}]*\\p0[^}]*\}|$)', '', cue['text'])
         body = re.sub(r'\{[^}]*\}|<[^>]*>', '', body).replace(r'\h', ' ')
         body = '\n'.join(line.strip() for line in re.split(r'\\[Nn]', body) if line.strip())
         if start < end and body:
             cues.append((start, end, body))
-    return subtitle_bytes(''.join(f'{i}\n{timestamp(start)} --> {timestamp(end)}\n{body}\n\n'
-                                  for i, (start, end, body) in enumerate(sorted(cues), 1)).encode(), code)
+    return subtitle_bytes(srt(cues), code)
 
 
 def read_file(path, limit):
@@ -183,7 +197,7 @@ def text_tracks(ffprobe, video):
         return []
     result = media_command(ffprobe, video, ['-select_streams', 's', '-show_entries',
                            'stream=index,codec_name:stream_tags=language,title:stream_disposition=forced,hearing_impaired,comment',
-                           '-of', 'json'], timeout=4, probe=True)
+                           '-of', 'json'], timeout=PATIENCE, probe=True)
     tracks = []
     for stream in json.loads(result)['streams']:
         tags, flags = stream.get('tags') or {}, stream.get('disposition') or {}
@@ -207,111 +221,7 @@ def embedded_text(ffprobe, video):
         return {}
 
 
-def extract_english(ffmpeg, video, index):
-    if not ffmpeg or index is None:
-        return None
-    try:
-        with TemporaryDirectory(prefix='movie-embedded-') as directory:
-            output = Path(directory) / 'reference.srt'
-            media_command(ffmpeg, video, ['-map', f'0:{index}', '-c:s', 'srt', '-fs', str(MAX_FILE), str(output)], timeout=30)
-            return subtitle_bytes(read_file(output, MAX_FILE), 'en')
-    except MEDIA_ERRORS + (SubtitleError,):
-        log.warning('Could not extract the embedded English subtitle.')
-        return None
-
-
-def picture_reference(video, code, data):
-    """The times of the video's own picture subtitles as an SRT file without words, or None."""
-    if video.suffix.lower() != '.mkv':
-        return None
-    try:
-        with opened(video) as fd, open(fd, 'rb', buffering=0, closefd=False) as file:
-            shown = picture_times(file, code, len(CUE_TIME.findall(data.decode('utf-8'))))
-    except (OSError, ValueError, LookupError) as error:
-        swallowed(__name__, 'picture_reference', error)
-        return None
-    return ''.join(f'{n}\n{timestamp(start)} --> {timestamp(end)}\n{n}\n\n' for n, (start, end) in enumerate(shown, 1)).encode() or None
-
-
-def sync_offset(data, report):
-    gaps = []
-    start = None
-    for kind, value in re.findall(rb'\[(?:Parsed_)?silencedetect[^\]\n]*\]\s+silence_(start|end):\s*(-?\d{1,4}(?:\.\d+)?)', report):
-        point = round(float(value) * 1000)
-        if kind == b'start':
-            start = point
-        elif start is not None and -250 <= start < point < 900000:
-            gaps.append((start, point))
-            start = None
-    cues = sorted({milliseconds(match[2]) for match in CUE_TIME.finditer(data.decode('utf-8'))})
-    if not gaps or gaps[0][0] > 250 or not cues or cues[0] >= 900000:
-        return 0
-    offset = gaps[0][1] - cues[0]
-    if abs(offset) <= 2000:
-        return 0
-    anchors = [end for start, end in gaps[1:] if end - start >= 2000 and end <= cues[-1] + offset + 750]
-
-    def count_matches(shift):
-        matched = set()
-        for end in anchors:
-            index = bisect_left(cues, end - shift - 750)
-            if index < len(cues) and cues[index] <= end - shift + 750:
-                matched.add(index)
-        return len(matched)
-
-    matches, unshifted = count_matches(offset), count_matches(0)
-    return offset if matches >= 2 and matches * 3 >= len(anchors) * 2 and matches > unshifted else 0
-
-
-def shift_srt(data, offset):
-    def shift(match):
-        start, end = (timestamp(max(0, milliseconds(match[group]) + offset)) for group in (2, 4))
-        return match[1] + start + match[3] + end + match[5]
-
-    return CUE_TIME.sub(shift, data.decode('utf-8')).encode('utf-8')
-
-
-def silence_report(ffmpeg, video):
-    if ffmpeg and video.suffix.lower() in FORMATS:
-        try:
-            return media_command(ffmpeg, video, ['-nostats', '-map', '0:a:0', '-vn', '-sn', '-dn', '-t', '900',
-                                 '-af', 'silencedetect=noise=-35dB:d=0.6', '-f', 'null', '-'],
-                                 timeout=120, diagnostics=True)
-        except MEDIA_ERRORS as error:
-            swallowed(__name__, "silence_report", error)
-    return b''
-
-
-def time_subtitle(video, folder, code, data, ffmpeg, ffprobe, *, embedded=None, report=None):
-    reference, method = None, 'audio'
-    if code == 'en':
-        tracks = embedded_text(ffprobe, video) if embedded is None else embedded
-        reference = extract_english(ffmpeg, video, tracks.get('en'))
-        if reference == data:
-            return data, 'release'
-    reference = reference or picture_reference(video, code, data)
-    if reference:
-        method = 'embedded'
-    elif code != 'en':
-        name = f'{video.stem}.en.srt'
-        if not subtitle_sync.sync_running(video, name):
-            try:
-                english, _ = read_sidecar(folder, name)
-                english = subtitle_bytes(english, 'en')
-                if english != data:
-                    reference, method = english, 'english'
-            except (OSError, ValueError, SubtitleError) as error:
-                swallowed(__name__, "time_subtitle", error)
-    if aligned := subtitle_sync.align(video, data, reference):
-        return aligned, method
-    diagnostics = report() if report is not None else silence_report(ffmpeg, video)
-    if diagnostics and (offset := sync_offset(data, diagnostics)):
-        log.info('Shifted %s movie subtitles by %d ms.', code, offset)
-        return shift_srt(data, offset), 'offset'
-    return data, None
-
-
-def import_subtitles(video, source, paths, ffmpeg, ffprobe):
+def import_subtitles(video, source, paths, ffprobe):
     """Subtitles that came with the release as files of their own. The rest is up to subtitle_fill."""
     with opened(video.parent, directory=True) as folder, opened(video) as video_fd:
         owner = os.fstat(video_fd)
@@ -328,23 +238,10 @@ def import_subtitles(video, source, paths, ffmpeg, ffprobe):
         ocr = ocr_english(paths, source) if 'en' in names and 'en' not in data and 'en' not in embedded else None
         if ocr:
             data['en'] = ocr
-
-        @lru_cache(maxsize=1)
-        def report():
-            return silence_report(ffmpeg, video)
-
-        for code in LANGUAGES:
-            if code not in data:
-                continue
+        for code, text in data.items():
             try:
-                with subtitle_sync.SYNC_SLOT:
-                    if ocr is not None and code == 'en':
-                        subtitle, method = ocr, 'release'
-                    else:
-                        subtitle, method = time_subtitle(video, folder, code, data[code], ffmpeg, ffprobe,
-                                                         embedded=embedded, report=report)
-                    write_sidecar(video, folder, owner, names[code], subtitle)
-                    subtitle_sync.record_timing(video, folder, owner, names[code], method or 'release')
+                write_sidecar(video, folder, owner, names[code], text)
+                subtitle_sync.record_timing(video, folder, owner, names[code], 'release')
             except FileExistsError:
                 pass  # A concurrent writer published the sidecar first.
             except (OSError, SubtitleError):

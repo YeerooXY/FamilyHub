@@ -24,11 +24,6 @@ def srt(*starts, text='Fixture'):
                         for index, start in enumerate(starts, 1)) + '\n').encode()
 
 
-def silence(*gaps):
-    return '\n'.join(f'[Parsed_silencedetect_0 @ fixture] silence_{kind}: {value}'
-                     for start, end in gaps for kind, value in (('start', start), ('end', end))).encode()
-
-
 class SubtitleImportTests(unittest.TestCase):
     def test_language_tokens_and_jellyfin_names(self):
         source = Path('pack/The.English.Patient.mkv')
@@ -45,17 +40,6 @@ class SubtitleImportTests(unittest.TestCase):
         self.assertEqual(subtitles.ass_to_srt(ssa, 'en'), b'1\n02:01:02,050 --> 02:01:03,500\nA, B\n')
         with self.assertRaises(movie_subtitles.SubtitleError):
             subtitles.ass_to_srt(b'[Events]\nDialogue: invalid', 'en')
-
-    def test_shift_requires_leading_silence_and_repeated_alignment(self):
-        track = srt(1000, 20000, 49000)
-        report = silence((0, 4), (18, 23.2), (46, 52))
-        offset = subtitles.sync_offset(track, report)
-        self.assertEqual(offset, 3000)
-        self.assertEqual(subtitles.shift_srt(track, offset), srt(4000, 23000, 52000))
-        self.assertEqual(subtitles.sync_offset(srt(7000, 26200, 55000), report), -3000)
-        self.assertEqual(subtitles.sync_offset(track, silence((0, 3), (18, 22), (46, 51))), 0)
-        self.assertEqual(subtitles.sync_offset(track, silence((0, 4), (15, 18), (40, 44))), 0)
-        self.assertEqual(subtitles.sync_offset(track, silence((1, 4), (18, 23), (46, 52))), 0)
 
     def test_release_hash_uses_only_a_valid_torrent_identifier(self):
         self.assertEqual(movie_import.release_hash('A' * 40, None), 'a' * 40)
@@ -74,7 +58,6 @@ class SubtitleImportFileTests(unittest.TestCase):
         self.source.write_bytes(b'fixture')
         self.video = self.root / 'Example.mkv'
         self.video.write_bytes(b'fixture')
-        self.align = self.enterContext(patch.object(subtitles.subtitle_sync, 'align', return_value=None))
 
     def file(self, name, data):
         path = self.release / name
@@ -110,32 +93,28 @@ class SubtitleImportFileTests(unittest.TestCase):
                 patch.object(subtitles.subtitle_sync, 'tool_path', return_value=tool), \
                 patch.object(subtitles, 'background_command', side_effect=lambda command, **kwargs: command), \
                 patch.object(subtitles.subtitle_sync, 'run_tool', side_effect=native) as run:
-            subtitles.import_subtitles(self.video, self.source, [text, idx, sub], None, None)
+            subtitles.import_subtitles(self.video, self.source, [text, idx, sub], None)
             run.assert_not_called()
             output = self.video.with_suffix('.en.srt')
             self.assertEqual(output.read_bytes(), srt(1000))
             output.unlink()
             with patch.object(subtitles, 'embedded_text', return_value={'en'}):
-                subtitles.import_subtitles(self.video, self.source, [idx, sub], None, None)
+                subtitles.import_subtitles(self.video, self.source, [idx, sub], None)
             run.assert_not_called()
-            self.align.reset_mock()
-            subtitles.import_subtitles(self.video, self.source, [idx, sub], None, None)
+            subtitles.import_subtitles(self.video, self.source, [idx, sub], None)
             run.assert_called_once()
-            self.align.assert_not_called()
             self.assertEqual(output.read_bytes(), srt(2000))
 
-    def test_publish_applies_shift_and_adds_both_languages(self):
+    def test_both_languages_keep_the_times_that_came_with_the_release(self):
         english = self.file('Example.en.srt', srt(1000, 20000, 49000))
         hungarian = self.file('Example.hu.srt', srt(1000))
-        report = silence((0, 4), (18, 23.2), (46, 52))
-        with patch.object(subtitles, 'media_command', return_value=report) as ffmpeg, \
-                self.assertLogs(subtitles.log, 'INFO') as log:
-            subtitles.import_subtitles(self.video, self.source, [english, hungarian], 'ffmpeg', None)
-        self.assertEqual(self.video.with_suffix('.en.srt').read_bytes(), srt(4000, 23000, 52000))
+        with patch.object(subtitles, 'media_command') as read:
+            subtitles.import_subtitles(self.video, self.source, [english, hungarian], None)
+        read.assert_not_called()
+        self.assertEqual(self.video.with_suffix('.en.srt').read_bytes(), srt(1000, 20000, 49000))
         self.assertEqual(self.video.with_suffix('.hu.srt').read_bytes(), srt(1000))
-        self.assertIn('3000 ms', log.output[0])
-        self.assertIn('900', ffmpeg.call_args.args[2])
-        self.assertEqual(ffmpeg.call_args.kwargs, {'timeout': 120, 'diagnostics': True})
+        with subtitles.opened(self.root, directory=True) as folder:
+            self.assertEqual({entry['method'] for entry in subtitles.subtitle_sync.metadata(folder)[0].values()}, {'release'})
 
     def test_sound_that_came_with_the_release_is_tried_in_its_own_language(self):
         named, other = self.file('Example.hun.ac3', b'fixture audio'), self.file('Example.German.ac3', b'fixture audio')

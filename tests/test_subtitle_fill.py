@@ -90,7 +90,7 @@ class Provider(Case):
         self.provider.add.side_effect = [True, SubtitleError(NO_RESULTS, 404), SubtitleError('Unreadable', 502)]
         self.run_fill(film, other)
         self.assertEqual([(call.args[0]['Id'], *call.args[2:]) for call in self.provider.add.call_args_list],
-                         [('a' * 32, 'en', 'Film.2024.1080p'), ('a' * 32, 'en', None), ('a' * 32, 'hu', None)])
+                         [('a' * 32, 'en', 'Film.2024.1080p', False), ('a' * 32, 'en', None, False), ('a' * 32, 'hu', None, False)])
         self.library.refresh.assert_called_once_with(film)
         self.run_fill(film, other)
         self.assertEqual(self.provider.add.call_count, 3)
@@ -124,40 +124,65 @@ class Timing(Case):
     def setUp(self):
         super().setUp()
         self.film = self.film('Film', stream('eng', external=True), stream('hun', external=True))
-        self.provider.retime.side_effect = lambda video, code: self.timed(**{code: 'embedded'})
+        for code in ('en', 'hu'):
+            (self.root / f'Film.{code}.srt').write_bytes(srt(3))
+        self.provider.add.side_effect = lambda item, library, code, release, again: self.timed(**{code: 'audio'}, way=2) or True
 
-    def timed(self, **methods):
+    def timed(self, way=None, **methods):
         path = self.root / subtitle_sync.METADATA
         entries = json.loads(path.read_text()) if path.exists() else {}
-        entries.update({f'Film.{code}.srt': dict(method=method, synced_at='') for code, method in methods.items()})
+        entries.update({f'Film.{code}.srt': dict(dict(way=way) if way else {}, method=method, synced_at='') for code, method in methods.items()})
         path.write_text(json.dumps(entries))
 
-    def codes(self):
-        self.provider.retime.reset_mock()
+    def fetched(self):
+        """The languages that are fetched in one round, each with whether it takes the place of the one that is there."""
+        self.provider.add.reset_mock()
         self.run_fill(self.film)
-        return [call.args for call in self.provider.retime.call_args_list]
+        return [(call.args[2], call.args[4]) for call in self.provider.add.call_args_list]
 
-    def test_what_nothing_could_line_up_is_tried_again_with_what_followed_it(self):
-        self.timed(en='unknown', hu='english')
-        self.assertEqual(self.codes(), [(self.film.video, 'en'), (self.film.video, 'hu')])
-        self.assertEqual(self.codes(), [])
-        self.provider.add.assert_not_called()
+    def test_what_the_old_way_timed_by_the_sound_is_fetched_again_once(self):
+        for method in ('audio', 'offset', 'unknown'):
+            self.attempts.db.execute('DELETE FROM attempts')
+            self.timed(en=method, hu='english')
+            self.assertEqual(self.fetched(), [('en', True), ('hu', True)])
+            self.assertEqual(self.fetched(), [])
+        self.library.refresh.assert_called_with(self.film)
 
     def test_an_interrupted_one_is_finished_and_the_others_stay(self):
-        for methods, expected in ((dict(en='release', hu='pending'), ['hu']), (dict(en='audio', hu='english'), []), (dict(en='offset', hu='embedded'), [])):
+        for methods, expected in ((dict(en='release', hu='pending'), ['hu']), (dict(en='pending', hu='english', way=2), ['en']),
+                                  (dict(en='release', hu='english'), []), (dict(en='embedded', hu='embedded'), []), (dict(hu='release'), []),
+                                  (dict(en='unknown', hu='audio', way=2), [])):
+            self.attempts.db.execute('DELETE FROM attempts')
+            (self.root / subtitle_sync.METADATA).unlink(missing_ok=True)
             self.timed(**methods)
-            self.assertEqual([code for _, code in self.codes()], expected)
+            with self.subTest(methods):
+                self.assertEqual(self.fetched(), [(code, True) for code in expected])
+
+    def test_one_that_is_gone_is_fetched_as_a_missing_one(self):
+        self.film.streams.clear()
+        self.timed(en='audio', hu='release')
+        (self.root / 'Film.en.srt').unlink()
+        self.assertEqual(self.fetched(), [('en', False)])
+
+    def test_one_that_is_being_timed_is_left_alone(self):
+        self.timed(en='release', hu='pending')
+        with patch.object(subtitle_sync, 'RUNNING', {(self.film.video, 'Film.hu.srt')}):
+            self.assertEqual(self.fetched(), [])
+        self.assertEqual(self.fetched(), [('hu', True)])
 
     def test_a_failure_waits_and_nothing_is_read_while_somebody_watches(self):
         self.timed(en='unknown', hu='release')
         self.library.watching.return_value = True
-        self.assertEqual(self.codes(), [])
+        self.assertEqual(self.fetched(), [])
         self.library.watching.return_value = False
-        self.provider.retime.side_effect = FileNotFoundError
-        self.assertEqual(len(self.codes()), 1)
-        self.assertEqual(self.codes(), [])
+        self.provider.add.side_effect = SubtitleError(NO_RESULTS, 404)
+        self.assertEqual(len(self.fetched()), 1)
+        self.assertEqual(self.fetched(), [])
         self.now[0] += 2 * DAY
-        self.assertEqual(len(self.codes()), 1)
+        self.assertEqual(len(self.fetched()), 1)
+        self.now[0] += 100 * DAY
+        self.provider.ready.return_value = False
+        self.assertEqual(self.fetched(), [])
 
 
 @unittest.skipUnless(hasattr(os, 'O_PATH') and shutil.which('ffmpeg') and shutil.which('ffprobe'), 'Linux media paths and FFmpeg')
