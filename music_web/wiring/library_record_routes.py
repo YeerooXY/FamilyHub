@@ -172,6 +172,8 @@ def register(app, ctx):
                          over_peak=track["over_peak"] or measured["true_peak"] > 0,
                          playback_gain_db=min(12, -16 - measured["lufs"], -1.5 - measured["true_peak"]))
             return track, path
+        except mobile_audio.Unsuitable:  # Trying again would end the same way (24 Dec 2026: 23 songs never reached a phone).
+            return original_track, original
         except (OSError, ValueError, app.intake.IntakeError):
             if fallback:
                 return original_track, original

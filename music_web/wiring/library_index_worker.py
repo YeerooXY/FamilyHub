@@ -1,10 +1,24 @@
 """Library index worker, moved out of create_app."""
 import json, os, threading, time
 from contextlib import suppress
+from ..logs import swallowed
 from ..state import state_path
 from ..resources import background_request, lower_background_priority
 from ..library.library_index import LibraryIndex
 from ..library import library_loudness
+
+TURN_SECONDS = 60  # What measuring and preparing each get before the index is brought up to date again.
+
+
+def due(retries, key):
+    return time.monotonic() >= retries.get(key, (0, 0))[1]
+
+
+def put_off(retries, key, first, longest):
+    """The more often a song failed, the later it is tried again. With a fixed wait, enough songs that always fail come
+    round again before the rest of the library gets its turn (24 Dec 2026: 517 of them held back 9,783 songs)."""
+    tries = retries.get(key, (0, 0))[0]
+    retries[key] = tries + 1, time.monotonic() + min(longest, first * 2 ** tries)
 
 
 def start(app, ctx):
@@ -21,11 +35,11 @@ def start(app, ctx):
             rows = library_index.read('SELECT id, folders, dependencies FROM sources ORDER BY id')
             if rows is None:
                 return False
-            deadline = time.monotonic() + 15
+            deadline = time.monotonic() + TURN_SECONDS
             attempted = False
 
             def pending(digest):
-                return time.monotonic() >= loudness_retry.get(digest, 0) and library_measurement(digest) is None
+                return due(loudness_retry, digest) and library_measurement(digest) is None
 
             for identifier, folders, dependencies in rows:
                 if not background_idle() or library_index.wake.is_set() or not proceed():
@@ -38,6 +52,8 @@ def start(app, ctx):
                     continue
                 result = saved_source(identifier, candidates=json.loads(folders))
                 if not result:
+                    for digest in entry_digests:
+                        put_off(loudness_retry, digest, 600, 86400)
                     continue
                 record = result['manifest']['import']
                 original_digest = record['library_sha256']
@@ -47,7 +63,7 @@ def start(app, ctx):
                         if selected := listening_versions.select(identifier, original_digest):
                             sources.append((selected[0]['sha256'], selected[1]))
                     except (OSError, ValueError, app.intake.IntakeError):
-                        loudness_retry[edition['sha256']] = time.monotonic() + 600
+                        put_off(loudness_retry, edition['sha256'], 600, 86400)
                 for digest, path in sources:
                     if not pending(digest):
                         continue
@@ -56,8 +72,9 @@ def start(app, ctx):
                     attempted = True
                     try:
                         library_loudness.measure(app.intake, path, library_loudness.measurement_path(loudness_directory, digest))
-                    except (OSError, ValueError, app.intake.IntakeError):
-                        loudness_retry[digest] = time.monotonic() + 600
+                    except Exception as error:  # One odd song must not end the worker.
+                        put_off(loudness_retry, digest, 600, 86400)
+                        swallowed(__name__, 'measure_library_loudness', error)
                     else:
                         loudness_retry.pop(digest, None)
                         library_index.update({identifier: ()})
@@ -73,13 +90,14 @@ def start(app, ctx):
             return playlist_songs['ids']
 
         def prepare_library_audio(proceed):
-            """Purify one library song that has no finished version yet (folder imports skip this at import time).
+            """Purify library songs that have no finished version yet (folder imports skip this at import time).
 
-            Returns False after preparing a song, so the idle loop comes straight back for the next one, and True when
+            Returns False when its turn is over, so the idle loop comes straight back for the next ones, and True when
             every song is done or only retries remain."""
             rows = library_index.read('SELECT id, folders, dependencies FROM sources ORDER BY id')
             if rows is None:
                 return False
+            deadline = time.monotonic() + TURN_SECONDS
             try:
                 done = {name[:-5] for name in os.listdir(finished_audio.directory) if name.endswith('.json')}
             except OSError:
@@ -88,7 +106,7 @@ def start(app, ctx):
             for identifier, folders, dependencies in sorted(rows, key=lambda row: row[0] not in wanted):
                 if not background_idle() or library_index.wake.is_set() or not proceed():
                     return False
-                if time.monotonic() < prepare_retry.get(identifier, 0):
+                if not due(prepare_retry, identifier):
                     continue
                 entries = json.loads(dependencies)
                 if not entries:
@@ -100,16 +118,19 @@ def start(app, ctx):
                     continue
                 result = saved_source(identifier, candidates=json.loads(folders))
                 if not result:
+                    put_off(prepare_retry, identifier, 3600, 7 * 86400)
                     continue
                 try:
                     prepare_record(finished_audio, listening_versions, lib, result['item'], result['manifest'],
                                    background=lambda: True)
-                except (OSError, ValueError, app.intake.IntakeError):
-                    prepare_retry[identifier] = time.monotonic() + 3600
-                    log.warning('Could not purify a library song; retrying in an hour')
+                except Exception as error:  # One odd song must not end the worker.
+                    put_off(prepare_retry, identifier, 3600, 7 * 86400)
+                    swallowed(__name__, 'prepare_library_audio', error)
+                else:
+                    prepare_retry.pop(identifier, None)
+                    library_index.update({identifier: ()})
+                if time.monotonic() >= deadline:
                     return False
-                library_index.update({identifier: ()})
-                return False
             return True
 
         def reconcile_library():
@@ -132,9 +153,11 @@ def start(app, ctx):
                                 app.intake.CONTROL.background = True
                                 app.intake.CONTROL.cancel = index_stop
                                 try:
+                                    # Neither waits for the other to end: songs that could not be measured once held
+                                    # back every finished version.
                                     complete = measure_library_loudness(proceed)
-                                    if complete and cfg.get('LIBRARY_PREPARE_WORKER', True):
-                                        complete = prepare_library_audio(proceed)
+                                    if cfg.get('LIBRARY_PREPARE_WORKER', True):
+                                        complete = prepare_library_audio(proceed) and complete
                                 finally:
                                     app.intake.CONTROL.background = False
                                     app.intake.CONTROL.cancel = None

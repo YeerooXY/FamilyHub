@@ -2,10 +2,11 @@ import json
 import threading
 import time
 import unittest
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import mock
 
-from music_web.library.audio_profile import parse_measurement, profile
+from music_web.library.audio_profile import measure_loudness, parse_measurement, profile
 from music_web.library.mixing import transition
 from music_web import preview_victims
 from tests.test_music_intake import Base, HAVE_FFMPEG, mi
@@ -22,6 +23,17 @@ class Measurements(unittest.TestCase):
         plan = transition({}, {}, 20, 4, left_audio=result, right_audio=result)
         self.assertAlmostEqual(plan['out'], 15.08)
         self.assertAlmostEqual(plan['in'], 1.37)
+
+    def test_a_long_recording_gets_the_time_it_needs(self):
+        # 24 Dec 2026: every mix of more than twenty minutes was stopped after 90 seconds and never got a finished version.
+        limits, log = [], json.dumps({'input_i': '-15', 'input_tp': '-2', 'input_lra': '4', 'input_thresh': '-25', 'target_offset': '0'})
+        intake = SimpleNamespace(tool=str, SAFE_INPUT=[], IntakeError=ValueError, run=lambda args, limit, *_, **__: limits.append(limit) or (0, b'', log))
+        with TemporaryDirectory() as folder:
+            for seconds in (200, 4500):
+                manifest = {'audio': {'sha256': str(seconds), 'duration': seconds, 'file': 'a.mp3'}}
+                self.assertEqual(profile(intake, folder + '/item', manifest, measure=True)['duration'], seconds)
+                measure_loudness(intake, 'a.flac', length=seconds)
+        self.assertEqual(limits, [90, 300, 562.5, 562.5])
 
     def test_next_and_recently_requested_audio_survive_cache_pressure(self):
         jobs = [dict(priority=i, created=i, preview_state='ready', cancel=threading.Event()) for i in range(10)]
@@ -49,4 +61,7 @@ class MeasuredAudio(Base):
         self.assertTrue(-60 < result['gain_db'] <= 12)
         with mock.patch.object(mi, 'run', side_effect=AssertionError('cached measurements must not decode again')):
             self.assertEqual(profile(mi, item['item'], manifest, measure=True), result)
+        # A measurement made for another length of the song counts for nothing.
+        longer = {'audio': {**manifest['audio'], 'duration': manifest['audio']['duration'] + 1}}
+        self.assertEqual(profile(mi, item['item'], longer), {'duration': longer['audio']['duration']})
         self.assertEqual(mi.sha256_file(audio), before)

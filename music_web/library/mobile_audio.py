@@ -3,7 +3,7 @@ import os
 import secrets
 import threading
 import time
-from .audio_profile import measure_loudness
+from .audio_profile import measure_loudness, time_limit
 from ..worker_activity import WorkerActivity
 from ..resources import observe, PriorityLane, ResourceGovernor, lower_background_priority
 
@@ -24,6 +24,11 @@ _listening = PriorityLane()
 _downloads = PriorityLane()
 _inflight_lock = threading.Lock()
 _inflight = {}
+_unsuitable = set()  # Copies that cannot be made, so nobody waits for the same attempts again.
+
+
+class Unsuitable(ValueError):
+    """The recording is too peaky or too long for a phone copy. Phones get its finished version instead."""
 
 
 def wanted_tiers():
@@ -44,6 +49,8 @@ def prepare(intake, item, source, digest, urgent=False, quality="normal", title=
     if os.path.lexists(path):
         intake.regular_file(path, "mobile audio")
         return path
+    if path in _unsuitable:
+        raise Unsuitable("This recording has no mobile audio")
     governor = getattr(intake, "RESOURCES", None)
     activity = listening_activity if urgent else background_activity
     with observe(governor, "opus", "encoder lane") as state:
@@ -65,6 +72,9 @@ def prepare(intake, item, source, digest, urgent=False, quality="normal", title=
                         with activity.track(title):
                             _encode(intake, source, path, TIERS[quality][0])
                         return path
+                    except Unsuitable:
+                        _unsuitable.add(path)
+                        raise
                     finally:
                         with _inflight_lock:
                             _inflight.pop(path, None)
@@ -81,28 +91,29 @@ def _encode(intake, source, path, kbps):
         # Limit transient peaks, then verify the decoded delivery file itself.
         ceiling_db = -4
         requested_lufs = -14
+        length = intake.probe(source)["duration"]
         for _ in range(4):
             filters = ["-af", f"loudnorm=I={requested_lufs:.2f}:TP={ceiling_db:.2f}:LRA=50"]
             rc, _, _ = intake.run([intake.tool("ffmpeg"), "-nostdin", "-v", "error", "-y",
                 *intake.SAFE_INPUT, "-i", source, "-map", "0:a:0", "-vn",
                 *filters, "-ar", "48000", "-c:a", "libopus", "-b:a", f"{kbps}k", "-ac", "2", "-vbr", "constrained", "-application", "audio",
-                "-fs", str(64 << 20), temporary], 180, "mobile audio")
+                "-fs", str(64 << 20), temporary], time_limit(180, length), "mobile audio")
             if rc or not os.path.getsize(temporary):
                 raise ValueError("Mobile audio preparation failed")
-            measured = measure_loudness(intake, temporary)
+            measured = measure_loudness(intake, temporary, length=length)
             if abs(measured["input_i"] + 14) <= 1.5 and measured["input_tp"] <= -1:
                 break
             requested_lufs += -14 - measured["input_i"]
             if measured["input_tp"] > -1:
                 ceiling_db -= measured["input_tp"] + 1.5
             if ceiling_db < -9 or not -16 <= requested_lufs <= -10:
-                raise ValueError("Mobile audio requires excessive peak limiting")
+                raise Unsuitable("Mobile audio requires excessive peak limiting")
         else:
-            raise ValueError("Mobile audio failed loudness or peak verification")
+            raise Unsuitable("Mobile audio failed loudness or peak verification")
         # Refuse an output truncated by the size limit.
         if os.path.getsize(temporary) >= (64 << 20):
-            raise ValueError("Recording exceeds the mobile audio limit")
-        if abs(intake.probe(temporary)["duration"] - intake.probe(source)["duration"]) > .2:
+            raise Unsuitable("Recording exceeds the mobile audio limit")
+        if abs(intake.probe(temporary)["duration"] - length) > .2:
             raise ValueError("Mobile audio duration does not match the original")
         os.replace(temporary, path)
     finally:

@@ -7,7 +7,8 @@ import re
 import secrets
 import shutil
 import threading
-from .audio_profile import profile, measure_loudness as measurement
+from contextlib import suppress
+from .audio_profile import playing_time, profile, measure_loudness as measurement
 from . import mobile_audio
 from ..worker_activity import WorkerActivity
 from ..resources import observe, PriorityLane
@@ -37,12 +38,17 @@ def prepare_record(store, editions, library, item, manifest=None, background=lam
         if not finished:
             # Reviewed cuts take priority. For new recordings only remove boundary silence;
             # speech, effects and ambiguous fades still need a reviewed edition.
-            boundaries = profile(store.intake, item, manifest, measure=True)
-            finished = store.prepare(source, digest, boundaries["start"], boundaries["end"],
+            # The library copy was written with its exact length. An old MP3 in the working folder can announce minutes more
+            # than it plays, or less, and the finished version would then lose the song's end (24 Dec 2026).
+            length = store.intake.probe(source)["duration"]
+            boundaries = profile(store.intake, item, {"audio": {**manifest["audio"], "duration": length}}, measure=True)
+            end = boundaries["end"] if boundaries["end"] < min(length, boundaries["duration"]) else None
+            finished = store.prepare(source, digest, boundaries["start"], end,
                                      title=record['title'], background=background)
     row, path = finished
-    mobile_audio.prepare(store.intake, item, path, row["sha256"], title=record['title'],
-                         urgent=not background(), offline_only=background())
+    with suppress(mobile_audio.Unsuitable):  # Phones download the finished version itself.
+        mobile_audio.prepare(store.intake, item, path, row["sha256"], title=record['title'],
+                             urgent=not background(), offline_only=background())
     return finished
 
 
@@ -136,7 +142,7 @@ class FinishedAudio:
             if shutil.disk_usage(self.directory).free < needed:
                 raise ValueError("Not enough free space to prepare audio")
             trim = f"atrim=start={start:.6f}:end={end:.6f},asetpts=PTS-STARTPTS"
-            measured = measurement(intake, source, trim)
+            measured = measurement(intake, source, trim, length=end-start)
             normalize = (f"loudnorm=I={TARGET}:TP={PEAK}:LRA=50:linear=true"
                          f":measured_I={measured['input_i']}:measured_TP={measured['input_tp']}"
                          f":measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}"
@@ -156,8 +162,13 @@ class FinishedAudio:
                     raise ValueError("Finished audio render failed")
                 duration = intake.decode_check(temporary)
                 if abs(duration - (end-start)) > .12:
-                    raise ValueError("Finished audio duration changed")
-                checked = measurement(intake, temporary)
+                    # A recording with damaged pieces plays without them, and so does its finished version. The import accepts
+                    # songs that miss up to 2%.
+                    playable = playing_time(intake, source, trim)
+                    if abs(duration - playable) > .12 or playable < .98 * (end-start):
+                        raise ValueError("Finished audio duration changed")
+                    end = start + duration
+                checked = measurement(intake, temporary, length=duration)
                 if abs(checked["input_i"] - TARGET) > 1 or checked["input_tp"] > -1:
                     raise ValueError("Finished audio failed loudness verification")
                 row = {"version": VERSION, "source_sha256": digest,

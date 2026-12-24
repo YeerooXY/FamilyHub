@@ -168,6 +168,16 @@ class MobileAudio(Base):
             self.assertEqual(upcoming.json["download_url"], f"/api/library/{native.FIRST}/download")
             self.assertEqual(prepare.call_count, 2)
 
+    def test_a_recording_that_cannot_become_a_phone_copy_is_downloaded_as_it_is(self):
+        self.recording()
+        client, _ = self.signed_in()
+        with mock.patch.object(mobile_audio, 'measure_loudness', return_value={'input_i': -14, 'input_tp': 4}) as measure:
+            for _ in range(2):
+                answer = self.go(client, "GET", f"/api/library/{native.FIRST}/playback-info", headers={"X-FamilyHub-Activity": "background"})
+                self.assertEqual(answer.status_code, 200, answer.data)
+                self.assertEqual(answer.json["download_url"], f"/api/library/{native.FIRST}/download")
+        self.assertEqual(measure.call_count, 1, "the second request must not wait for the same attempts")
+
     def test_smaller_original_is_delivered_without_increasing_mobile_data(self):
         self.recording()
         client, _ = self.signed_in()

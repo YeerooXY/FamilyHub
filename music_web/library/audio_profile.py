@@ -7,12 +7,17 @@ import secrets
 from ..logs import swallowed
 
 
-def measure_loudness(intake, source, filters="", target=-16, peak=-1.5):
+def time_limit(least, length):
+    """Seconds a step may take. Measuring runs at 14 to 30 times the playing speed, so a mix of an hour needs minutes."""
+    return max(least, length / 8)
+
+
+def measure_loudness(intake, source, filters="", target=-16, peak=-1.5, length=0):
     prefix = filters + "," if filters else ""
     rc, _, log = intake.run([intake.tool("ffmpeg"), "-nostdin", "-hide_banner", "-nostats",
         *intake.SAFE_INPUT, "-i", source, "-map", "0:a:0", "-af",
         prefix + f"loudnorm=I={target}:TP={peak}:LRA=50:print_format=json",
-        "-f", "null", "-"], 300, "finished audio measurement", stderr_limit=8192)
+        "-f", "null", "-"], time_limit(300, length), "finished audio measurement", stderr_limit=8192)
     match = re.search(r'\{\s*"input_i"[\s\S]*?\}', log)
     if rc or not match:
         raise ValueError("Could not measure recording loudness")
@@ -23,6 +28,17 @@ def measure_loudness(intake, source, filters="", target=-16, peak=-1.5):
         raise ValueError("Recording has no measurable loudness")
     return values
 
+
+
+def playing_time(intake, source, filters=""):
+    """Seconds of the recording that decode. Damaged pieces are skipped, as every player does."""
+    rc, out, _ = intake.run([intake.tool("ffmpeg"), "-nostdin", "-v", "error", *intake.SAFE_INPUT, "-i", source,
+        "-map", "0:a:0", "-af", (filters + "," if filters else "") + "asetpts=N/SR/TB", "-progress", "pipe:1", "-nostats",
+        "-f", "null", "-"], 300, "playing time", True)
+    times = re.findall(rb"out_time_us=(\d+)", out)
+    if rc or not times:
+        raise ValueError("The recording does not decode")
+    return int(times[-1]) / 1_000_000
 
 
 def parse_measurement(log, duration):
@@ -60,6 +76,7 @@ def profile(intake, item, manifest, measure=False):
         if (set(data) == {"duration", "start", "end", "lufs", "true_peak", "gain_db"}
                 and all(type(v) in (int, float) and math.isfinite(v) for v in data.values())
                 and 0 <= data["start"] < data["end"] <= data["duration"]
+                and abs(data["duration"] - manifest["audio"]["duration"]) <= .06  # Measured for this length of the song.
                 and -60 <= data["gain_db"] <= 12):
             return data
     except FileNotFoundError:
@@ -72,7 +89,7 @@ def profile(intake, item, manifest, measure=False):
     rc, _, log = intake.run([intake.tool("ffmpeg"), "-nostdin", "-hide_banner", "-nostats",
         *intake.SAFE_INPUT, "-i", audio, "-af",
         "silencedetect=noise=-50dB:d=0.08,loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json",
-        "-f", "null", "-"], 90, "playback measurement", stderr_limit=2 << 20)
+        "-f", "null", "-"], time_limit(90, manifest["audio"]["duration"]), "playback measurement", stderr_limit=2 << 20)
     if rc:
         raise ValueError("Playback measurement failed")
     data = parse_measurement(log, manifest["audio"]["duration"])

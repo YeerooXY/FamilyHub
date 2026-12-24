@@ -5,6 +5,7 @@ import math
 import os
 import re
 
+from .audio_profile import playing_time
 from .library_index import file_stamp
 from ..state import write_json
 from ..logs import swallowed
@@ -58,10 +59,18 @@ def measure(intake, source, path):
     intake.regular_file(source, "library audio")
     if intake.sha256_file(source) != path.stem or file_stamp(source) != stamp:
         raise ValueError("Recording changed before loudness measurement")
-    rc, _, log = intake.run([intake.tool("ffmpeg"), "-nostdin", "-hide_banner", "-nostats",
-        "-loglevel", "info", "-xerror", *intake.SAFE_INPUT, "-i", source, "-map", "0:a:0",
-        "-af", "ebur128=peak=true:framelog=verbose", "-f", "null", "-"],
-        300, "library loudness measurement", stderr_limit=8192)
+
+    def decode(*strict):
+        return intake.run([intake.tool("ffmpeg"), "-nostdin", "-hide_banner", "-nostats",
+            "-loglevel", "info", *strict, *intake.SAFE_INPUT, "-i", source, "-map", "0:a:0",
+            "-af", "ebur128=peak=true:framelog=verbose", "-f", "null", "-"],
+            300, "library loudness measurement", stderr_limit=8192)
+
+    rc, _, log = decode("-xerror")
+    if rc and playing_time(intake, source) >= .98 * intake.probe(source)["duration"]:
+        # One in ten imported MP3s has a damaged piece, mostly its last one. The import accepts those songs and players skip
+        # the piece, so they are measured without it (24 Dec 2026: they were refused again and again, before all other songs).
+        rc, _, log = decode()
     if rc or file_stamp(source) != stamp:
         raise ValueError("Could not measure library audio")
     row = parse_measurement(log)

@@ -1,11 +1,12 @@
 import hashlib
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from music_web.library.library_loudness import measure, measurement_path, parse_measurement, read_measurement
-from tests.test_music_intake import mi
+from tests.test_music_intake import HAVE_FFMPEG, mi
 
 
 HOT_MASTER = """[Parsed_ebur128_0 @ 0x123] t: 0.1 M: -120.7 S: -120.7 I: -70.0 LUFS
@@ -23,7 +24,39 @@ HOT_MASTER = """[Parsed_ebur128_0 @ 0x123] t: 0.1 M: -120.7 S: -120.7 I: -70.0 L
 """
 
 
+def broken_mp3(folder, start, end, seconds=8):
+    """An MP3 whose bytes between two shares of the file are gone, as in old rips."""
+    path = Path(folder) / 'recording.mp3'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'sine=frequency=440:duration={seconds}:sample_rate=44100',
+                    '-c:a', 'libmp3lame', '-b:a', '128k', str(path)], check=True, capture_output=True)
+    data = bytearray(path.read_bytes())
+    first, last = int(len(data) * start), int(len(data) * end)
+    data[first:last] = b'\xff' * (last - first)
+    path.write_bytes(data)
+    return path
+
+
 class LibraryLoudnessTests(unittest.TestCase):
+    @unittest.skipUnless(HAVE_FFMPEG, 'FFmpeg required')
+    def test_a_damaged_piece_does_not_keep_a_song_from_being_measured(self):
+        # 24 Dec 2026: one in ten imported MP3s ended in such a piece and was refused for good.
+        for start, end in ((.995, 1), (.5, .505)):
+            with self.subTest(start=start), TemporaryDirectory() as tmp:
+                source = broken_mp3(tmp, start, end)
+                strict = mi.run([mi.tool('ffmpeg'), '-v', 'error', '-xerror', '-i', str(source), '-f', 'null', '-'], 30, 'strict')
+                self.assertNotEqual(strict[0], 0)
+                row = measure(mi, source, measurement_path(Path(tmp) / 'loudness', mi.sha256_file(str(source))))
+                self.assertAlmostEqual(row['lufs'], -21, delta=1.5)
+
+    @unittest.skipUnless(HAVE_FFMPEG, 'FFmpeg required')
+    def test_a_song_that_is_mostly_gone_is_not_measured(self):
+        with TemporaryDirectory() as tmp:
+            source = broken_mp3(tmp, .4, .7)
+            target = measurement_path(Path(tmp) / 'loudness', mi.sha256_file(str(source)))
+            with self.assertRaises(ValueError):
+                measure(mi, source, target)
+            self.assertFalse(target.exists())
+
     def test_final_summary_and_positive_true_peak(self):
         self.assertEqual(parse_measurement(HOT_MASTER), {"lufs": -7.6, "true_peak": 4.0})
         self.assertEqual(parse_measurement(" ".join(HOT_MASTER.split())), parse_measurement(HOT_MASTER))
