@@ -1,5 +1,23 @@
 # Interface verification
 
+## 25 December 2026 Topple: new look and the fewest moves
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Playing, solved, solved in the fewest moves, watching a way, opened again, the rules | Windows Chromium, Mac WebKit, Pixel 7, iPhone 13, 2000 px and a phone on its side (emulated), light and dark. The board keeps its place. | Gold way, leap, ring and paper; the end state at once with reduced motion or effects off. | The title takes the focus as before; the paper lets every press through. | The title says "Solved in the fewest moves", so gold is never the only sign. | English and Hungarian. |
+
+[Record](topple-gold-2026-12-25/README.md). Real phones and a real Mac remain.
+
+## 25 December 2026 Phones: reconnecting, home and film pages
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| The reconnecting line on every screen | Six window types (emulated). No screen changes its size. | The line appears at once. | Unchanged. | The whole message is announced; the line shows its first sentence. | English and Hungarian; restart, reconnecting, back again. |
+| Home with app icons | 11 window types. No scroll. | Icons grow under the pointer; none with reduced motion. | Arrow keys follow the rows. | Pictures are decorative, names are text. | English and Hungarian; downloads and family listening. |
+| Film and series pages, Movies home | 320, 360 and 412 px, iPhone 13, a phone on its side. No sideways scroll. | Unchanged. | Unchanged. | Unchanged. | English and Hungarian; long titles, no banner. |
+
+[Record](phone-screens-2026-12-25/README.md). Real phones and a real Mac remain.
+
 ## 25 December 2026 Three heroes: the first room
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

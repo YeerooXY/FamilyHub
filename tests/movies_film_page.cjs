@@ -114,8 +114,11 @@ async function check(browser, profile, options) {
                     overflow: host.scrollHeight - host.clientHeight,
                     pageOverflow: documentScroll.scrollHeight - documentScroll.clientHeight};
             });
-            assert.deepEqual([layout.top, layout.left, layout.right, layout.bottom, layout.radius, layout.fit],
+            // A phone held upright keeps the artwork at the top in its own shape; every other window has it behind the page.
+            const upright = width <= 720 && height > width;
+            assert.deepEqual([layout.top, layout.left, layout.right, upright ? 0 : layout.bottom, layout.radius, layout.fit],
                 [0, 0, 0, 0, "0px", "cover"], `${profile} ${width}x${height}`);
+            if (upright) assert.ok(height - layout.viewportBottom < width + 80, `${profile} ${width}x${height}: artwork at the top`);
             if (desktop) {
                 assert.equal(layout.headerAndBackVisible, true, `${profile} ${width}x${height}`);
                 assert.deepEqual(layout.scrolled, [], `${profile} ${width}x${height} scrolled after heading focus`);

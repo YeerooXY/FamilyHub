@@ -125,12 +125,12 @@ async function verifyRestartBanner(browser, width) {
             const { createServiceStatus } = await import("/service-status.js");
             document.querySelector("#app").innerHTML = `
                 <span class="sr" id="restart-live" role="status" aria-live="polite" aria-atomic="true"></span>
-                <div class="workspace"><main id="content" tabindex="-1">
-                    <div class="shell-status">
-                        <div class="fh-notice" id="server-restart-status" hidden>
-                            <span class="fh-notice-copy"><span class="fh-notice-text"></span></span>
-                        </div>
+                <div class="server-strip">
+                    <div class="fh-notice" id="server-restart-status" hidden>
+                        <span class="fh-notice-copy"><span class="fh-notice-text"></span></span>
                     </div>
+                </div>
+                <div class="workspace"><main id="content" tabindex="-1">
                     <button id="library">Library</button>
                 </main></div>`;
             const content = document.querySelector("#content");
@@ -157,7 +157,11 @@ async function verifyRestartBanner(browser, width) {
         assert.equal(await banner.innerText(), notice);
         assert.equal(await page.getByRole("status").textContent(), notice);
         assert.equal(await library.evaluate(node => node === document.activeElement), true);
-        assert.equal(await banner.evaluate(node => node.offsetWidth), await banner.locator("..").evaluate(node => node.offsetWidth));
+        // The message lies over the page: it adds no height and stays inside the window.
+        assert.deepEqual(await banner.evaluate(node => {
+            const box = node.getBoundingClientRect(), page = document.scrollingElement;
+            return [box.left >= 0, box.right <= innerWidth, box.top >= 0, box.bottom <= innerHeight, page.scrollHeight <= innerHeight, page.scrollWidth <= innerWidth];
+        }), Array(6).fill(true), `restart message at ${width}`);
         await set(reconnecting, true, true);
         assert.equal(await banner.innerText(), reconnecting);
         assert.equal(await page.getByRole("status").textContent(), reconnecting);

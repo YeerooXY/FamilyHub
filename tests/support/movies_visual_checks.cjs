@@ -150,7 +150,7 @@ async function verifyRazorShell(browser, url) {
         assert.equal(await page.getByRole("heading", {name: "Movies & TV", exact: true}).count(), 1);
         const back = page.getByRole("button", {name:"Go back", exact:true});
         const forward = page.getByRole("button", {name:"Go forward", exact:true});
-        const series = page.getByRole("region", {name:"Harbour Town", exact:true});
+        const series = page.locator(".movie-show-detail"); // the home banner is a region with the same name
         assert.equal(await back.getAttribute("aria-disabled"), "false");
         assert.equal(await forward.getAttribute("aria-disabled"), "true");
         await back.press("Enter");

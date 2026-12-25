@@ -5,13 +5,13 @@ const {chromium, webkit, devices} = require(require.resolve('playwright', {paths
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
 
 // Apps open from the Hub: the top-left FamilyHub button goes straight there (owner, 8 Dec 2026; the switcher popup is gone).
-const ART = {'Music': 'music', 'Games': 'word', 'Movies & TV': 'movies', 'Files': 'files', 'Fitness': 'fitness', 'Leaderboard': 'leaderboard'};
+const ART = {'Music': 'music', 'Games': 'games', 'Movies & TV': 'movies', 'Files': 'files', 'Fitness': 'fitness', 'Leaderboard': 'leaderboard'};
 async function check(page, touch) {
     const opener = page.locator('#open-hub');
     const activate = control => touch ? control.tap() : control.click();
     const choose = async (app, title, screen) => {
         await activate(opener);
-        await page.locator('.hub-apps').waitFor();
+        await page.locator('.hub-icons').waitFor();
         if (ART[app]) await activate(page.locator(`.hub-card.hub-${ART[app]}`));
         const heading = page.getByRole('heading', {name: title, exact: true, level: 1});
         await heading.waitFor();
@@ -43,7 +43,7 @@ async function check(page, touch) {
     await choose('Files', 'Files', '.files');
     await page.waitForFunction(() => [...document.querySelectorAll('[role=tab]')].some(tab => tab.textContent.trim() === 'My files' && tab.getAttribute('aria-selected') === 'true'));
     await choose('Leaderboard', 'Leaderboard', '.leaderboard-page');
-    await choose('FamilyHub home', 'FamilyHub', '.hub-apps');
+    await choose('FamilyHub home', 'FamilyHub', '.hub-icons');
 }
 
 runWithFixture(async () => {

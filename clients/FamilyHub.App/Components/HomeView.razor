@@ -168,6 +168,8 @@
 
     private void BuildRadio()
     {
+        // The tiles stay in place, unavailable, while the app reconnects.
+        if (Session.ReconnectingToServer && radioSeeds.Count > 0) return;
         radioSeeds.Clear();
         if (CurrentTrack is { } current && Similarity.Artist(current).Length > 0)
             radioSeeds.Add(("song", Similarity.RadioTitle(current) + " Radio", [current]));

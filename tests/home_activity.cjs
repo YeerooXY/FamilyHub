@@ -105,7 +105,7 @@ async function check(browser, profileName, profile, reduced, engineName) {
         await page.locator('.home-view').waitFor();
         assert.equal(await online.count(), 0, name + ' no Online now on Music Home');
         await openApp('FamilyHub home');
-        await page.locator('.hub-apps').waitFor();
+        await page.locator('.hub-icons').waitFor();
         assert.equal(await online.count(), 0, name + ' no Online now on the hub');
         await openApp('Leaderboard');
         await online.getByRole('heading', {name: 'Online now', level: 2}).waitFor();

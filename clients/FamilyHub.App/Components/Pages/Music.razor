@@ -23,15 +23,18 @@
 {
     <StartupSplash Leaving="@(splash == SplashState.Leaving)" />
 }
+@if (splash != SplashState.Showing && Session.Ready && chromeReady)
+{
+    <div class="server-strip">
+        <Notice Id="server-restart-status" Level="@(Session.ReconnectingToServer ? "info" : "warning")" Message="@Session.ServerStatusTitle" Announce="false" />
+    </div>
+}
 @if (splash == SplashState.Showing || !Session.Ready || !chromeReady)
 {
 }
 else if (EntryScreen)
 {
     <main id="content" class="entry-screen" tabindex="-1">
-        <div class="shell-status">
-            <Notice Id="server-restart-status" Level="@(Session.ReconnectingToServer ? "info" : "warning")" Message="@Session.ServerStatusMessage" Announce="false" />
-        </div>
         @if (Session.NeedsProfileSelection && view != "Settings")
         {
             <MusicProfilePicker Profiles="Session.Profiles" ProtectedProfile="protectedProfile" Busy="busy" AddingProfile="addingProfile"
@@ -73,7 +76,6 @@ else
        var searchBanner = restartBanner is null && view == "Search" && searchFailed && searchUnavailable;
        var connectionBanner = restartBanner is null && !searchBanner && error is null && ConnectionLost && view is not ("Movies & TV" or "Files" or "Leaderboard" or "Games" or "Fitness" or "Groceries") && !GameViews.Is(view) && !ServerSettingsOpen; }
     <div class="shell-status">
-    <Notice Id="server-restart-status" Level="@(Session.ReconnectingToServer ? "info" : "warning")" Message="@restartBanner" Announce="false" />
     <ServiceStatus Active="@connectionBanner"
                    Detail="@ConnectionDetail" RetryLabel="@L["Retry server connection"].Value" Retry="Reconnect" RestoreSession="false" Busy="reconnecting" AutoRetry="true"
                    FocusTarget="@(view == "Home" ? "#open-home" : view == "Library" ? "#open-library" : "#open-hub")" />

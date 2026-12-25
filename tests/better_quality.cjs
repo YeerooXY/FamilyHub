@@ -34,9 +34,12 @@ async function verify(browser, name, profile) {
     const activityButton = page.locator('#library-activity');
     const focus = async locator => assert.ok(await locator.evaluate(el => el === document.activeElement));
     const navigate = label => page.locator(`#music-navigation [aria-label="${label}"]`).first().dispatchEvent('click');
+    // Rows off the screen are skipped until their first paint (content-visibility), and WebKit reads their text as empty until then.
+    const painted = async locator => { const node = await locator.elementHandle(); await page.waitForFunction(el => el.innerText, node); };
     const openLibrary = async () => {
         await navigate('Your library');
         await badge('00000000001').waitFor();
+        await painted(badge('00000000001'));
     };
     const openMenu = async id => {
         const opener = row(id).locator('.row-more');
@@ -59,7 +62,7 @@ async function verify(browser, name, profile) {
 
     await setState('reset');
     await page.goto(origin);
-    await page.locator('.hub-grid .hub-music').click();
+    await page.locator('.hub-card.hub-music').click();
     await openLibrary();
     assert.equal(await badge('00000000001').innerText(), 'UHD');
     assert.equal(await badge('00000000001').getAttribute('aria-label'), 'Lossless FLAC');
@@ -107,6 +110,9 @@ async function verify(browser, name, profile) {
         const details = page.locator('#player-options');
         await details.getByRole('button', {name: 'Better quality', exact: true}).waitFor();
         await details.getByRole('button', {name: 'Close player options'}).click();
+        // The closed sheet hands the focus back; a key pressed before that would open it again.
+        await details.waitFor({state: 'hidden'});
+        await page.waitForFunction(() => document.activeElement?.id === 'player-more');
     }
     const options = await openMenu('00000000002');
     await options.action.press('Enter');
@@ -189,7 +195,10 @@ async function verify(browser, name, profile) {
     await noOverflow();
     await navigate('Home');
     await page.locator('#open-quick-play').waitFor();
-    if (phone) await page.locator('#music-navigation [aria-label="Search"]').click();
+    if (phone) {
+        await page.locator('#music-navigation [aria-label="Search"]').click();
+        await page.locator('.workspace[data-app-view="Search"]').waitFor();
+    }
     const search = page.getByRole('searchbox', {name: 'Song or artist'});
     await search.fill('Quality search track');
     await page.locator('#clear-search').waitFor();
@@ -199,6 +208,7 @@ async function verify(browser, name, profile) {
     await result.scrollIntoViewIfNeeded();
     const searchBadge = result.getByRole('img', {name: 'Lossy Opus 128 kbps', exact: true});
     await searchBadge.waitFor();
+    await painted(searchBadge);
     const rendering = await searchBadge.evaluate(node => ({
         text: node.textContent, paintedText: node.innerText, box: node.getBoundingClientRect().toJSON()
     }));

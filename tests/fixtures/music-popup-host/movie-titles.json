@@ -1,0 +1,753 @@
+{
+ "films": [
+  {
+   "Id": "000000000000000000000000000000a0",
+   "Name": "The Snowbound Clockman",
+   "Type": "Movie",
+   "ProductionYear": 2012,
+   "OfficialRating": "PG",
+   "RunTimeTicks": 49200000000,
+   "ProviderIds": {
+    "Tmdb": "500",
+    "Imdb": "tt0009000"
+   },
+   "Genres": [
+    "Family",
+    "Animation",
+    "Adventure"
+   ],
+   "Overview": "A tired clockmaker and a runaway lamplighter keep the last tower clock of a snowed-in valley going, and one repaired hour after another brings the villages back into the same evening before the pass closes for good.",
+   "ImageTags": {
+    "Primary": "p",
+    "Logo": "l"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {},
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "IsDefault": true,
+     "Channels": 8,
+     "Codec": "eac3",
+     "Profile": "Dolby Digital Plus + Dolby Atmos"
+    }
+   ],
+   "People": [
+    {
+     "Type": "Actor",
+     "Name": "Theodora Winterbottom",
+     "Role": "Elin (voice)"
+    },
+    {
+     "Type": "Actor",
+     "Name": "J.K. Marlowe",
+     "Role": "Oskar (voice)"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Bartholomew Featherstone",
+     "Role": "Mr. Lindquister (voice)"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Ana Li",
+     "Role": "Sárna"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Konstantin Schwarzenberger",
+     "Role": "Halvor, the ferryman"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Joan Reed",
+     "Role": "Mrs. Brask"
+    }
+   ]
+  },
+  {
+   "Id": "000000000000000000000000000000a1",
+   "Name": "The Golden Hour on the Last Day of the Year Before the River Froze",
+   "Type": "Movie",
+   "ProductionYear": 2013,
+   "OfficialRating": "PG-13",
+   "RunTimeTicks": 53400000000,
+   "ProviderIds": {
+    "Tmdb": "501",
+    "Imdb": "tt0009001"
+   },
+   "Genres": [
+    "Drama",
+    "Mystery"
+   ],
+   "Overview": "A tired clockmaker and a runaway lamplighter keep the last tower clock of a snowed-in valley going, and one repaired hour after another brings the villages back into the same evening before the pass closes for good.",
+   "ImageTags": {
+    "Primary": "p"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {},
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "IsDefault": true,
+     "Channels": 8,
+     "Codec": "eac3",
+     "Profile": "Dolby Digital Plus + Dolby Atmos"
+    }
+   ],
+   "People": [
+    {
+     "Type": "Actor",
+     "Name": "Theodora Winterbottom",
+     "Role": "Elin (voice)"
+    },
+    {
+     "Type": "Actor",
+     "Name": "J.K. Marlowe",
+     "Role": "Oskar (voice)"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Bartholomew Featherstone",
+     "Role": "Mr. Lindquister (voice)"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Ana Li",
+     "Role": "Sárna"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Konstantin Schwarzenberger",
+     "Role": "Halvor, the ferryman"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Joan Reed",
+     "Role": "Mrs. Brask"
+    }
+   ]
+  },
+  {
+   "Id": "000000000000000000000000000000a2",
+   "Name": "Paper Moons",
+   "Type": "Movie",
+   "ProductionYear": 2014,
+   "OfficialRating": "G",
+   "RunTimeTicks": 57600000000,
+   "ProviderIds": {
+    "Tmdb": "502",
+    "Imdb": "tt0009002"
+   },
+   "Genres": [
+    "Comedy"
+   ],
+   "Overview": "A tired clockmaker and a runaway lamplighter keep the last tower clock of a snowed-in valley going, and one repaired hour after another brings the villages back into the same evening before the pass closes for good.",
+   "ImageTags": {
+    "Primary": "p"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {
+    "PlaybackPositionTicks": 9000000000,
+    "PlayedPercentage": 16
+   },
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "IsDefault": true,
+     "Channels": 8,
+     "Codec": "eac3",
+     "Profile": "Dolby Digital Plus + Dolby Atmos"
+    }
+   ]
+  },
+  {
+   "Id": "000000000000000000000000000000a3",
+   "Name": "Northern Rail",
+   "Type": "Movie",
+   "ProductionYear": 2015,
+   "OfficialRating": "PG",
+   "RunTimeTicks": 61800000000,
+   "ProviderIds": {
+    "Tmdb": "503",
+    "Imdb": "tt0009003"
+   },
+   "Genres": [
+    "Family",
+    "Animation",
+    "Adventure"
+   ],
+   "Overview": "A tired clockmaker and a runaway lamplighter keep the last tower clock of a snowed-in valley going, and one repaired hour after another brings the villages back into the same evening before the pass closes for good.",
+   "ImageTags": {
+    "Primary": "p"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {
+    "PlaybackPositionTicks": 30000000000,
+    "PlayedPercentage": 48
+   },
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "IsDefault": true,
+     "Channels": 8,
+     "Codec": "eac3",
+     "Profile": "Dolby Digital Plus + Dolby Atmos"
+    }
+   ]
+  },
+  {
+   "Id": "000000000000000000000000000000a4",
+   "Name": "Quiet Orchard",
+   "Type": "Movie",
+   "ProductionYear": 2016,
+   "OfficialRating": "PG-13",
+   "RunTimeTicks": 66000000000,
+   "ProviderIds": {
+    "Tmdb": "504",
+    "Imdb": "tt0009004"
+   },
+   "Genres": [
+    "Drama",
+    "Mystery"
+   ],
+   "Overview": "A tired clockmaker and a runaway lamplighter keep the last tower clock of a snowed-in valley going, and one repaired hour after another brings the villages back into the same evening before the pass closes for good.",
+   "ImageTags": {
+    "Primary": "p"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {
+    "IsFavorite": true
+   },
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "IsDefault": true,
+     "Channels": 8,
+     "Codec": "eac3",
+     "Profile": "Dolby Digital Plus + Dolby Atmos"
+    }
+   ]
+  },
+  {
+   "Id": "000000000000000000000000000000a5",
+   "Name": "Glass Season",
+   "Type": "Movie",
+   "ProductionYear": 2017,
+   "OfficialRating": "G",
+   "RunTimeTicks": 70200000000,
+   "ProviderIds": {
+    "Tmdb": "505",
+    "Imdb": "tt0009005"
+   },
+   "Genres": [
+    "Comedy"
+   ],
+   "Overview": "A tired clockmaker and a runaway lamplighter keep the last tower clock of a snowed-in valley going, and one repaired hour after another brings the villages back into the same evening before the pass closes for good.",
+   "ImageTags": {
+    "Primary": "p"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {},
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "IsDefault": true,
+     "Channels": 8,
+     "Codec": "eac3",
+     "Profile": "Dolby Digital Plus + Dolby Atmos"
+    }
+   ]
+  },
+  {
+   "Id": "000000000000000000000000000000a6",
+   "Name": "Summer of Wires",
+   "Type": "Movie",
+   "ProductionYear": 2018,
+   "OfficialRating": "PG",
+   "RunTimeTicks": 74400000000,
+   "ProviderIds": {
+    "Tmdb": "506",
+    "Imdb": "tt0009006"
+   },
+   "Genres": [
+    "Family",
+    "Animation",
+    "Adventure"
+   ],
+   "Overview": "A tired clockmaker and a runaway lamplighter keep the last tower clock of a snowed-in valley going, and one repaired hour after another brings the villages back into the same evening before the pass closes for good.",
+   "ImageTags": {
+    "Primary": "p"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {},
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "IsDefault": true,
+     "Channels": 8,
+     "Codec": "eac3",
+     "Profile": "Dolby Digital Plus + Dolby Atmos"
+    }
+   ]
+  },
+  {
+   "Id": "000000000000000000000000000000a7",
+   "Name": "Low Tide",
+   "Type": "Movie",
+   "ProductionYear": 2019,
+   "OfficialRating": "PG-13",
+   "RunTimeTicks": 78600000000,
+   "ProviderIds": {
+    "Tmdb": "507",
+    "Imdb": "tt0009007"
+   },
+   "Genres": [
+    "Drama",
+    "Mystery"
+   ],
+   "Overview": "A tired clockmaker and a runaway lamplighter keep the last tower clock of a snowed-in valley going, and one repaired hour after another brings the villages back into the same evening before the pass closes for good.",
+   "ImageTags": {
+    "Primary": "p"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {},
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "IsDefault": true,
+     "Channels": 8,
+     "Codec": "eac3",
+     "Profile": "Dolby Digital Plus + Dolby Atmos"
+    }
+   ]
+  },
+  {
+   "Id": "000000000000000000000000000000a8",
+   "Name": "The Last Ferry",
+   "Type": "Movie",
+   "ProductionYear": 2020,
+   "OfficialRating": "G",
+   "RunTimeTicks": 82800000000,
+   "ProviderIds": {
+    "Tmdb": "508",
+    "Imdb": "tt0009008"
+   },
+   "Genres": [
+    "Comedy"
+   ],
+   "Overview": "A tired clockmaker and a runaway lamplighter keep the last tower clock of a snowed-in valley going, and one repaired hour after another brings the villages back into the same evening before the pass closes for good.",
+   "ImageTags": {
+    "Primary": "p"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {},
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "IsDefault": true,
+     "Channels": 8,
+     "Codec": "eac3",
+     "Profile": "Dolby Digital Plus + Dolby Atmos"
+    }
+   ]
+  }
+ ],
+ "series": [
+  {
+   "Id": "000000000000000000000000000000f0",
+   "Name": "Harbour Town",
+   "Type": "Series",
+   "ProductionYear": 2019,
+   "OfficialRating": "TV-14",
+   "ProviderIds": {
+    "Tmdb": "42",
+    "Imdb": "tt0000042"
+   },
+   "Genres": [
+    "Drama",
+    "Mystery"
+   ],
+   "Overview": "A ferry vanishes on its final crossing, and the harbour crew searches the coastline for its passengers while the town slowly turns on the people who sold the tickets.",
+   "ImageTags": {
+    "Primary": "p"
+   },
+   "BackdropImageTags": [
+    "b"
+   ],
+   "UserData": {},
+   "People": [
+    {
+     "Type": "Actor",
+     "Name": "Theodora Winterbottom",
+     "Role": "Elin (voice)"
+    },
+    {
+     "Type": "Actor",
+     "Name": "J.K. Marlowe",
+     "Role": "Oskar (voice)"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Bartholomew Featherstone",
+     "Role": "Mr. Lindquister (voice)"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Ana Li",
+     "Role": "Sárna"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Konstantin Schwarzenberger",
+     "Role": "Halvor, the ferryman"
+    },
+    {
+     "Type": "Actor",
+     "Name": "Joan Reed",
+     "Role": "Mrs. Brask"
+    }
+   ]
+  }
+ ],
+ "episodes": [
+  {
+   "Id": "00000000000000000000000000001011",
+   "Name": "Pilot",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 1,
+   "RunTimeTicks": 22200000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {
+    "Played": true
+   }
+  },
+  {
+   "Id": "00000000000000000000000000001012",
+   "Name": "The Move",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 2,
+   "RunTimeTicks": 22800000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {
+    "PlayedPercentage": 40,
+    "PlaybackPositionTicks": 9000000000
+   }
+  },
+  {
+   "Id": "00000000000000000000000000001013",
+   "Name": "Visitors Who Came Back Before the Storm",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 3,
+   "RunTimeTicks": 23400000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {}
+  },
+  {
+   "Id": "00000000000000000000000000001014",
+   "Name": "Lights Out",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 4,
+   "RunTimeTicks": 24000000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {}
+  },
+  {
+   "Id": "00000000000000000000000000001015",
+   "Name": "Finale",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 5,
+   "RunTimeTicks": 24600000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {}
+  },
+  {
+   "Id": "00000000000000000000000000001021",
+   "Name": "Pilot",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 1,
+   "RunTimeTicks": 22200000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {}
+  },
+  {
+   "Id": "00000000000000000000000000001022",
+   "Name": "The Move",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 2,
+   "RunTimeTicks": 22800000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {}
+  },
+  {
+   "Id": "00000000000000000000000000001023",
+   "Name": "Visitors Who Came Back Before the Storm",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 3,
+   "RunTimeTicks": 23400000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {}
+  },
+  {
+   "Id": "00000000000000000000000000001024",
+   "Name": "Lights Out",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 4,
+   "RunTimeTicks": 24000000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {}
+  },
+  {
+   "Id": "00000000000000000000000000001025",
+   "Name": "Finale",
+   "Type": "Episode",
+   "SeriesName": "Harbour Town",
+   "SeriesId": "000000000000000000000000000000f0",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 5,
+   "RunTimeTicks": 24600000000,
+   "ImageTags": {
+    "Primary": "t"
+   },
+   "Overview": "The crew receives a radio signal and argues about who should answer it.",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Width": 1920,
+     "Height": 1080
+    }
+   ],
+   "UserData": {}
+  }
+ ],
+ "ratings": [
+  {
+   "name": "IMDb",
+   "value": "8.2",
+   "source": "imdb"
+  },
+  {
+   "name": "Rotten Tomatoes",
+   "value": "95%",
+   "source": "tomatoes"
+  },
+  {
+   "name": "Metacritic",
+   "value": "65",
+   "source": "metacritic"
+  }
+ ],
+ "related": [
+  {
+   "id": 505,
+   "title": "Glass Season"
+  },
+  {
+   "id": 506,
+   "title": "Summer of Wires"
+  },
+  {
+   "id": 507,
+   "title": "Low Tide"
+  },
+  {
+   "id": 508,
+   "title": "The Last Ferry"
+  },
+  {
+   "id": 900,
+   "title": "Outer Station",
+   "year": 2010
+  },
+  {
+   "id": 901,
+   "title": "Across the Bay",
+   "year": 2011
+  },
+  {
+   "id": 902,
+   "title": "After the Ferry",
+   "year": 2012
+  }
+ ]
+}

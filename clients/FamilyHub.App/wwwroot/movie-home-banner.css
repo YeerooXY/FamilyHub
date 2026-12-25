@@ -71,15 +71,21 @@ body:has(.workspace[data-app-view="Movies & TV"] > main .movie-library:not([hidd
         grid-template-rows: calc(var(--caption-height, var(--fullscreen-header-height, 56px)) + var(--movie-banner-top)) minmax(0, 1fr);
     }
 }
+/* Phones without the banner: the rows still run to both edges of the panel instead of adding their margin to its own. */
+@media (max-width: 720px) {
+    .workspace > main .movie-catalogue:has(> .movie-browse[data-banner-off="true"]:not([hidden])) { margin-inline: calc(-1 * var(--fh-space-4)); }
+}
 /* Phones: the top row holds only the search field and the bottom row the navigation, so the banner slides under the
    search row; the bottom row keeps its place. */
 @media (max-width: 720px) {
     body:not(.native-titlebar):has(.workspace[data-app-view="Movies & TV"] > main .movie-library:not([hidden], [inert] *)
             :is(.movie-browse:not([hidden], [data-banner-off="true"]), .movie-home-skeleton) > .movie-hero:not([hidden])):not(.movie-expanded-page body) {
-        --movie-home-edge: calc(var(--fh-space-2) + var(--fh-space-4));
+        /* The rows run to both sides of the window; the banner's text and the shelves share the shelves' own margin. */
+        --movie-home-edge: 0px;
         --movie-banner-lift: calc(var(--fh-target, 44px) + var(--fh-space-3) + var(--fh-space-4));
 
         .workspace > main { padding-inline: var(--movie-home-edge); }
+        .movie-hero-pager { inset-inline: 0; justify-content: center; }
         .header-search {
             position: relative;
             z-index: 2;

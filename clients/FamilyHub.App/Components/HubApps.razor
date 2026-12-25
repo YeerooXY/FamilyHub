@@ -2,31 +2,40 @@
 @inject MusicSession Session
 @inject IJSRuntime JS
 
-@if (Current is null)
-{
-    <section class="hub-apps" aria-labelledby="view-title">
-        <h1 id="view-title" class="hub-title" tabindex="-1">FamilyHub</h1>
-        @AppGrid
-    </section>
-}
-else
-{
-    @AppGrid
-}
+<section class="hub-home" aria-labelledby="view-title">
+    <h1 id="view-title" class="sr" tabindex="-1">FamilyHub</h1>
+    <nav class="hub-icons" aria-label="@L["Apps"].Value">
+        @for (var i = 0; i < Apps.Length; i++)
+        {
+            var index = i;
+            var (route, label, _, art) = Apps[index];
+            <button type="button" class="hub-card hub-@art" aria-label="@L[label].Value"
+                    @ref="cards[index]" @onkeydown="e => MoveFocus(index, e)" @onclick="() => Open.InvokeAsync(route)">
+                <span class="hub-icon">
+                    <img src="@($"hub-art/{art}.webp")" alt="" width="640" height="640" decoding="async" draggable="false" />
+                    @if (route == "Movies & TV")
+                    {
+                        <span @ref="downloadIndicator" class="hub-download-ring" role="img" aria-label="@L["Downloading"].Value" hidden></span>
+                    }
+                </span>
+                <span class="hub-name">@L[label == "Movies & TV" ? "Movies & TV (icon)" : label]</span>
+            </button>
+        }
+    </nav>
+</section>
 
 @code {
     [Parameter] public EventCallback<string> Open { get; set; }
-    [Parameter] public string? Current { get; set; }
 
-    private static readonly (string Route, string Label, string Icon, string Art, string Note)[] Apps =
+    private static readonly (string Route, string Label, string Icon, string Art)[] Apps =
     [
-        ("Home", "Music", "music", "music", "Songs, playlists and radio"),
-        ("Games", "Games", "wordle", "word", "Daily Wordle, Sudoku and word puzzles"),
-        ("Movies & TV", "Movies & TV", "film", "movies", "Browse or continue watching"),
-        ("Files", "Files", "folder", "files", "Family and private folders"),
-        ("Fitness", "Fitness", "fitness", "fitness", "Treadmill and workouts"),
-        ("Groceries", "Groceries", "groceries", "groceries", "Shopping list and recipes"),
-        ("Leaderboard", "Leaderboard", "crown", "leaderboard", "Music, movies and Wordle")
+        ("Home", "Music", "music", "music"),
+        ("Games", "Games", "wordle", "games"),
+        ("Movies & TV", "Movies & TV", "film", "movies"),
+        ("Files", "Files", "folder", "files"),
+        ("Fitness", "Fitness", "fitness", "fitness"),
+        ("Groceries", "Groceries", "groceries", "groceries"),
+        ("Leaderboard", "Leaderboard", "crown", "leaderboard")
     ];
     // Every game lives inside Games, so the app switcher marks Games for them.
     public static string AppRoute(string view) => GameViews.Is(view) ? "Games" : view;
@@ -34,54 +43,6 @@ else
     public static string AppLabel(string route) => Apps.FirstOrDefault(app => app.Route == route).Label ?? "FamilyHub";
 
     private readonly ElementReference[] cards = new ElementReference[Apps.Length];
-    private RenderFragment AppGrid => @<nav class="@(Current is null ? "hub-grid" : "switcher-grid")" aria-label="@L["Apps"].Value">
-        @for (var i = 0; i < Apps.Length; i++)
-        {
-            var index = i;
-            var (route, label, icon, art, note) = Apps[index];
-            <button id="@(Current is null ? null : $"switcher-app-{index}")" type="button"
-                    class="@(Current is null ? $"hub-card hub-{art}" : null)" aria-current='@(Current == route ? "true" : null)'
-                    @ref="cards[index]" @onkeydown="e => MoveFocus(index, e)" @onclick="() => Open.InvokeAsync(route)">
-                @if (Current is not null)
-                {
-                    <MusicIcon Name="@icon" /><span>@L[label]</span>
-                }
-                else
-                {
-                    <span class="hub-art" aria-hidden="true">
-                        @if (route == "Games")
-                        {
-                            <GameArt Game="sudoku" Class="ga-behind" />
-                            <GameArt Game="wordle" />
-                        }
-                        else if (route == "Fitness")
-                        {
-                            <span class="hub-dial"><i></i><i></i><i></i><i></i><i></i></span>
-                        }
-                        else if (route == "Groceries")
-                        {
-                            <span class="hub-list"><i class="is-done"></i><i></i><i></i></span>
-                        }
-                        else
-                        {
-                            <img class="hub-image" src="@($"hub-art/{art}.webp")" alt="" width="768" height="768" decoding="async" />
-                        }
-                    </span>
-                    <span class="hub-text">
-                        <span class="hub-label">
-                            @L[label]
-                            @if (route == "Movies & TV")
-                            {
-                                <span @ref="downloadIndicator" class="hub-download-ring" role="img" aria-label="@L["Downloading"].Value" hidden></span>
-                            }
-                        </span>
-                        <span class="hub-note">@L[note]</span>
-                    </span>
-                }
-            </button>
-        }
-    </nav>;
-
     private ElementReference downloadIndicator;
     private readonly CancellationTokenSource downloadWatch = new();
     private IJSObjectReference? downloadModule, downloadWatcher;
@@ -89,13 +50,13 @@ else
     private string? renderedState;
     private bool warmedPlaylists;
 
-    private string CurrentState => $"{Current}|{Session.Ready}|{Session.Connected}|{System.Globalization.CultureInfo.CurrentUICulture.Name}";
+    private string CurrentState => $"{Session.Ready}|{Session.Connected}|{System.Globalization.CultureInfo.CurrentUICulture.Name}";
     protected override bool ShouldRender() => renderedState != CurrentState;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         renderedState = CurrentState;
-        if (!firstRender || Current is not null) return;
+        if (!firstRender) return;
         _ = WarmPlaylistsWhenIdleAsync();
         if (Session.Api is null) return;
         try
@@ -162,13 +123,9 @@ else
         downloadWatch.Dispose();
     }
 
-    // A game in progress: three guesses narrow the word, the fourth solves it, and two rows stay empty.
-
-    // Arrow keys move between the four tiles, two by two, for a remote or a keyboard.
+    // Arrow keys move to the nearest icon in that direction as laid out, for a remote or a keyboard.
     private async Task MoveFocus(int from, KeyboardEventArgs e)
     {
-        // The grid has three tiles on top and two below (two columns in the switcher and on phones),
-        // so arrow keys move to the nearest tile in that direction as laid out.
         if (e.Key is "ArrowRight" or "ArrowLeft" or "ArrowDown" or "ArrowUp")
             await JS.InvokeVoidAsync("familyhub.moveGridFocus", cards[from], e.Key);
     }

@@ -117,6 +117,16 @@ app.MapGet("/fixture/update-check", () => new {
 app.MapPost("/fixture/server-health/{state}", (string state) => FixtureApi.HealthState = state);
 app.MapPost("/fixture/online", async (HttpRequest request) => { using var reader = new StreamReader(request.Body); FixtureApi.Online = await reader.ReadToEndAsync(); });
 app.MapGet("/fixture/online-requests", () => Volatile.Read(ref FixtureApi.OnlineRequests));
+// The app's own reconnecting and restart messages, on the page that is open.
+app.MapPost("/fixture/server-status/{state}", (string state) =>
+{
+    if (FixtureApi.LatestSession is not { } session) return;
+    const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+    typeof(MusicSession).GetField("reconnectUntil", own)!.SetValue(session, state == "reconnecting" ? Environment.TickCount64 + 600_000 : null);
+    typeof(MusicSession).GetField("restartAnnounced", own)!.SetValue(session, state == "restart");
+    typeof(MusicSession).GetProperty("Connected")!.SetValue(session, state != "reconnecting");
+    ((Action?)typeof(MusicSession).GetField("Changed", own)!.GetValue(session))?.Invoke();
+});
 app.MapPost("/fixture/outage/{state}", (string state) => { FixtureApi.Outage = state; });
 app.MapPost("/fixture/fitness/api/{state}", (string state) => { MusicPopupHost.FitnessStoreFixture.Fail = state == "fail"; });
 app.MapPost("/fixture/fitness/reset", () => MusicPopupHost.FitnessStoreFixture.Reset());
@@ -247,7 +257,7 @@ app.Run(Environment.GetEnvironmentVariable("POPUP_URL") ?? "http://127.0.0.1:388
 
 static MusicSession MakeSession(string repo)
 {
-    var session = new MusicSession();
+    var session = FixtureApi.LatestSession = new MusicSession();
     void Set(string name, object value) => typeof(MusicSession).GetProperty(name)!.SetValue(session, value);
     Set("Ready", true);
     Set("Connected", FixtureApi.Startup is not ("update-offline" or "outage-session" or "outage-files" or "outage-connect"));
@@ -509,6 +519,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     private bool albumComplete;
     public static volatile string HealthState = "ready";
     public static volatile string Outage = "";
+    public static volatile MusicSession? LatestSession;
     public static volatile bool BlockPlaybackDiagnostics;
     public static readonly System.Collections.Concurrent.ConcurrentQueue<JsonElement> PlaybackDiagnostics = new();
     public static int UpdateChecks;
@@ -599,6 +610,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             return new(HttpStatusCode.ServiceUnavailable) { Content = System.Net.Http.Json.JsonContent.Create(new { error = "HTTP 503 fixture" }) };
         if (Startup == "movies-collections" && await MovieCollectionsFixture.Respond(request, path, token) is { } collectionReply)
             return collectionReply;
+        if (Startup == "movies-titles" && path.StartsWith("/api/movies/", StringComparison.Ordinal))
+            return await MovieTitlesFixture.Respond(request, path, token);
         if ((Startup is "movies-polish" or "movies-collections") && path.StartsWith("/api/movies/", StringComparison.Ordinal))
         {
             string json;

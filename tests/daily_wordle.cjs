@@ -181,7 +181,7 @@ async function privacySettings() {
         await page.getByText('Results appear when everyone has finished.', {exact: true}).waitFor();
         await page.getByRole('button', {name: 'Close settings'}).click();
         await page.locator('#open-hub').click();
-        await page.locator('.hub-card.hub-word').click();
+        await page.locator('.hub-card.hub-games').click();
         await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         assert.equal(await page.getByRole('button', {name: /^June,/}).count(), 0);
@@ -214,7 +214,7 @@ async function recapOnce() {
         await page.locator('#open-hub').click();
         await page.getByRole('heading', {name: 'FamilyHub', exact: true}).waitFor();
         await page.locator('#open-hub').click();
-        await page.locator('.hub-card.hub-word').click();
+        await page.locator('.hub-card.hub-games').click();
         await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.getByRole('heading', {name: 'Wordle', exact: true}).waitFor();
         assert.equal(await recap.waitFor({timeout: 1000}).then(() => true, () => false), false);

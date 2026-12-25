@@ -1,35 +1,63 @@
-/* Series page on a phone (4 Dec 2026). Stacked like other streaming apps: poster beside the title and facts, the main
-   actions across the full width, then the synopsis cut to three lines with a read-more control. Wider screens keep the
-   full synopsis and no control. */
+/* Series and film pages on a phone (4 Dec 2026, films 25 Dec 2026). Stacked like other streaming apps: the artwork
+   across the top, the poster beside the title and facts, the main actions across the full width, then the synopsis cut
+   to three lines with a read-more control. Wider screens keep the full synopsis and no control. */
 .movie-library .movie-show-info .movie-description-more:not([hidden]) { display: none; }
 .movie-library .movie-show-info .movie-film-description { border-inline-start: 2px solid var(--fh-warning); padding-inline-start: var(--fh-space-4); color: var(--fh-ink); font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.5; }
 @media (max-width: 720px) and (orientation: portrait) {
-    .movie-show-info .movie-title-intro {
-        grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+    :is(.movie-show-info, .movie-film-detail) .movie-title-intro {
+        width: 100%;
+        grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
         grid-template-areas: "art title" "art facts" "actions actions" "overview overview" "status status";
         grid-template-rows: auto 1fr auto auto auto;
         align-items: start;
-        gap: var(--fh-space-2) var(--fh-space-4);
+        gap: var(--fh-space-3) var(--fh-space-4);
     }
-    .movie-show-info .movie-title-text { display: contents; }
-    .movie-show-info .movie-title-intro > .movie-art { grid-area: art; }
-    .movie-show-info .movie-title-text > h2 { grid-area: title; align-self: end; margin: 0; }
-    .movie-show-info .movie-title-text > .movie-title-facts { grid-area: facts; align-self: start; }
-    .movie-show-info .movie-title-text > .movie-title-actions { grid-area: actions; }
-    .movie-show-info .movie-title-text > :is(.movie-film-description, p:not([role])) { grid-area: overview; }
-    .movie-show-info .movie-title-text > .movie-favorite-status { grid-area: status; }
-    .movie-show-info .movie-title-actions > :is(button, a):not(.movie-continue-remove, .movie-hero-favorite) { flex: 1 1 8.5rem; min-height: var(--fh-target); justify-content: center; }
-    .movie-library .movie-show-info .movie-film-description { align-items: flex-start; }
-    .movie-library .movie-show-info .movie-film-description:not([data-expanded]) .movie-film-overview {
+    :is(.movie-show-info, .movie-film-detail) .movie-title-text { display: contents; }
+    :is(.movie-show-info, .movie-film-detail) .movie-title-intro > .movie-art { grid-area: art; }
+    :is(.movie-show-info, .movie-film-detail) .movie-title-text > h2 { grid-area: title; align-self: end; margin: 0; }
+    :is(.movie-show-info, .movie-film-detail) .movie-title-text > .movie-title-facts { grid-area: facts; align-self: start; }
+    :is(.movie-show-info, .movie-film-detail) .movie-title-text > .movie-title-actions { grid-area: actions; }
+    :is(.movie-show-info, .movie-film-detail) .movie-title-text > :is(.movie-film-description, p:not([role])) { grid-area: overview; }
+    :is(.movie-show-info, .movie-film-detail) .movie-title-text > .movie-favorite-status { grid-area: status; }
+    :is(.movie-show-info, .movie-film-detail) .movie-title-actions > :is(button, a):not(.movie-continue-remove, .movie-hero-favorite) { flex: 1 1 auto; white-space: nowrap; min-height: var(--fh-target); justify-content: center; }
+    .movie-library :is(.movie-show-info, .movie-film-detail) .movie-film-description { align-items: flex-start; }
+    .movie-library .movie-show-info .movie-film-description > p { margin-block: 0; }
+    .movie-library :is(.movie-show-info, .movie-film-detail) .movie-film-description:not([data-expanded]) .movie-film-overview {
         display: block; max-height: 4.5em; max-height: 3lh; overflow: hidden;
     }
-    .movie-library .movie-show-info .movie-film-description[data-expanded] .movie-film-overview { max-height: var(--movie-description-height, none); }
-    .movie-library .movie-show-info .movie-film-overview { font-size: var(--fh-text-md); line-height: 1.5; color: var(--fh-ink); transition: max-height 230ms ease-out; }
-    .movie-library .movie-show-info .movie-film-description .movie-description-more:not([hidden]) { display: grid; opacity: 1; }
-    .movie-library .movie-show-info .movie-film-description:not([data-expanded]):has(.movie-description-more:not([hidden])) .movie-film-overview {
+    .movie-library :is(.movie-show-info, .movie-film-detail) .movie-film-description[data-expanded] .movie-film-overview { max-height: var(--movie-description-height, none); }
+    .movie-library :is(.movie-show-info, .movie-film-detail) .movie-film-overview { font-size: var(--fh-text-md); line-height: 1.5; color: var(--fh-ink); transition: max-height 230ms ease-out; }
+    .movie-library :is(.movie-show-info, .movie-film-detail) .movie-film-description .movie-description-more:not([hidden]) { display: grid; opacity: 1; }
+    .movie-library :is(.movie-show-info, .movie-film-detail) .movie-film-description:not([data-expanded]):has(.movie-description-more:not([hidden])) .movie-film-overview {
         -webkit-mask-image: linear-gradient(var(--fh-bg) calc(100% - 1.9em), transparent);
         mask-image: linear-gradient(var(--fh-bg) calc(100% - 1.9em), transparent);
     }
+    :is(.movie-show-info, .movie-film-detail) .movie-title-text h2 { font-size: var(--fh-text-xl); line-height: 1.1; }
+    :is(.movie-show-info, .movie-film-detail) .movie-title-facts { gap: .4em .5em; }
+
+    /* The artwork keeps its own proportions at the top and fades into the black page. Stretched behind the whole page it
+       showed a blurred sliver of itself. */
+    .movie-library :is(.movie-film-detail, .movie-show-detail) { --movie-phone-art: min(80vw, 48vh); background: var(--fh-bg); }
+    .movie-library :is(.movie-film-detail, .movie-show-detail) > .movie-hero-art { height: var(--movie-phone-art); object-position: center 25%; }
+    .movie-library :is(.movie-film-detail, .movie-show-detail)::after {
+        inset: 0 0 auto;
+        height: calc(var(--movie-phone-art) + 1px);
+        background: linear-gradient(0deg, var(--fh-bg) 2%, color-mix(in srgb, var(--fh-bg) 78%, transparent) 48%, transparent 82%),
+            linear-gradient(180deg, color-mix(in srgb, var(--fh-bg) 55%, transparent), transparent 30%);
+    }
+    .movie-library .movie-film-detail:has(> .movie-hero-art[data-loading])::before { inset: 0 0 auto; height: var(--movie-phone-art); }
+    .movie-library .movie-film-detail { padding-block-start: var(--fh-space-2); }
+    .movie-show-info, .movie-show-episodes { padding-inline: var(--fh-space-4); }
+    body:not(.native-titlebar) { --movie-header-icon-left: var(--fh-space-4); }
+    .movie-library :is(.movie-film-detail, .movie-show-detail):has(> .movie-hero-art) > .movie-title-back { margin-block-end: 18vw; }
+    .movie-show-detail > .movie-show-columns { background: none; }
 }
-@media (prefers-reduced-motion: reduce) { .movie-library .movie-show-info .movie-film-overview { transition: none; } }
-body[data-effects="off"] .movie-library .movie-show-info .movie-film-overview { transition: none; }
+/* A phone on its side and a small tablet: a smaller poster leaves "Resume S1 E2" on one line. */
+@media (min-width: 721px) and (max-width: 1000px) {
+    .movie-show-info .movie-title-intro { grid-template-columns: minmax(0, 28%) minmax(0, 1fr); align-items: start; }
+}
+/* The back arrow's top margin must not push the page down and leave a strip above its artwork. Large windows lay the page
+   out as a column with a stronger rule. */
+.movie-show-detail:not([hidden]) { display: flow-root; }
+@media (prefers-reduced-motion: reduce) { .movie-library :is(.movie-show-info, .movie-film-detail) .movie-film-overview { transition: none; } }
+body[data-effects="off"] .movie-library :is(.movie-show-info, .movie-film-detail) .movie-film-overview { transition: none; }

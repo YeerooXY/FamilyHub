@@ -92,6 +92,13 @@ body[data-effects=off] :is(.service-status, .service-status[data-reconnecting] .
 body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) {
     inset-block-end: env(safe-area-inset-bottom, 0px);
 }
+/* On phones these screens have the bottom row, and the strip lay behind it: Movies looked empty, without a reason or a Retry
+   button (25 Dec 2026). It stands on the row now. Games keep the window edge: their row is at the top. */
+@media (max-width: 720px) {
+    body:not(.native-titlebar):has(.workspace:not([data-game]):is([data-app-view="Hub"], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) {
+        inset-block-end: calc(66px + env(safe-area-inset-bottom, 0px));
+    }
+}
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[hidden] { display: none; }
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-copy {
     display: flex;
@@ -156,3 +163,34 @@ body[data-effects=off] #content .service-status[data-server-outage]:not(:where(s
     .service-status[data-server-outage] { animation: none; }
     #content:has(.service-status[data-server-outage]) > * { transition: none; }
 }
+
+/* "Reconnecting" and "will restart": a line over the page that takes no room, so no screen moves or starts to scroll
+   (owner, 25 Dec 2026). The window's own grid places it in a row of fixed height, and it never catches a press. */
+.server-strip {
+    grid-area: main;
+    place-self: end stretch;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    padding: 6px var(--fh-space-3);
+    background: color-mix(in srgb, var(--fh-bg) 92%, transparent);
+    pointer-events: none;
+}
+.server-strip:has(> [hidden]), .movie-expanded-page .server-strip { display: none; }
+/* A server that cannot be reached any more needs no word that it will restart. */
+body:has(#content .service-status[data-server-outage]:not([hidden])) .server-strip:has(> [data-level="warning"]) { display: none; }
+.server-strip > .fh-notice { max-inline-size: 100%; margin: 0; padding: 0; border: 0; background: none; line-height: 20px; }
+.server-strip .fh-notice-copy { flex: 0 1 auto; align-items: center; }
+body:has(.entry-screen) .server-strip { grid-area: 1 / 1 / -1 / -1; }
+body:has(.entry-screen, .workspace[data-app-view="Preferences"]) .server-strip { padding-block-end: max(6px, env(safe-area-inset-bottom, 0px)); }
+/* The middle of the top bar is empty where there is no search field. */
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .server-strip {
+    grid-area: header;
+    place-self: center;
+    z-index: 31;
+    padding: 0;
+    background: none;
+}
+/* These Fitness screens fill a window without a title bar, work without the server and say themselves what could not be sent. */
+body:not(.native-titlebar):has(:is(.fit-page:is([data-screen="start"], [data-screen="choose"], [data-screen="create"]), .wk-stage, .fit-lift-titlebar):not([inert] *)) .server-strip { display: none; }

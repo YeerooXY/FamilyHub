@@ -72,7 +72,7 @@ async function measureFrames(page, actionFn) {
 }
 
 async function navigateKeys(page) {
-    const first = page.locator('.hub-grid .hub-card').first();
+    const first = page.locator('.hub-icons .hub-card').first();
     await first.focus();
     for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) {
         await page.keyboard.press(key);
@@ -87,22 +87,23 @@ async function run() {
         const pcPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
         await pcPage.goto(origin, { waitUntil: 'networkidle' });
         await ensureLightAssets(pcPage);
-        await pcPage.locator('.hub-grid .hub-card').first().waitFor();
+        await pcPage.locator('.hub-icons .hub-card').first().waitFor();
+        await pcPage.waitForFunction(() => document.querySelector('.hub-icon img')?.naturalWidth);
         const pcState = await pcPage.evaluate(() => {
-            const card = document.querySelector('.hub-grid .hub-card');
+            const card = document.querySelector('.hub-icon');
             const cs = getComputedStyle(card);
             return {
                 device: document.documentElement.dataset.device || null,
                 liteAttr: document.documentElement.dataset.lite || null,
                 liteFlag: Boolean(window.familyhubLite),
                 boxShadow: cs.boxShadow,
-                backgroundImage: cs.backgroundImage
+                picture: card.querySelector('img').naturalWidth
             };
         });
         assert.equal(pcState.liteAttr, null, 'PC must not set data-lite');
         assert.equal(pcState.liteFlag, false, 'PC must not set familyhubLite');
-        assert.notEqual(pcState.boxShadow, 'none', 'PC hub card shadow must remain intact');
-        assert.notEqual(pcState.backgroundImage, 'none', 'PC hub card gradient must remain intact');
+        assert.notEqual(pcState.boxShadow, 'none', 'the icon keeps its shadow on a PC');
+        assert.equal(pcState.picture, 640, 'the icon keeps its full picture on a PC');
         await pcPage.close();
 
         // 2. Android TV 1920x1080 with 4x CPU throttling: Before vs After.
@@ -116,7 +117,7 @@ async function run() {
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
         await page.goto(origin, { waitUntil: 'networkidle' });
         await ensureLightAssets(page);
-        await page.locator('.hub-grid .hub-card').first().waitFor();
+        await page.locator('.hub-icons .hub-card').first().waitFor();
 
         await setLightEnabled(page, false);
         const beforeHub = await measureFrames(page, () => navigateKeys(page));
@@ -129,7 +130,7 @@ async function run() {
             let mutations = 0;
             const obs = new MutationObserver(list => { mutations += list.length; });
             obs.observe(document.body, { attributes: true, childList: true, subtree: true });
-            const card = document.querySelector('.hub-grid .hub-card');
+            const card = document.querySelector('.hub-icons .hub-card');
             const cs = getComputedStyle(card);
             setTimeout(() => {
                 obs.disconnect();
@@ -153,7 +154,7 @@ async function run() {
         assert.equal(idleStats.horizontalOverflow, false);
 
         // 4. Open Music -> Home, Library, Playlists, Quick play and check keep-alive slots + covers.
-        await page.locator('.hub-grid .hub-music').click();
+        await page.locator('.hub-card.hub-music').click();
         await page.locator('#music-navigation').waitFor();
         for (const selector of [
             '#open-library',

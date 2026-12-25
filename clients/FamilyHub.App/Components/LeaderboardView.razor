@@ -20,7 +20,7 @@
         </div>
         <div class="lb-feedback">
             <Notice Message="@(loading ? "Loading the leaderboard…" : null)" />
-            <ServiceStatus Active="@(error is not null)" Title="@(needsSignIn ? "Session expired" : "Could not load the leaderboard.")"
+            <ServiceStatus Active="@(error is not null && !Session.ReconnectingToServer)" Title="@(needsSignIn ? "Session expired" : "Could not load the leaderboard.")"
                            Detail="@(needsSignIn ? "Try again to reconnect." : "Check your connection and try again.")"
                            RetryLabel="@L["Try again"].Value" Retry="Retry" Busy="loading" FocusTarget="#lb-results" />
         </div>

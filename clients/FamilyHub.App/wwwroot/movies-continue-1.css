@@ -49,7 +49,6 @@
 @media (max-width: 600px) {
     .movie-catalogue, .movie-session-loading {
         --movie-page-size: 2;
-        --movie-gap: calc(var(--movie-row-width) * .05);
     }
     .movie-library .movie-hero-actions .movie-hero-play { padding-inline: var(--fh-space-3); }
     .movie-shelf-scroll .movie-caption { padding-inline: var(--fh-space-1); font-size: var(--fh-text-xs); }
@@ -181,10 +180,12 @@ body.native-titlebar { --movie-header-icon-left: calc(32px + var(--window-contro
     width: min(100%, 58rem);
     border-radius: var(--fh-radius-md);
 }
+/* The heading takes focus when the page opens; it is no control, so it shows no focus box. */
+.movie-library .movie-title-text h2:focus-visible { outline: none; box-shadow: none; background: none; }
 .movie-film-detail .movie-title-text h2 { font-size: clamp(1.65rem, 4.4vw, 4rem); line-height: 1.06; }
 .movie-film-detail .movie-title-text p { font-size: clamp(1rem, 1.3vw, 1.15rem); max-width: 56ch; }
 .movie-film-detail .movie-season-list { position: relative; container-type: inline-size; min-width: 0; }
-.movie-film-detail .movie-cast { width: min(100%, calc(6 * max(3.75rem, var(--movie-portrait)) + 5rem)); }
+.movie-film-detail .movie-cast { width: min(100%, calc(6 * max(5.75rem, var(--movie-portrait)) + 5rem)); }
 .movie-film-detail .movie-cast:not(:empty) { margin: 0; padding: 0; border: 0; }
 .movie-film-detail { --movie-portrait: clamp(4rem, calc(8.75vw - 48px), 160px); }
 :is(.movie-film-detail, .movie-show-detail) [data-format="related"] .movie-cards { padding-block: calc(.023 * var(--movie-card-width) + .5rem); }
@@ -280,6 +281,8 @@ body[data-effects="off"] .movie-library .movie-film-description :is(p, button, s
 .movie-show-info .movie-cast .movie-cast-portrait { width: 100%; }
 .movie-library .movie-cast .movie-cast-action { display: grid; width:100%; min-width:0; min-height:44px; padding:0; border:0; background:transparent; color:inherit; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: .2rem; text-align: center; white-space:normal; font-size: clamp(.8rem, .82vw, 1.3rem); }
 .movie-cast-action > strong { max-inline-size: 100%; overflow-wrap: break-word; }
+/* A long surname ends in an ellipsis: broken inside the word it left a single letter on its own line. */
+.movie-film-detail .movie-cast-action > strong { overflow: hidden; overflow-wrap: normal; text-overflow: ellipsis; }
 .movie-cast-action > span:last-child:not(.movie-cast-portrait) { color: var(--fh-muted); }
 .movie-cast-action > span:not(.movie-cast-portrait) { overflow-wrap: anywhere; }
 .movie-show-info .movie-cast li[hidden] { display: none; }

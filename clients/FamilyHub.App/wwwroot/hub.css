@@ -31,16 +31,37 @@ body.native-titlebar:has(.workspace[data-app-view="Preferences"]) .app-header:no
 body:has(.workspace[data-app-view="Preferences"]):has(.app-fullscreen) { grid-template-rows:var(--fullscreen-header-height,56px) minmax(0,1fr); }
 body:has(.workspace[data-app-view="Preferences"]) .app-header.app-fullscreen { display:grid; }
 body .workspace[data-app-view="Preferences"] { grid-area:main; }
-/* The four apps fill the screen: a two-by-two grid of big tiles on every device. Art sizes follow the viewport
-   (--art) rather than container units, so older television browsers draw the same picture. */
-.workspace[data-app-view="Hub"] > main { padding:0; overflow:auto; }
+/* The home screen: one app icon per app, like a phone's own (owner, 25 Dec 2026). Two rows on wide windows, three on phones. The
+   icon's size comes from the room there is, so every icon stands above the bottom row and the screen never scrolls. */
+.workspace[data-app-view="Hub"] > main { padding:0; overflow:hidden; container-type:size; }
+.hub-home { --cols:4; --rows:2; --gap-x:clamp(20px, 4.4cqw, 84px); --gap-y:clamp(10px, 4cqh, 44px); --pad:clamp(12px, 3cqh, 40px); --name:clamp(16px, 1.4cqw, 26px); --most:232px;
+    --icon:min((100cqw - 2 * var(--pad) - (var(--cols) - 1) * var(--gap-x)) / var(--cols), (100cqh - 2 * var(--pad) - (var(--rows) - 1) * var(--gap-y)) / var(--rows) - 1.3 * var(--name) - var(--fh-space-2), var(--most));
+    box-sizing:border-box; display:grid; place-content:center; width:100cqw; height:100cqh; margin:0; padding:var(--pad); }
+.hub-icons { display:grid; grid-template-columns:repeat(var(--cols), var(--icon)); gap:var(--gap-y) var(--gap-x); }
+.hub-icons .hub-card { display:grid; grid-template-rows:var(--icon) auto; justify-items:center; gap:var(--fh-space-2); width:var(--icon); min-width:0; min-height:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none;
+    color:var(--fh-ink); font:inherit; cursor:pointer; transform:none; -webkit-tap-highlight-color:transparent; }
+.hub-icon { position:relative; display:block; width:var(--icon); height:var(--icon); border-radius:23%; background:var(--fh-raised); box-shadow:0 10px 24px color-mix(in srgb, var(--fh-bg) 55%, transparent);
+    transition:scale .18s cubic-bezier(.2,.7,.2,1), box-shadow .18s ease; }
+.hub-icon img { display:block; width:100%; height:100%; border-radius:inherit; }
+.hub-name { white-space:nowrap; font-size:var(--name); line-height:1.3; font-weight:650; }
+/* The icon itself grows and glows; the button around it keeps still. */
+.hub-icons .hub-card:is(:hover, :focus-visible, :active) { background:none; box-shadow:none; filter:none; scale:none; transform:none; }
+.hub-icons .hub-card:focus-visible .hub-icon { scale:1.07; box-shadow:0 0 30px color-mix(in srgb, var(--fh-accent) 75%, transparent); }
+@media (hover:hover) { .hub-icons .hub-card:hover .hub-icon { scale:1.05; } }
+.hub-icons .hub-card:active .hub-icon { scale:.95; }
+@media (max-width:720px) and (orientation:portrait) { .hub-home { --cols:3; --rows:3; --gap-x:clamp(16px, 6cqw, 40px); --gap-y:clamp(12px, 4.6cqh, 40px); --pad:clamp(14px, 5.4cqw, 28px); --name:14px; --most:150px; } }
+@media (min-width:1600px) { .hub-home { --most:300px; } }
+@media (prefers-reduced-motion:reduce) { .hub-icon { transition:none; } .hub-icons .hub-card .hub-icon { scale:none !important; } }
+/* A film on its way shows the shared ring in the icon's corner. */
+.hub-icon > .hub-download-ring { position:absolute; right:7%; bottom:7%; width:max(18px, 17%); height:auto; aspect-ratio:1; margin:0; background:color-mix(in srgb, var(--fh-bg) 72%, transparent); }
+
+/* The Games list: big cards. Art sizes follow the viewport (--art) rather than container units, so older television browsers
+   draw the same picture. */
 .hub-apps {
     --art:clamp(96px, min(26vw, 30vh), 380px); --hub-pad:clamp(14px, 2.4vw, 44px);
     box-sizing:border-box; display:grid; grid-template-rows:minmax(min-content,1fr) auto; gap:var(--fh-space-4);
     width:100%; min-height:calc(100dvh - var(--caption-height,56px)); margin:0; padding:var(--hub-pad);
 }
-/* The page keeps its name for screen readers; the heading is not drawn. */
-.hub-apps .hub-title { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 /* Three tiles on top and two wider ones below: six columns, spans of two and three. */
 .hub-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:minmax(150px,1fr); gap:clamp(12px,1.8vw,28px); min-height:0; }
 .hub-grid > .hub-card { grid-column:span 2; }
@@ -52,9 +73,7 @@ body .workspace[data-app-view="Preferences"] { grid-area:main; }
     --card-paint:radial-gradient(120% 90% at 85% 12%,var(--card-lit),transparent 62%),linear-gradient(150deg,var(--card-glow),var(--fh-surface) 88%);
     box-shadow:inset 0 1px color-mix(in srgb, var(--fh-ink) 11%, transparent), 0 18px 40px color-mix(in srgb, var(--fh-bg) 40%, transparent); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
 }
-.hub-music { --card-glow:#1f4a63; --card-lit:#3f8fb066; }.hub-word { --card-glow:#2a5a3d; --card-lit:#5fa86b55; }
-.hub-movies { --card-glow:#5a3d6e; --card-lit:#b07fc866; }.hub-files { --card-glow:#2f5877; --card-lit:#6aa4d466; }
-.hub-leaderboard { --card-glow:#6b4a1c; --card-lit:#d9a44a66; }
+.hub-word { --card-glow:#2a5a3d; --card-lit:#5fa86b55; }
 /* The global button:hover fill would replace the card's colours under the pointer (the Wordle card turned grey). */
 html:not([data-device=tv]) .hub-grid .hub-card:hover:not(:disabled) { background:var(--card-paint); }
 .hub-text { position:relative; z-index:2; display:grid; gap:.2em; }
@@ -65,12 +84,6 @@ html:not([data-device=tv]) .hub-grid .hub-card:hover:not(:disabled) { background
 /* A soft shade under the words keeps them readable over the picture. */
 .hub-grid .hub-card::after { content:""; position:absolute; inset:auto 0 0 0; height:55%; z-index:1; pointer-events:none; background:linear-gradient(transparent,color-mix(in srgb, var(--fh-bg) 62%, transparent)); }
 .hub-art > * { position:absolute; }
-
-/* One generated picture per app (Meshy, text-free, transparent background), sized from --art. */
-.hub-image { position:absolute; right:2%; top:4%; height:90%; width:auto; aspect-ratio:1; object-fit:contain;
-    transform:rotate(-4deg); filter:drop-shadow(0 calc(var(--art) * .08) calc(var(--art) * .1) color-mix(in srgb, var(--fh-bg) 67%, transparent)); transition:transform .3s cubic-bezier(.2,.7,.2,1); will-change:transform; }
-@media (hover:hover) { .hub-card:hover .hub-image { transform:translateY(-6px) scale(1.05) rotate(-4deg); } }
-
 
 @media (hover:hover) { .hub-card:hover { transform:translateY(-4px); box-shadow:inset 0 1px color-mix(in srgb, var(--fh-ink) 11%, transparent), 0 26px 50px color-mix(in srgb, var(--fh-bg) 53%, transparent); } }
 @media (max-width:720px) {
@@ -83,8 +96,6 @@ html:not([data-device=tv]) .hub-grid .hub-card:hover:not(:disabled) { background
     .hub-grid > .hub-card:last-child:nth-child(odd) { grid-column:1 / -1; }
     .hub-grid .hub-card { align-items:flex-end; padding:var(--fh-space-3); }
     .hub-note { display:none; }
-    .hub-image { right:calc(var(--art) * -.06); top:calc(var(--art) * .02); width:calc(var(--art) * 1.5); height:auto; }
-    .hub-tiles { grid-template-columns:repeat(3,calc(var(--art) * .26)); }.hub-tiles i:nth-child(n+10) { display:none; }
 }
 @media (min-width:1600px) { /* television */
     .hub-apps { --art:clamp(200px, min(24vw, 32vh), 480px); }
@@ -101,27 +112,3 @@ html:not([data-device=tv]) .hub-grid .hub-card:hover:not(:disabled) { background
     }
     .sidebar #music-navigation .nav-button > .icon { width: var(--fh-icon-lg); flex: none; }
 }
-
-/* The Apps card draws its own picture: a dial with rising bars. */
-.hub-fitness { --card-glow:#1d5a4a; --card-lit:#4fc9a066; }
-.hub-dial { position:absolute; right:5%; top:8%; height:84%; aspect-ratio:1; display:flex; align-items:flex-end; justify-content:center; gap:calc(var(--art) * .035); padding:0 8% 14%; }
-.hub-dial::before { content:""; position:absolute; inset:0; border-radius:50%; border:calc(var(--art) * .05) solid #6fe0b8aa; border-bottom-color:#6fe0b822; box-shadow:0 0 calc(var(--art) * .2) #4fc9a055; }
-.hub-dial i { position:relative; width:11%; border-radius:30%; background:linear-gradient(#8af0cc,#2f8f70); box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 33%, transparent); }
-.hub-dial i:nth-child(1) { height:22%; } .hub-dial i:nth-child(2) { height:32%; } .hub-dial i:nth-child(3) { height:44%; }
-.hub-dial i:nth-child(4) { height:56%; } .hub-dial i:nth-child(5) { height:70%; }
-@media (hover:hover) and (prefers-reduced-motion:no-preference) { .hub-card:hover .hub-dial { transform:translateY(-6px) scale(1.04); } .hub-dial { transition:transform .3s cubic-bezier(.2,.7,.2,1); } }
-
-/* Groceries draws a list card: one ticked row and two to buy (17 Dec 2026). */
-.hub-groceries { --card-glow:color-mix(in srgb, var(--fh-piece-6) 40%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-6) 40%, transparent); }
-.hub-list { right:7%; top:10%; width:calc(var(--art) * .62); height:calc(var(--art) * .78); box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;
-    gap:calc(var(--art) * .1); padding:0 calc(var(--art) * .1); border-radius:var(--fh-radius-lg); background:linear-gradient(160deg, var(--fh-raised-2), var(--fh-raised)); transform:rotate(5deg);
-    box-shadow:0 calc(var(--art) * .08) calc(var(--art) * .16) color-mix(in srgb, var(--fh-bg) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--fh-ink) 14%, transparent);
-    transition:transform .3s cubic-bezier(.2,.7,.2,1); }
-/* Sizes come from --art, not percentages: the card's width follows its height here, so percentages resolved to 0 on desktop. */
-.hub-list i { position:relative; display:block; width:calc(var(--art) * .3); height:calc(var(--art) * .07); margin-left:calc(var(--art) * .1);
-    border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-ink) 70%, transparent); }
-.hub-list i::before { content:""; position:absolute; left:calc(var(--art) * -.1); top:50%; width:calc(var(--art) * .06); aspect-ratio:1; translate:0 -50%; border-radius:var(--fh-radius-sm);
-    border:calc(var(--art) * .015) solid var(--fh-piece-2); }
-.hub-list i.is-done { width:calc(var(--art) * .2); background:color-mix(in srgb, var(--fh-ink) 30%, transparent); }
-.hub-list i.is-done::before { background:var(--fh-piece-2); }
-@media (hover:hover) and (prefers-reduced-motion:no-preference) { .hub-card:hover .hub-list { transform:translateY(-6px) rotate(3deg) scale(1.04); } }

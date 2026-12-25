@@ -167,6 +167,9 @@ export function renderTitleFacts(item, facts) {
     facts.replaceChildren(titleFacts(item, ratingBadge(item.OfficialRating)));
     const genres = (item.Genres ?? []).slice(0, 3);
     if (item.Type === "Series" && genres.length) facts.append(el("span", genres.join(", ")));
+    // The scores wrap as one group, so a narrow page never leaves the last one alone on a line.
+    const ratings = el("span");
+    ratings.className = "movie-title-ratings";
     for (const rating of item.MovieRatings ?? []) {
         const path = ratingIcons[rating.source];
         if (!path) continue;
@@ -175,8 +178,9 @@ export function renderTitleFacts(item, facts) {
         badge.setAttribute("role", "img");
         badge.setAttribute("aria-label", `${rating.name} ${rating.value}`);
         badge.prepend(icon(path));
-        facts.append(badge);
+        ratings.append(badge);
     }
+    if (ratings.childElementCount) facts.append(ratings);
 }
 
 export async function preloadDetailImages(section, signal) {

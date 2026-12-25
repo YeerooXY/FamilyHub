@@ -683,6 +683,7 @@
   <data name="Movie preferences are unavailable. Reopen Settings to try again." xml:space="preserve"><value>A filmlejátszás beállításai nem érhetők el. Nyisd meg újra a Beállításokat.</value></data>
   <data name="Movie request cancelled" xml:space="preserve"><value>Filmkérés törölve</value></data>
   <data name="Movies" xml:space="preserve"><value>Filmek</value></data>
+  <data name="Movies &amp; TV (icon)" xml:space="preserve"><value>Filmek</value></data>
   <data name="Movies &amp; TV" xml:space="preserve"><value>Filmek és sorozatok</value></data>
   <data name="Movies &amp; TV streamed on mobile data" xml:space="preserve"><value>Filmek és sorozatok mobilneten</value></data>
   <data name="Movies Home layout" xml:space="preserve"><value>A Filmes kezdőlap elrendezése</value></data>
@@ -2036,6 +2037,7 @@
   <data name="The transition could not finish. Choose a song from the queue." xml:space="preserve"><value>Az átmenet nem fejeződött be. Válassz dalt a lejátszási sorból.</value></data>
   <data name="The player could not seek to that position. Try again." xml:space="preserve"><value>A lejátszó nem tudott erre a pozícióra ugrani. Próbáld újra.</value></data>
   <data name="Reconnecting to the server..." xml:space="preserve"><value>Újracsatlakozás a szerverhez...</value></data>
+  <data name="The server will restart in a moment." xml:space="preserve"><value>A szerver mindjárt újraindul.</value></data>
   <data name="The server will restart in a moment. Music keeps playing from downloaded or cached songs." xml:space="preserve"><value>A szerver mindjárt újraindul. A zene a letöltött vagy gyorsítótárazott dalokból szól tovább.</value></data>
   <data name="Could not read the saved connection. Enter your server again." xml:space="preserve"><value>A mentett kapcsolat nem olvasható. Add meg újra a szervert.</value></data>
   <data name="Listening history cleared." xml:space="preserve"><value>Zenehallgatási előzmények törölve.</value></data>

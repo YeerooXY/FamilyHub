@@ -20,6 +20,9 @@
   :where(body:not(.native-titlebar)) .header-search { grid-area: header; padding: 8px 12px 4px; }
   :where(body:not(:has(.workspace:is([data-app-view="Search"], [data-app-view="Quick play"], [data-app-view="Movies & TV"])))) .header-search { display: none; }
 
+  /* A film or series page hides the search field: its row must not leave a black strip above the artwork. */
+  :where(body:not(.native-titlebar)) .header-search:has(> .movie-toolbar[hidden]) { padding: 0; }
+
   /* Music screens: the bottom row is the music navigation, leaving room at both ends. */
   html body:not(.native-titlebar) { grid-template-rows: auto minmax(0, 1fr) var(--player-height) calc(66px + env(safe-area-inset-bottom)); }
   html body:not(.native-titlebar) .sidebar #music-navigation { padding-inline: 56px; }
@@ -37,10 +40,18 @@
   html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
       [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) #music-navigation { visibility: hidden; }
 
-  /* The Games list scrolls above the bottom row, not under it: the phone workspace otherwise spans down over that row,
+  /* The home screen and the Games list stand above the bottom row, not under it: the phone workspace otherwise spans down over that row,
      which cut off the last tile (owner, 19 Dec 2026). */
-  html body:not(.native-titlebar) .workspace[data-app-view="Games"] { grid-area: main; }
+  html body:not(.native-titlebar) .workspace:is([data-app-view="Hub"], [data-app-view="Games"]) { grid-area: main; }
   html body:not(.native-titlebar) .workspace[data-app-view="Games"] .games-apps { min-height: 100%; }
+
+  /* Movies & TV ends above the bottom row too: the last captions of a film page lay under it (25 Dec 2026). The space at
+     the end of the page leaves room for the round downloads button. The full-screen player keeps the whole window. */
+  html:not(.movie-expanded-page) body:not(.native-titlebar) .workspace[data-app-view="Movies & TV"] { grid-area: main; }
+  html:not(.movie-expanded-page) body:not(.native-titlebar):has(.workspace[data-app-view="Movies & TV"] > main#content) {
+    grid-template-rows: auto minmax(0, 1fr) calc(66px + env(safe-area-inset-bottom));
+  }
+  html:not(.movie-expanded-page) body:not(.native-titlebar) .workspace[data-app-view="Movies & TV"] > main { padding-bottom: 72px; scroll-padding-bottom: 72px; }
 
   /* The profile menu opens upward from the picture in the bottom row. */
   html body:not(.native-titlebar) #profile-menu.popup-panel[open] {
@@ -68,6 +79,19 @@
       inset:calc(var(--game-nav-row) + var(--fh-space-1)) var(--fh-space-2) auto auto;
       max-height:calc(100dvh - var(--game-nav-row) - var(--fh-space-3));
     }
+  }
+  /* "Reconnecting" stands in the empty middle of the bottom row, in games in the middle of the top row, and above the player or
+     the row where the middle is taken (music, Groceries) (owner, 25 Dec 2026). */
+  html body:not(.native-titlebar) {
+    --strip-end: 60px;
+    &:has(.sidebar-account > .app-update) { --strip-end: 112px; }
+    &:has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) .server-strip {
+      grid-area: sidebar; place-self: center stretch; z-index: 31; padding: 0 var(--strip-end) env(safe-area-inset-bottom) 60px; background: none;
+    }
+    &:has(.workspace[data-app-view="Groceries"]) .server-strip {
+      grid-area: main; place-self: end stretch; padding: 6px var(--fh-space-3); background: color-mix(in srgb, var(--fh-bg) 92%, transparent);
+    }
+    &:has(.workspace[data-game]) .server-strip { place-self: center stretch; padding: env(safe-area-inset-top) var(--strip-end) 0 60px; }
   }
   /* The startup animation would leave a transform that anchors the fixed family row to the workspace instead of the window. */
   body:not(.native-titlebar):has(.app-header) .workspace[data-app-view="Wordle"] { animation-fill-mode:backwards; }

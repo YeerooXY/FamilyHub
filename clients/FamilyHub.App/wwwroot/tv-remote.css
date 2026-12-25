@@ -104,20 +104,14 @@ html[data-device=tv] .hub-grid .hub-card {
     background-image: none;
     border-color: rgba(255, 255, 255, .16);
 }
-html[data-device=tv] .hub-grid .hub-music { background: var(--fh-raised-2); }
 html[data-device=tv] .hub-grid .hub-word { background: #203f2c; }
-html[data-device=tv] .hub-grid .hub-movies { background: var(--fh-raised-2); }
-html[data-device=tv] .hub-grid .hub-files { background: var(--fh-raised-2); }
-html[data-device=tv] .hub-grid .hub-leaderboard { background: #463218; }
 html[data-device=tv] .hub-grid .hub-card::after { display: none; }
-html[data-device=tv] .hub-image { transform: none !important; }
 html[data-device=tv] .ga { transform: none !important; }
 
 /* No transform movement on focus, hover, or active. Focus is the shared grow (the scale property) and glow from components.css. */
 html[data-device=tv] :is(
     button,
     .hub-card,
-    .hub-image,
     .ga,
     .movie-card,
     .movie-resume-card,
@@ -141,7 +135,7 @@ html[data-device=tv] :is(
     .home-card,
     .song-row
 ):is(:hover, :focus, :focus-visible, :focus-within, :active),
-html[data-device=tv] .hub-card:is(:hover, :focus-visible) :is(.hub-image, .ga),
+html[data-device=tv] .hub-card:is(:hover, :focus-visible) .ga,
 html[data-device=tv] .qp-item:is(:hover, :focus-visible) .qp-art {
     transform: none !important;
 }

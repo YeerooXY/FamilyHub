@@ -18,7 +18,7 @@ async function checkNavigation(browser, profile, name) {
     await page.goto(origin);
     const expectView = view => page.waitForFunction(view =>
         document.querySelector('.workspace')?.dataset.appView === view && document.activeElement?.id === 'view-title', view);
-    await page.locator('.hub-grid .hub-music').click();
+    await page.locator('.hub-card.hub-music').click();
     await expectView('Home');
     await page.locator('#open-quick-play').waitFor();
     const library = '#open-library';
@@ -37,7 +37,7 @@ async function checkNavigation(browser, profile, name) {
         window.readNavigationMetrics = probe.flush;
         const content = document.querySelector('.workspace');
         const main = content.querySelector('main');
-        const landmarks = {Home: '.home-shelf', Library: '.library-toolbar', Playlists: '.playlist-tools', Search: '#view-title', Hub: '.hub-grid'};
+        const landmarks = {Home: '.home-shelf', Library: '.library-toolbar', Playlists: '.playlist-tools', Search: '#view-title', Hub: '.hub-icons'};
         const snapshots = new Map(Array.from(main.querySelectorAll('[data-view-slot]'), node => [node, node.firstElementChild]));
         window.navigationFrames = {states: [], problems: [], snapshots, watching: true};
         const check = () => {

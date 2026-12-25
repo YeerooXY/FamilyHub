@@ -154,9 +154,19 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
     --movie-peek-edge: calc(var(--movie-gap) + var(--movie-peek) * var(--movie-card-width));
     container-type: inline-size;
 }
-/* Touch screens have no page chevrons, so the next poster peeks in to show the row scrolls. */
-@media (hover: none), (pointer: coarse), (max-width: 600px) {
-    .movie-catalogue, .movie-session-loading { --movie-peek: .15; }
+/* Touch screens have no page chevrons, so the next poster peeks in at the end of the row to show that it scrolls. The
+   row starts at the same margin as the text above it: a poster cannot peek in on both sides, because the empty half
+   of the first page only pushed every heading and card inwards (25 Dec 2026). */
+@media (hover: none), (pointer: coarse), (max-width: 720px) {
+    .movie-catalogue, .movie-session-loading {
+        --movie-peek: .3;
+        --movie-peek-edge: var(--movie-gap);
+        --movie-card-width: calc((var(--movie-row-width) - var(--movie-peek-edge) - var(--movie-page-size) * var(--movie-gap)) / (var(--movie-page-size) + var(--movie-peek)));
+    }
+}
+@media (max-width: 720px) {
+    .movie-catalogue, .movie-session-loading { --movie-gap: var(--fh-space-3); --movie-peek-edge: var(--fh-space-4); }
+    .movie-library .movie-shelf > .service-status { width: auto; margin-inline: var(--movie-peek-edge); }
 }
 /* A film page fills the window, while the home's rows sit inside the window's and the workspace's insets. The film page
    takes the home's row width and pads its sides by that inset, so its poster, text and related posters line up with the
@@ -174,7 +184,7 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
     margin-inline-start: calc(var(--movie-header-icon-left, 24px) - 8px - var(--movie-title-inset));
 }
 @media (max-width: 720px) {
-    .movie-catalogue:has(> .movie-film-detail:not([hidden])) { --movie-title-inset: calc(var(--fh-space-2) + var(--fh-space-4)); }
+    .movie-catalogue:has(> .movie-film-detail:not([hidden])) { --movie-title-inset: 0px; }
 }
 .movie-library .movie-shelf > h2 { padding-inline-start: var(--movie-peek-edge); }
 .movie-shelf-scroll {

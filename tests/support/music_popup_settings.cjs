@@ -90,8 +90,8 @@ async function auditSettings({page, phone, name, target, heading, select, openMu
     }
     if (!before) {
         await select(target('open-hub'));
-        await page.locator('.hub-apps').waitFor();
-        assert.equal(await page.locator('.hub-apps .online-now').count(), 0, 'Online now lives on the leaderboard, not on the hub');
+        await page.locator('.hub-icons').waitFor();
+        assert.equal(await page.locator('.hub-home .online-now').count(), 0, 'Online now lives on the leaderboard, not on the hub');
     }
     const listener = page.locator('.listener-options').first();
     if (await listener.count()) {

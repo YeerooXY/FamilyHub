@@ -29,6 +29,8 @@ public sealed partial class MusicSession
     public bool ReconnectingToServer => reconnectUntil is not null;
     public string? ServerStatusMessage => ReconnectingToServer ? "Reconnecting to the server..."
         : restartAnnounced ? "The server will restart in a moment. Music keeps playing from downloaded or cached songs." : null;
+    // The strip over the page has room for the first sentence; screen readers hear the whole message.
+    public string? ServerStatusTitle => restartAnnounced && !ReconnectingToServer ? "The server will restart in a moment." : ServerStatusMessage;
     private bool uiActive = true;
     public event Action? UiActiveChanged;
     public bool UiActive

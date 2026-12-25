@@ -165,7 +165,7 @@ const appDialogsFocus = {
             timeout = setTimeout(() => { observer.disconnect(); focus(true); }, 5000);
         };
         document.addEventListener('keydown', event => {
-            if (event.target.closest?.('.switcher-grid') && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+            if (event.target.closest?.('.hub-icons') && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
                 event.preventDefault();
             }
             if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) {

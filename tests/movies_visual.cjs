@@ -271,7 +271,7 @@ async function render(browser, label, options) {
             }).filter(fraction => fraction > 0);
         });
         assert.equal(visible.filter(fraction => fraction >= .99).length, 2);
-        assert.ok(visible[2] >= .10 && visible[2] <= .20, "phone shows a peek of the third card");
+        assert.ok(visible[2] >= .15 && visible[2] <= .40, `phone shows a peek of the third card: ${visible[2]}`);
     }
     const art = await shelves.locator(".movie-card .movie-art").evaluateAll(nodes =>
         nodes.map(node => [node.offsetWidth, node.offsetHeight, node.style.getPropertyValue("--art-hue")]));

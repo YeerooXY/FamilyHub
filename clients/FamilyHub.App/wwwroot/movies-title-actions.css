@@ -1,7 +1,8 @@
 /* Title page header (series and films): the action row, rating colours, description and a soft wash behind the header.
    Loaded after movies-title-pages-2.css. Selectors match the markup built in movies.js (title actions, rating chips). */
 
-/* A cinematic wash behind the header only. It is clipped to the header box, so OLED black stays true black outside it. */
+/* A cinematic wash behind the header only. It fades out before the header box ends, so no edge of the box shows and
+   OLED black stays true black outside it. */
 .movie-library .movie-title-intro { position: relative; isolation: isolate; }
 .movie-library .movie-title-intro::before {
     content: "";
@@ -13,6 +14,8 @@
     background:
         radial-gradient(40% 80% at 8% 30%, #ffb34d24, transparent 72%),
         radial-gradient(46% 85% at 94% 88%, #1f9aa61c, transparent 74%);
+    -webkit-mask-image: radial-gradient(closest-side, var(--fh-bg) 45%, transparent);
+    mask-image: radial-gradient(closest-side, var(--fh-bg) 45%, transparent);
 }
 
 .movie-library .movie-title-intro .movie-art { box-shadow: 0 1rem 2.4rem color-mix(in srgb, var(--fh-bg) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--fh-ink) 8%, transparent); }
@@ -127,6 +130,7 @@ html[data-movie-play="accent"] {
 .movie-library .movie-title-actions .movie-continue-remove > svg { position: relative; width: var(--fh-icon-md); height: var(--fh-icon-md); }
 
 /* Ratings: a gold star for IMDb, a red tomato for Rotten Tomatoes, a green badge for Metacritic. Year and age stay neutral. */
+.movie-title-ratings { display: inline-flex; flex-wrap: wrap; align-items: center; gap: inherit; }
 .movie-library .movie-title-facts .movie-chip.movie-rating-chip { border: 1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); }
 .movie-library .movie-title-facts .movie-chip.movie-rating-imdb { border-color: #ffc83d59; }
 .movie-library .movie-title-facts .movie-rating-imdb .movie-icon { color: #ffc83d; fill: currentColor; }
