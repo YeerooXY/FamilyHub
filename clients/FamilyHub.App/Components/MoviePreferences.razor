@@ -263,7 +263,7 @@ else
                 {
                     using var reportTimeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                     reportTimeout.CancelAfter(TimeSpan.FromSeconds(3));
-                    await api.RequestJsonAsync<System.Text.Json.JsonElement?>(HttpMethod.Post, "/api/movies/report",
+                    await api.RequestJsonAsync(HttpMethod.Post, "/api/movies/report",
                         new { kind = "film-estimate-unavailable", diagnostics = new { reason = timeout.IsCancellationRequested ? "timeout" : "request_failed" } },
                         cancellationToken: reportTimeout.Token);
                 }

@@ -114,7 +114,7 @@ public sealed partial class MusicSession
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-            await api.RequestJsonAsync<JsonElement?>(HttpMethod.Post, "/api/movies/report",
+            await api.RequestJsonAsync(HttpMethod.Post, "/api/movies/report",
                 new { kind = "movie-notification-failed", diagnostics = new { reason } }, timeout.Token, background: true);
         }
         catch (Exception) { }

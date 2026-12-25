@@ -110,8 +110,8 @@
         try
         {
             if (movieApi is { } api && ReferenceEquals(api, Session.Api) && !closed.IsCancellationRequested)
-                await api.RequestJsonAsync<System.Text.Json.JsonElement?>(HttpMethod.Post, "/api/movies/report",
-                    new { kind, method, title, minutes, diagnostics }, cancellationToken: closed.Token);
+                await api.RequestJsonAsync(HttpMethod.Post, "/api/movies/report",
+                    new { kind, method, title, minutes, diagnostics }, closed.Token);
         }
         catch (Exception unexpected) { Session.Report("movies", "movies_view_unexpected_1", unexpected); }
     }

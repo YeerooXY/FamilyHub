@@ -247,6 +247,8 @@ export async function startNativeHls({ctx, media, stream, playback, playerSignal
     if (!isCurrent()) return;
     run.recovering = true;
     if (run.nativeRetried) {
+        // The second start goes without the cross-origin check: a film without its subtitles is better than none.
+        media.removeAttribute("crossorigin");
         media.removeAttribute("src");
         media.load();
     }

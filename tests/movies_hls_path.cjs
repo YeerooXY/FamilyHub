@@ -7,9 +7,78 @@ const variantPath = "/Videos/fixture-film/main.m3u8";
 const reportUrl = app + "/api/movies/report";
 const windowsUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0";
 
+// An iPhone from iOS 17.1 on: Managed Media Source without Media Source. Apple's own player gets no film there.
+async function managedPhone(browser, options) {
+    const page = await browser.newPage(options);
+    page.setDefaultTimeout(7000);
+    const asked = [];
+    try {
+        await page.addInitScript(() => {
+            const media = HTMLMediaElement.prototype;
+            media.canPlayType = type => type === "application/vnd.apple.mpegurl" ? "maybe" : "probably";
+            media.play = () => Promise.resolve();
+            const buffer = class SourceBuffer extends EventTarget { appendBuffer() {} remove() {} abort() {} };
+            Object.defineProperty(globalThis, "MediaSource", {value: undefined});
+            Object.defineProperty(globalThis, "SourceBuffer", {value: buffer});
+            Object.defineProperty(globalThis, "ManagedMediaSource", {value: class extends EventTarget {
+                static isTypeSupported() { return true; }
+                readyState = "closed"; sourceBuffers = []; streaming = true;
+            }});
+            const create = URL.createObjectURL;
+            URL.createObjectURL = value => value instanceof ManagedMediaSource ? "blob:managed" : create.call(URL, value);
+            window.nativeSources = [];
+            Object.defineProperty(media, "src", {get() { return ""; }, set(url) { window.nativeSources.push(String(url)); }});
+            document.addEventListener("error", event => {
+                if (event.isTrusted && event.target instanceof HTMLElement && event.target.closest("video")) event.stopImmediatePropagation();
+            }, true);
+        });
+        await moviePage(page);
+        await page.route(reportUrl, route => route.fulfill({status: 204}));
+        await page.route(jellyfin + "/**", route => {
+            const request = route.request(), url = new URL(request.url());
+            if (request.method() === "OPTIONS") return route.fulfill({status: 204, headers: cors});
+            if (url.pathname === manifestPath) {
+                asked.push(url.pathname);
+                return route.fulfill({headers: cors, contentType: "application/vnd.apple.mpegurl",
+                    body: "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000\nmain.m3u8\n"});
+            }
+            if (url.pathname === variantPath) {
+                asked.push(url.pathname);
+                return route.fulfill({headers: cors, contentType: "application/vnd.apple.mpegurl",
+                    body: "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nsegment.ts\n#EXT-X-ENDLIST\n"});
+            }
+            const json = value => route.fulfill({headers: cors, json: value});
+            if (url.pathname.endsWith("/PlaybackInfo")) return json({PlaySessionId: "1", MediaSources: [{
+                Id: "source", SupportsDirectPlay: false, TranscodingUrl: manifestPath, DefaultSubtitleStreamIndex: -1}]});
+            if (url.pathname === "/Items/" + item.Id) return json(item);
+            const Items = url.pathname === "/Items" && url.searchParams.get("includeItemTypes") === "Movie" ? [item] : [];
+            return json({Items, TotalRecordCount: Items.length});
+        });
+        await page.evaluate(async jellyfin => {
+            const {openMovies} = await import("/movies.js");
+            window.movies = window.openMovieFixture(openMovies, document.querySelector("main"),
+                {url: jellyfin, user: "test", token: "fixture", device: "fixture"},
+                {async invokeMethodAsync(name) { return name === "MovieConnectionKind" ? "wifi" : undefined; }});
+        }, jellyfin);
+        const variant = page.waitForRequest(request => new URL(request.url()).pathname === variantPath);
+        await playMovieDetails(page, page.getByRole("button", {name: item.Name, exact: true}), item.Name);
+        await variant;
+        assert.equal(await page.evaluate(() => typeof globalThis.Hls), "function");
+        const player = await page.locator(".movie-video").evaluate(video => ({sources: [...video.querySelectorAll("source")].map(source => source.src),
+            remote: video.disableRemotePlayback, native: window.nativeSources}));
+        assert.deepEqual(player, {sources: ["blob:managed"], remote: true, native: []});
+        assert.ok(asked.includes(manifestPath));
+        await page.evaluate(() => window.movies.close());
+        console.log("PASS iPhone with Managed Media Source uses hls.js");
+    } finally {
+        await page.close();
+    }
+}
+
 reviewMovieProfiles(async (browser, profile, options) => {
     if (profile === "windows-chromium-2000" || profile === "chromium-tablet-768") return;
     const chromium = browser.browserType().name() === "chromium";
+    if (/iphone/i.test(profile)) await managedPhone(browser, options);
     const page = await browser.newPage(profile === "windows-chromium-1280" ? {...options, userAgent: windowsUa} : options);
     page.setDefaultTimeout(7000);
     const requests = [];
@@ -132,6 +201,7 @@ reviewMovieProfiles(async (browser, profile, options) => {
             await preparing.waitFor({state: "hidden"});
             assert.equal(await page.evaluate(button => document.activeElement === button, play), true);
             assert.equal(await page.getByRole("button", {name: "Try again", exact: true}).isVisible(), false);
+            assert.equal(await video.getAttribute("crossorigin"), null, "the second start goes without the cross-origin check");
             const sources = await page.evaluate(() => window.nativeSources);
             assert.equal(sources.length, 2);
             assert.equal(await page.evaluate(() => window.nativeResets), 1);

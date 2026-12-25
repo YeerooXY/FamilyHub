@@ -160,10 +160,12 @@ export function createMoviePlayback(ctx) {
         const media = el("video");
         // Chromium-based players (Android WebView, Windows WebView2, Chrome, Edge) answer "maybe" for HLS, but their
         // built-in HLS player rejects our transcodes (media error 4 on every transcoded film: owner phone and Windows,
-        // 26 Nov). Wherever Media Source exists on a Chromium engine, hls.js does the work; Safari and iOS keep native HLS.
+        // 26 Nov). Wherever Media Source exists on a Chromium engine, hls.js does the work. iPhones from iOS 17.1 on have
+        // Managed Media Source and use hls.js too: in the app Apple's own player gave error 4 for every film without asking
+        // for any video (25 Dec). Older ones keep native HLS.
         const chromiumEngine = /\b(?:Chrome|Chromium|Edg|EdgA|OPR)\//.test(navigator.userAgent);
         const nativeHls = !!media.canPlayType("application/vnd.apple.mpegurl") &&
-            !(globalThis.MediaSource && chromiumEngine);
+            !(globalThis.MediaSource && chromiumEngine) && !globalThis.ManagedMediaSource;
         let failure = t("The server did not return playback information.");
         let method = forceTranscode ? "Transcode" : "", selectedAudio, httpStatus, hlsError;
         const diagnostics = () => ({
