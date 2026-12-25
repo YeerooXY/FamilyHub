@@ -69,7 +69,7 @@ else
         </div>
         <div class="gro-dinner-sheet">
             <GroceryStepper Id="gro-dinner-portions" Value="portions" Changed="Portion" />
-            <button id="gro-dinner-recipe" type="button" class="gro-primary gro-wide" @onclick="() => Leave(() => Host.OpenDinnerRecipe(chosen))">@L["Open the recipe"]</button>
+            <button id="gro-dinner-recipe" type="button" class="gro-primary gro-wide" @onclick="() => Leave(() => Host.OpenDinnerRecipe(open ?? chosen))">@L["Open the recipe"]</button>
             <div class="gro-dinner-actions">
                 <button id="gro-dinner-swap" type="button" class="gro-back" @onclick="() => Leave(() => Host.OpenDinner(chosen.Day, OpenerOf(chosen), chosen))">@L["Cook something else"]</button>
                 @if (Dishes.Count(dish => dish.Dinner.Day == chosen.Day) < 4)
@@ -128,7 +128,7 @@ else
         if (open is not { } dinner || dinner.Portions == portions) return;
         open = dinner with { Portions = portions };
         if (await Host.ChangeDinner(dinner.Id, new { portions })) await Book.LoadWeek();
-        else portions = dinner.Portions;
+        else if (open?.Id == dinner.Id) (open, portions) = (dinner, dinner.Portions);
     }
 
     private async Task Leave(Func<Task> next)

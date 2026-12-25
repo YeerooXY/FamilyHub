@@ -53,9 +53,11 @@ else
     {
         var before = Book.Filter;
         Book.Filter = text ?? "";
+        var link = Link(Book.Filter);
+        if (link is not null && link == Link(before)) return; // a keyboard may add a space after a paste; the reading goes on
         Book.StopReading();
         // A phone's keyboard pastes without a paste event, so a link that arrives in one piece counts as pasted.
-        if (Book.Filter.Length > before.Length + 8 && Link(Book.Filter) is { } link) await Book.Read(link);
+        if (link is not null && Book.Filter.Length > before.Length + 8) await Book.Read(link);
     }
 
     // The + button writes a new recipe with the typed name; a link is read instead.

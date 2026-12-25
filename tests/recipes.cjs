@@ -133,7 +133,8 @@ async function check(name, engine, options) {
 
         // ---- a recipe from a link ----
         await at('gro-find').fill('https://www.mindmegette.hu/palacsinta.recept/');
-        await page.getByText('Reading the recipe...').waitFor();
+        await at('gro-find').press('End');
+        await page.keyboard.type(' '); // as a phone's keyboard does after a paste
         await focused('gro-editor-title');
         assert.equal(await at('gro-editor-name').inputValue(), 'Palacsinta alaprecept');
         assert.equal(await at('gro-editor-ingredients').inputValue(), '20 dkg liszt\n2 tojás\n3 dl tej\n2 dl szénsavas ásványvíz\n1 csipet só\n0,75 dl olaj, a sütéshez');
@@ -292,9 +293,10 @@ async function check(name, engine, options) {
         }
         // The recipe of a dinner opens for its portions, and Back returns to the week.
         await dish('Gulyásleves').click();
-        await at('gro-dinner-recipe').click();
+        await at('gro-dinner-portions-more').click();
+        await at('gro-dinner-recipe').click(); // at once: the new number goes along
         await focused('gro-recipe-title');
-        await reads('.gro-stepper span', '6 portions');
+        await reads('.gro-stepper span', '7 portions');
         await reads('#gro-back', 'Week');
         if (phone) await at('gro-back').click();
         else await at('header-back').click(); // the header's arrow
