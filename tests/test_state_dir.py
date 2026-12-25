@@ -119,6 +119,20 @@ class StateDirectoryTests(TestCase):
         self.assert_database(backups[-1] / db_path.name)
         self.assertEqual((backups[-1] / '.family-profiles.json').read_bytes(), b'{}')
 
+    def test_backup_holds_the_shopping_list_and_the_recipes(self):
+        # 25 Dec 2026: the nightly backup named its files one by one, and the shopping list was not among them.
+        root = self.cfg['STATE_DIR']
+        root.mkdir()
+        self.create_database(root / '.groceries.sqlite3')
+        self.create_database(root / '.wordle-practice.sqlite3')
+        (root / '.recipe-pictures').mkdir()
+        (root / '.recipe-pictures' / 'a.jpg').write_bytes(b'picture')
+        backup_state(self.cfg, date(2026, 12, 25))
+        copy_root = self.cfg['STATE_BACKUP_DIR'] / 'state-2026-12-25'
+        self.assert_database(copy_root / '.groceries.sqlite3')
+        self.assert_database(copy_root / '.wordle-practice.sqlite3')
+        self.assertEqual((copy_root / '.recipe-pictures' / 'a.jpg').read_bytes(), b'picture')
+
     def test_an_unreadable_file_is_skipped_and_the_rest_backed_up(self):
         # 13 Dec 2026: root-owned repair copies in .playlists stopped every nightly backup.
         root = self.cfg['STATE_DIR']
