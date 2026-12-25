@@ -11,6 +11,8 @@ from ..library.song_facts import artist_key
 
 # From my taste: the share of each queue part taken from the listener's most-played artists; the rest is other artists.
 OWN_SHARE = .6
+# From my taste: an artist somebody heard this often counts as familiar. Once in a Christmas playlist does not.
+FAMILIAR_PLAYS = 5
 
 
 def track_artist(track):
@@ -31,7 +33,7 @@ def style_weights(votes):
     remaining = {key: sum(labels.values()) for key, labels in votes.items()}
     if not remaining:
         return {"": 1.0}
-    minimum = min(.2, 1 / len(remaining))
+    minimum = min(.2, .5 / len(remaining))  # with many styles, one stray song never gets as much as the main style
     shares = {}
     while remaining:
         budget = 1 - sum(shares.values())
@@ -65,6 +67,18 @@ def main_styles(own):
     return {style for style, count in own.items() if 5 * count >= total}
 
 
+def near_artists(library, played, preferred):
+    """The listener's own artists, those who share a song with one of them, and those heard several times."""
+    near, heard = set(preferred), Counter()
+    for track in library:
+        names = credited(track)
+        if names & preferred:
+            near |= names
+        if row := played.get(track.get("id")):
+            heard.update(dict.fromkeys(names, row.get("completes", row.get("plays", 0))))
+    return near | {name for name, plays in heard.items() if plays >= FAMILIAR_PLAYS}
+
+
 def pick(library, history, *, artists, reference_tracks, new_share, new_artists, new_songs,
          genres, languages, era, year, artist_languages, exclude, seed, only_picked=False, extras=None, limit=MAX_SONGS):
     references = set(reference_tracks)
@@ -72,9 +86,12 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
     preferred.update(track_artist(track) for track in library if track["id"] in references)
     preferred.discard("")
     explicit = bool(preferred)
+    played, near = history["recordings"], None
     if not artists and not references and not genres:
         _, ranked = rank_choices(library, history)
         preferred = {artist_key(row["name"]) for row in ranked}
+        if preferred:
+            near = near_artists(library, played, preferred)
     only_picked = only_picked and explicit
 
     votes, artist_styles, own_votes = defaultdict(Counter), defaultdict(dict), defaultdict(Counter)
@@ -91,8 +108,8 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
     styles = [{"genre": most_common_genre(votes[key]), "share": round(100 * weight, 2)}
               for key, weight in sorted(weights.items(), key=lambda item: (-item[1], item[0])) if key]
 
-    if only_picked:
-        # The listener named the artists: show the styles, but do not lock the queue to them.
+    if only_picked or near:
+        # The artists decide: show the styles, but do not lock the queue to them.
         votes, weights = defaultdict(Counter), {"": 1.0}
     genres = {genre_key(genre) for genre in genres} - {"", "unsorted"}
     languages = language_filter(languages)
@@ -101,9 +118,9 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
     spoken = Counter(recording_language(track, artist_languages) for track in library if credited(track) & preferred)
     seed_languages = {code for code, count in spoken.items() if 5 * count >= sum(spoken.values())} if explicit else set()
     pools = {style: [[], [], [], []] for style in weights}
-    played = history["recordings"]
+    strangers = []
 
-    def collect(track, release_year, language):
+    def collect(track, release_year, language, close=False):
         identifier, artist, style = track.get("id"), track_artist(track), track_style(track)
         if not identifier or identifier in seen:
             return
@@ -114,7 +131,7 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
             style = next(iter(weights))  # a picked artist's untagged or off-style song is never dropped by the lock
         if not picked and seed_languages and language not in seed_languages:
             return
-        if preferred and (only_picked or not votes) and not picked:
+        if preferred and (only_picked or not votes and not near) and not picked:
             return
         new = identifier not in played or track.get("saved") is False
         if new and (not new_songs or not new_artists and not picked):
@@ -122,6 +139,12 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
         if not matches(track, genres=genres, languages=languages, era=era, artists=(),
                        outside_artists=True, year=release_year, language=language):
             return
+        if near and not close:
+            if not new and played[identifier].get("score", 1) <= 0:
+                return  # skipped more often than heard
+            if not credited(track) & near:
+                strangers.append((track, release_year, language))
+                return
         bucket = 2 * new + (not picked)
         pools[style if votes else ""][bucket].append({**track, "new": new})
         seen.add(identifier)
@@ -138,7 +161,15 @@ def pick(library, history, *, artists, reference_tracks, new_share, new_artists,
             if (votes or genres) and len(observed) != 1:
                 continue
             genre = next(iter(observed.values()), "") if votes or genres else ""
-            collect({**track, "genre": genre}, track.get("_quick_play_year"), track["_quick_play_language"])
+            collect({**track, "genre": genre}, track.get("_quick_play_year"), track["_quick_play_language"], close=True)
+    # A short history has few near artists: songs of the same styles fill the rest.
+    missing = limit - sum(len(bucket) for buckets in pools.values() for bucket in buckets)
+    if missing > 0 and strangers:
+        random.Random(seed).shuffle(strangers)
+        wanted = {genre_key(row["genre"]) for row in styles}
+        strangers.sort(key=lambda row: track_style(row[0]) not in wanted)
+        for row in strangers[:missing]:
+            collect(*row, close=True)
 
     rng = random.Random(seed)
     for buckets in pools.values():

@@ -48,6 +48,8 @@ Behaviour of the new pick (put it in a new module, for example `music_web/listen
 5. If a share cannot be met (not enough songs), fill from the other group and report the real split in `counts`. Never fill from outside the locked styles to hit a number.
 6. Order with the existing `order()` spreading so one artist is not repeated back to back; keep the `seed` shuffle parameter deterministic.
 7. The existing Deezer "songs not on the server yet" extras stay behind the More filters switch, keep their `new` flag true, and obey the style lock.
+**From my taste (nothing picked), changed 25 Dec 2026:** the artists decide, not the genre tags, because many songs have no tag and one stray tag brought in a whole foreign genre. New songs and other artists come from the listener's twelve most played artists, everybody who shares a song with one of them, and artists whose songs were played to the end at least five times. Songs that were mostly skipped stay out. When these artists have too few songs left, songs of the same styles fill the queue. Picked artists, picked songs and picked genres keep the style lock above.
+
 Tests (tests/test_quick_play_taste.py): Eminem plus 50 Cent seeds lock to the hip-hop genre set and every returned song is hip-hop; seeds from two styles split slots and never cross; known/new split matches `new_share` within one song when enough songs exist; `new_songs` off gives zero new; no seeds uses history; old request shape unchanged; invalid input rejected (types, ranges, list sizes); rate limit unchanged; the route inventory in docs/SECURITY_REVIEW.md still matches (no new route is needed).
 
 ## App

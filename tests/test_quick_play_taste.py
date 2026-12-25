@@ -134,14 +134,47 @@ class TasteSelectionTests(unittest.TestCase):
         self.assertEqual(genre_key(style[0]["genre"]), "hiphop")
         self.assertEqual({track["channel"] for track in songs if track["new"]}, {"Eminem", "50 Cent"})
 
-    def test_history_default_mixes_other_artists_of_the_same_style(self):
+    def test_history_default_mixes_other_artists_heard_often(self):
         # Owner, 8 Dec 2026: Quick play never moved past the artists it showed first.
         songs, _, counts, _ = pick(limit=40)
         known = [track["channel"] for track in songs if not track["new"]]
-        others = sum(channel == "Nas" for channel in known)
+        others = sum(channel not in {"Eminem", "50 Cent"} for channel in known)
         self.assertGreaterEqual(others, .3 * counts["known"])
         self.assertGreaterEqual(len(known) - others, .6 * counts["known"] - 1)
         self.assertIn("Nas", {track["channel"] for track in songs[:10]})
+
+    def near(self, library, played, **changes):
+        """From my taste for somebody who mostly plays Eminem. `played` maps song ids to (completes, score)."""
+        rows = {track["id"]: dict(plays=1, completes=1, score=3) for track in RAP[:40]}
+        rows.update({ident: dict(plays=1, completes=done, score=score) for ident, (done, score) in played.items()})
+        return quick_play_taste.pick(library, dict(recordings=rows, artists={"Eminem": {"plays": 40}}, genres={}), **{**dict(
+            artists=[], reference_tracks=[], new_share=30, new_artists=True, new_songs=True, genres=[], languages=[], era=None,
+            year=lambda _: None, artist_languages={}, exclude=[], seed=3, limit=40), **changes})[0]
+
+    def test_my_taste_takes_new_artists_only_from_the_circle_of_the_own_ones(self):
+        # 25 Dec 2026: somebody who plays Hungarian rap got Yello and Depeche Mode, because one rap song was tagged Electronic.
+        stray = [dict(id="stray", channel="Eminem", genre="Electronic", saved=True)]
+        guests = [dict(id="both", channel="Eminem, Dido", genre="Pop", saved=True)] + tracks("Dido", "Pop", 5)
+        songs = self.near(RAP[:80] + stray + guests + tracks("Yello", "Electronic", 200) + RAP_FILL, {})
+        self.assertEqual({track["channel"] for track in songs} - {"Eminem", "Eminem, Dido"}, {"Dido"})
+
+    def test_my_taste_leaves_out_what_was_heard_once_or_skipped(self):
+        carols, liked = tracks("Chris de Burgh", "Rock", 1), tracks("Nas", "Hip-hop", 6)
+        played = {carols[0]["id"]: (1, 3), RAP[0]["id"]: (0, -1), **{track["id"]: (1, 3) for track in liked}}
+        songs = self.near(RAP[:80] + carols + liked, played)
+        self.assertNotIn(carols[0]["id"], {track["id"] for track in songs})
+        self.assertNotIn(RAP[0]["id"], {track["id"] for track in songs})
+        self.assertIn("Nas", {track["channel"] for track in songs}, "an artist heard several times is familiar")
+
+    def test_my_taste_fills_a_short_queue_with_the_same_style_first(self):
+        songs = self.near(RAP[:42] + JAZZ + RAP_FILL[:30], {}, exclude=[track["id"] for track in RAP[:36]])
+        self.assertEqual(len(songs), 40)
+        self.assertEqual(Counter(track["channel"] for track in songs), {"Eminem": 6, "Nas": 30, "Ella Fitzgerald": 4})
+
+    def test_many_styles_keep_their_order_of_size(self):
+        shares = quick_play_taste.style_weights({"rap": Counter(rap=80), **{str(n): Counter({n: 1}) for n in range(8)}})
+        self.assertGreater(shares["rap"], .5)
+        self.assertAlmostEqual(sum(shares.values()), 1)
 
     def test_scarce_seed_recordings_limit_other_known_songs(self):
         songs, _, counts, _ = pick(["Eminem"], library=RAP[:12] + RAP_FILL)
