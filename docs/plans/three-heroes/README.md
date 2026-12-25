@@ -1,6 +1,6 @@
 # A co-operative puzzle game for three heroes
 
-Plan of 25 December 2026, for the owner to approve. Nothing is built. Names are working names.
+Plan of 25 December 2026. The owner approved the first step and asked for a reset button and the other controls for the host. Names are working names.
 
 Three heroes start in a room together and all three have to reach their doors. Every room needs all of them. A daily map has five rooms, takes a team 8 to 12 minutes, and is the same for the whole family.
 
@@ -56,6 +56,24 @@ Touching one sends the hero back to the start of the room. The others keep what 
 - Each finished room is a checkpoint. The result is the time, the gems found and the number of restarts.
 - Hint: after two minutes in a room, the next object to use lights up. The result says how many hints it took, as in Shapes.
 
+## What the host can do
+
+The host is whoever opened the game. A Host button next to the room's name opens these:
+
+| Control | What it does |
+| --- | --- |
+| Reset room | Puts all heroes, enemies, boxes, levers and gates back to the start of the room. Undo stays on the screen for five seconds, so it asks nothing first. It counts as one restart. |
+| Restart map | Back to the first room, with the time at zero. Asks first. |
+| Pause for everyone | Stops heroes, enemies and the clock for all until the host goes on. |
+| Heroes | Shows who plays which hero. The host can swap them, and free the hero of somebody who left. |
+| Invite | Sends the invitation again or to one more person. |
+| Remove from the game | For a device that is stuck or was left on. That person can be invited again. |
+| Make host | Hands the role to somebody else. It also moves by itself when the host leaves. |
+| Skip room | Appears after the room has taken eight minutes or three resets. The result says which rooms were skipped. |
+| End game | Ends it for everyone and keeps the finished rooms. Asks first. |
+
+Everyone else has Ask for a reset. The host sees who asked and resets with one tap. On a PC the host can press Backspace for Reset room and P for Pause. A phone's Back button opens the menu and never leaves the game by itself.
+
 A fourth player gets a fourth hero and maps made for four, after the version for three works. The map maker takes the list of heroes as its input from the start, so this is an addition.
 
 ## A new map every day
@@ -84,8 +102,8 @@ Main risks: movement that does not feel good (step 1 answers this first), pushin
 
 ## Order of work
 
-1. One hand-made room with plain shapes on the PC, one person switching between the heroes. Decide whether moving and solving is fun.
-2. Three devices together, with touch buttons and gamepads.
+1. One hand-made room with plain shapes on the PC, one person switching between the heroes, with Reset room, Undo and Pause. Decide whether moving and solving is fun.
+2. Three devices together, with touch buttons, gamepads and the rest of the host's controls.
 3. All objects and the three enemies, in ten hand-made rooms the family can try.
 4. The map maker with its proof, bot and rating, then a year of maps.
 5. The look: three pictures to choose from, then the heroes, rooms, sounds and movement in that style.
