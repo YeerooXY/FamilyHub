@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three heroes, daily maps</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main class="game">
+    <header class="bar">
+        <h1 class="unseen">Three heroes, daily maps</h1>
+        <div class="heroes" role="group" aria-label="Heroes" id="heroes"></div>
+        <dl class="score">
+            <div><dt>Time</dt><dd id="time">0:00</dd></div>
+            <div><dt>Gems</dt><dd id="gems">0</dd></div>
+            <div><dt>Falls</dt><dd id="falls">0</dd></div>
+        </dl>
+        <div class="host" role="group" aria-label="Map">
+            <button type="button" class="tool" id="undo" hidden>Undo reset</button>
+            <button type="button" class="tool" id="whole" aria-pressed="false" aria-keyshortcuts="M">Whole map</button>
+            <button type="button" class="tool" id="reset" aria-keyshortcuts="Backspace">Reset</button>
+            <button type="button" class="tool" id="pause" aria-keyshortcuts="P" aria-haspopup="dialog">Pause</button>
+        </div>
+    </header>
+    <div class="stage"><canvas id="room" tabindex="0" role="application" aria-label="The map. Arrow keys move, Space jumps, Down drops through a ledge, the number keys choose a hero, M shows the whole map, P pauses."></canvas></div>
+    <p class="unseen" role="status" id="status"></p>
+</main>
+
+<dialog id="menu" aria-labelledby="menu-title">
+    <h2 id="menu-title">Three heroes</h2>
+    <fieldset id="sizes"><legend>Heroes</legend></fieldset>
+    <fieldset id="days"><legend>Map</legend></fieldset>
+    <div class="about">
+        <ul class="kinds" id="kinds" aria-label="What each hero can do"></ul>
+        <dl class="keys">
+            <div><dt>Move</dt><dd><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></dd></div>
+            <div><dt>Jump</dt><dd><kbd>Space</kbd>, <kbd>↑</kbd> or <kbd>W</kbd></dd></div>
+            <div><dt>Drop down</dt><dd><kbd>↓</kbd> or <kbd>S</kbd></dd></div>
+            <div><dt>Choose a hero</dt><dd><kbd>1</kbd> to <kbd>5</kbd>, or <kbd>Q</kbd></dd></div>
+        </dl>
+    </div>
+    <p>A gate opens when everything with its sign is on. Whoever falls comes back at once, and the others keep playing.</p>
+    <button type="button" class="main" id="go" autofocus>Start</button>
+</dialog>
+<dialog id="done" aria-labelledby="done-title">
+    <h2 id="done-title">Everybody is home</h2>
+    <p id="done-text"></p>
+    <div class="pair">
+        <button type="button" class="main" id="other" autofocus>Next map</button>
+        <button type="button" class="tool" id="again">Play again</button>
+    </div>
+</dialog>
+<script src="rules.js"></script>
+<script src="maps.js"></script>
+<script src="draw.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -2,44 +2,49 @@
 
 Plan of 25 December 2026. The owner approved the first step and asked for a reset button and the other controls for the host. Names are working names.
 
-Three heroes start in a room together and all three have to reach their doors. Every room needs all of them. A daily map has five rooms, takes a team 8 to 12 minutes, and is the same for the whole family.
+One to five heroes start a map together and all of them have to reach their doors. Every map needs the whole team. A daily map has three stages, is meant to take 8 to 12 minutes, and is the same for the whole family. The plan began with three heroes, hence the name.
 
 ![Layout sketch of an example room](room.png)
 
 The sketch shows where things are. The look is chosen later from pictures.
 
-**Step 1 can be played:** open [play/index.html](play/index.html) in a browser on the PC. `node docs/plans/three-heroes/play/play.test.cjs` checks the rules and plays the room to the end, `node tests/three_heroes.cjs` does the same with real key presses.
+**Made maps can be played:** open [maps/index.html](maps/index.html) in a browser on the PC. Choose one to five heroes and one of seven maps; one person switches between the heroes. `node docs/plans/three-heroes/maps/maps.check.cjs` tries the rules and plays all 35 maps to the end, `node tests/three_heroes_maps.cjs` checks the page.
+
+**The first room** is hand-made and has the older rules: open [play/index.html](play/index.html) in a browser on the PC. `node docs/plans/three-heroes/play/play.test.cjs` checks the rules and plays the room to the end, `node tests/three_heroes.cjs` does the same with real key presses.
 
 ## The heroes
 
-| | Ember, orange | Tide, blue | Quartz, violet |
-| --- | --- | --- | --- |
-| Crosses | lava | water | acid |
-| Moves | fastest, normal jump | normal speed, highest jump | slowest, lowest jump |
-| Can do | light torches, melt ice | put out fires, fill tanks so that floats rise | bend light, push heavy boxes, hold heavy buttons down |
-| Cannot do | too light for heavy buttons and boxes | blocked by ice | cannot reach a ledge two squares up without a box or a lift |
+| | Ember, orange | Tide, blue | Quartz, violet | Volt, pink | Gale, mint |
+| --- | --- | --- | --- | --- | --- |
+| Crosses | lava | water | acid | current | thorns |
+| Moves | fastest | jumps highest | slowest, jumps lowest, weighs two | normal | glides while Jump is held |
+| Can do | light torches | fill bowls | bend light, push stone, hold heavy plates down | close circuits | turn wheels |
 
-The wrong pool sends a hero back to the start of the room. Black pools stop all three: they need a bridge, a lift or a box.
+A team of one to five takes them in this order. Black pools and spikes stop everybody.
+
+Whoever falls is back after a second, on the last safe floor they stood on. Nobody else has to wait and nothing in the map changes back.
 
 ## The enemies
 
-Three spiky balls, drawn by us. Each one has a weakness, and each one is also useful.
+Three spiky balls, drawn by us, as the owner described them on 25 December. Each stays in its own pit.
 
-| | Behaviour | Weakness | Useful because |
-| --- | --- | --- | --- |
-| Red | Rolls fast at whoever is on its floor | Cannot brake: runs into walls and is dazed for two seconds, or falls into a pool | Breaks cracked walls when it hits them |
-| Yellow | Jumps very high, from floor to floor | Crouches for half a second first and cannot steer in the air; a low ceiling keeps it down | Its landing presses springs and tilts seesaws |
-| Green | Follows the nearest hero at walking pace, with a small hop | Freezes while light shines on it | Heavy enough to hold a button down |
+| | Behaviour | How to get past |
+| --- | --- | --- |
+| Red | Fast, cannot jump. Shakes, then rolls and cannot turn | Jump over it, or let it run into the edge of its pit, which dazes it |
+| Yellow | Jumps so well that nobody gets over it | Run below it while it is in the air |
+| Green | In between: walks after its prey and hops when it is close | Jump early, or outrun it |
 
-Touching one sends the hero back to the start of the room. The others keep what they have done.
+Two balls that touch blow each other up, and a cracked wall next to them breaks. A round stone that rolls into a ball does the same. Some gates can only be opened this way.
 
-## What rooms are made of
+## What maps are made of
 
-- Buttons that work while held, levers that stay, and switches with a timer.
-- Gates, and curtains in a hero's colour that only this hero can pass.
-- Lifts, bridges, floats, heavy and light boxes, ice.
-- Light: lamps, mirrors that turn, Quartz as a living mirror, and eyes that open something while lit.
-- Lava, water, acid and black pools.
+- Plates that work while somebody stands on them, levers, keys with doors, and switches that flip lamps.
+- Things only one hero can use: torch, bowl, light, circuit, wheel.
+- Boxes, round stones and heavy stones that fill a hole and hold the plate in it down.
+- Scales that want an exact weight, lifts that need power, ledges to climb and to drop through.
+- Pools, black pools, spikes, cracked walls and gems. Gems are extra; each belongs to one hero.
+
+What belongs together carries the same sign, a shape and a colour. A gate opens when all its signs are on.
 
 ## The room in the sketch
 
@@ -60,11 +65,11 @@ What the first version in `play/` measures and does:
 
 ## How it is played
 
-- Everyone plays on their own device: Windows, Android or iPhone. The whole room is on the screen, so nothing scrolls.
+- Everyone plays on their own device: Windows, Android or iPhone. The picture follows your hero, the others show at its edge, and one key shows the whole map.
 - PC: arrow keys or WASD, Space to jump, E to use, or a gamepad. Phone, held sideways: left and right under one thumb, jump and use under the other.
 - With fewer than three people, a free hero can be taken over at any time with one press. One person can play all three.
 - Open the game, press Play together, and the others get an invitation. Someone who loses the connection can come back into the same room.
-- Each finished room is a checkpoint. The result is the time, the gems found and the number of restarts.
+- Each finished stage is a checkpoint. The result is the time, the gems found and the number of restarts.
 - Hint: after two minutes in a room, the next object to use lights up. The result says how many hints it took, as in Shapes.
 
 ## What the host can do
@@ -85,22 +90,20 @@ The host is whoever opened the game. A Host button next to the room's name opens
 
 Everyone else has Ask for a reset. The host sees who asked and resets with one tap. On a PC the host can press Backspace for Reset room and P for Pause. A phone's Back button opens the menu and never leaves the game by itself.
 
-A fourth player gets a fourth hero and maps made for four, after the version for three works. The map maker takes the list of heroes as its input from the start, so this is an addition.
-
 ## A new map every day
 
-Maps put together from random squares are either dull or impossible. This is how each map is made:
+Maps put together from random squares are either dull or impossible. `maps/make.js` and `maps/solve.js` make them like this:
 
-1. Pick the day's subject (light, water levels, enemies as weights and so on) and a chain of steps such as "gate needs light, light needs Quartz, Quartz is behind acid".
-2. Build five rooms from hand-made room parts whose doors, pools, buttons and enemies can be changed. The first room is short and introduces the subject; the last one combines everything.
-3. Prove it. A solver goes through every state a room can get into. The room is kept only if three heroes can finish it, two cannot, and no move leaves the team stuck.
-4. Play it. A bot plays the solution with the real movement rules, so every jump is possible with some room to spare. The difficulty is in the thinking.
-5. Rate it. Kept are maps with 25 to 45 team steps, at least three moments when all three are needed at once, and nobody waiting longer than 20 seconds in the best solution.
-6. Of many candidates the best ones stay, and the same subject does not return for a week.
+1. A map has three stages. Each stage has one lane for every hero, with a pool only that hero can cross. More players therefore get a bigger map, and everybody has a lane of their own. A single player gets two lanes.
+2. In the first and last stage the lanes open each other's gates. The middle stage is either lamps with switches, where every lane has to flip something in every answer, or scales.
+3. Prove it. The program first measures with the real movement where each hero can walk and jump, then goes through every state the team can get into. A stage is kept only if the team can finish it. In the first and last stage it also checks that no smaller team can, and that sixty random starts can still be finished, so nobody can spoil the map.
+4. Share it. Everybody has something to do in every stage, and nobody has more than two things more than another.
+5. Play it. The program plays the solution with key presses, past spiky balls and all. The presses are stored with the map, so a test can play every stored map again in a second.
+6. Of several candidates for a stage the one with the most turns between the heroes and the most kinds of objects stays.
 
-The maps are made ahead on the PC, a year at a time, and kept in a file on the server, as the hard Shapes boards are kept in the app. Every device then has the same map, and a phone never has to calculate one.
+On 25 December 35 maps, seven for each team size, took two minutes on the PC. The program needs 14 to 52 steps for them. A year for all five sizes would take about two hours. The maps are made ahead and kept in a file, so every device has the same map and a phone never has to calculate one.
 
-After each map everyone can say "too easy", "good" or "too hard". The next batch uses these answers.
+Not measured yet: how hard the maps feel to people. After each map everyone can say "too easy", "good" or "too hard", and the next batch uses the answers.
 
 ## How it works technically
 
@@ -109,21 +112,19 @@ After each map everyone can say "too easy", "good" or "too hard". The next batch
 - The server passes the messages on. FamilyHub's server program cannot keep a live line open, so this needs a small second service behind the same address and the same sign-in. At home the server answers this PC in about 1 ms.
 - Rules, solver and bot are the same code, so a map that is proven on the PC is playable on the phone.
 
-Main risks: movement that does not feel good (step 1 answers this first), pushing and carrying each other over a slow mobile connection, and room parts repeating too often (step 4 needs at least 40 of them).
+Main risks: movement that does not feel good (step 3 answers this), pushing and carrying each other over a slow mobile connection, and parts repeating too often (there are about 15 kinds so far).
 
 ## Order of work
 
-1. One hand-made room with plain shapes on the PC, one person switching between the heroes, with Reset room, Undo and Pause. Decide whether moving and solving is fun.
-2. Three devices together, with touch buttons, gamepads and the rest of the host's controls.
-3. All objects and the three enemies, in ten hand-made rooms the family can try.
-4. The map maker with its proof, bot and rating, then a year of maps.
+1. Done on 25 December: one hand-made room on the PC, one person switching between the heroes, with Reset, Undo and Pause.
+2. Done on 25 December: all objects, the three balls, five heroes, the map maker with its proof, and 35 maps on the PC.
+3. The owner plays some of them and says whether moving and solving is fun, and what is too easy or too hard.
+4. Several devices together, with touch buttons, gamepads and the rest of the host's controls.
 5. The look: three pictures to choose from, then the heroes, rooms, sounds and movement in that style.
 6. The daily map in Games with results, streak, statistics and watching others who are still playing.
 
-Each step ends with something to play. Steps 2 and 6 change the server and need the owner's yes.
+Each step ends with something to play. Steps 4 and 6 change the server and need the owner's yes.
 
 ## To decide
 
-- Three heroes first and a fourth later, or four from the start.
-- Everyone on their own device, or also several people at one PC.
-- Which flash game the spiky balls come from, so that they can move the same way. They are drawn new, because the original pictures belong to someone else and this repository is public.
+- Which flash game the spiky balls come from, if somebody remembers it. They are drawn new, because the original pictures belong to someone else and this repository is public.
