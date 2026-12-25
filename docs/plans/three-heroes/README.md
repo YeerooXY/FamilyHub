@@ -8,6 +8,8 @@ Three heroes start in a room together and all three have to reach their doors. E
 
 The sketch shows where things are. The look is chosen later from pictures.
 
+**Step 1 can be played:** open [play/index.html](play/index.html) in a browser on the PC. `node docs/plans/three-heroes/play/play.test.cjs` checks the rules and plays the room to the end, `node tests/three_heroes.cjs` does the same with real key presses.
+
 ## The heroes
 
 | | Ember, orange | Tide, blue | Quartz, violet |
@@ -47,6 +49,15 @@ Touching one sends the hero back to the start of the room. The others keep what 
 4. Quartz can leave the light now, takes the left lift, crosses the acid and then the bridge, and passes under the yellow ball while it is in the air.
 5. The green ball follows Quartz onto the heavy button. It holds the exits open, so all three can go in.
 
+What the first version in `play/` measures and does:
+
+- Ember runs 7.5 squares a second and jumps 2.9 squares high, Tide 6.3 and 3.9, Quartz 5 and 1.9. A jump pressed a tenth of a second too early or too late still counts, and a short press makes a small jump.
+- Nobody can jump over the 8-square pools. Quartz cannot jump over the black pool. Ember and Tide can jump over the acid and the black pool, which are four squares wide, once the left lift runs. A hero who falls late in the room gets back up that way, and Quartz still needs both torches.
+- Heroes walk through each other and cannot stand on each other yet.
+- The red ball shakes for half a second before it rolls and does not see a hero who stands in a pool. The yellow one aims at the place where its target stood when it left the ground. The green one takes a step down of one square and never enters a pool.
+- The gate waits while somebody stands in it.
+- The played solution takes 41 seconds without a fall. Six gems are extra.
+
 ## How it is played
 
 - Everyone plays on their own device: Windows, Android or iPhone. The whole room is on the screen, so nothing scrolls.
@@ -62,7 +73,7 @@ The host is whoever opened the game. A Host button next to the room's name opens
 
 | Control | What it does |
 | --- | --- |
-| Reset room | Puts all heroes, enemies, boxes, levers and gates back to the start of the room. Undo stays on the screen for five seconds, so it asks nothing first. It counts as one restart. |
+| Reset room | Puts all heroes, enemies, boxes, levers and gates back to the start of the room. Undo stays on the screen for five seconds, so it asks nothing first. It counts as one restart. Pressed again within the five seconds, it is still one restart, and Undo goes back to before the first press. |
 | Restart map | Back to the first room, with the time at zero. Asks first. |
 | Pause for everyone | Stops heroes, enemies and the clock for all until the host goes on. |
 | Heroes | Shows who plays which hero. The host can swap them, and free the hero of somebody who left. |

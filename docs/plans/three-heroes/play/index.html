@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three heroes, first room</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main class="game">
+    <header class="bar">
+        <h1 class="unseen">Three heroes, first room</h1>
+        <div class="heroes" role="group" aria-label="Heroes">
+            <button type="button" class="tool" data-hero="ember" aria-pressed="true"><i aria-hidden="true"></i>Ember<kbd aria-hidden="true">1</kbd></button>
+            <button type="button" class="tool" data-hero="tide" aria-pressed="false"><i aria-hidden="true"></i>Tide<kbd aria-hidden="true">2</kbd></button>
+            <button type="button" class="tool" data-hero="quartz" aria-pressed="false"><i aria-hidden="true"></i>Quartz<kbd aria-hidden="true">3</kbd></button>
+        </div>
+        <dl class="score">
+            <div><dt>Time</dt><dd id="time">0:00</dd></div>
+            <div><dt>Gems</dt><dd id="gems">0 of 6</dd></div>
+            <div><dt>Falls</dt><dd id="falls">0</dd></div>
+            <div><dt>Resets</dt><dd id="resets">0</dd></div>
+        </dl>
+        <div class="host" role="group" aria-label="Host">
+            <button type="button" class="tool" id="undo" hidden>Undo reset</button>
+            <button type="button" class="tool" id="reset" aria-keyshortcuts="Backspace">Reset room</button>
+            <button type="button" class="tool" id="pause" aria-keyshortcuts="P" aria-haspopup="dialog">Pause</button>
+        </div>
+    </header>
+    <div class="stage"><canvas id="room" tabindex="0" role="application" aria-label="The room. Arrow keys move, Space jumps, E uses, 1, 2 and 3 choose a hero, P pauses."></canvas></div>
+    <p class="unseen" role="status" id="status"></p>
+</main>
+
+<dialog id="menu" aria-labelledby="menu-title">
+    <h2 id="menu-title">Three heroes</h2>
+    <p id="menu-text">Bring all three to their doors. Every hero crosses one pool and falls into the others. Stay away from the spiky balls, or use them.</p>
+    <table class="kinds">
+        <thead><tr><th scope="col">Hero</th><th scope="col">Crosses</th><th scope="col">Can do</th></tr></thead>
+        <tbody>
+            <tr data-hero="ember"><th scope="row"><i aria-hidden="true"></i>Ember</th><td>lava</td><td>runs fastest, lights torches</td></tr>
+            <tr data-hero="tide"><th scope="row"><i aria-hidden="true"></i>Tide</th><td>water</td><td>jumps highest</td></tr>
+            <tr data-hero="quartz"><th scope="row"><i aria-hidden="true"></i>Quartz</th><td>acid</td><td>bends light upwards</td></tr>
+        </tbody>
+    </table>
+    <dl class="keys">
+        <div><dt>Move</dt><dd><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></dd></div>
+        <div><dt>Jump</dt><dd><kbd>Space</kbd>, <kbd>↑</kbd> or <kbd>W</kbd></dd></div>
+        <div><dt>Pull a lever</dt><dd><kbd>E</kbd> or <kbd>↓</kbd></dd></div>
+        <div><dt>Choose a hero</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>, or <kbd>Q</kbd> for the next</dd></div>
+        <div><dt>Reset room</dt><dd><kbd>Backspace</kbd></dd></div>
+        <div><dt>Pause</dt><dd><kbd>P</kbd></dd></div>
+    </dl>
+    <button type="button" class="main" id="go" autofocus>Start</button>
+</dialog>
+<dialog id="done" aria-labelledby="done-title">
+    <h2 id="done-title">Room solved</h2>
+    <p id="done-text"></p>
+    <button type="button" class="main" id="again" autofocus>Play again</button>
+</dialog>
+<script src="room.js"></script>
+<script src="rules.js"></script>
+<script src="draw.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

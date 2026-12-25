@@ -1,5 +1,13 @@
 # Interface verification
 
+## 25 December 2026 Three heroes: the first room
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Start, playing, reset with undo, paused, solved | Windows Chromium and WebKit, 900 x 600 to 2560 x 1300. No sideways scroll. PC only, plain shapes. | Heroes and waves move; the idle movement stops with reduced motion. | The room has the focus after every button; Undo hands it to the room when it goes. | What happens is told in a status line. The room itself needs sight. | English only; no fall, falls and resets are counted. |
+
+[Record](three-heroes-room-2026-12-25/README.md). Phones, touch buttons and gamepads come with step 2.
+
 ## 25 December 2026 Shapes: Hint and the number of solutions
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
