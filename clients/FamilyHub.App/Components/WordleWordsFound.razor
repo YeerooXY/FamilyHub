@@ -31,18 +31,8 @@
                     <li @key="@("latest-" + word)">@word.ToUpperInvariant()</li>
                 }
             </ul>
-            <h3 id="dw-words-letters-title">@L["By letter"]</h3>
-            <div class="dw-words-letters" role="group" aria-labelledby="dw-words-letters-title">
-                @foreach (var letter in Alphabet)
-                {
-                    var count = byLetter.TryGetValue(letter, out var list) ? list.Length : 0;
-                    <button id="@("dw-words-" + letter)" type="button" aria-pressed="@(letter == shown ? "true" : "false")"
-                            aria-disabled="@(count == 0 ? "true" : null)" aria-label="@L[count == 1 ? "{0}: {1} word" : "{0}: {1} words", letter, count].Value"
-                            @onclick="() => Show(letter)">
-                        <span aria-hidden="true">@letter</span><small aria-hidden="true">@count</small>
-                    </button>
-                }
-            </div>
+            <h3>@L["By letter"]</h3>
+            <WordleLetters IdPrefix="dw-words-" Counts="counts" @bind-Shown="shown" />
             <ul class="dw-words-list" aria-live="polite" aria-label="@L["Words starting with {0}", shown].Value">
                 @foreach (var word in byLetter.GetValueOrDefault(shown, []))
                 {
@@ -59,11 +49,11 @@
     [Parameter] public Action<string[]>? Loaded { get; set; }
 
     private const int Latest = 8;
-    private static readonly char[] Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
     private readonly CancellationTokenSource lifetime = new();
     private ElementReference root;
     private Collection? found;
     private Dictionary<char, string[]> byLetter = [];
+    private Dictionary<char, int> counts = [];
     private char shown = 'A';
     private bool failed;
 
@@ -87,18 +77,13 @@
                 throw new System.Text.Json.JsonException("Invalid word collection.");
             byLetter = loaded.Words.Order(StringComparer.Ordinal).GroupBy(word => char.ToUpperInvariant(word[0]))
                 .ToDictionary(group => group.Key, group => group.ToArray());
+            counts = byLetter.ToDictionary(group => group.Key, group => group.Value.Length);
             shown = byLetter.Keys.DefaultIfEmpty('A').Min();
             found = loaded;
             Loaded?.Invoke(loaded.Words);
         }
         catch (Exception reportError) when (!lifetime.IsCancellationRequested) { Session.Report("wordle", "collection_failed", reportError); failed = true; }
         catch (OperationCanceledException) { }
-    }
-
-    // A letter with no words keeps its place and focus, and changes nothing.
-    private void Show(char letter)
-    {
-        if (byLetter.ContainsKey(letter)) shown = letter;
     }
 
     private async Task Retry()

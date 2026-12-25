@@ -149,10 +149,11 @@
                         </button>
                         @if (open)
                         {
-                            <p id="dw-grade-pop" class="dw-grade-pop @(row >= 3 ? "dw-grade-pop-up" : "")" role="status">
-                                <strong>@L[GradeName(grade.Kind) ?? ""].</strong> @L[GradeExplanation(grade.Kind, guess?.Marks ?? [], gradeRow)]
-                                @if (grade.Better is not null) { @(" ") <span>@L["Suggested guess"] <strong>@grade.Better.ToUpperInvariant()</strong>.</span> }
-                            </p>
+                            <div id="dw-grade-pop" class="dw-grade-pop @(row >= 3 ? "dw-grade-pop-up" : "")" @onkeydown="@(e => LeaveGrade(e, gradeRow))">
+                                <p role="status"><strong>@L[GradeName(grade.Kind) ?? ""].</strong> @L[GradeExplanation(grade.Kind, guess?.Marks ?? [], gradeRow)]
+                                @if (grade.Better is not null) { @(" ") <span>@L["Suggested guess"] <strong>@grade.Better.ToUpperInvariant()</strong>.</span> }</p>
+                                @if (FoundAnswer is { } answer) { <WordlePossible Guesses="puzzle!.Guesses" Answer="@answer" Row="gradeRow" IdPrefix="dw-possible" /> }
+                            </div>
                         }
                     }
                 </div>
@@ -302,6 +303,7 @@
             {
                 <WordleExplanation @key="(practiceWord, Session.Api)" Date="@WordleModels.PracticeDate" Word="@practiceWord"
                                    IsVisible="CanFetchExplanation" Popup="true" Ready="ExplanationReady" />
+                <WordlePossible Guesses="played.Guesses" Answer="@practiceWord" Row="played.Guesses.Length - 1" IdPrefix="dw-word-possible" />
                 @* Free play: the word page also shows the free-play stats and goes on to the next word in one press (owner, 18 Dec 2026). *@
                 <section class="dw-word-stats" aria-labelledby="dw-word-stats-title">
                     <h3 id="dw-word-stats-title">@L["Free play stats"]</h3>
@@ -315,6 +317,7 @@
             {
                 <WordleExplanation @key="(completed.Date, Session.Api)" Date="@completed.Date" IsVisible="CanFetchExplanation"
                                    Popup="true" Ready="ExplanationReady" />
+                @if (FoundAnswer is { } answer) { <WordlePossible Guesses="completed.Guesses" Answer="@answer" Row="completed.Guesses.Length - 1" IdPrefix="dw-word-possible" /> }
             }
         </div>
     </dialog>

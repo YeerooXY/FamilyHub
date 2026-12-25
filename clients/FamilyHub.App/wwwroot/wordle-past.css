@@ -1,12 +1,15 @@
 /* Past words (owner, 11 Dec 2026, concept 3): the day list beside the chosen day; phones show one, then the other.
    The page fits the window and each side scrolls inside itself. */
 .daily-wordle .dw-screen[hidden] { display: none; }
+/* The page is as tall as the window, so its lists scroll. Before, it grew with its content, and the lists swallowed every swipe
+   (overscroll-behavior: contain) with nothing to scroll themselves: a long day could not be reached (owner, 26 Dec 2026). */
+.daily-wordle:has(> .dw-past) { height: 100%; }
 .daily-wordle .dw-past { display: flex; flex-direction: column; gap: var(--fh-space-4); height: 100%; min-height: 0; padding: var(--fh-space-4); color: var(--dw-ink); }
 .daily-wordle .dw-past-head { display: flex; align-items: center; gap: var(--fh-space-3); }
 .daily-wordle .dw-past-head h2 { margin: 0; font-family: var(--fh-font-title); font-size: var(--fh-text-xl); }
 .daily-wordle .dw-past-head h2:focus { outline: none; }
 .daily-wordle .dw-past-grid { display: grid; grid-template-columns: minmax(330px, min(380px, 40%)) minmax(0, 1fr); gap: var(--fh-space-5); min-height: 0; flex: 1; max-width: 1200px; width: 100%; margin-inline: auto; }
-.daily-wordle .dw-past-days, .daily-wordle .dw-past-detail { align-self: stretch; align-content: start; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.daily-wordle .dw-past-days, .daily-wordle .dw-past-detail { align-self: stretch; align-content: start; min-height: 0; overflow-y: auto; position: relative; }
 .daily-wordle .dw-past-days ol { display: grid; align-content: start; gap: var(--fh-space-1); margin: 0; padding: 0; list-style: none; }
 .daily-wordle .dw-past-day {
   display: grid; grid-template-columns: minmax(72px, 1fr) auto 72px; align-items: center; gap: var(--fh-space-3); width: 100%;

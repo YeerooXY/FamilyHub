@@ -268,7 +268,7 @@ static MusicSession MakeSession(string repo)
     Set("Profiles", new List<ListenerProfile> { new() { Id = "fixture", Name = "Alex" }, new() { Id = "june", Name = "June" } });
     // The largest family there can be, with a name that does not fit its row.
     if (FixtureApi.Startup == "playlist-access")
-        Set("Profiles", new[] { "Alex", "June", "Nemozoli", "Zaza", "Grandma from the lake house by the old mill", "Kit", "Robin", "Sam", "Noor", "Bea", "Milo", "tv" }
+        Set("Profiles", new[] { "Alex", "June", "Nell", "Zoe", "Grandma from the lake house by the old mill", "Kit", "Robin", "Sam", "Noor", "Bea", "Milo", "tv" }
             .Select((name, i) => new ListenerProfile { Id = i == 0 ? "fixture" : name.ToLowerInvariant().Replace(' ', '-'), Name = name }).ToList());
     Set("ProfileName", "Alex");
     if (FixtureApi.Startup is "password-create" or "password-signin")
@@ -276,7 +276,7 @@ static MusicSession MakeSession(string repo)
         var create = FixtureApi.Startup == "password-create";
         Set("Profiles", new List<ListenerProfile> {
             new() { Id = "fixture", Name = "Yeeroo", RequiresPassword = true, NeedsPasswordSetup = create },
-            new() { Id = "june", Name = "June" }, new() { Id = "kit", Name = "Nemozoli" }, new() { Id = "zaza", Name = "Zaza" } });
+            new() { Id = "june", Name = "June" }, new() { Id = "kit", Name = "Kit" }, new() { Id = "zoe", Name = "Zoe" } });
         typeof(MusicSession).GetProperty("NeedsProfileSelection")!.SetValue(session, true);
     }
     Set("Server", "https://music.fixture.test/");
@@ -1201,12 +1201,12 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 string[] near = ["absent", "present", "correct", "absent", "correct"];
                 var kitGuesses = new[] { new { word = "slate", marks = near }, new { word = "brave", marks = near }, new { word = "grate", marks = new[] { "absent", "correct", "correct", "correct", "correct" } },
                     new { word = "crate", marks = winningMarks } };
-                var zazaGuesses = new[] { new { word = "audio", marks = gone }, new { word = "whisk", marks = gone }, new { word = "frost", marks = near },
+                var zoeGuesses = new[] { new { word = "audio", marks = gone }, new { word = "whisk", marks = gone }, new { word = "frost", marks = near },
                     new { word = "plumb", marks = gone }, new { word = "dandy", marks = gone }, new { word = "chunk", marks = gone } };
                 family = [.. family,
-                    new { id = "kit", name = "Nemozoli", rows = kitGuesses.Select(guess => guess.marks).ToArray(), guesses = finishedBoard ? kitGuesses : (object?)null,
+                    new { id = "kit", name = "Kit", rows = kitGuesses.Select(guess => guess.marks).ToArray(), guesses = finishedBoard ? kitGuesses : (object?)null,
                         active_ms = (int?)74000, review = finishedBoard ? new { remaining = new[] { 1200, 150, 12, 0 }, hard_rules = true } : (object?)null, finished = true },
-                    new { id = "zaza", name = "Zaza", rows = zazaGuesses.Select(guess => guess.marks).ToArray(), guesses = finishedBoard ? zazaGuesses : (object?)null,
+                    new { id = "zoe", name = "Zoe", rows = zoeGuesses.Select(guess => guess.marks).ToArray(), guesses = finishedBoard ? zoeGuesses : (object?)null,
                         active_ms = (int?)142000, review = finishedBoard ? new { remaining = new[] { 900, 400, 60, 20, 8, 3 }, outcome = "unlucky", final_options = 3 } : (object?)null, finished = true }];
             }
             if (Startup == "wordle-watch" && finishedBoard && path == "/api/wordle/family")

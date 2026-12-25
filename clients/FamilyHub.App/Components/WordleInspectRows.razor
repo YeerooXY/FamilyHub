@@ -60,6 +60,10 @@
                         }
                     }
                 </p>
+                @if (Answer is { Length: 5 } answer && Guesses?.Length > index)
+                {
+                    <WordlePossible Guesses="Guesses" Answer="@answer" Row="index" IdPrefix="@(IdPrefix + "-possible")" />
+                }
             }
         </li>
     }
@@ -70,6 +74,9 @@
     [Parameter] public Guess[]? Guesses { get; set; }
     [Parameter] public GuessReview? Review { get; set; }
     [Parameter] public bool Interactive { get; set; }
+    /// <summary>The day's word, for the words that were still possible at each guess.</summary>
+    [Parameter] public string? Answer { get; set; }
+    [Parameter] public string IdPrefix { get; set; } = "dw-inspect";
     [Parameter] public int ResetKey { get; set; }
 
     private int? expandedGrade;

@@ -142,12 +142,12 @@ internal static class WordleModels
     };
 
     // The marks and the row pick the text of a badge with more than one reason: Brilliant is a lucky solve or a guess that ruled out
-    // almost every word of a huge list, and Unlucky is right letters in the wrong order, a last guess that fitted, or a solid choice
+    // almost every word of a long list, and Unlucky is right letters in the wrong order, a last guess that fitted, or a solid choice
     // that left many words.
     public static string GradeExplanation(string grade, IReadOnlyList<string> marks, int row) => grade switch
     {
         "legendary" => "Solved with more than 200 words still possible. One of the luckiest guesses there is.",
-        "brilliant" when marks.Any(mark => mark != "correct") => "More than 1,000 words were still possible, and this guess ruled out almost all of them.",
+        "brilliant" when marks.Any(mark => mark != "correct") => "Many words were still possible, and this guess ruled out almost all of them.",
         "brilliant" => "Solved with 21 to 200 words still possible. A lucky hit.",
         "great" => "Solved with 6 to 20 words still possible.",
         "best" => "Solved with 5 or fewer words still possible.",

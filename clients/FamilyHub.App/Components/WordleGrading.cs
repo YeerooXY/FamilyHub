@@ -1,3 +1,4 @@
+using Microsoft.JSInterop;
 using FamilyHub.Client.Core;
 using static FamilyHub.App.Components.WordleModels;
 
@@ -36,6 +37,17 @@ public partial class DailyWordle
         if (e.Key == "Escape") openGrade = (null, -1);
     }
 
+    // Escape on the button inside the meaning: the badge that opened it takes the focus.
+    private async Task LeaveGrade(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e, int row)
+    {
+        if (e.Key != "Escape") return;
+        openGrade = (null, -1);
+        await JS.InvokeVoidAsync("familyhub.focus", "dw-grade-" + row);
+    }
+
+    // A finished board's answer: the server sends it with the result, and the device knows it before that.
+    private string? FoundAnswer => puzzle is { Guesses.Length: > 0 } done && Finished ? done.Answer ?? done.LocalSolution : null;
+
     private WordleGrade[] RowGrades
     {
         get
@@ -56,7 +68,7 @@ public partial class DailyWordle
         }
     }
 
-    private static readonly Lazy<WordleGrades> Grades = new(() => new(ReadWords("FamilyHub.Wordle.Guesses"), AllowedWords.Value));
+    internal static readonly Lazy<WordleGrades> Grades = new(() => new(ReadWords("FamilyHub.Wordle.Guesses"), AllowedWords.Value));
 
     // Win celebration tiers by words left before the winning guess: 6-20, 21-100, 101-200, legendary (more than 200).
     private int WinLuck => puzzle is { Status: "won" } && RowGrades is { Length: > 0 } rows

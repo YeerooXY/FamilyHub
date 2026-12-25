@@ -28,3 +28,14 @@
   outline: none; scale: 1.08; box-shadow: 0 0 18px color-mix(in srgb, var(--fh-accent) 45%, transparent);
 }
 @media (prefers-reduced-motion: reduce) { .daily-wordle .dw-words-letters button { transition: none; } .daily-wordle .dw-words-letters button:focus-visible { scale: none; } }
+
+/* The words that were still possible (owner, 26 Dec 2026): under a badge's meaning, on the word page and in a window of their own. */
+.daily-wordle .dw-possible { margin-top: var(--fh-space-3); }
+.daily-wordle .dw-possible > p { margin: 0 0 var(--fh-space-2); color: var(--dw-muted); font-size: var(--fh-text-sm); }
+.daily-wordle .dw-possible > .dw-preview-again { margin: 0; }
+.daily-wordle .dw-possible-dialog .dw-dialog-header { position: sticky; top: 0; z-index: 1; margin-top: calc(-1 * var(--fh-space-4)); padding-block: var(--fh-space-4) var(--fh-space-2); background: var(--dw-paper); }
+.daily-wordle .dw-possible h3 small { margin-inline-start: var(--fh-space-1); color: var(--dw-muted); font-size: var(--fh-text-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
+.daily-wordle .dw-possible-dialog .dw-words-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
+.daily-wordle .dw-possible-dialog .dw-words-list li { padding-inline: 0; text-align: center; }
+.daily-wordle .dw-words-list li.is-answer { background: var(--dw-green); color: var(--dw-mark-ink); }
+.daily-wordle .dw-inspect .dw-possible { grid-column: 2 / -1; margin: 0 0 var(--fh-space-3); }

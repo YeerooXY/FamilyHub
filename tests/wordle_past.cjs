@@ -44,7 +44,7 @@ async function check(name, engine, options, phone) {
         }
         const players = past.locator('.dw-past-player');
         await players.first().waitFor();
-        assert.deepEqual(await past.locator('.dw-past-player-text strong').allTextContents(), ['June', 'Alex (you)', 'Zaza']);
+        assert.deepEqual(await past.locator('.dw-past-player-text strong').allTextContents(), ['June', 'Alex (you)', 'Zoe']);
         assert.equal(await past.locator('.dw-past-answer .dw-tile').count(), 5);
         // The winner opens with the full board; another player's board opens on demand.
         assert.equal(await players.first().locator('.dw-past-player-head').getAttribute('aria-expanded'), 'true');
@@ -56,6 +56,22 @@ async function check(name, engine, options, phone) {
             [...document.querySelectorAll('.dw-past-day, .dw-past-player-head')].every(node => node.scrollWidth <= node.clientWidth + 1));
         assert(fits, 'Rows fit without sideways scroll');
         if (capture) await page.screenshot({path: path.join(capture, name + '-past.png')});
+
+        // A finger or the wheel over the day reaches its last board, on a window lower than the day (owner, 26 Dec 2026).
+        const size = page.viewportSize();
+        await page.setViewportSize({width: size.width, height: 420});
+        const detail = await past.locator('.dw-past-detail').boundingBox();
+        const x = Math.round(detail.x + detail.width / 2), y = Math.round(detail.y + detail.height - 20);
+        if (phone && engine === chromium) {
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send('Input.synthesizeScrollGesture', {x, y, yDistance: -900, speed: 3000});
+        } else if (!phone) {
+            await page.mouse.move(x, y);
+            await page.mouse.wheel(0, 900);
+        } else await past.locator('.dw-past-detail').evaluate(node => node.scrollBy(0, 900)); // WebKit has no swipe here.
+        await page.waitForFunction(() => [...document.querySelectorAll('.dw-past-player')].at(-1).getBoundingClientRect().bottom <= innerHeight);
+        assert(await page.evaluate(() => { const main = document.querySelector('.daily-wordle').closest('main'); return main.scrollHeight <= main.clientHeight; }), 'Only the lists scroll');
+        await page.setViewportSize(size);
 
         if (phone) {
             await past.locator('#dw-past-back').click();

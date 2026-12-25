@@ -37,8 +37,7 @@ public sealed class WordleGrades(IReadOnlySet<string> everyday, IEnumerable<stri
     /// <summary>Grades a finished board. The answer adds a special day's word to the list; opener is the first word the app picked for the family.</summary>
     public WordleGrade[] Grade(IReadOnlyList<(string Word, int Colours)> guesses, string? answer, string? opener = null)
     {
-        var pool = words;
-        if (answer is not null && pool.BinarySearch(answer, StringComparer.Ordinal) is < 0 and var at) (pool = [.. pool]).Insert(~at, answer);
+        var pool = Pool(answer);
         var hard = HardModeClues(guesses);
         var grades = new WordleGrade[guesses.Count];
         for (var row = 0; row < grades.Length; row++)
@@ -50,6 +49,22 @@ public sealed class WordleGrades(IReadOnlySet<string> everyday, IEnumerable<stri
             pool = after;
         }
         return grades;
+    }
+
+    /// <summary>The words that still fitted every clue after these guesses, in alphabetical order: the ones people know, then the rare ones.</summary>
+    public (string[] Common, string[] Rare) Possible(IEnumerable<(string Word, int Colours)> guesses, string? answer)
+    {
+        var pool = guesses.Aggregate(Pool(answer), (left, guess) => left.FindAll(word => Colours(guess.Word, word) == guess.Colours));
+        // The day's answer counts as a word people know, or it would hide among the rare ones.
+        bool Known(string word) => word == answer || everyday.Contains(word);
+        return ([.. pool.Where(Known)], [.. pool.Where(word => !Known(word))]);
+    }
+
+    private List<string> Pool(string? answer)
+    {
+        var pool = words;
+        if (answer is not null && pool.BinarySearch(answer, StringComparer.Ordinal) is < 0 and var at) (pool = [.. pool]).Insert(~at, answer);
+        return pool;
     }
 
     // Most solves come from 5-20 words left; more than 20 is a lucky hit and more than 200 one of the luckiest there is.
@@ -67,6 +82,8 @@ public sealed class WordleGrades(IReadOnlySet<string> everyday, IEnumerable<stri
         if (count >= 1000 && (left < 10 || share <= 0.015)) return ("brilliant", null);
         // ADOBE for ABODE: every letter was right and only the order was not.
         if (possible && AllLetters(colours)) return ("unlucky", null);
+        // TRACK left one word of 154 and settled the game (owner, 26 Dec 2026).
+        if (count >= 20 && left == 1) return ("brilliant", null);
         if (turns == MaxGuesses && BookOpeners.Contains(guess) && share > 0.06) return ("book", null);
         if (share <= 0.06) return ("excellent", null);
         if (share <= 0.15 || left == 1) return ("good", null);

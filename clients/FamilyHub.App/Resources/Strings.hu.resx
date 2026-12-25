@@ -4606,7 +4606,7 @@
   <data name="Legendary" xml:space="preserve"><value>Legendás</value></data>
   <data name="Solved with more than 200 words still possible. One of the luckiest guesses there is." xml:space="preserve"><value>Megoldva úgy, hogy még több mint 200 szó volt lehetséges. Az egyik legszerencsésebb tipp, ami létezik.</value></data>
   <data name="Solved with 21 to 200 words still possible. A lucky hit." xml:space="preserve"><value>Megoldva úgy, hogy még 21–200 szó volt lehetséges. Szerencsés találat.</value></data>
-  <data name="More than 1,000 words were still possible, and this guess ruled out almost all of them." xml:space="preserve"><value>Még több mint 1000 szó volt lehetséges, és ez a tipp szinte mindet kizárta.</value></data>
+  <data name="Many words were still possible, and this guess ruled out almost all of them." xml:space="preserve"><value>Még sok szó volt lehetséges, és ez a tipp szinte mindet kizárta.</value></data>
   <data name="Out of guesses" xml:space="preserve"><value>Elfogytak a tippek</value></data>
   <data name="See your board" xml:space="preserve"><value>Saját táblád</value></data>
   <data name="One word was left: {0}. Ouch." xml:space="preserve"><value>Egyetlen szó maradt: {0}. Au.</value></data>
@@ -5147,4 +5147,12 @@
   <data name="Solved in {0} with 1 hint" xml:space="preserve"><value>Megoldva: {0}, 1 tippel</value></data>
   <data name="Solved in {0} with {1} hints" xml:space="preserve"><value>Megoldva: {0}, {1} tippel</value></data>
   <data name="Hint shows a place for the picked piece, or picks one for you. If the board can't be filled as it is, it marks the pieces that have to come off. Best times count boards solved without a hint." xml:space="preserve"><value>A Tipp megmutat egy helyet a kiválasztott elemnek, vagy választ egyet helyetted. Ha a tábla így nem tölthető ki, megjelöli a leveendő elemeket. A legjobb időkbe a tipp nélkül megoldott táblák számítanak.</value></data>
+  <data name="Possible before the answer" xml:space="preserve"><value>Ezek még lehettek volna</value></data>
+  <data name="Still possible" xml:space="preserve"><value>Még lehetséges</value></data>
+  <data name="Show {0:N0} words" xml:space="preserve"><value>{0:N0} szó megjelenítése</value></data>
+  <data name="{0:N0} words were possible" xml:space="preserve"><value>{0:N0} szó volt lehetséges</value></data>
+  <data name="{0:N0} words left after {1}" xml:space="preserve"><value>{1} után {0:N0} szó maradt</value></data>
+  <data name="Close the words" xml:space="preserve"><value>Szavak bezárása</value></data>
+  <data name="Common words" xml:space="preserve"><value>Gyakori szavak</value></data>
+  <data name="Rare words" xml:space="preserve"><value>Ritka szavak</value></data>
 </root>

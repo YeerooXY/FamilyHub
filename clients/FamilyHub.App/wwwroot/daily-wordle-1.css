@@ -192,7 +192,7 @@
 .daily-wordle .dw-inspect { display: grid; gap: var(--fh-space-1); margin-block: var(--fh-space-2) var(--fh-space-3); container-type: inline-size; }
 /* The finished rows and the row being typed share these sizes. A phone's tiles leave room for the words left, the badge and the time. */
 .daily-wordle .dw-member-dialog { --dw-inspect-tile: clamp(20px, 15vw - 27px, 52px); --dw-inspect-font: clamp(16px, 5vw, 27px); --dw-inspect-gap: clamp(3px, 1vw, 6px); }
-.daily-wordle :is(.dw-inspect li, .dw-typing) {
+.daily-wordle :is(.dw-inspect > li, .dw-typing) {
     --dw-inspect-size: var(--dw-inspect-tile, min(24px, 9.2cqi - 5px));
     display: grid; grid-template-columns: .8em repeat(5, var(--dw-inspect-size)) minmax(0, 1fr);
     align-items: center; gap: var(--dw-inspect-gap, clamp(3px, 1.2cqi, 6px));

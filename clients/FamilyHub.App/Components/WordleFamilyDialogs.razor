@@ -50,7 +50,8 @@
                 }
                 @if (rows.Length > 0)
                 {
-                    <WordleInspectRows Rows="rows" Guesses="words" Review="review" Interactive="true" ResetKey="MemberResetKey" />
+                    <WordleInspectRows Rows="rows" Guesses="words" Review="review" Interactive="true" ResetKey="MemberResetKey"
+                                       Answer="@(Finished ? Puzzle?.Answer ?? Puzzle?.LocalSolution : null)" />
                 }
                 @if (inspected.Id != UserId && inspected is { Finished: false, PlayingNow: true } && rows.Length < 6)
                 {

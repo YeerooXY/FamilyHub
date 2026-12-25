@@ -1,0 +1,22 @@
+@* A to Z with the number of words under each letter; one letter is open at a time. *@
+<div class="dw-words-letters" role="group" aria-label="@L["By letter"].Value">
+    @for (var letter = 'A'; letter <= 'Z'; letter++)
+    {
+        var key = letter; var count = Counts.GetValueOrDefault(key);
+        <button id="@(IdPrefix + key)" type="button" aria-pressed="@(key == Shown ? "true" : "false")"
+                aria-disabled="@(count == 0 ? "true" : null)" aria-label="@L[count == 1 ? "{0}: {1} word" : "{0}: {1} words", key, count].Value"
+                @onclick="() => Show(key)">
+            <span aria-hidden="true">@key</span><small aria-hidden="true">@count</small>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string IdPrefix { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyDictionary<char, int> Counts { get; set; } = new Dictionary<char, int>();
+    [Parameter] public char Shown { get; set; }
+    [Parameter] public EventCallback<char> ShownChanged { get; set; }
+
+    // A letter with no words keeps its place and focus, and changes nothing.
+    private Task Show(char letter) => Counts.GetValueOrDefault(letter) == 0 ? Task.CompletedTask : ShownChanged.InvokeAsync(letter);
+}

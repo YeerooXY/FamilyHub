@@ -1,0 +1,95 @@
+@inject IJSRuntime JS
+@using FamilyHub.Client.Core
+@using static FamilyHub.App.Components.WordleModels
+@* The words that still fitted the clues (owner, 26 Dec 2026): before the winning guess, or after any other. Up to twelve stand
+   here; more open in a window, and a very long list goes by letter. *@
+@if (Count > (Before ? 1 : 0))
+{
+    <div class="dw-possible">
+        @if (Count <= Inline)
+        {
+            <p id="@(IdPrefix + "-title")">@L[Before ? "Possible before the answer" : "Still possible"]</p>
+            <ul class="dw-words-list" aria-labelledby="@(IdPrefix + "-title")">@Words(words.Common.Concat(words.Rare))</ul>
+        }
+        else
+        {
+            <button id="@(IdPrefix + "-open")" class="dw-preview-again" type="button" aria-haspopup="dialog" @onclick="Open">@L["Show {0:N0} words", Count]</button>
+            <dialog class="dw-dialog dw-words-dialog dw-possible-dialog" aria-labelledby="@(IdPrefix + "-heading")" @ref="dialog"
+                    data-dismiss-backdrop data-return-focus @onclose="() => open = false" @onkeydown:stopPropagation>
+                <div class="dw-dialog-content">
+                    <header class="dw-dialog-header">
+                        <h2 id="@(IdPrefix + "-heading")">@L[Before ? "{0:N0} words were possible" : "{0:N0} words left after {1}", Count, Guesses[Row].Word.ToUpperInvariant()]</h2>
+                        <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close the words"].Value"><MusicIcon Name="close" /></button></form>
+                    </header>
+                    @if (open)
+                    {
+                        <div class="dw-words">
+                            @if (Count > ByLetter)
+                            {
+                                <WordleLetters IdPrefix="@(IdPrefix + "-")" Counts="letters" @bind-Shown="shown" />
+                            }
+                            @foreach (var (title, list) in new[] { ("Common words", words.Common), ("Rare words", words.Rare) })
+                            {
+                                var seen = Count > ByLetter ? Array.FindAll(list, word => char.ToUpperInvariant(word[0]) == shown) : list;
+                                if (seen.Length > 0)
+                                {
+                                    <h3>@L[title] <small>@seen.Length.ToString("N0", Language.Culture)</small></h3>
+                                    <ul class="dw-words-list">@Words(seen)</ul>
+                                }
+                            }
+                        </div>
+                    }
+                </div>
+            </dialog>
+        }
+    </div>
+}
+
+@code {
+    private const int Inline = 12, ByLetter = 240;
+
+    [Parameter, EditorRequired] public Guess[] Guesses { get; set; } = [];
+    [Parameter, EditorRequired] public string Answer { get; set; } = "";
+    [Parameter, EditorRequired] public int Row { get; set; }
+    [Parameter, EditorRequired] public string IdPrefix { get; set; } = "";
+
+    private (string[] Common, string[] Rare) words = ([], []);
+    private Dictionary<char, int> letters = [];
+    private string? key;
+    private char shown;
+    private bool open, show;
+    private ElementReference dialog;
+
+    private int Count => words.Common.Length + words.Rare.Length;
+    // The winning guess left nothing, so it shows what it was picked from.
+    private bool Before => Guesses[Row].Word == Answer;
+
+    protected override void OnParametersSet()
+    {
+        var used = Guesses[..(Before ? Row : Row + 1)];
+        var now = Answer + ":" + string.Join(",", used.Select(guess => guess.Word));
+        if (now == key) return;
+        key = now;
+        words = DailyWordle.Grades.Value.Possible(used.Select(guess => (guess.Word, WordleGrades.Colours(guess.Marks))), Answer);
+        letters = words.Common.Concat(words.Rare).CountBy(word => char.ToUpperInvariant(word[0])).ToDictionary();
+        shown = char.ToUpperInvariant(Answer[0]);
+    }
+
+    private void Open() => open = show = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!show) return;
+        show = false;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./daily-wordle.js");
+            await module.InvokeVoidAsync("open", dialog, IdPrefix + "-open");
+        }
+        catch (Exception error) when (PlaybackInterop.IsUnavailable(error)) { }
+    }
+
+    // One piece of markup: the longest letter has 1,600 words. They hold the letters a to z only.
+    private MarkupString Words(IEnumerable<string> list) => new(string.Concat(list.Select(word =>
+        (word == Answer ? "<li class=\"is-answer\">" : "<li>") + word.ToUpperInvariant() + "</li>")));
+}

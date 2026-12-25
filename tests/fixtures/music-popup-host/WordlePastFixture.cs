@@ -52,7 +52,7 @@ internal static class WordlePastFixture
             {
                 Board("fixture", "Alex", answer, 23000, "slate", "crane", answer),
                 Board("june", "June", answer, 11000, "brave", answer),
-                Board("zaza", "Zaza", answer, 142000, "audio", "whisk", "frost", "plumb", "dandy", "chunk"),
+                Board("zoe", "Zoe", answer, 142000, "audio", "whisk", "frost", "plumb", "dandy", "chunk"),
             }
         };
     }

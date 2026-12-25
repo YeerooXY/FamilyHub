@@ -278,11 +278,12 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 .daily-wordle button.dw-row-grade[aria-expanded="true"] { scale: 1.08; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--dw-green) 70%, transparent)); }
 @keyframes dw-pop-in { from { opacity: 0; translate: 0 -4px; } }
 .daily-wordle .dw-grade-pop {
-    position: absolute; z-index: 3; inset-inline: 0; top: calc(100% + 6px); margin: 0;
+    position: absolute; z-index: 3; inset-inline: min(0px, 50% - 150px); top: calc(100% + 6px); margin: 0; /* 300px wide at least, also beside a small board */
     padding: var(--fh-space-2) var(--fh-space-3); border-radius: var(--fh-radius-md, 10px);
     background: var(--dw-paper); color: var(--dw-ink); box-shadow: 0 8px 24px rgb(0 0 0 / .28);
     font-size: var(--fh-text-sm); line-height: 1.4; text-align: start; animation: dw-pop-in 180ms ease-out;
 }
+.daily-wordle .dw-grade-pop > p { margin: 0; }
 .daily-wordle .dw-grade-pop.dw-grade-pop-up { top: auto; bottom: calc(100% + 6px); }
 @media (prefers-reduced-motion: reduce) {
     .daily-wordle .dw-grade-pop { animation: none; }

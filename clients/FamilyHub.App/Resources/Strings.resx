@@ -4606,7 +4606,7 @@
   <data name="Legendary" xml:space="preserve"><value>Legendary</value></data>
   <data name="Solved with more than 200 words still possible. One of the luckiest guesses there is." xml:space="preserve"><value>Solved with more than 200 words still possible. One of the luckiest guesses there is.</value></data>
   <data name="Solved with 21 to 200 words still possible. A lucky hit." xml:space="preserve"><value>Solved with 21 to 200 words still possible. A lucky hit.</value></data>
-  <data name="More than 1,000 words were still possible, and this guess ruled out almost all of them." xml:space="preserve"><value>More than 1,000 words were still possible, and this guess ruled out almost all of them.</value></data>
+  <data name="Many words were still possible, and this guess ruled out almost all of them." xml:space="preserve"><value>Many words were still possible, and this guess ruled out almost all of them.</value></data>
   <data name="Out of guesses" xml:space="preserve"><value>Out of guesses</value></data>
   <data name="See your board" xml:space="preserve"><value>See your board</value></data>
   <data name="One word was left: {0}. Ouch." xml:space="preserve"><value>One word was left: {0}. Ouch.</value></data>
@@ -5147,4 +5147,12 @@
   <data name="Solved in {0} with 1 hint" xml:space="preserve"><value>Solved in {0} with 1 hint</value></data>
   <data name="Solved in {0} with {1} hints" xml:space="preserve"><value>Solved in {0} with {1} hints</value></data>
   <data name="Hint shows a place for the picked piece, or picks one for you. If the board can't be filled as it is, it marks the pieces that have to come off. Best times count boards solved without a hint." xml:space="preserve"><value>Hint shows a place for the picked piece, or picks one for you. If the board can't be filled as it is, it marks the pieces that have to come off. Best times count boards solved without a hint.</value></data>
+  <data name="Possible before the answer" xml:space="preserve"><value>Possible before the answer</value></data>
+  <data name="Still possible" xml:space="preserve"><value>Still possible</value></data>
+  <data name="Show {0:N0} words" xml:space="preserve"><value>Show {0:N0} words</value></data>
+  <data name="{0:N0} words were possible" xml:space="preserve"><value>{0:N0} words were possible</value></data>
+  <data name="{0:N0} words left after {1}" xml:space="preserve"><value>{0:N0} words left after {1}</value></data>
+  <data name="Close the words" xml:space="preserve"><value>Close the words</value></data>
+  <data name="Common words" xml:space="preserve"><value>Common words</value></data>
+  <data name="Rare words" xml:space="preserve"><value>Rare words</value></data>
 </root>

@@ -232,6 +232,9 @@ def grade_guess(candidates, guess, answer, turns, clues=None, opener=None):
     # ADOBE for ABODE: every letter was right and only the order was not.
     if possible and "absent" not in marks:
         return "unlucky", None
+    # TRACK left one word of 154 and settled the game (owner, 26 Dec 2026).
+    if count >= 20 and left == 1:
+        return "brilliant", None
     if turns == MAX_GUESSES and guess in BOOK_OPENERS and share > 0.06:
         return "book", None
     if share <= 0.06:
