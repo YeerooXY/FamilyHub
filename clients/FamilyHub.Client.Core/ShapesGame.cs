@@ -14,7 +14,7 @@ public readonly record struct Placement(int Orientation, int Row, int Column)
 public sealed record ShapesStep(int Piece, Placement At, long Ms);
 
 /// <summary>A game as saved on the device. Version is the board generator's; saves from before it was written count as 1.</summary>
-public sealed record ShapesSave(string Seed, string Level, bool Daily, Placement[] Pieces, long ActiveMs, int Moves, int Turns, int Version = 1, ShapesStep[]? Steps = null);
+public sealed record ShapesSave(string Seed, string Level, bool Daily, Placement[] Pieces, long ActiveMs, int Moves, int Turns, int Version = 1, ShapesStep[]? Steps = null, int Hints = 0);
 
 // One game of Shapes: every piece starts in the tray and is placed, turned, flipped or taken back until the board is full.
 public sealed class ShapesGame
@@ -37,6 +37,8 @@ public sealed class ShapesGame
     public long ActiveMs { get; set; }
     public int Moves { get; private set; }
     public int Turns { get; private set; }
+    /// <summary>How often the player asked for help on this board.</summary>
+    public int Hints { get; set; }
     public Placement this[int piece] => pieces[piece];
     public bool Solved => Full && Puzzle.Rings.All(ring => Dots(ring).Count > 1);
     /// <summary>Every piece is down. On a board with rings that is not always the solution.</summary>
@@ -144,7 +146,7 @@ public sealed class ShapesGame
     // In place first, then one square up, left, right or down, then diagonally.
     private static readonly (int Row, int Column)[] Nudges = [(0, 0), (-1, 0), (0, -1), (0, 1), (1, 0), (-1, -1), (-1, 1), (1, -1), (1, 1)];
 
-    public ShapesSave Save() => new(Puzzle.Seed, Puzzle.Level.ToString(), Daily, [.. pieces], ActiveMs, Moves, Turns, Shapes.Version, [.. Steps]);
+    public ShapesSave Save() => new(Puzzle.Seed, Puzzle.Level.ToString(), Daily, [.. pieces], ActiveMs, Moves, Turns, Shapes.Version, [.. Steps], Hints);
 
     public static ShapesGame? Restore(ShapesSave save)
     {
@@ -153,7 +155,7 @@ public sealed class ShapesGame
         {
             var puzzle = Shapes.FromSeed(save.Seed, level);
             if (save.Pieces.Length != puzzle.Pieces.Count) return null;
-            var game = new ShapesGame(puzzle, save.Daily) { ActiveMs = Math.Max(0, save.ActiveMs), Moves = save.Moves, Turns = save.Turns };
+            var game = new ShapesGame(puzzle, save.Daily) { ActiveMs = Math.Max(0, save.ActiveMs), Moves = save.Moves, Turns = save.Turns, Hints = Math.Max(0, save.Hints) };
             for (var piece = 0; piece < save.Pieces.Length; piece++)
                 game.pieces[piece] = new(Math.Clamp(save.Pieces[piece].Orientation, 0, 7), -1, -1);
             game.Replay(save.Steps ?? []);
@@ -169,7 +171,7 @@ public sealed class ShapesGame
         if (result.Steps is not { } steps || !Shapes.TryParseDaily(result.Seed, out _)) return null;
         board ??= Shapes.FromSeed(result.Seed, result.Level);
         if (board.Seed != result.Seed) return null;
-        var game = new ShapesGame(board, true) { ActiveMs = result.ActiveMs };
+        var game = new ShapesGame(board, true) { ActiveMs = result.ActiveMs, Hints = result.Hints };
         game.Replay(steps);
         (game.Moves, game.Turns) = (result.Moves, result.Turns);
         return game.Solved ? game : null;
@@ -195,6 +197,7 @@ public sealed class ShapesGame
             ["moves"] = Math.Min(Moves, 5000), ["turns"] = Math.Min(Turns, 5000),
             ["steps"] = Steps.Select(step => new[] { step.Piece, step.At.Orientation, step.At.Row, step.At.Column, step.Ms }).ToArray()
         };
+        if (Hints > 0) data["hints"] = Math.Min(Hints, 5000);
         return new PendingFitness(ResultId(Puzzle.Seed), "shapes", when.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
     }
 }

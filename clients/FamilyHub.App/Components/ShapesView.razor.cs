@@ -143,6 +143,7 @@ public partial class ShapesView : IAsyncDisposable
         reoriented = (-1, false, reoriented.Count);
         ringNote = game.Puzzle.Rings.Count > 0 && !Preferences.Default.Get(RingsKnownKey, false);
         ShowFinished();
+        FindSolutions();
         Remember();
     }
 
@@ -188,7 +189,7 @@ public partial class ShapesView : IAsyncDisposable
 
     // Keys the board does not get from its buttons: R, F and Delete. On a solved board the arrows step through the order.
     [JSInvokable]
-    public Task OnKey(string key, bool fromBoard, int? under) => InvokeAsync(() =>
+    public Task OnKey(string key, bool fromBoard, int? under) => InvokeAsync(async () =>
     {
         if (disposed || clearing) return;
         if (game.Solved)
@@ -204,6 +205,7 @@ public partial class ShapesView : IAsyncDisposable
         {
             case "r" or "R": Reorient(false); break;
             case "f" or "F": Reorient(true); break;
+            case "h" or "H": await Hint(); break;
             case "Delete" or "Backspace": TakeBack(); break;
         }
         focusBoard = fromBoard;
@@ -249,6 +251,7 @@ public partial class ShapesView : IAsyncDisposable
     private void PickPiece(int piece)
     {
         if (game.Solved || clearing) return;
+        if (hint?.Piece is { } hinted && hinted != piece) ClearHint();
         selected = selected == piece ? null : piece;
         // A piece picked from the tray has no square yet; the last tapped square is not where it goes.
         hover = null;
@@ -259,6 +262,7 @@ public partial class ShapesView : IAsyncDisposable
     {
         if (game.Solved || clearing) return;
         cursor = new(row, column);
+        if (selected is { } picked && HintedPlace(picked, cursor) is { } place) { Put(picked, place); return; }
         var owner = game.Owners()[row, column];
         if (owner >= 0 && owner != selected) { PickPiece(owner); return; }
         if (owner >= 0) { selected = null; announcement = L["No piece picked."].Value; return; }
@@ -284,6 +288,7 @@ public partial class ShapesView : IAsyncDisposable
         var filled = FilledRings;
         if (!game.Place(piece, at, ActiveMs)) { announcement = L["Piece {0} does not fit there.", piece + 1].Value; return; }
         selected = null;
+        ClearHint();
         reoriented = (-1, false, reoriented.Count);
         announcement = game.Full ? RingWaits : L["Piece {0} placed. {1} of {2} placed.", piece + 1, game.PlacedCount, game.Puzzle.Pieces.Count].Value;
         if (!game.Solved) Sound(FilledRings > filled ? "link" : "plop", game.PlacedCount);
@@ -294,6 +299,7 @@ public partial class ShapesView : IAsyncDisposable
     {
         if (game.Solved || clearing || selected is not { } piece) return;
         var filled = FilledRings;
+        if (game[piece].OnBoard) ClearHint();
         var stayed = game.Reorient(piece, flip);
         if (!game.Solved && FilledRings > filled) Sound("link");
         reoriented = (piece, flip, reoriented.Count + 1);
@@ -306,6 +312,7 @@ public partial class ShapesView : IAsyncDisposable
     {
         if (game.Solved || selected is not { } piece || !game[piece].OnBoard) return;
         game.Remove(piece);
+        ClearHint();
         reoriented = (-1, false, reoriented.Count);
         announcement = L["Piece {0} is back in the tray.", piece + 1].Value;
         Changed();
@@ -320,6 +327,7 @@ public partial class ShapesView : IAsyncDisposable
         var placed = game.Puzzle.Pieces.Where(piece => game[piece.Id].OnBoard).Select(piece => piece.Id).ToList();
         var puzzle = game.Puzzle.Seed;
         selected = null; hover = null;
+        ClearHint();
         if (module is not null && await module.InvokeAsync<bool>("motionAllowed"))
         {
             clearing = true;
@@ -366,7 +374,9 @@ public partial class ShapesView : IAsyncDisposable
     // Where the picked piece would go on the hovered or focused square, and whether it fits there.
     private (HashSet<Square> Cells, bool Fits, Square? Dot)? Preview()
     {
-        if (selected is not { } piece || hover is not { } at || game.Solved || game.Puzzle.Blocked.Contains(at) || game.Puzzle.Rings.Contains(at) || game.Owners()[at.Row, at.Column] >= 0) return null;
+        if (selected is not { } piece || hover is not { } at || game.Solved || game.Puzzle.Blocked.Contains(at) || game.Puzzle.Rings.Contains(at)) return null;
+        // Inside the place a hint shows, a tap goes there, so there is no other outline.
+        if (HintedPlace(piece, at) is not null || game.Owners()[at.Row, at.Column] >= 0) return null;
         var (place, fits) = PlaceOn(piece, at);
         var covered = game.CellsOf(piece, place).Where(cell => cell.Row >= 0 && cell.Column >= 0 && cell.Row < game.Puzzle.Rows && cell.Column < game.Puzzle.Columns);
         return (covered.ToHashSet(), fits, fits ? game.DotOf(piece, place) : null);

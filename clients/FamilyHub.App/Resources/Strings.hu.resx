@@ -4576,7 +4576,7 @@
   <data name="Fastest" xml:space="preserve"><value>Leggyorsabb</value></data>
   <data name="Fit every piece into the board" xml:space="preserve"><value>Illeszd az összes elemet a táblába</value></data>
   <data name="Flip" xml:space="preserve"><value>Tükrözés</value></data>
-  <data name="Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. Delete takes a piece back. Arrows move on the board and Enter places or picks." xml:space="preserve"><value>Billentyűzet: az R forgatja, az F tükrözi a kiválasztott, az egér alatti vagy az éppen húzott elemet. A Delete visszavesz egy elemet. A nyilak a táblán lépnek, az Enter lerak vagy kiválaszt.</value></data>
+  <data name="Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. H gives a hint and Delete takes a piece back. Arrows move on the board and Enter places or picks." xml:space="preserve"><value>Billentyűzet: az R forgatja, az F tükrözi a kiválasztott, az egér alatti vagy az éppen húzott elemet. A H tippet ad, a Delete visszavesz egy elemet. A nyilak a táblán lépnek, az Enter lerak vagy kiválaszt.</value></data>
   <data name="No piece picked." xml:space="preserve"><value>Nincs kiválasztott elem.</value></data>
   <data name="Pick a piece first, then a square." xml:space="preserve"><value>Előbb válassz egy elemet, aztán egy mezőt.</value></data>
   <data name="Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray." xml:space="preserve"><value>Válassz egy elemet, aztán koppints arra a mezőre, amelyet fednie kell, vagy húzd a táblára. A Forgatás és a Tükrözés a kiválasztott elemet változtatja; a Visszavétel visszateszi a tálcára.</value></data>
@@ -4598,7 +4598,6 @@
   <data name="{0}: piece {1}" xml:space="preserve"><value>{0}: {1}. elem</value></data>
   <data name="Days with today's puzzle solved: {0}." xml:space="preserve"><value>Napok, amikor megoldottad a napi feladványt: {0}.</value></data>
   <data name="Board cleared. Undo brings it back." xml:space="preserve"><value>Tábla kiürítve. A visszavonás mindent visszahoz.</value></data>
-  <data name="Clear board" xml:space="preserve"><value>Tábla ürítése</value></data>
   <data name="Every piece is back in the tray." xml:space="preserve"><value>Minden elem visszakerült a tálcára.</value></data>
   <data name="Legendary" xml:space="preserve"><value>Legendás</value></data>
   <data name="Solved with more than 200 words still possible. One of the luckiest guesses there is." xml:space="preserve"><value>Megoldva úgy, hogy még több mint 200 szó volt lehetséges. Az egyik legszerencsésebb tipp, ami létezik.</value></data>
@@ -5128,4 +5127,19 @@
   <data name="Add another dish" xml:space="preserve"><value>Még egy étel</value></data>
   <data name="Remove from the week" xml:space="preserve"><value>Törlés a hétből</value></data>
   <data name="{0} removed from the week" xml:space="preserve"><value>{0} törölve a hétből</value></data>
+  <data name="Hint" xml:space="preserve"><value>Tipp</value></data>
+  <data name="1 solution" xml:space="preserve"><value>1 megoldás</value></data>
+  <data name="{0} solutions" xml:space="preserve"><value>{0} megoldás</value></data>
+  <data name="More than {0} solutions" xml:space="preserve"><value>Több mint {0} megoldás</value></data>
+  <data name="This piece can stay where it is." xml:space="preserve"><value>Ez az elem jó helyen van.</value></data>
+  <data name="The board can't be filled while the marked piece is there. Take it back." xml:space="preserve"><value>A megjelölt elemmel a tábla nem tölthető ki. Vedd vissza.</value></data>
+  <data name="The board can't be filled while the marked pieces are there. Take them back." xml:space="preserve"><value>A megjelölt elemekkel a tábla nem tölthető ki. Vedd vissza őket.</value></data>
+  <data name="Hint: piece {0} goes here. {1}" xml:space="preserve"><value>Tipp: ide kerül a(z) {0}. elem. {1}</value></data>
+  <data name="{0}: hint" xml:space="preserve"><value>{0}: tipp</value></data>
+  <data name="Piece {0}" xml:space="preserve"><value>{0}. elem</value></data>
+  <data name="1 hint" xml:space="preserve"><value>1 tipp</value></data>
+  <data name="{0} hints" xml:space="preserve"><value>{0} tipp</value></data>
+  <data name="Solved in {0} with 1 hint" xml:space="preserve"><value>Megoldva: {0}, 1 tippel</value></data>
+  <data name="Solved in {0} with {1} hints" xml:space="preserve"><value>Megoldva: {0}, {1} tippel</value></data>
+  <data name="Hint shows a place for the picked piece, or picks one for you. If the board can't be filled as it is, it marks the pieces that have to come off. Best times count boards solved without a hint." xml:space="preserve"><value>A Tipp megmutat egy helyet a kiválasztott elemnek, vagy választ egyet helyetted. Ha a tábla így nem tölthető ki, megjelöli a leveendő elemeket. A legjobb időkbe a tipp nélkül megoldott táblák számítanak.</value></data>
 </root>

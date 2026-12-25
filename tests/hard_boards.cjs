@@ -136,7 +136,7 @@ async function shapes(page, name, {options, shot, open, fits}) {
     await fits('a filled ring');
 
     // Every piece down and a ring still empty: the screen says why the board is not solved yet.
-    const clear = async () => { await button('Clear board').click(); await page.waitForFunction(() => !document.querySelector('.sh-cell.sh-filled') && document.querySelectorAll('.sh-piece').length === 11); };
+    const clear = async () => { await button('Clear all').click(); await page.waitForFunction(() => !document.querySelector('.sh-cell.sh-filled') && document.querySelectorAll('.sh-piece').length === 11); };
     await clear();
     for (const [id, at] of today.loose.entries()) await put(id, at);
     const wait = screen.locator('.sh-wait');
@@ -148,6 +148,18 @@ async function shapes(page, name, {options, shot, open, fits}) {
     await fits('a full board');
     await shot('shapes-3-not-yet');
     await clear();
+
+    // There is one solution, and a hint for a dotted piece shows its place in it, dot included.
+    assert.equal(await screen.locator('.sh-solutions').textContent(), t('1 solution'));
+    await piece(two).click();
+    await button('Hint').click();
+    await page.waitForFunction(count => document.querySelectorAll('.sh-hint').length === count, today.pieces[two].cells.length);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sh-hint')].map(one => one.dataset.row + ',' + one.dataset.col).sort()), today.pieces[two].cells.map(String).sort(), name + ': the hint is the solution');
+    assert.deepEqual(await page.evaluate(() => { const dot = document.querySelector('.sh-hint.sh-dot').dataset; return [Number(dot.row), Number(dot.col)]; }), today.pieces[two].dot, name + ": the hint shows the piece's dot");
+    await fits('a hint');
+    await page.waitForTimeout(400);
+    await shot('shapes-4-hint');
+    await piece(two).click();
 
     // The one solution, and how the rings filled on the way.
     for (const [id, at] of today.pieces.entries()) {

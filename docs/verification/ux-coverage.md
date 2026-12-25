@@ -1,5 +1,13 @@
 # Interface verification
 
+## 25 December 2026 Shapes: Hint and the number of solutions
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| A place shown for a piece, a piece that may stay, pieces in the way, the solved board with hints | Windows Chromium, Mac WebKit, Pixel 7, iPhone 13, 320 to 2000 px and a phone on its side (emulated), light and dark. The board and the tray keep their place; five tools on one line. | The place lights up three times, a wrong piece shakes once; none with reduced motion. | Hint keeps the focus, H works from the tray and the board, and the board's keyboard square moves to the place shown. | The place is read out square by square; marked pieces are named. | English and Hungarian; one, many and more than 10,000 solutions. |
+
+[Record](shapes-hints-2026-12-25/README.md). Real phones and a real Mac remain.
+
 ## 25 December 2026 Groceries: recipes with prices and the week
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

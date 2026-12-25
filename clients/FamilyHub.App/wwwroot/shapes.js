@@ -14,7 +14,7 @@ export function bind(surface, receiver) {
     bindTheme(surface, signal);
 
     // Arrows move the focus on the board here, at once: a round trip to .NET lost presses that came quickly one after another.
-    // The other keys go to .NET: R turns, F flips and Delete takes back, anywhere outside a dialog, and on a solved board the
+    // The other keys go to .NET: R turns, F flips, H gives a hint and Delete takes back, anywhere outside a dialog, and on a solved board the
     // arrows step through the order. While a piece is dragged, R and F turn it in the hand and Escape lets it go.
     surface.addEventListener('keydown', event => {
         if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('dialog')) return;
@@ -26,7 +26,7 @@ export function bind(surface, receiver) {
         const onBoard = !!event.target.closest?.('.sh-cell');
         const solved = 'solved' in surface.dataset;
         const arrow = /^Arrow(Up|Down|Left|Right)$/.test(event.key);
-        if (solved ? !/^Arrow(Left|Right)$/.test(event.key) : arrow ? !onBoard : !/^(r|f|Delete|Backspace)$/i.test(event.key)) return;
+        if (solved ? !/^Arrow(Left|Right)$/.test(event.key) : arrow ? !onBoard : !/^(r|f|h|Delete|Backspace)$/i.test(event.key)) return;
         event.preventDefault();
         if (arrow && !solved) {
             const at = event.target.closest('.sh-cell').dataset, last = [...surface.querySelectorAll('.sh-cell')].at(-1).dataset;

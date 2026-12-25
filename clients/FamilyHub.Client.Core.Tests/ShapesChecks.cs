@@ -129,6 +129,7 @@ internal static class ShapesChecks
         Check(ShapesGame.FromResult(Received(sent.DataJson)! with { Steps = null }) is null, "A result from an older app has no steps to show");
 
         checks += Hard();
+        checks += Hints();
 
         // Statistics.
         var today = new DateOnly(2026, 12, 20);
@@ -137,6 +138,92 @@ internal static class ShapesChecks
             new("free-1", ShapesLevel.Easy, false, 60000, 10, 2, DateTimeOffset.UnixEpoch)], today);
         Check(stats.Solved == 4 && stats.CurrentStreak == 2 && stats.LongestStreak == 2 && stats.DailyDays == 3, "Shapes totals and streak");
         Check(stats.Levels[0].Solved == 2 && stats.Levels[0].BestMs == 60000 && stats.FastestMs == 60000, "Shapes per-level times");
+        var helped = ShapesStatistics.From([Daily(0, ShapesLevel.Hard, 300000) with { Hints = 1 }, Daily(1, ShapesLevel.Easy, 90000), Daily(2, ShapesLevel.Easy, 20000) with { Hints = 3 }], today);
+        Check(helped.Solved == 3 && helped.CurrentStreak == 3 && helped.Levels[0] is { Solved: 2, BestMs: 90000, AverageMs: 90000 } && helped.Levels[2] is { Solved: 1, BestMs: null, AverageMs: null }
+            && helped.FastestMs == 90000, "A board solved with a hint counts, its time does not");
+        return checks;
+    }
+
+    // Hint: following it from any position fills the board, and a position that cannot be filled names the pieces to move.
+    private static int Hints()
+    {
+        var checks = 0;
+        void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
+        // Asks for a hint and does what it says until the board is solved.
+        int Follow(ShapesGame game, IReadOnlyList<Placement[]> solutions, string board)
+        {
+            var asked = 0;
+            while (!game.Solved)
+            {
+                Check(++asked <= 3 * game.Puzzle.Pieces.Count, "Hints go on for ever on " + board);
+                var hint = ShapesHints.For(game, solutions, null)!;
+                if (hint.Piece is { } piece) Check(!hint.Stays && !game[piece].OnBoard && game.Place(piece, hint.At), "A hint does not fit on " + board);
+                else
+                {
+                    Check(hint.Misplaced.Count > 0 && hint.Misplaced.All(wrong => game[wrong].OnBoard), "Pieces to move are on the board on " + board);
+                    foreach (var wrong in hint.Misplaced) game.Remove(wrong);
+                }
+            }
+            return asked;
+        }
+
+        var stuck = 0;
+        for (var i = 0; i < 90; i++)
+        {
+            var level = (ShapesLevel)(i % 3);
+            var puzzle = Shapes.Daily(HardBoards.From.AddDays(i), level);
+            var board = puzzle.Seed;
+            var solutions = ShapesHints.Solutions(puzzle);
+            Check(solutions.Count is > 0 and < ShapesHints.Most && (level != ShapesLevel.Hard || solutions.Count == 1), $"{board} has {solutions.Count} solutions");
+            Check(Follow(new(puzzle, true), solutions, board) == puzzle.Pieces.Count, "One hint for every piece solves " + board);
+
+            // A picked piece gets a place of its own, the one that keeps the most solutions, and stays there once it lies there.
+            var game = new ShapesGame(puzzle, true);
+            var picked = i % puzzle.Pieces.Count;
+            var first = ShapesHints.For(game, solutions, picked)!;
+            Check(first.Piece == picked && !first.Stays && game.Place(picked, first.At), "A place for the picked piece on " + board);
+            Check(ShapesHints.For(game, solutions, picked) is { Stays: true } same && same.Piece == picked, "The picked piece can stay on " + board);
+            Check(ShapesHints.For(game, solutions, null) is { Piece: { } next } && next != picked, "Without a pick a piece from the tray is chosen on " + board);
+
+            // Fill the board carelessly, each piece on the first place it fits, and ask from there.
+            var careless = new ShapesGame(puzzle, true);
+            foreach (var piece in puzzle.Pieces)
+                for (var at = 0; at < puzzle.Rows * puzzle.Columns * 8 && !careless[piece.Id].OnBoard; at++)
+                    careless.Place(piece.Id, new(at % 8, at / 8 / puzzle.Columns, at / 8 % puzzle.Columns));
+            if (ShapesHints.For(careless, solutions, null) is { Piece: null } wrong)
+            {
+                stuck++;
+                var tray = puzzle.Pieces.FirstOrDefault(piece => !careless[piece.Id].OnBoard)?.Id;
+                Check(ShapesHints.For(careless, solutions, tray)!.Misplaced.SequenceEqual(wrong.Misplaced), "A picked tray piece gets the same answer on " + board);
+                // The ones left alone are part of a solution, so one more hint always finds a place.
+                foreach (var piece in wrong.Misplaced) careless.Remove(piece);
+                Check(ShapesHints.For(careless, solutions, null) is { Piece: not null }, "The board can be filled once the named pieces are off on " + board);
+            }
+            Follow(careless, solutions, board);
+        }
+        Check(stuck > 60, $"Careless boards cannot be filled ({stuck})");
+
+        // A placed piece in the wrong spot, picked: the others are fine, so it gets another place.
+        var medium = Shapes.Generate("check-hint", ShapesLevel.Medium);
+        var ways = ShapesHints.Solutions(medium);
+        var moved = new ShapesGame(medium, false);
+        for (var id = 0; id < 3; id++) moved.Place(id, ways[0][id]);
+        moved.Remove(2);
+        for (var at = 0; at < 36 * 8 && !moved[2].OnBoard; at++)
+        {
+            moved.Place(2, new(at % 8, at / 8 / 6, at / 8 % 6));
+            if (moved[2].OnBoard && ShapesHints.For(moved, ways, 2)!.Stays) moved.Remove(2);
+        }
+        Check(ShapesHints.For(moved, ways, 2) is { Piece: 2, Stays: false } better && moved.Place(2, better.At) && ShapesHints.For(moved, ways, 2)!.Stays, "A misplaced piece gets another place");
+
+        // Hard boards from before the rings can have more solutions than are counted; hints still work on them.
+        var many = Enumerable.Range(0, 60).Select(i => Shapes.Generate("old-" + i, ShapesLevel.Hard)).First(board => ShapesHints.Solutions(board).Count == ShapesHints.Most);
+        Check(Follow(new(many, false), ShapesHints.Solutions(many), many.Seed) == many.Pieces.Count, "Hints solve a board with very many solutions");
+
+        // The number of hints goes along with the save and the result; without any, the result is what older servers take.
+        Check(!moved.Result(DateTimeOffset.UnixEpoch).DataJson.Contains("hints"), "No hints, no mention of them");
+        moved.Hints = 2;
+        Check(ShapesGame.Restore(moved.Save())!.Hints == 2 && moved.Result(DateTimeOffset.UnixEpoch).DataJson.Contains("\"hints\":2"), "Hints are kept and sent");
         return checks;
     }
 

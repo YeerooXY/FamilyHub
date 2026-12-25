@@ -49,7 +49,7 @@ public partial class ShapesView
     {
         var pending = game.Result(DateTimeOffset.UtcNow);
         results.RemoveAll(result => result.Seed == game.Puzzle.Seed);
-        results.Add(new(game.Puzzle.Seed, game.Puzzle.Level, game.Daily, game.ActiveMs, game.Moves, game.Turns, DateTimeOffset.UtcNow, game.Steps));
+        results.Add(new(game.Puzzle.Seed, game.Puzzle.Level, game.Daily, game.ActiveMs, game.Moves, game.Turns, DateTimeOffset.UtcNow, game.Steps, game.Hints));
         Recompute();
         Outbox.Add(pending);
         if (Session.Api is not { } api) return;

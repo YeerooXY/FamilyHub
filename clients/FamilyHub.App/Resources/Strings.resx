@@ -4576,7 +4576,7 @@
   <data name="Fastest" xml:space="preserve"><value>Fastest</value></data>
   <data name="Fit every piece into the board" xml:space="preserve"><value>Fit every piece into the board</value></data>
   <data name="Flip" xml:space="preserve"><value>Flip</value></data>
-  <data name="Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. Delete takes a piece back. Arrows move on the board and Enter places or picks." xml:space="preserve"><value>Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. Delete takes a piece back. Arrows move on the board and Enter places or picks.</value></data>
+  <data name="Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. H gives a hint and Delete takes a piece back. Arrows move on the board and Enter places or picks." xml:space="preserve"><value>Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. H gives a hint and Delete takes a piece back. Arrows move on the board and Enter places or picks.</value></data>
   <data name="No piece picked." xml:space="preserve"><value>No piece picked.</value></data>
   <data name="Pick a piece first, then a square." xml:space="preserve"><value>Pick a piece first, then a square.</value></data>
   <data name="Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray." xml:space="preserve"><value>Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray.</value></data>
@@ -4598,7 +4598,6 @@
   <data name="{0}: piece {1}" xml:space="preserve"><value>{0}: piece {1}</value></data>
   <data name="Days with today's puzzle solved: {0}." xml:space="preserve"><value>Days with today's puzzle solved: {0}.</value></data>
   <data name="Board cleared. Undo brings it back." xml:space="preserve"><value>Board cleared. Undo brings it back.</value></data>
-  <data name="Clear board" xml:space="preserve"><value>Clear board</value></data>
   <data name="Every piece is back in the tray." xml:space="preserve"><value>Every piece is back in the tray.</value></data>
   <data name="Legendary" xml:space="preserve"><value>Legendary</value></data>
   <data name="Solved with more than 200 words still possible. One of the luckiest guesses there is." xml:space="preserve"><value>Solved with more than 200 words still possible. One of the luckiest guesses there is.</value></data>
@@ -5128,4 +5127,19 @@
   <data name="Add another dish" xml:space="preserve"><value>Add another dish</value></data>
   <data name="Remove from the week" xml:space="preserve"><value>Remove from the week</value></data>
   <data name="{0} removed from the week" xml:space="preserve"><value>{0} removed from the week</value></data>
+  <data name="Hint" xml:space="preserve"><value>Hint</value></data>
+  <data name="1 solution" xml:space="preserve"><value>1 solution</value></data>
+  <data name="{0} solutions" xml:space="preserve"><value>{0} solutions</value></data>
+  <data name="More than {0} solutions" xml:space="preserve"><value>More than {0} solutions</value></data>
+  <data name="This piece can stay where it is." xml:space="preserve"><value>This piece can stay where it is.</value></data>
+  <data name="The board can't be filled while the marked piece is there. Take it back." xml:space="preserve"><value>The board can't be filled while the marked piece is there. Take it back.</value></data>
+  <data name="The board can't be filled while the marked pieces are there. Take them back." xml:space="preserve"><value>The board can't be filled while the marked pieces are there. Take them back.</value></data>
+  <data name="Hint: piece {0} goes here. {1}" xml:space="preserve"><value>Hint: piece {0} goes here. {1}</value></data>
+  <data name="{0}: hint" xml:space="preserve"><value>{0}: hint</value></data>
+  <data name="Piece {0}" xml:space="preserve"><value>Piece {0}</value></data>
+  <data name="1 hint" xml:space="preserve"><value>1 hint</value></data>
+  <data name="{0} hints" xml:space="preserve"><value>{0} hints</value></data>
+  <data name="Solved in {0} with 1 hint" xml:space="preserve"><value>Solved in {0} with 1 hint</value></data>
+  <data name="Solved in {0} with {1} hints" xml:space="preserve"><value>Solved in {0} with {1} hints</value></data>
+  <data name="Hint shows a place for the picked piece, or picks one for you. If the board can't be filled as it is, it marks the pieces that have to come off. Best times count boards solved without a hint." xml:space="preserve"><value>Hint shows a place for the picked piece, or picks one for you. If the board can't be filled as it is, it marks the pieces that have to come off. Best times count boards solved without a hint.</value></data>
 </root>

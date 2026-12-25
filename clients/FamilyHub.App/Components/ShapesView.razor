@@ -24,6 +24,10 @@
         <p class="sd-context">
             <span class="sd-chip">@(game.Daily && PastDay(game.Puzzle.Seed) is { } past ? DayName(past) : SharedFrom is { } from ? SharedText.Puzzle(L, from) : L[game.Daily ? "Today's puzzle" : "New puzzle"].Value)</span>
             <span class="sd-chip sd-level-@game.Puzzle.Level.ToString().ToLowerInvariant()">@L[LevelName(game.Puzzle.Level)]</span>
+            @if (SolutionCount is { } count)
+            {
+                <span class="sd-chip sh-solutions">@count</span>
+            }
             @if (!game.Daily)
             {
                 <GameShareButton Game="shapes" Puzzle="@SharePuzzle" Name="@L["Shapes"].Value" />
@@ -51,7 +55,7 @@
             var rings = Rings(shown, step);
         }
         <div class="sh-play">
-            <div class="sh-board @(celebrate ? "sh-celebrate" : "") @(clearing ? "sh-clearing" : "")" style="@(selected is { } held ? $"--preview:var(--fh-piece-{held % 12})" : null)" role="grid" aria-label="@L["Board"].Value" aria-readonly="@(game.Solved ? "true" : null)" @onmouseleave="LeaveBoard">
+            <div class="sh-board @(celebrate ? "sh-celebrate" : "") @(clearing ? "sh-clearing" : "")" style="@BoardColours" role="grid" aria-label="@L["Board"].Value" aria-readonly="@(game.Solved ? "true" : null)" @onmouseleave="LeaveBoard">
                 @for (var row = 0; row < game.Puzzle.Rows; row++)
                 {
                     <div class="sh-row" role="row">
@@ -64,7 +68,7 @@
                             var ring = rings.GetValueOrDefault(at);
                             var mark = preview?.Cells.Contains(at) == true ? (preview.Value.Fits ? "sh-preview" : "sh-blocked") : ring is not null && Beside(preview?.Dot, at) ? "sh-near" : "";
                             <div role="gridcell" class="sh-gridcell">
-                                <button type="button" class="sh-cell @(wall ? "sh-wall" : "") @(owner >= 0 ? "sh-filled" : "") @(owner >= 0 && (owner == selected || owner == latest) ? "sh-selected" : "") @(owner >= 0 && shown.DotOf(owner, shown[owner]) == at ? "sh-dot" : "") @RingClass(ring) @Edges(owners, rings, at) @mark"
+                                <button type="button" class="sh-cell @(wall ? "sh-wall" : "") @(owner >= 0 ? "sh-filled" : "") @(owner >= 0 && (owner == selected || owner == latest) ? "sh-selected" : "") @(owner >= 0 && shown.DotOf(owner, shown[owner]) == at ? "sh-dot" : "") @(owner >= 0 && hint?.Misplaced.Contains(owner) == true ? "sh-misplaced" : "") @HintClass(at) @RingClass(ring) @Edges(owners, rings, at) @mark"
                                         data-row="@r" data-col="@c" data-piece="@(owner >= 0 ? owner : null)" data-wall="@(wall || ring is not null ? "" : null)" data-ring="@(ring?.Count)" tabindex="@(r == cursor.Row && c == cursor.Column ? "0" : "-1")"
                                         style="@(owner >= 0 ? PieceColour(owner) : ring is not null ? RingColours(ring) : null);--sh-wave:@((r + c) * 45)ms" aria-label="@CellLabel(at, owner, wall, ring)"
                                         @onclick="() => CellClick(r, c)" @onmouseenter="() => Hover(r, c)" @onfocus="() => Focused(r, c)"></button>
@@ -100,7 +104,11 @@
                             }
                         </div>
                     }
-                    @if (game.Full)
+                    @if (HintNote is { } note)
+                    {
+                        <p class="sh-wait">@note</p>
+                    }
+                    else if (game.Full)
                     {
                         <p class="sh-wait">@RingWaits</p>
                     }
@@ -109,7 +117,7 @@
             else
             {
                 <div class="sd-done sh-done">
-                    <p id="sh-done-title" class="sd-done-title" tabindex="-1">@L["Solved in {0}", Time(game.ActiveMs)]</p>
+                    <p id="sh-done-title" class="sd-done-title" tabindex="-1">@(game.Hints switch { 0 => L["Solved in {0}", Time(game.ActiveMs)], 1 => L["Solved in {0} with 1 hint", Time(game.ActiveMs)], _ => L["Solved in {0} with {1} hints", Time(game.ActiveMs), game.Hints] })</p>
                     <p class="sd-done-note">@(stats?.Levels.FirstOrDefault(level => level.Level == game.Puzzle.Level) is { BestMs: { } best } level ? L["Best time at {0}: {1}. Boards solved at this level: {2}.", L[LevelName(game.Puzzle.Level)].Value, Time(best), level.Solved].Value : "")</p>
                     @if (solves.Count > 0)
                     {
@@ -118,7 +126,7 @@
                             {
                                 var id = profile.Id;
                                 <button type="button" class="sh-solver" aria-pressed="@(id == shownProfile ? "true" : "false")" @key="@("solver-" + id)" @onclick="() => ShowSolve(id)">
-                                    <ProfileAvatar Profile="profile" Size="28" ShowCrown="false" /><span>@profile.Name</span><small>@Time(solve.ActiveMs)</small>
+                                    <ProfileAvatar Profile="profile" Size="28" ShowCrown="false" /><span>@profile.Name</span><small>@Time(solve.ActiveMs)@(solve.Hints switch { 0 => "", 1 => ", " + L["1 hint"], _ => ", " + L["{0} hints", solve.Hints] })</small>
                                 </button>
                             }
                         </div>
@@ -161,8 +169,13 @@
                 <button class="sd-tool" type="button" aria-disabled="@(selected is not { } chosen || !game[chosen].OnBoard ? "true" : null)" aria-keyshortcuts="Delete" @onclick="TakeBack">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>@L["Take back"]</span><kbd aria-hidden="true">Del</kbd>
                 </button>
+                <button id="sh-hint" class="sd-tool" type="button" aria-busy="@(hinting ? "true" : null)" aria-keyshortcuts="H" @onclick="Hint">
+                    @if (hinting) { <span class="fh-spinner" aria-hidden="true"></span> }
+                    else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.8 10.6c.8.7 1.3 1.4 1.3 2.4h5c0-1 .5-1.7 1.3-2.4A6 6 0 0 0 12 3Z"/></svg> }
+                    <span>@L["Hint"]</span><kbd aria-hidden="true">H</kbd>
+                </button>
                 <button class="sd-tool" type="button" aria-disabled="@(game.PlacedCount == 0 ? "true" : null)" @onclick="ClearBoard">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 9 6 6M15 9l-6 6"/></svg><span>@L["Clear board"]</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 9 6 6M15 9l-6 6"/></svg><span>@L["Clear all"]</span>
                 </button>
             </div>
         }
@@ -255,7 +268,8 @@
             <p>@L["Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills an easy or medium board wins. Some boards have barriers, which stay uncovered."]</p>
             <p>@L["Hard boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it."]</p>
             <p>@L["Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray."]</p>
-            <p>@L["Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. Delete takes a piece back. Arrows move on the board and Enter places or picks."]</p>
+            <p>@L["Hint shows a place for the picked piece, or picks one for you. If the board can't be filled as it is, it marks the pieces that have to come off. Best times count boards solved without a hint."]</p>
+            <p>@L["Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. H gives a hint and Delete takes a piece back. Arrows move on the board and Enter places or picks."]</p>
             <p>@L["After solving, step through the order of the shapes, and choose a family member to see how they did it."]</p>
             <p>@L["Each day has an easy, a medium and a hard puzzle."]</p>
         </div>

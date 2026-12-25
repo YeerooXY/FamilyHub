@@ -8,11 +8,11 @@ public static class ShapesSolver
 {
     public static Placement[]? Solve(ShapesPuzzle puzzle) => Solutions(puzzle, 1).FirstOrDefault();
 
-    /// <summary>Different ways to solve the board, at most as many as asked for.</summary>
-    public static IReadOnlyList<Placement[]> Solutions(ShapesPuzzle puzzle, int most)
+    /// <summary>Different ways to solve the board, at most as many as asked for. Pieces in fixedAt stay where they are.</summary>
+    public static IReadOnlyList<Placement[]> Solutions(ShapesPuzzle puzzle, int most, IReadOnlyDictionary<int, Placement>? fixedAt = null)
     {
         var board = new Board(puzzle);
-        var ways = puzzle.Pieces.Select(piece => board.Ways(piece)).ToList();
+        var ways = puzzle.Pieces.Select(piece => fixedAt?.TryGetValue(piece.Id, out var at) == true ? board.Ways(piece, at) : board.Ways(piece)).ToList();
         var dotted = puzzle.Pieces.Where(piece => piece.Dot is not null).Select(piece => piece.Id).ToList();
         var smallest = puzzle.Pieces.Min(piece => piece.Cells.Count);
         var found = new List<Placement[]>();
@@ -95,7 +95,7 @@ public static class ShapesSolver
         }
 
         /// <summary>Every place a piece fits on the empty board; a piece that looks the same after a turn is listed once.</summary>
-        public List<(ulong Mask, ulong Dot, Placement At)> Ways(ShapePiece piece)
+        public List<(ulong Mask, ulong Dot, Placement At)> Ways(ShapePiece piece, Placement? only = null)
         {
             var ways = new List<(ulong Mask, ulong Dot, Placement At)>();
             var seen = new HashSet<(ulong, ulong)>();
@@ -106,6 +106,7 @@ public static class ShapesSolver
                 for (var row = 0; row < puzzle.Rows - cells.Max(cell => cell.Row); row++)
                 for (var column = 0; column < puzzle.Columns - cells.Max(cell => cell.Column); column++)
                 {
+                    if (only is { } fixedAt && fixedAt != new Placement(orientation, row, column)) continue;
                     var mask = cells.Aggregate(0UL, (all, cell) => all | Bit(new(cell.Row + row, cell.Column + column)));
                     var dot = piece.DotAt(orientation) is { } at ? Bit(new(at.Row + row, at.Column + column)) : 0;
                     if ((mask & ~Free) == 0 && (dot == 0 || (dot & next) != 0) && seen.Add((mask, dot))) ways.Add((mask, dot, new(orientation, row, column)));

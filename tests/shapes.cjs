@@ -164,7 +164,7 @@ async function check(name, engine, options, reducedMotion) {
         await cell(...today.pieces[0].held).click();
         await isPlaced(0);
 
-        // Clear board puts every piece back and hands focus to the tray; no outline is left on the board.
+        // Clear all puts every piece back and hands focus to the tray; no outline is left on the board.
         if (pieces > 1 && !name.includes('iphone') && !name.includes('android')) {
             await trayPiece(pieces - 1).click();
             await pressed(pieces - 1, 'true');
@@ -172,10 +172,10 @@ async function check(name, engine, options, reducedMotion) {
             await screen.locator('.sh-tray').hover();
             assert.equal(await screen.locator('.sh-preview, .sh-blocked').count(), 0, name + ': an outline stayed after the pointer left the board');
         }
-        await button('Clear board').click();
+        await button('Clear all').click();
         await page.waitForFunction(() => !document.querySelector('.sh-cell.sh-filled'));
         await page.waitForFunction(() => document.activeElement?.matches('.sh-piece'));
-        assert.equal(await button('Clear board').getAttribute('aria-disabled'), 'true', name + ': Clear board waits for a placed piece');
+        assert.equal(await button('Clear all').getAttribute('aria-disabled'), 'true', name + ': Clear all waits for a placed piece');
 
         // Piece 1 keeps its turn in the tray, so it goes straight back.
         await trayPiece(0).click();

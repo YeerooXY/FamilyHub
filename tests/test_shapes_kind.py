@@ -29,6 +29,11 @@ class ShapesKind(unittest.TestCase):
                     [[2, 5, 0, 1, 4200], [2, 0, 3, 3, 9000]], [[piece, 0, 0, 0, 0] for piece in range(25)]):
             self.assertIsNone(clean_shapes({**GOOD, "steps": bad}), bad)
 
+    def test_hints_are_optional_and_counted_from_one(self):
+        self.assertEqual(clean_shapes({**GOOD, "hints": 2}), {**GOOD, "hints": 2})
+        for bad in (0, -1, 5001, "2", 1.5, True, None):
+            self.assertIsNone(clean_shapes({**GOOD, "hints": bad}), bad)
+
 
 if __name__ == "__main__":
     unittest.main()

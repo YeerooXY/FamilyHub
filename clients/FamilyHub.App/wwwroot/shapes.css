@@ -67,7 +67,8 @@
 .shapes .sh-shell:has(> .sh-note) { grid-template-rows:auto auto auto minmax(0,1fr) auto; }
 /* Every piece is down and a ring is still empty: said where the pieces were. */
 .shapes .sh-tray:has(> .sh-wait) { position:relative; }
-.shapes .sh-wait { position:absolute; inset:0; display:grid; place-content:center; padding:var(--fh-space-3); color:var(--sd-muted); font-size:var(--fh-text-md); font-weight:600; line-height:1.4; text-align:center; pointer-events:none; }
+.shapes .sh-wait { position:absolute; inset:0; display:grid; place-content:center; padding:var(--fh-space-3); color:var(--sd-ink); font-size:var(--fh-text-md); font-weight:600; line-height:1.4; text-align:center; text-wrap:balance; pointer-events:none; }
+.shapes .sh-tray:has(> .sh-wait) .sh-shape { opacity:.1; }
 /* A piece on the board lights up as one: every square brightens, none grows or rings on its own, so the square you grab does not
    stand out from the rest of the piece (owner, 21 Dec 2026). */
 .shapes .sh-cell.sh-selected { filter:brightness(1.2); }
@@ -88,11 +89,22 @@
 }
 .shapes .sh-cell.sh-filled:focus-visible { scale:none; z-index:auto; box-shadow:var(--et), var(--er), var(--eb), var(--el); filter:brightness(1.2); }
 
+/* The place a hint shows: a tint and a rim in the piece's colour, which light up three times and then stay. */
+.shapes .sh-cell.sh-hint { --ht:0 0 transparent; --hr:0 0 transparent; --hb:0 0 transparent; --hl:0 0 transparent; --rim:max(3px, calc(var(--sh-cell) * .08));
+    background:color-mix(in srgb, var(--sh-hinted) 42%, var(--sh-empty)); box-shadow:var(--ht), var(--hr), var(--hb), var(--hl); animation:sh-hint 700ms ease-in-out 3 alternate; }
+.shapes .sh-cell.sh-ht { --ht:inset 0 var(--rim) 0 var(--sh-hinted); }
+.shapes .sh-cell.sh-hr { --hr:inset calc(var(--rim) * -1) 0 0 var(--sh-hinted); }
+.shapes .sh-cell.sh-hb { --hb:inset 0 calc(var(--rim) * -1) 0 var(--sh-hinted); }
+.shapes .sh-cell.sh-hl { --hl:inset var(--rim) 0 0 var(--sh-hinted); }
+@keyframes sh-hint { to { filter:brightness(1.45); } }
+/* Pieces that have to come off: striped, with a short shake. The stripes meet across the squares. */
+.shapes .sh-cell.sh-misplaced { background-image:repeating-linear-gradient(45deg, transparent 0 calc(var(--sh-cell) * .1768), color-mix(in srgb, var(--fh-bg) 55%, transparent) calc(var(--sh-cell) * .1768) calc(var(--sh-cell) * .3536)); animation:sh-shake 380ms ease-in-out; }
+@keyframes sh-shake { 20%, 60% { translate:-3px 0; } 40%, 80% { translate:3px 0; } }
 /* Where the picked or dragged piece would land: its colour faintly when it fits, a red tint when it does not. */
 .shapes .sh-cell:is(.sh-preview, .sh-drop-ok) { background:color-mix(in srgb, var(--sh-dragged, var(--preview, var(--fh-accent))) 45%, var(--sh-empty)); }
 .shapes .sh-cell:is(.sh-blocked, .sh-drop-bad) { background:color-mix(in srgb, var(--sd-error) 30%, var(--sh-empty)); }
 .shapes .sh-cell:focus-visible { outline:none; scale:1.08; z-index:2; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 70%, transparent), 0 0 16px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
-@media (hover:hover) { .shapes .sh-cell:not(.sh-filled, .sh-wall, .sh-ring, .sh-preview, .sh-blocked, .sh-drop-ok, .sh-drop-bad):hover { background:color-mix(in srgb, var(--sd-ink) 12%, var(--sd-paper)); } }
+@media (hover:hover) { .shapes .sh-cell:not(.sh-filled, .sh-hint, .sh-wall, .sh-ring, .sh-preview, .sh-blocked, .sh-drop-ok, .sh-drop-bad):hover { background:color-mix(in srgb, var(--sd-ink) 12%, var(--sd-paper)); } }
 
 /* The tray: each piece drawn on its own small grid, in the turn and flip it will be placed with. Every piece has a square place of
    its own, so nothing else moves when it is turned, placed or taken back. */
@@ -129,6 +141,13 @@
   /* One height for the tools and for the step buttons that replace them, so the board stays still when it is solved. */
   .sudoku :is(.sh-pad, .sh-steps, .sd-tools) .sd-tool { min-height:54px; }
 }
+/* The chips stay on one line. On phones the number of solutions takes the place of "3 of 7 placed", which the tray shows anyway. */
+.shapes .sh-shell .sd-context { flex-wrap:wrap; }
+.shapes .sh-shell .sd-chip { white-space:nowrap; }
+@media (max-width:560px), (orientation:landscape) and (max-height:500px) { .shapes .sh-shell .sh-count { display:none; } }
+/* Five tools: they need the room of Sudoku's. */
+.shapes .sh-shell .sh-pad { --tools:5; }
+@container (max-width:380px) { .shapes .sh-shell .sh-pad .sd-tool { font-size:var(--fh-text-xs); } }
 .shapes .sd-tool kbd { display:none; min-width:20px; padding:1px 5px; border-radius:calc(var(--fh-radius-sm) * .7); background:color-mix(in srgb, var(--sd-ink) 12%, transparent); color:var(--sd-muted);
     font:600 var(--fh-text-xs) var(--fh-font); text-align:center; }
 @media (hover:hover) and (pointer:fine) and (min-width:561px) { .shapes .sd-tool kbd { display:inline-block; } }
@@ -171,6 +190,13 @@
     .shapes :is(.sh-tray, .sh-done) { grid-area:4 / 2; }
     .shapes :is(.sh-pad, .sh-steps) { grid-area:5 / 2; padding:0; gap:0; }
 }
+/* On the narrower of them the five tools share one row as they do upright: each icon above its name. */
+@media (orientation:landscape) and (max-height:500px) and (max-width:780px) {
+    .shapes .sh-shell .sh-pad { display:grid; grid-template-columns:repeat(var(--tools), minmax(0,1fr)); }
+    .shapes .sh-shell .sh-pad .sd-tool { flex-direction:column; justify-content:center; gap:2px; min-height:48px; padding:0; border-radius:var(--fh-radius-md); font-size:var(--fh-text-xs); white-space:nowrap; }
+}
+/* The smallest phones: the Hungarian name leaves room for the buttons beside it. */
+@media (max-width:340px) { .shapes .sh-shell .sd-header h1 { font-size:var(--fh-text-xl); } }
 
 /* Looking back at a solved board: who solved it, and the order the shapes went down in. */
 .shapes .sh-done { align-content:center; align-self:center; gap:var(--fh-space-2); width:100%; min-height:0; max-height:100%; overflow:auto; }
@@ -201,10 +227,10 @@
 .shapes .sd-dialog h3 { margin:0; font-size:var(--fh-text-md); }
 
 @media (prefers-reduced-motion:reduce) {
-    .shapes :is(.sh-cell, .sh-cell.sh-filled, .sh-cell.sh-ring.sh-grown, .sh-cell.sh-ring::before, .sh-celebrate .sh-cell, .sh-clearing .sh-cell:is(.sh-filled, .sh-grown), .sh-piece, .sh-piece.sh-returning, .sh-shape, .sh-solver, .sh-steps .sd-tool) { animation:none; transition:none; }
+    .shapes :is(.sh-cell, .sh-cell.sh-filled, .sh-cell.sh-hint, .sh-cell.sh-misplaced, .sh-cell.sh-ring.sh-grown, .sh-cell.sh-ring::before, .sh-celebrate .sh-cell, .sh-clearing .sh-cell:is(.sh-filled, .sh-grown), .sh-piece, .sh-piece.sh-returning, .sh-shape, .sh-solver, .sh-steps .sd-tool) { animation:none; transition:none; }
     .shapes :is(.sh-cell:focus-visible, .sh-piece:focus-visible, .sh-piece.sh-picked, .sh-solver:focus-visible, .sh-steps .sd-tool:focus-visible) { scale:1; }
 }
-body[data-effects="off"] .shapes :is(.sh-cell, .sh-cell.sh-filled, .sh-cell.sh-ring.sh-grown, .sh-celebrate .sh-cell, .sh-clearing .sh-cell:is(.sh-filled, .sh-grown), .sh-piece, .sh-piece.sh-returning, .sh-shape, .sh-solver, .sh-steps .sd-tool) { animation:none; transition:none; }
+body[data-effects="off"] .shapes :is(.sh-cell, .sh-cell.sh-filled, .sh-cell.sh-hint, .sh-cell.sh-misplaced, .sh-cell.sh-ring.sh-grown, .sh-celebrate .sh-cell, .sh-clearing .sh-cell:is(.sh-filled, .sh-grown), .sh-piece, .sh-piece.sh-returning, .sh-shape, .sh-solver, .sh-steps .sd-tool) { animation:none; transition:none; }
 
 /* Games card colours; the picture is GameArt (games-art.css). */
 .hub-shapes { --card-glow:color-mix(in srgb, var(--fh-piece-3) 45%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-0) 40%, transparent); }
