@@ -328,6 +328,7 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
     await open();
     await page.waitForFunction(() => document.querySelectorAll('dialog[open] .pc-board svg').length === 3);
     await shot('8-new-puzzle');
+    assert.ok(!(await dialog.innerText()).includes('0:00 so far'), name + ': a board that was only opened counts as started');
     await more.click();
     await page.waitForFunction(() => document.activeElement?.id === 'sd-new-back');
     assert.deepEqual((await waiting.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label').replace(/\d+:\d\d/, 'TIME')))),

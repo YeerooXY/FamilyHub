@@ -438,7 +438,7 @@ public partial class ShapesView : IAsyncDisposable
         var seed = Shapes.DailySeed(Today(), level.ToString());
         if (game.Puzzle.Seed == seed && !game.Solved && game.ActiveMs >= 1000) return L["{0} so far", Time(game.ActiveMs)].Value;
         return DailySolvedMs(level) is { } ms ? L["Solved in {0}", Time(ms)].Value
-            : Load(seed) is { ActiveMs: > 0 } saved ? L["{0} so far", Time(saved.ActiveMs)].Value : L["Not started"].Value;
+            : Load(seed) is { ActiveMs: >= 1000 } saved ? L["{0} so far", Time(saved.ActiveMs)].Value : L["Not started"].Value;
     }
     private Task StartNew(ShapesLevel level) => Start(Shapes.Generate(Shapes.NewSeed(level), level), false);
 

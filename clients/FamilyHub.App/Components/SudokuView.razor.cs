@@ -172,7 +172,7 @@ public partial class SudokuView : IAsyncDisposable
         var seed = Shapes.DailySeed(Today(), level.ToString());
         if (puzzle.Seed == seed && !solved && ActiveMs >= 1000) return L["{0} so far", Time(ActiveMs)].Value;
         return DailySolvedMs(level) is { } ms ? L["Solved in {0}", Time(ms)].Value
-            : Load(seed) is { ActiveMs: > 0 } saved ? L["{0} so far", Time(saved.ActiveMs)].Value : L["Not started"].Value;
+            : Load(seed) is { ActiveMs: >= 1000 } saved ? L["{0} so far", Time(saved.ActiveMs)].Value : L["Not started"].Value;
     }
 
     private void Begin(SudokuPuzzle next, bool isDaily)
