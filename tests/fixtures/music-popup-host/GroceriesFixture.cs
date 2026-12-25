@@ -10,14 +10,13 @@ public static partial class GroceriesFixture
 {
     static readonly object Gate = new();
     static readonly List<JsonObject> Items = [];
-    static readonly List<JsonObject> Recipes = [];
     static long revision;
     static int next;
 
     static readonly Dictionary<string, string> Aisles = new(StringComparer.OrdinalIgnoreCase)
     {
         ["bananas"] = "produce", ["tomatoes"] = "produce", ["onions"] = "produce", ["milk"] = "dairy", ["eggs"] = "dairy",
-        ["sour cream"] = "dairy", ["bread"] = "bakery", ["chicken thighs"] = "meat", ["paprika"] = "produce", ["flour"] = "pantry", ["coffee"] = "pantry"
+        ["sour cream"] = "dairy", ["bread"] = "bakery", ["chicken thighs"] = "meat", ["paprika"] = "produce", ["flour"] = "pantry", ["coffee"] = "pantry", ["potatoes"] = "produce", ["smoked sausage"] = "meat", ["beef shin"] = "meat"
     };
 
     static string Id() => (++next).ToString("x32");
@@ -28,24 +27,17 @@ public static partial class GroceriesFixture
         ["done"] = done, ["created"] = next, ["done_at"] = done ? next : null
     };
 
-    public static void Reset(bool empty)
+    // "default": a short list and one recipe, no shops. "book": seven recipes with pictures, three shops and dinners. "empty": nothing.
+    public static void Reset(string state)
     {
         lock (Gate)
         {
-            Items.Clear(); Recipes.Clear(); revision = 1; next = 0;
+            Items.Clear(); revision = 1; next = 0;
             ResetPrices();
-            if (empty) return;
+            ResetRecipes(state);
+            if (state == "empty") return;
             Items.AddRange([Item("Bananas", "6", "fixture"), Item("Tomatoes", "500 g", "june"), Item("Milk", "2 l", "fixture"),
                             Item("Bread", "1", "june"), Item("Eggs", "10", "fixture", done: true)]);
-            Recipes.Add(new JsonObject
-            {
-                ["id"] = Id(), ["title"] = "Paprikás csirke", ["portions"] = 4, ["notes"] = "Brown the onions, add paprika and chicken.\nStir in the sour cream at the end.",
-                ["created_by"] = "fixture", ["updated"] = 1,
-                ["ingredients"] = new JsonArray(
-                    new JsonObject { ["name"] = "Chicken thighs", ["amount"] = "1 kg" }, new JsonObject { ["name"] = "Onions", ["amount"] = "2" },
-                    new JsonObject { ["name"] = "Sour cream", ["amount"] = "200 g" }, new JsonObject { ["name"] = "Paprika", ["amount"] = "2 tbsp" },
-                    new JsonObject { ["name"] = "Flour", ["amount"] = "1 tbsp" })
-            });
         }
     }
 
@@ -63,8 +55,10 @@ public static partial class GroceriesFixture
     public static async Task<HttpResponseMessage> Reply(HttpRequestMessage request, CancellationToken token)
     {
         var path = request.RequestUri!.AbsolutePath;
+        if (path == "/api/recipes/pictures") return Json(new { picture = new string('f', 64) }, HttpStatusCode.Created);
         var body = request.Content is null ? null : JsonNode.Parse(await request.Content.ReadAsStringAsync(token) is { Length: > 0 } text ? text : "{}") as JsonObject;
         await Task.Delay(120, token);
+        if (await ReadReply(request, path, body, token) is { } read) return read;
         lock (Gate)
         {
             if (path == "/api/groceries" && request.Method == HttpMethod.Get)
@@ -97,36 +91,7 @@ public static partial class GroceriesFixture
                 revision++;
                 return Json(new { revision, removed });
             }
-            if (path == "/api/recipes" && request.Method == HttpMethod.Get)
-                return Json(new { recipes = Recipes.OrderBy(recipe => (string)recipe["title"]!).Select(recipe => recipe.DeepClone()).ToArray() });
-            if (path == "/api/recipes" && request.Method == HttpMethod.Post)
-            {
-                var recipe = (JsonObject)body!.DeepClone();
-                recipe["id"] = Id(); recipe["created_by"] = "fixture"; recipe["updated"] = next;
-                Recipes.Add(recipe);
-                return Json(new { id = (string)recipe["id"]! }, HttpStatusCode.Created);
-            }
-            var id = path.Split('/')[3];
-            var found = Recipes.FirstOrDefault(recipe => (string)recipe["id"]! == id);
-            if (found is null) return Json(new { error = "This recipe was deleted." }, HttpStatusCode.NotFound);
-            if (path.EndsWith("/add", StringComparison.Ordinal))
-            {
-                var skip = body!["skip"]!.AsArray().Select(index => (int)index!).ToHashSet();
-                var factor = (double)(int)body["portions"]! / (int)found["portions"]!;
-                var ingredients = found["ingredients"]!.AsArray();
-                var count = 0;
-                for (var i = 0; i < ingredients.Count; i++)
-                {
-                    if (skip.Contains(i)) continue;
-                    Add((string)ingredients[i]!["name"]!, FamilyHub.App.Components.GroceryModels.ScaleAmount((string)ingredients[i]!["amount"]!, factor), "fixture");
-                    count++;
-                }
-                revision++;
-                return Json(new { revision, added = count });
-            }
-            if (request.Method == HttpMethod.Delete) { Recipes.Remove(found); return Json(new { ok = true }); }
-            foreach (var (key, value) in body!) found[key] = value?.DeepClone();
-            return Json(new { id });
+            return RecipeReply(request, path, body) ?? Json(new { error = "Unknown path." }, HttpStatusCode.NotFound);
         }
     }
 }

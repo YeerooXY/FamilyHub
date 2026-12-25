@@ -75,6 +75,15 @@ async function check(name, engine, options) {
         assert.equal(await field.inputValue(), '');
         assert.equal(await activeId(page), 'gro-add-field', name + ' focus stays in the field');
 
+        // The next item can be typed while the last one is still on its way.
+        await page.keyboard.type('tea');
+        await page.keyboard.press('Enter');
+        await page.keyboard.type('3 juice');
+        await row('tea').waitFor();
+        await page.waitForFunction(() => document.querySelector('#gro-add-field').value === '3 juice');
+        await page.keyboard.press('Enter');
+        await row('juice').waitFor();
+
         // Ticking moves the row to the basket; focus goes to the row in its place and the page stays still.
         const bananas = row('Bananas').getByRole('checkbox');
         const tomatoesId = await row('Tomatoes').getByRole('checkbox').getAttribute('id');
@@ -116,11 +125,11 @@ async function check(name, engine, options) {
             await row(item).locator('[aria-checked="true"]').waitFor({timeout: 5000});
         }
         const addButton = page.locator('#gro-recipe-add');
-        assert.equal((await addButton.textContent()).trim(), 'Add 3 items to the list');
+        await page.waitForFunction(() => document.querySelector('#gro-recipe-add').textContent.trim() === 'Add 3 items to the list');
         await noSideways(page, name + ' recipe');
         if (capture) await page.screenshot({path: path.join(capture, name + '-recipe.png')});
         await addButton.click();
-        await page.waitForFunction(() => document.querySelector('.gro-page [role="status"]')?.textContent.includes('3 items added'));
+        await page.waitForFunction(() => document.querySelector('#gro-recipe-add').textContent.trim() === 'Open the list');
         await page.locator('#gro-tab-list').click();
         await page.locator('#gro-add-field').waitFor(); // Blazor renders after the click; read the list, not the recipe
         await row('Chicken thighs').waitFor();
@@ -131,6 +140,8 @@ async function check(name, engine, options) {
 
         // A new recipe asks for a name first, then opens as its page.
         await page.locator('#gro-tab-recipes').click();
+        await page.locator('#gro-recipe-title').waitFor(); // the section kept its page
+        await page.locator('#gro-back').click();
         await page.locator('#gro-recipe-new').waitFor();
         await page.locator('#gro-recipe-new').click();
         await page.waitForFunction(() => document.activeElement?.id === 'gro-editor-title');
@@ -144,7 +155,7 @@ async function check(name, engine, options) {
         await page.locator('#gro-editor-save').click();
         await page.waitForFunction(() => document.activeElement?.id === 'gro-recipe-title' && document.activeElement.textContent === 'Palacsinta');
         assert.equal(await row('milk').locator('.gro-amount').textContent(), '3 dl');
-        await page.locator('#gro-recipe-back').click();
+        await page.locator('#gro-back').click();
         await page.waitForFunction(() => document.activeElement?.textContent?.includes('Palacsinta'));
         await noSideways(page, name + ' recipes');
         if (capture) await page.screenshot({path: path.join(capture, name + '-recipes.png')});
@@ -158,5 +169,6 @@ async function check(name, engine, options) {
 
 runWithFixture(async () => {
     if (capture) fs.mkdirSync(capture, {recursive: true});
-    for (const [name, engine, options] of profiles) await check(name, engine, options);
+    const only = process.argv[2]; // one profile, for running them side by side
+    for (const [name, engine, options] of profiles) if (!only || name.startsWith(only)) await check(name, engine, options);
 });

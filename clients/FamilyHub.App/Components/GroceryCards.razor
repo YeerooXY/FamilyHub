@@ -1,0 +1,35 @@
+@using static FamilyHub.App.Components.GroceryModels
+@using static FamilyHub.App.Components.GroceryPriceModels
+@* Recipes as pictures with a name and what a portion costs: the recipe book, and choosing a dinner (24 Dec 2026).
+   Recipes that are not saved yet come first. *@
+
+<ul class="gro-cards" aria-label="@L["Recipes"].Value">
+    @foreach (var draft in Drafts)
+    {
+        var title = draft.Title.Trim() is { Length: > 0 } typed ? typed : L["New recipe"].Value;
+        <li @key="@($"draft-{draft.Key}")"><button id="@($"gro-draft-{draft.Key}")" type="button" class="gro-card" @onclick="() => ChosenDraft.InvokeAsync(draft)">
+            <GroceryPicture Digest="@draft.Picture" Title="@title" Small="true" />
+            <b>@title</b><span class="gro-unsaved">@L["Not saved yet"]</span>
+        </button></li>
+    }
+    @foreach (var recipe in Recipes)
+    {
+        <li @key="@($"recipe-{recipe.Id}")"><button id="@($"gro-recipe-{recipe.Id}")" type="button" class="gro-card" @onclick="() => Chosen.InvokeAsync(recipe)">
+            <GroceryPicture Digest="@recipe.Picture" Title="@recipe.Title" Small="true" />
+            <b>@recipe.Title</b><span>@Line(recipe)</span>
+        </button></li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public GroceryBook Book { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<Recipe> Recipes { get; set; } = [];
+    [Parameter, EditorRequired] public EventCallback<Recipe> Chosen { get; set; }
+    [Parameter] public IReadOnlyList<RecipeDraft> Drafts { get; set; } = [];
+    [Parameter] public EventCallback<RecipeDraft> ChosenDraft { get; set; }
+
+    private string Line(Recipe recipe) => Book.Portion(recipe.Id) is { } price ? PortionCost(price)
+        : L[recipe.Portions == 1 ? "{0} portion" : "{0} portions", recipe.Portions].Value;
+
+    private string PortionCost(PortionPrice price) => L[price.Whole ? "{0} a portion" : "from {0} a portion", Forints(price.Cost)].Value;
+}

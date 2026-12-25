@@ -1,69 +1,172 @@
+@implements IDisposable
+@inject MusicSession Session
 @using static FamilyHub.App.Components.GroceryModels
-@* New or changed recipe: a name, portions, ingredients one per line ("1 kg chicken thighs") and the method. *@
+@* New or changed recipe (24 Dec 2026, docs/plans/groceries/recipes.png): picture, source, name, portions, ingredients one per
+   line and the method. Everything typed is kept on the device, so leaving loses nothing: a new recipe waits among the
+   recipes, a changed one offers Continue editing. The server reads the ingredient lines. *@
 
+@if (Book.Draft(Key) is { } draft)
+{
 <form class="gro-editor" @onsubmit="Save" @onsubmit:preventDefault aria-labelledby="gro-editor-title">
-    <h2 id="gro-editor-title" class="gro-recipe-title" tabindex="-1">@L[Recipe is null ? "New recipe" : "Edit recipe"]</h2>
-    <label for="gro-editor-name">@L["Name"]</label>
-    <input id="gro-editor-name" @bind="title" @bind:event="oninput" maxlength="100" autocomplete="off" aria-invalid="@(showErrors && string.IsNullOrWhiteSpace(title) ? "true" : null)" aria-describedby="gro-editor-problem" />
-    <label for="gro-editor-portions">@L["Portions"]</label>
-    <input id="gro-editor-portions" type="number" inputmode="numeric" min="1" max="50" @bind="portions" />
-    <label for="gro-editor-ingredients">@L["Ingredients"]</label>
-    <p id="gro-editor-help" class="gro-hint">@L["One per line, amount first: 1 kg chicken thighs"]</p>
-    <textarea id="gro-editor-ingredients" rows="8" @bind="ingredients" @bind:event="oninput" aria-describedby="gro-editor-help gro-editor-problem"
-              aria-invalid="@(showErrors && ParseIngredients(ingredients).Length == 0 ? "true" : null)"></textarea>
-    <label for="gro-editor-notes">@L["Method"]</label>
-    <textarea id="gro-editor-notes" rows="6" @bind="notes" maxlength="4000"></textarea>
-    <p id="gro-editor-problem" class="gro-problem" role="alert">@(showErrors ? Problem(ParseIngredients(ingredients)) : null)</p>
-    <div class="gro-sheet-actions">
-        <button type="button" id="gro-editor-cancel" class="gro-quiet" @onclick="() => Cancel.InvokeAsync()">@L["Cancel"]</button>
-        <button type="submit" id="gro-editor-save" class="gro-primary" aria-disabled="@(saving ? "true" : null)">@L["Save"]</button>
+    <div class="gro-editor-head">
+        <GroceryBack />
+        <h2 id="gro-editor-title" class="gro-page-title" tabindex="-1" aria-describedby="gro-editor-reason">@L[draft.Id is null ? "New recipe" : "Edit recipe"]</h2>
+        @if (Reason(draft) is { } reason) { <p id="gro-editor-reason" class="gro-note">@L[reason]</p> }
+    </div>
+    <div class="gro-editor-side">
+        <label class="gro-photo" data-empty="@(draft.Picture.Length == 0 ? "true" : null)">
+            @if (draft.Picture.Length > 0) { <GroceryPicture Digest="@draft.Picture" Title="@draft.Title" /> }
+            <span class="gro-photo-text">
+                @if (uploading) { <span class="fh-spinner" aria-hidden="true"></span> } else { <MusicIcon Name="image" /> }
+                <span>@L[uploading ? "Saving the picture..." : draft.Picture.Length > 0 ? "Change picture" : "Add a picture"]</span>
+            </span>
+            <InputFile id="gro-editor-picture" accept="image/jpeg,image/png,image/webp" OnChange="Picked" disabled="@uploading" />
+        </label>
+        @if (pictureProblem is not null) { <p class="gro-problem" role="alert">@L[pictureProblem]</p> }
+        <div class="gro-editor-origin">
+            <GrocerySource Link="@draft.Source" />
+            @if (draft.Picture.Length > 0) { <button id="gro-editor-picture-off" type="button" class="gro-quiet" @onclick="RemovePicture">@L["Remove picture"]</button> }
+        </div>
+        <div class="gro-editor-pair">
+            <div><label for="gro-editor-name">@L["Name"]</label>
+                <input id="gro-editor-name" @bind:get="draft.Title" @bind:set="@(text => Change(draft => draft with { Title = text ?? "" }))" @bind:event="oninput" maxlength="100" autocomplete="off"
+                       aria-invalid="@(showErrors && Unnamed(draft) ? "true" : null)" aria-describedby="gro-editor-problem" /></div>
+            <div><label for="gro-editor-portions">@L["Portions"]</label>
+                <input id="gro-editor-portions" type="number" inputmode="numeric" min="1" max="50" @bind:get="portions" @bind:set="Portion" @bind:event="oninput"
+                       aria-invalid="@(showErrors && draft.Portions is < 1 or > 50 ? "true" : null)" aria-describedby="gro-editor-problem" /></div>
+        </div>
+    </div>
+    <div class="gro-editor-main">
+        <label for="gro-editor-ingredients">@L["Ingredients"]</label>
+        <p id="gro-editor-help" class="gro-hint" data-known="@(Lines(draft.Ingredients).Length > 0 ? "true" : null)">@L["One per line, amount first: 1 kg chicken thighs"]</p>
+        <textarea id="gro-editor-ingredients" rows="@Rows(draft.Ingredients)" @bind:get="draft.Ingredients" @bind:set="@(text => Change(draft => draft with { Ingredients = text ?? "" }))" @bind:event="oninput"
+                  aria-describedby="gro-editor-help gro-editor-problem" aria-invalid="@(showErrors && Lines(draft.Ingredients).Length is 0 or > 60 ? "true" : null)"></textarea>
+        <label for="gro-editor-notes">@L["Method"]</label>
+        <textarea id="gro-editor-notes" rows="@Rows(draft.Notes)" @bind:get="draft.Notes" @bind:set="@(text => Change(draft => draft with { Notes = text ?? "" }))" @bind:event="oninput" maxlength="8000"></textarea>
+        @if (!draft.Empty)
+        {
+            <button id="gro-editor-discard" type="button" class="gro-quiet gro-danger" @onclick="Discard">@L[confirmDiscard ? "Press again to discard" : draft.Id is null ? "Discard" : "Discard changes"]</button>
+        }
+    </div>
+    <div class="gro-save">
+        <p id="gro-editor-problem" class="gro-problem" role="alert">@(showErrors && Problem(draft) is { } problem ? L[problem].Value : null)</p>
+        <button type="submit" id="gro-editor-save" class="gro-primary gro-wide" aria-disabled="@(saving || uploading ? "true" : null)">
+            @if (saving) { <span class="fh-spinner" aria-hidden="true"></span> }<span>@L["Save recipe"]</span>
+        </button>
     </div>
 </form>
+}
 
 @code {
     [CascadingParameter] public GroceriesView Host { get; set; } = default!;
-    [Parameter] public Recipe? Recipe { get; set; }
-    [Parameter] public EventCallback<Recipe> Saved { get; set; }
-    [Parameter] public EventCallback Cancel { get; set; }
+    [Parameter, EditorRequired] public GroceryBook Book { get; set; } = default!;
+    [Parameter, EditorRequired] public string Key { get; set; } = "";
 
-    private string title = "", ingredients = "", notes = "";
-    private int portions = 4;
-    private bool saving, showErrors;
+    private const int MostPicture = 900 * 1024;
+    private bool saving, uploading, showErrors, confirmDiscard;
+    private string? pictureProblem;
+    private string portions = "";
 
-    // Worked out from the fields as they stand, so the message leaves as soon as the field is fixed.
-    private string? Problem(Ingredient[] parsed) =>
-        string.IsNullOrWhiteSpace(title) ? L["Give the recipe a name."].Value
-        : parsed.Length == 0 ? L["Add at least one ingredient."].Value
-        : portions is < 1 or > 50 ? L["Portions go from 1 to 50."].Value : null;
+    protected override void OnInitialized() => portions = Book.Draft(Key)?.Portions.ToString() ?? "";
 
-    protected override void OnInitialized()
+    // The fields grow with what is in them (field-sizing in groceries.css); the rows serve browsers that cannot.
+    private static int Rows(string text) => Math.Clamp(text.Count(letter => letter == '\n') + 2, 5, 24);
+
+    private static bool Unnamed(RecipeDraft draft) => string.IsNullOrWhiteSpace(draft.Title);
+
+    // Worked out from the fields as they stand, so a message leaves as soon as its field is right.
+    private static string? Problem(RecipeDraft draft) =>
+        Unnamed(draft) ? "Give the recipe a name."
+        : draft.Portions is < 1 or > 50 ? "Portions go from 1 to 50."
+        : Lines(draft.Ingredients).Length switch { 0 => "Add at least one ingredient.", > 60 => "A recipe holds up to 60 ingredients.", _ => null };
+
+    // Why the page gave less than a whole recipe. It leaves with the first ingredient.
+    private static string? Reason(RecipeDraft draft) => Lines(draft.Ingredients).Length > 0 ? null : draft.Reason switch
     {
-        if (Recipe is { } recipe)
-            (title, portions, ingredients, notes) = (recipe.Title, recipe.Portions, IngredientsText(recipe.Ingredients), recipe.Notes);
+        "refused" => "This site does not let apps read its recipes. Type the ingredients in below.",
+        "empty" => "No ingredients were found on this page. Type them in below.",
+        "missing" => "This page does not exist any more. Check the link, or type the recipe in below.",
+        "unreachable" => "The page did not open. Check the link, or type the recipe in below.",
+        _ => null
+    };
+
+    private void Portion(string? text)
+    {
+        portions = text ?? "";
+        Change(draft => draft with { Portions = int.TryParse(portions, out var count) ? count : 0 });
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private void Change(Func<RecipeDraft, RecipeDraft> change)
     {
-        if (firstRender) await Host.Focus("gro-editor-title");
+        confirmDiscard = false;
+        if (Book.Draft(Key) is { } draft) Book.KeepDraft(change(draft));
+    }
+
+    private async Task Picked(InputFileChangeEventArgs args)
+    {
+        if (uploading || Session.Api is null) return;
+        (uploading, pictureProblem) = (true, null);
+        try
+        {
+            var jpeg = await Shrunk(args.File, 1280);
+            if (jpeg.Length > MostPicture) jpeg = await Shrunk(args.File, 900);
+            var saved = await Session.Api.SaveRecipePictureAsync(jpeg);
+            Change(draft => draft with { Picture = saved });
+        }
+        catch (Exception problem)
+        {
+            Session.Report("groceries", "picture_failed", problem);
+            pictureProblem = "The picture could not be saved. Try again, or choose another one.";
+        }
+        uploading = false;
+    }
+
+    private static async Task<byte[]> Shrunk(IBrowserFile picked, int size)
+    {
+        var file = await picked.RequestImageFileAsync("image/jpeg", size, size);
+        await using var stream = file.OpenReadStream(12 * 1024 * 1024);
+        using var memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        return memory.ToArray();
+    }
+
+    private async Task RemovePicture()
+    {
+        Change(draft => draft with { Picture = "" });
+        StateHasChanged();
+        await Task.Yield();
+        await Host.Focus("gro-editor-picture");
     }
 
     private async Task Save()
     {
-        if (saving) return;
-        var parsed = ParseIngredients(ingredients);
+        if (saving || uploading || Book.Draft(Key) is not { } draft) return;
         showErrors = true;
-        if (Problem(parsed) is not null)
+        if (Problem(draft) is not null)
         {
-            await Host.Focus(string.IsNullOrWhiteSpace(title) ? "gro-editor-name" : parsed.Length == 0 ? "gro-editor-ingredients" : "gro-editor-portions");
+            await Host.Focus(Unnamed(draft) ? "gro-editor-name" : draft.Portions is < 1 or > 50 ? "gro-editor-portions" : "gro-editor-ingredients");
             return;
         }
         saving = true;
-        var body = new { title = title.Trim(), portions, ingredients = parsed, notes = notes.Trim() };
-        var saved = Recipe is { } existing
-            ? await Host.Send((api, token) => api.RequestJsonAsync<CreatedResponse>(HttpMethod.Put, $"/api/recipes/{existing.Id}", body, token), "The recipe could not be saved. Try again.")
-            : await Host.Send((api, token) => api.RequestJsonAsync<CreatedResponse>(HttpMethod.Post, "/api/recipes", body, token), "The recipe could not be saved. Try again.");
+        var saved = await Book.Save(draft);
         saving = false;
         if (saved is null) return;
-        await Saved.InvokeAsync(new Recipe(saved.Id, body.title, portions, parsed, body.notes, Recipe?.CreatedBy ?? Host.Me, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+        if (draft.Id is null) await Host.Turn(new("recipe", saved.Id, $"gro-recipe-{saved.Id}"), "gro-recipe-title");
+        else await Host.Back("gro-recipe-title");
+    }
+
+    private async Task Discard()
+    {
+        // The first press asks again on the same button.
+        if (!confirmDiscard) { confirmDiscard = true; return; }
+        var isNew = Book.Draft(Key)?.Id is null;
+        Book.DropDraft(Key); // first, or its card shows for a moment on the way back
+        await Host.Back(isNew ? "gro-recipe-new" : "gro-recipe-edit");
+    }
+
+    // Nothing stays behind of a recipe that was left empty, or of a change that changed nothing.
+    public void Dispose()
+    {
+        if (Book.Draft(Key) is { } draft && (draft.Id is null ? draft.Empty : Book.Find(draft.Id) is { } recipe && !Book.Unsaved(recipe))) Book.DropDraft(Key);
     }
 }

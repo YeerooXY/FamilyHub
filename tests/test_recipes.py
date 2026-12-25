@@ -95,6 +95,19 @@ class RecipeTests(Base):
         for link in ("krumplileves", "", None, 5):
             self.assertEqual(self.post(a, token, f"{RECIPES}/read", json={"link": link}).status_code, 400, link)
 
+    def test_typed_lines_are_read_like_a_page(self):
+        a, token = self.selected("sample-a")
+        answer = self.post(a, token, RECIPES, json={"title": "Lecsó", "portions": 4, "notes": "", "ingredients": [
+            "1,5 kg paprika, felkarikázva", "A tetejére:", "2 fej hagyma finomra vágva", "SONKA", " 1 csipet  só", "só és bors", {"name": "Zsír", "amount": "2 ek", "note": ""}]})
+        self.assertEqual(answer.status_code, 201, answer.text)
+        read = [("paprika", "1.5 kg", "felkarikázva"), ("hagyma", "2 fej", "finomra vágva"), ("SONKA", "", ""), ("só", "1 csipet", ""), ("só", "", ""), ("bors", "", ""), ("Zsír", "2 ek", "")]
+        self.assertEqual([(entry["name"], entry["amount"], entry["note"]) for entry in answer.json["recipe"]["ingredients"]], read)
+        self.assertEqual(answer.json["recipe"], self.saved(a, answer.json["id"]), "the answer is the recipe as it was saved")
+        changed = self.put(a, token, f"{RECIPES}/{answer.json['id']}", json={"title": "Lecsó", "portions": 4, "notes": "", "ingredients": ["2 kg paprika"]})
+        self.assertEqual(changed.json["recipe"]["ingredients"], [{"name": "paprika", "amount": "2 kg", "note": ""}])
+        for lines in (["x" * 301], ["só és bors"] * 31, ["1 tojás"] * 61, [5]):
+            self.assertEqual(self.post(a, token, RECIPES, json={"title": "Lecsó", "portions": 4, "ingredients": lines}).status_code, 400, lines[0])
+
     def test_an_older_app_keeps_what_it_does_not_know(self):
         a, token = self.selected("sample-a")
         picture = self.post(a, token, f"{RECIPES}/pictures", data=png(300, 500), content_type="image/png").json["picture"]
@@ -107,10 +120,12 @@ class RecipeTests(Base):
         self.put(a, token, f"{RECIPES}/{recipe_id}", json={"title": "Répaleves", "portions": 4, "source": "", "picture": "", "ingredients": [{"name": "répa", "amount": "3", "note": ""}]})
         recipe = self.saved(a, recipe_id)
         self.assertEqual((recipe["source"], recipe["picture"], recipe["ingredients"][0]["note"]), ("", "", ""), "this version clears them on purpose")
+        saved = self.post(a, token, RECIPES, json={"title": "Régi vázlat", "portions": 4, "picture": "0" * 64, "ingredients": ["1 tojás"]})
+        self.assertEqual((saved.status_code, saved.json["recipe"]["picture"]), (201, ""), "a picture that is gone does not stop the recipe")
 
     def test_recipes_that_are_refused(self):
         a, token = self.selected("sample-a")
-        for change in ({"source": "javascript:alert(1)"}, {"source": "https://a b"}, {"picture": "0" * 64}, {"picture": "../../config"}, {"notes": "x" * 8001}, {"portions": 0},
+        for change in ({"source": "javascript:alert(1)"}, {"source": "https://a b"}, {"picture": "../../config"}, {"notes": "x" * 8001}, {"portions": 0},
                        {"ingredients": [{"name": "Só", "amount": "", "note": "x" * 81}]}, {"ingredients": [{"name": "Só", "price": 5}]}):
             with self.subTest(list(change)):
                 answer = self.post(a, token, RECIPES, json={"title": "Leves", "portions": 4, "ingredients": [], **change})
@@ -124,7 +139,7 @@ class RecipeTests(Base):
         kept, lost = (self.post(a, token, f"{RECIPES}/pictures", data=png(200, 100, colour), content_type="image/png").json["picture"] for colour in ((1, 200, 3), (200, 1, 3)))
         self.recipe(a, token, picture=kept)
         for path in pictures.folder.iterdir():
-            os.utime(path, (time.time() - 2 * 86400,) * 2)
+            os.utime(path, (time.time() - 31 * 86400,) * 2)
         self.post(a, token, f"{RECIPES}/pictures", data=png(100, 100), content_type="image/png")
         self.assertEqual((pictures.has(kept), pictures.has(lost), len(list(pictures.folder.iterdir()))), (True, False, 4))
         self.assertEqual(self.go(a, "GET", f"{RECIPES}/pictures/{lost}").status_code, 404)

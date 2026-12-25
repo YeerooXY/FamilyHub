@@ -1,0 +1,170 @@
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.GroceryModels
+@using static FamilyHub.App.Components.GroceryPriceModels
+@* The dinners of the next seven days (24 Dec 2026, docs/plans/groceries/recipes.png). A day holds up to four dishes. What the
+   dinners need goes on the shopping list once: the button counts only what is not on the list yet. *@
+
+<h2 class="gro-view-title">@L["This week"]</h2>
+@if (Book.WeekFailed || Book.Failed)
+{
+    <Notice Id="gro-week-error" Level="error" Message="@L["The week could not load. Check your connection and try again."].Value" ActionLabel="@L["Retry"].Value" Action="Load" FocusTarget="#gro-tab-week" />
+}
+else if (Book.Dinners is null || Book.Recipes is null)
+{
+    <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading the week..."]</p>
+}
+else if (Book.Recipes.Length == 0)
+{
+    <p class="gro-empty">@L["Save a recipe first. Then plan your dinners here."]</p>
+    <button id="gro-week-recipes" type="button" class="gro-primary gro-start" @onclick="Host.OpenRecipes">@L["Go to Recipes"]</button>
+}
+else
+{
+    var planned = Dishes.Any();
+    <div class="gro-columns" data-side="@(planned ? "true" : null)">
+        <ol class="gro-days gro-rows">
+            @for (var i = 0; i < 7; i++)
+            {
+                var day = Book.FirstDay.AddDays(i);
+                var dishes = Dishes.Where(dish => dish.Dinner.Day == day).ToArray();
+                <li @key="@($"day-{day:O}")" class="gro-day" data-today="@(i == 0 ? "true" : null)">
+                    <span class="gro-day-name"><span aria-hidden="true">@(i == 0 ? L["Today"].Value : Named(day, "ddd"))</span><span class="sr">@(i == 0 ? L["Today"].Value : Named(day, "dddd"))</span></span>
+                    <div class="gro-dishes">
+                        @foreach (var (dinner, recipe) in dishes)
+                        {
+                            <button @key="@($"dinner-{dinner.Id}")" id="@($"gro-dinner-{dinner.Id}")" type="button" class="gro-dinner" aria-haspopup="dialog" @onclick="() => Open(dinner)">
+                                <GroceryPicture Digest="@recipe.Picture" Title="@recipe.Title" Small="true" />
+                                <span class="gro-lines"><b>@recipe.Title</b>@if (dinner.Portions != recipe.Portions) { <span class="gro-shop">@L[dinner.Portions == 1 ? "{0} portion" : "{0} portions", dinner.Portions]</span> }</span>
+                            </button>
+                        }
+                        @if (dishes.Length == 0)
+                        {
+                            <button id="@($"gro-plan-{day:O}")" type="button" class="gro-dinner" data-free="true" @onclick="@(() => Host.OpenDinner(day, $"gro-plan-{day:O}"))">
+                                <span class="gro-picture gro-slot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span>
+                                <span class="gro-lines">@L["Add a dinner"]</span>
+                            </button>
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+        @if (planned)
+        {
+            <div class="gro-side">
+                @if (Book.WeekPrices is not { Rows.Length: 0 }) { <GroceryTotal Id="gro-plan-open" Prices="Book.WeekPrices?.Prices" Open="() => Host.OpenPlan(Plan)" /> }
+                <button id="gro-week-add" type="button" class="gro-primary gro-wide" aria-disabled="@(adding ? "true" : null)" @onclick="() => Book.ToAdd == 0 ? Host.OpenList() : Add()">
+                    @(Book.ToAdd == 0 ? L["Open the list"] : Book.ToAdd == 1 ? L["Add 1 item to the list"] : L["Add {0} items to the list", Book.ToAdd])
+                </button>
+            </div>
+        }
+    </div>
+}
+
+<dialog id="gro-dinner-sheet" class="popup-panel popup-centered animated-dialog" aria-labelledby="gro-dinner-title" data-return-focus="gro-tab-week">
+    @if (open is { } chosen && Book.Find(chosen.Recipe) is { } cooked)
+    {
+        <div class="dialog-heading">
+            <h2 id="gro-dinner-title" tabindex="-1">@cooked.Title</h2>
+            <button type="button" id="gro-dinner-close" aria-label="@L["Close {0}", cooked.Title].Value" data-popup-close><MusicIcon Name="close" /></button>
+        </div>
+        <div class="gro-dinner-sheet">
+            <GroceryStepper Id="gro-dinner-portions" Value="portions" Changed="Portion" />
+            <button id="gro-dinner-recipe" type="button" class="gro-primary gro-wide" @onclick="() => Leave(() => Host.OpenDinnerRecipe(chosen))">@L["Open the recipe"]</button>
+            <div class="gro-dinner-actions">
+                <button id="gro-dinner-swap" type="button" class="gro-back" @onclick="() => Leave(() => Host.OpenDinner(chosen.Day, OpenerOf(chosen), chosen))">@L["Cook something else"]</button>
+                @if (Dishes.Count(dish => dish.Dinner.Day == chosen.Day) < 4)
+                {
+                    <button id="gro-dinner-more" type="button" class="gro-back" @onclick="() => Leave(() => Host.OpenDinner(chosen.Day, OpenerOf(chosen)))">@L["Add another dish"]</button>
+                }
+            </div>
+            <button id="gro-dinner-remove" type="button" class="gro-quiet gro-danger" @onclick="Remove">@L["Remove from the week"]</button>
+        </div>
+    }
+</dialog>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public GroceryBook Book { get; set; } = default!;
+
+    private Dinner? open;
+    private int portions, run;
+    private bool adding;
+
+    private IEnumerable<(Dinner Dinner, Recipe Recipe)> Dishes =>
+        (Book.Dinners ?? []).Select(dinner => (Dinner: dinner, Recipe: Book.Find(dinner.Recipe))).Where(dish => dish.Recipe is not null).Select(dish => (dish.Dinner, dish.Recipe!));
+
+    private GroceriesView.PlanSource Plan => new(() => (Book.WeekPrices?.Rows ?? []).Select(row => (row.Id, row.Name)), () => Book.WeekPrices?.Prices, Book.LoadWeekPrices);
+
+    private string Named(DateOnly day, string form) => day.ToString(form, Words(Language.Hungarian));
+
+    private static string OpenerOf(Dinner dinner) => $"gro-dinner-{dinner.Id}";
+
+    private async Task Load()
+    {
+        await Book.Load();
+        await Book.LoadWeek();
+    }
+
+    private async Task Open(Dinner dinner)
+    {
+        (open, portions) = (dinner, dinner.Portions);
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "gro-dinner-sheet", "gro-dinner-title", OpenerOf(dinner));
+    }
+
+    // Each press counts at once; the last number is sent when the presses stop, or when the sheet leads elsewhere.
+    private async Task Portion(int value)
+    {
+        portions = value;
+        var mine = ++run;
+        await Task.Delay(400);
+        if (mine == run) await SendPortions();
+    }
+
+    private async Task SendPortions()
+    {
+        run++;
+        if (open is not { } dinner || dinner.Portions == portions) return;
+        open = dinner with { Portions = portions };
+        if (await Host.ChangeDinner(dinner.Id, new { portions })) await Book.LoadWeek();
+        else portions = dinner.Portions;
+    }
+
+    private async Task Leave(Func<Task> next)
+    {
+        await SendPortions();
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "gro-dinner-sheet", "gro-tab-week");
+        await next();
+    }
+
+    private async Task Remove()
+    {
+        if (open is not { } dinner) return;
+        run++;
+        var others = Dishes.Where(dish => dish.Dinner.Day == dinner.Day && dish.Dinner.Id != dinner.Id).ToArray();
+        if (!await Host.DropDinner(dinner.Id)) return;
+        await Book.LoadWeek();
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "gro-dinner-sheet", others.Length > 0 ? OpenerOf(others[0].Dinner) : $"gro-plan-{dinner.Day:O}");
+        Host.Announce(L["{0} removed from the week", Book.Find(dinner.Recipe)?.Title ?? ""].Value);
+        open = null;
+    }
+
+    private async Task Add()
+    {
+        if (adding) return;
+        adding = true;
+        var added = await Host.Send((api, token) => api.RequestJsonAsync<AddRecipeResponse>(HttpMethod.Post, $"/api/recipes/week/add?from={Book.FirstDay:O}", new { }, token), "The ingredients could not be added. Try again.");
+        if (added is not null)
+        {
+            Host.Announce(added.Added == 1 ? L["1 item added to the list"].Value : L["{0} items added to the list", added.Added].Value);
+            await Book.LoadWeek();
+            await Host.ReloadList();
+            // The button now opens the list; a second press meant for adding does nothing.
+            await Task.Delay(400);
+        }
+        adding = false;
+    }
+}

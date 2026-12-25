@@ -86,7 +86,7 @@ app.MapPost("/fixture/better-quality/{state}", BetterQualityFixture.State);
 app.MapPost("/fixture/better-quality-visible/{visible:bool}", BetterQualityFixture.SetVisible);
 app.MapPost("/fixture/listening-request/{show:bool}", (bool show) => FixtureApi.ListenRequest = show);
 app.MapPost("/fixture/remote-playing/{show:bool}", (bool show) => FixtureApi.RemotePlaying = show);
-app.MapPost("/fixture/groceries/{state}", (string state) => { MusicPopupHost.GroceriesFixture.Reset(state == "empty"); return Results.Ok(); });
+app.MapPost("/fixture/groceries/{state}", (string state) => { MusicPopupHost.GroceriesFixture.Reset(state); return Results.Ok(); });
 app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
 {
     FixtureApi.SimilarRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -12,7 +12,7 @@ import time
 from . import public_fetch
 from .resources import audio_command
 
-DOWNLOAD, WAIT, UNUSED = 8 * 1024 * 1024, 10, 24 * 3600
+DOWNLOAD, WAIT, UNUSED = 8 * 1024 * 1024, 10, 30 * 24 * 3600
 LARGE = "scale='if(gte(iw,ih),min(1280,iw),-2)':'if(gte(iw,ih),-2,min(1280,ih))'"
 SMALL = "scale=480:360:force_original_aspect_ratio=increase:force_divisible_by=2"
 KINDS = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"RIFF")
@@ -78,7 +78,7 @@ class RecipePictures:
         return ""
 
     def tidy(self, used):
-        """Removes pictures that no recipe uses and that are older than a day: a link read and never saved leaves one."""
+        """Removes pictures that no recipe uses and that are older than a month: a recipe can wait that long on someone's device."""
         for path in self.folder.glob("*.jpg"):
             try:
                 if path.stem.removesuffix("-s") not in used and time.time() - path.stat().st_mtime > UNUSED:

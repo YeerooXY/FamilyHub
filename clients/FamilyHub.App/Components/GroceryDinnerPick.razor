@@ -1,0 +1,47 @@
+@using static FamilyHub.App.Components.GroceryModels
+@* Which recipe is for dinner on a day: the recipe book again, where a tap plans the dish. *@
+
+<GroceryBack />
+<h2 id="gro-dinner-day" class="gro-page-title" tabindex="-1">@Title</h2>
+<div class="gro-add gro-find">
+    <label class="sr" for="gro-dinner-find">@L["Find a recipe"]</label>
+    <input id="gro-dinner-find" @bind="words" @bind:event="oninput" placeholder="@L["Find a recipe"].Value" maxlength="100" autocomplete="off" enterkeyhint="search" />
+</div>
+@if (Found.Length == 0)
+{
+    <p class="gro-empty" role="status">@L["No recipe with this name."]</p>
+}
+else
+{
+    <GroceryCards Book="Book" Recipes="Found" Chosen="Choose" />
+}
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public GroceryBook Book { get; set; } = default!;
+    [Parameter, EditorRequired] public DateOnly Day { get; set; }
+    // The dish that makes way for the new one; without it the new one is added to the day.
+    [Parameter] public Dinner? Instead { get; set; }
+
+    private string words = "";
+    private bool planning;
+
+    private Recipe[] Found => Matching(Book.Recipes, words);
+
+    private string Title => Day == Book.FirstDay ? L["Dinner today"].Value : L["Dinner on {0}", Day.ToString("dddd", Words(Language.Hungarian))].Value;
+
+    private async Task Choose(Recipe recipe)
+    {
+        if (planning) return;
+        planning = true;
+        var id = Instead is { } dinner
+            ? await Host.ChangeDinner(dinner.Id, new { recipe = recipe.Id, portions = recipe.Portions }) ? dinner.Id : null
+            : (await Host.Send((api, token) => api.RequestJsonAsync<SavedRecipe>(HttpMethod.Post, "/api/recipes/week", new { day = Day.ToString("O"), recipe = recipe.Id, portions = recipe.Portions }, token),
+                "The dinner could not be planned. Try again.", gone: "This recipe was deleted on another device.", full: "This day already has four dishes."))?.Id;
+        planning = false;
+        if (id is null) return;
+        await Book.LoadWeek();
+        await Host.Back($"gro-dinner-{id}");
+        Host.Announce(L["{0} planned", recipe.Title].Value);
+    }
+}

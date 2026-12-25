@@ -62,7 +62,7 @@ async function check(name, engine, options) {
         assert.equal(plain(await screen.locator('.gro-total[data-best]').innerText()).replace(/\s+/g, ' '), 'Lidl 1 358 Ft Cheapest', name);
         assert.equal(await page.locator('#gro-sort-shops').count(), 0);
         assert.match(plain(await screen.locator('.gro-plan').innerText()), /Not found here: Bread/, name + ' Spar says what it lacks');
-        await page.locator('#gro-plan-back').click();
+        await page.locator('#gro-back').click();
         await focused(page, 'gro-plan-open');
 
         // A new item gets its price without a refresh, and a second shop becomes worth it.
@@ -84,7 +84,7 @@ async function check(name, engine, options) {
         assert.equal(cut, 0, name + ' a price overlaps its neighbour');
         await noSideways(page, name + ' priced list');
         const right = async selector => { const box = await page.locator(selector).boundingBox(); return box.x + box.width; };
-        assert(Math.abs(await right('#gro-add-button') - await right('#gro-plan-open')) < 1, name + ' the add field lines up with the rows');
+        assert(Math.abs(await right('#gro-add-button') - await right('.gro-items >> nth=0')) < 1, name + ' the add field lines up with the rows');
         await page.evaluate(() => { scrollTo(0, 0); document.querySelector('#content')?.scrollTo(0, 0); });
         await shot(page, 'list');
 
@@ -120,8 +120,10 @@ async function check(name, engine, options) {
         const radius = id => page.locator(id).evaluate(node => getComputedStyle(node).borderRadius);
         assert.equal(await radius('#gro-edit-aisle'), await radius('#gro-edit-amount'), name + ' fields share one shape');
         await shot(page, 'item');
-        assert(await page.evaluate(() => { const r = document.querySelector('#gro-save').getBoundingClientRect();
-            return r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('#gro-save') !== null; }), name + ' Save in reach');
+        // The sheet may still be sliding in.
+        await page.waitForFunction(() => { const r = document.querySelector('#gro-save').getBoundingClientRect();
+            return r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('#gro-save'); }, null, {timeout: 3000})
+            .catch(() => assert.fail(name + ' Save in reach'));
         await sheet.getByRole('radio', {name: /^penny own brand/}).check();
         await sheet.locator('#gro-save').click();
         await sheet.waitFor({state: 'hidden'});

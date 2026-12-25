@@ -21,14 +21,26 @@ public static partial class GroceriesFixture
         ["Milk"] = new() { ["lidl"] = 590, ["penny"] = 590, ["spar"] = 590 },
         ["Pork chops"] = new() { ["lidl"] = 1535, ["penny"] = 1169, ["spar"] = 1565 },
         ["Bread"] = new() { ["lidl"] = 159, ["penny"] = 379 },
-        ["Eggs"] = new() { ["lidl"] = 499, ["penny"] = 749, ["spar"] = 529 }
+        ["Eggs"] = new() { ["lidl"] = 499, ["penny"] = 749, ["spar"] = 529 },
+        // The recipes' own things. Paprika has no price anywhere.
+        ["Chicken thighs"] = new() { ["lidl"] = 1099, ["penny"] = 699 },
+        ["Onions"] = new() { ["lidl"] = 28, ["penny"] = 60 },
+        ["Sour cream"] = new() { ["lidl"] = 149, ["penny"] = 199 },
+        ["Flour"] = new() { ["lidl"] = 199, ["penny"] = 189 },
+        ["Potatoes"] = new() { ["lidl"] = 299, ["penny"] = 399 },
+        ["Minced beef"] = new() { ["lidl"] = 1699, ["penny"] = 1899 },
+        ["Spaghetti"] = new() { ["lidl"] = 349, ["penny"] = 299 },
+        ["Beef shin"] = new() { ["lidl"] = 2990 },
+        ["Green peppers"] = new() { ["lidl"] = 1080, ["penny"] = 1190 },
+        ["Smoked sausage"] = new() { ["lidl"] = 1290, ["penny"] = 990 }
     };
     static readonly List<string> Shops = [];
     static readonly Dictionary<string, string> Choices = new(StringComparer.OrdinalIgnoreCase);
 
     static void ResetPrices() { Shops.Clear(); Choices.Clear(); }
 
-    static object View(Branch shop) => new { id = shop.Id, chain = shop.Chain, city = "1000 Budapest", address = shop.Address, ready = true };
+    // Penny is closed today in the recipe tests, so its prices are a day older.
+    static object View(Branch shop) => new { id = shop.Id, chain = shop.Chain, city = "1000 Budapest", address = shop.Address, ready = true, updated = shop.Chain == "Penny" && Recipes.Count > 1 ? 1797913600 : 1798000000, empty = false };
 
     static object[] Chosen() => Shops.Select(id => View(Branches.First(shop => shop.Id == id))).ToArray();
 
@@ -45,28 +57,36 @@ public static partial class GroceriesFixture
         return Shops.Where(id => costs.ContainsKey(id.Split('-')[0]) && (choice is "" or "group" || choice == id.Split('-')[0] + "-product")).ToDictionary(id => id, id => costs[id.Split('-')[0]]);
     }
 
+    // What rows of {id, name, done} cost, where all of them are cheapest, and the best pair of shops.
+    static JsonObject Priced(IReadOnlyCollection<JsonObject> rows)
+    {
+        var open = rows.Where(item => !(bool)item["done"]!).ToDictionary(item => (string)item["id"]!, CostsOf).Where(entry => entry.Value.Count > 0).ToDictionary();
+        var totals = Shops.Select(shop => new { shop, total = open.Values.Sum(costs => costs.GetValueOrDefault(shop)), missing = open.Where(entry => !entry.Value.ContainsKey(shop)).Select(entry => entry.Key).ToArray() })
+            .OrderBy(entry => entry.missing.Length).ThenBy(entry => entry.total).ToArray();
+        object? pair = null;
+        if (Shops.Contains("lidl-1") && Shops.Contains("penny-1") && open.Count > 0)
+        {
+            var second = open.Where(entry => entry.Value.GetValueOrDefault("penny-1", 99999) < entry.Value.GetValueOrDefault("lidl-1", 99999)).Select(entry => entry.Key).ToArray();
+            var total = open.Values.Sum(costs => costs.Values.Min());
+            if (second.Length > 0) pair = new { shops = new[] { "lidl-1", "penny-1" }, total, saves = totals[0].total - total, missing = Array.Empty<string>(), second };
+        }
+        return System.Text.Json.JsonSerializer.SerializeToNode(new
+        {
+            shops = Chosen(), fetching = false, failed = false, updated = 1797913600,
+            items = rows.Select(item => (Id: (string)item["id"]!, Costs: CostsOf(item))).Where(entry => entry.Costs.Count > 0)
+                .ToDictionary(entry => entry.Id, entry => entry.Costs.ToDictionary(cost => cost.Key, cost => Offer(cost.Key.Split('-')[0], cost.Value))),
+            totals = open.Count > 0 && Shops.Count > 0 ? totals : [], pair
+        })!.AsObject();
+    }
+
     static HttpResponseMessage? PriceReply(HttpRequestMessage request, string path, JsonObject? body)
     {
         var query = Uri.UnescapeDataString(request.RequestUri!.Query.Replace("?q=", ""));
         if (path == "/api/groceries/prices")
         {
-            var open = Items.Where(item => !(bool)item["done"]!).ToDictionary(item => (string)item["id"]!, CostsOf).Where(entry => entry.Value.Count > 0).ToDictionary();
-            var totals = Shops.Select(shop => new { shop, total = open.Values.Sum(costs => costs.GetValueOrDefault(shop)), missing = open.Where(entry => !entry.Value.ContainsKey(shop)).Select(entry => entry.Key).ToArray() })
-                .OrderBy(entry => entry.missing.Length).ThenBy(entry => entry.total).ToArray();
-            object? pair = null;
-            if (Shops.Contains("lidl-1") && Shops.Contains("penny-1") && open.Count > 0)
-            {
-                var second = open.Where(entry => entry.Value.GetValueOrDefault("penny-1", 99999) < entry.Value.GetValueOrDefault("lidl-1", 99999)).Select(entry => entry.Key).ToArray();
-                var total = open.Values.Sum(costs => costs.Values.Min());
-                if (second.Length > 0) pair = new { shops = new[] { "lidl-1", "penny-1" }, total, saves = totals[0].total - total, missing = Array.Empty<string>(), second };
-            }
-            return Json(new
-            {
-                revision, shops = Chosen(), fetching = false, failed = false, updated = 1798000000,
-                items = Items.Select(item => (Id: (string)item["id"]!, Costs: CostsOf(item))).Where(entry => entry.Costs.Count > 0)
-                    .ToDictionary(entry => entry.Id, entry => entry.Costs.ToDictionary(cost => cost.Key, cost => Offer(cost.Key.Split('-')[0], cost.Value))),
-                totals = open.Count > 0 && Shops.Count > 0 ? totals : [], pair
-            });
+            var answer = Priced(Items);
+            answer["revision"] = revision;
+            return Json(answer);
         }
         if (path == "/api/groceries/shops")
         {

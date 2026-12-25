@@ -7,11 +7,14 @@
    The add button is never marked disabled for an empty field: Enter submits by clicking it, app.js drops clicks on
    aria-disabled controls, and the mark lags the last keystrokes, so a quick Enter after typing was lost. *@
 
+<h2 class="gro-view-title">@L["Shopping list"]</h2>
+<div class="gro-columns" data-side="@(Loaded && Items.Count > 0 && Prices is not null ? "true" : null)">
 <form class="gro-add" @onsubmit="Add" @onsubmit:preventDefault>
     <label class="sr" for="gro-add-field">@L["Add an item"]</label>
-    <input id="gro-add-field" @bind="entry" @bind:event="oninput" placeholder="@L["Add an item"].Value" maxlength="120" autocomplete="off" enterkeyhint="done" />
-    <button id="gro-add-button" type="submit" aria-label="@L["Add to the list"].Value" title="@L["Add to the list"].Value" aria-disabled="@(adding ? "true" : null)">
+    <input id="gro-add-field" @bind="Host.Entry" @bind:event="oninput" placeholder="@L["Add an item"].Value" maxlength="120" autocomplete="off" enterkeyhint="done" />
+    <button id="gro-add-button" type="submit" aria-label="@L["Add to the list"].Value" title="@L["Add to the list"].Value" data-sending="@(sending > 0 ? "true" : null)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        @if (sending > 0) { <span class="fh-spinner" aria-hidden="true"></span> }
     </button>
 </form>
 
@@ -25,19 +28,18 @@ else if (Items.Count == 0)
 }
 else
 {
-    @* The answer first: where the whole list is cheapest today. It opens Where to shop. *@
+    @* The answer first: where the whole list is cheapest today. Wide windows keep it beside the rows. *@
     @if (Prices is not null)
     {
-        <button id="gro-plan-open" type="button" class="gro-plan-open" @onclick="Host.ShowPlan">
-            <span class="gro-lines"><b>@Best.Title</b>@if (Best.Note.Length > 0) { <span class="gro-shop">@Best.Note</span> }</span>
-            @if (Best.Total is { } total) { <span class="gro-price">@Forints(total)</span> }
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-        </button>
-        @if (Sorted.Length > 0)
-        {
-            <button id="gro-sort-aisles" type="button" class="gro-back" @onclick="() => Host.SortByShops([])">@L["Sort by aisle"]</button>
-        }
+        <div class="gro-side">
+            <GroceryTotal Id="gro-plan-open" Prices="Prices" Open="Host.OpenListPlan" />
+            @if (Sorted.Length > 0)
+            {
+                <button id="gro-sort-aisles" type="button" class="gro-back" @onclick="() => Host.SortByShops([])">@L["Sort by aisle"]</button>
+            }
+        </div>
     }
+    <div class="gro-rows">
     @foreach (var (id, label, group) in Groups())
     {
         <h2 @key="@($"heading-{id}")" class="gro-heading" id="@($"gro-aisle-{id}")">@label</h2>
@@ -45,7 +47,7 @@ else
             @foreach (var item in group) { @Row(item) }
         </ul>
     }
-    var basket = Items.Where(item => item.Done).OrderBy(item => item.DoneAt).ToList();
+    @{ var basket = Items.Where(item => item.Done).OrderBy(item => item.DoneAt).ToList(); }
     @if (basket.Count > 0)
     {
         <div class="gro-basket-heading">
@@ -56,7 +58,9 @@ else
             @foreach (var item in basket) { @Row(item) }
         </ul>
     }
+    </div>
 }
+</div>
 
 <dialog id="gro-item-sheet" class="popup-panel animated-dialog gro-sheet" aria-labelledby="gro-sheet-title" data-return-focus="gro-add-field">
     @if (editing is { } edited)
@@ -76,7 +80,7 @@ else
                         @foreach (var (aisle, label) in Aisles) { <option value="@aisle">@L[label]</option> }
                     </select></div>
             </div>
-            @if (Prices is { Shops.Length: > 0 }) { <GroceryProductPick @key="editing" @ref="pick" Item="edited" /> }
+            @if (Prices is { Shops.Length: > 0 }) { <GroceryProductPick @key="editing" @ref="pick" Item="edited" Prices="Prices" /> }
             <div class="gro-sheet-actions">
                 <button type="button" id="gro-delete" class="gro-quiet gro-danger" @onclick="Delete">@L["Delete"]</button>
                 <button type="submit" id="gro-save" class="gro-primary">@L["Save"]</button>
@@ -107,32 +111,18 @@ else
         var open = Items.Where(item => !item.Done).ToList();
         IEnumerable<(string Id, string Label)> headings = Sorted.Length == 0
             ? Aisles.Select(aisle => (aisle.Id, L[aisle.Label].Value))
-            : [.. Sorted.Select(id => (id, Host.ShopName(id))), ("anywhere", L["No price"].Value)];
+            : [.. Sorted.Select(id => (id, ShopName(Prices, id))), ("anywhere", L["No price"].Value)];
         var order = Aisles.Select((aisle, index) => (aisle.Id, index)).ToDictionary(entry => entry.Id, entry => entry.index);
         foreach (var (id, label) in headings)
             if (open.Where(item => GroupOf(item) == id).OrderBy(item => order.GetValueOrDefault(item.Aisle, 99)).ToList() is { Count: > 0 } group)
                 yield return (id, label, group);
     }
 
-    private (string Title, string Note, int? Total) Best
-    {
-        get
-        {
-            if (Prices is not { Shops.Length: > 0 } prices) return (L["See prices at your shops"].Value, L["Choose the shops your family uses"].Value, null);
-            if (prices.Totals.Length == 0) return (L["Where to shop"].Value, prices.Fetching ? L["Getting today's prices"].Value : L["No prices for this list"].Value, null);
-            var one = prices.Totals[0];
-            if (prices.Pair is { } pair && (pair.Saves >= WorthASecondShop || pair.Missing.Length < one.Missing.Length))
-                return (L["{0} and {1}", Host.ShopName(pair.Shops[0]), Host.ShopName(pair.Shops[1])].Value,
-                        pair.Saves > 0 ? L["{0} less than {1} alone", Forints(pair.Saves), Host.ShopName(one.Shop)].Value : L["Together they have the most of your list"].Value, pair.Total);
-            return (Host.ShopName(one.Shop), prices.Totals.Length > 1 ? L["Cheapest for this list"].Value : "", one.Total);
-        }
-    }
-
     // Under a name: where it is cheapest, and the amount the price is for when the list does not say.
     private string Where(Item item, IReadOnlyDictionary<string, Offer> offers, Offer offer)
     {
         if (Sorted.Length > 0) return offer.Name;
-        var shops = offers.Where(entry => entry.Value.Cost == offer.Cost).Select(entry => Host.ShopName(entry.Key)).ToArray();
+        var shops = offers.Where(entry => entry.Value.Cost == offer.Cost).Select(entry => ShopName(Prices, entry.Key)).ToArray();
         var where = shops.Length switch
         {
             1 => shops[0],
@@ -143,8 +133,7 @@ else
         return offer.For is { Length: > 0 } amount ? L["{0}, for {1}", where, amount].Value : where;
     }
 
-    private string entry = "";
-    private bool adding;
+    private int sending; // items on their way; the next one can be typed and sent meanwhile
     private Item? editing;
     private string editName = "", editAmount = "", editAisle = "other";
 
@@ -176,13 +165,18 @@ else
 
     private async Task Add()
     {
-        if (adding || string.IsNullOrWhiteSpace(entry)) return;
-        var (name, amount) = SplitEntry(entry);
-        adding = true;
+        // groceries.js empties the field on Enter: emptied from here, it would wipe the letters typed in the meantime.
+        var typed = Host.Entry;
+        if (string.IsNullOrWhiteSpace(typed)) return;
+        var (name, amount) = SplitEntry(typed);
+        sending++;
         var added = await Host.Send((api, token) => api.RequestJsonAsync<ItemResponse>(HttpMethod.Post, "/api/groceries/items", new { name, amount }, token), "The item could not be added. Try again.");
-        adding = false;
-        if (added is null) return;
-        entry = "";
+        sending--;
+        if (added is null) // it comes back, unless the next one is already being typed
+        {
+            if (Host.Entry.Length == 0) Host.Entry = typed;
+            return;
+        }
         Host.Replace(added.Item);
         Host.Announce(L["{0} added to {1}", added.Item.Name, L[AisleLabel(added.Item.Aisle)].Value].Value);
     }

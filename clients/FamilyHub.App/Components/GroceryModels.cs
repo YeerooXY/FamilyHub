@@ -1,10 +1,11 @@
+using System.Text;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace FamilyHub.App.Components;
 
-// The family's shopping list and recipes (17 Dec 2026). The server (music_web/groceries.py) sorts items into aisles,
-// merges an item added twice and remembers aisle moves; the app shows the list and sends changes.
+// The family's shopping list, recipes and dinners (17 and 24 Dec 2026). The server (music_web/groceries.py, recipe_routes.py)
+// sorts items into aisles, reads recipe lines and web pages, and remembers what is at home; the app shows it and sends changes.
 public static partial class GroceryModels
 {
     public sealed record Item(
@@ -15,16 +16,32 @@ public static partial class GroceryModels
     public sealed record ListResponse(long Revision, bool Changed, Item[]? Items);
     public sealed record ItemResponse(long Revision, Item Item);
     public sealed record RevisionResponse(long Revision);
+    public sealed record OkResponse(bool Ok);
     public sealed record AddRecipeResponse(long Revision, int Added);
 
-    public sealed record Ingredient(string Name, string Amount);
+    // Note is for the cook ("finely chopped"); the shopping list and the prices use the name and the amount.
+    public sealed record Ingredient(string Name, string Amount, string? Note = null);
 
+    // Home holds the places of the ingredients that are at home.
     public sealed record Recipe(
         string Id, string Title, int Portions, Ingredient[] Ingredients, string Notes,
-        [property: JsonPropertyName("created_by")] string CreatedBy, long Updated);
+        [property: JsonPropertyName("created_by")] string CreatedBy, long Updated,
+        string? Source = null, string? Picture = null, int[]? Home = null);
 
     public sealed record RecipesResponse(Recipe[] Recipes);
-    public sealed record CreatedResponse(string Id);
+    public sealed record SavedRecipe(string Id, Recipe? Recipe);
+    public sealed record ReadRecipe(string Title, int Portions, Ingredient[] Ingredients, string Notes, string Source, string Picture);
+    public sealed record ReadResponse(string? Saved, ReadRecipe? Recipe, string? Reason);
+
+    // A recipe on its way to the book: new (Id null) or changed. The device keeps it until it is saved or discarded.
+    public sealed record RecipeDraft(
+        string Key, string? Id, string Title, int Portions, string Ingredients, string Notes, string Source, string Picture, string? Reason = null)
+    {
+        [JsonIgnore] public bool Empty => string.IsNullOrWhiteSpace(Title + Ingredients + Notes) && Picture.Length == 0;
+    }
+
+    public sealed record Dinner(string Id, DateOnly Day, string Recipe, int Portions, int Added);
+    public sealed record WeekResponse(Dinner[] Dinners, [property: JsonPropertyName("to_add")] int ToAdd);
 
     // Shop order, as the server sends it. Labels are catalogue keys.
     public static readonly (string Id, string Label)[] Aisles =
@@ -53,13 +70,24 @@ public static partial class GroceryModels
     // "500g" reads as "500 g", matching the server's amounts.
     private static string Tidy(string amount) => Regex.Replace(amount.Trim(), @"^(\d+(?:[.,/]\d+)?)(\p{L})", "$1 $2");
 
-    // Recipe ingredients are written one per line, in the same form as a list entry.
-    public static Ingredient[] ParseIngredients(string text) =>
-        text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0)
-            .Select(SplitEntry).Select(entry => new Ingredient(Clip(entry.Name, 80), Clip(entry.Amount, 30))).Take(60).ToArray();
-
+    // The editor shows an ingredient as a line, "2 onions, finely chopped", and the server reads the lines back.
     public static string IngredientsText(IEnumerable<Ingredient> ingredients) =>
-        string.Join('\n', ingredients.Select(ingredient => string.IsNullOrEmpty(ingredient.Amount) ? ingredient.Name : $"{ingredient.Amount} {ingredient.Name}"));
+        string.Join('\n', ingredients.Select(entry => $"{entry.Amount} {entry.Name}".Trim() + (string.IsNullOrEmpty(entry.Note) ? "" : ", " + entry.Note)));
+
+    public static string[] Lines(string text) => text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+
+    // The method as steps; a number someone typed in front is left out, because the page numbers them itself.
+    public static string[] Steps(string notes) => Lines(notes).Select(line => Regex.Replace(line, @"^\d{1,2}[.)]\s+", "")).ToArray();
+
+    // The recipes whose name holds every typed word, whatever its accents or capitals.
+    public static bool Matches(string title, string words) => Fold(title) is var name && Fold(words).Split(' ', StringSplitOptions.RemoveEmptyEntries).All(name.Contains);
+
+    public static Recipe[] Matching(Recipe[]? recipes, string words) => (recipes ?? []).Where(recipe => Matches(recipe.Title, words)).ToArray();
+
+    // Names of days and months in the app's language, whatever the device is set to.
+    public static System.Globalization.CultureInfo Words(bool hungarian) => System.Globalization.CultureInfo.GetCultureInfo(hungarian ? "hu-HU" : "en-GB");
+
+    public static string Clip(string text, int length) => text.Length <= length ? text : text[..length];
 
     // A recipe amount for another number of portions, as the server works it out (groceries_aisles.scale_amount):
     // whole things round to halves and never to nothing, kg and l take over from 1000 g and ml, free text stays.
@@ -86,7 +114,20 @@ public static partial class GroceryModels
         return unit.Length == 0 ? number : $"{number} {unit}";
     }
 
-    private static string Clip(string text, int length) => text.Length <= length ? text : text[..length];
+    // The server's key for a name (groceries_aisles.fold): lower case without accents, single spaces.
+    public static string Fold(string text) =>
+        string.Join(' ', new string(text.Normalize(NormalizationForm.FormKD).Where(char.IsAscii).ToArray()).ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    // The web address someone pasted, with or without https in front; null for anything else.
+    public static string? Link(string text)
+    {
+        var trimmed = text.Trim();
+        if (trimmed.Length > 2000 || trimmed.Any(char.IsWhiteSpace)) return null;
+        if (!trimmed.Contains("://", StringComparison.Ordinal)) trimmed = Regex.IsMatch(trimmed, @"^(?:[\w-]+\.)+[a-z]{2,}/\S", RegexOptions.IgnoreCase) ? "https://" + trimmed : "";
+        return Uri.TryCreate(trimmed, UriKind.Absolute, out var link) && link.Scheme is "http" or "https" && link.Host.Contains('.') ? trimmed : null;
+    }
+
+    public static string Site(string? source) => Uri.TryCreate(source, UriKind.Absolute, out var link) && link.Scheme is "http" or "https" ? Regex.Replace(link.Host, "^(?:www|m)\\.", "") : "";
 
     // Each recipe gets its own colour and initial when it has no picture (lesson, 23 Nov 2026).
     public static int Hue(string title) => (int)((uint)title.Aggregate(17, (hash, letter) => unchecked(hash * 31 + char.ToLowerInvariant(letter))) % 12);

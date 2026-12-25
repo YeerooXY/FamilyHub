@@ -23,8 +23,10 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
 
     def sent_recipe():
         recipe = clean_recipe(body(limit=BODY))
-        if recipe is None or recipe.get("picture") and not pictures.has(recipe["picture"]):
+        if recipe is None:
             raise api_error(INVALID)
+        if recipe.get("picture") and not pictures.has(recipe["picture"]):
+            recipe["picture"] = ""  # it waited too long to be saved; the recipe itself matters more
         return recipe
 
     def find(raw):
@@ -57,14 +59,14 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
         recipe_id = book.save(None, sent_recipe(), g.user)
         if recipe_id is None:
             raise api_error("The recipe book is full.", 409)
-        return fresh(jsonify(id=recipe_id)), 201
+        return fresh(jsonify(id=recipe_id, recipe=find(recipe_id))), 201
 
     @app.put("/api/recipes/<raw_id>")
     def recipes_update(raw_id):
         require_family()
         if book.save(item_id(raw_id), sent_recipe(), g.user) is None:
             raise api_error("This recipe was deleted.", 404)
-        return fresh(jsonify(id=raw_id))
+        return fresh(jsonify(id=raw_id, recipe=find(raw_id)))
 
     @app.delete("/api/recipes/<raw_id>")
     def recipes_delete(raw_id):

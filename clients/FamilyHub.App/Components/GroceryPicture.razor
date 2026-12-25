@@ -1,0 +1,22 @@
+@inject MusicSession Session
+@using static FamilyHub.App.Components.GroceryModels
+@* A recipe's picture. Without one, or when it does not load, the recipe's own colour and initial (lesson, 23 Nov 2026). *@
+
+<span class="@($"gro-picture {Class}".Trim())" data-hue="@(Shown ? null : Hue(Title))" aria-hidden="true">
+    @if (Shown)
+    {
+        <img src="@MusicSession.ArtworkUrl(Session.ArtworkScope, $"/api/recipes/pictures/{Digest}{(Small ? "?small=1" : "")}")" alt="" loading="@(Small ? "lazy" : null)" decoding="async" @onerror="() => failed = Digest" />
+    }
+    else { @Initial(Title) }
+</span>
+
+@code {
+    [Parameter] public string? Digest { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Class { get; set; } = "";
+    [Parameter] public bool Small { get; set; }
+
+    private string? failed;
+
+    private bool Shown => Digest is { Length: > 0 } && Digest != failed && Session.Offline is not null;
+}

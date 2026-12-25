@@ -20,7 +20,7 @@ body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games
 body:has(.fit-page[data-player]:not([inert] *)) { grid-template: "header" var(--caption-height,var(--fullscreen-header-height,56px)) "main" minmax(0,1fr) "player" auto / minmax(0,1fr); }
 body:has(.fit-page[data-player]:not([inert] *)) .player-bar { display:grid; grid-area:player; }
 .workspace[data-app-view="Fitness"] { margin:0; border-radius:0; }
-.workspace[data-app-view="Fitness"] #view-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.workspace:is([data-app-view="Fitness"], [data-app-view="Groceries"]) #view-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 body:has(.workspace[data-app-view="Preferences"]) {
     grid-template:"header" 0 "main" minmax(0,1fr) / minmax(0,1fr); row-gap:0;
 }

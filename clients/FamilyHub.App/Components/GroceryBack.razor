@@ -1,0 +1,9 @@
+@* One step up: the page this one was opened from, by name. The phone's Back and the header's arrow press this button. *@
+
+<button id="gro-back" type="button" class="gro-back" data-gro-back @onclick="() => Host.Back()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><span>@Host.BackLabel</span>
+</button>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+}

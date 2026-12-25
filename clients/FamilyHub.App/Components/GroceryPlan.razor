@@ -1,14 +1,12 @@
 @inject IJSRuntime JS
 @using static FamilyHub.App.Components.GroceryModels
 @using static FamilyHub.App.Components.GroceryPriceModels
-@* Where to shop (23 Dec 2026, docs/plans/groceries/prices.png): the list's total at each of the family's shops, the best
-   pair of shops, what has no price, and the family's own choice of shops. *@
+@* Where to shop (23 Dec 2026, docs/plans/groceries/prices.png), for the list, a recipe or the week: the total at each of the
+   family's shops, the best pair of shops, what has no price, and the family's own choice of shops. *@
 
 <article class="gro-plan" aria-labelledby="gro-plan-title">
-    <button id="gro-plan-back" type="button" class="gro-back" @onclick="Host.ShowList">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><span>@L["List"]</span>
-    </button>
-    <h2 id="gro-plan-title" class="gro-recipe-title" tabindex="-1">@L["Where to shop"]</h2>
+    <GroceryBack />
+    <h2 id="gro-plan-title" class="gro-page-title" tabindex="-1">@L["Where to shop"]</h2>
 
     @if (Prices is { Fetching: true })
     {
@@ -25,7 +23,7 @@
             @foreach (var (total, index) in Totals.Select((total, index) => (total, index)))
             {
                 <li @key="@($"total-{total.Shop}")" class="gro-total" data-best="@(index == 0 ? "true" : null)">
-                    <b>@Host.ShopName(total.Shop)</b><span class="gro-price">@Forints(total.Total)</span>
+                    <b>@ShopName(Prices, total.Shop)</b>@if (total.Total > 0) { <span class="gro-price">@Forints(total.Total)</span> } else { <span class="gro-price" data-none="true">@L["No price"]</span> }
                     <span class="gro-shop">@Note(total, index)</span>
                 </li>
             }
@@ -35,19 +33,19 @@
     {
         <h3 class="gro-heading" id="gro-plan-two">@L["Two shops"]</h3>
         <section class="gro-pair" aria-labelledby="gro-plan-two">
-            <p class="gro-total"><b>@L["{0} and {1}", Host.ShopName(pair.Shops[0]), Host.ShopName(pair.Shops[1])]</b><span class="gro-price">@Forints(pair.Total)</span></p>
+            <p class="gro-total"><b>@L["{0} and {1}", ShopName(Prices, pair.Shops[0]), ShopName(Prices, pair.Shops[1])]</b><span class="gro-price">@Forints(pair.Total)</span></p>
             <p class="gro-hint">
                 @if (pair.Saves > 0) { @L["Saves {0}.", Forints(pair.Saves)] @(" ") }
-                @L["Buy at {0}: {1}. The rest at {2}.", Host.ShopName(pair.Shops[1]), Names(pair.Second), Host.ShopName(pair.Shops[0])]
+                @L["Buy at {0}: {1}. The rest at {2}.", ShopName(Prices, pair.Shops[1]), Names(pair.Second), ShopName(Prices, pair.Shops[0])]
             </p>
-            <button id="gro-sort-shops" type="button" class="gro-primary gro-wide" @onclick="() => Host.SortByShops(pair.Shops)">@L["Sort my list by shop"]</button>
+            @if (Source.IsList) { <button id="gro-sort-shops" type="button" class="gro-primary gro-wide" @onclick="() => Host.SortByShops(pair.Shops)">@L["Sort my list by shop"]</button> }
         </section>
     }
     @if (Prices is { Shops.Length: > 0 } && Unpriced.Length > 0)
     {
         <h3 class="gro-heading" id="gro-plan-none">@L["No price, not in these totals"]</h3>
-        <p class="gro-plain" aria-labelledby="gro-plan-none">@string.Join(", ", Unpriced.Select(item => item.Name))</p>
-        <p class="gro-hint">@L["Tap an item on the list to choose its product."]</p>
+        <p class="gro-plain" aria-labelledby="gro-plan-none">@string.Join(", ", Unpriced)</p>
+        @if (Source.IsList) { <p class="gro-hint">@L["Tap an item on the list to choose its product."]</p> }
     }
 
     <h3 class="gro-heading" id="gro-plan-shops">@L["Your shops"]</h3>
@@ -56,7 +54,7 @@
         <ul class="gro-items" aria-labelledby="gro-plan-shops">
             @foreach (var shop in known.Shops)
             {
-                <li @key="@($"shop-{shop.Id}")" class="gro-total"><b>@shop.Chain</b><span class="gro-shop">@shop.Address, @shop.City</span></li>
+                <li @key="@($"shop-{shop.Id}")" class="gro-total"><b>@shop.Chain</b><span class="gro-shop">@shop.Address, @shop.City</span>@if (Age(shop) is { } age) { <span class="gro-shop gro-age">@age</span> }</li>
             }
         </ul>
     }
@@ -66,9 +64,9 @@
     }
     @* One button before and after the first choice: a replaced button could not take focus back when the sheet closes. *@
     <button id="gro-shops-open" type="button" class="@(Prices is { Shops.Length: > 0 } ? "gro-back" : "gro-primary gro-wide")" @onclick="OpenShops">@L[Prices is { Shops.Length: > 0 } ? "Change shops" : "Choose shops"]</button>
-    @if (Prices?.Updated is { } updated)
+    @if (Newest is { } newest)
     {
-        <p class="gro-hint">@L["Prices from Árfigyelő, {0}", DateTimeOffset.FromUnixTimeSeconds(updated).LocalDateTime.ToString("M", System.Globalization.CultureInfo.CurrentUICulture)]</p>
+        <p class="gro-hint">@L["Prices from Árfigyelő, {0}", Dated(newest)]</p>
     }
 </article>
 
@@ -99,8 +97,7 @@
 
 @code {
     [CascadingParameter] public GroceriesView Host { get; set; } = default!;
-    [Parameter] public IReadOnlyList<Item> Items { get; set; } = [];
-    [Parameter] public PricesResponse? Prices { get; set; }
+    [Parameter, EditorRequired] public GroceriesView.PlanSource Source { get; set; } = default!;
 
     private string search = "";
     private bool searching;
@@ -109,10 +106,24 @@
     private List<string> chosen = [];
     private Dictionary<string, Shop> seen = [];
 
+    private PricesResponse? Prices => Source.Prices();
     private ShopTotal[] Totals => Prices?.Totals ?? [];
-    private Item[] Unpriced => Items.Where(item => !item.Done && Prices?.Items.ContainsKey(item.Id) != true).ToArray();
+    private string[] Unpriced => Source.Rows().Where(row => Prices?.Items.ContainsKey(row.Id) != true).Select(row => row.Name).ToArray();
 
-    private string Names(IEnumerable<string> ids) => string.Join(", ", ids.Select(id => Items.FirstOrDefault(item => item.Id == id)?.Name).OfType<string>());
+    // The newest prices of any shop, and for a shop with older ones (closed today, say) the day they are from.
+    private DateTime? Newest => Prices?.Shops.Max(shop => shop.Updated) is { } seconds ? Day(seconds) : null;
+    private string? Age(Shop shop) => shop.Empty ? L["No prices today"].Value : shop.Updated is { } seconds && Day(seconds) < Newest ? L["Prices from {0}", Dated(Day(seconds))].Value : null;
+    private static DateTime Day(long seconds) => DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime.Date;
+    private string Dated(DateTime day) => day.ToString("M", Words(Language.Hungarian));
+
+    private string Names(IEnumerable<string> ids)
+    {
+        var rows = Source.Rows().ToDictionary(row => row.Id, row => row.Name);
+        return string.Join(", ", ids.Where(rows.ContainsKey).Select(id => rows[id]));
+    }
+
+    // Opened before the prices were here, or after they failed to load.
+    protected override Task OnInitializedAsync() => Prices is null ? Source.Reload() : Task.CompletedTask;
 
     // Totals compare only when both shops have the same things; a shop that lacks something says what.
     private string Note(ShopTotal total, int index)
@@ -165,6 +176,6 @@
         var saved = await Host.Send((api, token) => api.RequestJsonAsync<RevisionResponse>(HttpMethod.Put, "/api/groceries/shops", new { ids = next }, token), "The shops could not be saved. Try again.");
         if (saved is null) { chosen = before; return; }
         Host.Announce(next.Contains(shop.Id) ? L["{0} added to your shops", shop.Chain].Value : L["{0} removed from your shops", shop.Chain].Value);
-        await Host.LoadPrices();
+        await Host.ShopsChanged();
     }
 }

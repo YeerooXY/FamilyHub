@@ -21,7 +21,7 @@
         }
         @foreach (var product in answer.Products)
         {
-            @Option($"product:{product.Product}", product.Name, Host.ShopName(product.Shop), product.Cost, UnitPrice(product.UnitPrice, product.Unit))
+            @Option($"product:{product.Product}", product.Name, ShopName(Prices, product.Shop), product.Cost, UnitPrice(product.UnitPrice, product.Unit))
         }
         @if (search.Trim().Length > 0 && answer.Groups.Length + answer.Products.Length == 0)
         {
@@ -36,6 +36,7 @@
 @code {
     [CascadingParameter] public GroceriesView Host { get; set; } = default!;
     [Parameter, EditorRequired] public Item Item { get; set; } = default!;
+    [Parameter] public PricesResponse? Prices { get; set; }
 
     private ProductsResponse? answer;
     private string? selected, original;

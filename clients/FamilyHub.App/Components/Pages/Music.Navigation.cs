@@ -144,6 +144,7 @@ public partial class Music
         if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return true;
         if (await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false)) return true;
         if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return true;
+        if (view == "Groceries" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return true;
         if (ActiveSlot == "PlaylistEditor") { await LeaveEditor(() => Task.CompletedTask); StateHasChanged(); return true; }
         if (EntryScreen)
         {
@@ -233,6 +234,7 @@ public partial class Music
             if (!open || !forward) return;
         }
         if (header && !forward && view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
+        if (header && !forward && view == "Groceries" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return;
         var current = CurrentRoute;
         ViewRoute destination;
         if (!(forward ? viewHistory.TryForward(current, out destination) : viewHistory.TryBack(current, out destination))) return;

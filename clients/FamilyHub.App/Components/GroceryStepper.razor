@@ -1,0 +1,19 @@
+@* How many portions, between - and +. *@
+
+<div class="gro-stepper" role="group" aria-label="@L["Portions"].Value">
+    <button id="@($"{Id}-less")" type="button" aria-label="@L["Fewer portions"].Value" aria-disabled="@(Value <= 1 ? "true" : null)" @onclick="() => Step(-1)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+    </button>
+    <span aria-live="polite">@L[Value == 1 ? "{0} portion" : "{0} portions", Value]</span>
+    <button id="@($"{Id}-more")" type="button" aria-label="@L["More portions"].Value" aria-disabled="@(Value >= 50 ? "true" : null)" @onclick="() => Step(1)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public int Value { get; set; }
+    [Parameter, EditorRequired] public EventCallback<int> Changed { get; set; }
+
+    private Task Step(int change) => Math.Clamp(Value + change, 1, 50) is var next && next != Value ? Changed.InvokeAsync(next) : Task.CompletedTask;
+}

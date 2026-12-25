@@ -47,6 +47,7 @@ verifyShell(async (page, phone) => {
     await goHome('Enter');
     await page.locator('.hub-card.hub-files').click();
     await page.locator('.workspace[data-app-view="Files"]').waitFor();
+    await focused(page, 'view-title'); // the page moves focus there; a key pressed before that goes to the heading
     await goHome('Space');
     await page.locator('.hub-card.hub-music').click();
     await page.locator('.workspace[data-app-view="Home"]').waitFor();

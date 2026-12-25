@@ -3,8 +3,9 @@
 @inject IJSRuntime JS
 @using static FamilyHub.App.Components.GroceryModels
 @using static FamilyHub.App.Components.GroceryPriceModels
-@* Groceries (17 Dec 2026, design A in docs/plans/groceries): the family's shopping list grouped by aisle, and saved
-   recipes. The list refreshes every 8 seconds while the app is in front; a device with the latest list downloads nothing. *@
+@* Groceries (17 and 24 Dec 2026, docs/plans/groceries): the family's shopping list by aisle, its recipes and the dinners of
+   the week, with prices at the family's shops. The list refreshes every 8 seconds while the app is in front; a device with
+   the latest list downloads nothing. *@
 
 @* The section tabs sit outside the page: the page's entry animation leaves a transform on it while it runs, which
    would anchor the phone's fixed bottom-row tabs to the page instead of the window (lesson, 10 Dec 2026). *@
@@ -15,51 +16,75 @@
     <button id="gro-tab-recipes" type="button" aria-pressed="@(tab == "recipes" ? "true" : "false")" @onclick='() => Show("recipes")'>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" /></svg><span>@L["Recipes"]</span>
     </button>
+    <button id="gro-tab-week" type="button" aria-pressed="@(tab == "week" ? "true" : "false")" @onclick='() => Show("week")'>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 11h14M9 3v4M15 3v4" /></svg><span>@L["Week"]</span>
+    </button>
 </div>
-<section class="gro-page" aria-labelledby="view-title">
+<section class="gro-page" data-page="@Shown.Kind" aria-labelledby="view-title">
     <span class="sr" role="status" aria-live="polite">@announcement</span>
-    @* One outage notice for the screen (the shell's strip stays hidden here). The list on screen stays usable to read. *@
+    @* One outage notice for the screen (the shell's strip stays hidden here). What is on screen stays usable to read. *@
     <ServiceStatus Active="offline" Detail="@L[loaded ? "The list shows what was saved last. Changes need the server." : "The shopping list needs the server."].Value"
                    RetryLabel="@L["Retry groceries"].Value" Retry="Retry" Busy="retrying" AutoRetry="true" FocusTarget="#gro-tab-list" />
     <Notice Id="gro-error" Level="error" Message="@error" />
     <CascadingValue Value="this" IsFixed="true">
-        @if (tab == "list" && planning)
-        {
-            <GroceryPlan Items="items" Prices="prices" />
-        }
-        else if (tab == "list")
-        {
-            <GroceryList Items="items" Loaded="loaded" Prices="prices" SortShops="sortShops" />
-        }
-        else
-        {
-            <GroceryRecipes />
-        }
+        <div @key="Place" class="gro-part">
+            @switch (Shown.Kind)
+            {
+                case "list": <GroceryList Items="items" Loaded="loaded" Prices="prices" SortShops="sortShops" /> break;
+                case "recipes": <GroceryRecipes Book="book" /> break;
+                case "week": <GroceryWeek Book="book" /> break;
+                case "recipe": <GroceryRecipePage Book="book" Id="@Shown.Id" /> break;
+                case "editor": <GroceryRecipeEditor Book="book" Key="@Shown.Id" /> break;
+                case "dinner": <GroceryDinnerPick Book="book" Day="Shown.Day" Instead="Shown.Dinner" /> break;
+                case "plan": <GroceryPlan Source="Shown.Plan!" /> break;
+            }
+        </div>
     </CascadingValue>
 </section>
 
 @code {
+    // Where to shop, for the list, a recipe or the week. Rows and prices are read when they are shown, so a tick counts at once.
+    public sealed record PlanSource(Func<IEnumerable<(string Id, string Name)>> Rows, Func<PricesResponse?> Prices, Func<Task> Reload, bool IsList = false);
+
+    // One page of a section. Opener is the control it was opened from, which gets the focus back.
+    public sealed record Page(string Kind, string Id = "", string Opener = "", PlanSource? Plan = null, DateOnly Day = default, Dinner? Dinner = null);
+
     private readonly CancellationTokenSource lifetime = new();
     private IJSObjectReference? module;
+    private GroceryBook book = default!;
     private Item[] items = [];
     private long? revision;
+    // Every section keeps its own way in, so a recipe is still open after a look at the list, and Back always goes one step up.
+    private readonly Dictionary<string, List<Page>> sections = new() { ["list"] = [new("list")], ["recipes"] = [new("recipes")], ["week"] = [new("week")] };
     private string tab = "list";
     private string? error, announcement;
-    private bool offline, retrying, loaded, planning;
+    private bool offline, retrying, loaded;
     private PricesResponse? prices;
     private string[] sortShops = [];
     private int priceRun;
     private DateTime pricesAgain;
 
     public IReadOnlyList<ListenerProfile> Profiles => Session.Profiles;
-    public string Me => Session.User ?? "";
 
-    protected override void OnInitialized() => _ = Poll();
+    // What is typed in the list's field, kept while another page is open. The list reads and writes it here: as a parameter it
+    // came back one redraw late and overwrote letters typed in the meantime.
+    public string Entry { get; set; } = "";
+
+    private Page Shown => sections[tab][^1];
+    private string Place => $"{tab}-{sections[tab].Count}-{Shown.Kind}-{Shown.Id}";
+
+    protected override void OnInitialized()
+    {
+        book = new(this);
+        _ = Poll();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!firstRender) return;
+        await book.LoadDrafts();
         // The phone may close the app between two shops, so the device keeps the sorting.
-        if (firstRender && await Script<string[]>("sortedShops") is { Length: > 0 } saved)
+        if (await Script<string[]>("sortedShops") is { Length: > 0 } saved)
         {
             sortShops = saved;
             StateHasChanged();
@@ -68,17 +93,26 @@
 
     private async Task Poll()
     {
-        await Refresh();
+        await RefreshList();
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(8));
+        var turns = 0;
         try
         {
             while (await timer.WaitForNextTickAsync(lifetime.Token))
-                if (Session.UiActive) await Refresh();
+            {
+                if (!Session.UiActive) continue;
+                await RefreshList();
+                turns++;
+                // New prices at a shop take a few minutes; a page that waits for them asks again.
+                if (Shown.Plan is { IsList: false } plan && plan.Prices() is { Fetching: true }) await InvokeAsync(plan.Reload);
+                else if (Shown.Kind == "recipe" && book.Shopping(Shown.Id) is { Fetching: true }) await InvokeAsync(() => book.LoadShopping(Shown.Id));
+                else if (Shown.Kind == "week" && turns % 4 == 0) await InvokeAsync(book.LoadWeek);
+            }
         }
         catch (OperationCanceledException) { }
     }
 
-    private async Task Refresh()
+    private async Task RefreshList()
     {
         if (Session.Api is not { } api) return;
         try
@@ -91,12 +125,14 @@
             var stale = (answer.Revision != prices?.Revision || prices.Fetching) && DateTime.UtcNow >= pricesAgain;
             revision = answer.Revision;
             loaded = true;
+            var back = offline;
             offline = false;
             if (stale) _ = LoadPrices();
+            if (back && tab != "list") _ = InvokeAsync(LoadSection);
         }
         catch (Exception problem) when (!lifetime.IsCancellationRequested)
         {
-            // The list stays on screen; the outage notice says changes wait for the server and retries by itself.
+            // What is on screen stays; the outage notice says changes wait for the server and retries by itself.
             if (!offline) Session.Report("groceries", "list_failed", problem);
             offline = true;
         }
@@ -107,7 +143,7 @@
     private async Task Retry()
     {
         retrying = true;
-        await Refresh();
+        await RefreshList();
         retrying = false;
     }
 
@@ -134,22 +170,128 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    public string ShopName(string id) => prices?.Shops.FirstOrDefault(shop => shop.Id == id)?.Chain ?? "";
-
-    public async Task ShowPlan()
+    // Other shops change every price.
+    public async Task ShopsChanged()
     {
-        planning = true;
+        await LoadPrices();
+        if (Shown.Plan is { IsList: false } plan) await plan.Reload();
+        await book.LoadPortionPrices();
         StateHasChanged();
-        await Task.Yield();
-        await Focus("gro-plan-title");
     }
 
-    public async Task ShowList()
+    // ---- from page to page ----
+
+    private async Task Show(string next)
     {
-        planning = false;
+        error = null;
+        var pages = sections[next];
+        if (next == tab)
+        {
+            // The section's own button goes back to its first page.
+            if (pages.Count == 1) return;
+            pages.RemoveRange(1, pages.Count - 1);
+        }
+        else await Script("leave", Place);
+        tab = next;
+        _ = LoadSection();
+        await Arrive($"gro-tab-{next}", back: true);
+    }
+
+    private async Task LoadSection()
+    {
+        if (tab == "list") return;
+        await book.Load();
+        if (tab == "week") await book.LoadWeek();
+    }
+
+    // A new page starts at its top. Back returns to where the page before it was scrolled, with the focus on what opened it.
+    public async Task Open(Page page, string focus)
+    {
+        await Script("leave", Place);
+        sections[tab].Add(page);
+        error = null;
+        await Arrive(focus, back: false);
+    }
+
+    public async Task Back(string? focus = null)
+    {
+        var pages = sections[tab];
+        if (pages.Count == 1) return;
+        var opener = Shown.Opener;
+        pages.RemoveAt(pages.Count - 1);
+        error = null;
+        await Arrive(focus ?? opener, back: true);
+    }
+
+    // The page in place of the one on screen: a recipe that was just saved, instead of its editor.
+    public async Task Turn(Page page, string focus)
+    {
+        sections[tab][^1] = page;
+        error = null;
+        await Arrive(focus, back: false);
+    }
+
+    private async Task Arrive(string focus, bool back)
+    {
         StateHasChanged();
         await Task.Yield();
-        await Focus("gro-plan-open");
+        await Script("arrive", focus, Place, back);
+    }
+
+    public string BackLabel => sections[tab] is [.., var before, _] ? before.Kind switch
+    {
+        "list" => L["List"].Value, "recipes" => L["Recipes"].Value, "week" => L["Week"].Value,
+        _ => book.Find(before.Id)?.Title ?? L["Back"].Value
+    } : "";
+
+    public Task OpenRecipe(string id, string opener) => Open(new("recipe", id, opener), "gro-recipe-title");
+
+    public Task OpenEditor(string draft, string opener) => Open(new("editor", draft, opener), "gro-editor-title");
+
+    public Task OpenPlan(PlanSource source) => Open(new("plan", "", "gro-plan-open", source), "gro-plan-title");
+
+    public Task OpenListPlan() => OpenPlan(new(() => items.Where(item => !item.Done).Select(item => (item.Id, item.Name)), () => prices, LoadPrices, IsList: true));
+
+    public Task OpenList() => Show("list");
+
+    public Task OpenRecipes() => Show("recipes");
+
+    // The week: a dish for a day, in place of another one or beside it.
+    public Task OpenDinner(DateOnly day, string opener, Dinner? instead = null) => Open(new("dinner", $"{day:O}", opener, Day: day, Dinner: instead), "gro-dinner-day");
+
+    public Task OpenDinnerRecipe(Dinner dinner)
+    {
+        book.ChoosePortions(dinner.Recipe, dinner.Portions);
+        return OpenRecipe(dinner.Recipe, $"gro-dinner-{dinner.Id}");
+    }
+
+    public async Task<bool> ChangeDinner(string id, object change) => await Send((api, token) => api.RequestJsonAsync<OkResponse>(HttpMethod.Put, $"/api/recipes/week/{id}", change, token),
+        "The week could not be changed. Try again.", gone: "This dinner is no longer in the week.") is not null;
+
+    public async Task<bool> DropDinner(string id) => await Send((api, token) => api.RequestJsonAsync<OkResponse>(HttpMethod.Delete, $"/api/recipes/week/{id}", null, token),
+        "The week could not be changed. Try again.", gone: "This dinner is no longer in the week.") is not null;
+
+    // A link was read. Its page opens when the person still waits for it; otherwise a message says where the recipe is.
+    public async Task RecipeRead(string? saved, RecipeDraft? draft)
+    {
+        var waiting = tab == "recipes" && Shown.Kind == "recipes";
+        if (saved is not null)
+        {
+            if (waiting) await OpenRecipe(saved, $"gro-recipe-{saved}");
+            await Tell(L["{0} is already in your recipes", book.Find(saved)?.Title ?? ""].Value);
+        }
+        else if (waiting) await OpenEditor(draft!.Key, $"gro-draft-{draft.Key}");
+        else if (!draft!.Empty) await Tell(L["{0} waits under Recipes. Save it there.", draft.Title].Value);
+    }
+
+    // A deleted recipe leaves every section.
+    public async Task RecipeDeleted(Recipe recipe)
+    {
+        foreach (var (name, pages) in sections)
+            if (pages.FindIndex(page => page.Kind is "recipe" or "editor" && page.Id == recipe.Id) is > 0 and var place && name != tab) pages.RemoveRange(place, pages.Count - place);
+        await Back(tab == "recipes" ? "gro-recipe-new" : $"gro-tab-{tab}");
+        await Tell(L["{0} deleted", recipe.Title].Value);
+        if (tab == "week") await book.LoadWeek();
     }
 
     // Sorts the list for these shops, or by aisle again when there are none.
@@ -157,16 +299,17 @@
     {
         sortShops = shops;
         await Script("keepSortedShops", (object)shops);
-        await ShowList();
+        if (Shown.Kind == "plan") await Back();
+        else
+        {
+            StateHasChanged();
+            await Task.Yield();
+            await Focus("gro-plan-open");
+        }
         Announce(shops.Length > 0 ? L["The list is sorted by shop"].Value : L["The list is sorted by aisle"].Value);
     }
 
-    private void Show(string next)
-    {
-        tab = next;
-        planning = false;
-        error = null;
-    }
+    // ---- messages ----
 
     public void Announce(string text)
     {
@@ -174,37 +317,43 @@
         StateHasChanged();
     }
 
-    // Runs one change against the server. The answer's revision is newer than the list on screen, so the next
-    // refresh downloads the list again and picks up changes from other devices in between.
-    public async Task<T?> Send<T>(Func<FamilyHub.Client.Core.FamilyHubApi, CancellationToken, Task<T>> request, string failure) where T : class
+    // A short message for eyes and screen readers alike.
+    public async Task Tell(string text)
+    {
+        if (!await PlaybackInterop.TryInvokeVoidAsync(JS, "FamilyHubNotices.toast", text)) Announce(text);
+    }
+
+    public void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    // ---- changes ----
+
+    // Runs one request. The answer's revision is newer than the list on screen, so the next refresh downloads the list again
+    // and picks up changes from other devices in between. Without a failure text the caller shows what went wrong.
+    public async Task<T?> Send<T>(Func<FamilyHubApi, CancellationToken, Task<T>> request, string? failure, int seconds = 10, string? gone = null, string? full = null) where T : class
     {
         if (Session.Api is not { } api) return null;
         try
         {
-            error = null;
+            if (failure is not null) error = null;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
             return await request(api, timeout.Token);
         }
         catch (Exception problem) when (!lifetime.IsCancellationRequested)
         {
             Session.Report("groceries", "change_failed", problem);
-            error = FailureText(problem, failure);
+            if (failure is null) return null;
+            // Errors say what happened in the person's language, never the server's English or an HTTP code. Something already
+            // removed on another device (404) reloads the list; a full list (409) says what to do.
+            var status = (problem as FamilyHubApiException)?.StatusCode;
+            error = L[status == 404 ? gone ?? "That was already changed on another device. The list is up to date now."
+                : status == 409 ? full ?? "The list is full. Clear the basket first." : failure].Value;
             StateHasChanged();
-            if (problem is FamilyHub.Client.Core.FamilyHubApiException { StatusCode: 404 }) _ = ReloadList();
+            if (status == 404 && gone is null) _ = ReloadList();
             return null;
         }
         catch (OperationCanceledException) { return null; }
     }
-
-    // Errors say what happened in the person's language, never the server's English or an HTTP code. Something already
-    // removed on another device (404) reloads the list; a full list or recipe book (409) says what to clear.
-    private string FailureText(Exception problem, string failure) => problem switch
-    {
-        FamilyHub.Client.Core.FamilyHubApiException { StatusCode: 404 } => L["That was already changed on another device. The list is up to date now."].Value,
-        FamilyHub.Client.Core.FamilyHubApiException { StatusCode: 409 } => L["The list is full. Clear the basket first."].Value,
-        _ => L[failure].Value
-    };
 
     public void Replace(Item item)
     {
@@ -225,12 +374,18 @@
     public async Task ReloadList()
     {
         revision = null;
-        await Refresh();
+        await RefreshList();
     }
+
+    // ---- the page's script ----
 
     public Task FocusSuccessor(string movedId, string successorId) => Script("focusSuccessor", movedId, successorId);
 
     public Task Focus(string id) => Script("focus", id);
+
+    public async Task<string> StoredDrafts() => await Script<string>("drafts", Session.User ?? "") ?? "[]";
+
+    public Task StoreDrafts(string drafts) => Script("keepDrafts", Session.User ?? "", drafts);
 
     private Task Script(string name, params object[] arguments) => Script<object?>(name, arguments);
 
@@ -241,11 +396,12 @@
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./groceries.js");
             return await module.InvokeAsync<T>(name, arguments);
         }
-        catch (JSDisconnectedException) { return default; }
+        catch (Exception problem) when (problem is JSDisconnectedException or ObjectDisposedException or TaskCanceledException) { return default; }
     }
 
     public async ValueTask DisposeAsync()
     {
+        await book.KeepNow();
         lifetime.Cancel();
         lifetime.Dispose();
         if (module is not null)

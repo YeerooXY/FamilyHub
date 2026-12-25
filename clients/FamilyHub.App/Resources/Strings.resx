@@ -4703,7 +4703,6 @@
   <data name="Loading recipes..." xml:space="preserve"><value>Loading recipes...</value></data>
   <data name="Loading the list..." xml:space="preserve"><value>Loading the list...</value></data>
   <data name="Method" xml:space="preserve"><value>Method</value></data>
-  <data name="No recipes yet. Save one, and its ingredients go on the list with one tap." xml:space="preserve"><value>No recipes yet. Save one, and its ingredients go on the list with one tap.</value></data>
   <data name="One per line, amount first: 1 kg chicken thighs" xml:space="preserve"><value>One per line, amount first: 1 kg chicken thighs</value></data>
   <data name="Portions" xml:space="preserve"><value>Portions</value></data>
   <data name="Portions go from 1 to 50." xml:space="preserve"><value>Portions go from 1 to 50.</value></data>
@@ -5018,10 +5017,7 @@
   <data name="See prices at your shops" xml:space="preserve"><value>See prices at your shops</value></data>
   <data name="Choose the shops your family uses" xml:space="preserve"><value>Choose the shops your family uses</value></data>
   <data name="Getting today&#x27;s prices" xml:space="preserve"><value>Getting today&#x27;s prices</value></data>
-  <data name="No prices for this list" xml:space="preserve"><value>No prices for this list</value></data>
   <data name="{0} less than {1} alone" xml:space="preserve"><value>{0} less than {1} alone</value></data>
-  <data name="Together they have the most of your list" xml:space="preserve"><value>Together they have the most of your list</value></data>
-  <data name="Cheapest for this list" xml:space="preserve"><value>Cheapest for this list</value></data>
   <data name="{0} or {1}" xml:space="preserve"><value>{0} or {1}</value></data>
   <data name="Same price everywhere" xml:space="preserve"><value>Same price everywhere</value></data>
   <data name="{0} and {1} more shops" xml:space="preserve"><value>{0} and {1} more shops</value></data>
@@ -5074,4 +5070,62 @@
   <data name="{0}: {1}, after the checkpoint" xml:space="preserve"><value>{0}: {1}, after the checkpoint</value></data>
   <data name="Checkpoint keeps a position you are sure of. Numbers you write after it have another colour, and Go back returns to it in one step." xml:space="preserve"><value>Checkpoint keeps a position you are sure of. Numbers you write after it have another colour, and Go back returns to it in one step.</value></data>
   <data name="Go back (checkpoint)" xml:space="preserve"><value>Go back</value></data>
+  <data name="The week could not be changed. Try again." xml:space="preserve"><value>The week could not be changed. Try again.</value></data>
+  <data name="This dinner is no longer in the week." xml:space="preserve"><value>This dinner is no longer in the week.</value></data>
+  <data name="{0} is already in your recipes" xml:space="preserve"><value>{0} is already in your recipes</value></data>
+  <data name="{0} waits under Recipes. Save it there." xml:space="preserve"><value>{0} waits under Recipes. Save it there.</value></data>
+  <data name="The page could not be read. Check the link and try again." xml:space="preserve"><value>The page could not be read. Check the link and try again.</value></data>
+  <data name="This recipe was deleted on another device." xml:space="preserve"><value>This recipe was deleted on another device.</value></data>
+  <data name="The recipe book is full. Delete a recipe first." xml:space="preserve"><value>The recipe book is full. Delete a recipe first.</value></data>
+  <data name="What is at home could not be saved. Try again." xml:space="preserve"><value>What is at home could not be saved. Try again.</value></data>
+  <data name="Not saved yet" xml:space="preserve"><value>Not saved yet</value></data>
+  <data name="{0} a portion" xml:space="preserve"><value>{0} a portion</value></data>
+  <data name="from {0} a portion" xml:space="preserve"><value>from {0} a portion</value></data>
+  <data name="Find a recipe" xml:space="preserve"><value>Find a recipe</value></data>
+  <data name="No recipe with this name." xml:space="preserve"><value>No recipe with this name.</value></data>
+  <data name="Dinner today" xml:space="preserve"><value>Dinner today</value></data>
+  <data name="Dinner on {0}" xml:space="preserve"><value>Dinner on {0}</value></data>
+  <data name="The dinner could not be planned. Try again." xml:space="preserve"><value>The dinner could not be planned. Try again.</value></data>
+  <data name="This day already has four dishes." xml:space="preserve"><value>This day already has four dishes.</value></data>
+  <data name="{0} planned" xml:space="preserve"><value>{0} planned</value></data>
+  <data name="Shopping list" xml:space="preserve"><value>Shopping list</value></data>
+  <data name="No prices today" xml:space="preserve"><value>No prices today</value></data>
+  <data name="Prices from {0}" xml:space="preserve"><value>Prices from {0}</value></data>
+  <data name="Saving the picture..." xml:space="preserve"><value>Saving the picture...</value></data>
+  <data name="Add a picture" xml:space="preserve"><value>Add a picture</value></data>
+  <data name="Remove picture" xml:space="preserve"><value>Remove picture</value></data>
+  <data name="Discard changes" xml:space="preserve"><value>Discard changes</value></data>
+  <data name="Press again to discard" xml:space="preserve"><value>Press again to discard</value></data>
+  <data name="Save recipe" xml:space="preserve"><value>Save recipe</value></data>
+  <data name="A recipe holds up to 60 ingredients." xml:space="preserve"><value>A recipe holds up to 60 ingredients.</value></data>
+  <data name="This site does not let apps read its recipes. Type the ingredients in below." xml:space="preserve"><value>This site does not let apps read its recipes. Type the ingredients in below.</value></data>
+  <data name="No ingredients were found on this page. Type them in below." xml:space="preserve"><value>No ingredients were found on this page. Type them in below.</value></data>
+  <data name="This page does not exist any more. Check the link, or type the recipe in below." xml:space="preserve"><value>This page does not exist any more. Check the link, or type the recipe in below.</value></data>
+  <data name="The page did not open. Check the link, or type the recipe in below." xml:space="preserve"><value>The page did not open. Check the link, or type the recipe in below.</value></data>
+  <data name="The picture could not be saved. Try again, or choose another one." xml:space="preserve"><value>The picture could not be saved. Try again, or choose another one.</value></data>
+  <data name="This recipe was deleted." xml:space="preserve"><value>This recipe was deleted.</value></data>
+  <data name="Open the list" xml:space="preserve"><value>Open the list</value></data>
+  <data name="Everything is at home" xml:space="preserve"><value>Everything is at home</value></data>
+  <data name="You have changes here that are not saved yet." xml:space="preserve"><value>You have changes here that are not saved yet.</value></data>
+  <data name="Continue editing" xml:space="preserve"><value>Continue editing</value></data>
+  <data name="for {0}" xml:space="preserve"><value>for {0}</value></data>
+  <data name="Paste a link or type a name" xml:space="preserve"><value>Paste a link or type a name</value></data>
+  <data name="Reading the recipe..." xml:space="preserve"><value>Reading the recipe...</value></data>
+  <data name="No recipes yet. Paste the link of a recipe page, or type a name and press +." xml:space="preserve"><value>No recipes yet. Paste the link of a recipe page, or type a name and press +.</value></data>
+  <data name="No recipe with this name. Press + to add it." xml:space="preserve"><value>No recipe with this name. Press + to add it.</value></data>
+  <data name="The prices could not be loaded" xml:space="preserve"><value>The prices could not be loaded</value></data>
+  <data name="No prices for these items" xml:space="preserve"><value>No prices for these items</value></data>
+  <data name="Together they have the most items" xml:space="preserve"><value>Together they have the most items</value></data>
+  <data name="Cheapest of your shops" xml:space="preserve"><value>Cheapest of your shops</value></data>
+  <data name="Loading the week..." xml:space="preserve"><value>Loading the week...</value></data>
+  <data name="The week could not load. Check your connection and try again." xml:space="preserve"><value>The week could not load. Check your connection and try again.</value></data>
+  <data name="Save a recipe first. Then plan your dinners here." xml:space="preserve"><value>Save a recipe first. Then plan your dinners here.</value></data>
+  <data name="Go to Recipes" xml:space="preserve"><value>Go to Recipes</value></data>
+  <data name="Add a dinner" xml:space="preserve"><value>Add a dinner</value></data>
+  <data name="Open the recipe" xml:space="preserve"><value>Open the recipe</value></data>
+  <data name="Open the recipe on {0}" xml:space="preserve"><value>Open the recipe on {0}</value></data>
+  <data name="Cook something else" xml:space="preserve"><value>Cook something else</value></data>
+  <data name="Add another dish" xml:space="preserve"><value>Add another dish</value></data>
+  <data name="Remove from the week" xml:space="preserve"><value>Remove from the week</value></data>
+  <data name="{0} removed from the week" xml:space="preserve"><value>{0} removed from the week</value></data>
 </root>

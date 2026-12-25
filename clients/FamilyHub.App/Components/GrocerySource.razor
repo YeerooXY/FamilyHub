@@ -1,0 +1,11 @@
+@using static FamilyHub.App.Components.GroceryModels
+@* The page a recipe comes from; it opens in the browser. *@
+
+@if (Site(Link) is { Length: > 0 } site)
+{
+    <a id="gro-source" class="gro-source" href="@Link" target="_blank" rel="noopener noreferrer" aria-label="@L["Open the recipe on {0}", site].Value"><span>@site</span><MusicIcon Name="external-link" /></a>
+}
+
+@code {
+    [Parameter] public string? Link { get; set; }
+}

@@ -1,0 +1,34 @@
+@using static FamilyHub.App.Components.GroceryModels
+@using static FamilyHub.App.Components.GroceryPriceModels
+@* The answer to "where is all of this cheapest?", for the list, a recipe or the week (24 Dec 2026): the shop or the pair of
+   shops, what the pair saves, and the sum. It opens Where to shop. *@
+
+@{ var (title, note, total) = Best; }
+<button id="@Id" type="button" class="gro-plan-open" aria-busy="@(Waiting ? "true" : null)" @onclick="Open">
+    <span class="gro-lines"><b>@title</b>@if (note.Length > 0) { <span class="gro-shop">@note</span> }</span>
+    @if (total is { } sum) { <span class="gro-price">@Forints(sum)</span> }
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public PricesResponse? Prices { get; set; }
+    [Parameter, EditorRequired] public EventCallback Open { get; set; }
+    // The sum on screen belongs to the portions or ticks of a moment ago; the new one is on its way.
+    [Parameter] public bool Waiting { get; set; }
+    [Parameter] public bool Failed { get; set; }
+
+    private (string Title, string Note, int? Total) Best
+    {
+        get
+        {
+            if (Prices is null) return (L["Where to shop"].Value, L[Failed ? "The prices could not be loaded" : "Loading prices..."].Value, null);
+            if (Prices is not { Shops.Length: > 0 } prices) return (L["See prices at your shops"].Value, L["Choose the shops your family uses"].Value, null);
+            if (prices.Totals is not [var one, ..]) return (L["Where to shop"].Value, prices.Fetching ? L["Getting today's prices"].Value : L["No prices for these items"].Value, null);
+            if (BestShops(prices) is [var first, var second] && prices.Pair is { } pair)
+                return (L["{0} and {1}", ShopName(prices, first), ShopName(prices, second)].Value,
+                        pair.Saves > 0 ? L["{0} less than {1} alone", Forints(pair.Saves), ShopName(prices, one.Shop)].Value : L["Together they have the most items"].Value, pair.Total);
+            return (ShopName(prices, one.Shop), prices.Totals.Length > 1 ? L["Cheapest of your shops"].Value : "", one.Total);
+        }
+    }
+}

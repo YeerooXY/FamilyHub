@@ -1,34 +1,62 @@
-/* Groceries (17 Dec 2026, design A in docs/plans/groceries): Music-style rows grouped under bare aisle headings, one
-   accent, rectangular controls with the shared radii. Focus grows and glows; no outline boxes (lesson, 8 Dec 2026). */
-.gro-page { --gro-col: 720px; display:grid; gap:var(--fh-space-3); width:min(100%, var(--gro-col)); margin:0 auto; padding-bottom:var(--fh-space-6); }
-.workspace[data-app-view="Groceries"] #view-title { width:min(100%, 720px); margin-inline:auto; }
+/* Groceries (17 and 24 Dec 2026, docs/plans/groceries): the shopping list by aisle, the recipe book and the week's dinners.
+   One column of at most 1040 px for all of it, so the sections never move; rectangular controls with the shared radii.
+   Focus grows and glows; no outline boxes (lesson, 8 Dec 2026). */
+.workspace[data-app-view="Groceries"] { --gro-gutter:var(--fh-space-5); --gro-ground:var(--fh-surface); --gro-card:var(--fh-raised); }
+.workspace[data-app-view="Groceries"] > main { padding:0; scroll-padding-block:var(--fh-space-7); }
+.gro-tabs, .gro-page { box-sizing:border-box; width:min(100% - 2 * var(--gro-gutter), 1040px); margin-inline:auto; }
+.gro-page { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); padding-bottom:var(--fh-space-6); }
+.gro-part { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-3); animation:gro-in var(--fh-medium) var(--fh-ease) backwards; }
+.gro-page > #gro-error:not([hidden]) { position:sticky; top:var(--fh-space-2); z-index:5; }
+/* The tabs name the section on wide windows, so its title is only for screen readers there. */
+.gro-view-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.gro-page-title { margin:var(--fh-space-2) 0 0; font-size:var(--fh-text-2xl); font-weight:var(--fh-weight-bold); line-height:1.15; overflow-wrap:anywhere; }
+.workspace > main .gro-page .gro-page-title:focus-visible { outline:none; background:none; box-shadow:none; scale:none; text-shadow:0 0 24px color-mix(in srgb, var(--fh-accent) 60%, transparent); }
 
 .gro-page :is(button, input, textarea) { transition:scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease), background-color var(--fh-medium) var(--fh-ease); }
-.gro-page :is(button):focus-visible,
-.gro-sheet :is(button):focus-visible { outline:none; scale:1.04; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 55%, transparent), 0 0 18px color-mix(in srgb, var(--fh-accent) 35%, transparent); }
+.gro-page :is(button, a):focus-visible,
+/* A sheet cuts its long title, and a glow with it, into a box: the title takes a tint. */
+#gro-dinner-sheet #gro-dinner-title:focus-visible { outline:none; background:none; box-shadow:none; scale:none; color:color-mix(in srgb, var(--fh-accent) 45%, var(--fh-ink)); }
+.gro-sheet :is(button):focus-visible, #gro-dinner-sheet button:focus-visible { outline:none; scale:1.04; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 55%, transparent), 0 0 18px color-mix(in srgb, var(--fh-accent) 35%, transparent); }
 .gro-page :is(input, textarea):focus-visible, .gro-sheet :is(input, textarea):focus-visible { outline:none; border-color:var(--fh-accent); }
-.gro-recipe-title:focus-visible { outline:none; }
 
-/* Sections: a segmented pair under the title; on phones it is the middle of the bottom row. */
-.gro-tabs { display:flex; gap:var(--fh-space-1); width:min(100%, 720px); box-sizing:border-box; margin:0 auto var(--fh-space-3); }
-.gro-tabs button { background:var(--fh-surface); }
-.gro-tabs button { display:flex; align-items:center; gap:var(--fh-space-2); min-height:var(--fh-control-sm); padding:0 var(--fh-space-4); border:0; border-radius:var(--fh-radius-md);
+/* Sections: above the page; on phones the middle of the bottom row. */
+.gro-tabs { display:flex; gap:var(--fh-space-1); padding-block:var(--fh-space-5) var(--fh-space-4); }
+.gro-tabs button { display:flex; align-items:center; gap:var(--fh-space-2); min-height:var(--fh-control-sm); padding:0 var(--fh-space-4); border:0; border-radius:var(--fh-radius-md); background:transparent;
     color:var(--fh-muted); font:inherit; font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
 .gro-tabs button[aria-pressed="true"] { background:var(--fh-raised-2); color:var(--fh-ink); }
-.gro-tabs svg, .gro-add svg, .gro-check svg, .gro-stepper svg, .gro-back svg, .gro-tile svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.gro-tabs svg, .gro-add svg, .gro-check svg, .gro-stepper svg, .gro-back svg, .gro-slot svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 @media (hover:hover) { .gro-tabs button:hover:not([aria-pressed="true"]) { color:var(--fh-ink); } }
+
+/* The list and the week: rows, and on wide windows the total beside them, in view while the rows scroll. */
+.gro-columns { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); }
+.gro-side, .gro-rows { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-3); min-width:0; }
+@media (min-width:980px) {
+    .gro-columns { max-width:700px; }
+    .gro-columns[data-side] { max-width:none; grid-template:"field side" auto "rows side" 1fr / minmax(0, 1fr) 300px; column-gap:40px; }
+    [data-page="week"] .gro-columns[data-side] { grid-template:"rows side" auto / minmax(0, 1fr) 300px; }
+    .gro-columns[data-side] > .gro-add { grid-area:field; }
+    .gro-columns[data-side] > .gro-rows { grid-area:rows; }
+    .gro-columns[data-side] > .gro-side { grid-area:side; position:sticky; top:var(--fh-space-5); align-self:start; }
+}
 
 /* The add field and its button share one height. */
 /* The shared form rule (app-native-1.css) caps a form at 520px; this one lines up with the rows below it. */
-.gro-page form.gro-add:not(#search-form) { display:flex; gap:var(--fh-space-2); width:100%; max-width:none; margin:0; }
+.gro-page .gro-add, .gro-page form.gro-add:not(#search-form) { display:flex; gap:var(--fh-space-2); width:100%; max-width:none; margin:0; }
 .gro-add input { flex:1; min-width:0; max-width:none; min-height:var(--fh-target); padding:0 var(--fh-space-4); border:1px solid transparent; border-radius:var(--fh-radius-md);
     background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); }
-.gro-add button, .gro-primary { display:grid; place-items:center; min-width:var(--fh-target); min-height:var(--fh-target); padding:0 var(--fh-space-4); border:0;
+.gro-add button, .gro-primary { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); min-width:var(--fh-target); min-height:var(--fh-target); padding:0 var(--fh-space-4); border:0;
     border-radius:var(--fh-radius-md); background:var(--fh-accent); color:var(--fh-on-accent); font:inherit; font-weight:var(--fh-weight-medium); }
-.gro-add button { padding:0; }
+.gro-add button { display:grid; place-items:center; padding:0; }
+/* An item that takes longer than a moment turns the plus into the spinner. */
+.gro-add button > * { grid-area:1 / 1; }
+.gro-add button[data-sending] :is(svg, .fh-spinner) { transition:opacity var(--fh-fast) .4s; }
+.gro-add button[data-sending] svg { opacity:0; }
+@starting-style { .gro-add button[data-sending] .fh-spinner { opacity:0; } }
 .gro-page .gro-add button:hover, .gro-page .gro-primary:hover, .gro-sheet .gro-primary:hover { background:var(--fh-accent); filter:brightness(1.08); }
-.gro-page [aria-disabled="true"].gro-primary, .gro-add button[aria-disabled="true"] { opacity:.5; }
+.gro-page [aria-disabled="true"].gro-primary { opacity:.5; }
 .gro-wide { width:100%; }
+.gro-start { justify-self:start; }
+.gro-add button .fh-spinner, .gro-primary .fh-spinner { --fh-spinner-size:var(--fh-icon-md); border-color:color-mix(in srgb, var(--fh-on-accent) 30%, transparent); border-top-color:var(--fh-on-accent); }
 .gro-quiet { min-height:var(--fh-target); padding:0 var(--fh-space-3); border:0; border-radius:var(--fh-radius-md); background:transparent; color:var(--fh-muted); font:inherit; font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
 .gro-page .gro-quiet:hover, .gro-sheet .gro-quiet:hover { background:var(--fh-raised); color:var(--fh-ink); }
 .gro-danger { color:var(--fh-danger); }
@@ -43,7 +71,7 @@
 
 /* Rows: tick box, name with its amount, and who added it. */
 .gro-items { display:grid; margin:0; padding:0; list-style:none; }
-.gro-item { display:flex; align-items:center; gap:var(--fh-space-3); min-height:52px; border-bottom:1px solid var(--fh-line); animation:gro-in var(--fh-medium) var(--fh-ease) backwards; }
+.gro-item { display:flex; align-items:center; gap:var(--fh-space-1); min-height:52px; border-bottom:1px solid var(--fh-line); animation:gro-in var(--fh-medium) var(--fh-ease) backwards; }
 .gro-check { flex:none; display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); margin-left:calc(-1 * var(--fh-space-2)); padding:0; border:0; border-radius:var(--fh-radius-md); background:transparent; color:var(--fh-on-accent); }
 .gro-check::before { content:""; grid-area:1 / 1; width:22px; height:22px; border-radius:var(--fh-radius-sm); box-shadow:inset 0 0 0 2px var(--fh-faint); transition:background-color var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease); }
 .gro-check svg { grid-area:1 / 1; width:16px; height:16px; stroke-width:3; opacity:0; scale:.5; transition:opacity var(--fh-fast) var(--fh-ease), scale var(--fh-medium) var(--fh-ease); }
@@ -55,18 +83,15 @@
 .gro-page .gro-name:not(.gro-static):hover { background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
 .gro-name-text { min-width:0; overflow-wrap:anywhere; }
 .gro-amount { flex:none; color:var(--fh-muted); font-size:var(--fh-text-sm); }
-.gro-item[data-done] .gro-name-text { color:var(--fh-faint); text-decoration:line-through; }
-.gro-who { flex:none; display:grid; }
+.gro-item[data-done] :is(.gro-name-text, .gro-amount) { color:var(--fh-faint); text-decoration:line-through; }
+.gro-who { flex:none; display:grid; margin-left:var(--fh-space-2); }
 @keyframes gro-in { from { opacity:0; translate:0 6px; } }
 
 /* The edit sheet: fields, aisle choices as a grid of equal rectangles, actions at the end. */
-.gro-sheet-form, .gro-editor { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-2); }
-.gro-page .gro-editor { max-width:none; }
-.gro-sheet-form label, .gro-editor label, .gro-options legend { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
-.gro-sheet-form input, .gro-editor :is(input, textarea) { width:100%; box-sizing:border-box; min-height:var(--fh-target); padding:var(--fh-space-2) var(--fh-space-3);
+.gro-sheet-form { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-2); }
+.gro-sheet-form label, .gro-editor label:not(.gro-photo), .gro-options legend { color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
+.gro-sheet-form input, .gro-editor :is(input:not([type="file"]), textarea) { width:100%; box-sizing:border-box; min-height:var(--fh-target); padding:var(--fh-space-2) var(--fh-space-3);
     border:1px solid transparent; border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); }
-.gro-editor textarea { resize:vertical; line-height:1.5; }
-.gro-editor [aria-invalid="true"] { border-color:var(--fh-danger); }
 .gro-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--fh-space-3); }
 .gro-fields > div { display:grid; gap:var(--fh-space-2); }
 .gro-sheet form.gro-sheet-form:not(#search-form) select { width:100%; height:var(--fh-target); min-height:var(--fh-target); margin:0; padding:0 var(--fh-space-6) 0 var(--fh-space-3); border:1px solid transparent; border-radius:var(--fh-radius-md);
@@ -94,18 +119,20 @@
 .gro-price[data-none] { color:var(--fh-faint); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-regular); }
 .gro-item[data-done] .gro-price { color:var(--fh-faint); }
 .gro-plan-open { display:flex; align-items:center; gap:var(--fh-space-3); width:100%; min-height:60px; padding:var(--fh-space-2) var(--fh-space-4); border:0; border-radius:var(--fh-radius-md);
-    background:var(--fh-surface); color:var(--fh-ink); font:inherit; text-align:left; }
-.gro-page .gro-plan-open:hover { background:var(--fh-raised); }
+    background:var(--gro-card); color:var(--fh-ink); font:inherit; text-align:left; }
+.gro-page .gro-plan-open:hover { background:var(--fh-raised-2); }
+[aria-busy="true"] .gro-price, [aria-busy="true"] .gro-shop { opacity:.5; transition:opacity var(--fh-medium) var(--fh-ease); }
 .gro-plan-open b { font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); }
 .gro-plan-open .gro-price { font-size:var(--fh-text-lg); }
 .gro-plan-open svg { flex:none; width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:var(--fh-muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 #gro-shops-open.gro-back, #gro-sort-aisles { padding-inline:var(--fh-space-3); }
-.gro-plan { display:grid; gap:var(--fh-space-2); }
+.gro-plan { display:grid; gap:var(--fh-space-2); max-width:700px; }
 .gro-total { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px var(--fh-space-3); margin:0; padding:var(--fh-space-3) 0; border-bottom:1px solid var(--fh-line); }
 .gro-total b { font-size:var(--fh-text-lead); font-weight:var(--fh-weight-medium); }
 .gro-total .gro-price { font-size:var(--fh-text-lead); }
 .gro-total .gro-shop { grid-column:1 / -1; }
 .gro-total .gro-shop:empty { display:none; }
+.gro-age { color:var(--fh-warning); }
 .gro-total[data-best] .gro-shop { color:var(--fh-accent); }
 .gro-pair { display:grid; gap:var(--fh-space-2); }
 .gro-pair .gro-total { padding-bottom:0; border:0; }
@@ -120,51 +147,161 @@
 .gro-sheet-actions .gro-primary { min-width:120px; }
 .gro-sheet { width:min(520px, calc(100vw - 2 * var(--fh-space-4))); }
 
-/* Recipes: rows with a colour tile, and a recipe page in the same column. */
-.gro-recipes { display:grid; gap:var(--fh-space-1); margin:0; padding:0; list-style:none; }
-.gro-recipe-row { display:flex; align-items:center; gap:var(--fh-space-3); width:100%; padding:var(--fh-space-2); border:0; border-radius:var(--fh-radius-md);
-    background:transparent; color:var(--fh-ink); font:inherit; text-align:left; }
-.gro-page .gro-recipe-row:hover { background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
-.gro-recipe-text { display:grid; gap:2px; min-width:0; }
-.gro-recipe-text b { font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); overflow-wrap:anywhere; }
-.gro-recipe-text span { color:var(--fh-muted); font-size:var(--fh-text-sm); }
-.gro-tile, .gro-hero { display:grid; place-items:center; color:color-mix(in srgb, var(--fh-bg) 60%, transparent); font-weight:var(--fh-weight-bold); background:var(--gro-hue, var(--fh-raised-2)); }
-.gro-tile { flex:none; width:56px; height:56px; border-radius:var(--fh-radius-md); font-size:var(--fh-text-xl); }
-.gro-tile-new { background:transparent; color:var(--fh-muted); box-shadow:inset 0 0 0 2px var(--fh-line); }
-.gro-hero { height:clamp(140px, 28vw, 220px); border-radius:var(--fh-radius-lg); font-size:var(--fh-text-5xl); }
-.gro-recipe { display:grid; gap:var(--fh-space-3); }
-.gro-recipe-title { margin:var(--fh-space-2) 0 0; font-size:var(--fh-text-2xl); font-weight:var(--fh-weight-bold); line-height:1.15; overflow-wrap:anywhere; }
-.gro-back { justify-self:start; display:flex; align-items:center; gap:var(--fh-space-1); min-height:var(--fh-target); padding:0 var(--fh-space-3) 0 var(--fh-space-2); border:0;
+/* A recipe's picture; without one, its own colour and initial. */
+.gro-picture { display:grid; place-items:center; overflow:hidden; aspect-ratio:4 / 3; border-radius:var(--fh-radius-md); background:var(--gro-hue, var(--fh-raised));
+    color:color-mix(in srgb, var(--fh-bg) 60%, transparent); font-size:var(--fh-text-3xl); font-weight:var(--fh-weight-bold); }
+.gro-picture img { display:block; width:100%; height:100%; object-fit:cover; }
+
+/* The recipe book: pictures with a name and what a portion costs. */
+.gro-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:var(--fh-space-5) var(--fh-space-4); margin:var(--fh-space-1) 0 0; padding:0; list-style:none; }
+.gro-card { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:2px; width:100%; padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-ink); font:inherit; text-align:left; }
+.gro-card .gro-picture { margin-bottom:var(--fh-space-2); transition:scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease); }
+.gro-card b, .gro-dinner b { font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); line-height:1.3; overflow-wrap:anywhere; }
+.gro-card > span:last-child { color:var(--fh-muted); font-size:var(--fh-text-sm); font-variant-numeric:tabular-nums; }
+.gro-card > .gro-unsaved { color:var(--fh-accent); }
+.gro-page .gro-card:hover { background:none; }
+.gro-page .gro-card:focus-visible { scale:none; box-shadow:none; }
+.gro-card:focus-visible .gro-picture { scale:1.03; box-shadow:0 0 24px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
+.gro-card:focus-visible b { color:var(--fh-accent); }
+
+/* One recipe. Phones: picture, portions, total, ingredients, method. Wide: the picture and the method beside the ingredients. */
+.gro-back { justify-self:start; display:flex; align-items:center; gap:var(--fh-space-1); max-width:100%; min-height:var(--fh-target); padding:0 var(--fh-space-3) 0 var(--fh-space-2); border:0;
     border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
+.gro-back span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gro-page .gro-back:hover { background:var(--fh-raised-2); }
+.gro-dish, .gro-dish-head, .gro-dish-more { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-3); min-width:0; }
+.gro-hero { position:relative; }
+.gro-hero .gro-picture { border-radius:var(--fh-radius-lg); font-size:var(--fh-text-5xl); }
+.gro-hero:has(img) .gro-picture { background:var(--fh-raised); }
+.gro-hero .gro-back { position:absolute; left:var(--fh-space-3); top:var(--fh-space-3); max-width:calc(100% - 2 * var(--fh-space-3)); background:var(--fh-scrim); }
+.gro-page .gro-hero .gro-back:hover { background:var(--fh-raised-2); }
+.gro-portions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--fh-space-2) var(--fh-space-3); }
 .gro-stepper { display:flex; align-items:center; gap:var(--fh-space-3); color:var(--fh-muted); font-size:var(--fh-text-sm); }
 .gro-stepper button { display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); }
 .gro-stepper button[aria-disabled="true"] { opacity:.4; }
-.gro-stepper span { min-width:7em; text-align:center; }
-.gro-notes { margin:0; white-space:pre-line; line-height:1.6; }
-.gro-recipe-actions { display:flex; gap:var(--fh-space-2); margin-top:var(--fh-space-3); }
+.gro-stepper span { min-width:5.5em; text-align:center; font-variant-numeric:tabular-nums; }
+.gro-dish-buy { display:flex; flex-direction:column; gap:var(--fh-space-3); min-width:0; }
+.gro-dish-buy > .gro-heading { margin-top:0; }
+.gro-dish-buy > .gro-heading + .gro-hint { margin-top:calc(-1 * var(--fh-space-2)); }
+.gro-dish-total { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-2); }
+.gro-static { padding-left:0; }
+.gro-notes { margin:0; font-size:var(--fh-text-md); line-height:1.6; overflow-wrap:anywhere; }
+.gro-steps { display:grid; gap:var(--fh-space-3); padding-left:var(--fh-space-5); }
+.gro-steps li::marker { color:var(--fh-muted); font-variant-numeric:tabular-nums; }
+.gro-source { justify-self:start; display:flex; align-items:center; gap:var(--fh-space-2); min-width:0; max-width:100%; min-height:var(--fh-target); border-radius:var(--fh-radius-md); color:var(--fh-accent); font-size:var(--fh-text-sm); text-decoration:none; }
+.gro-source span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gro-source .icon { flex:none; width:var(--fh-icon-sm); height:var(--fh-icon-sm); }
+.gro-recipe-actions { display:flex; flex-wrap:wrap; gap:var(--fh-space-2); }
+.gro-recipe-actions .gro-quiet:first-child { background:var(--fh-raised); color:var(--fh-ink); }
+.gro-page .gro-recipe-actions .gro-quiet:first-child:hover { background:var(--fh-raised-2); }
+
+/* The editor. Save stays in reach under a long recipe. */
+.gro-page form.gro-editor:not(#search-form) { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); max-width:none; margin:0; }
+.gro-editor-head, .gro-editor-side, .gro-editor-main { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-2); min-width:0; }
+/* The shared form rule gives labels a margin; the grids space these. */
+.gro-page form.gro-editor:not(#search-form) label { margin:0; }
+.gro-page form.gro-editor:not(#search-form) .gro-editor-main > label:not(:first-child) { margin-top:var(--fh-space-2); }
+.gro-page .gro-editor textarea { field-sizing:content; min-height:calc(5 * 1.5em + 2 * var(--fh-space-2)); max-height:none; resize:vertical; line-height:1.5; }
+@supports (field-sizing:content) { .gro-page .gro-editor textarea { resize:none; } }
+.gro-editor input[type="number"] { appearance:textfield; }
+.gro-editor input[type="number"]::-webkit-inner-spin-button { display:none; }
+/* Once there is an ingredient, the lines show how it is done; screen readers keep the help. */
+.gro-hint[data-known] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.gro-editor [aria-invalid="true"] { border-color:var(--fh-danger); }
+.gro-editor-pair { display:grid; grid-template-columns:minmax(0, 1fr) 118px; gap:var(--fh-space-3); }
+.gro-editor-pair > div { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-2); }
+.gro-editor-origin { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); min-width:0; }
+.gro-editor-origin .gro-quiet { flex:none; margin-left:auto; }
+.gro-editor-origin:empty { display:none; }
+.gro-note { margin:0; padding:var(--fh-space-3) var(--fh-space-4); border-radius:var(--fh-radius-md); background:color-mix(in srgb, var(--fh-warning) 14%, transparent); font-size:var(--fh-text-sm); line-height:1.5; }
+.gro-photo { position:relative; display:block; overflow:hidden; border-radius:var(--fh-radius-lg); cursor:pointer; transition:scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease); }
+.gro-photo .gro-picture { border-radius:0; }
+.gro-photo input[type="file"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.gro-photo-text { position:absolute; left:50%; bottom:var(--fh-space-3); translate:-50% 0; display:flex; align-items:center; gap:var(--fh-space-2); width:max-content; max-width:calc(100% - 2 * var(--fh-space-3)); padding:var(--fh-space-2) var(--fh-space-3);
+    border-radius:var(--fh-radius-md); background:var(--fh-scrim); color:var(--fh-ink); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); pointer-events:none; }
+.gro-photo-text :is(.icon, .fh-spinner) { --fh-spinner-size:var(--fh-icon-sm); width:var(--fh-icon-sm); height:var(--fh-icon-sm); flex:none; }
+.gro-photo[data-empty] { display:grid; place-items:center; min-height:96px; border:2px dashed color-mix(in srgb, var(--fh-ink) 24%, transparent); background:var(--fh-raised); }
+.gro-photo[data-empty] .gro-photo-text { position:static; translate:none; background:none; font-size:var(--fh-text-md); }
+.gro-photo:has(input:focus-visible) { scale:1.02; box-shadow:0 0 24px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
+@media (hover:hover) { .gro-photo[data-empty]:hover { background:var(--fh-raised-2); } }
+.gro-save, .gro-dish-total { background:var(--gro-ground); }
+.gro-save { position:sticky; bottom:0; z-index:2; display:grid; gap:var(--fh-space-2); padding-block:var(--fh-space-2) var(--fh-space-3); }
+/* A message ("3 items added") rises above Save instead of covering it. */
+body:has(.gro-save) .fh-toast-stack { margin-bottom:calc(var(--fh-target) + var(--fh-space-5)); }
+.gro-save::before { content:""; position:absolute; inset:auto 0 100%; height:var(--fh-space-5); background:linear-gradient(transparent, var(--gro-ground)); pointer-events:none; }
+
+/* The week: the day, then its dishes. */
+.gro-days { margin:0; padding:0; list-style:none; gap:0; }
+.gro-day { display:flex; gap:var(--fh-space-3); border-bottom:1px solid var(--fh-line); }
+.gro-day:last-child { border-bottom:0; }
+.gro-day-name { flex:none; display:grid; align-items:center; width:42px; height:74px; color:var(--fh-muted); font-size:var(--fh-text-sm); }
+.gro-day[data-today] .gro-day-name { color:var(--fh-accent); font-weight:var(--fh-weight-medium); }
+.gro-dishes { flex:1; min-width:0; }
+.gro-dinner { display:flex; align-items:center; gap:var(--fh-space-3); width:100%; min-height:74px; padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); text-align:left; }
+.gro-dinner .gro-picture { flex:none; width:74px; height:56px; aspect-ratio:auto; font-size:var(--fh-text-xl); }
+.gro-dinner[data-free] { color:var(--fh-muted); }
+.gro-dinner .gro-slot { box-sizing:border-box; border:2px dashed var(--fh-line); background:none; color:var(--fh-muted); }
+.gro-page .gro-dinner:hover { background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
+.gro-page .gro-dinner:focus-visible { scale:1.01; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 16%, transparent); }
+.gro-dinner-sheet { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); }
+.gro-dinner-sheet .gro-stepper { justify-self:center; margin-block:var(--fh-space-2); }
+.gro-dinner-sheet .gro-stepper button, .gro-dinner-sheet .gro-back:hover { background:var(--fh-raised-2); }
+.gro-dinner-actions { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:var(--fh-space-2); }
+.gro-dinner-actions .gro-back { justify-self:stretch; justify-content:center; padding:0 var(--fh-space-3); background:var(--fh-raised-2); }
+.gro-dinner-actions .gro-back { white-space:normal; }
+
+@media (min-width:980px) {
+    .gro-dish { grid-template:"head buy" auto "more buy" 1fr / 430px minmax(0, 1fr); column-gap:44px; }
+    .gro-dish-head { grid-area:head; } .gro-dish-buy { grid-area:buy; } .gro-dish-more { grid-area:more; }
+    /* The total stays at the window's lower edge while a long list of ingredients scrolls. */
+    .gro-dish-total { position:sticky; bottom:0; z-index:2; padding-block:var(--fh-space-3) var(--fh-space-4); }
+    .gro-page form.gro-editor:not(#search-form) { grid-template:"head head" auto "side main" 1fr "side save" auto / 430px minmax(0, 1fr); column-gap:44px; }
+    .gro-photo:not([data-empty]) .gro-picture { aspect-ratio:16 / 9; }
+    .gro-editor-head { grid-area:head; } .gro-editor-side { grid-area:side; } .gro-editor-main { grid-area:main; } .gro-save { grid-area:save; }
+}
+@media (max-width:979px) {
+    .gro-hero .gro-picture, .gro-photo:not([data-empty]) .gro-picture { aspect-ratio:auto; height:clamp(140px, min(34vw, 45dvh), 300px); }
+}
 [data-hue="0"] { --gro-hue:var(--fh-piece-0); } [data-hue="1"] { --gro-hue:var(--fh-piece-1); } [data-hue="2"] { --gro-hue:var(--fh-piece-2); }
 [data-hue="3"] { --gro-hue:var(--fh-piece-3); } [data-hue="4"] { --gro-hue:var(--fh-piece-4); } [data-hue="5"] { --gro-hue:var(--fh-piece-5); }
 [data-hue="6"] { --gro-hue:var(--fh-piece-6); } [data-hue="7"] { --gro-hue:var(--fh-piece-7); } [data-hue="8"] { --gro-hue:var(--fh-piece-8); }
 [data-hue="9"] { --gro-hue:var(--fh-piece-9); } [data-hue="10"] { --gro-hue:var(--fh-piece-10); } [data-hue="11"] { --gro-hue:var(--fh-piece-11); }
 
-/* Phones: List and Recipes sit in the middle of the bottom row, between the home button and the profile picture. */
+/* Phones: the page reaches the window's edges on the plain background and ends above the bottom row, whose middle holds the
+   sections, between the home button and the profile picture. */
 @media (max-width:720px) {
-    .gro-page { padding-bottom:var(--fh-space-4); }
-    body:not(.native-titlebar) .gro-tabs { position:fixed; z-index:31; left:64px; right:64px; bottom:calc(11px + env(safe-area-inset-bottom)); justify-content:center; gap:var(--fh-space-5);
-        width:auto; margin:0; }
+    .workspace[data-app-view="Groceries"] { --gro-gutter:var(--fh-space-4); --gro-ground:var(--fh-bg); --gro-card:var(--fh-surface); margin:0; border-radius:0; background:var(--fh-bg); }
+    .workspace[data-app-view="Groceries"] > .panel-sky { display:none; }
+    html body:not(.native-titlebar) .workspace[data-app-view="Groceries"] { grid-area:main; }
+    .gro-page { min-height:100%; align-content:start; padding-block:var(--fh-space-4); }
+    .gro-view-title { position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal; margin:var(--fh-space-1) 0 0; font-size:var(--fh-text-2xl); font-weight:var(--fh-weight-bold); line-height:1.15; }
+    .gro-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--fh-space-4) var(--fh-space-3); }
+    .gro-page[data-page="recipe"] { padding-top:0; }
+    .gro-page[data-page="editor"] { padding-bottom:0; }
+    /* Between two pixels, a line of the text behind Save showed above the bottom row. */
+    body:has(.gro-save) .sidebar { box-shadow:0 -1px 0 var(--fh-bg); }
+    /* The picture reaches the window's edges and fades into the page. */
+    .gro-hero { margin-inline:calc(-1 * var(--gro-gutter)); }
+    .gro-hero .gro-picture { height:200px; border-radius:0; }
+    .gro-hero:not(:has(img)) .gro-picture { height:140px; }
+    .gro-hero::after { content:""; position:absolute; inset:55% 0 0; background:linear-gradient(transparent, var(--gro-ground)); pointer-events:none; }
+    .gro-hero .gro-back { left:var(--gro-gutter); top:var(--fh-space-4); }
+    .gro-photo:not([data-empty]) .gro-picture { height:168px; }
+    .gro-dish-buy > .gro-dish-total { order:-1; }
+    .gro-dish-buy > .gro-heading { margin-top:var(--fh-space-3); }
+    body:not(.native-titlebar) .gro-tabs { position:fixed; z-index:31; left:64px; right:64px; bottom:calc(11px + env(safe-area-inset-bottom)); justify-content:center; gap:var(--fh-space-3);
+        width:auto; margin:0; padding:0; }
     body:not(.native-titlebar):has(.sidebar-account > .app-update) .gro-tabs { right:112px; }
     /* The tabs live inside main (z-index 1) inside the workspace (isolation: isolate), which kept them under the
-       bottom row's panel (z-index 3). Here neither forms a layer of its own, so the tabs rise above the panel while
-       the list still scrolls under it. */
+       bottom row's panel (z-index 3). Here neither forms a layer of its own, so the tabs rise above the panel. */
     html body:not(.native-titlebar) .workspace[data-app-view="Groceries"] { isolation:auto; }
     html body:not(.native-titlebar) .workspace[data-app-view="Groceries"] > main { z-index:auto; }
-    body:not(.native-titlebar) .gro-tabs button { flex-direction:column; gap:2px; min-height:var(--fh-target); padding:0 var(--fh-space-3); font-size:var(--fh-text-xs); background:transparent; }
+    body:not(.native-titlebar) .gro-tabs button { flex-direction:column; gap:2px; min-width:60px; min-height:var(--fh-target); padding:0 var(--fh-space-2); font-size:var(--fh-text-xs); background:transparent; }
     body:not(.native-titlebar) .gro-tabs button[aria-pressed="true"] { background:transparent; color:var(--fh-ink); }
 }
 
 @media (prefers-reduced-motion:reduce) {
-    .gro-item { animation:none; }
-    .gro-page :is(button, input, textarea), .gro-check::before, .gro-check svg { transition:none; }
-    .gro-page button:focus-visible, .gro-sheet button:focus-visible { scale:1; }
+    .gro-item, .gro-part { animation:none; }
+    .gro-page :is(button, input, textarea), .gro-check::before, .gro-check svg, .gro-photo, .gro-card .gro-picture { transition:none; }
+    .gro-page :is(button, a):focus-visible, .gro-sheet button:focus-visible, .gro-card:focus-visible .gro-picture, .gro-photo:has(input:focus-visible) { scale:1; }
 }

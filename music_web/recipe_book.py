@@ -10,9 +10,10 @@ import uuid
 
 from .groceries_aisles import add_amounts, fold, guess_aisle, scale_amount
 from .grocery_groups import tap_water
+from .recipe_lines import clip, read_line
 
 MAX_RECIPES, MAX_INGREDIENTS, MAX_DISHES = 500, 60, 4
-NOTES, BODY = 8000, 48 * 1024
+NOTES, LINE, BODY = 8000, 300, 48 * 1024
 DAY = 24 * 3600
 FRESH = {"produce", "meat", "dairy", "bakery"}
 AT_HOME, AT_HOME_FRESH = 60 * DAY, 3 * DAY
@@ -28,18 +29,30 @@ def text(value, limit, required=True):
     return value
 
 
+def typed(line):
+    """One line as someone typed it, read by the rules for web pages. Only a line that ends in a colon is left out as a heading."""
+    line = " ".join(line.split())
+    if not line or line.endswith(":"):
+        return []
+    return read_line(line) or [{"name": clip(line, 80), "amount": "", "note": ""}]
+
+
 def clean_ingredients(value):
+    """Ingredients as they are saved: each one was sent split already, or as the line someone typed."""
     if not isinstance(value, list) or len(value) > MAX_INGREDIENTS:
         return None
     cleaned = []
     for entry in value:
+        if isinstance(entry, str) and len(entry) <= LINE:
+            cleaned += typed(entry)
+            continue
         if not isinstance(entry, dict) or set(entry) - {"name", "amount", "note"}:
             return None
         name, amount, note = text(entry.get("name"), 80), text(entry.get("amount"), 30, required=False), text(entry.get("note"), 80, required=False)
         if name is None or amount is None or note is None:
             return None
         cleaned.append({"name": name, "amount": amount, **({"note": note} if "note" in entry else {})})
-    return cleaned
+    return cleaned if len(cleaned) <= MAX_INGREDIENTS else None
 
 
 def clean_recipe(data):

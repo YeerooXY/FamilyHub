@@ -1,5 +1,16 @@
 # Interface verification
 
+## 25 December 2026 Groceries: recipes with prices and the week
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Recipe book, one recipe, where to shop | Windows Chromium, Mac WebKit, Android 360 px, Pixel 7, iPhone 13, a phone on its side and 2000 px (emulated). No sideways scroll. | Pages fade in; none with reduced motion. | Every page takes the focus to its title and Back returns it to what was opened. | Titles, tick boxes and totals have names; adding is announced. | English and Hungarian; empty, loading, no price, older prices. |
+| Recipe editor and a recipe from a link | Same sizes. Save stays on the lower edge and nothing covers it. | Unchanged. | A missing name or ingredient takes the focus. | Problems are announced. | English and Hungarian; unreadable, empty, missing, slow and already saved pages; unsaved recipes. |
+| Week, choosing a dinner, the dinner sheet | Same sizes. | The sheet uses the shared entry. | Removing a dinner hands the focus to the day's next dish or the free day; Escape closes the sheet. | Days are read in full. | English and Hungarian; free day, two dishes, no recipes. |
+| Shopping list: add field | Same sizes. | The plus turns into the spinner after a moment. | The field keeps the focus. | Unchanged. | Several items typed quickly. |
+
+[Record](recipes-2026-12-25/README.md). Real phones and a real Mac remain.
+
 ## 24 December 2026 Music: similar songs after a list, orders that stay
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
