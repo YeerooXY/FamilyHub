@@ -1,0 +1,38 @@
+@* Daily boards solved before today: a row for each day and a column for each level, each with its result. *@
+<table class="pc-past">
+    <thead>
+        <tr>
+            <th scope="col">@Unit</th>
+            @foreach (var level in Levels) { <th scope="col" class="sd-level-@level.ToLowerInvariant()"><span class="pc-level">@L[level]</span></th> }
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var day in Boards.GroupBy(board => board.Day).Take(Days))
+        {
+            <tr @key="day.Key">
+                <th scope="row" class="sh-day">@day.Key</th>
+                @foreach (var level in Levels)
+                {
+                    <td>
+                        @if (day.FirstOrDefault(board => board.Level == level) is { } solved)
+                        {
+                            <button type="button" aria-label="@($"{day.Key}, {L[level].Value}, {solved.Result}")" data-fewest="@(solved.Fewest ? "true" : null)" @onclick="solved.Play">@solved.Short</button>
+                        }
+                    </td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    // Ten rows fit a phone without scrolling.
+    const int Days = 10;
+    static readonly string[] Levels = ["Easy", "Medium", "Hard"];
+
+    /// <summary>A solved board: its day as shown, its result in words and as it stands in the table.</summary>
+    public sealed record Board(string Day, string Level, string Result, string Short, bool Fewest, Func<Task> Play);
+
+    [Parameter, EditorRequired] public string Unit { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Board> Boards { get; set; } = [];
+}

@@ -73,5 +73,5 @@ public partial class ShapesView
     // Daily boards you solved before today, newest first. Boards solved with an older app have no order to show.
     private List<(DateOnly Day, ShapesResult Result)> PastBoards() =>
         [.. results.Where(result => result.Daily && result.Steps is not null && PastDay(result.Seed) is not null)
-            .Select(result => (Day: PastDay(result.Seed)!.Value, Result: result)).OrderByDescending(board => board.Day).Take(6)];
+            .Select(result => (Day: PastDay(result.Seed)!.Value, Result: result)).OrderByDescending(board => board.Day)];
 }

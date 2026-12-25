@@ -19,7 +19,8 @@ public partial class SudokuView : IAsyncDisposable
     private sealed record Move(int Cell, char Value, int Notes);
 
     private static readonly TimeZoneInfo Budapest = FindBudapest();
-    private ElementReference surface, newDialog, helpDialog;
+    private ElementReference surface, helpDialog;
+    private PuzzleChooser chooser = null!;
     private IJSObjectReference? module;
     private DotNetObjectReference<SudokuView>? receiver;
     private bool disposed, noteMode, celebrate, newOpen, showNew, showHelp, focusGrid;
@@ -70,7 +71,7 @@ public partial class SudokuView : IAsyncDisposable
         if (module is null) return;
         try
         {
-            if (showNew) { showNew = false; await module.InvokeVoidAsync("open", newDialog, "sd-new-open"); }
+            if (showNew) { showNew = false; await module.InvokeVoidAsync("open", chooser.Dialog, "sd-new-open"); }
             if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "sd-help-open"); }
             if (showStats) { showStats = false; await module.InvokeVoidAsync("open", statsDialog, "sd-stats-open"); }
             if (focusGrid) { focusGrid = false; await module.InvokeVoidAsync("focusCell", surface, selected, true); }
@@ -169,7 +170,7 @@ public partial class SudokuView : IAsyncDisposable
     private string DailyNote(SudokuLevel level)
     {
         var seed = Shapes.DailySeed(Today(), level.ToString());
-        if (puzzle.Seed == seed && !solved) return L["{0} so far", Time(ActiveMs)].Value;
+        if (puzzle.Seed == seed && !solved && ActiveMs >= 1000) return L["{0} so far", Time(ActiveMs)].Value;
         return DailySolvedMs(level) is { } ms ? L["Solved in {0}", Time(ms)].Value
             : Load(seed) is { ActiveMs: > 0 } saved ? L["{0} so far", Time(saved.ActiveMs)].Value : L["Not started"].Value;
     }
@@ -344,7 +345,25 @@ public partial class SudokuView : IAsyncDisposable
         return seconds >= 3600 ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}" : $"{seconds / 60}:{seconds % 60:00}";
     }
 
-    private void OpenNew() { unfinished = Unfinished(); newOpen = true; showNew = true; }
+    private void OpenNew() { Save(); unfinished = Unfinished(); newOpen = true; showNew = true; _ = CutPicturesAsync(); }
+
+    // Today's three puzzles for the small pictures. They are made away from the screen's thread, once a day.
+    private SudokuPuzzle[] pictures = [];
+    private DateOnly pictureDay;
+    private async Task CutPicturesAsync()
+    {
+        var day = Today();
+        if (pictures.Length > 0 && pictureDay == day) return;
+        var cut = await Task.Run(() => Enum.GetValues<SudokuLevel>().Select(level => Sudoku.Daily(day, level)).ToArray());
+        if (disposed) return;
+        (pictures, pictureDay) = (cut, day);
+        StateHasChanged();
+    }
+
+    private IReadOnlyList<PuzzleChooser.Choice> TodayChoices() => [.. Enum.GetValues<SudokuLevel>().Select(level => new PuzzleChooser.Choice(LevelName(level), DailyNote(level),
+        DailySolvedMs(level) is not null, false, pictureDay == Today() && pictures.FirstOrDefault(made => made.Level == level) is { } made
+            ? Picture(DailySolvedMs(level) is not null ? made.Solution : Load(made.Seed)?.Values ?? made.Givens) : null, () => PlayDaily(level)))];
+    private Task StartFree(string level) => StartNew(Enum.Parse<SudokuLevel>(level));
     private void OpenHelp() => showHelp = true;
 
     private async Task StartNew(SudokuLevel level)
@@ -372,7 +391,7 @@ public partial class SudokuView : IAsyncDisposable
         StateHasChanged();
         await Task.Yield();
         if (module is null) return;
-        try { await module.InvokeVoidAsync("closeDialog", newDialog, surface, selected); }
+        try { await module.InvokeVoidAsync("closeDialog", chooser.Dialog, surface, selected); }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
     }
 

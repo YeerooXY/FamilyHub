@@ -17,7 +17,11 @@
     {
         <button class="gm-inbox-row" type="button" @onclick="Load">@L["Retry loading shared puzzles"]</button>
     }
+    @Middle
+    <div class="gm-inbox-end">
+    @Beside
     <button class="gm-inbox-row" type="button" @ref="pasteButton" aria-disabled="@(busy ? "true" : null)" @onclick="Paste">@L["Paste a puzzle link"]</button>
+    </div>
     <p role="status" class="gm-inbox-status">@status</p>
 </div>
 
@@ -25,6 +29,9 @@
     [Parameter, EditorRequired] public string Game { get; set; } = "";
     [Parameter, EditorRequired] public string Name { get; set; } = "";
     [Parameter, EditorRequired] public Func<SharedGame, Task<bool>> OpenPuzzle { get; set; } = default!;
+    /// <summary>What stands between the puzzles that were sent and Paste a puzzle link, and a button beside the latter.</summary>
+    [Parameter] public RenderFragment? Middle { get; set; }
+    [Parameter] public RenderFragment? Beside { get; set; }
     private IReadOnlyList<InboxPuzzle> entries = [];
     private ElementReference pasteButton;
     private bool loading, loadFailed, busy, disposed;

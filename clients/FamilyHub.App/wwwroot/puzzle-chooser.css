@@ -1,0 +1,61 @@
+/* The New puzzle window of Topple, Shapes and Sudoku (PuzzleChooser.razor): a sheet from the bottom on phones, a window on wide screens. */
+.sudoku .pc-sheet { width:min(480px, calc(100% - 24px)); }
+.sudoku .sd-dialog-content.pc { gap:var(--fh-space-4); }
+.sudoku .pc h2 { flex:1; min-width:0; }
+.sudoku .pc :is(h3, small) { margin:0; }
+.sudoku .pc .sd-level-easy { --pc-level:var(--sd-green); } .sudoku .pc .sd-level-medium { --pc-level:var(--sd-yellow); } .sudoku .pc .sd-level-hard { --pc-level:var(--fh-tile-red); }
+.sudoku .pc-level { display:inline-flex; align-items:center; gap:var(--fh-space-2); }
+.sudoku .pc-level::before { content:""; flex:none; width:9px; height:9px; border-radius:50%; background:var(--pc-level); }
+.sudoku .pc-part { display:grid; gap:var(--fh-space-2); min-width:0; }
+.sudoku .pc button:not(.sd-icon) { transition:background-color 160ms ease, box-shadow 200ms ease, scale 160ms ease; }
+.sudoku .pc button:not(.sd-icon):focus-visible { outline:none; scale:1.02; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 60%, transparent), 0 0 16px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
+
+/* Today's boards: a small picture, the level and how far you are. One solved in the fewest moves is gold. */
+.sudoku .pc-row { display:grid; grid-template-columns:104px minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-3); min-height:80px; padding:var(--fh-space-1) var(--fh-space-4) var(--fh-space-1) var(--fh-space-2); border-radius:var(--fh-radius-md); background:var(--sd-soft); text-align:start; }
+.sudoku .pc-text { display:grid; gap:1px; min-width:0; }
+.sudoku .pc-text .pc-level { font-size:var(--fh-text-lead); font-weight:800; }
+.sudoku .pc-text small { color:var(--sd-muted); font-size:var(--fh-text-sm); font-weight:600; font-variant-numeric:tabular-nums; }
+.sudoku .pc-row > svg { width:22px; height:22px; color:var(--sd-muted); }
+.sudoku .pc-row[data-solved] small { color:inherit; }
+.sudoku .pc-row[data-solved] > svg { color:color-mix(in srgb, var(--sd-green) 80%, var(--sd-ink)); }
+.sudoku .pc [data-fewest] { background:color-mix(in srgb, var(--tp-gold) 14%, var(--sd-soft)); }
+.sudoku .pc-row[data-fewest] :is(small, svg), .sudoku .pc-row[data-fewest] > svg { color:var(--tp-gold-text); }
+.sudoku .pc-board { position:relative; display:grid; place-items:center; height:72px; min-width:0; overflow:clip; overflow-clip-margin:var(--fh-space-1); pointer-events:none; }
+.sudoku .pc-board canvas { position:absolute; inset:-56px; width:calc(100% + 112px); height:calc(100% + 112px); }
+.sudoku .pc-board svg { width:64px; height:64px; margin:0; }
+.shapes .pc-board rect { fill:color-mix(in srgb, var(--sd-ink) 17%, var(--sd-soft)); stroke:var(--sd-soft); stroke-width:.08; } .shapes .pc-board .sh-mini-wall { fill:none; } .shapes .pc-board .sh-mini-piece { fill:var(--piece); }
+.sudoku .pc-row[data-solved] .sd-mini path:first-child { fill:color-mix(in srgb, var(--sd-green) 70%, var(--sd-paper)); }
+
+.sudoku .pc-free { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--fh-space-2); }
+.sudoku .pc-free button { display:grid; place-items:center; min-width:0; min-height:48px; padding:0 var(--fh-space-1); border-radius:var(--fh-radius-md); background:var(--sd-soft); font-size:var(--fh-text-md); font-weight:800; }
+.sudoku .pc .gm-inbox { gap:var(--fh-space-4); }
+.sudoku .pc .gm-inbox-end { display:flex; flex-wrap:wrap; gap:var(--fh-space-2); }
+.sudoku .pc .gm-inbox-end button.gm-inbox-row { flex:1 1 140px; width:auto; min-height:48px; padding:var(--fh-space-1) var(--fh-space-3); text-align:center; font-weight:700; }
+@media (hover:hover) { .sudoku .pc :is(.pc-row, .pc-free button, .pc-past button):hover { background:color-mix(in srgb, var(--fh-accent) 20%, var(--sd-soft)); } }
+
+/* Earlier boards: a row for each day, a column for each level. */
+.sudoku .pc-past { width:100%; border-collapse:separate; border-spacing:0 var(--fh-space-1); table-layout:fixed; font-variant-numeric:tabular-nums; }
+.sudoku .pc-past th { padding:0; text-align:start; font-size:var(--fh-text-md); font-weight:600; white-space:nowrap; }
+.sudoku .pc-past thead th { padding-bottom:var(--fh-space-1); color:var(--sd-muted); font-size:var(--fh-text-sm); }
+.sudoku .pc-past thead th + th { text-align:center; }
+.sudoku .pc-past td { padding:0 0 0 var(--fh-space-2); }
+.sudoku .pc-past button { width:100%; min-height:var(--fh-target); border-radius:var(--fh-radius-md); background:var(--sd-soft); font-size:var(--fh-text-lead); font-weight:800; }
+.sudoku .pc-past button[data-fewest] { color:var(--tp-gold-text); }
+
+@media (max-width:560px) and (orientation:portrait) {
+    .sudoku .pc-sheet { width:100%; max-width:none; max-height:calc(100dvh - 24px); margin:auto 0 0; border-radius:var(--fh-radius-xl) var(--fh-radius-xl) 0 0; }
+    .sudoku .pc-sheet[open] { animation:pc-rise 260ms cubic-bezier(.2,.8,.2,1); }
+    .sudoku .sd-dialog-content.pc { position:relative; padding-top:var(--fh-space-5); padding-bottom:max(var(--fh-space-4), env(safe-area-inset-bottom)); }
+    .sudoku .sd-dialog-content.pc::before { content:""; position:absolute; top:var(--fh-space-2); left:50%; width:40px; height:4px; translate:-50% 0; border-radius:var(--fh-radius-pill); background:var(--sd-muted); opacity:.6; }
+}
+@keyframes pc-rise { from { transform:translateY(40%); opacity:.4; } }
+/* A phone on its side: today's boards on the left, the rest beside them. */
+@media (orientation:landscape) and (max-height:500px) {
+    .sudoku .pc-sheet { width:min(720px, calc(100% - 24px)); max-height:calc(100dvh - 16px); }
+    .sudoku .sd-dialog-content.pc { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:var(--fh-space-5); padding-block:var(--fh-space-2) var(--fh-space-3); }
+    .sudoku .pc > :is(.sd-dialog-header, .pc-past, .sd-choices) { grid-column:1 / -1; }
+    .sudoku .pc-row { min-height:64px; } .sudoku .pc-board { height:56px; } .sudoku .pc-board svg { width:56px; height:56px; }
+    .sudoku .pc .gm-inbox { align-content:start; }
+}
+@media (prefers-reduced-motion:reduce) { .sudoku .pc button:not(.sd-icon) { transition:none; scale:1; } .sudoku .pc-sheet[open] { animation:none; } }
+body[data-effects="off"] .sudoku :is(.pc-sheet[open], .pc button) { animation:none; transition:none; }

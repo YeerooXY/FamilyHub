@@ -130,16 +130,16 @@ html body .fit-page .wk-stage > .wk-card { background:none; }
 /* A set that beat the plan, set a record or finished a heavy lift. */
 .wk-cheer { position:absolute; inset:0; z-index:2; display:grid; place-items:center; padding:var(--fh-space-5); pointer-events:none; text-align:center;
     background:radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--fh-ink) 25%, transparent) 0%, transparent 60%); animation:wk-cheer 2.4s ease both; }
-.wk-cheer::before { content:""; position:absolute; width:60%; aspect-ratio:1; border-radius:50%; border:6px solid var(--fh-ink); animation:wk-ring 1.2s ease-out both; }
-.wk-cheer b { position:relative; font-size:var(--fh-text-2xl); font-weight:900; line-height:1.1; text-shadow:0 2px 18px color-mix(in srgb, var(--fh-bg) 53%, transparent); animation:wk-pop .6s cubic-bezier(.2,1.4,.4,1) both; }
+/* The wave: fitness-cheer.js sizes it to the screen, runs it and pushes what it reaches. */
+.wk-cheer i { position:absolute; border-radius:50%; opacity:0; background:radial-gradient(closest-side, transparent 78%, color-mix(in srgb, var(--fh-ink) 14%, transparent) 90%, color-mix(in srgb, var(--fh-ink) 75%, transparent) 98%, transparent); }
+.wk-cheer b { position:relative; font-size:var(--fh-text-2xl); font-weight:900; line-height:1.1; text-shadow:0 2px 18px color-mix(in srgb, var(--fh-bg) 53%, transparent); animation:wk-land .6s both; }
 .wk-stage[data-moment="record"] .wk-card { animation:wk-glow 2.4s ease both; }
 /* The rest ring waits until the celebration has faded, so the two never overlap. */
 .wk-stage[data-moment] .wk-mid > * { opacity:0; }
 .wk-mid > * { transition:opacity .4s ease; }
 .wk-cheer { background:radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--fh-bg) 30%, transparent) 0%, transparent 70%); }
 @keyframes wk-cheer { 0% { opacity:0; } 10%, 80% { opacity:1; } 100% { opacity:0; } }
-@keyframes wk-ring { from { transform:scale(.3); opacity:1; } to { transform:scale(1.8); opacity:0; } }
-@keyframes wk-pop { from { transform:scale(.4); opacity:0; } }
+@keyframes wk-land { 0% { scale:2.6; opacity:0; animation-timing-function:cubic-bezier(.5,0,1,.6); } 40% { scale:1; opacity:1; } 54% { scale:.93; } 76% { scale:1.03; } }
 @keyframes wk-glow { 20%, 70% { box-shadow:0 0 0 4px var(--fh-ink), 0 0 60px #ffd36b; } }
 
 /* Dialogs over the stage: pause, form cues and the set sheet. */
@@ -232,7 +232,6 @@ body:has(.wk-pr:not([inert] *)) .workspace { transform:none; animation:none; }
 @media (prefers-reduced-motion: reduce) {
     .wk-card, .wk-figure, .wk-rest, .wk-overlay, .wk-dialog, .wk-ask, .wk-pr, .wk-cheer b, .wk-stage[data-moment="record"] .wk-card  { animation:none; }
     .wk-cheer { animation:wk-cheer 2.4s steps(1, end) both; }
-    .wk-cheer::before { display:none; }
     .wk-pr-sparkles i { animation:none; opacity:.8; }
     .wk-pr-confetti { display:none; }
     .wk-pr, .wk-pr::before, .wk-pr-kicker { animation:none; }

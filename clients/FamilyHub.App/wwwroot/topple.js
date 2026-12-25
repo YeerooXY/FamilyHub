@@ -4,7 +4,7 @@ export {open} from './daily-wordle.js';
 export {closeDialog, focus, isVisible} from './shapes.js';
 import {motionAllowed} from './shapes.js';
 import {bindTheme} from './sudoku.js';
-import {UP, RIGHT, DOWN, LEFT, UPRIGHT, ACROSS, ALONG, SOCKET, colours, holeAt, paint} from './topple-draw.js';
+import {UP, RIGHT, DOWN, LEFT, UPRIGHT, ACROSS, ALONG, SOCKET, QUAKE, colours, holeAt, paint} from './topple-draw.js';
 import {confetti} from './topple-confetti.js';
 
 const KEYS = {ArrowUp: UP, ArrowRight: RIGHT, ArrowDown: DOWN, ArrowLeft: LEFT};
@@ -31,7 +31,7 @@ export function bind(surface, receiver) {
                 screen.queue.length = 0;
                 const landed = async () => { if (run === screen.run) await receiver.invokeMethodAsync('Landed'); };
                 if (reply.way) await celebrate(screen, run, reply.way, landed);
-                else { await finish(screen, run); await landed(); }
+                else await finish(screen, run, landed);
             }
         } catch { screen.queue.length = 0; }
         finally { screen.pumping = false; }
@@ -87,6 +87,17 @@ export function onControls(surface) {
     return !!document.activeElement?.closest('.tp-play') && surface.contains(document.activeElement);
 }
 
+// The small pictures of today's boards in the New puzzle window: the block where it stands, a solved one in the hole.
+export function pictures(surface, boards) {
+    for (const {level, floor, at, solved, way} of boards) {
+        const board = surface.querySelector(`.pc-board[data-level="${level}"]`), canvas = board?.querySelector('canvas');
+        if (!canvas) continue;
+        const picture = {surface, board, canvas, floor, pose: {at, turn: 0}, effects: {span: at.bridge ? 1 : 0, sunk: solved ? SOCKET : 0}};
+        if (way) gild(picture, way);
+        paint(picture);
+    }
+}
+
 // Ends whatever still moves on the board, the paper too.
 function stop(screen) {
     screen.party?.clear();
@@ -106,7 +117,7 @@ export function show(surface, floor, at, way) {
     rest(screen, at);
     const sunk = floor[at.row][at.column] === 'X' && at.lie === UPRIGHT;
     if (way) gild(screen, way);
-    else if (sunk) screen.effects.sunk = 3;
+    else if (sunk) screen.effects.sunk = SOCKET;
     animate(screen, run, fresh ? 620 : 220, t => {
         screen.effects.rise = fresh ? t : 1;
         screen.effects.drop = sunk ? 0 : fresh ? Math.max(0, 1 - Math.max(0, t - .55) / .45) ** 2 * 5 : (1 - t) ** 2 * 1.5;
@@ -175,19 +186,17 @@ const landed = ({row, column, lie}, move) => ({
     column: column + (move === LEFT ? lie === UPRIGHT ? -2 : -1 : move === RIGHT ? lie === ACROSS ? 2 : 1 : 0)
 });
 
+// How it lies then.
+const lies = (lie, move) => move === UP || move === DOWN ? lie === ALONG ? UPRIGHT : lie === UPRIGHT ? ALONG : lie : lie === ACROSS ? UPRIGHT : lie === UPRIGHT ? ACROSS : lie;
+
 async function tip(screen, step, run, ms) {
     const from = screen.pose.at, {move} = step;
     await animate(screen, run, ms, t => { screen.pose = {at: from, move, turn: t * (2 - t) * Math.PI / 2}; });
     if (run !== screen.run) return;
     if (step.fell) {
-        // It keeps turning on its way down, behind the tiles nearer to you.
-        screen.effects.edge = from.row + (from.lie === ALONG ? 1 : 0) + (move === DOWN ? 1 : 0) - .5;
-        await animate(screen, run, 460, t => { screen.effects.fall = t * t * 7; screen.effects.fade = 1 - t * t; screen.pose = {at: from, move, turn: (1 + t * .9) * Math.PI / 2}; });
-        if (run !== screen.run) return;
-        screen.effects.fall = 0;
-        screen.effects.fade = 1;
-        rest(screen, step);
-        await animate(screen, run, 200, t => { screen.effects.drop = (1 - t) ** 2 * 1.2; });
+        const place = {...landed(from, move), lie: lies(from.lie, move), bridge: from.bridge};
+        if (place.lie === UPRIGHT && screen.floor[place.row]?.[place.column] === '~') await breakThrough(screen, place, step, run);
+        else await fall(screen, from, place, move, step, run);
         return;
     }
     const lift = landed(from, move);
@@ -206,13 +215,78 @@ async function tip(screen, step, run, ms) {
     else paint(screen);
 }
 
+// Off the floor. A block with one half on a tile tips over the edge of that tile, into the gap; one with nothing under it goes straight
+// down. It turns freely where the gap is open, and only below the floor where a tile lies on the other side.
+async function fall(screen, from, at, move, back, run) {
+    const {effects, floor} = screen, holds = ([row, column]) => { const kind = floor[row]?.[column] ?? '.'; return kind !== '.' && (kind !== '=' || at.bridge); };
+    const tiles = under(at), held = tiles.map(holds), half = tiles.length === 2 && held[0] !== held[1];
+    const way = !half ? move : at.lie === ACROSS ? held[0] ? RIGHT : LEFT : held[0] ? DOWN : UP, [down, across] = [[-1, 0], [0, 1], [1, 0], [0, -1]][way];
+    const gaps = tiles.filter((_, one) => !held[one]), open = !gaps.some(([row, column]) => holds([row + down, column + across]));
+    const turned = (turn, slip = 0) => half ? {at, move: way, over: 1, turn, slip} : {at: from, move, turn, slip};
+    effects.gap = Math.min(...gaps.map(([row]) => row));
+    if (half) {
+        thud(screen, at, move, run);
+        await animate(screen, run, 360, t => { screen.pose = turned(Math.PI / 2 * (.08 * t + .92 * t ** 2.6)); });
+        if (run !== screen.run) return;
+    }
+    await animate(screen, run, 430, t => {
+        const since = t * .43;
+        effects.fall = (half ? 3 : 1) * since + 20 * since * since;
+        effects.fade = 1 - t ** 3;
+        screen.pose = turned(Math.PI / 2 + (open ? since * 5 : Math.max(0, since - .24) * 4), open ? since * 1.2 : 0);
+    });
+    if (run !== screen.run) return;
+    Object.assign(effects, {fall: 0, fade: 1, gap: undefined});
+    rest(screen, back);
+    await animate(screen, run, 200, t => { effects.drop = (1 - t) ** 2 * 1.2; });
+}
+
+// A cracked tile holds for a moment under the standing block, then breaks and falls with it. The block starts again, and the pieces
+// come back together.
+async function breakThrough(screen, at, back, run) {
+    const {effects} = screen, broken = {row: at.row, column: at.column, time: 0};
+    screen.pose = {at, turn: 0};
+    thud(screen, at, DOWN, run, 1.4);
+    await animate(screen, run, 90, () => {});
+    if (run !== screen.run) return;
+    effects.broken = broken;
+    animate(screen, run, 300, t => { effects.shake = Math.sin(t * Math.PI * 3) * (1 - t) ** 2 * .05; });
+    await animate(screen, run, 720, t => { broken.time = t * .8; effects.sunk = (t * 1.3) ** 2 * 3; });
+    if (run !== screen.run) return;
+    effects.sunk = 0;
+    rest(screen, back);
+    await animate(screen, run, 220, t => { effects.drop = (1 - t) ** 2 * 1.2; });
+    if (run === screen.run) animate(screen, run, 460, t => { broken.time = .8 * (1 - t) ** 1.6; if (t === 1 && effects.broken === broken) effects.broken = null; });
+}
+
 // The block sinks into the hole, which lights up.
 const sink = (screen, run) => animate(screen, run, 440, t => { screen.effects.sunk = t * t * 3; screen.effects.charge = t * .6; });
 
-// Solved: a ring of light and a wave run out over the floor.
-async function finish(screen, run) {
-    await sink(screen, run);
-    await animate(screen, run, 700, t => { screen.effects.wave = screen.effects.ring = t < 1 ? t : 0; screen.effects.charge = (1 - t) * .6; });
+// A blow at the hole throws the tiles up, one ring of them after the other.
+function quake(screen, run, power) {
+    const {effects} = screen, {row, column} = screen.camera.hole, blow = {time: 0, power};
+    const far = Math.max(...screen.floor.flatMap((line, r) => [...line].flatMap((kind, c) => kind === '.' ? [] : [Math.hypot(r - row, c - column)])));
+    const seconds = far / QUAKE.pace + QUAKE.toss + QUAKE.bounce;
+    (effects.quakes ??= []).push(blow);
+    return animate(screen, run, seconds * 1000, t => {
+        blow.time = t * seconds;
+        if (t === 1) effects.quakes = effects.quakes.filter(other => other !== blow);
+    });
+}
+
+// Solved: the block drops into the hole, hits the bottom and stands there. The blow throws the tiles up from the hole outwards, and
+// the result comes while the last ones land.
+async function finish(screen, run, landed) {
+    const {effects} = screen;
+    await animate(screen, run, 230, t => { effects.sunk = t * t * SOCKET; effects.charge = t * .7; });
+    if (run !== screen.run) return;
+    thud(screen, screen.pose.at, DOWN, run, 1.5);
+    animate(screen, run, 320, t => { effects.shake = Math.sin(t * Math.PI * 3) * (1 - t) ** 2 * .07; });
+    animate(screen, run, 900, t => { effects.charge = (1 - t) ** 2 * .7; });
+    animate(screen, run, 260, t => { effects.sunk = SOCKET - Math.sin(t * Math.PI) * .12; });
+    const calm = quake(screen, run, 1), shown = wait(motionAllowed() ? 520 : 0).then(() => landed?.());
+    await calm;
+    await shown;
 }
 
 // The way to the hole in gold, and the gold block standing in it.
@@ -234,7 +308,7 @@ async function light(screen, run, way) {
 async function leap(screen, run) {
     const {effects} = screen, {leap: top} = holeAt(screen), sway = t => t * t * (3 - 2 * t);
     effects.gild = 1;
-    animate(screen, run, 900, t => { effects.wave = effects.ring = t < 1 ? t : 0; });
+    quake(screen, run, .6);
     animate(screen, run, 1500, t => { effects.beam = (1 - t) ** 1.5; effects.charge = 1 - t; });
     await animate(screen, run, 1050, t => {
         const up = t / .5, down = (t - .5) / .5, turned = sway(Math.min(1, Math.max(0, (t - .17) / .62)));
@@ -244,7 +318,7 @@ async function leap(screen, run) {
     if (run !== screen.run) return;
     thud(screen, screen.pose.at, DOWN, run, 1.5);
     animate(screen, run, 320, t => { effects.shake = Math.sin(t * Math.PI * 3) * (1 - t) ** 2 * .07; });
-    animate(screen, run, 760, t => { effects.wave = effects.ring = t < 1 ? t * .8 + .02 : 0; });
+    quake(screen, run, 1.1);
     animate(screen, run, 950, t => { effects.gleam = t < 1 ? t : 0; });
 }
 

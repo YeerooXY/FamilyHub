@@ -4540,6 +4540,8 @@
   <data name="The family puzzle changes at midnight in Budapest." xml:space="preserve"><value>The family puzzle changes at midnight in Budapest.</value></data>
   <data name="Four words are picked. Check them or clear one first." xml:space="preserve"><value>Four words are picked. Check them or clear one first.</value></data>
   <data name="Free play" xml:space="preserve"><value>Free play</value></data>
+  <data name="Earlier boards" xml:space="preserve"><value>Earlier boards</value></data>
+  <data name="Continue a puzzle" xml:space="preserve"><value>Continue a puzzle</value></data>
   <data name="Games by mistakes made" xml:space="preserve"><value>Games by mistakes made</value></data>
   <data name="Green: plainest" xml:space="preserve"><value>Green: plainest</value></data>
   <data name="Yellow" xml:space="preserve"><value>Yellow</value></data>
@@ -4820,7 +4822,8 @@
   <data name="Left" xml:space="preserve"><value>Left</value></data>
   <data name="Right" xml:space="preserve"><value>Right</value></data>
   <data name="Watch a solution" xml:space="preserve"><value>Watch a solution</value></data>
-  <data name="Try for fewer moves" xml:space="preserve"><value>Try for fewer moves</value></data>
+  <data name="{0} more than the fewest" xml:space="preserve"><value>{0} more than the fewest</value></data>
+  <data name="The fewest possible" xml:space="preserve"><value>The fewest possible</value></data>
   <data name="{0} moves" xml:space="preserve"><value>{0} moves</value></data>
   <data name="Tip the block over the floor until it stands upright in the hole, in as few moves as you can." xml:space="preserve"><value>Tip the block over the floor until it stands upright in the hole, in as few moves as you can.</value></data>
   <data name="Swipe on the board, or use the arrows. A block that goes over the edge is put back, and the move still counts." xml:space="preserve"><value>Swipe on the board, or use the arrows. A block that goes over the edge is put back, and the move still counts.</value></data>

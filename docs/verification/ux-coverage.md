@@ -1,5 +1,15 @@
 # Interface verification
 
+## 25 December 2026 New puzzle window, Topple's ending and falls, the workout wave
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| New puzzle in Topple, Shapes and Sudoku: today, free play, a sent puzzle, earlier boards, puzzles to continue | Windows Chromium, Mac WebKit, Pixel 7 and iPhone 13 (emulated), 360 x 640, a phone on its side and 2000 px, light and dark. The first page never scrolls. | The sheet rises and follows the finger; neither with reduced motion or effects off. | Escape and Back go one page back, then close. Focus: Back button, the button that opened the page, the opener. | Named groups, a table of days and levels, each result with its day and level. | English and Hungarian, no data and 12 days. |
+| Topple: solved, solved in the fewest moves, watching, a broken tile, falls over every edge | Same profiles, 750 x 342 and 750 x 312. | Tiles thrown up, breaking pieces, tipping over the edge; the end state at once with reduced motion. | The result takes the focus; the next move is played after a fall. | The status line tells each move and fall. | English and Hungarian. |
+| Workout: "Better than planned!" | Pixel 7 (emulated), dark. | The wave moves what it reaches; none with reduced motion. | Not changed. | Not changed. | Not changed. |
+
+[Record](puzzle-window-2026-12-25/README.md). Real phones and a real Mac remain.
+
 ## 25 December 2026 Topple: new look and the fewest moves
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

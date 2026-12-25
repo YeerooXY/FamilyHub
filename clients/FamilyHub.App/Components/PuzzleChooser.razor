@@ -1,0 +1,91 @@
+@using FamilyHub.Client.Core
+@inject IJSRuntime JS
+@* The New puzzle window of Topple, Shapes and Sudoku: today's three boards as pictures, puzzles sent by the family, free play. What lies
+   further back waits behind a button, so the window fits a phone without scrolling (owner, 25 Dec 2026). *@
+<dialog class="sd-dialog pc-sheet" aria-labelledby="@(Prefix)-new-title" @ref="Dialog" data-dismiss-backdrop data-return-focus data-sheet @onclose="Closed">
+    <div class="sd-dialog-content pc">
+        <header class="sd-dialog-header">
+            @if (further)
+            {
+                <button id="@(Prefix)-new-back" class="sd-icon" type="button" data-step-back aria-label="@L["Back"].Value" @onclick="() => Show(false)"><MusicIcon Name="back" /></button>
+            }
+            <h2 id="@(Prefix)-new-title">@(further ? MoreTitle : L["New puzzle"].Value)</h2>
+            <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
+        </header>
+        @if (Open && further)
+        {
+            @More
+        }
+        else if (Open)
+        {
+            <div class="pc-part pc-today" role="group" aria-labelledby="@(Prefix)-daily-title">
+                <h3 id="@(Prefix)-daily-title">@L["Today's puzzles"]</h3>
+                @foreach (var choice in Today)
+                {
+                    <button class="pc-row sd-level-@choice.Level.ToLowerInvariant()" type="button" @key="choice.Level"
+                            data-solved="@(choice.Solved ? "true" : null)" data-fewest="@(choice.Fewest ? "true" : null)" @onclick="choice.Play">
+                        <span class="pc-board" data-level="@choice.Level" aria-hidden="true">@choice.Board</span>
+                        <span class="pc-text"><span class="pc-level">@L[choice.Level]</span><small>@choice.Note</small></span>
+                        <MusicIcon Name="@(choice.Solved ? "check" : "forward")" />
+                    </button>
+                }
+            </div>
+            <GameInbox Game="@Game" Name="@Name" OpenPuzzle="OpenPuzzle">
+                <Middle>
+                    <div class="pc-part" role="group" aria-labelledby="@(Prefix)-free-title">
+                        <h3 id="@(Prefix)-free-title">@L["Free play"]</h3>
+                        <div class="pc-free">
+                            @foreach (var choice in Today)
+                            {
+                                <button class="sd-level-@choice.Level.ToLowerInvariant()" type="button" @key="choice.Level" @onclick="() => Free(choice.Level)"><span class="pc-level">@L[choice.Level]</span></button>
+                            }
+                        </div>
+                    </div>
+                </Middle>
+                <Beside>
+                    @if (More is not null)
+                    {
+                        <button id="@(Prefix)-new-more" class="gm-inbox-row" type="button" @onclick="() => Show(true)">@MoreTitle</button>
+                    }
+                </Beside>
+            </GameInbox>
+        }
+    </div>
+</dialog>
+
+@code {
+    /// <summary>One of today's boards: its level, how far you are with it and a small picture.</summary>
+    public sealed record Choice(string Level, string Note, bool Solved, bool Fewest, RenderFragment? Board, Func<Task> Play);
+
+    [Parameter, EditorRequired] public string Prefix { get; set; } = "";
+    [Parameter, EditorRequired] public string Game { get; set; } = "";
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public bool Open { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<Choice> Today { get; set; } = [];
+    [Parameter, EditorRequired] public Func<string, Task> Free { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<SharedGame, Task<bool>> OpenPuzzle { get; set; } = default!;
+    [Parameter] public EventCallback Closed { get; set; }
+    /// <summary>What waits behind the last button, such as earlier boards; null leaves the button out.</summary>
+    [Parameter] public RenderFragment? More { get; set; }
+    [Parameter] public string MoreTitle { get; set; } = "";
+    public ElementReference Dialog;
+    private bool further;
+    private string? focusId;
+
+    protected override void OnParametersSet() { if (!Open || More is null) further = false; }
+
+    // Escape and Android's Back press the back button of the second page (open in daily-wordle.js), and close the window from the first.
+    private void Show(bool more)
+    {
+        further = more;
+        focusId = Prefix + (more ? "-new-back" : "-new-more");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusId is not { } id) return;
+        focusId = null;
+        try { await JS.InvokeVoidAsync("familyhub.focus", id); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+}

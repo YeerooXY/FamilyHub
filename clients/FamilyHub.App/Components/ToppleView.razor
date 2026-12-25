@@ -35,8 +35,8 @@
         </p>
         <div class="tp-play">
             <div class="tp-stage">
-                @{ var fewestClass = finished && Shown.Moves == game.Board.Best ? "tp-fewest" : null; }
-                <p class="tp-count"><span>@L["Moves"] <b id="tp-moves" class="@fewestClass">@Shown.Moves</b></span><span>@L["Fewest"] <b class="@fewestClass">@game.Board.Best</b></span></p>
+                @* Once the board is solved, the result stands in this line's place. *@
+                <p class="tp-count"><span>@L["Moves"] <b id="tp-moves">@Shown.Moves</b></span><span>@L["Fewest"] <b>@game.Board.Best</b></span></p>
                 @* The drawing is for the eyes; the list says the same in words, and the status line names every move. *@
                 <div class="tp-board" tabindex="0" role="group" aria-label="@L["Board, arrow keys tip the block"].Value" aria-describedby="tp-floor">
                     <canvas aria-hidden="true"></canvas>
@@ -65,22 +65,32 @@
             else
             {
                 <div class="sd-done tp-done">
-                    <p id="tp-done-title" class="sd-done-title" tabindex="-1">@DoneTitle</p>
-                    @* Solutions as cards with the solver's picture and their moves (owner, 21 Dec 2026: better buttons than the pills). *@
+                    @* The result above the board, and only what comes next below it (owner, 25 Dec 2026: the end screen was crowded). *@
+                    <div class="tp-result">
+                        <p id="tp-done-title" class="sd-done-title" tabindex="-1">@L["{0} moves", game.Moves]</p>
+                        <p>@(SolvedInFewest ? L["The fewest possible"] : L["{0} more than the fewest", game.Moves - game.Board.Best])</p>
+                    </div>
+                    @* A picture for everyone who solved it, and one for the shortest way; a press plays that solution on the board. *@
                     <div class="sh-solvers tp-solves" role="group" aria-label="@L["Watch a solution"].Value">
                         @foreach (var (id, name, solve) in Solutions)
                         {
-                            <button type="button" class="sh-solver tp-solve" aria-pressed="@(id == shownId ? "true" : "false")" @key="@("solver-" + id)" @onclick="() => WatchAsync(id)">
+                            <button type="button" class="tp-solve" aria-pressed="@(id == shownId ? "true" : "false")" @key="@("solver-" + id)" @onclick="() => WatchAsync(id)">
+                                <span class="tp-solve-face">
                                 @if (id == FewestId)
                                 {
                                     <span class="tp-solve-badge" aria-hidden="true"><MusicIcon Name="trophy" /></span>
                                 }
                                 else
                                 {
-                                    <ProfileAvatar Profile="@(Session.Profiles.FirstOrDefault(profile => profile.Id == id) ?? new ListenerProfile { Id = id, Name = name })" Size="32" ShowCrown="false" />
+                                    <ProfileAvatar Profile="@(Session.Profiles.FirstOrDefault(profile => profile.Id == id) ?? new ListenerProfile { Id = id, Name = name })" Size="48" ShowCrown="false" />
                                 }
-                                <span class="tp-solve-text"><span>@name</span><small>@L["{0} moves", solve.Moves]</small></span>
                                 <span class="tp-solve-play" aria-hidden="true"><MusicIcon Name="play" /></span>
+                                </span>
+                                <span class="tp-solve-name">@name</span>
+                                @if (id != Me.Id && id != FewestId)
+                                {
+                                    <small>@L["{0} moves", solve.Moves]</small>
+                                }
                             </button>
                         }
                     </div>
@@ -95,7 +105,7 @@
                         }
                         @if (game.Moves > game.Board.Best)
                         {
-                            <button id="tp-again" class="sd-tool" type="button" @onclick="StartOver"><MusicIcon Name="refresh" /><span>@L["Try for fewer moves"]</span></button>
+                            <button id="tp-again" class="sd-tool" type="button" @onclick="StartOver"><MusicIcon Name="refresh" /><span>@L["Try again"]</span></button>
                         }
                     </div>
                 </div>
@@ -105,52 +115,8 @@
     </div>
     <canvas class="tp-confetti" aria-hidden="true"></canvas>
 
-    <dialog class="sd-dialog" aria-labelledby="tp-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus @onclose="() => newOpen = false">
-        <div class="sd-dialog-content">
-            <header class="sd-dialog-header">
-                <h2 id="tp-new-title">@L["New puzzle"]</h2>
-                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
-            </header>
-            @if (newOpen)
-            {
-                <p>@L["Today's puzzles are the same for the whole family. Free play is yours alone."]</p>
-                <h3 id="tp-daily-title">@L["Today's puzzles"]</h3>
-                <div class="sd-choices" role="group" aria-labelledby="tp-daily-title">
-                    @foreach (var level in Enum.GetValues<ToppleLevel>())
-                    {
-                        var choice = level;
-                        <button class="sd-choice sd-choice-daily sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("daily-" + choice)"
-                                data-solved="@(DailySolvedMoves(choice) is null ? null : "true")" @onclick="() => Start(Topple.Daily(Today(), choice), true)">
-                            <span>@L[LevelName(choice)]</span><small>@DailyNote(choice)</small>
-                        </button>
-                    }
-                </div>
-                <GameInbox Game="topple" Name="@L["Topple"].Value" OpenPuzzle="OpenInboxPuzzle" />
-                <h3 id="tp-free-title">@L["Free play"]</h3>
-                <div class="sd-choices" role="group" aria-labelledby="tp-free-title">
-                    @foreach (var level in Enum.GetValues<ToppleLevel>())
-                    {
-                        var choice = level;
-                        <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("free-" + choice)" @onclick="() => StartNew(choice)">
-                            <span>@L[LevelName(choice)]</span>
-                        </button>
-                    }
-                </div>
-                @if (PastBoards() is { Count: > 0 } earlier)
-                {
-                    <h3>@L["Earlier boards you solved"]</h3>
-                    <div class="sd-choices">
-                        @foreach (var (day, result) in earlier)
-                        {
-                            <button class="sd-choice sd-level-@result.Level.ToString().ToLowerInvariant()" type="button" @key="result.Seed" @onclick="() => Start(Topple.FromSeed(result.Seed, result.Level), true)">
-                                <span class="sh-day">@DayName(day)</span><small>@L[LevelName(result.Level)], @L["{0} moves", result.Moves]</small>
-                            </button>
-                        }
-                    </div>
-                }
-            }
-        </div>
-    </dialog>
+    <PuzzleChooser @ref="chooser" Prefix="tp" Game="topple" Name="@L["Topple"].Value" Open="newOpen" Closed="() => newOpen = false" Today="@(newOpen ? TodayChoices() : [])" Free="StartFree"
+                   OpenPuzzle="OpenInboxPuzzle" MoreTitle="@L["Earlier boards"].Value" More="@(newOpen && PastBoards().Count > 0 ? Earlier : null)" />
     <dialog class="sd-dialog" aria-labelledby="tp-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => stats = null">
         <div class="sd-dialog-content">
             <header class="sd-dialog-header">
@@ -199,3 +165,9 @@
         </div>
     </dialog>
 </section>
+
+@code {
+    // Behind Earlier boards: every daily board you solved, by day.
+    private RenderFragment Earlier => @<EarlierBoards Unit="@L["Moves"].Value" Boards="@([.. PastBoards().Select(board => new EarlierBoards.Board(DayName(board.Day), LevelName(board.Result.Level), L["{0} moves", board.Result.Moves].Value,
+        board.Result.Moves.ToString(Language.Culture), board.Result.Moves == board.Result.Best, () => Start(Topple.FromSeed(board.Result.Seed, board.Result.Level), true)))])" />;
+}

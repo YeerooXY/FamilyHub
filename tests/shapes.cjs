@@ -380,11 +380,17 @@ async function check(name, engine, options, reducedMotion) {
         await screen.getByRole('button', {name: 'Play a new puzzle'}).click();
         const choose = page.getByRole('dialog', {name: 'New puzzle'});
         await choose.waitFor();
-        assert.equal(await choose.locator('.sh-day').count(), 2, name + ': two earlier boards');
+        await page.waitForFunction(() => document.querySelectorAll('dialog[open] .pc-board svg').length === 3);
         await shot('9-new-puzzle');
-        // Match the day name only: a time such as 0:18 can also contain 18.
-        await choose.locator('button').filter({has: page.locator('.sh-day', {hasText: /18/})}).click();
-        await choose.waitFor({state: 'hidden'});
+        await choose.getByRole('button', {name: 'Earlier boards'}).click();
+        const earlier = page.getByRole('dialog', {name: 'Earlier boards'});
+        await earlier.waitFor();
+        await page.waitForFunction(() => document.activeElement?.id === 'sh-new-back');
+        assert.equal(await earlier.locator('.sh-day').count(), 2, name + ': two earlier boards');
+        await shot('9-earlier');
+        // Match the day only: a time such as 0:18 can also contain 18.
+        await earlier.getByRole('button', {name: /18 Dec|Dec 18/}).click();
+        await earlier.waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.querySelector('.sd-chip').textContent.includes('18') && document.activeElement?.id === 'sh-done-title');
         await button('First shape').click();
         await screen.locator('.sh-step small').getByText('0:03').waitFor();

@@ -15,7 +15,8 @@ public partial class ShapesView : IAsyncDisposable
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private static readonly TimeZoneInfo Budapest = FindBudapest();
-    private ElementReference surface, newDialog, helpDialog, statsDialog;
+    private ElementReference surface, helpDialog, statsDialog;
+    private PuzzleChooser chooser = null!;
     private IJSObjectReference? module;
     private DotNetObjectReference<ShapesView>? receiver;
     private bool disposed, celebrate, newOpen, showNew, showHelp, showStats, focusBoard;
@@ -65,7 +66,7 @@ public partial class ShapesView : IAsyncDisposable
         if (module is null) return;
         try
         {
-            if (showNew) { showNew = false; await module.InvokeVoidAsync("open", newDialog, "sh-new-open"); }
+            if (showNew) { showNew = false; await module.InvokeVoidAsync("open", chooser.Dialog, "sh-new-open"); }
             if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "sh-help-open"); }
             if (showStats) { showStats = false; await module.InvokeVoidAsync("open", statsDialog, "sh-stats-open"); }
             if (focusBoard) { focusBoard = false; await module.InvokeVoidAsync("focusCell", surface, cursor.Row, cursor.Column); }
@@ -394,7 +395,26 @@ public partial class ShapesView : IAsyncDisposable
 
     private static string Decimal(double value) => value.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture);
 
-    private void OpenNew() { newOpen = true; showNew = true; }
+    private void OpenNew() { Save(); newOpen = true; showNew = true; _ = CutPicturesAsync(); }
+
+    // Today's three boards for the small pictures. They are cut away from the screen's thread, once a day.
+    private ShapesPuzzle[] pictures = [];
+    private DateOnly pictureDay;
+    private async Task CutPicturesAsync()
+    {
+        var day = Today();
+        if (pictures.Length > 0 && pictureDay == day) return;
+        var cut = await Task.Run(() => Enum.GetValues<ShapesLevel>().Select(level => Shapes.Daily(day, level)).ToArray());
+        if (disposed) return;
+        (pictures, pictureDay) = (cut, day);
+        StateHasChanged();
+    }
+
+    private IReadOnlyList<PuzzleChooser.Choice> TodayChoices() => [.. Enum.GetValues<ShapesLevel>().Select(level => new PuzzleChooser.Choice(LevelName(level), DailyNote(level),
+        DailySolvedMs(level) is not null, false, pictureDay == Today() && pictures.FirstOrDefault(board => board.Level == level) is { } board ? Picture(Played(board)) : null, () => PlayDaily(level)))];
+    private ShapesGame Played(ShapesPuzzle board) =>
+        (results.FirstOrDefault(result => result.Seed == board.Seed) is { } result ? ShapesGame.FromResult(result, board) : null) ?? Load(board.Seed) ?? new(board, true);
+    private Task StartFree(string level) => StartNew(Enum.Parse<ShapesLevel>(level));
     private void OpenHelp() => showHelp = true;
     private void OpenStats() { Recompute(); statsOpen = true; showStats = true; }
 
@@ -416,7 +436,7 @@ public partial class ShapesView : IAsyncDisposable
     private string DailyNote(ShapesLevel level)
     {
         var seed = Shapes.DailySeed(Today(), level.ToString());
-        if (game.Puzzle.Seed == seed && !game.Solved) return L["{0} so far", Time(game.ActiveMs)].Value;
+        if (game.Puzzle.Seed == seed && !game.Solved && game.ActiveMs >= 1000) return L["{0} so far", Time(game.ActiveMs)].Value;
         return DailySolvedMs(level) is { } ms ? L["Solved in {0}", Time(ms)].Value
             : Load(seed) is { ActiveMs: > 0 } saved ? L["{0} so far", Time(saved.ActiveMs)].Value : L["Not started"].Value;
     }
@@ -435,7 +455,7 @@ public partial class ShapesView : IAsyncDisposable
         StateHasChanged();
         await Task.Yield();
         if (module is null) return;
-        try { await module.InvokeVoidAsync("closeDialog", newDialog, surface, game.Solved ? "#sh-done-title" : ".sh-piece"); }
+        try { await module.InvokeVoidAsync("closeDialog", chooser.Dialog, surface, game.Solved ? "#sh-done-title" : ".sh-piece"); }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
     }
 

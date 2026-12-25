@@ -232,9 +232,10 @@ async function topple(page, name, {options, shot, open, fits}) {
         if (step % 6 === 0) await at(today.places[step]);
     }
     await page.waitForFunction(() => document.activeElement?.id === 'tp-done-title');
-    assert.equal(await screen.locator('#tp-done-title').textContent(), t('Solved in the fewest moves, {0}', today.best));
+    assert.equal(await screen.locator('#tp-done-title').textContent(), t('{0} moves', today.best));
+    await screen.locator('.tp-result').getByText(t('The fewest possible'), {exact: true}).waitFor();
     await fits('the solved floor');
-    const june = screen.locator('.sh-solver').filter({hasText: 'June'});
+    const june = screen.locator('.tp-solve').filter({hasText: 'June'});
     await june.click();
     await page.waitForFunction(end => document.querySelector('.tp-board').dataset.at !== end, today.places.at(-1).join(','));
     await page.waitForFunction(end => document.querySelector('.tp-board').dataset.at === end, today.places.at(-1).join(','), {timeout: 45000});

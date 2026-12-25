@@ -130,54 +130,8 @@
         }
     </div>
 
-    <dialog class="sd-dialog" aria-labelledby="sd-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus @onclose="() => newOpen = false">
-        <div class="sd-dialog-content">
-            <header class="sd-dialog-header">
-                <h2 id="sd-new-title">@L["New puzzle"]</h2>
-                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
-            </header>
-            @if (newOpen)
-            {
-                <p>@L["Today's puzzles are the same for the whole family. Free play is yours alone."]</p>
-                <h3 id="sd-daily-title">@L["Today's puzzles"]</h3>
-                <div class="sd-choices" role="group" aria-labelledby="sd-daily-title">
-                    @foreach (var level in Enum.GetValues<SudokuLevel>())
-                    {
-                        var choice = level;
-                        <button class="sd-choice sd-choice-daily sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("daily-" + choice)"
-                                data-solved="@(DailySolvedMs(choice) is null ? null : "true")" @onclick="() => PlayDaily(choice)">
-                            <span>@L[LevelName(choice)]</span><small>@DailyNote(choice)</small>
-                        </button>
-                    }
-                </div>
-                <GameInbox Game="sudoku" Name="@L["Sudoku"].Value" OpenPuzzle="OpenInboxPuzzle" />
-                <h3 id="sd-free-title">@L["Free play"]</h3>
-                <div class="sd-choices" role="group" aria-labelledby="sd-free-title">
-                    @foreach (var level in Enum.GetValues<SudokuLevel>())
-                    {
-                        var choice = level;
-                        <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("free-" + choice)" @onclick="() => StartNew(choice)">
-                            <span>@L[LevelName(choice)]</span>
-                        </button>
-                    }
-                </div>
-                @if (unfinished.Count > 0)
-                {
-                    <h3 id="sd-continue-title">@L["Continue"]</h3>
-                    <div class="sd-choices" role="group" aria-labelledby="sd-continue-title">
-                        @foreach (var saved in unfinished)
-                        {
-                            <button class="sd-choice sd-level-@saved.Level.ToLowerInvariant()" type="button" @key="saved.Seed"
-                                    aria-label="@L["{0} puzzle, {1} played", L[saved.Level].Value, Time(saved.ActiveMs)].Value" @onclick="() => Continue(saved)">
-                                <svg class="sd-mini" viewBox="0 0 9 9" aria-hidden="true"><path d="@FilledCells(saved.Values)"/><path d="M3 0v9M6 0v9M0 3h9M0 6h9"/></svg>
-                                <span>@L[saved.Level]</span><small>@Time(saved.ActiveMs)</small>
-                            </button>
-                        }
-                    </div>
-                }
-            }
-        </div>
-    </dialog>
+    <PuzzleChooser @ref="chooser" Prefix="sd" Game="sudoku" Name="@L["Sudoku"].Value" Open="newOpen" Closed="() => newOpen = false" Today="@(newOpen ? TodayChoices() : [])" Free="StartFree"
+                   OpenPuzzle="OpenInboxPuzzle" MoreTitle="@L["Continue a puzzle"].Value" More="@(newOpen && unfinished.Count > 0 ? Waiting : null)" />
     <dialog class="sd-dialog" aria-labelledby="sd-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => statsOpen = false">
         <div class="sd-dialog-content">
             <header class="sd-dialog-header">
@@ -253,4 +207,21 @@
         var marked = string.Join(" ", Enumerable.Range(1, 9).Where(digit => (notes[cell] & 1 << digit) != 0));
         return L["{0}: empty, notes {1}", place, marked].Value;
     }
+}
+
+@code {
+    // Behind Continue a puzzle: the new puzzles that were started and left.
+    private RenderFragment Waiting => @<div class="sd-choices" role="group" aria-labelledby="sd-new-title">
+        @foreach (var saved in unfinished)
+        {
+            <button class="sd-choice sd-level-@saved.Level.ToLowerInvariant()" type="button" @key="saved.Seed"
+                    aria-label="@L["{0} puzzle, {1} played", L[saved.Level].Value, Time(saved.ActiveMs)].Value" @onclick="() => Continue(saved)">
+                @Picture(saved.Values)
+                <span class="pc-level">@L[saved.Level]</span><small>@Time(saved.ActiveMs)</small>
+            </button>
+        }
+    </div>;
+
+    // The board as a small picture: a square for every number in it, inside the nine boxes.
+    private static RenderFragment Picture(string values) => @<svg class="sd-mini" viewBox="0 0 9 9" aria-hidden="true"><path d="@FilledCells(values)"/><path d="M3 0v9M6 0v9M0 3h9M0 6h9"/></svg>;
 }

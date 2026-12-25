@@ -4540,6 +4540,8 @@
   <data name="The family puzzle changes at midnight in Budapest." xml:space="preserve"><value>A családi feladvány budapesti idő szerint éjfélkor változik.</value></data>
   <data name="Four words are picked. Check them or clear one first." xml:space="preserve"><value>Négy szó ki van választva. Ellenőrizd őket, vagy előbb vegyél ki egyet.</value></data>
   <data name="Free play" xml:space="preserve"><value>Szabad játék</value></data>
+  <data name="Earlier boards" xml:space="preserve"><value>Korábbi táblák</value></data>
+  <data name="Continue a puzzle" xml:space="preserve"><value>Megkezdett feladvány</value></data>
   <data name="Games by mistakes made" xml:space="preserve"><value>Játékok a hibák száma szerint</value></data>
   <data name="Green: plainest" xml:space="preserve"><value>Zöld: a legegyszerűbb</value></data>
   <data name="Yellow" xml:space="preserve"><value>Sárga</value></data>
@@ -4821,7 +4823,8 @@
   <data name="Right" xml:space="preserve"><value>Jobbra</value></data>
   <data name="Start again" xml:space="preserve"><value>Újrakezdés</value></data>
   <data name="Watch a solution" xml:space="preserve"><value>Megoldás lejátszása</value></data>
-  <data name="Try for fewer moves" xml:space="preserve"><value>Próbáld kevesebb lépéssel</value></data>
+  <data name="{0} more than the fewest" xml:space="preserve"><value>{0} lépéssel több a legkevesebbnél</value></data>
+  <data name="The fewest possible" xml:space="preserve"><value>Kevesebb lépéssel nem lehet</value></data>
   <data name="{0} moves" xml:space="preserve"><value>{0} lépés</value></data>
   <data name="Tip the block over the floor until it stands upright in the hole, in as few moves as you can." xml:space="preserve"><value>Billentsd a hasábot a pályán, amíg állva bele nem esik a lyukba, minél kevesebb lépéssel.</value></data>
   <data name="Swipe on the board, or use the arrows. A block that goes over the edge is put back, and the move still counts." xml:space="preserve"><value>Húzd az ujjad a pályán, vagy használd a nyilakat. Ha a hasáb leesik, visszakerül a helyére, de a lépés számít.</value></data>

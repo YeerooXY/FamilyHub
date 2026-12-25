@@ -219,7 +219,7 @@ async function checkCheckpoint(page, name, {shot, empty, options}) {
     const read = () => page.locator('.sd-cell').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
     const until = (expected, what) => page.waitForFunction(wanted =>
         JSON.stringify([...document.querySelectorAll('.sd-cell')].map(node => node.getAttribute('aria-label'))) === wanted, JSON.stringify(expected), {timeout: 5000})
-        .catch(async () => assert.fail(`${name}: ${what}: ${JSON.stringify((await read()).filter((label, at) => label !== expected[at]))}`));
+        .catch(async () => assert.fail(`${name}: ${what}: ${JSON.stringify((await read()).flatMap((label, at) => label !== expected[at] ? [label, 'not ' + expected[at]] : []))}`));
     const said = text => status.getByText(text, {exact: true}).waitFor({timeout: 5000});
     const off = async (button, value, what) => page.waitForFunction(([button, value]) => (button.getAttribute('aria-disabled') === 'true') === value, [await button.elementHandle(), value], {timeout: 5000})
         .catch(() => assert.fail(`${name}: ${what}`));
@@ -245,9 +245,9 @@ async function checkCheckpoint(page, name, {shot, empty, options}) {
     await write(further, 3);
     await page.locator(`.sd-cell[data-cell="${sure}"]`).click();
     await shot('4b-sudoku-guess');
-    const second = await read();
     await press(tool('Checkpoint'));
-    await said('Checkpoint set. Go back returns to this position.');
+    await page.waitForFunction(() => [...document.querySelectorAll('.sd-tools button')].some(button => button.getAttribute('aria-pressed') === 'true' && button.textContent.trim() === 'Checkpoint'));
+    const second = await read(); // from here on nothing is after the checkpoint
     await write(last, 4);
     const third = await read();
     await press(tool('Go back'));
@@ -284,7 +284,7 @@ async function checkCheckpoint(page, name, {shot, empty, options}) {
     await page.locator(`.sd-cell[data-cell="${empty[0]}"]`).click(); // where the checks that follow begin
 }
 
-// New puzzles left unfinished wait under Continue in the New puzzle window (owner, 20 Dec 2026).
+// New puzzles left unfinished wait behind Continue a puzzle in the New puzzle window (owner, 20 and 25 Dec 2026).
 async function checkContinue(page, name, {shot, noSideScroll, options}) {
     await page.request.post(origin + '/fixture/preferences/forget/sudoku-');
     await page.goto(origin);
@@ -293,7 +293,8 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
     const board = page.getByRole('grid', {name: 'Sudoku grid'});
     await board.waitFor();
     const dialog = page.getByRole('dialog', {name: 'New puzzle'});
-    const waiting = dialog.getByRole('group', {name: 'Continue'}).getByRole('button');
+    const more = dialog.getByRole('button', {name: 'Continue a puzzle'}), list = page.getByRole('dialog', {name: 'Continue a puzzle'});
+    const waiting = list.locator('.sd-choice');
     const labels = () => board.locator('.sd-cell').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
     const pad = digit => page.locator('.sd-digits').getByRole('button', {name: new RegExp(`^${digit},`)});
     const open = async () => { await page.locator('#sd-new-open').click(); await dialog.waitFor(); };
@@ -317,7 +318,7 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
 
     await start('Easy');
     await open();
-    assert.equal(await waiting.count(), 0, name + ': nothing was started yet');
+    assert.equal(await more.count(), 0, name + ': nothing was started yet');
     await page.keyboard.press('Escape');
     const easy = await play(3);
     await page.waitForFunction(() => !/^0:0[01]$/.test(document.querySelector('.sd-time, .sd-clock, [class*="sd-time"]')?.textContent ?? ''), null, {timeout: 5000}).catch(() => {});
@@ -325,12 +326,16 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
     const medium = await play(2);
     await start('Hard');
     await open();
+    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .pc-board svg').length === 3);
+    await shot('8-new-puzzle');
+    await more.click();
+    await page.waitForFunction(() => document.activeElement?.id === 'sd-new-back');
     assert.deepEqual((await waiting.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label').replace(/\d+:\d\d/, 'TIME')))),
         ['Medium puzzle, TIME played', 'Easy puzzle, TIME played'], name + ': the last played puzzle comes first');
     await noSideScroll('the Continue list');
     await page.waitForTimeout(500);
     await shot('8-continue');
-    const box = await dialog.boundingBox(), last = await waiting.last().boundingBox();
+    const box = await list.boundingBox(), last = await waiting.last().boundingBox();
     const size = await page.evaluate(() => [document.documentElement.clientWidth, innerHeight]);
     assert.ok(box.x >= -.5 && box.x + box.width <= size[0] + .5 && box.y + box.height <= size[1] + .5, name + ': the window leaves the screen');
     assert.ok(last.width >= 44 && last.height >= 44, name + ': a puzzle to continue is too small to tap');
@@ -338,7 +343,7 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
     // Enter on the Easy one brings its numbers back, with the grid ready for the keyboard.
     await waiting.last().focus();
     await page.keyboard.press('Enter');
-    await dialog.waitFor({state: 'hidden'});
+    await list.waitFor({state: 'hidden'});
     await onGrid();
     await page.locator('.sd-status').getByText('Puzzle continued, Easy').waitFor();
     assert.deepEqual(await labels(), easy, name + ': the puzzle came back different');
@@ -352,9 +357,11 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
     await play(81);
     await page.locator('.sd-done').getByText(/^Solved in/).waitFor();
     await open();
+    await more.click();
+    await list.waitFor();
     assert.equal(await waiting.count(), 1, name + ': a solved puzzle has nothing to continue');
     await waiting.first()[options.hasTouch ? 'tap' : 'click']();
-    await dialog.waitFor({state: 'hidden'});
+    await list.waitFor({state: 'hidden'});
     await onGrid();
     assert.deepEqual(await labels(), medium, name + ': the other puzzle came back different');
     await start('Easy'); // the next profile opens an untouched board

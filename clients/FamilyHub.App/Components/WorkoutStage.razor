@@ -132,7 +132,7 @@
         }
         @if (cheer is { } moment)
         {
-            <div class="wk-cheer" role="status" @key="@($"wk-cheer-{cheerKey}")" data-skip="@(Phase == "done" ? "true" : null)" @onclick="SkipCheer"><b>@L[CheerText(moment)]</b></div>
+            <div id="wk-cheer" class="wk-cheer" role="status" @key="@($"wk-cheer-{cheerKey}")" data-skip="@(Phase == "done" ? "true" : null)" @onclick="SkipCheer"><i aria-hidden="true"></i><b>@L[CheerText(moment)]</b></div>
         }
     </article>
     @if (paused)

@@ -49,7 +49,7 @@ public partial class WorkoutStage
     double pausedHere;
     // Which of the eight gym sayings shows when a rest runs out; each language has its own.
     const int RestSayings = 8;
-    int restLength = 1, cheerKey, restSaying = 1;
+    int restLength = 1, cheerKey, cheerShown, restSaying = 1;
     bool asking, paused, form, disposed;
     // The logged set open for correcting.
     int? editing;
@@ -121,6 +121,11 @@ public partial class WorkoutStage
     {
         // The screen stays on through the workout, as on a treadmill run, so the heart rate and the rest timer stay in view.
         if (firstRender) try { await JS.InvokeVoidAsync("familyhub.beep.keepAwake", true); } catch (Exception) { }
+        if (cheerShown != cheerKey)
+        {
+            cheerShown = cheerKey;
+            if (cheer is not null) try { await JS.InvokeVoidAsync("familyhub.cheer", "wk-cheer"); } catch (Exception unexpected) { Session.Report("fitness", "workout_stage_unexpected_4", unexpected); }
+        }
         if (focusNext is not { } target) return;
         focusNext = null;
         try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "workout_stage_unexpected_2", unexpected); }

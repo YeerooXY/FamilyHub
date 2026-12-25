@@ -127,7 +127,7 @@ public partial class ToppleView
     // Daily boards you solved before today, newest first.
     private List<(DateOnly Day, ToppleResult Result)> PastBoards() =>
         [.. results.Where(result => result.Daily && PastDay(result.Seed) is not null)
-            .Select(result => (Day: PastDay(result.Seed)!.Value, Result: result)).OrderByDescending(board => board.Day).Take(6)];
+            .Select(result => (Day: PastDay(result.Seed)!.Value, Result: result)).OrderByDescending(board => board.Day)];
 
     // Shared puzzles, as in Shapes: a free-play board goes out as a link; one that comes in starts, or waits for today's board.
     private string SharePuzzle => game.Board.Level.ToString().ToLowerInvariant() + "." + game.Board.Seed;

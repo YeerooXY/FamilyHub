@@ -212,7 +212,6 @@
 .shapes .sh-steps .sd-tool:last-child { justify-self:start; }
 .shapes .sh-step { display:grid; justify-items:center; min-width:5em; line-height:1.25; font-variant-numeric:tabular-nums; }
 .shapes .sh-step small { color:var(--sd-muted); font-size:var(--fh-text-sm); }
-.shapes .sd-choice .sh-day { font-size:var(--fh-text-md); white-space:nowrap; }
 
 /* Statistics. */
 .shapes .sh-totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--fh-space-2); margin:0; text-align:center; }

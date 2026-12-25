@@ -15,7 +15,7 @@
 .topple .sd-shell.tp-shell { width:min(100%,560px); }
 
 /* The floor takes what the buttons leave. Their area keeps one height, so the floor stays where it is once the board is solved. */
-.topple .tp-play { min-height:0; display:grid; grid-template-rows:minmax(0,1fr) 148px; gap:var(--fh-space-2); padding:var(--fh-space-1) 0 var(--fh-space-2); }
+.topple .tp-play { position:relative; min-height:0; display:grid; grid-template-rows:minmax(0,1fr) 148px; gap:var(--fh-space-2); padding:var(--fh-space-1) 0 var(--fh-space-2); }
 .topple .tp-stage { position:relative; min-width:0; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr); }
 .topple .tp-count { display:flex; justify-content:space-between; padding:0 var(--fh-space-3); color:var(--sd-muted); font-size:var(--fh-text-sm); font-weight:600; }
 .topple .tp-count b { margin-left:var(--fh-space-1); color:var(--sd-ink); font-size:var(--fh-text-lg); font-variant-numeric:tabular-nums; }
@@ -28,7 +28,8 @@
 /* The canvas reaches 56 px past the board (ROOM in topple-draw.js), under the buttons and up to the edge of the screen. */
 .topple { overflow:clip; }
 .topple .tp-board canvas { position:absolute; inset:-56px; z-index:1; width:calc(100% + 112px); height:calc(100% + 112px); pointer-events:none; }
-.topple :is(.tp-count, .tp-pad, .tp-done) { position:relative; z-index:2; }
+.topple :is(.tp-count, .tp-pad) { position:relative; z-index:2; }
+.topple .tp-done :is(.tp-solves, .tp-actions) { position:relative; z-index:2; }
 /* The board is the game surface: focus never grows it or rings it (owner, 21 Dec 2026); the block on it shows where play goes. */
 .topple .tp-board:focus-visible { scale:none; box-shadow:none; }
 .topple .tp-words { position:absolute; width:1px; height:1px; margin:0; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -44,37 +45,37 @@
 .topple .tp-restart svg { width:20px; height:20px; flex:none; }
 .topple :is(.tp-pad button, .tp-done button):focus-visible { outline:none; scale:1.04; box-shadow:0 0 0 2px color-mix(in srgb, var(--fh-accent) 60%, transparent), 0 0 16px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
 
-/* Solved: the result stands where the buttons were. */
-.topple .tp-done { align-content:center; justify-items:stretch; gap:var(--fh-space-1); min-width:0; padding:0; }
-.topple .tp-done .sd-done-title { font-size:var(--fh-text-md); outline:none; }
+/* Solved: the result stands above the floor, where the counts were, and what comes next where the buttons were. */
+.topple .tp-done { align-content:space-between; justify-items:stretch; gap:var(--fh-space-2); min-width:0; padding:0; }
+.topple[data-solved] .tp-count { visibility:hidden; }
+.topple .tp-result { position:absolute; z-index:2; inset:0 0 auto; display:grid; justify-items:center; text-align:center; pointer-events:none; animation:tp-won 420ms cubic-bezier(.2,1.5,.4,1) backwards; }
+.topple .tp-result p { margin:0; color:var(--sd-muted); font-size:var(--fh-text-md); font-weight:600; }
+.topple .tp-done .sd-done-title { color:var(--sd-ink); font-size:var(--fh-text-2xl); font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; outline:none; }
 /* Solved in the fewest moves: the result in gold, with a light that runs over it once, and paper over the whole screen (topple-confetti.js). */
 .topple .tp-confetti { position:absolute; inset:0; z-index:3; width:100%; height:100%; pointer-events:none; }
-.topple .tp-count b { transition:color 400ms ease; }
-.topple .tp-count b.tp-fewest { color:var(--tp-gold-text); }
-.topple[data-fewest] .tp-done .sd-done-title { justify-self:center; font-size:var(--fh-text-lg); text-wrap:balance; color:transparent; -webkit-background-clip:text; background-clip:text;
+.topple[data-fewest] .tp-done .sd-done-title { color:transparent; -webkit-background-clip:text; background-clip:text;
     background-image:linear-gradient(105deg, var(--tp-gold-text) 42%, var(--tp-gold-shine) 50%, var(--tp-gold-text) 58%); background-size:300% 100%; background-position:0 0; animation:tp-won 620ms cubic-bezier(.2,1.5,.4,1) backwards, tp-shine 1300ms 420ms ease-in-out backwards; }
 .topple[data-fewest] .tp-done #tp-done-title:focus-visible { background-image:linear-gradient(105deg, var(--tp-gold-text) 42%, var(--tp-gold-shine) 50%, var(--tp-gold-text) 58%); background-size:300% 100%; -webkit-background-clip:text; background-clip:text; text-shadow:none; filter:drop-shadow(0 0 9px color-mix(in srgb, var(--tp-gold) 55%, transparent)); }
 @keyframes tp-won { from { opacity:0; scale:.6; } }
 @keyframes tp-shine { from { background-position:100% 0; } }
 /* The title and the result take focus as text: the letters glow, with no box around them. */
 .topple :is(#topple-title, #tp-done-title):focus-visible { outline:none; box-shadow:none; background:none; text-shadow:0 0 14px color-mix(in srgb, var(--fh-accent) 70%, transparent); }
-.topple .tp-done .sh-solvers { justify-content:safe center; }
 .topple .tp-done .tp-actions { display:flex; justify-content:center; gap:var(--fh-space-2); }
-/* Solution cards: picture, name and moves, a play mark at the end; the one on the board is lit. */
-/* Phones: one row of cards that scrolls sideways inside itself; beside the board on wide windows they stack. */
-.topple .tp-done .tp-solves { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(150px, 180px); justify-content:safe center; gap:var(--fh-space-2); max-width:100%; overflow-x:auto; padding:var(--fh-space-1); }
-.topple .sh-solver.tp-solve { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-2); min-height:52px;
-    padding:var(--fh-space-1) var(--fh-space-3) var(--fh-space-1) var(--fh-space-1); border-radius:var(--fh-radius-md); background:var(--sd-soft); text-align:start; }
-.topple .tp-solve-badge { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:color-mix(in srgb, var(--sd-yellow) 30%, var(--sd-soft)); color:var(--sd-yellow); }
-.topple .tp-solve-badge svg, .topple .tp-solve-play svg { width:18px; height:18px; }
-.topple .tp-solve-text { display:grid; min-width:0; line-height:1.2; }
-.topple .tp-solve-text span { overflow:hidden; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
-.topple .tp-solve-text small { color:var(--sd-muted); font-size:var(--fh-text-xs); font-weight:600; font-variant-numeric:tabular-nums; }
-.topple .tp-solve-play { display:grid; color:var(--sd-muted); }
-.topple .sh-solver.tp-solve[aria-pressed="true"] .tp-solve-play { color:var(--fh-accent); }
-.topple .tp-actions :is(.sd-primary, .sd-tool) { display:inline-flex; align-items:center; justify-content:center; gap:var(--fh-space-2); flex:1 1 0; max-width:220px; }
+/* Everyone's solution: their picture with a play mark, their name and, for the others, their moves. Many of them scroll sideways. */
+.topple .tp-done .tp-solves { display:flex; justify-content:safe center; gap:var(--fh-space-3); max-width:100%; overflow-x:auto; padding:var(--fh-space-1); scrollbar-width:none; }
+.topple .tp-solve { flex:none; display:grid; justify-items:center; align-content:start; gap:1px; width:76px; min-height:0; padding:0; border-radius:var(--fh-radius-md); background:none; line-height:1.25; transition:scale 160ms ease; }
+.topple .tp-solve-face { position:relative; display:grid; margin-bottom:2px; border-radius:50%; transition:box-shadow 200ms ease; }
+.topple .tp-solve-badge { display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:color-mix(in srgb, var(--sd-yellow) 30%, var(--sd-soft)); color:var(--sd-yellow); }
+.topple .tp-solve-badge svg { width:24px; height:24px; }
+.topple .tp-solve-play { position:absolute; right:-5px; bottom:-3px; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--sd-ink); color:var(--sd-paper); }
+.topple .tp-solve-play svg { width:12px; height:12px; }
+.topple .tp-solve-name { max-width:100%; overflow:hidden; font-size:var(--fh-text-sm); font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+.topple .tp-solve small { color:var(--sd-muted); font-size:var(--fh-text-xs); font-weight:600; font-variant-numeric:tabular-nums; }
+.topple .tp-solve[aria-pressed="true"] .tp-solve-face { box-shadow:0 0 0 3px var(--fh-accent), 0 0 14px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
+.topple .tp-solve[aria-pressed="true"] .tp-solve-name { color:var(--fh-accent); }
+.topple .tp-actions :is(.sd-primary, .sd-tool) { display:inline-flex; align-items:center; justify-content:center; gap:var(--fh-space-2); flex:1 1 0; max-width:240px; }
 .topple .tp-actions :is(.sd-primary, .sd-tool) svg { width:18px; height:18px; }
-.topple .tp-actions button { flex:0 1 auto; min-height:44px; margin:0; padding:0 var(--fh-space-4); font-size:var(--fh-text-sm); line-height:1.2; font-weight:700; }
+.topple .tp-actions button { min-height:48px; margin:0; padding:0 var(--fh-space-4); font-size:var(--fh-text-sm); line-height:1.2; font-weight:700; }
 .topple .tp-actions .sd-tool { justify-content:center; background:color-mix(in srgb, var(--sd-ink) 10%, var(--sd-paper)); }
 
 /* Wide windows and phones on their side: the floor on the left, the buttons or the result beside it. */
@@ -85,8 +86,9 @@
     .topple .tp-pad { grid-template-rows:repeat(2,64px) 48px; }
     .topple .tp-restart { grid-area:3 / 1 / 4 / 6; justify-self:center; }
     /* The result never grows past the floor beside it; its list of solutions scrolls first. */
-    .topple .tp-done { gap:var(--fh-space-3); height:100%; grid-template-rows:auto minmax(0,auto) auto; }
-    .topple .tp-done .tp-solves { grid-auto-flow:row; grid-auto-columns:auto; grid-template-columns:minmax(0,1fr); max-height:40cqh; overflow-x:hidden; overflow-y:auto; }
+    .topple .tp-done { align-content:center; gap:var(--fh-space-5); height:100%; grid-template-rows:auto minmax(0,auto) auto; }
+    .topple .tp-result { position:static; }
+    .topple .tp-done .tp-solves { flex-wrap:wrap; max-height:40cqh; overflow-x:hidden; overflow-y:auto; }
     .topple .tp-done .tp-actions { flex-direction:column; align-items:stretch; }
     .topple .tp-actions :is(.sd-primary, .sd-tool) { flex:none; max-width:none; }
 }
@@ -96,8 +98,17 @@
     .topple .sd-header h1 { font-size:var(--fh-text-xl); }
     .topple .sd-context { padding:var(--fh-space-1) 0 0; }
     .topple .tp-pad { grid-template-columns:minmax(0,1fr) repeat(3,56px) minmax(0,1fr); grid-template-rows:repeat(2,56px) 44px; }
-    .topple .tp-done { gap:var(--fh-space-1); }
-    .topple[data-fewest] .tp-done .sd-done-title { font-size:var(--fh-text-md); line-height:1.2; }
+    .topple .tp-done { align-content:space-evenly; gap:var(--fh-space-1); }
+    .topple .tp-done .sd-done-title { font-size:var(--fh-text-xl); }
+    /* Names beside the pictures and the two buttons in one row: there is no height for more. */
+    .topple[data-solved] .tp-play { grid-template-columns:minmax(0,1fr) 312px; }
+    .topple .tp-done .tp-solves { flex-wrap:nowrap; max-height:none; padding-block:0; overflow:auto hidden; }
+    .topple .tp-solve { grid-template-columns:auto auto; column-gap:var(--fh-space-3); justify-items:start; width:auto; max-width:150px; min-height:var(--fh-target); align-content:center; }
+    .topple .tp-solve-face { grid-row:1 / 3; margin:0; zoom:.8; }
+    .topple .tp-solve-name { align-self:end; } .topple .tp-solve-name:last-child { grid-row:1 / 3; align-self:center; }
+    .topple .tp-done .tp-actions { flex-direction:row; }
+    .topple .tp-actions :is(.sd-primary, .sd-tool) { flex:1 1 0; }
+    .topple .tp-actions button { min-height:44px; padding-inline:var(--fh-space-2); }
 }
 
 .topple .tp-legend { display:grid; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; text-align:left; }
@@ -113,8 +124,8 @@
 .topple .tp-legend .tp-lift::after { content:""; width:6px; height:6px; margin-top:var(--fh-space-1); border:solid color-mix(in srgb, var(--tp-lift) 45%, var(--fh-ink)); border-width:2px 0 0 2px; rotate:45deg; }
 .topple .tp-legend .tp-bridge { background:linear-gradient(transparent 30%, color-mix(in srgb, var(--tp-bridge) 60%, var(--fh-bg)) 30% 36%, transparent 36% 64%, color-mix(in srgb, var(--tp-bridge) 60%, var(--fh-bg)) 64% 70%, transparent 70%), var(--tp-bridge); }
 
-@media (prefers-reduced-motion:reduce) { .topple :is(.tp-board, .tp-pad button, .tp-done button, .tp-count b, .tp-done .sd-done-title) { animation:none; transition:none; scale:1; } }
-body[data-effects="off"] .topple :is(.tp-board, .tp-pad button, .tp-done button, .tp-count b, .tp-done .sd-done-title) { animation:none; transition:none; }
+@media (prefers-reduced-motion:reduce) { .topple :is(.tp-board, .tp-pad button, .tp-done button, .tp-result, .tp-done .sd-done-title) { animation:none; transition:none; scale:1; } }
+body[data-effects="off"] .topple :is(.tp-board, .tp-pad button, .tp-done button, .tp-result, .tp-done .sd-done-title) { animation:none; transition:none; }
 
 /* Games card colours; the picture is GameArt (games-art.css). */
 .hub-topple { --card-glow:color-mix(in srgb, var(--fh-piece-3) 45%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-0) 40%, transparent); }

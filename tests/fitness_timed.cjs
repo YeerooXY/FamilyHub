@@ -138,6 +138,7 @@ async function run(name, engine, options) {
                 const figures = (await page.locator('.wk-stage [role="dialog"]').innerText()).replace(/\s+/g, ' ');
                 assert.match(figures, /3 × 40 s/); assert.match(figures, /3 × 30 s/);
                 await shoot('5-overview');
+                await focused('wk-overview-close', 'the overview takes focus');
                 await page.keyboard.press('Escape');
                 await focused('wk-overview-open', 'the overview returns focus');
             }

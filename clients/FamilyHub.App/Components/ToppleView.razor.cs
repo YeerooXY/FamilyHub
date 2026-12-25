@@ -21,7 +21,8 @@ public partial class ToppleView : IAsyncDisposable
         (ToppleMove.Down, "Down", "M12 5v14m6-6-6 6-6-6"), (ToppleMove.Right, "Right", "M5 12h14m-6-6 6 6-6 6")
     ];
 
-    private ElementReference surface, newDialog, helpDialog, statsDialog;
+    private ElementReference surface, helpDialog, statsDialog;
+    private PuzzleChooser chooser = null!;
     private IJSObjectReference? module;
     private DotNetObjectReference<ToppleView>? receiver;
     private bool disposed, newOpen, showNew, showHelp, showStats;
@@ -65,7 +66,8 @@ public partial class ToppleView : IAsyncDisposable
                 await TakeSharedAsync();
             }
             if (module is null) return;
-            if (showNew) { showNew = false; await module.InvokeVoidAsync("open", newDialog, "tp-new-open"); }
+            if (showNew) { showNew = false; await module.InvokeVoidAsync("open", chooser.Dialog, "tp-new-open"); }
+            if (newOpen && !picturesDrawn && pictures is { } boards && pictureDay == Today()) { picturesDrawn = true; await module.InvokeVoidAsync("pictures", surface, boards.Select(Picture)); }
             if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "tp-help-open"); }
             if (showStats) { showStats = false; await module.InvokeVoidAsync("open", statsDialog, "tp-stats-open"); }
             if (focusSelector is { } target) { focusSelector = null; await module.InvokeVoidAsync("focus", surface, target); }
@@ -265,7 +267,37 @@ public partial class ToppleView : IAsyncDisposable
         return seconds >= 3600 ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}" : $"{seconds / 60}:{seconds % 60:00}";
     }
 
-    private void OpenNew() { newOpen = true; showNew = true; }
+    private void OpenNew() { Save(); newOpen = true; showNew = true; picturesDrawn = false; _ = CutPicturesAsync(); }
+
+    // Today's three boards for the small pictures. They are cut away from the screen's thread, once a day.
+    private ToppleBoard[]? pictures;
+    private DateOnly pictureDay;
+    private bool picturesDrawn;
+    private async Task CutPicturesAsync()
+    {
+        var day = Today();
+        if (pictures is not null && pictureDay == day) return;
+        var cut = await Task.Run(() => Enum.GetValues<ToppleLevel>().Select(level => Topple.Daily(day, level)).ToArray());
+        if (disposed) return;
+        (pictures, pictureDay) = (cut, day);
+        StateHasChanged();
+    }
+
+    // The board as it stands: the block where you left it, or the gold way of one solved in the fewest moves.
+    private object Picture(ToppleBoard board)
+    {
+        var played = DailyResult(board.Level) is { } result ? ToppleGame.FromResult(result, board) : Load(board.Seed);
+        return new
+        {
+            Level = LevelName(board.Level), board.Floor, At = Pose(played?.At ?? board.Start), Solved = played?.Solved == true,
+            Way = played is { Solved: true } && played.Moves == board.Best ? played.Steps.Select(step => Pose(step.At)).Prepend(Pose(board.Start)) : null
+        };
+    }
+
+    private IReadOnlyList<PuzzleChooser.Choice> TodayChoices() => [.. Enum.GetValues<ToppleLevel>().Select(level => new PuzzleChooser.Choice(LevelName(level), DailyNote(level),
+        DailySolvedMoves(level) is not null, SolvedInFewestToday(level), CanvasPicture, () => Start(Topple.Daily(Today(), level), true)))];
+    private static readonly RenderFragment CanvasPicture = builder => builder.AddMarkupContent(0, "<canvas></canvas>");
+    private Task StartFree(string level) => StartNew(Enum.Parse<ToppleLevel>(level));
     private void OpenStats() { stats = ToppleStatistics.From(results, Today()); showStats = true; }
 
     // Every day has an easy, a medium and a hard board for the family (owner, 21 Dec 2026). The screen opens on the first
@@ -278,9 +310,15 @@ public partial class ToppleView : IAsyncDisposable
     }
     private int? DailySolvedMoves(ToppleLevel level)
     {
-        var seed = Shapes.DailySeed(Today(), level.ToString());
-        return results.FirstOrDefault(result => result.Seed == seed)?.Path.Length ?? (Load(seed) is { Solved: true } saved ? saved.Moves : null);
+        return DailyResult(level)?.Path.Length ?? (Load(Shapes.DailySeed(Today(), level.ToString())) is { Solved: true } saved ? saved.Moves : null);
     }
+    private ToppleResult? DailyResult(ToppleLevel level)
+    {
+        var seed = Shapes.DailySeed(Today(), level.ToString());
+        return results.FirstOrDefault(result => result.Seed == seed);
+    }
+    private bool SolvedInFewestToday(ToppleLevel level) => DailyResult(level) is { } result ? result.Moves == result.Best
+        : Load(Shapes.DailySeed(Today(), level.ToString())) is { Solved: true } saved && saved.Moves == saved.Board.Best;
     private string DailyNote(ToppleLevel level)
     {
         if (DailySolvedMoves(level) is { } moves) return L["{0} moves", moves].Value;
@@ -305,7 +343,7 @@ public partial class ToppleView : IAsyncDisposable
         await Task.Yield();
         if (module is null) return;
         await DrawBoardAsync();
-        try { await module.InvokeVoidAsync("closeDialog", newDialog, surface, finished ? "#tp-done-title" : ".tp-board"); }
+        try { await module.InvokeVoidAsync("closeDialog", chooser.Dialog, surface, finished ? "#tp-done-title" : ".tp-board"); }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
     }
 

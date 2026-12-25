@@ -181,52 +181,8 @@
         }
     </div>
 
-    <dialog class="sd-dialog" aria-labelledby="sh-new-title" @ref="newDialog" data-dismiss-backdrop data-return-focus @onclose="() => newOpen = false">
-        <div class="sd-dialog-content">
-            <header class="sd-dialog-header">
-                <h2 id="sh-new-title">@L["New puzzle"]</h2>
-                <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
-            </header>
-            @if (newOpen)
-            {
-                <p>@L["Today's puzzles are the same for the whole family. Free play is yours alone."]</p>
-                <h3 id="sh-daily-title">@L["Today's puzzles"]</h3>
-                <div class="sd-choices" role="group" aria-labelledby="sh-daily-title">
-                    @foreach (var level in Enum.GetValues<ShapesLevel>())
-                    {
-                        var choice = level;
-                        <button class="sd-choice sd-choice-daily sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("daily-" + choice)"
-                                data-solved="@(DailySolvedMs(choice) is null ? null : "true")" @onclick="() => PlayDaily(choice)">
-                            <span>@L[LevelName(choice)]</span><small>@DailyNote(choice)</small>
-                        </button>
-                    }
-                </div>
-                <GameInbox Game="shapes" Name="@L["Shapes"].Value" OpenPuzzle="OpenInboxPuzzle" />
-                <h3 id="sh-free-title">@L["Free play"]</h3>
-                <div class="sd-choices" role="group" aria-labelledby="sh-free-title">
-                    @foreach (var level in Enum.GetValues<ShapesLevel>())
-                    {
-                        var choice = level;
-                        <button class="sd-choice sd-level-@choice.ToString().ToLowerInvariant()" type="button" @key="@("free-" + choice)" @onclick="() => StartNew(choice)">
-                            <span>@L[LevelName(choice)]</span>
-                        </button>
-                    }
-                </div>
-                @if (PastBoards() is { Count: > 0 } earlier)
-                {
-                    <h3>@L["Earlier boards you solved"]</h3>
-                    <div class="sd-choices">
-                        @foreach (var (day, result) in earlier)
-                        {
-                            <button class="sd-choice sd-level-@result.Level.ToString().ToLowerInvariant()" type="button" @key="result.Seed" @onclick="() => Start(Shapes.FromSeed(result.Seed, result.Level), true)">
-                                <span class="sh-day">@DayName(day)</span><small>@L[LevelName(result.Level)], @Time(result.ActiveMs)</small>
-                            </button>
-                        }
-                    </div>
-                }
-            }
-        </div>
-    </dialog>
+    <PuzzleChooser @ref="chooser" Prefix="sh" Game="shapes" Name="@L["Shapes"].Value" Open="newOpen" Closed="() => newOpen = false" Today="@(newOpen ? TodayChoices() : [])" Free="StartFree"
+                   OpenPuzzle="OpenInboxPuzzle" MoreTitle="@L["Earlier boards"].Value" More="@(newOpen && PastBoards().Count > 0 ? Earlier : null)" />
     <dialog class="sd-dialog" aria-labelledby="sh-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => statsOpen = false">
         <div class="sd-dialog-content">
             <header class="sd-dialog-header">
@@ -275,3 +231,22 @@
         </div>
     </dialog>
 </section>
+
+@code {
+    // Behind Earlier boards: every daily board you solved, by day.
+    private RenderFragment Earlier => @<EarlierBoards Unit="@L["Time"].Value" Boards="@([.. PastBoards().Select(board => new EarlierBoards.Board(DayName(board.Day), LevelName(board.Result.Level), Time(board.Result.ActiveMs),
+        Time(board.Result.ActiveMs), false, () => Start(Shapes.FromSeed(board.Result.Seed, board.Result.Level), true)))])" />;
+
+    // The board as a small picture: the pieces that lie on it, in their colours.
+    private static RenderFragment Picture(ShapesGame game) => @<svg viewBox="0 0 @game.Puzzle.Columns @game.Puzzle.Rows">
+        @{ var owners = game.Owners(); }
+        @for (var row = 0; row < game.Puzzle.Rows; row++)
+        {
+            for (var column = 0; column < game.Puzzle.Columns; column++)
+            {
+                var owner = owners[row, column];
+                <rect x="@column" y="@row" width="1" height="1" class="@(owner >= 0 ? "sh-mini-piece" : game.Puzzle.Blocked.Contains(new(row, column)) ? "sh-mini-wall" : null)" style="@(owner >= 0 ? PieceColour(owner) : null)" />
+            }
+        }
+    </svg>;
+}

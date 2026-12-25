@@ -119,6 +119,33 @@ export function closePuzzleDialog(dialog, surface) {
     dialog.close();
 }
 
+// On a phone the sheet follows a finger that pulls it down from its top, and closes once it was pulled far enough.
+function followSwipe(sheet, signal) {
+    let from = null, down = 0;
+    const end = close => {
+        if (from === null) return;
+        from = null;
+        sheet.style.translate = '';
+        if (close && down > 90) sheet.close();
+    };
+    sheet.addEventListener('touchstart', event => {
+        const {top} = sheet.getBoundingClientRect(), {clientY} = event.touches[0];
+        if (event.touches.length > 1 || clientY < top || sheet.scrollTop > 0 || !matchMedia('(max-width:560px)').matches) return end(false);
+        from = clientY;
+        down = 0;
+    }, {passive: true, signal});
+    sheet.addEventListener('touchmove', event => {
+        if (from === null) return;
+        const far = event.touches[0].clientY - from;
+        if (far < 0 && down <= 6) return end(false);
+        if (event.cancelable) event.preventDefault();
+        down = Math.max(0, far);
+        if (down > 6) sheet.style.translate = `0 ${down}px`;
+    }, {passive: false, signal});
+    sheet.addEventListener('touchend', () => end(true), {signal});
+    sheet.addEventListener('touchcancel', () => end(false), {signal});
+}
+
 export function open(dialog, openerId) {
     if (!dialog || dialog.open) return;
     const opener = document.getElementById(openerId) ?? document.activeElement;
@@ -138,6 +165,14 @@ export function open(dialog, openerId) {
             startedOutside = false;
         }, {signal: backdrop.signal});
     }
+    if (dialog.hasAttribute('data-sheet')) followSwipe(dialog, backdrop.signal);
+    // Escape and Android's Back go one page back in a window with pages.
+    dialog.addEventListener('cancel', event => {
+        const back = dialog.querySelector('[data-step-back]');
+        if (event.target !== dialog || !back) return;
+        event.preventDefault();
+        back.click();
+    }, {signal: backdrop.signal});
     dialog.addEventListener('close', () => {
         backdrop.abort();
         const restoredByBrowser = document.activeElement === before && before !== opener;
