@@ -853,3 +853,12 @@ The browser script covers emulated profiles. Captures, physical devices, and scr
 
 Reviewed: Quick play automatic mode and Customize with batches, at 360, 1280, 1440, 1920 and 2000 px and on Pixel 7 and iPhone 13 profiles (emulated). Not yet reviewed: phone landscape (about 390 px tall), Hungarian text on screen, real devices.
 See `quick-play-v4.md`.
+
+## 26 December 2026 Wordle possible words and Past words
+
+| Screen and states | Layout | Visual | Motion | Focus and keyboard | Accessibility | Wording | States |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [Badge meaning, possible words window, words by letter](wordle-possible-words-2026-12-26/README.md) | 26 Dec 2026 | 26 Dec 2026 | never | 26 Dec 2026 | never | 26 Dec 2026 | 26 Dec 2026 |
+| Past words, a day on a low window | 26 Dec 2026 | 26 Dec 2026 | never | never | never | never | 26 Dec 2026 |
+
+Emulated only. Leaderboard and Records are outdated: the owner asked for a new design on 26 December 2026, drafts are out for a choice.
