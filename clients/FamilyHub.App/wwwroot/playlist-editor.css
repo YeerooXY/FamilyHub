@@ -158,3 +158,5 @@ html body .pe-link.collection-search button.pe-paste { color: var(--fh-ink); }
 .add-tile { display: grid; place-items: center; box-sizing: border-box; border: 2px dashed color-mix(in srgb, var(--fh-ink) 24%, transparent); background: var(--fh-raised); color: var(--fh-muted); }
 .add-tile > .icon { width: var(--fh-icon-md); height: var(--fh-icon-md); }
 .song-playlist-picker .add-done { margin-top: var(--fh-space-2); }
+#playlist-coauthors-dialog > .add-playlists { min-height: 0; scrollbar-gutter: auto; }
+.song-playlist-picker .picker-note { margin: calc(-1 * var(--fh-space-2)) 0 var(--fh-space-1); color: var(--fh-muted); font-size: var(--fh-text-md); }

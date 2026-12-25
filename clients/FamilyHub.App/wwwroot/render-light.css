@@ -41,10 +41,8 @@
     content-visibility: visible;
 }
 
-.playlist-grid > .playlist-card {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 230px;
-}
+/* Playlist and album cards are always drawn too: their height follows their width (262 to 383 px), so a reserved height made
+   the grid jump after a fast scroll, and a tap could open the neighbour (25 Dec 2026, a phone on its side). */
 
 .qp-songs > li {
     content-visibility: auto;

@@ -1,5 +1,15 @@
 # Interface verification
 
+## 25 December 2026 iPhone lock screen, Wordle's finished board, Who can edit
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| iPhone lock screen and Control Center | never on a device | not applicable | not applicable | never | Song change, pause, late picture, guest and empty queue in a simulated player, not on a device. |
+| Wordle: leaving a finished word, closing Past words, the same word again, a shared word while today's is saved | Unchanged. | Recorded with normal motion on Pixel 7 and iPhone 13 (emulated); reduced motion unchanged. | Unchanged. | Unchanged. | Slow server. |
+| Who can edit | Windows Chromium, Mac WebKit, Pixel 7, iPhone 13, 360 px, two phones on their side, 1280 x 720 and 2000 px (emulated). | The window rises as Add to playlist does; not with reduced motion. | Tab, Space, Escape; the row keeps the focus, closing returns it to its button. | Rows are check boxes with the person's name. | English and Hungarian; twelve people and a very long name. |
+
+[Record](lock-screen-and-editors-2026-12-25/README.md). Real phones and a real Mac remain.
+
 ## 25 December 2026 New puzzle window, Topple's ending and falls, the workout wave
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

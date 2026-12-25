@@ -22,7 +22,7 @@ public static class MauiProgram
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
 			});
 
-#if ANDROID
+#if ANDROID || IOS
         builder.ConfigureMauiHandlers(handlers =>
             handlers.AddHandler<CommunityToolkit.Maui.Views.MediaElement, LocalAudioHandler>());
 #endif

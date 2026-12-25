@@ -7,6 +7,7 @@ static (MusicSession Session, MusicPlayer Player) Setup()
     var session = new MusicSession(); var player = new MusicPlayer(session); player.Attach(new()); return (session, player);
 }
 await ListEndChecks.RunAsync();
+await LockScreenChecks.RunAsync();
 var tracks = Enumerable.Range(0, 8).Select(i => new MusicTrack(i % 2 == 0 ? "duplicate" : $"id{i}", $"Occurrence {i}", "Artist")).ToList();
 {
     var session = new MusicSession();
@@ -1037,6 +1038,7 @@ Console.WriteLine("PASS: shuffle, volume, playback races, history, Auto DJ, host
 
 public static class MainThread
 {
+    public static bool IsMainThread => true;
     public static Task InvokeOnMainThreadAsync(Action action) { action(); return Task.CompletedTask; }
     public static Task InvokeOnMainThreadAsync(Func<Task> action) => action();
     public static Task<T> InvokeOnMainThreadAsync<T>(Func<Task<T>> action) => action();
@@ -1045,7 +1047,7 @@ public static class MainThread
 namespace CommunityToolkit.Maui.Views { public sealed class MediaElement { } }
 namespace FamilyHub.Client.Core
 {
-    public sealed record MusicTrack(string Id = "", string Title = "", string Channel = "") { public string Url { get; init; } = ""; public double? PlaybackGainDb { get; init; } public double? Lufs { get; init; } public double? TruePeak { get; init; } public string PlaybackVersion { get; init; } = ""; public double Duration { get; init; } = 30; public bool Saved { get; init; } public long DownloadSize { get; init; } = 1024; public bool IsDeezerSuggestion => Id.StartsWith("deezer:", StringComparison.Ordinal); }
+    public sealed record MusicTrack(string Id = "", string Title = "", string Channel = "") { public string Url { get; init; } = ""; public double? PlaybackGainDb { get; init; } public double? Lufs { get; init; } public double? TruePeak { get; init; } public string PlaybackVersion { get; init; } = ""; public double Duration { get; init; } = 30; public string? LibraryAlbum { get; init; } public bool Saved { get; init; } public long DownloadSize { get; init; } = 1024; public bool IsDeezerSuggestion => Id.StartsWith("deezer:", StringComparison.Ordinal); }
     public sealed record ListenerPreferences { public string VolumeLevel { get; init; } = "normal"; public bool ListeningHistoryPaused { get; init; } }
     public sealed record PlaybackResume
     {
@@ -1076,6 +1078,10 @@ namespace FamilyHub.App.Services
         public List<string> Listened { get; } = [];
         public void RecordListen(MusicTrack track) => Listened.Add(track.Id);
         public string HistoryOwner => "test";
+        public string ArtworkScope => "test";
+        public Dictionary<string, TaskCompletionSource<string?>> Artwork { get; } = [];
+        public Task<string?> GetArtworkAsync(MusicTrack track, CancellationToken token) =>
+            (Artwork.TryGetValue(track.Id, out var picture) ? picture : Artwork[track.Id] = new()).Task;
         public List<(string Id, string Outcome, double Seconds, string Source)> Events { get; } = [];
         public void QueueListeningEvent(MusicTrack track, DateTimeOffset started, double seconds, double duration, double position, string outcome, string source, string owner)
         { if (seconds > 0) Events.Add((track.Id, outcome, seconds, source)); }
@@ -1178,6 +1184,7 @@ namespace FamilyHub.App.Services
     public sealed class WindowsAudioPlayer : IAudioDeck
     {
         public static WindowsAudioPlayer? Last;
+        public static Action<string>? SourceChanged;
         public WindowsAudioPlayer() => Last = this;
         public event Action? Changed;
         public event Action? Ended;
@@ -1212,7 +1219,7 @@ namespace FamilyHub.App.Services
         public void PlayFile(string path, string title, string artist, bool play = true, bool background = false)
         {
             if (path == "fail") throw new IOException();
-            Position = 0; StartedAt = null; Title = title; Path = path; SetPlaying(play);
+            Position = 0; StartedAt = null; Title = title; Path = path; SourceChanged?.Invoke(title); SetPlaying(play);
         }
         public void SetPlaying(bool play)
         {
@@ -1234,6 +1241,6 @@ namespace FamilyHub.App.Services
             Position = 0; Changed?.Invoke();
             suspended = true; Changed?.Invoke();
         }
-        public void Stop() { Title = null; Path = null; PlaybackRequested = false; Changed?.Invoke(); }
+        public void Stop() { var last = Title; Title = null; Path = null; PlaybackRequested = false; if (last is not null) SourceChanged?.Invoke(last); Changed?.Invoke(); }
     }
 }

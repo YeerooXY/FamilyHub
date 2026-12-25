@@ -4,17 +4,18 @@
 @if (Playlist.CanManageAuthors)
 {
     <button id="playlist-coauthors" class="quiet playlist-coauthors" aria-haspopup="dialog" @onclick="Open"><MusicIcon Name="pencil" />@Editors</button>
-    <dialog id="playlist-coauthors-dialog" class="popup-panel" aria-labelledby="coauthors-heading">
+    <dialog id="playlist-coauthors-dialog" class="popup-panel popup-centered song-playlist-picker" aria-labelledby="coauthors-heading" aria-describedby="coauthors-note">
         <div class="dialog-heading"><h2 id="coauthors-heading">@L["Who can edit"]</h2><button id="coauthors-close" class="quiet" aria-label="@L["Close who can edit"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
-        <p class="muted">@L["They can add, remove and reorder songs."]</p>
-        <div class="coauthor-list">
+        <p id="coauthors-note" class="picker-note">@L["They can add, remove and reorder songs."]</p>
+        <div class="pe-rows add-playlists" role="group" aria-labelledby="coauthors-heading">
         @foreach (var profile in Session.Profiles.Where(p => p.Id != Playlist.OwnerId))
         {
-            <label class="coauthor-choice"><ProfileAvatar Profile="profile" Size="36" /><span>@profile.Name</span><input type="checkbox" checked="@chosen.Contains(profile.Id)" @onchange="args => Select(profile.Id, args)" disabled="@saving" /></label>
+            var ticked = chosen.Contains(profile.Id);
+            <button class="pe-row pe-choice" type="button" role="checkbox" aria-checked="@Aria(ticked)" aria-disabled="@Aria(saving)" @key="profile.Id" @onclick="() => Toggle(profile.Id)"><ProfileAvatar Profile="profile" Size="44" ShowCrown="false" /><span class="pe-song"><strong>@profile.Name</strong></span><span class="pe-check" aria-hidden="true">@if (ticked) { <MusicIcon Name="check" /> }</span></button>
         }
         </div>
         @if (error is not null) { <Notice Level="error" Message="@error" /> }
-        <div class="actions"><button class="quiet" @onclick="Close" aria-disabled="@(saving ? "true" : "false")">@L["Cancel"]</button><button class="primary" @onclick="Save" aria-disabled="@(saving ? "true" : "false")">@L[saving ? "Saving..." : "Done"]</button></div>
+        <button id="coauthors-done" class="pe-pill pe-save add-done" type="button" @onclick="Save" aria-disabled="@Aria(saving)">@if (saving) { <span class="fh-spinner" aria-hidden="true"></span> }@L[saving ? "Saving..." : "Done"]</button>
     </dialog>
 }
 
@@ -32,7 +33,8 @@
     };
     public async Task Open() { chosen = Playlist.CoAuthors.ToHashSet(); error = null; await JS.InvokeVoidAsync("familyhub.showDialog", "playlist-coauthors-dialog", "coauthors-close", "playlist-coauthors"); }
     private Task Close() => JS.InvokeVoidAsync("familyhub.closeDialog", "playlist-coauthors-dialog", "playlist-coauthors").AsTask();
-    private void Select(string id, ChangeEventArgs args) { if (args.Value is true) chosen.Add(id); else chosen.Remove(id); }
+    private static string Aria(bool value) => value ? "true" : "false";
+    private void Toggle(string id) { if (!saving && !chosen.Remove(id)) chosen.Add(id); }
     private async Task Save()
     {
         if (saving) return;

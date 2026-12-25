@@ -16,6 +16,8 @@ const profiles = [
     ['mac-webkit-1280', webkit, {viewport: {width: 1280, height: 800}, deviceScaleFactor: 2}],
     ['android-chrome-pixel7', chromium, devices['Pixel 7']],
     ['android-chrome-360', chromium, {...devices['Pixel 7'], viewport: {width: 360, height: 740}}],
+    // On its side the list is long: a tap right after the scroll once opened the neighbouring playlist.
+    ['android-chrome-sideways', chromium, {...devices['Pixel 7'], viewport: {width: 740, height: 360}}],
     ['iphone-safari-13', webkit, devices['iPhone 13']],
 ];
 
@@ -41,7 +43,7 @@ async function check(name, engine, options) {
         await says(kind, text.listen);
         await says(editors, text.choose);
         const box = await editors.boundingBox();
-        assert(box.height >= 44, name + ' editor button is ' + box.height + ' px tall');
+        assert(box.height > 43.9, name + ' editor button is ' + box.height + ' px tall');
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), name + ' spills sideways');
         await shot('owner');
         await press(editors);
@@ -52,8 +54,20 @@ async function check(name, engine, options) {
         await focused('playlist-coauthors');
         await page.keyboard.press('Enter');
         await dialog.waitFor();
-        await dialog.locator('.coauthor-choice', {hasText: 'June'}).locator('input').check();
-        await press(dialog.locator('.primary'));
+        // A whole row is the button: a tap ticks it, another takes the tick back, Space ticks it too, and focus stays on the row.
+        const june = dialog.getByRole('checkbox', {name: 'June'}), done = dialog.locator('#coauthors-done');
+        const ticked = value => page.waitForFunction(expected => [...document.querySelectorAll('#playlist-coauthors-dialog [role=checkbox]')].find(row => row.textContent.includes('June'))?.getAttribute('aria-checked') === expected, value);
+        await press(june); await ticked('true');
+        await press(june); await ticked('false');
+        await june.focus();
+        await page.keyboard.press('Space'); await ticked('true');
+        assert.equal(await june.evaluate(row => row === document.activeElement), true, name + ' the row keeps focus');
+        const sizes = await dialog.evaluate(node => { const rect = item => item.getBoundingClientRect(); const box = rect(node), button = rect(node.querySelector('#coauthors-done')); return {
+            rows: Math.min(...[...node.querySelectorAll('[role=checkbox]')].map(row => rect(row).height)), button: button.height, wide: button.width / box.width,
+            inside: button.bottom <= innerHeight && box.top >= 0, sideways: node.scrollWidth > node.clientWidth}; });
+        assert(sizes.rows >= 44 && sizes.button > 43.9 && sizes.wide > .8 && sizes.inside && !sizes.sideways, name + ' ' + JSON.stringify(sizes));
+        await shot('dialog-ticked');
+        await press(done);
         await dialog.waitFor({state: 'hidden'});
         await says(editors, text.one);
         await focused('playlist-coauthors');

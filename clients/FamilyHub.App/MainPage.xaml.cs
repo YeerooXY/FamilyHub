@@ -421,6 +421,8 @@ public partial class MainPage : ContentPage
 #if ANDROID
         PlaybackControls.Start(Microsoft.Maui.ApplicationModel.Platform.AppContext, player, session);
         AudioRouting.Start(audio, audioNext);
+#elif IOS
+        NowPlayingControls.Start(player, session);
 #endif
         player.Changed += PlaybackChanged; session.Changed += RestorePlayback;
         session.PlaybackCheckInRequested += () => MainThread.InvokeOnMainThreadAsync(() => CheckInPlaybackAsync(force: true));

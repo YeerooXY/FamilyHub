@@ -35,7 +35,10 @@ public partial class DailyWordle
     private void OpenResults() { resultsOpen = true; showResults = true; }
     // Past words replaces the board while it is open; closing returns focus to its button (owner, 11 Dec 2026).
     private bool pastOpen;
-    private void OpenPastWords() => pastOpen = true;
+    // The board leaves the screen meanwhile, and its last guess must not turn over again when it is back.
+    private string? settledBoard;
+    private string BoardKey => $"{practiceGame}:{puzzle?.Date}:{puzzle?.Guesses.Length}";
+    private void OpenPastWords() { pastOpen = true; settledBoard = BoardKey; }
     private async Task ClosePastWords()
     {
         pastOpen = false;

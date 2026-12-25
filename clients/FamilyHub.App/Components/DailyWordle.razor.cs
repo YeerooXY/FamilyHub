@@ -218,13 +218,15 @@ public partial class DailyWordle
         LoadPuzzle(server);
     }
 
+    // Saves today's guesses. A free-play word may already be on the board by then: it stays there, and its guesses are never sent
+    // as today's (25 Dec 2026: the finished word of the day replaced a shared word that had just been started).
     private async Task SyncGuesses()
     {
-        if (disposed || syncing || puzzle == null || confirmed >= puzzle.Guesses.Length) return;
+        if (disposed || syncing || DailyPuzzle is not { } daily || confirmed >= daily.Guesses.Length) return;
         syncing = true;
         try
         {
-            while (!disposed && puzzle is { } active && confirmed < active.Guesses.Length)
+            while (!disposed && DailyPuzzle is { } active && confirmed < active.Guesses.Length)
             {
                 var updated = await RequestPuzzle(HttpMethod.Post, "guess", new {
                     date = active.Date, word = active.Guesses[confirmed].Word, guess_count = confirmed,
@@ -232,7 +234,7 @@ public partial class DailyWordle
                 });
                 if (disposed) return;
                 if (updated.Date != active.Date || updated.Guesses.Length <= confirmed ||
-                    !updated.Guesses.Select(g => g.Word).SequenceEqual(puzzle.Guesses.Take(updated.Guesses.Length).Select(g => g.Word)))
+                    !updated.Guesses.Select(g => g.Word).SequenceEqual(DailyPuzzle.Guesses.Take(updated.Guesses.Length).Select(g => g.Word)))
                 {
                     await ResolveSyncConflict();
                     syncFailed = false;
@@ -240,13 +242,13 @@ public partial class DailyWordle
                 }
                 confirmed = updated.Guesses.Length;
                 if (updated.Status != "playing")
-                    LoadPuzzle(updated with { LocalSolution = active.LocalSolution, Family = null });
+                    LoadDaily(updated with { LocalSolution = active.LocalSolution, Family = null });
             }
             if (!disposed)
             {
                 syncFailed = false;
                 Preferences.Default.Remove(SaveKey);
-                if (Finished) await RefreshFamily();
+                if (DailyDone) await RefreshFamily();
                 else if (stats is not null) await LoadStats();
             }
         }
@@ -263,13 +265,21 @@ public partial class DailyWordle
         }
     }
 
+    private void LoadDaily(Puzzle daily)
+    {
+        if (!practice) { LoadPuzzle(daily); return; }
+        if (daily.Family is { } boards) ApplyFamily(boards, daily.FamilyRevealed);
+        dailySnapshot = daily with { Family = null, FamilyRevealed = false };
+    }
+
     private async Task ResolveSyncConflict()
     {
         var updated = await RequestPuzzle(HttpMethod.Get, "today?local=1");
         if (disposed) return;
         Preferences.Default.Remove(SaveKey);
         confirmed = updated.Guesses.Length;
-        LoadPuzzle(updated);
+        LoadDaily(updated);
+        if (practice) return;
         revealRow = -1;
         draft = "";
         PublishActivity();

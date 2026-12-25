@@ -117,7 +117,7 @@
         <ServiceStatus Active="syncFailed" Detail="@L["Your guesses are saved on this device."].Value"
                        RetryLabel="@L["Retry guess sync"].Value" Retry="SyncGuesses" Busy="syncing" AutoRetry="true" FocusTarget=".daily-wordle" />
         @{ var grades = RowGrades; var gradeStart = revealRow >= 0 ? RevealMilliseconds + 1100 : 300; }
-        <div class="dw-board @(grades.Length > 0 ? (revealRow >= 0 ? "dw-graded" : "dw-graded dw-graded-now") : "") @(boardEntering ? "dw-board-new" : "")" @key="practiceGame" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
+        <div class="dw-board @(grades.Length > 0 ? (revealRow >= 0 ? "dw-graded" : "dw-graded dw-graded-now") : "") @(boardEntering ? "dw-board-new" : "") @(settledBoard == BoardKey ? "dw-settled" : "")" @key="practiceGame" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
             @for (var row = 0; row < 6; row++)
             {
                 var guess = puzzle?.Guesses.ElementAtOrDefault(row);

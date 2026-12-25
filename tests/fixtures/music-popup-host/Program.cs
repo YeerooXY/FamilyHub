@@ -266,6 +266,10 @@ static MusicSession MakeSession(string repo)
     session.UiActive = true;
     Set("User", FixtureApi.Startup == "outage-connect" ? "" : "fixture");
     Set("Profiles", new List<ListenerProfile> { new() { Id = "fixture", Name = "Alex" }, new() { Id = "june", Name = "June" } });
+    // The largest family there can be, with a name that does not fit its row.
+    if (FixtureApi.Startup == "playlist-access")
+        Set("Profiles", new[] { "Alex", "June", "Nemozoli", "Zaza", "Grandma from the lake house by the old mill", "Kit", "Robin", "Sam", "Noor", "Bea", "Milo", "tv" }
+            .Select((name, i) => new ListenerProfile { Id = i == 0 ? "fixture" : name.ToLowerInvariant().Replace(' ', '-'), Name = name }).ToList());
     Set("ProfileName", "Alex");
     if (FixtureApi.Startup is "password-create" or "password-signin")
     {

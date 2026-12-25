@@ -52,6 +52,8 @@ public sealed partial class MusicPlayer(MusicSession session)
         }
     }
     public event Action? Changed;
+    /// <summary>Every position a deck reports, about once a second, also while the app is not on screen.</summary>
+    internal event Action? Ticked;
     public MusicTrack? Current { get; private set; }
     public IReadOnlyList<MusicTrack> QueueSnapshot => queueSnapshot ??= queue.ToArray();
     public double Volume => volume;
@@ -200,6 +202,7 @@ public sealed partial class MusicPlayer(MusicSession session)
                 if (transport != lastDeckTransport || UiActive && Environment.TickCount64 - lastProgressNotice >= 1000)
                 { lastDeckTransport = transport; lastProgressNotice = Environment.TickCount64; Changed?.Invoke(); }
                 if (!preparing && sourceReady && Playing) { WarmNext(); TryBlend(); }
+                Ticked?.Invoke();
             }
             else if (ReferenceEquals(standby, owner))
             {
@@ -208,6 +211,7 @@ public sealed partial class MusicPlayer(MusicSession session)
                 if (blending && owner.Playing && incomingStarted is null && !FollowingHost && !session.PlaybackPreferences.ListeningHistoryPaused)
                 { incomingStarted = DateTimeOffset.UtcNow; incomingOwner = session.HistoryOwner; }
                 TryBlend();
+                Ticked?.Invoke();
             }
         };
         owner.Ended += () =>

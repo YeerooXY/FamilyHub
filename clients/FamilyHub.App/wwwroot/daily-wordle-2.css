@@ -391,6 +391,10 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 .daily-wordle .dw-board-leaving { position: absolute; margin: 0; pointer-events: none; animation: dw-board-out 420ms cubic-bezier(.4, 0, .2, 1) forwards; }
 .daily-wordle .dw-board.dw-board-new { animation: dw-board-in 460ms 80ms cubic-bezier(.2, .7, .2, 1) backwards; }
 .daily-wordle .dw-board.dw-board-new .dw-tile:not(.dw-filled) { animation: dw-tile-settle 360ms calc(120ms + var(--dw-delay) / 5) ease-out backwards; }
+/* A board that was already seen to end stands still: the copy that slides away, and the board shown again after Past words. Both
+   start their animations again, so the last word flipped once more (owner, 25 Dec 2026). A lucky win keeps its glow's last colour. */
+.daily-wordle .dw-board:is(.dw-board-leaving, .dw-settled) :is(.dw-tile.dw-reveal, .dw-tile.dw-reveal.dw-win.dw-luck, .dw-row-grade, .dw-left) { animation: none; }
+.daily-wordle .dw-board:is(.dw-board-leaving, .dw-settled) .dw-tile.dw-win.dw-luck { background-color: var(--luck-bg); border-color: var(--luck-bg); }
 @keyframes dw-board-out { to { transform: translateX(-28%) scale(.94); opacity: 0; } }
 @keyframes dw-board-in { from { transform: translateX(28%) scale(.94); opacity: 0; } }
 @keyframes dw-tile-settle { from { transform: scale(.7); opacity: 0; } }
