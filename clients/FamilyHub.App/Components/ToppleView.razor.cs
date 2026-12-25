@@ -76,10 +76,15 @@ public partial class ToppleView : IAsyncDisposable
     private static object Pose(ToppleState at, bool fell = false, ToppleMove move = ToppleMove.Up) =>
         new { at.Row, at.Column, Lie = (int)at.Lie, at.Bridge, Fell = fell, Move = (int)move };
 
+    private bool SolvedInFewest => game.Solved && game.Moves == game.Board.Best;
+
+    // Every place the block stood on a board solved in the fewest moves; the page lays that way in gold.
+    private IEnumerable<object>? FewestWay => SolvedInFewest ? game.Steps.Select(step => Pose(step.At)).Prepend(Pose(game.Board.Start)) : null;
+
     private async Task DrawBoardAsync()
     {
         if (module is null) return;
-        try { await module.InvokeVoidAsync("show", surface, game.Board.Floor, Pose(game.At)); }
+        try { await module.InvokeVoidAsync("show", surface, game.Board.Floor, Pose(game.At), FewestWay); }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
     }
 
@@ -103,7 +108,7 @@ public partial class ToppleView : IAsyncDisposable
                 : Place(step.At);
             Save();
             StateHasChanged();
-            reply = new { Step = Pose(step.At, step.Fell, step.Move), game.Solved };
+            reply = new { Step = Pose(step.At, step.Fell, step.Move), game.Solved, Way = FewestWay };
         });
         return reply;
     }
@@ -127,7 +132,7 @@ public partial class ToppleView : IAsyncDisposable
         StateHasChanged();
     });
 
-    private string DoneTitle => game.Moves == game.Board.Best ? L["Solved in the fewest moves, {0}", game.Moves].Value : L["Solved in {0} moves", game.Moves].Value;
+    private string DoneTitle => SolvedInFewest ? L["Solved in the fewest moves, {0}", game.Moves].Value : L["Solved in {0} moves", game.Moves].Value;
 
     private async Task StartOver()
     {

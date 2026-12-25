@@ -46,7 +46,7 @@ public partial class ToppleView
         shownId = id;
         var shown = Solutions.First(solution => solution.Id == id);
         announcement = L["{0}: {1} moves", shown.Name, shown.Game.Moves].Value;
-        try { await module.InvokeVoidAsync("watch", surface, Pose(game.Board.Start), shown.Game.Steps.Select(step => Pose(step.At, step.Fell, step.Move))); }
+        try { await module.InvokeVoidAsync("watch", surface, Pose(game.Board.Start), shown.Game.Steps.Select(step => Pose(step.At, step.Fell, step.Move)), shown.Game.Moves == game.Board.Best); }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
     }
 

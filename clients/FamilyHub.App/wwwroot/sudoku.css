@@ -132,6 +132,8 @@
 .sudoku .sd-done-title { font-size:var(--fh-text-lg); font-weight:800; }
 .sudoku .sd-done-note { color:var(--sd-muted); font-size:var(--fh-text-sm); line-height:1.35; min-height:1.35em; }
 .sudoku .sd-primary { min-height:46px; padding:0 var(--fh-space-5); margin-top:var(--fh-space-1); border-radius:var(--fh-radius-pill); background:var(--sd-green); color:var(--fh-ink); font-size:var(--fh-text-md); font-weight:800; }
+/* The app's own hover fill would turn the main button grey. */
+.sudoku .sd-primary:hover:not(:disabled) { background:var(--sd-green); }
 @media (hover:hover) { .sudoku .sd-primary:hover { filter:brightness(1.08); } }
 
 /* Dialogs keep the board's paper colours and take the shared sheet shape: no frame, large radius, the shared scrim. */

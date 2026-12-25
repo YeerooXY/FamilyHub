@@ -70,9 +70,9 @@ async function check(name, engine, options, reducedMotion) {
         // The drawing holds both the floor and the block's colour.
         const painted = () => page.evaluate(() => {
             const canvas = document.querySelector('.tp-board canvas'), data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-            let block = 0, floor = 0;
-            for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) data[i] > data[i + 2] + 60 ? block++ : data[i + 2] > data[i] + 12 ? floor++ : 0;
-            return {block: block / (data.length / 4), floor: floor / (data.length / 4)};
+            let block = 0, floor = 0, gold = 0;
+            for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) { data[i] > data[i + 2] + 60 ? block++ : data[i + 2] > data[i] + 12 ? floor++ : 0; if (data[i] > 190 && data[i + 1] > 140 && data[i + 2] < 170) gold++; }
+            return {block: block / (data.length / 4), floor: floor / (data.length / 4), gold: gold / (data.length / 4)};
         });
 
         await page.waitForFunction(() => document.activeElement?.id === 'topple-title');
@@ -150,6 +150,9 @@ async function check(name, engine, options, reducedMotion) {
         await focused('#tp-done-title');
         assert.equal(await screen.locator('#tp-done-title').textContent(), `Solved in ${today.best + 1} moves`);
         same(boardBox, await board.boundingBox(), 'the board moved when it was solved');
+        // One move too many: the plain finish, with no gold.
+        assert.equal(await page.locator('.topple[data-fewest], .topple .tp-fewest, .tp-board[data-gold]').count(), 0, name + ': gold only for the fewest moves');
+        const plain = await painted();
         const june = screen.locator('.sh-solver').filter({hasText: 'June'}), fewest = screen.locator('.sh-solver').filter({hasText: 'Fewest'});
         await june.waitFor();
         await fits('the solved board');
@@ -185,10 +188,61 @@ async function check(name, engine, options, reducedMotion) {
         assert.equal(await screen.locator('#tp-again').count(), 0, name + ': nothing left to improve');
         assert.equal(await fewest.count(), 0, name + ': your own way is the shortest');
         await june.waitFor();
+        // The fewest moves are celebrated (owner, 25 Dec 2026): the way and the block in gold, the result and the counts too, and paper over the
+        // screen that lets every press through and is gone after a few seconds. Without motion the gold is there at once and no paper falls.
+        await screen.and(page.locator('[data-fewest]')).waitFor();
+        same(boardBox, await board.boundingBox(), 'the board moved in the celebration');
+        const paper = () => page.evaluate(() => { const canvas = document.querySelector('.tp-confetti'); if (!canvas.width || canvas.width === 300) return 0; const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; let some = 0; for (let i = 3; i < data.length; i += 64) if (data[i]) some++; return some; });
+        if (reducedMotion === 'reduce') assert.equal(await paper(), 0, name + ': no paper without motion');
+        else {
+            assert.ok(await paper() > 20, name + ': paper flies');
+            assert.ok(await screen.locator('.tp-actions .sd-primary').evaluate(node => { const box = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)); }), name + ': the paper takes the press');
+            await shot('7-paper');
+            await page.waitForFunction(() => !document.querySelector('.tp-confetti').width, null, {timeout: 20000});
+        }
+        // The app's own hover fill must not cover the main button's green.
+        if (!options.isMobile) {
+            const main = screen.locator('.tp-actions .sd-primary'), fill = () => main.evaluate(node => getComputedStyle(node).backgroundColor), rest = await fill();
+            await main.hover();
+            await page.waitForTimeout(250);
+            assert.equal(await fill(), rest, name + ': the main button keeps its colour under the pointer');
+            await page.mouse.move(4, 4);
+        }
+        const gold = async when => { const now = await painted(); assert.ok(now.gold > plain.gold + .04, `${name}: ${when} is not in gold (${JSON.stringify([plain, now])})`); };
+        await gold('the way');
+        assert.equal(await screen.locator('.tp-count .tp-fewest').count(), 2, name + ': the counts are in gold');
+        const title = await screen.locator('#tp-done-title').evaluate(node => { const style = getComputedStyle(node), box = node.getBoundingClientRect(); return {clip: style.webkitBackgroundClip || style.backgroundClip, image: style.backgroundImage, size: style.backgroundSize, wide: box.left >= 0 && box.right <= document.documentElement.clientWidth}; });
+        assert.ok(title.clip === 'text' && title.image.includes('gradient') && title.size.startsWith('300%') && title.wide, `${name}: the gold title ${JSON.stringify(title)}`);
+        await fits('the gold board');
+        await noSideScroll('the gold board');
         await shot('7-fewest');
         await page.waitForTimeout(300);
         const better = (await (await page.request.get(origin + '/fixture/fitness/list/topple')).json()).filter(entry => entry.data.seed === 'daily-2026-12-19-hard');
         assert.deepEqual(better.map(entry => entry.data.path.length), [today.best], name + ': the better result is the one on the server');
+
+        // Watching a way that is as short ends in gold as well, and the board is still gold when the app opens again.
+        await june.click();
+        await page.waitForFunction(() => !document.querySelector('.tp-board').hasAttribute('data-gold'));
+        await page.waitForFunction(() => document.querySelector('.tp-board').hasAttribute('data-gold'), null, {timeout: 20000});
+        await page.waitForTimeout(2300);
+        await gold("June's way");
+        await page.goto(origin);
+        await page.getByRole('button', {name: /^Games\b/}).click();
+        await page.getByRole('button', {name: /^Topple\b/}).click();
+        await screen.and(page.locator('[data-fewest]')).waitFor();
+        await page.waitForTimeout(900);
+        await gold('the board after a restart');
+        // On its side, a phone shows the whole result beside a floor of the same size.
+        if (options.isMobile) {
+            const upright = page.viewportSize();
+            await page.setViewportSize({width: 750, height: 342});
+            await page.waitForTimeout(400);
+            await fits('the gold board on its side');
+            assert.ok(await page.evaluate(() => { const [title, button] = ['#tp-done-title', '.tp-actions .sd-primary'].map(part => document.querySelector(part).getBoundingClientRect()); return title.top >= document.querySelector('.tp-play').getBoundingClientRect().top && button.bottom <= innerHeight; }), name + ': the result is whole on its side');
+            await shot('7-side');
+            await page.setViewportSize(upright);
+            await page.waitForTimeout(300);
+        }
 
         // Statistics and the rules, with focus back on their buttons.
         await page.locator('#tp-stats-open').click();

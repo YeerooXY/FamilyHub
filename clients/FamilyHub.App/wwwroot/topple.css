@@ -3,10 +3,14 @@
 .topple {
     --tp-floor:color-mix(in srgb, var(--fh-piece-3) 38%, var(--fh-ink)); --tp-floor-2:color-mix(in srgb, var(--fh-piece-3) 48%, var(--fh-ink));
     --tp-weak:color-mix(in srgb, var(--fh-piece-2) 55%, var(--fh-ink)); --tp-bridge:var(--fh-piece-1); --tp-lift:var(--fh-piece-4); --tp-hole:var(--fh-bg); --tp-block:var(--fh-piece-0); --tp-rim:var(--fh-piece-0);
+    /* The colour of a board solved in the fewest moves, on the floor and in words. */
+    --tp-gold:color-mix(in srgb, var(--fh-warning) 60%, var(--fh-piece-2)); --tp-gold-text:color-mix(in srgb, var(--fh-piece-2) 58%, var(--fh-surface)); --tp-gold-shine:var(--fh-piece-2);
+    position:relative;
 }
 .topple[data-theme="dark"] {
-    --tp-floor:color-mix(in srgb, var(--fh-piece-3) 42%, var(--fh-raised-2)); --tp-floor-2:color-mix(in srgb, var(--fh-piece-3) 30%, var(--fh-raised-2));
+    --tp-floor:color-mix(in srgb, var(--fh-piece-3) 58%, var(--fh-raised-2)); --tp-floor-2:color-mix(in srgb, var(--fh-piece-3) 42%, var(--fh-raised-2));
     --tp-weak:color-mix(in srgb, var(--fh-piece-2) 62%, var(--fh-raised-2));
+    --tp-gold:var(--fh-warning); --tp-gold-text:var(--fh-warning); --tp-gold-shine:var(--fh-ink);
 }
 .topple .sd-shell.tp-shell { width:min(100%,560px); }
 
@@ -15,9 +19,16 @@
 .topple .tp-stage { position:relative; min-width:0; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr); }
 .topple .tp-count { display:flex; justify-content:space-between; padding:0 var(--fh-space-3); color:var(--sd-muted); font-size:var(--fh-text-sm); font-weight:600; }
 .topple .tp-count b { margin-left:var(--fh-space-1); color:var(--sd-ink); font-size:var(--fh-text-lg); font-variant-numeric:tabular-nums; }
-.topple .tp-board { position:relative; min-height:0; overflow:hidden; border-radius:var(--fh-radius-lg); outline:none; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+.topple .tp-board { position:relative; min-height:0; border-radius:var(--fh-radius-lg); outline:none; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
     transition:box-shadow 200ms ease; }
-.topple .tp-board canvas { position:absolute; inset:0; width:100%; height:100%; }
+/* The floor hangs in a faint light of its own colour. */
+.topple .tp-board::before, .topple .tp-board::after { content:""; position:absolute; inset:0; background:radial-gradient(closest-side, color-mix(in srgb, var(--tp-floor) 20%, transparent), color-mix(in srgb, var(--tp-floor) 9%, transparent) 55%, transparent); transition:opacity 500ms ease; pointer-events:none; }
+.topple .tp-board::after { background:radial-gradient(closest-side, color-mix(in srgb, var(--tp-gold) 24%, transparent), color-mix(in srgb, var(--tp-gold) 11%, transparent) 55%, transparent); opacity:0; }
+.topple .tp-board[data-gold]::before { opacity:0; } .topple .tp-board[data-gold]::after { opacity:1; }
+/* The canvas reaches 56 px past the board (ROOM in topple-draw.js), under the buttons and up to the edge of the screen. */
+.topple { overflow:clip; }
+.topple .tp-board canvas { position:absolute; inset:-56px; z-index:1; width:calc(100% + 112px); height:calc(100% + 112px); pointer-events:none; }
+.topple :is(.tp-count, .tp-pad, .tp-done) { position:relative; z-index:2; }
 /* The board is the game surface: focus never grows it or rings it (owner, 21 Dec 2026); the block on it shows where play goes. */
 .topple .tp-board:focus-visible { scale:none; box-shadow:none; }
 .topple .tp-words { position:absolute; width:1px; height:1px; margin:0; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -36,6 +47,15 @@
 /* Solved: the result stands where the buttons were. */
 .topple .tp-done { align-content:center; justify-items:stretch; gap:var(--fh-space-1); min-width:0; padding:0; }
 .topple .tp-done .sd-done-title { font-size:var(--fh-text-md); outline:none; }
+/* Solved in the fewest moves: the result in gold, with a light that runs over it once, and paper over the whole screen (topple-confetti.js). */
+.topple .tp-confetti { position:absolute; inset:0; z-index:3; width:100%; height:100%; pointer-events:none; }
+.topple .tp-count b { transition:color 400ms ease; }
+.topple .tp-count b.tp-fewest { color:var(--tp-gold-text); }
+.topple[data-fewest] .tp-done .sd-done-title { justify-self:center; font-size:var(--fh-text-lg); text-wrap:balance; color:transparent; -webkit-background-clip:text; background-clip:text;
+    background-image:linear-gradient(105deg, var(--tp-gold-text) 42%, var(--tp-gold-shine) 50%, var(--tp-gold-text) 58%); background-size:300% 100%; background-position:0 0; animation:tp-won 620ms cubic-bezier(.2,1.5,.4,1) backwards, tp-shine 1300ms 420ms ease-in-out backwards; }
+.topple[data-fewest] .tp-done #tp-done-title:focus-visible { background-image:linear-gradient(105deg, var(--tp-gold-text) 42%, var(--tp-gold-shine) 50%, var(--tp-gold-text) 58%); background-size:300% 100%; -webkit-background-clip:text; background-clip:text; text-shadow:none; filter:drop-shadow(0 0 9px color-mix(in srgb, var(--tp-gold) 55%, transparent)); }
+@keyframes tp-won { from { opacity:0; scale:.6; } }
+@keyframes tp-shine { from { background-position:100% 0; } }
 /* The title and the result take focus as text: the letters glow, with no box around them. */
 .topple :is(#topple-title, #tp-done-title):focus-visible { outline:none; box-shadow:none; background:none; text-shadow:0 0 14px color-mix(in srgb, var(--fh-accent) 70%, transparent); }
 .topple .tp-done .sh-solvers { justify-content:safe center; }
@@ -60,11 +80,12 @@
 /* Wide windows and phones on their side: the floor on the left, the buttons or the result beside it. */
 @media (min-width:700px), (orientation:landscape) and (max-height:500px) {
     .topple .sd-shell.tp-shell { width:min(100%,1120px); }
-    .topple .tp-play { grid-template-rows:none; grid-template-columns:minmax(0,1fr) clamp(220px,26%,280px); align-items:center; gap:var(--fh-space-4); }
+    .topple .tp-play { grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr) clamp(220px,26%,280px); align-items:center; gap:var(--fh-space-4); }
     .topple .tp-stage { height:100%; }
     .topple .tp-pad { grid-template-rows:repeat(2,64px) 48px; }
     .topple .tp-restart { grid-area:3 / 1 / 4 / 6; justify-self:center; }
-    .topple .tp-done { gap:var(--fh-space-3); }
+    /* The result never grows past the floor beside it; its list of solutions scrolls first. */
+    .topple .tp-done { gap:var(--fh-space-3); height:100%; grid-template-rows:auto minmax(0,auto) auto; }
     .topple .tp-done .tp-solves { grid-auto-flow:row; grid-auto-columns:auto; grid-template-columns:minmax(0,1fr); max-height:40cqh; overflow-x:hidden; overflow-y:auto; }
     .topple .tp-done .tp-actions { flex-direction:column; align-items:stretch; }
     .topple .tp-actions :is(.sd-primary, .sd-tool) { flex:none; max-width:none; }
@@ -76,20 +97,24 @@
     .topple .sd-context { padding:var(--fh-space-1) 0 0; }
     .topple .tp-pad { grid-template-columns:minmax(0,1fr) repeat(3,56px) minmax(0,1fr); grid-template-rows:repeat(2,56px) 44px; }
     .topple .tp-done { gap:var(--fh-space-1); }
+    .topple[data-fewest] .tp-done .sd-done-title { font-size:var(--fh-text-md); line-height:1.2; }
 }
 
 .topple .tp-legend { display:grid; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; text-align:left; }
 .topple .tp-legend li { display:grid; grid-template-columns:28px 1fr; align-items:center; gap:var(--fh-space-3); }
-.topple .tp-legend i { width:28px; height:28px; border-radius:var(--fh-radius-sm); background:var(--tp-floor); }
-.topple .tp-legend .tp-weak { background:linear-gradient(62deg, transparent 47%, color-mix(in srgb, var(--tp-weak) 45%, var(--fh-bg)) 47% 54%, transparent 54%), var(--tp-weak); }
+/* The same tiles as on the board: lit from above, with a darker lower edge. */
+.topple .tp-legend i { width:28px; height:28px; border-radius:var(--fh-radius-sm); background:var(--tp-floor); box-shadow:inset 0 1px color-mix(in srgb, var(--fh-ink) 28%, transparent), inset 0 -3px color-mix(in srgb, var(--fh-bg) 34%, transparent); }
+.topple .tp-legend .tp-weak { background:var(--tp-weak); }
+.topple .tp-legend .tp-weak::after { content:""; display:block; height:100%; background:color-mix(in srgb, var(--tp-weak) 34%, var(--fh-bg));
+    clip-path:polygon(0 34%, 26% 42%, 44% 28%, 55% 0, 61% 0, 50% 32%, 64% 54%, 100% 46%, 100% 53%, 62% 62%, 72% 100%, 65% 100%, 54% 62%, 42% 38%, 27% 50%, 0 42%); }
 .topple .tp-legend .tp-switch { background:radial-gradient(circle, var(--tp-bridge) 46%, color-mix(in srgb, var(--tp-floor) 60%, var(--fh-bg)) 48% 56%, transparent 58%), var(--tp-floor); }
 .topple .tp-legend .tp-lift { background:linear-gradient(var(--tp-lift), var(--tp-lift)) center / 60% 60% no-repeat, linear-gradient(color-mix(in srgb, var(--tp-lift) 42%, var(--fh-bg)), color-mix(in srgb, var(--tp-lift) 42%, var(--fh-bg))) center / 76% 76% no-repeat, var(--tp-floor); }
 .topple .tp-legend .tp-lift { display:grid; place-items:center; }
 .topple .tp-legend .tp-lift::after { content:""; width:6px; height:6px; margin-top:var(--fh-space-1); border:solid color-mix(in srgb, var(--tp-lift) 45%, var(--fh-ink)); border-width:2px 0 0 2px; rotate:45deg; }
 .topple .tp-legend .tp-bridge { background:linear-gradient(transparent 30%, color-mix(in srgb, var(--tp-bridge) 60%, var(--fh-bg)) 30% 36%, transparent 36% 64%, color-mix(in srgb, var(--tp-bridge) 60%, var(--fh-bg)) 64% 70%, transparent 70%), var(--tp-bridge); }
 
-@media (prefers-reduced-motion:reduce) { .topple :is(.tp-board, .tp-pad button, .tp-done button) { transition:none; scale:1; } }
-body[data-effects="off"] .topple :is(.tp-board, .tp-pad button, .tp-done button) { transition:none; }
+@media (prefers-reduced-motion:reduce) { .topple :is(.tp-board, .tp-pad button, .tp-done button, .tp-count b, .tp-done .sd-done-title) { animation:none; transition:none; scale:1; } }
+body[data-effects="off"] .topple :is(.tp-board, .tp-pad button, .tp-done button, .tp-count b, .tp-done .sd-done-title) { animation:none; transition:none; }
 
 /* Games card colours; the picture is GameArt (games-art.css). */
 .hub-topple { --card-glow:color-mix(in srgb, var(--fh-piece-3) 45%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-0) 40%, transparent); }
