@@ -7,6 +7,9 @@ export const SOCKET = .85;
 // The canvas reaches this many pixels past the board on every side, so light near its edge fades out. topple.css has the same number.
 const ROOM = 56;
 const THICK = .36, TILT = 40 * Math.PI / 180, EYE = 24, GAP = .03, BEVEL = .05;
+// How far the block stays inside its tiles, and the opening of the hole and of a lift. The opening is the wider one, so the block goes
+// through it whole.
+const BODY = .1, OPENING = .07;
 const NAMES = ['floor', 'floor-2', 'weak', 'bridge', 'lift', 'hole', 'rim', 'block', 'gold'];
 
 // The colours come from topple.css, so both themes and the tokens apply; shading the sides needs them as numbers.
@@ -41,15 +44,17 @@ const clamp = value => Math.min(1, Math.max(0, value));
 // over a gap turns on its middle (over), and slides on as it falls (slip).
 function corners({at, move, turn, over = 0, slip = 0}) {
     const x0 = at.column, y0 = at.row, x1 = x0 + (at.lie === ACROSS ? 2 : 1), y1 = y0 + (at.lie === ALONG ? 2 : 1);
-    const sin = Math.sin(turn), cos = Math.cos(turn), inset = .05, height = at.lie === UPRIGHT ? 2 : 1;
+    const sin = Math.sin(turn), cos = Math.cos(turn), height = at.lie === UPRIGHT ? 2 : 1;
+    // As it tips, the gap at its side closes and the one at its end opens, so it lands exactly where it rests.
+    const tipping = move === LEFT || move === RIGHT, part = turn ? turn < Math.PI / 2 ? sin : 1 : 0, wide = BODY * (tipping ? 1 - part : 1), tall = BODY * (tipping || !turn ? 1 : 1 - part), low = BODY * part;
     const tipped = (x, y, z) => {
         if (!turn) return [x, y, z];
         const along = over + (move === RIGHT ? x - x1 : move === LEFT ? x0 - x : move === DOWN ? y - y1 : y0 - y);
         const moved = along * cos + z * sin - over + slip, up = z * cos - along * sin;
         return move === RIGHT ? [x1 + moved, y, up] : move === LEFT ? [x0 - moved, y, up] : move === DOWN ? [x, y1 + moved, up] : [x, y0 - moved, up];
     };
-    const flat = [[x0 + inset, y0 + inset], [x1 - inset, y0 + inset], [x1 - inset, y1 - inset], [x0 + inset, y1 - inset]];
-    return [...flat.map(([x, y]) => tipped(x, y, 0)), ...flat.map(([x, y]) => tipped(x, y, height))];
+    const flat = [[x0 + wide, y0 + tall], [x1 - wide, y0 + tall], [x1 - wide, y1 - tall], [x0 + wide, y1 - tall]];
+    return [...flat.map(([x, y]) => tipped(x, y, low)), ...flat.map(([x, y]) => tipped(x, y, height - low))];
 }
 const FACES = [[4, 5, 6, 7], [3, 2, 1, 0], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
 const EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
@@ -285,11 +290,11 @@ function tile(scene, r, c) {
     if (!solid(r, c - 1) && c > columns / 2) side(c + GAP, r + low, c + GAP, r + 1 - low, .78);
     if (!solid(r + 1, c)) side(c + low, r + 1 - GAP, c + 1 - low, r + 1 - GAP, .6);
 
-    const outer = flat(GAP), round = scale * .09;
+    const outer = flat(kind === 'X' ? .01 : GAP), round = scale * .09;
     if (kind === 'X') {
         const charge = effects.charge ?? 0, rim = mix(colour.rim, colour.gold, Math.max(charge, effects.gild ?? 0));
         soft(pen, outer, round, fade(pen, outer[0], outer[3], shade(rim, 1.3), shade(rim, .86)));
-        const inside = flat(.15), deepest = flat(.15, z - 1.5);
+        const inside = flat(OPENING), deepest = flat(OPENING, z - 1.5);
         pen.save();
         trace(pen, inside);
         pen.closePath();
@@ -331,8 +336,8 @@ function tile(scene, r, c) {
     if (kind === 'O') {
         // A square plate in a dark shaft; the one the block is riding lights up.
         const riding = effects.sunk && scene.pose.at.row === r && scene.pose.at.column === c;
-        const plate = inset => on([[inset, inset], [1 - inset, inset], [1 - inset, 1 - inset], [inset, 1 - inset]]), top = plate(.19);
-        soft(pen, plate(.12), round * .7, shade(colour.lift, .36));
+        const plate = inset => on([[inset, inset], [1 - inset, inset], [1 - inset, 1 - inset], [inset, 1 - inset]]), top = plate(.15);
+        soft(pen, plate(OPENING), round * .7, shade(colour.lift, .36));
         soft(pen, top, round * .6, fade(pen, top[0], top[2], shade(colour.lift, riding ? 1.5 : 1.2), shade(colour.lift, riding ? 1.25 : .88)));
         for (const y of [.64, .46]) {
             trace(pen, on([[.35, y], [.5, y - .15], [.65, y]]));
@@ -397,7 +402,7 @@ function block(scene, above = false) {
     if (base < -.01 && !falling && (sunk || leap)) {
         // In the hole, in a lift or under a broken tile only what shows through the opening and above it is drawn.
         const {row, column} = pose.at;
-        throughOpening(scene, row, column, breaks(effects, row, column) ? 0 : riding ? .12 : .15);
+        throughOpening(scene, row, column, breaks(effects, row, column) ? 0 : OPENING);
     }
     pen.globalAlpha = (effects.fade ?? 1) * entering;
     const faces = [];
