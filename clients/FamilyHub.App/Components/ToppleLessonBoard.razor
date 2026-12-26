@@ -5,10 +5,7 @@
 <div class="tp-play tr-topple" @ref="surface">
     <div class="tp-stage">
         <p class="tp-count">
-            @if (ToppleTraining.CountsMoves(Strategy))
-            {
-                <span>@L["Moves"] <b>@game.Moves</b></span>
-            }
+            <span>@L["Moves"] <b>@game.Moves</b></span>
         </p>
         <div class="tp-board" tabindex="0" role="group" aria-label="@L["Board, arrow keys tip the block"].Value">
             <canvas aria-hidden="true"></canvas>
@@ -31,7 +28,6 @@
     [Parameter, EditorRequired] public TrainingStrategy Strategy { get; set; } = default!;
     [Parameter] public int Board { get; set; }
     [Parameter] public EventCallback Solved { get; set; }
-    [Parameter] public EventCallback<string> Missed { get; set; }
 
     private ElementReference surface;
     private IJSObjectReference? module;
@@ -58,7 +54,7 @@
 
     private async Task DrawAsync() { if (module is not null) await module.InvokeVoidAsync("show", surface, game.Board.Floor, ToppleView.Pose(game.At)); }
 
-    /// <summary>Plays the way to the hole from the first tile, then puts the block back for the player.</summary>
+    /// <summary>Lights the tiles of the way, plays it from the first tile, then puts the block back for the player.</summary>
     public async Task ShowAsync()
     {
         if (showing || finished || module is null) return;
@@ -95,13 +91,6 @@
     public Task Landed() => InvokeAsync(async () =>
     {
         if (disposed || finished || !game.Solved) return;
-        if (ToppleTraining.CountsMoves(Strategy) && game.Moves > game.Board.Best)
-        {
-            var moves = game.Moves;
-            await Missed.InvokeAsync(L["{0} moves. It works in {1}, so try again.", moves, game.Board.Best].Value);
-            await StartOverAsync();
-            return;
-        }
         finished = true;
         StateHasChanged();
         await Solved.InvokeAsync();

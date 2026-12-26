@@ -1,7 +1,8 @@
 namespace FamilyHub.Client.Core;
 
-// The strategies of Topple from newbie to expert, two for each level, with four boards each (docs/GAME-TRAINING.md). A search found the boards and
-// TrainingChecks proves that each one needs its strategy.
+// The strategies of Topple from newbie to expert, with four boards each (docs/GAME-TRAINING.md). The middle of the course is patterns to
+// know by heart (owner, 26 Dec 2026): how many moves and tiles each one takes. The first board of a pattern has only the tiles it needs.
+// A search found the boards and TrainingChecks proves that each one needs its strategy.
 // Each board: the floor from top to bottom, with the signs of ToppleBoard, and the tile the block stands on.
 public static partial class ToppleTraining
 {
@@ -21,19 +22,54 @@ public static partial class ToppleTraining
             ".###/###./#X#.|1,2",
             "#../##X/###/###|2,0"
         ]),
-        new("thirds", 1, "Every third tile", "Bring the block into the hole.", "In a straight line the block stands up on every third tile. Count the tiles to the hole.",
+        new("thirds", 1, "Three tiles forward", "Bring the block into the hole.", "Three tiles forward takes two moves: lie down, stand up. You need 4 tiles in a line.",
         [
             ".###/###X|1,0",
             "X######|0,6",
             "X######/#....#.|0,6",
             ".#.#./###X#/#.#../####./#####|4,3"
         ]),
-        new("lanes", 1, "Change lanes", "Bring the block into the hole.", "When the hole is not on a third tile, roll sideways while the block lies to change lanes.",
+        new("one-forward", 1, "One tile forward", "Bring the block into the hole.", "One tile forward takes three moves: lie down beside it, roll once, stand up. You need 6 tiles, 2 by 3.",
         [
-            "###./###./##X#|0,2",
-            "##../##../###X/#.#.|2,1",
-            "#X#/###/##.|1,0",
-            "####/.###/..##/...X/..##|4,3"
+            "##/##/#X|2,0",
+            "###/##./#X#/###|2,0",
+            "#####./####../X#####|2,4",
+            "##X#.../######./.#####./.#...#./.....##|4,5"
+        ]),
+        new("two-forward", 1, "Two tiles forward", "Bring the block into the hole.", "Two forward takes four moves: lie down, roll twice, stand up. You need 3 by 3; the tile between can be a gap.",
+        [
+            "#.X/###/###|0,0",
+            "X##/###/###/#.#/.##|2,0",
+            "X#.##/#####/###.#/###..|1,0",
+            "###X/#.#./###./###./###./####/##..|3,2"
+        ]),
+        new("lanes", 1, "Change lanes", "Bring the block into the hole.", "Three along and one aside takes three moves: lie down, roll once, stand up. You need 3 tiles in both lanes.",
+        [
+            "X./##/##/.#|3,1",
+            "X#../##../###./.##./..##|3,1",
+            "X###/####/.###/..##/..##|4,3",
+            "#######/...###X/.#.#.../.###.../###..../#.#....|4,0"
+        ]),
+        new("turn", 2, "Where to turn", "Bring the block into the hole.", "The block turns only where it stands. Look for two free tiles on the side you want to go.",
+        [
+            "X.../#.../#.../####|3,3",
+            "..#X/.###/##.#/####/#..#|3,0",
+            "X#.##/#..##/#####/####./...#./...#.|0,3",
+            "...###X/...#.##/.###.#./####.#./#.##.../#....../##.....|6,0"
+        ]),
+        new("diagonal", 2, "One tile diagonally", "Bring the block into the hole.", "One tile diagonally takes six moves, around a loop. You need 3 by 3 tiles; one corner can be missing.",
+        [
+            ".##/##X/###|2,1",
+            "###/##X/###/##.|2,1",
+            "##.../###../####X/.####|1,0",
+            ".#.##/.#..#/X####/.####/.#.##|0,4"
+        ]),
+        new("detour", 2, "Go around", "Bring the block into the hole.", "When the block arrives lying the wrong way, take it around a loop and come back.",
+        [
+            "...#/..##/####/X###|2,2",
+            ".####/.#X##/###../.#...|1,1",
+            "#X#/###/###|2,1",
+            "###.../###.../####../.###X#/.#....|4,1"
         ]),
         new("back", 2, "Back from the hole", "Bring the block into the hole.", "Start at the hole. The block has to lie on the two tiles next to it, so find the way there.",
         [
@@ -42,7 +78,7 @@ public static partial class ToppleTraining
             "...X/..##/..##/###./###.|1,2",
             "..##./X###./#####|1,2"
         ]),
-        new("weak", 2, "Cross weak tiles", "Bring the block into the hole.", "Weak tiles hold a lying block and break under a standing one.",
+        new("weak", 3, "Cross weak tiles", "Bring the block into the hole.", "Weak tiles hold a lying block and break under a standing one.",
         [
             "#~#/~##/#.~/.~X|1,2",
             "#~#./###~/#X~.|1,0",
@@ -56,13 +92,6 @@ public static partial class ToppleTraining
             "...#../o.##../#.X=##/#####./#...#=|3,0",
             "..####./.######/##.=o##/=#...#./X#.....|1,2"
         ]),
-        new("detour", 3, "Go around", "Bring the block into the hole.", "When the block arrives lying the wrong way, take it around a loop and come back.",
-        [
-            "...#/..##/####/X###|2,2",
-            ".####/.#X##/###../.#...|1,1",
-            "#X#/###/###|2,1",
-            "###.../###.../####../.###X#/.#....|4,1"
-        ]),
         new("lifts", 4, "Lifts", "Bring the block into the hole.", "A block that stands up on a lift comes out of the other one.",
         [
             "...#/.##O/X###/.##./..O.|1,2",
@@ -70,12 +99,12 @@ public static partial class ToppleTraining
             "..O./X##./###./O###|3,1",
             ".##../###../.##../.OX#./.#O##|4,4"
         ]),
-        new("fewest", 4, "The fewest moves", "Bring the block into the hole.", "Reach the hole in {0} moves.",
+        new("plan", 4, "Read the board", "Bring the block into the hole.", "Count the tiles to the hole both ways. Take threes first, then the patterns for one and two.",
         [
-            ".###/#X##/####|1,0",
-            ".#####/~#X#../.##~../.#~.../..#...|0,5",
-            ".###.../####.../.#####./...##X#/....##./....#..|4,4",
-            ".#../.###/##X#/###~|1,2"
+            "#.../###./###./####/##../#X##|0,0",
+            ".....X/.##..#/####.#/######/.#####/...###|2,0",
+            "#####./..####/.##.#./..#.../#.#.../####.#/#####X|2,4",
+            "..##.../####.../#######/####.#./##...#./.X...##|5,5"
         ])
     ];
 }

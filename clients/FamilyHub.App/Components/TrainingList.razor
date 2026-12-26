@@ -1,6 +1,6 @@
 @using FamilyHub.Client.Core
 @* The strategies of a game from newbie to expert (owner's pick A, 26 Dec 2026): learned ones are green, the next one is yellow, and every one is open. *@
-<div class="tr-levels">
+<div class="tr-levels" data-many="@(Strategies.Count > 10 ? "true" : null)">
     @foreach (var level in Strategies.GroupBy(strategy => strategy.Level))
     {
         <section aria-labelledby="@($"{Prefix}-level-{level.Key}")" @key="level.Key">

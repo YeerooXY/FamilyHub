@@ -59,7 +59,6 @@ public partial class GameTrainingView : IAsyncDisposable
     private object[] Values(TrainingStrategy of, int number) => Game switch
     {
         "sudoku" => [.. SudokuTraining.Lesson(of, number).Digits.Cast<object>()],
-        "topple" => [ToppleTraining.Lesson(of, number).Best],
         _ => []
     };
 

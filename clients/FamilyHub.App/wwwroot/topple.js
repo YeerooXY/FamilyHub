@@ -132,20 +132,26 @@ export function watch(surface, start, steps, fewest) {
     if (screen) play(screen, stop(screen), start, steps, fewest);
 }
 
-// The same, until the block is in the hole: the lesson puts it back afterwards.
+// The same for a lesson, until the block is in the hole: first the tiles of the way light up, so their number and shape can be seen.
 export async function demo(surface, start, steps) {
     const screen = screens.get(surface);
     if (!screen) return;
-    await play(screen, stop(screen), start, steps, false);
+    await play(screen, stop(screen), start, steps, false, true);
     await wait(500);
 }
 
-async function play(screen, run, start, steps, fewest) {
+async function play(screen, run, start, steps, fewest, lesson) {
     screen.effects = {};
     rest(screen, start);
     paint(screen);
     const pace = Math.max(110, Math.min(240, 6000 / steps.length));
     await wait(350);
+    if (lesson) {
+        gild(screen, [start, ...steps]);
+        Object.assign(screen.effects, {lit: 0, gild: 0, sunk: 0});
+        await animate(screen, run, 600, t => { screen.effects.lit = t; });
+        await wait(700);
+    }
     for (const step of steps) {
         if (run !== screen.run) return;
         await tip(screen, step, run, pace);

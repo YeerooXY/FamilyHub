@@ -2,9 +2,6 @@ namespace FamilyHub.Client.Core;
 
 public static partial class ToppleTraining
 {
-    /// <summary>The board that has to be solved in its fewest moves.</summary>
-    public static bool CountsMoves(TrainingStrategy strategy) => strategy.Id == "fewest";
-
     public static ToppleBoard Lesson(TrainingStrategy strategy, int board)
     {
         var parts = strategy.Boards[board].Split('|');

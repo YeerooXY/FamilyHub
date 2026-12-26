@@ -35,5 +35,6 @@ export function bindGrid(grid, receiver) {
             receiver.invokeMethodAsync('Digit', Number(event.key)).catch(() => {});
         }
     }, {signal: abort.signal});
+    grid.dataset.keys = 'on';
 }
 export function unbindGrid(grid) { boards.get(grid)?.abort(); }

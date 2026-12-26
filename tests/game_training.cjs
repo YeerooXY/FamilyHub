@@ -94,7 +94,7 @@ async function check(name, engine, options, colorScheme, full) {
             await id('tab-training').click();
             const strategies = listed(game);
             await id('train-' + strategies[0].id).waitFor();
-            assert.equal(await page.locator('.tr-strategy').count(), 10, `${name}: ${game} lists its strategies`);
+            assert.equal(await page.locator('.tr-strategy').count(), strategies.length, `${name}: ${game} lists its strategies`);
             await shot(`${prefix}-list`);
             await sheet('training'); await whole(game + ' list');
             await focused(`${prefix}-tab-training`).catch(error => { if (engine === chromium) throw error; });
@@ -103,6 +103,7 @@ async function check(name, engine, options, colorScheme, full) {
             const step = () => page.locator('.tr-steps').getAttribute('aria-label');
             const solveBoard = async (strategy, number) => {
                 if (game === 'Sudoku') {
+                    await page.locator('.tr-lesson .sd-grid[data-keys]').waitFor(); // it listens to keys from here on
                     if (await page.locator('.tr-lesson .sd-digits').count()) for (const key of await page.locator('.tr-hot').allTextContents()) await page.keyboard.press(key.trim());
                     else for (const cell of strategy.boards[number].split('|').at(-1).split(',')) await page.locator(`.tr-lesson [data-cell="${cell}"]`).click();
                 } else if (game === 'Topple') {
@@ -133,6 +134,8 @@ async function check(name, engine, options, colorScheme, full) {
                 assert.equal(await page.locator('.tr-lesson').getAttribute('data-theme'), colorScheme, `${name}: ${strategy.id} has the colours of the game`);
                 assert.ok((await say.textContent()).length > 10 && !/\{\d\}/.test(await say.textContent()), `${name}: ${strategy.id} says its rule`);
                 await fits(strategy.id); await apart(strategy.id); await whole(strategy.id);
+                // The rule fits the room kept for it, so the board stays where it is when the text changes.
+                if (game === 'Topple' && !name.startsWith('phone-on-its-side')) assert.ok(await say.evaluate(node => node.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(node).minHeight)) + 1), `${name}: the rule of ${strategy.id} is too long`);
                 if (capture && game === 'Topple') await page.waitForTimeout(800);
                 if (at % 3 === 1) await shot(`${prefix}-${strategy.id}`);
                 if (full.includes(game)) for (let number = 0; number < 4; number++) {
@@ -150,7 +153,7 @@ async function check(name, engine, options, colorScheme, full) {
                     await focused(`${prefix}-lesson-next`);
                     await fits(`${strategy.id} solved`);
                     if (number === 0 && at % 3 === 1) await shot(`${prefix}-${strategy.id}-solved`);
-                    if (number === 3 && at === 9) break;
+                    if (number === 3 && at === strategies.length - 1) break;
                     // Enter goes on, and the focus is on the new board.
                     await page.keyboard.press('Enter');
                     await page.waitForFunction(label => document.querySelector('.tr-steps')?.getAttribute('aria-label') === label, `Board ${(number + 1) % 4 + 1} of 4`);
@@ -165,12 +168,12 @@ async function check(name, engine, options, colorScheme, full) {
             if (!full.includes(game)) continue;
             await next.click();
             await title.waitFor({state: 'detached'});
-            assert.equal(await page.locator('.tr-strategy[data-state="learned"]').count(), 10, `${name}: ${game} is learned`);
+            assert.equal(await page.locator('.tr-strategy[data-state="learned"]').count(), strategies.length, `${name}: ${game} is learned`);
             await shot(`${prefix}-learned`);
             await start();
             await id('tab-training').click();
             await page.locator('.tr-strategy').first().waitFor();
-            assert.equal(await page.locator('.tr-strategy[data-state="learned"]').count(), 10, `${name}: ${game} stays learned after a reload`);
+            assert.equal(await page.locator('.tr-strategy[data-state="learned"]').count(), strategies.length, `${name}: ${game} stays learned after a reload`);
         }
         assert.deepEqual(errors, [], name);
         console.log(`PASS ${name}`);

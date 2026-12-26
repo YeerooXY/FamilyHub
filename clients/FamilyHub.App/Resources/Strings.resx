@@ -5183,7 +5183,6 @@
   <data name="Next board" xml:space="preserve"><value>Next board</value></data>
   <data name="Not this square. Look again, or tap Show me." xml:space="preserve"><value>Not this square. Look again, or tap Show me.</value></data>
   <data name="The {0} is already in its row, column or box." xml:space="preserve"><value>The {0} is already in its row, column or box.</value></data>
-  <data name="{0} moves. It works in {1}, so try again." xml:space="preserve"><value>{0} moves. It works in {1}, so try again.</value></data>
   <data name="Last number" xml:space="preserve"><value>Last number</value></data>
   <data name="Only place left" xml:space="preserve"><value>Only place left</value></data>
   <data name="Only number left" xml:space="preserve"><value>Only number left</value></data>
@@ -5218,10 +5217,20 @@
   <data name="The block covers one tile standing and two lying. It has to stand to drop into the hole." xml:space="preserve"><value>The block covers one tile standing and two lying. It has to stand to drop into the hole.</value></data>
   <data name="Roll sideways" xml:space="preserve"><value>Roll sideways</value></data>
   <data name="A lying block rolled sideways moves one tile and stays lying." xml:space="preserve"><value>A lying block rolled sideways moves one tile and stays lying.</value></data>
-  <data name="Every third tile" xml:space="preserve"><value>Every third tile</value></data>
-  <data name="In a straight line the block stands up on every third tile. Count the tiles to the hole." xml:space="preserve"><value>In a straight line the block stands up on every third tile. Count the tiles to the hole.</value></data>
+  <data name="Three tiles forward" xml:space="preserve"><value>Three tiles forward</value></data>
+  <data name="Three tiles forward takes two moves: lie down, stand up. You need 4 tiles in a line." xml:space="preserve"><value>Three tiles forward takes two moves: lie down, stand up. You need 4 tiles in a line.</value></data>
+  <data name="One tile forward" xml:space="preserve"><value>One tile forward</value></data>
+  <data name="One tile forward takes three moves: lie down beside it, roll once, stand up. You need 6 tiles, 2 by 3." xml:space="preserve"><value>One tile forward takes three moves: lie down beside it, roll once, stand up. You need 6 tiles, 2 by 3.</value></data>
+  <data name="Two tiles forward" xml:space="preserve"><value>Two tiles forward</value></data>
+  <data name="Two forward takes four moves: lie down, roll twice, stand up. You need 3 by 3; the tile between can be a gap." xml:space="preserve"><value>Two forward takes four moves: lie down, roll twice, stand up. You need 3 by 3; the tile between can be a gap.</value></data>
+  <data name="Three along and one aside takes three moves: lie down, roll once, stand up. You need 3 tiles in both lanes." xml:space="preserve"><value>Three along and one aside takes three moves: lie down, roll once, stand up. You need 3 tiles in both lanes.</value></data>
+  <data name="Where to turn" xml:space="preserve"><value>Where to turn</value></data>
+  <data name="The block turns only where it stands. Look for two free tiles on the side you want to go." xml:space="preserve"><value>The block turns only where it stands. Look for two free tiles on the side you want to go.</value></data>
+  <data name="One tile diagonally" xml:space="preserve"><value>One tile diagonally</value></data>
+  <data name="One tile diagonally takes six moves, around a loop. You need 3 by 3 tiles; one corner can be missing." xml:space="preserve"><value>One tile diagonally takes six moves, around a loop. You need 3 by 3 tiles; one corner can be missing.</value></data>
+  <data name="Read the board" xml:space="preserve"><value>Read the board</value></data>
+  <data name="Count the tiles to the hole both ways. Take threes first, then the patterns for one and two." xml:space="preserve"><value>Count the tiles to the hole both ways. Take threes first, then the patterns for one and two.</value></data>
   <data name="Change lanes" xml:space="preserve"><value>Change lanes</value></data>
-  <data name="When the hole is not on a third tile, roll sideways while the block lies to change lanes." xml:space="preserve"><value>When the hole is not on a third tile, roll sideways while the block lies to change lanes.</value></data>
   <data name="Back from the hole" xml:space="preserve"><value>Back from the hole</value></data>
   <data name="Start at the hole. The block has to lie on the two tiles next to it, so find the way there." xml:space="preserve"><value>Start at the hole. The block has to lie on the two tiles next to it, so find the way there.</value></data>
   <data name="Cross weak tiles" xml:space="preserve"><value>Cross weak tiles</value></data>
@@ -5232,8 +5241,6 @@
   <data name="When the block arrives lying the wrong way, take it around a loop and come back." xml:space="preserve"><value>When the block arrives lying the wrong way, take it around a loop and come back.</value></data>
   <data name="Lifts" xml:space="preserve"><value>Lifts</value></data>
   <data name="A block that stands up on a lift comes out of the other one." xml:space="preserve"><value>A block that stands up on a lift comes out of the other one.</value></data>
-  <data name="The fewest moves" xml:space="preserve"><value>The fewest moves</value></data>
-  <data name="Reach the hole in {0} moves." xml:space="preserve"><value>Reach the hole in {0} moves.</value></data>
   <data name="Fill the board with every piece." xml:space="preserve"><value>Fill the board with every piece.</value></data>
   <data name="Corners first" xml:space="preserve"><value>Corners first</value></data>
   <data name="Few pieces fit into a corner, so start there." xml:space="preserve"><value>Few pieces fit into a corner, so start there.</value></data>

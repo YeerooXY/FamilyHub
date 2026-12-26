@@ -12,8 +12,8 @@ static class TrainingChecks
         foreach (var game in new[] { "sudoku", "topple", "shapes" })
         {
             var strategies = GameTraining.For(game);
-            Check(strategies.Select(strategy => strategy.Level).SequenceEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]), $"{game} has two strategies a level");
-            Check(strategies.Select(strategy => strategy.Id).Distinct().Count() == 10, $"{game} names each strategy once");
+            Check(strategies.GroupBy(strategy => strategy.Level).Select(level => (level.Key, level.Count())).SequenceEqual(game == "topple" ? [(0, 2), (1, 4), (2, 4), (3, 2), (4, 2)] : [(0, 2), (1, 2), (2, 2), (3, 2), (4, 2)]), $"{game} goes from newbie to expert, in pairs");
+            Check(strategies.Select(strategy => strategy.Id).Distinct().Count() == strategies.Count, $"{game} names each strategy once");
             Check(strategies.All(strategy => strategy.Boards.Distinct().Count() == 4), $"{game} has four different boards a strategy");
         }
         Check(GameTraining.For("wordle").Count == 0 && GameTraining.For("word-families").Count == 0, "Word games have no training");
@@ -78,17 +78,31 @@ static class TrainingChecks
         var sideways = way.Where((move, at) => states[at].Lie == ToppleLie.Across && move is ToppleMove.Up or ToppleMove.Down && states[at].Lie == ToppleLie.Across
             || states[at].Lie == ToppleLie.Down && move is ToppleMove.Left or ToppleMove.Right).Count();
         bool Needs(char kind) => Topple.Solve(board with { Floor = [.. board.Floor.Select(row => row.Replace(kind, '.'))] }, board.Start) is null;
+        // From one standing place to the next: how far aside, how far along and in how many moves.
+        List<(int Aside, int Far, int Moves)> Legs()
+        {
+            var stands = Enumerable.Range(0, states.Count).Where(at => states[at].Lie == ToppleLie.Upright).ToList();
+            return [.. stands.Zip(stands.Skip(1), (from, to) => (Down: Math.Abs(states[to].Row - states[from].Row), Across: Math.Abs(states[to].Column - states[from].Column), Moves: to - from))
+                .Select(leg => (Math.Min(leg.Down, leg.Across), Math.Max(leg.Down, leg.Across), leg.Moves))];
+        }
+        int Tiles() => board.Floor.Sum(row => row.Count(kind => kind != '.'));
         Check(strategy.Id switch
         {
-            "stand-lie" or "thirds" => sideways == 0,
+            "stand-lie" => sideways == 0,
+            // The rule names the moves and the tiles of the pattern, and the first board has exactly those.
+            "thirds" => sideways == 0 && Legs().All(leg => leg is (0, 3, 2)),
+            "one-forward" => Legs().Contains((0, 1, 3)) && (number > 0 || Tiles() == 6),
+            "two-forward" => Legs().Contains((0, 2, 4)) && (number > 0 || Tiles() == 8),
+            "lanes" => Legs().Contains((1, 3, 3)) && (number > 0 || Tiles() == 6),
+            "diagonal" => Enumerable.Range(0, way.Count - 5).Any(at => states[at].Lie == ToppleLie.Upright && states[at + 6].Lie == ToppleLie.Upright && Math.Abs(states[at + 6].Row - states[at].Row) == 1 && Math.Abs(states[at + 6].Column - states[at].Column) == 1) && (number > 0 || Tiles() == 8),
+            "turn" => Legs().All(leg => leg is (0, 3, 2)) && way.Distinct().Count() > 1,
+            "plan" => Legs().Where(leg => leg.Far < 3 || leg.Aside > 0).Distinct().Count() > 1 && board.Best >= 8,
             "sideways" => sideways > 1,
-            "lanes" => sideways > 0,
             "weak" => Needs('~'),
             "bridge" => Needs('=') && Needs('o'),
             "lifts" => Needs('O'),
             "detour" => way.Distinct().Count() == 4,
             "back" => way.Distinct().Count() > 1,
-            "fewest" => board.Best >= 10,
             _ => false
         }, name + " needs its strategy");
     }

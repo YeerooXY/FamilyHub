@@ -5183,7 +5183,6 @@
   <data name="Next board" xml:space="preserve"><value>Következő tábla</value></data>
   <data name="Not this square. Look again, or tap Show me." xml:space="preserve"><value>Nem ez a mező. Nézd meg újra, vagy koppints a Mutasd meg gombra.</value></data>
   <data name="The {0} is already in its row, column or box." xml:space="preserve"><value>Ez a szám már szerepel a sorában, oszlopában vagy dobozában: {0}.</value></data>
-  <data name="{0} moves. It works in {1}, so try again." xml:space="preserve"><value>{0} lépés. Megoldható ennyiből: {1}. Próbáld újra.</value></data>
   <data name="Last number" xml:space="preserve"><value>Utolsó szám</value></data>
   <data name="Only place left" xml:space="preserve"><value>Egyetlen hely</value></data>
   <data name="Only number left" xml:space="preserve"><value>Egyetlen szám</value></data>
@@ -5218,10 +5217,20 @@
   <data name="The block covers one tile standing and two lying. It has to stand to drop into the hole." xml:space="preserve"><value>A hasáb állva egy, fekve két mezőt takar. Állnia kell, hogy a lyukba essen.</value></data>
   <data name="Roll sideways" xml:space="preserve"><value>Gurítás oldalra</value></data>
   <data name="A lying block rolled sideways moves one tile and stays lying." xml:space="preserve"><value>A fekvő hasáb oldalra gurítva egy mezőt megy, és fekve marad.</value></data>
-  <data name="Every third tile" xml:space="preserve"><value>Minden harmadik mező</value></data>
-  <data name="In a straight line the block stands up on every third tile. Count the tiles to the hole." xml:space="preserve"><value>Egyenes vonalban a hasáb minden harmadik mezőn áll fel. Számold meg a mezőket a lyukig.</value></data>
+  <data name="Three tiles forward" xml:space="preserve"><value>Három mezőt előre</value></data>
+  <data name="Three tiles forward takes two moves: lie down, stand up. You need 4 tiles in a line." xml:space="preserve"><value>Három mezőt előre két lépés: feküdj le, állj fel. 4 mező kell egy vonalban.</value></data>
+  <data name="One tile forward" xml:space="preserve"><value>Egy mezőt előre</value></data>
+  <data name="One tile forward takes three moves: lie down beside it, roll once, stand up. You need 6 tiles, 2 by 3." xml:space="preserve"><value>Egy mezőt előre három lépés: feküdj le mellé, gurulj egyet, állj fel. 6 mező kell, 2-szer 3.</value></data>
+  <data name="Two tiles forward" xml:space="preserve"><value>Két mezőt előre</value></data>
+  <data name="Two forward takes four moves: lie down, roll twice, stand up. You need 3 by 3; the tile between can be a gap." xml:space="preserve"><value>Két mezőt előre négy lépés: feküdj le mellé, gurulj kettőt, állj fel. 3-szor 3 mező kell; csak a közbülső hiányozhat.</value></data>
+  <data name="Three along and one aside takes three moves: lie down, roll once, stand up. You need 3 tiles in both lanes." xml:space="preserve"><value>Három mező előre és egy oldalra három lépés: feküdj le, gurulj egyet, állj fel. Mindkét sávban 3 mező kell.</value></data>
+  <data name="Where to turn" xml:space="preserve"><value>Hol lehet fordulni</value></data>
+  <data name="The block turns only where it stands. Look for two free tiles on the side you want to go." xml:space="preserve"><value>A hasáb csak ott vált irányt, ahol áll. Keress olyan helyet, ahol felállhat, és két szabad mező van a kívánt oldalon.</value></data>
+  <data name="One tile diagonally" xml:space="preserve"><value>Egy mezőt átlósan</value></data>
+  <data name="One tile diagonally takes six moves, around a loop. You need 3 by 3 tiles; one corner can be missing." xml:space="preserve"><value>Egy mezőt átlósan hat lépés, egy körrel. 3-szor 3 mező kell; egy sarok hiányozhat.</value></data>
+  <data name="Read the board" xml:space="preserve"><value>Olvasd a táblát</value></data>
+  <data name="Count the tiles to the hole both ways. Take threes first, then the patterns for one and two." xml:space="preserve"><value>Számold meg a mezőket a lyukig mindkét irányban. Előbb a hármasok, aztán az egyes és kettes minta.</value></data>
   <data name="Change lanes" xml:space="preserve"><value>Sávváltás</value></data>
-  <data name="When the hole is not on a third tile, roll sideways while the block lies to change lanes." xml:space="preserve"><value>Ha a lyuk nem harmadik mezőre esik, válts sávot: gurítsd oldalra a fekvő hasábot.</value></data>
   <data name="Back from the hole" xml:space="preserve"><value>Visszafelé a lyuktól</value></data>
   <data name="Start at the hole. The block has to lie on the two tiles next to it, so find the way there." xml:space="preserve"><value>Indulj ki a lyuktól. A hasábnak a mellette lévő két mezőn kell feküdnie, ezért oda keress utat.</value></data>
   <data name="Cross weak tiles" xml:space="preserve"><value>Át a gyenge mezőkön</value></data>
@@ -5232,8 +5241,6 @@
   <data name="When the block arrives lying the wrong way, take it around a loop and come back." xml:space="preserve"><value>Ha a hasáb rossz irányban fekve ér oda, menj vele egy kört, és térj vissza.</value></data>
   <data name="Lifts" xml:space="preserve"><value>Liftek</value></data>
   <data name="A block that stands up on a lift comes out of the other one." xml:space="preserve"><value>Az a hasáb, amely egy liften áll fel, a másikból jön ki.</value></data>
-  <data name="The fewest moves" xml:space="preserve"><value>A legkevesebb lépés</value></data>
-  <data name="Reach the hole in {0} moves." xml:space="preserve"><value>Érj a lyukba ennyi lépésből: {0}.</value></data>
   <data name="Fill the board with every piece." xml:space="preserve"><value>Töltsd ki a táblát az összes elemmel.</value></data>
   <data name="Corners first" xml:space="preserve"><value>Először a sarkok</value></data>
   <data name="Few pieces fit into a corner, so start there." xml:space="preserve"><value>A sarokba kevés elem illik, ezért ott kezdd.</value></data>
