@@ -1,0 +1,41 @@
+@inject IJSRuntime JS
+
+@* A button that names the current choice and opens the app's sheet with the others. *@
+<div class="lb-choice @Class">
+    <button id="@Id" class="lb-choice-open" type="button" aria-haspopup="dialog" aria-expanded="@StatsFormatting.Aria(open)" @onclick="Open">
+        <span class="sr">@L[Title]: </span><span>@L[Options.FirstOrDefault(option => option.Value == Selected).Label ?? ""]</span><MusicIcon Name="chevron-down" />
+    </button>
+    <dialog id="@SheetId" class="popup-panel popup-menu lb-choice-sheet" aria-labelledby="@(SheetId + "-title")" data-popup-anchor="@Id" data-side="@Side" data-return-focus="@Id" @onclose="() => open = false">
+        <div class="dialog-heading"><h2 id="@(SheetId + "-title")">@L[Title]</h2><button class="quiet" type="button" aria-label="@L["Close"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+        @foreach (var (value, label) in Options)
+        {
+            <button @key="value" id="@(Id + "-" + value)" class="quiet" type="button" aria-pressed="@StatsFormatting.Aria(value == Selected)" @onclick="() => Choose(value)">
+                <span>@L[label]</span>@if (value == Selected) { <MusicIcon Name="check" /> }
+            </button>
+        }
+    </dialog>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public (string Value, string Label)[] Options { get; set; } = [];
+    [Parameter] public string? Selected { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Side { get; set; }
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+    private bool open;
+    private string SheetId => Id + "-sheet";
+
+    private async Task Open()
+    {
+        open = true;
+        await JS.InvokeVoidAsync("familyhub.showDialog", SheetId, Id + "-" + Selected, Id);
+    }
+
+    private async Task Choose(string value)
+    {
+        await JS.InvokeVoidAsync("familyhub.closeDialog", SheetId, Id);
+        if (value != Selected) await OnSelect.InvokeAsync(value);
+    }
+}

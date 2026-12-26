@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 internal static class LeaderboardFixture
 {
-    private static readonly (string Id, string Name)[] Profiles = [("fixture", "Alex"), ("june", "June"), ("sam", "Sam"), ("kit", "Kit")];
+    private static readonly (string Id, string Name)[] Profiles = [("fixture", "Alex"), ("june", "June"), ("sam", "Sam"), ("kit", "Kit"), ("robin", "Robin")];
     private static readonly string[] Days = ["2026-12-01", "2026-11-29", "2026-11-22", "2026-10-25"];
 
     public static async Task<HttpResponseMessage> Reply(Uri uri, string scenario, bool outage, CancellationToken token)
@@ -21,10 +21,14 @@ internal static class LeaderboardFixture
         (string Id, string Unit, bool Higher)[] stats = category switch
         {
             "wordle" => [("win_rate", "percent", true), ("longest_streak", "days", true), ("avg_guesses", "guesses", false),
-                ("hard_played", "count", true), ("hard_won", "count", true), ("favourite_word", "text", false)],
-            "music" => [("listening_seconds", "seconds", true), ("plays", "count", true), ("favourite_genre", "text", false),
-                ("most_replayed_song", "text", false), ("favourite_artist", "text", false)],
-            "movies" => [("minutes_watched", "minutes", true), ("most_rewatched_title", "text", false), ("favourite_genre", "text", false)],
+                ("hard_won", "games", true)],
+            "sudoku" => [("solved", "puzzles", true), ("best_seconds", "seconds", false), ("longest_streak", "days", true), ("hard_seconds", "seconds", false)],
+            "topple" => [("fewest_moves", "puzzles", true), ("solved", "puzzles", true), ("longest_streak", "days", true)],
+            "shapes" => [("hard_seconds", "seconds", false), ("solved", "puzzles", true)],
+            "wordfamilies" => [("flawless", "puzzles", true), ("solved", "puzzles", true)],
+            "all" => [("gold", "places", true)],
+            "music" => [("listening_seconds", "seconds", true), ("plays", "count", true)],
+            "movies" => [("minutes_watched", "minutes", true)],
             "records" => [("records_held", "count", true)],
             _ => []
         };
@@ -32,58 +36,77 @@ internal static class LeaderboardFixture
 
         var sort = query.TryGetValue("sort", out var requestedSort) ? requestedSort.ToString() : "";
         if (sort.Length == 0) sort = stats[0].Id;
-        var selected = Array.FindIndex(stats, stat => stat.Id == sort && stat.Unit != "text");
+        var selected = Array.FindIndex(stats, stat => stat.Id == sort );
         if (selected < 0) return new(HttpStatusCode.BadRequest);
         var privateToday = category == "wordle" && period == "today" && scenario is ("leaderboard-hidden" or "wordle-partial");
         var empty = scenario == "leaderboard-empty" && period == "today";
         var movieDetails = scenario != "leaderboard-movie-minutes";
-        var entries = new[]
+        object Held(int holder, object value, string day, object? detail = null, (int Holder, object Value)? next = null) => new
         {
-            ("busiest-family-day", "Busiest family day", "music", 0, 2, 7200, "seconds"),
-            ("biggest-solo-day", "Biggest solo day", "music", 1, 0, 3600, "seconds"),
-            ("family-streak", "Longest family streak", "music", 2, 1, 5, "days"),
-            ("listening-streak", "Longest listening streak", "music", 1, 1, 3, "days"),
-            ("first-listening-day", "First recorded listening day", "music", 0, 0, 0, "date"),
-            ("top-listener-week", "Top listener this week", "music", 1, 1, 4200, "seconds"),
-            ("wordle-streak", "Longest Wordle streak", "wordle", 0, 1, 6, "days"),
-            ("wordle-fastest-win", "Fastest Wordle win", "wordle", 0, 2, 11200, "milliseconds"),
-            ("wordle-fewest-guesses", "Fewest guesses in a Wordle win", "wordle", 2, 1, 2, "count"),
-            ("movies-most-minutes", "Most minutes watched in one day", "movies", 1, 0, 130, "minutes")
+            holder = holder < 0 ? new HolderData(null, "Family") : Holder(holder), value, day, detail,
+            next = next is { } second ? new { holder = Holder(second.Holder), value = second.Value } : null
         };
-        var records = entries.Select((entry, index) =>
-        {
-            var (id, title, mode, current, best, value, unit) = entry;
-            object Value(int count, string day) => unit == "date" ? day : count;
-            var day = Days[(index + (period == "today" ? 0 : 1)) % (period == "today" ? 1 : Days.Length)];
-            var bestDay = Days[(index + 2) % Days.Length];
-            var periodHolding = new { holder = Holder(current), value = Value(value, day), day, unit };
-            var allTime = new { holder = Holder(best), value = Value(value + (unit is "seconds" or "minutes" or "days" ? scale : 0), bestDay), day = bestDay, unit };
-            return new { id, title_key = title, category = mode, period = period == "all" ? allTime : periodHolding, all_time = allTime };
-        }).ToArray();
+        (string Id, string Category, object Held)[] entries =
+        [
+            ("wordle-luckiest", "wordle", Held(1, 10657, "2026-11-30", new { word = "crane", guesses = 1 }, (0, 154))),
+            ("wordle-streak", "wordle", Held(0, 19, "2026-11-28", new { start = "2026-11-10" }, (3, 15))),
+            ("wordle-fastest", "wordle", Held(2, 11200, "2026-11-20", new { word = "plumb", guesses = 3 }, (1, 14300))),
+            ("wordle-fewest-guesses", "wordle", Held(1, 1, "2026-11-08", new { word = "slate", guesses = 1 }, (0, 1))),
+            ("movies-day", "movies", Held(1, 152, "2026-11-10", new { films = new[] { "Harbor Lights", "Quiet Harbour" } }, (4, 97))),
+            ("family-day", "music", Held(-1, 41000, "2026-11-05", new { song = "Afterglow", artist = "June Echo" })),
+            ("personal-day", "music", Held(3, 22200, "2026-11-04", new { song = "Station Lights", artist = "North Atlas" }, (0, 18000))),
+            ("family-streak", "music", Held(-1, 63, "2026-11-29", new { start = "2026-09-28" })),
+            ("listening-streak", "music", Held(3, 24, "2026-10-29", new { start = "2026-10-06" }, (0, 20))),
+            ("sudoku-hard", "sudoku", Held(0, 412000, "2026-11-19", null, (2, 503000))),
+            ("shapes-hard", "shapes", Held(4, 125000, "2026-11-18")),
+            ("topple-longest", "topple", Held(1, 23, "2026-11-17", null, (3, 21))),
+            ("wordfamilies-flawless", "wordfamilies", Held(2, 38000, "2026-11-16", null, (0, 41000)))
+        ];
+        var records = entries.Select(entry => new { id = entry.Id, title_key = entry.Id, category = entry.Category, period = entry.Held, all_time = entry.Held }).ToArray();
 
         Dictionary<string, object?> Values(int i)
         {
-            object?[] values = category switch
+            // Alex and Sam share a place in hard mode wins, and Robin has only just begun.
+            Dictionary<string, object?> row = category switch
             {
-                "wordle" => [96 - i * 11, Math.Max(1, scale + i - 2), 3.8 - i * .4, scale + 3 - i / 2, scale + (i % 3), new[] { "crane", "slate", "grate", "trace" }[i]],
-                "music" => [scale * (1900 - i * 210), scale * (23 - i * 4), new[] { "Indie rock", "Ambient", "Jazz", "Folk" }[i],
-                    new[] { "Station Lights", "Afterglow", "Sunset Drive", "Northbound" }[i],
-                    new[] { "North Atlas", "June Echo", "Glass Harbor", "Silver Current" }[i]],
-                "movies" => [scale * (46 - i * 8), movieDetails ? new[] { "Harbor Lights", "Turning Point", "Landmarks", "Quiet Harbour" }[i] : null,
-                    movieDetails ? new[] { "Drama", "Comedy", "Adventure", "Mystery" }[i] : null],
-                _ => [records.Count(record => record.period.holder.profile_id == Profiles[i].Id)]
+                "wordle" => new() { ["win_rate"] = 96 - i * 11, ["longest_streak"] = Math.Max(1, scale + i - 2), ["avg_guesses"] = 3.8 - i * .4,
+                    ["hard_won"] = new[] { scale + 4, scale + 1, scale + 4, scale, 1 }[i], ["hard_played"] = scale + 6 - i, ["favourite_word"] = new[] { "crane", "slate", "grate", "trace", "stone" }[i] },
+                "sudoku" => new() { ["solved"] = new[] { 21, 15, 9, 24, 1 }[i], ["best_seconds"] = 184 + i * 37, ["longest_streak"] = 6 - i, ["hard_seconds"] = i == 4 ? null : 412 + i * 91 },
+                "topple" => new() { ["fewest_moves"] = new[] { 5, 11, 3, 8, 0 }[i], ["solved"] = 14 - i, ["longest_streak"] = 5 - i },
+                "shapes" => new() { ["hard_seconds"] = i == 4 ? null : 125 + i * 64, ["solved"] = 12 - i },
+                "wordfamilies" => new() { ["flawless"] = new[] { 7, 9, 4, 7, 2 }[i], ["solved"] = 12 - i },
+                "music" => new() { ["listening_seconds"] = scale * (1900 - i * 390), ["plays"] = scale * (23 - i * 4), ["favourite_genre"] = new[] { "Indie rock", "Ambient", "Jazz", "Folk", "Pop" }[i],
+                    ["most_replayed_song"] = new[] { "Station Lights", "Afterglow", "Sunset Drive", "Northbound", "Low Tide" }[i],
+                    ["favourite_artist"] = new[] { "North Atlas", "June Echo", "Glass Harbor", "Silver Current", "Marlow" }[i] },
+                "movies" => new() { ["minutes_watched"] = scale * (46 - i * 8), ["most_rewatched_title"] = movieDetails ? new[] { "Harbor Lights", "Turning Point", "Landmarks", "Quiet Harbour", "Overpass" }[i] : null,
+                    ["favourite_genre"] = movieDetails ? new[] { "Drama", "Comedy", "Adventure", "Mystery", "Crime" }[i] : null },
+                "all" => new() { ["gold"] = new[] { 3, 2, 0, 2, 0 }[i], ["silver"] = new[] { 1, 2, 2, 2, 0 }[i], ["bronze"] = new[] { 2, 1, 2, 1, 1 }[i] },
+                _ => new() { ["records_held"] = 5 - i }
             };
-            return stats.Select((stat, index) => (stat.Id, Value: values[index])).ToDictionary(item => item.Id, item => item.Value);
+            return row.Where(item => item.Value is not null).ToDictionary();
         }
 
-        var scores = Profiles.Select((profile, i) => (profile, values: Values(i)))
-            .OrderBy(item => Convert.ToDouble(item.values[sort]) * (stats[selected].Higher ? -1 : 1))
+        object Board(string kind, string stat, string unit, bool higher, params (int Person, int Rank, double Value)[] top) => new
+        {
+            category = kind, stat = new { id = stat, unit, higher_is_better = higher },
+            rows = top.Select(place => new { profile_id = Profiles[place.Person].Id, name = Profiles[place.Person].Name, rank = place.Rank, values = new Dictionary<string, double> { [stat] = place.Value } })
+        };
+        object[] boards = [Board("wordle", "hard_won", "games", true, (0, 1, 29), (2, 1, 29), (1, 3, 26)), Board("sudoku", "solved", "puzzles", true, (3, 1, 24), (0, 2, 21), (1, 3, 15)),
+            Board("topple", "fewest_moves", "puzzles", true, (1, 1, 11), (3, 2, 8), (0, 3, 5)), Board("shapes", "hard_seconds", "seconds", false, (0, 1, 125), (1, 2, 189), (2, 3, 253)),
+            Board("wordfamilies", "flawless", "puzzles", true, (1, 1, 9), (0, 2, 7), (3, 2, 7)), Board("music", "listening_seconds", "seconds", true, (0, 1, 47500), (1, 2, 37750), (2, 3, 28000)),
+            Board("movies", "minutes_watched", "minutes", true, (0, 1, 1150), (1, 2, 950), (2, 3, 750))];
+
+        var ordered = Profiles.Select((profile, i) => (profile, values: Values(i)))
+            .OrderBy(item => !item.values.ContainsKey(sort)).ThenBy(item => Convert.ToDouble(item.values.GetValueOrDefault(sort)) * (stats[selected].Higher ? -1 : 1))
             .ThenBy(item => item.profile.Name, StringComparer.OrdinalIgnoreCase)
-            .Select((item, index) => new { profile_id = item.profile.Id, name = item.profile.Name, rank = privateToday ? (int?)null : index + 1, item.values })
+            .ToArray();
+        int? Rank(Dictionary<string, object?> values) => privateToday || !values.TryGetValue(sort, out var own) ? null
+            : 1 + ordered.Count(item => item.values.TryGetValue(sort, out var other) && (stats[selected].Higher ? Convert.ToDouble(other) > Convert.ToDouble(own) : Convert.ToDouble(other) < Convert.ToDouble(own)));
+        var scores = ordered.Select(item => new { profile_id = item.profile.Id, name = item.profile.Name, rank = Rank(item.values), item.values })
             .Where(item => !privateToday || item.profile_id == "fixture").ToArray();
         var own = scores.First(row => row.profile_id == "fixture");
-        var gap = privateToday ? null : stats.Where(stat => stat.Unit != "text" && own.values[stat.Id] is not null).ToDictionary(stat => stat.Id,
-            stat => Math.Abs(scores.Max(row => Convert.ToDouble(row.values[stat.Id]) * (stat.Higher ? 1 : -1))
+        var gap = privateToday ? null : stats.Where(stat => own.values.ContainsKey(stat.Id)).ToDictionary(stat => stat.Id,
+            stat => Math.Abs(scores.Where(row => row.values.ContainsKey(stat.Id)).Max(row => Convert.ToDouble(row.values[stat.Id]) * (stat.Higher ? 1 : -1))
                              - Convert.ToDouble(own.values[stat.Id]) * (stat.Higher ? 1 : -1)));
         string[] notes = category switch
         {
@@ -102,7 +125,8 @@ internal static class LeaderboardFixture
                 me = empty || privateToday ? null : new { own.rank, gap },
                 hidden = privateToday ? new { reason = "wordle_today_waiting" } : null,
                 notes,
-                records = category == "records" && !empty ? records : null
+                records = category == "records" && !empty ? records : null,
+                boards = category == "all" && !empty ? boards : null
             })
         };
     }
@@ -112,5 +136,5 @@ internal static class LeaderboardFixture
         var (id, name) = Profiles[index];
         return new(id, name);
     }
-    private sealed record HolderData(string profile_id, string name);
+    private sealed record HolderData(string? profile_id, string name);
 }

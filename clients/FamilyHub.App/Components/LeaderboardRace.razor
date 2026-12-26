@@ -1,0 +1,57 @@
+@using System.Globalization
+@inject MusicSession Session
+
+@* One lane per person. The bar is made of the game's own pieces (leaderboard-pieces.css) and its length is the score. *@
+<ol class="lb-race" aria-label="@L["Rankings"].Value" data-board="@Category">
+    @for (var at = 0; at < Rows.Length; at++)
+    {
+        var row = Rows[at];
+        var score = Score(row);
+        var first = !Hidden && row.Rank == 1 && score is > 0;
+        <li @key="row.ProfileId">
+            <button type="button" class="lb-lane" id="@("lb-lane-" + row.ProfileId)" data-lb-row data-profile-key="@row.ProfileId" data-me="@(row.ProfileId == Session.User ? "" : null)"
+                    data-place="@(!Hidden && score is > 0 ? row.Rank : null)" aria-haspopup="dialog" @onclick="() => OnOpen.InvokeAsync(row)">
+                <span class="lb-lane-text">
+                    @if (!Hidden && row.Rank is { } rank) { <span class="lb-rank"><span class="sr">@L["Rank {0}", rank]: </span><span aria-hidden="true">@rank</span></span> }
+                    <strong>@row.Name</strong>
+                    <span class="lb-gap">@Gap(at)</span>
+                    <b>@LeaderboardFormatting.Value(L, Language, row.Values.GetValueOrDefault(Stat.Id), LeaderboardFormatting.Unit(Stat))</b>
+                </span>
+                <span class="lb-track" aria-hidden="true">
+                    <span class="lb-bar" style="--share:@Share(score).ToString("0.####", CultureInfo.InvariantCulture)"></span>
+                    <span class="lb-runner"><ProfileAvatar Profile="LeaderboardFormatting.Profile(Session, row.ProfileId, row.Name)" Size="44" ShowCrown="false" />@if (first) { <LeaderboardCrown /> }</span>
+                </span>
+            </button>
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public LeaderboardRow[] Rows { get; set; } = [];
+    [Parameter, EditorRequired] public LeaderboardStat Stat { get; set; } = default!;
+    [Parameter, EditorRequired] public string Category { get; set; } = "";
+    [Parameter] public bool Hidden { get; set; }
+    [Parameter] public EventCallback<LeaderboardRow> OnOpen { get; set; }
+
+    private double? Score(LeaderboardRow row) => LeaderboardFormatting.Number(row.Values.GetValueOrDefault(Stat.Id));
+
+    private double Share(double? score)
+    {
+        if (score is not > 0) return 0;
+        var all = Rows.Select(Score).OfType<double>().Where(value => value > 0).ToArray();
+        return Stat.HigherIsBetter ? score.Value / all.Max() : all.Min() / score.Value;
+    }
+
+    // How far the next place is, or who has the same score.
+    private string? Gap(int at)
+    {
+        if (Hidden || Score(Rows[at]) is not { } score) return null;
+        if (at > 0 && Rows[at - 1].Rank == Rows[at].Rank) return Mine(at - 1) ? L["Level with you"].Value : L["Level with {0}", Rows[at - 1].Name].Value;
+        if (at == 0) return null;
+        var difference = Math.Abs(Score(Rows[at - 1])!.Value - score);
+        var far = LeaderboardFormatting.Gap(L, Language, difference, Stat);
+        return Mine(at - 1) ? L["{0} behind you", far].Value : L["{0} behind {1}", far, Rows[at - 1].Name].Value;
+    }
+
+    private bool Mine(int at) => Rows[at].ProfileId == Session.User;
+}

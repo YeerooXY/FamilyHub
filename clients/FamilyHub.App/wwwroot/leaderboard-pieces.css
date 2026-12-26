@@ -1,0 +1,97 @@
+/* The leaderboard's drawings in each game's own colours: the bar of a lane, the small board pictures and what a record was.
+   A bar repeats one piece. `round` stretches the pieces a little, so a bar always ends with a whole one. */
+.lb-race[data-board=wordle] .lb-bar { background:var(--fh-tile-gray); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' preserveAspectRatio='none'%3E%3Crect x='1' y='1' width='32' height='32' rx='5'/%3E%3C/svg%3E") 0 0 / 34px 34px round; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' preserveAspectRatio='none'%3E%3Crect x='1' y='1' width='32' height='32' rx='5'/%3E%3C/svg%3E") 0 0 / 34px 34px round; }
+.lb-race[data-board=wordle] [data-place="1"] .lb-bar { background:var(--fh-tile-green); }
+.lb-race[data-board=wordle] [data-place="2"] .lb-bar { background:var(--fh-tile-yellow); }
+.lb-race[data-board=wordle] .lb-lane:not([data-place="1"],[data-place="2"]) .lb-bar { background:color-mix(in srgb, var(--fh-tile-gray) 70%, var(--fh-muted)); }
+
+/* Sudoku: three rows of small squares, a thick line after every third. */
+.lb-race[data-board=sudoku] .lb-bar {
+    --paper:color-mix(in srgb, var(--fh-piece-3) 34%, var(--fh-ink)); --line:var(--fh-surface);
+    border-radius:var(--fh-radius-sm);
+    background:
+        linear-gradient(90deg, var(--line) 2px, transparent 2px, transparent calc(100% / 3 - .5px), var(--line) calc(100% / 3 - .5px), var(--line) calc(100% / 3 + .5px), transparent calc(100% / 3 + .5px), transparent calc(200% / 3 - .5px), var(--line) calc(200% / 3 - .5px), var(--line) calc(200% / 3 + .5px), transparent calc(200% / 3 + .5px)) 0 0 / 34px 100% round,
+        linear-gradient(transparent calc(100% / 3 - .5px), var(--line) calc(100% / 3 - .5px), var(--line) calc(100% / 3 + .5px), transparent calc(100% / 3 + .5px), transparent calc(200% / 3 - .5px), var(--line) calc(200% / 3 - .5px), var(--line) calc(200% / 3 + .5px), transparent calc(200% / 3 + .5px)),
+        var(--paper);
+}
+.lb-race[data-board=sudoku] [data-place="1"] .lb-bar { --paper:color-mix(in srgb, var(--fh-warning) 55%, var(--fh-ink)); }
+
+/* Topple: blocks seen from a corner. The three faces meet in the middle of each. */
+.lb-race[data-board=topple] .lb-bar {
+    --block:var(--fh-piece-3);
+    background:conic-gradient(from -60deg, color-mix(in srgb, var(--block) 78%, var(--fh-ink)) 120deg, color-mix(in srgb, var(--block) 62%, var(--fh-bg)) 120deg 240deg, var(--block) 240deg) 0 0 / 30px 34px round;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34' preserveAspectRatio='none'%3E%3Cpath d='M15 0 30 8.5V25.5L15 34 0 25.5V8.5Z'/%3E%3C/svg%3E") 0 0 / 30px 34px round; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34' preserveAspectRatio='none'%3E%3Cpath d='M15 0 30 8.5V25.5L15 34 0 25.5V8.5Z'/%3E%3C/svg%3E") 0 0 / 30px 34px round;
+}
+.lb-race[data-board=topple] [data-place="1"] .lb-bar { --block:var(--fh-piece-2); }
+.lb-race[data-board=topple] [data-place="3"] .lb-bar { --block:var(--fh-piece-0); }
+
+/* Shapes: three pieces that fit together, two squares high. */
+.lb-race[data-board=shapes] .lb-bar {
+    --gap:var(--fh-surface);
+    border-radius:var(--fh-radius-sm);
+    background:
+        linear-gradient(90deg, var(--fh-piece-0) 25%, var(--gap) 25% calc(25% + 2px), var(--fh-piece-3) calc(25% + 2px) calc(100% - 2px), var(--gap) calc(100% - 2px)) 0 0 / 68px 16px round no-repeat,
+        linear-gradient(90deg, var(--fh-piece-0) 50%, var(--gap) 50% calc(50% + 2px), var(--fh-piece-2) calc(50% + 2px) calc(100% - 2px), var(--gap) calc(100% - 2px)) 0 100% / 68px 16px round no-repeat,
+        linear-gradient(90deg, var(--fh-piece-0) 25%, var(--gap) 25%) 0 50% / 68px 4px round no-repeat;
+}
+
+/* Word Families: the four groups, one above the other. */
+.lb-race[data-board=wordfamilies] .lb-bar {
+    background:linear-gradient(var(--fh-tile-yellow) 25%, var(--fh-tile-green) 25% 50%, var(--fh-tile-blue) 50% 75%, var(--fh-tile-red) 75%);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 8.5' preserveAspectRatio='none'%3E%3Crect x='1' y='.75' width='42' height='7' rx='2'/%3E%3C/svg%3E") 0 0 / 44px 8.5px round; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 8.5' preserveAspectRatio='none'%3E%3Crect x='1' y='.75' width='42' height='7' rx='2'/%3E%3C/svg%3E") 0 0 / 44px 8.5px round;
+}
+.lb-race[data-board=music] .lb-bar { background:linear-gradient(90deg, var(--fh-quick-play-deep), var(--fh-accent)); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 34' preserveAspectRatio='none'%3E%3Crect x='1' y='16' width='5' height='18' rx='2'/%3E%3Crect x='9' y='4' width='5' height='30' rx='2'/%3E%3Crect x='17' y='11' width='5' height='23' rx='2'/%3E%3Crect x='25' y='0' width='5' height='34' rx='2'/%3E%3Crect x='33' y='8' width='5' height='26' rx='2'/%3E%3Crect x='41' y='20' width='5' height='14' rx='2'/%3E%3C/svg%3E") 0 0 / 48px 34px round; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 34' preserveAspectRatio='none'%3E%3Crect x='1' y='16' width='5' height='18' rx='2'/%3E%3Crect x='9' y='4' width='5' height='30' rx='2'/%3E%3Crect x='17' y='11' width='5' height='23' rx='2'/%3E%3Crect x='25' y='0' width='5' height='34' rx='2'/%3E%3Crect x='33' y='8' width='5' height='26' rx='2'/%3E%3Crect x='41' y='20' width='5' height='14' rx='2'/%3E%3C/svg%3E") 0 0 / 48px 34px round; }
+.lb-race[data-board=movies] .lb-bar { background:linear-gradient(90deg, color-mix(in srgb, var(--fh-tile-red) 70%, var(--fh-bg)), var(--fh-tile-red)); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H40V34H0ZM3 2.5V6.5H8V2.5ZM13 2.5V6.5H18V2.5ZM23 2.5V6.5H28V2.5ZM33 2.5V6.5H38V2.5ZM3 27.5V31.5H8V27.5ZM13 27.5V31.5H18V27.5ZM23 27.5V31.5H28V27.5ZM33 27.5V31.5H38V27.5ZM2 9V25H38V9Z'/%3E%3Crect x='4' y='11' width='32' height='12' rx='1.5' opacity='.62'/%3E%3C/svg%3E") 0 0 / 40px 34px round; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H40V34H0ZM3 2.5V6.5H8V2.5ZM13 2.5V6.5H18V2.5ZM23 2.5V6.5H28V2.5ZM33 2.5V6.5H38V2.5ZM3 27.5V31.5H8V27.5ZM13 27.5V31.5H18V27.5ZM23 27.5V31.5H28V27.5ZM33 27.5V31.5H38V27.5ZM2 9V25H38V9Z'/%3E%3Crect x='4' y='11' width='32' height='12' rx='1.5' opacity='.62'/%3E%3C/svg%3E") 0 0 / 40px 34px round; }
+
+/* The small pictures. */
+.lb-icon,.lb-records { --lb-tiny:9px; --lb-corner:2px; }
+.lb-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:var(--fh-radius-md); overflow:hidden; background:color-mix(in srgb, var(--fh-warning) 20%, var(--fh-surface)); font-weight:var(--fh-weight-bold); line-height:1; }
+.lb-icon i { font-style:normal; display:grid; place-items:center; }
+.lb-icon > svg { width:30px; height:30px; } .lb-icon > .lb-crown { width:26px; }
+.lb-icon > .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); color:var(--fh-ink); }
+.lb-icon[data-board=records] > .icon { color:var(--fh-warning); }
+.lb-icon[data-board=wordle] { background:color-mix(in srgb, var(--fh-tile-green) 28%, var(--fh-surface)); }
+.lb-icon-tiles { display:grid; grid-template-columns:repeat(2,14px); gap:2px; color:var(--fh-ink); font-size:var(--lb-tiny); }
+.lb-icon-tiles i { height:14px; border-radius:var(--lb-corner); background:var(--fh-tile-green); }
+.lb-icon-tiles i:nth-child(2) { background:var(--fh-tile-yellow); } .lb-icon-tiles i:nth-child(3) { background:color-mix(in srgb, var(--fh-tile-gray) 70%, var(--fh-muted)); }
+.lb-icon[data-board=sudoku] { background:color-mix(in srgb, var(--fh-piece-3) 45%, var(--fh-surface)); }
+.lb-icon-grid { display:grid; grid-template-columns:repeat(3,11px); gap:1px; color:var(--fh-bg); font-size:var(--lb-tiny); }
+.lb-icon-grid i { height:11px; background:var(--fh-ink); } .lb-icon-grid i:nth-child(even) { background:color-mix(in srgb, var(--fh-piece-3) 25%, var(--fh-ink)); }
+.lb-icon[data-board=topple] { background:color-mix(in srgb, var(--fh-piece-2) 24%, var(--fh-surface)); }
+.lb-icon .floor { fill:color-mix(in srgb, var(--fh-piece-3) 62%, var(--fh-raised-2)); }
+.lb-icon .top { fill:color-mix(in srgb, var(--fh-piece-2) 72%, var(--fh-ink)); } .lb-icon .left { fill:var(--fh-piece-2); } .lb-icon .right { fill:color-mix(in srgb, var(--fh-piece-2) 68%, var(--fh-bg)); }
+.lb-icon[data-board=shapes] { background:color-mix(in srgb, var(--fh-piece-1) 28%, var(--fh-surface)); }
+.lb-icon .one { fill:var(--fh-piece-0); } .lb-icon .two { fill:var(--fh-piece-3); } .lb-icon .three { fill:var(--fh-piece-2); }
+.lb-icon[data-board=wordfamilies] { background:color-mix(in srgb, var(--fh-piece-9) 32%, var(--fh-surface)); }
+.lb-icon-groups { display:grid; gap:2px; }
+.lb-icon-groups i { width:30px; height:6px; border-radius:var(--lb-corner); background:var(--fh-tile-yellow); }
+.lb-icon-groups i:nth-child(2) { background:var(--fh-tile-green); } .lb-icon-groups i:nth-child(3) { background:var(--fh-tile-blue); } .lb-icon-groups i:nth-child(4) { background:var(--fh-tile-red); }
+.lb-icon[data-board=music] { background:linear-gradient(150deg, var(--fh-quick-play-deep), var(--fh-quick-play-night)); }
+.lb-icon[data-board=movies] { background:color-mix(in srgb, var(--fh-tile-red) 55%, var(--fh-surface)); }
+
+/* Records: what it was on the left, the record on the right. The newest one is large. */
+.lb-records { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); gap:var(--fh-space-3) var(--fh-space-5); }
+.lb-record { display:grid; grid-template-columns:104px minmax(0,1fr); align-items:center; gap:var(--fh-space-3); min-height:104px; }
+.lb-record-art { display:grid; justify-items:center; }
+.lb-record-text { display:grid; min-width:0; overflow-wrap:anywhere; font-size:var(--fh-text-sm); }
+.lb-record h3 { margin:0; color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-regular); }
+.lb-record strong { font-size:var(--fh-text-lg); line-height:1.2; }
+.lb-record-who { display:flex; flex-wrap:wrap; align-items:center; gap:0 var(--fh-space-2); padding-top:var(--fh-space-1); }
+.lb-record-who > span:last-child { color:var(--fh-muted); }
+.lb-newest { grid-column:1 / -1; padding:var(--fh-space-4); border-radius:var(--fh-radius-lg); background:linear-gradient(160deg, color-mix(in srgb, var(--fh-piece-9) 42%, var(--fh-surface)), color-mix(in srgb, var(--fh-quick-play-night) 60%, var(--fh-surface))); }
+.lb-newest h3 { color:var(--fh-warning); font-weight:var(--fh-weight-bold); }
+.lb-newest strong { font-size:var(--fh-text-xl); }
+.lb-newest :is(.lb-gap,.lb-record-who > span:last-child) { color:color-mix(in srgb, var(--fh-ink) 80%, transparent); }
+.lb-newest:has(.lb-word) { grid-template-columns:minmax(0,1fr); }
+.lb-newest:has(.lb-word) .lb-record-art { justify-items:start; }
+.lb-word { display:flex; gap:2px; }
+.lb-word i { display:grid; place-items:center; width:19px; height:19px; border-radius:var(--lb-corner); background:var(--fh-tile-green); color:var(--fh-ink); font-style:normal; font-size:var(--fh-text-xs); font-weight:var(--fh-weight-bold); }
+.lb-newest .lb-word { gap:var(--fh-space-1); } .lb-newest .lb-word i { width:48px; height:48px; border-radius:var(--fh-radius-sm); background:var(--fh-piece-9); font-size:var(--fh-text-xl); }
+.lb-days { display:grid; grid-template-columns:repeat(7,11px); gap:3px; }
+.lb-days i { height:11px; border-radius:var(--lb-corner); background:var(--fh-tile-green); }
+.lb-record[data-record*=listening] .lb-days i, .lb-record[data-record*=family] .lb-days i { background:color-mix(in srgb, var(--fh-quick-play-deep) 60%, var(--fh-accent)); }
+.lb-posters { display:flex; }
+.lb-posters i { display:grid; place-items:center; width:46px; height:66px; border-radius:var(--fh-radius-sm); background:linear-gradient(160deg, var(--fh-tile-blue), color-mix(in srgb, var(--fh-tile-blue) 30%, var(--fh-bg))); color:var(--fh-ink); font-style:normal; font-size:var(--fh-text-lg); font-weight:var(--fh-weight-bold); rotate:-5deg; }
+.lb-posters i + i { margin-inline-start:-8px; background:linear-gradient(160deg, var(--fh-tile-red), color-mix(in srgb, var(--fh-tile-red) 30%, var(--fh-bg))); rotate:5deg; }
+.lb-disc { width:72px; height:72px; border-radius:50%; background:radial-gradient(circle, var(--fh-surface) 5%, var(--fh-quick-play-deep) 6% 34%, var(--fh-bg) 35% 48%, var(--fh-raised-2) 49% 50%, var(--fh-bg) 51% 58%, var(--fh-raised-2) 59% 60%, var(--fh-bg) 61%); }
+.lb-record-art .lb-icon { scale:1.4; }

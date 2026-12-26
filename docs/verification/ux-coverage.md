@@ -861,4 +861,13 @@ See `quick-play-v4.md`.
 | [Badge meaning, possible words window, words by letter](wordle-possible-words-2026-12-26/README.md) | 26 Dec 2026 | 26 Dec 2026 | never | 26 Dec 2026 | never | 26 Dec 2026 | 26 Dec 2026 |
 | Past words, a day on a low window | 26 Dec 2026 | 26 Dec 2026 | never | never | never | never | 26 Dec 2026 |
 
-Emulated only. Leaderboard and Records are outdated: the owner asked for a new design on 26 December 2026, drafts are out for a choice.
+Emulated only.
+
+## 26 December 2026 Leaderboard as a race
+
+| Screen and states | Layout | Visual | Motion | Focus and keyboard | Accessibility | Wording | States |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [First page, nine boards, records](leaderboard-race-2026-12-26/README.md) | 26 Dec 2026 | 26 Dec 2026 | never | 26 Dec 2026 | never | 26 Dec 2026 | 26 Dec 2026 |
+| Person sheet, statistic and period sheets | 26 Dec 2026 | 26 Dec 2026 | never | 26 Dec 2026 | never | 26 Dec 2026 | 26 Dec 2026 |
+
+Emulated only. This screen has one theme, dark.

@@ -1,0 +1,45 @@
+@inject MusicSession Session
+
+@* The first page: how many first, second and third places each person holds, then the leader of every board. *@
+<div class="lb-overview">
+    <ol class="lb-people" aria-label="@L["First, second and third places"].Value">
+        @for (var at = 0; at < Result.Rows.Length; at++)
+        {
+            var row = Result.Rows[at];
+            <li @key="row.ProfileId" data-place="@row.Rank" data-profile-key="@row.ProfileId">
+                <span class="lb-person-picture"><ProfileAvatar Profile="LeaderboardFormatting.Profile(Session, row.ProfileId, row.Name)" Size="@(at == 0 ? 80 : at < 3 ? 56 : 40)" ShowCrown="false" />@if (row.Rank == 1) { <LeaderboardCrown /> }</span>
+                <strong>@row.Name</strong>
+                <span class="lb-medals">
+                    @foreach (var (id, label) in Medals)
+                    {
+                        <span class="lb-medal" data-medal="@id"><span class="sr">@L[label]: </span>@LeaderboardFormatting.Value(L, Language, row.Values.GetValueOrDefault(id))</span>
+                    }
+                </span>
+            </li>
+        }
+    </ol>
+    <ul class="lb-boards" aria-label="@L["Leaders"].Value">
+        @foreach (var board in Result.Boards ?? [])
+        {
+            var leaders = board.Rows.Where(row => row.Rank == 1).ToArray();
+            if (leaders.Length == 0) continue;
+            <li @key="board.Category">
+                <button type="button" class="lb-board" data-lb-row data-board="@board.Category" @onclick="() => OnOpen.InvokeAsync(board)">
+                    <LeaderboardIcon Board="@board.Category" />
+                    <span class="lb-board-text">
+                        <span class="sr">@L[LeaderboardFormatting.CategoryLabel(board.Category)]: </span>
+                        <strong>@string.Join(", ", leaders.Select(row => row.Name))</strong>
+                        <span>@L[LeaderboardFormatting.StatLabel(board.Stat.Id)]: @LeaderboardFormatting.Value(L, Language, leaders[0].Values.GetValueOrDefault(board.Stat.Id), LeaderboardFormatting.Unit(board.Stat))</span>
+                    </span>
+                    <span class="lb-top-three">@foreach (var row in board.Rows.Take(3)) { <ProfileAvatar @key="row.ProfileId" Profile="LeaderboardFormatting.Profile(Session, row.ProfileId, row.Name)" Size="36" ShowCrown="false" /> }</span>
+                </button>
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    private static readonly (string Id, string Label)[] Medals = [("gold", "First places"), ("silver", "Second places"), ("bronze", "Third places")];
+    [Parameter, EditorRequired] public LeaderboardResult Result { get; set; } = default!;
+    [Parameter] public EventCallback<LeaderboardBoard> OnOpen { get; set; }
+}

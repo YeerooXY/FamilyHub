@@ -31,9 +31,12 @@ async function check(name, engine, options) {
         await page.locator('#open-hub').click();
         await page.locator('.hub-card.hub-leaderboard').click();
         const leaderboard = page.locator('.leaderboard-page');
-        await leaderboard.getByRole('button', {name: 'Today', exact: true}).click();
+        await leaderboard.locator('#lb-board-wordle').click();
+        await leaderboard.locator('.lb-race[data-board=wordle]').waitFor();
+        await leaderboard.locator('#lb-period').click();
+        await leaderboard.locator('#lb-period-today').click();
         await leaderboard.getByText('Results appear when everyone has finished.', {exact: true}).waitFor();
-        assert.deepEqual(await leaderboard.locator('.lb-ranking-row').evaluateAll(rows => rows.map(row => row.dataset.profileKey)), ['fixture']);
+        assert.deepEqual(await leaderboard.locator('#lb-results > .lb-results-content .lb-lane').evaluateAll(rows => rows.map(row => row.dataset.profileKey)), ['fixture']);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, name + ' fits the viewport');
         console.log(name + ': partial reveal passed');
     } finally {

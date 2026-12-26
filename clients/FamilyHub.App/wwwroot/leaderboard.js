@@ -2,6 +2,11 @@ const bindings = new WeakMap();
 const visible = node => node.getClientRects().length > 0;
 const selected = group => group?.querySelector('[aria-pressed=true]') ?? group?.querySelector('button');
 
+const centre = (button, behavior = 'instant') => {
+    const rail = button?.closest('.lb-rail');
+    if (rail) rail.scrollTo({left: button.offsetLeft - (rail.clientWidth - button.offsetWidth) / 2, behavior: familyhub.motionOff() ? 'instant' : behavior});
+};
+
 export async function bindLeaderboard(screen, receiver) {
     if (!screen) return;
     const phone = matchMedia('(max-width: 720px)');
@@ -28,19 +33,19 @@ export async function bindLeaderboard(screen, receiver) {
         const step = backward ? -1 : 1;
         let next;
         if (group && horizontal) {
-            const buttons = [...group.querySelectorAll('button')].filter(visible);
+            const buttons = [...group.querySelectorAll('button:not(dialog *)')].filter(visible);
             const index = buttons.indexOf(current);
             if (index >= 0) next = buttons[(index + step + buttons.length) % buttons.length];
         } else if (television.matches) {
             const categories = screen.querySelector('[data-lb-group=categories]');
-            const periods = screen.querySelector('[data-lb-group=periods]');
+            const controls = screen.querySelector('[data-lb-group=controls] button:not(dialog *)');
             const rows = [...screen.querySelectorAll('[data-lb-row]')].filter(node => visible(node) && !node.closest('[inert]'));
-            if (type === 'categories' && event.key === 'ArrowDown') next = selected(periods);
-            else if (type === 'periods' && event.key === 'ArrowDown') next = rows[0];
-            else if (type === 'periods' && event.key === 'ArrowUp') next = selected(categories);
+            if (type === 'categories' && event.key === 'ArrowDown') next = controls ?? rows[0];
+            else if (type === 'controls' && event.key === 'ArrowDown') next = rows[0];
+            else if (type === 'controls' && event.key === 'ArrowUp') next = selected(categories);
             else if (current.matches('[data-lb-row]')) {
                 if (event.key === 'ArrowLeft') next = selected(categories);
-                else if (!horizontal) next = rows[rows.indexOf(current) + step] ?? (backward ? selected(periods) : null);
+                else if (!horizontal) next = rows[rows.indexOf(current) + step] ?? (backward ? controls ?? selected(categories) : null);
             }
         }
         if (next) {
@@ -48,6 +53,7 @@ export async function bindLeaderboard(screen, receiver) {
             next.focus();
         }
     }, options);
+    screen.querySelector('.lb-rail').addEventListener('click', event => centre(event.target.closest('button'), 'smooth'), options);
     await resize();
 }
 
@@ -80,13 +86,9 @@ export function unbindLeaderboard(screen) {
     bindings.delete(screen);
 }
 
-// Puts focus back on the column header that ranked the table, unless the user has already moved to another control.
-// Returns true when focus is settled, false when the header is not there yet.
-export function restoreSortFocus(id) {
-    const button = document.getElementById(id);
-    const active = document.activeElement;
-    if (active && active !== button && !active.closest('.lb-sorts') && active.isConnected && !active.closest('[inert]') && active.matches('button,a,input,select,textarea,[tabindex="0"]')) return true;
-    if (!button) return false;
-    button.focus({preventScroll: true});
-    return document.activeElement === button;
+// The pressed row on the first page is gone once its board opens. The board's button in the row of boards takes the focus.
+export function focusBoard(board) {
+    const button = document.getElementById('lb-board-' + board);
+    button?.focus({preventScroll: true});
+    centre(button, 'smooth');
 }

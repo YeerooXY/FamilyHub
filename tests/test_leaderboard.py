@@ -209,15 +209,22 @@ class LeaderboardTests(Base):
         self.win(self.a, self.token, date(2026, 12, 8), ('apple',), ms=100)
         self.win(self.a, self.token, DAY, ('alley', 'apple'))
         self.win(self.b, self.other_token, DAY, ('apple',), ms=500)
+        self.history.append('sample-a', [self.event('2026-11-28')])
+        watched = [('2026-11-28', 'Harbor Lights', 1, (), ''), ('2026-11-28', 'Pilot', 1, (), 'Long Series'),
+                   ('2026-11-28', 'Second one', 1, (), 'Long Series'), ('2026-11-30', 'Other', 1, (), '')]
+        self.enterContext(patch('music_web.leaderboards.leaderboard_movies.watched_items',
+                                side_effect=lambda base, accounts, owner, deadline: watched if owner == 'sample-a' else []))
         for period, holder in zip(PERIODS, ('sample-b', 'sample-b', 'sample-b', 'sample-a')):
             with self.subTest(period=period):
                 data = self.get('records', period)
                 records = {r['id']: r for r in data['records']}
-                self.assertEqual(len(records), 12)
+                self.assertEqual(len(records), 9)
                 movie = records['movies-day']
                 self.assertEqual(movie['period']['holder']['profile_id'], holder)
-                self.assertEqual(movie['all_time'], dict(holder=dict(profile_id='sample-a', name=self.name('sample-a', data)),
-                                                         value=75, day='2026-11-28'))
+                self.assertEqual(movie['all_time'], dict(
+                    holder=dict(profile_id='sample-a', name=self.name('sample-a', data)), value=75, day='2026-11-28',
+                    detail={'films': ['Harbor Lights', 'Long Series']},
+                    next=dict(holder=dict(profile_id='sample-b', name=self.name('sample-b', data)), value=15)))
                 self.assertEqual(records['wordle-fastest']['period']['value'], 500 if period == 'today' else 100)
                 self.assertEqual(records['wordle-fewest-guesses']['period']['value'], 1)
                 # A first-guess win beat every word the game accepts: the luckiest win there can be.
@@ -229,6 +236,19 @@ class LeaderboardTests(Base):
                                                            for r in data['records']))
                 if period == 'all':
                     self.assertTrue(all(r['period'] == r['all_time'] for r in data['records']))
+                    self.assertEqual(records['wordle-fastest']['all_time']['detail'], dict(word='apple', guesses=1))
+                    self.assertEqual(records['wordle-streak']['all_time']['detail'], dict(start='2026-12-08'))
+                    self.assertEqual(records['personal-day']['all_time']['detail'], dict(song='New Song', artist='New Artist'))
+                    self.assertEqual(records['listening-streak']['all_time']['value'], 2)
+                    self.assertEqual(records['listening-streak']['all_time']['holder']['profile_id'], 'sample-b')
+                    self.assertEqual(records['listening-streak']['all_time']['next']['value'], 1)
+                    self.assertNotIn('next', records['family-day']['all_time'])
+
+    def test_records_keep_todays_answer_from_someone_who_has_not_played(self):
+        self.win(self.a, self.token, DAY, ('apple',))
+        for client, detail in ((self.a, dict(word='apple', guesses=1)), (self.b, dict(guesses=1))):
+            records = {r['id']: r for r in self.get('records', 'all', client=client)['records']}
+            self.assertEqual(records['wordle-fewest-guesses']['all_time']['detail'], detail)
 
     @staticmethod
     def name(owner, data):
@@ -240,20 +260,62 @@ class LeaderboardGateTests(Base):
         client, _ = self.signed_in()
         self.assertEqual(self.go(client, 'GET', URL).status_code, 409)
 
-    def test_equal_values_use_name_order_and_missing_values_are_unranked(self):
-        rows = ordered([dict(id='a', name='Zara'), dict(id='b', name='ada'), dict(id='c', name='Charlie')],
-                       {'a': {'avg': 3}, 'b': {'avg': 3}, 'c': {}}, 'avg', False)
-        self.assertEqual([(row['profile_id'], row['rank']) for row in rows], [('b', 1), ('a', 2), ('c', None)])
+    def test_equal_values_share_a_place_and_missing_values_are_unranked(self):
+        people = [dict(id='a', name='Zara'), dict(id='b', name='ada'), dict(id='c', name='Charlie'), dict(id='d', name='Dee')]
+        rows = ordered(people, {'a': {'avg': 3}, 'b': {'avg': 3}, 'c': {}, 'd': {'avg': 4}}, 'avg', False)
+        self.assertEqual([(row['profile_id'], row['rank']) for row in rows], [('b', 1), ('a', 1), ('d', 3), ('c', None)])
 
 
-class SudokuLeaderboardTests(LeaderboardTests):
-    """Solved puzzles come from the fitness store; ranking is by puzzles solved, then best time."""
+class GameLeaderboardTests(LeaderboardTests):
+    """Solved boards come from the fitness store."""
 
-    def solve(self, owner, seed, level, ms, day=DAY):
+    def solve(self, owner, seed, level, ms, day=DAY, kind='sudoku', **more):
         store = self.app.extensions['fitness_store']
-        data = dict(seed=seed, level=level, daily=seed.startswith('daily-'), active_ms=ms)
-        entry_id = uuid4().hex
-        self.assertTrue(store.put(owner, entry_id, 'sudoku', int(instant(day).timestamp()), data))
+        data = dict(seed=seed, daily=seed.startswith('daily-'), active_ms=ms, **more)
+        if level:
+            data['level'] = level
+        self.assertTrue(store.put(owner, uuid4().hex, kind, int(instant(day).timestamp()), data))
+
+    def test_each_game_counts_its_own_statistics(self):
+        self.solve('sample-a', 'boardone1', 'Hard', 9000, kind='topple', best=4, path='URDL')
+        self.solve('sample-a', 'boardone1', 'Hard', 2000, kind='topple', best=4, path='URDLUD')   # quicker, more moves
+        self.solve('sample-b', 'boardone1', 'Hard', 5000, kind='topple', best=4, path='URDLUD')
+        rows = {r['profile_id']: r for r in self.get('topple', 'all')['rows']}
+        self.assertEqual(rows['sample-a']['values'], dict(solved=1, hard_solved=1, hard_seconds=9, longest_streak=0, fewest_moves=1))
+        self.assertEqual((rows['sample-b']['values']['fewest_moves'], rows['sample-b']['rank']), (0, 2))
+
+        self.solve('sample-a', 'boardtwo2', 'Hard', 3000, kind='shapes', moves=5, turns=0, hints=2)
+        self.solve('sample-b', 'boardtwo2', 'Hard', 8000, kind='shapes', moves=5, turns=0)
+        shapes = self.get('shapes', 'all')
+        self.assertEqual([(r['profile_id'], r['rank']) for r in shapes['rows']], [('sample-b', 1), ('sample-a', None)])
+
+        self.solve('sample-a', 'daily-2026-12-09', None, 4000, kind='wordfamilies', won=True, mistakes=0, order='1234')
+        self.solve('sample-b', 'daily-2026-12-09', None, 4000, kind='wordfamilies', won=False, mistakes=4, order='12')
+        families = self.get('wordfamilies', 'all')['rows']
+        self.assertEqual([(r['profile_id'], r['values']) for r in families],
+                         [('sample-a', dict(solved=1, longest_streak=1, flawless=1))])
+
+        records = {r['id']: r['all_time'] for r in self.get('records', 'all')['records']}
+        self.assertEqual({key: held['value'] for key, held in records.items()},
+                         {'topple-longest': 4, 'shapes-hard': 8000, 'wordfamilies-flawless': 4000})
+
+    def test_first_page_gives_shared_places_and_leaves_private_wordle_out(self):
+        self.solve('sample-a', 'boardone1', 'Easy', 9000)
+        self.solve('sample-b', 'boardone1', 'Easy', 5000)
+        self.solve('sample-b', 'boardtwo2', 'Hard', 8000, kind='shapes', moves=5, turns=0)
+        self.add_listening('sample-a', **{'2026-12-09': 60})
+        self.add_watch('sample-b', '2026-12-09', 5)
+        self.win(self.a, self.token, DAY, ('apple',))
+        self.post(self.b, self.other_token, '/api/wordle/guess',
+                  json=dict(date=DAY.isoformat(), word='alley', guess_count=0, guess_active_ms=1000))
+        with patch('music_web.leaderboards.leaderboard_movies.authenticate', side_effect=AssertionError('the first page must not ask Jellyfin')):
+            data = self.get('all', 'today')
+        boards = {board['category']: board for board in data['boards']}
+        self.assertEqual(list(boards), ['sudoku', 'shapes', 'music', 'movies'])
+        self.assertEqual(boards['sudoku']['stat']['id'], 'solved')
+        self.assertEqual([row['rank'] for row in boards['sudoku']['rows']], [1, 1])
+        self.assertEqual([(r['profile_id'], r['rank'], r['values']) for r in data['rows']],
+                         [('sample-b', 1, dict(gold=3, silver=0, bronze=0)), ('sample-a', 2, dict(gold=2, silver=0, bronze=0))])
 
     def test_sudoku_dailies_per_level_count_one_day(self):
         # Three daily puzzles a day, one per level (21 Dec 2026): each counts as solved, the day once for streaks.

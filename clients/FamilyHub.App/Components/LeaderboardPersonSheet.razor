@@ -1,0 +1,58 @@
+@using System.Text.Json
+@inject MusicSession Session
+@inject IJSRuntime JS
+
+@* One person on one board: every statistic with its place, then their favourites. *@
+<dialog id="lb-person-sheet" class="popup-panel popup-centered lb-person-sheet" aria-labelledby="lb-person-title" data-return-focus="lb-results" @onclose="() => row = null">
+    @if (row is { } person && result is { } shown)
+    {
+        <div class="dialog-heading">
+            <ProfileAvatar Profile="LeaderboardFormatting.Profile(Session, person.ProfileId, person.Name)" Size="48" ShowCrown="false" />
+            <h2 id="lb-person-title">@person.Name</h2>
+            <button id="lb-person-close" class="quiet" type="button" aria-label="@L["Close {0}", person.Name].Value" data-popup-close><MusicIcon Name="close" /></button>
+        </div>
+        <dl>
+            @foreach (var stat in shown.Stats.Where(stat => LeaderboardFormatting.Number(person.Values.GetValueOrDefault(stat.Id)) is not null))
+            {
+                <div data-stat="@stat.Id">
+                    <dt>@L[LeaderboardFormatting.StatLabel(stat.Id)]</dt>
+                    <dd>@LeaderboardFormatting.Value(L, Language, person.Values[stat.Id], LeaderboardFormatting.Unit(stat))</dd>
+                    @if (shown.Hidden is null) { <dd class="lb-gap">@Place(shown, person, stat)</dd> }
+                </div>
+            }
+            @foreach (var (id, value) in person.Values.Where(pair => pair.Value.ValueKind is JsonValueKind.String or JsonValueKind.Number && shown.Stats.All(stat => stat.Id != pair.Key)))
+            {
+                <div data-stat="@id">
+                    <dt>@L[LeaderboardFormatting.StatLabel(id)]</dt>
+                    <dd>@(id == "favourite_word" ? value.GetString()?.ToUpperInvariant() : LeaderboardFormatting.Value(L, Language, value))</dd>
+                </div>
+            }
+        </dl>
+    }
+</dialog>
+
+@code {
+    private LeaderboardResult? result;
+    private LeaderboardRow? row;
+    private bool openAfterRender;
+
+    public void Open(LeaderboardResult board, LeaderboardRow person)
+    {
+        (result, row, openAfterRender) = (board, person, true);
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!openAfterRender || row is null) return;
+        openAfterRender = false;
+        await JS.InvokeVoidAsync("familyhub.showDialog", "lb-person-sheet", "lb-person-close", "lb-lane-" + row.ProfileId);
+    }
+
+    private string Place(LeaderboardResult board, LeaderboardRow person, LeaderboardStat stat)
+    {
+        var all = board.Rows.Select(other => LeaderboardFormatting.Number(other.Values.GetValueOrDefault(stat.Id))).OfType<double>().ToArray();
+        var own = LeaderboardFormatting.Number(person.Values[stat.Id])!.Value;
+        return L["Place {0} of {1}", all.Count(value => stat.HigherIsBetter ? value > own : value < own) + 1, all.Length].Value;
+    }
+}

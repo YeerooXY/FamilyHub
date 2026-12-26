@@ -267,7 +267,7 @@ const appDialogsFocus = {
             });
             const begin = (y, target) => {
                 start = null;
-                if (!familyhub.isPhone() || !isOpen() || panel.matches('.popup-centered,[data-popup-anchor],.update-dialog.is-updating') ||
+                if (!familyhub.isPhone() || !isOpen() || panel.matches('.popup-centered,[data-popup-anchor]:not(.lb-choice-sheet),.update-dialog.is-updating') ||
                     !inPanel(target) || panel.scrollTop > 0 && !target.closest('.dialog-heading') ||
                     target.closest('input,select,textarea,[contenteditable=true],.whats-new ul')) return;
                 start = y;

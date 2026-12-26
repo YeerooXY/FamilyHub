@@ -58,7 +58,7 @@ async function audit(name, engine, options) {
             const starts = {
                 // In Settings the title belongs to the Settings window; the section lines up with the Settings content edge.
                 'server-work': document.querySelector('.settings-page .server-work-page') ? ['.settings-page .server-work-page', '.settings-page .server-work-page > :first-child'] : ['#view-title', '.server-work-page'],
-                leaderboard: ['#view-title', '.leaderboard-page'],
+                leaderboard: ['#view-title', '.lb-main'],
                 'artist-mappings': ['.artist-mappings > .music-admin-heading > p', '#artist-mapping-results']
             }[state];
             return {viewport: [innerWidth, innerHeight], content: [box.x, box.y, box.width, box.height],

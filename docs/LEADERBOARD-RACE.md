@@ -1,6 +1,6 @@
 # Leaderboard as a race (chosen by the owner, 26 December 2026)
 
-Replaces the table of 10 December. Drafts: "Leaderboard drafts" (race, overview, records). Nothing is built yet.
+Replaces the table of 10 December. Drafts: "Leaderboard drafts" (race, overview, records). Built on 26 December 2026; checks in `verification/leaderboard-race-2026-12-26/README.md`.
 
 ## Decisions
 

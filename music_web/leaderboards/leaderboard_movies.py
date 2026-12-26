@@ -69,7 +69,9 @@ def item_summary(item):
     if not isinstance(labels, list):
         raise ValueError('Invalid movie genre list')
     genres = tuple(genre.strip() for genre in labels if isinstance(genre, str) and genre.strip())
-    return day, name if isinstance(name, str) else '', count if type(count) is int else 0, genres
+    series = item.get('SeriesName')
+    series = series if isinstance(series, str) else ''
+    return day, name if isinstance(name, str) else '', count if type(count) is int else 0, genres, series
 
 
 def movie_reader(base, accounts, cached_search):
@@ -98,16 +100,19 @@ def movie_reader(base, accounts, cached_search):
     return read
 
 
+def minutes(daily):
+    return {owner: {'minutes_watched': round(sum(days.values()) / 60, 3)} for owner, days in daily.items() if days}
+
+
 def values(daily, reader, start, today, *, all_time):
-    rows = {owner: {'minutes_watched': round(sum(days.values()) / 60, 3)}
-            for owner, days in daily.items() if days}
+    rows = minutes(daily)
     histories = reader(daily)
     for owner, items in histories.items():
         if items is None:
             continue
         row = rows.get(owner, {'minutes_watched': 0})
         genres, rewatched = Counter(), []
-        for day, title, count, labels in items:
+        for day, title, count, labels, _ in items:
             if count <= 0 or day > today or (not day and not all_time) or (day and day < start):
                 continue
             if title and count > 1:

@@ -99,7 +99,7 @@ async function check(browser, profileName, profile, reduced, engineName) {
             await page.keyboard.press('Escape');
             await online.waitFor({state: 'hidden'});
         }
-        await board.locator('#lb-results[data-period=month][aria-busy=false]').waitFor();
+        await board.locator('#lb-results[data-period=all][aria-busy=false]').waitFor();
         await page.screenshot({path: path.join(shots, name + '-leaderboard.png'), animations: 'disabled'});
         await openApp('Music');
         await page.locator('.home-view').waitFor();

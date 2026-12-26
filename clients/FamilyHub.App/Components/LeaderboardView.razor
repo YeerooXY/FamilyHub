@@ -3,21 +3,22 @@
 @inject IJSRuntime JS
 
 <div class="leaderboard-page lb-screen" data-category="@category" aria-labelledby="view-title" @ref="surface">
-    <div class="lb-top">
-        <LeaderboardCategoryRail Selected="@category" OnSelect="SelectCategory" />
-        <LeaderboardPeriodSwitch Selected="@period" OnSelect="SelectPeriod" />
-    </div>
+    <LeaderboardRail Selected="@category" OnSelect="SelectCategory" />
     <section class="lb-main" aria-label="@L["Leaderboard"].Value">
-        <div class="lb-controls">
-            <div class="lb-audience lb-segments" role="group" aria-label="@L["Leaderboard view"].Value">
-                <button id="lb-everyone" type="button" aria-pressed="@StatsFormatting.Aria(!personal)" @onclick="() => personal = false">@L["Everyone"]</button>
-                <button id="lb-me" type="button" aria-pressed="@StatsFormatting.Aria(personal)" @onclick="() => personal = true">@Language.Culture.TextInfo.ToTitleCase(L["me"].Value)</button>
+        @if (category != "records")
+        {
+            <div class="lb-controls" data-lb-group="controls">
+                @if (category != "all" && StatChoices is { Length: > 0 } choices)
+                {
+                    <LeaderboardChoice @key="@("stat-" + category)" Id="lb-stat" Class="lb-stat" Title="Rank by" Options="choices" Selected="@(CurrentStat)" OnSelect="SelectSort" />
+                }
+                else if (category == "all" && phone == true)
+                {
+                    <LeaderboardOnlineColumn Phone="true" />
+                }
+                <LeaderboardChoice Id="lb-period" Side="end" Title="Leaderboard period" Options="LeaderboardFormatting.Periods" Selected="@period" OnSelect="SelectPeriod" />
             </div>
-            @if (phone == true)
-            {
-                <LeaderboardOnlineColumn Phone="true" />
-            }
-        </div>
+        }
         <div class="lb-feedback">
             <Notice Message="@(loading ? "Loading the leaderboard…" : null)" />
             <ServiceStatus Active="@(error is not null && !Session.ReconnectingToServer)" Title="@(needsSignIn ? "Session expired" : "Could not load the leaderboard.")"
@@ -29,7 +30,6 @@
             @if (data is { } result)
             {
                 var hidden = result.Hidden is not null;
-                var own = result.Rows.FirstOrDefault(row => row.ProfileId == Session.User);
                 var rows = hidden ? result.Rows.Where(row => row.ProfileId == Session.User).ToArray() : result.Rows;
                 <div class="lb-results-content" data-loading="@StatsFormatting.Aria(loading)" data-account-version="@accountVersion"
                      data-private="@StatsFormatting.Aria(hidden || result.Category == "wordle" && result.Period == "today")"
@@ -42,32 +42,27 @@
                     {
                         <p class="lb-message" role="status">@L["Showing the last loaded statistics."]</p>
                     }
+                    @if (result.Category == "all" && result.Boards is { Length: > 0 })
+                    {
+                        <LeaderboardOverview Result="result" OnOpen="OpenBoard" />
+                    }
+                    else if (result.Category == "records" && result.Records is { Length: > 0 } records)
+                    {
+                        <LeaderboardRecords Records="records" />
+                    }
+                    else if (result.Category is not ("all" or "records") && rows.Length > 0 && result.Stats.FirstOrDefault(stat => stat.Id == result.Sort) is { } ranked)
+                    {
+                        <LeaderboardRace Rows="rows" Stat="ranked" Category="@result.Category" Hidden="hidden" OnOpen="row => person?.Open(result, row)" />
+                    }
+                    else if (!hidden)
+                    {
+                        <p class="lb-message lb-empty-period" role="status">@L[EmptyMessage(result.Category)]</p>
+                    }
                     @foreach (var note in result.Notes.Distinct().Where(note => !string.IsNullOrWhiteSpace(note) && note != "Music rankings cover the last 12 months."))
                     {
                         <p class="lb-message" role="note">@L[note]</p>
                     }
-                    @if (!hidden && result.Category == "music" && result.Period == "all")
-                    {
-                        <p class="lb-message">@L["All-time listening uses all recorded days. Genre, song and artist use the last 12 months."]</p>
-                    }
-                    @if (personal)
-                    {
-                        <LeaderboardMePanel Result="result" Row="own" />
-                    }
-                    else if (rows.Length > 0)
-                    {
-                        <LeaderboardTable Rows="rows" Stats="result.Stats" Category="@result.Category" SelectedId="@result.Sort"
-                                          Phone="@(phone == true)" Hidden="hidden" Loading="loading" OnSelect="SelectSort" />
-                    }
-                    else if (!hidden && result.Records?.Length is not > 0)
-                    {
-                        <p class="lb-message lb-empty-period" role="status">@L[EmptyMessage(result.Category)]</p>
-                    }
                 </div>
-                @if (!hidden && result.Records is { Length: > 0 } records)
-                {
-                    <LeaderboardRecordStrip Records="records" Period="@result.Period" UserId="@(personal ? Session.User : null)" />
-                }
             }
             else if (loading)
             {
@@ -75,7 +70,8 @@
             }
         </div>
     </section>
-    @if (phone == false)
+    <LeaderboardPersonSheet @ref="person" />
+    @if (phone == false && category == "all")
     {
         <LeaderboardOnlineColumn />
     }

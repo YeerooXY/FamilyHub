@@ -1,0 +1,37 @@
+@* A small picture of each game, music and films, for the row of boards and the first page. leaderboard-pieces.css colours it. *@
+<span class="lb-icon" data-board="@Board" aria-hidden="true">
+    @switch (Board)
+    {
+        case "wordle":
+            <span class="lb-icon-tiles"><i>W</i><i>O</i><i>R</i><i>D</i></span>
+            break;
+        case "sudoku":
+            <span class="lb-icon-grid">@foreach (var digit in "5 3 7 9 1") { <i>@(digit == ' ' ? "" : digit)</i> }</span>
+            break;
+        case "topple":
+            <svg viewBox="0 0 40 40"><path class="floor" d="M20 20 34 28 20 36 6 28Z" /><path class="top" d="M20 5 29 10 20 15 11 10Z" /><path class="left" d="M11 10 20 15V30L11 25Z" /><path class="right" d="M29 10 20 15V30L29 25Z" /></svg>
+            break;
+        case "shapes":
+            <svg viewBox="0 0 32 32"><path class="one" d="M3 3h13v7h-6v13H3Z" /><path class="two" d="M18 3h11v13h-6v-6h-5Z" /><path class="three" d="M12 12h9v7h8v10H12Z" /></svg>
+            break;
+        case "wordfamilies":
+            <span class="lb-icon-groups"><i></i><i></i><i></i><i></i></span>
+            break;
+        case "music":
+            <MusicIcon Name="music" />
+            break;
+        case "movies":
+            <MusicIcon Name="film" />
+            break;
+        case "records":
+            <MusicIcon Name="trophy" />
+            break;
+        default:
+            <LeaderboardCrown />
+            break;
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Board { get; set; } = "";
+}

@@ -18,12 +18,14 @@ const profiles = [
 async function openMusicSection(page, name) {
     await page.getByRole('button', {name: /^Music\b/}).click();
     if (name === 'Leaderboard') {
+        // The Hub's icons fade out as Music opens.
+        await page.getByRole('button', {name: 'Leaderboard', exact: true}).waitFor({state: 'hidden'});
         assert.equal(await page.getByRole('button', {name: 'Leaderboard', exact: true}).count(), 0);
         assert.equal(await page.getByRole('button', {name: 'Server', exact: true}).count(), 0);
         // The leaderboard is its own app, opened from the Hub (the home button goes there).
         await page.locator('#open-hub').click();
         await page.locator('.hub-card.hub-leaderboard').click();
-        await page.getByRole('group', {name: 'Leaderboard period'}).waitFor();
+        await page.locator('#lb-period').waitFor();
         return;
     }
     await page.getByRole('button', {name: 'Profile menu'}).waitFor();
@@ -187,7 +189,7 @@ async function check(browser, profileName, profile, engineName) {
             await page.request.post(origin + '/fixture/startup/none');
             await page.reload();
             await openMusicSection(page, 'Leaderboard');
-            await page.getByRole('group', {name: 'Leaderboard period'}).waitFor();
+            await page.locator('#lb-period').waitFor();
             assert.equal(await page.getByRole('heading', {name: 'Current readings'}).count(), 0);
         }
         console.log('PASS', name);

@@ -12,14 +12,16 @@ public partial class LeaderboardView
     private DotNetObjectReference<LeaderboardView>? reference;
     private IJSObjectReference? module;
     private ElementReference surface;
-    private string category = "wordle", period = "month";
-    private string? sort, error;
-    private string DefaultSort => category == "sudoku" ? "solved" : "win_rate";
+    private string category = "all", period = "all";
+    private string? error, focusBoard;
+    // The statistic chosen on each board stays while the page is open.
+    private readonly Dictionary<string, string> sorts = [];
+    private LeaderboardPersonSheet? person;
     private (string Server, string User, bool Connected) identity;
     private LeaderboardResult? data;
     private int presentation, accountVersion;
     private bool? phone;
-    private bool loading = true, personal, disposed, needsSignIn, snapshotWarning, reconnecting;
+    private bool loading = true, disposed, needsSignIn, snapshotWarning, reconnecting;
 
     protected override Task OnInitializedAsync()
     {
@@ -28,23 +30,19 @@ public partial class LeaderboardView
         return Load();
     }
 
-    private bool refocusSort;
+    // A streak of one day says nothing.
+    private (string Value, string Label)[] StatChoices => data is { } shown && shown.Category == category
+        ? [.. shown.Stats.Where(stat => period != "today" || stat.Id != "longest_streak").Select(stat => (stat.Id, LeaderboardFormatting.StatLabel(stat.Id)))]
+        : CurrentStat is { } stat ? [(stat, LeaderboardFormatting.StatLabel(stat))] : [];
+
+    private string? CurrentStat => sorts.GetValueOrDefault(category) ?? LeaderboardFormatting.DefaultStat(category) ?? (data?.Category == category ? data.Sort : null);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // The table is inert while it reloads, which drops focus from the column header that was used.
-        if (refocusSort && !loading && data is { } shown)
+        if (focusBoard is { } board && module is not null)
         {
-            refocusSort = false;
-            try
-            {
-                // The new table can appear a moment after this render (the crossfade swaps it in), so try again briefly.
-                for (var attempt = 0; attempt < 4 && !disposed && module is not null; attempt++)
-                {
-                    if (await module.InvokeAsync<bool>("restoreSortFocus", "lb-sort-" + shown.Sort)) break;
-                    await Task.Delay(60);
-                }
-            }
+            focusBoard = null;
+            try { await module.InvokeVoidAsync("focusBoard", board); }
             catch (JSDisconnectedException) { }
         }
         if (!firstRender) return;
@@ -86,7 +84,6 @@ public partial class LeaderboardView
     {
         if (category == value) return Task.CompletedTask;
         category = value;
-        sort = null;
         return ChangeSelection();
     }
 
@@ -94,15 +91,23 @@ public partial class LeaderboardView
     {
         if (period == value) return Task.CompletedTask;
         period = value;
+        if (value == "today" && sorts.GetValueOrDefault(category) == "longest_streak") sorts.Remove(category);
         return ChangeSelection();
     }
 
     private Task SelectSort(string value)
     {
-        if ((sort ?? DefaultSort) == value) return Task.CompletedTask;
-        sort = value;
-        refocusSort = true;
+        if (CurrentStat == value) return Task.CompletedTask;
+        sorts[category] = value;
         return ChangeSelection();
+    }
+
+    // The pressed row disappears with the first page, so the board's own button takes the focus.
+    private Task OpenBoard(LeaderboardBoard board)
+    {
+        focusBoard = board.Category;
+        sorts[board.Category] = board.Stat.Id;
+        return SelectCategory(board.Category);
     }
 
     private Task ChangeSelection()
@@ -137,7 +142,8 @@ public partial class LeaderboardView
         using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         active = request;
         var token = request.Token;
-        var (requestedCategory, requestedPeriod, requestedSort) = (category, period, category is "wordle" or "sudoku" ? sort ?? DefaultSort : sort);
+        var (requestedCategory, requestedPeriod, requestedSort) = (category, period, sorts.GetValueOrDefault(category) ?? LeaderboardFormatting.DefaultStat(category));
+        if (requestedCategory == "records") requestedPeriod = "all";
         var requestedAccount = (Session.Server, Session.User);
         loading = !quietly;
         if (!quietly) { error = null; snapshotWarning = false; }
@@ -159,7 +165,8 @@ public partial class LeaderboardView
                     result.Rows.Any(row => row is null || row.Values is null || string.IsNullOrWhiteSpace(row.ProfileId)) ||
                     result.Rows.Select(row => row.ProfileId).Distinct().Count() != result.Rows.Length ||
                     result.Records is { } records && (records.Any(record => record is null || string.IsNullOrWhiteSpace(record.Id)) ||
-                        records.Select(record => record.Id).Distinct().Count() != records.Length))
+                        records.Select(record => record.Id).Distinct().Count() != records.Length) ||
+                    result.Boards is { } boards && boards.Any(board => board?.Stat is null || board.Rows is null))
                     throw new JsonException("Invalid leaderboard response.");
                 if (data is null || data.Category != result.Category || data.Period != result.Period || data.Sort != result.Sort)
                     presentation++;
@@ -213,6 +220,9 @@ public partial class LeaderboardView
         "music" => "Listen with history enabled to appear for this period.",
         "movies" => "Watch a movie to appear for this period.",
         "sudoku" => "Solve a Sudoku puzzle to appear for this period.",
+        "topple" or "shapes" => "Solve a board to appear for this period.",
+        "wordfamilies" => "Find all four groups to appear for this period.",
+        "all" => "Play, listen or watch to appear for this period.",
         _ => "Records appear here as your family plays, listens and watches."
     };
 

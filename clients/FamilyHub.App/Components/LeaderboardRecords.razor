@@ -1,0 +1,83 @@
+@using System.Globalization
+@inject MusicSession Session
+
+@* Every record once, the newest first and largest. Each shows what it was: the word, the films, the song or the days. *@
+<ul class="lb-records" aria-label="@L["Records"].Value">
+    @foreach (var (record, held) in Newest)
+    {
+        var fresh = record == Newest[0].Record;
+        <li @key="record.Id" class="@(fresh ? "lb-record lb-newest" : "lb-record")" data-record="@record.Id">
+            <span class="lb-record-art">@Art(record, held)</span>
+            <div class="lb-record-text">
+                <h3>@L[LeaderboardFormatting.RecordTitle(record)]</h3>
+                <strong>@LeaderboardFormatting.Value(L, Language, held.Value, Unit(record))</strong>
+                @if (What(held) is { Length: > 0 } what) { <span>@what</span> }
+                <span class="lb-record-who">
+                    @if (Id(held.Holder) is { } holder)
+                    {
+                        <ProfileAvatar Profile="LeaderboardFormatting.Profile(Session, holder, held.Holder!.Name)" Size="24" ShowCrown="false" />
+                    }
+                    <b>@(Id(held.Holder) is null ? L["Whole family"].Value : held.Holder!.Name)</b>
+                    <span>@(held.Detail?.Start is null && held.Day is { Length: > 0 } day ? StatsFormatting.ExactDay(Language, day) : "")</span>
+                </span>
+                @if (Ahead(record, held) is { } ahead) { <span class="lb-gap">@ahead</span> }
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public LeaderboardRecord[] Records { get; set; } = [];
+    private const int MostDays = 28;
+
+    private (LeaderboardRecord Record, LeaderboardHolding Held)[] Newest = [];
+
+    protected override void OnParametersSet() => Newest = [.. Records.Where(record => record.AllTime is { Holder: not null })
+        .Select(record => (record, record.AllTime!)).OrderByDescending(item => item.Item2.Day, StringComparer.Ordinal)];
+
+    private static string? Id(LeaderboardHolder? holder) => holder?.ProfileId ?? holder?.Id;
+    private static string? Unit(LeaderboardRecord record) => LeaderboardFormatting.RecordUnit(record.Id);
+
+    private string? What(LeaderboardHolding held)
+    {
+        if (held.Detail is not { } detail) return null;
+        if (detail.Start is { } start)
+            return start == held.Day ? StatsFormatting.ExactDay(Language, start)
+                : L["{0} to {1}", StatsFormatting.DayLabel(Language, start), StatsFormatting.ExactDay(Language, held.Day ?? "")].Value;
+        if (detail.Films is { Length: > 0 } films) return string.Join(", ", films);
+        if (detail.Song is { } song) return detail.Artist is { } artist ? L["Mostly {0} by {1}", song, artist].Value : L["Mostly {0}", song].Value;
+        return detail.Guesses is { } guesses ? L[guesses == 1 ? "On the first guess" : "In {0} guesses", guesses].Value : null;
+    }
+
+    private string? Ahead(LeaderboardRecord record, LeaderboardHolding held)
+    {
+        if (held.Next is not { Holder: { } next } second || LeaderboardFormatting.Number(held.Value) is not { } best
+            || LeaderboardFormatting.Number(second.Value) is not { } other) return null;
+        var difference = Math.Abs(best - other);
+        return difference == 0 ? L["Level with {0}", next.Name].Value
+            : L["{0} ahead of {1}", LeaderboardFormatting.NumberValue(L, Language, difference, Unit(record) == "words" ? null : Unit(record)), next.Name].Value;
+    }
+
+    private RenderFragment Art(LeaderboardRecord record, LeaderboardHolding held) => @<text>
+        @if (held.Detail?.Word is { Length: > 0 } word)
+        {
+            <span class="lb-word" aria-label="@word">@foreach (var letter in word.ToUpperInvariant()) { <i aria-hidden="true">@letter</i> }</span>
+        }
+        else if (held.Detail?.Start is not null && LeaderboardFormatting.Number(held.Value) is { } days)
+        {
+            <span class="lb-days" aria-hidden="true">@for (var at = 0; at < Math.Min(MostDays, days); at++) { <i></i> }</span>
+        }
+        else if (held.Detail?.Films is { Length: > 0 } films)
+        {
+            <span class="lb-posters" aria-hidden="true">@foreach (var film in films.Take(2)) { <i>@StringInfo.GetNextTextElement(film).ToUpperInvariant()</i> }</span>
+        }
+        else if (record.Category == "music")
+        {
+            <span class="lb-disc" aria-hidden="true"></span>
+        }
+        else
+        {
+            <LeaderboardIcon Board="@record.Category" />
+        }
+    </text>;
+}

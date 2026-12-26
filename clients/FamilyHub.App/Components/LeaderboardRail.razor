@@ -1,0 +1,13 @@
+<nav class="lb-rail" aria-label="@L["Leaderboard categories"].Value" data-lb-group="categories">
+    @foreach (var (value, label) in LeaderboardFormatting.Categories)
+    {
+        <button type="button" id="@("lb-board-" + value)" aria-pressed="@StatsFormatting.Aria(Selected == value)" @onclick="() => OnSelect.InvokeAsync(value)">
+            <LeaderboardIcon Board="@value" /><span>@L[label]</span>
+        </button>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public string Selected { get; set; } = "";
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+}

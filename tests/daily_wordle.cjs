@@ -161,8 +161,11 @@ async function dailyPlay(name, engine, options) {
         await page.locator('#open-hub').click();
         await page.locator('.hub-card.hub-leaderboard').click();
         const leaderboard = page.locator('.leaderboard-page');
-        await leaderboard.getByRole('button', {name: 'Today', exact: true}).click();
-        await leaderboard.locator('#lb-results[data-period=today] .lb-ranking-row').filter({hasText: 'June'}).waitFor();
+        await leaderboard.locator('#lb-board-wordle').click();
+        await leaderboard.locator('.lb-race[data-board=wordle]').waitFor();
+        await leaderboard.locator('#lb-period').click();
+        await leaderboard.locator('#lb-period-today').click();
+        await leaderboard.locator('#lb-results[data-period=today] #lb-lane-june').waitFor();
         if (capture) await leaderboard.screenshot({path: path.join(capture, name + '-leaderboard.png')});
         assert.deepEqual(errors, []);
         console.log(name + ' Wordle board, guesses, conflict, results, theme and focus passed');
@@ -424,8 +427,12 @@ async function ordinaryWinReview(name, engine, options) {
         await page.keyboard.press('Enter');
         await result.getByText('A strong opening word. It tests common letters in useful places.').waitFor();
         assert(await book.evaluate(node => node === document.activeElement));
+        // The open meaning offers the words that were possible, between the two badges.
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'dw-inspect-possible-open', name + ' reaches the possible words');
         await page.keyboard.press('Tab');
         assert(await best.evaluate(node => node === document.activeElement));
+        await page.keyboard.press('Shift+Tab');
         await page.keyboard.press('Shift+Tab');
         assert(await book.evaluate(node => node === document.activeElement));
         await page.keyboard.press('Space');
