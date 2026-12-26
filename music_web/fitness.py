@@ -14,6 +14,7 @@ from .state import state_path
 from .sudoku_kind import clean_sudoku
 from .shapes_kind import clean_shapes
 from .topple_kind import clean_topple
+from .training_kind import clean_training
 from .wordfamilies_kind import clean_wordfamilies
 
 ID = re.compile(r"[a-f0-9]{32}")
@@ -50,7 +51,7 @@ def clean_weighin(data):
 CLEANERS = {"beep": clean_beep, "weighin": clean_weighin, "lift": clean_lift, "program": clean_program, "cardio": clean_cardio,
             "activity": clean_activity,
             "profile": clean_profile, "setup": clean_setup, "goal": clean_goal, "plan": clean_plan, "workout": clean_workout, "sudoku": clean_sudoku,
-            "wordfamilies": clean_wordfamilies, "shapes": clean_shapes, "topple": clean_topple}
+            "wordfamilies": clean_wordfamilies, "shapes": clean_shapes, "topple": clean_topple, "training": clean_training}
 
 
 class FitnessStore:
