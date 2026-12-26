@@ -13,6 +13,7 @@ from time import monotonic
 from flask import abort, g, jsonify, request
 from . import movie_import
 from . import movie_search
+from . import release_safety
 from . import tmdb
 from ..sources import torrent_seeding
 from ..library.catalog_search import NoRedirect
@@ -56,7 +57,8 @@ def register(app, ctx):
             snapshot = queue_cache
         if snapshot is None:
             snapshot = dict(available=False, reason='The download server is unavailable.')
-        jobs = [*audio_items(g.user), *youtube.items()]
+        jobs = [*audio_items(g.user), *youtube.items(),
+                *release_safety.download_items(release_safety.refusals(cfg, movie_import.DATABASE), g.user)]
         if jobs:
             snapshot = dict(available=True, items=[*jobs, *snapshot.get('items', [])])
         response = jsonify(snapshot)
@@ -277,6 +279,13 @@ def register(app, ctx):
         entry = ctx.grabs.find(ref, g.user, indexer, clock=monotonic)
         if not entry or not ctx.limits.usable((indexer,), g.user):
             return jsonify(error='This release is no longer available. Search again.'), 404
+        if movie_import.job_key(entry[4], entry[5]) in release_safety.refusals(cfg, movie_import.DATABASE):
+            return jsonify(error='This copy was a fake. Choose another one.'), 409
+        details = cached_search(('film-release', entry[7]), 3600, lambda: tmdb_get(
+            f'movie/{entry[7]}', poster_key, {'append_to_response': 'release_dates'}) or None) if entry[7] else None
+        if home := release_safety.cinema_only(details):
+            return jsonify(error=release_safety.cinema_message(home)), 409
+        minutes = (details or {}).get('runtime')
         release = {'guid': entry[2], 'indexerId': indexer}
 
         def grab(payload):
@@ -290,7 +299,8 @@ def register(app, ctx):
                     return error.code, error.read(8192).lower()
 
         try:
-            forget_request = movie_import.record_request(cfg, entry[4], entry[5], g.user)
+            forget_request = movie_import.record_request(cfg, entry[4], entry[5], g.user,
+                                                         minutes=minutes if type(minutes) is int and minutes > 0 else None)
         except (OSError, ValueError, sqlite3.Error):
             return jsonify(error='The server could not save this download. Try again.'), 503
         try:

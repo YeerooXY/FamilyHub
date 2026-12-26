@@ -69,12 +69,12 @@ class GrabRefs:
             for row in rows:
                 guid, indexer = row.pop('guid'), row.pop('indexerId')
                 title, torrent_hash = row.pop('torrent_title'), row.pop('torrent_hash')
-                learning = row.pop('learning', None)
+                learning, film = row.pop('learning', None), row.pop('film', None)
                 if type(indexer) is int and indexer in allowed_indexers:
                     row['indexerId'] = indexer
                 if isinstance(guid, str) and 0 < len(guid) <= 8192 and 'indexerId' in row:
                     ref = secrets.token_urlsafe(18)
-                    self.refs[ref] = (user, indexer, guid, now + self.seconds, title, torrent_hash, learning)
+                    self.refs[ref] = (user, indexer, guid, now + self.seconds, title, torrent_hash, learning, film)
                     row.update(guid=ref, indexerId=indexer)
             while len(self.refs) > self.limit:
                 del self.refs[next(iter(self.refs))]

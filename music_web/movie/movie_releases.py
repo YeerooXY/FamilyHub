@@ -15,6 +15,7 @@ from time import monotonic
 from flask import Response, g, jsonify, request
 from . import movie_import
 from . import movie_search
+from . import release_safety
 from ..sources import release_picker
 from ..library.catalog_search import NoRedirect
 from .movie_aliases import fold
@@ -153,6 +154,7 @@ def register(app, ctx):
         if prefetch and not key:
             return jsonify(prefetched=False)
         film, queries, minutes = None, [], None
+        matched_key, matched_film = None, None
         if key:
             try:
                 film = ctx.movie_index.film(*key)
@@ -238,7 +240,6 @@ def register(app, ctx):
                 all_failed = bool(phase_indexers) and unavailable == len(phase_indexers) and not extra
                 unavailable += extra is None
                 matched_key = film_key(metadata.get('kind'), metadata.get('tmdb_id'))
-                matched_film = None
                 if matched_key:
                     try:
                         matched_film = ctx.movie_index.film(*matched_key)
@@ -266,6 +267,15 @@ def register(app, ctx):
         log.info('Release search results=%d unavailable_sources=%d', len(rows), unavailable)
         if all_failed and (slow or not later_indexers):
             return jsonify(error='The sources did not respond. Try again.'), 503
+        refused = release_safety.refusals(cfg, movie_import.DATABASE)
+        rows = [row for row in rows if movie_import.job_key(row['torrent_title'], row['torrent_hash']) not in refused]
+        # Which film each row is, so the download can check its length and whether it is out yet.
+        found, found_key = (film, key) if queries else (matched_film, matched_key)
+        if found and found_key[0] == 'movie':
+            names = film_name_patterns(found)
+            for row in rows:
+                if queries or release_matches(found, names, row['torrent_title']):
+                    row['film'] = found_key[1]
         # The server ranks: the three recommended releases, as positions in the result list (3 Dec 2026).
         for position, row in enumerate(rows):
             row['rank_index'] = position

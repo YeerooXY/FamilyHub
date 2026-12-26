@@ -205,6 +205,8 @@ class FilmIndexRoutes(Base):
         searches, grabbed = [], []
 
         def upstream(req, timeout):
+            if 'themoviedb' in req.full_url:
+                return upstream_json({})
             if req.get_method() == 'POST':
                 grabbed.extend(json.loads(req.data))
                 return BytesIO()

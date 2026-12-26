@@ -24,6 +24,7 @@ from ..library import audio_tracks
 from . import movie_sound
 from . import movie_subtitle_import
 from . import movie_subtitles
+from . import release_safety
 from .movie_import_paths import (EPISODE, SEASON, VIDEO, episode_code, plan, related_files, release_files, release_title,
                                  safe_parts)
 from .movie_search import plain_title
@@ -40,6 +41,7 @@ DATABASE = '.movie-imports.sqlite3'
 COMPLETE_STATES = {'uploading', 'stalledUP', 'forcedUP', 'queuedUP', 'pausedUP', 'stoppedUP'}
 TORRENT_ERRORS = (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, OverflowError)
 REQUESTS = 'CREATE TABLE IF NOT EXISTS download_requests (key TEXT PRIMARY KEY, profile TEXT, expires INTEGER)'
+LENGTHS = 'CREATE TABLE IF NOT EXISTS film_lengths (key TEXT PRIMARY KEY, minutes INTEGER)'  # of the films in REQUESTS
 TORRENT_HASH = re.compile(r'[a-f0-9]{40}|[a-f0-9]{64}', re.I)
 
 
@@ -67,7 +69,7 @@ def job_key(title, ident):
     return ident or ('title:' + plain_title(title).casefold().removesuffix(' hun'))
 
 
-def record_request(cfg, title, ident, profile):
+def record_request(cfg, title, ident, profile, minutes=None):
     """Remembers who asked for a release until it is in the library. Returns a function that forgets it again."""
     settings = (cfg.get('MOVIE_DOWNLOADS') or {}).get('import') or {}
     if settings.get('enabled') is not True or settings.get('dry_run') is True:
@@ -78,8 +80,12 @@ def record_request(cfg, title, ident, profile):
     key, expires = job_key(title, ident), time() + 30 * 86400
     with closing(sqlite3.connect(path, timeout=2)) as db, db:
         db.execute(REQUESTS)
+        db.execute(LENGTHS)
         db.execute('DELETE FROM download_requests WHERE expires <= ?', (time(),))
         db.execute('INSERT OR REPLACE INTO download_requests VALUES (?, ?, ?)', (key, profile, expires))
+        db.execute('DELETE FROM film_lengths WHERE key = ? OR key NOT IN (SELECT key FROM download_requests)', (key,))
+        if minutes:
+            db.execute('INSERT INTO film_lengths VALUES (?, ?)', (key, minutes))
 
     def forget():
         if path.is_symlink():
@@ -213,10 +219,21 @@ def import_sound(video, source, files, ffmpeg, ffprobe):
 
 
 class MovieImport:
-    def __init__(self, path, roots, torrents, files, refresh, ffmpeg=None, ffprobe=None):
+    def __init__(self, path, roots, torrents, files, refresh, ffmpeg=None, ffprobe=None, delete=None):
         self.path, self.roots = path, roots
         self.torrents, self.files, self.refresh = torrents, files, refresh
-        self.ffmpeg, self.ffprobe = ffmpeg, ffprobe
+        self.ffmpeg, self.ffprobe, self.delete = ffmpeg, ffprobe, delete
+
+    def refuse(self, db, row, ident, request, reason):
+        """Removes a fake with its files. The record comes first, so the person hears of it and nobody picks it again."""
+        log.warning('Movie import refused %s: %s', ident, reason)
+        release_safety.refuse(db, ident, row['name'], request[2], reason)
+        if self.delete is None:
+            return
+        self.delete(ident)
+        forget(self.roots[0], ident)
+        with db:
+            db.execute('DELETE FROM download_requests WHERE key = ? AND expires = ?', request[:2])
 
     def import_tracks(self, row, files, entries):
         if not hasattr(os, 'O_PATH') or not hasattr(os, 'O_NOFOLLOW'):
@@ -258,6 +275,8 @@ class MovieImport:
             if not dry_run:
                 db.execute('DROP TABLE IF EXISTS download_options')  # the two switches of 3.7.0 and earlier
                 db.execute(REQUESTS)
+                db.execute(LENGTHS)
+                db.execute(release_safety.REFUSED)
                 db.execute('CREATE TABLE IF NOT EXISTS library_files (path TEXT PRIMARY KEY, profile TEXT, release TEXT)')
                 db.execute('CREATE TABLE IF NOT EXISTS subtitle_imports (path TEXT, language TEXT, torrent TEXT, '
                            'PRIMARY KEY (path, language))')
@@ -273,28 +292,44 @@ class MovieImport:
                 if not isinstance(ident, str) or not TORRENT_HASH.fullmatch(ident):
                     continue
                 state = row.get('state')
-                if (row.get('category') != CATEGORY or row.get('progress') != 1 or row.get('amount_left') != 0 or
-                        not isinstance(state, str) or state not in COMPLETE_STATES):
+                if row.get('category') != CATEGORY:
+                    continue
+                complete = (row.get('progress') == 1 and row.get('amount_left') == 0 and
+                            isinstance(state, str) and state in COMPLETE_STATES)
+                if dry_run and not complete:
                     continue
                 ident = ident.lower()
                 try:
                     if db.execute('SELECT 1 FROM imported WHERE hash = ?', (ident,)).fetchone():
                         continue
                     files = self.files(ident)
+                    request = (None, None, None, None) if dry_run else db.execute(
+                        'SELECT key, expires, profile, (SELECT minutes FROM film_lengths f WHERE f.key = r.key) '
+                        'FROM download_requests r WHERE key IN (?, ?) AND expires > ? '
+                        'ORDER BY key = ? DESC LIMIT 1', (ident, job_key(row['name'], ''), time(), ident)
+                    ).fetchone() or (None, None, None, None)
+                    # The list of files is known long before they are here, so a program is stopped while it downloads.
+                    if found := release_safety.program(files):
+                        if dry_run:
+                            log.info('Movie import would refuse %s: it holds a program.', ident)
+                        else:
+                            self.refuse(db, row, ident, request, 'it contained a program, ' + found[-60:])
+                        continue
+                    if not complete:
+                        continue
                     if not dry_run:
                         row, files = unpacked(row, files, self.roots[0])
                     entries = plan(row, files, self.roots)
                     if dry_run:
                         import_plan(entries, True)
                         continue
-                    keys = (ident, job_key(row['name'], ''))
+                    if len(entries) == 1 and entries[0][3] is None and (
+                            reason := release_safety.wrong_length(self.ffprobe, entries[0][0], request[3])):
+                        self.refuse(db, row, ident, request, reason)
+                        continue
                     known = {str(video) for _, video, _, _ in entries if db.execute(
                         'SELECT 1 FROM subtitle_imports WHERE path = ? AND language = ? AND torrent = ?',
                         (str(video), '', ident)).fetchone()}
-
-                    request = db.execute('SELECT key, expires, profile FROM download_requests '
-                                         'WHERE key IN (?, ?) AND expires > ? ORDER BY key = ? DESC LIMIT 1',
-                                         (*keys, time(), ident)).fetchone() or (None, None, None)
 
                     def remember(source, video, code):
                         # A season's episodes keep their own names; a film's file often has a short one.
@@ -374,10 +409,16 @@ def start(config, qb_url, jellyfin_url):
                     with urllib.request.build_opener(NoRedirect).open(request, timeout=8):
                         pass
 
+                def delete(ident):
+                    request = urllib.request.Request(qb_url + '/api/v2/torrents/delete', headers={'Referer': qb_url + '/'},
+                                                     data=urllib.parse.urlencode(dict(hashes=ident, deleteFiles='true')).encode())
+                    with opener.open(request, timeout=15):
+                        pass
+
                 importer = MovieImport(database, roots,
                     lambda: read('info?category=' + CATEGORY),
                     lambda ident: read('files?hash=' + ident),
-                    refresh if valid_key else None, ffmpeg, ffprobe)
+                    refresh if valid_key else None, ffmpeg, ffprobe, delete)
                 importer.poll(dry_run)
             except urllib.error.HTTPError as error:
                 error.close()

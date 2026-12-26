@@ -18,6 +18,7 @@ from time import monotonic, time
 
 from ..library.audio_tracks import COMMENT, DATA, LANGUAGES as NAMES, SEASON
 from ..sources.torrent_clients import Prowlarr, Qbittorrent, torrent_info
+from . import release_safety
 from .movie_import import CATEGORY as FILMS, COMPLETE_STATES
 from .movie_import_paths import EPISODE, VIDEO, YEAR, episode_code, release_videos, safe_parts
 from .movie_sound import add_language, by_language
@@ -257,7 +258,7 @@ class SoundFinder:
             self.attempts.failed(copy.guid, 'download', '')  # this one again in a few days, and another one meanwhile
             self.save(copy, 'refused')
             return False
-        if not any(Path(file['name']).suffix.lower() in VIDEO | {'.rar'} for file in files):
+        if release_safety.program(files) or not any(Path(file['name']).suffix.lower() in VIDEO | {'.rar'} for file in files):
             self.save(copy, 'unmatched')
             return True
         self.save(copy, 'loading')  # before it is sent, so a restart in between cannot fetch it twice
