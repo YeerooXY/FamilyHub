@@ -29,7 +29,7 @@ public partial class DailyWordle
 
     private void NoteGuessedWord(string guess)
     {
-        if (guessedWords?.Add(guess.ToLowerInvariant()) == true) ShowToast("New word", true);
+        if (guessedWords?.Add(guess.ToLowerInvariant()) == true) { ShowToast("New word", true); JS.PlayGameSound("newword", 60); }
     }
 
     private void OpenGuessedWords() { guessedWordsOpen = true; showGuessedWords = true; }

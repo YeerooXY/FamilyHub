@@ -10,6 +10,16 @@
 
 [Record](lock-screen-and-editors-2026-12-25/README.md). Real phones and a real Mac remain.
 
+## 27 December 2026 A game in progress at midnight, and a sound for every action
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| Sudoku, Topple, Shapes and Word Families over midnight: started, untouched, finished, restarted, one more day later | Windows Chromium, Mac WebKit, Pixel 7 and iPhone 13 (emulated). The date chip replaces the day name; the board keeps its place. Dark theme, English; the light theme and Hungarian were not rendered. | None added. | Unchanged. | The chip's text. |
+| Wordle over midnight: half a word, a finished one, a free-play word, a guess still waiting to be sent, "Play today's word" | Same profiles. | None added. | On the board after the button. | The button's text. |
+| Game sounds: every action in five games, training, sharing, the switch off | Not visual. | Tiles and the wheel follow the animation. | Not changed. | Not changed. |
+
+[Record](game-sounds-2026-12-27/README.md). Real phones, a real Mac and listening to the sounds remain.
+
 ## 26 December 2026 Training in Sudoku, Topple and Shapes, and game sounds
 
 | Screen or state | Layout | Motion | Focus | Announcements |

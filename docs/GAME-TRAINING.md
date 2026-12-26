@@ -41,4 +41,4 @@ The first board of a pattern has only these tiles, and Show me lights the tiles 
 
 ## Sounds
 
-`wwwroot/game-sounds.js` plays 23 short recordings made with Codex's sound model (`wwwroot/sounds`): stone in Topple, pencil and eraser in Sudoku, wood in the Shapes lessons, and the marks for right, wrong, solved and a new best. Shapes has its own wood sounds for picking up, putting back, turning, flipping, a piece that does not fit, a hint and Clear all; a piece set down keeps its synthesized plop. Settings, General, Game sounds switches all of them off on a device.
+See [Game sounds](GAME-SOUNDS.md).

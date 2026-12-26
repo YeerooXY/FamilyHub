@@ -36,9 +36,12 @@ public partial class WordFamiliesView : IAsyncDisposable
     private string CurrentKey => $"wordfamilies-{Session.User}-current";
 
     private bool Finished => game.Finished || elsewhere is not null;
-    private bool DailyFinished => game.Daily && Finished || results.Any(result => result.Seed == WordFamilies.DailySeed(today));
+    private bool DailyFinished => game.Daily && Finished && !PastDaily || results.Any(result => result.Seed == WordFamilies.DailySeed(today));
 
     // Found groups in the order found; after a loss the rest appear one by one; a game finished elsewhere shows all four.
+    private bool PastDaily => game.Daily && game.Puzzle.Seed != WordFamilies.DailySeed(today);
+    // Yesterday's words stay on the board while someone is in the middle of them.
+    private bool PastInProgress => PastDaily && !Finished && DailyBoard.Stays(game.Puzzle.Seed, game.Guesses.Count > 0 || selected.Count > 0, today);
     private IEnumerable<WordFamily> ShownGroups => elsewhere is not null && !game.Finished
         ? game.Puzzle.Groups.OrderBy(group => group.Level)
         : game.FoundGroups.Concat(revealed.Select(level => game.Puzzle.Groups.First(group => group.Level == level)));
@@ -50,7 +53,7 @@ public partial class WordFamiliesView : IAsyncDisposable
         today = LocalDay(Clock.GetUtcNow());
         shares = new(Session, "word-families");
         var current = Preferences.Default.Get(CurrentKey, "");
-        if (!WordFamilies.TryParseDaily(current, out _) && Load(current) is { Daily: false, Finished: false } saved) Use(saved);
+        if (Load(current) is { Finished: false } saved && (!saved.Daily || DailyBoard.Stays(current, saved.Guesses.Count > 0, today))) Use(saved);
         else Begin(WordFamilies.DailySeed(today), true);
     }
 
@@ -106,10 +109,11 @@ public partial class WordFamiliesView : IAsyncDisposable
     private void RefreshDay()
     {
         var date = LocalDay(Clock.GetUtcNow());
-        if (date == today || checking || disposed) return;
-        today = date;
-        Recompute();
-        if (game.Daily || Finished)
+        if (disposed || checking) return;
+        var changed = date != today;
+        if (changed) { today = date; Recompute(); }
+        if (!changed && !PastDaily) return;
+        if ((game.Daily || Finished) && !PastInProgress)
         {
             Pause();
             Save();
@@ -178,10 +182,12 @@ public partial class WordFamiliesView : IAsyncDisposable
     private void Toggle(string word)
     {
         if (Finished || checking) return;
-        if (!selected.Remove(word))
+        if (selected.Remove(word)) JS.PlayGameSound("carddrop");
+        else
         {
-            if (selected.Count >= WordFamilies.Size) { announcement = L["Four words are picked. Check them or clear one first."].Value; return; }
+            if (selected.Count >= WordFamilies.Size) { JS.PlayGameSound("nofit"); announcement = L["Four words are picked. Check them or clear one first."].Value; return; }
             selected.Add(word);
+            JS.PlayGameSound("cardpick");
         }
         announcement = "";
     }
@@ -190,6 +196,7 @@ public partial class WordFamiliesView : IAsyncDisposable
     {
         if (checking || selected.Count == 0) return;
         selected.Clear();
+        JS.PlayGameSound("cardsweep");
         announcement = L["Selection cleared."].Value;
     }
 
@@ -197,6 +204,7 @@ public partial class WordFamiliesView : IAsyncDisposable
     {
         if (Finished || checking) return;
         game.Shuffle(Random.Shared);
+        JS.PlayGameSound("cardshuffle");
         Save();
         announcement = L["Words shuffled."].Value;
     }
@@ -227,6 +235,10 @@ public partial class WordFamiliesView : IAsyncDisposable
                 shake = true;
                 break;
         }
+        JS.PlayGameSound(game.Won ? game.Mistakes == 0 ? "best" : "solved" : game.Lost ? "lost" : result switch
+        {
+            WordGuess.Found => "group", WordGuess.OneAway => "almost", WordGuess.Repeated => "nofit", _ => "wrong"
+        });
         if (game.Finished) focusSelector = "#wf-done-title";
         Save();
         StateHasChanged();
@@ -237,7 +249,8 @@ public partial class WordFamiliesView : IAsyncDisposable
         }
         if (game.Finished) await Finish();
         checking = false;
-        RefreshDay();
+        // A finished board stays on screen; the new day's words come when the person comes back or opens them.
+        if (LocalDay(Clock.GetUtcNow()) is var date && date != today) { today = date; Recompute(); }
         StateHasChanged();
     }
 
@@ -253,6 +266,7 @@ public partial class WordFamiliesView : IAsyncDisposable
             {
                 revealed.Add(level);
                 newGroup = level;
+                JS.PlayGameSound("carddrop");
                 StateHasChanged();
                 if (!await Wait(RevealMs)) return;
             }
@@ -328,6 +342,7 @@ public partial class WordFamiliesView : IAsyncDisposable
         Pause();
         Save();
         Begin(seed, daily);
+        JS.PlayGameSound("newboard");
         Resume();
         StateHasChanged();
         await Task.Yield();

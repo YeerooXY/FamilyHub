@@ -4,7 +4,7 @@ using FamilyHub.Client.Core;
 namespace FamilyHub.App.Components;
 
 // New puzzles that were started and left wait in the New puzzle window. Each one is saved on the device like the game on
-// screen; this list only remembers which ones there are, the last played first.
+// screen; this list only remembers which ones there are, the last played first. A daily puzzle joins once its day is over.
 public partial class SudokuView
 {
     private const int UnfinishedKept = 12;
@@ -20,7 +20,7 @@ public partial class SudokuView
 
     private void RememberUnfinished()
     {
-        if (daily) return;
+        if (daily && IsToday(puzzle.Seed)) return;
         var before = UnfinishedSeeds();
         var seeds = before.Where(seed => seed != puzzle.Seed).ToList();
         if (HasEntries && !solved) seeds.Insert(0, puzzle.Seed);

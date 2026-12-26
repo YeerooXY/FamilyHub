@@ -21,7 +21,7 @@
             </div>
         </header>
         <div class="sd-context">
-            <span class="sd-chip" role="status" aria-atomic="true"><span @key="game.Puzzle.Seed">@(SharedFrom is { } from ? SharedText.Puzzle(L, from) : L[game.Daily ? "Today's puzzle" : "Free play"].Value)</span></span>
+            <span class="sd-chip" role="status" aria-atomic="true"><span @key="game.Puzzle.Seed">@(SharedFrom is { } from ? SharedText.Puzzle(L, from) : (PastDaily && WordFamilies.TryParseDaily(game.Puzzle.Seed, out var past) ? past.ToString(Language.Hungarian ? "MMM d." : "ddd d MMM", Language.Culture) : L[game.Daily ? "Today's puzzle" : "Free play"].Value))</span></span>
             @if (!game.Daily)
             {
                 <GameShareButton Game="word-families" Puzzle="@game.Puzzle.Seed" Name="@L["Word Families"].Value" />

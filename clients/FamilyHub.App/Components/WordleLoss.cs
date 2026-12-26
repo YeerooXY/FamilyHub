@@ -54,6 +54,7 @@ public partial class DailyWordle
         if (!showRoulette || module is null) return;
         showRoulette = false;
         await module.InvokeVoidAsync("open", rouletteDialog);
+        await module.InvokeVoidAsync("wheel", rouletteDialog);
     }
 
     private async Task RouletteClosed()

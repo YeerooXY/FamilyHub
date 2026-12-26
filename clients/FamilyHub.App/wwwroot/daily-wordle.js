@@ -1,3 +1,6 @@
+import {hush, play, quiet} from './game-sounds.js';
+export {reveal, wheel} from './wordle-sounds.js';
+
 const handles = new WeakMap();
 const themeKey = 'familyhub:wordle-theme';
 
@@ -91,6 +94,7 @@ export function unbind(surface) {
         handle.abort.abort();
     }
     handles.delete(surface);
+    hush();
 }
 
 export function updateReset(surface, nextReset) {
@@ -175,6 +179,7 @@ export function open(dialog, openerId) {
     }, {signal: backdrop.signal});
     dialog.addEventListener('close', () => {
         backdrop.abort();
+        quiet('close');
         const restoredByBrowser = document.activeElement === before && before !== opener;
         if (document.activeElement === document.body || dialog.contains(document.activeElement) || restoredByBrowser
             || dialog.hasAttribute('data-return-focus')) {
@@ -186,6 +191,7 @@ export function open(dialog, openerId) {
         }
     }, {once: true});
     dialog.showModal();
+    play('open');
     dialog.querySelector('button')?.focus({preventScroll: true});
 }
 

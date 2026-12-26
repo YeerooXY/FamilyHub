@@ -27,6 +27,13 @@ internal static class SharedGameChecks
         try { SharedGames.Link("http://x", new("wordle", "toolong", "alex")); } catch (ArgumentException) { threw = true; }
         Check(threw, "An invalid puzzle cannot be shared");
 
+        // A daily board in progress at midnight stays for one more day.
+        var today = new DateOnly(2026, 12, 27);
+        Check(DailyBoard.Stays("daily-2026-12-26-hard", true, today) && DailyBoard.Stays("daily-2026-12-26", true, today), "A started board stays after midnight");
+        Check(!DailyBoard.Stays("daily-2026-12-26-hard", false, today), "An untouched board moves on");
+        Check(!DailyBoard.Stays("daily-2026-12-25-hard", true, today), "A board gives way after one more day");
+        Check(!DailyBoard.Stays("0123456789abcdef", true, today), "Free play has no day");
+
         // The family inbox reply reads into puzzles that open like a link.
         var inbox = System.Text.Json.JsonSerializer.Deserialize<PuzzleInbox>(
             """{"puzzles":[{"id":"0123456789abcdef0123456789abcdef","game":"shapes","puzzle":"hard.8eea242361d448a1","from":"alex","name":"Alex"}]}""",

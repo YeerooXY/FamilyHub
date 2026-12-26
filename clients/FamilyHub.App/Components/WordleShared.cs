@@ -55,7 +55,9 @@ public partial class DailyWordle
     private async Task TakeSharedAsync()
     {
         if (disposed || puzzle is null || Session.User.Length == 0) return;
-        if (Shares.Arrive(DailyStarted, out var queued) is { } shared) await PlaySharedWord(shared);
+        var arrived = Shares.Arrive(DailyStarted, out var queued);
+        if (arrived is not null || queued) JS.PlayGameSound("received");
+        if (arrived is { } shared) await PlaySharedWord(shared);
         else if (queued) { announcement = SharedText.Waiting(L, Shares.Name(Shares.Queued!)); StateHasChanged(); }
     }
 
@@ -83,9 +85,11 @@ public partial class DailyWordle
         practice = false; dailySnapshot = null; practiceReview = null; sharedWordFrom = null;
         draft = ""; revealRow = -1; message = null; shake = false; keyTurns = null; keyboardReleaseAt = 0;
         LoadPuzzle(daily);
+        JS.PlayGameSound("newboard");
         announcement = "Today's word. Guess a five-letter word.";
         focusBoard = true;
         StateHasChanged();
+        if (DayOver) await RefreshToday();
     }
 }
 

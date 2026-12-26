@@ -60,6 +60,7 @@ public partial class ShapesView
         hintCells = next.Piece is { } hinted && !next.Stays ? [.. game.CellsOf(hinted, next.At)] : [];
         // Asking again while the same answer is on the board is not another hint.
         if (shown is null || shown.Piece != next.Piece || shown.Stays != next.Stays) game.Hints++;
+        if (next.Piece is null) Play("takeoff");
         if (next.Piece is { } piece)
         {
             selected = piece;

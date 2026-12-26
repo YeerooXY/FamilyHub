@@ -109,7 +109,7 @@ public partial class DailyWordle
     // Watching (owner, 12 Dec 2026): once your daily word is done, the boards still being played refresh every few
     // seconds while Wordle is on screen, and stop when everyone has finished or the page is hidden.
     private bool watchLoopRunning;
-    private bool Watching => DailyDone && liveVisible && Session.UiActive && !disposed &&
+    private bool Watching => DailyDone && DailyPuzzle?.Past != true && liveVisible && Session.UiActive && !disposed &&
         familyBoards.Any(board => board.Id != Session.User && !board.Finished);
 
     private void StartWatching()
@@ -169,7 +169,7 @@ public partial class DailyWordle
         fetchingFamily = true;
         try
         {
-            var response = await Request<JsonElement>(HttpMethod.Get, "family");
+            var response = await Request<JsonElement>(HttpMethod.Get, DailyPuzzle is { Past: true } past ? "family?date=" + past.Date : "family");
             if (disposed) return;
             var snapshot = response.GetRawText();
             if (snapshot == lastFamilySnapshot)
@@ -178,12 +178,12 @@ public partial class DailyWordle
                 return;
             }
             var data = response.Deserialize<FamilySnapshot>(JsonSerializerOptions.Web);
-            if (data is { Family: { } boards } && data.Date == puzzle?.Date)
+            if (data is { Family: { } boards } && data.Date == DailyPuzzle?.Date)
             {
                 if (module is not null && familyRevealed && !data.FamilyRevealed)
                     await module.InvokeVoidAsync("protectFamilyFocus", surface, inspectedBoardId != Session.User);
                 if (module is not null) familyFocus = await module.InvokeAsync<string?>("familyFocus", surface);
-                if (disposed || data.Date != puzzle?.Date) { familyFocus = null; return; }
+                if (disposed || data.Date != DailyPuzzle?.Date) { familyFocus = null; return; }
                 var revealChanged = familyRevealed != data.FamilyRevealed;
                 ApplyFamily(boards, data.FamilyRevealed);
                 lastFamilySnapshot = snapshot;

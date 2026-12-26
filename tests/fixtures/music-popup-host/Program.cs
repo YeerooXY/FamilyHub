@@ -1019,6 +1019,11 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
         if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation" or "/api/wordle/explanation/word" or "/api/wordle/preview" or "/api/wordle/random" or "/api/wordle/practice-review" or "/api/wordle/practice-stats")
         {
             var nextDay = DateTimeOffset.UtcNow >= WordleReset;
+            // Like the server, a word half guessed at midnight stays until it is finished.
+            var carried = nextDay && wordleDate == "2026-11-21" && wordleGuesses.Count is > 0 and < 6 && wordleGuesses[^1].Word != "crate";
+            if (path == "/api/wordle/today" && !request.RequestUri!.Query.Contains("unfinished=1")) carried = false;
+            if (path == "/api/wordle/guess" && nextDay && wordleDate != "2026-11-22") carried = true;
+            nextDay &= !carried;
             var day = nextDay ? "2026-11-22" : "2026-11-21";
             var yesterday = nextDay ? "2026-11-21" : "2026-11-20";
             var solution = Startup switch
@@ -1241,7 +1246,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
                 family_revealed = familyRevealed,
                 local_solution = Startup is "wordle-delayed" or "wordle-lucky" or "wordle-unlucky" ? "crate" : null,
                 opener = WordleBadgesFixture.Answer(Startup) is null ? "slate" : WordleBadgesFixture.Opener,
-                next_reset = nextDay ? WordleReset.AddDays(1) : WordleReset
+                past = carried,
+                next_reset = nextDay || carried ? WordleReset.AddDays(1) : WordleReset
             });
         }
         if (path == "/api/listening/events") {

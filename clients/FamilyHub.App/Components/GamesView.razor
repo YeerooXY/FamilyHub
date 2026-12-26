@@ -32,6 +32,14 @@
 
     private readonly ElementReference[] cards = new ElementReference[5];
 
+    // The games share one file of sounds; it also gives every button in them its soft tick.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await (await JS.InvokeAsync<IJSObjectReference>("import", "./game-sounds.js")).DisposeAsync(); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
     private async Task MoveFocus(int from, KeyboardEventArgs e)
     {
         if (e.Key is "ArrowRight" or "ArrowLeft" or "ArrowDown" or "ArrowUp")

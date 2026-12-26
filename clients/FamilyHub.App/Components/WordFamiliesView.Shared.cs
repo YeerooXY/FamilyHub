@@ -13,7 +13,7 @@ public partial class WordFamiliesView
     private bool DailyInProgress()
     {
         Save();
-        return !DailyFinished && Load(WordFamilies.DailySeed(today)) is { Finished: false, Guesses.Count: > 0 };
+        return PastInProgress || !DailyFinished && Load(WordFamilies.DailySeed(today)) is { Finished: false, Guesses.Count: > 0 };
     }
 
     private void WatchShared() => GameLinks.Arrived += SharedArrived;
@@ -23,7 +23,9 @@ public partial class WordFamiliesView
     private async Task TakeSharedAsync()
     {
         if (disposed || module is null) return;
-        if (shares.Arrive(DailyInProgress(), out var queued) is { } shared) await PlayShared(shared);
+        var arrived = shares.Arrive(DailyInProgress(), out var queued);
+        if (arrived is not null || queued) JS.PlayGameSound("received");
+        if (arrived is { } shared) await PlayShared(shared);
         else if (queued) { announcement = SharedText.Waiting(L, shares.Name(shares.Queued!)); StateHasChanged(); }
     }
 

@@ -23,7 +23,9 @@ public sealed record Puzzle(string Date, string Status, Guess[] Guesses, string?
     [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null,
     [property: JsonPropertyName("family_revealed")] bool FamilyRevealed = false, bool Special = false,
     // One first guess for the whole family each day (owner, 13 Dec 2026).
-    string? Opener = null);
+    string? Opener = null,
+    // Yesterday's word, kept while it was half guessed at midnight.
+    bool Past = false);
 
 public sealed record FamilyBoard(string Id, string Name, string[][] Rows, Guess[]? Guesses,
     [property: JsonPropertyName("active_ms")] long? ActiveMs = null, GuessReview? Review = null,

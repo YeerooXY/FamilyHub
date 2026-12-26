@@ -58,6 +58,12 @@ async function check(name, engine, options, reducedMotion) {
             await word('PUMPKIN').focus();
             await page.keyboard.press('Enter');
             await word('PUMPKIN').and(screen.locator('[aria-pressed=true]')).waitFor();
+            // The picked word keeps yesterday's board (owner, 27 Dec 2026); an untouched board moves on when the person comes back.
+            await screen.locator('.sd-chip').first().getByText('Wed 23 Dec').waitFor({timeout: 8500});
+            await word('PUMPKIN').and(screen.locator('[aria-pressed=true]')).waitFor();
+            await word('PUMPKIN').click();
+            await screen.locator('.wf-tile[aria-pressed=true]').waitFor({state: 'detached'});
+            await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
             await word('BEJGLI').waitFor({timeout: 8500});
             await page.waitForFunction(() => document.activeElement?.id === 'word-families-title');
             assert.equal(await screen.locator('.wf-picked').count(), 0);

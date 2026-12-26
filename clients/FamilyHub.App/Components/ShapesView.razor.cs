@@ -42,7 +42,7 @@ public partial class ShapesView : IAsyncDisposable
         shares = new(Session, "shapes");
         progress = new(Session, "shapes");
         var current = Preferences.Default.Get(CurrentKey, "");
-        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Puzzle.Seed))) Use(saved);
+        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Puzzle.Seed) || !saved.Solved && DailyBoard.Stays(saved.Puzzle.Seed, saved.Moves > 0, Today()))) Use(saved);
         else Begin(Shapes.Daily(Today(), NextDailyLevel()), true);
         Session.UiActiveChanged += NativeVisibilityChanged;
     }
@@ -81,7 +81,7 @@ public partial class ShapesView : IAsyncDisposable
     private DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), Budapest).DateTime);
 
     // As in Sudoku: the screen stays open in the background, so a daily or finished board left from yesterday moves on to the
-    // new day's board at midnight and when the app comes back. A random board in progress stays.
+    // new day's board at midnight and when the app comes back. A board in progress stays.
     private async Task WatchDayAsync()
     {
         try
@@ -96,16 +96,18 @@ public partial class ShapesView : IAsyncDisposable
                 {
                     if (disposed) return;
                     if (playClock.Running) Save();
-                    if (watchedDay != Today()) await RefreshDayAsync();
+                    if (watchedDay != Today()) { await RefreshDayAsync(); StateHasChanged(); }
                 });
             }
         }
         catch (OperationCanceledException) when (disposed) { }
     }
 
+    private bool PastInProgress => game.Daily && !game.Solved && !IsToday(game.Puzzle.Seed) && DailyBoard.Stays(openedOn, game.Moves > 0, Today());
+
     private async Task RefreshDayAsync()
     {
-        if (disposed || openedOn == Today() || !game.Daily && !game.Solved) return;
+        if (disposed || openedOn == Today() || !game.Daily && !game.Solved || PastInProgress) return;
         await KeepFocusAsync();
         Pause(); Save();
         Begin(Shapes.Daily(Today(), NextDailyLevel()), true);
@@ -187,6 +189,7 @@ public partial class ShapesView : IAsyncDisposable
         playClock.Visible = visible;
         if (!visible) { Pause(); Save(); return; }
         await RefreshDayAsync();
+        StateHasChanged();
         Resume();
         await LoadSolvesAsync();
     });
@@ -298,6 +301,7 @@ public partial class ShapesView : IAsyncDisposable
         reoriented = (-1, false, reoriented.Count);
         announcement = game.Full ? RingWaits : L["Piece {0} placed. {1} of {2} placed.", piece + 1, game.PlacedCount, game.Puzzle.Pieces.Count].Value;
         if (!game.Solved) Sound(FilledRings > filled ? "link" : "plop", game.PlacedCount);
+        if (game.Full && !game.Solved) JS.PlayGameSound("missing", 260);
         Changed();
     }
 
@@ -458,6 +462,7 @@ public partial class ShapesView : IAsyncDisposable
         Pause();
         Save();
         Begin(puzzle, daily);
+        Play("newboard");
         Resume();
         announcement = daily && PastDay(puzzle.Seed) is { } past ? DayName(past)
             : SharedFrom is { } from ? SharedText.Puzzle(L, from) + ", " + L[LevelName(puzzle.Level)].Value

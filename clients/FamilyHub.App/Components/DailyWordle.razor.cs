@@ -274,7 +274,7 @@ public partial class DailyWordle
 
     private async Task ResolveSyncConflict()
     {
-        var updated = await RequestPuzzle(HttpMethod.Get, "today?local=1");
+        var updated = await RequestPuzzle(HttpMethod.Get, TodayRequest);
         if (disposed) return;
         Preferences.Default.Remove(SaveKey);
         confirmed = updated.Guesses.Length;

@@ -53,6 +53,30 @@ class DailyWordTests(Base):
             self.assertFalse(spent["new"])
             self.assertIn(spent["word"], ["crane", "slate", "lunda"])
 
+    def test_a_word_half_guessed_at_midnight_stays_until_it_is_finished(self):
+        a, token = self.selected("sample-a")
+        b, other = self.selected("sample-b")
+        self.guess(a, token, "alley")
+        tomorrow = DAY + timedelta(days=1)
+        self.day.return_value = tomorrow
+        ask = TODAY + "?local=1&unfinished=1"
+        kept = self.go(a, "GET", ask).json
+        self.assertEqual((kept["date"], kept["past"], len(kept["guesses"])), (DAY.isoformat(), True, 1))
+        self.assertGreater(kept["next_reset"], tomorrow.isoformat())
+        self.assertEqual(self.go(a, "GET", TODAY).json["date"], tomorrow.isoformat(), "older apps get today's word")
+        fresh = self.go(b, "GET", ask).json
+        self.assertEqual(fresh["date"], tomorrow.isoformat(), "nobody who had not started gets yesterday's word")
+        self.assertNotIn("past", fresh)
+        activity = {"view": "0" * 32, "date": DAY.isoformat(), "row": 1, "draft_count": 0}
+        self.assertEqual(self.go(a, "PUT", "/api/wordle/activity", json=activity, headers={"X-CSRF-Token": token}).status_code, 200)
+        done = self.guess(a, token, "apple", count=1).json
+        self.assertEqual((done["date"], done["status"], done["past"]), (DAY.isoformat(), "won", True))
+        self.assertEqual(self.go(a, "GET", ask).json["date"], tomorrow.isoformat())
+        self.guess(b, other, "alley", day=tomorrow, count=0)
+        self.day.return_value = DAY + timedelta(days=3)
+        self.assertEqual(self.go(b, "GET", ask).json["date"], (DAY + timedelta(days=3)).isoformat(), "only one day back")
+        self.assertEqual(self.guess(b, other, "apple", day=tomorrow, count=1).status_code, 409)
+
     def test_private_progress_and_family_results(self):
         a, token = self.selected("sample-a")
         b, _ = self.selected("sample-b")

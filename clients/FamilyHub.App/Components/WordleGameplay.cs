@@ -55,6 +55,7 @@ public partial class DailyWordle
             ? WordleKeyTurns.Plan(keysBefore, guess.Word, Enumerable.Range(0, guess.Word.Length).Select(column => GuessMark(guess, column)).ToArray())
             : null;
         keyTurnRound++;
+        _ = RevealSounds(status);
         keyboardReleaseAt = release;
         if (status != "playing") explanationNotBefore = settled;
         _ = ReleaseKeyboard(release);
@@ -205,12 +206,13 @@ public partial class DailyWordle
         try
         {
             Puzzle loaded;
-            try { loaded = await RequestPuzzle(HttpMethod.Get, "today?local=1"); }
+            try { await SendWaitingGuesses(); loaded = await RequestPuzzle(HttpMethod.Get, TodayRequest); }
             catch (FamilyHubApiException error) when (error.StatusCode == 401)
             {
                 // The server forgot this device's sign-in (opened offline, VPN switched on later): sign in again once.
                 if (!await Session.RestoreConnectionAsync(force: true)) throw;
-                loaded = await RequestPuzzle(HttpMethod.Get, "today?local=1");
+                await SendWaitingGuesses();
+                loaded = await RequestPuzzle(HttpMethod.Get, TodayRequest);
             }
             if (disposed) return;
             RestoreLocalProgress(loaded);
@@ -287,10 +289,13 @@ public partial class DailyWordle
     public Task RefreshToday() => InvokeAsync(async () =>
     {
         if (disposed || loading) return;
-        // A free-play word stays until it is finished, unless the day has rolled over.
-        if (practice && !(DateTimeOffset.TryParse(puzzle?.NextReset, out var reset) && reset <= DateTimeOffset.UtcNow)) return;
+        // A free-play word stays until it is finished; a new day only changes the daily word waiting behind it.
+        if (practice && !DayOver) return;
+        if (practice && !Finished) { await RefreshWaitingDaily(); return; }
+        // The guesses made just before midnight reach the server first, so it knows the word is still being played.
+        await SyncGuesses();
+        if (disposed || loading || syncing) return;
         practice = false; dailySnapshot = null;
-        if (syncing) return;
         if (submitting) { refreshAfterSubmit = true; return; }
         if (await ReloadAfterConflict(quiet: true)) StateHasChanged();
     });
@@ -308,6 +313,7 @@ public partial class DailyWordle
             foreach (var letter in word.ToUpperInvariant())
             {
                 draft += letter;
+                JS.PlayGameSound("type");
                 StateHasChanged();
                 await Task.Delay(90, lifetime.Token);
             }
@@ -325,10 +331,13 @@ public partial class DailyWordle
         if (key == "Enter") { await Submit(); return; }
         if (key == "Backspace")
         {
-            if (draft.Length > 0) draft = draft[..^1];
+            if (draft.Length > 0) { draft = draft[..^1]; JS.PlayGameSound("delete"); }
         }
         else if (key.Length == 1 && key[0] is >= 'A' and <= 'Z' && draft.Length < 5)
+        {
             draft += key;
+            JS.PlayGameSound("type");
+        }
         else return;
         message = null; shake = false;
         announcement = draft.Length == 0 ? "Guess cleared." : L["Guess letters {0}.", string.Join(" ", draft.ToCharArray())].Value;
@@ -346,7 +355,7 @@ public partial class DailyWordle
         }
         if (active.LocalSolution is { } solution && IsPuzzleWord(solution))
         {
-            if (DateTimeOffset.TryParse(active.NextReset, out var reset) && reset <= DateTimeOffset.UtcNow)
+            if (!practice && DayOver && active.Guesses.Length == 0)
             {
                 await RefreshToday();
                 return;
@@ -361,6 +370,7 @@ public partial class DailyWordle
             var updated = await RequestPuzzle(HttpMethod.Post, "guess",
                 new { date = active.Date, word = draft.ToLowerInvariant(), guess_count = active.Guesses.Length });
             if (disposed) return;
+            if (!practice) confirmed = updated.Guesses.Length;
             LoadPuzzle(updated);
             if (Finished) resultRevealUntil = Environment.TickCount64 +
                 (updated.Status == "won" ? WinReviewMilliseconds : RevealMilliseconds);
@@ -412,7 +422,7 @@ public partial class DailyWordle
         try
         {
             var before = puzzle;
-            var updated = await RequestPuzzle(HttpMethod.Get, "today?local=1");
+            var updated = await RequestPuzzle(HttpMethod.Get, TodayRequest);
             if (before != puzzle || syncing) return false;
             if (disposed) return false;
             if (module is not null && (puzzle?.Date != updated.Date || familyRevealed && !updated.FamilyRevealed))

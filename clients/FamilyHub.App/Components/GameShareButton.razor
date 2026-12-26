@@ -67,6 +67,7 @@
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             await api.SendPuzzleAsync(new SharedGame(Game, Puzzle, Session.User), timeout.Token);
             status = L["Puzzle sent to the family."].Value;
+            JS.PlayGameSound("sent");
         }
         catch (Exception) { status = L["Couldn't send the puzzle. Try again."].Value; }
         finally { busy = false; }
@@ -81,6 +82,7 @@
         {
             copied = await GameLinks.ShareAsync(Session, new SharedGame(Game, Puzzle, Session.User),
                 L["Try this {0} puzzle:", Name].Value, L["Share this puzzle"].Value);
+            JS.PlayGameSound("sent");
             status = copied ? L["Link copied. Paste it into a message to send it."].Value : "";
         }
         catch (Exception error) when (error is not OperationCanceledException)

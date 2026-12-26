@@ -20,7 +20,7 @@
             </div>
         </header>
         <p class="sd-context">
-            <span class="sd-chip">@(SharedFrom is { } from ? SharedText.Puzzle(L, from) : L[daily ? "Today's puzzle" : "New puzzle"].Value)</span>
+            <span class="sd-chip">@(SharedFrom is { } from ? SharedText.Puzzle(L, from) : PastDay is { } past ? DayName(past) : L[daily ? "Today's puzzle" : "New puzzle"].Value)</span>
             <span class="sd-chip sd-level-@puzzle.Level.ToString().ToLowerInvariant()">@L[LevelName(puzzle.Level)]</span>
             @if (!daily)
             {
@@ -194,7 +194,7 @@
     private void Pad(char digit) { Enter(digit); }
     private void ToolUndo() => Undo();
     private void ToolErase() => Erase();
-    private void ToolNotes() { noteMode = !noteMode; announcement = L[noteMode ? "Notes on" : "Notes off"].Value; }
+    private void ToolNotes() { noteMode = !noteMode; Sound("notes"); announcement = L[noteMode ? "Notes on" : "Notes off"].Value; }
 
     private string CellLabel(int cell, int row, int column, bool given)
     {

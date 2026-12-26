@@ -21,12 +21,30 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         daily_rows = puzzles.memory.execute("SELECT profile, day, guesses FROM progress").fetchall()
     collection.load(daily_rows, practice.guess_rows())
 
+    def unfinished(user, day):
+        with puzzles.activity_lock:
+            row = puzzles.memory.execute("SELECT status, guess_count FROM progress WHERE profile = ? AND day = ?",
+                                         (user, day.isoformat())).fetchone()
+        return bool(row and row[0] == "playing" and row[1])
+
+    def playable(value):
+        """Today, or yesterday for a word that was still being played at midnight."""
+        today = W.current_day()
+        return next((day for day in (today, today - W.ONE_DAY) if value == day.isoformat()), None)
+
+    def with_day(state, day, today):
+        # Yesterday's word stays open until the end of today.
+        return state if day == today else {**state, "past": True, "next_reset": W.next_reset(today)}
+
     @app.get("/api/wordle/today")
     def wordle_today():
         require_family()
-        day = W.current_day()
+        today = W.current_day()
         playing(g.user)
-        state = puzzles.play(g.user, day)
+        # Someone who was guessing at midnight keeps that word until it is finished; the next request gets today's.
+        carried = request.args.get("unfinished") == "1" and unfinished(g.user, today - W.ONE_DAY)
+        day = today - W.ONE_DAY if carried else today
+        state = with_day(puzzles.play(g.user, day), day, today)
         if request.args.get("local") == "1":
             state.update(puzzles.family_boards(g.user, day, profiles.list()))
             state["local_solution"] = puzzles.answer(day, day.isoformat())
@@ -70,7 +88,7 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         letters = data.get("draft", "")
         if not isinstance(view, str) or not re.fullmatch("[a-f0-9]{32}", view):
             raise api_error("Invalid Wordle view.")
-        if day != W.current_day().isoformat():
+        if not playable(day):
             raise api_error("The puzzle day changed. Open today's puzzle and try again.", 409)
         if (row is not None and (type(row) is not int or not 0 <= row < W.MAX_GUESSES)
                 or type(count) is not int or not 0 <= count <= W.WORD_LENGTH
@@ -84,9 +102,9 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
     @app.post("/api/wordle/guess")
     def wordle_guess():
         require_family()
-        day = W.current_day()
         data = body(limit=256)
-        if data.get("date") != day.isoformat():
+        day = playable(data.get("date"))
+        if day is None:
             raise api_error("The puzzle day changed. Open today's puzzle and try again.", 409)
         word = data.get("word")
         if not isinstance(word, str) or not re.fullmatch("[A-Za-z]{5}", word.strip()):
@@ -100,7 +118,7 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         playing(g.user)
         state = puzzles.play(g.user, day, word.strip().lower(), expected, measured_ms)
         collection.add(g.user, [word.strip().lower()], day.isoformat())
-        return jsonify(state)
+        return jsonify(with_day(state, day, W.current_day()))
 
     def clean_words(data):
         words = data.get("guesses", [])

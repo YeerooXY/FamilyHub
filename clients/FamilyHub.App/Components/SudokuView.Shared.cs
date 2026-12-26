@@ -15,7 +15,7 @@ public partial class SudokuView
     private bool DailyInProgress()
     {
         Save();
-        return Enum.GetValues<SudokuLevel>().Any(level => Load(Shapes.DailySeed(Today(), level.ToString())) is { Solved: false, Moves: > 0 });
+        return PastInProgress || Enum.GetValues<SudokuLevel>().Any(level => Load(Shapes.DailySeed(Today(), level.ToString())) is { Solved: false, Moves: > 0 });
     }
 
     private void WatchShared() => GameLinks.Arrived += SharedArrived;
@@ -25,7 +25,9 @@ public partial class SudokuView
     private async Task TakeSharedAsync()
     {
         if (disposed || module is null) return;
-        if (shares.Arrive(DailyInProgress(), out var queued) is { } shared) await PlayShared(shared);
+        var arrived = shares.Arrive(DailyInProgress(), out var queued);
+        if (arrived is not null || queued) JS.PlayGameSound("received");
+        if (arrived is { } shared) await PlayShared(shared);
         else if (queued) { announcement = SharedText.Waiting(L, shares.Name(shares.Queued!)); StateHasChanged(); }
     }
 

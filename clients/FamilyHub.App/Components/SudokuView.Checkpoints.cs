@@ -23,6 +23,7 @@ public partial class SudokuView
     private void ToggleCheckpoint()
     {
         if (solved) return;
+        Sound("flag");
         if (AtCheckpoint)
         {
             checkpoints.RemoveAt(checkpoints.Count - 1);
@@ -42,6 +43,7 @@ public partial class SudokuView
     private void GoBack()
     {
         if (!CanGoBack) return;
+        Sound("goback");
         if (AtCheckpoint) checkpoints.RemoveAt(checkpoints.Count - 1);
         var latest = checkpoints[^1];
         Write([.. Enumerable.Range(0, Sudoku.Cells).Where(cell => values[cell] != latest.Values[cell] || notes[cell] != latest.Notes[cell])

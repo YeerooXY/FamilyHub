@@ -65,6 +65,7 @@ public partial class GameTrainingView : IAsyncDisposable
     private async Task ShowMe()
     {
         note = Rule(strategy!, board);
+        JS.PlayGameSound("show");
         if (sudoku is not null) sudoku.Show();
         if (topple is not null) await topple.ShowAsync();
         shapes?.Show();
@@ -79,12 +80,14 @@ public partial class GameTrainingView : IAsyncDisposable
         note = Rule(lesson, board);
         focusId = $"{Prefix}-lesson-next";
         StateHasChanged();
+        if (board + 1 == lesson.Boards.Count) JS.PlayGameSound("learned", 700);
         if (board + 1 == lesson.Boards.Count) await Progress.AddAsync(lesson.Id);
     }
 
     private async Task NextAsync()
     {
         if (!done || strategy is not { } lesson) return;
+        JS.PlayGameSound("next");
         if (board + 1 < lesson.Boards.Count) Begin(lesson, board + 1);
         else if (Following is { } next) Begin(next, 0);
         else { await CloseAsync(); return; }

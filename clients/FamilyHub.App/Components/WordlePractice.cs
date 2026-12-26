@@ -55,6 +55,7 @@ public partial class DailyWordle
                 try { await module.InvokeVoidAsync("leaveBoard", surface); }
                 catch (Exception error) when (error is JSException or JSDisconnectedException) { }
             }
+            JS.PlayGameSound("newboard");
             boardEntering = true;
             _ = EndBoardEntry(practiceGame = Guid.NewGuid().ToString("N"));
             dailySnapshot = practice ? dailySnapshot : puzzle;

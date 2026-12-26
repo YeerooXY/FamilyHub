@@ -14,15 +14,19 @@ def iso_day(value):
 
 
 def history(puzzles, profile, today, profiles, before=None, limit=PAGE):
-    """Newest first. Today appears only once the viewer has finished it, so the list never shows an unsolved answer."""
+    """Newest first. A word the viewer can still finish (today's, or yesterday's left half guessed) stays out, so the list
+    never shows an unsolved answer."""
     names = {person["id"]: person["name"] for person in profiles}
     cutoff = min(before, today + ONE_DAY) if before else today + ONE_DAY
     with puzzles.activity_lock:
         db = puzzles.memory
         days = db.execute("SELECT day, answer FROM puzzle WHERE day < ? ORDER BY day DESC LIMIT ?",
-                          (cutoff.isoformat(), limit + 2)).fetchall()
-        if days and days[0][0] == today.isoformat() and not puzzles.finished(db, profile, days[0][0]):
-            days = days[1:]
+                          (cutoff.isoformat(), limit + 3)).fetchall()
+        yesterday = (today - ONE_DAY).isoformat()
+        halfway = db.execute("SELECT 1 FROM progress WHERE profile = ? AND day = ? AND status = 'playing' AND guess_count > 0",
+                             (profile, yesterday)).fetchone()
+        days = [row for row in days if not (row[0] == today.isoformat() and not puzzles.finished(db, profile, row[0])
+                                            or halfway and row[0] == yesterday)]
         more = len(days) > limit
         days = days[:limit]
         keys = [day for day, _ in days]

@@ -27,6 +27,7 @@ async function overtaken(name, engine, options) {
         const words = () => page.evaluate(() => [...document.querySelectorAll('.dw-board .dw-row')].map(row => row.textContent.trim().slice(0, 5)).filter(Boolean));
         await page.getByRole('button', {name: 'Submit guess', exact: true}).waitFor();
         await playing(true);
+        await page.waitForTimeout(400);   // The board takes keys about 0.1 s after it is drawn.
         await page.keyboard.type('crate'); await page.keyboard.press('Enter');
         await playing(false);
         await page.request.post(origin + '/fixture/game-link?url=' + encodeURIComponent(shared('slate')));

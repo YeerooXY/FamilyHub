@@ -40,7 +40,8 @@ class WordleHistoryTests(Base):
         self.guess(a, token, "apple")
         self.guess(b, other, "alley")
         self.day.return_value = DAY + timedelta(days=1)
-        days = self.go(b, "GET", HISTORY).json["days"]
+        self.assertEqual(self.go(b, "GET", HISTORY).json["days"], [], "b can still finish the word, so its answer stays hidden")
+        days = self.go(a, "GET", HISTORY).json["days"]
         self.assertEqual(days[0]["date"], DAY.isoformat())
         self.assertEqual([(row["id"], row["status"]) for row in days[0]["family"]], [("sample-a", "won"), ("sample-b", "playing")])
         past = self.go(b, "GET", FAMILY + "?date=" + DAY.isoformat()).json

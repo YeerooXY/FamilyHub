@@ -1,0 +1,25 @@
+# Game sounds
+
+Every action in the five games has a sound (owner, 27 December 2026). `wwwroot/game-sounds.js` holds the list: a name, its recording in `wwwroot/sounds` and how loud it plays. The 57 recordings are made with Codex's sound model, mono, 32 kHz, with a peak of -8 dB. The plop of a Shapes piece is synthesized. Settings, General, Game sounds switches all of them off on a device.
+
+| Game | Family of sounds |
+| --- | --- |
+| Wordle | Typewriter for the letters, ceramic for the tiles (higher from grey to yellow to green), a wooden wheel after a lost word |
+| Word Families | Paper cards |
+| Sudoku | Pencil, eraser, paper; short notes for a full row, column or box and for the ninth of a number |
+| Topple | Stone |
+| Shapes | Wood |
+| Every game | Buttons, windows, a new board, a puzzle sent or received, right, wrong, solved, a new best |
+
+- C# plays one with `JS.PlayGameSound("name", afterMs)`. Scripts call `play(name, afterMs, pitch)`.
+- A button without a sound of its own ticks softly. `quiet` waits 90 ms and stays out when anything else was heard, so a press makes one sound.
+- Nothing plays while the app is in the background, and closing Wordle cancels the sounds that were still to come.
+- A new game: add its recordings to the list, call `PlayGameSound` where the action succeeds, and add its actions to `tests/game_sounds.cjs`.
+
+# The day change
+
+A daily board with a move in it stays after midnight, also after the app restarts, until it is solved or one more day has passed (`DailyBoard` in the client core). A board nobody touched moves on. Yesterday's board shows its date. An unfinished daily Sudoku also waits in the New puzzle window.
+
+Wordle's server keeps giving yesterday's word to someone who has guesses in it (`/api/wordle/today?unfinished=1`), accepts guesses for it, and hides its answer in Past words until it is finished. Then the board offers today's word. A free-play word stays, and only the daily word behind it changes.
+
+`tests/game_midnight.cjs` covers the five games.

@@ -1,0 +1,198 @@
+// Every action in the games starts its own sound, once, and the switch in Settings silences all of them. Chromium only: WebKit on
+// Windows has no Web Audio, so iPhone and Mac playback is not covered here.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const {chromium} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
+const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+
+// Notes which recording each sound came from.
+const listen = () => {
+    window.played = [];
+    const fetched = window.fetch, decode = AudioContext.prototype.decodeAudioData, start = AudioBufferSourceNode.prototype.start, tone = OscillatorNode.prototype.start;
+    window.fetch = async (...asked) => {
+        const answer = await fetched(...asked), file = String(asked[0]).match(/sounds\/(.*)\.wav/);
+        if (file) { const read = answer.arrayBuffer.bind(answer); answer.arrayBuffer = async () => Object.assign(await read(), {file: file[1]}); }
+        return answer;
+    };
+    AudioContext.prototype.decodeAudioData = async function (data) { const {file} = data; return Object.assign(await decode.call(this, data), {file}); };
+    AudioBufferSourceNode.prototype.start = function (...when) { played.push(this.buffer.file); return start.apply(this, when); };
+    OscillatorNode.prototype.start = function (...when) { if (played.at(-1) !== 'plop') played.push('plop'); return tone.apply(this, when); };
+};
+
+runWithFixture(async () => {
+    const browser = await chromium.launch();
+    try {
+        const page = await fixturePage(browser, {viewport: {width: 1280, height: 800}, colorScheme: 'dark'});
+        const errors = [], wrong = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.addInitScript(listen);
+        const post = async url => assert.ok((await page.request.post(origin + url)).ok(), url);
+        // What was heard since the last look; `expected` lists the sounds in order.
+        const heard = async (action, expected, wait = 450) => {
+            await page.waitForTimeout(wait);
+            const sounds = (await page.evaluate(() => played.splice(0))).join(' ');
+            console.log(`${sounds === expected ? 'ok  ' : 'DIFF'} ${action}: ${sounds || 'silent'}${sounds === expected ? '' : '   expected ' + (expected || 'silent')}`);
+            if (sounds !== expected) wrong.push(action);
+        };
+        const clear = () => page.evaluate(() => { played.length = 0; });
+        const open = async game => {
+            await page.goto(origin);
+            await page.getByRole('button', {name: /^Games\b/}).click();
+            await page.locator('#game-' + game).click();
+            await page.waitForTimeout(1500);
+        };
+        // The first press loads the sounds.
+        const load = async () => { await page.locator('h1').last().click({force: true}); await page.waitForTimeout(1200); await clear(); };
+        const press = name => page.getByRole('button', {name, exact: typeof name === 'string'}).first();
+        await post('/fixture/startup/default');
+        for (const prefix of ['sudoku-', 'shapes-', 'topple-', 'wordfamilies-', 'wordle']) await post('/fixture/preferences/forget/' + prefix);
+        await post('/fixture/wordle-reset/86400');
+
+        // Wordle.
+        await open('wordle');
+        await load();
+        const board = page.locator('.daily-wordle');
+        await board.focus();
+        await page.keyboard.press('c'); await heard('Wordle, a letter', 'type');
+        await page.keyboard.press('Backspace'); await heard('Wordle, delete', 'delete');
+        await page.keyboard.press('Enter'); await heard('Wordle, not enough letters', 'not-word');
+        await page.keyboard.type('zzzzz', {delay: 70}); await clear();
+        await page.keyboard.press('Enter'); await heard('Wordle, not a word', 'not-word');
+        for (let at = 0; at < 5; at++) await page.keyboard.press('Backspace');
+        await page.keyboard.type('eerie', {delay: 70}); await clear();
+        await page.keyboard.press('Enter'); await heard('Wordle, a guess', 'new-word tile tile tile tile tile', 1900);
+        await page.locator('.dw-key', {hasText: /^C$/}).click(); await heard('Wordle, a key on the screen', 'type');
+        await page.keyboard.type('rate', {delay: 70}); await clear();
+        await page.keyboard.press('Enter'); await heard('Wordle, found', 'new-word tile tile tile tile tile solved', 2300);
+
+        // Word Families.
+        await open('word-families');
+        await load();
+        const tile = index => page.locator('.wf-tile').nth(index);
+        await tile(0).click(); await heard('Families, pick', 'card-pick');
+        await tile(0).click(); await heard('Families, put back', 'card-drop');
+        await tile(0).click(); await tile(1).click(); await page.waitForTimeout(200); await clear();
+        await press(/Clear/).click(); await heard('Families, clear', 'card-sweep');
+        await press(/Shuffle/).click(); await heard('Families, shuffle', 'card-shuffle');
+        const groups = await (await page.request.get(origin + '/fixture/word-families/today')).json();
+        const guess = async words => { for (const word of words) await page.locator('.wf-tile', {hasText: new RegExp(`^\\s*${word}\\s*$`)}).click(); await page.waitForTimeout(150); await clear(); await press('Check').click(); };
+        const words = groups.map(group => group.words);
+        await guess([words[0][0], words[1][0], words[2][0], words[3][0]]); await heard('Families, wrong four', 'tap wrong', 1500);
+        await press(/Clear/).click(); await page.waitForTimeout(300);
+        await guess([...words[0].slice(0, 3), words[1][0]]); await heard('Families, one away', 'tap almost', 1500);
+        await press(/Clear/).click(); await page.waitForTimeout(300);
+        await guess(words[0]); await heard('Families, a group', 'tap group', 1500);
+        await guess(words[1]); await page.waitForTimeout(1500); await guess(words[2]); await page.waitForTimeout(1500);
+        await guess(words[3]); await heard('Families, solved', 'tap solved', 1800);
+        await page.locator('#wf-stats-open').click(); await heard('a window opens', 'open');
+        await page.keyboard.press('Escape'); await heard('a window closes', 'close');
+
+        // Sudoku.
+        await open('sudoku');
+        await load();
+        const cells = page.locator('.sd-grid').first().locator('.sd-cell');
+        const labels = await cells.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+        const grid = labels.map(label => Number((label.match(/: (\d), given$/) || [0, 0])[1]));
+        const allowed = (at, digit, of = grid) => of.every((value, other) => value !== digit || other === at || (Math.floor(at / 9) !== Math.floor(other / 9) && at % 9 !== other % 9
+            && !(Math.floor(at / 27) === Math.floor(other / 27) && Math.floor(at % 9 / 3) === Math.floor(other % 9 / 3))));
+        const solve = of => { const at = of.indexOf(0); if (at < 0) return of; for (let digit = 1; digit < 10; digit++) if (allowed(at, digit, of)) { const done = solve(of.with(at, digit)); if (done) return done; } return null; };
+        const solution = solve(grid), empty = grid.flatMap((value, at) => value ? [] : [at]);
+        await cells.nth(empty[0]).click(); await heard('Sudoku, a cell', 'tap');
+        await page.keyboard.press(String(solution[empty[0]])); await heard('Sudoku, a number', 'pencil-write');
+        await press('Undo').click(); await heard('Sudoku, undo', 'undo');
+        await press('Notes').click(); await heard('Sudoku, notes on', 'notes-switch');
+        await page.keyboard.press('1'); await heard('Sudoku, a note', 'pencil-note');
+        await press('Notes').click(); await page.waitForTimeout(200); await clear();
+        await page.locator('.sd-checkpoint').click(); await heard('Sudoku, checkpoint', 'flag');
+        await page.keyboard.press(String(grid.slice(Math.floor(empty[0] / 9) * 9).find(Boolean))); await heard('Sudoku, a number that repeats', 'pencil-write wrong');
+        await page.locator('.sd-back').click(); await heard('Sudoku, back to the checkpoint', 'go-back');
+        await page.locator('.sd-checkpoint').click(); await page.waitForTimeout(200); await clear();
+        await page.locator('.sd-back').click(); await heard('Sudoku, clear the board', 'wipe');
+        const row = Math.floor(empty[0] / 9), rowCells = empty.filter(at => Math.floor(at / 9) === row);
+        for (const at of rowCells) { await cells.nth(at).click(); await page.waitForTimeout(120); await clear(); await page.keyboard.press(String(solution[at])); await page.waitForTimeout(120); }
+        await page.waitForTimeout(500);
+        const line = await page.evaluate(() => played.splice(0).join(' '));
+        console.log('     Sudoku, a full row:', line);
+        if (!/^pencil-write (line|nine)$/.test(line)) wrong.push('Sudoku, a full row');
+        for (const at of empty.filter(at => !rowCells.includes(at))) { await cells.nth(at).click(); await page.keyboard.press(String(solution[at])); await page.waitForTimeout(60); if (at === empty.filter(other => !rowCells.includes(other)).at(-2)) await page.waitForTimeout(400); }
+        await page.waitForTimeout(900);
+        const end = (await page.evaluate(() => played.splice(0))).slice(-1)[0];
+        if (end !== 'solved') wrong.push('Sudoku, solved: ' + end);
+        await page.locator('#sd-new-open').click(); await heard('the start window', 'open');
+        await page.locator('.pc-free button').first().click(); await heard('a new board', 'new-board', 900);
+
+        // Shapes.
+        await open('shapes');
+        await load();
+        await page.locator('#sh-hint').click(); await heard('Shapes, hint', 'hint');
+        await page.locator('.sh-hint').first().click(); await heard('Shapes, place', 'plop');
+
+        // Topple.
+        await open('topple');
+        await load();
+        await page.locator('.tp-board').focus();
+        let moved = false;
+        for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) {
+            const before = await page.locator('.tp-board').getAttribute('data-at');
+            await page.keyboard.press(key); await page.waitForTimeout(1300);
+            if (await page.locator('.tp-board').getAttribute('data-at') !== before) { moved = true; break; }
+        }
+        assert.ok(moved);
+        await clear();
+        await press(/Start again/).click(); await heard('Topple, start again', 'stone-stand', 900);
+        await page.locator('#tp-new-open').click(); await heard('the start window', 'open');
+        await page.locator('#tp-tab-training').click(); await heard('a tab', 'tap');
+        await page.locator('[id^="tp-train-"]').first().click(); await page.waitForTimeout(1600);
+        assert.match((await page.evaluate(() => played.splice(0))).join(' '), /gold/, 'the way lights up');
+
+        // A strategy of Sudoku to its end.
+        await open('sudoku');
+        await load();
+        await page.locator('#sd-new-open').click();
+        await page.locator('#sd-tab-training').click();
+        await page.locator('[id^="sd-train-"]').first().click();
+        const next = page.locator('#sd-lesson-next');
+        for (let board = 0; board < 4; board++) {
+            await page.locator('.tr-lesson .sd-grid[data-keys]').waitFor();
+            await page.waitForTimeout(500); await clear();
+            if (board === 1) { await page.locator('#sd-lesson-show').click(); await heard('Show me', 'show'); }
+            else if (board) { await page.locator('#sd-lesson-show').click(); await page.waitForTimeout(200); await clear(); }
+            for (const key of await page.locator('.tr-hot').allTextContents()) await page.keyboard.press(key.trim());
+            await next.waitFor();
+            if (board === 3) { await heard('a strategy learned', 'right learned', 1100); break; }
+            await page.waitForTimeout(400); await clear();
+            await next.click(); await heard('the next board', 'next', 300);
+        }
+
+        // Sending a puzzle.
+        await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+        await page.locator('#gm-share-sudoku').click(); await page.waitForTimeout(400); await clear();
+        await press('Send to the family').click(); await page.waitForTimeout(500);
+        const sent = await page.evaluate(() => played.splice(0).at(-1));
+        if (sent !== 'sent') wrong.push('sent: ' + sent);
+
+        // A lost word: the notes, then the reel ticks and rings.
+        await post('/fixture/startup/wordle-unlucky');
+        await open('wordle');
+        await load();
+        await board.focus();
+        for (const word of ['eerie', 'geese', 'bound', 'light', 'flown', 'party']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); await page.waitForTimeout(word === 'party' ? 6500 : 1900); }
+        const lost = (await page.evaluate(() => played.splice(0))).filter((name, at, all) => name !== all[at - 1]).join(' ');
+        console.log('     Wordle, lost:', lost);
+        if (!/^new-word tile (lost open|open lost)( wheel)? land/.test(lost)) wrong.push('Wordle, lost: ' + lost);
+        await post('/fixture/startup/default');
+
+        // Off means silent.
+        await page.evaluate(() => localStorage.setItem('familyhub:game-sounds', 'off'));
+        await open('wordle');
+        await load();
+        await page.locator('#dw-new-open').click();
+        await page.waitForTimeout(400);
+        await page.keyboard.press('Escape');
+        await heard('switched off', '');
+        assert.deepEqual(errors, []);
+        assert.deepEqual(wrong, [], 'sounds that differ');
+        console.log('Game sounds passed.');
+    } finally { await browser.close(); }
+});

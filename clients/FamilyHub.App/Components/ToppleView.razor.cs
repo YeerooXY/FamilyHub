@@ -45,7 +45,7 @@ public partial class ToppleView : IAsyncDisposable
         shares = new(Session, "topple");
         progress = new(Session, "topple");
         var current = Preferences.Default.Get(CurrentKey, "");
-        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Board.Seed))) Use(saved);
+        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Board.Seed) || !saved.Solved && DailyBoard.Stays(saved.Board.Seed, saved.Moves > 0, Today()))) Use(saved);
         else Begin(Topple.Daily(Today(), NextDailyLevel()), true);
         Session.UiActiveChanged += NativeVisibilityChanged;
     }
@@ -157,7 +157,7 @@ public partial class ToppleView : IAsyncDisposable
     private string DayName(DateOnly day) => day.ToString(Language.Hungarian ? "MMM d." : "ddd d MMM", Language.Culture);
 
     // As in Sudoku and Shapes: a daily or finished board left from yesterday moves on to the new day's board at midnight and when
-    // the app comes back. A random board in progress stays.
+    // the app comes back. A board in progress stays.
     private async Task WatchDayAsync()
     {
         try
@@ -172,16 +172,18 @@ public partial class ToppleView : IAsyncDisposable
                 {
                     if (disposed) return;
                     if (playClock.Running) Save();
-                    if (watchedDay != Today()) await RefreshDayAsync();
+                    if (watchedDay != Today()) { await RefreshDayAsync(); StateHasChanged(); }
                 });
             }
         }
         catch (OperationCanceledException) when (disposed) { }
     }
 
+    private bool PastInProgress => game.Daily && !game.Solved && !IsToday(game.Board.Seed) && DailyBoard.Stays(openedOn, game.Moves > 0, Today());
+
     private async Task RefreshDayAsync()
     {
-        if (disposed || openedOn == Today() || !game.Daily && !game.Solved) return;
+        if (disposed || openedOn == Today() || !game.Daily && !game.Solved || PastInProgress) return;
         await KeepFocusAsync();
         Pause();
         Save();
@@ -257,6 +259,7 @@ public partial class ToppleView : IAsyncDisposable
         playClock.Visible = visible;
         if (!visible) { Pause(); Save(); return; }
         await RefreshDayAsync();
+        StateHasChanged();
         Resume();
         await LoadSolvesAsync();
     });
@@ -337,6 +340,7 @@ public partial class ToppleView : IAsyncDisposable
         Pause();
         Save();
         Begin(board, daily);
+        JS.PlayGameSound("newboard");
         Resume();
         announcement = daily && PastDay(board.Seed) is { } past ? DayName(past)
             : SharedFrom is { } from ? SharedText.Puzzle(L, from) + ", " + L[LevelName(board.Level)].Value

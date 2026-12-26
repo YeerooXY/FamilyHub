@@ -123,7 +123,7 @@ export function show(surface, floor, at, way) {
     animate(screen, run, fresh ? 620 : 220, t => {
         screen.effects.rise = fresh ? t : 1;
         screen.effects.drop = sunk ? 0 : fresh ? Math.max(0, 1 - Math.max(0, t - .55) / .45) ** 2 * 5 : (1 - t) ** 2 * 1.5;
-    });
+    }).then(() => { if (!sunk && run === screen.run) sound('stand'); });
 }
 
 // Plays a whole solution from the first tile; one in the fewest moves ends in gold.
@@ -149,6 +149,7 @@ async function play(screen, run, start, steps, fewest, lesson) {
     if (lesson) {
         gild(screen, [start, ...steps]);
         Object.assign(screen.effects, {lit: 0, gild: 0, sunk: 0});
+        sound('gold');
         await animate(screen, run, 600, t => { screen.effects.lit = t; });
         await wait(700);
     }
@@ -323,6 +324,7 @@ async function light(screen, run, way) {
     if (run !== screen.run) return;
     gild(screen, way);
     Object.assign(screen.effects, {lit: 0, gild: 0, sunk: 3});
+    sound('gold');
     await animate(screen, run, Math.max(560, Math.min(980, way.length * 46)), t => { screen.effects.lit = t; screen.effects.charge = .6 + t * .4; });
 }
 

@@ -11,6 +11,7 @@ public partial class DailyWordle
     private void Warn(string text)
     {
         shake = true;
+        JS.PlayGameSound("notword");
         ShowToast(text, false);
     }
 

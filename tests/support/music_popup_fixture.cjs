@@ -168,7 +168,8 @@ async function runWithFixture(run) {
     const ready = () => fetch(origin + '/fixture/update-check', {signal: AbortSignal.timeout(500), redirect: 'error'})
         .then(response => response.ok, () => false);
     if (await ready()) return run();
-    assert.ok(!process.env.POPUP_URL, `Popup fixture did not respond at ${origin}`);
+    // POPUP_START=1: start a host on that address too, so several tests can run side by side.
+    assert.ok(!process.env.POPUP_URL || process.env.POPUP_START, `Popup fixture did not respond at ${origin}`);
     const executable = path.join(root, 'tests/fixtures/music-popup-host/bin/Debug/net10.0-windows10.0.19041.0/MusicPopupHost.exe');
     assert.ok(fs.existsSync(executable), 'Build the existing Windows music popup fixture before running its browser checks');
     if (!before) {

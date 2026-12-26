@@ -35,6 +35,7 @@ public partial class SudokuView : IAsyncDisposable
     private long activeMs;
     private readonly PuzzleClock playClock = new();
     private bool solved;
+    private DateOnly openedOn;
     private string announcement = "";
     private readonly CancellationTokenSource lifetime = new();
 
@@ -47,7 +48,7 @@ public partial class SudokuView : IAsyncDisposable
         shares = new(Session, "sudoku");
         progress = new(Session, "sudoku");
         var current = Preferences.Default.Get(CurrentKey, "");
-        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Seed))) Restore(saved);
+        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Seed) || !saved.Solved && DailyBoard.Stays(saved.Seed, saved.Moves > 0, Today()))) Restore(saved);
         else StartDaily();
         Session.UiActiveChanged += NativeVisibilityChanged;
     }
@@ -85,7 +86,7 @@ public partial class SudokuView : IAsyncDisposable
     private DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), Budapest).DateTime);
 
     // The screen stays open in the background, so a daily or finished game left from yesterday moves on to the new
-    // day's puzzle at midnight and when the app comes back, keeping the family on one grid. A random game in progress stays.
+    // day's puzzle at midnight and when the app comes back, keeping the family on one grid. A game in progress stays.
     private async Task WatchDayAsync()
     {
         try
@@ -101,16 +102,20 @@ public partial class SudokuView : IAsyncDisposable
                 {
                     if (disposed) return;
                     if (playClock.Running) Save();
-                    if (watchedDay != Today() && RefreshDay()) StateHasChanged();
+                    if (watchedDay != Today()) { RefreshDay(); StateHasChanged(); }
                 });
             }
         }
         catch (OperationCanceledException) when (disposed) { }
     }
 
+    private bool PastInProgress => daily && !solved && !IsToday(puzzle.Seed) && DailyBoard.Stays(openedOn, play.Moves > 0 || HasEntries, Today());
+    private DateOnly? PastDay => daily && Shapes.TryParseDaily(puzzle.Seed, out var day) && day != Today() ? day : null;
+    private string DayName(DateOnly day) => day.ToString(Language.Hungarian ? "MMM d." : "ddd d MMM", Language.Culture);
+
     private bool RefreshDay()
     {
-        if (disposed || (!daily && !solved) || IsToday(puzzle.Seed)) return false;
+        if (disposed || (!daily && !solved) || IsToday(puzzle.Seed) || PastInProgress) return false;
         Pause(); Save();
         StartDaily();
         Recompute();
@@ -142,6 +147,7 @@ public partial class SudokuView : IAsyncDisposable
         var level = Enum.Parse<SudokuLevel>(saved.Level);
         puzzle = Sudoku.FromSeed(saved.Seed, level);
         daily = saved.Daily;
+        openedOn = Today();
         values = saved.Values.ToCharArray();
         // A saved game never changes a given, even if the save was edited.
         for (var cell = 0; cell < Sudoku.Cells; cell++) if (puzzle.Givens[cell] != '0') values[cell] = puzzle.Givens[cell];
@@ -183,6 +189,7 @@ public partial class SudokuView : IAsyncDisposable
         if (Load(next.Seed) is { } saved && saved.Daily == isDaily) { Restore(saved); Remember(); return; }
         puzzle = next;
         daily = isDaily;
+        openedOn = Today();
         values = next.Givens.ToCharArray();
         notes = new int[Sudoku.Cells];
         activeMs = 0;
@@ -223,7 +230,7 @@ public partial class SudokuView : IAsyncDisposable
     {
         if (disposed) return;
         playClock.Visible = visible;
-        if (visible) { if (RefreshDay()) StateHasChanged(); Resume(); }
+        if (visible) { RefreshDay(); StateHasChanged(); Resume(); }
         else { Pause(); Save(); }
     });
 
@@ -239,7 +246,7 @@ public partial class SudokuView : IAsyncDisposable
             case "ArrowRight": Select(selected % 9 == 8 ? selected - 8 : selected + 1); break;
             case "Backspace" or "Delete" or "0": Erase(); break;
             case "Undo": Undo(); break;
-            case "n" or "N": noteMode = !noteMode; announcement = L[noteMode ? "Notes on" : "Notes off"].Value; break;
+            case "n" or "N": ToolNotes(); break;
             case "c" or "C": ToggleCheckpoint(); break;
             case "b" or "B": GoBack(); break;
             default: if (key is [>= '1' and <= '9']) Enter(key[0]); break;
@@ -283,18 +290,19 @@ public partial class SudokuView : IAsyncDisposable
     {
         if (solved || !HasEntries) return;
         Apply(Enumerable.Range(0, Sudoku.Cells).Where(cell => !Locked(cell) && (values[cell] != '0' || notes[cell] != 0))
-            .OrderBy(cell => cell != selected).Select(cell => new Move(cell, '0', 0)).ToList());
+            .OrderBy(cell => cell != selected).Select(cell => new Move(cell, '0', 0)).ToList(), "wipe");
         announcement = L["Board cleared. Undo brings it back."].Value;
     }
 
-    private void Apply(List<Move> moves)
+    private void Apply(List<Move> moves, string? sound = null)
     {
         var notesBefore = notes[moves[0].Cell];
         LeaveCheckpoint(moves[0].Cell);
         Write(moves);
-        Sound(moves[0].Value != '0' ? "write" : (moves[0].Notes & ~notesBefore) != 0 ? "note" : "erase");
+        Sound(sound ?? (moves[0].Value != '0' ? "write" : (moves[0].Notes & ~notesBefore) != 0 ? "note" : "erase"));
         if (moves[0].Value != '0') play.Placed(values, moves[0].Cell, Sudoku.Conflicts(values)[moves[0].Cell]);
         Changed();
+        if (moves[0].Value != '0' && !solved) AfterNumber(moves[0].Cell);
     }
 
     // Changes the board as one step for Undo.
@@ -310,7 +318,7 @@ public partial class SudokuView : IAsyncDisposable
         play.Undone();
         foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
         selected = moves[0].Cell;
-        Sound("erase");
+        Sound("undo");
         announcement = L["Move undone"].Value;
         Changed();
     }
@@ -333,10 +341,15 @@ public partial class SudokuView : IAsyncDisposable
         Save();
     }
 
-    private async void Sound(string name)
+    private void Sound(string name, int after = 0) => JS.PlayGameSound(name, after);
+
+    // What a number did, right after the pencil: it repeats, its nine are all placed, or it filled a row, column or box.
+    private void AfterNumber(int cell)
     {
-        try { if (module is not null) await module.InvokeVoidAsync("play", name); }
-        catch (Exception) { }
+        if (conflicts[cell]) { Sound("wrong", 150); return; }
+        if (Remaining(values[cell]) == 0) { Sound("nine", 220); return; }
+        bool Filled(Func<int, bool> unit) => Enumerable.Range(0, Sudoku.Cells).Where(unit).All(at => values[at] != '0' && !conflicts[at]);
+        if (Filled(at => at / 9 == cell / 9) || Filled(at => at % 9 == cell % 9) || Filled(at => at / 27 == cell / 27 && at % 9 / 3 == cell % 9 / 3)) Sound("line", 220);
     }
 
     private int Remaining(char digit) => 9 - values.Count(value => value == digit);
@@ -398,8 +411,10 @@ public partial class SudokuView : IAsyncDisposable
     {
         celebrate = false;
         noteMode = false;
+        Sound("newboard");
         Resume();
         announcement = SharedFrom is { } from ? SharedText.Puzzle(L, from) + ", " + L[LevelName(puzzle.Level)].Value
+            : message is null && PastDay is { } past ? DayName(past)
             : L[message ?? (daily ? "Today's puzzle, {0}" : "New puzzle, {0}"), L[LevelName(puzzle.Level)].Value].Value;
         StateHasChanged();
         await Task.Yield();

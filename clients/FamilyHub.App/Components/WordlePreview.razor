@@ -1,4 +1,5 @@
 @using System.Text.Json.Serialization
+@inject IJSRuntime JS
 @inject MusicSession Session
 
 <div class="dw-preview" tabindex="-1" @ref="root" aria-label="@L["Tomorrow’s puzzle board"].Value">
@@ -96,10 +97,10 @@
     {
         if (status != "playing" || busy) return;
         message = null; error = false;
-        if (key == "Backspace") { if (draft.Length > 0) draft = draft[..^1]; return; }
-        if (key != "Enter") { if (draft.Length < 5) draft += key.ToLowerInvariant(); return; }
-        if (draft.Length != 5) { message = "Enter five letters."; error = true; return; }
-        if (guesses.Any(g => g.Word == draft)) { message = "Already guessed."; error = true; return; }
+        if (key == "Backspace") { if (draft.Length > 0) { draft = draft[..^1]; JS.PlayGameSound("delete"); } return; }
+        if (key != "Enter") { if (draft.Length < 5) { draft += key.ToLowerInvariant(); JS.PlayGameSound("type"); } return; }
+        if (draft.Length != 5) { message = "Enter five letters."; error = true; JS.PlayGameSound("notword"); return; }
+        if (guesses.Any(g => g.Word == draft)) { message = "Already guessed."; error = true; JS.PlayGameSound("notword"); return; }
         busy = true;
         try
         {
@@ -113,6 +114,7 @@
             answer = result.Answer;
             remaining = result.Review?.Remaining;
             draft = "";
+            JS.PlayGameSound(status switch { "won" => "solved", "lost" => "lost", _ => "tile" });
             keyMarks = [];
             foreach (var guess in guesses)
                 for (var i = 0; i < 5 && i < guess.Marks.Length; i++)
@@ -121,7 +123,7 @@
                     if (Rank(guess.Marks[i]) > Rank(keyMarks.GetValueOrDefault(letter))) keyMarks[letter] = guess.Marks[i];
                 }
         }
-        catch (FamilyHubApiException failure) when (failure.StatusCode is 400 or 422) { message = "This word isn’t accepted. Try another."; error = true; }
+        catch (FamilyHubApiException failure) when (failure.StatusCode is 400 or 422) { message = "This word isn’t accepted. Try another."; error = true; JS.PlayGameSound("notword"); }
         catch (Exception failure) when (failure is FamilyHubApiException or HttpRequestException or OperationCanceledException
             or InvalidOperationException or System.Text.Json.JsonException or IOException)
         { message = "Couldn’t check that guess. Press Enter to retry."; error = true; }

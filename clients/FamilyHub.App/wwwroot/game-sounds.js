@@ -1,6 +1,6 @@
 // Small game sounds made on the device (owner, 21 Dec 2026: cute sounds when a piece goes down and when a board is done).
 // Shapes' "plop" and its ring notes are synthesized. The stone, wood and pencil sounds are recordings in sounds/ (made with Codex's sound model,
-// 26 Dec 2026). All of them are quiet enough to sit under music.
+// 26 Dec 2026). All of them are quiet enough to sit under music. Every action in every game has one (owner, 27 Dec 2026).
 let context;
 
 // Off in the settings of this device: no game makes a sound.
@@ -23,6 +23,7 @@ function audio() {
 // One soft tone: a sine that slides from one pitch to another and fades out.
 function tone(at, from, to, length, volume) {
     const ctx = audio();
+    note();
     if (!ctx) return;
     const start = ctx.currentTime + at;
     const oscillator = ctx.createOscillator(), gain = ctx.createGain();
@@ -41,6 +42,11 @@ function tone(at, from, to, length, volume) {
 const RECORDED = {
     tip: ['stone-tip', .5], stand: ['stone-stand', .4], crack: ['stone-crack', .5], fall: ['stone-fall', .35], bridge: ['bridge', .55], lift: ['lift', .4], hole: ['hole', .5],
     wood: ['wood-place', .8], pick: ['wood-pick', .5], back: ['wood-back', .6], flip: ['wood-flip', .5], sweep: ['wood-sweep', .6], nofit: ['wood-nofit', .5], hint: ['hint', .5], turn: ['wood-turn', .5], ring: ['ring', .35], write: ['pencil-write', .55], note: ['pencil-note', .55], erase: ['eraser', .45],
+    type: ['type', .3], delete: ['delete', .22], notword: ['not-word', .4], tile: ['tile', .4], lost: ['lost', .45], wheel: ['wheel', .22], land: ['land', .5], brilliant: ['brilliant', .45], newword: ['new-word', .4],
+    cardpick: ['card-pick', .5], carddrop: ['card-drop', .5], cardsweep: ['card-sweep', .45], cardshuffle: ['card-shuffle', 1], group: ['group', .5], almost: ['almost', .4],
+    notes: ['notes-switch', .4], flag: ['flag', .5], goback: ['go-back', .9], undo: ['undo', .35], wipe: ['wipe', .45], line: ['line', .35], nine: ['nine', .4],
+    gold: ['gold', .4], show: ['show', .4], next: ['next', .7], learned: ['learned', .5], missing: ['missing', .4], takeoff: ['take-off', .5],
+    tap: ['tap', .13], open: ['open', .2], close: ['close', .2], newboard: ['new-board', .9], sent: ['sent', .8], received: ['received', .5],
     right: ['right', 1], wrong: ['wrong', .35], solved: ['solved', .55], best: ['best', .55]
 };
 const loaded = new Map();
@@ -52,15 +58,29 @@ const load = file => {
 /** Fetches a screen's sounds, so the first one is not late. */
 export function ready(...names) { if (audio()) for (const name of names) load(RECORDED[name][0]); }
 
+// Melodies keep their pitch.
+const TUNES = new Set(['right', 'solved', 'best', 'ring', 'hint', 'lost', 'land', 'brilliant', 'newword', 'group', 'almost', 'line', 'nine', 'gold', 'show', 'learned', 'missing', 'received']);
+const timers = new Set();
+
+/** Forgets the sounds that were still to come: the screen they belong to has closed. */
+export function hush() { for (const timer of timers) clearTimeout(timer); timers.clear(); }
+export function later(action, ms) {
+    const timer = setTimeout(() => { timers.delete(timer); action(); }, ms);
+    timers.add(timer);
+}
+
 /** Plays a recording, each time at a slightly different pitch, so many in a row do not sound like a machine. */
-export async function play(name) {
+export async function play(name, after = 0, pitch = 0) {
+    if (after > 0) return later(() => play(name, 0, pitch), after);
+    if (document.hidden) return;
+    note();
     const [file, volume] = RECORDED[name], ctx = audio(), asked = performance.now();
     const sound = ctx && await load(file);
     // One that took long to load would come after what it belongs to.
     if (!sound || performance.now() - asked > 250) return;
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = sound;
-    source.playbackRate.value = ['right', 'solved', 'best', 'ring', 'hint'].includes(name) ? 1 : .96 + Math.random() * .08;
+    source.playbackRate.value = pitch || (TUNES.has(name) ? 1 : .96 + Math.random() * .08);
     gain.gain.value = volume;
     source.connect(gain).connect(ctx.destination);
     source.start();
@@ -82,3 +102,23 @@ export function link(step = 0) {
     tone(0.09, 659.25, 661, 0.16, 0.09);
     tone(0.17, 987.77, 990, 0.26, 0.09);
 }
+
+// A button without a sound of its own ticks softly, and a window that closes slides shut. Both wait a moment and stay out when
+// something else was heard, so one press never makes two sounds.
+let heard = 0, waiting = 0;
+function note() { heard = performance.now(); }
+export function quiet(name) {
+    clearTimeout(waiting);
+    const asked = performance.now();
+    waiting = setTimeout(() => { if (heard < asked - 150) play(name); }, 90);
+}
+
+const GAMES = '.games-apps, .daily-wordle, .sudoku';
+const pressed = event => {
+    const button = event.target.closest?.('button, summary');
+    // The arrows of Topple are heard when the block lands.
+    return button?.closest(GAMES) && !button.disabled && button.ariaDisabled !== 'true' && !button.closest('.tp-pad') ? button : null;
+};
+document.addEventListener('pointerdown', event => { if (event.target.closest?.(GAMES)) ready(...Object.keys(RECORDED)); }, {capture: true, passive: true});
+document.addEventListener('click', event => { if (pressed(event)) quiet('tap'); }, {capture: true});
+globalThis.gameSounds = {play};
