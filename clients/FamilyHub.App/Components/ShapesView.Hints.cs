@@ -63,6 +63,7 @@ public partial class ShapesView
         if (next.Piece is { } piece)
         {
             selected = piece;
+            Play("hint");
             if (!next.Stays)
             {
                 // The piece turns to the way it goes in, and the keyboard's square on the board moves to its place.

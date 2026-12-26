@@ -29,4 +29,4 @@ Every starting screen switches between Play and Training. A lesson is four small
 
 ## Sounds
 
-`wwwroot/game-sounds.js` plays 17 short recordings made with Codex's sound model (`wwwroot/sounds`): stone in Topple, pencil and eraser in Sudoku, wood in the Shapes lessons, and the marks for right, wrong, solved and a new best. Shapes keeps its own plop and chime in the game. Settings, General, Game sounds switches all of them off on a device.
+`wwwroot/game-sounds.js` plays 23 short recordings made with Codex's sound model (`wwwroot/sounds`): stone in Topple, pencil and eraser in Sudoku, wood in the Shapes lessons, and the marks for right, wrong, solved and a new best. Shapes has its own wood sounds for picking up, putting back, turning, flipping, a piece that does not fit, a hint and Clear all; a piece set down keeps its synthesized plop. Settings, General, Game sounds switches all of them off on a device.

@@ -157,6 +157,7 @@
     {
         if (finished) return;
         selected = selected == piece ? null : piece;
+        if (selected is not null) Sound("pick");
         hover = null;
     }
 
@@ -173,7 +174,7 @@
     private async Task PutAsync(int piece, Placement at)
     {
         var filled = Filled;
-        if (!game.Place(piece, at)) return;
+        if (!game.Place(piece, at)) { Sound("nofit"); return; }
         selected = null;
         Clear();
         if (game.Solved) { finished = true; Sound("right"); await Solved.InvokeAsync(); return; }
@@ -190,13 +191,14 @@
         game.Reorient(piece, flip);
         turned = (piece, flip, turned.Count + 1);
         if (game.Solved) { finished = true; selected = null; Sound("right"); await Solved.InvokeAsync(); }
-        else Sound("turn");
+        else Sound(flip ? "flip" : "turn");
     }
 
     private void TakeBack()
     {
         if (finished || selected is not { } piece || !game[piece].OnBoard) return;
         game.Remove(piece);
+        Sound("back");
         Clear();
     }
 

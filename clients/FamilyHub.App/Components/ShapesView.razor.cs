@@ -257,6 +257,7 @@ public partial class ShapesView : IAsyncDisposable
         if (game.Solved || clearing) return;
         if (hint?.Piece is { } hinted && hinted != piece) ClearHint();
         selected = selected == piece ? null : piece;
+        if (selected is not null) Play("pick");
         // A piece picked from the tray has no square yet; the last tapped square is not where it goes.
         hover = null;
         announcement = selected is null ? L["No piece picked."].Value : L["Piece {0} picked. Choose a square on the board.", piece + 1].Value;
@@ -291,7 +292,7 @@ public partial class ShapesView : IAsyncDisposable
     private void Put(int piece, Placement at)
     {
         var filled = FilledRings;
-        if (!game.Place(piece, at, ActiveMs)) { announcement = L["Piece {0} does not fit there.", piece + 1].Value; return; }
+        if (!game.Place(piece, at, ActiveMs)) { announcement = L["Piece {0} does not fit there.", piece + 1].Value; Play("nofit"); return; }
         selected = null;
         ClearHint();
         reoriented = (-1, false, reoriented.Count);
@@ -306,7 +307,7 @@ public partial class ShapesView : IAsyncDisposable
         var filled = FilledRings;
         if (game[piece].OnBoard) ClearHint();
         var stayed = game.Reorient(piece, flip);
-        if (!game.Solved && FilledRings > filled) Sound("link");
+        if (!game.Solved) { if (FilledRings > filled) Sound("link"); else Play(!stayed ? "back" : flip ? "flip" : "turn"); }
         reoriented = (piece, flip, reoriented.Count + 1);
         announcement = !stayed ? L["Piece {0} did not fit after turning and went back to the tray.", piece + 1].Value
             : L[flip ? "Piece {0} flipped." : "Piece {0} turned.", piece + 1].Value;
@@ -317,6 +318,7 @@ public partial class ShapesView : IAsyncDisposable
     {
         if (game.Solved || selected is not { } piece || !game[piece].OnBoard) return;
         game.Remove(piece);
+        Play("back");
         ClearHint();
         reoriented = (-1, false, reoriented.Count);
         announcement = L["Piece {0} is back in the tray.", piece + 1].Value;
@@ -333,6 +335,7 @@ public partial class ShapesView : IAsyncDisposable
         var puzzle = game.Puzzle.Seed;
         selected = null; hover = null;
         ClearHint();
+        Play("sweep");
         if (module is not null && await module.InvokeAsync<bool>("motionAllowed"))
         {
             clearing = true;
@@ -343,6 +346,7 @@ public partial class ShapesView : IAsyncDisposable
         }
         foreach (var piece in placed) game.Remove(piece);
         returning = [.. placed];
+        Sound("tumble", placed.Count);
         announcement = L["Every piece is back in the tray."].Value;
         focusSelector = ".sh-piece";
         Changed();
@@ -351,11 +355,14 @@ public partial class ShapesView : IAsyncDisposable
         if (!disposed && returning.SetEquals(placed)) { returning = []; StateHasChanged(); }
     }
 
-    // A soft plop for a piece set down and a chime for a solved board; a sound that cannot play is skipped.
-    private async void Sound(string name, int step = 0)
+    private void Play(string name) => Sound("play", name);
+
+    // A soft plop for a piece set down and recorded wood for the rest; a sound that cannot play is skipped.
+    private void Sound(string name, int step = 0) => Sound(name, (object)step);
+    private async void Sound(string name, object with)
     {
         if (module is null || disposed) return;
-        try { await module.InvokeVoidAsync(name, step); }
+        try { await module.InvokeVoidAsync(name, with); }
         catch (Exception) { }
     }
 
@@ -365,7 +372,7 @@ public partial class ShapesView : IAsyncDisposable
         {
             Pause();
             celebrate = true;
-            Sound("cheer");
+            Play(stats.Levels.FirstOrDefault(level => level.Level == game.Puzzle.Level)?.BestMs is { } best && game.Hints == 0 && game.ActiveMs < best ? "best" : "solved");
             selected = null;
             ShowFinished();
             _ = SubmitResultAsync();

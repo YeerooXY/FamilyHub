@@ -38,6 +38,7 @@ public partial class ShapesView
         celebrate = false;
         var steps = Shown.Steps;
         step = step + by > steps.Count ? 1 : step + by;
+        Sound("plop", step);
         announcement = L["Shape {0} of {1}, placed at {2}.", step, steps.Count, Time(steps[step - 1].Ms)].Value;
     }
 

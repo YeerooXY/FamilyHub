@@ -1,6 +1,7 @@
 // Shapes screen: theme (shared with Wordle and Sudoku), dragging pieces with mouse or touch, board keys and the play clock.
 export {open} from './daily-wordle.js';
-export {plop, link, cheer, play} from './game-sounds.js';
+export {plop, link, play, tumble} from './game-sounds.js';
+import {play, ready} from './game-sounds.js';
 import {bindTheme} from './sudoku.js';
 
 const bound = new WeakMap();
@@ -12,6 +13,8 @@ export function bind(surface, receiver) {
     bound.set(surface, abort);
     const signal = abort.signal;
     bindTheme(surface, signal);
+    // A browser lets a page make sounds only after the first press.
+    surface.addEventListener('pointerdown', () => ready('pick', 'back', 'turn', 'flip', 'nofit', 'sweep', 'hint', 'solved'), {signal, once: true});
 
     // Arrows move the focus on the board here, at once: a round trip to .NET lost presses that came quickly one after another.
     // The other keys go to .NET: R turns, F flips, H gives a hint and Delete takes back, anywhere outside a dialog, and on a solved board the
@@ -87,6 +90,7 @@ export function bind(surface, receiver) {
         drag.grab = [grab[0] - top, grab[1] - left];
         if (drag.dot) { const dot = around(drag.dot); drag.dot = [dot[0] - top, dot[1] - left]; }
         drag.turns += flip ? 'F' : 'R';
+        play(flip ? 'flip' : 'turn');
         draw(drag.ghost, drag);
         follow();
         if (!motionAllowed()) return;
@@ -129,6 +133,7 @@ export function bind(surface, receiver) {
             drag.ghost = ghost(surface, drag);
             drag.source.classList.add('sh-lifted');
             surface.style.setProperty('--sh-dragged', drag.ghost.style.getPropertyValue('--piece'));
+            play('pick');
             receiver.invokeMethodAsync('Lifted').catch(() => {});
         }
         event.preventDefault();
@@ -142,6 +147,7 @@ export function bind(surface, receiver) {
         const target = cellAt(event.clientX, event.clientY);
         const fromBoard = done.source.classList.contains('sh-cell');
         // A tray piece dropped off the board stays in the tray, turned as it was in the hand; a board piece goes back to the tray.
+        if (!target && !fromBoard) play('back');
         if (!target && !fromBoard && !done.turns) return;
         // The press focused the tray piece, whose button goes away with the drop. The game takes the focus, so the keys keep acting on
         // the piece under the mouse.
