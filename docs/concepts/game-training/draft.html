@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game training draft</title>
+<link rel="stylesheet" href="/clients/FamilyHub.App/wwwroot/tokens.css"><link rel="stylesheet" href="/clients/FamilyHub.App/wwwroot/sudoku.css">
+<link rel="stylesheet" href="/clients/FamilyHub.App/wwwroot/shapes.css"><link rel="stylesheet" href="/clients/FamilyHub.App/wwwroot/topple.css">
+<style>
+*{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--fh-surface)} main{height:100%;container-type:size}
+.sudoku{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;padding:8px 16px 16px;font-size:15px}
+.bar{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:52px;flex:none} .bar h1{text-align:center;font:bold 28px var(--fh-font-title);letter-spacing:-1px} .bar h1.plain{font:700 20px var(--fh-font);letter-spacing:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--sd-soft);flex:none} .tabs span{display:grid;place-items:center;height:44px;border-radius:10px;font-weight:700;color:var(--sd-muted)} .tabs .on{background:var(--sd-green);color:#fff}
+.main{display:grid;place-items:center;min-height:52px;border-radius:14px;background:var(--sd-green)!important;color:#fff!important;font-size:17px!important;font-weight:800!important;flex:none;width:100%}
+.hero .mini{width:100%!important;height:100%!important} .mini{display:block;width:100%;height:100%;stroke:none!important} .mini *{stroke:none}
+/* A */
+.levels{display:grid;gap:14px;flex:1;align-content:space-between;min-height:0} .levels h2{font-size:15px;font-weight:700;margin:0 0 6px;color:var(--sd-muted)} .levels .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.les{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--sd-soft)} .les svg{width:52px;height:52px} .les b{font-size:15px;line-height:1.2} .les.done{background:color-mix(in srgb,var(--sd-green) 34%,var(--sd-soft))} .les.now{background:color-mix(in srgb,var(--sd-yellow) 30%,var(--sd-soft));box-shadow:0 0 18px color-mix(in srgb,var(--sd-yellow) 26%,transparent)}
+/* B */
+.climb{position:relative;flex:1;min-height:0} .climb svg.steps{position:absolute;inset:0;width:100%;height:100%;stroke:none} .climb .lab{position:absolute;font-weight:700;font-size:15px;line-height:1.15;translate:0 -50%} .climb .lab.r{text-align:right} .climb .lab.off{color:var(--sd-muted);font-weight:600} .climb .lab.now{font-size:18px;font-weight:800}
+.climb .lab small{display:block;margin-bottom:2px;color:var(--sd-muted);font-size:13px;font-weight:600}
+/* C */
+.hero{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:14px;justify-items:center;text-align:center} .hero .pic{height:100%;aspect-ratio:1;max-width:100%;border-radius:14px;overflow:hidden} .hero h2{font-size:30px;font-weight:800;margin:0} .hero p{font-size:17px;line-height:1.4;color:var(--sd-muted);max-width:32ch}
+.dial{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;flex:none} .dial span{display:grid;gap:8px;justify-items:center;padding:10px 0;border-radius:12px;font-size:12.5px;font-weight:700;color:var(--sd-muted)} .dial .on{background:var(--sd-soft);color:var(--sd-ink)} .dial i{display:flex;gap:5px} .dial i u{width:9px;height:9px;border-radius:50%;background:var(--sd-key)} .dial i u.d{background:var(--sd-green)}
+.other{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%} .other span{padding:12px 6px;border-radius:12px;background:var(--sd-soft);font-weight:700} .other .on{background:color-mix(in srgb,var(--sd-yellow) 32%,var(--sd-soft))}
+/* lessons */
+.say{font-size:20px;line-height:1.35;font-weight:700;text-align:center;margin:0 auto!important;max-width:24ch;flex:none;min-height:54px} .dots{display:flex;justify-content:center;gap:8px;flex:none} .dots i{width:34px;height:5px;border-radius:3px;background:var(--sd-key)} .dots .d{background:var(--sd-green)} .dots .n{background:var(--sd-yellow)}
+.stage{flex:1;min-height:0;display:grid;place-items:center} .grid{width:min(100%,56cqh);aspect-ratio:1;border:3px solid var(--sd-ink);border-radius:10px;overflow:hidden;display:grid;grid-template:repeat(9,1fr)/repeat(9,1fr)} .grid span{display:grid;place-items:center;font-size:22px;font-weight:700;border-right:1px solid var(--sd-line);border-bottom:1px solid var(--sd-line)}
+.grid span:nth-child(9n){border-right:0}.grid span:nth-child(n+73){border-bottom:0}.grid .vr{border-right:2px solid var(--sd-ink)}.grid .hb{border-bottom:2px solid var(--sd-ink)}
+.grid .dim{color:color-mix(in srgb,var(--sd-ink) 42%,transparent)} .grid .ray{background:color-mix(in srgb,var(--sd-green) 34%,var(--sd-paper))} .grid .src{background:var(--sd-green);color:#fff} .grid .tgt{background:var(--sd-pick);box-shadow:inset 0 0 14px color-mix(in srgb,var(--sd-yellow) 90%,transparent)}
+.keys{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;flex:none} .keys span{display:grid;place-items:center;height:54px;border-radius:10px;background:var(--sd-key);font-size:22px;font-weight:700} .keys .hot{background:var(--sd-yellow);color:#111}
+.quiet{display:grid;place-items:center;min-height:44px;font-weight:700;color:var(--sd-muted)!important;flex:none}
+.pboard{--c:min(calc((100cqw - 40px)/6),62px);display:grid;grid-template:repeat(5,var(--c))/repeat(6,var(--c));background:color-mix(in srgb,var(--sd-ink) 5%,var(--sd-paper));border-radius:10px;padding:3px} .pboard span{border:1px solid var(--sd-line)} .pboard .f{background:var(--p);border-color:transparent;box-shadow:0 0 0 .5px var(--p)} .pboard .gap{border:0;background:color-mix(in srgb,var(--sd-yellow) 62%,var(--sd-paper))} .pboard .lift{filter:brightness(1.12)}
+.tray{display:flex;justify-content:space-around;align-items:center;flex:none;height:96px;opacity:.75} .tray svg{height:78px;width:auto;stroke:none}
+.topple .tp-board{width:100%;height:100%} .topple{overflow:clip}
+</style></head><body><main id="m"></main>
+<script type="module">
+import * as T from '/clients/FamilyHub.App/wwwroot/topple-draw.js';
+const m=document.getElementById('m'), v=new URLSearchParams(location.search).get('v');
+const back='<button class="sd-icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
+const bar=(t,p='')=>`<header class="bar">${back}<h1 class="${p}">${t}</h1><span></span></header>`;
+// Small 9 x 9 pictures: g what the strategy looks at, y where it leads.
+const R=(r,a,b)=>Array.from({length:b-a+1},(_,i)=>[r,a+i]), C=(c,a,b)=>Array.from({length:b-a+1},(_,i)=>[a+i,c]);
+const box=(r,c)=>[0,1,2].flatMap(i=>[0,1,2].map(j=>[r+i,c+j]));
+const S=[['Last number',R(4,0,8),[[4,6]]],['Only place left',[...R(7,4,8),...C(8,4,8)],[[8,6]]],['Only number left',[...R(4,0,8),...C(4,0,8)],[[4,4]]],['Pencil notes',box(3,3),[[3,4],[4,3],[5,5]]],
+ ['Pairs',R(2,0,8),[[2,2],[2,6]]],['Locked in a line',[...box(0,0),...R(1,3,8)],[[1,0],[1,2]]],['Hidden pairs',box(3,3),[[3,3],[5,4]]],['Triples',C(6,0,8),[[1,6],[4,6],[7,6]]],
+ ['X-Wing',[...C(1,0,8),...C(6,0,8)],[[2,1],[2,6],[6,1],[6,6]]],['Y-Wing',[...R(1,1,7),...C(1,1,6)],[[1,1],[1,7],[6,1]]]];
+const L=['Newbie','Beginner','Skilled','Advanced','Expert'];
+const mini=([,g,y])=>{const c=(l,f)=>l.map(([r,k])=>`<rect x="${k+.05}" y="${r+.05}" width=".9" height=".9" rx=".14" fill="${f}"/>`).join('');
+ return `<svg class="mini" viewBox="-.3 -.3 9.6 9.6"><rect x="-.3" y="-.3" width="9.6" height="9.6" rx="1" fill="#0b0b0b"/>${c([...Array(81)].map((_,i)=>[i/9|0,i%9]),'#2d2d2d')}${c(g,'#4a8246')}${c(y,'#e2c95c')}<path d="M3 0V9M6 0V9M0 3H9M0 6H9" style="stroke:#8c8c8c;stroke-width:.1"/></svg>`};
+const DONE=3;
+const tabs='<div class="tabs"><span>Play</span><span class="on">Training</span></div>';
+const views={
+a(){return bar('Sudoku')+tabs+`<div class="levels">${L.map((l,i)=>`<section><h2>${l}</h2><div class="two">${[0,1].map(j=>{const n=i*2+j;return `<div class="les ${n<DONE?'done':n===DONE?'now':''}">${mini(S[n])}<b>${S[n][0]}</b></div>`}).join('')}</div></section>`).join('')}</div>`},
+b(){const W=358,H=640,n=10; let s='',lab='';
+ const pos=i=>{const t=i/(n-1);return [W/2+(i%2?1:-1)*31,H-58-t*(H-128)]};
+ const slab=(x,y,w,h,top,l,r)=>{const k=w*.5;return `<path d="M${x-w} ${y}L${x} ${y+k}V${y+k+h}L${x-w} ${y+h}Z" fill="${l}"/><path d="M${x+w} ${y}L${x} ${y+k}V${y+k+h}L${x+w} ${y+h}Z" fill="${r}"/><path d="M${x} ${y-k}L${x+w} ${y}L${x} ${y+k}L${x-w} ${y}Z" fill="${top}"/>`};
+ for(let i=n-1;i>=0;i--){const [x,y]=pos(i),d=i<DONE,now=i===DONE;
+  s+=slab(x,y,52,14,d?'#5f9e59':now?'#d9c25f':'#46526b',d?'#3a6637':now?'#94823a':'#2b3445',d?'#2e522c':now?'#756629':'#222938');
+  if(d)s+=`<path d="M${x-13} ${y}l9 7 17-13" style="fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>`;
+  if(now)s+=`<g>${slab(x,y-46,19,46,'#ff9a7c','#e07a5f','#b35a43')}</g>`;
+  const right=i%2===1; lab+=`<span class="lab ${right?'':'r'} ${d?'':now?'now':'off'}" style="top:${y/H*100}%;${right?`left:${(x+62)/W*100}%`:`right:${100-(x-62)/W*100}%`};width:92px">${i%2?'':`<small>${L[i/2]}</small>`}${S[i][0]}</span>`;}
+ return bar('Sudoku')+tabs+`<div class="climb"><svg class="steps" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>${lab}</div>`},
+c(){return bar('Sudoku')+tabs+`<div class="hero"><div class="pic">${mini(S[4])}</div><div><h2>Pairs</h2><p style="margin-top:6px">Two squares share the same two numbers, so no other square in the row can have them.</p></div><div class="other"><span class="on">Pairs</span><span>Locked in a line</span></div></div>
+ <div class="dial">${L.map((l,i)=>`<span class="${i===2?'on':''}"><i><u class="${i<2?'d':''}"></u><u class="${i<2?'d':''}"></u></i>${l}</span>`).join('')}</div><button class="main">Start</button>`},
+sudoku(){const G='530070000600195000098000060800060003400803001700020006060000280000419005000080079';
+ const cls=(r,c)=>r===8&&c===6?'tgt':(r===7&&c===4)||(r===4&&c===8)?'src':(r===7&&c>4)||(c===8&&r>4)?'ray':(r>5&&c>5)?'':'dim';
+ return bar('Only place left','plain')+`<div class="dots"><i class="d"></i><i class="n"></i><i></i><i></i></div><p class="say">Where does the 1 go in the bottom right box?</p><div class="stage"><div class="grid">${[...G].map((d,i)=>{const r=i/9|0,c=i%9;return `<span class="${cls(r,c)} ${c===2||c===5?'vr':''} ${r===2||r===5?'hb':''}">${d==='0'?'':d}</span>`}).join('')}</div></div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<span class="${n===1?'hot':''}">${n}</span>`).join('')}</div><button class="quiet">Show me</button>`},
+topple(){return bar('Every third tile','plain')+`<div class="dots"><i class="d"></i><i class="d"></i><i class="n"></i><i></i></div><p class="say">Roll right. Where does the block stand up next?</p><div class="stage"><div class="tp-board"><canvas></canvas></div></div><button class="quiet">Show me</button>`},
+shapes(){const b=['I..T..','I..TTT','I..T..','I.....','I.....'],col={I:'var(--fh-piece-5)',T:'var(--fh-piece-2)'};
+ const pcs=[['F',[[0,0],[1,0],[1,1],[1,2],[2,1]],0],['N',[[0,0],[0,1],[0,2],[1,2],[1,3]],1],['V',[[0,0],[1,0],[2,0],[2,1],[2,2]],3],['Y',[[0,0],[0,1],[0,2],[0,3],[1,2]],4]];
+ return bar('Count the gap','plain')+`<div class="dots"><i class="d"></i><i class="n"></i><i></i><i></i></div><p class="say">Every piece covers 5 squares. This gap has 2. Which piece has to move?</p><div class="stage"><div class="pboard">${b.map((l,r)=>[...l].map((p,c)=>p!=='.'?`<span class="f" style="--p:${col[p]}"></span>`:r===0&&c>3?'<span class="gap"></span>':'<span></span>').join('')).join('')}</div></div><div class="tray">${pcs.map(([,q,k])=>{const w=Math.max(...q.map(a=>a[1]))+1,h=Math.max(...q.map(a=>a[0]))+1;return `<svg viewBox="0 0 ${w} 3" style="width:${w*24}px;height:72px">${q.map(([r,c])=>`<rect x="${c+.03}" y="${r+(3-h)/2+.03}" width=".94" height=".94" rx=".14" fill="var(--fh-piece-${k})"/>`).join('')}</svg>`}).join('')}</div><button class="quiet">Show me</button>`}};
+m.innerHTML=`<div class="sudoku ${v==='topple'?'topple':v==='shapes'?'shapes':''}" data-theme="dark">${views[v]()}</div>`;
+if(v==='topple'){const board=m.querySelector('.tp-board'),surface=m.firstElementChild;const floor=['####...','#######','######X','..####.'];
+ const screen={surface,board,canvas:board.querySelector('canvas'),floor,pose:{at:{row:2,column:0,lie:T.UPRIGHT},move:T.RIGHT,turn:0},effects:{}};T.paint(screen);
+ // The two tiles it lies on in between, and the one it stands on.
+ const pen=screen.canvas.getContext('2d'),q=(c0,c1,fill)=>{const p=[[c0+.08,2.08],[c1-.08,2.08],[c1-.08,2.92],[c0+.08,2.92]].map(([x,y])=>screen.camera.spot(x,y,.01));pen.beginPath();p.forEach(([x,y],i)=>i?pen.lineTo(x,y):pen.moveTo(x,y));pen.closePath();pen.fillStyle=fill;pen.fill()};
+ q(1,3,'rgba(83,141,78,.75)');q(3,4,'rgba(226,201,92,.95)');}
+document.body.dataset.ready='1';
+</script></body></html>
