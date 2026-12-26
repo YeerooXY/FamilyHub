@@ -1,0 +1,34 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* The sounds of the games, on this device. Switching them on plays one. *@
+<label class="setting-toggle"><input id="settings-game-sounds" type="checkbox" checked="@on" @onchange="SetAsync" /><span>@L["Game sounds"]</span></label>
+
+@code {
+    private IJSObjectReference? module;
+    private bool on = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./game-sounds.js");
+            on = await module.InvokeAsync<bool>("enabled");
+            StateHasChanged();
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    private async Task SetAsync(ChangeEventArgs args)
+    {
+        on = args.Value is true;
+        try { if (module is not null) await module.InvokeVoidAsync("enable", on); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (module is not null) await module.DisposeAsync(); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+}

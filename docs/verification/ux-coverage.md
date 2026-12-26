@@ -10,6 +10,16 @@
 
 [Record](lock-screen-and-editors-2026-12-25/README.md). Real phones and a real Mac remain.
 
+## 26 December 2026 Training in Sudoku, Topple and Shapes, and game sounds
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| Start window with Play and Training, the list of ten strategies (next, learned) | Windows Chromium, Mac WebKit, Pixel 7 and iPhone 13 (emulated), 360 x 640, 750 x 342 and 2000 x 1100, light and dark, English and Hungarian. No scroll, no broken word. | Follows the start window. | Stays on the switch; back from a lesson it is on its strategy. | The pressed state of the switch. |
+| Lessons: 30 strategies with four boards each, first, asked, wrong answer, Show me, solved | Same profiles: nothing cut, no part over another. All 120 boards played to the end. | Reduced motion only. The full motion was not reviewed. | On the board at the start and on Next when solved. | The rule, the question and each wrong answer in a status line; the step as "Board 1 of 4". |
+| Settings, General: Game sounds | Windows Chromium and iPhone 13 (emulated). | None. | Stays on the box; Space and tap. | Checkbox state. |
+
+[Record](game-training-2026-12-26/README.md). Real phones, a real Mac and listening to the sounds remain.
+
 ## 25 December 2026 New puzzle window, Topple's ending and falls, the workout wave
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

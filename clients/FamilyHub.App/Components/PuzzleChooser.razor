@@ -9,10 +9,21 @@
             {
                 <button id="@(Prefix)-new-back" class="sd-icon" type="button" data-step-back aria-label="@L["Back"].Value" @onclick="() => Show(false)"><MusicIcon Name="back" /></button>
             }
-            <h2 id="@(Prefix)-new-title">@(further ? MoreTitle : L["New puzzle"].Value)</h2>
+            <h2 id="@(Prefix)-new-title">@(further ? MoreTitle : training ? Name : L["New puzzle"].Value)</h2>
             <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close new puzzle"].Value"><MusicIcon Name="close" /></button></form>
         </header>
-        @if (Open && further)
+        @if (Open && !further)
+        {
+            <div class="pc-tabs" role="group" aria-label="@Name">
+                <button id="@(Prefix)-tab-play" type="button" aria-pressed="@(training ? "false" : "true")" @onclick="() => training = false">@L["Play (games)"]</button>
+                <button id="@(Prefix)-tab-training" type="button" aria-pressed="@(training ? "true" : "false")" @onclick="ShowTraining">@L["Training"]</button>
+            </div>
+        }
+        @if (Open && training && !further)
+        {
+            <TrainingList Game="@Game" Prefix="@Prefix" Learned="Progress.Learned" Open="lesson => Lessons!.OpenAsync(lesson)" />
+        }
+        else if (Open && further)
         {
             @More
         }
@@ -68,7 +79,19 @@
     /// <summary>What waits behind the last button, such as earlier boards; null leaves the button out.</summary>
     [Parameter] public RenderFragment? More { get; set; }
     [Parameter] public string MoreTitle { get; set; } = "";
+    /// <summary>What this person has learned, and the page the lessons open on.</summary>
+    [Parameter, EditorRequired] public TrainingProgress Progress { get; set; } = default!;
+    [Parameter, EditorRequired] public GameTrainingView? Lessons { get; set; }
     public ElementReference Dialog;
+    private bool training;
+
+    // What was learned on another device comes in while the list is already there.
+    private async Task ShowTraining()
+    {
+        training = true;
+        if (await Progress.SyncAsync()) StateHasChanged();
+    }
+
     private bool further;
     private string? focusId;
 

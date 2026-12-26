@@ -6,6 +6,7 @@ import {motionAllowed} from './shapes.js';
 import {bindTheme} from './sudoku.js';
 import {UP, RIGHT, DOWN, LEFT, UPRIGHT, ACROSS, ALONG, SOCKET, QUAKE, colours, holeAt, paint} from './topple-draw.js';
 import {confetti} from './topple-confetti.js';
+import {play as sound, ready} from './game-sounds.js';
 
 const KEYS = {ArrowUp: UP, ArrowRight: RIGHT, ArrowDown: DOWN, ArrowLeft: LEFT};
 const SWIPE = 24;
@@ -37,13 +38,14 @@ export function bind(surface, receiver) {
         finally { screen.pumping = false; }
     };
     const press = move => {
+        ready('tip', 'stand', 'fall', 'hole', 'solved');
         if ('solved' in surface.dataset || screen.queue.length > 8) return;
         screen.queue.push(move);
         pump();
     };
 
     surface.addEventListener('keydown', event => {
-        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !(event.key in KEYS) || event.target.closest?.('dialog')) return;
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !(event.key in KEYS) || event.target.closest?.('dialog') !== surface.closest('dialog')) return;
         event.preventDefault();
         press(KEYS[event.key]);
     }, {signal});
@@ -130,6 +132,14 @@ export function watch(surface, start, steps, fewest) {
     if (screen) play(screen, stop(screen), start, steps, fewest);
 }
 
+// The same, until the block is in the hole: the lesson puts it back afterwards.
+export async function demo(surface, start, steps) {
+    const screen = screens.get(surface);
+    if (!screen) return;
+    await play(screen, stop(screen), start, steps, false);
+    await wait(500);
+}
+
 async function play(screen, run, start, steps, fewest) {
     screen.effects = {};
     rest(screen, start);
@@ -193,6 +203,7 @@ async function tip(screen, step, run, ms) {
     const from = screen.pose.at, {move} = step;
     await animate(screen, run, ms, t => { screen.pose = {at: from, move, turn: t * (2 - t) * Math.PI / 2}; });
     if (run !== screen.run) return;
+    if (!step.fell) sound(lies(from.lie, move) === UPRIGHT ? 'stand' : 'tip');
     if (step.fell) {
         const place = {...landed(from, move), lie: lies(from.lie, move), bridge: from.bridge};
         if (place.lie === UPRIGHT && screen.floor[place.row]?.[place.column] === '~') await breakThrough(screen, place, step, run);
@@ -202,6 +213,7 @@ async function tip(screen, step, run, ms) {
     const lift = landed(from, move);
     if (lift.row !== step.row || lift.column !== step.column) {
         // The block goes down into the lift it stands on and comes up out of the other one.
+        sound('lift');
         rest(screen, {...step, ...lift});
         await animate(screen, run, ms + 60, t => { screen.effects.sunk = t * 2; });
         if (run !== screen.run) return;
@@ -211,6 +223,7 @@ async function tip(screen, step, run, ms) {
     }
     rest(screen, step);
     thud(screen, step, move, run);
+    if (from.bridge !== step.bridge) sound('bridge');
     if (from.bridge !== step.bridge) await animate(screen, run, 260, t => { screen.effects.span = step.bridge ? t : 1 - t; });
     else paint(screen);
 }
@@ -224,6 +237,7 @@ async function fall(screen, from, at, move, back, run) {
     const gaps = tiles.filter((_, one) => !held[one]), open = !gaps.some(([row, column]) => holds([row + down, column + across]));
     const turned = (turn, slip = 0) => half ? {at, move: way, over: 1, turn, slip} : {at: from, move, turn, slip};
     effects.gap = Math.min(...gaps.map(([row]) => row));
+    sound('fall');
     if (half) {
         thud(screen, at, move, run);
         await animate(screen, run, 360, t => { screen.pose = turned(Math.PI / 2 * (.08 * t + .92 * t ** 2.6)); });
@@ -250,6 +264,7 @@ async function breakThrough(screen, at, back, run) {
     await animate(screen, run, 90, () => {});
     if (run !== screen.run) return;
     effects.broken = broken;
+    sound('crack');
     animate(screen, run, 300, t => { effects.shake = Math.sin(t * Math.PI * 3) * (1 - t) ** 2 * .05; });
     await animate(screen, run, 720, t => { broken.time = t * .8; effects.sunk = (t * 1.3) ** 2 * 3; });
     if (run !== screen.run) return;
@@ -260,7 +275,7 @@ async function breakThrough(screen, at, back, run) {
 }
 
 // The block sinks into the hole, which lights up.
-const sink = (screen, run) => animate(screen, run, 440, t => { screen.effects.sunk = t * t * 3; screen.effects.charge = t * .6; });
+const sink = (screen, run) => sound('hole') && animate(screen, run, 440, t => { screen.effects.sunk = t * t * 3; screen.effects.charge = t * .6; });
 
 // A blow at the hole throws the tiles up, one ring of them after the other.
 function quake(screen, run, power) {
@@ -278,13 +293,14 @@ function quake(screen, run, power) {
 // the result comes while the last ones land.
 async function finish(screen, run, landed) {
     const {effects} = screen;
+    sound('hole');
     await animate(screen, run, 230, t => { effects.sunk = t * t * SOCKET; effects.charge = t * .7; });
     if (run !== screen.run) return;
     thud(screen, screen.pose.at, DOWN, run, 1.5);
     animate(screen, run, 320, t => { effects.shake = Math.sin(t * Math.PI * 3) * (1 - t) ** 2 * .07; });
     animate(screen, run, 900, t => { effects.charge = (1 - t) ** 2 * .7; });
     animate(screen, run, 260, t => { effects.sunk = SOCKET - Math.sin(t * Math.PI) * .12; });
-    const calm = quake(screen, run, 1), shown = wait(motionAllowed() ? 520 : 0).then(() => landed?.());
+    const calm = quake(screen, run, 1), shown = wait(motionAllowed() ? 520 : 0).then(() => { if (landed) sound(screen.surface.matches('.tr-lesson *') ? 'right' : 'solved'); return landed?.(); });
     await calm;
     await shown;
 }
@@ -327,6 +343,7 @@ async function celebrate(screen, run, way, landed) {
     await sink(screen, run);
     await light(screen, run, way);
     if (run !== screen.run) return;
+    sound('best');
     const shown = landed(), paper = screen.surface.querySelector('.tp-confetti'), leapt = leap(screen, run);
     if (motionAllowed() && !document.hidden) {
         const {gold, block, bridge} = colours(screen), white = [255, 255, 255], from = screen.board.getBoundingClientRect(), over = paper.getBoundingClientRect(), {spot: [x, y]} = holeAt(screen);

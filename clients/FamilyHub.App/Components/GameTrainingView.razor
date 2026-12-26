@@ -1,0 +1,44 @@
+@using FamilyHub.Client.Core
+@* One lesson of a game's training, over the start window it was picked from: four small boards of one strategy. Back leads to the list again. *@
+<dialog class="tr-page" aria-labelledby="@(Prefix)-lesson-title" @ref="dialog" data-return-focus @onclose="LessonClosed">
+    @if (strategy is { } lesson)
+    {
+        <section class="sudoku @(Game == "sudoku" ? "" : Game) tr-lesson" @ref="surface" @key="lesson.Id" tabindex="-1" data-theme="@theme" data-done="@(done ? "true" : null)">
+            <div class="tr-shell">
+                <header class="tr-header">
+                    <button id="@(Prefix)-lesson-back" class="sd-icon" type="button" data-step-back aria-label="@L["Back to the strategies"].Value" @onclick="CloseAsync"><MusicIcon Name="back" /></button>
+                    <h2 id="@(Prefix)-lesson-title" tabindex="-1">@L[lesson.Name]</h2>
+                </header>
+                <div class="tr-steps" role="img" aria-label="@L["Board {0} of {1}", board + 1, lesson.Boards.Count].Value">
+                    @for (var step = 0; step < lesson.Boards.Count; step++)
+                    {
+                        <i data-state="@(step < board || step == board && done ? "done" : step == board ? "now" : null)"></i>
+                    }
+                </div>
+                <p class="tr-say" role="status">@note</p>
+                @if (Game == "sudoku")
+                {
+                    <SudokuLessonBoard @ref="sudoku" @key="@($"{lesson.Id}-{board}")" Strategy="lesson" Board="board" Solved="Solved" Missed="Missed" />
+                }
+                else if (Game == "topple")
+                {
+                    <ToppleLessonBoard @ref="topple" @key="@($"{lesson.Id}-{board}")" Strategy="lesson" Board="board" Solved="Solved" Missed="Missed" />
+                }
+                else
+                {
+                    <ShapesLessonBoard @ref="shapes" @key="@($"{lesson.Id}-{board}")" Strategy="lesson" Board="board" Solved="Solved" Missed="Missed" />
+                }
+                <div class="tr-actions">
+                    @if (!done)
+                    {
+                        <button id="@(Prefix)-lesson-show" class="tr-show" type="button" @onclick="ShowMe">@L["Show me"]</button>
+                    }
+                    else
+                    {
+                        <button id="@(Prefix)-lesson-next" class="tr-next" type="button" @onclick="NextAsync">@(board + 1 < lesson.Boards.Count ? L["Next board"].Value : Following is { } following ? L["Next: {0}", L[following.Name].Value].Value : L["Back to the strategies"].Value)</button>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+</dialog>

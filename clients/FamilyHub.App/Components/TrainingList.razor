@@ -1,0 +1,29 @@
+@using FamilyHub.Client.Core
+@* The strategies of a game from newbie to expert (owner's pick A, 26 Dec 2026): learned ones are green, the next one is yellow, and every one is open. *@
+<div class="tr-levels">
+    @foreach (var level in Strategies.GroupBy(strategy => strategy.Level))
+    {
+        <section aria-labelledby="@($"{Prefix}-level-{level.Key}")" @key="level.Key">
+            <h3 id="@($"{Prefix}-level-{level.Key}")">@L[GameTraining.Levels[level.Key]]</h3>
+            <div class="tr-two">
+                @foreach (var strategy in level)
+                {
+                    var state = Learned.Contains(strategy.Id) ? "learned" : strategy == Next ? "next" : null;
+                    <button id="@($"{Prefix}-train-{strategy.Id}")" class="tr-strategy" type="button" data-state="@state" @key="strategy.Id" @onclick="() => Open.InvokeAsync(strategy)">
+                        <span class="tr-picture" aria-hidden="true">@((MarkupString)TrainingPicture.Of(Game, strategy))</span>
+                        <span>@L[strategy.Name]@if (state == "learned") {<span class="sr">, @L["learned"]</span>}</span>
+                    </button>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Game { get; set; } = "";
+    [Parameter, EditorRequired] public string Prefix { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlySet<string> Learned { get; set; } = default!;
+    [Parameter] public EventCallback<TrainingStrategy> Open { get; set; }
+    private IReadOnlyList<TrainingStrategy> Strategies => GameTraining.For(Game);
+    private TrainingStrategy? Next => GameTraining.Next(Game, Learned);
+}

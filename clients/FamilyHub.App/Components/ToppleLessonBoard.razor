@@ -1,0 +1,128 @@
+@using FamilyHub.Client.Core
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* A Topple lesson board: the same floor, keys and swipes as the game, and Show me plays the way to the hole. *@
+<div class="tp-play tr-topple" @ref="surface">
+    <div class="tp-stage">
+        <p class="tp-count">
+            @if (ToppleTraining.CountsMoves(Strategy))
+            {
+                <span>@L["Moves"] <b>@game.Moves</b></span>
+            }
+        </p>
+        <div class="tp-board" tabindex="0" role="group" aria-label="@L["Board, arrow keys tip the block"].Value">
+            <canvas aria-hidden="true"></canvas>
+        </div>
+    </div>
+    <div class="tp-pad" role="group" aria-label="@L["Tip the block"].Value">
+        @foreach (var (move, name, arrow) in ToppleView.Arrows)
+        {
+            <button type="button" class="tp-key tp-@move.ToString().ToLowerInvariant()" data-move="@((int)move)" aria-label="@L[name].Value" aria-disabled="@(finished || showing ? "true" : null)" @key="move">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@arrow"/></svg>
+            </button>
+        }
+        <button type="button" class="tp-restart" aria-disabled="@(game.Moves == 0 || finished || showing ? "true" : null)" @onclick="StartOverAsync">
+            <MusicIcon Name="refresh" /><span>@L["Start again"]</span>
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TrainingStrategy Strategy { get; set; } = default!;
+    [Parameter] public int Board { get; set; }
+    [Parameter] public EventCallback Solved { get; set; }
+    [Parameter] public EventCallback<string> Missed { get; set; }
+
+    private ElementReference surface;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<ToppleLessonBoard>? receiver;
+    private ToppleGame game = null!;
+    private bool finished, showing, disposed;
+
+    protected override void OnInitialized() => game = new(ToppleTraining.Lesson(Strategy, Board), false);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./topple.js");
+            if (disposed) return;
+            receiver = DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("bind", surface, receiver);
+            await DrawAsync();
+            if (Board == 0) await ShowAsync();
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    private async Task DrawAsync() { if (module is not null) await module.InvokeVoidAsync("show", surface, game.Board.Floor, ToppleView.Pose(game.At)); }
+
+    /// <summary>Plays the way to the hole from the first tile, then puts the block back for the player.</summary>
+    public async Task ShowAsync()
+    {
+        if (showing || finished || module is null) return;
+        showing = true;
+        game.StartOver();
+        StateHasChanged();
+        try
+        {
+            var steps = new List<object>();
+            var at = game.Board.Start;
+            foreach (var move in Topple.Solve(game.Board, at)!) { at = game.Board.After(at, move)!.Value; steps.Add(ToppleView.Pose(at, false, move)); }
+            await module.InvokeVoidAsync("demo", surface, ToppleView.Pose(game.Board.Start), steps);
+            if (!disposed) await DrawAsync();
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+        showing = false;
+        if (!disposed) StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task<object?> Move(int direction)
+    {
+        object? reply = null;
+        await InvokeAsync(() =>
+        {
+            if (disposed || finished || showing || direction is < 0 or > 3 || game.Tip((ToppleMove)direction) is not { } step) return;
+            StateHasChanged();
+            reply = new { Step = ToppleView.Pose(step.At, step.Fell, step.Move), game.Solved, Way = (object?)null };
+        });
+        return reply;
+    }
+
+    [JSInvokable]
+    public Task Landed() => InvokeAsync(async () =>
+    {
+        if (disposed || finished || !game.Solved) return;
+        if (ToppleTraining.CountsMoves(Strategy) && game.Moves > game.Board.Best)
+        {
+            var moves = game.Moves;
+            await Missed.InvokeAsync(L["{0} moves. It works in {1}, so try again.", moves, game.Board.Best].Value);
+            await StartOverAsync();
+            return;
+        }
+        finished = true;
+        StateHasChanged();
+        await Solved.InvokeAsync();
+    });
+
+    [JSInvokable] public Task Visible(bool visible) => Task.CompletedTask;
+
+    private async Task StartOverAsync()
+    {
+        if (game.Moves == 0 || finished || showing) return;
+        game.StartOver();
+        try { await DrawAsync(); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        try { if (module is not null) { await module.InvokeVoidAsync("unbind", surface); await module.DisposeAsync(); } }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+        receiver?.Dispose();
+    }
+}

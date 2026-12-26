@@ -130,7 +130,7 @@
         }
     </div>
 
-    <PuzzleChooser @ref="chooser" Prefix="sd" Game="sudoku" Name="@L["Sudoku"].Value" Open="newOpen" Closed="() => newOpen = false" Today="@(newOpen ? TodayChoices() : [])" Free="StartFree"
+    <PuzzleChooser @ref="chooser" Prefix="sd" Game="sudoku" Progress="progress" Lessons="lessons" Name="@L["Sudoku"].Value" Open="newOpen" Closed="() => newOpen = false" Today="@(newOpen ? TodayChoices() : [])" Free="StartFree"
                    OpenPuzzle="OpenInboxPuzzle" MoreTitle="@L["Continue a puzzle"].Value" More="@(newOpen && unfinished.Count > 0 ? Waiting : null)" />
     <dialog class="sd-dialog" aria-labelledby="sd-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => statsOpen = false">
         <div class="sd-dialog-content">
@@ -186,6 +186,7 @@
         </div>
     </dialog>
 </section>
+<GameTrainingView @ref="lessons" Game="sudoku" Prefix="sd" Progress="progress" Opened="Pause" Closed="Resume" />
 
 @code {
     private void Tap(int cell) { Select(cell); }

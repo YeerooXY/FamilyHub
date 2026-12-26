@@ -1,0 +1,244 @@
+@using FamilyHub.Client.Core
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* A Shapes lesson board: a few pieces and the board of the game. Show me lights the place of the strategy's piece, or the piece that has to come off. *@
+<div class="tr-shapes" @ref="surface" tabindex="-1" style="--rows:@game.Puzzle.Rows;--cols:@game.Puzzle.Columns" data-solved="@(finished ? "true" : null)">
+    @{
+        var owners = game.Owners();
+        var rings = ShapesView.Rings(game, int.MaxValue);
+        var preview = Preview();
+    }
+    <div class="sh-play">
+        <div class="sh-board" role="grid" aria-label="@L["Board"].Value" data-colours="@(shown && Strategy.Id == "colours" ? "true" : null)" style="@BoardColours" @onmouseleave="() => hover = null">
+            @for (var row = 0; row < game.Puzzle.Rows; row++)
+            {
+                <div class="sh-row" role="row" @key="row">
+                    @for (var column = 0; column < game.Puzzle.Columns; column++)
+                    {
+                        var at = new Square(row, column);
+                        var owner = owners[row, column];
+                        var wall = game.Puzzle.Blocked.Contains(at);
+                        var ring = rings.GetValueOrDefault(at);
+                        var mark = preview?.Cells.Contains(at) == true ? (preview.Value.Fits ? "sh-preview" : "sh-blocked") : "";
+                        <div role="gridcell" class="sh-gridcell" @key="column">
+                            <button type="button" class="sh-cell @(wall ? "sh-wall" : "") @(owner >= 0 ? "sh-filled" : "") @(owner >= 0 && owner == selected ? "sh-selected" : "") @(owner >= 0 && game.DotOf(owner, game[owner]) == at ? "sh-dot" : "") @(owner >= 0 && misplaced.Contains(owner) ? "sh-misplaced" : "") @HintClass(at) @ShapesView.RingClass(ring) @ShapesView.Edges(owners, rings, at) @((at.Row + at.Column) % 2 == 0 ? "tr-light" : "") @mark"
+                                    data-row="@at.Row" data-col="@at.Column" data-piece="@(owner >= 0 ? owner : null)" data-wall="@(wall || ring is not null ? "" : null)" data-ring="@(ring?.Count)" tabindex="@(at == cursor ? "0" : "-1")"
+                                    style="@(owner >= 0 ? ShapesView.PieceColour(owner) : ring is not null ? ShapesView.RingColours(ring) : null)" aria-label="@Label(at, owner, wall, ring)"
+                                    @onclick="() => TapAsync(at)" @onmouseenter="() => hover = at" @onfocus="() => Focused(at)"></button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+        <div class="sh-tray" role="group" aria-label="@L["Pieces"].Value">
+            @foreach (var piece in game.Puzzle.Pieces)
+            {
+                var id = piece.Id;
+                var cells = piece.Oriented(game[id].Orientation);
+                var dot = piece.DotAt(game[id].Orientation);
+                <div class="sh-slot" style="--n:@(piece.Cells.Max(cell => Math.Max(cell.Row, cell.Column)) + 1)" @key="id">
+                    @if (!game[id].OnBoard)
+                    {
+                        <button type="button" class="sh-piece @(id == selected ? "sh-picked" : "")" data-piece="@id" data-cells="@string.Join(";", cells.Select(cell => cell.Row + "," + cell.Column))" data-dot="@(dot is { } on ? on.Row + "," + on.Column : null)"
+                                style="@ShapesView.PieceColour(id)" aria-pressed="@(id == selected ? "true" : "false")" aria-label="@L["Piece {0}: {1} squares, {2} wide and {3} tall", id + 1, cells.Count, cells.Max(cell => cell.Column) + 1, cells.Max(cell => cell.Row) + 1].Value" @onclick="() => Pick(id)">
+                            <span class="sh-shape @(turned.Piece == id ? turned.Flip ? "sh-flipped" : "sh-turned" : "")" style="--w:@(cells.Max(cell => cell.Column) + 1);--h:@(cells.Max(cell => cell.Row) + 1)" @key="@($"{id}-{(turned.Piece == id ? turned.Count : 0)}")">
+                                @foreach (var cell in cells)
+                                {
+                                    <i class="@(cell == dot ? "sh-dot" : null)" style="grid-row:@(cell.Row + 1);grid-column:@(cell.Column + 1)"></i>
+                                }
+                            </span>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    <div class="sh-pad">
+        <button class="sd-tool" type="button" aria-disabled="@(selected is null || finished ? "true" : null)" aria-keyshortcuts="R" @onclick="() => Reorient(false)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>@L["Turn"]</span>
+        </button>
+        <button class="sd-tool" type="button" aria-disabled="@(selected is null || finished ? "true" : null)" aria-keyshortcuts="F" @onclick="() => Reorient(true)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M8 7 3 12l5 5V7ZM16 7l5 5-5 5V7Z"/></svg><span>@L["Flip"]</span>
+        </button>
+        <button class="sd-tool" type="button" aria-disabled="@(selected is not { } chosen || !game[chosen].OnBoard || finished ? "true" : null)" aria-keyshortcuts="Delete" @onclick="TakeBack">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>@L["Take back"]</span>
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TrainingStrategy Strategy { get; set; } = default!;
+    [Parameter] public int Board { get; set; }
+    [Parameter] public EventCallback Solved { get; set; }
+    [Parameter] public EventCallback<string> Missed { get; set; }
+
+    private ElementReference surface;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<ShapesLessonBoard>? receiver;
+    private ShapesLesson lesson = null!;
+    private ShapesGame game = null!;
+    private int? selected;
+    private Square cursor;
+    private Square? hover;
+    private bool shown, finished, disposed;
+    private (int Piece, Placement At)? place;
+    private HashSet<Square> placeCells = [];
+    private IReadOnlyList<int> misplaced = [];
+    private (int Piece, bool Flip, int Count) turned = (-1, false, 0);
+
+    protected override void OnInitialized()
+    {
+        lesson = ShapesTraining.Lesson(Strategy, Board);
+        game = new(lesson.Puzzle, false);
+        if (lesson.Wrong is { } wrong) game.Place(lesson.Key, wrong);
+        if (Board == 0) Show();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./shapes.js");
+            if (disposed) return;
+            receiver = DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("bind", surface, receiver);
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    /// <summary>Lights a place that leads to the end, the strategy's piece first; when a piece is in the way, it is striped.</summary>
+    public void Show()
+    {
+        if (finished) return;
+        shown = true;
+        Clear();
+        if (ShapesTraining.Show(lesson, game) is { } next)
+        {
+            place = next;
+            placeCells = [.. game.CellsOf(next.Piece, next.At)];
+            selected = next.Piece;
+            if (game[next.Piece].Orientation != next.At.Orientation)
+            {
+                turned = (next.Piece, game[next.Piece].Orientation >= 4 != next.At.Orientation >= 4, turned.Count + 1);
+                game.TurnTo(next.Piece, next.At.Orientation, 0);
+            }
+        }
+        else misplaced = ShapesHints.For(game, ShapesHints.Solutions(game.Puzzle), null)?.Misplaced ?? [];
+        StateHasChanged();
+    }
+
+    private void Focused(Square at) { cursor = at; hover = at; }
+    private string BoardColours => (selected is { } held ? $"--preview:var(--fh-piece-{held % 12});" : "") + (place is { } lit ? $"--sh-hinted:var(--fh-piece-{lit.Piece % 12})" : "");
+    private void Clear() { place = null; placeCells = []; misplaced = []; }
+
+    private string HintClass(Square at)
+    {
+        if (!placeCells.Contains(at)) return "";
+        bool Rim(int down, int right) => !placeCells.Contains(new(at.Row + down, at.Column + right));
+        return "sh-hint" + (Rim(-1, 0) ? " sh-ht" : "") + (Rim(0, 1) ? " sh-hr" : "") + (Rim(1, 0) ? " sh-hb" : "") + (Rim(0, -1) ? " sh-hl" : "") + (game.DotOf(place!.Value.Piece, place.Value.At) == at ? " sh-dot" : "");
+    }
+
+    private string Label(Square at, int owner, bool wall, IReadOnlyList<(int Piece, Square At)>? ring)
+    {
+        var where = L["Row {0}, column {1}", at.Row + 1, at.Column + 1].Value;
+        return wall ? L["{0}: barrier", where].Value : ring is not null ? L[ring.Count switch { 0 => "{0}: ring", 1 => "{0}: ring, one dot next to it", _ => "{0}: ring, filled" }, where].Value
+            : placeCells.Contains(at) ? L["{0}: hint", where].Value : owner < 0 ? L["{0}: empty", where].Value : L["{0}: piece {1}", where, owner + 1].Value;
+    }
+
+    private (HashSet<Square> Cells, bool Fits)? Preview()
+    {
+        if (finished || selected is not { } piece || hover is not { } at || placeCells.Contains(at) || game.Puzzle.Blocked.Contains(at) || game.Puzzle.Rings.Contains(at) || game.Owners()[at.Row, at.Column] >= 0) return null;
+        var (where, fits) = ShapesView.PlaceOn(game, piece, at);
+        return ([.. game.CellsOf(piece, where)], fits);
+    }
+
+    private void Pick(int piece)
+    {
+        if (finished) return;
+        selected = selected == piece ? null : piece;
+        hover = null;
+    }
+
+    private async Task TapAsync(Square at)
+    {
+        if (finished) return;
+        cursor = at;
+        if (selected is { } hinted && place is { } lit && lit.Piece == hinted && placeCells.Contains(at)) { await PutAsync(hinted, lit.At); return; }
+        var owner = game.Owners()[at.Row, at.Column];
+        if (owner >= 0) { Pick(owner); return; }
+        if (selected is { } piece && !game.Puzzle.Blocked.Contains(at) && !game.Puzzle.Rings.Contains(at)) await PutAsync(piece, ShapesView.PlaceOn(game, piece, at).At);
+    }
+
+    private async Task PutAsync(int piece, Placement at)
+    {
+        var filled = Filled;
+        if (!game.Place(piece, at)) return;
+        selected = null;
+        Clear();
+        if (game.Solved) { finished = true; Sound("right"); await Solved.InvokeAsync(); return; }
+        Sound(Filled > filled ? "ring" : "wood");
+        if (game.Full) await Missed.InvokeAsync(L["Every piece is down, but a ring is still empty. Each ring needs two dots next to it."].Value);
+    }
+
+    private int Filled => game.Puzzle.Rings.Count(ring => game.Dots(ring).Count > 1);
+
+    private async Task Reorient(bool flip)
+    {
+        if (finished || selected is not { } piece) return;
+        if (game[piece].OnBoard) Clear();
+        game.Reorient(piece, flip);
+        turned = (piece, flip, turned.Count + 1);
+        if (game.Solved) { finished = true; selected = null; Sound("right"); await Solved.InvokeAsync(); }
+        else Sound("turn");
+    }
+
+    private void TakeBack()
+    {
+        if (finished || selected is not { } piece || !game[piece].OnBoard) return;
+        game.Remove(piece);
+        Clear();
+    }
+
+    [JSInvokable]
+    public Task OnKey(string key, bool fromBoard, int? under) => InvokeAsync(async () =>
+    {
+        if (finished || disposed) return;
+        var owner = fromBoard ? game.Owners()[cursor.Row, cursor.Column] : -1;
+        if (owner >= 0 && (selected is null || key is "Delete" or "Backspace")) selected = owner;
+        else if (selected is null && under is >= 0 and var pointed && pointed < game.Puzzle.Pieces.Count) selected = pointed;
+        if (key is "r" or "R" or "f" or "F") await Reorient(key is "f" or "F");
+        else if (key is "Delete" or "Backspace") TakeBack();
+        else if (key is "h" or "H") Show();
+        StateHasChanged();
+    });
+
+    [JSInvokable] public Task Lifted() => InvokeAsync(() => { (selected, hover) = (null, null); StateHasChanged(); });
+
+    [JSInvokable]
+    public Task Drop(int piece, int row, int column, bool onBoard, string turns) => InvokeAsync(async () =>
+    {
+        if (disposed || finished || piece < 0 || piece >= game.Puzzle.Pieces.Count) return;
+        var orientation = turns.Aggregate(game[piece].Orientation, (now, turn) => turn == 'F' ? Shapes.Flipped(now) : Shapes.Turned(now));
+        if (!onBoard && game[piece].OnBoard) { selected = piece; TakeBack(); }
+        game.TurnTo(piece, orientation, turns.Length);
+        if (onBoard) { selected = piece; await PutAsync(piece, new(orientation, row, column)); }
+        StateHasChanged();
+    });
+
+    [JSInvokable] public Task Visible(bool visible) => Task.CompletedTask;
+
+    private async void Sound(string name)
+    {
+        try { if (module is not null) await module.InvokeVoidAsync("play", name); }
+        catch (Exception) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        try { if (module is not null) { await module.InvokeVoidAsync("unbind", surface); await module.DisposeAsync(); } }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+        receiver?.Dispose();
+    }
+}

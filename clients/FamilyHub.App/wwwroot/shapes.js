@@ -1,6 +1,6 @@
 // Shapes screen: theme (shared with Wordle and Sudoku), dragging pieces with mouse or touch, board keys and the play clock.
 export {open} from './daily-wordle.js';
-export {plop, link, cheer} from './game-sounds.js';
+export {plop, link, cheer, play} from './game-sounds.js';
 import {bindTheme} from './sudoku.js';
 
 const bound = new WeakMap();
@@ -17,7 +17,7 @@ export function bind(surface, receiver) {
     // The other keys go to .NET: R turns, F flips, H gives a hint and Delete takes back, anywhere outside a dialog, and on a solved board the
     // arrows step through the order. While a piece is dragged, R and F turn it in the hand and Escape lets it go.
     surface.addEventListener('keydown', event => {
-        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('dialog')) return;
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('dialog') !== surface.closest('dialog')) return;
         if (drag?.ghost) {
             if (/^[rf]$/i.test(event.key)) { event.preventDefault(); turn(/f/i.test(event.key)); }
             else if (event.key === 'Escape') { event.preventDefault(); letGo(); }

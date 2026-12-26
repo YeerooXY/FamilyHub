@@ -1,0 +1,85 @@
+/* The training of Sudoku, Topple and Shapes (docs/GAME-TRAINING.md): the Play and Training switch, the strategies, and the lesson page. */
+.sudoku .pc-tabs { display:grid; grid-template-columns:1fr 1fr; gap:var(--fh-space-1); padding:var(--fh-space-1); border-radius:calc(var(--fh-radius-md) + var(--fh-space-1)); background:var(--sd-soft); }
+.sudoku .pc .pc-tabs button { min-height:44px; border-radius:var(--fh-radius-md); color:var(--sd-muted); font-size:var(--fh-text-md); font-weight:700; }
+.sudoku .pc .pc-tabs button[aria-pressed="true"] { background:var(--sd-green); color:var(--fh-ink); }
+
+.tr-levels { display:grid; gap:var(--fh-space-3); }
+.sudoku .tr-levels h3 { margin:0 0 var(--fh-space-1); color:var(--sd-muted); font-size:var(--fh-text-sm); font-weight:700; }
+.tr-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--fh-space-2); }
+.sudoku .tr-strategy { display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:var(--fh-space-3); min-height:64px; padding:6px var(--fh-space-2) 6px 6px; border-radius:var(--fh-radius-md); background:var(--sd-soft); font-size:var(--fh-text-md); font-weight:700; line-height:1.2; text-align:start; overflow-wrap:break-word; }
+.sudoku .tr-strategy[data-state="learned"] { background:color-mix(in srgb, var(--sd-green) 34%, var(--sd-soft)); }
+.sudoku .tr-strategy[data-state="next"] { background:color-mix(in srgb, var(--sd-yellow) 32%, var(--sd-soft)); }
+@media (hover:hover) { .sudoku .pc .tr-strategy:hover { box-shadow:inset 0 0 0 99px color-mix(in srgb, var(--fh-accent) 16%, transparent); } }
+.tr-picture { display:grid; place-items:center; width:52px; height:52px; padding:3px; box-sizing:border-box; border-radius:var(--fh-radius-sm); background:var(--sd-paper); }
+.sudoku .tr-picture svg { width:100%; height:100%; stroke:none; }
+.tr-picture .tr-rest { fill:color-mix(in srgb, var(--sd-ink) 18%, var(--sd-paper)); } .tr-picture .tr-look { fill:var(--sd-green); } .tr-picture .tr-goal { fill:var(--sd-yellow); } .tr-picture .tr-piece { fill:var(--fh-piece-0); }
+.tr-picture path { fill:none; stroke:var(--sd-muted); stroke-width:.12; }
+
+/* The lesson page fills the screen. */
+.tr-page { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; container-type:size; background:var(--fh-surface); }
+.tr-page::backdrop { background:var(--fh-surface); }
+.sudoku.tr-lesson { height:100%; min-height:0; padding:max(0px, env(safe-area-inset-top)) clamp(8px,2.5vw,20px) var(--sd-bottom); overflow:clip; }
+.tr-shell { display:grid; grid-template-rows:auto auto auto minmax(0,1fr) auto auto; gap:var(--fh-space-2); width:min(100%,560px); height:100%; margin-inline:auto; }
+.tr-header { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; min-height:52px; }
+.sudoku .tr-header h2 { text-align:center; font-size:var(--fh-text-xl); font-weight:750; outline:none; }
+.tr-steps { display:flex; justify-content:center; gap:var(--fh-space-2); }
+.tr-steps i { width:34px; height:5px; border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--sd-ink) 22%, var(--sd-paper)); transition:background-color 200ms ease; }
+.tr-steps i[data-state="done"] { background:var(--sd-green); } .tr-steps i[data-state="now"] { background:var(--sd-yellow); }
+/* Room for the longest rule, so the board stays where it is when the text changes. */
+.sudoku .tr-say { display:grid; place-items:center; min-height:4.05em; max-width:34ch; margin-inline:auto; font-size:var(--fh-text-lead); font-weight:650; line-height:1.35; text-align:center; text-wrap:balance; }
+.tr-stage { grid-row:4; container-type:size; display:grid; place-items:center; min-height:0; }
+.tr-lesson .sd-digits { grid-row:5; }
+.tr-actions { grid-row:6; display:grid; min-height:48px; }
+.sudoku .tr-actions button { min-height:48px; border-radius:var(--fh-radius-md); font-size:var(--fh-text-lead); font-weight:800; transition:scale 160ms ease, box-shadow 200ms ease; }
+.sudoku .tr-show { background:var(--sd-soft); }
+.sudoku .tr-next, .sudoku .tr-next:hover { background:var(--sd-green); color:var(--fh-ink); }
+.sudoku .tr-actions button:focus-visible { outline:none; scale:1.01; box-shadow:0 0 16px 2px color-mix(in srgb, var(--fh-accent) 60%, transparent); }
+
+/* Sudoku: yellow is what the question is about, green the reason, and the rest stands back. */
+.tr-stage .sd-grid { width:min(100cqw,100cqh); min-width:0; }
+.tr-stage .sd-cell { --tr-digit:calc(min(100cqw,100cqh) / 9 * .55); font-size:var(--tr-digit); }
+.tr-stage .sd-notes { --tr-note:calc(min(100cqw,100cqh) / 9 * .25); font-size:var(--tr-note); color:var(--sd-ink); }
+.sudoku .sd-cell.tr-dim { color:color-mix(in srgb, var(--sd-ink) 42%, var(--sd-paper)); }
+.sudoku .sd-cell.tr-lit { background:color-mix(in srgb, var(--sd-green) 26%, var(--sd-paper)); }
+.sudoku .sd-cell.tr-because { background:var(--sd-green); color:var(--fh-ink); }
+.sudoku .sd-cell.tr-goal { background:var(--sd-pick); box-shadow:inset 0 0 14px color-mix(in srgb, var(--sd-yellow) 80%, transparent); }
+.sudoku .sd-cell.tr-solved { background:var(--sd-yellow); color:var(--fh-surface); } .sudoku .tr-solved .sd-notes { color:var(--fh-surface); }
+.sudoku .sd-cell.tr-wrong { background:var(--sd-error-soft); color:var(--sd-error); }
+.sd-notes .tr-mark { font-weight:900; }
+.sd-notes .tr-gone { position:relative; opacity:.75; } .sd-notes .tr-gone::after { content:""; position:absolute; inset:50% 8% auto; height:2px; background:var(--sd-error); rotate:-24deg; }
+.sudoku button.sd-key.tr-hot { background:var(--sd-yellow); color:var(--fh-surface); } .sudoku button.sd-key.tr-right { background:var(--sd-green); } .sudoku button.sd-key.tr-wrong { background:var(--sd-error-soft); color:var(--sd-error); }
+.sudoku.tr-lesson button.sd-key[aria-disabled="true"] { opacity:1; }
+
+/* Topple and Shapes: the game's own floor, board and buttons in the room between the text and the last button. */
+.tr-lesson .tr-topple { grid-row:4 / 6; padding-bottom:0; }
+.tr-lesson .tr-shapes { grid-row:4 / 6; display:grid; grid-template-rows:minmax(0,1fr) auto; min-height:0; outline:none; }
+.tr-lesson .sh-pad { --tools:3; }
+.shapes .sh-board[data-colours] .sh-cell.tr-light:not(.sh-filled, .sh-wall, .sh-ring, .sh-hint) { background:color-mix(in srgb, var(--sd-ink) 30%, var(--sd-paper)); }
+
+@media (min-width:900px) and (min-height:501px) { .topple .tr-shell, .shapes .tr-shell { width:min(100%,960px); } }
+/* A phone on its side: the board on the left; the text and the buttons beside it. */
+@media (orientation:landscape) and (max-height:500px) {
+    .tr-shell { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto auto; column-gap:var(--fh-space-4); width:min(100%,900px); }
+    .tr-shell > * { grid-column:2; }
+    .tr-header { min-height:44px; } .sudoku .tr-say { font-size:var(--fh-text-md); }
+    .tr-stage { grid-area:1 / 1 / -1 / 2; padding-block:var(--fh-space-1); }
+    .tr-lesson .sd-digits { grid-row:4; grid-template-columns:repeat(5,minmax(0,1fr)); } .sudoku.tr-lesson button.sd-key { height:44px; }
+    .tr-actions { grid-row:5; }
+    .topple .tr-shell, .shapes .tr-shell { grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); width:100%; }
+    .tr-lesson :is(.tr-topple, .tr-shapes) { grid-area:1 / 1 / -1 / 2; }
+    /* Its pieces and tools stand beside the board. */
+    .tr-lesson .tr-shapes { grid-template-columns:auto minmax(0,1fr); column-gap:var(--fh-space-2); padding-block:var(--fh-space-2); }
+    .shapes .tr-shapes :is(.sh-board, .sh-tray) { --sh-cell:round(down, min(calc(33cqw / var(--cols)), calc((100cqh - 32px) / var(--rows))), 1px); --sh-tray-cell:18px; }
+    .shapes .tr-shapes .sh-board { grid-area:1 / 1 / -1 / 2; } .shapes .tr-shapes .sh-tray { grid-area:1 / 2; align-content:center; } .shapes .tr-shapes .sh-pad { grid-area:2 / 2; display:grid; grid-template-columns:repeat(3,auto); justify-content:space-evenly; gap:var(--fh-space-2); }
+    .shapes .tr-shapes .sh-pad .sd-tool { flex-direction:column; justify-content:center; gap:2px; min-height:48px; padding:0; font-size:var(--fh-text-xs); white-space:nowrap; }
+    /* The switch shares the title's row, and the levels stand in two columns. */
+    .sudoku .pc:has(> .pc-tabs) > .sd-dialog-header { grid-area:1 / 2; } .sudoku .pc > .pc-tabs { grid-area:1 / 1; align-self:center; }
+    .sudoku .tr-levels { grid-column:1 / -1; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--fh-space-1) var(--fh-space-5); } .sudoku .pc:has(.tr-levels) { row-gap:var(--fh-space-1); }
+    .sudoku .tr-levels h3 { margin:0; } .sudoku .tr-strategy { grid-template-columns:36px minmax(0,1fr); gap:var(--fh-space-2); min-height:46px; padding-block:3px; font-size:var(--fh-text-sm); } .tr-picture { width:36px; height:36px; padding:2px; }
+}
+@media (max-height:700px) and (orientation:portrait) {
+    .tr-levels { gap:var(--fh-space-2); } .sudoku .tr-strategy { min-height:56px; grid-template-columns:44px minmax(0,1fr); gap:var(--fh-space-2); } .tr-picture { width:44px; height:44px; }
+    .tr-header { min-height:44px; } .sudoku .tr-say { font-size:var(--fh-text-md); }
+}
+@media (max-width:380px) { .sudoku .tr-strategy { font-size:var(--fh-text-sm); } }
+@media (prefers-reduced-motion:reduce) { .sudoku .tr-actions button { transition:none; scale:1; } }

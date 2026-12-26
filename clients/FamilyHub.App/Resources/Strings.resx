@@ -5170,4 +5170,91 @@
   <data name="Solve a board to appear for this period." xml:space="preserve"><value>Solve a board to appear for this period.</value></data>
   <data name="Find all four groups to appear for this period." xml:space="preserve"><value>Find all four groups to appear for this period.</value></data>
   <data name="Play, listen or watch to appear for this period." xml:space="preserve"><value>Play, listen or watch to appear for this period.</value></data>
+  <data name="Training" xml:space="preserve"><value>Training</value></data>
+  <data name="Newbie" xml:space="preserve"><value>Newbie</value></data>
+  <data name="Beginner" xml:space="preserve"><value>Beginner</value></data>
+  <data name="Skilled" xml:space="preserve"><value>Skilled</value></data>
+  <data name="Advanced" xml:space="preserve"><value>Advanced</value></data>
+  <data name="Expert" xml:space="preserve"><value>Expert</value></data>
+  <data name="learned" xml:space="preserve"><value>learned</value></data>
+  <data name="Back to the strategies" xml:space="preserve"><value>Back to the strategies</value></data>
+  <data name="Board {0} of {1}" xml:space="preserve"><value>Board {0} of {1}</value></data>
+  <data name="Show me" xml:space="preserve"><value>Show me</value></data>
+  <data name="Next board" xml:space="preserve"><value>Next board</value></data>
+  <data name="Not this square. Look again, or tap Show me." xml:space="preserve"><value>Not this square. Look again, or tap Show me.</value></data>
+  <data name="The {0} is already in its row, column or box." xml:space="preserve"><value>The {0} is already in its row, column or box.</value></data>
+  <data name="{0} moves. It works in {1}, so try again." xml:space="preserve"><value>{0} moves. It works in {1}, so try again.</value></data>
+  <data name="Last number" xml:space="preserve"><value>Last number</value></data>
+  <data name="Only place left" xml:space="preserve"><value>Only place left</value></data>
+  <data name="Only number left" xml:space="preserve"><value>Only number left</value></data>
+  <data name="Pencil notes" xml:space="preserve"><value>Pencil notes</value></data>
+  <data name="Pairs" xml:space="preserve"><value>Pairs</value></data>
+  <data name="Locked in a line" xml:space="preserve"><value>Locked in a line</value></data>
+  <data name="Hidden pairs" xml:space="preserve"><value>Hidden pairs</value></data>
+  <data name="Triples" xml:space="preserve"><value>Triples</value></data>
+  <data name="X-Wing" xml:space="preserve"><value>X-Wing</value></data>
+  <data name="Y-Wing" xml:space="preserve"><value>Y-Wing</value></data>
+  <data name="Which number goes in the yellow square?" xml:space="preserve"><value>Which number goes in the yellow square?</value></data>
+  <data name="Eight numbers are already in this line or box, so the ninth goes here." xml:space="preserve"><value>Eight numbers are already in this line or box, so the ninth goes here.</value></data>
+  <data name="Where does the {0} go in the lit squares?" xml:space="preserve"><value>Where does the {0} go in the lit squares?</value></data>
+  <data name="The other {0}s block every other empty square." xml:space="preserve"><value>The other {0}s block every other empty square.</value></data>
+  <data name="Its row, column and box already have the other eight numbers." xml:space="preserve"><value>Its row, column and box already have the other eight numbers.</value></data>
+  <data name="Which numbers can go in the yellow square?" xml:space="preserve"><value>Which numbers can go in the yellow square?</value></data>
+  <data name="Write down each number that its row, column and box do not have yet." xml:space="preserve"><value>Write down each number that its row, column and box do not have yet.</value></data>
+  <data name="Find two squares with the same two numbers." xml:space="preserve"><value>Find two squares with the same two numbers.</value></data>
+  <data name="These two squares take the {0} and the {1}, so the other lit squares cannot have them." xml:space="preserve"><value>These two squares take the {0} and the {1}, so the other lit squares cannot have them.</value></data>
+  <data name="In which of the lit squares can the {0} go?" xml:space="preserve"><value>In which of the lit squares can the {0} go?</value></data>
+  <data name="They are all in one line, so the {0} goes nowhere else in that line." xml:space="preserve"><value>They are all in one line, so the {0} goes nowhere else in that line.</value></data>
+  <data name="Which two squares are the only ones for the {0} and the {1}?" xml:space="preserve"><value>Which two squares are the only ones for the {0} and the {1}?</value></data>
+  <data name="These two squares need the {0} and the {1}, so their other numbers go." xml:space="preserve"><value>These two squares need the {0} and the {1}, so their other numbers go.</value></data>
+  <data name="Find three squares that share only three numbers." xml:space="preserve"><value>Find three squares that share only three numbers.</value></data>
+  <data name="These three squares take the {0}, the {1} and the {2}, so the other lit squares cannot have them." xml:space="preserve"><value>These three squares take the {0}, the {1} and the {2}, so the other lit squares cannot have them.</value></data>
+  <data name="Two lines have the {0} in the same two places. Find those four squares." xml:space="preserve"><value>Two lines have the {0} in the same two places. Find those four squares.</value></data>
+  <data name="Each of the two lines needs one {0} here, so the {0} goes nowhere else in the lines that cross them." xml:space="preserve"><value>Each of the two lines needs one {0} here, so the {0} goes nowhere else in the lines that cross them.</value></data>
+  <data name="Find three linked squares with two numbers each, three different numbers in all." xml:space="preserve"><value>Find three linked squares with two numbers each, three different numbers in all.</value></data>
+  <data name="One of the two outer squares is always a {0}, so a square in line with both cannot have it." xml:space="preserve"><value>One of the two outer squares is always a {0}, so a square in line with both cannot have it.</value></data>
+  <data name="Bring the block into the hole." xml:space="preserve"><value>Bring the block into the hole.</value></data>
+  <data name="Stand and lie" xml:space="preserve"><value>Stand and lie</value></data>
+  <data name="The block covers one tile standing and two lying. It has to stand to drop into the hole." xml:space="preserve"><value>The block covers one tile standing and two lying. It has to stand to drop into the hole.</value></data>
+  <data name="Roll sideways" xml:space="preserve"><value>Roll sideways</value></data>
+  <data name="A lying block rolled sideways moves one tile and stays lying." xml:space="preserve"><value>A lying block rolled sideways moves one tile and stays lying.</value></data>
+  <data name="Every third tile" xml:space="preserve"><value>Every third tile</value></data>
+  <data name="In a straight line the block stands up on every third tile. Count the tiles to the hole." xml:space="preserve"><value>In a straight line the block stands up on every third tile. Count the tiles to the hole.</value></data>
+  <data name="Change lanes" xml:space="preserve"><value>Change lanes</value></data>
+  <data name="When the hole is not on a third tile, roll sideways while the block lies to change lanes." xml:space="preserve"><value>When the hole is not on a third tile, roll sideways while the block lies to change lanes.</value></data>
+  <data name="Back from the hole" xml:space="preserve"><value>Back from the hole</value></data>
+  <data name="Start at the hole. The block has to lie on the two tiles next to it, so find the way there." xml:space="preserve"><value>Start at the hole. The block has to lie on the two tiles next to it, so find the way there.</value></data>
+  <data name="Cross weak tiles" xml:space="preserve"><value>Cross weak tiles</value></data>
+  <data name="Weak tiles hold a lying block and break under a standing one." xml:space="preserve"><value>Weak tiles hold a lying block and break under a standing one.</value></data>
+  <data name="Switch and bridge" xml:space="preserve"><value>Switch and bridge</value></data>
+  <data name="A touch on the switch lowers the bridge. The next touch raises it again." xml:space="preserve"><value>A touch on the switch lowers the bridge. The next touch raises it again.</value></data>
+  <data name="Go around" xml:space="preserve"><value>Go around</value></data>
+  <data name="When the block arrives lying the wrong way, take it around a loop and come back." xml:space="preserve"><value>When the block arrives lying the wrong way, take it around a loop and come back.</value></data>
+  <data name="Lifts" xml:space="preserve"><value>Lifts</value></data>
+  <data name="A block that stands up on a lift comes out of the other one." xml:space="preserve"><value>A block that stands up on a lift comes out of the other one.</value></data>
+  <data name="The fewest moves" xml:space="preserve"><value>The fewest moves</value></data>
+  <data name="Reach the hole in {0} moves." xml:space="preserve"><value>Reach the hole in {0} moves.</value></data>
+  <data name="Fill the board with every piece." xml:space="preserve"><value>Fill the board with every piece.</value></data>
+  <data name="Corners first" xml:space="preserve"><value>Corners first</value></data>
+  <data name="Few pieces fit into a corner, so start there." xml:space="preserve"><value>Few pieces fit into a corner, so start there.</value></data>
+  <data name="Turn and flip" xml:space="preserve"><value>Turn and flip</value></data>
+  <data name="Turn a piece all the way round. If it still does not fit, flip it and turn it again." xml:space="preserve"><value>Turn a piece all the way round. If it still does not fit, flip it and turn it again.</value></data>
+  <data name="Awkward pieces first" xml:space="preserve"><value>Awkward pieces first</value></data>
+  <data name="The piece with the fewest places goes first. The easy ones fill what is left." xml:space="preserve"><value>The piece with the fewest places goes first. The easy ones fill what is left.</value></data>
+  <data name="Along the edge" xml:space="preserve"><value>Along the edge</value></data>
+  <data name="A long straight piece cuts the middle apart. Put it along an edge." xml:space="preserve"><value>A long straight piece cuts the middle apart. Put it along an edge.</value></data>
+  <data name="Count the gap" xml:space="preserve"><value>Count the gap</value></data>
+  <data name="Every piece covers five squares, so a smaller gap stays empty. Move the piece that makes it." xml:space="preserve"><value>Every piece covers five squares, so a smaller gap stays empty. Move the piece that makes it.</value></data>
+  <data name="Around the barriers" xml:space="preserve"><value>Around the barriers</value></data>
+  <data name="Squares between barriers fit few pieces, so fill them early." xml:space="preserve"><value>Squares between barriers fit few pieces, so fill them early.</value></data>
+  <data name="Narrow passages" xml:space="preserve"><value>Narrow passages</value></data>
+  <data name="A passage one square wide has one way in. Find the piece that reaches its end." xml:space="preserve"><value>A passage one square wide has one way in. Find the piece that reaches its end.</value></data>
+  <data name="Two pieces as one" xml:space="preserve"><value>Two pieces as one</value></data>
+  <data name="Two pieces that make a rectangle together are easy to place. Put them down as one." xml:space="preserve"><value>Two pieces that make a rectangle together are easy to place. Put them down as one.</value></data>
+  <data name="Two dots at a ring" xml:space="preserve"><value>Two dots at a ring</value></data>
+  <data name="Each ring needs the dots of two pieces next to it. Place those two first." xml:space="preserve"><value>Each ring needs the dots of two pieces next to it. Place those two first.</value></data>
+  <data name="Light and dark squares" xml:space="preserve"><value>Light and dark squares</value></data>
+  <data name="The plus covers four squares of one colour and one of the other. Count both colours to see where its middle goes." xml:space="preserve"><value>The plus covers four squares of one colour and one of the other. Count both colours to see where its middle goes.</value></data>
+  <data name="Play (games)" xml:space="preserve"><value>Play</value></data>
+  <data name="Game sounds" xml:space="preserve"><value>Game sounds</value></data>
 </root>

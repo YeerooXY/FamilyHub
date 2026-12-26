@@ -21,6 +21,7 @@ internal static class SettingsSearchIndex
     internal static readonly SettingsEntry[] SettingsSearchEntries =
     [
         new("general", "Language", "#settings-language", "English,Magyar"),
+        new("general", "Game sounds", "#settings-game-sounds", "audio,mute,volume,Sudoku,Topple,Shapes"),
         new("general", "Change picture", "#profile-image-file", "avatar,photo,profile image"),
         new("general", "Display name", "#profile-display-name", "rename,username,profile name"),
         new("appearance", "Accent colour", "#appearance-theme input:checked,#appearance-theme input", "appearance,colour,color,theme,accent"),

@@ -1,5 +1,7 @@
 // Sudoku screen: theme (shared with Wordle), keyboard input, cell focus and visibility for the play clock.
 export {open} from './daily-wordle.js';
+export {play} from './game-sounds.js';
+import {ready} from './game-sounds.js';
 
 const themeKey = 'familyhub:wordle-theme';
 const bound = new WeakMap();
@@ -11,6 +13,8 @@ export function bind(surface, receiver) {
     const signal = abort.signal;
 
     bindTheme(surface, signal);
+    // A browser lets a page make sounds only after the first press.
+    surface.addEventListener('pointerdown', () => ready('write', 'note', 'erase'), {signal, once: true});
 
     surface.addEventListener('keydown', event => {
         if (event.defaultPrevented || event.isComposing || event.altKey || event.target.closest('dialog,input,textarea,select')) return;

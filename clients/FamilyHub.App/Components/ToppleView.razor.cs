@@ -15,7 +15,7 @@ public partial class ToppleView : IAsyncDisposable
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private static readonly TimeZoneInfo Budapest = FindBudapest();
-    private static readonly (ToppleMove Move, string Name, string Arrow)[] Arrows =
+    internal static readonly (ToppleMove Move, string Name, string Arrow)[] Arrows =
     [
         (ToppleMove.Up, "Up", "M12 19V5m-6 6 6-6 6 6"), (ToppleMove.Left, "Left", "M19 12H5m6-6-6 6 6 6"),
         (ToppleMove.Down, "Down", "M12 5v14m6-6-6 6-6-6"), (ToppleMove.Right, "Right", "M5 12h14m-6-6 6 6-6 6")
@@ -23,6 +23,8 @@ public partial class ToppleView : IAsyncDisposable
 
     private ElementReference surface, helpDialog, statsDialog;
     private PuzzleChooser chooser = null!;
+    private GameTrainingView? lessons;
+    private TrainingProgress progress = null!;
     private IJSObjectReference? module;
     private DotNetObjectReference<ToppleView>? receiver;
     private bool disposed, newOpen, showNew, showHelp, showStats;
@@ -41,6 +43,7 @@ public partial class ToppleView : IAsyncDisposable
     protected override void OnInitialized()
     {
         shares = new(Session, "topple");
+        progress = new(Session, "topple");
         var current = Preferences.Default.Get(CurrentKey, "");
         if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Board.Seed))) Use(saved);
         else Begin(Topple.Daily(Today(), NextDailyLevel()), true);
@@ -75,7 +78,7 @@ public partial class ToppleView : IAsyncDisposable
         catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
     }
 
-    private static object Pose(ToppleState at, bool fell = false, ToppleMove move = ToppleMove.Up) =>
+    internal static object Pose(ToppleState at, bool fell = false, ToppleMove move = ToppleMove.Up) =>
         new { at.Row, at.Column, Lie = (int)at.Lie, at.Bridge, Fell = fell, Move = (int)move };
 
     private bool SolvedInFewest => game.Solved && game.Moves == game.Board.Best;
@@ -238,7 +241,7 @@ public partial class ToppleView : IAsyncDisposable
 
     // Time counts only while the screen is open and visible.
     private long ActiveMs => playClock.Elapsed(game.ActiveMs, Environment.TickCount64);
-    private void Resume() => playClock.Resume(Session.UiActive, game.Solved, Environment.TickCount64);
+    private void Resume() => playClock.Resume(Session.UiActive && lessons?.IsOpen != true, game.Solved, Environment.TickCount64);
     private void Pause() => game.ActiveMs = playClock.Pause(game.ActiveMs, Environment.TickCount64);
     private void NativeVisibilityChanged() => _ = InvokeAsync(() =>
     {

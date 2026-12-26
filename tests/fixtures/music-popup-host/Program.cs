@@ -21,7 +21,7 @@ while (checkout is not null && !Directory.Exists(Path.Combine(checkout.FullName,
     checkout = checkout.Parent;
 var repo = checkout?.FullName ?? throw new InvalidOperationException("Run the fixture inside the FamilyHub checkout.");
 var feedbackDrafts = Path.Combine(repo, ".local", "popup-feedback-drafts", Guid.NewGuid().ToString("N"));
-builder.Services.AddRazorComponents().AddInteractiveServerComponents(options => options.DetailedErrors = true)
+builder.Services.AddRazorComponents().AddInteractiveServerComponents(options => { options.DetailedErrors = true; options.DisconnectedCircuitMaxRetained = 0; })
     .AddHubOptions(options => options.MaximumReceiveMessageSize = 256 * 1024);
 builder.Services.AddSingleton(new AppStrings(Environment.GetEnvironmentVariable("FAMILYHUB_LANGUAGE") ?? "en"));
 builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizer>(services => services.GetRequiredService<AppStrings>());

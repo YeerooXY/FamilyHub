@@ -15,15 +15,15 @@ public partial class ShapesView
     private int FilledRings => game.Puzzle.Rings.Count(ring => game.Dots(ring).Count > 1);
 
     // The dots next to each ring, for a board after that many steps.
-    private static Dictionary<Square, IReadOnlyList<(int Piece, Square At)>> Rings(ShapesGame shown, int steps) =>
+    internal static Dictionary<Square, IReadOnlyList<(int Piece, Square At)>> Rings(ShapesGame shown, int steps) =>
         shown.Puzzle.Rings.ToDictionary(ring => ring, ring => shown.Dots(ring, steps));
 
     private static bool Beside(Square? dot, Square ring) => dot is { } at && Math.Abs(at.Row - ring.Row) + Math.Abs(at.Column - ring.Column) == 1;
 
-    private static string RingClass(IReadOnlyList<(int Piece, Square At)>? dots) => dots switch { null => "", { Count: 0 } => "sh-ring", { Count: 1 } => "sh-ring sh-lit", _ => "sh-ring sh-grown" };
+    internal static string RingClass(IReadOnlyList<(int Piece, Square At)>? dots) => dots switch { null => "", { Count: 0 } => "sh-ring", { Count: 1 } => "sh-ring sh-lit", _ => "sh-ring sh-grown" };
 
     // The block goes from the first piece's colour into the second's, in the direction from one dot to the other.
-    private static string RingColours(IReadOnlyList<(int Piece, Square At)> dots)
+    internal static string RingColours(IReadOnlyList<(int Piece, Square At)> dots)
     {
         if (dots.Count == 0) return "";
         var one = $"--sh-one:var(--fh-piece-{dots[0].Piece % 12})";
@@ -33,7 +33,7 @@ public partial class ShapesView
     }
 
     // Grooves and rounded corners where a placed piece meets the edge or another piece. A block in a ring joins the two dots it grew from.
-    private string Edges(int[,] owners, Dictionary<Square, IReadOnlyList<(int Piece, Square At)>> rings, Square at)
+    internal static string Edges(int[,] owners, Dictionary<Square, IReadOnlyList<(int Piece, Square At)>> rings, Square at)
     {
         bool Joins(Square ring, Square dot) => rings.GetValueOrDefault(ring) is { Count: > 1 } dots && dots.Any(end => end.At == dot);
         var owner = owners[at.Row, at.Column];
@@ -41,7 +41,7 @@ public partial class ShapesView
         bool Other(int down, int right)
         {
             var next = new Square(at.Row + down, at.Column + right);
-            return !Joins(next, at) && !Joins(at, next) && (next.Row < 0 || next.Column < 0 || next.Row >= game.Puzzle.Rows || next.Column >= game.Puzzle.Columns
+            return !Joins(next, at) && !Joins(at, next) && (next.Row < 0 || next.Column < 0 || next.Row >= owners.GetLength(0) || next.Column >= owners.GetLength(1)
                 || owner < 0 || owners[next.Row, next.Column] != owner);
         }
         return (Other(-1, 0) ? "sh-et " : "") + (Other(0, 1) ? "sh-er " : "") + (Other(1, 0) ? "sh-eb " : "") + (Other(0, -1) ? "sh-el" : "");

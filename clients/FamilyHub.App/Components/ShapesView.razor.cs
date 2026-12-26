@@ -17,6 +17,8 @@ public partial class ShapesView : IAsyncDisposable
     private static readonly TimeZoneInfo Budapest = FindBudapest();
     private ElementReference surface, helpDialog, statsDialog;
     private PuzzleChooser chooser = null!;
+    private GameTrainingView? lessons;
+    private TrainingProgress progress = null!;
     private IJSObjectReference? module;
     private DotNetObjectReference<ShapesView>? receiver;
     private bool disposed, celebrate, newOpen, showNew, showHelp, showStats, focusBoard;
@@ -38,6 +40,7 @@ public partial class ShapesView : IAsyncDisposable
     protected override void OnInitialized()
     {
         shares = new(Session, "shapes");
+        progress = new(Session, "shapes");
         var current = Preferences.Default.Get(CurrentKey, "");
         if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Puzzle.Seed))) Use(saved);
         else Begin(Shapes.Daily(Today(), NextDailyLevel()), true);
@@ -168,7 +171,7 @@ public partial class ShapesView : IAsyncDisposable
 
     // Time counts only while the screen is open and visible.
     private long ActiveMs => playClock.Elapsed(game.ActiveMs, Environment.TickCount64);
-    private void Resume() => playClock.Resume(Session.UiActive, game.Solved, Environment.TickCount64);
+    private void Resume() => playClock.Resume(Session.UiActive && lessons?.IsOpen != true, game.Solved, Environment.TickCount64);
     private void Pause() => game.ActiveMs = playClock.Pause(game.ActiveMs, Environment.TickCount64);
     private void NativeVisibilityChanged() => _ = InvokeAsync(() =>
     {
@@ -274,7 +277,8 @@ public partial class ShapesView : IAsyncDisposable
     }
 
     // Where a piece lands on a square: held by its middle square if it fits that way, otherwise by the nearest of its other squares that does.
-    private (Placement At, bool Fits) PlaceOn(int piece, Square at)
+    private (Placement At, bool Fits) PlaceOn(int piece, Square at) => PlaceOn(game, piece, at);
+    internal static (Placement At, bool Fits) PlaceOn(ShapesGame game, int piece, Square at)
     {
         var now = game[piece];
         var held = game.Puzzle.Pieces[piece].Held(now.Orientation);
@@ -383,7 +387,7 @@ public partial class ShapesView : IAsyncDisposable
         return (covered.ToHashSet(), fits, fits ? game.DotOf(piece, place) : null);
     }
 
-    private static string PieceColour(int piece) => $"--piece:var(--fh-piece-{piece % 12})";
+    internal static string PieceColour(int piece) => $"--piece:var(--fh-piece-{piece % 12})";
 
     private static string LevelName(ShapesLevel level) => level switch { ShapesLevel.Easy => "Easy", ShapesLevel.Medium => "Medium", _ => "Hard" };
 

@@ -5170,4 +5170,91 @@
   <data name="Solve a board to appear for this period." xml:space="preserve"><value>Oldj meg egy táblát, hogy megjelenj ebben az időszakban.</value></data>
   <data name="Find all four groups to appear for this period." xml:space="preserve"><value>Találd meg mind a négy csoportot, hogy megjelenj ebben az időszakban.</value></data>
   <data name="Play, listen or watch to appear for this period." xml:space="preserve"><value>Játssz, hallgass zenét vagy nézz filmet, hogy megjelenj ebben az időszakban.</value></data>
+  <data name="Training" xml:space="preserve"><value>Gyakorlás</value></data>
+  <data name="Newbie" xml:space="preserve"><value>Újonc</value></data>
+  <data name="Beginner" xml:space="preserve"><value>Kezdő</value></data>
+  <data name="Skilled" xml:space="preserve"><value>Ügyes</value></data>
+  <data name="Advanced" xml:space="preserve"><value>Haladó</value></data>
+  <data name="Expert" xml:space="preserve"><value>Mester</value></data>
+  <data name="learned" xml:space="preserve"><value>megtanulva</value></data>
+  <data name="Back to the strategies" xml:space="preserve"><value>Vissza a stratégiákhoz</value></data>
+  <data name="Board {0} of {1}" xml:space="preserve"><value>{0}. tábla, összesen {1}</value></data>
+  <data name="Show me" xml:space="preserve"><value>Mutasd meg</value></data>
+  <data name="Next board" xml:space="preserve"><value>Következő tábla</value></data>
+  <data name="Not this square. Look again, or tap Show me." xml:space="preserve"><value>Nem ez a mező. Nézd meg újra, vagy koppints a Mutasd meg gombra.</value></data>
+  <data name="The {0} is already in its row, column or box." xml:space="preserve"><value>Ez a szám már szerepel a sorában, oszlopában vagy dobozában: {0}.</value></data>
+  <data name="{0} moves. It works in {1}, so try again." xml:space="preserve"><value>{0} lépés. Megoldható ennyiből: {1}. Próbáld újra.</value></data>
+  <data name="Last number" xml:space="preserve"><value>Utolsó szám</value></data>
+  <data name="Only place left" xml:space="preserve"><value>Egyetlen hely</value></data>
+  <data name="Only number left" xml:space="preserve"><value>Egyetlen szám</value></data>
+  <data name="Pencil notes" xml:space="preserve"><value>Jegyzetek</value></data>
+  <data name="Pairs" xml:space="preserve"><value>Párok</value></data>
+  <data name="Locked in a line" xml:space="preserve"><value>Egy vonalban</value></data>
+  <data name="Hidden pairs" xml:space="preserve"><value>Rejtett párok</value></data>
+  <data name="Triples" xml:space="preserve"><value>Hármasok</value></data>
+  <data name="X-Wing" xml:space="preserve"><value>X-szárny</value></data>
+  <data name="Y-Wing" xml:space="preserve"><value>Y-szárny</value></data>
+  <data name="Which number goes in the yellow square?" xml:space="preserve"><value>Melyik szám kerül a sárga mezőbe?</value></data>
+  <data name="Eight numbers are already in this line or box, so the ninth goes here." xml:space="preserve"><value>Ebben a sorban, oszlopban vagy dobozban már nyolc szám megvan, ezért ide a kilencedik kerül.</value></data>
+  <data name="Where does the {0} go in the lit squares?" xml:space="preserve"><value>A kiemelt mezők közül hová kerül ez a szám: {0}?</value></data>
+  <data name="The other {0}s block every other empty square." xml:space="preserve"><value>A többi üres mezőt kizárja, hogy a sorukban, oszlopukban vagy dobozukban már van ilyen szám: {0}.</value></data>
+  <data name="Its row, column and box already have the other eight numbers." xml:space="preserve"><value>A sorában, oszlopában és dobozában már megvan a másik nyolc szám.</value></data>
+  <data name="Which numbers can go in the yellow square?" xml:space="preserve"><value>Mely számok kerülhetnek a sárga mezőbe?</value></data>
+  <data name="Write down each number that its row, column and box do not have yet." xml:space="preserve"><value>Írd fel azokat a számokat, amelyek még nincsenek a sorában, oszlopában és dobozában.</value></data>
+  <data name="Find two squares with the same two numbers." xml:space="preserve"><value>Keress két mezőt, amelyben ugyanaz a két szám áll.</value></data>
+  <data name="These two squares take the {0} and the {1}, so the other lit squares cannot have them." xml:space="preserve"><value>Ez a két szám ebbe a két mezőbe kerül: {0} és {1}. A többi kiemelt mezőben nem lehetnek.</value></data>
+  <data name="In which of the lit squares can the {0} go?" xml:space="preserve"><value>Mely kiemelt mezőkbe kerülhet ez a szám: {0}?</value></data>
+  <data name="They are all in one line, so the {0} goes nowhere else in that line." xml:space="preserve"><value>Mind egy vonalban vannak, ezért ez a szám máshol nem lehet abban a vonalban: {0}.</value></data>
+  <data name="Which two squares are the only ones for the {0} and the {1}?" xml:space="preserve"><value>Melyik az a két mező, ahová csak ez a két szám fér: {0} és {1}?</value></data>
+  <data name="These two squares need the {0} and the {1}, so their other numbers go." xml:space="preserve"><value>Ebbe a két mezőbe ez a két szám kell: {0} és {1}. A többi számuk kiesik.</value></data>
+  <data name="Find three squares that share only three numbers." xml:space="preserve"><value>Keress három mezőt, amelyben összesen csak három szám áll.</value></data>
+  <data name="These three squares take the {0}, the {1} and the {2}, so the other lit squares cannot have them." xml:space="preserve"><value>Ebbe a három mezőbe ez a három szám kerül: {0}, {1} és {2}. A többi kiemelt mezőben nem lehetnek.</value></data>
+  <data name="Two lines have the {0} in the same two places. Find those four squares." xml:space="preserve"><value>Két vonalban ugyanazon a két helyen állhat ez a szám: {0}. Keresd meg ezt a négy mezőt.</value></data>
+  <data name="Each of the two lines needs one {0} here, so the {0} goes nowhere else in the lines that cross them." xml:space="preserve"><value>Mindkét vonalban itt kell állnia ennek a számnak: {0}. Az őket keresztező vonalakban máshol nem lehet.</value></data>
+  <data name="Find three linked squares with two numbers each, three different numbers in all." xml:space="preserve"><value>Keress három összefüggő mezőt két-két számmal, összesen három különböző számmal.</value></data>
+  <data name="One of the two outer squares is always a {0}, so a square in line with both cannot have it." xml:space="preserve"><value>A két szélső mező egyikében biztosan ez a szám áll: {0}. Ezért nem lehet abban a mezőben, amely mindkettőt látja.</value></data>
+  <data name="Bring the block into the hole." xml:space="preserve"><value>Vidd a hasábot a lyukba.</value></data>
+  <data name="Stand and lie" xml:space="preserve"><value>Állva és fekve</value></data>
+  <data name="The block covers one tile standing and two lying. It has to stand to drop into the hole." xml:space="preserve"><value>A hasáb állva egy, fekve két mezőt takar. Állnia kell, hogy a lyukba essen.</value></data>
+  <data name="Roll sideways" xml:space="preserve"><value>Gurítás oldalra</value></data>
+  <data name="A lying block rolled sideways moves one tile and stays lying." xml:space="preserve"><value>A fekvő hasáb oldalra gurítva egy mezőt megy, és fekve marad.</value></data>
+  <data name="Every third tile" xml:space="preserve"><value>Minden harmadik mező</value></data>
+  <data name="In a straight line the block stands up on every third tile. Count the tiles to the hole." xml:space="preserve"><value>Egyenes vonalban a hasáb minden harmadik mezőn áll fel. Számold meg a mezőket a lyukig.</value></data>
+  <data name="Change lanes" xml:space="preserve"><value>Sávváltás</value></data>
+  <data name="When the hole is not on a third tile, roll sideways while the block lies to change lanes." xml:space="preserve"><value>Ha a lyuk nem harmadik mezőre esik, válts sávot: gurítsd oldalra a fekvő hasábot.</value></data>
+  <data name="Back from the hole" xml:space="preserve"><value>Visszafelé a lyuktól</value></data>
+  <data name="Start at the hole. The block has to lie on the two tiles next to it, so find the way there." xml:space="preserve"><value>Indulj ki a lyuktól. A hasábnak a mellette lévő két mezőn kell feküdnie, ezért oda keress utat.</value></data>
+  <data name="Cross weak tiles" xml:space="preserve"><value>Át a gyenge mezőkön</value></data>
+  <data name="Weak tiles hold a lying block and break under a standing one." xml:space="preserve"><value>A gyenge mező elbírja a fekvő hasábot, az álló alatt beszakad.</value></data>
+  <data name="Switch and bridge" xml:space="preserve"><value>Kapcsoló és híd</value></data>
+  <data name="A touch on the switch lowers the bridge. The next touch raises it again." xml:space="preserve"><value>A kapcsoló egy érintésre leengedi a hidat, a következőre újra felhúzza.</value></data>
+  <data name="Go around" xml:space="preserve"><value>Kerülő</value></data>
+  <data name="When the block arrives lying the wrong way, take it around a loop and come back." xml:space="preserve"><value>Ha a hasáb rossz irányban fekve ér oda, menj vele egy kört, és térj vissza.</value></data>
+  <data name="Lifts" xml:space="preserve"><value>Liftek</value></data>
+  <data name="A block that stands up on a lift comes out of the other one." xml:space="preserve"><value>Az a hasáb, amely egy liften áll fel, a másikból jön ki.</value></data>
+  <data name="The fewest moves" xml:space="preserve"><value>A legkevesebb lépés</value></data>
+  <data name="Reach the hole in {0} moves." xml:space="preserve"><value>Érj a lyukba ennyi lépésből: {0}.</value></data>
+  <data name="Fill the board with every piece." xml:space="preserve"><value>Töltsd ki a táblát az összes elemmel.</value></data>
+  <data name="Corners first" xml:space="preserve"><value>Először a sarkok</value></data>
+  <data name="Few pieces fit into a corner, so start there." xml:space="preserve"><value>A sarokba kevés elem illik, ezért ott kezdd.</value></data>
+  <data name="Turn and flip" xml:space="preserve"><value>Forgatás és tükrözés</value></data>
+  <data name="Turn a piece all the way round. If it still does not fit, flip it and turn it again." xml:space="preserve"><value>Forgasd körbe az elemet. Ha így sem illik, tükrözd, és forgasd újra.</value></data>
+  <data name="Awkward pieces first" xml:space="preserve"><value>Először a nehéz elemek</value></data>
+  <data name="The piece with the fewest places goes first. The easy ones fill what is left." xml:space="preserve"><value>Az az elem jön először, amelynek a legkevesebb helye van. A könnyűek kitöltik a maradékot.</value></data>
+  <data name="Along the edge" xml:space="preserve"><value>A szél mentén</value></data>
+  <data name="A long straight piece cuts the middle apart. Put it along an edge." xml:space="preserve"><value>A hosszú egyenes elem kettévágja a tábla közepét. Tedd a szélére.</value></data>
+  <data name="Count the gap" xml:space="preserve"><value>Számold meg a rést</value></data>
+  <data name="Every piece covers five squares, so a smaller gap stays empty. Move the piece that makes it." xml:space="preserve"><value>Minden elem öt mezőt takar, ezért a kisebb rés üres marad. Tedd arrébb azt az elemet, amely a rést okozza.</value></data>
+  <data name="Around the barriers" xml:space="preserve"><value>Akadályok körül</value></data>
+  <data name="Squares between barriers fit few pieces, so fill them early." xml:space="preserve"><value>Az akadályok közötti mezőkre kevés elem illik, ezért ezeket töltsd ki korán.</value></data>
+  <data name="Narrow passages" xml:space="preserve"><value>Szűk járatok</value></data>
+  <data name="A passage one square wide has one way in. Find the piece that reaches its end." xml:space="preserve"><value>Az egy mező széles járatnak egy bejárata van. Keresd meg az elemet, amely elér a végéig.</value></data>
+  <data name="Two pieces as one" xml:space="preserve"><value>Két elem egyként</value></data>
+  <data name="Two pieces that make a rectangle together are easy to place. Put them down as one." xml:space="preserve"><value>Két elem, amely együtt téglalapot ad, könnyen elhelyezhető. Tedd le őket egyben.</value></data>
+  <data name="Two dots at a ring" xml:space="preserve"><value>Két pont a gyűrűnél</value></data>
+  <data name="Each ring needs the dots of two pieces next to it. Place those two first." xml:space="preserve"><value>Minden gyűrű mellé két elem pontja kell. Ezt a kettőt tedd le először.</value></data>
+  <data name="Light and dark squares" xml:space="preserve"><value>Világos és sötét mezők</value></data>
+  <data name="The plus covers four squares of one colour and one of the other. Count both colours to see where its middle goes." xml:space="preserve"><value>A plusz négy mezőt takar az egyik színből és egyet a másikból. Számold meg a két színt, és kiderül, hová kerül a közepe.</value></data>
+  <data name="Play (games)" xml:space="preserve"><value>Játék</value></data>
+  <data name="Game sounds" xml:space="preserve"><value>Játékhangok</value></data>
 </root>

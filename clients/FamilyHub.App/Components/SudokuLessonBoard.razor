@@ -1,0 +1,157 @@
+@using FamilyHub.Client.Core
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* A Sudoku board that asks one thing: a number for the yellow square, or the squares a strategy is about. *@
+<div class="tr-stage">
+    <div class="sd-grid" role="grid" aria-label="@L["Sudoku grid"].Value" aria-readonly="@(finished ? "true" : null)" @ref="grid">
+        @for (var row = 0; row < 9; row++)
+        {
+            <div class="sd-row" role="row" @key="row">
+                @for (var column = 0; column < 9; column++)
+                {
+                    var cell = row * 9 + column;
+                    <div role="gridcell" class="sd-gridcell" aria-selected="@(Picked(cell) ? "true" : "false")" @key="cell">
+                        <button type="button" class="sd-cell @Look(cell)" data-cell="@cell" tabindex="@(cell == lesson.Cells[0] ? "0" : "-1")" aria-label="@Label(cell)" @onclick="() => TapAsync(cell)">
+                            @if (lesson.Givens[cell] != '0')
+                            {
+                                <span class="sd-digit" aria-hidden="true">@lesson.Givens[cell]</span>
+                            }
+                            else if (finished && Written(cell) is { } digit)
+                            {
+                                <span class="sd-digit" aria-hidden="true">@digit</span>
+                            }
+                            else if (Notes(cell) is var notes && notes != 0)
+                            {
+                                <span class="sd-notes" aria-hidden="true">
+                                    @for (var small = 1; small <= 9; small++)
+                                    {
+                                        <i class="@(finished && Gone(cell, small) ? "tr-gone" : lesson.Digits.Contains(small) && (shown || finished) && Picked(cell) ? "tr-mark" : null)">@((notes & 1 << small) != 0 ? small.ToString() : "")</i>
+                                    }
+                                </span>
+                            }
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+@if (lesson.AsksDigits)
+{
+    <div class="sd-digits" role="group" aria-label="@L["Numbers"].Value">
+        @for (var digit = 1; digit <= 9; digit++)
+        {
+            var key = digit;
+            <button class="sd-key @(written.Contains(key) ? "tr-right" : shown && !finished && lesson.Digits.Contains(key) ? "tr-hot" : wrong == key + 100 ? "tr-wrong" : "")" type="button" aria-disabled="@(finished ? "true" : null)" aria-pressed="@(written.Contains(key) ? "true" : null)" @key="key" @onclick="() => Digit(key)">@key</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public TrainingStrategy Strategy { get; set; } = default!;
+    [Parameter] public int Board { get; set; }
+    [Parameter] public EventCallback Solved { get; set; }
+    [Parameter] public EventCallback<string> Missed { get; set; }
+
+    private ElementReference grid;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<SudokuLessonBoard>? receiver;
+    private SudokuLesson lesson = null!;
+    private readonly HashSet<int> picked = [], written = [];
+    private bool shown, finished;
+    // The square, or 100 and a number, that was just wrong.
+    private int wrong = -1;
+
+    protected override void OnInitialized()
+    {
+        lesson = SudokuTraining.Lesson(Strategy, Board);
+        shown = Board == 0;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./training.js");
+            receiver = DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("bindGrid", grid, receiver);
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    public void Show() { shown = true; wrong = -1; StateHasChanged(); }
+
+    private bool Picked(int cell) => picked.Contains(cell);
+    private bool Gone(int cell, int digit) => lesson.Gone.Contains((cell, digit));
+
+    // The number that is certain once the answer is in.
+    private int? Written(int cell) => Strategy.Id is "last-number" or "only-place" or "only-number" && lesson.Cells[0] == cell ? lesson.Digits[0] : null;
+
+    private int Notes(int cell)
+    {
+        var notes = lesson.Notes(cell);
+        if (Strategy.Id == "notes" && cell == lesson.Cells[0]) return written.Aggregate(0, (mask, digit) => mask | 1 << digit);
+        if (Strategy.Id == "locked" && (Picked(cell) || finished && Gone(cell, lesson.Digits[0]))) return 1 << lesson.Digits[0];
+        // What the answer rules out is written in only to be crossed out.
+        if (finished) foreach (var (at, digit) in lesson.Gone) if (at == cell) notes |= 1 << digit;
+        return notes;
+    }
+
+    // Yellow is the answer, green the reason, a tint the row, column or box in question; the rest stands back.
+    private string Look(int cell)
+    {
+        if (cell == wrong) return "tr-wrong";
+        var answer = lesson.Cells.Contains(cell);
+        if (Picked(cell) || answer && (lesson.AsksDigits || shown)) return finished ? "tr-solved" : "tr-goal";
+        if ((shown || finished) && lesson.Because.Contains(cell)) return "tr-because";
+        if (finished && lesson.Gone.Any(gone => gone.Cell == cell)) return "tr-lit";
+        if (Strategy.Id is not "x-wing" && SudokuLesson.InHouse(cell, lesson.House)) return "tr-lit";
+        return Strategy.Id is "x-wing" or "y-wing" && lesson.Notes(cell) != 0 ? "" : "tr-dim";
+    }
+
+    private string Label(int cell)
+    {
+        var place = L["Row {0}, column {1}", cell / 9 + 1, cell % 9 + 1].Value;
+        if (lesson.Givens[cell] != '0') return L["{0}: {1}, given", place, lesson.Givens[cell]].Value;
+        if (finished && Written(cell) is { } digit) return L["{0}: {1}", place, digit].Value;
+        var notes = Notes(cell);
+        return notes == 0 ? L["{0}: empty", place].Value : L["{0}: empty, notes {1}", place, string.Join(" ", Enumerable.Range(1, 9).Where(small => (notes & 1 << small) != 0))].Value;
+    }
+
+    private async Task TapAsync(int cell)
+    {
+        if (finished || lesson.AsksDigits || lesson.Givens[cell] != '0' || Picked(cell)) return;
+        wrong = -1;
+        if (!lesson.Cells.Contains(cell)) { await MissAsync(cell, L["Not this square. Look again, or tap Show me."].Value); return; }
+        picked.Add(cell);
+        if (picked.Count == lesson.Cells.Count) await FinishAsync(); else Sound("note");
+    }
+
+    [JSInvokable]
+    public Task Digit(int digit) => InvokeAsync(async () =>
+    {
+        if (finished || !lesson.AsksDigits || written.Contains(digit)) return;
+        wrong = -1;
+        if (!lesson.Digits.Contains(digit)) { await MissAsync(digit + 100, L["The {0} is already in its row, column or box.", digit].Value); return; }
+        written.Add(digit);
+        if (written.Count == lesson.Digits.Count) await FinishAsync(); else Sound("note");
+        StateHasChanged();
+    });
+
+    private async Task MissAsync(int what, string message) { wrong = what; Sound("wrong"); await Missed.InvokeAsync(message); }
+    private async Task FinishAsync() { finished = true; Sound("right"); await Solved.InvokeAsync(); }
+
+    private async void Sound(string name)
+    {
+        try { if (module is not null) await module.InvokeVoidAsync("play", name); }
+        catch (Exception) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (module is not null) { await module.InvokeVoidAsync("unbindGrid", grid); await module.DisposeAsync(); } }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+        receiver?.Dispose();
+    }
+}
